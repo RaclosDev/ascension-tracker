@@ -220,7 +220,7 @@
 }
 .coach-home-lifts ul {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
   gap: 0.75rem;
 }
 .coach-home-lifts a {
@@ -889,5 +889,33 @@
   .coach-pending-meta {
     grid-column: 2 / -1;
     grid-row: 2;
+  }
+}
+
+/* ---- Desktop: every coach screen starts at the top edge with the same side margins as an
+   athlete's file, so nothing jumps when moving between them. ---- */
+@media (min-width: 1024px) {
+  .main-content:has(.coach-page:not(.athlete-page)) {
+    padding: 18px 20px 32px;
+  }
+  .main-content-inner:has(.coach-page:not(.athlete-page)) {
+    max-width: 1400px;
+    padding-top: 0;
+  }
+  .coach-workspace:not(.athlete-page) {
+    gap: 1rem;
+  }
+  .coach-page-heading {
+    min-height: 40px;
+    padding-bottom: 0;
+  }
+  .main-content .coach-page-heading h1:not(.sr-only) {
+    font-size: 1.75rem;
+    line-height: 1;
+  }
+  .coach-page-heading .btn {
+    min-height: 36px;
+    padding-inline: 18px;
+    font-size: 0.94rem;
   }
 }
