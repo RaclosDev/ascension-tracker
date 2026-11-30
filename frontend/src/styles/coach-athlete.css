@@ -2932,7 +2932,7 @@
   .athlete-rail .athlete-file-toggle small {
     overflow: hidden;
     color: var(--text-muted);
-    font-size: 0.75rem;
+    font-size: 0.7rem;
     font-weight: 400;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -3179,5 +3179,38 @@
     order: 5;
     flex: 1 0 100%;
     justify-content: flex-start;
+  }
+}
+
+/* ---- Desktop: the athlete's file is a full-height column and the work starts at the top edge. ---- */
+@media (min-width: 1024px) {
+  .main-content:has(.athlete-page) {
+    padding: 0;
+  }
+  .main-content-inner:has(.athlete-frame) {
+    padding-top: 0;
+  }
+  .athlete-frame {
+    grid-template-columns: 232px minmax(0, 1fr);
+    gap: 0;
+  }
+  .athlete-rail {
+    top: 0;
+    gap: 12px;
+    min-height: 100dvh;
+    max-height: 100dvh;
+    padding: 18px 16px 16px;
+  }
+  .athlete-main {
+    padding: 18px 20px 32px;
+  }
+  /* The week bar brings its own breathing room. */
+  .athlete-main:has(.week-bar) {
+    padding-top: 8px;
+  }
+  .week-bar .week-bar-publish .btn {
+    min-height: 36px;
+    padding-inline: 18px;
+    font-size: 0.94rem;
   }
 }

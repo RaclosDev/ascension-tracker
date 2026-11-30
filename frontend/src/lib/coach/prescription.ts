@@ -148,6 +148,17 @@ function loadList(sets: SetTarget[], compact: boolean): string {
   return perSet(loads.map((load) => shortLoad(load, compact) || '–'));
 }
 
+/** The week grid's one-glance dose: "4 × 8", "3 × 12/10/8" or "3 series". */
+export function doseText(exercise: ProgramExercise): string {
+  const rows = rowsOf(exercise);
+  const reps = rows.every((row) => row.reps != null)
+    ? perSet(rows.map((row) => repsText(row).replace('-', '–')))
+    : '';
+  return reps
+    ? `${rows.length} × ${reps}`
+    : `${rows.length} ${rows.length === 1 ? 'serie' : 'series'}`;
+}
+
 /**
  * What the athlete reads. Equal sets are one group ("4 × 8 · RIR 2 · 65 kg"), a top set and its
  * back-offs add up ("1 × 5 + 2 × 8"), and a ladder lists what changes set by set
