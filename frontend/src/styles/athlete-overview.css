@@ -312,6 +312,10 @@ button.tv-step:focus-visible {
   background: var(--bg-glass-strong);
   overflow: hidden;
 }
+/* Several figures on a narrow screen leave no room for the bar. */
+.tv-ladder:not([data-metrics='1']) .tv-step-track {
+  display: none;
+}
 .tv-step-track > span {
   display: block;
   height: 100%;
@@ -380,10 +384,14 @@ button.tv-step:focus-visible {
   }
   /* Las medias de la semana van juntas a la derecha, al lado de la flecha. */
   .tv-ladder[data-metrics='2'] .tv-step {
-    grid-template-columns: minmax(72px, 1fr) repeat(2, 120px) 16px;
+    grid-template-columns: 72px minmax(0, 1fr) repeat(2, 120px) 16px;
   }
   .tv-ladder[data-metrics='3'] .tv-step {
-    grid-template-columns: minmax(72px, 1fr) repeat(3, 120px) 16px;
+    grid-template-columns: 72px minmax(0, 1fr) repeat(3, 120px) 16px;
+  }
+  .tv-ladder:not([data-metrics='1']) .tv-step-track {
+    display: block;
+    max-width: 28rem;
   }
   .tv-ladder .tv-days {
     padding: 0 14px 16px;

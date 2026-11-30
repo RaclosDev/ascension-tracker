@@ -199,7 +199,7 @@ export const SwipeableSetRow = React.memo(
                     lineHeight: 1,
                   }}
                 >
-                  {prev}
+                  {prev.replace(/(\d)\.(\d)/g, '$1,$2')}
                 </span>
               )}
               {pr && (

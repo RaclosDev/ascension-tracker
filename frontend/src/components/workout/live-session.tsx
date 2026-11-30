@@ -367,9 +367,9 @@ export function LiveSession() {
           body="Elige de la biblioteca o crea uno propio. Las series vacías esperan kilos y reps."
         />
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        <div className="live-exercises">
           {exercises.map((row, i) => (
-            <div key={row.id} style={{ display: 'flex', gap: '0.5rem' }}>
+            <div key={row.id} style={{ display: 'flex', gap: '0.5rem', minWidth: 0 }}>
               {row.supersetId && (
                 <div
                   style={{
