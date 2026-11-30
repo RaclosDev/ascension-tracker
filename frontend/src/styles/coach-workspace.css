@@ -741,3 +741,34 @@
 .coach-utilities {
   max-width: 860px;
 }
+
+/* Invitation: name and services up front; everything else waits behind one disclosure. */
+.invite-more {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 12px;
+}
+.invite-more > summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text-primary);
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.invite-more > summary::before {
+  content: '+';
+  width: 1ch;
+  color: var(--text-secondary);
+}
+.invite-more[open] > summary::before {
+  content: '−';
+}
+.invite-more > summary::-webkit-details-marker {
+  display: none;
+}
+.invite-more[open] {
+  gap: 16px;
+}

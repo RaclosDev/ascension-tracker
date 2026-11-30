@@ -56,7 +56,10 @@ export function CheckinsSection({ link }: { link: CoachClient }) {
   const current = weekDate();
   const all = [...(checkins.data ?? [])].sort((a, b) => b.weekStart.localeCompare(a.weekStart));
   const now = all.find((item) => item.weekStart === current);
-  const past = all.filter((item) => item.weekStart !== current);
+  const earlier = all.filter((item) => item.weekStart !== current);
+  // What waits for the coach's answer goes first: it is why they opened this screen.
+  const toAnswer = earlier.filter(needsReply);
+  const past = earlier.filter((item) => !needsReply(item));
   const pending = all.filter(needsReply).length;
 
   return (
@@ -77,6 +80,16 @@ export function CheckinsSection({ link }: { link: CoachClient }) {
         <QueryErrorNotice retry={() => void checkins.refetch()} pending={checkins.isFetching} />
       ) : (
         <>
+          {toAnswer.length > 0 && (
+            <section className="checkin-past checkin-to-answer" aria-labelledby="checkin-todo">
+              <h3 id="checkin-todo">Por responder</h3>
+              <ul>
+                {toAnswer.map((item) => (
+                  <PastWeek key={item.id} link={link} checkin={item} />
+                ))}
+              </ul>
+            </section>
+          )}
           <section className="checkin-week" data-tour="checkin-card" aria-labelledby="checkin-now">
             <header className="checkin-week-head">
               <h3 id="checkin-now">Semana actual</h3>

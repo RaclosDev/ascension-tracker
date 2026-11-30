@@ -132,49 +132,56 @@ function InvitationForm({ defaults }: { defaults: ProfessionalSettings }) {
               placeholder="Ej.: Ana López"
             />
           </label>
-          <CoachSetupFields value={setup} onChange={setSetup} />
-          <fieldset className="flex flex-col gap-2">
-            <legend className="form-label mb-1">Qué le pides compartir</legend>
-            {SCOPES.map((scope) => (
-              <label key={scope} className="flex items-start gap-3 cursor-pointer">
-                <input
-                  type="checkbox"
-                  className="mt-1"
-                  checked={asks[scope]}
-                  disabled={scopeDisabled(asks, scope)}
-                  onChange={(e) => setAsks((p) => withScope(p, scope, e.target.checked))}
-                />
-                <span className="text-foreground">{PERMISSION_LABELS[scope].title}</span>
-              </label>
-            ))}
-            <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-              Le llegará marcado; tu atleta decide al aceptar.
-            </span>
-          </fieldset>
-          <fieldset className="flex flex-col gap-2">
-            <legend className="form-label mb-1">¿Quién rellena sus datos?</legend>
-            <label className="flex items-center gap-3 cursor-pointer">
-              <input
-                type="radio"
-                name="invitation-fill"
-                checked={!fillIn}
-                onChange={() => setFillIn(false)}
-              />
-              <span className="text-foreground">Mi atleta, al registrarse</span>
-            </label>
-            <label className="flex items-center gap-3 cursor-pointer">
-              <input
-                type="radio"
-                name="invitation-fill"
-                checked={fillIn}
-                onChange={() => setFillIn(true)}
-              />
-              <span className="text-foreground">
-                Yo ahora: solo tendrá que aceptar y registrarse
+          <CoachSetupFields value={setup} onChange={setSetup} part="servicio" legend />
+          <details className="invite-more">
+            <summary>Más opciones</summary>
+            <p className="coach-description">
+              Nada de esto es obligatorio: podrás rellenarlo después en los ajustes del atleta.
+            </p>
+            <CoachSetupFields value={setup} onChange={setSetup} part="objetivo" />
+            <fieldset className="flex flex-col gap-2">
+              <legend className="form-label mb-1">Qué le pides compartir</legend>
+              {SCOPES.map((scope) => (
+                <label key={scope} className="flex items-start gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    className="mt-1"
+                    checked={asks[scope]}
+                    disabled={scopeDisabled(asks, scope)}
+                    onChange={(e) => setAsks((p) => withScope(p, scope, e.target.checked))}
+                  />
+                  <span className="text-foreground">{PERMISSION_LABELS[scope].title}</span>
+                </label>
+              ))}
+              <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+                Le llegará marcado; tu atleta decide al aceptar.
               </span>
-            </label>
-          </fieldset>
-          {fillIn && <ProfileFields value={profile} onChange={setProfile} />}
+            </fieldset>
+            <fieldset className="flex flex-col gap-2">
+              <legend className="form-label mb-1">¿Quién rellena sus datos?</legend>
+              <label className="flex items-center gap-3 cursor-pointer">
+                <input
+                  type="radio"
+                  name="invitation-fill"
+                  checked={!fillIn}
+                  onChange={() => setFillIn(false)}
+                />
+                <span className="text-foreground">Mi atleta, al registrarse</span>
+              </label>
+              <label className="flex items-center gap-3 cursor-pointer">
+                <input
+                  type="radio"
+                  name="invitation-fill"
+                  checked={fillIn}
+                  onChange={() => setFillIn(true)}
+                />
+                <span className="text-foreground">
+                  Yo ahora: solo tendrá que aceptar y registrarse
+                </span>
+              </label>
+            </fieldset>
+            {fillIn && <ProfileFields value={profile} onChange={setProfile} />}
+          </details>
           <div>
             <button
               type="submit"
