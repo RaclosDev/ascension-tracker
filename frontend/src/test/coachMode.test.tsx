@@ -280,7 +280,7 @@ describe('SettingsCoachSection', () => {
       }),
     );
     // One row per day: the coach, and what they opened that day.
-    expect(screen.getByText('Laura Coach').closest('li')?.textContent).toContain('Peso');
+    expect(document.querySelector('.access-day')?.textContent).toMatch(/Laura Coach.*Peso/);
   });
 
   it('drops the prescribing permission along with training', async () => {
