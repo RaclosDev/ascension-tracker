@@ -96,11 +96,13 @@ export function WeekGrid({
                           aria-current={
                             selected === day.dayIndex && openExercise === i ? 'true' : undefined
                           }
-                          title={exercise.exerciseName || undefined}
+                          title={[exercise.exerciseName, protocolText(exercise)]
+                            .filter(Boolean)
+                            .join(' · ')}
                           onClick={() => onOpenExercise(day.dayIndex, i)}
                         >
                           <b>{exercise.exerciseName || exercise.exerciseId}</b>
-                          <span>{protocolText(exercise) || 'Sin pautar'}</span>
+                          <span>{protocolText(exercise, true) || 'Sin pautar'}</span>
                         </button>
                       </li>
                     ))}

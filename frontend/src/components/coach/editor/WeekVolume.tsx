@@ -8,6 +8,12 @@ const KEY = 'coach-week-volume-open';
 const kg = (value: number) => `${formatNumber(value, 1)} kg`;
 
 /** Work sets per muscle group for the week on screen, against the week before. */
+/** "+29 %" against last week's tonnage. */
+function change(now: number, before: number) {
+  const percent = Math.round(((now - before) / before) * 100);
+  return `${percent > 0 ? '+' : percent < 0 ? '−' : ''}${Math.abs(percent)} %`;
+}
+
 export function WeekVolume({ program, last }: { program: Program; last: Program | null }) {
   const { muscleOf } = usePrescribing();
   const [open, setOpen] = useState(() => localStorage.getItem(KEY) === '1');
@@ -27,11 +33,14 @@ export function WeekVolume({ program, last }: { program: Program; last: Program 
       <summary>
         <strong>Carga de la semana</strong>
         <span>
-          {volume.sets} series de trabajo
-          {volume.tonnage > 0 && ` · ${kg(volume.tonnage)} estimados`}
-          {volume.tonnage > 0 &&
-            !!volume.tonnageBefore &&
-            ` (semana pasada ${kg(volume.tonnageBefore)})`}
+          {volume.sets} series
+          {volume.tonnage > 0 && ` · ${kg(volume.tonnage)}`}
+          {volume.tonnage > 0 && !!volume.tonnageBefore && (
+            <span title={`Semana pasada: ${kg(volume.tonnageBefore)} estimados`}>
+              {' '}
+              ({change(volume.tonnage, volume.tonnageBefore)} sobre la semana pasada)
+            </span>
+          )}
         </span>
         {jumps.length > 0 && (
           <span className="week-volume-jump">

@@ -1942,7 +1942,6 @@
 }
 /* Second line of the bar on a desktop: the tools, then the button that delivers the week, at the right edge. */
 @media (min-width: 901px) {
-
   .week-bar > .week-bar-publish {
     order: 3;
   }
@@ -2508,6 +2507,18 @@
   min-height: 36px;
   padding-inline: 10px;
   font-size: 0.82rem;
+}
+/* Support actions stay quiet so the week and «Publicar» carry the bar; the open panel keeps its frame. */
+.week-bar .week-tools .btn-secondary:not([aria-pressed='true']) {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-secondary);
+}
+.week-bar .week-tools .btn-secondary:not([aria-pressed='true']):hover,
+.week-bar .week-tools .week-menu[open] > summary {
+  background: var(--bg-glass);
+  color: var(--text-primary);
 }
 @media (pointer: coarse) {
   .week-bar .week-tools .btn {

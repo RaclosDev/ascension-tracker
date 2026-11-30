@@ -658,8 +658,8 @@ export function WeekEditor({
               </button>
             )}
             <p className="coach-week-counts">
-              {program.days.length} {program.days.length === 1 ? 'sesión' : 'sesiones'} · {sets}{' '}
-              series · {INTENTS[value.content.intent]}
+              {program.days.length} {program.days.length === 1 ? 'sesión' : 'sesiones'} ·{' '}
+              {INTENTS[value.content.intent]}
             </p>
           </div>
         </div>

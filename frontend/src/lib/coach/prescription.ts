@@ -109,11 +109,15 @@ export const repsText = (set: Pick<SetTarget, 'reps' | 'repsMax'>) =>
   set.reps == null ? '' : set.repsMax != null ? `${set.reps}-${set.repsMax}` : String(set.reps);
 
 const LIFTS = { squat: 'sentadilla', bench: 'banca', deadlift: 'peso muerto' };
-function shortLoad(load: PrescribedLoad | null): string {
+const eachText = (load: PrescribedLoad, compact: boolean) =>
+  load.unit !== 'EACH' ? '' : compact ? ' c/u' : ' por mancuerna';
+/** Compact is for the week grid: the lift a percentage refers to stays in the day's editor. */
+function shortLoad(load: PrescribedLoad | null, compact = false): string {
   if (!load) return '';
-  const each = load.unit === 'EACH' ? ' por mancuerna' : '';
+  const each = eachText(load, compact);
   if (load.mode === 'KG') return `${n(load.amount)} kg${each}`;
   const resolved = load.resolvedKg != null ? ` (${n(load.resolvedKg)} kg${each})` : '';
+  if (compact) return `${n(load.amount)} %${resolved}`;
   return `${n(load.amount)} % de ${LIFTS[load.lift ?? 'squat']}${resolved}`;
 }
 const effortText = (set: SetTarget) =>
@@ -135,13 +139,13 @@ function effortList(sets: SetTarget[]): string {
   return `${method} ${perSet(sets.map((set) => n((method === 'RPE' ? set.rpe : set.rir)!)))}`;
 }
 /** "50/55/60 kg": the unit once when every set is plain kilos. */
-function loadList(sets: SetTarget[]): string {
+function loadList(sets: SetTarget[], compact: boolean): string {
   const loads = sets.map((set) => set.load);
   if (loads.every((load) => !load)) return '';
   const first = loads[0];
   if (first && loads.every((load) => load?.mode === 'KG' && load.unit === first.unit))
-    return `${perSet(loads.map((load) => n(load!.amount)))} kg${first.unit === 'EACH' ? ' por mancuerna' : ''}`;
-  return perSet(loads.map((load) => shortLoad(load) || '–'));
+    return `${perSet(loads.map((load) => n(load!.amount)))} kg${eachText(first, compact)}`;
+  return perSet(loads.map((load) => shortLoad(load, compact) || '–'));
 }
 
 /**
@@ -149,10 +153,10 @@ function loadList(sets: SetTarget[]): string {
  * back-offs add up ("1 × 5 + 2 × 8"), and a ladder lists what changes set by set
  * ("3 × 12/10/8 · RIR 2/1/0 · 50 kg").
  */
-export function protocolText(exercise: ProgramExercise): string {
+export function protocolText(exercise: ProgramExercise, compact = false): string {
   const rows = rowsOf(exercise);
   const efforts = rows.map(effortText);
-  const loads = rows.map((row) => shortLoad(row.load));
+  const loads = rows.map((row) => shortLoad(row.load, compact));
   const sameEffort = efforts.every((value) => value === efforts[0]);
   const sameLoad = loads.every((value) => value === loads[0]);
   // Runs of the same kind of set, each split into groups of identical consecutive sets.
@@ -167,7 +171,7 @@ export function protocolText(exercise: ProgramExercise): string {
       previous &&
       [
         repsText(previous),
-        sameLoad ? '' : shortLoad(previous.load),
+        sameLoad ? '' : shortLoad(previous.load, compact),
         sameEffort ? '' : effortText(previous),
       ].join('|');
     if (group && previousKey === key) group.push(row);
@@ -192,13 +196,13 @@ export function protocolText(exercise: ProgramExercise): string {
     return [
       [dose(run.sets), kindOf(run)].filter(Boolean).join(' '),
       effortList(run.sets),
-      loadList(run.sets) || exercise.loadHint,
+      loadList(run.sets, compact) || exercise.loadHint,
     ]
       .filter(Boolean)
       .join(' · ');
   }
   const part = (sets: SetTarget[], run: (typeof runs)[number]) => {
-    const load = sameLoad ? '' : loadList(sets);
+    const load = sameLoad ? '' : loadList(sets, compact);
     const effort = sameEffort ? '' : effortList(sets);
     return [dose(sets), kindOf(run), load && `con ${load}`, effort && `(${effort})`]
       .filter(Boolean)
