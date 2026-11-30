@@ -1820,6 +1820,20 @@
   font-size: 0;
   gap: 0;
 }
+/* The label is hidden by size, so the picker has to get its own back: the open week is always named. */
+.week-bar .week-toolbar-picker .ui-date {
+  width: auto;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+.week-bar .week-toolbar-picker .ui-date .ui-select-value::before {
+  content: 'Semana del ';
+  color: var(--text-secondary);
+}
+.week-bar .week-toolbar,
+.week-bar .week-toolbar-picker {
+  align-items: center;
+}
 .week-bar .week-toolbar-picker input {
   width: 150px;
 }
@@ -1831,7 +1845,7 @@
   padding-inline: 12px;
 }
 .week-bar .week-bar-info {
-  flex: 1 1 200px;
+  flex: 1 1 130px;
   min-width: 0;
 }
 .week-bar .week-bar-meta {
@@ -1846,6 +1860,9 @@
   flex: 0 0 auto;
   padding-inline: 1rem;
   white-space: nowrap;
+}
+.week-bar .week-toolbar .segmented-option {
+  padding-inline: 0.6rem;
 }
 .week-editor {
   display: flex;
@@ -1922,6 +1939,13 @@
 }
 .week-blank strong {
   color: var(--text-primary);
+}
+/* Second line of the bar on a desktop: the tools, then the button that delivers the week, at the right edge. */
+@media (min-width: 901px) {
+
+  .week-bar > .week-bar-publish {
+    order: 3;
+  }
 }
 /* Published and unchanged: a quiet confirmation, not a call to action. */
 .week-bar-publish .week-published:disabled {
@@ -2822,4 +2846,13 @@
 .athlete-rail .athlete-note p {
   -webkit-line-clamp: 3;
   line-clamp: 3;
+}
+
+/* Second line of the week bar on a desktop: tools and the publish button share the right edge. */
+@media (min-width: 901px) {
+  .week-bar > .week-tools {
+    order: 2;
+    flex: 0 1 auto;
+    margin-left: auto;
+  }
 }

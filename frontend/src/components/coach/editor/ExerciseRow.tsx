@@ -120,6 +120,9 @@ function Cell<T>({
   );
 }
 
+/** Decimals the Spanish way in every cell (82,5); typing a point or a comma both work. */
+const comma = (value: string | number) => String(value).replace('.', ',');
+
 /** What the athlete did in one set, laid out in the same cells as the prescription beside it. */
 function PastSet({
   set,
@@ -151,7 +154,7 @@ function PastSet({
           data-none={value ? undefined : ''}
           aria-hidden
         >
-          {value || '–'}
+          {value ? comma(value) : '–'}
         </span>
       ))}
     </span>
@@ -604,7 +607,7 @@ export function ExerciseRow({
                     label={`${effort} de la serie ${i + 1}`}
                     hint={HINTS[effort]}
                     onProblem={setProblem}
-                    text={String((effort === 'RPE' ? row.rpe : row.rir) ?? '')}
+                    text={comma((effort === 'RPE' ? row.rpe : row.rir) ?? '')}
                     parse={effort === 'RPE' ? numberIn(1, 10, 0.5) : numberIn(0, 10, 1)}
                     onCommit={(value) =>
                       edit(
@@ -621,7 +624,7 @@ export function ExerciseRow({
                   label={`Carga de la serie ${i + 1} (${loadHeader})`}
                   hint={HINTS[mode]}
                   onProblem={setProblem}
-                  text={String(row.load?.amount ?? '')}
+                  text={comma(row.load?.amount ?? '')}
                   parse={numberIn(0, mode === 'KG' ? 2000 : 200, 0.25)}
                   onCommit={(value) => edit(i, { load: value == null ? null : loadOf(value) })}
                   onKeyDown={keys(i, 2)}

@@ -226,17 +226,19 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
       )}
     </div>
   );
+  // Outside the editor the toolbar wears the same bar, so the tabs never move between views.
+  const bar = <header className="week-bar">{toolbar}</header>;
   if (view === 'block')
     return (
       <div className="coach-planning-workspace flex flex-col gap-4">
         <AthleteEffort.Provider value={link.setup?.effortMethod ?? null}>
-          <BlockView link={link} lead={toolbar} onOpenWeek={openWeek} />
+          <BlockView link={link} lead={bar} onOpenWeek={openWeek} />
         </AthleteEffort.Provider>
       </div>
     );
   return (
     <div className="coach-planning-workspace flex flex-col gap-4">
-      {!ready && toolbar}
+      {!ready && bar}
       {assignments.isPending || draft.isPending || (fromProgram && programPlan.isPending) ? (
         <PendingCalendar link={link} from={from} focus={planningWeek} onSelect={pick} />
       ) : assignments.isError || draft.isError ? (
