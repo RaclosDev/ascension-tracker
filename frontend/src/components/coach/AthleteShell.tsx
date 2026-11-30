@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -28,6 +28,8 @@ const RECORD_ROUTES = ['registro', 'entrenos', 'comidas', 'pasos', 'peso'];
 const PROGRESS_VIEWS = ['registro', 'peso', 'pasos'];
 
 /** Links between the athlete's views. Only the roster filters and the origin travel with them. */
+const FILE_KEY = 'ascension_athlete_file';
+
 export function useAthleteLinks(linkId: string) {
   const [params] = useSearchParams();
   const fromReviews = params.get('origen') === 'revisiones';
@@ -163,6 +165,8 @@ export function AthleteShell({
   const goBack = back ?? links.back;
   const details = useAthleteDetails();
   const hasContext = !!(setup?.goal || setup?.equipment);
+  // Desktop rail: goal, equipment and note fold away so the menu sits right under the name.
+  const [fileOpen, setFileOpen] = useState(() => localStorage.getItem(FILE_KEY) === '1');
 
   // Fetch the other athlete pages ahead of time so switching tabs never blanks the header.
   useEffect(() => {
@@ -192,7 +196,7 @@ export function AthleteShell({
           <ArrowLeft size={16} aria-hidden />
           {goBack.label}
         </Link>
-        <header className="athlete-header">
+        <header className="athlete-header" data-folded={fileOpen ? undefined : ''}>
           <div className="athlete-identity">
             <ClientAvatar client={link.client} />
             <div className="min-w-0">
@@ -206,6 +210,19 @@ export function AthleteShell({
               )}
             </div>
           </div>
+          <button
+            type="button"
+            className="athlete-file-toggle"
+            aria-expanded={fileOpen}
+            onClick={() => {
+              localStorage.setItem(FILE_KEY, fileOpen ? '0' : '1');
+              setFileOpen(!fileOpen);
+            }}
+          >
+            <ChevronRight size={14} aria-hidden />
+            Ficha
+            <small>objetivo, material y nota</small>
+          </button>
           <div className="athlete-context-wrap">
             <dl className="athlete-context">
               <div>

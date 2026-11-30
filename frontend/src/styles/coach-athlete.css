@@ -2909,3 +2909,57 @@
     background: none;
   }
 }
+
+/* Desktop rail: the athlete's goal, equipment and note fold behind «Ficha» so the menu comes first. */
+.athlete-file-toggle {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .athlete-rail .athlete-file-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    margin: -4px -6px;
+    padding: 0 6px;
+    border-radius: 4px;
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+  }
+  .athlete-rail .athlete-file-toggle small {
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    font-weight: 400;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .athlete-rail .athlete-file-toggle svg {
+    flex: none;
+    transition: transform 0.15s ease;
+  }
+  .athlete-rail .athlete-file-toggle[aria-expanded='true'] svg {
+    transform: rotate(90deg);
+  }
+  .athlete-rail .athlete-file-toggle:hover {
+    background: var(--bg-glass);
+    color: var(--text-primary);
+  }
+  .athlete-rail .athlete-file-toggle:focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 1px;
+  }
+  .athlete-rail
+    .athlete-header[data-folded]
+    :is(.athlete-context-wrap, .athlete-note, .athlete-pin) {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .athlete-rail .athlete-file-toggle svg {
+    transition: none;
+  }
+}
