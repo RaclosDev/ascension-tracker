@@ -170,6 +170,7 @@ export function ExerciseRow({
   send,
   compact,
   detail,
+  hidden,
 }: {
   drag: DraggableProvided;
   index: number;
@@ -182,6 +183,8 @@ export function ExerciseRow({
   compact?: boolean;
   /** With room to spare: set by set from the start, beside what the athlete did last time. */
   detail?: boolean;
+  /** Kept in the list (so dragging and order still work) but not shown: another exercise is open. */
+  hidden?: boolean;
 }) {
   const name = exercise.exerciseName || exercise.exerciseId;
   const prefs = usePrescribing();
@@ -330,6 +333,7 @@ export function ExerciseRow({
       }}
       {...drag.draggableProps}
       className="set-card"
+      hidden={hidden}
       data-compact={compact ? '' : undefined}
       data-open={compact && open ? '' : undefined}
       style={drag.draggableProps.style}

@@ -99,7 +99,7 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
   // On a wide screen the open day takes the room and the calendar folds into a strip of days;
   // the coach can go back to the calendar, and it survives changing day or week.
   const [wide, setWide] = useState(
-    () => window.matchMedia?.('(min-width: 1100px)').matches ?? false,
+    () => window.matchMedia?.('(min-width: 900px)').matches ?? false,
   );
   const pick = (week: string, next: number | null) => {
     if (week > shiftWeek(weekDate(), 52)) return;
@@ -167,7 +167,7 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
         value={view}
         onChange={setView}
         options={[
-          { value: 'prepare', label: 'Calendario' },
+          { value: 'prepare', label: 'Semana' },
           { value: 'block', label: 'Bloque' },
           { value: 'review', label: 'Revisar lo hecho' },
         ]}

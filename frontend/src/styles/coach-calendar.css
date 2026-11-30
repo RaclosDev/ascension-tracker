@@ -1430,3 +1430,240 @@
     transition: none;
   }
 }
+
+/* The week as a grid: a column per training day, a line per exercise, rest days kept narrow. */
+.wg {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.wg-days {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wg-day {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  background: var(--bg-card);
+}
+.wg-day[data-rest] {
+  flex: 0 0 68px;
+  background: none;
+}
+/* Nothing planned yet: every day gets the same room to start from. */
+.wg-days:not(:has(.wg-day:not([data-rest]))) .wg-day {
+  flex: 1 1 0;
+}
+.wg-day[data-selected] {
+  border-color: var(--border-medium);
+}
+.wg-day[data-drop] {
+  border-color: var(--accent-primary);
+}
+.wg-head,
+.wg-line,
+.wg-add,
+.wg-rest,
+.wg-month {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.wg-head {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px 6px;
+}
+.wg-date {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.wg-date b {
+  font-size: 0.85rem;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+.wg-date svg {
+  align-self: center;
+  color: var(--accent-primary);
+}
+.wg-date small {
+  margin-left: auto;
+  font-size: 0.72rem;
+  text-transform: none;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.wg-day[data-today] .wg-date b {
+  color: var(--accent-primary);
+}
+.wg-title {
+  overflow: hidden;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wg-title[data-rest] {
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  white-space: normal;
+}
+.wg-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wg-line {
+  display: grid;
+  gap: 1px;
+  width: 100%;
+  min-height: 44px;
+  padding: 5px 10px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 0.78rem;
+  line-height: 1.3;
+}
+.wg-line b {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wg-line span {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.wg-line:hover,
+.wg-head:hover,
+.wg-add:hover,
+.wg-rest:hover:not(:disabled) {
+  background: var(--bg-glass);
+}
+.wg-line[aria-current] {
+  background: var(--bg-secondary);
+  box-shadow: inset 2px 0 0 var(--accent-primary);
+}
+.wg-add {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  margin-top: auto;
+  padding: 0 10px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+.wg-rest {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 4px;
+  color: var(--text-secondary);
+  text-align: center;
+}
+.wg-rest .wg-date {
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+}
+.wg-rest:disabled {
+  cursor: default;
+}
+.wg-month {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  min-height: 32px;
+  padding: 0 6px;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  text-decoration: underline;
+}
+.wg :is(.wg-head, .wg-line, .wg-add, .wg-rest, .wg-month):focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: -2px;
+}
+@media (max-width: 899px) {
+  .wg-days {
+    flex-direction: column;
+  }
+  .wg-day[data-rest] {
+    flex: 0 0 auto;
+  }
+  .wg-rest {
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 8px 10px;
+  }
+}
+/* One exercise open under the grid: the picker and the other panels only take room when asked for. */
+.week-support-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.day-session-all {
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.8rem;
+  text-decoration: underline;
+  cursor: pointer;
+  min-height: 32px;
+}
+.wg {
+  grid-template-columns: minmax(0, 1fr);
+}
+.wg-days,
+.wg-head,
+.wg-line {
+  min-width: 0;
+}
+.wg-day {
+  overflow: hidden;
+}
+/* A laptop keeps the seven days by giving up what repeats: the set count and the word "descanso". */
+@media (min-width: 900px) and (max-width: 1199px) {
+  .wg-day[data-rest] {
+    flex-basis: 44px;
+  }
+  .wg-date small,
+  .wg-rest .wg-title {
+    display: none;
+  }
+  .wg-head,
+  .wg-line,
+  .wg-add {
+    padding-inline: 8px;
+  }
+}

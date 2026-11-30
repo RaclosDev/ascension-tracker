@@ -13,7 +13,7 @@ export interface CoachTourStep {
  * screens while a day is open, or in the athlete preview.
  */
 const PLANNED =
-  '.cal-week[data-focus] .cal-session:not([data-state="free"]), .cal-strip-plan:not([data-rest]), [aria-label="Vista previa del programa"]';
+  '.cal-week[data-focus] .cal-session:not([data-state="free"]), .cal-strip-plan:not([data-rest]), .wg-title:not([data-rest]), [aria-label="Vista previa del programa"]';
 
 export const COACH_TOUR_STEPS: CoachTourStep[] = [
   {
@@ -99,7 +99,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
       {
         // Coming back from the week settings, the day has to be opened again.
         click:
-          '.cal-week[data-focus] .cal-cell:has(.cal-session:not([data-state="free"])) .cal-day, .cal-strip-day:has(.cal-strip-plan:not([data-rest]))',
+          '.cal-week[data-focus] .cal-cell:has(.cal-session:not([data-state="free"])) .cal-day, .cal-strip-day:has(.cal-strip-plan:not([data-rest])), .wg-day:not([data-rest]) .wg-head',
         until: '[data-tour="exercise-prescription"]',
       },
     ],

@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import toast from 'react-hot-toast';
 import {
+  CalendarDays,
   Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Copy,
-  Dumbbell,
   Eye,
   History,
   Library,
@@ -67,7 +67,7 @@ import { AthleteCalendar, longDate } from './calendar/AthleteCalendar';
 import { DayFacts } from './calendar/DayFacts';
 import { DaySession } from './calendar/DaySession';
 import { ExercisePanel } from './calendar/ExercisePanel';
-import { WeekStrip } from './calendar/WeekStrip';
+import { WeekGrid } from './calendar/WeekGrid';
 import { AthleteHistory } from './editor/prescribing';
 import { ProgramPreview } from './ProgramPreview';
 import { Select } from '@/components/ui/select';
@@ -226,6 +226,13 @@ export function WeekEditor({
   const drawer = useRef<HTMLElement>(null);
   // Wide, the day stays open and the panels become tabs beside it.
   const focused = wide && !!day && !preview;
+  // Under the week grid: the exercise open set by set, and whether the exercise picker is out.
+  const [openEx, setOpenEx] = useState<number | 'all' | null>(0);
+  const [adding, setAdding] = useState(false);
+  const openDay = (next: number, exercise: number | 'all' | null = 0) => {
+    setOpenEx(exercise);
+    onSelect(saved.weekStart, next);
+  };
   const view = focused ? 'day' : (panel ?? (day ? 'day' : null));
   // An opened panel may land above or below what is on screen: bring it into view and focus it.
   useEffect(() => {
@@ -302,10 +309,16 @@ export function WeekEditor({
         exercises: [...day.exercises, ...structuredClone(exercises)],
       })),
     );
+    // What was just added is what gets prescribed next.
+    if (dayIndex === day) setOpenEx((open) => (open === 'all' ? open : current));
   };
   const removeExercise = (dayIndex: number, index: number) => {
     const removed = findDay(program, 1, dayIndex)?.exercises[index];
     if (!removed) return;
+    if (dayIndex === day)
+      setOpenEx((open) =>
+        typeof open === 'number' && open >= index ? Math.max(0, open - 1) : open,
+      );
     editProgram(
       updateDay(program, 1, dayIndex, (day) => ({
         ...day,
@@ -439,6 +452,8 @@ export function WeekEditor({
   /** Opens the session wide with the cursor ready to look for an exercise. */
   const search = () => {
     onWide(true);
+    setPanel(null);
+    setAdding(true);
     setTimeout(
       () =>
         drawer.current
@@ -483,32 +498,7 @@ export function WeekEditor({
   // Nothing new for the athlete: the button steps back so "publish" is only loud when it does something.
   const upToDate = published && !draft.dirty && !saving;
   const nothingToPublish = program.days.length === 0 && saved.publishedVersion == null;
-  const panelTabs = focused ? (
-    <div className="week-support-tabs" role="group" aria-label="Paneles de apoyo">
-      <button
-        type="button"
-        data-week-panel="exercises"
-        aria-pressed={!panel}
-        onClick={() => setPanel(null)}
-      >
-        <Dumbbell size={16} aria-hidden />
-        Ejercicios
-      </button>
-      {PANELS.map(({ id, label, short, icon: Icon }) => (
-        <button
-          key={id}
-          type="button"
-          data-week-panel={id}
-          aria-label={label}
-          aria-pressed={panel === id}
-          onClick={() => setPanel(panel === id ? null : id)}
-        >
-          <Icon size={16} aria-hidden />
-          {short}
-        </button>
-      ))}
-    </div>
-  ) : (
+  const panelTabs =
     // Beside the athlete's view the panels have nothing to act on, so they step aside.
     !preview && (
       <div className="week-tools-group" role="group" aria-label="Paneles de apoyo">
@@ -525,8 +515,7 @@ export function WeekEditor({
           </button>
         ))}
       </div>
-    )
-  );
+    );
   const panelBodies = (
     <fieldset disabled={locked} className="cal-fieldset" hidden={!panel}>
       <div hidden={panel !== 'previous'} className="week-panel-body">
@@ -724,7 +713,7 @@ export function WeekEditor({
           </span>
         )}
         <div className="week-tools">
-          {!focused && panelTabs}
+          {panelTabs}
           <div className="week-tools-group">
             <details className="week-menu" data-tour="copy-menu" ref={copyMenu}>
               <summary className="btn btn-secondary">
@@ -843,6 +832,11 @@ export function WeekEditor({
                 </button>
               </div>
             </details>
+            {focused && (
+              <button type="button" className="btn btn-secondary" onClick={() => onWide(false)}>
+                <CalendarDays size={15} aria-hidden /> Ver el mes
+              </button>
+            )}
             <button
               type="button"
               className="btn btn-secondary"
@@ -974,6 +968,15 @@ export function WeekEditor({
           </button>
         </div>
       )}
+      <div className="week-context">
+        <WeekVolume program={program} last={lastWeek} />
+        {value.content.decision && (
+          <p className="week-decision" title={value.content.decision}>
+            <b>Tu nota de la semana{published && !draft.dirty ? '' : ' (sin publicar)'}:</b>{' '}
+            {value.content.decision}
+          </p>
+        )}
+      </div>
       {preview && <ProgramPreview program={program} />}
       <div
         className="cal-body"
@@ -981,11 +984,22 @@ export function WeekEditor({
         hidden={preview}
       >
         {focused && openWeek && day ? (
-          <WeekStrip
+          <WeekGrid
             week={openWeek}
+            sessionOf={(d) => findDay(program, 1, d)}
             selected={day}
-            onSelect={(next) => onSelect(saved.weekStart, next)}
-            onClose={() => onWide(false)}
+            openExercise={typeof openEx === 'number' ? openEx : null}
+            onOpenDay={(next) => openDay(next)}
+            onOpenExercise={(next, index) => openDay(next, index)}
+            onAddExercise={(next) => {
+              openDay(next, openEx === 'all' ? 'all' : null);
+              search();
+            }}
+            onAddSession={(next) => {
+              editProgram(addDay(program, 1, next));
+              openDay(next, null);
+              search();
+            }}
             drop={dropTarget}
             dragType={DRAG_TYPE}
             editable={!locked}
@@ -1031,9 +1045,7 @@ export function WeekEditor({
                     className="set-icon"
                     aria-label="Día anterior"
                     onClick={() =>
-                      day > 1
-                        ? onSelect(saved.weekStart, day - 1)
-                        : onSelect(shiftWeek(saved.weekStart, -1), 7)
+                      day > 1 ? openDay(day - 1) : onSelect(shiftWeek(saved.weekStart, -1), 7)
                     }
                   >
                     <ChevronLeft size={18} aria-hidden />
@@ -1043,9 +1055,7 @@ export function WeekEditor({
                     className="set-icon"
                     aria-label="Día siguiente"
                     onClick={() =>
-                      day < 7
-                        ? onSelect(saved.weekStart, day + 1)
-                        : onSelect(shiftWeek(saved.weekStart, 1), 1)
+                      day < 7 ? openDay(day + 1) : onSelect(shiftWeek(saved.weekStart, 1), 1)
                     }
                   >
                     <ChevronRight size={18} aria-hidden />
@@ -1073,12 +1083,17 @@ export function WeekEditor({
             </header>
             {view === 'day' && day && (
               <AthleteHistory.Provider value={history}>
-                <div className="week-panel-body cal-day-body" data-wide={focused ? '' : undefined}>
+                <div
+                  className="week-panel-body cal-day-body"
+                  data-wide={focused && (adding || panel) ? '' : undefined}
+                >
                   <div className="cal-day-main" {...(focused ? dropTarget(day) : {})}>
                     <fieldset disabled={locked} className="cal-fieldset">
                       <DaySession
                         key={day}
                         wide={focused}
+                        only={focused ? openEx : 'all'}
+                        onShowAll={focused ? (all) => setOpenEx(all ? 'all' : 0) : undefined}
                         onSearch={search}
                         label={`${WEEKDAY_LABELS[day - 1]} ${dateOf(day, 'dd/MM')}`}
                         weekday={dayName(day)}
@@ -1121,9 +1136,26 @@ export function WeekEditor({
                     </fieldset>
                     {facts && <DayFacts day={facts} link={link} only="training" />}
                   </div>
-                  {focused && (
+                  {focused && (adding || panel) && (
                     <div className="week-support">
-                      {panelTabs}
+                      <div className="week-support-head">
+                        <strong>
+                          {panel
+                            ? PANELS.find((option) => option.id === panel)?.label
+                            : 'Añadir ejercicio'}
+                        </strong>
+                        <button
+                          type="button"
+                          className="set-icon"
+                          aria-label="Cerrar"
+                          onClick={() => {
+                            setPanel(null);
+                            setAdding(false);
+                          }}
+                        >
+                          <X size={16} aria-hidden />
+                        </button>
+                      </div>
                       <div hidden={!!panel}>
                         <ExercisePanel
                           linkId={link.linkId}
@@ -1146,15 +1178,6 @@ export function WeekEditor({
             {!focused && panelBodies}
           </div>
         </aside>
-      </div>
-      <div className="week-context">
-        <WeekVolume program={program} last={lastWeek} />
-        {value.content.decision && (
-          <p className="week-decision">
-            {published && !draft.dirty ? 'Decisión publicada' : 'Decisión sin publicar'}:{' '}
-            {value.content.decision}
-          </p>
-        )}
       </div>
     </section>
   );
