@@ -14,6 +14,7 @@ import {
   NotebookPen,
   Pencil,
   X,
+  MoreHorizontal,
 } from 'lucide-react';
 import { addDays, format, parseISO } from 'date-fns';
 import { useSessionDraft } from '@/hooks/useSessionDraft';
@@ -209,12 +210,14 @@ export function WeekEditor({
     }
   };
   const copyMenu = useRef<HTMLDetailsElement>(null);
+  const moreMenu = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const close = (e: Event) => {
-      const menu = copyMenu.current;
-      if (!menu?.open) return;
-      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !menu.contains(e.target as Node))
-        menu.open = false;
+      for (const menu of [copyMenu.current, moreMenu.current]) {
+        if (!menu?.open) continue;
+        if (e instanceof KeyboardEvent ? e.key === 'Escape' : !menu.contains(e.target as Node))
+          menu.open = false;
+      }
     };
     document.addEventListener('pointerdown', close);
     document.addEventListener('keydown', close);
@@ -489,9 +492,9 @@ export function WeekEditor({
           : published
             ? 'Semana publicada'
             : saved.publishedVersion != null
-              ? 'Cambios guardados · publica para que el atleta los vea'
+              ? 'Cambios guardados · sin publicar'
               : saved.version > 0
-                ? 'Borrador guardado · el atleta aún no lo ve'
+                ? 'Borrador guardado · sin publicar'
                 : programWeek
                   ? `Semana ${programWeek.week} de ${programWeek.weeks} de «${programWeek.name}» · si la cambias, solo cambia esta semana`
                   : 'Semana sin preparar';
@@ -631,6 +634,162 @@ export function WeekEditor({
       </div>
     </fieldset>
   );
+  const previewButton = (
+    <button
+      type="button"
+      className="btn btn-secondary"
+      disabled={locked}
+      data-tour="student-preview"
+      aria-pressed={preview}
+      onClick={() => setPreview(!preview)}
+    >
+      {preview ? <Pencil size={15} aria-hidden /> : <Eye size={15} aria-hidden />}
+      {preview ? 'Volver al editor' : 'Vista del atleta'}
+    </button>
+  );
+  const tools = (
+    <div className="week-tools">
+      {panelTabs}
+      <div className="week-tools-group">
+        <details className="week-menu" data-tour="copy-menu" ref={copyMenu}>
+          <summary className="btn btn-secondary">
+            <Copy size={15} aria-hidden /> Copiar
+            <ChevronDown size={14} aria-hidden />
+          </summary>
+          <div
+            className="week-menu-items"
+            onClick={(e) => {
+              if ((e.target as HTMLElement).closest('button')) copyMenu.current!.open = false;
+            }}
+          >
+            <button
+              type="button"
+              data-tour="copy-week"
+              disabled={locked || !previous.data || previous.isFetching}
+              title={
+                !locked && !previous.data && !previous.isFetching
+                  ? 'No hay una semana anterior publicada de la que partir'
+                  : undefined
+              }
+              onClick={async () => {
+                if (!lastWeek) return;
+                if (!lastWeek.days.length) {
+                  setError('El programa anterior no contiene sesiones para esa semana.');
+                  return;
+                }
+                if (
+                  program.days.length &&
+                  !(await confirmAction({
+                    title: 'Copiar semana anterior',
+                    description:
+                      'Se sustituirán los días y notas públicas del borrador por la semana anterior. Las notas privadas y la decisión se conservan.',
+                    confirmLabel: 'Copiar semana',
+                    destructive: true,
+                  }))
+                )
+                  return;
+                editProgram({ ...structuredClone(lastWeek), name: program.name });
+                setPanel((current) => (current === 'previous' ? null : current));
+              }}
+            >
+              Copiar semana anterior
+              <small>Parte de lo que pautaste la semana pasada</small>
+            </button>
+            <button
+              type="button"
+              title={
+                !locked && (!source || !lastWeek?.days.length)
+                  ? 'No hay una semana anterior publicada de la que partir'
+                  : 'Copia la semana anterior con las cargas y repeticiones que el atleta registró'
+              }
+              disabled={locked || !source || !lastWeek?.days.length || copyingDone}
+              onClick={async () => {
+                if (!lastWeek || !source) return;
+                if (
+                  program.days.length &&
+                  !(await confirmAction({
+                    title: 'Copiar lo registrado',
+                    description:
+                      'Se sustituirán los días del borrador por la semana anterior, con las cargas y repeticiones que el atleta registró. Las notas privadas y la decisión se conservan.',
+                    confirmLabel: 'Copiar lo registrado',
+                    destructive: true,
+                  }))
+                )
+                  return;
+                setCopyingDone(true);
+                try {
+                  const done = await fetchDone(
+                    saved.linkId,
+                    source.id,
+                    shiftWeek(saved.weekStart, -1),
+                  );
+                  const next = withDone(structuredClone(lastWeek), done);
+                  if (!next.changed) {
+                    setError(
+                      'El atleta no registró ningún ejercicio de la semana anterior. Usa «Copiar semana anterior» para partir de lo pautado.',
+                    );
+                    return;
+                  }
+                  editProgram({ ...next.program, name: program.name });
+                  toast.success(
+                    `Copiado lo que hizo en ${next.changed} ${next.changed === 1 ? 'ejercicio' : 'ejercicios'}; el resto queda como estaba pautado`,
+                  );
+                } catch (e) {
+                  setError(
+                    apiErrorMessage(e, 'No se pudieron cargar los entrenamientos registrados'),
+                  );
+                } finally {
+                  setCopyingDone(false);
+                }
+              }}
+            >
+              {copyingDone ? 'Copiando…' : 'Copiar lo registrado'}
+              <small>La semana pasada con los kilos y repeticiones que hizo</small>
+            </button>
+            <button
+              type="button"
+              disabled={!program.days.length}
+              title={
+                program.days.length
+                  ? 'Copia la semana como texto para pegarla en un mensaje'
+                  : 'Añade alguna sesión para poder copiarla'
+              }
+              onClick={() =>
+                void navigator.clipboard
+                  .writeText(weekText(program, saved.weekStart))
+                  .then(() => toast.success('Semana copiada como texto'))
+                  .catch(() => toast.error('No se pudo copiar. Revisa los permisos del navegador.'))
+              }
+            >
+              Copiar como texto
+              <small>Para pegar esta semana en un mensaje</small>
+            </button>
+          </div>
+        </details>
+        {focused && (
+          <button type="button" className="btn btn-secondary" onClick={() => onWide(false)}>
+            <CalendarDays size={15} aria-hidden /> Ver el mes
+          </button>
+        )}
+        {!preview && previewButton}
+      </div>
+    </div>
+  );
+  const gridOpen = !!(focused && openWeek && day);
+  const context = (
+    <div className="week-context">
+      <WeekVolume program={program} last={lastWeek} />
+      <span className="week-intent" title="Tipo de semana">
+        {INTENTS[value.content.intent]}
+      </span>
+      {value.content.decision && (
+        <p className="week-decision" title={value.content.decision}>
+          <b>Tu nota de la semana{published && !draft.dirty ? '' : ' (sin publicar)'}:</b>{' '}
+          {value.content.decision}
+        </p>
+      )}
+    </div>
+  );
   return (
     <section className="week-editor min-w-0" aria-label="Preparar semana">
       <header className="week-bar">
@@ -657,10 +816,6 @@ export function WeekEditor({
                 Reintentar
               </button>
             )}
-            <p className="coach-week-counts">
-              {program.days.length} {program.days.length === 1 ? 'sesión' : 'sesiones'} ·{' '}
-              {INTENTS[value.content.intent]}
-            </p>
           </div>
         </div>
         {canEdit && (
@@ -712,144 +867,25 @@ export function WeekEditor({
             </button>
           </span>
         )}
-        <div className="week-tools">
-          {panelTabs}
-          <div className="week-tools-group">
-            <details className="week-menu" data-tour="copy-menu" ref={copyMenu}>
-              <summary className="btn btn-secondary">
-                <Copy size={15} aria-hidden /> Copiar
-                <ChevronDown size={14} aria-hidden />
-              </summary>
-              <div
-                className="week-menu-items"
-                onClick={(e) => {
-                  if ((e.target as HTMLElement).closest('button')) copyMenu.current!.open = false;
-                }}
-              >
-                <button
-                  type="button"
-                  data-tour="copy-week"
-                  disabled={locked || !previous.data || previous.isFetching}
-                  title={
-                    !locked && !previous.data && !previous.isFetching
-                      ? 'No hay una semana anterior publicada de la que partir'
-                      : undefined
-                  }
-                  onClick={async () => {
-                    if (!lastWeek) return;
-                    if (!lastWeek.days.length) {
-                      setError('El programa anterior no contiene sesiones para esa semana.');
-                      return;
-                    }
-                    if (
-                      program.days.length &&
-                      !(await confirmAction({
-                        title: 'Copiar semana anterior',
-                        description:
-                          'Se sustituirán los días y notas públicas del borrador por la semana anterior. Las notas privadas y la decisión se conservan.',
-                        confirmLabel: 'Copiar semana',
-                        destructive: true,
-                      }))
-                    )
-                      return;
-                    editProgram({ ...structuredClone(lastWeek), name: program.name });
-                    setPanel((current) => (current === 'previous' ? null : current));
-                  }}
-                >
-                  Copiar semana anterior
-                  <small>Parte de lo que pautaste la semana pasada</small>
-                </button>
-                <button
-                  type="button"
-                  title={
-                    !locked && (!source || !lastWeek?.days.length)
-                      ? 'No hay una semana anterior publicada de la que partir'
-                      : 'Copia la semana anterior con las cargas y repeticiones que el atleta registró'
-                  }
-                  disabled={locked || !source || !lastWeek?.days.length || copyingDone}
-                  onClick={async () => {
-                    if (!lastWeek || !source) return;
-                    if (
-                      program.days.length &&
-                      !(await confirmAction({
-                        title: 'Copiar lo registrado',
-                        description:
-                          'Se sustituirán los días del borrador por la semana anterior, con las cargas y repeticiones que el atleta registró. Las notas privadas y la decisión se conservan.',
-                        confirmLabel: 'Copiar lo registrado',
-                        destructive: true,
-                      }))
-                    )
-                      return;
-                    setCopyingDone(true);
-                    try {
-                      const done = await fetchDone(
-                        saved.linkId,
-                        source.id,
-                        shiftWeek(saved.weekStart, -1),
-                      );
-                      const next = withDone(structuredClone(lastWeek), done);
-                      if (!next.changed) {
-                        setError(
-                          'El atleta no registró ningún ejercicio de la semana anterior. Usa «Copiar semana anterior» para partir de lo pautado.',
-                        );
-                        return;
-                      }
-                      editProgram({ ...next.program, name: program.name });
-                      toast.success(
-                        `Copiado lo que hizo en ${next.changed} ${next.changed === 1 ? 'ejercicio' : 'ejercicios'}; el resto queda como estaba pautado`,
-                      );
-                    } catch (e) {
-                      setError(
-                        apiErrorMessage(e, 'No se pudieron cargar los entrenamientos registrados'),
-                      );
-                    } finally {
-                      setCopyingDone(false);
-                    }
-                  }}
-                >
-                  {copyingDone ? 'Copiando…' : 'Copiar lo registrado'}
-                  <small>La semana pasada con los kilos y repeticiones que hizo</small>
-                </button>
-                <button
-                  type="button"
-                  disabled={!program.days.length}
-                  title={
-                    program.days.length
-                      ? 'Copia la semana como texto para pegarla en un mensaje'
-                      : 'Añade alguna sesión para poder copiarla'
-                  }
-                  onClick={() =>
-                    void navigator.clipboard
-                      .writeText(weekText(program, saved.weekStart))
-                      .then(() => toast.success('Semana copiada como texto'))
-                      .catch(() =>
-                        toast.error('No se pudo copiar. Revisa los permisos del navegador.'),
-                      )
-                  }
-                >
-                  Copiar como texto
-                  <small>Para pegar esta semana en un mensaje</small>
-                </button>
-              </div>
-            </details>
-            {focused && (
-              <button type="button" className="btn btn-secondary" onClick={() => onWide(false)}>
-                <CalendarDays size={15} aria-hidden /> Ver el mes
-              </button>
-            )}
-            <button
-              type="button"
-              className="btn btn-secondary"
-              disabled={locked}
-              data-tour="student-preview"
-              aria-pressed={preview}
-              onClick={() => setPreview(!preview)}
-            >
-              {preview ? <Pencil size={15} aria-hidden /> : <Eye size={15} aria-hidden />}
-              {preview ? 'Volver al editor' : 'Vista del atleta'}
-            </button>
-          </div>
-        </div>
+        {preview && previewButton}
+        {isCoachTourFrame() ? (
+          tools
+        ) : (
+          <details
+            className="week-more"
+            ref={moreMenu}
+            data-active={panel ? '' : undefined}
+            onClick={(e) => {
+              // An action closes the menu; opening «Copiar» inside it does not.
+              if ((e.target as HTMLElement).closest('button')) moreMenu.current!.open = false;
+            }}
+          >
+            <summary className="btn btn-secondary" aria-label="Más acciones" title="Más acciones">
+              <MoreHorizontal size={18} aria-hidden />
+            </summary>
+            {tools}
+          </details>
+        )}
       </header>
       {error && <p role="alert">{error}</p>}
       {saved.linkedFrom ? (
@@ -968,15 +1004,7 @@ export function WeekEditor({
           </button>
         </div>
       )}
-      <div className="week-context">
-        <WeekVolume program={program} last={lastWeek} />
-        {value.content.decision && (
-          <p className="week-decision" title={value.content.decision}>
-            <b>Tu nota de la semana{published && !draft.dirty ? '' : ' (sin publicar)'}:</b>{' '}
-            {value.content.decision}
-          </p>
-        )}
-      </div>
+      {!gridOpen && context}
       {preview && <ProgramPreview program={program} />}
       <div
         className="cal-body"
@@ -1003,6 +1031,7 @@ export function WeekEditor({
             drop={dropTarget}
             dragType={DRAG_TYPE}
             editable={!locked}
+            footer={context}
           />
         ) : (
           <AthleteCalendar

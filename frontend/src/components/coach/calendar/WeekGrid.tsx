@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { format, parseISO } from 'date-fns';
 import { CalendarDays, Check, Plus } from 'lucide-react';
 import type { CalendarWeek } from '@/lib/coach/calendar';
@@ -22,6 +23,7 @@ export function WeekGrid({
   drop,
   dragType = '',
   editable = false,
+  footer,
 }: {
   week: CalendarWeek;
   /** The draft's session for a weekday (1 = Monday): what is on screen, saved or not. */
@@ -38,6 +40,8 @@ export function WeekGrid({
   drop?: (dayIndex: number) => DropProps;
   dragType?: string;
   editable?: boolean;
+  /** The week's load, at the foot of the grid. */
+  footer?: ReactNode;
 }) {
   const blank = week.days.every((day) => !sessionOf(day.dayIndex));
   return (
@@ -140,6 +144,7 @@ export function WeekGrid({
           );
         })}
       </ol>
+      {footer && <div className="wg-foot">{footer}</div>}
       {onMonth && (
         <button type="button" className="wg-month" onClick={onMonth}>
           <CalendarDays size={14} aria-hidden /> Ver el mes

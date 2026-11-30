@@ -2963,3 +2963,221 @@
     transition: none;
   }
 }
+
+/* ---- Week bar on one line: views, the open week, a short status, «···» and publish. ---- */
+@media (min-width: 901px) {
+  .week-bar {
+    flex-wrap: nowrap;
+    gap: 14px;
+  }
+  .week-bar > .week-toolbar {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+  }
+  .week-bar > .week-bar-info {
+    order: 1;
+    flex: 1 1 0;
+    display: flex;
+    justify-content: flex-end;
+  }
+  .week-bar .week-bar-meta {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: baseline;
+    gap: 10px;
+    min-width: 0;
+    white-space: nowrap;
+  }
+  .week-bar .week-bar-meta [role='status'] {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: 600;
+  }
+  .week-bar .week-bar-meta .coach-week-counts {
+    margin: 0;
+    color: var(--text-muted);
+    font-weight: 400;
+  }
+  .week-bar > .btn[data-tour='student-preview'] {
+    order: 2;
+  }
+  .week-bar > .week-more {
+    order: 3;
+  }
+  .week-bar > .week-bar-publish {
+    order: 4;
+  }
+}
+/* The arrows and the date read as one quiet control instead of three boxes. */
+.week-bar .week-toolbar-picker {
+  gap: 0;
+}
+.week-bar .week-toolbar-picker > .btn,
+.week-bar .week-toolbar-picker .ui-date {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+.week-bar .week-toolbar-picker > .btn {
+  color: var(--text-secondary);
+}
+.week-bar .week-toolbar-picker > .btn:hover:not(:disabled),
+.week-bar .week-toolbar-picker .ui-date:hover {
+  background: var(--bg-glass);
+  color: var(--text-primary);
+}
+.week-bar .week-toolbar-picker .ui-date {
+  font-weight: 600;
+}
+.week-bar .week-toolbar-picker .ui-date .ui-select-value::before {
+  content: none;
+}
+
+/* «···»: everything that supports the week without being the week. */
+.week-more {
+  position: relative;
+  flex: none;
+}
+.week-more > summary {
+  list-style: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.week-more > summary::-webkit-details-marker {
+  display: none;
+}
+.week-more > summary:hover,
+.week-more[open] > summary {
+  background: var(--bg-glass);
+  color: var(--text-primary);
+}
+/* A panel is open from the menu: the dots say so. */
+.week-more[data-active] > summary {
+  color: var(--accent-primary);
+}
+.week-bar .week-more > .week-tools {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  display: grid;
+  gap: 2px;
+  width: 280px;
+  max-width: calc(100vw - 32px);
+  padding: 6px;
+  border: 1px solid var(--border-medium);
+  border-radius: 6px;
+  background: var(--bg-secondary);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
+}
+.week-more .week-tools-group {
+  display: grid;
+  gap: 2px;
+}
+.week-bar .week-more .week-tools .btn,
+.week-bar .week-more .week-tools .btn-secondary:not([aria-pressed='true']) {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 40px;
+  padding-inline: 10px;
+  border-color: transparent;
+  color: var(--text-primary);
+  font-size: 0.88rem;
+}
+.week-more .week-menu > summary svg:last-child {
+  margin-left: auto;
+}
+.week-more .week-menu-items {
+  position: static;
+  min-width: 0;
+  margin: 2px 0 4px 10px;
+  padding: 0 0 0 6px;
+  border: 0;
+  border-left: 1px solid var(--border-subtle);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* The week's load closes the grid it describes. */
+.wg-foot {
+  padding: 2px 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+}
+.wg-foot .week-context {
+  gap: 0 20px;
+}
+@media (min-width: 901px) {
+  .week-bar > .week-bar-info {
+    flex: 1 1 auto;
+  }
+  .week-bar .week-bar-meta p {
+    white-space: nowrap;
+  }
+  .week-bar .week-toolbar .segmented {
+    width: auto;
+  }
+  .week-bar .week-toolbar .segmented .segmented-option {
+    flex: 0 0 auto;
+    min-width: 0;
+    padding-inline: 14px;
+  }
+}
+.week-volume > summary .week-volume-change {
+  color: var(--text-muted);
+}
+.week-volume > summary .week-volume-jump {
+  color: var(--color-warning, #fbbf24);
+}
+.week-intent {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+.week-bar .week-bar-publish .btn {
+  white-space: nowrap;
+}
+.week-bar > .week-bar-publish {
+  flex: none;
+}
+/* The menu's rows fill it; the bar's right-aligned tools would bunch them at one side. */
+.week-bar .week-more > .week-tools {
+  justify-content: stretch;
+  justify-items: stretch;
+}
+/* A narrow desktop has no room for the status on the same line: it takes its own, under the views. */
+@media (min-width: 901px) and (max-width: 1279px) {
+  .week-bar {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .week-bar .week-toolbar {
+    gap: 8px;
+  }
+  .week-bar .week-toolbar .segmented .segmented-option {
+    padding-inline: 9px;
+  }
+  .week-bar .week-bar-publish .btn {
+    padding-inline: 14px;
+  }
+  .week-bar > .week-more,
+  .week-bar > .btn[data-tour='student-preview'] {
+    margin-left: auto;
+  }
+  .week-bar > .btn[data-tour='student-preview'] + .week-more {
+    margin-left: 0;
+  }
+  .week-bar > .week-bar-info {
+    order: 5;
+    flex: 1 0 100%;
+    justify-content: flex-start;
+  }
+}

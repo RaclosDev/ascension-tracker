@@ -7,13 +7,13 @@ import { formatNumber } from '../../../utils/formatNumber';
 const KEY = 'coach-week-volume-open';
 const kg = (value: number) => `${formatNumber(value, 1)} kg`;
 
-/** Work sets per muscle group for the week on screen, against the week before. */
 /** "+29 %" against last week's tonnage. */
 function change(now: number, before: number) {
   const percent = Math.round(((now - before) / before) * 100);
   return `${percent > 0 ? '+' : percent < 0 ? '−' : ''}${Math.abs(percent)} %`;
 }
 
+/** Work sets per muscle group for the week on screen, against the week before. */
 export function WeekVolume({ program, last }: { program: Program; last: Program | null }) {
   const { muscleOf } = usePrescribing();
   const [open, setOpen] = useState(() => localStorage.getItem(KEY) === '1');
@@ -31,21 +31,28 @@ export function WeekVolume({ program, last }: { program: Program; last: Program 
       }}
     >
       <summary>
-        <strong>Carga de la semana</strong>
+        <span className="sr-only">Carga de la semana: </span>
         <span>
-          {volume.sets} series
+          <strong>{volume.sets} series</strong>
           {volume.tonnage > 0 && ` · ${kg(volume.tonnage)}`}
           {volume.tonnage > 0 && !!volume.tonnageBefore && (
-            <span title={`Semana pasada: ${kg(volume.tonnageBefore)} estimados`}>
+            <span
+              className="week-volume-change"
+              title={`Kilos estimados. Semana pasada: ${kg(volume.tonnageBefore)}`}
+            >
               {' '}
-              ({change(volume.tonnage, volume.tonnageBefore)} sobre la semana pasada)
+              ({change(volume.tonnage, volume.tonnageBefore)})
             </span>
           )}
         </span>
         {jumps.length > 0 && (
-          <span className="week-volume-jump">
-            Sube más de un 30 %:{' '}
-            {jumps.map((group) => `${group.label} (${group.before} → ${group.sets})`).join(', ')}
+          <span
+            className="week-volume-jump"
+            title="Sube más de un 30 % respecto a la semana pasada"
+          >
+            {jumps
+              .map((group) => `${group.label} sube de ${group.before} a ${group.sets}`)
+              .join(' · ')}
           </span>
         )}
       </summary>
