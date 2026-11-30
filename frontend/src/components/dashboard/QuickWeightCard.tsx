@@ -45,7 +45,7 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
     const initial = todayWeight ?? recentWeight;
     if (initial === undefined) return;
     seeded.current = true;
-    setQuickWeight((current) => (current === '' ? initial.toString() : current));
+    setQuickWeight((current) => (current === '' ? initial.toString().replace('.', ',') : current));
   }, [todayWeight, recentWeight]);
 
   const invalidateQueries = useCallback(() => {
@@ -59,7 +59,7 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
     try {
       if (previous === undefined) await api.delete(`/weights/${date}`);
       else await api.post('/weights', { date, weight: previous });
-      setQuickWeight(previous === undefined ? '' : previous.toString());
+      setQuickWeight(previous === undefined ? '' : previous.toString().replace('.', ','));
       invalidateQueries();
       toast.success(previous === undefined ? 'Peso eliminado' : `Peso restaurado: ${previous} kg`);
     } catch {

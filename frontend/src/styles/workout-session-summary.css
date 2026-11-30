@@ -302,3 +302,16 @@
     border-radius: 0;
   }
 }
+
+/* On a phone the three figures stay on one line. */
+@media (max-width: 999px) {
+  .wk-history .workout-session-stats {
+    flex-wrap: nowrap;
+  }
+  .wk-history .workout-session-stats > div {
+    padding-right: 10px;
+  }
+  .wk-history .workout-session-stats > div + div {
+    padding-left: 10px;
+  }
+}
