@@ -52,9 +52,8 @@ export default function NutritionSection({
                 <div key={day.key}>
                   <dt>{day.label}</dt>
                   <dd>
-                    <b>{formatNumber(current[day.key].kcal)} kcal</b> · P{' '}
-                    {current[day.key].protein} g · C {current[day.key].carbs} g · G{' '}
-                    {current[day.key].fat} g
+                    <b>{formatNumber(current[day.key].kcal)} kcal</b> · P {current[day.key].protein}{' '}
+                    g · C {current[day.key].carbs} g · G {current[day.key].fat} g
                   </dd>
                 </div>
               ))}

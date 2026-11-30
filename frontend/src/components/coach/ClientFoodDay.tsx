@@ -56,8 +56,8 @@ export function ClientFoodDay({ linkId, date }: { linkId: string; date: string }
                   <div className="coach-quick-food-nutrients">
                     <strong>{formatNumber(log.kcal)} kcal</strong>
                     <span className="coach-muted">
-                      P {formatNumber(log.protein, 1)} · C {formatNumber(log.carbs, 1)} · G {formatNumber(log.fat, 1)}{' '}
-                      g
+                      P {formatNumber(log.protein, 1)} · C {formatNumber(log.carbs, 1)} · G{' '}
+                      {formatNumber(log.fat, 1)} g
                     </span>
                   </div>
                 </li>

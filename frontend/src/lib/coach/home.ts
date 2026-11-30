@@ -60,8 +60,7 @@ export function nextWeekDeadline(today = new Date()) {
 
 export const shortDate = (iso: string) => format(parseISO(iso), 'd MMM', { locale: es });
 
-export const kilos = (value: number) =>
-  `${formatNumber(value, 1)} kg`;
+export const kilos = (value: number) => `${formatNumber(value, 1)} kg`;
 
 export function daysUntilText(iso: string, today = new Date()) {
   const days = differenceInCalendarDays(parseISO(iso), today);

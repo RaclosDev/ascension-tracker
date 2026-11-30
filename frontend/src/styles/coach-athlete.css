@@ -1899,6 +1899,37 @@
   align-items: center;
   gap: 8px;
 }
+/* A publish button that cannot do anything yet must not look ready. */
+.week-bar-publish .btn-primary:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+/* An unplanned week: one obvious way to start, the way a coach duplicates last week's sheet. */
+.week-blank {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+}
+.week-blank p {
+  margin: 0;
+  color: var(--text-secondary);
+}
+.week-blank strong {
+  color: var(--text-primary);
+}
+/* Published and unchanged: a quiet confirmation, not a call to action. */
+.week-bar-publish .week-published:disabled {
+  opacity: 1;
+  border-color: var(--border-subtle);
+  color: var(--color-success, #4ade80);
+  cursor: default;
+}
 /* Load and the week's decision share one line; the muscle-group detail opens below it. */
 .week-context {
   display: flex;

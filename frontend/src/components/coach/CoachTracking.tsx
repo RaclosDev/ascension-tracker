@@ -98,7 +98,10 @@ export function CoachTracking({
                   <div className="calendar-day-date">{format(date, 'd MMM', { locale: es })}</div>
                   <div className="coach-tracking-cells">
                     {weights && (
-                      <Cell value={day.weight == null ? null : formatBodyKg(day.weight)} unit="kg" />
+                      <Cell
+                        value={day.weight == null ? null : formatBodyKg(day.weight)}
+                        unit="kg"
+                      />
                     )}
                     {steps && (
                       <Cell

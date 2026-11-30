@@ -17,8 +17,7 @@ export function esNumber(maxDecimals = 0): Intl.NumberFormat {
 }
 
 /** A number as text: `formatNumber(2755)` is "2.755", `formatNumber(102.5, 1)` is "102,5". */
-export const formatNumber = (value: number, maxDecimals = 0) =>
-  esNumber(maxDecimals).format(value);
+export const formatNumber = (value: number, maxDecimals = 0) => esNumber(maxDecimals).format(value);
 
 /** A typed or stored amount ("102.5", 102.5, "87,4") in the app's format; text that is no number stays as it is. */
 export function formatAmount(value: string | number, maxDecimals = 2): string {

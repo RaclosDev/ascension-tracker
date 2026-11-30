@@ -59,20 +59,24 @@ export function DaySession({
   const list = useRef<HTMLOListElement | null>(null);
   const before = useRef(day?.exercises.length ?? 0);
   const count = day?.exercises.length ?? 0;
+  const hasDay = !!day;
+  const existed = useRef(hasDay);
   // A picked exercise is ready to be prescribed: the cursor lands on its first cell.
   useEffect(() => {
-    const grew = count > before.current;
+    // One more exercise is a pick; a whole session appearing (copied day or week) must not move the page.
+    const grew = count === before.current + 1 && existed.current;
     before.current = count;
+    existed.current = hasDay;
     if (grew && wide)
       list.current
         ?.querySelector<HTMLElement>(':scope > li:last-of-type [data-cell="0:0"]')
         ?.focus();
-  }, [count, wide]);
+  }, [count, wide, hasDay]);
 
   if (!day)
     return (
       <div className="day-empty">
-        <p>{readOnly ? 'No había sesión pautada este día.' : 'Día de descanso: sin sesión.'}</p>
+        <p>{readOnly ? 'No había sesión pautada este día.' : 'Este día no tiene sesión.'}</p>
         {!readOnly && (
           <div className="day-empty-actions">
             <button

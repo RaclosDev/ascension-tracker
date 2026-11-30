@@ -50,10 +50,12 @@ export function WeekStrip({
       )}
       <ol>
         {week.days.map((day) => {
+          // A week with no session at all has not been planned yet: seven rest days would be a lie.
+          const blank = week.days.every((d) => !d.session);
           const count = day.session?.exercises.length ?? 0;
           const movable = editable && !!day.session;
           const shown = fact?.(day) ?? {
-            title: day.session ? day.session.name || 'Sesión' : 'Descanso',
+            title: day.session ? day.session.name || 'Sesión' : blank ? 'Sin preparar' : 'Descanso',
             detail: day.session && `${count} ${count === 1 ? 'ejercicio' : 'ejercicios'}`,
             muted: !day.session,
           };

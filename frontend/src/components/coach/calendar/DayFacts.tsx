@@ -164,9 +164,7 @@ export function DayFacts({
             </span>
             <span>
               <Footprints size={14} aria-hidden />
-              {day.steps != null
-                ? `${esNumber().format(day.steps)} pasos`
-                : 'Sin pasos'}
+              {day.steps != null ? `${esNumber().format(day.steps)} pasos` : 'Sin pasos'}
             </span>
           </p>
           <p className="day-fact-links">

@@ -37,7 +37,11 @@ export function PowerAttemptsEditor({
       <dl className="pw-best" aria-live="polite">
         <div>
           <dt>Total previsto</dt>
-          <dd>{totals.planned === null ? 'Faltan cargas previstas' : `${formatAmount(totals.planned)} kg`}</dd>
+          <dd>
+            {totals.planned === null
+              ? 'Faltan cargas previstas'
+              : `${formatAmount(totals.planned)} kg`}
+          </dd>
         </div>
         <div>
           <dt>{totals.finished ? 'Total registrado' : 'Total provisional'}</dt>

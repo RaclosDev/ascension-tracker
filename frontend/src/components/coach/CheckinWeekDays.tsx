@@ -109,11 +109,7 @@ export function CheckinWeekDays({ link, week }: { link: CoachClient; week: strin
                     data-empty={kcalDay == null ? '' : undefined}
                   >
                     <dt className="sr-only">Comida</dt>
-                    <dd>
-                      {kcalDay == null
-                        ? '—'
-                        : `${formatNumber(kcalDay)} kcal`}
-                    </dd>
+                    <dd>{kcalDay == null ? '—' : `${formatNumber(kcalDay)} kcal`}</dd>
                   </div>
                 )}
                 {body && (

@@ -50,7 +50,8 @@ export function NutritionPlanHistory({ linkId }: { linkId: string }) {
                       {version.status === 'ACTIVE' ? 'Activa' : 'Finalizada'}
                     </p>
                     <p className="text-sm">
-                      Entreno {formatNumber(version.training.kcal)} kcal · Descanso {formatNumber(version.rest.kcal)} kcal
+                      Entreno {formatNumber(version.training.kcal)} kcal · Descanso{' '}
+                      {formatNumber(version.rest.kcal)} kcal
                     </p>
                     {version.endedAt && (
                       <p className="text-xs">Finalizada el {formatCoachDate(version.endedAt)}</p>

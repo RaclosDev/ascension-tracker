@@ -31,7 +31,12 @@ function goalText(goal?: SetTarget) {
         ? `${formatAmount(goal.load.resolvedKg)} kg`
         : `${formatAmount(goal.load.amount)} %`
     : '';
-  const effort = goal.rpe != null ? `RPE ${formatAmount(goal.rpe)}` : goal.rir != null ? `RIR ${formatAmount(goal.rir)}` : '';
+  const effort =
+    goal.rpe != null
+      ? `RPE ${formatAmount(goal.rpe)}`
+      : goal.rir != null
+        ? `RIR ${formatAmount(goal.rir)}`
+        : '';
   return [repsText(goal), effort, load].filter(Boolean).join(' · ') || '—';
 }
 
@@ -183,7 +188,11 @@ export function WorkoutReview({
                           {shortReps && <span className="sr-only"> (por debajo del objetivo)</span>}
                         </td>
                         <td>
-                          {rir ? `RIR ${formatAmount(set.rir ?? '')}` : set.rpe ? `RPE ${formatAmount(set.rpe)}` : '—'}
+                          {rir
+                            ? `RIR ${formatAmount(set.rir ?? '')}`
+                            : set.rpe
+                              ? `RPE ${formatAmount(set.rpe)}`
+                              : '—'}
                           {delta != null && delta !== 0 && (
                             <span
                               className="wr-delta"

@@ -86,8 +86,8 @@ export default function PlannedMealsCard({
                 </div>
                 <div className="font-bold text-white truncate">{planned.name}</div>
                 <div className="text-sm truncate" style={{ color: 'var(--text-secondary)' }}>
-                  {servingsLabel(planned.servings)} · {formatNumber(planned.kcal)} kcal · P {planned.protein} g ·
-                  C {planned.carbs} g · G {planned.fat} g
+                  {servingsLabel(planned.servings)} · {formatNumber(planned.kcal)} kcal · P{' '}
+                  {planned.protein} g · C {planned.carbs} g · G {planned.fat} g
                 </div>
                 {planned.description && (
                   <details className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>

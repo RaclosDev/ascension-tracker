@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import toast from 'react-hot-toast';
 import {
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -479,6 +480,9 @@ export function WeekEditor({
                 : programWeek
                   ? `Semana ${programWeek.week} de ${programWeek.weeks} de «${programWeek.name}» · si la cambias, solo cambia esta semana`
                   : 'Semana sin preparar';
+  // Nothing new for the athlete: the button steps back so "publish" is only loud when it does something.
+  const upToDate = published && !draft.dirty && !saving;
+  const nothingToPublish = program.days.length === 0 && saved.publishedVersion == null;
   const panelTabs = focused ? (
     <div className="week-support-tabs" role="group" aria-label="Paneles de apoyo">
       <button
@@ -674,8 +678,9 @@ export function WeekEditor({
           <span className="week-bar-publish" data-tour="week-publish">
             <button
               type="button"
-              className="btn btn-primary"
-              disabled={publish.isPending || stale || (published && !draft.dirty && !saving)}
+              className={upToDate ? 'btn btn-secondary week-published' : 'btn btn-primary'}
+              disabled={publish.isPending || stale || upToDate || nothingToPublish}
+              title={nothingToPublish ? 'Añade al menos una sesión para poder publicar' : undefined}
               onClick={async () => {
                 const problems = publishProblems(program);
                 if (problems.length) {
@@ -704,7 +709,17 @@ export function WeekEditor({
                 }
               }}
             >
-              {publish.isPending ? 'Publicando…' : 'Publicar semana'}
+              {publish.isPending ? (
+                'Publicando…'
+              ) : upToDate ? (
+                <>
+                  <Check size={16} aria-hidden /> Publicada
+                </>
+              ) : saved.publishedVersion != null ? (
+                'Publicar cambios'
+              ) : (
+                'Publicar semana'
+              )}
             </button>
           </span>
         )}
@@ -938,6 +953,25 @@ export function WeekEditor({
               </p>
             </div>
           </details>
+        </div>
+      )}
+      {canEdit && !preview && program.days.length === 0 && !!lastWeek?.days.length && (
+        <div className="week-blank" role="note">
+          <p>
+            <strong>Esta semana está sin preparar.</strong> Parte de la anterior y cambia solo lo
+            que toque.
+          </p>
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={locked}
+            onClick={() => {
+              editProgram({ ...structuredClone(lastWeek), name: program.name });
+              setPanel((current) => (current === 'previous' ? null : current));
+            }}
+          >
+            <Copy size={15} aria-hidden /> Copiar la semana pasada
+          </button>
         </div>
       )}
       {preview && <ProgramPreview program={program} />}
