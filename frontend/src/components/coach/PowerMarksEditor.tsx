@@ -9,10 +9,11 @@ import {
   type PowerProfile,
 } from '../../lib/coach/powerlifting';
 import { DatePicker, formatShortDate, todayIso } from '@/components/ui/date-picker';
+import { formatNumber } from '../../utils/formatNumber';
 
 const PAGE = 8;
 const MAX_MARKS = 200;
-const kg = (n: number) => n.toLocaleString('es-ES', { maximumFractionDigits: 2 });
+const kg = (n: number) => formatNumber(n, 2);
 const signed = (n: number) => (n > 0 ? `+${kg(n)}` : n < 0 ? `−${kg(-n)}` : '=');
 const contextLabel = (m: PowerMark) => (m.context === 'COMPETITION' ? 'competición' : 'entreno');
 

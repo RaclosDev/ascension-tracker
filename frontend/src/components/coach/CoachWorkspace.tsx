@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { UserPlus } from 'lucide-react';
 import { useCoachProfile } from '../../lib/coach/api';
+import { usePageTitle } from '../../hooks/usePageTitle';
 import { ActivateCoach } from './ActivateCoach';
 import { InviteDialog } from './CoachInvitations';
 import { QueryErrorNotice } from '../QueryErrorNotice';
@@ -34,6 +35,7 @@ export function CoachPageHeader({
   children?: ReactNode;
 }) {
   const Heading = level === 1 ? 'h1' : 'h2';
+  usePageTitle(level === 1 ? title : null);
   return (
     <header className="coach-page-heading">
       <div>

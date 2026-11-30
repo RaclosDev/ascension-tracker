@@ -21,6 +21,7 @@ import { AthleteHistory, usePrescribing } from './prescribing';
 import { Select } from '@/components/ui/select';
 import { GRIPS, MACHINES, VariantChip } from './VariantChip';
 import { BASE_EXERCISES, useExerciseCatalog } from '@/lib/workout/exercises';
+import { formatAmount } from '../../../utils/formatNumber';
 
 const MAX_SETS = 20;
 const KINDS: { value: SetTarget['kind']; label: string; tag: string }[] = [
@@ -138,7 +139,7 @@ function PastSet({
       role="group"
       aria-label={
         set
-          ? `Última vez, serie ${index + 1}: ${[set.weight && `${set.weight} kg`, set.reps && `${set.reps} reps`, set.rpe && `RPE ${set.rpe}`, set.rir && `RIR ${set.rir}`].filter(Boolean).join(', ')}`
+          ? `Última vez, serie ${index + 1}: ${[set.weight && `${formatAmount(set.weight)} kg`, set.reps && `${set.reps} reps`, set.rpe && `RPE ${set.rpe}`, set.rir && `RIR ${set.rir}`].filter(Boolean).join(', ')}`
           : `Última vez, serie ${index + 1}: no la hizo`
       }
     >

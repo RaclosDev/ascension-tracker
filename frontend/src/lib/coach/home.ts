@@ -9,6 +9,7 @@ import {
 } from 'date-fns';
 import { es } from 'date-fns/locale';
 import api from '../../api/client';
+import { formatNumber } from '../../utils/formatNumber';
 
 /** Mirrors the backend CoachHomeDtos records. */
 interface KeyLift {
@@ -60,7 +61,7 @@ export function nextWeekDeadline(today = new Date()) {
 export const shortDate = (iso: string) => format(parseISO(iso), 'd MMM', { locale: es });
 
 export const kilos = (value: number) =>
-  `${value.toLocaleString('es-ES', { maximumFractionDigits: 1 })} kg`;
+  `${formatNumber(value, 1)} kg`;
 
 export function daysUntilText(iso: string, today = new Date()) {
   const days = differenceInCalendarDays(parseISO(iso), today);

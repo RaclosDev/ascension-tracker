@@ -6,6 +6,7 @@ import { WEEK_STATE } from '@/lib/coach/blocks';
 import type { CalendarDay, CalendarWeek } from '@/lib/coach/calendar';
 import { WEEKDAY_LABELS } from '@/lib/coach/coachPrograms';
 import '../../../styles/coach-calendar.css';
+import { esNumber, formatNumber } from '../../../utils/formatNumber';
 
 export interface DropProps {
   'data-drop'?: string;
@@ -14,7 +15,7 @@ export interface DropProps {
   onDrop: (event: DragEvent) => void;
 }
 
-const number = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
+const number = esNumber(1);
 const thousands = (value: number) =>
   value >= 1000 ? `${number.format(Math.round(value / 100) / 10)} k` : String(value);
 const sets = (day: CalendarDay) =>
@@ -44,7 +45,7 @@ export function daySummary(day: CalendarDay) {
     );
   else parts.push('sin sesión');
   if (day.workouts.length) parts.push('entreno registrado');
-  if (day.intake) parts.push(`${Math.round(day.intake.kcal)} kcal registradas`);
+  if (day.intake) parts.push(`${formatNumber(day.intake.kcal)} kcal registradas`);
   if (day.checkin) parts.push('seguimiento enviado');
   else if (dayNotes(day)) parts.push('con notas');
   return parts.join(', ');

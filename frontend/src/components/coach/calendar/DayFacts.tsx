@@ -5,8 +5,9 @@ import type { CoachClient } from '@/lib/coach/api';
 import type { CalendarDay } from '@/lib/coach/calendar';
 import { SCORE_KEYS, SCORE_LABELS, needsReply } from '@/lib/coach/checkins';
 import { useAthleteLinks } from '../AthleteShell';
+import { esNumber } from '../../../utils/formatNumber';
 
-const number = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
+const number = esNumber(1);
 const grams = (value: number) => `${number.format(Math.round(value))} g`;
 
 /** What surrounds the session that day: what the athlete logged, the food target and the body records. */
@@ -164,7 +165,7 @@ export function DayFacts({
             <span>
               <Footprints size={14} aria-hidden />
               {day.steps != null
-                ? `${new Intl.NumberFormat('es-ES').format(day.steps)} pasos`
+                ? `${esNumber().format(day.steps)} pasos`
                 : 'Sin pasos'}
             </span>
           </p>

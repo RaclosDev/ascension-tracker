@@ -57,7 +57,7 @@ const STATE_FILTERS: Filter[] = [
   },
   {
     value: 'waiting',
-    label: 'Pendiente del atleta',
+    label: 'Esperando al atleta',
     matches: (r) => clientTasks(r).some((t) => t.owner === 'client'),
   },
   {

@@ -55,7 +55,7 @@ function renderPage(path = '/entrenador/plan') {
   );
 }
 
-describe('Plan y facturación', () => {
+describe('Suscripción', () => {
   beforeEach(() => {
     mockedApi.get.mockReset();
     mockedApi.post.mockReset();

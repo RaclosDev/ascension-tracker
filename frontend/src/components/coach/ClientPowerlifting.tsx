@@ -23,6 +23,7 @@ import { PowerExerciseMappings } from './PowerExerciseMappings';
 import { Select } from '@/components/ui/select';
 import { formatShortDate, todayIso } from '@/components/ui/date-picker';
 import '../../styles/coach-powerlifting.css';
+import { formatAmount, formatNumber } from '../../utils/formatNumber';
 
 // Cada apartado en su pestaña; Ajustes va aparte, como botón, porque se toca poco.
 const VIEWS = [
@@ -262,7 +263,7 @@ function MarksStrip({ linkId, profile }: { linkId: string; profile: PowerProfile
   if (bests.every((b) => !b)) return null;
   const sum = bests.reduce((acc, b) => acc + (b?.kg ?? 0), 0);
   const target = next?.content.targetTotal ?? planned;
-  const kg = (n: number) => n.toLocaleString('es-ES', { maximumFractionDigits: 2 });
+  const kg = (n: number) => formatNumber(n, 2);
   return (
     <div className="pw-strip">
       <p className="pw-strip-total">
@@ -358,7 +359,7 @@ function PowerSummary({
             return (
               <div key={lift}>
                 <dt>{POWER_LABELS[lift]}</dt>
-                <dd>{best ? `${best.kg.toLocaleString('es')} kg` : '—'}</dd>
+                <dd>{best ? `${formatNumber(best.kg, 2)} kg` : '—'}</dd>
                 <dd className="pw-best-meta">
                   {best
                     ? `${shortDate(best.date)} · ${best.context === 'COMPETITION' ? 'competición' : 'entreno'}`
@@ -386,9 +387,9 @@ function PowerSummary({
             </span>
             <span className="pw-hint">
               {next.content.targetTotal
-                ? `Objetivo de total: ${next.content.targetTotal} kg`
+                ? `Objetivo de total: ${formatAmount(next.content.targetTotal)} kg`
                 : 'Sin total objetivo'}
-              {planned ? ` · Intentos previstos: ${planned} kg` : ''}
+              {planned ? ` · Intentos previstos: ${formatAmount(planned)} kg` : ''}
             </span>
           </div>
         ) : (

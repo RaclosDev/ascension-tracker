@@ -7,12 +7,13 @@ import api from '@/api/client';
 import { apiErrorMessage } from '@/lib/coach/api';
 import { useMyNutritionPlan, type DayType, type PlannedMeal } from '@/lib/coach/nutritionPlan';
 import type { Meal } from '@/types/api';
+import { formatNumber } from '../../utils/formatNumber';
 
 /** 100 "g" per serving: editing the quantity in the diary then scales the macros. */
 const GRAMS_PER_SERVING = 100;
 
 const servingsLabel = (servings: number) =>
-  `${servings.toLocaleString('es-ES')} ${servings === 1 ? 'ración' : 'raciones'}`;
+  `${formatNumber(servings, 2)} ${servings === 1 ? 'ración' : 'raciones'}`;
 
 /** The diary meal a prescribed slot goes to: same name, else the same position. */
 export function targetMeal(slotName: string, slotIndex: number, meals: Meal[]) {
@@ -85,7 +86,7 @@ export default function PlannedMealsCard({
                 </div>
                 <div className="font-bold text-white truncate">{planned.name}</div>
                 <div className="text-sm truncate" style={{ color: 'var(--text-secondary)' }}>
-                  {servingsLabel(planned.servings)} · {planned.kcal} kcal · P {planned.protein} g ·
+                  {servingsLabel(planned.servings)} · {formatNumber(planned.kcal)} kcal · P {planned.protein} g ·
                   C {planned.carbs} g · G {planned.fat} g
                 </div>
                 {planned.description && (

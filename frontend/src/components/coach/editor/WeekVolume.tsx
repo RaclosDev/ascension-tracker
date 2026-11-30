@@ -2,9 +2,10 @@ import { useState } from 'react';
 import type { Program } from '@/lib/coach/coachPrograms';
 import { weekVolume } from '@/lib/coach/weekBoard';
 import { usePrescribing } from './prescribing';
+import { formatNumber } from '../../../utils/formatNumber';
 
 const KEY = 'coach-week-volume-open';
-const kg = (value: number) => `${value.toLocaleString('es-ES')} kg`;
+const kg = (value: number) => `${formatNumber(value, 1)} kg`;
 
 /** Work sets per muscle group for the week on screen, against the week before. */
 export function WeekVolume({ program, last }: { program: Program; last: Program | null }) {

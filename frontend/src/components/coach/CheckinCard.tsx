@@ -1,9 +1,10 @@
 import { formatCoachDate } from '../../lib/coach/api';
 import { SCORE_KEYS, SCORE_LABELS, type Checkin } from '../../lib/coach/checkins';
 import '../../styles/coach-athlete.css';
+import { esNumber } from '../../utils/formatNumber';
 
 const muted = { color: 'var(--text-secondary)' };
-const kg = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
+const kg = esNumber(1);
 const dateTime = new Intl.DateTimeFormat('es-ES', { dateStyle: 'medium', timeStyle: 'short' });
 
 /** One weekly seguimiento as both sides read it: scores, weight, answers, notes and the coach's reply. */

@@ -22,17 +22,18 @@ import { QueryErrorNotice } from '../../QueryErrorNotice';
 import { QueryState } from '../ClientSection';
 import '../../../styles/coach-metrics.css';
 import { InfoTip } from '@/components/ui/InfoTip';
+import { esNumber } from '../../../utils/formatNumber';
 
 const MetricsWeightChart = lazyWithRetry(() => import('./MetricsWeightChart'));
 
-const kg = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
+const kg = esNumber(1);
 const signed = new Intl.NumberFormat('es-ES', {
   maximumFractionDigits: 1,
   signDisplay: 'exceptZero',
 });
 const kgSigned = (value: number | null | undefined) =>
   value == null || !Number.isFinite(value) ? '—' : `${signed.format(value)} kg`;
-const whole = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 });
+const whole = esNumber(0);
 const shortDay = (iso: string) => format(parseISO(iso), 'd MMM', { locale: es });
 
 const stepsShared = (link: CoachClient) =>

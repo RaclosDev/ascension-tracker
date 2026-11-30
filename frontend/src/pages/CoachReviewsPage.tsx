@@ -30,7 +30,7 @@ function Reviews() {
   const count = pending.reduce((n, row) => n + (row.status?.pendingReplies ?? 0), 0);
   return (
     <>
-      <CoachPageHeader title="Seguimiento semanal">
+      <CoachPageHeader title="Seguimientos">
         <Link className="btn btn-secondary" to="/entrenador/ajustes">
           Configurar seguimiento
         </Link>
@@ -55,7 +55,7 @@ function Reviews() {
             aria-pressed={waiting}
             onClick={() => update('vista', 'esperando')}
           >
-            Pendiente del atleta{' '}
+            Esperando al atleta{' '}
             <span className="coach-chip-count">{ready ? missing.length : '—'}</span>
           </button>
           <button
@@ -100,7 +100,7 @@ function Reviews() {
           ) : (
             <section
               className="card coach-worklist"
-              aria-label={waiting ? 'Pendiente del atleta' : 'Seguimientos por responder'}
+              aria-label={waiting ? 'Esperando al atleta' : 'Seguimientos por responder'}
             >
               {visible.length === 0 ? (
                 <div className="coach-empty-inline">

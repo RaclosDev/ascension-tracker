@@ -7,9 +7,10 @@ import type { CompletedWorkout } from '../../lib/workout/types';
 import { QueryErrorNotice } from '../QueryErrorNotice';
 import { Select } from '@/components/ui/select';
 import { InfoTip } from '@/components/ui/InfoTip';
+import { formatNumber } from '../../utils/formatNumber';
 
 const DAY = 24 * 60 * 60 * 1000;
-const number = (value: number) => value.toLocaleString('es-ES', { maximumFractionDigits: 1 });
+const number = (value: number) => formatNumber(value, 1);
 const date = (value: number) => new Date(value).toLocaleDateString('es-ES');
 const weekKey = (time: number) => {
   const monday = new Date(time);

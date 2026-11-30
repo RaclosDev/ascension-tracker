@@ -111,10 +111,10 @@ export default function LandingCoaches() {
                 <a href={`mailto:${email}`} className="text-white underline underline-offset-4">
                   {email}
                 </a>{' '}
-                o, con tu cuenta, desde Modo entrenador › Plan y facturación.
+                o, con tu cuenta, desde Modo entrenador › Suscripción.
               </>
             ) : (
-              <>entra con tu cuenta y escríbenos desde Modo entrenador › Plan y facturación.</>
+              <>entra con tu cuenta y escríbenos desde Modo entrenador › Suscripción.</>
             )}{' '}
             Te respondemos por email.
           </p>

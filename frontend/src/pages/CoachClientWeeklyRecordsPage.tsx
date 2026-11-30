@@ -12,6 +12,7 @@ import { useClientData, useCoachClient } from '../lib/coach/api';
 import { weekDate, shiftWeek } from '../lib/coach/weeks';
 import type { WeekSummary } from '../types/api';
 import { getLocalDateString } from '../utils/dateHelper';
+import { esNumber } from '../utils/formatNumber';
 
 const records = {
   meals: { title: 'Comidas', endpoint: 'nutrition/calories/weekly', unit: 'kcal' },
@@ -20,7 +21,7 @@ const records = {
 };
 
 type Metric = keyof typeof records;
-const formatAmount = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 });
+const formatAmount = esNumber(2);
 
 export default function CoachClientWeeklyRecordsPage({ metric }: { metric: Metric }) {
   return (

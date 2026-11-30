@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { NUTRITION_DAYS } from '@/lib/coach/nutritionDraft';
 import type { NutritionPlan } from '@/lib/coach/nutritionPlan';
+import { formatNumber } from '../../utils/formatNumber';
 
 type Plan = Pick<NutritionPlan, 'training' | 'rest' | 'notes' | 'meals'>;
 const servings = (value: number) => `${value} ${value === 1 ? 'ración' : 'raciones'}`;
@@ -20,7 +21,7 @@ export function NutritionPlanSummary({ plan }: { plan: Plan }) {
         {NUTRITION_DAYS.map((day) => (
           <section key={day.key} className="plan-summary-day">
             <h3>{day.label}</h3>
-            <p className="plan-summary-kcal">{plan[day.key].kcal} kcal</p>
+            <p className="plan-summary-kcal">{formatNumber(plan[day.key].kcal)} kcal</p>
             <p className="plan-summary-macros">
               P {plan[day.key].protein} g · C {plan[day.key].carbs} g · G {plan[day.key].fat} g
             </p>
@@ -33,7 +34,7 @@ export function NutritionPlanSummary({ plan }: { plan: Plan }) {
                       {meal.slotName}: {meal.name}
                     </p>
                     <p>
-                      {servings(meal.servings)} · {meal.kcal} kcal
+                      {servings(meal.servings)} · {formatNumber(meal.kcal)} kcal
                     </p>
                     <p>
                       P {meal.protein} g · C {meal.carbs} g · G {meal.fat} g
@@ -63,7 +64,7 @@ export function NutritionPlanBrief({ plan }: { plan: Plan }) {
             <section key={day.key} className="plan-brief-day">
               <h3>{day.label}</h3>
               <p className="plan-brief-kcal">
-                <b>{target.kcal.toLocaleString('es-ES')}</b> kcal
+                <b>{formatNumber(target.kcal)}</b> kcal
               </p>
               <dl className="plan-brief-macros">
                 <div>
@@ -106,7 +107,7 @@ export function NutritionPlanBrief({ plan }: { plan: Plan }) {
                         </small>
                         {meal.description && <small>{meal.description}</small>}
                       </span>
-                      <span className="plan-brief-meal-kcal">{meal.kcal} kcal</span>
+                      <span className="plan-brief-meal-kcal">{formatNumber(meal.kcal)} kcal</span>
                     </li>
                   ))}
                 </ul>

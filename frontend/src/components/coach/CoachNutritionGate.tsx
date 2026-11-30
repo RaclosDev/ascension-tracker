@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Lock } from 'lucide-react';
 import { personName } from '@/lib/coach/api';
 import { useMyNutritionPlan, type DayTargets } from '@/lib/coach/nutritionPlan';
+import { formatNumber } from '../../utils/formatNumber';
 
 /**
  * While a coach's nutrition plan is in force it replaces the user's own targets, so the
@@ -49,7 +50,7 @@ function DayCard({ title, targets }: { title: string; targets: DayTargets }) {
         {title}
       </h3>
       <p className="text-lg font-bold" style={{ color: 'var(--text-primary)' }}>
-        {targets.kcal} kcal
+        {formatNumber(targets.kcal)} kcal
       </p>
       <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
         P {targets.protein} g · C {targets.carbs} g · G {targets.fat} g

@@ -23,8 +23,9 @@ import { QueryErrorNotice } from '../QueryErrorNotice';
 import { useSessionDraft } from '../../hooks/useSessionDraft';
 import { useClientStatus } from '../../lib/coach/clientStatus';
 import { useQueryClient } from '@tanstack/react-query';
+import { esNumber } from '../../utils/formatNumber';
 
-const kg = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
+const kg = esNumber(1);
 const stamp = (iso: string) => format(new Date(iso), 'EEE d MMM, HH:mm', { locale: es });
 
 /** «9 – 15 nov»: the week as a coach says it, with the year only when it is not this one. */

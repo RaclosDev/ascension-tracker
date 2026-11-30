@@ -7,6 +7,7 @@ import { useAthleteLinks } from './AthleteShell';
 import { NutritionDiary } from './NutritionDiary';
 import { NutritionPlanSection } from './NutritionPlanSection';
 import { Section, num } from './ClientSection';
+import { formatNumber } from '../../utils/formatNumber';
 
 /** Nutrition in two views: what the athlete ate, and the plan the coach sets. */
 export default function NutritionSection({
@@ -51,7 +52,7 @@ export default function NutritionSection({
                 <div key={day.key}>
                   <dt>{day.label}</dt>
                   <dd>
-                    <b>{current[day.key].kcal.toLocaleString('es-ES')} kcal</b> · P{' '}
+                    <b>{formatNumber(current[day.key].kcal)} kcal</b> · P{' '}
                     {current[day.key].protein} g · C {current[day.key].carbs} g · G{' '}
                     {current[day.key].fat} g
                   </dd>

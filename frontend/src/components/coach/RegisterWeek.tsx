@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { useClientData, type CoachClient } from '../../lib/coach/api';
 import type { CompletedWorkout } from '../../lib/workout/types';
 import type { WeekSummary } from '../../types/api';
+import { formatNumber } from '../../utils/formatNumber';
+import { formatBodyKg } from '../../utils/trackingHelpers';
 import { QueryErrorNotice } from '../QueryErrorNotice';
 import { CoachFoodSummary } from './CoachFoodSummary';
 import { CoachWeekGrid } from './CoachWeekCalendar';
@@ -39,6 +41,8 @@ export function RegisterWeek({
       />
     );
   const today = format(new Date(), 'yyyy-MM-dd');
+  const dayOf = (rows: WeekSummary[] | undefined, index: number) =>
+    rows?.find((row) => row.weekStart === week)?.days[index] ?? null;
   return (
     <CoachWeekGrid
       week={week}
@@ -67,17 +71,15 @@ export function RegisterWeek({
               <div className="coach-register-metric">
                 <strong>Pasos</strong>
                 <span>
-                  {steps.data
-                    ?.find((row) => row.weekStart === week)
-                    ?.days[index]?.toLocaleString('es-ES') ?? '—'}
+                  {dayOf(steps.data, index) == null ? '—' : formatNumber(dayOf(steps.data, index)!)}
                 </span>
               </div>
               <div className="coach-register-metric">
                 <strong>Peso</strong>
                 <span>
-                  {weights.data?.find((row) => row.weekStart === week)?.days[index] != null
-                    ? `${weights.data.find((row) => row.weekStart === week)!.days[index]!.toLocaleString('es-ES', { maximumFractionDigits: 2 })} kg`
-                    : '—'}
+                  {dayOf(weights.data, index) == null
+                    ? '—'
+                    : `${formatBodyKg(dayOf(weights.data, index)!)} kg`}
                 </span>
               </div>
             </>

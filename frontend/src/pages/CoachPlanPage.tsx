@@ -42,7 +42,7 @@ export default function CoachPlanPage() {
   return (
     <div className="fade-in coach-page coach-workspace">
       <CoachPageHeader
-        title="Plan y facturación"
+        title="Suscripción"
         description="Tu plan, los precios y cómo contratar o cambiar."
       />
       <div className="flex flex-col gap-6">

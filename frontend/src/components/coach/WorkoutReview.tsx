@@ -6,6 +6,7 @@ import { BASE_EXERCISES, useExerciseCatalog } from '@/lib/workout/exercises';
 import { TechniqueVideoLink } from '../workout/TechniqueVideo';
 import { PrescriptionSummary } from './PrescriptionSummary';
 import '../../styles/workout-review.css';
+import { formatAmount } from '../../utils/formatNumber';
 
 const TAGS: Partial<Record<WorkoutSet['type'], { tag: string; label: string }>> = {
   warmup: { tag: 'C', label: 'calentamiento' },
@@ -25,12 +26,12 @@ function goalText(goal?: SetTarget) {
   if (!goal) return '—';
   const load = goal.load
     ? goal.load.mode === 'KG'
-      ? `${goal.load.amount} kg`
+      ? `${formatAmount(goal.load.amount)} kg`
       : goal.load.resolvedKg != null
-        ? `${goal.load.resolvedKg} kg`
-        : `${goal.load.amount} %`
+        ? `${formatAmount(goal.load.resolvedKg)} kg`
+        : `${formatAmount(goal.load.amount)} %`
     : '';
-  const effort = goal.rpe != null ? `RPE ${goal.rpe}` : goal.rir != null ? `RIR ${goal.rir}` : '';
+  const effort = goal.rpe != null ? `RPE ${formatAmount(goal.rpe)}` : goal.rir != null ? `RIR ${formatAmount(goal.rir)}` : '';
   return [repsText(goal), effort, load].filter(Boolean).join(' · ') || '—';
 }
 
@@ -182,22 +183,22 @@ export function WorkoutReview({
                           {shortReps && <span className="sr-only"> (por debajo del objetivo)</span>}
                         </td>
                         <td>
-                          {rir ? `RIR ${set.rir}` : set.rpe ? `RPE ${set.rpe}` : '—'}
+                          {rir ? `RIR ${formatAmount(set.rir ?? '')}` : set.rpe ? `RPE ${formatAmount(set.rpe)}` : '—'}
                           {delta != null && delta !== 0 && (
                             <span
                               className="wr-delta"
-                              title={`${delta > 0 ? '+' : ''}${delta} frente a lo pautado`}
+                              title={`${delta > 0 ? '+' : '−'}${formatAmount(Math.abs(delta))} frente a lo pautado`}
                             >
-                              {delta > 0 ? '+' : ''}
-                              {delta}
+                              {delta > 0 ? '+' : '−'}
+                              {formatAmount(Math.abs(delta))}
                             </span>
                           )}
                         </td>
                         <td data-warn={shortLoad || undefined}>
                           {set.weight
-                            ? `${set.weight} kg`
+                            ? `${formatAmount(set.weight)} kg`
                             : set.distance
-                              ? `${set.distance} km`
+                              ? `${formatAmount(set.distance)} km`
                               : '—'}
                         </td>
                       </tr>

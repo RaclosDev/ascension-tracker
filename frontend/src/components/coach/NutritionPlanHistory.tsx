@@ -3,6 +3,7 @@ import { ChevronDown } from 'lucide-react';
 import { formatCoachDate } from '@/lib/coach/api';
 import { useNutritionPlanHistory, useNutritionPlanVersion } from '@/lib/coach/nutritionPlan';
 import { NutritionPlanSummary } from './NutritionPlanSummary';
+import { formatNumber } from '../../utils/formatNumber';
 
 export function NutritionPlanHistory({ linkId }: { linkId: string }) {
   const [open, setOpen] = useState(false);
@@ -49,7 +50,7 @@ export function NutritionPlanHistory({ linkId }: { linkId: string }) {
                       {version.status === 'ACTIVE' ? 'Activa' : 'Finalizada'}
                     </p>
                     <p className="text-sm">
-                      Entreno {version.training.kcal} kcal · Descanso {version.rest.kcal} kcal
+                      Entreno {formatNumber(version.training.kcal)} kcal · Descanso {formatNumber(version.rest.kcal)} kcal
                     </p>
                     {version.endedAt && (
                       <p className="text-xs">Finalizada el {formatCoachDate(version.endedAt)}</p>

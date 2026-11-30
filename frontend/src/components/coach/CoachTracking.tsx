@@ -5,9 +5,10 @@ import { es } from 'date-fns/locale';
 import { useClientData } from '../../lib/coach/api';
 import type { WeekSummary } from '../../types/api';
 import type { WeeklyMetricResponse } from '../../types/tracking';
-import { DAY_NAMES, getMondayStr, mergeWeeksData } from '../../utils/trackingHelpers';
+import { DAY_NAMES, formatBodyKg, getMondayStr, mergeWeeksData } from '../../utils/trackingHelpers';
 import { TrackingWeeklyStats } from '../tracking/TrackingWeeklyStats';
 import { QueryState } from './ClientSection';
+import { formatNumber } from '../../utils/formatNumber';
 
 const PAGE = 6;
 const asMetric = (weeks?: WeekSummary[]) => (weeks ?? []) as unknown as WeeklyMetricResponse[];
@@ -97,17 +98,17 @@ export function CoachTracking({
                   <div className="calendar-day-date">{format(date, 'd MMM', { locale: es })}</div>
                   <div className="coach-tracking-cells">
                     {weights && (
-                      <Cell value={day.weight == null ? null : day.weight.toFixed(2)} unit="kg" />
+                      <Cell value={day.weight == null ? null : formatBodyKg(day.weight)} unit="kg" />
                     )}
                     {steps && (
                       <Cell
-                        value={day.steps == null ? null : String(Math.round(day.steps))}
-                        unit="pas"
+                        value={day.steps == null ? null : formatNumber(day.steps)}
+                        unit="pasos"
                       />
                     )}
                     {calories && (
                       <Cell
-                        value={day.calories == null ? null : String(Math.round(day.calories))}
+                        value={day.calories == null ? null : formatNumber(day.calories)}
                         unit="kcal"
                       />
                     )}

@@ -7,6 +7,7 @@ import { useNutritionAdherence, type AdherenceDay } from '../../lib/coach/nutrit
 import { shiftWeek, weekDate } from '../../lib/coach/weeks';
 import type { FoodLog, WeekSummary } from '../../types/api';
 import { QueryErrorNotice } from '../QueryErrorNotice';
+import { formatNumber } from '../../utils/formatNumber';
 
 /** How far back the adherence of the plan is kept in view. */
 const WEEKS = 12;
@@ -25,7 +26,7 @@ const MACROS = [
   { key: 'carbs', label: 'Carbohidratos', unit: 'g' },
   { key: 'fat', label: 'Grasa', unit: 'g' },
 ] as const;
-const round = (value: number) => Math.round(value).toLocaleString('es-ES');
+const round = (value: number) => formatNumber(value);
 const capital = (text: string) => text.charAt(0).toLocaleUpperCase('es') + text.slice(1);
 
 function sum(logs: FoodLog[]) {

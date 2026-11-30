@@ -12,6 +12,7 @@ import {
   type NutritionDraft,
 } from '@/lib/coach/nutritionDraft';
 import { Select } from '@/components/ui/select';
+import { formatNumber } from '../../utils/formatNumber';
 
 export function NutritionPlanFields({
   value,
@@ -54,7 +55,7 @@ export function NutritionPlanFields({
                 </label>
               ))}
               <p className="text-sm font-bold text-foreground">
-                {parsed ? `${dayKcal(parsed)} kcal` : 'Gramos enteros entre 0 y 1000'}
+                {parsed ? `${formatNumber(dayKcal(parsed))} kcal` : 'Gramos enteros entre 0 y 1000'}
               </p>
               <DayMeals
                 day={day}
@@ -174,7 +175,7 @@ function DayMeals({
               {meal.deletedName || (meal.recipeId && !recipe)
                 ? 'Receta no disponible: elige otra o quita la comida.'
                 : recipe && servings != null
-                  ? `${mealNutrition(recipe, servings).kcal} kcal`
+                  ? `${formatNumber(mealNutrition(recipe, servings).kcal)} kcal`
                   : 'Raciones entre 0,25 y 10'}
             </span>
           </div>

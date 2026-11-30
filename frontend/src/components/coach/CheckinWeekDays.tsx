@@ -8,10 +8,11 @@ import { apiErrorMessage, useClientData, type CoachClient } from '../../lib/coac
 import { useSaveComment, useSaveDayComment, type DayComment } from '../../lib/coach/sessions';
 import type { CompletedWorkout } from '../../lib/workout/types';
 import type { WeekSummary } from '../../types/api';
+import { esNumber, formatNumber } from '../../utils/formatNumber';
 
 const COMMENT_MAX = 1000;
 const capital = (text: string) => text.charAt(0).toLocaleUpperCase('es') + text.slice(1);
-const kg = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
+const kg = esNumber(1);
 
 /**
  * The seven days of a week as the athlete lived them, each open to a comment: on its session when
@@ -111,7 +112,7 @@ export function CheckinWeekDays({ link, week }: { link: CoachClient; week: strin
                     <dd>
                       {kcalDay == null
                         ? '—'
-                        : `${Math.round(kcalDay).toLocaleString('es-ES')} kcal`}
+                        : `${formatNumber(kcalDay)} kcal`}
                     </dd>
                   </div>
                 )}

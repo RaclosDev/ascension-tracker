@@ -7,6 +7,7 @@ import {
 } from '../../lib/coach/powerMeets';
 import { Select } from '@/components/ui/select';
 import { InfoTip } from '@/components/ui/InfoTip';
+import { formatAmount } from '../../utils/formatNumber';
 
 export function PowerAttemptsEditor({
   attempts,
@@ -36,14 +37,14 @@ export function PowerAttemptsEditor({
       <dl className="pw-best" aria-live="polite">
         <div>
           <dt>Total previsto</dt>
-          <dd>{totals.planned === null ? 'Faltan cargas previstas' : `${totals.planned} kg`}</dd>
+          <dd>{totals.planned === null ? 'Faltan cargas previstas' : `${formatAmount(totals.planned)} kg`}</dd>
         </div>
         <div>
           <dt>{totals.finished ? 'Total registrado' : 'Total provisional'}</dt>
           <dd>
             {totals.actual === null
               ? `Sin total · ${totals.validLifts}/3 levantamientos válidos`
-              : `${totals.actual} kg`}
+              : `${formatAmount(totals.actual)} kg`}
           </dd>
         </div>
       </dl>

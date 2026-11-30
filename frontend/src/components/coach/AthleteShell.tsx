@@ -18,6 +18,7 @@ import { AthleteDetails, useAthleteDetails } from './AthleteDetails';
 import { AthleteNote } from './AthleteNote';
 import { AthleteWarmup } from './AthleteWarmup';
 import { ClientAvatar } from './ClientAvatar';
+import { usePageTitle } from '../../hooks/usePageTitle';
 import '../../styles/coach-workspace.css';
 import '../../styles/coach-student.css';
 import '../../styles/coach-athlete.css';
@@ -175,6 +176,8 @@ export function AthleteShell({
   // On a phone the menu scrolls sideways: keep the entry you are on in sight.
   const tabs = useRef<HTMLDivElement>(null);
   const activeId = activeGroup?.id;
+  const viewLabel = activeGroup?.views.find((view) => view.id === current)?.label;
+  usePageTitle([viewLabel, personName(link.client)].filter(Boolean).join(' · '));
   useEffect(() => {
     tabs.current
       ?.querySelector('[aria-current="page"]')

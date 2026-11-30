@@ -1,6 +1,8 @@
 import React from 'react';
 import { Scale, Footprints, Apple } from 'lucide-react';
 import { WeekData } from '../../types/tracking';
+import { formatNumber } from '../../utils/formatNumber';
+import { formatBodyKg } from '../../utils/trackingHelpers';
 
 interface TrackingWeeklyStatsProps {
   week: WeekData;
@@ -47,10 +49,10 @@ export const TrackingWeeklyStats: React.FC<TrackingWeeklyStatsProps> = ({
             >
               <Scale className="w-4 h-4 inline-block mr-1" aria-hidden="true" />
             </span>
-            <strong style={{ color: 'var(--accent-primary-light)' }}>
+            <strong style={{ color: 'var(--text-primary)' }}>
               {week.averageWeight !== null ? (
                 <>
-                  {week.averageWeight.toFixed(2)}
+                  {formatBodyKg(week.averageWeight)}
                   <span className="hide-on-mobile"> kg</span>
                 </>
               ) : (
@@ -69,7 +71,7 @@ export const TrackingWeeklyStats: React.FC<TrackingWeeklyStatsProps> = ({
               gap: '0.3rem',
             }}
           >
-            <span style={{ color: 'var(--text-secondary)' }}>Δ:</span>
+            <span style={{ color: 'var(--text-secondary)' }}>Cambio:</span>
             <strong
               className={
                 week.deltaWeight === null
@@ -84,8 +86,8 @@ export const TrackingWeeklyStats: React.FC<TrackingWeeklyStatsProps> = ({
               {week.deltaWeight !== null ? (
                 <>
                   {week.deltaWeight > 0
-                    ? `+${week.deltaWeight.toFixed(2)}`
-                    : week.deltaWeight.toFixed(2)}
+                    ? `+${formatBodyKg(week.deltaWeight)}`
+                    : formatBodyKg(week.deltaWeight).replace('-', '−')}
                   <span className="hide-on-mobile"> kg</span>
                 </>
               ) : (
@@ -108,7 +110,7 @@ export const TrackingWeeklyStats: React.FC<TrackingWeeklyStatsProps> = ({
           }}
         >
           <span className="hide-on-mobile" style={{ color: 'var(--text-secondary)' }}>
-            Pasos:
+            Pasos al día:
           </span>
           <span
             className="show-on-mobile"
@@ -116,10 +118,10 @@ export const TrackingWeeklyStats: React.FC<TrackingWeeklyStatsProps> = ({
           >
             <Footprints className="w-4 h-4 inline-block mr-1" aria-hidden="true" />
           </span>
-          <strong style={{ color: 'var(--accent-primary-light)' }}>
+          <strong style={{ color: 'var(--text-primary)' }}>
             {week.averageSteps !== null ? (
               <>
-                {Math.round(week.averageSteps)}
+                {formatNumber(week.averageSteps)}
                 <span className="hide-on-mobile"> pasos</span>
               </>
             ) : (
@@ -141,7 +143,7 @@ export const TrackingWeeklyStats: React.FC<TrackingWeeklyStatsProps> = ({
           }}
         >
           <span className="hide-on-mobile" style={{ color: 'var(--text-secondary)' }}>
-            Kcal:
+            Kcal al día:
           </span>
           <span
             className="show-on-mobile"
@@ -149,10 +151,10 @@ export const TrackingWeeklyStats: React.FC<TrackingWeeklyStatsProps> = ({
           >
             <Apple className="w-4 h-4 inline-block mr-1" aria-hidden="true" />
           </span>
-          <strong style={{ color: 'var(--accent-primary-light)' }}>
+          <strong style={{ color: 'var(--text-primary)' }}>
             {week.averageCalories !== null ? (
               <>
-                {Math.round(week.averageCalories)}
+                {formatNumber(week.averageCalories)}
                 <span className="hide-on-mobile"> kcal</span>
               </>
             ) : (

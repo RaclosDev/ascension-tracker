@@ -28,7 +28,7 @@ function Dashboard() {
       <CoachPageHeader title="Inicio" description="Qué vence esta semana y cómo van tus atletas.">
         <div className="coach-inline-actions">
           <Link className="btn btn-secondary" to="/entrenador/guia">
-            Guía interactiva
+            Tour del entrenador
           </Link>
           <InviteClientButton />
         </div>

@@ -11,9 +11,10 @@ import {
   YAxis,
 } from 'recharts';
 import type { WeightEntry } from '../../../types/api';
+import { esNumber } from '../../../utils/formatNumber';
 
 const DAY = 86_400_000;
-const kg = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
+const kg = esNumber(1);
 const day = (t: number) => format(t, 'd MMM', { locale: es });
 
 /** Every weigh-in as a faint dot, and the 7-day average as the line that tells the trend. */

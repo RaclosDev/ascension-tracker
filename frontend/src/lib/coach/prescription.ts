@@ -1,13 +1,16 @@
 import type { PrescribedLoad, ProgramExercise, SetTarget } from './coachPrograms';
+import { formatNumber } from '../../utils/formatNumber';
+
+const n = (value: number) => formatNumber(value, 2);
 const KINDS = { WORK: 'Trabajo', WARMUP: 'Calentamiento', TOP: 'Top set', BACKOFF: 'Back-off' };
 export function loadText(load?: PrescribedLoad | null): string {
   if (!load) return '';
   const unit = load.unit === 'EACH' ? ' por mancuerna / lado' : ' totales';
-  if (load.mode === 'KG') return `${load.amount} kg${unit}`;
+  if (load.mode === 'KG') return `${n(load.amount)} kg${unit}`;
   const lift = { squat: 'sentadilla', bench: 'banca', deadlift: 'peso muerto' }[
     load.lift ?? 'squat'
   ];
-  return `${load.amount}% TM ${lift}${load.resolvedKg != null ? ` = ${load.resolvedKg} kg${unit} (TM ${load.referenceKg} kg, ${load.referenceDate})` : ` · redondeo ${load.increment ?? 2.5} kg`}`;
+  return `${n(load.amount)} % TM ${lift}${load.resolvedKg != null ? ` = ${n(load.resolvedKg)} kg${unit} (TM ${load.referenceKg == null ? '—' : n(load.referenceKg)} kg, ${load.referenceDate})` : ` · redondeo ${n(load.increment ?? 2.5)} kg`}`;
 }
 function resolvedWeight(load?: PrescribedLoad | null): number | null {
   return load?.mode === 'KG' ? load.amount : (load?.resolvedKg ?? null);
@@ -25,7 +28,7 @@ export function prescribedSet(exercise: ProgramExercise, index: number) {
   const weight = resolvedWeight(load);
   const loadLabel =
     load?.mode === 'KG' && load.unit === 'TOTAL'
-      ? `${load.amount} kg`
+      ? `${n(load.amount)} kg`
       : loadText(load) || exercise.loadHint || 'Carga libre';
   const repsLabel = min != null ? (min === max ? String(min) : `${min}–${max}`) : null;
   const kindLabel = set && set.kind !== 'WORK' ? KINDS[set.kind] : null;
@@ -43,7 +46,7 @@ export function prescribedSet(exercise: ProgramExercise, index: number) {
       kindLabel,
       loadLabel,
       repsLabel && `${repsLabel} reps`,
-      effort && `${effort.kind} ${effort.value}`,
+      effort && `${effort.kind} ${n(effort.value)}`,
       set?.notes,
     ]
       .filter(Boolean)
@@ -109,12 +112,12 @@ const LIFTS = { squat: 'sentadilla', bench: 'banca', deadlift: 'peso muerto' };
 function shortLoad(load: PrescribedLoad | null): string {
   if (!load) return '';
   const each = load.unit === 'EACH' ? ' por mancuerna' : '';
-  if (load.mode === 'KG') return `${load.amount} kg${each}`;
-  const resolved = load.resolvedKg != null ? ` (${load.resolvedKg} kg${each})` : '';
-  return `${load.amount} % de ${LIFTS[load.lift ?? 'squat']}${resolved}`;
+  if (load.mode === 'KG') return `${n(load.amount)} kg${each}`;
+  const resolved = load.resolvedKg != null ? ` (${n(load.resolvedKg)} kg${each})` : '';
+  return `${n(load.amount)} % de ${LIFTS[load.lift ?? 'squat']}${resolved}`;
 }
 const effortText = (set: SetTarget) =>
-  set.rpe != null ? `RPE ${set.rpe}` : set.rir != null ? `RIR ${set.rir}` : '';
+  set.rpe != null ? `RPE ${n(set.rpe)}` : set.rir != null ? `RIR ${n(set.rir)}` : '';
 
 /** What the athlete reads: equal consecutive sets grouped, "1 × 5 + 2 × 8 · RIR 2 · 65 kg". */
 export function protocolText(exercise: ProgramExercise): string {
