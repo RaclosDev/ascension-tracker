@@ -15,6 +15,7 @@ import { ExerciseRow } from '../editor/ExerciseRow';
 /** The training of one day: every exercise on a line, with the details one click away. */
 export function DaySession({
   label,
+  date,
   weekday,
   day,
   lastDay,
@@ -35,6 +36,8 @@ export function DaySession({
 }: {
   /** "Lunes 16/11" */
   label: string;
+  /** "Lunes 7 de diciembre": heads the session when the panel has no title bar of its own. */
+  date?: string;
   /** "lunes" */
   weekday: string;
   day?: ProgramDay;
@@ -117,6 +120,11 @@ export function DaySession({
   return (
     <div className="day-session">
       <div className="day-session-head">
+        {date && (
+          <span className="day-session-date" aria-hidden="true">
+            {date}
+          </span>
+        )}
         <input
           className="day-session-name"
           aria-label={`Nombre del día (${label})`}

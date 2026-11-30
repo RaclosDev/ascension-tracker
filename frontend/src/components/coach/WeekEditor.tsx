@@ -1125,6 +1125,7 @@ export function WeekEditor({
                         onShowAll={focused ? (all) => setOpenEx(all ? 'all' : 0) : undefined}
                         onSearch={search}
                         label={`${WEEKDAY_LABELS[day - 1]} ${dateOf(day, 'dd/MM')}`}
+                        date={title}
                         weekday={dayName(day)}
                         day={session}
                         lastDay={lastWeek?.days.find((d) => d.dayIndex === day)}
