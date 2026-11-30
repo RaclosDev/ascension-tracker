@@ -1,3 +1,4 @@
+import { Select } from '@/components/ui/select';
 import { useEffect, useRef, useState } from 'react';
 import { DragDropContext, Draggable, Droppable } from '@hello-pangea/dnd';
 import { Copy, MoreHorizontal, Plus } from 'lucide-react';
@@ -166,7 +167,7 @@ export function DaySession({
           </label>
           <label>
             Enviar la sesión a
-            <select
+            <Select
               className="form-input"
               value={sendTo}
               onChange={(e) => setSendTo(Number(e.target.value))}
@@ -177,19 +178,19 @@ export function DaySession({
                   {other.busy ? ' (con sesión)' : ''}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           {target?.busy && (
             <label>
               Ese día ya tiene sesión
-              <select
+              <Select
                 className="form-input"
                 value={clash}
                 onChange={(e) => setClash(e.target.value as 'replace' | 'merge')}
               >
                 <option value="merge">Añadir estos ejercicios al final</option>
                 <option value="replace">Sustituirla (se pierde la que hay)</option>
-              </select>
+              </Select>
             </label>
           )}
           <div className="day-menu-actions">

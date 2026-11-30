@@ -1,7 +1,8 @@
+import { Select } from '@/components/ui/select';
 import { useState, type ReactNode } from 'react';
 import { addDays, format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { apiErrorMessage, personName, type CoachClient } from '@/lib/coach/api';
 import {
@@ -220,7 +221,7 @@ export function BlockView({ link, lead, onOpenWeek }: Props) {
           </button>
           <label>
             <span className="sr-only">Semanas a la vista</span>
-            <select
+            <Select
               className="form-input min-h-11"
               value={shown.count}
               onChange={(event) => move(shown.from, Number(event.target.value))}
@@ -230,7 +231,7 @@ export function BlockView({ link, lead, onOpenWeek }: Props) {
                   {length} semanas
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <button
             type="button"
@@ -258,16 +259,20 @@ export function BlockView({ link, lead, onOpenWeek }: Props) {
 
       {canEdit && (
         <div className="block-actions">
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={!ready.length || publish.isPending}
-            onClick={() => void publishAll()}
-          >
-            {ready.length
-              ? `Publicar ${plural(ready.length, 'semana', 'semanas')}`
-              : 'Nada por publicar'}
-          </button>
+          {ready.length ? (
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={publish.isPending}
+              onClick={() => void publishAll()}
+            >
+              Publicar {plural(ready.length, 'semana', 'semanas')}
+            </button>
+          ) : (
+            <p className="block-uptodate" role="status">
+              <Check size={16} aria-hidden /> Todo publicado
+            </p>
+          )}
           <button
             type="button"
             className="btn btn-secondary"
@@ -325,7 +330,7 @@ export function BlockView({ link, lead, onOpenWeek }: Props) {
           <div className="block-panel-span">
             <label>
               Empieza la semana del
-              <select
+              <Select
                 className="form-input min-h-11"
                 value={start}
                 disabled={starts.length < 2}
@@ -336,11 +341,11 @@ export function BlockView({ link, lead, onOpenWeek }: Props) {
                     {day(week, 'd MMM yyyy')}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label>
               Duración
-              <select
+              <Select
                 className="form-input min-h-11"
                 value={length}
                 onChange={(event) => setLength(Number(event.target.value))}
@@ -350,7 +355,7 @@ export function BlockView({ link, lead, onOpenWeek }: Props) {
                     {count} semanas
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           </div>
           <p>
@@ -461,7 +466,7 @@ export function BlockView({ link, lead, onOpenWeek }: Props) {
                 <span>
                   Tipo de semana<span className="sr-only"> · {when}</span>
                 </span>
-                <select
+                <Select
                   className="form-input min-h-11"
                   value={week.content.intent}
                   disabled={!editable || setIntent.isPending}
@@ -480,7 +485,7 @@ export function BlockView({ link, lead, onOpenWeek }: Props) {
                       {label}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               {sessions.length ? (
                 <ul className="block-days" aria-label={`Sesiones de ${when}`}>

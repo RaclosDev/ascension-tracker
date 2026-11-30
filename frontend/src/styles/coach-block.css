@@ -431,3 +431,12 @@ details.block-explain:not([open]) {
   opacity: 0.5;
   cursor: default;
 }
+.block-uptodate {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin: 0;
+  font-weight: 600;
+  color: var(--color-success, var(--accent-primary));
+}

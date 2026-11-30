@@ -198,6 +198,9 @@ export function ExerciseRow({
   const optionsId = useId();
   const [options, setOptions] = useState(false);
   const [open, setOpen] = useState(!compact || !!detail);
+  // Grip and machine only matter for some exercises: two empty tags on every card were noise.
+  const [variants, setVariants] = useState(false);
+  const askVariant = variants || !!exercise.variantGrip || !!exercise.variantMachine;
   const last = useContext(AthleteHistory).find(
     (use) => use.exerciseId === exercise.exerciseId,
   )?.last;
@@ -368,7 +371,12 @@ export function ExerciseRow({
             </span>
           )}
         </span>
-        {detail && !folded && (
+        {detail && !folded && !askVariant && (
+          <button type="button" className="set-card-variant-add" onClick={() => setVariants(true)}>
+            Agarre o variante
+          </button>
+        )}
+        {detail && !folded && askVariant && (
           <span className="set-card-variants">
             <VariantChip
               label="Agarre"
@@ -508,7 +516,7 @@ export function ExerciseRow({
             <div className="set-send">
               <label>
                 Enviar a otro día
-                <select
+                <Select
                   className="form-input"
                   aria-label={`Día al que enviar ${name}`}
                   value={sendTo}
@@ -519,7 +527,7 @@ export function ExerciseRow({
                       {day.label}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               <button
                 type="button"

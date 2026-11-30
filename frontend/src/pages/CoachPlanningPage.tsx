@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Copy, Plus, Search, Star, Tag, Trash2, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { CoachPageHeader, CoachWorkspace } from '../components/coach/CoachWorkspace';
-import { apiErrorMessage, formatCoachDate, personName, useCoachClients } from '../lib/coach/api';
+import { apiErrorMessage, personName, useCoachClients } from '../lib/coach/api';
 import {
   useCoachPrograms,
   useDeleteProgram,
@@ -88,7 +88,6 @@ function programMeta(program: ProgramSummary, tab: TabId, item?: LibraryItem) {
     item?.minutes ? `${item.minutes} min` : '',
     item?.equipment ?? '',
     ...(item?.tags ?? []).map((tag) => `#${tag}`),
-    `Editado el ${formatCoachDate(program.updatedAt)}`,
   ]
     .filter(Boolean)
     .join(' · ');

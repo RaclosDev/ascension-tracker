@@ -30,7 +30,12 @@ const TOPICS: { id: ContactTopic; label: string }[] = [
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const formatDate = (iso: string) =>
-  new Date(iso).toLocaleDateString('es-ES', { timeZone: 'Europe/Madrid' });
+  new Date(iso).toLocaleDateString('es-ES', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Europe/Madrid',
+  });
 
 /** The coach's plan, the prices, how to pay by transfer and a way to write to us. */
 export default function CoachPlanPage() {
@@ -112,7 +117,7 @@ function Plans({ billing, current }: { billing: CoachBilling; current?: CoachSub
           >
             <p className="font-bold text-white">{planName(plan.id)}</p>
             <p className="text-xl font-black text-white">
-              {plan.monthlyPriceEur === 0 ? 'Gratis' : `${plan.monthlyPriceEur} €/mes`}
+              {plan.monthlyPriceEur === 0 ? '0 €' : `${plan.monthlyPriceEur} €/mes`}
             </p>
             {plan.monthlyPriceEur > 0 && free > 0 && (
               <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>

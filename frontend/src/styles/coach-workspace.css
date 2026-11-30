@@ -775,3 +775,19 @@
 .invite-more[open] {
   gap: 16px;
 }
+
+/* Fields in the coach's panel: a 1px line like its cards, still clear of 3:1 against the surface. */
+:is(.coach-workspace, .athlete-frame) :is(.form-input, .ui-select:not(.bg-transparent)) {
+  border-width: 1px;
+  border-color: color-mix(in srgb, var(--text-primary) 45%, transparent);
+}
+:is(.coach-workspace, .athlete-frame) :is(.form-input, .ui-select):hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--text-primary) 70%, transparent);
+}
+/* Native tick boxes sized and coloured like the rest of the panel. */
+:is(.coach-workspace, .athlete-frame, [role='dialog']) input:is([type='checkbox'], [type='radio']) {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  accent-color: var(--accent-primary);
+}

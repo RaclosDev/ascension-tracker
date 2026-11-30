@@ -173,7 +173,7 @@ export function WorkoutReview({
                     return (
                       <tr key={set.id} data-skipped={set.completed ? undefined : ''}>
                         <th scope="row">
-                          <span className="wr-num" data-kind={set.type}>
+                          <span className="wr-num" data-kind={set.type} title={tag?.label}>
                             {tag?.tag ?? numbers[i]}
                           </span>
                           <span className="sr-only">

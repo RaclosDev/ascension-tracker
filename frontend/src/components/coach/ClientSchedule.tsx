@@ -1,3 +1,4 @@
+import { DAY_TIMES, TIME_ZONES, timeZoneLabel } from '@/lib/coach/timeZones';
 import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { apiErrorMessage, type CoachClient } from '../../lib/coach/api';
@@ -54,39 +55,36 @@ export function ClientSchedule({ link }: { link: CoachClient }) {
         </label>
         <label className="coach-schedule-field flex flex-col gap-2 min-w-0">
           <span>Hora del seguimiento</span>
-          <input
-            type="time"
+          <Select
             className="form-input"
-            required
             value={schedule.time.slice(0, 5)}
             onChange={(e) => setSchedule({ ...schedule, time: e.target.value })}
-          />
+          >
+            {[...new Set([schedule.time.slice(0, 5), ...DAY_TIMES])].sort().map((time) => (
+              <option key={time} value={time}>
+                {time}
+              </option>
+            ))}
+          </Select>
         </label>
         <label className="coach-schedule-field flex flex-col gap-2 min-w-0 sm:col-span-2">
           <span>Zona horaria</span>
-          <input
+          <Select
             className="form-input"
-            required
-            list="review-time-zones"
-            maxLength={80}
-            placeholder="Europe/Madrid"
             value={schedule.timeZone}
             onChange={(e) => setSchedule({ ...schedule, timeZone: e.target.value })}
-          />
-          <datalist id="review-time-zones">
+          >
             {[
-              'Europe/Madrid',
-              'Atlantic/Canary',
-              'Europe/London',
-              'America/Mexico_City',
-              'America/Bogota',
-              'America/Argentina/Buenos_Aires',
-              'America/Santiago',
-              'UTC',
+              ...TIME_ZONES,
+              ...(TIME_ZONES.some((zone) => zone.value === schedule.timeZone)
+                ? []
+                : [{ value: schedule.timeZone, label: timeZoneLabel(schedule.timeZone) }]),
             ].map((zone) => (
-              <option key={zone} value={zone} />
+              <option key={zone.value} value={zone.value}>
+                {zone.label}
+              </option>
             ))}
-          </datalist>
+          </Select>
         </label>
         <label className="flex items-center gap-2 min-h-11 sm:col-span-2">
           <input
