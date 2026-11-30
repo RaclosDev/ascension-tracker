@@ -119,32 +119,95 @@ function shortLoad(load: PrescribedLoad | null): string {
 const effortText = (set: SetTarget) =>
   set.rpe != null ? `RPE ${n(set.rpe)}` : set.rir != null ? `RIR ${n(set.rir)}` : '';
 
-/** What the athlete reads: equal consecutive sets grouped, "1 × 5 + 2 × 8 · RIR 2 · 65 kg". */
+/** "12/10/8", or the single value when every set shares it. */
+const perSet = (values: string[]) =>
+  values.every((value) => value === values[0]) ? values[0] : values.join('/');
+/** "RIR 2/1/0": the method once when every set uses the same one. */
+function effortList(sets: SetTarget[]): string {
+  const texts = sets.map(effortText);
+  if (texts.every((text) => !text)) return '';
+  const method = sets.every((set) => set.rpe != null)
+    ? 'RPE'
+    : sets.every((set) => set.rpe == null && set.rir != null)
+      ? 'RIR'
+      : null;
+  if (!method) return perSet(texts.map((text) => text || '–'));
+  return `${method} ${perSet(sets.map((set) => n((method === 'RPE' ? set.rpe : set.rir)!)))}`;
+}
+/** "50/55/60 kg": the unit once when every set is plain kilos. */
+function loadList(sets: SetTarget[]): string {
+  const loads = sets.map((set) => set.load);
+  if (loads.every((load) => !load)) return '';
+  const first = loads[0];
+  if (first && loads.every((load) => load?.mode === 'KG' && load.unit === first.unit))
+    return `${perSet(loads.map((load) => n(load!.amount)))} kg${first.unit === 'EACH' ? ' por mancuerna' : ''}`;
+  return perSet(loads.map((load) => shortLoad(load) || '–'));
+}
+
+/**
+ * What the athlete reads. Equal sets are one group ("4 × 8 · RIR 2 · 65 kg"), a top set and its
+ * back-offs add up ("1 × 5 + 2 × 8"), and a ladder lists what changes set by set
+ * ("3 × 12/10/8 · RIR 2/1/0 · 50 kg").
+ */
 export function protocolText(exercise: ProgramExercise): string {
   const rows = rowsOf(exercise);
   const efforts = rows.map(effortText);
   const loads = rows.map((row) => shortLoad(row.load));
   const sameEffort = efforts.every((value) => value === efforts[0]);
   const sameLoad = loads.every((value) => value === loads[0]);
-  const groups: { label: string; count: number }[] = [];
+  // Runs of the same kind of set, each split into groups of identical consecutive sets.
+  const runs: { kind: SetTarget['kind']; sets: SetTarget[]; groups: SetTarget[][] }[] = [];
   rows.forEach((row, i) => {
-    const reps = repsText(row).replace('-', '–');
-    const label = [
-      row.kind !== 'WORK' ? KINDS[row.kind].toLowerCase() : '',
-      reps,
-      sameLoad || !loads[i] ? '' : `con ${loads[i]}`,
-      sameEffort || !efforts[i] ? '' : `(${efforts[i]})`,
-    ].join('|');
-    const last = groups[groups.length - 1];
-    if (last?.label === label) last.count += 1;
-    else groups.push({ label, count: 1 });
+    const key = [repsText(row), sameLoad ? '' : loads[i], sameEffort ? '' : efforts[i]].join('|');
+    let run = runs[runs.length - 1];
+    if (run?.kind !== row.kind) runs.push((run = { kind: row.kind, sets: [], groups: [] }));
+    const group = run.groups[run.groups.length - 1];
+    const previous = group?.[0];
+    const previousKey =
+      previous &&
+      [
+        repsText(previous),
+        sameLoad ? '' : shortLoad(previous.load),
+        sameEffort ? '' : effortText(previous),
+      ].join('|');
+    if (group && previousKey === key) group.push(row);
+    else run.groups.push([row]);
+    run.sets.push(row);
   });
-  const sets = groups
-    .map(({ label, count }) => {
-      const [kind, reps, load, effort] = label.split('|');
-      const dose = reps ? `${count} × ${reps}` : `${count} ${count === 1 ? 'serie' : 'series'}`;
-      return [dose, kind && `de ${kind}`, load, effort].filter(Boolean).join(' ');
-    })
+  const dose = (sets: SetTarget[]) => {
+    const reps = perSet(sets.map((set) => repsText(set).replace('-', '–')));
+    return reps
+      ? `${sets.length} × ${reps}`
+      : `${sets.length} ${sets.length === 1 ? 'serie' : 'series'}`;
+  };
+  const ladder = (run: (typeof runs)[number]) =>
+    run.sets.every((set) => set.reps != null) &&
+    run.groups.length > 1 &&
+    (run.groups.length > 2 || run.groups.every((group) => group.length === 1));
+  const kindOf = (run: (typeof runs)[number]) =>
+    run.kind !== 'WORK' ? `de ${KINDS[run.kind].toLowerCase()}` : '';
+
+  if (runs.length === 1 && ladder(runs[0])) {
+    const [run] = runs;
+    return [
+      [dose(run.sets), kindOf(run)].filter(Boolean).join(' '),
+      effortList(run.sets),
+      loadList(run.sets) || exercise.loadHint,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  }
+  const part = (sets: SetTarget[], run: (typeof runs)[number]) => {
+    const load = sameLoad ? '' : loadList(sets);
+    const effort = sameEffort ? '' : effortList(sets);
+    return [dose(sets), kindOf(run), load && `con ${load}`, effort && `(${effort})`]
+      .filter(Boolean)
+      .join(' ');
+  };
+  const sets = runs
+    .flatMap((run) =>
+      ladder(run) ? [part(run.sets, run)] : run.groups.map((group) => part(group, run)),
+    )
     .join(' + ');
   return [sets, sameEffort && efforts[0], (sameLoad && loads[0]) || exercise.loadHint]
     .filter(Boolean)
