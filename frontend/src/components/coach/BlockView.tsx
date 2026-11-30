@@ -1,3 +1,4 @@
+import { protocolText } from '@/lib/coach/prescription';
 import { Select } from '@/components/ui/select';
 import { useState, type ReactNode } from 'react';
 import { addDays, format, parseISO } from 'date-fns';
@@ -497,8 +498,20 @@ export function BlockView({ link, lead, onOpenWeek }: Props) {
                         {session ? (
                           <>
                             <strong>{session.name || 'Sesión'}</strong>
+                            {/* The first lift carries the block: its sets and load week after week are the progression. */}
+                            {session.exercises[0] && (
+                              <small className="block-day-lead">
+                                {protocolText(session.exercises[0])
+                                  .replace(/ de (sentadilla|banca|peso muerto)/, '')
+                                  .replace(/ × /g, '×') || 'Sin pautar'}
+                              </small>
+                            )}
                             <small>
-                              {plural(session.exercises.length, 'ejercicio', 'ejercicios')}
+                              {session.exercises.length > 1
+                                ? `+ ${plural(session.exercises.length - 1, 'ejercicio', 'ejercicios')}`
+                                : session.exercises.length === 0
+                                  ? 'Sin ejercicios'
+                                  : ''}
                             </small>
                           </>
                         ) : (

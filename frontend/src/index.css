@@ -3651,3 +3651,11 @@ html.is-embed::-webkit-scrollbar,
 html.is-embed *::-webkit-scrollbar {
   display: none;
 }
+/* A person's name, not a menu entry: the body face fits "Entrenador local" where the display caps cut it. */
+.sidebar-account-name {
+  font-family: var(--font-main);
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}

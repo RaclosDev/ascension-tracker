@@ -1,3 +1,4 @@
+import { ClientAvatar } from '../components/coach/ClientAvatar';
 import { Link } from 'react-router-dom';
 import { useCoachFilters } from '../lib/coach/useCoachFilters';
 import { ArrowRight, Search } from 'lucide-react';
@@ -129,9 +130,7 @@ function Reviews() {
                         <Link
                           to={`${clientHref(link.linkId, 'revisiones')}&origen=revisiones&lista=${encodeURIComponent(params.toString())}`}
                         >
-                          <span className="coach-avatar" aria-hidden>
-                            {personName(link.client).slice(0, 1).toUpperCase()}
-                          </span>
+                          <ClientAvatar client={link.client} />
                           <span>
                             <strong>{personName(link.client)}</strong>
                             <small>

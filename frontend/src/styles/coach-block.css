@@ -440,3 +440,22 @@ details.block-explain:not([open]) {
   font-weight: 600;
   color: var(--color-success, var(--accent-primary));
 }
+.block-days .block-day-lead {
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+/* Days without a session keep their place but not the width: the room goes to the lifts. */
+@media (min-width: 900px) {
+  .block-days {
+    display: flex;
+    flex-wrap: nowrap;
+  }
+  .block-days li {
+    flex: 1 1 0;
+  }
+  .block-days li[data-empty] {
+    flex: 0 0 44px;
+    padding-inline: 4px;
+    justify-items: center;
+  }
+}

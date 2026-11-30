@@ -343,7 +343,7 @@ export default function Layout() {
                   data-tour-nav="cuenta"
                   aria-expanded={accountShown}
                   aria-controls="sidebar-account-menu"
-                  title={rail ? 'Tu cuenta' : undefined}
+                  title={rail ? 'Tu cuenta' : user?.name || user?.email || undefined}
                   onClick={() => setAccountOpen(!accountShown)}
                 >
                   <span className="sidebar-account-avatar" aria-hidden="true">

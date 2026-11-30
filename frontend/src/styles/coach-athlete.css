@@ -2870,3 +2870,31 @@
   min-height: 32px;
   cursor: pointer;
 }
+
+/* Inside the athlete's file the rail is already a menu: the settings' own tabs run across the top
+   instead of adding a third column of navigation. */
+@media (min-width: 900px) {
+  .athlete-frame .athlete-manage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .athlete-frame .athlete-manage-tabs {
+    position: static;
+    flex-direction: row;
+    gap: 4px;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .athlete-frame .athlete-manage-tabs a {
+    min-height: 44px;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    white-space: nowrap;
+  }
+  .athlete-frame .athlete-manage-tabs a:hover {
+    background: none;
+  }
+  .athlete-frame .athlete-manage-tabs a[aria-current='page'] {
+    border-bottom-color: var(--text-primary);
+    background: none;
+  }
+}

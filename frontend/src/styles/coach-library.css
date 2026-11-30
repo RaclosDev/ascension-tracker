@@ -340,3 +340,10 @@
     border-left: 1px solid var(--border-subtle);
   }
 }
+/* The same underlined tabs as Powerlifting and the settings: sentence case, the body face. */
+.coach-library-tabs button {
+  font-family: var(--font-main);
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}

@@ -317,3 +317,25 @@
     min-width: 0;
   }
 }
+
+/* The tiles are filters, not a second home: one line each so the roster starts higher. */
+.roster-tile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: 'n head' 'n cap';
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 0;
+  padding: 10px 14px;
+  border-radius: 6px;
+}
+.roster-tile strong {
+  grid-area: n;
+  font-size: 1.7rem;
+}
+.roster-tile-head {
+  grid-area: head;
+}
+.roster-tile small {
+  grid-area: cap;
+}
