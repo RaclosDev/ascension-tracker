@@ -735,3 +735,10 @@
     clip-path: inset(50%);
   }
 }
+
+/* A day's figures name their unit when more than one is on show. */
+.tv-day-value > small {
+  font-size: 0.7em;
+  font-weight: 500;
+  color: var(--text-muted);
+}

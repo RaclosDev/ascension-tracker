@@ -80,6 +80,7 @@ function DayCells({ week, metrics, onOpenDay }: { week: WeekData } & Omit<Props,
                 return (
                   <span key={m} className="tv-day-value tabular-nums" data-metric={m}>
                     {show(m, value)}
+                    {metrics.length > 1 && value !== null && <small> {UNIT[m]}</small>}
                   </span>
                 );
               })

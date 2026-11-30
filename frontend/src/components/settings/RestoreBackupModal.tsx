@@ -254,7 +254,7 @@ export function RestoreBackupModal({ isOpen, onClose }: RestoreBackupModalProps)
                   }
                 }}
                 onClick={() => fileInputRef.current?.click()}
-                className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-all duration-200 ${
+                className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-[color,background-color,border-color,opacity,transform,filter] duration-200 ${
                   isDragging
                     ? 'border-primary bg-primary/10'
                     : 'border-white/20 hover:border-white/40 hover:bg-white/5'

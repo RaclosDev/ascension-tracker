@@ -1,3 +1,4 @@
+import { formatAmount } from '@/utils/formatNumber';
 import { useMemo } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { format } from 'date-fns';
@@ -54,7 +55,7 @@ function topSet(ex: WorkoutExercise) {
     if (!s.completed || s.type === 'warmup' || kgNum(s.weight) <= 0) continue;
     if (!best || kgNum(s.weight) > kgNum(best.weight)) best = s;
   }
-  return best ? `${best.weight} kg × ${best.reps || '—'}` : null;
+  return best ? `${formatAmount(best.weight)} kg × ${best.reps || '—'}` : null;
 }
 
 /** A finished session: the figures on top, each exercise as a card with its sets, actions at hand. */
@@ -243,7 +244,7 @@ function ExerciseCard({
                     {s.completed ? '' : ', sin completar'}
                   </span>
                 </th>
-                <td>{(isCardio ? s.distance : s.weight) || '—'}</td>
+                <td>{formatAmount((isCardio ? s.distance : s.weight) || '—')}</td>
                 <td>{(isCardio ? s.duration : s.reps) || '—'}</td>
                 {showRpe && (
                   <td className="hd-effort">

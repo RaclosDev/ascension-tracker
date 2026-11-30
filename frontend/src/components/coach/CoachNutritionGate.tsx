@@ -53,7 +53,7 @@ function DayCard({ title, targets }: { title: string; targets: DayTargets }) {
         {formatNumber(targets.kcal)} kcal
       </p>
       <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-        P {targets.protein} g · C {targets.carbs} g · G {targets.fat} g
+        P {targets.protein} g · H {targets.carbs} g · G {targets.fat} g
       </p>
     </div>
   );

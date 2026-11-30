@@ -23,7 +23,7 @@ export function NutritionPlanSummary({ plan }: { plan: Plan }) {
             <h3>{day.label}</h3>
             <p className="plan-summary-kcal">{formatNumber(plan[day.key].kcal)} kcal</p>
             <p className="plan-summary-macros">
-              P {plan[day.key].protein} g · C {plan[day.key].carbs} g · G {plan[day.key].fat} g
+              P {plan[day.key].protein} g · H {plan[day.key].carbs} g · G {plan[day.key].fat} g
             </p>
             <ul>
               {plan.meals
@@ -37,7 +37,7 @@ export function NutritionPlanSummary({ plan }: { plan: Plan }) {
                       {servings(meal.servings)} · {formatNumber(meal.kcal)} kcal
                     </p>
                     <p>
-                      P {meal.protein} g · C {meal.carbs} g · G {meal.fat} g
+                      P {meal.protein} g · H {meal.carbs} g · G {meal.fat} g
                     </p>
                     {meal.description && <p className="plan-summary-text">{meal.description}</p>}
                   </li>
@@ -102,7 +102,7 @@ export function NutritionPlanBrief({ plan }: { plan: Plan }) {
                       <span className="plan-brief-dish">
                         {meal.name}
                         <small>
-                          {servings(meal.servings)} · P {meal.protein} · C {meal.carbs} · G{' '}
+                          {servings(meal.servings)} · P {meal.protein} · H {meal.carbs} · G{' '}
                           {meal.fat} g
                         </small>
                         {meal.description && <small>{meal.description}</small>}

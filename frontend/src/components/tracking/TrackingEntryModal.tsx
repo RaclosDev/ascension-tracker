@@ -107,7 +107,11 @@ export const TrackingEntryModal: React.FC<TrackingEntryModalProps> = ({
               value={modalWeight}
               onChange={onWeightChange}
               deltas={weightDeltas}
-              format={(step) => (step > 0 ? `+${step.toFixed(2)}` : step.toFixed(2))}
+              format={(step) =>
+                step > 0
+                  ? `+${step.toFixed(2).replace('.', ',')}`
+                  : step.toFixed(2).replace('.', ',')
+              }
               short={(step) =>
                 `${step > 0 ? '+' : '−'}${String(Math.abs(step)).replace(/^0\./, '.')}`
               }

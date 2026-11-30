@@ -78,9 +78,15 @@ export function FoodPortionEditor({
   };
 
   const calculatedKcal = Math.round((selectedProduct.kcal || 0) * (Number(quantity) / 100));
-  const calculatedProtein = ((selectedProduct.protein || 0) * (Number(quantity) / 100)).toFixed(1);
-  const calculatedCarbs = ((selectedProduct.carbs || 0) * (Number(quantity) / 100)).toFixed(1);
-  const calculatedFat = ((selectedProduct.fat || 0) * (Number(quantity) / 100)).toFixed(1);
+  const calculatedProtein = ((selectedProduct.protein || 0) * (Number(quantity) / 100))
+    .toFixed(1)
+    .replace('.', ',');
+  const calculatedCarbs = ((selectedProduct.carbs || 0) * (Number(quantity) / 100))
+    .toFixed(1)
+    .replace('.', ',');
+  const calculatedFat = ((selectedProduct.fat || 0) * (Number(quantity) / 100))
+    .toFixed(1)
+    .replace('.', ',');
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', height: '100%' }}>

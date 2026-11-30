@@ -240,7 +240,7 @@ export function WorkoutCelebrationModal({
             >
               Fecha y hora del entrenamiento
             </label>
-            <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-zinc-900/90 border border-white/10 focus-within:border-[var(--accent-primary)] focus-within:ring-1 focus-within:ring-[var(--accent-primary)] transition-all">
+            <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-zinc-900/90 border border-white/10 focus-within:border-[var(--accent-primary)] focus-within:ring-1 focus-within:ring-[var(--accent-primary)] transition-[color,background-color,border-color,opacity,transform,filter]">
               <Calendar size={15} className="text-[var(--accent-primary-light)] shrink-0" />
               <input
                 id="finish-workout-date"
@@ -262,7 +262,7 @@ export function WorkoutCelebrationModal({
               >
                 Duración (min)
               </label>
-              <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-zinc-900/90 border border-white/10 focus-within:border-[var(--accent-primary)] focus-within:ring-1 focus-within:ring-[var(--accent-primary)] transition-all">
+              <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-zinc-900/90 border border-white/10 focus-within:border-[var(--accent-primary)] focus-within:ring-1 focus-within:ring-[var(--accent-primary)] transition-[color,background-color,border-color,opacity,transform,filter]">
                 <Clock size={15} className="text-[var(--accent-primary-light)] shrink-0" />
                 <NumberInput
                   id="finish-workout-duration"
@@ -439,7 +439,7 @@ export function WorkoutCelebrationModal({
                 type="button"
                 onClick={handleSave}
                 disabled={isSaving}
-                className="w-full py-3 rounded-xl bg-[var(--accent-primary)] hover:brightness-110 active:scale-[0.98] font-bold text-[var(--accent-text)] text-sm flex items-center justify-center gap-2 transition-all disabled:opacity-50"
+                className="w-full py-3 rounded-xl bg-[var(--accent-primary)] hover:brightness-110 active:scale-[0.98] font-bold text-[var(--accent-text)] text-sm flex items-center justify-center gap-2 transition-[color,background-color,border-color,opacity,transform,filter] disabled:opacity-50"
               >
                 {isSaving ? (
                   <>
@@ -459,7 +459,7 @@ export function WorkoutCelebrationModal({
                   type="button"
                   onClick={handleShare}
                   disabled={isSaving}
-                  className="w-full py-2.5 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 active:scale-[0.98] border border-white/10 text-zinc-300 font-medium text-xs flex items-center justify-center gap-1.5 transition-all"
+                  className="w-full py-2.5 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 active:scale-[0.98] border border-white/10 text-zinc-300 font-medium text-xs flex items-center justify-center gap-1.5 transition-[color,background-color,border-color,opacity,transform,filter]"
                 >
                   <Share2 size={14} />
                   <span>Compartir</span>
@@ -469,7 +469,7 @@ export function WorkoutCelebrationModal({
                   type="button"
                   onClick={onClose}
                   disabled={isSaving}
-                  className="w-full py-2.5 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 active:scale-[0.98] border border-white/10 text-zinc-300 font-medium text-xs flex items-center justify-center gap-1.5 transition-all"
+                  className="w-full py-2.5 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 active:scale-[0.98] border border-white/10 text-zinc-300 font-medium text-xs flex items-center justify-center gap-1.5 transition-[color,background-color,border-color,opacity,transform,filter]"
                 >
                   <X size={14} />
                   <span>Volver</span>
@@ -484,7 +484,7 @@ export function WorkoutCelebrationModal({
                   haptics.success();
                   onClose();
                 }}
-                className="w-full py-3 rounded-xl bg-[var(--accent-primary)] hover:brightness-110 active:scale-[0.98] font-bold text-[var(--accent-text)] text-sm flex items-center justify-center gap-2 transition-all"
+                className="w-full py-3 rounded-xl bg-[var(--accent-primary)] hover:brightness-110 active:scale-[0.98] font-bold text-[var(--accent-text)] text-sm flex items-center justify-center gap-2 transition-[color,background-color,border-color,opacity,transform,filter]"
               >
                 <Check size={18} />
                 <span>Aceptar y Continuar</span>
@@ -493,7 +493,7 @@ export function WorkoutCelebrationModal({
               <button
                 type="button"
                 onClick={handleShare}
-                className="w-full py-2.5 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 active:scale-[0.98] border border-white/10 text-zinc-300 font-medium text-xs flex items-center justify-center gap-1.5 transition-all"
+                className="w-full py-2.5 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 active:scale-[0.98] border border-white/10 text-zinc-300 font-medium text-xs flex items-center justify-center gap-1.5 transition-[color,background-color,border-color,opacity,transform,filter]"
               >
                 <Share2 size={14} />
                 <span>Compartir logros</span>

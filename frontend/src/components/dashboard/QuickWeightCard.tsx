@@ -184,7 +184,9 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
               value={quickWeight}
               onChange={(e) => setQuickWeight(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && saveWeight()}
-              placeholder={hasTodayWeight && todayWeight ? todayWeight.toFixed(2) : '00.00'}
+              placeholder={
+                hasTodayWeight && todayWeight ? todayWeight.toFixed(2).replace('.', ',') : '00,00'
+              }
               disabled={isPending}
             />
             <span className="weigh-in-unit" aria-hidden="true">
@@ -296,7 +298,9 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
               value={quickWeight}
               onChange={(e) => setQuickWeight(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && saveWeight()}
-              placeholder={hasTodayWeight && todayWeight ? todayWeight.toFixed(2) : '00.00'}
+              placeholder={
+                hasTodayWeight && todayWeight ? todayWeight.toFixed(2).replace('.', ',') : '00,00'
+              }
               disabled={isPending}
             />
             <span

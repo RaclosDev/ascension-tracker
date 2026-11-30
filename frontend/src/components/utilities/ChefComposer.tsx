@@ -134,7 +134,7 @@ export function ChefComposer({
           type="submit"
           disabled={(!userInput.trim() && !selectedImage) || sending}
           aria-label="Enviar mensaje al chef IA"
-          className={`w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 transition-all ${
+          className={`w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 transition-[color,background-color,border-color,opacity,transform,filter] ${
             (!userInput.trim() && !selectedImage) || sending
               ? 'bg-white/5 text-gray-500 cursor-not-allowed'
               : 'bg-[var(--accent-primary,#0b5f74)] text-[var(--accent-text)] hover:opacity-90 cursor-pointer shadow-md'

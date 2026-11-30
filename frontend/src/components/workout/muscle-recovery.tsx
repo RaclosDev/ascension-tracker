@@ -160,7 +160,7 @@ export function MuscleRecovery({
                       style={{ background: 'var(--bg-secondary)' }}
                     >
                       <div
-                        className="h-full rounded-full transition-all duration-700 ease-out"
+                        className="h-full rounded-full transition-[width] duration-700 ease-out"
                         style={{ width: `${recoveryPct}%`, background: barColor }}
                       />
                     </div>
@@ -260,7 +260,7 @@ export function MuscleRecovery({
                   </div>
                   <div className="w-full h-1.5 rounded-full overflow-hidden bg-[var(--bg-primary)]">
                     <div
-                      className="h-full rounded-full transition-all duration-500 ease-out"
+                      className="h-full rounded-full transition-[width] duration-500 ease-out"
                       style={{ width: `${recoveryPct}%`, background: barColor }}
                     />
                   </div>
