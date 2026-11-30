@@ -1776,3 +1776,92 @@
     margin: 6px 0 0;
   }
 }
+
+/* ---- Week grid: an exercise can be dragged to another place or another day. ---- */
+.wg-line[draggable='true'] {
+  cursor: grab;
+}
+.wg-line[draggable='true']:active {
+  cursor: grabbing;
+}
+.wg-line[data-drop-line='before'] {
+  box-shadow: inset 0 2px 0 var(--accent-primary);
+}
+.wg-line[data-drop-line='after'] {
+  box-shadow: inset 0 -2px 0 var(--accent-primary);
+}
+.wg-day[data-exercise-drop] {
+  border-color: var(--accent-primary);
+}
+
+@media (min-width: 1100px) {
+  /* Folded cards («Ver todos») keep the name wide so their figures line up in columns on the right. */
+  .week-editor
+    .cal-body[data-panel='wide']
+    .set-card-head:not(:has(> .set-exercise-note:not([hidden])))
+    .set-card-name {
+    flex: 1 1 0;
+  }
+  .week-editor .cal-body[data-panel='wide'] .set-card[data-compact]:not([data-open]) {
+    padding: 6px 0;
+  }
+  /* The figures speak in the text face: the display face made a row of them shout. */
+  .week-editor .cal-body[data-panel='wide'] .set-sum-part strong {
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+  .week-editor .cal-body[data-panel='wide'] .set-sum {
+    gap: 2px 18px;
+  }
+
+  /* What the athlete did reads as one quiet band per set, not as loose numbers. */
+  .week-editor .cal-body[data-panel='wide'] .set-past {
+    height: 30px;
+    border-radius: 0;
+    background: rgb(255 255 255 / 0.045);
+    box-shadow: 4px 0 0 rgb(255 255 255 / 0.045);
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+  }
+  .week-editor .cal-body[data-panel='wide'] .set-past[data-first] {
+    margin-left: 14px;
+    border-radius: 6px 0 0 6px;
+  }
+  .week-editor .cal-body[data-panel='wide'] .set-past[data-first]::before {
+    content: none;
+  }
+  .week-editor .cal-body[data-panel='wide'] .set-past:last-of-type {
+    border-radius: 0 6px 6px 0;
+    box-shadow: none;
+  }
+  .week-editor .cal-body[data-panel='wide'] .set-past[data-none] {
+    opacity: 1;
+    color: var(--text-muted);
+  }
+  .week-editor .cal-body[data-panel='wide'] .set-grid-versus .set-past-side {
+    margin-left: 14px;
+  }
+  .week-editor .cal-body[data-panel='wide'] .set-grid-sides .set-past-side {
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+}
+@media (min-width: 1100px) {
+  /* Room for the longest figure in each slot («12 · 10 · 8 reps», «82,5 % sentadilla»), so every row aligns. */
+  .week-editor .cal-body[data-panel='wide'] .set-sum {
+    flex-wrap: nowrap;
+  }
+  .week-editor .cal-body[data-panel='wide'] .set-sum-part[data-slot='0'] {
+    min-width: 4.2rem;
+  }
+  .week-editor .cal-body[data-panel='wide'] .set-sum-part[data-slot='1'] {
+    min-width: 7.4rem;
+  }
+  .week-editor .cal-body[data-panel='wide'] .set-sum-part[data-slot='2'] {
+    min-width: 4rem;
+  }
+  .week-editor .cal-body[data-panel='wide'] .set-sum-part[data-slot='3'] {
+    min-width: 8.6rem;
+  }
+}

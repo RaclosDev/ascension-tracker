@@ -1028,6 +1028,12 @@ export function WeekEditor({
               openDay(next, null);
               search();
             }}
+            onMoveExercise={(from, index, to, at) => {
+              const place = at ?? findDay(program, 1, to)?.exercises.length ?? 0;
+              // Keep the dragged exercise open below, wherever it landed.
+              if (apply(sendExercise(program, from, index, to, true, at), to))
+                openDay(to, openEx === 'all' ? 'all' : place);
+            }}
             drop={dropTarget}
             dragType={DRAG_TYPE}
             editable={!locked}

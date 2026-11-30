@@ -295,7 +295,7 @@ export function ExerciseRow({
     if (!set.length) return null;
     const lo = Math.min(...set);
     const hi = Math.max(...set);
-    return lo === hi ? String(lo) : `${lo}–${hi}`;
+    return lo === hi ? comma(lo) : `${comma(lo)}–${comma(hi)}`;
   };
   const reps = [...new Set(rows.map((row) => repsText(row).replace('-', '–')).filter(Boolean))];
   type Part = { lead?: string; value: string | null; unit: string };

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type DragEvent, type ReactNode } from 'react';
 import { format, parseISO } from 'date-fns';
 import { CalendarDays, Check, Plus } from 'lucide-react';
 import type { CalendarWeek } from '@/lib/coach/calendar';
@@ -10,6 +10,8 @@ import { weekRange, type DropProps } from './AthleteCalendar';
  * The whole week on one screen, the way a coach reads a spreadsheet: a column per day and a line
  * per exercise. A line opens that exercise set by set; days without a session stay narrow.
  */
+const EXERCISE_DRAG = 'application/x-ascension-exercise';
+
 export function WeekGrid({
   week,
   sessionOf,
@@ -19,6 +21,7 @@ export function WeekGrid({
   onOpenExercise,
   onAddExercise,
   onAddSession,
+  onMoveExercise,
   onMonth,
   drop,
   dragType = '',
@@ -35,6 +38,8 @@ export function WeekGrid({
   onOpenExercise: (dayIndex: number, index: number) => void;
   onAddExercise: (dayIndex: number) => void;
   onAddSession: (dayIndex: number) => void;
+  /** An exercise dragged to another place: `at` is where it lands in the target day (end if omitted). */
+  onMoveExercise?: (fromDay: number, index: number, toDay: number, at?: number) => void;
   /** Back to the month calendar. */
   onMonth?: () => void;
   drop?: (dayIndex: number) => DropProps;
@@ -44,6 +49,37 @@ export function WeekGrid({
   footer?: ReactNode;
 }) {
   const blank = week.days.every((day) => !sessionOf(day.dayIndex));
+  // Dragging one exercise: where it would land, to draw the line there.
+  const [target, setTarget] = useState<{ day: number; at: number | null } | null>(null);
+  const canMove = editable && !!onMoveExercise;
+  const carried = (e: DragEvent) => e.dataTransfer.types.includes(EXERCISE_DRAG);
+  const land = (e: DragEvent, toDay: number, at?: number) => {
+    const data = e.dataTransfer.getData(EXERCISE_DRAG);
+    setTarget(null);
+    if (!data) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const from = JSON.parse(data) as { day: number; index: number };
+    // Leaving its own day first shifts everything after it one place up.
+    const place = at != null && from.day === toDay && from.index < at ? at - 1 : (at ?? undefined);
+    if (from.day === toDay && (place ?? Infinity) === from.index) return;
+    onMoveExercise?.(from.day, from.index, toDay, place);
+  };
+  /** The day's own drop (sessions, library) stays; an exercise dropped on the column goes to its end. */
+  const columnDrop = (dayIndex: number, own?: DropProps): Partial<DropProps> => ({
+    ...own,
+    onDragOver: (e) => {
+      if (!canMove || !carried(e)) return own?.onDragOver(e);
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      setTarget((now) => (now?.day === dayIndex ? now : { day: dayIndex, at: null }));
+    },
+    onDragLeave: (e) => {
+      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setTarget(null);
+      own?.onDragLeave(e);
+    },
+    onDrop: (e) => (canMove && carried(e) ? land(e, dayIndex) : own?.onDrop(e)),
+  });
   return (
     <nav className="wg" aria-label={`Semana del ${weekRange(week.weekStart)}`}>
       <ol className="wg-days">
@@ -71,7 +107,10 @@ export function WeekGrid({
                     }
                   : undefined
               }
-              {...drop?.(day.dayIndex)}
+              {...columnDrop(day.dayIndex, drop?.(day.dayIndex))}
+              data-exercise-drop={
+                target?.day === day.dayIndex && target.at == null ? '' : undefined
+              }
             >
               {session ? (
                 <>
@@ -97,6 +136,60 @@ export function WeekGrid({
                         <button
                           type="button"
                           className="wg-line"
+                          draggable={canMove || undefined}
+                          data-drop-line={
+                            target?.day === day.dayIndex
+                              ? target.at === i
+                                ? 'before'
+                                : target.at === i + 1 && i === session.exercises.length - 1
+                                  ? 'after'
+                                  : undefined
+                              : undefined
+                          }
+                          onDragStart={
+                            canMove
+                              ? (e) => {
+                                  // The column is draggable too: this one carries only the exercise.
+                                  e.stopPropagation();
+                                  e.dataTransfer.setData(
+                                    EXERCISE_DRAG,
+                                    JSON.stringify({ day: day.dayIndex, index: i }),
+                                  );
+                                  e.dataTransfer.effectAllowed = 'move';
+                                }
+                              : undefined
+                          }
+                          onDragEnd={() => setTarget(null)}
+                          onDragOver={
+                            canMove
+                              ? (e) => {
+                                  if (!carried(e)) return;
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  e.dataTransfer.dropEffect = 'move';
+                                  const box = e.currentTarget.getBoundingClientRect();
+                                  const at = e.clientY > box.top + box.height / 2 ? i + 1 : i;
+                                  setTarget((now) =>
+                                    now?.day === day.dayIndex && now.at === at
+                                      ? now
+                                      : { day: day.dayIndex, at },
+                                  );
+                                }
+                              : undefined
+                          }
+                          onDrop={
+                            canMove
+                              ? (e) => {
+                                  if (!carried(e)) return;
+                                  const box = e.currentTarget.getBoundingClientRect();
+                                  land(
+                                    e,
+                                    day.dayIndex,
+                                    e.clientY > box.top + box.height / 2 ? i + 1 : i,
+                                  );
+                                }
+                              : undefined
+                          }
                           aria-current={
                             selected === day.dayIndex && openExercise === i ? 'true' : undefined
                           }
