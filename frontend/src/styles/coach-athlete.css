@@ -2579,19 +2579,19 @@
   .athlete-rail .athlete-context {
     gap: 4px;
   }
-  .athlete-rail .athlete-context > div {
-    grid-template-columns: 64px minmax(0, 1fr);
+  /* Label above its value so goal and equipment get the rail's full width and two lines. */
+  .athlete-rail .athlete-context {
     gap: 8px;
-    align-items: baseline;
+  }
+  .athlete-rail .athlete-context > div {
+    gap: 1px;
+    padding-right: 22px;
   }
   .athlete-rail .athlete-context dt {
-    font-size: 0.62rem;
+    font-size: 0.6875rem;
   }
   .athlete-rail .athlete-context dd {
-    display: block;
     font-size: 0.8rem;
-    white-space: nowrap;
-    text-overflow: ellipsis;
   }
   .athlete-rail .athlete-note {
     padding: 6px 8px;
@@ -2816,4 +2816,10 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
+}
+
+/* The pinned note is the coach's own reminder: three lines before it folds. */
+.athlete-rail .athlete-note p {
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
 }

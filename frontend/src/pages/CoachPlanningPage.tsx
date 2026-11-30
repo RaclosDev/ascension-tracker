@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowUpRight, Copy, Plus, Search, Star, Tag, Trash2, X } from 'lucide-react';
+import { ArrowRight, Copy, Plus, Search, Star, Tag, Trash2, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { CoachPageHeader, CoachWorkspace } from '../components/coach/CoachWorkspace';
 import { apiErrorMessage, formatCoachDate, personName, useCoachClients } from '../lib/coach/api';
@@ -156,7 +156,7 @@ function ApplyDialog({ applying, onClose }: { applying: Applying; onClose: () =>
                 }
               >
                 {personName(c.client)}
-                <ArrowUpRight size={16} aria-hidden />
+                <ArrowRight size={16} aria-hidden />
               </button>
             </li>
           ))}

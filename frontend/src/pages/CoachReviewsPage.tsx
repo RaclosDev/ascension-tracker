@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useCoachFilters } from '../lib/coach/useCoachFilters';
-import { ArrowUpRight, Search } from 'lucide-react';
+import { ArrowRight, Search } from 'lucide-react';
 import { personName } from '../lib/coach/api';
 import { signalText } from '../lib/coach/clientStatus';
 import { clientHref, searchName, useCoachRoster } from '../lib/coach/workspace';
@@ -142,7 +142,7 @@ function Reviews() {
                           </span>
                           <span className="coach-row-action">
                             {waiting ? 'Ver historial' : 'Revisar'}{' '}
-                            <ArrowUpRight size={16} aria-hidden />
+                            <ArrowRight size={16} aria-hidden />
                           </span>
                         </Link>
                       </li>

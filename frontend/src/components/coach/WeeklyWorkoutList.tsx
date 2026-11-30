@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { addDays, format, parseISO } from 'date-fns';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
   personName,
@@ -122,7 +122,7 @@ export function WeeklyWorkoutList({
                   <Link className="coach-workout-calendar-session" to={workoutHref(workout.id)}>
                     <span className="coach-workout-calendar-name">
                       <strong>{workout.name || 'Entrenamiento'}</strong>
-                      <ArrowUpRight size={15} aria-hidden />
+                      <ArrowRight size={15} aria-hidden />
                     </span>
                     <span className="coach-workout-calendar-meta">
                       {completedSets(workout.exercises)} series ·{' '}

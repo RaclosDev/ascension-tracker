@@ -2,14 +2,7 @@ import { Suspense, useMemo, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
-import {
-  AlertTriangle,
-  ArrowUpRight,
-  Camera,
-  CalendarCheck,
-  Footprints,
-  Scale,
-} from 'lucide-react';
+import { AlertTriangle, ArrowRight, Camera, CalendarCheck, Footprints, Scale } from 'lucide-react';
 import { useClientData, type CoachClient } from '../../../lib/coach/api';
 import { signalText, useClientStatus } from '../../../lib/coach/clientStatus';
 import { followupSignals } from '../../../lib/coach/workspace';
@@ -107,7 +100,7 @@ function CardHead({ icon, title, href }: { icon: ReactNode; title: string; href?
       </h2>
       {href && (
         <Link to={href}>
-          Día a día <ArrowUpRight size={14} aria-hidden />
+          Día a día <ArrowRight size={14} aria-hidden />
         </Link>
       )}
     </header>

@@ -204,7 +204,7 @@ export default function ProgramsSection({
           {assignments.data && fromLibrary.length === 0 && (
             <p className="pg-empty">
               {programs.length === 0
-                ? 'Aún no le has asignado ningún programa.'
+                ? 'No sigue ningún programa: sus semanas se pautan una a una en Planificación. Asígnale uno solo si quieres que las próximas se rellenen solas.'
                 : 'Ningún programa de tu biblioteca en marcha.'}
             </p>
           )}

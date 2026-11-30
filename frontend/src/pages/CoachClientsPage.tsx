@@ -3,7 +3,6 @@ import { useCoachFilters } from '../lib/coach/useCoachFilters';
 import {
   AlertTriangle,
   ArrowRight,
-  ArrowUpRight,
   CalendarClock,
   Check,
   Clock3,
@@ -335,7 +334,7 @@ function Clients() {
                           </span>
                         )}
                       </span>
-                      <ArrowUpRight size={18} aria-hidden />
+                      <ArrowRight size={18} aria-hidden />
                     </Link>
                     <NextStep row={row} href={href} />
                   </li>

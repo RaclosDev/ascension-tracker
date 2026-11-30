@@ -216,9 +216,9 @@ function KeyLifts({ rows }: { rows: CoachRow[] }) {
   return (
     <>
       {lifts.length > 0 && (
-        <section className="coach-home-lifts" aria-label="Levantamientos clave">
+        <section className="coach-home-lifts" aria-label="Mejores series">
           <div className="coach-section-heading">
-            <h2>Levantamientos clave</h2>
+            <h2>Mejores series</h2>
             <span>Últimas 6 semanas</span>
           </div>
           <ul>
@@ -240,22 +240,25 @@ function KeyLifts({ rows }: { rows: CoachRow[] }) {
                       {kilos(lift.weight)} × {lift.reps}
                     </span>
                     <span className="coach-home-e1rm">
-                      1RM est. {kilos(lift.e1rm)}
-                      <span
-                        className="coach-home-trend"
-                        data-trend={
-                          lift.trend === null || lift.trend === 0
-                            ? 'flat'
-                            : lift.trend > 0
-                              ? 'up'
-                              : 'down'
-                        }
-                      >
-                        <Trend size={14} aria-hidden />
-                        {lift.trend === null
-                          ? 'Sin comparación'
-                          : `${lift.trend > 0 ? '+' : ''}${kilos(lift.trend)}`}
-                      </span>
+                      {/* An estimated max from a set of ten or more says nothing: show it for heavy sets only. */}
+                      {lift.reps <= 8 && <>1RM est. {kilos(lift.e1rm)}</>}
+                      {lift.trend !== null && (
+                        <span
+                          className="coach-home-trend"
+                          data-trend={
+                            lift.trend === null || lift.trend === 0
+                              ? 'flat'
+                              : lift.trend > 0
+                                ? 'up'
+                                : 'down'
+                          }
+                        >
+                          <Trend size={14} aria-hidden />
+                          {lift.trend === 0
+                            ? 'Igual que antes'
+                            : `${lift.trend > 0 ? '+' : '−'}${kilos(Math.abs(lift.trend))}`}
+                        </span>
+                      )}
                     </span>
                     <small>Mejor serie el {shortDate(lift.date)}</small>
                   </Link>

@@ -52,6 +52,9 @@ import {
   isItemActive,
 } from './coach/navigation';
 
+// The fingerprint offer belongs on the home screens; on every page it pushed the work 60 px down.
+const PASSKEY_PROMPT_PATHS = ['/dashboard', '/entrenador'];
+
 const navItems = [
   {
     path: '/dashboard',
@@ -332,7 +335,6 @@ export default function Layout() {
                 </button>
               );
             })}
-            <ThemeToggle variant="nav" />
             <div className="sidebar-account">
               {isCoach && (
                 <button
@@ -382,6 +384,7 @@ export default function Layout() {
                       </button>
                     );
                   })}
+                  <ThemeToggle variant="nav" />
                   <button
                     type="button"
                     className="nav-item"
@@ -462,9 +465,11 @@ export default function Layout() {
             >
               {user?.email && !isCoachTourFrame() && <EmailVerificationNotice />}
               <div key={location.pathname} className="route-fade">
-                {user?.email && !isCoachTourFrame() && location.pathname !== '/entrenador/guia' && (
-                  <PasskeyPrompt email={user.email} />
-                )}
+                {user?.email &&
+                  !isCoachTourFrame() &&
+                  PASSKEY_PROMPT_PATHS.includes(location.pathname) && (
+                    <PasskeyPrompt email={user.email} />
+                  )}
                 <Outlet />
               </div>
             </Suspense>
