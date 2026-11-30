@@ -73,8 +73,22 @@
     transition: opacity 0.14s ease;
   }
 
+  /* Coach account: the initial sits where the icons do; name and chevron come with the labels. */
+  .has-rail .sidebar .sidebar-account-toggle {
+    padding-left: 12px;
+  }
+  .has-rail .sidebar-account-name,
+  .has-rail .sidebar-account-chevron {
+    opacity: 0;
+    transition: opacity 0.14s ease;
+  }
+
   .has-rail > .sidebar:hover .nav-label,
   .has-rail > .sidebar:has(:focus-visible) .nav-label,
+  .has-rail > .sidebar:hover .sidebar-account-name,
+  .has-rail > .sidebar:has(:focus-visible) .sidebar-account-name,
+  .has-rail > .sidebar:hover .sidebar-account-chevron,
+  .has-rail > .sidebar:has(:focus-visible) .sidebar-account-chevron,
   .has-rail > .sidebar:hover .sidebar-brand-container,
   .has-rail > .sidebar:has(:focus-visible) .sidebar-brand-container {
     opacity: 1;
@@ -100,6 +114,8 @@
   .has-rail > .sidebar,
   .has-rail > .main-content,
   .has-rail .nav-label,
+  .has-rail .sidebar-account-name,
+  .has-rail .sidebar-account-chevron,
   .has-rail .sidebar-mono,
   .has-rail .sidebar-brand-container {
     transition: none !important;
