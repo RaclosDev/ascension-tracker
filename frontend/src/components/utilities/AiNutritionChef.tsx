@@ -1,3 +1,4 @@
+import { formatNumber } from '../../utils/formatNumber';
 import { ChefComposer } from './ChefComposer';
 import { ChefHat, User, Utensils, Check, Plus } from 'lucide-react';
 import {
@@ -268,11 +269,11 @@ export default function AiNutritionChef() {
                                       kcal
                                     </span>
                                     <span>•</span>
-                                    <span>{food.protein?.toFixed(1)}g P</span>
+                                    <span>{formatNumber(food.protein ?? 0, 1)}g P</span>
                                     <span>•</span>
-                                    <span>{food.carbs?.toFixed(1)}g C</span>
+                                    <span>{formatNumber(food.carbs ?? 0, 1)}g C</span>
                                     <span>•</span>
-                                    <span>{food.fat?.toFixed(1)}g G</span>
+                                    <span>{formatNumber(food.fat ?? 0, 1)}g G</span>
                                   </div>
                                 </div>
                               ),

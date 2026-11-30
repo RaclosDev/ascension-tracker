@@ -129,13 +129,18 @@ const ACTION_LABELS: Record<string, string> = {
   VIEW_NUTRITION: 'Comidas',
   VIEW_TARGETS: 'Objetivos de nutrición',
   VIEW_PROGRAMS: 'Programas asignados',
+  VIEW_CHECKINS: 'Seguimientos',
+  VIEW_PHOTOS: 'Fotos de progreso',
+  EDIT_TRAINING: 'Editar entrenamiento',
+  EDIT_NUTRITION: 'Editar nutrición',
   COMMENT_WORKOUT: 'Comentar entrenamiento',
   COMMENT_DAY: 'Comentar un día',
   ASSIGN_PROGRAM: 'Asignar programa',
   SET_NUTRITION_PLAN: 'Pautar nutrición',
 };
 
-export const accessActionLabel = (action: string) => ACTION_LABELS[action] ?? action;
+/** An action nobody labelled yet still reads as words, never as a code. */
+export const accessActionLabel = (action: string) => ACTION_LABELS[action] ?? 'Otros datos';
 
 const dateFmt = new Intl.DateTimeFormat('es-ES', {
   day: 'numeric',

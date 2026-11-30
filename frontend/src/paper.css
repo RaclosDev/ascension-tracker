@@ -334,7 +334,7 @@ body,
   select:not(.bg-transparent),
   .ui-select:not(.bg-transparent)
 ) {
-  border: 2px solid var(--text-primary);
+  border: 1px solid color-mix(in srgb, var(--text-primary) 45%, transparent);
   border-radius: 4px;
   background-color: var(--bg-input);
 }
@@ -342,7 +342,7 @@ body,
 .quick-add-input,
 .weight-input,
 .picker-search-input {
-  border: 2px solid var(--text-primary);
+  border: 1px solid color-mix(in srgb, var(--text-primary) 45%, transparent);
   border-radius: 4px;
   background-color: var(--bg-input);
 }

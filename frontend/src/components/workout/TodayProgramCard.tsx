@@ -76,7 +76,8 @@ function PlanCard({
         </div>
         {plan.phase === 'ACTIVE' && plan.week != null && plan.dayIndex != null && (
           <span className="text-sm whitespace-nowrap" style={{ color: 'var(--text-secondary)' }}>
-            Semana {plan.week} de {plan.weeks}, {WEEKDAY_LABELS[plan.dayIndex - 1].toLowerCase()}
+            {(plan.weeks ?? 1) > 1 ? `Semana ${plan.week} de ${plan.weeks}, ` : ''}
+            {WEEKDAY_LABELS[plan.dayIndex - 1].toLowerCase()}
           </span>
         )}
       </header>
@@ -167,7 +168,7 @@ function PlanCard({
         </details>
       )}
 
-      {plan.phase !== 'FINISHED' && (
+      {plan.phase === 'ACTIVE' && plan.day && (
         <div className="flex items-center gap-2 text-xs" style={{ color: 'var(--text-secondary)' }}>
           <CalendarCheck size={14} aria-hidden />
           <span>Si cambias ejercicios o series, quedará como «pautado modificado».</span>

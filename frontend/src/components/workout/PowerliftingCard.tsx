@@ -1,3 +1,4 @@
+import { formatNumber } from '@/utils/formatNumber';
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Trophy } from 'lucide-react';
@@ -9,7 +10,7 @@ import { QueryErrorNotice } from '../QueryErrorNotice';
 
 const LIFTS: Lift[] = ['squat', 'bench', 'deadlift'];
 
-const formatKg = (kg: number) => `${kg.toLocaleString('es-ES', { maximumFractionDigits: 1 })} kg`;
+const formatKg = (kg: number) => `${formatNumber(kg, 1)} kg`;
 
 export function PowerliftingCard() {
   const history = useRecentWorkouts(365);
@@ -97,7 +98,9 @@ export function PowerliftingCard() {
                 {dots != null && (
                   <>
                     {' · '}DOTS estimado{' '}
-                    <strong style={{ color: 'var(--text-primary)' }}>{dots}</strong>
+                    <strong style={{ color: 'var(--text-primary)' }}>
+                      {formatNumber(Number(dots), 1)}
+                    </strong>
                   </>
                 )}
               </>

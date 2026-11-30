@@ -1,3 +1,4 @@
+import { formatNumber } from '@/utils/formatNumber';
 import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
@@ -105,8 +106,8 @@ function NutritionRow() {
   });
   const detail = data
     ? data.target > 0
-      ? `${data.eaten} de ${data.target} kcal`
-      : `${data.eaten} kcal`
+      ? `${formatNumber(data.eaten)} de ${formatNumber(data.target)} kcal`
+      : `${formatNumber(data.eaten)} kcal`
     : undefined;
   return (
     <Row

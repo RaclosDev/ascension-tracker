@@ -521,3 +521,121 @@
 .legend-away {
   background: var(--color-danger);
 }
+
+/* Inicio centrado en el entreno: lo de hoy arriba y a lo ancho; debajo, marcas y peso lado a lado. */
+.home-goal {
+  max-width: 80ch;
+  margin: -4px 0 16px;
+  color: var(--text-secondary);
+}
+.home-goal b {
+  color: var(--text-primary);
+}
+@media (min-width: 1100px) {
+  .fade-in > .dashboard-focus {
+    align-items: stretch;
+    display: flex;
+    flex-direction: column;
+  }
+  .fade-in > .dashboard-focus .today-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    column-gap: 24px;
+  }
+  .fade-in > .dashboard-focus .today-row + .today-row {
+    border-top: 0;
+  }
+  .fade-in > .dashboard-focus > .dashboard-focus-main {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(440px, 1fr));
+    align-items: start;
+    gap: 16px;
+  }
+}
+.home-weight {
+  display: grid;
+  gap: 12px;
+}
+.home-weight h2,
+.home-weight-facts {
+  margin: 0;
+}
+.home-weight-facts {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.home-weight .quick-add-card {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.home-weight-more > summary {
+  cursor: pointer;
+  min-height: 36px;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+@media (min-width: 1100px) {
+  .fade-in > .dashboard-focus > .dashboard-today {
+    position: static;
+    width: 100%;
+    max-width: none;
+  }
+  .fade-in > .dashboard-focus .today-card {
+    width: 100%;
+    max-width: none;
+  }
+}
+
+/* Weekly check-in: on a wide screen the form and the past weeks sit side by side, so the athlete
+   answers with last week's reply in view instead of four screens further down. */
+.checkin-page {
+  max-width: 48rem;
+}
+.checkin-cols {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+@media (min-width: 1100px) {
+  .checkin-page[data-history] {
+    max-width: 76rem;
+  }
+  .checkin-page[data-history] .checkin-cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+/* Who looked at what: a line per day, not per request. */
+.access-log {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.875rem;
+}
+.access-day {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--border-subtle);
+}
+.access-day:first-child {
+  border-top: 0;
+}
+.access-date {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.access-actions {
+  display: block;
+  color: var(--text-secondary);
+}
+.access-older > summary {
+  padding: 0.5rem 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}

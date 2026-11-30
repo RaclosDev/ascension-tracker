@@ -1,3 +1,4 @@
+import { formatNumber } from '../../utils/formatNumber';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
@@ -214,13 +215,13 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
           {yesterdayWeight !== undefined ? (
             <>
               <span>
-                Anterior <span className="tabular-nums">{yesterdayWeight.toFixed(2)} kg</span>
+                Anterior <span className="tabular-nums">{formatNumber(yesterdayWeight, 2)} kg</span>
               </span>
               {DeltaIcon !== null && deltaVsYesterday !== null && (
                 <span className="weigh-in-delta tabular-nums" style={{ color: deltaColor }}>
                   <DeltaIcon size={13} aria-hidden="true" />
                   {deltaVsYesterday > 0 ? '+' : ''}
-                  {deltaVsYesterday.toFixed(2)} kg
+                  {formatNumber(deltaVsYesterday, 2)} kg
                 </span>
               )}
             </>
@@ -258,7 +259,9 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
             <span className="flex items-center gap-1">
               <Calendar size={11} aria-hidden="true" /> {capitalizeFirst(todayLabel)}
             </span>
-            {yesterdayWeight !== undefined && <span>Ayer: {yesterdayWeight.toFixed(2)} kg</span>}
+            {yesterdayWeight !== undefined && (
+              <span>Ayer: {formatNumber(yesterdayWeight, 2)} kg</span>
+            )}
             {DeltaIcon !== null && deltaVsYesterday !== null && (
               <span
                 className="flex items-center gap-0.5 font-semibold tabular-nums"
@@ -266,7 +269,7 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
               >
                 <DeltaIcon size={12} aria-hidden="true" />
                 {deltaVsYesterday > 0 ? '+' : ''}
-                {deltaVsYesterday.toFixed(2)} kg
+                {formatNumber(deltaVsYesterday, 2)} kg
               </span>
             )}
           </div>

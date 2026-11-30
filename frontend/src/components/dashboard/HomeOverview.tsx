@@ -1,3 +1,4 @@
+import { formatNumber } from '../../utils/formatNumber';
 import { useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
@@ -89,7 +90,7 @@ function WeightInput({ w }: { w: WeighIn }) {
 function WeightFigure({ w, value }: { w: WeighIn; value: number }) {
   return (
     <p className={`wk-count${w.editing ? ' hv-edit' : ''}`}>
-      {w.editing ? <WeightInput w={w} /> : value.toFixed(1)}
+      {w.editing ? <WeightInput w={w} /> : formatNumber(value, 1)}
       <span>kg</span>
     </p>
   );
@@ -121,7 +122,7 @@ function vsPrevious({ todayWeight, previousWeight }: HomeOverviewProps) {
   if (previousWeight === undefined) return 'Tu primer registro';
   const d = Math.round((todayWeight - previousWeight) * 100) / 100;
   if (d === 0) return 'Igual que el último registro';
-  return `${Math.abs(d).toFixed(2)} kg ${d < 0 ? 'menos' : 'más'} que el último registro`;
+  return `${formatNumber(Math.abs(d), 2)} kg ${d < 0 ? 'menos' : 'más'} que el último registro`;
 }
 
 /** Monday to Sunday of this week, marking the days with a weigh-in. */
@@ -168,9 +169,9 @@ function GoalRule({ start, goal, currentWeight }: HomeOverviewProps) {
         <span className="goal-track-now" style={{ left: `${pct}%` }} />
       </div>
       <div className="goal-track-ends tabular-nums">
-        <span>{start.toFixed(1)} kg</span>
+        <span>{formatNumber(start, 1)} kg</span>
         <span>{Math.round(pct)} % hecho</span>
-        <span>{goal.toFixed(1)} kg</span>
+        <span>{formatNumber(goal, 1)} kg</span>
       </div>
     </>
   );
@@ -213,7 +214,11 @@ function TodayRows({ p, w }: { p: HomeOverviewProps; w?: WeighIn }) {
           <div className="hv-row-main">
             <span className="hv-row-label">Peso</span>
             <span className={`hv-row-figure tabular-nums${w.editing ? ' hv-edit' : ''}`}>
-              {w.editing ? <WeightInput w={w} /> : (p.todayWeight ?? p.currentWeight).toFixed(1)}
+              {w.editing ? (
+                <WeightInput w={w} />
+              ) : (
+                formatNumber(p.todayWeight ?? p.currentWeight, 1)
+              )}
               <small>kg</small>
             </span>
             <span className="hv-row-note">{vsPrevious(p)}</span>
@@ -267,7 +272,7 @@ function ChartPanel({ p }: { p: HomeOverviewProps }) {
 }
 
 const shortDate = (arrival: string) => arrival.replace(/ \d{4}$/, '');
-const kg = (v: number) => `${v.toFixed(1)} kg`;
+const kg = (v: number) => `${formatNumber(v, 1)} kg`;
 
 /** Las cifras de la meta, en dos columnas junto al peso de hoy. */
 function GoalStats(p: HomeOverviewProps) {
@@ -281,7 +286,7 @@ function GoalStats(p: HomeOverviewProps) {
     ],
     ['Faltan', kg(Math.abs(p.goal - p.currentWeight))],
     ['Llegada', p.arrival ? shortDate(p.arrival) : '—'],
-    ['Kg por semana', p.rate.toFixed(2)],
+    ['Kg por semana', formatNumber(p.rate, 2)],
     ['Media semanal', p.weeklyAverage ? kg(p.weeklyAverage) : '—'],
     ['Racha', `${p.streak} ${p.streak === 1 ? 'día' : 'días'}`],
   ];
