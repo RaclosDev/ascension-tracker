@@ -371,6 +371,15 @@ export function ExerciseRow({
             </span>
           )}
         </span>
+        <input
+          className="set-exercise-note"
+          hidden={folded}
+          aria-label={`Nota de ${name}`}
+          placeholder="Nota para el atleta (técnica, tempo, sensaciones)"
+          maxLength={500}
+          value={exercise.notes ?? ''}
+          onChange={(e) => onChange({ ...exercise, notes: e.target.value || null })}
+        />
         {detail && !folded && !askVariant && (
           <button type="button" className="set-card-variant-add" onClick={() => setVariants(true)}>
             Agarre o variante
@@ -701,16 +710,6 @@ export function ExerciseRow({
       >
         <Plus size={14} aria-hidden /> Serie
       </button>
-
-      <input
-        className="set-exercise-note"
-        hidden={folded}
-        aria-label={`Nota de ${name}`}
-        placeholder="Nota para el atleta (técnica, tempo, sensaciones)"
-        maxLength={500}
-        value={exercise.notes ?? ''}
-        onChange={(e) => onChange({ ...exercise, notes: e.target.value || null })}
-      />
     </li>
   );
 }
