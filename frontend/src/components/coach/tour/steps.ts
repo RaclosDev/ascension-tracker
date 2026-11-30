@@ -60,7 +60,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     id: 'client-tabs',
     chapter: 'Planificar una semana',
     title: 'Las pestañas de cada atleta',
-    body: 'Entrenamiento abre el calendario del atleta: cada día con su sesión, lo que registró y su nutrición. Las demás pestañas separan nutrición, progreso, seguimientos y gestión. Dependen de los servicios y permisos.',
+    body: 'Entrenamiento abre la semana del atleta: cada día con su sesión y un ejercicio por línea. Las demás pestañas separan nutrición, progreso, seguimientos y gestión. Dependen de los servicios y permisos.',
     path: '/entrenador/atletas/tour-lucia?seccion=semana',
     target: '.athlete-nav .athlete-tabs',
   },
@@ -84,7 +84,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     id: 'prescription',
     chapter: 'Planificar una semana',
     title: 'Edita la prescripción aquí',
-    body: 'Este es el editor real: al pulsar un día del calendario se abre su sesión, con cada ejercicio en una línea de series, repeticiones, esfuerzo y carga. La flecha despliega el serie a serie, la nota, el descanso y la superserie. Cada atleta recibe su propia adaptación.',
+    body: 'Este es el editor real: la semana entera está arriba, con cada ejercicio en una línea de series, repeticiones, esfuerzo y carga. Al pulsar un ejercicio se abre debajo su serie a serie, con la nota, el descanso y la superserie. Cada atleta recibe su propia adaptación.',
     path: '/entrenador/atletas/tour-lucia?seccion=semana',
     target: '[data-tour="exercise-prescription"]',
     prepare: [

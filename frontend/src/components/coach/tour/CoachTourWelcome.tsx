@@ -43,7 +43,7 @@ function Welcome({ account }: { account: string }) {
             navigate('/entrenador/guia/recorrido');
           }}
         >
-          Empezar guía interactiva
+          Empezar el tour
         </button>
         <button className="btn btn-secondary" onClick={dismiss}>
           Ahora no
