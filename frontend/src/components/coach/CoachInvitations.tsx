@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { CoachSetupFields } from './CoachSetupFields';
 import { emptySetup } from '../../lib/coach/setup';
 import toast from 'react-hot-toast';
-import { Copy, Share2, Trash2 } from 'lucide-react';
+import { Copy, MailOpen, Share2, Trash2 } from 'lucide-react';
 import { QueryErrorNotice } from '../QueryErrorNotice';
 import { APP_MODULE_OPTIONS } from '../../lib/appModules';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../ui/dialog';
@@ -241,24 +241,25 @@ export function PendingInvitations() {
   if (!invitations.data || invitations.data.length === 0) return null;
 
   return (
-    <section className="card" aria-labelledby="coach-pending-title">
-      <h2 id="coach-pending-title" className="card-title">
-        Invitaciones pendientes
+    <section className="coach-pending" aria-labelledby="coach-pending-title">
+      <h2 id="coach-pending-title">
+        Invitaciones pendientes <span>{invitations.data.length}</span>
       </h2>
-      <ul className="flex flex-col gap-2">
+      <ul>
         {invitations.data.map((inv) => (
-          <li key={inv.id} className="flex items-center justify-between gap-2">
-            <span className="min-w-0">
-              <span className="block text-foreground">{inv.clientName ?? 'Sin nombre'}</span>
-              <span className="block text-sm" style={{ color: 'var(--text-secondary)' }}>
-                Caduca el {formatCoachDate(inv.expiresAt)}
-                {inv.prefilled && ' · datos rellenados'}
-              </span>
+          <li key={inv.id}>
+            <span className="coach-pending-icon" aria-hidden="true">
+              <MailOpen size={16} />
+            </span>
+            <strong>{inv.clientName ?? 'Sin nombre'}</strong>
+            <span className="coach-pending-meta">
+              Sin aceptar · {expiresIn(inv.expiresAt)}
+              {inv.prefilled && ' · datos rellenados'}
             </span>
             <button
               type="button"
-              className="btn btn-secondary"
-              aria-label="Revocar invitación"
+              className="coach-pending-revoke"
+              aria-label={`Revocar la invitación de ${inv.clientName ?? 'atleta sin nombre'}`}
               disabled={revoke.isPending}
               onClick={() =>
                 revoke.mutate(inv.id, {
@@ -266,13 +267,23 @@ export function PendingInvitations() {
                 })
               }
             >
-              <Trash2 size={16} aria-hidden /> Revocar
+              <Trash2 size={15} aria-hidden /> Revocar
             </button>
           </li>
         ))}
       </ul>
     </section>
   );
+}
+
+/** "caduca en 6 días (7 dic 2026)": how long the link still works. */
+function expiresIn(expiresAt: string) {
+  // Calendar days, so a link that ends on the 7th reads the same all day long.
+  const day = (date: Date) =>
+    new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+  const days = Math.round((day(new Date(expiresAt)) - day(new Date())) / 86_400_000);
+  const when = days <= 0 ? 'caduca hoy' : days === 1 ? 'caduca mañana' : `caduca en ${days} días`;
+  return `${when} (${formatCoachDate(expiresAt)})`;
 }
 
 const SCOPES = Object.keys(PERMISSION_LABELS) as (keyof CoachPermissions)[];

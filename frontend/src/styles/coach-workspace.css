@@ -334,7 +334,7 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.coach-action-list a > span:not(.coach-avatar):not(.coach-row-action) {
+.coach-action-list a > span:not(.coach-avatar, .coach-client-avatar, .coach-row-action) {
   flex: 1;
   min-width: 0;
 }
@@ -790,4 +790,104 @@
   height: 18px;
   flex: none;
   accent-color: var(--accent-primary);
+}
+
+/* A list of people to act on: the rows carry their own spacing, so the card stays tight around them. */
+.card.coach-worklist {
+  padding-block: 4px;
+}
+.coach-worklist .coach-action-list a {
+  min-height: 64px;
+  padding-block: 0.75rem;
+}
+
+/* Invitations not accepted yet: a quiet list under the athletes' table, in the table's own language. */
+.coach-pending {
+  margin-top: 28px;
+}
+.coach-pending h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 8px;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.coach-pending h2 span {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.coach-pending ul {
+  margin: 0;
+  padding: 0;
+  border: 1px dashed var(--border-color);
+  border-radius: 6px;
+  list-style: none;
+}
+.coach-pending li {
+  display: grid;
+  grid-template-columns: 40px minmax(120px, 280px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 14px;
+  min-height: 60px;
+  padding: 8px 12px 8px 20px;
+}
+.coach-pending li + li {
+  border-top: 1px solid var(--border-subtle);
+}
+.coach-pending-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px dashed var(--border-color);
+  border-radius: 50%;
+  color: var(--text-secondary);
+}
+.coach-pending li > strong {
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.coach-pending li > .coach-pending-meta {
+  font-weight: 400;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+.coach-pending-revoke {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 4px;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.coach-pending-revoke:hover:not(:disabled) {
+  background: var(--bg-glass);
+  color: var(--text-primary);
+}
+.coach-pending-revoke:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 1px;
+}
+@media (max-width: 640px) {
+  .coach-pending li {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    padding-left: 12px;
+  }
+  .coach-pending-meta {
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
 }
