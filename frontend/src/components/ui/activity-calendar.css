@@ -66,7 +66,11 @@
 .activity-calendar-legend div span {
   border-radius: 6px;
   background: var(--bg-secondary);
-  background: color-mix(in srgb, rgb(16 185 129) calc(var(--calendar-strength, 0) * 100%), var(--bg-secondary));
+  background: color-mix(
+    in srgb,
+    rgb(16 185 129) calc(var(--calendar-strength, 0) * 100%),
+    var(--bg-secondary)
+  );
 }
 
 .activity-calendar-day {
@@ -135,4 +139,10 @@
   .activity-calendar-months-interactive .activity-calendar-day {
     min-height: 44px;
   }
+}
+
+/* Only one month has data: it takes the width of one, not the whole card. */
+.activity-calendar-months[data-single] {
+  grid-template-columns: minmax(0, 24rem);
+  justify-content: center;
 }

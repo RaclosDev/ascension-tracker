@@ -463,3 +463,28 @@
     padding: 16px;
   }
 }
+
+/* Activity calendar folded under its own title. */
+.wk-activity > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  cursor: pointer;
+  list-style: none;
+}
+.wk-activity > summary::-webkit-details-marker {
+  display: none;
+}
+.wk-activity > summary .wk-title::before {
+  content: '▸';
+  display: inline-block;
+  width: 1em;
+  color: var(--text-secondary);
+}
+.wk-activity[open] > summary .wk-title::before {
+  content: '▾';
+}
+.wk-activity[open] > summary {
+  margin-bottom: 0.75rem;
+}

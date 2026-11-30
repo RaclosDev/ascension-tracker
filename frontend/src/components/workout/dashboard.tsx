@@ -433,15 +433,14 @@ function Dashboard() {
 
           {showPowerlifting && <PowerliftingCard />}
 
-          <section className="card wk-panel" aria-labelledby="wk-activity-title">
-            <header className="wk-panel-head">
-              <h3 id="wk-activity-title" className="wk-title">
-                Actividad
-              </h3>
+          {/* Two months of calendar is reference, not today's business: one click away. */}
+          <details className="card wk-panel wk-activity">
+            <summary>
+              <span className="wk-title">Actividad</span>
               <span className="wk-note">Volumen por día, dos meses</span>
-            </header>
+            </summary>
             <ActivityHeatmap history={history} />
-          </section>
+          </details>
         </div>
 
         <aside className="card wk-panel wk-recent" aria-labelledby="wk-recent-title">

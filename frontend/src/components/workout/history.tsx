@@ -93,16 +93,14 @@ function HistoryView() {
           body="Las sesiones terminadas aparecen aquí, con volumen y cada serie."
         />
       ) : (
-        <ul
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '1rem',
-            padding: 0,
-            margin: 0,
-            listStyle: 'none',
-          }}
-        >
+        <ul className="wk-history">
+          <li className="wk-history-head" aria-hidden="true">
+            <span>Sesión</span>
+            <span>Ejercicios</span>
+            <span>Volumen</span>
+            <span>Series</span>
+            <span>Tiempo</span>
+          </li>
           {history.map((w: import('@/lib/workout/types').CompletedWorkout) => (
             <HistoryItem
               key={w.id}
