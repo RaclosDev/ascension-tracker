@@ -6,7 +6,7 @@ import { useClientData, useClientCustomExercises } from '../../lib/coach/api';
 import { useExerciseCatalog, getExerciseMap } from '../../lib/workout/exercises';
 import { ActivityHeatmap } from '../workout/heatmap';
 import { BodyHeatmap } from '../workout/body-heatmap';
-import { formatDay, formatKg } from '../../lib/workout/format';
+import { completedSets, formatDay, formatKg, sessionVolume } from '../../lib/workout/format';
 import type { CompletedWorkout } from '../../lib/workout/types';
 import { Section, Stat, QueryState, num } from './ClientSection';
 import { Select } from '@/components/ui/select';
@@ -49,7 +49,10 @@ export default function TrainingSection({ linkId }: { linkId: string }) {
   return (
     <Section title="Entrenamiento" icon={<Dumbbell size={18} aria-hidden />}>
       <h3 className="text-sm font-bold text-foreground mb-2">Historial de entrenamientos</h3>
-      <div data-tour="training-history" className="flex flex-wrap items-end gap-3 mb-3">
+      <div
+        data-tour="training-history"
+        className="tr-history-filters flex flex-wrap items-end gap-3 mb-3"
+      >
         <label className="flex flex-col gap-1 text-sm min-w-0 flex-1 max-w-sm">
           Buscar por nombre
           <input
@@ -83,17 +86,24 @@ export default function TrainingSection({ linkId }: { linkId: string }) {
       {history.data?.content.length === 0 && (
         <p style={{ color: 'var(--text-secondary)' }}>Aún no ha registrado entrenamientos.</p>
       )}
-      <ul className="flex flex-col gap-3">
+      <ul className="tr-history">
         {history.data?.content.map((workout) => (
-          <li
-            key={workout.id}
-            className="border-t pt-3"
-            style={{ borderColor: 'var(--border-subtle)' }}
-          >
+          <li key={workout.id}>
             <details>
-              <summary className="cursor-pointer py-2">
-                <strong>{workout.name || 'Entrenamiento'}</strong> · {formatDay(workout.startedAt)}{' '}
-                · {workout.programDayId ? 'Pautado' : 'Libre'}
+              <summary className="tr-history-row">
+                <time>{formatDay(workout.startedAt)}</time>
+                <strong>{workout.name || 'Entrenamiento'}</strong>
+                <span>
+                  {completedSets(workout.exercises)} series
+                  {sessionVolume(workout.exercises) > 0 &&
+                    ` · ${formatKg(sessionVolume(workout.exercises))}`}
+                </span>
+                <span
+                  className="tr-history-origin"
+                  data-free={workout.programDayId ? undefined : ''}
+                >
+                  {workout.programDayId ? 'Pautado' : 'Libre'}
+                </span>
               </summary>
               <WorkoutReview
                 workout={workout}
@@ -113,7 +123,7 @@ export default function TrainingSection({ linkId }: { linkId: string }) {
         ))}
       </ul>
       {history.data && history.data.totalPages > 1 && (
-        <nav className="flex gap-3 items-center mt-4" aria-label="Páginas de entrenamientos">
+        <nav className="tr-history-pages" aria-label="Páginas de entrenamientos">
           <button
             type="button"
             className="btn btn-secondary"
@@ -136,8 +146,8 @@ export default function TrainingSection({ linkId }: { linkId: string }) {
           </button>
         </nav>
       )}
-      <details className="mt-5">
-        <summary className="cursor-pointer py-3 font-bold">Estadísticas y actividad</summary>{' '}
+      <details className="tr-stats">
+        <summary>Estadísticas y actividad</summary>{' '}
         {s && (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-4">
             <Stat label="Entrenos" value={num(s.totalWorkouts)} />

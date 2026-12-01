@@ -32,6 +32,19 @@ export const setText = (set: WorkoutSet) =>
       ? `${kilos(set.weight)} kg`
       : `${set.reps} reps`;
 
+/** What was done in an exercise on one line: "3 × 5 · 102,5 kg", "3 × 12/10/8 · 50–54 kg". */
+export function doneText(all: WorkoutSet[]) {
+  const sets = all.filter(worked);
+  if (!sets.length) return '';
+  const reps = sets.map((set) => set.reps || '–');
+  const dose = `${sets.length} × ${reps.every((r) => r === reps[0]) ? reps[0] : reps.join('/')}`;
+  const weights = sets.map((set) => Number(set.weight)).filter((n) => n > 0);
+  if (!weights.length) return dose;
+  const low = Math.min(...weights);
+  const high = Math.max(...weights);
+  return `${dose} · ${low === high ? kilos(String(high)) : `${kilos(String(low))}–${kilos(String(high))}`} kg`;
+}
+
 /** The heaviest set of a session: what a coach looks at before writing the next load. */
 export function bestSet(sets: WorkoutSet[]) {
   return sets.reduce<WorkoutSet | null>(

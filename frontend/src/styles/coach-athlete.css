@@ -3810,3 +3810,408 @@
     font-size: 0.95rem;
   }
 }
+
+/* ---- Entrenos hechos: every session of the week as a column with what was actually done,
+   exercise by exercise. A day without a session takes no room. ---- */
+.ew-empty {
+  margin: 0;
+  padding: 10px 12px;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+.ew-sessions {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--border-subtle);
+  list-style: none;
+}
+.ew-sessions > li {
+  min-width: 0;
+  /* Hairlines between columns and rows without doubling at the edges. */
+  box-shadow:
+    1px 0 0 var(--border-subtle),
+    0 1px 0 var(--border-subtle);
+}
+.ew-session {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  height: 100%;
+  padding: 10px 12px 12px;
+  color: inherit;
+  text-decoration: none;
+}
+.ew-session:hover {
+  background: var(--bg-glass);
+}
+.ew-session:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: -2px;
+}
+.ew-session-head {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) 16px;
+  align-items: baseline;
+  gap: 8px;
+}
+.ew-session-head small {
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.ew-session-head strong {
+  overflow: hidden;
+  font-size: 0.95rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ew-session-head svg {
+  align-self: center;
+  color: var(--text-muted);
+}
+.ew-session:hover .ew-session-head svg {
+  color: var(--text-primary);
+}
+.ew-session-meta {
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+.ew-session-list {
+  display: grid;
+  gap: 0;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-subtle);
+}
+.ew-session-list > span {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  gap: 12px;
+  align-items: baseline;
+  min-height: 24px;
+  font-size: 0.82rem;
+}
+.ew-session-list > span > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ew-session-list > span > :last-child {
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+.ew-sessions {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+}
+.ew-session-list > span {
+  padding: 2px 0;
+  line-height: 1.3;
+}
+.ew-session-list > span > :first-child {
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
+}
+@media (min-width: 1024px) {
+  .athlete-main section.ew-week.card:not(.week-editor .card) {
+    box-shadow: none !important;
+  }
+}
+
+/* ---- A logged session read by the coach: the totals on one line, the exercises two abreast
+   so prescribed and done sit close together instead of stretched across the screen. ---- */
+@media (min-width: 1024px) {
+  .athlete-main .coach-workout-review-page {
+    gap: 10px;
+  }
+  .athlete-main .coach-workout-review-page .coach-page-heading h2 {
+    font-size: 1.15rem;
+  }
+  .athlete-main .coach-workout-review-page .coach-client-avatar {
+    width: 28px;
+    height: 28px;
+  }
+  .athlete-main .coach-workout-review-page .coach-workout-detail-client {
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+  }
+  .athlete-main .coach-workout-review-stats.card:not(.week-editor .card) {
+    padding: 0;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+  .athlete-main .coach-workout-review-page :is(.workout-session-stats, .wr-stats) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 24px;
+    margin: 0;
+  }
+  .athlete-main .coach-workout-review-page :is(.workout-session-stats, .wr-stats) > div {
+    display: flex;
+    flex: none;
+    flex-direction: row-reverse;
+    align-items: baseline;
+    gap: 6px;
+    width: auto;
+    padding: 0;
+    border: 0;
+  }
+  .athlete-main .coach-workout-review-page :is(.workout-session-stats, .wr-stats) dt {
+    width: auto;
+    color: var(--text-secondary);
+    font-size: 0.78rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: lowercase;
+  }
+  .athlete-main .coach-workout-review-page :is(.workout-session-stats, .wr-stats) dd {
+    width: auto;
+    font-family: var(--font-main);
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .athlete-main .coach-workout-review-page .wr {
+    gap: 10px;
+  }
+  .athlete-main .coach-workout-review-page .wr-quote {
+    padding: 10px 12px;
+    border-radius: 6px;
+  }
+  .athlete-main .coach-workout-review-page .wr-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 500px), 1fr));
+    align-items: start;
+    gap: 10px;
+  }
+  .athlete-main .coach-workout-review-page .wr-card {
+    padding: 10px 12px;
+    border-radius: 6px;
+  }
+  .athlete-main .coach-workout-review-page .wr-media,
+  .athlete-main .coach-workout-review-page .wr-media img {
+    width: 32px;
+    height: 32px;
+  }
+  .athlete-main .coach-workout-review-page .wr-name strong {
+    font-size: 0.92rem;
+  }
+  .athlete-main .coach-workout-review-page .wr-name small {
+    font-size: 0.78rem;
+  }
+  .athlete-main .coach-workout-review-page .wr-sets {
+    font-size: 0.82rem;
+  }
+  .athlete-main .coach-workout-review-page .wr-sets :is(td, th) {
+    height: 30px;
+    padding-block: 4px;
+  }
+}
+@media (min-width: 1024px) {
+  .athlete-main .coach-workout-review-page .workout-session-stats {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  .athlete-main .coach-workout-review-page .coach-client-avatar {
+    flex: none;
+    overflow: hidden;
+  }
+  .athlete-main .coach-workout-review-page .coach-client-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .athlete-main .coach-workout-review-page .coach-quick-workout-detail > .wr-note {
+    margin: 0;
+    padding: 0;
+    background: none;
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+  }
+}
+@media (min-width: 1024px) {
+  /* `.card` paints its frame with ::before; where the frame is ours or gone, that one goes. */
+  .athlete-main section.ew-week.card::before,
+  .athlete-main .athlete-nutrition > section.card::before,
+  .athlete-main .coach-workout-review-stats.card::before {
+    content: none;
+  }
+}
+
+/* ---- Training history: a table of sessions, one line each, that opens in place. ---- */
+.tr-history {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tr-history > li {
+  border-top: 1px solid var(--border-subtle);
+}
+.tr-history-row {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) max-content 72px;
+  gap: 12px;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 8px;
+  font-size: 0.875rem;
+  list-style: none;
+  cursor: pointer;
+}
+.tr-history-row::-webkit-details-marker {
+  display: none;
+}
+.tr-history-row:hover {
+  background: var(--bg-glass);
+}
+.tr-history-row:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: -2px;
+}
+.tr-history-row time,
+.tr-history-row > span {
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+.tr-history-row strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tr-history-row .tr-history-origin {
+  justify-self: end;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.tr-history-row .tr-history-origin[data-free] {
+  color: var(--accent-primary);
+}
+.tr-history details[open] > .tr-history-row {
+  background: var(--bg-secondary);
+}
+.tr-history details[open] {
+  padding-bottom: 12px;
+}
+.tr-history details[open] > :not(summary) {
+  margin-top: 10px;
+  padding-inline: 8px;
+}
+.tr-history-pages {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+.tr-stats {
+  margin-top: 14px;
+  border-top: 1px solid var(--border-subtle);
+}
+.tr-stats > summary {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+@media (max-width: 640px) {
+  .tr-history-row {
+    grid-template-columns: minmax(0, 1fr) max-content;
+    gap: 2px 10px;
+    padding-block: 8px;
+  }
+  .tr-history-row strong {
+    grid-row: 1;
+    grid-column: 1;
+  }
+  .tr-history-row time {
+    grid-row: 2;
+    grid-column: 1;
+  }
+}
+@media (min-width: 1024px) {
+  /* The history lives inside the disclosure: one frame, not two. */
+  .athlete-main details.athlete-disclosure > section.card:not(.week-editor .card) {
+    padding: 4px 0 8px;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+  .athlete-main details.athlete-disclosure > section.card::before {
+    content: none;
+  }
+  .athlete-main details.athlete-disclosure > section.card > h3 {
+    display: none;
+  }
+  .athlete-main .tr-history-filters {
+    margin-bottom: 10px;
+  }
+  .athlete-main .tr-history .wr-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr));
+    align-items: start;
+    gap: 10px;
+  }
+}
+@media (min-width: 1024px) {
+  .athlete-main .tr-history .wr-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 24px;
+    margin: 0;
+  }
+  .athlete-main .tr-history .wr-stats > div {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .athlete-main .tr-history .wr-stats dt {
+    color: var(--text-secondary);
+    font-size: 0.78rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: lowercase;
+  }
+  .athlete-main .tr-history .wr-stats dd {
+    font-family: var(--font-main);
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .athlete-main .tr-history .wr-card {
+    padding: 10px 12px;
+    border-radius: 6px;
+  }
+  .athlete-main .tr-history .wr-sets {
+    font-size: 0.82rem;
+  }
+  .athlete-main .tr-history .wr-sets :is(td, th) {
+    height: 30px;
+    padding-block: 4px;
+  }
+}
