@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "es.raclos.ascension.twa",
+      "sha256_cert_fingerprints": [
+        "EE:02:D9:1D:B3:8F:1A:D3:BE:16:60:B8:5C:16:FE:58:58:CF:9C:1C:A0:BA:13:BA:11:1C:0D:6C:4A:57:54:BE"
+      ]
+    }
+  }
+]

@@ -50,6 +50,7 @@ const InvitationPage = lazyWithRetry(() => import('./pages/InvitationPage'));
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
 import { DEMO } from './demo/mode';
+import { isAndroidApp } from './lib/android/app';
 import { HomeRedirect, RememberInvitation } from './components/coach/InvitationRedirects';
 
 import { PageLoader } from './components/PageLoader';
@@ -149,7 +150,10 @@ function AppContent() {
     return (
       <ErrorBoundary>
         <Routes>
-          <Route path="/" element={<LandingPage />} />
+          <Route
+            path="/"
+            element={isAndroidApp() ? <Navigate to="/login" replace /> : <LandingPage />}
+          />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/invitacion/:token" element={<RememberInvitation />} />
           <Route

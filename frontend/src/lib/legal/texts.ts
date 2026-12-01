@@ -33,7 +33,7 @@ export const LEGAL_TEXTS: Record<LegalDoc, LegalText> = {
           'Los de tu acceso: tu email y, según cómo entres, tu contraseña (guardada solo como hash, nunca en claro), la clave pública de tus llaves de acceso o el nombre y la foto de perfil de tu cuenta de Google.',
           'Lo que registras en la app: entrenamientos, comidas, peso, pasos, medidas, fotos de progreso, check-ins y ajustes. Varios de estos datos (peso, medidas, fotos, alimentación) son datos relativos a la salud.',
           'Si nos escribes desde el formulario de contacto, tu mensaje y el número de atletas que nos indiques.',
-          'Datos técnicos necesarios para que el servicio funcione y sea seguro: registros de acceso, dirección IP y suscripciones a avisos del navegador.',
+          'Datos técnicos necesarios para que el servicio funcione y sea seguro: registros de acceso, dirección IP y suscripciones a avisos del navegador. Si usas la app de Android, también el identificador de avisos de tu móvil (Firebase Cloud Messaging) y la versión de la app que tienes instalada.',
         ],
       },
       {
@@ -55,7 +55,7 @@ export const LEGAL_TEXTS: Record<LegalDoc, LegalText> = {
       {
         title: 'Con quién los compartimos',
         paragraphs: [
-          'Con proveedores que nos ayudan a prestar el servicio y actúan como encargados del tratamiento: Heroku (alojamiento de la aplicación), [PROVEEDOR DE BASE DE DATOS] (base de datos), Cloudflare R2 (fotos de progreso, en almacenamiento privado), Resend (envío de los correos de tu cuenta, como la verificación del email o el cambio de contraseña), Google (inicio de sesión con Google y Gemini) y los servicios de avisos del navegador que uses.',
+          'Con proveedores que nos ayudan a prestar el servicio y actúan como encargados del tratamiento: Heroku (alojamiento de la aplicación), [PROVEEDOR DE BASE DE DATOS] (base de datos), Cloudflare R2 (fotos de progreso, en almacenamiento privado), Resend (envío de los correos de tu cuenta, como la verificación del email o el cambio de contraseña), Google (inicio de sesión con Google, Gemini y, en la app de Android, Firebase Cloud Messaging para los avisos) y los servicios de avisos del navegador que uses.',
           'Algunos están fuera del Espacio Económico Europeo; en esos casos las transferencias se amparan en las cláusulas contractuales tipo de la Comisión Europea o en el Marco de Privacidad de Datos UE-EE. UU.',
           'Con tu entrenador, solo si te vinculas y solo lo que tú compartes. No vendemos tus datos ni los usamos para publicidad.',
         ],

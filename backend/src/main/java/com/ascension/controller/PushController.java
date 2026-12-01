@@ -25,8 +25,10 @@ public class PushController {
     }
 
     @GetMapping("/vapid-key")
-    public ResponseEntity<Map<String, String>> getVapidKey() {
-        return ResponseEntity.ok(Map.of("publicKey", pushService.getVapidPublicKey()));
+    public ResponseEntity<Map<String, Object>> getVapidKey() {
+        // nativePush: el servidor puede mandar los avisos de la app de Android por FCM.
+        return ResponseEntity.ok(Map.of("publicKey", pushService.getVapidPublicKey(),
+                "nativePush", pushService.isNativePushEnabled()));
     }
 
     @PostMapping("/subscribe")

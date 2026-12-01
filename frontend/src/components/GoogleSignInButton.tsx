@@ -1,6 +1,13 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { GoogleLogin, type CredentialResponse } from '@react-oauth/google';
 import { setRedirectSignInStarted } from '../auth/sessionBoundary';
+import {
+  nativeGoogleSignInAvailable,
+  onNativeGoogleResult,
+  startNativeGoogleSignIn,
+  takeNativeGoogleResult,
+  type NativeGoogleResult,
+} from '../lib/android/googleSignIn';
 
 /** Google's rendered button can't be wider than 400 px. */
 const GOOGLE_MAX_WIDTH = 400;
@@ -14,6 +21,96 @@ export default function GoogleSignInButton({
   onCredential,
 }: {
   onCredential: (credential: string) => Promise<void>;
+}) {
+  const [native, setNative] = useState(nativeGoogleSignInAvailable);
+  const [nativeError, setNativeError] = useState('');
+  if (native) {
+    return (
+      <NativeGoogleSignInButton
+        onCredential={onCredential}
+        onUnavailable={(message) => {
+          setNativeError(message);
+          setNative(false);
+        }}
+      />
+    );
+  }
+  return <WebGoogleSignInButton onCredential={onCredential} notice={nativeError} />;
+}
+
+const NATIVE_ERRORS: Record<Exclude<NativeGoogleResult, { credential: string }>['error'], string> =
+  {
+    failed: 'No se ha podido abrir tu cuenta de Google en el móvil. Prueba con este botón.',
+    unavailable:
+      'Este móvil no permite elegir la cuenta de Google desde la app. Prueba con este botón.',
+    unexpected: 'La respuesta de Google no era la esperada. Vuelve a intentarlo.',
+  };
+
+/**
+ * Inside the Google Play app: Android's own account picker (see lib/android/googleSignIn.ts). If it
+ * fails, the web button takes over.
+ */
+function NativeGoogleSignInButton({
+  onCredential,
+  onUnavailable,
+}: {
+  onCredential: (credential: string) => Promise<void>;
+  onUnavailable: (message: string) => void;
+}) {
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+
+  useLayoutEffect(() => {
+    const consume = () => {
+      const result = takeNativeGoogleResult();
+      if (!result) return;
+      if ('credential' in result) {
+        setError('');
+        setPending(true);
+        onCredential(result.credential)
+          .catch(() => setError('No se ha podido iniciar sesión con Google. Inténtalo de nuevo.'))
+          .finally(() => setPending(false));
+      } else if (result.error === 'unexpected') {
+        setError(NATIVE_ERRORS.unexpected);
+      } else {
+        onUnavailable(NATIVE_ERRORS[result.error]);
+      }
+    };
+    consume();
+    return onNativeGoogleResult(consume);
+  }, [onCredential, onUnavailable]);
+
+  return (
+    <div className="flex w-full flex-col items-center gap-2" aria-busy={pending}>
+      <button
+        type="button"
+        className="fam-btn fam-btn--block"
+        disabled={pending}
+        onClick={() => startNativeGoogleSignIn()}
+      >
+        <GoogleLogo />
+        Continuar con Google
+      </button>
+      {pending && (
+        <p role="status" className="text-sm">
+          Iniciando sesión…
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-[#b91c1c]">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function WebGoogleSignInButton({
+  onCredential,
+  notice,
+}: {
+  onCredential: (credential: string) => Promise<void>;
+  notice?: string;
 }) {
   const rowRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -96,6 +193,11 @@ export default function GoogleSignInButton({
       {pending && (
         <p role="status" className="text-sm">
           Iniciando sesión…
+        </p>
+      )}
+      {notice && !error && !redirectFailed && (
+        <p role="status" className="text-sm">
+          {notice}
         </p>
       )}
       {(error || redirectFailed) && (
