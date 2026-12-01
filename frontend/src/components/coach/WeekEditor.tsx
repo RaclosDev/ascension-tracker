@@ -503,22 +503,23 @@ export function WeekEditor({
   const nothingToPublish = program.days.length === 0 && saved.publishedVersion == null;
   const panelTabs =
     // Beside the athlete's view the panels have nothing to act on, so they step aside.
-    !preview &&
-    (isCoachTourFrame() ? (
-      <div className="week-tools-group" role="group" aria-label="Paneles de apoyo">
-        {PANELS.map((option) => (
-          <button
-            key={option.id}
-            type="button"
-            className="btn btn-secondary"
-            data-week-panel={option.id}
-            aria-pressed={panel === option.id}
-            onClick={() => setPanel(panel === option.id ? null : option.id)}
-          >
-            {option.label}
-          </button>
-        ))}
-      </div>
+    isCoachTourFrame() ? (
+      !preview && (
+        <div className="week-tools-group" role="group" aria-label="Paneles de apoyo">
+          {PANELS.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              className="btn btn-secondary"
+              data-week-panel={option.id}
+              aria-pressed={panel === option.id}
+              onClick={() => setPanel(panel === option.id ? null : option.id)}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      )
     ) : (
       // In the bar they are three icons next to the week they support.
       <div className="week-quick" role="group" aria-label="Paneles de apoyo">
@@ -530,13 +531,15 @@ export function WeekEditor({
             aria-label={option.label}
             title={option.label}
             aria-pressed={panel === option.id}
+            // Beside the athlete's view they have nothing to act on, but they keep their place.
+            disabled={preview}
             onClick={() => setPanel(panel === option.id ? null : option.id)}
           >
             <option.icon size={18} aria-hidden />
           </button>
         ))}
       </div>
-    ));
+    );
   const panelBodies = (
     <fieldset disabled={locked} className="cal-fieldset" hidden={!panel}>
       <div hidden={panel !== 'previous'} className="week-panel-body">
@@ -659,10 +662,14 @@ export function WeekEditor({
       disabled={locked}
       data-tour="student-preview"
       aria-pressed={preview}
-      title={preview ? undefined : 'Vista del atleta'}
+      title={preview ? 'Volver al editor' : 'Vista del atleta'}
       onClick={() => setPreview(!preview)}
     >
-      {preview ? <Pencil size={15} aria-hidden /> : <Eye size={15} aria-hidden />}
+      {preview && isCoachTourFrame() ? (
+        <Pencil size={15} aria-hidden />
+      ) : (
+        <Eye size={15} aria-hidden />
+      )}
       <span className="week-tool-label">{preview ? 'Volver al editor' : 'Vista del atleta'}</span>
     </button>
   );
@@ -785,6 +792,7 @@ export function WeekEditor({
             </button>
           </div>
         </details>
+        {previewButton}
         {focused && (
           <button
             type="button"
@@ -796,7 +804,6 @@ export function WeekEditor({
             <span className="week-tool-label">Ver el mes</span>
           </button>
         )}
-        {!preview && previewButton}
       </div>
     </div>
   );
@@ -892,7 +899,6 @@ export function WeekEditor({
             </button>
           </span>
         )}
-        {preview && previewButton}
         {!isCoachTourFrame() && panelTabs}
         {isCoachTourFrame() ? tools : <div className="week-icons">{tools}</div>}
       </header>
