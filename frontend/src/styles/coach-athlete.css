@@ -1639,6 +1639,23 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+/* Seven days in a tablet's width: the figure alone, and a label that wraps under its mark. */
+@media (min-width: 720px) and (max-width: 1023px) {
+  .diary-day {
+    padding: 10px 8px;
+  }
+  .diary-day-kcal small {
+    display: none;
+  }
+  .diary-day-state {
+    align-items: flex-start;
+    font-size: var(--fs-micro);
+    line-height: 1.25;
+  }
+  .diary-day-state::before {
+    margin-top: 2px;
+  }
+}
 @media (max-width: 719px) {
   .diary-bar {
     justify-content: flex-start;
@@ -4590,10 +4607,7 @@
     background: var(--bg-glass);
     color: var(--text-primary);
   }
-  /* Nothing to save: no bar. With changes it is a thin strip, not a floating slab. */
-  .athlete-main .pw-save:not(:has(.btn-secondary, [role='alert'], [role='status'])) {
-    display: none;
-  }
+  /* With changes the bar is a thin strip, not a floating slab. */
   .athlete-main .pw-save {
     padding: 8px 10px 8px 14px;
     border-radius: 6px;

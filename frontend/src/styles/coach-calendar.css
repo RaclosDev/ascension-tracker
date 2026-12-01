@@ -215,6 +215,15 @@
 .cal-fact svg {
   flex: none;
 }
+/* A day narrower than its figures keeps the figure and drops what it is measured against. */
+@container cal (max-width: 820px) {
+  .cal-fact {
+    overflow: hidden;
+  }
+  .cal-fact-of {
+    display: none;
+  }
+}
 .cal-fact[data-ok],
 .cal-fact[data-note] {
   color: var(--text-primary);
@@ -793,7 +802,7 @@
 .cal-strip-done {
   display: none;
   flex: none;
-  color: var(--success, #2e9e6b);
+  color: var(--color-success);
 }
 @media (min-width: 1100px) {
   .cal-body[data-panel='wide'] {

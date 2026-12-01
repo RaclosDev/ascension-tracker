@@ -201,7 +201,11 @@ export function AthleteCalendar({
                           {day.intake ? (
                             <>
                               {number.format(Math.round(day.intake.kcal))}
-                              {day.target && <small>/ {number.format(day.target.kcal)}</small>}
+                              {day.target && (
+                                <small className="cal-fact-of">
+                                  / {number.format(day.target.kcal)}
+                                </small>
+                              )}
                             </>
                           ) : (
                             <small>sin comidas</small>

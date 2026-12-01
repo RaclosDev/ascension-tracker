@@ -68,7 +68,7 @@
   background: var(--bg-secondary);
   background: color-mix(
     in srgb,
-    rgb(16 185 129) calc(var(--calendar-strength, 0) * 100%),
+    var(--calendar-color, rgb(16 185 129)) calc(var(--calendar-strength, 0) * 100%),
     var(--bg-secondary)
   );
 }

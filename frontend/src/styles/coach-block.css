@@ -267,6 +267,10 @@ details.block-explain:not([open]) {
   border-radius: 6px;
   background: var(--wall-highlight-bg);
 }
+/* On paper the highlight wash reads as a tan slab heavier than the page; a day is a card there. */
+html[data-mode='light'] .block-days li:not([data-empty]) {
+  background: var(--bg-card);
+}
 /* On a phone the days without a session say nothing worth a row. */
 .block-days li[data-empty] {
   display: none;

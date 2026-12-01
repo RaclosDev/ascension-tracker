@@ -267,9 +267,14 @@
 .coach-roster-cards > li > .roster-step {
   margin: 4px 16px 0;
 }
-@media (max-width: 640px) {
+/* Four tiles are two rows of two before they are three and an orphan. */
+@media (max-width: 1023px) {
   .roster-glance {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .roster-glance {
     gap: 8px;
   }
   /* En el móvil cada dato va en una línea (cifra y rótulo) para que la lista asome sin scroll. */

@@ -17,7 +17,7 @@ import { type CompletedWorkout } from '@/lib/workout/types';
 import { Select } from '@/components/ui/select';
 
 const STATUS_COLORS: Record<SessionStatus, string> = {
-  DONE: 'var(--success, #22c55e)',
+  DONE: 'var(--color-success)',
   MODIFIED: 'var(--warning, #f59e0b)',
   PARTIAL: 'var(--warning, #f59e0b)',
   MISSED: 'var(--danger, #ef4444)',

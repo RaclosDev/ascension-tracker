@@ -6,6 +6,8 @@
   --ctl-radius: 6px;
   --ctl-inset: 4px;
   --ctl-ease: 0.12s ease-out;
+  /* The shared activity calendar is green in the athlete's app; here it wears the panel's accent. */
+  --calendar-color: var(--accent-primary);
 }
 
 /* ---- What is pressed has one corner. ---- */
@@ -226,4 +228,10 @@
   .coach-workspace .state-loading::before {
     animation: none;
   }
+}
+
+/* The one-off passkey offer sits above the page; it must not cost the screen its last rows. */
+:has(> .coach-workspace) > .passkey-strip,
+.coach-workspace .passkey-strip {
+  margin-bottom: 8px;
 }

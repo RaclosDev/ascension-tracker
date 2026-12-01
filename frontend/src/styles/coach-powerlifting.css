@@ -728,6 +728,10 @@
   backdrop-filter: blur(8px);
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
 }
+/* Nothing to save: no bar over the page. */
+.pw-save:not(:has(.btn-secondary, [role='alert'], [role='status'])) {
+  display: none;
+}
 .pw-save-actions {
   display: flex;
   flex-wrap: wrap;
