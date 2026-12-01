@@ -1229,7 +1229,7 @@ export function WeekEditor({
                 </div>
               </AthleteHistory.Provider>
             )}
-            {view !== 'day' && panelBodies}
+            {panelBodies}
           </div>
         </aside>
       </div>
