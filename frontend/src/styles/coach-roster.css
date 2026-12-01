@@ -369,3 +369,40 @@
     background: var(--bg-card);
   }
 }
+
+/* A column head is the button that orders by it: the arrow shows on the one in use. */
+.roster-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  margin: -6px -8px;
+  padding: 0 8px;
+  border-radius: 4px;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+.roster-sort svg {
+  flex: none;
+  opacity: 0;
+}
+.roster-sort:hover {
+  background: var(--bg-glass);
+  color: var(--text-primary);
+}
+.roster-sort:hover svg {
+  opacity: 0.5;
+}
+.roster-sort[data-active] {
+  color: var(--text-primary);
+}
+.roster-sort[data-active] svg {
+  opacity: 1;
+}
+.roster-sort:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 1px;
+}

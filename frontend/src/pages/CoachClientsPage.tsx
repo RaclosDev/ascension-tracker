@@ -2,7 +2,9 @@ import { Link } from 'react-router-dom';
 import { useCoachFilters } from '../lib/coach/useCoachFilters';
 import {
   AlertTriangle,
+  ArrowDown,
   ArrowRight,
+  ArrowUp,
   CalendarClock,
   Check,
   Clock3,
@@ -80,6 +82,51 @@ const SERVICE_FILTERS: Filter[] = Object.entries(SERVICE_LABELS).map(([key, labe
 }));
 const FILTERS = [ALL, ...STATE_FILTERS, ...SERVICE_FILTERS];
 
+/** What the list can be ordered by: the page's own priority, or any column of the table. */
+const WEEK_RANK = { MISSING: 0, DRAFT: 1, SCHEDULED: 2 } as const;
+const checkinRank = ({ status }: CoachRow) =>
+  !status
+    ? 4
+    : status.pendingReplies > 0
+      ? 0
+      : status.signals.some((signal) => signal.reason === 'CHECKIN_MISSING')
+        ? 1
+        : status.lastCheckin
+          ? 2
+          : 3;
+const SORTS: { value: string; label: string; compare?: (a: CoachRow, b: CoachRow) => number }[] = [
+  { value: 'priority', label: 'Prioridad' },
+  {
+    value: 'name',
+    label: 'Nombre',
+    compare: (a, b) => personName(a.link.client).localeCompare(personName(b.link.client), 'es'),
+  },
+  {
+    value: 'week',
+    label: 'Semana siguiente',
+    compare: (a, b) =>
+      (a.status?.nextWeekStatus ? WEEK_RANK[a.status.nextWeekStatus] : 3) -
+      (b.status?.nextWeekStatus ? WEEK_RANK[b.status.nextWeekStatus] : 3),
+  },
+  {
+    value: 'activity',
+    label: 'Último registro',
+    compare: (a, b) => (a.status?.lastActivity ?? '').localeCompare(b.status?.lastActivity ?? ''),
+  },
+  {
+    value: 'checkin',
+    label: 'Último seguimiento',
+    compare: (a, b) =>
+      checkinRank(a) - checkinRank(b) ||
+      (a.status?.lastCheckin ?? '').localeCompare(b.status?.lastCheckin ?? ''),
+  },
+  {
+    value: 'recent',
+    label: 'Altas recientes',
+    compare: (a, b) => b.link.since.localeCompare(a.link.since),
+  },
+];
+
 /** The four questions a coach opens this page with; each count filters the list. */
 const GLANCE = [
   {
@@ -121,17 +168,37 @@ function Clients() {
   const { params, update, clear } = useCoachFilters();
   const filter = FILTERS.find((f) => f.value === params.get('filtro')) ?? ALL;
   const search = params.get('q') ?? '';
-  const sort = params.get('orden') ?? 'priority';
+  const sort = SORTS.find((s) => s.value === params.get('orden')) ?? SORTS[0];
+  const reversed = params.get('sentido') === 'desc';
   const visible = rows.filter(
     (r) =>
       filter.matches(r) &&
       searchName(personName(r.link.client)).includes(searchName(search.trim())),
   );
-  if (sort === 'name')
-    visible.sort((a, b) =>
-      personName(a.link.client).localeCompare(personName(b.link.client), 'es'),
+  if (sort.compare) visible.sort(sort.compare);
+  if (reversed) visible.reverse();
+  /** A column head orders by its column; pressed again, it turns the order round. */
+  const column = (value: string, label: string) => {
+    const active = sort.value === value;
+    const Arrow = active && reversed ? ArrowDown : ArrowUp;
+    return (
+      <th scope="col" aria-sort={active ? (reversed ? 'descending' : 'ascending') : undefined}>
+        <button
+          type="button"
+          className="roster-sort"
+          data-active={active || undefined}
+          title={active ? 'Invertir el orden' : `Ordenar por ${label.toLowerCase()}`}
+          onClick={() => {
+            update('orden', value);
+            update('sentido', active && !reversed ? 'desc' : '');
+          }}
+        >
+          {label}
+          <Arrow size={12} aria-hidden />
+        </button>
+      </th>
     );
-  if (sort === 'recent') visible.sort((a, b) => b.link.since.localeCompare(a.link.since));
+  };
   const listQuery = params.toString();
   const href = (linkId: string, section?: string) =>
     `${clientHref(linkId, section)}${section ? '&' : '?'}lista=${encodeURIComponent(listQuery)}`;
@@ -225,10 +292,12 @@ function Clients() {
             </label>
             <label className="coach-sort">
               <span>Ordenar</span>
-              <Select value={sort} onChange={(e) => update('orden', e.target.value)}>
-                <option value="priority">Prioridad</option>
-                <option value="name">Nombre</option>
-                <option value="recent">Altas recientes</option>
+              <Select value={sort.value} onChange={(e) => update('orden', e.target.value)}>
+                {SORTS.map((s) => (
+                  <option key={s.value} value={s.value}>
+                    {s.label}
+                  </option>
+                ))}
               </Select>
             </label>
           </div>
@@ -279,11 +348,11 @@ function Clients() {
                   <caption className="sr-only">Seguimiento de atletas</caption>
                   <thead>
                     <tr>
-                      <th scope="col">Atleta</th>
-                      <th scope="col">Semana siguiente</th>
-                      <th scope="col">Último registro</th>
-                      <th scope="col">Último seguimiento</th>
-                      <th scope="col">Siguiente paso</th>
+                      {column('name', 'Atleta')}
+                      {column('week', 'Semana siguiente')}
+                      {column('activity', 'Último registro')}
+                      {column('checkin', 'Último seguimiento')}
+                      {column('priority', 'Siguiente paso')}
                     </tr>
                   </thead>
                   <tbody>
