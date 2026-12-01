@@ -4348,3 +4348,150 @@
     border-left: 1px solid var(--border-subtle) !important;
   }
 }
+
+/* ---- Programas: assigning is the bar at the top (pick, date, button on one line); below it,
+   what the athlete follows as plain rows. The explanation is one muted line. ---- */
+@media (min-width: 1024px) {
+  .athlete-main .pg {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .athlete-main .pg-assign.card:not(.week-editor .card) {
+    order: -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    width: auto;
+    min-height: 46px;
+    margin-top: 7px;
+    padding: 0 0 8px;
+    border: 0 !important;
+    border-bottom: 1px solid var(--border-subtle) !important;
+    border-radius: 0;
+    background: none !important;
+    box-shadow: none !important;
+  }
+  .athlete-main:has(.pg) {
+    padding-top: 8px;
+  }
+  .athlete-main .pg-assign.card::before,
+  .athlete-main .pg-main > .card::before {
+    content: none;
+  }
+  .athlete-main .pg-assign .pg-head {
+    margin: 0;
+  }
+  .athlete-main .pg-assign .pg-head h2 {
+    color: var(--text-primary);
+    font-family: var(--font-main);
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .athlete-main .pg-assign .pg-hint {
+    margin: 0;
+  }
+  .athlete-main .pg-form {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+  }
+  .athlete-main .pg-form label {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+  .athlete-main .pg-form label .form-input {
+    width: 260px;
+  }
+  .athlete-main .pg-form label:nth-of-type(2) .form-input {
+    width: 150px;
+  }
+  .athlete-main .pg-form > .btn {
+    width: auto;
+    margin-left: auto;
+  }
+  .athlete-main .pg-main > .card:not(.week-editor .card) {
+    padding: 0;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+  .athlete-main .pg-main .pg-head h2 {
+    color: var(--text-secondary);
+  }
+  .athlete-main .pg-main .pg-hint {
+    max-width: none;
+    margin: 4px 0 10px;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+  }
+  .athlete-main .pg-empty {
+    max-width: none;
+    padding: 14px 16px;
+    border: 1px dashed var(--border-subtle);
+    border-radius: 6px;
+    color: var(--text-secondary);
+  }
+  .athlete-main .pg-list {
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    background: var(--bg-card);
+  }
+  .athlete-main .pg-preview {
+    margin-top: 4px;
+  }
+}
+@media (min-width: 1024px) {
+  .athlete-main .pg .pg-assign .pg-head h2 {
+    font-size: 0.9rem;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .athlete-main .pg .pg-assign {
+    align-self: stretch;
+    max-width: none;
+  }
+  .athlete-main .pg .pg-form {
+    flex: 1 1 auto;
+  }
+  .athlete-main .pg .pg-main {
+    display: grid;
+    gap: 0;
+  }
+}
+@media (min-width: 1024px) {
+  .athlete-main .pg .pg-main {
+    padding-top: 12px;
+  }
+}
+@media (min-width: 1024px) {
+  /* While a programme is being previewed, the prose steps aside and the preview takes the width. */
+  .athlete-main .pg:has(.pg-preview) :is(.pg-main .pg-hint, .pg-empty) {
+    display: none;
+  }
+  .athlete-main .pg .pg-preview {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+  }
+  .athlete-main .pg .pg-assign .pg-hint {
+    flex: 1 1 100%;
+    max-width: none;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+  }
+}
+@media (min-width: 1024px) {
+  .athlete-main .pg-form label:first-of-type .form-input {
+    width: 360px;
+  }
+}
