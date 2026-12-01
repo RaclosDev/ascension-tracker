@@ -48,7 +48,7 @@ export function LastWeek({
                 aria-label={`Copiar ${day.name || 'la sesión'} al ${weekday.toLocaleLowerCase('es')}`}
                 onClick={() => onCopy(day)}
               >
-                <Copy size={15} aria-hidden /> Copiar
+                <Copy size={14} aria-hidden /> Copiar
               </button>
             </div>
             <ol>

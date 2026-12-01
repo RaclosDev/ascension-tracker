@@ -494,9 +494,9 @@ export function WeekEditor({
           : published
             ? 'Semana publicada'
             : saved.publishedVersion != null
-              ? 'Cambios guardados · sin publicar'
+              ? 'Guardado · sin publicar'
               : saved.version > 0
-                ? 'Borrador guardado · sin publicar'
+                ? 'Borrador · sin publicar'
                 : programWeek
                   ? `Semana ${programWeek.week} de ${programWeek.weeks} de «${programWeek.name}» · si la cambias, solo cambia esta semana`
                   : 'Semana sin preparar';
@@ -505,7 +505,8 @@ export function WeekEditor({
   const nothingToPublish = program.days.length === 0 && saved.publishedVersion == null;
   const panelTabs =
     // Beside the athlete's view the panels have nothing to act on, so they step aside.
-    !preview && (
+    !preview &&
+    (isCoachTourFrame() ? (
       <div className="week-tools-group" role="group" aria-label="Paneles de apoyo">
         {PANELS.map((option) => (
           <button
@@ -520,7 +521,24 @@ export function WeekEditor({
           </button>
         ))}
       </div>
-    );
+    ) : (
+      // In the bar they are three icons next to the week they support.
+      <div className="week-quick" role="group" aria-label="Paneles de apoyo">
+        {PANELS.map((option) => (
+          <button
+            key={option.id}
+            type="button"
+            data-week-panel={option.id}
+            aria-label={option.label}
+            title={option.label}
+            aria-pressed={panel === option.id}
+            onClick={() => setPanel(panel === option.id ? null : option.id)}
+          >
+            <option.icon size={18} aria-hidden />
+          </button>
+        ))}
+      </div>
+    ));
   const panelBodies = (
     <fieldset disabled={locked} className="cal-fieldset" hidden={!panel}>
       <div hidden={panel !== 'previous'} className="week-panel-body">
@@ -651,7 +669,7 @@ export function WeekEditor({
   );
   const tools = (
     <div className="week-tools">
-      {panelTabs}
+      {isCoachTourFrame() && panelTabs}
       <div className="week-tools-group">
         <details className="week-menu" data-tour="copy-menu" ref={copyMenu}>
           <summary className="btn btn-secondary">
@@ -870,13 +888,13 @@ export function WeekEditor({
           </span>
         )}
         {preview && previewButton}
+        {!isCoachTourFrame() && panelTabs}
         {isCoachTourFrame() ? (
           tools
         ) : (
           <details
             className="week-more"
             ref={moreMenu}
-            data-active={panel ? '' : undefined}
             onClick={(e) => {
               // An action closes the menu; opening «Copiar» inside it does not.
               if ((e.target as HTMLElement).closest('button')) moreMenu.current!.open = false;
@@ -1122,8 +1140,8 @@ export function WeekEditor({
               <AthleteHistory.Provider value={history}>
                 <div
                   className="week-panel-body cal-day-body"
-                  data-wide={focused && panel ? '' : undefined}
-                  data-adding={focused && adding && !panel ? '' : undefined}
+                  data-support={focused && panel ? panel : undefined}
+                  data-adding={focused && (adding || panel) ? '' : undefined}
                 >
                   <div className="cal-day-main" {...(focused ? dropTarget(day) : {})}>
                     <fieldset disabled={locked} className="cal-fieldset">
@@ -1185,14 +1203,13 @@ export function WeekEditor({
                         </strong>
                         <button
                           type="button"
-                          className="set-icon"
-                          aria-label="Cerrar"
+                          className="week-support-back"
                           onClick={() => {
                             setPanel(null);
                             setAdding(false);
                           }}
                         >
-                          <X size={16} aria-hidden />
+                          Volver a la sesión
                         </button>
                       </div>
                       <div hidden={!!panel}>

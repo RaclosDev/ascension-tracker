@@ -147,7 +147,7 @@ describe('preparación semanal', () => {
     fireEvent.change(screen.getByLabelText('Qué cambias esta semana y por qué'), {
       target: { value: 'Reducir fatiga' },
     });
-    await waitFor(() => expect(screen.getByText(/^Borrador guardado/)).toBeInTheDocument(), {
+    await waitFor(() => expect(screen.getByText(/^Borrador · sin publicar/)).toBeInTheDocument(), {
       timeout: 4000,
     });
     expect(mocked.put).toHaveBeenCalledTimes(1);

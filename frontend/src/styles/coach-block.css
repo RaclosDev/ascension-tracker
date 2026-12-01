@@ -459,3 +459,50 @@ details.block-explain:not([open]) {
     justify-items: center;
   }
 }
+
+/* ---- Desktop: the block's controls keep the size of the week bar's, and the range
+   arrows read as one quiet control. ---- */
+@media (min-width: 1024px) {
+  .block-view {
+    gap: 12px;
+  }
+  .block-head {
+    align-items: center;
+  }
+  .block-range {
+    gap: 0;
+  }
+  .block-range .btn {
+    min-width: 36px;
+    min-height: 36px;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-secondary);
+  }
+  .block-range .btn:hover:not(:disabled) {
+    background: var(--bg-glass);
+    color: var(--text-primary);
+  }
+  .block-actions .btn {
+    min-height: 36px;
+    padding-inline: 16px;
+    font-size: 0.9rem;
+  }
+  .block-explain {
+    border-radius: 6px;
+  }
+  details.block-explain:not([open]) {
+    border-color: transparent;
+    background: transparent;
+    padding-inline: 0;
+  }
+  details.block-explain:not([open]) summary {
+    display: inline-flex;
+    min-height: 28px;
+    color: var(--text-secondary);
+    font-weight: 400;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
