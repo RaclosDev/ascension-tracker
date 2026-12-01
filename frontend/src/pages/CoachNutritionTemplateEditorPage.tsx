@@ -21,6 +21,8 @@ import {
   useSaveNutritionTemplate,
   type NutritionTemplate,
 } from '../lib/coach/nutritionTemplates';
+// The plan editor's one-screen layout lives with the athlete's file, where it was drawn first.
+import '../styles/coach-athlete.css';
 
 interface TemplateDraft {
   baseVersion: number | null;
@@ -124,7 +126,7 @@ function TemplateEditor({
     );
   };
   return (
-    <section className="card flex flex-col gap-4 min-w-0">
+    <section className="plan-library card flex flex-col gap-4 min-w-0">
       {draft.notice && <p role="status">{draft.notice}</p>}
       {stale && (
         <p role="alert">

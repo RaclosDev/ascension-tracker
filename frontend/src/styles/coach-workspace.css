@@ -1164,3 +1164,74 @@
     border-radius: 6px;
   }
 }
+@media (min-width: 1024px) {
+  /* Library nutrition plan: the same one-screen editor as in the athlete's file. */
+  .plan-library.card {
+    gap: 10px;
+    padding: 12px 16px 14px;
+  }
+  .plan-library > label {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    font-size: 0.84rem;
+  }
+  .plan-library :is(input, .ui-select):not([type='checkbox']) {
+    min-height: 36px;
+    height: 36px;
+    font-size: 0.9rem;
+  }
+  .plan-library > p.text-sm {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+  }
+  .plan-library .btn {
+    min-height: 34px;
+    padding-block: 0;
+    font-size: 0.86rem;
+  }
+  /* Suscripción: plan, prices, how to pay and the form share the screen in two columns. */
+  .coach-workspace:not(.coach-student):has(.coach-plan-grid, .plan-tiers) .card {
+    padding: 14px 16px;
+  }
+}
+@media (min-width: 1024px) {
+  /* Suscripción: the plan, the prices and how to pay on the left; the form to write to us on the
+     right, so the page is read without scrolling. */
+  .coach-plan-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(320px, 1fr);
+    grid-auto-flow: dense;
+    gap: 12px;
+    align-items: start;
+  }
+  .coach-plan-body > * {
+    grid-column: 1;
+  }
+  .coach-plan-body > #contacto {
+    grid-column: 2;
+    grid-row: 1 / span 6;
+  }
+  .coach-plan-body > .card {
+    padding: 14px 16px;
+  }
+  .coach-plan-body .card-title {
+    margin-bottom: 6px;
+    font-size: 1.05rem;
+  }
+  .coach-plan-body :is(input, select, .ui-select):not([type='checkbox']) {
+    min-height: 36px;
+    font-size: 0.9rem;
+  }
+  .coach-plan-body p {
+    font-size: 0.88rem;
+  }
+  .plan-library .plan-edit-days {
+    align-items: start;
+  }
+  .plan-library .plan-edit-day {
+    align-content: start;
+  }
+}

@@ -50,7 +50,7 @@ export default function CoachPlanPage() {
         title="Suscripción"
         description="Tu plan, los precios y cómo contratar o cambiar."
       />
-      <div className="flex flex-col gap-6">
+      <div className="coach-plan-body flex flex-col gap-6">
         {(profile.isLoading || subscription.isLoading || billing.isLoading) && (
           <p style={{ color: 'var(--text-secondary)' }}>Cargando…</p>
         )}
@@ -62,8 +62,8 @@ export default function CoachPlanPage() {
         {profile.data && !isCoach && (
           <section className="card">
             <p style={{ color: 'var(--text-secondary)' }}>
-              Activa el modo entrenador para ver tu plan. Si tienes dudas antes, escríbenos aquí
-              abajo.
+              Activa el modo entrenador para ver tu plan. Si tienes dudas antes, escríbenos desde
+              esta página.
             </p>
           </section>
         )}
@@ -133,7 +133,7 @@ function Plans({ billing, current }: { billing: CoachBilling; current?: CoachSub
       </ul>
       <p className="mt-3 text-sm" style={{ color: 'var(--text-secondary)' }}>
         ¿{top > 0 ? `Más de ${top} atletas, un` : 'Un'} equipo de entrenadores o algo a medida?
-        Escríbenos con el formulario de abajo y te preparamos un plan.
+        Escríbenos con el formulario de esta página y te preparamos un plan.
       </p>
     </section>
   );
@@ -146,7 +146,7 @@ function HowToPay({ billing }: { billing: CoachBilling }) {
       {billing.transferHolder && billing.transferIban ? (
         <>
           <p style={{ color: 'var(--text-secondary)' }}>
-            Haz una transferencia mensual (o anual) a esta cuenta y escríbenos abajo qué plan
+            Haz una transferencia mensual (o anual) a esta cuenta y escríbenos aquí qué plan
             quieres. Lo activamos en cuanto llegue.
           </p>
           <dl className="mt-3 grid gap-1 text-sm">

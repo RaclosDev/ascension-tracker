@@ -4714,28 +4714,28 @@
     gap: 10px;
     padding: 12px 16px;
   }
-  .athlete-main .plan-edit-days {
+  :is(.athlete-main, .plan-library) .plan-edit-days {
     gap: 0 32px;
   }
-  .athlete-main .plan-edit-day {
+  :is(.athlete-main, .plan-library) .plan-edit-day {
     display: grid;
     grid-template-columns: repeat(3, max-content) minmax(0, 1fr);
     gap: 6px 16px;
     align-items: center;
   }
-  .athlete-main .plan-edit-day > legend {
+  :is(.athlete-main, .plan-library) .plan-edit-day > legend {
     color: var(--text-secondary);
     font-size: 0.72rem;
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
   }
-  .athlete-main .plan-edit-macro {
+  :is(.athlete-main, .plan-library) .plan-edit-macro {
     justify-content: flex-start;
     gap: 8px;
     color: var(--text-secondary);
   }
-  .athlete-main .plan-edit-macro input {
+  :is(.athlete-main, .plan-library) .plan-edit-macro input {
     width: 72px;
     min-height: 36px;
     padding: 4px 8px;
@@ -4744,21 +4744,21 @@
     font-size: 0.9rem;
     font-variant-numeric: tabular-nums;
   }
-  .athlete-main .plan-edit-kcal {
+  :is(.athlete-main, .plan-library) .plan-edit-kcal {
     justify-self: end;
     margin: 0;
     font-size: 1rem;
     font-variant-numeric: tabular-nums;
   }
-  .athlete-main .plan-edit-meals {
+  :is(.athlete-main, .plan-library) .plan-edit-meals {
     grid-column: 1 / -1;
     gap: 0;
     margin-top: 4px;
   }
-  .athlete-main .plan-edit-meals > span:first-child {
+  :is(.athlete-main, .plan-library) .plan-edit-meals > span:first-child {
     display: none;
   }
-  .athlete-main .plan-edit-meal {
+  :is(.athlete-main, .plan-library) .plan-edit-meal {
     display: grid;
     grid-template-columns: 130px minmax(0, 1fr) 64px 76px 32px;
     gap: 6px;
@@ -4768,36 +4768,36 @@
     border-radius: 0;
     background: none;
   }
-  .athlete-main .plan-edit-meal-row {
+  :is(.athlete-main, .plan-library) .plan-edit-meal-row {
     display: contents;
   }
-  .athlete-main .plan-edit-meal :is(input, .ui-select) {
+  :is(.athlete-main, .plan-library) .plan-edit-meal :is(input, .ui-select) {
     width: 100%;
     min-height: 34px;
     padding: 4px 8px;
     border-radius: 6px;
     font-size: 0.85rem;
   }
-  .athlete-main .plan-edit-meal-row > input:first-child {
+  :is(.athlete-main, .plan-library) .plan-edit-meal-row > input:first-child {
     grid-column: 1;
     grid-row: 1;
   }
-  .athlete-main .plan-edit-meal > .ui-select,
-  .athlete-main .plan-edit-meal > :not(.plan-edit-meal-row, span) {
+  :is(.athlete-main, .plan-library) .plan-edit-meal > .ui-select,
+  :is(.athlete-main, .plan-library) .plan-edit-meal > :not(.plan-edit-meal-row, span) {
     grid-column: 2;
     grid-row: 1;
   }
-  .athlete-main .plan-edit-meal-row > input[type='number'] {
+  :is(.athlete-main, .plan-library) .plan-edit-meal-row > input[type='number'] {
     grid-column: 3;
     grid-row: 1;
   }
-  .athlete-main .plan-edit-meal > span:last-child {
+  :is(.athlete-main, .plan-library) .plan-edit-meal > span:last-child {
     grid-column: 4;
     grid-row: 1;
     text-align: right;
     font-variant-numeric: tabular-nums;
   }
-  .athlete-main .plan-edit-meal-row > .btn:not(.week-editor .btn) {
+  :is(.athlete-main, .plan-library) .plan-edit-meal-row > .btn:not(.week-editor .btn) {
     grid-column: 5;
     grid-row: 1;
     width: 32px;
@@ -4809,11 +4809,11 @@
     box-shadow: none;
     color: var(--text-secondary);
   }
-  .athlete-main .plan-edit-meal-row > .btn:hover {
+  :is(.athlete-main, .plan-library) .plan-edit-meal-row > .btn:hover {
     background: var(--bg-glass);
     color: var(--color-danger, #f87171);
   }
-  .athlete-main .plan-edit-meals > .btn:not(.week-editor .btn) {
+  :is(.athlete-main, .plan-library) .plan-edit-meals > .btn:not(.week-editor .btn) {
     justify-self: start;
     min-height: 30px;
     margin-top: 6px;
@@ -4822,23 +4822,23 @@
   }
 }
 @media (min-width: 1024px) {
-  .athlete-main .plan-edit-days {
+  :is(.athlete-main, .plan-library) .plan-edit-days {
     gap: 0 24px;
   }
-  .athlete-main .plan-edit-day {
+  :is(.athlete-main, .plan-library) .plan-edit-day {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 6px 14px;
   }
-  .athlete-main .plan-edit-kcal {
+  :is(.athlete-main, .plan-library) .plan-edit-kcal {
     margin-left: auto;
     white-space: nowrap;
   }
-  .athlete-main .plan-edit-meals {
+  :is(.athlete-main, .plan-library) .plan-edit-meals {
     flex: 1 1 100%;
   }
-  .athlete-main .plan-edit-meal {
+  :is(.athlete-main, .plan-library) .plan-edit-meal {
     grid-template-columns: 100px minmax(0, 1fr) 56px 64px 30px;
   }
   .athlete-main .athlete-nutrition section.card .btn-secondary:not(.week-editor .btn) {
@@ -4850,7 +4850,7 @@
   }
 }
 @media (min-width: 1024px) {
-  .athlete-main .plan-edit-day {
+  :is(.athlete-main, .plan-library) .plan-edit-day {
     flex-direction: row;
   }
 }
