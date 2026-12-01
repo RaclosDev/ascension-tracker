@@ -120,7 +120,10 @@ function WeightCard({ linkId, href }: { linkId: string; href: string }) {
   // The backend sends a written-out date, or "--" when there is no pace to project from.
   const eta = d?.estimatedDate && /\d/.test(d.estimatedDate) ? d.estimatedDate : null;
   return (
-    <section className="card metrics-card metrics-weight">
+    <section
+      className="card metrics-card metrics-weight"
+      aria-busy={dashboard.isLoading || entries.isLoading || undefined}
+    >
       <CardHead icon={<Scale size={17} aria-hidden />} title="Peso" href={href} />
       <QueryState isLoading={dashboard.isLoading} isError={dashboard.isError} />
       {entries.data?.length === 0 && <p className="metrics-empty">Aún no se ha pesado.</p>}

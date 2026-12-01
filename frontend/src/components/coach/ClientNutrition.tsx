@@ -44,9 +44,10 @@ export default function NutritionSection({
 
   return (
     <div className="athlete-nutrition">
-      {plan.isSuccess && (
-        <div className="athlete-nutrition-targets">
-          {current ? (
+      {/* The strip holds its place while the plan loads, so the diary under it does not drop. */}
+      {!plan.isError && (
+        <div className="athlete-nutrition-targets" aria-busy={!plan.isSuccess || undefined}>
+          {!plan.isSuccess ? null : current ? (
             <dl>
               {NUTRITION_DAYS.map((day) => (
                 <div key={day.key}>
@@ -64,9 +65,11 @@ export default function NutritionSection({
               {ownLine}
             </div>
           )}
-          <Link className="btn btn-secondary" to={sectionHref('pauta')}>
-            {plan.data ? 'Ver pauta' : canEditPlan ? 'Crear pauta' : 'Ver pauta'}
-          </Link>
+          {plan.isSuccess && (
+            <Link className="btn btn-secondary" to={sectionHref('pauta')}>
+              {plan.data ? 'Ver pauta' : canEditPlan ? 'Crear pauta' : 'Ver pauta'}
+            </Link>
+          )}
         </div>
       )}
       <Section title="Diario de comidas" icon={<NotebookPen size={18} aria-hidden />}>

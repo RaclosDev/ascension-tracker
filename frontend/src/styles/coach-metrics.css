@@ -293,3 +293,11 @@
     height: 220px;
   }
 }
+
+/* While its figures load the weight card already has the height it will take, so the cards
+   under it do not drop when they arrive. */
+@media (min-width: 1024px) {
+  .metrics-weight[aria-busy] {
+    min-height: 370px;
+  }
+}

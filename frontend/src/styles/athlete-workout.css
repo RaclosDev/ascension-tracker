@@ -41,6 +41,13 @@
     width: 44px;
     padding: 0;
   }
+  /* The square keeps its place on the tabs that have no action, so the tabs do not slide under
+     the finger when one that has it is opened. */
+  .workout-tab-action:empty {
+    display: block;
+    width: 44px;
+    height: 44px;
+  }
   .workout-tabs-row .segmented button {
     min-width: 0;
     padding-inline: 4px;

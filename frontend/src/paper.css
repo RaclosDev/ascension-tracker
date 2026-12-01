@@ -1900,6 +1900,24 @@ html:not([data-mode='light']) .marker-ink {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.ui-select-sized {
+  display: grid;
+}
+.ui-select-sized > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ui-select-measure {
+  height: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.ui-select-measure::after {
+  content: attr(data-label);
+}
 .ui-select-chevron {
   flex-shrink: 0;
   opacity: 0.75;

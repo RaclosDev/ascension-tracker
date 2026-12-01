@@ -228,6 +228,16 @@ html[data-mode='light'] .coach-workspace {
 .coach-workspace .passkey-strip {
   margin-bottom: 8px;
 }
+/* It also arrives after the page has drawn: it takes the foot of the page, where it pushes
+   nothing, instead of dropping every block of Inicio a line. */
+:has(> .coach-workspace):has(> .passkey-strip) {
+  display: flex;
+  flex-direction: column;
+}
+:has(> .coach-workspace) > .passkey-strip {
+  order: 1;
+  margin: 12px 0 0;
+}
 
 /* ---- Below the desktop a strip of tabs is the same strip as on it: one boxed row, the current
    one filled, that scrolls sideways when it does not fit. ---- */
@@ -274,5 +284,21 @@ html[data-mode='light'] .coach-workspace {
     > :is([aria-current='page'], [aria-selected='true'], [aria-pressed='true']) {
     background: var(--wall-active-bg, var(--text-primary));
     color: var(--wall-active-ink, var(--bg-primary));
+  }
+}
+
+/* ---- The strip that switches between Semana, Bloque and Revisar stays on the same pixel in the
+   three views: it hangs from the top of its bar whatever stands beside it. ---- */
+@media (min-width: 1024px) {
+  .coach-workspace.coach-page .week-bar .week-toolbar > .segmented {
+    align-self: flex-start;
+  }
+  .coach-workspace.coach-page .block-view > .week-bar {
+    align-self: start;
+    margin-top: 1px;
+  }
+  .coach-workspace.coach-page .week-bar .week-toolbar-link {
+    min-height: var(--ctl-h);
+    height: var(--ctl-h);
   }
 }

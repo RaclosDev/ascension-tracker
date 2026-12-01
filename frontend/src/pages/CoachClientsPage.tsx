@@ -224,8 +224,9 @@ function Clients() {
         </section>
       ) : (
         <>
-          {ready && (
-            <ul className="roster-glance" aria-label="Resumen de atletas">
+          {/* The tiles hold their place while the status loads: the list below does not drop. */}
+          {
+            <ul className="roster-glance" aria-label="Resumen de atletas" aria-busy={!ready}>
               {GLANCE.map(({ filter: value, title, caption, icon: Icon }) => {
                 const f = FILTERS.find((x) => x.value === value) ?? ALL;
                 const n = rows.filter(f.matches).length;
@@ -237,19 +238,20 @@ function Clients() {
                       className="roster-tile"
                       aria-pressed={on}
                       data-zero={n === 0 || undefined}
+                      disabled={!ready}
                       onClick={() => update('filtro', on ? '' : value)}
                     >
                       <span className="roster-tile-head">
                         <Icon size={15} aria-hidden /> {title}
                       </span>
-                      <strong>{n}</strong>
+                      <strong>{ready ? n : '–'}</strong>
                       <small>{on ? 'Mostrando solo estos · quitar' : caption}</small>
                     </button>
                   </li>
                 );
               })}
             </ul>
-          )}
+          }
           <div className="coach-list-controls coach-roster-toolbar">
             <label className="coach-search">
               <Search size={18} aria-hidden />

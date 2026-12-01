@@ -241,7 +241,22 @@ export function Select({
         data-value={current}
         onKeyDown={onTriggerKey}
       >
-        <span className="ui-select-value">{selected?.label}</span>
+        {/* The control keeps the width of its longest option, like a native select, so choosing
+            another one never moves what stands beside it. The measures are not text: they are
+            out of the accessible name and of the page's own text. */}
+        <span className="ui-select-value ui-select-sized">
+          <span>{selected?.label}</span>
+          {options
+            .filter((option) => !option.hidden)
+            .map((option) => (
+              <span
+                key={option.value}
+                className="ui-select-measure"
+                data-label={textOf(option.label)}
+                aria-hidden="true"
+              />
+            ))}
+        </span>
         <ChevronDown className="ui-select-chevron" size={16} aria-hidden="true" />
       </button>
       {!hidden && (

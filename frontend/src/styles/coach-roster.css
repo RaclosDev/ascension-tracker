@@ -406,3 +406,16 @@
   outline: 2px solid var(--accent-primary);
   outline-offset: 1px;
 }
+
+/* The filter's options gain their counts when the roster's status arrives: its width is set from
+   the start, so the bar does not shift a moment after the page opens. */
+@media (min-width: 1024px) {
+  .coach-roster-toolbar .coach-sort select {
+    width: 250px;
+  }
+}
+@media (min-width: 1280px) {
+  .coach-roster-toolbar .coach-sort select {
+    width: 290px;
+  }
+}

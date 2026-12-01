@@ -1170,3 +1170,31 @@
     align-content: start;
   }
 }
+
+/* ---- Seguimientos with a long roster: the people go in columns, and what does not fit scrolls
+   inside the list's own frame, under the tabs and the search. ---- */
+@media (min-width: 1024px) {
+  .coach-workspace.coach-page:has(> .coach-review-bar) {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - 50px);
+  }
+  .coach-workspace.coach-page:has(> .coach-review-bar) > * {
+    flex: none;
+  }
+  .coach-workspace.coach-page:has(> .coach-review-bar) > :is(section, .coach-worklist):last-child {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .coach-workspace.coach-page:has(> .coach-review-bar) .coach-action-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+    column-gap: 28px;
+  }
+  .coach-workspace.coach-page:has(> .coach-review-bar) .coach-action-list li {
+    border-top: 0;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+}
