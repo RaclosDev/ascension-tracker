@@ -205,8 +205,13 @@ function CommentBox({
         </button>
       </div>
     ) : (
-      <button type="button" className="checkin-day-add" onClick={() => setDraft('')}>
-        <MessageSquarePlus size={15} aria-hidden /> Comentar el día
+      <button
+        type="button"
+        className="checkin-day-add"
+        title="Comentar el día"
+        onClick={() => setDraft('')}
+      >
+        <MessageSquarePlus size={15} aria-hidden /> <span>Comentar el día</span>
       </button>
     );
 

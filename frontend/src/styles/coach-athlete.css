@@ -4854,3 +4854,134 @@
     flex-direction: row;
   }
 }
+
+/* ---- Seguimientos del atleta: the bar picks the week, the screen shows only that one. ---- */
+.athlete-checkins {
+  gap: 0;
+}
+.checkin-weeks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+.checkin-weeks button {
+  position: relative;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-secondary);
+  font-size: 0.86rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+  transition-property: background-color, color, border-color;
+  transition-duration: 0.12s;
+}
+.checkin-weeks button:hover {
+  background: var(--bg-glass);
+  color: var(--text-primary);
+}
+.checkin-weeks button[aria-pressed='true'] {
+  border-color: var(--border-medium);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  box-shadow: inset 0 -2px 0 var(--accent-primary);
+}
+.checkin-weeks button:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 1px;
+}
+/* A week that still waits for the coach carries a dot: it is found without opening any. */
+.checkin-weeks button[data-pending]::after {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--accent-primary);
+  vertical-align: 2px;
+}
+@media (min-width: 1024px) {
+  .athlete-main .checkin-week {
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 6px;
+  }
+  /* Two columns always: what the athlete sent on the left, the conversation and what to do next
+     on the right, so a past week fits the screen like the current one. */
+  .athlete-main .checkin-week-body {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+  }
+  .athlete-main .checkin-week-body .checkin-week-side {
+    position: static;
+  }
+}
+@media (min-width: 1024px) {
+  /* The days in the narrow column: day, session, kcal, weight and an icon to comment. */
+  .athlete-main .checkin-week-side :is(.checkin-days li, .checkin-days-head) {
+    grid-template-columns: 4rem minmax(0, 1fr) 36px;
+    gap: 2px 10px;
+  }
+  .athlete-main .checkin-week-side .checkin-days li {
+    min-height: 40px;
+    padding: 4px 0;
+  }
+  .athlete-main .checkin-week-side .checkin-days-head {
+    padding-bottom: 2px;
+  }
+  .athlete-main .checkin-week-side .checkin-day-name i {
+    display: block;
+    margin-left: 0;
+  }
+  .athlete-main .checkin-week-side .checkin-fact-number {
+    flex-basis: 4.75rem;
+  }
+  .athlete-main .checkin-week-side .checkin-fact-workout {
+    overflow-wrap: normal;
+  }
+  .athlete-main .checkin-week-side li > .checkin-day-add {
+    width: 36px;
+    min-height: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+  .athlete-main .checkin-week-side li > .checkin-day-add span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .athlete-main .checkin-week-side .checkin-day-comment {
+    padding: 4px 8px;
+    border-radius: 6px;
+    color: var(--text-secondary);
+    font-size: 0.82rem;
+    line-height: 1.4;
+  }
+  .athlete-main .checkin-week-side .checkin-day-comment .checkin-day-add {
+    min-height: 28px;
+  }
+  .athlete-main .checkin-answers dd,
+  .athlete-main .checkin-thread p + p {
+    font-size: 0.88rem;
+  }
+  .athlete-main .checkin-thread p:first-child {
+    font-size: 0.78rem;
+  }
+  .athlete-main .checkin-week .checkin-scores {
+    gap: 8px 22px;
+  }
+  .athlete-main .checkin-fact-workout a {
+    display: inline-block;
+    padding-block: 5px;
+  }
+}

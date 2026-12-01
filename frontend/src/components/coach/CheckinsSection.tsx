@@ -3,7 +3,7 @@ import { addDays, format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import toast from 'react-hot-toast';
 import { Link } from 'react-router-dom';
-import { CalendarPlus, ChevronDown, Pin } from 'lucide-react';
+import { CalendarPlus, Pin } from 'lucide-react';
 import { apiErrorMessage, formatCoachDate, type CoachClient } from '../../lib/coach/api';
 import { confirmAction } from '../../lib/confirmation';
 import { useSaveCoachNotes } from '../../lib/coach/setup';
@@ -37,15 +37,14 @@ function weekRange(week: string) {
   return `${from} – ${format(end, 'd MMM', { locale: es })}${year}`;
 }
 
-/** Short names for the one-line summary of a past week. */
-const BRIEF_LABELS: Record<(typeof SCORE_KEYS)[number], string> = {
-  energy: 'Energía',
-  sleep: 'Sueño',
-  trainingAdherence: 'Entreno',
-  dietAdherence: 'Dieta',
-};
+const statusText = (checkin: Checkin) =>
+  !needsReply(checkin)
+    ? 'Respondido'
+    : checkin.coachReply
+      ? 'Actualizado por el atleta'
+      : 'Por responder';
 
-/** This week on top, day by day; the weeks before it folded below. */
+/** One week on screen: the bar picks which, this one by default or the first that waits for an answer. */
 export function CheckinsSection({ link }: { link: CoachClient }) {
   const linkId = link.linkId;
   const checkins = useClientCheckins(linkId);
@@ -55,19 +54,36 @@ export function CheckinsSection({ link }: { link: CoachClient }) {
   );
   const current = weekDate();
   const all = [...(checkins.data ?? [])].sort((a, b) => b.weekStart.localeCompare(a.weekStart));
-  const now = all.find((item) => item.weekStart === current);
   const earlier = all.filter((item) => item.weekStart !== current);
-  // What waits for the coach's answer goes first: it is why they opened this screen.
-  const toAnswer = earlier.filter(needsReply);
-  const past = earlier.filter((item) => !needsReply(item));
   const pending = all.filter(needsReply).length;
+  // What waits for the coach's answer opens first: it is why they came to this screen.
+  const [picked, setPicked] = useState<string | null>(null);
+  const week = picked ?? earlier.find(needsReply)?.weekStart ?? current;
+  const shown = all.find((item) => item.weekStart === week);
 
   return (
     <section className="athlete-checkins">
-      <div className="athlete-section-title">
-        <h2>Seguimientos semanales</h2>
+      <h2 className="sr-only">Seguimientos semanales</h2>
+      <div className="athlete-bar">
+        <div className="checkin-weeks" role="group" aria-label="Semana del seguimiento">
+          <button type="button" aria-pressed={week === current} onClick={() => setPicked(current)}>
+            Esta semana
+          </button>
+          {earlier.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              aria-pressed={week === item.weekStart}
+              aria-label={`${weekRange(item.weekStart)} · ${statusText(item)}`}
+              data-pending={needsReply(item) || undefined}
+              onClick={() => setPicked(item.weekStart)}
+            >
+              {weekRange(item.weekStart)}
+            </button>
+          ))}
+        </div>
         {all.length > 0 && (
-          <p className="coach-description">
+          <p className="coach-description athlete-bar-end">
             {pending === 0 ? 'Todo respondido' : `${pending} por responder`}
           </p>
         )}
@@ -79,91 +95,34 @@ export function CheckinsSection({ link }: { link: CoachClient }) {
       ) : checkins.isError ? (
         <QueryErrorNotice retry={() => void checkins.refetch()} pending={checkins.isFetching} />
       ) : (
-        <>
-          {toAnswer.length > 0 && (
-            <section className="checkin-past checkin-to-answer" aria-labelledby="checkin-todo">
-              <h3 id="checkin-todo">Por responder</h3>
-              <ul>
-                {toAnswer.map((item) => (
-                  <PastWeek key={item.id} link={link} checkin={item} />
-                ))}
-              </ul>
-            </section>
+        <section className="checkin-week" data-tour="checkin-card" aria-labelledby="checkin-now">
+          <header className="checkin-week-head">
+            <h3 id="checkin-now">{week === current ? 'Semana actual' : 'Semana del'}</h3>
+            <p>{weekRange(week)}</p>
+            {shown && <Status checkin={shown} />}
+          </header>
+          {shown ? (
+            <WeekBody key={shown.id} link={link} checkin={shown} />
+          ) : (
+            <>
+              <p className="checkin-week-empty">
+                Tu atleta aún no ha enviado el seguimiento de esta semana
+                {missing && missing.value > 1 ? ` (lleva ${missing.value} sin enviarlo)` : ''}.
+              </p>
+              <CheckinWeekDays link={link} week={current} />
+            </>
           )}
-          <section className="checkin-week" data-tour="checkin-card" aria-labelledby="checkin-now">
-            <header className="checkin-week-head">
-              <h3 id="checkin-now">Semana actual</h3>
-              <p>{weekRange(current)}</p>
-              {now && <Status checkin={now} />}
-            </header>
-            {now ? (
-              <WeekBody link={link} checkin={now} />
-            ) : (
-              <>
-                <p className="checkin-week-empty">
-                  Tu atleta aún no ha enviado el seguimiento de esta semana
-                  {missing && missing.value > 1 ? ` (lleva ${missing.value} sin enviarlo)` : ''}.
-                </p>
-                <CheckinWeekDays link={link} week={current} />
-              </>
-            )}
-          </section>
-          {past.length > 0 && (
-            <section className="checkin-past" aria-labelledby="checkin-past">
-              <h3 id="checkin-past">Semanas anteriores</h3>
-              <ul>
-                {past.map((item) => (
-                  <PastWeek key={item.id} link={link} checkin={item} />
-                ))}
-              </ul>
-            </section>
-          )}
-        </>
+        </section>
       )}
     </section>
   );
 }
 
 function Status({ checkin }: { checkin: Checkin }) {
-  const open = needsReply(checkin);
   return (
-    <span className={`checkin-status${open ? ' checkin-status-pending' : ''}`}>
-      {!open ? 'Respondido' : checkin.coachReply ? 'Actualizado por el atleta' : 'Por responder'}
+    <span className={`checkin-status${needsReply(checkin) ? ' checkin-status-pending' : ''}`}>
+      {statusText(checkin)}
     </span>
-  );
-}
-
-/** A past week in one line; it opens on its own while it still waits for an answer. */
-function PastWeek({ link, checkin }: { link: CoachClient; checkin: Checkin }) {
-  const [open, setOpen] = useState(() => needsReply(checkin));
-  const id = `checkin-week-${checkin.id}`;
-  return (
-    <li>
-      <button
-        type="button"
-        className="checkin-past-toggle"
-        aria-expanded={open}
-        aria-controls={id}
-        onClick={() => setOpen(!open)}
-      >
-        <b>{weekRange(checkin.weekStart)}</b>
-        <span className="checkin-brief">
-          {[
-            ...SCORE_KEYS.filter((key) => checkin[key] != null).map(
-              (key) => `${BRIEF_LABELS[key]} ${checkin[key]}/5`,
-            ),
-            ...(checkin.weightAvg != null ? [`${kg.format(checkin.weightAvg)} kg`] : []),
-          ].join(' · ')}
-        </span>
-        <Status checkin={checkin} />
-        <ChevronDown size={16} aria-hidden />
-      </button>
-      {open && (
-        <div id={id} className="checkin-past-body">
-          <WeekBody link={link} checkin={checkin} />
-        </div>
-      )}
-    </li>
   );
 }
 
@@ -236,11 +195,11 @@ function WeekBody({ link, checkin }: { link: CoachClient; checkin: Checkin }) {
             ))}
           </ol>
         )}
-        <CheckinWeekDays link={link} week={checkin.weekStart} />
-      </div>
-      <div className="checkin-week-side">
         {open && <ReplyForm linkId={link.linkId} checkin={checkin} />}
         <CheckinActions link={link} checkin={checkin} />
+      </div>
+      <div className="checkin-week-side">
+        <CheckinWeekDays link={link} week={checkin.weekStart} />
       </div>
     </div>
   );
