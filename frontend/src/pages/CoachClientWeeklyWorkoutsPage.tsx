@@ -1,5 +1,6 @@
-import { Suspense } from 'react';
-import { shiftWeek, weekDate } from '../lib/coach/weeks';
+import { Suspense, useState } from 'react';
+import { weekDate } from '../lib/coach/weeks';
+import { SegmentedControl } from '../components/ui/segmented-control';
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useParams } from 'react-router-dom';
@@ -32,6 +33,8 @@ function WeeklyWorkoutsPage() {
   const { week, search } = calendar;
   const workoutsPath = `/entrenador/atletas/${encodeURIComponent(linkId)}/entrenos`;
   const link = client.data;
+  // One screen each: the week's sessions, the list of all of them, or the totals.
+  const [mode, setMode] = useState('week');
 
   return (
     <>
@@ -53,28 +56,38 @@ function WeeklyWorkoutsPage() {
             <WeeklyWorkoutDetail linkId={linkId} workoutId={workoutId} client={link.client} />
           ) : (
             <>
-              <CoachWeekNavigation {...calendar} label="Semana de entrenamientos" />
-              {[week, shiftWeek(week, -1)].map((visibleWeek) => (
+              <div className="athlete-bar">
+                <SegmentedControl
+                  value={mode}
+                  onChange={setMode}
+                  options={[
+                    { value: 'week', label: 'Semana' },
+                    { value: 'history', label: 'Historial' },
+                    { value: 'stats', label: 'Estadísticas' },
+                  ]}
+                />
+                {mode === 'week' && (
+                  <CoachWeekNavigation {...calendar} label="Semana de entrenamientos" />
+                )}
+              </div>
+              {mode === 'week' ? (
                 <section
-                  key={visibleWeek}
                   className="card coach-weekly-workouts-list ew-week"
-                  aria-label={`Entrenamientos de la semana del ${format(parseISO(visibleWeek), 'd MMM yyyy', { locale: es })}`}
+                  aria-label={`Entrenamientos de la semana del ${format(parseISO(week), 'd MMM yyyy', { locale: es })}`}
                 >
                   <WeeklyWorkoutList
-                    key={visibleWeek}
+                    key={week}
                     linkId={linkId}
-                    week={visibleWeek}
-                    current={visibleWeek === weekDate()}
+                    week={week}
+                    current={week === weekDate()}
                     workoutHref={(id) => `${workoutsPath}/${encodeURIComponent(id)}${search}`}
                   />
                 </section>
-              ))}
-              <details className="card athlete-disclosure">
-                <summary>Historial y estadísticas de entreno</summary>
+              ) : (
                 <Suspense fallback={<p role="status">Cargando historial…</p>}>
-                  <ClientTraining linkId={linkId} />
+                  <ClientTraining linkId={linkId} view={mode === 'stats' ? 'stats' : 'history'} />
                 </Suspense>
-              </details>
+              )}
             </>
           )}
         </AthleteShell>

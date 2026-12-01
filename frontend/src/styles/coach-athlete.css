@@ -4215,3 +4215,136 @@
     padding-block: 4px;
   }
 }
+
+/* ---- The bar every section of the athlete's file opens with: its modes on the left, what the
+   open mode needs next to them. Same line, same height as the week bar of the planning. ---- */
+.athlete-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.athlete-bar > .athlete-bar-end {
+  margin-left: auto;
+}
+@media (min-width: 1024px) {
+  .athlete-bar {
+    min-height: 46px;
+  }
+  .athlete-bar .segmented {
+    width: auto;
+  }
+  .athlete-bar .segmented .segmented-option {
+    flex: 0 0 auto;
+    min-width: 0;
+    padding-inline: 14px;
+  }
+  .athlete-main .athlete-bar .coach-weekly-workouts-nav {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .athlete-main .athlete-bar .btn:not(.week-editor .btn) {
+    min-height: 32px;
+    padding-inline: 10px;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+  }
+  .athlete-main .athlete-bar .btn:hover:not(:disabled) {
+    background: var(--bg-glass);
+    color: var(--text-primary);
+  }
+}
+.tr-stats-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 40px;
+  margin-bottom: 16px;
+}
+.tr-stats-maps {
+  display: grid;
+  gap: 12px;
+}
+@media (min-width: 900px) {
+  .tr-stats-maps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.tr > .tr-stats {
+  margin-top: 0;
+  border-top: 0;
+}
+@media (min-width: 1024px) {
+  .athlete-main:has(> .athlete-bar),
+  .athlete-main:has(> * > .athlete-bar) {
+    padding-top: 8px;
+  }
+  .athlete-bar .segmented .segmented-option {
+    min-height: 36px;
+  }
+  .athlete-main .tr-history-filters {
+    align-items: center;
+    gap: 16px;
+  }
+  .athlete-main .tr-history-filters label {
+    flex: none;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    max-width: none;
+    color: var(--text-secondary);
+  }
+  .athlete-main .tr-history-filters input {
+    width: 260px;
+  }
+  .athlete-main .tr-history-pages .btn:not(.week-editor .btn) {
+    min-height: 32px;
+    border-color: var(--border-subtle);
+    font-size: 0.8rem;
+  }
+  .athlete-main .tr-stats-totals {
+    padding: 12px 16px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    background: var(--bg-card);
+  }
+  .athlete-main .tr-stats-maps > * {
+    min-height: 0;
+    padding: 14px 16px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    background: var(--bg-card);
+    box-shadow: none;
+  }
+  .athlete-main .tr-stats-maps > .card::before {
+    content: none;
+  }
+}
+@media (min-width: 1024px) {
+  .athlete-bar {
+    margin-top: 7px;
+  }
+  .athlete-main .tr-stats-maps {
+    gap: 0;
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    background: var(--bg-card);
+  }
+  .athlete-main .tr-stats-maps > * {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    border: 0 !important;
+    border-radius: 0;
+    background: none !important;
+  }
+  .athlete-main .tr-stats-maps > * + * {
+    border-left: 1px solid var(--border-subtle) !important;
+  }
+}
