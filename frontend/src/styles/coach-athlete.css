@@ -4985,3 +4985,136 @@
     padding-block: 5px;
   }
 }
+
+/* ---- Ajustes del atleta: four groups; what belongs together shares the screen in two columns,
+   with the density of the planning (36px controls, 6px corners, thin frames). ---- */
+.athlete-manage-col {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  align-content: start;
+}
+@media (min-width: 1024px) {
+  .athlete-main .athlete-manage-panel {
+    max-width: 760px;
+    gap: 12px;
+  }
+  .athlete-main .athlete-manage-panel[data-cols] {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    max-width: 1280px;
+    align-items: start;
+  }
+  .athlete-main .athlete-manage .card {
+    padding: 14px 16px 16px;
+    border-radius: 6px;
+  }
+  .athlete-main .athlete-manage .card h2 {
+    margin: 0 0 2px;
+    font-family: var(--font-main);
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .athlete-main .athlete-manage .card .coach-description {
+    margin-block: 2px 0;
+    max-width: 68ch;
+    font-size: 0.84rem;
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+  .athlete-main .athlete-manage .card form {
+    gap: 12px;
+    margin-top: 10px;
+  }
+  .athlete-main .athlete-manage form.card {
+    gap: 12px;
+  }
+  .athlete-main .athlete-manage .card label,
+  .athlete-main .athlete-manage .card legend {
+    font-size: 0.84rem;
+  }
+  .athlete-main .athlete-manage .card :is(.form-input, select, input:not([type='checkbox'])) {
+    min-height: 36px;
+    font-size: 0.9rem;
+  }
+  .athlete-main .athlete-manage .card textarea.form-input {
+    min-height: 60px;
+  }
+  .athlete-main .athlete-manage .card .btn {
+    min-height: 36px;
+  }
+  .athlete-main .athlete-manage .coach-facts > div {
+    min-height: 38px;
+    padding-block: 6px;
+    font-size: 0.88rem;
+  }
+  .athlete-main .athlete-manage .coach-facts > div:last-child {
+    border-bottom: 0;
+  }
+}
+@media (min-width: 1024px) {
+  /* The questions are text to read whole: they take the wide column. */
+  .athlete-main .athlete-manage-panel[data-cols='seguimiento'] {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  }
+  .athlete-main .athlete-manage .card :is(select, input:not([type='checkbox'], [type='radio'])),
+  .athlete-main .athlete-manage .card .form-input:not(textarea) {
+    height: 36px;
+    min-height: 36px;
+    padding-block: 0;
+  }
+  .athlete-main .athlete-manage .card .grid.sm\:grid-cols-2:has(input[type='number']) {
+    grid-template-columns: minmax(0, 1fr) max-content;
+    gap: 12px;
+  }
+  /* Experience and equipment are sentences and take a line each; the days are one figure. */
+  .athlete-main .athlete-manage .card .grid.sm\:grid-cols-2:has(input[type='number']) > label {
+    grid-column: 1 / -1;
+  }
+  .athlete-main
+    .athlete-manage
+    .card
+    .grid.sm\:grid-cols-2:has(input[type='number'])
+    > label:has(input[type='number']) {
+    order: 3;
+    flex-direction: row;
+    gap: 12px;
+    align-items: center;
+  }
+  .athlete-main .athlete-manage .card label:has(> input[type='number']) > input {
+    width: 88px;
+    font-variant-numeric: tabular-nums;
+  }
+  .athlete-main
+    .athlete-manage
+    .card
+    .grid.sm\:grid-cols-2:has(input[type='number'])
+    > label.sm\:col-span-2 {
+    order: 2;
+  }
+  .athlete-main .athlete-manage .card .flex.flex-col.gap-4 {
+    gap: 12px;
+  }
+  .athlete-main .athlete-manage .card label.min-h-10,
+  .athlete-main .athlete-manage .card label.min-h-11 {
+    min-height: 32px;
+  }
+  .athlete-main .athlete-manage .card fieldset.flex-col {
+    gap: 0;
+  }
+  .athlete-main .athlete-manage .card p.mb-3 {
+    margin-bottom: 10px;
+    max-width: 68ch;
+    font-size: 0.84rem;
+    line-height: 1.45;
+  }
+  .athlete-main .athlete-manage .card form .rounded-lg {
+    border-radius: 6px;
+    font-size: 0.9rem;
+  }
+  .athlete-main .athlete-manage .card form .flex.gap-2:not(.flex-wrap) > .btn {
+    width: 36px;
+    padding: 0;
+  }
+}
