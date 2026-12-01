@@ -73,7 +73,8 @@ function NativeGoogleSignInButton({
       } else if (result.error === 'unexpected') {
         setError(NATIVE_ERRORS.unexpected);
       } else {
-        onUnavailable(NATIVE_ERRORS[result.error]);
+        const detail = result.detail ? ` (Error de Android: ${result.detail})` : '';
+        onUnavailable(NATIVE_ERRORS[result.error] + detail);
       }
     };
     consume();

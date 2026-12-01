@@ -87,6 +87,20 @@ describe('acceso nativo con Google', () => {
     expect(takeNativeGoogleResult()).toEqual({ error: 'failed' });
   });
 
+  it('passes on the Android error detail so a misconfiguration is visible', () => {
+    window.history.replaceState(
+      null,
+      '',
+      `/login#google-error=failed&detail=${encodeURIComponent('TYPE_UNKNOWN: [28444] Developer console is not set up correctly.')}`,
+    );
+    stop = initAndroidGoogleSignIn();
+    expect(takeNativeGoogleResult()).toEqual({
+      error: 'failed',
+      detail: 'TYPE_UNKNOWN: [28444] Developer console is not set up correctly.',
+    });
+    expect(window.location.hash).toBe('');
+  });
+
   it('ignores a stale nonce', () => {
     askedFor(NONCE, Date.now() - 11 * 60 * 1000);
     window.history.replaceState(null, '', `/login#google-credential=${token(NONCE)}`);
