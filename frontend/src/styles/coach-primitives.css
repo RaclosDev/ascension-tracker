@@ -58,7 +58,7 @@
   background: none;
   color: var(--text-muted);
   font-family: var(--font-main);
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
@@ -120,9 +120,77 @@
 /* ---- The label that says what a bar's switches do. ---- */
 .athlete-bar-label {
   color: var(--text-muted);
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   font-weight: 600;
 }
 .coach-workspace.coach-page .athlete-bar > .coach-tracking-toggle {
   margin: 0;
+}
+
+/* ---- One title for a card or a section: the condensed face, one size. Small uppercase labels
+   that only name a group of fields keep the text face. ---- */
+.coach-workspace.coach-page
+  :is(h2, h3):not(.sr-only):not(
+    :is(
+        .plan-brief-day,
+        .coach-pending,
+        .week-editor,
+        .block-view,
+        .program-editor,
+        [role='dialog']
+      )
+      *
+  ) {
+  font-family: var(--font-display);
+  font-size: var(--fs-title);
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+
+/* ---- A key figure (the day's calories, a target, an estimated maximum) is set in the condensed
+   face wherever it appears, like the figures of Métricas and Powerlifting. ---- */
+.coach-workspace.coach-page
+  :is(.athlete-nutrition-targets dd b, .diary-day-kcal, .plan-brief-kcal b, .coach-home-e1rm) {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.coach-workspace.coach-page .diary-day-kcal small {
+  font-family: var(--font-main);
+  letter-spacing: 0;
+}
+.coach-workspace.coach-page :is(.athlete-nutrition-targets dd b, .plan-brief-kcal b) {
+  font-size: var(--fs-title);
+}
+/* The best series of an athlete: the date sits on the card's last line whether or not there is
+   an estimated maximum above it, so the four cards share their baselines. */
+.coach-workspace.coach-page .coach-home-lifts a {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  align-content: stretch;
+}
+.coach-workspace.coach-page .coach-home-lifts a > small:last-child {
+  grid-row: 4;
+  align-self: end;
+}
+
+/* ---- A week with one or two sessions takes the measure of what it holds, instead of a wide
+   frame with one column filled and the rest blank. ---- */
+@media (min-width: 1024px) {
+  .coach-workspace.coach-page .athlete-main .ew-week .ew-sessions {
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  }
+  .coach-workspace.coach-page
+    .athlete-main
+    section.ew-week.card:has(.ew-sessions > li:only-child) {
+    max-width: var(--page-form);
+  }
+  .coach-workspace.coach-page
+    .athlete-main
+    section.ew-week.card:has(.ew-sessions > li:first-child:nth-last-child(2)) {
+    max-width: var(--page-wide);
+  }
 }

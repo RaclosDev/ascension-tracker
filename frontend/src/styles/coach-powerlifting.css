@@ -19,7 +19,7 @@
 }
 /* Pestañas arriba, en horizontal; el panel aprovecha el ancho para tablas y gráficos. */
 .athlete-manage-panel.pw-panel {
-  max-width: 1120px;
+  max-width: var(--page-wide);
 }
 @media (min-width: 1000px) {
   .pw.athlete-manage {
@@ -59,7 +59,7 @@
   gap: 8px 16px;
 }
 .pw-link {
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
   font-weight: 600;
   color: var(--accent-primary-light, var(--accent-primary));
   text-decoration: none;
@@ -88,12 +88,12 @@
 }
 .pw-next strong {
   font-family: var(--font-display);
-  font-size: 1.35rem;
+  font-size: var(--fs-head);
   line-height: 1.15;
   color: var(--text-primary);
 }
 .pw-next span {
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
   color: var(--text-secondary);
 }
 
@@ -126,7 +126,7 @@
 .card.pw-card .pw-marks > h3,
 .pw-mappings summary {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -136,7 +136,7 @@
 .pw-empty {
   max-width: 68ch;
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   line-height: 1.45;
   color: var(--text-secondary);
 }
@@ -144,7 +144,7 @@
   display: grid;
   gap: 4px;
   min-width: 0;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   color: var(--text-secondary);
 }
 .pw-check {
@@ -173,7 +173,7 @@
   grid-template-rows: 1fr auto;
   gap: 6px;
   min-width: 0;
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -212,7 +212,7 @@
   margin: 0;
 }
 .pw-tm-input > span {
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   letter-spacing: 0;
   text-transform: none;
   color: var(--text-secondary);
@@ -228,7 +228,7 @@
   border-bottom: 1px solid var(--border-subtle);
 }
 .pw-best dt {
-  font-size: 0.68rem;
+  font-size: var(--fs-micro);
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -237,7 +237,7 @@
 .pw-best dd {
   margin: 2px 0 0;
   font-family: var(--font-display);
-  font-size: 1.35rem;
+  font-size: var(--fs-head);
   line-height: 1.1;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
@@ -246,7 +246,7 @@
   margin: 2px 0 0;
   line-height: 1.3;
   font-family: var(--font-main);
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .pw-best {
@@ -280,7 +280,7 @@
 .pw-strip-total span,
 .pw-strip p {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   color: var(--text-secondary);
 }
 .pw-strip strong {
@@ -294,7 +294,7 @@
 .pw-strip strong small {
   margin-left: 3px;
   font-family: var(--font-main);
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -331,7 +331,7 @@
 }
 .pw .pw-col-head h3 {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -343,7 +343,7 @@
   align-items: baseline;
   gap: 4px 10px;
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   color: var(--text-secondary);
 }
 .pw-col-best strong {
@@ -358,7 +358,7 @@
 .pw-mark-kg small {
   margin-left: 3px;
   font-family: var(--font-main);
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -367,7 +367,7 @@
   flex-wrap: wrap;
   gap: 4px 16px;
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .pw-col-meta b {
@@ -411,7 +411,7 @@
 }
 .pw-mark-kg {
   font-family: var(--font-display);
-  font-size: 1.5rem;
+  font-size: var(--fs-head);
   line-height: 1;
   font-variant-numeric: tabular-nums;
   color: var(--text-primary);
@@ -420,19 +420,19 @@
   display: grid;
   gap: 2px;
   min-width: 0;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .pw-mark-ref {
   overflow: hidden;
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--text-primary);
 }
 .pw-mark-delta {
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--text-primary);
@@ -445,7 +445,7 @@
   padding: 2px 6px;
   border: 1px solid currentColor;
   border-radius: 3px;
-  font-size: 0.7rem;
+  font-size: var(--fs-micro);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -460,7 +460,7 @@
   border-top: 1px solid var(--border-subtle);
   background: none;
   font: inherit;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   font-weight: 600;
   color: var(--text-secondary);
   cursor: pointer;
@@ -524,14 +524,14 @@
   border: 0;
   background: none;
   font-family: var(--font-display);
-  font-size: 1.2rem;
+  font-size: var(--fs-title);
   font-variant-numeric: tabular-nums;
   color: var(--text-primary);
   outline: none;
 }
 .pw-kg-input span {
   padding-right: 10px;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   font-weight: 600;
 }
 .pw-seg {
@@ -545,7 +545,7 @@
   border: 0;
   background: none;
   font: inherit;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   font-weight: 600;
   color: var(--text-secondary);
   cursor: pointer;
@@ -563,7 +563,7 @@
 }
 .pw-mark-error {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   color: var(--color-error, #f87171);
 }
 .pw-mark-form-actions {
@@ -584,7 +584,7 @@
   border-radius: 3px;
   background: none;
   font: inherit;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   font-weight: 600;
   color: var(--text-secondary);
   cursor: pointer;
@@ -615,7 +615,7 @@
 }
 .pw-head-next {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   color: var(--text-secondary);
 }
 .pw-head-next b {
@@ -630,7 +630,7 @@
   padding: 0 12px;
   border: 1px solid var(--border-subtle);
   border-radius: 3px;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   font-weight: 600;
   color: var(--text-secondary);
   text-decoration: none;
@@ -710,7 +710,7 @@
   display: grid;
   gap: 4px;
   min-width: 0;
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
   color: var(--text-primary);
 }
 
@@ -761,7 +761,7 @@
 .pw-toolbar h3,
 .card.pw-card h4 {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -776,7 +776,7 @@
   border-radius: 999px;
   background: var(--bg-secondary);
   color: var(--text-secondary);
-  font-size: 0.68rem;
+  font-size: var(--fs-micro);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -803,7 +803,7 @@
   padding: 16px 18px;
   text-align: left;
   color: var(--text-secondary);
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   cursor: pointer;
   transition: border-color 0.15s ease;
 }
@@ -819,12 +819,12 @@
 .pw-meet-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.25rem;
+  font-size: var(--fs-title);
   line-height: 1.15;
   color: var(--text-primary);
 }
 .pw-meet-title {
-  font-size: 1.6rem;
+  font-size: var(--fs-display);
 }
 .pw-meet-views {
   display: flex;
@@ -861,7 +861,7 @@
 .pw-block > legend {
   float: left;
   grid-column: 1 / -1;
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   font-weight: 700;
   color: var(--text-secondary);
 }
@@ -877,7 +877,7 @@
   padding: 4px 10px;
   border: 1px solid var(--border-subtle);
   border-radius: 999px;
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   font-weight: 600;
   color: var(--text-secondary);
   text-decoration: none;
@@ -889,7 +889,7 @@
 .pw-attempts {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
   text-align: left;
 }
 .pw-attempts th,
@@ -898,7 +898,7 @@
   vertical-align: top;
 }
 .pw-attempts thead th {
-  font-size: 0.68rem;
+  font-size: var(--fs-micro);
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -942,7 +942,7 @@
   box-shadow: inset 0 0 0 1px var(--accent-primary);
 }
 .pw-lift-pick-name {
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -950,7 +950,7 @@
 }
 .pw-lift-pick strong {
   font-family: var(--font-display);
-  font-size: 1.75rem;
+  font-size: var(--fs-display);
   line-height: 1.1;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
@@ -961,7 +961,7 @@
 .pw-lift-pick small,
 .pw-lift-stats small {
   display: block;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   font-family: var(--font-main);
   color: var(--text-secondary);
 }
@@ -974,7 +974,7 @@
   border-bottom: 1px solid var(--border-subtle);
 }
 .pw-lift-stats dt {
-  font-size: 0.68rem;
+  font-size: var(--fs-micro);
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -983,7 +983,7 @@
 .pw-lift-stats dd {
   margin: 2px 0 0;
   font-family: var(--font-display);
-  font-size: 1.1rem;
+  font-size: var(--fs-title);
   line-height: 1.25;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
@@ -1028,7 +1028,7 @@
 .pw-chart-value,
 .pw-chart-label {
   overflow: visible;
-  font-size: 0.7rem;
+  font-size: var(--fs-micro);
   line-height: 1rem;
   text-align: center;
   white-space: nowrap;

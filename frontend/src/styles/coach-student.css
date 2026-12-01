@@ -22,7 +22,7 @@
   color: var(--text-secondary);
 }
 .coach-student .card h2 {
-  font-size: 1.15rem;
+  font-size: var(--fs-title);
 }
 .coach-student summary {
   min-height: 44px;
@@ -48,7 +48,7 @@
 .coach-student .coach-week-source,
 .coach-student .coach-prescription-summary {
   color: var(--text-secondary);
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
 }
 .coach-student .coach-day {
   padding: 0.75rem 1.25rem;
@@ -58,7 +58,7 @@
 }
 .coach-day-summary > span:last-child {
   display: block;
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
   font-weight: 400;
   color: var(--text-secondary);
 }
@@ -80,10 +80,10 @@
 }
 .coach-review-scores dt {
   color: var(--text-secondary);
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
 }
 .coach-review-scores dd {
-  font-size: 1.35rem;
+  font-size: var(--fs-head);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }

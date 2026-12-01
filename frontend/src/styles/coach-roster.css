@@ -31,11 +31,11 @@
 .roster-checkin {
   display: grid;
   gap: 1px;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   color: var(--text-primary);
 }
 .roster-checkin small {
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .roster-checkin[data-due] small {
@@ -45,7 +45,7 @@
 .coach-roster-table th {
   padding: 14px 20px;
   border-bottom: 1px solid var(--border-medium);
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   letter-spacing: 0.035em;
 }
 .coach-roster-table td {
@@ -58,7 +58,7 @@
   gap: 14px;
 }
 .coach-roster-table .coach-row-link {
-  font-size: 0.95rem;
+  font-size: var(--fs-strong);
   font-weight: 600;
 }
 /* Siguiente paso: el mismo dibujo para todos; lo que te toca a ti, en color. */
@@ -70,7 +70,7 @@
   min-height: 44px;
   padding: 6px 10px 6px 12px;
   border-radius: 8px;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   line-height: 1.35;
   font-weight: 600;
   color: var(--text-primary);
@@ -91,7 +91,7 @@
   gap: 8px;
 }
 .roster-step-text small {
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   font-weight: 400;
   color: var(--text-secondary);
 }
@@ -129,7 +129,7 @@
   border-radius: 999px;
   background: var(--accent-primary);
   color: #fff;
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -148,7 +148,7 @@
   padding: 3px 10px 3px 8px;
   border: 1px solid var(--border-subtle);
   border-radius: 999px;
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   font-weight: 600;
   white-space: nowrap;
   color: var(--text-secondary);
@@ -166,7 +166,7 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   color: var(--text-primary);
   text-decoration: none;
 }
@@ -175,7 +175,7 @@
   text-underline-offset: 4px;
 }
 .coach-roster-table .coach-muted {
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
 }
 
 /* Resumen: cuatro preguntas, cada una filtra la lista. */
@@ -216,7 +216,7 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -233,7 +233,7 @@
   opacity: 0.6;
 }
 .roster-tile small {
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
 }
 
 /* El filtro sigue siendo un select nativo (tiene grupos), vestido como los demás. */
@@ -248,7 +248,7 @@
     no-repeat right 12px center;
   color: var(--text-primary);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   cursor: pointer;
 }
 .coach-roster-toolbar .coach-sort select option,
@@ -285,7 +285,7 @@
     padding: 6px 10px;
   }
   .roster-tile-head {
-    font-size: 0.66rem;
+    font-size: var(--fs-micro);
     line-height: 1.2;
     letter-spacing: 0.04em;
   }
@@ -294,7 +294,7 @@
   }
   .roster-tile strong {
     min-width: 1.1em;
-    font-size: 1.6rem;
+    font-size: var(--fs-display);
     text-align: center;
   }
   .roster-tile small {
@@ -310,7 +310,7 @@
     flex-direction: column;
     align-items: stretch;
     gap: 2px;
-    font-size: 0.72rem;
+    font-size: var(--fs-micro);
   }
   .coach-roster-toolbar .coach-sort :is(select, .ui-select) {
     width: 100%;
@@ -331,7 +331,7 @@
 }
 .roster-tile strong {
   grid-area: n;
-  font-size: 1.7rem;
+  font-size: var(--fs-display);
 }
 .roster-tile-head {
   grid-area: head;

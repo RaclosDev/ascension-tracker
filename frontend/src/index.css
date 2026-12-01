@@ -51,6 +51,17 @@
   --accent-primary-dark: #0066cc;
   --accent-glow: rgba(11, 95, 116, 0.15);
   --accent-light: var(--accent-glow);
+  /* The coach's panel sets its text from these seven steps and no others. */
+  --fs-micro: 0.7rem;
+  --fs-meta: 0.78rem;
+  --fs-body: 0.85rem;
+  --fs-strong: 0.95rem;
+  --fs-title: 1.15rem;
+  --fs-head: 1.4rem;
+  --fs-display: 1.7rem;
+  /* The two measures a page of the coach's panel may take: a form, or cards side by side. */
+  --page-form: 860px;
+  --page-wide: 1280px;
   /* Semantic */
   --color-success: var(--accent-primary);
   --color-success-bg: var(--accent-glow);

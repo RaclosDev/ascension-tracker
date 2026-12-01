@@ -23,7 +23,7 @@
 }
 .cal-head span {
   padding: 6px 8px;
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -37,7 +37,7 @@
   gap: 6px;
   padding: 8px;
   text-align: left;
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .cal-week-head strong {
@@ -64,7 +64,7 @@
   padding: 1px 6px;
   border: 1px solid var(--border-medium);
   border-radius: 999px;
-  font-size: 0.68rem;
+  font-size: var(--fs-micro);
   line-height: 1.5;
   color: var(--text-secondary);
 }
@@ -131,7 +131,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
@@ -169,7 +169,7 @@
   padding: 3px 6px;
   border: 1px solid var(--border-medium);
   border-radius: 6px;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   line-height: 1.3;
   color: var(--text-primary);
 }
@@ -199,7 +199,7 @@
   vertical-align: -1px;
 }
 .cal-session small {
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   color: var(--text-secondary);
 }
 .cal-fact {
@@ -207,7 +207,7 @@
   align-items: center;
   gap: 4px;
   min-width: 0;
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   white-space: nowrap;
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
@@ -261,7 +261,7 @@
   }
   .cal-session {
     padding: 2px 3px;
-    font-size: 0.68rem;
+    font-size: var(--fs-micro);
     line-height: 1.25;
   }
   .cal-session-name svg {
@@ -343,7 +343,7 @@
 }
 .day-empty p {
   margin: 0;
-  font-size: 0.88rem;
+  font-size: var(--fs-body);
   color: var(--text-secondary);
 }
 .day-empty-actions,
@@ -366,7 +366,7 @@
 }
 .day-session-head small {
   flex: none;
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .day-session-name {
@@ -378,7 +378,7 @@
   border: 1px solid transparent;
   border-radius: 6px;
   background: transparent;
-  font-size: 1rem;
+  font-size: var(--fs-strong);
   font-weight: 700;
   color: var(--text-primary);
 }
@@ -388,7 +388,7 @@
 }
 .day-session-notes {
   margin: 0;
-  font-size: 0.82rem;
+  font-size: var(--fs-meta);
   line-height: 1.45;
   white-space: pre-wrap;
   color: var(--text-secondary);
@@ -405,7 +405,7 @@
 .day-menu label {
   display: grid;
   gap: 4px;
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .day-menu-wide,
@@ -426,7 +426,7 @@
 }
 .day-list-empty {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   color: var(--text-secondary);
 }
 .day-search {
@@ -441,7 +441,7 @@
   height: 36px;
   border: 1px dashed var(--border-medium);
   border-radius: 8px;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -464,7 +464,7 @@
 }
 .set-card[data-compact] .set-card-name {
   flex: 1 1 120px;
-  font-size: 0.88rem;
+  font-size: var(--fs-body);
   font-weight: 600;
 }
 .set-sum {
@@ -495,12 +495,12 @@
 }
 .set-sum-part strong {
   font-family: var(--font-display);
-  font-size: 0.95rem;
+  font-size: var(--fs-strong);
   font-weight: 700;
   color: var(--text-primary);
 }
 .set-sum-part small {
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   font-weight: 500;
 }
 /* Fixed slots, right-aligned: the figures of every folded card read as columns. */
@@ -522,7 +522,7 @@
 .set-fold-note {
   margin: 0;
   padding: 0 8px 2px 18px;
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   line-height: 1.4;
   color: var(--text-secondary);
 }
@@ -564,13 +564,13 @@
   align-items: center;
   gap: 6px;
   margin: 0;
-  font-size: 0.82rem;
+  font-size: var(--fs-meta);
   font-weight: 600;
   color: var(--text-secondary);
 }
 .day-fact p {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   color: var(--text-secondary);
 }
 .day-fact ul {
@@ -585,11 +585,11 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
-  font-size: 0.88rem;
+  font-size: var(--fs-body);
 }
 .day-fact li small,
 .day-fact-note {
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .day-fact a,
@@ -604,7 +604,7 @@
   margin: 0;
 }
 .day-macros dt {
-  font-size: 0.7rem;
+  font-size: var(--fs-micro);
   color: var(--text-secondary);
 }
 .day-macros dd {
@@ -615,7 +615,7 @@
 }
 .day-macros dd small {
   display: block;
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   font-weight: 400;
   color: var(--text-secondary);
 }
@@ -625,18 +625,18 @@
   gap: 2px;
   padding-left: 10px;
   border-left: 2px solid var(--border-medium);
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
 }
 .day-note[data-coach] {
   border-left-color: var(--accent-primary);
 }
 .day-note strong {
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   font-weight: 600;
   color: var(--text-primary);
 }
 .day-note-scores {
-  font-size: 0.76rem;
+  font-size: var(--fs-meta);
   font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
 }
@@ -651,7 +651,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px 16px;
-  font-size: 0.82rem;
+  font-size: var(--fs-meta);
 }
 .day-records span {
   display: inline-flex;
@@ -672,7 +672,7 @@
   gap: 6px;
   min-height: 32px;
   padding: 0 10px;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
 }
 .cal-strip {
   display: grid;
@@ -688,7 +688,7 @@
   padding: 0 10px;
   border: 1px solid var(--border-subtle);
   border-radius: 8px;
-  font-size: 0.82rem;
+  font-size: var(--fs-meta);
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -701,7 +701,7 @@
   padding: 0 12px;
   border: 1px solid var(--border-subtle);
   border-radius: 8px;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   font-weight: 600;
   text-align: left;
   color: var(--text-primary);
@@ -764,14 +764,14 @@
   align-items: center;
   flex: none;
   width: 34px;
-  font-size: 0.68rem;
+  font-size: var(--fs-micro);
   font-weight: 600;
   line-height: 1.2;
   text-transform: uppercase;
   color: var(--text-secondary);
 }
 .cal-strip-date b {
-  font-size: 1rem;
+  font-size: var(--fs-strong);
   font-variant-numeric: tabular-nums;
   color: var(--text-primary);
 }
@@ -824,7 +824,7 @@
     height: auto;
     min-width: 0;
     border-radius: 0;
-    font-size: 0.8rem;
+    font-size: var(--fs-meta);
     background: none;
   }
   .cal-strip-plan strong {
@@ -839,7 +839,7 @@
     color: var(--text-secondary);
   }
   .cal-strip-plan small {
-    font-size: 0.72rem;
+    font-size: var(--fs-micro);
     color: var(--text-secondary);
   }
   .cal-strip-done {
@@ -850,14 +850,14 @@
 /* A reviewed week reuses the wide session: the days as a column, the week or the day beside. */
 .coach-student .week-review-title {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: var(--fs-title);
 }
 .week-review-title::first-letter {
   text-transform: uppercase;
 }
 .week-review-label {
   margin: 0;
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -868,7 +868,7 @@
   gap: 10px;
   align-content: start;
   min-width: 0;
-  font-size: 0.88rem;
+  font-size: var(--fs-body);
 }
 .week-review-feedback .coach-review-scores {
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -876,10 +876,10 @@
   padding: 0;
 }
 .week-review-feedback .coach-review-scores dt {
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
 }
 .week-review-feedback .coach-review-scores dd {
-  font-size: 1.05rem;
+  font-size: var(--fs-title);
 }
 .day-review {
   display: grid;
@@ -904,16 +904,16 @@
   justify-content: space-between;
   gap: 4px 12px;
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   font-weight: 600;
 }
 .day-review-head strong {
-  font-size: 1rem;
+  font-size: var(--fs-strong);
   color: var(--text-primary);
 }
 .day-fact-links {
   margin: 0;
-  font-size: 0.82rem;
+  font-size: var(--fs-meta);
 }
 .cal-day-main {
   display: flex;
@@ -954,7 +954,7 @@
 }
 .ex-panel h3 {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: var(--fs-strong);
 }
 .ex-search {
   display: grid;
@@ -975,7 +975,7 @@
 }
 .ex-group h4 {
   margin: 0 0 2px;
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -1022,7 +1022,7 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   font-weight: 600;
   color: var(--text-primary);
 }
@@ -1030,12 +1030,12 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 0.74rem;
+  font-size: var(--fs-micro);
   font-variant-numeric: tabular-nums;
 }
 .ex-none {
   margin: 0;
-  font-size: 0.82rem;
+  font-size: var(--fs-meta);
   line-height: 1.45;
   color: var(--text-secondary);
 }
@@ -1048,7 +1048,7 @@
   grid-template-columns: 36px repeat(4, minmax(0, 1fr)) 32px;
 }
 .set-grid-sides {
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   font-weight: 700;
   letter-spacing: 0.02em;
   text-align: center;
@@ -1069,7 +1069,7 @@
   padding: 0 6px;
   border-radius: 6px;
   background: rgb(255 255 255 / 0.04);
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   overflow: hidden;
@@ -1097,7 +1097,7 @@
 }
 .set-card-variant {
   margin-left: 6px;
-  font-size: 0.76rem;
+  font-size: var(--fs-meta);
   font-weight: 400;
   color: var(--text-secondary);
 }
@@ -1120,7 +1120,7 @@
   border: 1px dashed var(--border-medium);
   border-radius: 999px;
   background: transparent;
-  font-size: 0.74rem;
+  font-size: var(--fs-micro);
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
@@ -1161,7 +1161,7 @@
   border: 0;
   border-radius: 5px;
   background: transparent;
-  font-size: 0.82rem;
+  font-size: var(--fs-meta);
   text-align: left;
   color: var(--text-primary);
   cursor: pointer;
@@ -1172,7 +1172,7 @@
 }
 .variant-chip-menu button small {
   margin-left: auto;
-  font-size: 0.68rem;
+  font-size: var(--fs-micro);
   color: var(--text-secondary);
 }
 .variant-chip-menu button svg {
@@ -1181,7 +1181,7 @@
 .variant-chip-menu .form-input {
   height: 30px;
   margin-top: 4px;
-  font-size: 0.82rem;
+  font-size: var(--fs-meta);
 }
 .variant-chip-menu .variant-chip-clear {
   color: var(--text-secondary);
@@ -1202,7 +1202,7 @@
   min-height: 40px;
   padding: 6px 10px;
   font-family: inherit;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   font-weight: 600;
   letter-spacing: 0;
   text-align: left;
@@ -1223,7 +1223,7 @@
   .set-grid-versus .set-cell,
   .set-past {
     padding: 0 2px;
-    font-size: 0.8rem;
+    font-size: var(--fs-meta);
   }
   .set-grid-versus .set-icon {
     width: 28px;
@@ -1258,7 +1258,7 @@
   border-radius: 8px;
   background: none;
   color: var(--text-secondary);
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   font-weight: 600;
   line-height: 1.15;
   text-align: center;
@@ -1286,7 +1286,7 @@
   border-left: 0;
 }
 .week-support > .cal-fieldset {
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
 }
 @media (min-width: 1100px) {
   .week-editor .cal-body[data-panel='wide'] {
@@ -1359,7 +1359,7 @@
   padding-bottom: 2px;
 }
 .set-card:is(:not([data-compact]), [data-open]) .set-card-name {
-  font-size: 1rem;
+  font-size: var(--fs-strong);
   line-height: 1.25;
 }
 .set-card[data-compact]:not([data-open]) .set-card-media {
@@ -1409,7 +1409,7 @@
 .program-ex-target {
   display: grid;
   gap: 6px;
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -1491,13 +1491,13 @@
   display: flex;
   align-items: baseline;
   gap: 5px;
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   color: var(--text-secondary);
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
 .wg-date b {
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
 }
@@ -1507,7 +1507,7 @@
 }
 .wg-date small {
   margin-left: auto;
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   text-transform: none;
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;
@@ -1517,13 +1517,13 @@
 }
 .wg-title {
   overflow: hidden;
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .wg-title[data-rest] {
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   font-weight: 500;
   color: var(--text-secondary);
   white-space: normal;
@@ -1541,7 +1541,7 @@
   min-height: 44px;
   padding: 5px 10px;
   border-top: 1px solid var(--border-subtle);
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   line-height: 1.3;
 }
 .wg-line b {
@@ -1577,7 +1577,7 @@
   margin-top: auto;
   padding: 0 10px;
   border-top: 1px solid var(--border-subtle);
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .wg-rest {
@@ -1605,7 +1605,7 @@
   justify-self: start;
   min-height: 32px;
   padding: 0 6px;
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
   text-decoration: underline;
 }
@@ -1638,7 +1638,7 @@
   background: none;
   color: var(--text-secondary);
   font: inherit;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   text-decoration: underline;
   cursor: pointer;
   min-height: 32px;
@@ -1713,7 +1713,7 @@
     display: block;
     flex: none;
     color: var(--text-muted);
-    font-size: 0.72rem;
+    font-size: var(--fs-micro);
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -1757,7 +1757,7 @@
   /* What the athlete did is reference, not a field: plain figures, no boxes. */
   .week-editor .cal-body[data-panel='wide'] .set-past {
     background: transparent;
-    font-size: 0.85rem;
+    font-size: var(--fs-body);
   }
   .week-editor .cal-body[data-panel='wide'] .set-add {
     margin-left: 28px;
@@ -1810,7 +1810,7 @@
   /* The figures speak in the text face: the display face made a row of them shout. */
   .week-editor .cal-body[data-panel='wide'] .set-sum-part strong {
     font-family: inherit;
-    font-size: 0.9rem;
+    font-size: var(--fs-body);
     font-weight: 600;
   }
   .week-editor .cal-body[data-panel='wide'] .set-sum {
@@ -1824,7 +1824,7 @@
     background: rgb(255 255 255 / 0.045);
     box-shadow: 4px 0 0 rgb(255 255 255 / 0.045);
     color: var(--text-secondary);
-    font-size: 0.85rem;
+    font-size: var(--fs-body);
   }
   .week-editor .cal-body[data-panel='wide'] .set-past[data-first] {
     margin-left: 14px;
@@ -1904,7 +1904,7 @@
     margin: 0 0 8px;
     color: var(--text-muted);
     font-family: inherit;
-    font-size: 0.72rem;
+    font-size: var(--fs-micro);
     font-weight: 600;
     letter-spacing: 0.02em;
   }
@@ -1928,7 +1928,7 @@
     align-items: center;
     gap: 10px;
     min-height: 30px;
-    font-size: 0.85rem;
+    font-size: var(--fs-body);
     font-variant-numeric: tabular-nums;
   }
   .set-trend time {
@@ -1955,7 +1955,7 @@
   }
   .set-trend small {
     color: var(--text-muted);
-    font-size: 0.8rem;
+    font-size: var(--fs-meta);
     white-space: nowrap;
   }
 }
@@ -2004,7 +2004,7 @@
     padding: 0 8px;
     box-sizing: content-box;
     border-radius: 4px;
-    font-size: 0.85rem;
+    font-size: var(--fs-body);
     font-variant-numeric: tabular-nums;
     text-align: left;
     cursor: pointer;
@@ -2041,7 +2041,7 @@
   }
   .set-trend-detail h4 {
     color: var(--text-primary);
-    font-size: 0.8rem;
+    font-size: var(--fs-meta);
     text-transform: capitalize;
   }
   .set-trend-detail h4 button {
@@ -2059,7 +2059,7 @@
   }
   .set-trend-detail table {
     border-collapse: collapse;
-    font-size: 0.85rem;
+    font-size: var(--fs-body);
     font-variant-numeric: tabular-nums;
   }
   .set-trend-detail th,
@@ -2073,12 +2073,12 @@
   .set-trend-detail thead th {
     height: 22px;
     color: var(--text-muted);
-    font-size: 0.72rem;
+    font-size: var(--fs-micro);
     font-weight: 600;
   }
   .set-trend-detail tbody th {
     color: var(--text-muted);
-    font-size: 0.78rem;
+    font-size: var(--fs-meta);
     text-align: left;
   }
   .set-trend-detail td:nth-child(3) {
@@ -2091,7 +2091,7 @@
   .set-trend-detail p {
     margin: 6px 0 0;
     color: var(--text-muted);
-    font-size: 0.78rem;
+    font-size: var(--fs-meta);
   }
 }
 @media (min-width: 1100px) {
@@ -2121,7 +2121,7 @@
   background: var(--bg-card);
   color: var(--text-primary);
   font-family: var(--font-sans, Inter, system-ui, sans-serif);
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   line-height: 1.3;
   pointer-events: none;
 }
@@ -2211,7 +2211,7 @@
     overflow: visible;
   }
   .week-editor .cal-body[data-panel='wide'] .cal-day-body[data-adding] .week-support-head strong {
-    font-size: 1rem;
+    font-size: var(--fs-strong);
   }
   .ex-panel[data-across] {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -2267,7 +2267,7 @@
     height: 18px;
     margin-bottom: -4px;
     color: var(--text-muted);
-    font-size: 0.72rem;
+    font-size: var(--fs-micro);
     font-weight: 600;
     letter-spacing: 0.02em;
   }
@@ -2299,7 +2299,7 @@
   .set-trend-head {
     min-height: 0;
     color: var(--text-secondary);
-    font-size: 0.72rem;
+    font-size: var(--fs-micro);
     font-weight: 600;
     letter-spacing: 0.02em;
     text-align: center;
@@ -2351,7 +2351,7 @@
     .cal-day-body[data-adding]
     .week-support
     > .cal-fieldset {
-    font-size: 0.9rem;
+    font-size: var(--fs-body);
   }
   /* Last week: one column per session, like the week above. */
   .week-editor .cal-body[data-panel='wide'] .week-panel[data-support='previous'] .week-last {
@@ -2467,7 +2467,7 @@
   background: none;
   color: var(--text-secondary);
   font: inherit;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
@@ -2521,7 +2521,7 @@
     min-height: 28px;
     padding: 0 8px;
     border-color: var(--border-subtle);
-    font-size: 0.72rem;
+    font-size: var(--fs-micro);
   }
   .week-editor .cal-body[data-panel='wide'] .week-panel[data-support='previous'] .week-last ol {
     gap: 8px;
@@ -2598,7 +2598,7 @@
 .lib-insert-filters .form-input {
   min-height: 36px;
   padding: 0 10px;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
 }
 .lib-insert-fav {
   display: grid;
@@ -2648,14 +2648,14 @@
 }
 .lib-insert-list li > button strong {
   overflow: hidden;
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .lib-insert-list li > button small {
   color: var(--text-secondary);
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   font-variant-numeric: tabular-nums;
 }
 .lib-insert-star {
@@ -2691,7 +2691,7 @@
 .lib-insert-add .btn {
   min-height: 32px;
   padding: 0 12px;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   white-space: nowrap;
 }
 .lib-insert-week .week-last {
@@ -2710,11 +2710,11 @@
   gap: 1px;
 }
 .lib-insert-day strong {
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
 }
 .lib-insert-day small {
   color: var(--text-secondary);
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
 }
 .lib-insert-week .week-last ol {
   gap: 2px;
@@ -2739,7 +2739,7 @@
 }
 .lib-insert-ex small {
   color: var(--text-secondary);
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   font-variant-numeric: tabular-nums;
 }
 .lib-insert-add {
@@ -2751,7 +2751,7 @@
 }
 .lib-insert-add .form-input {
   min-height: 32px;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
 }
 @media (min-width: 1100px) {
   .week-editor .cal-body[data-panel='wide'] .lib-insert-body {
@@ -2767,24 +2767,24 @@
 /* ---- The week's notes keep the size of the rest of the editor. ---- */
 @media (min-width: 1100px) {
   .week-editor .cal-body[data-panel='wide'] .week-panel[data-support] > .cal-fieldset {
-    font-size: 0.85rem;
+    font-size: var(--fs-body);
   }
   .week-editor .cal-body[data-panel='wide'] .week-panel[data-support='notes'] label {
     color: var(--text-secondary);
-    font-size: 0.78rem;
+    font-size: var(--fs-meta);
     font-weight: 600;
   }
   .week-editor .cal-body[data-panel='wide'] .week-panel[data-support='notes'] .form-input {
     min-height: 38px;
     padding: 8px 10px;
     color: var(--text-primary);
-    font-size: 0.9rem;
+    font-size: var(--fs-body);
     font-weight: 400;
   }
   .week-editor .cal-body[data-panel='wide'] .week-panel[data-support='notes'] summary {
     min-height: 32px;
     color: var(--text-secondary);
-    font-size: 0.85rem;
+    font-size: var(--fs-body);
     font-weight: 600;
   }
   .week-editor .cal-body[data-panel='wide'] .week-panel[data-support='notes'] .week-reset {
@@ -2793,7 +2793,7 @@
     padding: 0 12px;
     border-color: var(--border-subtle);
     color: var(--text-secondary);
-    font-size: 0.8rem;
+    font-size: var(--fs-meta);
   }
 }
 
@@ -2823,7 +2823,7 @@
   }
   .week-editor .cal-body[data-panel=''] .cal-panel .set-card[data-compact] .set-card-name {
     overflow: hidden;
-    font-size: 0.875rem;
+    font-size: var(--fs-body);
     font-weight: 600;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -2836,7 +2836,7 @@
     min-height: 0;
     padding: 0;
     color: var(--text-secondary);
-    font-size: 0.8rem;
+    font-size: var(--fs-meta);
     font-variant-numeric: tabular-nums;
   }
   .week-editor .cal-body[data-panel=''] .cal-panel .set-card[data-compact] .set-sum-part {
@@ -2853,7 +2853,7 @@
     letter-spacing: 0;
   }
   .week-editor .cal-body[data-panel=''] .cal-panel .set-card[data-compact] .set-sum small {
-    font-size: 0.72rem;
+    font-size: var(--fs-micro);
   }
   .week-editor .cal-body[data-panel=''] .cal-panel .set-card[data-compact] .set-exercise-note,
   .week-editor .cal-body[data-panel=''] .cal-panel .set-card[data-compact] .set-card-head ~ p {
@@ -2869,7 +2869,7 @@
     background: transparent;
     box-shadow: none;
     color: var(--text-secondary);
-    font-size: 0.8rem;
+    font-size: var(--fs-meta);
   }
   .week-editor .cal-body[data-panel=''] .week-panel-wide:hover {
     background: var(--bg-glass);
@@ -2924,13 +2924,13 @@
   }
   .week-editor .cal-body[data-panel=''] .cal-session {
     padding: 4px 6px;
-    font-size: 0.76rem;
+    font-size: var(--fs-meta);
     line-height: 1.3;
   }
   .week-editor .cal-body[data-panel=''] .cal-session small {
     display: block;
     margin-top: 2px;
-    font-size: 0.68rem;
+    font-size: var(--fs-micro);
     font-variant-numeric: tabular-nums;
   }
   .week-editor .cal-body[data-panel=''] .week-panel-wide.set-icon {
@@ -3088,16 +3088,16 @@
   .week-review .day-review .wr-comment textarea {
     min-height: 64px;
     border-radius: 6px;
-    font-size: 0.86rem;
+    font-size: var(--fs-body);
   }
   .week-review .day-review .wr-comment summary {
-    font-size: 0.78rem;
+    font-size: var(--fs-meta);
     color: var(--text-secondary);
   }
   .week-review .day-review .wr-comment .btn {
     min-height: 34px;
     padding-inline: 12px;
-    font-size: 0.82rem;
+    font-size: var(--fs-meta);
   }
 }
 @media (min-width: 1100px) {
@@ -3153,20 +3153,20 @@
   transition-duration: 0.12s;
 }
 .pe-day small {
-  font-size: 0.7rem;
+  font-size: var(--fs-micro);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--text-secondary);
 }
 .pe-day strong {
-  font-size: 0.86rem;
+  font-size: var(--fs-body);
   font-weight: 600;
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
 .pe-day span {
-  font-size: 0.74rem;
+  font-size: var(--fs-micro);
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
@@ -3196,7 +3196,7 @@
 .pe-empty {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 0.88rem;
+  font-size: var(--fs-body);
 }
 @media (min-width: 1100px) {
   .main-content-inner:has(> .route-fade > .program-editor) {
@@ -3213,7 +3213,7 @@
   }
   .program-editor > header h1 {
     font-family: var(--font-display);
-    font-size: 1.7rem;
+    font-size: var(--fs-display);
     font-weight: 400;
     line-height: 1.15;
   }
@@ -3222,7 +3222,7 @@
   .program-editor [role='tablist'] ~ div .btn {
     min-height: 36px;
     padding-block: 0;
-    font-size: 0.9rem;
+    font-size: var(--fs-body);
   }
   .program-editor > header a.btn {
     width: 36px;
@@ -3232,7 +3232,7 @@
   .program-editor > p.text-sm {
     margin-bottom: 8px;
     color: var(--text-secondary);
-    font-size: 0.8rem;
+    font-size: var(--fs-meta);
   }
   /* Name, weeks and the note for the athlete on one line; the note grows over what is below
      while it is being written, so nothing moves. */
@@ -3252,14 +3252,14 @@
     gap: 2px;
   }
   .program-editor .pe-meta > label > span {
-    font-size: 0.74rem;
+    font-size: var(--fs-micro);
   }
   .program-editor .pe-meta :is(input, textarea) {
     height: 36px;
     min-height: 36px;
     padding-block: 6px;
     border-radius: 6px;
-    font-size: 0.9rem;
+    font-size: var(--fs-body);
   }
   .program-editor .pe-meta textarea {
     position: relative;
@@ -3286,7 +3286,7 @@
     min-height: 36px;
     height: 36px;
     border-radius: 6px;
-    font-size: 0.86rem;
+    font-size: var(--fs-body);
   }
   .program-editor .pe-days {
     grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -3311,7 +3311,7 @@
 }
 @media (min-width: 1100px) {
   .program-editor > header h1 {
-    font-size: 1.7rem !important;
+    font-size: var(--fs-display) !important;
     letter-spacing: 0.01em;
   }
   .program-editor .program-ex-panel,
@@ -3329,21 +3329,21 @@
     height: 36px;
     padding-block: 0;
     border-radius: 6px;
-    font-size: 0.9rem;
+    font-size: var(--fs-body);
   }
   .program-editor .coach-day-flat textarea {
     min-height: 36px;
     height: 36px;
     padding-block: 7px;
     border-radius: 6px;
-    font-size: 0.88rem;
+    font-size: var(--fs-body);
   }
   .program-editor .coach-day-flat textarea:focus {
     height: 84px;
   }
   .program-editor .coach-day-flat .btn {
     padding-block: 0;
-    font-size: 0.88rem;
+    font-size: var(--fs-body);
   }
   .main-content:has(.program-editor) {
     padding-bottom: 12px;

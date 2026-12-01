@@ -83,7 +83,7 @@
     min-height: 40px;
     padding-block: 8px;
     padding-inline: 10px;
-    font-size: 0.8rem;
+    font-size: var(--fs-meta);
     letter-spacing: 0.02em;
     white-space: normal;
     line-height: 1.2;
@@ -110,7 +110,7 @@
   margin-left: -4px;
   border-radius: 6px;
   color: var(--text-secondary);
-  font-size: 0.82rem;
+  font-size: var(--fs-meta);
   font-weight: 600;
 }
 .athlete-back:hover {
@@ -125,12 +125,12 @@
   flex-basis: 44px;
   width: 44px;
   height: 44px;
-  font-size: 0.95rem;
+  font-size: var(--fs-strong);
 }
 .coach-page.athlete-page h1.athlete-name {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.6rem;
+  font-size: var(--fs-display);
   font-weight: 400;
   line-height: 1.1;
   overflow-wrap: anywhere;
@@ -138,7 +138,7 @@
 .athlete-meta {
   margin: 1px 0 0;
   color: var(--text-secondary);
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   line-height: 1.35;
 }
 /* Goal and equipment in one framed panel; the full text is in the tooltip and in Ajustes. */
@@ -162,7 +162,7 @@
   border-left: 1px solid var(--border-medium);
 }
 .athlete-context dt {
-  font-size: 0.68rem;
+  font-size: var(--fs-micro);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -172,7 +172,7 @@
   display: -webkit-box;
   margin: 0;
   overflow: hidden;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   line-height: 1.35;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -198,7 +198,7 @@
   border-color: transparent;
   background: none;
   color: var(--text-secondary);
-  font-size: 0.82rem;
+  font-size: var(--fs-meta);
   font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
@@ -224,7 +224,7 @@
   border: 1px solid var(--border-medium);
   border-radius: 6px;
   background: var(--bg-secondary);
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   line-height: 1.45;
 }
 .athlete-note > svg {
@@ -249,7 +249,7 @@
   min-height: 24px;
   padding: 0 4px;
   color: var(--text-secondary);
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   text-decoration: underline;
 }
 .athlete-note-edit:hover {
@@ -273,7 +273,7 @@
 .athlete-note-count {
   margin-right: auto;
   color: var(--text-secondary);
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   font-variant-numeric: tabular-nums;
 }
 
@@ -310,7 +310,7 @@
   padding: 0 12px;
   border-radius: 6px;
   color: var(--text-secondary);
-  font-size: 0.86rem;
+  font-size: var(--fs-body);
   font-weight: 600;
   white-space: nowrap;
   text-decoration: none;
@@ -373,7 +373,7 @@
     min-height: 32px;
     padding: 0 8px;
     color: var(--text-primary);
-    font-size: 0.72rem;
+    font-size: var(--fs-micro);
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -388,7 +388,7 @@
   .athlete-nav .athlete-subtabs a {
     min-height: 34px;
     padding: 0 10px 0 32px;
-    font-size: 0.86rem;
+    font-size: var(--fs-body);
   }
 }
 .athlete-badge {
@@ -401,7 +401,7 @@
   border-radius: 10px;
   background: var(--accent-primary);
   color: var(--bg-primary);
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
@@ -462,7 +462,7 @@
   min-height: 44px;
   padding: 0 12px;
   border-bottom: 2px solid transparent;
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
   font-weight: 600;
   color: var(--text-secondary);
   white-space: nowrap;
@@ -555,7 +555,7 @@
   align-items: center;
   margin-top: 2px;
   color: var(--color-warning);
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   font-weight: 500;
 }
 
@@ -608,7 +608,7 @@
 }
 .checkin-week-head h3 {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: var(--fs-title);
   font-weight: 700;
 }
 .checkin-week-head p {
@@ -640,17 +640,17 @@
   font-variant-numeric: tabular-nums;
 }
 .checkin-scores dt {
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .checkin-scores dd {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: var(--fs-title);
   font-weight: 700;
   line-height: 1.25;
 }
 .checkin-scores dd small {
-  font-size: 0.82rem;
+  font-size: var(--fs-meta);
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -661,7 +661,7 @@
   margin: 0;
 }
 .checkin-answers dt {
-  font-size: 0.82rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .checkin-answers dd {
@@ -671,7 +671,7 @@
 }
 .checkin-meta {
   margin: 0;
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .checkin-thread {
@@ -694,7 +694,7 @@
 }
 .checkin-thread p:first-child {
   margin-bottom: 2px;
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .checkin-status {
@@ -702,7 +702,7 @@
   align-items: center;
   min-height: 22px;
   color: var(--text-secondary);
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -714,7 +714,7 @@
 }
 .checkin-brief {
   color: var(--text-secondary);
-  font-size: 0.82rem;
+  font-size: var(--fs-meta);
   font-variant-numeric: tabular-nums;
 }
 .checkin-actions {
@@ -736,7 +736,7 @@
   min-width: 0;
 }
 .checkin-reply > label {
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
   font-weight: 600;
 }
 .checkin-reply textarea {
@@ -750,7 +750,7 @@
 }
 .checkin-days h4 {
   margin: 0 0 4px;
-  font-size: 0.95rem;
+  font-size: var(--fs-strong);
   font-weight: 700;
 }
 .checkin-days ol {
@@ -769,7 +769,7 @@
   min-height: 40px;
   padding: 6px 0;
   border-top: 1px solid var(--border-subtle);
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
   font-variant-numeric: tabular-nums;
 }
 .checkin-days li[data-future] {
@@ -778,7 +778,7 @@
 .checkin-days-head {
   display: none;
   padding-bottom: 4px;
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .checkin-day-name {
@@ -794,7 +794,7 @@
 }
 .checkin-day-name i {
   display: block;
-  font-size: 0.7rem;
+  font-size: var(--fs-micro);
   font-style: normal;
   font-weight: 600;
   color: var(--text-primary);
@@ -848,7 +848,7 @@
   border: 0;
   border-radius: 6px;
   background: none;
-  font-size: 0.82rem;
+  font-size: var(--fs-meta);
   font-weight: 600;
   color: var(--text-secondary);
   cursor: pointer;
@@ -885,7 +885,7 @@
   padding: 4px 0;
 }
 .checkin-day-form label {
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .checkin-day-form textarea {
@@ -900,7 +900,7 @@
 
 .checkin-past h3 {
   margin: 0 0 4px;
-  font-size: 1rem;
+  font-size: var(--fs-strong);
   font-weight: 700;
 }
 .checkin-past ul {
@@ -1079,13 +1079,13 @@
   min-width: 0;
 }
 .athlete-nutrition-targets dt {
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   font-weight: 600;
   color: var(--text-secondary);
 }
 .athlete-nutrition-targets dd {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
   font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
 }
@@ -1105,7 +1105,7 @@
 }
 .athlete-nutrition-own {
   margin: 12px 0 0;
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
   color: var(--text-secondary);
 }
 .plan-view,
@@ -1135,19 +1135,19 @@
 .plan-brief-day h3 {
   grid-area: label;
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   font-weight: 600;
   color: var(--text-secondary);
 }
 .plan-brief-kcal {
   grid-area: kcal;
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
   font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
 }
 .plan-brief-kcal b {
-  font-size: 1.5rem;
+  font-size: var(--fs-head);
   font-weight: 700;
   line-height: 1.2;
   color: var(--text-primary);
@@ -1166,12 +1166,12 @@
   align-items: baseline;
 }
 .plan-brief-macros dt {
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .plan-brief-macros dd {
   margin: 0;
-  font-size: 0.92rem;
+  font-size: var(--fs-strong);
   font-weight: 600;
   color: var(--text-primary);
 }
@@ -1179,7 +1179,7 @@
 .plan-brief-none {
   grid-area: toggle;
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   color: var(--text-secondary);
 }
 .plan-brief-toggle {
@@ -1222,11 +1222,11 @@
   align-items: baseline;
   padding: 8px 0;
   border-top: 1px solid var(--border-subtle);
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
   font-variant-numeric: tabular-nums;
 }
 .plan-brief-slot {
-  font-size: 0.82rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
   overflow-wrap: anywhere;
 }
@@ -1239,7 +1239,7 @@
   color: var(--text-primary);
 }
 .plan-brief-dish small {
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   font-weight: 400;
   white-space: pre-wrap;
   color: var(--text-secondary);
@@ -1253,7 +1253,7 @@
   margin: 0;
   padding-top: 12px;
   border-top: 1px solid var(--border-subtle);
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   color: var(--text-secondary);
@@ -1284,7 +1284,7 @@
 }
 .plan-view-head > p {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
   color: var(--text-secondary);
 }
 @media (pointer: coarse) {
@@ -1318,7 +1318,7 @@
 }
 .plan-summary h3 {
   margin: 0 0 4px;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -1340,14 +1340,14 @@
   border-top: 1px solid var(--border-medium);
 }
 .plan-summary-kcal {
-  font-size: 1.5rem;
+  font-size: var(--fs-head);
   font-weight: 700;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
   color: var(--text-primary);
 }
 .plan-summary-macros {
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
   font-variant-numeric: tabular-nums;
 }
 .plan-summary-day ul {
@@ -1359,12 +1359,12 @@
 .plan-summary-day li {
   padding: 8px 0;
   border-top: 1px solid var(--border-subtle);
-  font-size: 0.82rem;
+  font-size: var(--fs-meta);
   font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
 }
 .plan-summary-meal {
-  font-size: 0.92rem;
+  font-size: var(--fs-strong);
   font-weight: 600;
   overflow-wrap: anywhere;
   color: var(--text-primary);
@@ -1406,7 +1406,7 @@
 }
 .diary-summary {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
   color: var(--text-secondary);
 }
 .diary-days {
@@ -1453,27 +1453,27 @@
   display: flex;
   gap: 6px;
   align-items: baseline;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
 }
 .diary-day-name b {
-  font-size: 0.95rem;
+  font-size: var(--fs-strong);
   color: var(--text-primary);
 }
 .diary-day-name i {
   margin-left: auto;
-  font-size: 0.7rem;
+  font-size: var(--fs-micro);
   font-style: normal;
   font-weight: 600;
   color: var(--text-primary);
 }
 .diary-day-kcal {
-  font-size: 1.05rem;
+  font-size: var(--fs-title);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--text-primary);
 }
 .diary-day-kcal small {
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   font-weight: 400;
   color: var(--text-secondary);
 }
@@ -1486,7 +1486,7 @@
   display: inline-flex;
   gap: 6px;
   align-items: center;
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
 }
 .diary-day-state::before {
   content: '';
@@ -1528,13 +1528,13 @@
 }
 .diary-detail-head h3 {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: var(--fs-title);
   font-weight: 700;
 }
 .diary-detail-head p,
 .diary-empty {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
   color: var(--text-secondary);
 }
 .diary-totals {
@@ -1549,17 +1549,17 @@
   min-width: 0;
 }
 .diary-totals dt {
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .diary-totals dd {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
 }
 .diary-totals dd b {
-  font-size: 1.25rem;
+  font-size: var(--fs-title);
   color: var(--text-primary);
 }
 .diary-meter {
@@ -1594,12 +1594,12 @@
 }
 .diary-meal h4 {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: var(--fs-strong);
   font-weight: 700;
 }
 .diary-meal header p {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
 }
@@ -1612,7 +1612,7 @@
   margin: 8px 0 0;
   padding: 0;
   list-style: none;
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
 }
 .diary-meal li {
   display: flex;
@@ -1659,7 +1659,7 @@
     display: none;
   }
   .diary-day-kcal {
-    font-size: 0.78rem;
+    font-size: var(--fs-meta);
   }
   .diary-day-state {
     font-size: 0;
@@ -1680,7 +1680,7 @@
   gap: 6px;
 }
 .week-toolbar-picker label {
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .week-toolbar-picker .btn {
@@ -1694,7 +1694,7 @@
   min-height: 44px;
   display: inline-flex;
   align-items: center;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   color: var(--text-secondary);
   text-decoration: underline;
 }
@@ -1714,7 +1714,7 @@
 }
 .week-panel-head h3 {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: var(--fs-strong);
 }
 .week-panel-body {
   display: flex;
@@ -1727,7 +1727,7 @@
 }
 .week-panel-hint {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   line-height: 1.45;
   color: var(--text-secondary);
 }
@@ -1772,19 +1772,19 @@
 .week-last-head strong {
   display: block;
   overflow: hidden;
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
   color: var(--text-primary);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .week-last-head small {
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   font-variant-numeric: tabular-nums;
 }
 .week-last-head .btn {
   min-height: 36px;
   padding: 0 10px;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
 }
 .week-last ol {
   display: grid;
@@ -1797,14 +1797,14 @@
 .week-last ol li {
   display: grid;
   gap: 1px;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
 }
 .week-last ol span {
   overflow-wrap: anywhere;
 }
 .week-last-dose {
   color: var(--text-secondary);
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   font-variant-numeric: tabular-nums;
 }
 .week-last-dose * {
@@ -1823,7 +1823,7 @@
 /* The label is hidden by size, so the picker has to get its own back: the open week is always named. */
 .week-bar .week-toolbar-picker .ui-date {
   width: auto;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   white-space: nowrap;
 }
 .week-bar .week-toolbar-picker .ui-date .ui-select-value::before {
@@ -1839,7 +1839,7 @@
 }
 .week-bar .segmented-option {
   padding-inline: 0.75rem;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
 }
 .week-bar .week-toolbar-picker .btn:not([aria-label]) {
   padding-inline: 12px;
@@ -1887,7 +1887,7 @@
 }
 .week-bar h2 {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: var(--fs-title);
   line-height: 1.3;
 }
 .week-bar-meta {
@@ -1895,7 +1895,7 @@
   flex-wrap: wrap;
   gap: 2px 14px;
   margin-top: 2px;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
@@ -1970,7 +1970,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   line-height: 1.4;
   color: var(--text-secondary);
 }
@@ -2003,12 +2003,12 @@
 .week-conflict-main p {
   flex: 1 1 320px;
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
 }
 .week-conflict summary {
   width: fit-content;
   margin-top: 8px;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
   cursor: pointer;
 }
@@ -2035,7 +2035,7 @@
 .week-tools .btn {
   min-height: 40px;
   padding-inline: 12px;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   white-space: nowrap;
 }
 .week-menu {
@@ -2075,14 +2075,14 @@
   border-radius: 6px;
   background: none;
   color: var(--text-primary);
-  font-size: 0.88rem;
+  font-size: var(--fs-body);
   font-weight: 600;
   text-align: left;
   cursor: pointer;
 }
 .week-menu-items button small {
   color: var(--text-secondary);
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   font-weight: 400;
 }
 .week-menu-items button:hover:not(:disabled),
@@ -2104,7 +2104,7 @@
   align-items: center;
   min-height: 36px;
   color: var(--text-secondary);
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   cursor: pointer;
 }
 .week-volume > summary::-webkit-details-marker {
@@ -2141,7 +2141,7 @@
 .week-volume {
   display: grid;
   gap: 6px;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
@@ -2167,7 +2167,7 @@
   color: var(--text-primary);
 }
 .week-volume li small {
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
 }
 .week-volume li[data-jump] {
   border-color: var(--accent-primary);
@@ -2209,7 +2209,7 @@
   flex: 1 1 auto;
   min-height: 36px;
   padding-inline: 10px;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
 }
 .week-bar-retry:focus-visible,
 .week-undo button:focus-visible {
@@ -2238,7 +2238,7 @@
 }
 .library-pick legend {
   padding: 0;
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .library-pick label {
@@ -2246,7 +2246,7 @@
   align-items: center;
   gap: 8px;
   min-height: 36px;
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
 }
 .week-reset {
   align-self: flex-start;
@@ -2278,7 +2278,7 @@
 }
 .coach-day-empty {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
   color: var(--text-secondary);
 }
 .coach-day-add {
@@ -2347,7 +2347,7 @@
   grid-template-columns: 36px repeat(2, minmax(0, 1fr)) 32px;
 }
 .set-grid-head {
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   font-weight: 600;
   letter-spacing: 0.02em;
   color: var(--text-secondary);
@@ -2356,7 +2356,7 @@
 .set-number {
   height: 36px;
   border-radius: 6px;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
@@ -2369,7 +2369,7 @@
 }
 .set-number:not([data-kind='WORK']) {
   color: var(--accent-light, #31859a);
-  font-size: 0.7rem;
+  font-size: var(--fs-micro);
 }
 .set-number[data-note]::after {
   content: '';
@@ -2409,11 +2409,11 @@
 .set-options .form-input {
   min-height: 36px;
   padding: 4px 8px;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
 }
 .set-note {
   padding: 0 36px 2px 44px;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .set-add {
@@ -2425,7 +2425,7 @@
   margin-left: 36px;
   padding: 0 10px;
   border-radius: 6px;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -2440,7 +2440,7 @@
   border: 1px dashed var(--border-subtle);
   border-radius: 6px;
   background: transparent;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   color: var(--text-primary);
 }
 .set-exercise-note::placeholder {
@@ -2458,17 +2458,17 @@
   display: grid;
   gap: 4px;
   min-width: 0;
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .set-problem {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   color: #f0a48f;
 }
 .set-options-hint {
   grid-column: 1 / -1;
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 @media (pointer: coarse) {
@@ -2506,7 +2506,7 @@
 .week-bar .week-tools .btn {
   min-height: 36px;
   padding-inline: 10px;
-  font-size: 0.82rem;
+  font-size: var(--fs-meta);
 }
 /* Support actions stay quiet so the week and «Publicar» carry the bar; the open panel keeps its frame. */
 .week-bar .week-tools .btn-secondary:not([aria-pressed='true']) {
@@ -2579,7 +2579,7 @@
     min-height: 36px;
   }
   .week-bar .week-bar-meta {
-    font-size: 0.76rem;
+    font-size: var(--fs-meta);
     line-height: 1.3;
   }
   .week-bar .week-tools {
@@ -2588,7 +2588,7 @@
   .week-bar .week-tools .btn {
     min-height: 32px;
     padding: 0 10px;
-    font-size: 0.8rem;
+    font-size: var(--fs-meta);
   }
 }
 
@@ -2608,7 +2608,7 @@
   .athlete-rail .athlete-identity .coach-client-avatar {
     width: 36px;
     height: 36px;
-    font-size: 0.85rem;
+    font-size: var(--fs-body);
   }
   .athlete-rail .athlete-meta {
     grid-column: 1 / -1;
@@ -2626,15 +2626,15 @@
     padding-right: 22px;
   }
   .athlete-rail .athlete-context dt {
-    font-size: 0.6875rem;
+    font-size: var(--fs-micro);
   }
   .athlete-rail .athlete-context dd {
-    font-size: 0.8rem;
+    font-size: var(--fs-meta);
   }
   .athlete-rail .athlete-note {
     padding: 6px 8px;
     gap: 6px;
-    font-size: 0.8rem;
+    font-size: var(--fs-meta);
     line-height: 1.35;
   }
   .athlete-rail .athlete-note > svg {
@@ -2746,14 +2746,14 @@
 .athlete-details dt {
   margin-bottom: 2px;
   color: var(--text-secondary);
-  font-size: 0.68rem;
+  font-size: var(--fs-micro);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 .athlete-details dd {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
   line-height: 1.5;
   overflow-wrap: anywhere;
   white-space: pre-line;
@@ -2807,7 +2807,7 @@
   border-radius: 6px;
   background: var(--bg-glass);
   color: var(--text-primary);
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -2875,7 +2875,7 @@
   background: none;
   color: var(--text-secondary);
   font: inherit;
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   text-decoration: underline;
   white-space: nowrap;
   min-height: 32px;
@@ -2924,7 +2924,7 @@
     padding: 0 6px;
     border-radius: 4px;
     color: var(--text-secondary);
-    font-size: 0.8rem;
+    font-size: var(--fs-meta);
     font-weight: 600;
     text-align: left;
     cursor: pointer;
@@ -2932,7 +2932,7 @@
   .athlete-rail .athlete-file-toggle small {
     overflow: hidden;
     color: var(--text-muted);
-    font-size: 0.7rem;
+    font-size: var(--fs-micro);
     font-weight: 400;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -3090,7 +3090,7 @@
   padding-inline: 10px;
   border-color: transparent;
   color: var(--text-primary);
-  font-size: 0.88rem;
+  font-size: var(--fs-body);
 }
 .week-more .week-menu > summary svg:last-child {
   margin-left: auto;
@@ -3140,7 +3140,7 @@
 }
 .week-intent {
   color: var(--text-muted);
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
 }
 .week-bar .week-bar-publish .btn {
   white-space: nowrap;
@@ -3206,7 +3206,7 @@
   .week-bar .week-bar-publish .btn {
     min-height: 36px;
     padding-inline: 18px;
-    font-size: 0.94rem;
+    font-size: var(--fs-strong);
   }
 }
 
@@ -3386,7 +3386,7 @@
    its sizes (36px controls, 0.9rem text, 6px corners) instead of the phone-first ones. ---- */
 @media (min-width: 1024px) {
   .athlete-main {
-    font-size: 0.9rem;
+    font-size: var(--fs-body);
   }
   .athlete-main .card:not(.week-editor .card) {
     padding: 16px 18px;
@@ -3395,22 +3395,22 @@
   .athlete-main .btn:not(.week-editor .btn) {
     min-height: 36px;
     padding: 0 14px;
-    font-size: 0.85rem;
+    font-size: var(--fs-body);
   }
   .athlete-main .btn-primary:not(.week-editor .btn) {
     padding-inline: 18px;
-    font-size: 0.94rem;
+    font-size: var(--fs-strong);
   }
   .athlete-main .form-input:not(.week-editor .form-input) {
     min-height: 38px;
     padding: 8px 10px;
-    font-size: 0.9rem;
+    font-size: var(--fs-body);
   }
   .athlete-main textarea.form-input:not(.week-editor .form-input) {
     line-height: 1.45;
   }
   .athlete-main label:not(.week-editor label) {
-    font-size: 0.82rem;
+    font-size: var(--fs-meta);
   }
 }
 
@@ -3444,7 +3444,7 @@
     color: var(--text-primary);
   }
   .athlete-main .coach-workout-week-range {
-    font-size: 0.95rem;
+    font-size: var(--fs-strong);
     font-weight: 600;
   }
   .athlete-main .ew-week.card {
@@ -3465,7 +3465,7 @@
   }
   .athlete-main .ew-head h2 {
     font-family: var(--font-main);
-    font-size: 0.95rem;
+    font-size: var(--fs-strong);
     font-weight: 700;
     letter-spacing: 0;
     text-transform: none;
@@ -3481,14 +3481,14 @@
   }
   .athlete-main .ew-sum dt {
     color: var(--text-secondary);
-    font-size: 0.78rem;
+    font-size: var(--fs-meta);
     font-weight: 400;
     letter-spacing: 0;
     text-transform: lowercase;
   }
   .athlete-main .ew-sum dd {
     font-family: var(--font-main);
-    font-size: 0.9rem;
+    font-size: var(--fs-body);
     font-weight: 700;
     letter-spacing: 0;
     font-variant-numeric: tabular-nums;
@@ -3509,7 +3509,7 @@
     border-bottom: 1px solid var(--border-subtle);
     color: var(--text-secondary);
     font-family: var(--font-main);
-    font-size: 0.72rem;
+    font-size: var(--fs-micro);
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -3517,7 +3517,7 @@
   .athlete-main .coach-workout-calendar-day > :not(h2):not(ul) {
     padding: 8px 10px;
     color: var(--text-muted);
-    font-size: 0.8rem;
+    font-size: var(--fs-meta);
     text-align: left;
   }
   .athlete-main .coach-workout-calendar-sessions {
@@ -3538,7 +3538,7 @@
     background: var(--bg-glass);
   }
   .athlete-main .coach-workout-calendar-name strong {
-    font-size: 0.9rem;
+    font-size: var(--fs-body);
     line-height: 1.25;
   }
   .athlete-main .coach-workout-calendar-name svg {
@@ -3546,7 +3546,7 @@
   }
   .athlete-main .coach-workout-calendar-meta {
     color: var(--text-secondary);
-    font-size: 0.75rem;
+    font-size: var(--fs-meta);
     font-variant-numeric: tabular-nums;
   }
   .athlete-main .coach-workout-calendar-exercises {
@@ -3554,7 +3554,7 @@
     margin-top: 6px;
     padding-top: 6px;
     border-top: 1px solid var(--border-subtle);
-    font-size: 0.78rem;
+    font-size: var(--fs-meta);
   }
   .athlete-main .coach-workout-calendar-exercises li {
     overflow: hidden;
@@ -3580,7 +3580,7 @@
   .athlete-main .ew-head h2,
   .athlete-main .ew-head h2 > :not(.ew-current) {
     font-family: var(--font-main);
-    font-size: 0.95rem;
+    font-size: var(--fs-strong);
     font-weight: 700;
     letter-spacing: 0;
     text-transform: none;
@@ -3588,7 +3588,7 @@
   .athlete-main .coach-workout-calendar-day > h2,
   .athlete-main .coach-workout-calendar-day > h2 * {
     font-family: var(--font-main);
-    font-size: 0.72rem;
+    font-size: var(--fs-micro);
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -3607,21 +3607,10 @@
   .athlete-main details.athlete-disclosure > summary {
     min-height: 36px;
     color: var(--text-secondary);
-    font-size: 0.85rem;
+    font-size: var(--fs-body);
   }
 }
 @media (min-width: 1024px) {
-  .athlete-main .card.ew-week .ew-head h2 {
-    font-family: var(--font-main);
-    font-size: 0.95rem;
-    font-weight: 700;
-    line-height: 1.3;
-    letter-spacing: 0;
-    text-transform: none;
-  }
-  .athlete-main .card.ew-week .ew-head h2::first-letter {
-    text-transform: none;
-  }
   .athlete-main section.ew-week.card:not(.week-editor .card) {
     gap: 8px;
     padding: 6px 0 0;
@@ -3682,53 +3671,53 @@
 /* ---- Seguimientos: same scale; the current week is a thin card, past weeks plain rows. ---- */
 @media (min-width: 1024px) {
   .athlete-main .athlete-section-title h2 {
-    font-size: 1.05rem;
+    font-size: var(--fs-title);
   }
   .athlete-main .checkin-week {
     padding: 14px 16px;
     border-radius: 6px;
   }
   .athlete-main .checkin-week-head h3 {
-    font-size: 0.95rem;
+    font-size: var(--fs-strong);
   }
   .athlete-main .checkin-week-head p,
   .athlete-main .checkin-week-empty {
     color: var(--text-secondary);
-    font-size: 0.85rem;
+    font-size: var(--fs-body);
   }
   .athlete-main .checkin-days h4 {
     display: none;
   }
   .athlete-main .checkin-days li {
-    font-size: 0.85rem;
+    font-size: var(--fs-body);
   }
   .athlete-main .checkin-past h3 {
     color: var(--text-secondary);
-    font-size: 0.78rem;
+    font-size: var(--fs-meta);
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
   }
   .athlete-main .checkin-past-toggle {
     min-height: 40px;
-    font-size: 0.85rem;
+    font-size: var(--fs-body);
   }
   .athlete-main .checkin-past-toggle strong,
   .athlete-main .checkin-past-toggle > :first-child {
-    font-size: 0.9rem;
+    font-size: var(--fs-body);
   }
 }
 
 /* ---- Programas: the hint is a line, not a box of prose; the assign form a slim column. ---- */
 @media (min-width: 1024px) {
   .athlete-main .pg-head h2 {
-    font-size: 0.78rem;
+    font-size: var(--fs-meta);
   }
   .athlete-main .pg-hint,
   .athlete-main .pg-empty {
     max-width: 70ch;
     color: var(--text-secondary);
-    font-size: 0.85rem;
+    font-size: var(--fs-body);
   }
 }
 @media (min-width: 1024px) {
@@ -3821,7 +3810,7 @@
   }
   .athlete-main .athlete-nutrition .diary-detail-head h3,
   .athlete-main .athlete-nutrition .diary-detail-head h2 {
-    font-size: 0.95rem;
+    font-size: var(--fs-strong);
   }
 }
 
@@ -3832,7 +3821,7 @@
   padding: 10px 12px;
   border-top: 1px solid var(--border-subtle);
   color: var(--text-muted);
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
 }
 .ew-sessions {
   display: grid;
@@ -3874,14 +3863,14 @@
 }
 .ew-session-head small {
   color: var(--text-secondary);
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 .ew-session-head strong {
   overflow: hidden;
-  font-size: 0.95rem;
+  font-size: var(--fs-strong);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -3894,7 +3883,7 @@
 }
 .ew-session-meta {
   color: var(--text-secondary);
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   font-variant-numeric: tabular-nums;
 }
 .ew-session-list {
@@ -3910,7 +3899,7 @@
   gap: 12px;
   align-items: baseline;
   min-height: 24px;
-  font-size: 0.82rem;
+  font-size: var(--fs-meta);
 }
 .ew-session-list > span > :first-child {
   overflow: hidden;
@@ -3919,7 +3908,7 @@
 }
 .ew-session-list > span > :last-child {
   color: var(--text-secondary);
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   font-variant-numeric: tabular-nums;
 }
 .ew-sessions {
@@ -3948,7 +3937,7 @@
     gap: 10px;
   }
   .athlete-main .coach-workout-review-page .coach-page-heading h2 {
-    font-size: 1.15rem;
+    font-size: var(--fs-title);
   }
   .athlete-main .coach-workout-review-page .coach-client-avatar {
     width: 28px;
@@ -3956,7 +3945,7 @@
   }
   .athlete-main .coach-workout-review-page .coach-workout-detail-client {
     color: var(--text-secondary);
-    font-size: 0.85rem;
+    font-size: var(--fs-body);
   }
   .athlete-main .coach-workout-review-stats.card:not(.week-editor .card) {
     padding: 0;
@@ -3983,7 +3972,7 @@
   .athlete-main .coach-workout-review-page :is(.workout-session-stats, .wr-stats) dt {
     width: auto;
     color: var(--text-secondary);
-    font-size: 0.78rem;
+    font-size: var(--fs-meta);
     font-weight: 400;
     letter-spacing: 0;
     text-transform: lowercase;
@@ -3991,7 +3980,7 @@
   .athlete-main .coach-workout-review-page :is(.workout-session-stats, .wr-stats) dd {
     width: auto;
     font-family: var(--font-main);
-    font-size: 0.95rem;
+    font-size: var(--fs-strong);
     font-weight: 700;
     letter-spacing: 0;
     font-variant-numeric: tabular-nums;
@@ -4019,13 +4008,13 @@
     height: 32px;
   }
   .athlete-main .coach-workout-review-page .wr-name strong {
-    font-size: 0.92rem;
+    font-size: var(--fs-strong);
   }
   .athlete-main .coach-workout-review-page .wr-name small {
-    font-size: 0.78rem;
+    font-size: var(--fs-meta);
   }
   .athlete-main .coach-workout-review-page .wr-sets {
-    font-size: 0.82rem;
+    font-size: var(--fs-meta);
   }
   .athlete-main .coach-workout-review-page .wr-sets :is(td, th) {
     height: 30px;
@@ -4053,7 +4042,7 @@
     padding: 0;
     background: none;
     color: var(--text-secondary);
-    font-size: 0.85rem;
+    font-size: var(--fs-body);
   }
 }
 @media (min-width: 1024px) {
@@ -4082,7 +4071,7 @@
   align-items: center;
   min-height: 40px;
   padding: 0 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
   list-style: none;
   cursor: pointer;
 }
@@ -4099,7 +4088,7 @@
 .tr-history-row time,
 .tr-history-row > span {
   color: var(--text-secondary);
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   font-variant-numeric: tabular-nums;
 }
 .tr-history-row strong {
@@ -4110,7 +4099,7 @@
 .tr-history-row .tr-history-origin {
   justify-self: end;
   color: var(--text-muted);
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -4136,7 +4125,7 @@
   padding-top: 10px;
   border-top: 1px solid var(--border-subtle);
   color: var(--text-secondary);
-  font-size: 0.82rem;
+  font-size: var(--fs-meta);
   font-variant-numeric: tabular-nums;
 }
 .tr-stats {
@@ -4147,7 +4136,7 @@
   display: flex;
   align-items: center;
   min-height: 40px;
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
   font-weight: 600;
   cursor: pointer;
 }
@@ -4205,14 +4194,14 @@
   }
   .athlete-main .tr-history .wr-stats dt {
     color: var(--text-secondary);
-    font-size: 0.78rem;
+    font-size: var(--fs-meta);
     font-weight: 400;
     letter-spacing: 0;
     text-transform: lowercase;
   }
   .athlete-main .tr-history .wr-stats dd {
     font-family: var(--font-main);
-    font-size: 0.95rem;
+    font-size: var(--fs-strong);
     font-weight: 700;
     letter-spacing: 0;
     font-variant-numeric: tabular-nums;
@@ -4222,7 +4211,7 @@
     border-radius: 6px;
   }
   .athlete-main .tr-history .wr-sets {
-    font-size: 0.82rem;
+    font-size: var(--fs-meta);
   }
   .athlete-main .tr-history .wr-sets :is(td, th) {
     height: 30px;
@@ -4268,7 +4257,7 @@
     background: transparent;
     box-shadow: none;
     color: var(--text-secondary);
-    font-size: 0.8rem;
+    font-size: var(--fs-meta);
   }
   .athlete-main .athlete-bar .btn:hover:not(:disabled) {
     background: var(--bg-glass);
@@ -4320,7 +4309,7 @@
   .athlete-main .tr-history-pages .btn:not(.week-editor .btn) {
     min-height: 32px;
     border-color: var(--border-subtle);
-    font-size: 0.8rem;
+    font-size: var(--fs-meta);
   }
   .athlete-main .tr-stats-totals {
     padding: 12px 16px;
@@ -4401,7 +4390,7 @@
   .athlete-main .pg-assign .pg-head h2 {
     color: var(--text-primary);
     font-family: var(--font-main);
-    font-size: 0.9rem;
+    font-size: var(--fs-body);
     font-weight: 700;
     letter-spacing: 0;
     text-transform: none;
@@ -4447,7 +4436,7 @@
     max-width: none;
     margin: 4px 0 10px;
     color: var(--text-muted);
-    font-size: 0.8rem;
+    font-size: var(--fs-meta);
   }
   .athlete-main .pg-empty {
     max-width: none;
@@ -4467,7 +4456,7 @@
 }
 @media (min-width: 1024px) {
   .athlete-main .pg .pg-assign .pg-head h2 {
-    font-size: 0.9rem;
+    font-size: var(--fs-body);
     letter-spacing: 0;
     text-transform: none;
   }
@@ -4502,7 +4491,7 @@
     flex: 1 1 100%;
     max-width: none;
     color: var(--text-muted);
-    font-size: 0.8rem;
+    font-size: var(--fs-meta);
   }
 }
 @media (min-width: 1024px) {
@@ -4534,7 +4523,7 @@
     border-radius: 0;
     color: var(--text-secondary);
     font-family: var(--font-display);
-    font-size: 0.95rem;
+    font-size: var(--fs-strong);
     font-weight: 400;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -4578,7 +4567,7 @@
     padding: 0 10px;
     border-color: transparent;
     color: var(--text-secondary);
-    font-size: 0.8rem;
+    font-size: var(--fs-meta);
   }
   .athlete-main .pw-settings-link:hover {
     background: var(--bg-glass);
@@ -4621,7 +4610,7 @@
     padding: 6px 14px;
   }
   .athlete-main .pw .pw-mark-kg {
-    font-size: 1.3rem;
+    font-size: var(--fs-head);
   }
   .athlete-main .pw .pw-mark-ref {
     display: -webkit-box;
@@ -4635,12 +4624,12 @@
   .athlete-main .pw .pw-col-add .btn {
     min-height: 32px;
     border-color: var(--border-subtle);
-    font-size: 0.8rem;
+    font-size: var(--fs-meta);
   }
   .athlete-main .pw .pw-board-hint {
     max-width: none;
     color: var(--text-muted);
-    font-size: 0.78rem;
+    font-size: var(--fs-meta);
   }
   .athlete-main .pw a:not(.btn, .athlete-manage-tabs a, .pw-settings-link) {
     display: inline-flex;
@@ -4662,7 +4651,7 @@
   .athlete-main .plan-view-head p {
     margin: 0;
     color: var(--text-secondary);
-    font-size: 0.85rem;
+    font-size: var(--fs-body);
   }
   .athlete-main .plan-view-head .btn:not(.week-editor .btn) {
     min-height: 32px;
@@ -4685,7 +4674,7 @@
   }
   .athlete-main .plan-brief-day h3 {
     color: var(--text-secondary);
-    font-size: 0.72rem;
+    font-size: var(--fs-micro);
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -4693,16 +4682,16 @@
   .athlete-main .plan-brief-toggle {
     min-height: 28px;
     color: var(--text-secondary);
-    font-size: 0.78rem;
+    font-size: var(--fs-meta);
   }
   .athlete-main .plan-brief-meals li {
     grid-template-columns: 5.5rem minmax(0, 1fr) auto;
     padding: 6px 0;
-    font-size: 0.85rem;
+    font-size: var(--fs-body);
   }
   .athlete-main .plan-brief-dish small {
     color: var(--text-secondary);
-    font-size: 0.75rem;
+    font-size: var(--fs-meta);
     font-weight: 400;
   }
   .athlete-main .plan-brief-notes {
@@ -4711,7 +4700,7 @@
     padding: 10px 16px;
     border-top: 1px solid var(--border-subtle);
     color: var(--text-secondary);
-    font-size: 0.85rem;
+    font-size: var(--fs-body);
   }
   .athlete-main .plan-history {
     margin: 0;
@@ -4743,7 +4732,7 @@
   }
   :is(.athlete-main, .plan-library) .plan-edit-day > legend {
     color: var(--text-secondary);
-    font-size: 0.72rem;
+    font-size: var(--fs-micro);
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -4759,13 +4748,13 @@
     padding: 4px 8px;
     border-radius: 6px;
     color: var(--text-primary);
-    font-size: 0.9rem;
+    font-size: var(--fs-body);
     font-variant-numeric: tabular-nums;
   }
   :is(.athlete-main, .plan-library) .plan-edit-kcal {
     justify-self: end;
     margin: 0;
-    font-size: 1rem;
+    font-size: var(--fs-strong);
     font-variant-numeric: tabular-nums;
   }
   :is(.athlete-main, .plan-library) .plan-edit-meals {
@@ -4794,7 +4783,7 @@
     min-height: 34px;
     padding: 4px 8px;
     border-radius: 6px;
-    font-size: 0.85rem;
+    font-size: var(--fs-body);
   }
   :is(.athlete-main, .plan-library) .plan-edit-meal-row > input:first-child {
     grid-column: 1;
@@ -4836,7 +4825,7 @@
     min-height: 30px;
     margin-top: 6px;
     border-color: var(--border-subtle);
-    font-size: 0.8rem;
+    font-size: var(--fs-meta);
   }
 }
 @media (min-width: 1024px) {
@@ -4861,7 +4850,7 @@
   }
   .athlete-main .athlete-nutrition section.card .btn-secondary:not(.week-editor .btn) {
     min-height: 32px;
-    font-size: 0.8rem;
+    font-size: var(--fs-meta);
   }
   .athlete-main .athlete-nutrition section.card textarea {
     min-height: 56px;
@@ -4891,7 +4880,7 @@
   border-radius: 6px;
   background: none;
   color: var(--text-secondary);
-  font-size: 0.86rem;
+  font-size: var(--fs-body);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -4982,7 +4971,7 @@
     padding: 4px 8px;
     border-radius: 6px;
     color: var(--text-secondary);
-    font-size: 0.82rem;
+    font-size: var(--fs-meta);
     line-height: 1.4;
   }
   .athlete-main .checkin-week-side .checkin-day-comment .checkin-day-add {
@@ -4990,10 +4979,10 @@
   }
   .athlete-main .checkin-answers dd,
   .athlete-main .checkin-thread p + p {
-    font-size: 0.88rem;
+    font-size: var(--fs-body);
   }
   .athlete-main .checkin-thread p:first-child {
-    font-size: 0.78rem;
+    font-size: var(--fs-meta);
   }
   .athlete-main .checkin-week .checkin-scores {
     gap: 8px 22px;
@@ -5014,12 +5003,12 @@
 }
 @media (min-width: 1024px) {
   .athlete-main .athlete-manage-panel {
-    max-width: 760px;
+    max-width: var(--page-form);
     gap: 12px;
   }
   .athlete-main .athlete-manage-panel[data-cols] {
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-    max-width: 1280px;
+    max-width: var(--page-wide);
     align-items: start;
   }
   .athlete-main .athlete-manage .card {
@@ -5029,7 +5018,7 @@
   .athlete-main .athlete-manage .card h2 {
     margin: 0 0 2px;
     font-family: var(--font-main);
-    font-size: 0.95rem;
+    font-size: var(--fs-strong);
     font-weight: 700;
     letter-spacing: 0;
     text-transform: none;
@@ -5037,7 +5026,7 @@
   .athlete-main .athlete-manage .card .coach-description {
     margin-block: 2px 0;
     max-width: 68ch;
-    font-size: 0.84rem;
+    font-size: var(--fs-body);
     line-height: 1.45;
     text-wrap: pretty;
   }
@@ -5050,11 +5039,11 @@
   }
   .athlete-main .athlete-manage .card label,
   .athlete-main .athlete-manage .card legend {
-    font-size: 0.84rem;
+    font-size: var(--fs-body);
   }
   .athlete-main .athlete-manage .card :is(.form-input, select, input:not([type='checkbox'])) {
     min-height: 36px;
-    font-size: 0.9rem;
+    font-size: var(--fs-body);
   }
   .athlete-main .athlete-manage .card textarea.form-input {
     min-height: 60px;
@@ -5065,7 +5054,7 @@
   .athlete-main .athlete-manage .coach-facts > div {
     min-height: 38px;
     padding-block: 6px;
-    font-size: 0.88rem;
+    font-size: var(--fs-body);
   }
   .athlete-main .athlete-manage .coach-facts > div:last-child {
     border-bottom: 0;
@@ -5124,12 +5113,12 @@
   .athlete-main .athlete-manage .card p.mb-3 {
     margin-bottom: 10px;
     max-width: 68ch;
-    font-size: 0.84rem;
+    font-size: var(--fs-body);
     line-height: 1.45;
   }
   .athlete-main .athlete-manage .card form .rounded-lg {
     border-radius: 6px;
-    font-size: 0.9rem;
+    font-size: var(--fs-body);
   }
   .athlete-main .athlete-manage .card form .flex.gap-2:not(.flex-wrap) > .btn {
     width: 36px;
@@ -5174,7 +5163,7 @@
     justify-content: start !important;
     justify-items: start;
     width: auto;
-    font-size: 0.78rem;
+    font-size: var(--fs-meta);
     line-height: 1.35;
     text-align: left;
     font-variant-numeric: tabular-nums;
@@ -5192,7 +5181,7 @@
     font-size: inherit !important;
   }
   .athlete-main .coach-tracking .calendar-week-stats strong {
-    font-size: 0.8rem;
+    font-size: var(--fs-meta);
   }
   .athlete-main .coach-tracking .calendar-grid {
     gap: 5px;
@@ -5209,12 +5198,12 @@
   }
   .athlete-main .coach-tracking .calendar-day-name {
     margin: 0;
-    font-size: 0.74rem;
+    font-size: var(--fs-micro);
     text-align: left;
   }
   .athlete-main .coach-tracking .calendar-day-date {
     margin: 0;
-    font-size: 0.74rem;
+    font-size: var(--fs-micro);
     text-align: right;
   }
   .athlete-main .coach-tracking .coach-tracking-cells {
@@ -5226,7 +5215,7 @@
     min-height: 22px;
     padding-block: 0;
     border-radius: 4px;
-    font-size: 0.78rem;
+    font-size: var(--fs-meta);
   }
   .athlete-main .coach-tracking .calendar-week-title {
     display: inline-flex;
@@ -5266,7 +5255,7 @@
 }
 @media (min-width: 1024px) and (max-width: 1279px) {
   .athlete-main .coach-tracking :is(.calendar-day-name, .calendar-day-date) {
-    font-size: 0.68rem;
+    font-size: var(--fs-micro);
   }
   .athlete-main .coach-tracking .calendar-day {
     grid-template-columns: minmax(0, 1fr);

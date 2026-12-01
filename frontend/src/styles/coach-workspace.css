@@ -13,7 +13,7 @@
 .coach-eyebrow {
   margin: 0 0 0.45rem;
   color: var(--text-secondary);
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -29,12 +29,12 @@
 }
 .coach-description {
   color: var(--text-secondary);
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
   line-height: 1.6;
   margin-top: 0.25rem;
 }
 .coach-workspace h2 {
-  font-size: 1.25rem;
+  font-size: var(--fs-title);
   font-weight: 700;
   line-height: 1.35;
   margin-bottom: 0.75rem;
@@ -83,20 +83,20 @@
   align-items: baseline;
   gap: 0.5rem;
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--fs-strong);
   font-weight: 600;
 }
 .coach-home-count {
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: 1.5rem;
+  font-size: var(--fs-head);
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 .coach-home-column header p {
   margin: 0.3rem 0 0;
   color: var(--text-secondary);
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
 }
 .coach-home-column header p[data-urgent] {
   color: var(--text-primary);
@@ -129,14 +129,14 @@
 }
 .coach-home-item strong {
   overflow: hidden;
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .coach-home-item small {
   color: var(--text-secondary);
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
 }
 .coach-home-item small[data-warn] {
   color: var(--text-primary);
@@ -151,7 +151,7 @@
   padding: 0.3rem 0.65rem;
   border: 1px solid var(--border-medium);
   border-radius: 999px;
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -169,7 +169,7 @@
   margin: 0;
   padding: 1rem 0;
   color: var(--text-secondary);
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
 }
 .coach-home-more {
   margin: auto 0 0;
@@ -180,7 +180,7 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   font-weight: 600;
 }
 .coach-home-setup {
@@ -201,7 +201,7 @@
   border: 1px solid var(--border-medium);
   border-radius: 6px;
   color: var(--text-primary);
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
 }
 .coach-home-setup a:hover {
   background: var(--wall-highlight-bg);
@@ -216,7 +216,7 @@
 }
 .coach-home-lifts .coach-section-heading span {
   color: var(--text-secondary);
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
 }
 .coach-home-lifts ul {
   display: grid;
@@ -236,13 +236,13 @@
   background: var(--wall-highlight-bg);
 }
 .coach-home-lifts a > strong {
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
   font-weight: 600;
 }
 .coach-home-lifts a > span:not(.coach-home-e1rm),
 .coach-home-lifts a > small {
   color: var(--text-secondary);
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
 }
 .coach-home-e1rm {
   display: flex;
@@ -251,7 +251,7 @@
   flex-wrap: wrap;
   gap: 0.25rem 0.75rem;
   margin-top: 0.35rem;
-  font-size: 1.05rem;
+  font-size: var(--fs-title);
   font-weight: 700;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
@@ -264,7 +264,7 @@
   align-items: center;
   gap: 0.25rem;
   font-family: inherit;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   font-weight: 600;
 }
 .coach-home-trend[data-trend='flat'],
@@ -311,7 +311,7 @@
   align-items: center;
   gap: 0.3rem;
   min-height: 44px;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   font-weight: 600;
 }
 .coach-action-list {
@@ -346,7 +346,7 @@
 .coach-action-list small {
   color: var(--text-secondary);
   margin-top: 0.2rem;
-  font-size: 0.82rem;
+  font-size: var(--fs-meta);
 }
 .coach-avatar {
   display: grid;
@@ -362,7 +362,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   font-weight: 600;
   flex-shrink: 0;
 }
@@ -411,7 +411,7 @@
   background: transparent;
   border: none;
   color: var(--text-primary);
-  font-size: 1rem;
+  font-size: var(--fs-strong);
 }
 .coach-list-controls .coach-search {
   flex: 1 1 240px;
@@ -422,7 +422,7 @@
   align-items: center;
   gap: 0.6rem;
   min-height: 44px;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   color: var(--text-secondary);
 }
 .coach-sort .ui-select,
@@ -442,7 +442,7 @@
 }
 .coach-list-count {
   color: var(--text-secondary);
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   margin-top: -0.5rem;
 }
 .coach-text-button {
@@ -457,7 +457,7 @@
   align-self: flex-start;
   min-height: 44px;
   color: var(--text-secondary);
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
 }
 .coach-workspace .coach-client-header {
   margin-bottom: 0;
@@ -476,7 +476,7 @@
   flex-shrink: 0;
   border-bottom: 3px solid transparent;
   color: var(--text-secondary);
-  font-size: 0.88rem;
+  font-size: var(--fs-body);
   font-weight: 600;
 }
 .coach-client-nav a[aria-current='page'] {
@@ -511,7 +511,7 @@
   gap: 0.5rem 1rem;
   padding: 0.65rem 0;
   border-bottom: 1px solid var(--border-subtle);
-  font-size: 0.88rem;
+  font-size: var(--fs-body);
 }
 .coach-facts dt {
   color: var(--text-secondary);
@@ -526,7 +526,7 @@
   padding-left: 1.1rem;
   margin-top: 1rem;
   line-height: 1.7;
-  font-size: 0.88rem;
+  font-size: var(--fs-body);
 }
 .coach-end-section {
   border-left: 3px solid var(--color-danger);
@@ -673,13 +673,13 @@
 .coach-week-quick-header h2 {
   margin: 0;
   font-family: var(--font-body, sans-serif);
-  font-size: 1.1rem;
+  font-size: var(--fs-title);
   font-weight: 700;
 }
 .coach-week-quick-nav {
   border-block: 1px solid var(--border-color);
   padding-block: 8px;
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
 }
 .coach-quick-icon {
   display: inline-flex;
@@ -711,7 +711,7 @@
   min-height: 44px;
   padding-block: 10px;
   cursor: pointer;
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
   font-weight: 600;
 }
 .coach-quick-day summary .coach-muted {
@@ -724,7 +724,7 @@
   justify-content: space-between;
   gap: 12px;
   padding-block: 10px;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
 }
 .coach-quick-foods .coach-muted {
   display: block;
@@ -812,7 +812,7 @@
   margin: 0 0 8px;
   color: var(--text-secondary);
   font-family: inherit;
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -850,7 +850,7 @@
 }
 .coach-pending li > strong {
   color: var(--text-primary);
-  font-size: 0.95rem;
+  font-size: var(--fs-strong);
   overflow: hidden;
   font-weight: 600;
   text-overflow: ellipsis;
@@ -859,7 +859,7 @@
 .coach-pending li > .coach-pending-meta {
   font-weight: 400;
   color: var(--text-secondary);
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
 }
 .coach-pending-revoke {
   display: inline-flex;
@@ -869,7 +869,7 @@
   padding: 0 12px;
   border-radius: 4px;
   color: var(--text-secondary);
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   font-weight: 600;
   cursor: pointer;
 }
@@ -910,13 +910,13 @@
     padding-bottom: 0;
   }
   .main-content .coach-page-heading h1:not(.sr-only) {
-    font-size: 1.75rem;
+    font-size: var(--fs-display);
     line-height: 1;
   }
   .coach-page-heading .btn {
     min-height: 36px;
     padding-inline: 18px;
-    font-size: 0.94rem;
+    font-size: var(--fs-strong);
   }
 }
 
@@ -942,12 +942,12 @@
   }
   .coach-workspace:not(.coach-student) > .coach-page-heading h1 {
     margin: 0;
-    font-size: 1.7rem;
+    font-size: var(--fs-display);
     line-height: 1.15;
   }
   .coach-workspace:not(.coach-student) > .coach-page-heading .coach-description {
     margin: 0;
-    font-size: 0.85rem;
+    font-size: var(--fs-body);
     line-height: 1.4;
   }
   .coach-workspace:not(.coach-student) :is(.btn, .coach-chip) {
@@ -955,7 +955,7 @@
   }
   .coach-workspace:not(.coach-student) > .coach-page-heading .btn {
     padding-inline: 14px;
-    font-size: 0.9rem;
+    font-size: var(--fs-body);
   }
   .coach-workspace:not(.coach-student) .card {
     border-radius: 6px;
@@ -968,13 +968,13 @@
   .coach-workspace:not(.coach-student) .coach-search input {
     min-height: 0;
     height: 34px;
-    font-size: 0.9rem;
+    font-size: var(--fs-body);
   }
   .coach-workspace:not(.coach-student) .coach-sort :is(.ui-select, select) {
     min-height: 36px;
     height: 36px;
     border-radius: 6px;
-    font-size: 0.88rem;
+    font-size: var(--fs-body);
   }
   .coach-workspace:not(.coach-student) h2 {
     margin-bottom: 0.5rem;
@@ -999,7 +999,7 @@
     background: none;
     color: var(--text-secondary);
     font-family: var(--font-display);
-    font-size: 0.95rem;
+    font-size: var(--fs-strong);
     font-weight: 400;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -1022,7 +1022,7 @@
   }
   .coach-workspace:not(.coach-student) :is(.coach-review-tabs, .coach-library-tabs) > * span {
     font-family: var(--font-main);
-    font-size: 0.74rem;
+    font-size: var(--fs-micro);
     letter-spacing: 0;
     color: inherit;
     opacity: 0.75;
@@ -1045,7 +1045,7 @@
     gap: 8px;
   }
   .coach-workspace:not(.coach-student) .coach-section-heading h2 {
-    font-size: 1.15rem;
+    font-size: var(--fs-title);
   }
 }
 @media (min-width: 1024px) {
@@ -1071,7 +1071,7 @@
     border-radius: 0;
     color: var(--text-secondary);
     font-family: var(--font-display);
-    font-size: 0.95rem;
+    font-size: var(--fs-strong);
     font-weight: 400;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -1089,7 +1089,7 @@
     color: var(--wall-active-ink, var(--bg-primary));
   }
   .coach-workspace:not(.coach-student) .athlete-manage-panel {
-    max-width: 860px;
+    max-width: var(--page-form);
     gap: 12px;
   }
   .coach-workspace:not(.coach-student) .athlete-manage .card {
@@ -1098,18 +1098,18 @@
   .coach-workspace:not(.coach-student) .athlete-manage .card h2 {
     margin: 0 0 2px;
     font-family: var(--font-main);
-    font-size: 0.95rem;
+    font-size: var(--fs-strong);
     font-weight: 700;
     letter-spacing: 0;
     text-transform: none;
   }
   .coach-workspace:not(.coach-student) .athlete-manage .card :is(.coach-description, p) {
     max-width: 72ch;
-    font-size: 0.86rem;
+    font-size: var(--fs-body);
     line-height: 1.45;
   }
   .coach-workspace:not(.coach-student) .athlete-manage .card label {
-    font-size: 0.86rem;
+    font-size: var(--fs-body);
   }
   .coach-workspace:not(.coach-student)
     .athlete-manage
@@ -1118,10 +1118,10 @@
     min-height: 36px;
     height: 36px;
     padding-block: 0;
-    font-size: 0.9rem;
+    font-size: var(--fs-body);
   }
   .coach-workspace:not(.coach-student) .athlete-manage .card textarea {
-    font-size: 0.9rem;
+    font-size: var(--fs-body);
     line-height: 1.45;
   }
   /* The roster: a row an athlete, slim enough for a long list. */
@@ -1136,7 +1136,7 @@
   .coach-workspace:not(.coach-student) .athlete-manage .card .ui-select {
     min-height: 36px;
     height: 36px;
-    font-size: 0.9rem;
+    font-size: var(--fs-body);
   }
   .coach-workspace:not(.coach-student) .athlete-manage .card .btn {
     min-height: 36px;
@@ -1175,22 +1175,22 @@
     grid-template-columns: max-content minmax(0, 1fr);
     align-items: center;
     gap: 12px;
-    font-size: 0.84rem;
+    font-size: var(--fs-body);
   }
   .plan-library :is(input, .ui-select):not([type='checkbox']) {
     min-height: 36px;
     height: 36px;
-    font-size: 0.9rem;
+    font-size: var(--fs-body);
   }
   .plan-library > p.text-sm {
     margin: 0;
     color: var(--text-secondary);
-    font-size: 0.8rem;
+    font-size: var(--fs-meta);
   }
   .plan-library .btn {
     min-height: 34px;
     padding-block: 0;
-    font-size: 0.86rem;
+    font-size: var(--fs-body);
   }
   /* Suscripción: plan, prices, how to pay and the form share the screen in two columns. */
   .coach-workspace:not(.coach-student):has(.coach-plan-grid, .plan-tiers) .card {
@@ -1219,14 +1219,14 @@
   }
   .coach-plan-body .card-title {
     margin-bottom: 6px;
-    font-size: 1.05rem;
+    font-size: var(--fs-title);
   }
   .coach-plan-body :is(input, select, .ui-select):not([type='checkbox']) {
     min-height: 36px;
-    font-size: 0.9rem;
+    font-size: var(--fs-body);
   }
   .coach-plan-body p {
-    font-size: 0.88rem;
+    font-size: var(--fs-body);
   }
   .plan-library .plan-edit-days {
     align-items: start;

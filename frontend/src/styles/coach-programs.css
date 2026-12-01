@@ -38,7 +38,7 @@
   align-items: center;
   gap: 8px;
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -49,7 +49,7 @@
   border: 0;
   background: none;
   color: var(--accent-primary-light, var(--accent-primary));
-  font-size: 0.82rem;
+  font-size: var(--fs-meta);
   font-weight: 600;
   cursor: pointer;
 }
@@ -60,7 +60,7 @@
 .pg-empty {
   max-width: 68ch;
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   line-height: 1.45;
   color: var(--text-secondary);
 }
@@ -95,13 +95,13 @@
 }
 .pg-item-text strong {
   font-family: var(--font-display);
-  font-size: 1.15rem;
+  font-size: var(--fs-title);
   line-height: 1.2;
   color: var(--text-primary);
   overflow-wrap: anywhere;
 }
 .pg-item-text small {
-  font-size: 0.82rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .pg-status {
@@ -109,7 +109,7 @@
   border-radius: 999px;
   background: var(--bg-secondary);
   color: var(--text-secondary);
-  font-size: 0.7rem;
+  font-size: var(--fs-micro);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -122,12 +122,12 @@
   display: grid;
   gap: 6px;
   max-width: 420px;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .pg-progress b {
   font-family: var(--font-display);
-  font-size: 1rem;
+  font-size: var(--fs-strong);
   color: var(--text-primary);
 }
 .pg-bar {
@@ -161,7 +161,7 @@
   border-radius: 6px;
   background: none;
   color: var(--text-secondary);
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   font-weight: 600;
   cursor: pointer;
 }
@@ -177,7 +177,7 @@
   display: grid;
   gap: 4px;
   min-width: 0;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   color: var(--text-secondary);
 }
 .pg-form > .btn {

@@ -19,7 +19,7 @@
 .block-load h3 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.15rem;
+  font-size: var(--fs-title);
   color: var(--text-primary);
   overflow-wrap: anywhere;
 }
@@ -30,7 +30,7 @@
 .block-week-foot p,
 .block-days-empty {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   color: var(--text-secondary);
 }
 /* The explanation reads as four short steps side by side, not as a paragraph to get through. */
@@ -39,7 +39,7 @@
   border: 1px solid var(--border-subtle);
   border-radius: 8px;
   background: var(--bg-card);
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   color: var(--text-secondary);
 }
 details.block-explain:not([open]) {
@@ -48,7 +48,7 @@ details.block-explain:not([open]) {
 .block-explain h4,
 .block-explain summary {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   font-weight: 600;
   color: var(--text-primary);
 }
@@ -103,7 +103,7 @@ details.block-explain:not([open]) {
   min-height: 44px;
   padding: 0;
   font: inherit;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   font-weight: 600;
   color: var(--text-primary);
   text-decoration: underline;
@@ -131,7 +131,7 @@ details.block-explain:not([open]) {
   display: grid;
   gap: 6px;
   max-width: 28rem;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .block-panel p {
@@ -158,7 +158,7 @@ details.block-explain:not([open]) {
 .block-repeat legend {
   margin-bottom: 6px;
   padding: 0;
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
   font-weight: 600;
   color: var(--text-primary);
 }
@@ -167,7 +167,7 @@ details.block-explain:not([open]) {
   align-items: center;
   gap: 10px;
   min-height: 44px;
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
   color: var(--text-primary);
   cursor: pointer;
 }
@@ -210,11 +210,11 @@ details.block-explain:not([open]) {
   cursor: pointer;
 }
 .block-week-open strong {
-  font-size: 1rem;
+  font-size: var(--fs-strong);
   color: var(--text-primary);
 }
 .block-week-open span {
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   font-variant-numeric: tabular-nums;
 }
 .block-week-open:hover strong {
@@ -226,7 +226,7 @@ details.block-explain:not([open]) {
   flex-wrap: wrap;
   gap: 6px;
   margin: 0;
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
 }
 .block-week-state span {
   padding: 2px 8px;
@@ -272,17 +272,17 @@ details.block-explain:not([open]) {
   display: none;
 }
 .block-days span {
-  font-size: 0.7rem;
+  font-size: var(--fs-micro);
   color: var(--text-secondary);
 }
 .block-days strong {
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   font-weight: 600;
   color: var(--text-primary);
   overflow-wrap: anywhere;
 }
 .block-days small {
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   color: var(--text-secondary);
 }
 .block-week-foot {
@@ -309,7 +309,7 @@ details.block-explain:not([open]) {
 .block-load table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   font-variant-numeric: tabular-nums;
 }
 .block-load th,
@@ -338,7 +338,7 @@ details.block-explain:not([open]) {
 }
 .block-load thead small {
   display: block;
-  font-size: 0.7rem;
+  font-size: var(--fs-micro);
   font-weight: 400;
 }
 .block-load tbody td {
@@ -358,7 +358,7 @@ details.block-explain:not([open]) {
   padding: 10px 14px;
   border: 1px solid var(--border-medium);
   border-radius: 8px;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   color: var(--text-secondary);
 }
 
@@ -411,13 +411,13 @@ details.block-explain:not([open]) {
   gap: 6px;
   flex: 1 1 11rem;
   max-width: 14rem;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .block-week-intent {
   display: grid;
   gap: 4px;
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .block-week-actions .block-link {
@@ -487,7 +487,7 @@ details.block-explain:not([open]) {
   .block-actions .btn {
     min-height: 36px;
     padding-inline: 16px;
-    font-size: 0.9rem;
+    font-size: var(--fs-body);
   }
   .block-explain {
     border-radius: 6px;
@@ -519,7 +519,7 @@ details.block-explain:not([open]) {
   min-height: 36px;
   padding: 0 12px;
   font: inherit;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   font-weight: 600;
   color: var(--text-secondary);
   cursor: pointer;
@@ -588,7 +588,7 @@ details.block-explain:not([open]) {
     padding-left: 6px;
   }
   .block-head h3 {
-    font-size: 1.1rem;
+    font-size: var(--fs-title);
     white-space: nowrap;
   }
   .block-range select {
@@ -647,7 +647,7 @@ details.block-explain:not([open]) {
   }
   .block-uptodate {
     min-height: 36px;
-    font-size: 0.88rem;
+    font-size: var(--fs-body);
   }
 
   .block-week {
@@ -666,14 +666,14 @@ details.block-explain:not([open]) {
     gap: 0 8px;
   }
   .block-week-open strong {
-    font-size: 0.95rem;
+    font-size: var(--fs-strong);
   }
   .block-week-open span {
-    font-size: 0.8rem;
+    font-size: var(--fs-meta);
   }
   .block-week-state span {
     padding: 1px 7px;
-    font-size: 0.7rem;
+    font-size: var(--fs-micro);
   }
   .block-week-intent {
     grid-column: 1;
@@ -692,7 +692,7 @@ details.block-explain:not([open]) {
     min-height: 32px;
     height: 32px;
     max-width: none;
-    font-size: 0.84rem;
+    font-size: var(--fs-body);
   }
   .block-week > .block-days,
   .block-week > .block-days-empty {
@@ -706,12 +706,12 @@ details.block-explain:not([open]) {
     align-content: start;
   }
   .block-week-foot p {
-    font-size: 0.76rem;
+    font-size: var(--fs-meta);
     line-height: 1.35;
   }
   .block-link {
     min-height: 28px;
-    font-size: 0.8rem;
+    font-size: var(--fs-meta);
   }
   .block-week-actions .block-link {
     min-width: 0;
@@ -721,7 +721,7 @@ details.block-explain:not([open]) {
     gap: 1px;
   }
   .block-days strong {
-    font-size: 0.84rem;
+    font-size: var(--fs-body);
   }
   .block-load-scroll {
     border-radius: 6px;
@@ -732,7 +732,7 @@ details.block-explain:not([open]) {
   }
   .block-load h3 {
     font-family: var(--font-main);
-    font-size: 0.95rem;
+    font-size: var(--fs-strong);
     font-weight: 700;
     letter-spacing: 0;
   }
@@ -789,7 +789,7 @@ details.block-explain:not([open]) {
   }
   .block-repeat fieldset label {
     min-height: 32px;
-    font-size: 0.86rem;
+    font-size: var(--fs-body);
   }
 }
 
