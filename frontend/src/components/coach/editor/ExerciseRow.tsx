@@ -168,9 +168,12 @@ function PastSet({
 function Trend({
   sessions,
   hidden,
+  effort,
 }: {
   sessions: NonNullable<ExerciseUseRecent>;
   hidden: boolean;
+  /** The exercise's own effort column, so a past session reads in the same columns as the last one. */
+  effort: EffortMethod;
 }) {
   const rows = sessions.map((session) => {
     const weights = session.sets.map((set) => Number(set.weight) || 0);
@@ -218,35 +221,27 @@ function Trend({
         </ol>
       </div>
       {opened && (
-        <div className="set-trend-detail" role="group" aria-label="Sesión elegida, serie a serie">
-          <h4>
-            {format(opened.date, "EEEE d 'de' MMMM", { locale: es })}
+        <div
+          className="set-trend-detail"
+          role="group"
+          aria-label={`Lo que hizo el ${format(opened.date, "d 'de' MMMM", { locale: es })}, serie a serie`}
+        >
+          <div className="set-trend-sides">
+            <span>Hizo el {format(opened.date, 'd MMM', { locale: es })}</span>
             <button type="button" aria-label="Cerrar la sesión" onClick={() => setOpenDate(null)}>
               <X size={14} aria-hidden />
             </button>
-          </h4>
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">
-                  <span className="sr-only">Serie</span>
-                </th>
-                <th scope="col">Reps</th>
-                <th scope="col">kg</th>
-                <th scope="col">Esfuerzo</th>
-              </tr>
-            </thead>
-            <tbody>
-              {opened.sets.map((set, i) => (
-                <tr key={i}>
-                  <th scope="row">{i + 1}</th>
-                  <td>{set.reps || '–'}</td>
-                  <td>{set.weight ? comma(set.weight) : '–'}</td>
-                  <td>{set.rpe ? `RPE ${comma(set.rpe)}` : set.rir ? `RIR ${set.rir}` : '–'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          </div>
+          <div className="set-trend-grid set-trend-head" aria-hidden>
+            <span>Reps</span>
+            {effort !== 'NONE' && <span>{effort}</span>}
+            <span>kg</span>
+          </div>
+          {opened.sets.map((set, i) => (
+            <div key={i} className="set-trend-grid">
+              <PastSet set={set} effort={effort} index={i} />
+            </div>
+          ))}
           {(opened.variant?.grip || opened.variant?.machine) && (
             <p>{[opened.variant.machine, opened.variant.grip].filter(Boolean).join(' · ')}</p>
           )}
@@ -790,7 +785,7 @@ export function ExerciseRow({
         })}
       </div>
 
-      {detail && use && <Trend sessions={use.recent} hidden={folded} />}
+      {detail && use && <Trend sessions={use.recent} hidden={folded} effort={effort} />}
       {problem && (
         <p className="set-problem" role="status">
           {problem}

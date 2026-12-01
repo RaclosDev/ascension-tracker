@@ -2232,3 +2232,111 @@
     max-width: 460px;
   }
 }
+
+/* ---- A past session opens in the same cells as «Hizo el…», and the list keeps its width
+   unless the screen cannot hold both. ---- */
+@media (min-width: 1100px) {
+  .set-trend-list,
+  .set-trend[data-open] .set-trend-list {
+    flex: 0 1 420px;
+    min-width: 230px;
+  }
+  .set-trend[data-open] li > button {
+    grid-template-columns: 52px minmax(40px, 1fr) max-content minmax(0, max-content);
+  }
+  .set-trend[data-open] li > button small {
+    display: block;
+  }
+  .set-trend li > button small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .set-trend-detail {
+    display: grid;
+    gap: 4px;
+    align-content: start;
+    min-width: 0;
+  }
+  .set-trend-sides {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    height: 18px;
+    margin-bottom: -4px;
+    color: var(--text-muted);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+  .set-trend-sides button {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 4px;
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+  .set-trend-sides button:hover {
+    background: var(--bg-glass);
+    color: var(--text-primary);
+  }
+  .set-trend-sides button:focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 1px;
+  }
+  .set-trend-grid {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 64px;
+    gap: 4px;
+    align-items: center;
+    min-height: 36px;
+  }
+  .set-trend-head {
+    min-height: 0;
+    color: var(--text-secondary);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-align: center;
+  }
+  .week-editor .cal-body[data-panel='wide'] .set-trend-grid .set-past[data-first] {
+    margin-left: 0;
+  }
+}
+@media (min-width: 1100px) {
+  /* Tight screens: the list gives up its repetitions first, then some of its bar. */
+  .set-trend-list,
+  .set-trend[data-open] .set-trend-list {
+    min-width: 172px;
+  }
+  .set-trend li > button,
+  .set-trend[data-open] li > button {
+    grid-template-columns: 48px minmax(20px, 1fr) max-content minmax(0, max-content);
+    gap: 8px;
+  }
+  .week-editor .cal-body[data-panel='wide'] .cal-day-body:not([data-wide]) .set-trend[data-open] {
+    gap: 16px;
+  }
+  .set-trend-detail {
+    min-width: 0;
+    padding-left: 16px;
+  }
+}
+@media (min-width: 1100px) {
+  .set-trend-list {
+    container: trendlist / inline-size;
+  }
+}
+/* Half a list of repetitions says nothing: when they do not fit, they go and the bar gets the room. */
+@container trendlist (max-width: 330px) {
+  .set-trend li > button small {
+    display: none !important;
+  }
+  .set-trend li > button,
+  .set-trend[data-open] li > button {
+    grid-template-columns: 48px minmax(20px, 1fr) max-content;
+  }
+}
