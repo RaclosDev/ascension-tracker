@@ -344,3 +344,28 @@
 .roster-tile small {
   grid-area: cap;
 }
+
+/* A long roster scrolls inside its own frame, under a header that stays: the page itself does not.
+   The page takes the height of the screen and the table what the rest leaves it. */
+@media (min-width: 1024px) {
+  .coach-workspace.coach-page:has(> .coach-roster-wrap) {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - 50px);
+  }
+  .coach-workspace.coach-page:has(> .coach-roster-wrap) > * {
+    flex: none;
+  }
+  .coach-workspace.coach-page > .coach-roster-wrap {
+    flex: 1 1 0;
+    min-height: 260px;
+    overflow: hidden auto;
+    scrollbar-width: thin;
+  }
+  .coach-workspace.coach-page .coach-roster-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--bg-card);
+  }
+}

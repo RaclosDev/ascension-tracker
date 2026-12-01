@@ -81,37 +81,40 @@ export function CoachHomeBoard({ rows }: { rows: CoachRow[] }) {
           empty="No tienes seguimientos por responder."
           more={<Link to="/entrenador/revisiones">Ver todos los seguimientos</Link>}
         >
-          {replies.map((row) => (
-            <Item
-              key={row.link.linkId}
-              to={clientHref(row.link.linkId, 'revisiones')}
-              name={personName(row.link.client)}
-              detail={
-                row.status?.lastCheckin
-                  ? `Enviado el ${shortDate(row.status.lastCheckin)}`
-                  : 'Pendiente de respuesta'
-              }
-              action="Responder"
-            />
-          ))}
-          {late.map((row) => {
-            const weeksLate =
-              row.status?.signals.find((signal) => signal.reason === 'CHECKIN_MISSING')?.value ?? 1;
-            return (
+          {[
+            ...replies.map((row) => (
               <Item
                 key={row.link.linkId}
                 to={clientHref(row.link.linkId, 'revisiones')}
                 name={personName(row.link.client)}
                 detail={
-                  weeksLate === 1
-                    ? 'Sin enviar · 1 semana tarde'
-                    : `Sin enviar · ${weeksLate} semanas tarde`
+                  row.status?.lastCheckin
+                    ? `Enviado el ${shortDate(row.status.lastCheckin)}`
+                    : 'Pendiente de respuesta'
                 }
-                action="Ver"
-                warn
+                action="Responder"
               />
-            );
-          })}
+            )),
+            ...late.map((row) => {
+              const weeksLate =
+                row.status?.signals.find((signal) => signal.reason === 'CHECKIN_MISSING')?.value ??
+                1;
+              return (
+                <Item
+                  key={row.link.linkId}
+                  to={clientHref(row.link.linkId, 'revisiones')}
+                  name={personName(row.link.client)}
+                  detail={
+                    weeksLate === 1
+                      ? 'Sin enviar · 1 semana tarde'
+                      : `Sin enviar · ${weeksLate} semanas tarde`
+                  }
+                  action="Ver"
+                  warn
+                />
+              );
+            }),
+          ].slice(0, SHOWN)}
         </Column>
       </div>
       {setup.length > 0 && (
