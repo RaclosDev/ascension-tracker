@@ -3154,7 +3154,7 @@
   justify-items: stretch;
 }
 /* A narrow desktop has no room for the status on the same line: it takes its own, under the views. */
-@media (min-width: 901px) and (max-width: 1279px) {
+@media (min-width: 901px) and (max-width: 1439px) {
   .week-bar {
     flex-wrap: wrap;
     gap: 8px;
@@ -3174,11 +3174,6 @@
   }
   .week-bar > .btn[data-tour='student-preview'] + .week-more {
     margin-left: 0;
-  }
-  .week-bar > .week-bar-info {
-    order: 5;
-    flex: 1 0 100%;
-    justify-content: flex-start;
   }
 }
 
@@ -3265,23 +3260,6 @@
     left: 0;
   }
 }
-/* A narrow desktop: the views and tools on one line, status and publish on the next. */
-@media (min-width: 901px) and (max-width: 1279px) {
-  .week-bar {
-    justify-content: flex-start;
-  }
-  .week-bar > .week-more {
-    margin-left: -6px;
-  }
-  .week-bar > .week-bar-info {
-    order: 5;
-    flex: 1 0 calc(100% - 220px);
-  }
-  .week-bar > .week-bar-publish {
-    order: 6;
-    margin-left: auto;
-  }
-}
 /* Nothing new to publish: the button is plainly off. */
 .week-bar-publish .week-published:disabled {
   border-color: var(--border-subtle);
@@ -3346,9 +3324,45 @@
     margin-left: -12px;
   }
 }
-@media (min-width: 901px) and (max-width: 1279px) {
+/* Below the full desk width the bar is two lines with a fixed order: views, week and publish
+   above; tools and status below. The primary action never shrinks and never leaves the first line. */
+@media (min-width: 901px) and (max-width: 1439px) {
+  .week-bar {
+    justify-content: flex-start;
+  }
+  .week-bar::before {
+    content: '';
+    order: 5;
+    flex: 0 0 100%;
+    height: 0;
+    margin-top: -8px;
+  }
+  .week-bar > .week-bar-publish {
+    order: 4;
+    flex: none;
+    margin-left: auto;
+  }
+  .week-bar > .week-quick {
+    order: 6;
+    margin-left: 0;
+    padding-left: 0;
+    border-left: 0;
+  }
   .week-bar > .week-icons {
-    margin-left: -6px;
+    order: 7;
+    margin-left: 0;
+  }
+  .week-bar > .week-more {
+    order: 7;
+    margin-left: 0;
+  }
+  .week-bar > .week-bar-info {
+    order: 8;
+    flex: 1 1 auto;
+    justify-content: flex-end;
+  }
+  .week-bar .week-bar-meta [role='status'] {
+    overflow: visible;
   }
 }
 
@@ -4358,6 +4372,7 @@
     gap: 12px;
   }
   .athlete-main .pg-assign.card:not(.week-editor .card) {
+    position: static;
     order: -1;
     display: flex;
     flex-wrap: wrap;
@@ -4503,13 +4518,16 @@
     position: static;
     flex-direction: row;
     gap: 0;
+    flex: none;
     width: fit-content;
     max-width: 100%;
-    overflow: hidden;
+    overflow-x: auto;
+    scrollbar-width: none;
     border: 1px solid var(--wall-line, var(--border-medium));
     border-radius: 6px;
   }
   .athlete-main .athlete-manage-tabs a {
+    flex: none;
     min-height: 36px;
     padding: 0 13px;
     border: 0;
@@ -5121,7 +5139,7 @@
 
 /* ---- Tracking semanal: same look, but each week is a slim row (its averages on the left, the
    seven days beside them), so six weeks are read on one screen instead of scrolling past them. ---- */
-@media (min-width: 1100px) {
+@media (min-width: 1024px) {
   .athlete-main .coach-tracking-toggle {
     margin-top: 7px;
     margin-bottom: 8px;
@@ -5134,7 +5152,7 @@
   }
   .athlete-main .coach-tracking .calendar-week {
     display: grid;
-    grid-template-columns: 178px minmax(0, 1fr);
+    grid-template-columns: 12rem minmax(0, 1fr);
     gap: 0 16px;
     align-items: center;
     margin: 0;
@@ -5165,8 +5183,9 @@
     display: flex;
     gap: 6px;
     display: grid !important;
-    grid-template-columns: 5.6rem minmax(0, 1fr);
+    grid-template-columns: 5.6rem max-content;
     align-items: baseline;
+    white-space: nowrap;
     min-height: 0;
     padding: 0 !important;
     background: none !important;
@@ -5214,6 +5233,49 @@
     align-items: baseline;
     gap: 6px;
     min-height: 24px;
+  }
+  .athlete-main .coach-tracking .calendar-day-date {
+    white-space: nowrap;
+  }
+  /* A day still to come is quieter through its colour, not through a see-through layer that
+     drops the text under a readable contrast. */
+  .athlete-main .coach-tracking .calendar-day.is-future {
+    opacity: 1;
+    border-style: dashed;
+  }
+  .athlete-main .coach-tracking .calendar-day.is-future :is(.calendar-day-name, .calendar-day-date),
+  .athlete-main .coach-tracking .coach-tracking-cell > span {
+    opacity: 1;
+    color: var(--text-muted);
+  }
+}
+/* Seven days in a narrow column: the unit is said once, in the week's summary, and the day keeps
+   only its figure. */
+@media (min-width: 1024px) and (max-width: 1439px) {
+  .athlete-main .coach-tracking .coach-tracking-cell small {
+    display: none;
+  }
+  .athlete-main .coach-tracking .calendar-week {
+    gap: 0 12px;
+    padding-left: 10px;
+  }
+  .athlete-main .coach-tracking .calendar-day {
+    gap: 3px 4px;
+    padding-inline: 4px;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .athlete-main .coach-tracking :is(.calendar-day-name, .calendar-day-date) {
+    font-size: 0.68rem;
+  }
+  .athlete-main .coach-tracking .calendar-day {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 0;
+  }
+  .athlete-main .coach-tracking .coach-tracking-cells {
+    width: 100%;
+    margin-top: 3px;
   }
 }
 .metrics-head a {

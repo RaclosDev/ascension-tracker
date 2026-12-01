@@ -10,6 +10,7 @@ import { SectionSkeleton } from '../components/coach/SectionSkeleton';
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import '../styles/coach-workspace.css';
+import '../styles/coach-primitives.css';
 import '../styles/coach-student.css';
 
 const ClientProgress = lazyWithRetry(() => import('../components/coach/ClientProgress'));
@@ -98,8 +99,8 @@ function AthleteSections({ link }: { link: CoachClient }) {
               <h2>{personName(link.client)} aún no comparte su nutrición contigo</h2>
               <p>
                 El servicio de nutrición está contratado, pero falta su permiso. Se concede desde su
-                aplicación, en Ajustes → Entrenador, marcando «Nutrición» y «Pautar
-                nutrición». En cuanto lo haga, aquí verás su pauta y sus comidas registradas.
+                aplicación, en Ajustes → Entrenador, marcando «Nutrición» y «Pautar nutrición». En
+                cuanto lo haga, aquí verás su pauta y sus comidas registradas.
               </p>
               <Link to={sectionHref('gestion')} className="btn btn-secondary mt-3">
                 Ver servicios y permisos

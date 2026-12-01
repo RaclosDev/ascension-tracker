@@ -50,6 +50,7 @@
   --accent-primary-light: #339cff;
   --accent-primary-dark: #0066cc;
   --accent-glow: rgba(11, 95, 116, 0.15);
+  --accent-light: var(--accent-glow);
   /* Semantic */
   --color-success: var(--accent-primary);
   --color-success-bg: var(--accent-glow);
@@ -3116,7 +3117,7 @@ textarea,
 }
 
 /* Webkit Scroll Padding Fix & Keyboard Overlap Fix */
-@media (max-width: 1024px) {
+@media (max-width: 768px) {
   .main-content {
     padding-bottom: calc(96px + env(safe-area-inset-bottom)) !important;
   }

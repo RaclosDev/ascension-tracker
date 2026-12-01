@@ -6,6 +6,7 @@ import { ActivateCoach } from './ActivateCoach';
 import { InviteDialog } from './CoachInvitations';
 import { QueryErrorNotice } from '../QueryErrorNotice';
 import '../../styles/coach-workspace.css';
+import '../../styles/coach-primitives.css';
 
 export function CoachWorkspace({
   children,

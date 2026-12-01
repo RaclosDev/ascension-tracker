@@ -354,6 +354,7 @@
 }
 .day-session {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   min-width: 0;
 }
@@ -413,6 +414,7 @@
 }
 .day-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   margin: 0;
   padding: 0;
@@ -1971,8 +1973,8 @@
 /* ---- A past session opens set by set beside the list. ---- */
 @media (min-width: 1100px) {
   .week-editor .cal-body[data-panel='wide'] .cal-day-body:not([data-wide]) .set-card {
-    grid-template-columns: max-content minmax(260px, 1fr);
-    column-gap: 40px;
+    grid-template-columns: minmax(0, max-content) minmax(220px, 1fr);
+    column-gap: clamp(16px, 3cqi, 40px);
   }
   .week-editor
     .cal-body[data-panel='wide']
@@ -2877,13 +2879,43 @@
 
 /* ---- Month view on a desk: the weeks fill the height of the screen and each day says what it
    holds (session, exercises and sets), not only a name. «Ampliar» is one more icon of the head. ---- */
-@media (min-width: 1100px) {
+/* Where the month and the day do not fit side by side, the day slides over the month's right
+   edge instead of squeezing it: the calendar keeps its full width underneath. */
+@media (min-width: 901px) and (max-width: 1279px) {
   .week-editor .cal-body[data-panel=''] {
-    grid-template-columns: minmax(0, 640px) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
   }
+  .week-editor .cal-body[data-panel=''] > .cal-panel {
+    position: fixed;
+    top: 62px;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    width: min(420px, 92vw);
+    max-height: none;
+    padding: 0;
+    border-left: 1px solid var(--wall-line, var(--border-medium));
+    background: var(--bg-card);
+    box-shadow: -16px 0 40px rgb(0 0 0 / 0.35);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+@media (min-width: 1280px) {
+  .week-editor .cal-body[data-panel=''] {
+    grid-template-columns: minmax(0, 640px) minmax(380px, 1fr);
+  }
+}
+/* The bar is two lines below the full desk width: the weeks give back that line. */
+@media (min-width: 1100px) and (max-width: 1439px) {
+  .week-editor .cal-body[data-panel=''] {
+    --month-chrome: 400px;
+  }
+}
+@media (min-width: 1100px) {
   .week-editor .cal-body[data-panel=''] .cal-cell,
   .week-editor .cal-body[data-panel=''] .cal-week[data-focus] .cal-cell {
-    min-height: clamp(84px, calc((100vh - 344px) / 4), 150px);
+    min-height: clamp(76px, calc((100vh - var(--month-chrome, 344px)) / 4), 150px);
   }
   .week-editor .cal-body[data-panel=''] .cal-day {
     align-items: stretch;

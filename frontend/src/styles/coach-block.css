@@ -548,7 +548,7 @@ details.block-explain:not([open]) {
 /* ---- Desktop: the whole block on one screen. Line one: views, the block's name and its range.
    Line two: what to do with it and which reading is up. Then the weeks, each a slim row: who it
    is and its controls on the left, the seven days on the right. ---- */
-@media (min-width: 1100px) {
+@media (min-width: 1024px) {
   .block-view {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto auto;
@@ -737,13 +737,13 @@ details.block-explain:not([open]) {
     letter-spacing: 0;
   }
 }
-@media (min-width: 1100px) {
+@media (min-width: 1024px) {
   /* The views strip sits where it sits in the week, so switching does not make it jump. */
   .block-view {
     padding-top: 5px;
   }
 }
-@media (min-width: 1100px) {
+@media (min-width: 1024px) {
   /* Editing the block or saving it drops a sheet over the weeks: nothing below moves. */
   .block-view {
     position: relative;
@@ -767,7 +767,7 @@ details.block-explain:not([open]) {
     min-height: 36px;
   }
 }
-@media (min-width: 1100px) {
+@media (min-width: 1024px) {
   /* «Repetir en…» opens beside its week, over the days, and moves nothing either. */
   .block-week {
     position: relative;
@@ -790,5 +790,63 @@ details.block-explain:not([open]) {
   .block-repeat fieldset label {
     min-height: 32px;
     font-size: 0.86rem;
+  }
+}
+
+/* ---- The seven days share the row by what they hold: a rest day keeps a narrow slot and the
+   training days take the room, so a session's name is read whole on a narrow desk too. ---- */
+@media (min-width: 1024px) {
+  .block-week > .block-days {
+    display: flex;
+    flex-wrap: nowrap;
+  }
+  .block-week > .block-days li {
+    flex: 1 1 0;
+  }
+  .block-week > .block-days li[data-empty] {
+    flex: 0 0 44px;
+    justify-items: center;
+    padding-inline: 0;
+  }
+  .block-days strong {
+    overflow-wrap: break-word;
+    hyphens: auto;
+  }
+  .block-day-lead {
+    text-wrap: pretty;
+  }
+}
+/* Not wide enough for actions, help and readings on one line: the actions keep theirs. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .block-view > .block-actions {
+    grid-column: 1 / -1;
+    flex-wrap: nowrap;
+  }
+  .block-view > details.block-explain {
+    grid-column: 1 / 4;
+    grid-row: 3;
+    justify-self: start;
+  }
+  .block-view > .block-modes {
+    grid-row: 3;
+  }
+  .block-modes button {
+    white-space: nowrap;
+  }
+  .block-view > details.block-explain[open] ol {
+    right: auto;
+    left: 0;
+    width: min(680px, 88vw);
+  }
+  .block-view > .block-panel {
+    top: 152px;
+  }
+  .block-week {
+    grid-template-columns: 10rem minmax(0, 1fr);
+    gap: 4px 12px;
+  }
+  .block-week > .block-repeat {
+    left: calc(10rem + 12px);
+    width: min(680px, calc(100% - 10rem - 12px));
   }
 }

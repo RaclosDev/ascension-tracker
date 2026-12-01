@@ -22,6 +22,7 @@ import { usePageTitle } from '../../hooks/usePageTitle';
 import '../../styles/coach-workspace.css';
 import '../../styles/coach-student.css';
 import '../../styles/coach-athlete.css';
+import '../../styles/coach-primitives.css';
 
 const RECORD_ROUTES = ['registro', 'entrenos', 'comidas', 'pasos', 'peso'];
 /** Pages reached from inside Progreso light up its entry. */
