@@ -3290,3 +3290,64 @@
   opacity: 1;
   cursor: default;
 }
+
+/* ---- Copy, month and athlete's view: icons in the bar too, next to the support panels. ---- */
+.week-icons {
+  flex: none;
+}
+.week-bar .week-icons .week-tools,
+.week-bar .week-icons .week-tools-group {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 2px;
+}
+.week-bar .week-icons .week-tools .btn,
+.week-bar .week-icons .week-tools .btn-secondary:not([aria-pressed='true']) {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  min-width: 0;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-secondary);
+}
+.week-bar .week-icons .week-tools .btn svg {
+  width: 18px;
+  height: 18px;
+}
+.week-bar .week-icons .week-tools .btn:hover:not(:disabled),
+.week-bar .week-icons .week-menu[open] > summary {
+  background: var(--bg-glass);
+  color: var(--text-primary);
+}
+.week-bar .week-icons .week-menu > summary svg:last-child {
+  display: none;
+}
+.week-icons .week-tool-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.week-bar .week-icons .week-menu-items {
+  right: auto;
+  left: 0;
+}
+@media (min-width: 901px) {
+  .week-bar > .week-icons {
+    order: 0;
+    margin-left: -12px;
+  }
+}
+@media (min-width: 901px) and (max-width: 1279px) {
+  .week-bar > .week-icons {
+    margin-left: -6px;
+  }
+}

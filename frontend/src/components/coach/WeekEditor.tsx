@@ -14,7 +14,6 @@ import {
   NotebookPen,
   Pencil,
   X,
-  MoreHorizontal,
 } from 'lucide-react';
 import { addDays, format, parseISO } from 'date-fns';
 import { useSessionDraft } from '@/hooks/useSessionDraft';
@@ -210,10 +209,9 @@ export function WeekEditor({
     }
   };
   const copyMenu = useRef<HTMLDetailsElement>(null);
-  const moreMenu = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const close = (e: Event) => {
-      for (const menu of [copyMenu.current, moreMenu.current]) {
+      for (const menu of [copyMenu.current]) {
         if (!menu?.open) continue;
         if (e instanceof KeyboardEvent ? e.key === 'Escape' : !menu.contains(e.target as Node))
           menu.open = false;
@@ -494,9 +492,9 @@ export function WeekEditor({
           : published
             ? 'Semana publicada'
             : saved.publishedVersion != null
-              ? 'Guardado · sin publicar'
+              ? 'Sin publicar'
               : saved.version > 0
-                ? 'Borrador · sin publicar'
+                ? 'Borrador sin publicar'
                 : programWeek
                   ? `Semana ${programWeek.week} de ${programWeek.weeks} de «${programWeek.name}» · si la cambias, solo cambia esta semana`
                   : 'Semana sin preparar';
@@ -661,10 +659,11 @@ export function WeekEditor({
       disabled={locked}
       data-tour="student-preview"
       aria-pressed={preview}
+      title={preview ? undefined : 'Vista del atleta'}
       onClick={() => setPreview(!preview)}
     >
       {preview ? <Pencil size={15} aria-hidden /> : <Eye size={15} aria-hidden />}
-      {preview ? 'Volver al editor' : 'Vista del atleta'}
+      <span className="week-tool-label">{preview ? 'Volver al editor' : 'Vista del atleta'}</span>
     </button>
   );
   const tools = (
@@ -672,8 +671,8 @@ export function WeekEditor({
       {isCoachTourFrame() && panelTabs}
       <div className="week-tools-group">
         <details className="week-menu" data-tour="copy-menu" ref={copyMenu}>
-          <summary className="btn btn-secondary">
-            <Copy size={15} aria-hidden /> Copiar
+          <summary className="btn btn-secondary" title="Copiar">
+            <Copy size={15} aria-hidden /> <span className="week-tool-label">Copiar</span>
             <ChevronDown size={14} aria-hidden />
           </summary>
           <div
@@ -787,8 +786,14 @@ export function WeekEditor({
           </div>
         </details>
         {focused && (
-          <button type="button" className="btn btn-secondary" onClick={() => onWide(false)}>
-            <CalendarDays size={15} aria-hidden /> Ver el mes
+          <button
+            type="button"
+            className="btn btn-secondary"
+            title="Ver el mes"
+            onClick={() => onWide(false)}
+          >
+            <CalendarDays size={15} aria-hidden />{' '}
+            <span className="week-tool-label">Ver el mes</span>
           </button>
         )}
         {!preview && previewButton}
@@ -889,23 +894,7 @@ export function WeekEditor({
         )}
         {preview && previewButton}
         {!isCoachTourFrame() && panelTabs}
-        {isCoachTourFrame() ? (
-          tools
-        ) : (
-          <details
-            className="week-more"
-            ref={moreMenu}
-            onClick={(e) => {
-              // An action closes the menu; opening «Copiar» inside it does not.
-              if ((e.target as HTMLElement).closest('button')) moreMenu.current!.open = false;
-            }}
-          >
-            <summary className="btn btn-secondary" aria-label="Más acciones" title="Más acciones">
-              <MoreHorizontal size={18} aria-hidden />
-            </summary>
-            {tools}
-          </details>
-        )}
+        {isCoachTourFrame() ? tools : <div className="week-icons">{tools}</div>}
       </header>
       {error && <p role="alert">{error}</p>}
       {saved.linkedFrom ? (
