@@ -71,12 +71,18 @@ versiones anteriores vean el aviso.
 - **Play Console**: app «Ascension: entreno y nutrición» (`es.raclos.ascension.twa`) creada en la
   cuenta RaclosDEV, con la firma de apps de Google Play. Prueba cerrada «Alpha» con el Google Group
   `porrapp-testers@googlegroups.com` y la versión 1 subida.
-- **Firma de apps de Play**: Google firma con rotación de clave. `assetlinks.json` lleva la SHA-256 de
-  la clave original (`2D:CC…`), la de la clave actual (`A9:0A…`) y la de la clave de subida (`EE:02…`).
+- **Firma de apps de Play**: Google firma con rotación de clave y, además de la clave clásica, tiene
+  una clave poscuántica (Play Console → Integridad de la app → Firma de aplicaciones). `assetlinks.json`
+  lleva la SHA-256 de la clave original (`2D:CC…`), la clásica actual (`A9:0A…`), la poscuántica
+  (`60:A1…`) y la de subida (`EE:02…`).
 - **Clientes OAuth de Android** (proyecto `miporra`, el mismo que el cliente web de Ascension): uno
-  por cada SHA-1 (Play clave actual `9F:80…`, Play clave original `81:F1…` y clave de subida `C5:30…`).
-  No hay que copiar sus id en ningún sitio: la app pide el token para el cliente web
-  (`native-login/GoogleSignInActivity.java`) y el backend lo valida como siempre.
+  por cada SHA-1 (Play clásica `9F:80…`, Play poscuántica `B6:07…`, Play original `81:F1…` y clave
+  de subida `C5:30…`). Si falta el de la clave con la que Google firma la app instalada, «Continuar
+  con Google» falla (en la web sale el error de Android, p. ej. «Developer console is not set up
+  correctly»). La pantalla de consentimiento del proyecto tiene que estar «En producción»: en
+  «Prueba» solo entran los usuarios de prueba. No hay que copiar los id de los clientes en ningún
+  sitio: la app pide el token para el cliente web (`native-login/GoogleSignInActivity.java`) y el
+  backend lo valida como siempre.
 - **Firebase**: proyecto `ascension-4787d` (sin Analytics) con la app Android. `google-services.json`
   y la cuenta de servicio (`fcm-service-account.json`) están en `%USERPROFILE%\claves-android\ascension\`;
   `build-native.ps1` copia `google-services.json` al proyecto en cada compilación.

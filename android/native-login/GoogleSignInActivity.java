@@ -116,7 +116,20 @@ public class GoogleSignInActivity extends Activity {
         Log.w(TAG, "No se ha podido entrar con Google: " + e.getType(), e);
         boolean unavailable = e instanceof GetCredentialUnsupportedException
                 || e instanceof NoCredentialException;
-        returnToWeb(unavailable ? "google-error=unavailable" : "google-error=failed");
+        // El tipo del error va a la web para que se vea: sin él, un cliente OAuth de Android mal
+        // configurado (p. ej. una SHA-1 que no es la de la firma de Play) solo se ve en el logcat.
+        returnToWeb((unavailable ? "google-error=unavailable" : "google-error=failed")
+                + "&detail=" + Uri.encode(errorDetail(e)));
+    }
+
+    /** Tipo y mensaje del error, cortos, para enseñarlos en la web. */
+    static String errorDetail(GetCredentialException e) {
+        String type = e.getType();
+        int dot = type == null ? -1 : type.lastIndexOf('.');
+        String detail = type == null ? "" : type.substring(dot + 1);
+        CharSequence message = e.getErrorMessage();
+        if (message != null && message.length() > 0) detail += ": " + message;
+        return detail.length() > 200 ? detail.substring(0, 200) : detail;
     }
 
     /** Reabre la app (la Trusted Web Activity) en la misma página, con el resultado en el fragmento. */

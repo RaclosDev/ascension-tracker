@@ -19,7 +19,8 @@ import { ANDROID_PACKAGE, ANDROID_SCHEME, isAndroidApp } from './app';
 const SUPPORT_KEY = 'ascension:android-native-login';
 const NONCE_KEY = 'ascension:android-google-nonce';
 const NONCE_TTL_MS = 10 * 60 * 1000;
-const RESULT_PATTERN = /^#google-(credential|error)=([^&]*)$/;
+const RESULT_PATTERN = /^#google-(credential|error)=([^&]*)(?:&detail=([^&]*))?$/;
+const MAX_DETAIL_LENGTH = 200;
 /**
  * Marca de un solo uso en la ruta de vuelta: hace que la vuelta sea una URL distinta de la página
  * abierta y la app la cargue de verdad, en vez de quedarse en la misma página sin enterarse.
@@ -27,7 +28,7 @@ const RESULT_PATTERN = /^#google-(credential|error)=([^&]*)$/;
 const RETURN_MARK = 'vuelta';
 
 export type NativeGoogleResult =
-  { credential: string } | { error: 'failed' | 'unavailable' | 'unexpected' };
+  { credential: string } | { error: 'failed' | 'unavailable' | 'unexpected'; detail?: string };
 
 let pending: NativeGoogleResult | null = null;
 const listeners = new Set<() => void>();
@@ -61,6 +62,22 @@ function takeNonce(): string | undefined {
   }
 }
 
+/**
+ * Tipo y mensaje del error de Android (p. ej. «TYPE_NO_CREDENTIAL: …»), solo como texto y corto:
+ * se enseña tal cual para que un fallo de configuración no quede escondido.
+ */
+function decodeDetail(raw: string | undefined): string | undefined {
+  if (!raw) return undefined;
+  try {
+    const text = decodeURIComponent(raw)
+      .replace(/\p{Cc}/gu, ' ')
+      .trim();
+    return text ? text.slice(0, MAX_DETAIL_LENGTH) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** La ruta actual sin la marca de vuelta. */
 function withoutReturnMark(): string {
   const query = new URLSearchParams(window.location.search);
@@ -79,10 +96,14 @@ function captureResult(): void {
   if (!match) return;
   window.history.replaceState(window.history.state, '', withoutReturnMark());
 
-  const [, kind, value] = match;
+  const [, kind, value, rawDetail] = match;
   const expectedNonce = takeNonce();
   if (kind === 'error') {
-    pending = { error: value === 'unavailable' ? 'unavailable' : 'failed' };
+    const detail = decodeDetail(rawDetail);
+    pending = {
+      error: value === 'unavailable' ? 'unavailable' : 'failed',
+      ...(detail ? { detail } : {}),
+    };
   } else {
     let credential = '';
     try {
