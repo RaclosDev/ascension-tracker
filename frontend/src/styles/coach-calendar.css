@@ -3090,3 +3090,242 @@
     padding-block: 4px;
   }
 }
+
+/* ---- Library program editor: the week is a strip of seven days, and the one picked is edited
+   below with its exercises folded to a line each, beside the list of exercises to add. On a desk
+   the whole editor is one screen: bar, programme data on a line, weeks, days, the open day. ---- */
+.pe-days {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.pe-day {
+  display: grid;
+  align-content: start;
+  gap: 1px;
+  width: 100%;
+  height: 100%;
+  min-height: 60px;
+  padding: 7px 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  background: var(--bg-card);
+  font: inherit;
+  text-align: left;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition-property: background-color, border-color;
+  transition-duration: 0.12s;
+}
+.pe-day small {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+.pe-day strong {
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.pe-day span {
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.pe-day:hover {
+  background: var(--bg-secondary);
+}
+.pe-day[aria-pressed='true'] {
+  border-color: var(--accent-primary);
+  background: var(--bg-secondary);
+  box-shadow: inset 0 -2px 0 var(--accent-primary);
+}
+.pe-day:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+.pe-day-rest {
+  border-style: dashed;
+  background: none;
+  color: var(--text-secondary);
+}
+.pe-day-rest svg {
+  margin-top: 2px;
+}
+.pe-day-rest:hover {
+  color: var(--text-primary);
+}
+.pe-empty {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+}
+@media (min-width: 1100px) {
+  .main-content-inner:has(> .route-fade > .program-editor) {
+    max-width: 1400px;
+    padding-top: 0;
+  }
+  .program-editor {
+    padding-bottom: 0;
+  }
+  .program-editor > header {
+    min-height: 46px;
+    margin-bottom: 8px;
+    padding-bottom: 8px;
+  }
+  .program-editor > header h1 {
+    font-family: var(--font-display);
+    font-size: 1.7rem;
+    font-weight: 400;
+    line-height: 1.15;
+  }
+  .program-editor > header .btn,
+  .program-editor [role='tablist'] .btn,
+  .program-editor [role='tablist'] ~ div .btn {
+    min-height: 36px;
+    padding-block: 0;
+    font-size: 0.9rem;
+  }
+  .program-editor > header a.btn {
+    width: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+  .program-editor > p.text-sm {
+    margin-bottom: 8px;
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+  }
+  /* Name, weeks and the note for the athlete on one line; the note grows over what is below
+     while it is being written, so nothing moves. */
+  .program-editor .pe-meta {
+    grid-template-columns: minmax(0, 1fr) 5.5rem minmax(0, 1.4fr);
+    gap: 10px;
+    margin-bottom: 10px;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .program-editor .pe-meta::before {
+    content: none;
+  }
+  .program-editor .pe-meta > label {
+    grid-column: auto;
+    gap: 2px;
+  }
+  .program-editor .pe-meta > label > span {
+    font-size: 0.74rem;
+  }
+  .program-editor .pe-meta :is(input, textarea) {
+    height: 36px;
+    min-height: 36px;
+    padding-block: 6px;
+    border-radius: 6px;
+    font-size: 0.9rem;
+  }
+  .program-editor .pe-meta textarea {
+    position: relative;
+    resize: none;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .program-editor .pe-meta textarea:focus {
+    z-index: 4;
+    height: 108px;
+    margin-bottom: -72px;
+    overflow: auto;
+    white-space: pre-wrap;
+    background: var(--bg-card);
+  }
+  .program-editor [role='tablist'] {
+    gap: 4px;
+  }
+  .program-editor fieldset > .mb-4.flex {
+    margin-bottom: 10px;
+  }
+  .program-editor [role='tablist'] ~ div .ui-select {
+    min-height: 36px;
+    height: 36px;
+    border-radius: 6px;
+    font-size: 0.86rem;
+  }
+  .program-editor .pe-days {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    margin-bottom: 10px;
+  }
+  .program-editor .program-editor-body {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 16px;
+  }
+  /* The list of exercises to add scrolls inside its column; the page does not. */
+  .program-editor .program-ex-panel {
+    position: static;
+    max-height: calc(100vh - 318px);
+    padding-left: 16px;
+  }
+  .program-editor .coach-day-flat {
+    max-height: calc(100vh - 318px);
+    overflow-y: auto;
+    padding: 12px 14px;
+    border-radius: 6px;
+  }
+}
+@media (min-width: 1100px) {
+  .program-editor > header h1 {
+    font-size: 1.7rem !important;
+    letter-spacing: 0.01em;
+  }
+  .program-editor .program-ex-panel,
+  .program-editor .coach-day-flat {
+    max-height: calc(100vh - 322px);
+  }
+  .program-editor .coach-day-flat > section {
+    gap: 10px;
+  }
+  .program-editor .coach-day-flat :is(input, select, .ui-select, .btn):not([type='checkbox']) {
+    min-height: 36px;
+  }
+  .program-editor .coach-day-flat input:not([type='checkbox']),
+  .program-editor .coach-day-flat .ui-select {
+    height: 36px;
+    padding-block: 0;
+    border-radius: 6px;
+    font-size: 0.9rem;
+  }
+  .program-editor .coach-day-flat textarea {
+    min-height: 36px;
+    height: 36px;
+    padding-block: 7px;
+    border-radius: 6px;
+    font-size: 0.88rem;
+  }
+  .program-editor .coach-day-flat textarea:focus {
+    height: 84px;
+  }
+  .program-editor .coach-day-flat .btn {
+    padding-block: 0;
+    font-size: 0.88rem;
+  }
+  .main-content:has(.program-editor) {
+    padding-bottom: 12px;
+  }
+}
+@media (min-width: 1100px) {
+  /* Names are read whole in the list of exercises to add. */
+  .program-editor .program-ex-panel .ex-item,
+  .program-editor .program-ex-panel .ex-item * {
+    overflow: visible;
+    white-space: normal;
+    text-overflow: clip;
+  }
+  .program-editor .program-ex-panel .exs-field input {
+    min-height: 36px;
+  }
+}

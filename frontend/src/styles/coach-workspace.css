@@ -1159,3 +1159,8 @@
     gap: 12px;
   }
 }
+@media (min-width: 1024px) {
+  .coach-workspace:not(.coach-student) .coach-library-apply {
+    border-radius: 6px;
+  }
+}
