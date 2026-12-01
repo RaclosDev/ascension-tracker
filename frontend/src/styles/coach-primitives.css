@@ -183,9 +183,7 @@
   .coach-workspace.coach-page .athlete-main .ew-week .ew-sessions {
     grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   }
-  .coach-workspace.coach-page
-    .athlete-main
-    section.ew-week.card:has(.ew-sessions > li:only-child) {
+  .coach-workspace.coach-page .athlete-main section.ew-week.card:has(.ew-sessions > li:only-child) {
     max-width: var(--page-form);
   }
   .coach-workspace.coach-page
