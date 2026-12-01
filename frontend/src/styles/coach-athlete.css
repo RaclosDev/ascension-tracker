@@ -5118,3 +5118,107 @@
     padding: 0;
   }
 }
+
+/* ---- Tracking semanal: same look, but each week is a slim row (its averages on the left, the
+   seven days beside them), so six weeks are read on one screen instead of scrolling past them. ---- */
+@media (min-width: 1100px) {
+  .athlete-main .coach-tracking-toggle {
+    margin-top: 7px;
+    margin-bottom: 8px;
+  }
+  .athlete-main .coach-tracking-toggle .segmented-option {
+    min-height: 36px;
+  }
+  .athlete-main .coach-tracking.calendar-container {
+    gap: 6px;
+  }
+  .athlete-main .coach-tracking .calendar-week {
+    display: grid;
+    grid-template-columns: 178px minmax(0, 1fr);
+    gap: 0 16px;
+    align-items: center;
+    margin: 0;
+    padding: 6px 8px 6px 14px;
+    border-radius: 6px;
+  }
+  .athlete-main .coach-tracking .calendar-week-header {
+    display: grid;
+    gap: 6px;
+    align-content: center;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .athlete-main .coach-tracking .calendar-week-stats {
+    /* The shared component sets these inline: here they yield to the slim row. */
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 0 !important;
+    justify-content: start !important;
+    justify-items: start;
+    width: auto;
+    font-size: 0.78rem;
+    line-height: 1.35;
+    text-align: left;
+    font-variant-numeric: tabular-nums;
+  }
+  .athlete-main .coach-tracking .calendar-week-stats > div {
+    display: flex;
+    gap: 6px;
+    display: grid !important;
+    grid-template-columns: 5.6rem minmax(0, 1fr);
+    align-items: baseline;
+    min-height: 0;
+    padding: 0 !important;
+    background: none !important;
+    font-size: inherit !important;
+  }
+  .athlete-main .coach-tracking .calendar-week-stats strong {
+    font-size: 0.8rem;
+  }
+  .athlete-main .coach-tracking .calendar-grid {
+    gap: 5px;
+    margin: 0;
+  }
+  .athlete-main .coach-tracking .calendar-day {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 3px 6px;
+    align-items: baseline;
+    min-height: 0;
+    padding: 5px 6px 6px;
+    border-radius: 5px;
+  }
+  .athlete-main .coach-tracking .calendar-day-name {
+    margin: 0;
+    font-size: 0.74rem;
+    text-align: left;
+  }
+  .athlete-main .coach-tracking .calendar-day-date {
+    margin: 0;
+    font-size: 0.74rem;
+    text-align: right;
+  }
+  .athlete-main .coach-tracking .coach-tracking-cells {
+    grid-column: 1 / -1;
+    gap: 2px;
+    margin: 0;
+  }
+  .athlete-main .coach-tracking .coach-tracking-cell {
+    min-height: 22px;
+    padding-block: 0;
+    border-radius: 4px;
+    font-size: 0.78rem;
+  }
+  .athlete-main .coach-tracking .calendar-week-title {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    min-height: 24px;
+  }
+}
+.metrics-head a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+}
