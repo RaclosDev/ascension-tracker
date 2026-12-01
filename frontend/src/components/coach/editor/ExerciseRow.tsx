@@ -182,25 +182,76 @@ function Trend({
     };
   });
   const max = Math.max(...rows.map((row) => row.top));
+  // One past session opened set by set, beside the list.
+  const [openDate, setOpenDate] = useState<number | null>(null);
+  const opened = sessions.find((session) => session.date === openDate);
   return (
-    <aside className="set-trend" hidden={hidden} aria-label="Últimas sesiones con este ejercicio">
-      <h4>Últimas sesiones · carga más alta y repeticiones</h4>
-      <ol>
-        {rows.map((row) => (
-          <li key={row.date}>
-            <time>{format(row.date, 'd MMM', { locale: es })}</time>
-            <span className="set-trend-bar" aria-hidden="true">
-              <i style={{ width: max > 0 ? `${Math.max(4, (row.top / max) * 100)}%` : 0 }} />
-            </span>
-            <b>
-              {row.top > 0
-                ? `${row.low !== row.top ? `${formatAmount(row.low)}–` : ''}${formatAmount(row.top)} kg`
-                : 'Sin carga'}
-            </b>
-            <small>{row.reps} reps</small>
-          </li>
-        ))}
-      </ol>
+    <aside
+      className="set-trend"
+      hidden={hidden}
+      data-open={opened ? '' : undefined}
+      aria-label="Últimas sesiones con este ejercicio"
+    >
+      <div className="set-trend-list">
+        <h4 title="Pulsa una sesión para verla serie a serie">Últimas sesiones</h4>
+        <ol>
+          {rows.map((row) => (
+            <li key={row.date}>
+              <button
+                type="button"
+                aria-pressed={row.date === openDate}
+                onClick={() => setOpenDate(row.date === openDate ? null : row.date)}
+              >
+                <time>{format(row.date, 'd MMM', { locale: es })}</time>
+                <span className="set-trend-bar" aria-hidden="true">
+                  <i style={{ width: max > 0 ? `${Math.max(4, (row.top / max) * 100)}%` : 0 }} />
+                </span>
+                <b>
+                  {row.top > 0
+                    ? `${row.low !== row.top ? `${formatAmount(row.low)}–` : ''}${formatAmount(row.top)} kg`
+                    : 'Sin carga'}
+                </b>
+                <small>{row.reps} reps</small>
+              </button>
+            </li>
+          ))}
+        </ol>
+      </div>
+      {opened && (
+        <div className="set-trend-detail" role="group" aria-label="Sesión elegida, serie a serie">
+          <h4>
+            {format(opened.date, "EEEE d 'de' MMMM", { locale: es })}
+            <button type="button" aria-label="Cerrar la sesión" onClick={() => setOpenDate(null)}>
+              <X size={14} aria-hidden />
+            </button>
+          </h4>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">
+                  <span className="sr-only">Serie</span>
+                </th>
+                <th scope="col">Reps</th>
+                <th scope="col">kg</th>
+                <th scope="col">Esfuerzo</th>
+              </tr>
+            </thead>
+            <tbody>
+              {opened.sets.map((set, i) => (
+                <tr key={i}>
+                  <th scope="row">{i + 1}</th>
+                  <td>{set.reps || '–'}</td>
+                  <td>{set.weight ? comma(set.weight) : '–'}</td>
+                  <td>{set.rpe ? `RPE ${comma(set.rpe)}` : set.rir ? `RIR ${set.rir}` : '–'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {(opened.variant?.grip || opened.variant?.machine) && (
+            <p>{[opened.variant.machine, opened.variant.grip].filter(Boolean).join(' · ')}</p>
+          )}
+        </div>
+      )}
     </aside>
   );
 }

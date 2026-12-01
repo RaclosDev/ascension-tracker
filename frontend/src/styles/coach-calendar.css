@@ -1967,3 +1967,140 @@
     right: calc(400px + 24px + 10px);
   }
 }
+
+/* ---- A past session opens set by set beside the list. ---- */
+@media (min-width: 1100px) {
+  .week-editor .cal-body[data-panel='wide'] .cal-day-body:not([data-wide]) .set-card {
+    grid-template-columns: max-content minmax(260px, 1fr);
+    column-gap: 40px;
+  }
+  .week-editor
+    .cal-body[data-panel='wide']
+    .cal-day-body:not([data-wide])
+    .set-trend:not([hidden]) {
+    display: flex;
+    align-items: flex-start;
+    gap: 24px;
+    min-width: 0;
+  }
+  .set-trend-list {
+    flex: 0 1 420px;
+    min-width: 0;
+  }
+  .set-trend li {
+    display: block;
+    min-height: 0;
+  }
+  .set-trend li > button {
+    display: grid;
+    grid-template-columns: 52px minmax(40px, 1fr) max-content minmax(0, max-content);
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 32px;
+    margin-inline: -8px;
+    padding: 0 8px;
+    box-sizing: content-box;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+    text-align: left;
+    cursor: pointer;
+  }
+  .set-trend li > button:hover {
+    background: var(--bg-glass);
+  }
+  .set-trend li > button[aria-pressed='true'] {
+    background: var(--bg-secondary);
+    box-shadow: inset 2px 0 0 var(--accent-primary);
+  }
+  .set-trend li > button:focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: -2px;
+  }
+  .set-trend li > button[aria-pressed='true'] .set-trend-bar i {
+    background: var(--accent-primary);
+  }
+  /* With a session open the set-by-set table says the reps: the list keeps date and load. */
+  .set-trend[data-open] .set-trend-list {
+    flex-basis: 250px;
+  }
+  .set-trend[data-open] li > button {
+    grid-template-columns: 52px minmax(30px, 1fr) max-content;
+  }
+  .set-trend[data-open] li > button small {
+    display: none;
+  }
+  .set-trend-detail {
+    flex: 0 0 auto;
+    min-width: 190px;
+    padding-left: 24px;
+    border-left: 1px solid var(--border-subtle);
+  }
+  .set-trend-detail h4 {
+    color: var(--text-primary);
+    font-size: 0.8rem;
+    text-transform: capitalize;
+  }
+  .set-trend-detail h4 button {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 4px;
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+  .set-trend-detail h4 button:hover {
+    background: var(--bg-glass);
+    color: var(--text-primary);
+  }
+  .set-trend-detail table {
+    border-collapse: collapse;
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .set-trend-detail th,
+  .set-trend-detail td {
+    height: 28px;
+    padding: 0 14px 0 0;
+    text-align: right;
+    font-weight: 400;
+    white-space: nowrap;
+  }
+  .set-trend-detail thead th {
+    height: 22px;
+    color: var(--text-muted);
+    font-size: 0.72rem;
+    font-weight: 600;
+  }
+  .set-trend-detail tbody th {
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    text-align: left;
+  }
+  .set-trend-detail td:nth-child(3) {
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+  .set-trend-detail td {
+    color: var(--text-secondary);
+  }
+  .set-trend-detail p {
+    margin: 6px 0 0;
+    color: var(--text-muted);
+    font-size: 0.78rem;
+  }
+}
+@media (min-width: 1100px) {
+  .set-trend-detail h4 {
+    text-transform: none;
+  }
+  .set-trend-detail h4::first-letter {
+    text-transform: uppercase;
+  }
+  /* One highlighted bar at a time: the open session takes it from the latest. */
+  .set-trend[data-open] li:first-child > button:not([aria-pressed='true']) .set-trend-bar i {
+    background: var(--text-secondary);
+  }
+}
