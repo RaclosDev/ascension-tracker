@@ -156,10 +156,10 @@ html[data-mode='light'] .coach-workspace {
   text-transform: uppercase;
 }
 
-/* ---- A key figure (the day's calories, a target, an estimated maximum) is set in the condensed
+/* ---- A key figure (the day's calories, a target) is set in the condensed
    face wherever it appears, like the figures of Métricas and Powerlifting. ---- */
 .coach-workspace.coach-page
-  :is(.athlete-nutrition-targets dd b, .diary-day-kcal, .plan-brief-kcal b, .coach-home-e1rm) {
+  :is(.athlete-nutrition-targets dd b, .diary-day-kcal, .plan-brief-kcal b) {
   font-family: var(--font-display);
   font-weight: 400;
   letter-spacing: 0.01em;
@@ -171,18 +171,6 @@ html[data-mode='light'] .coach-workspace {
 }
 .coach-workspace.coach-page :is(.athlete-nutrition-targets dd b, .plan-brief-kcal b) {
   font-size: var(--fs-title);
-}
-/* The best series of an athlete: the date sits on the card's last line whether or not there is
-   an estimated maximum above it, so the four cards share their baselines. */
-.coach-workspace.coach-page .coach-home-lifts a {
-  background: var(--bg-card);
-  display: grid;
-  grid-template-rows: auto auto 1fr auto;
-  align-content: stretch;
-}
-.coach-workspace.coach-page .coach-home-lifts a > small:last-child {
-  grid-row: 4;
-  align-self: end;
 }
 
 /* ---- A week with one or two sessions takes the measure of what it holds, instead of a wide

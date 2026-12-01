@@ -105,7 +105,6 @@
 }
 .coach-home-columns ul,
 .coach-home-setup ul,
-.coach-home-lifts ul,
 .coach-home-meets ul {
   margin: 0;
   padding: 0;
@@ -161,8 +160,7 @@
   border-color: var(--text-primary);
   background: var(--wall-highlight-bg);
 }
-.coach-home-item:hover strong,
-.coach-home-lifts a:hover strong {
+.coach-home-item:hover strong {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -210,70 +208,9 @@
 .coach-home-setup a span {
   color: var(--text-secondary);
 }
-.coach-home-lifts,
 .coach-home-meets {
   display: grid;
   gap: 0.75rem;
-}
-.coach-home-lifts .coach-section-heading span {
-  color: var(--text-secondary);
-  font-size: var(--fs-meta);
-}
-.coach-home-lifts ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 0.75rem;
-}
-.coach-home-lifts a {
-  display: grid;
-  gap: 0.2rem;
-  height: 100%;
-  padding: 0.9rem 1rem;
-  border: 1px solid var(--border-medium);
-  border-radius: 6px;
-  color: var(--text-primary);
-}
-.coach-home-lifts a:hover {
-  background: var(--wall-highlight-bg);
-}
-.coach-home-lifts a > strong {
-  font-size: var(--fs-body);
-  font-weight: 600;
-}
-.coach-home-lifts a > span:not(.coach-home-e1rm),
-.coach-home-lifts a > small {
-  color: var(--text-secondary);
-  font-size: var(--fs-meta);
-}
-.coach-home-e1rm {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.25rem 0.75rem;
-  margin-top: 0.35rem;
-  font-size: var(--fs-title);
-  font-weight: 700;
-  line-height: 1.2;
-  font-variant-numeric: tabular-nums;
-}
-.coach-home-e1rm:empty {
-  display: none;
-}
-.coach-home-trend {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  font-family: inherit;
-  font-size: var(--fs-meta);
-  font-weight: 600;
-}
-.coach-home-trend[data-trend='flat'],
-.coach-home-trend[data-trend='down'] {
-  color: var(--text-secondary);
-}
-.coach-home-trend[data-trend='up'] {
-  color: var(--accent-primary);
 }
 .coach-settings-form {
   display: grid;
@@ -1041,9 +978,6 @@
   .coach-workspace:not(.coach-student) .coach-home-item {
     min-height: 48px;
     padding-block: 0.35rem;
-  }
-  .coach-workspace:not(.coach-student) .coach-home-lifts ul {
-    gap: 8px;
   }
   .coach-workspace:not(.coach-student) .coach-section-heading h2 {
     font-size: var(--fs-title);

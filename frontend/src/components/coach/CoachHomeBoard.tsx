@@ -1,17 +1,10 @@
-import { useMemo, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Minus, TrendingDown, TrendingUp } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { personName } from '../../lib/coach/api';
 import { activityText, clientHref, type CoachRow } from '../../lib/coach/workspace';
 import { clientTasks } from '../../lib/coach/tasks';
-import {
-  daysUntilText,
-  kilos,
-  nextWeekDeadline,
-  shortDate,
-  useCoachHome,
-} from '../../lib/coach/home';
-import { getExerciseMap, useExerciseCatalog } from '../../lib/workout/exercises';
+import { daysUntilText, nextWeekDeadline, shortDate, useCoachHome } from '../../lib/coach/home';
 
 const SHOWN = 6;
 
@@ -207,67 +200,11 @@ function Item({
 
 function KeyLifts({ rows }: { rows: CoachRow[] }) {
   const home = useCoachHome(true);
-  const catalog = useExerciseCatalog();
-  const exercises = useMemo(() => getExerciseMap([], catalog.data ?? []), [catalog.data]);
   const names = new Map(rows.map((row) => [row.link.linkId, personName(row.link.client)]));
-  const lifts = (home.data?.lifts ?? []).filter((lift) => names.has(lift.linkId));
   const meets = (home.data?.meets ?? []).filter((meet) => names.has(meet.linkId));
-  if (lifts.length === 0 && meets.length === 0) return null;
+  if (meets.length === 0) return null;
   return (
     <>
-      {lifts.length > 0 && (
-        <section className="coach-home-lifts" aria-label="Mejores series">
-          <div className="coach-section-heading">
-            <h2>Mejores series</h2>
-            <span>Últimas 6 semanas</span>
-          </div>
-          <ul>
-            {lifts.map((lift) => {
-              const Trend =
-                lift.trend === null || lift.trend === 0
-                  ? Minus
-                  : lift.trend > 0
-                    ? TrendingUp
-                    : TrendingDown;
-              return (
-                <li key={lift.linkId}>
-                  <Link
-                    to={`/entrenador/atletas/${encodeURIComponent(lift.linkId)}/entrenos/${encodeURIComponent(lift.workoutId)}`}
-                  >
-                    <strong>{names.get(lift.linkId)}</strong>
-                    <span>
-                      {lift.customName ?? exercises.get(lift.exerciseId)?.name ?? 'Ejercicio'} ·{' '}
-                      {kilos(lift.weight)} × {lift.reps}
-                    </span>
-                    <span className="coach-home-e1rm">
-                      {/* An estimated max from a set of ten or more says nothing: show it for heavy sets only. */}
-                      {lift.reps <= 8 && <>1RM est. {kilos(lift.e1rm)}</>}
-                      {lift.trend !== null && (
-                        <span
-                          className="coach-home-trend"
-                          data-trend={
-                            lift.trend === null || lift.trend === 0
-                              ? 'flat'
-                              : lift.trend > 0
-                                ? 'up'
-                                : 'down'
-                          }
-                        >
-                          <Trend size={14} aria-hidden />
-                          {lift.trend === 0
-                            ? 'Igual que antes'
-                            : `${lift.trend > 0 ? '+' : '−'}${kilos(Math.abs(lift.trend))}`}
-                        </span>
-                      )}
-                    </span>
-                    <small>Mejor serie el {shortDate(lift.date)}</small>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
       {meets.length > 0 && (
         <section className="coach-home-meets" aria-label="Próximas competiciones">
           <div className="coach-section-heading">
