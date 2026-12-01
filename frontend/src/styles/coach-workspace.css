@@ -63,6 +63,7 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   border: 1px solid var(--border-medium);
   border-radius: 6px;
+  background: var(--bg-card);
 }
 .coach-home-column {
   display: flex;

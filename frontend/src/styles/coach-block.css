@@ -871,3 +871,11 @@ html[data-mode='light'] .block-days li:not([data-empty]) {
     --block-chrome: 204px;
   }
 }
+
+/* Laid in the page on a narrow screen: an opened sheet scrolls clear of the edges and of the
+   bottom navigation. */
+@media (max-width: 1023px) {
+  .block-panel {
+    scroll-margin: 12px 0 104px;
+  }
+}

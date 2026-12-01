@@ -84,7 +84,7 @@
 }
 
 .activity-calendar-day[data-intense='true'] {
-  color: #071c15;
+  color: var(--calendar-ink, #071c15);
 }
 
 .activity-calendar-day[data-today='true'] {

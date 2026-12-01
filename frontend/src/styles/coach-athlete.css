@@ -1854,6 +1854,7 @@
 .week-bar .week-toolbar-picker input {
   width: 150px;
 }
+/* A size under the other strips: the bar also carries the week, its tools and its status. */
 .week-bar .segmented-option {
   padding-inline: 0.75rem;
   font-size: var(--fs-body);
@@ -2927,11 +2928,12 @@
   }
 }
 
-/* Desktop rail: the athlete's goal, equipment and note fold behind «Ficha» so the menu comes first. */
+/* Desktop rail and phone: the athlete's goal, equipment and note fold behind «Ficha», so the menu
+   (and on a phone the work itself) comes first. */
 .athlete-file-toggle {
   display: none;
 }
-@media (min-width: 1024px) {
+@media (min-width: 1024px), (max-width: 719px) {
   .athlete-rail .athlete-file-toggle {
     display: flex;
     align-items: center;

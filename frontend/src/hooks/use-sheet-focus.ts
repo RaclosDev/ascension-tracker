@@ -21,6 +21,8 @@ export function useSheetFocus<T extends HTMLElement>(onClose: () => void) {
     const items = () =>
       [...node.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.offsetParent !== null);
     (items()[0] ?? node).focus({ preventScroll: true });
+    // A sheet laid in the page (narrow screens) can open below the fold: bring it whole into view.
+    node.scrollIntoView?.({ block: 'nearest' });
 
     const key = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {

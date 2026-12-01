@@ -9,6 +9,10 @@
   /* The shared activity calendar is green in the athlete's app; here it wears the panel's accent. */
   --calendar-color: var(--accent-primary);
 }
+/* On paper the accent is a dark teal: the figure on a full day is white, not ink. */
+html[data-mode='light'] .coach-workspace {
+  --calendar-ink: #fff;
+}
 
 /* ---- What is pressed has one corner. ---- */
 .coach-workspace.coach-page .btn,
@@ -171,6 +175,7 @@
 /* The best series of an athlete: the date sits on the card's last line whether or not there is
    an estimated maximum above it, so the four cards share their baselines. */
 .coach-workspace.coach-page .coach-home-lifts a {
+  background: var(--bg-card);
   display: grid;
   grid-template-rows: auto auto 1fr auto;
   align-content: stretch;
@@ -234,4 +239,52 @@
 :has(> .coach-workspace) > .passkey-strip,
 .coach-workspace .passkey-strip {
   margin-bottom: 8px;
+}
+
+/* ---- Below the desktop a strip of tabs is the same strip as on it: one boxed row, the current
+   one filled, that scrolls sideways when it does not fit. ---- */
+@media (max-width: 1023px) {
+  .coach-workspace.coach-page :is(.athlete-manage-tabs, .coach-library-tabs, .coach-review-tabs) {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0;
+    width: fit-content;
+    max-width: 100%;
+    padding: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border: 1px solid var(--wall-line, var(--border-medium));
+    border-radius: 6px;
+    background: none;
+  }
+  .coach-workspace.coach-page
+    :is(.athlete-manage-tabs, .coach-library-tabs, .coach-review-tabs)
+    > :is(a, button) {
+    flex: none;
+    min-height: 40px;
+    padding: 0 13px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--text-secondary);
+    font-family: var(--font-display);
+    font-size: var(--fs-strong);
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .coach-workspace.coach-page
+    :is(.athlete-manage-tabs, .coach-library-tabs, .coach-review-tabs)
+    > :is(a, button)
+    + :is(a, button) {
+    border-left: 1px solid var(--wall-line, var(--border-medium));
+  }
+  .coach-workspace.coach-page
+    :is(.athlete-manage-tabs, .coach-library-tabs, .coach-review-tabs)
+    > :is([aria-current='page'], [aria-selected='true'], [aria-pressed='true']) {
+    background: var(--wall-active-bg, var(--text-primary));
+    color: var(--wall-active-ink, var(--bg-primary));
+  }
 }
