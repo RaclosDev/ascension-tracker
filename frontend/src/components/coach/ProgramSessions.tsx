@@ -74,7 +74,7 @@ export function ProgramSessions({
       </div>
     );
   }
-  if (sessions.isLoading) return <p style={{ color: 'var(--text-secondary)' }}>Cargando…</p>;
+  if (sessions.isLoading) return <p className="state-loading">Cargando…</p>;
   if (sessions.isError) return <p role="alert">No se pudieron cargar las sesiones.</p>;
   if (!sessions.data?.length)
     return <p style={{ color: 'var(--text-secondary)' }}>Este programa no tiene días.</p>;

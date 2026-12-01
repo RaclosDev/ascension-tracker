@@ -50,7 +50,12 @@ export function InviteDialog({
 
 function InvitationDefaults() {
   const settings = useProfessionalSettings();
-  if (settings.isPending) return <p role="status">Cargando valores de incorporación…</p>;
+  if (settings.isPending)
+    return (
+      <p role="status" className="state-loading">
+        Cargando valores de incorporación…
+      </p>
+    );
   if (settings.isError)
     return <QueryErrorNotice pending={settings.isFetching} retry={() => void settings.refetch()} />;
   return <InvitationForm defaults={settings.data} />;

@@ -26,7 +26,11 @@ export default function CoachProgramAdaptPage() {
   const allowed = client.data?.permissions.training && client.data.permissions.editTraining;
 
   if (client.isPending || program.isPending)
-    return <p role="status">Cargando programa del atleta…</p>;
+    return (
+      <p role="status" className="state-loading">
+        Cargando programa del atleta…
+      </p>
+    );
   if (client.isError || program.isError || !client.data || !program.data || !allowed) {
     return (
       <section className="card">

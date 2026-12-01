@@ -67,7 +67,9 @@ export function WeeklyWorkoutList({
     return (
       <>
         <header className="ew-head">{heading}</header>
-        <p role="status">Cargando entrenos…</p>
+        <p role="status" className="state-loading">
+          Cargando entrenos…
+        </p>
       </>
     );
   if (query.isError)
@@ -163,7 +165,11 @@ export function WeeklyWorkoutDetail({
     [custom.data, catalog.data],
   );
   if (query.isPending || custom.isPending || catalog.isPending)
-    return <p role="status">Cargando entrenos…</p>;
+    return (
+      <p role="status" className="state-loading">
+        Cargando entrenos…
+      </p>
+    );
   if (query.isError || custom.isError || catalog.isError)
     return (
       <QueryErrorNotice
@@ -191,7 +197,9 @@ export function WeeklyWorkoutDetail({
       </div>
       <div className="coach-quick-workout-detail">
         {hasProgram && prescription.isPending ? (
-          <p role="status">Cargando pauta del entrenador…</p>
+          <p role="status" className="state-loading">
+            Cargando pauta del entrenador…
+          </p>
         ) : (
           <>
             {hasProgram && prescription.isError && (

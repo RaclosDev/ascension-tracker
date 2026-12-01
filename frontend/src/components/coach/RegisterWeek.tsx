@@ -30,7 +30,12 @@ export function RegisterWeek({
     training,
   );
   const queries = [...(body ? [weights, steps] : []), ...(training ? [workouts] : [])];
-  if (queries.some((query) => query.isPending)) return <p role="status">Cargando registros…</p>;
+  if (queries.some((query) => query.isPending))
+    return (
+      <p role="status" className="state-loading">
+        Cargando registros…
+      </p>
+    );
   if (queries.some((query) => query.isError))
     return (
       <QueryErrorNotice

@@ -25,7 +25,12 @@ export function PowerMeets({
     else next.delete('competicion');
     setParams(next);
   };
-  if (meets.isPending) return <p role="status">Cargando competiciones…</p>;
+  if (meets.isPending)
+    return (
+      <p role="status" className="state-loading">
+        Cargando competiciones…
+      </p>
+    );
   if (meets.isError)
     return <QueryErrorNotice pending={meets.isFetching} retry={() => void meets.refetch()} />;
   const saved =

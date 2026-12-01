@@ -31,7 +31,7 @@ export function CheckinTemplateEditor({ linkId }: { linkId?: string }) {
           </>
         )}
       </p>
-      {template.isLoading && <p style={{ color: 'var(--text-secondary)' }}>Cargando…</p>}
+      {template.isLoading && <p className="state-loading">Cargando…</p>}
       {template.isError && (
         <QueryErrorNotice retry={() => void template.refetch()} pending={template.isFetching} />
       )}

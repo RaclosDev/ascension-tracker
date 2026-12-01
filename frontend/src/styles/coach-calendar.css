@@ -1392,7 +1392,7 @@
   gap: 16px;
   align-items: start;
 }
-@media (min-width: 1100px) {
+@media (min-width: 1024px) {
   .program-editor-body {
     grid-template-columns: minmax(0, 1fr) 340px;
     gap: 24px;
@@ -3198,7 +3198,7 @@
   color: var(--text-secondary);
   font-size: var(--fs-body);
 }
-@media (min-width: 1100px) {
+@media (min-width: 1024px) {
   .main-content-inner:has(> .route-fade > .program-editor) {
     max-width: 1400px;
     padding-top: 0;
@@ -3309,7 +3309,7 @@
     border-radius: 6px;
   }
 }
-@media (min-width: 1100px) {
+@media (min-width: 1024px) {
   .program-editor > header h1 {
     font-size: var(--fs-display) !important;
     letter-spacing: 0.01em;
@@ -3349,7 +3349,7 @@
     padding-bottom: 12px;
   }
 }
-@media (min-width: 1100px) {
+@media (min-width: 1024px) {
   /* Names are read whole in the list of exercises to add. */
   .program-editor .program-ex-panel .ex-item,
   .program-editor .program-ex-panel .ex-item * {
@@ -3359,5 +3359,86 @@
   }
   .program-editor .program-ex-panel .exs-field input {
     min-height: 36px;
+  }
+}
+
+/* ---- On the narrowest desk the open day scrolls inside its panel, under the week that stays
+   in view, instead of pushing the page down. ---- */
+@media (min-width: 1024px) and (max-width: 1099px) {
+  .week-editor .cal-body[data-panel] > .cal-panel {
+    max-height: max(240px, calc(100dvh - 565px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-medium) transparent;
+  }
+}
+
+/* ---- Reviewing a day where three columns are tight: the list of exercises and the day's facts
+   give their room to the table of sets, which is what is being read. ---- */
+@container daypanel (min-width: 780px) and (max-width: 1039px) {
+  .week-review .cal-day-body[data-wide] {
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 0.42fr);
+    gap: 16px;
+  }
+  .week-review .day-review .session-review {
+    grid-template-columns: 190px minmax(0, 1fr);
+    gap: 10px 12px;
+  }
+  .week-review .day-review .wr-list td,
+  .week-review .day-review .wr-list th {
+    padding-inline: 6px;
+  }
+  .week-review .day-review .wr-list td:last-child {
+    white-space: nowrap;
+  }
+}
+/* A long session scrolls inside the day's panel: the views and the strip of days stay in sight. */
+@media (min-width: 1024px) {
+  .week-review.cal-body[data-panel='wide'] .week-panel {
+    max-height: calc(100dvh - 224px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-medium) transparent;
+  }
+}
+
+/* ---- The programme editor on a narrow desk: an exercise stays one line (its name gives way,
+   its figures and its buttons do not drop under it) and the list to add from takes less. ---- */
+@media (min-width: 1024px) {
+  .program-editor .set-card:not([data-open]) > .set-card-head {
+    flex-wrap: nowrap;
+  }
+  .program-editor .set-card:not([data-open]) .set-card-name {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .program-editor .set-card:not([data-open]) .set-sum {
+    flex: none;
+  }
+  .program-editor .set-card-head > .set-icon {
+    flex: none;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .program-editor .program-editor-body {
+    grid-template-columns: minmax(0, 1fr) 264px;
+    gap: 12px;
+  }
+  .program-editor .program-ex-panel {
+    padding-left: 12px;
+  }
+  .program-editor .program-ex-panel,
+  .program-editor .coach-day-flat {
+    max-height: calc(100vh - 336px);
+    overflow-y: auto;
+  }
+  .program-editor .set-sum {
+    gap: 10px;
+    width: auto;
+  }
+  .program-editor .set-sum-part {
+    min-width: 0;
   }
 }

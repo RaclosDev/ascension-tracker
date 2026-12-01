@@ -145,7 +145,9 @@ function Clients() {
         <InviteClientButton />
       </CoachPageHeader>
       {clients.isPending ? (
-        <p role="status">Cargando atletas…</p>
+        <p role="status" className="state-loading">
+          Cargando atletas…
+        </p>
       ) : clients.isError ? (
         <QueryErrorNotice retry={() => void clients.refetch()} pending={clients.isFetching} />
       ) : rows.length === 0 ? (

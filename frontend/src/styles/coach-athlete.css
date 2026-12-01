@@ -4729,6 +4729,24 @@
   .athlete-main .plan-brief-days {
     align-items: stretch;
   }
+  /* Both kinds of day start their rows at the top, so the two columns read line against line. */
+  .athlete-main .plan-brief-day {
+    align-content: start;
+  }
+}
+/* Two narrow columns: the meal's moment goes above its dish instead of taking a third of the row. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .athlete-main .plan-brief-meals li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 12px;
+  }
+  .athlete-main .plan-brief-slot {
+    grid-column: 1 / -1;
+    font-size: var(--fs-micro);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
 }
 
 /* ---- Editing the plan on a desktop: the three macros on one line, each dish on one line
@@ -5282,6 +5300,15 @@
   .athlete-main .coach-tracking .coach-tracking-cells {
     width: 100%;
     margin-top: 3px;
+  }
+  /* The week's title already gives its Monday and the columns run Monday to Sunday: the
+     day's own date would cost a line in each of the six weeks. */
+  .athlete-main .coach-tracking .calendar-day-date {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
 .metrics-head a {

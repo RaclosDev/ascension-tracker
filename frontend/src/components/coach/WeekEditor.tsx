@@ -557,7 +557,9 @@ export function WeekEditor({
             />
           </>
         ) : source && previous.isPending ? (
-          <p role="status">Cargando la semana anterior…</p>
+          <p role="status" className="state-loading">
+            Cargando la semana anterior…
+          </p>
         ) : (
           <p className="week-panel-hint">
             No hay sesiones publicadas la semana anterior. Parte de una plantilla o añade ejercicios

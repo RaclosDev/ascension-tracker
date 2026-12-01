@@ -193,3 +193,37 @@
     max-width: var(--page-wide);
   }
 }
+
+/* ---- Waiting for data reads the same everywhere: a quiet line with a bar that breathes,
+   never bare text dropped where the content will be. ---- */
+.coach-workspace .state-loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--ctl-h);
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-meta);
+}
+.coach-workspace .state-loading::before {
+  content: '';
+  flex: none;
+  width: 28px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--border-medium);
+  animation: state-loading 1.2s ease-in-out infinite alternate;
+}
+@keyframes state-loading {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .coach-workspace .state-loading::before {
+    animation: none;
+  }
+}

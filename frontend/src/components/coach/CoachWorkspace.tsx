@@ -16,7 +16,12 @@ export function CoachWorkspace({
   className?: string;
 }) {
   const profile = useCoachProfile();
-  if (profile.isPending) return <p role="status">Cargando tu espacio de entrenador…</p>;
+  if (profile.isPending)
+    return (
+      <p role="status" className="state-loading">
+        Cargando tu espacio de entrenador…
+      </p>
+    );
   if (profile.isError)
     return <QueryErrorNotice retry={() => void profile.refetch()} pending={profile.isFetching} />;
   if (!profile.data?.coach) return <ActivateCoach />;

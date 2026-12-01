@@ -23,7 +23,12 @@ export function ClientFoodDay({ linkId, date }: { linkId: string; date: string }
       }),
       { kcal: 0, protein: 0, carbs: 0, fat: 0 },
     );
-  if (query.isPending) return <p role="status">Cargando comidas…</p>;
+  if (query.isPending)
+    return (
+      <p role="status" className="state-loading">
+        Cargando comidas…
+      </p>
+    );
   if (query.isError)
     return <QueryErrorNotice retry={() => void query.refetch()} pending={query.isFetching} />;
   if (!logs.length)

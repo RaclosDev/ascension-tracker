@@ -142,7 +142,11 @@ export function LibraryInsert({
               solo algunos de sus ejercicios, o la semana completa.
             </p>
           )}
-          {source.isFetching && <p role="status">Cargando plantilla…</p>}
+          {source.isFetching && (
+            <p role="status" className="state-loading">
+              Cargando plantilla…
+            </p>
+          )}
           {source.isError && <p role="alert">No se pudo cargar la plantilla.</p>}
           {source.data &&
             weeks.map((week) => (

@@ -55,7 +55,9 @@ function WeeklyRecords({ metric }: { metric: Metric }) {
   return (
     <>
       {athlete.isPending ? (
-        <p role="status">Cargando atleta…</p>
+        <p role="status" className="state-loading">
+          Cargando atleta…
+        </p>
       ) : athlete.isError || !link ? (
         <QueryErrorNotice retry={athlete.refetch} pending={athlete.isFetching} />
       ) : (
@@ -112,7 +114,12 @@ function WeeklyRecordGrid({
 }) {
   const { endpoint, unit } = records[metric];
   const query = useClientData<WeekSummary[]>(linkId, endpoint, true);
-  if (query.isPending) return <p role="status">Cargando registros…</p>;
+  if (query.isPending)
+    return (
+      <p role="status" className="state-loading">
+        Cargando registros…
+      </p>
+    );
   if (query.isError) return <QueryErrorNotice retry={query.refetch} pending={query.isFetching} />;
 
   const summary = query.data?.find(({ weekStart }) => weekStart === week);

@@ -45,7 +45,11 @@ export default function CoachRecipesPage() {
         title={id ? 'Editar receta' : 'Nueva receta'}
         description="Un plato con sus macros por ración, para pautar comidas a tus atletas."
       />
-      {id && recipes.isLoading && <p role="status">Cargando…</p>}
+      {id && recipes.isLoading && (
+        <p role="status" className="state-loading">
+          Cargando…
+        </p>
+      )}
       {id && recipes.isError && (
         <p role="alert">{apiErrorMessage(recipes.error, 'No se pudo cargar la receta.')}</p>
       )}

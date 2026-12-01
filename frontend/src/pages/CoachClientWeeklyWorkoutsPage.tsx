@@ -39,7 +39,9 @@ function WeeklyWorkoutsPage() {
   return (
     <>
       {client.isPending ? (
-        <p role="status">Cargando atleta…</p>
+        <p role="status" className="state-loading">
+          Cargando atleta…
+        </p>
       ) : client.isError || !link ? (
         <QueryErrorNotice retry={() => void client.refetch()} pending={client.isFetching} />
       ) : (
@@ -84,7 +86,13 @@ function WeeklyWorkoutsPage() {
                   />
                 </section>
               ) : (
-                <Suspense fallback={<p role="status">Cargando historial…</p>}>
+                <Suspense
+                  fallback={
+                    <p role="status" className="state-loading">
+                      Cargando historial…
+                    </p>
+                  }
+                >
                   <ClientTraining linkId={linkId} view={mode === 'stats' ? 'stats' : 'history'} />
                 </Suspense>
               )}

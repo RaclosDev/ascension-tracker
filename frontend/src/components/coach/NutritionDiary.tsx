@@ -212,7 +212,9 @@ function DiaryDay({ linkId, date, day }: { linkId: string; date: string; day?: A
       {future ? (
         <p className="diary-empty">Aún no ha llegado ese día.</p>
       ) : query.isPending ? (
-        <p role="status">Cargando comidas…</p>
+        <p role="status" className="state-loading">
+          Cargando comidas…
+        </p>
       ) : query.isError ? (
         <QueryErrorNotice retry={() => void query.refetch()} pending={query.isFetching} />
       ) : logs.length === 0 ? (

@@ -10,7 +10,12 @@ import { formatNumber } from '../../utils/formatNumber';
  */
 export function CoachNutritionGate({ children }: { children: ReactNode }) {
   const plan = useMyNutritionPlan();
-  if (plan.isPending) return <p role="status">Cargando objetivos de nutrición…</p>;
+  if (plan.isPending)
+    return (
+      <p role="status" className="state-loading">
+        Cargando objetivos de nutrición…
+      </p>
+    );
   if (plan.isError)
     return (
       <div role="alert">

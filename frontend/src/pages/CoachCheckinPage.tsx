@@ -52,7 +52,7 @@ export default function CoachCheckinPage() {
       </header>
       <div className="checkin-cols">
         <div className="flex flex-col gap-6">
-          {current.isLoading && <p style={muted}>Cargando…</p>}
+          {current.isLoading && <p className="state-loading">Cargando…</p>}
           {current.isError &&
             (isAxiosError(current.error) && current.error.response?.status === 404 ? (
               <p role="alert">

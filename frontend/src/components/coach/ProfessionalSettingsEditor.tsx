@@ -29,7 +29,9 @@ export function ProfessionalSettingsEditor({ section }: { section: ProfessionalS
     <section data-tour="professional-settings" className="card">
       <h2>{TITLES[section]}</h2>
       {settings.isPending ? (
-        <p role="status">Cargando ajustes profesionales…</p>
+        <p role="status" className="state-loading">
+          Cargando ajustes profesionales…
+        </p>
       ) : settings.isError ? (
         <QueryErrorNotice pending={settings.isFetching} retry={() => void settings.refetch()} />
       ) : (

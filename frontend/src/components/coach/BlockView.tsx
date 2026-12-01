@@ -1,5 +1,6 @@
 import { protocolText } from '@/lib/coach/prescription';
 import { Select } from '@/components/ui/select';
+import { SheetForm } from '@/components/ui/sheet-form';
 import { useState, type ReactNode } from 'react';
 import { addDays, format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -314,8 +315,9 @@ export function BlockView({ link, lead, onOpenWeek }: Props) {
       )}
 
       {panel === 'block' && (
-        <form
+        <SheetForm
           className="block-panel"
+          onClose={() => setPanel(null)}
           onSubmit={(event) => {
             event.preventDefault();
             saveBlock.mutate(
@@ -399,12 +401,13 @@ export function BlockView({ link, lead, onOpenWeek }: Props) {
               </button>
             )}
           </div>
-        </form>
+        </SheetForm>
       )}
 
       {panel === 'library' && (
-        <form
+        <SheetForm
           className="block-panel"
+          onClose={() => setPanel(null)}
           onSubmit={(event) => {
             event.preventDefault();
             saveProgram.mutate(blockProgram(name.trim(), weeks), {
@@ -445,7 +448,7 @@ export function BlockView({ link, lead, onOpenWeek }: Props) {
               Cancelar
             </button>
           </div>
-        </form>
+        </SheetForm>
       )}
 
       <ol className="block-weeks" hidden={mode === 'load' && load.groups.length > 0}>
@@ -584,11 +587,9 @@ export function BlockView({ link, lead, onOpenWeek }: Props) {
                 </div>
               </div>
               {repeating === week.weekStart && (
-                <form
+                <SheetForm
                   className="block-panel block-repeat"
-                  onKeyDown={(event) => {
-                    if (event.key === 'Escape') setRepeating(null);
-                  }}
+                  onClose={() => setRepeating(null)}
                   onSubmit={(event) => {
                     event.preventDefault();
                     repeat.mutate(
@@ -663,7 +664,7 @@ export function BlockView({ link, lead, onOpenWeek }: Props) {
                       Cancelar
                     </button>
                   </div>
-                </form>
+                </SheetForm>
               )}
             </li>
           );

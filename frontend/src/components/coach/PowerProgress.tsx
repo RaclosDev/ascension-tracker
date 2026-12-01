@@ -108,7 +108,9 @@ export function PowerProgress({ linkId, profile }: { linkId: string; profile: Po
         </label>
       </div>
       {query.isPending ? (
-        <p role="status">Cargando sesiones de powerlifting…</p>
+        <p role="status" className="state-loading">
+          Cargando sesiones de powerlifting…
+        </p>
       ) : query.isError ? (
         <QueryErrorNotice pending={query.isFetching} retry={() => void query.refetch()} />
       ) : (

@@ -48,7 +48,7 @@ export default function CoachProgramEditorPage() {
   const loaded = useCoachProgram(isNew ? null : programId);
 
   if (!isNew && loaded.isLoading) {
-    return <Shell>{<p style={{ color: 'var(--text-secondary)' }}>Cargando…</p>}</Shell>;
+    return <Shell>{<p className="state-loading">Cargando…</p>}</Shell>;
   }
   if (!isNew && (loaded.isError || !loaded.data)) {
     return (

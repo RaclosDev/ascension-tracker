@@ -57,7 +57,9 @@ export default function CoachNutritionTemplateEditorPage() {
         description="Los cambios se quedan en tu biblioteca. Desde la ficha podrás copiarlos, adaptarlos y publicarlos para un atleta."
       />
       {existing && template.isPending ? (
-        <p role="status">Cargando pauta…</p>
+        <p role="status" className="state-loading">
+          Cargando pauta…
+        </p>
       ) : existing && template.isError ? (
         <div role="alert">
           No se pudo cargar la pauta.{' '}

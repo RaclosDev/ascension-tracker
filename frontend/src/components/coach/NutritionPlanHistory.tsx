@@ -26,7 +26,11 @@ export function NutritionPlanHistory({ linkId }: { linkId: string }) {
             Últimas 20 versiones de esta relación. Cada una conserva los objetivos y las comidas
             publicados.
           </p>
-          {history.isPending && <p role="status">Cargando historial…</p>}
+          {history.isPending && (
+            <p role="status" className="state-loading">
+              Cargando historial…
+            </p>
+          )}
           {history.isError && (
             <div role="alert">
               No se pudo cargar el historial.{' '}
@@ -80,7 +84,12 @@ export function NutritionPlanHistory({ linkId }: { linkId: string }) {
 
 function Version({ linkId, planId }: { linkId: string; planId: string }) {
   const version = useNutritionPlanVersion(linkId, planId);
-  if (version.isPending) return <p role="status">Cargando versión…</p>;
+  if (version.isPending)
+    return (
+      <p role="status" className="state-loading">
+        Cargando versión…
+      </p>
+    );
   if (version.isError)
     return (
       <div role="alert">

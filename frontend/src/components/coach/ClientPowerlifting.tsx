@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Settings } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useSessionDraft } from '../../hooks/useSessionDraft';
+import { DecimalInput } from '../ui/decimal-input';
 import { apiErrorMessage } from '../../lib/coach/api';
 import {
   isSavedPowerProfile,
@@ -104,7 +105,9 @@ export default function ClientPowerlifting({
       </div>
       <div className="athlete-manage-panel pw-panel">
         {query.isPending ? (
-          <p role="status">Cargando perfil de powerlifting…</p>
+          <p role="status" className="state-loading">
+            Cargando perfil de powerlifting…
+          </p>
         ) : query.isError ? (
           <QueryErrorNotice pending={query.isFetching} retry={() => void query.refetch()} />
         ) : view === 'competiciones' ? (
@@ -317,18 +320,14 @@ function PowerSummary({
             <label key={lift} className="pw-tm-field">
               <span>{POWER_LABELS[lift]}</span>
               <span className="pw-tm-input">
-                <input
-                  type="number"
-                  min="0.01"
-                  max="1500"
-                  step="0.01"
+                <DecimalInput
                   placeholder="—"
-                  value={profile.trainingMax[MAX_KEYS[lift]] ?? ''}
-                  onChange={(e) =>
+                  value={profile.trainingMax[MAX_KEYS[lift]]}
+                  onChange={(value) =>
                     set({
                       trainingMax: {
                         ...profile.trainingMax,
-                        [MAX_KEYS[lift]]: e.target.value === '' ? null : Number(e.target.value),
+                        [MAX_KEYS[lift]]: value,
                       },
                     })
                   }
@@ -378,7 +377,7 @@ function PowerSummary({
           </Link>
         </div>
         {meets.isPending ? (
-          <p className="pw-hint">Cargando…</p>
+          <p className="pw-hint state-loading">Cargando…</p>
         ) : next ? (
           <div className="pw-next">
             <strong>{next.content.name}</strong>

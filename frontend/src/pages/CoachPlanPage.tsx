@@ -52,7 +52,7 @@ export default function CoachPlanPage() {
       />
       <div className="coach-plan-body flex flex-col gap-6">
         {(profile.isLoading || subscription.isLoading || billing.isLoading) && (
-          <p style={{ color: 'var(--text-secondary)' }}>Cargando…</p>
+          <p className="state-loading">Cargando…</p>
         )}
         {(subscription.isError || billing.isError) && (
           <p role="alert">

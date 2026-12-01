@@ -192,7 +192,12 @@ function HistoryComment({
     `workouts/${encodeURIComponent(workoutId)}/comment`,
     true,
   );
-  if (comment.isPending) return <p role="status">Cargando comentario…</p>;
+  if (comment.isPending)
+    return (
+      <p role="status" className="state-loading">
+        Cargando comentario…
+      </p>
+    );
   if (comment.isError)
     return (
       <p role="alert">

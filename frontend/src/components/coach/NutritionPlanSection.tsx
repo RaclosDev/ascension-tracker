@@ -36,7 +36,12 @@ const isClientDraft = (value: unknown): value is ClientDraft =>
 
 export function NutritionPlanSection({ linkId, canEdit }: { linkId: string; canEdit: boolean }) {
   const plan = useCoachNutritionPlan(linkId);
-  if (plan.isPending) return <p role="status">Cargando pauta…</p>;
+  if (plan.isPending)
+    return (
+      <p role="status" className="state-loading">
+        Cargando pauta…
+      </p>
+    );
   if (plan.isError)
     return (
       <div role="alert">

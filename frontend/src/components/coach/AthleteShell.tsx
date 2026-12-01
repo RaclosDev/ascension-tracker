@@ -70,7 +70,7 @@ export function useAthleteViews(link: CoachClient) {
   const trainingLog = training && link.setup?.services.training !== false;
   const nutritionService = link.setup?.services.nutrition !== false;
   const nutrition = link.permissions.nutrition && nutritionService;
-  const groups = [
+  const every = [
     {
       id: 'entrenamiento',
       label: 'Entrenamiento',
@@ -118,11 +118,14 @@ export function useAthleteViews(link: CoachClient) {
       icon: Settings,
       views: [{ id: 'gestion', label: 'Ajustes del atleta', visible: true }],
     },
-  ]
+  ];
+  const groups = every
     .map((group) => ({ ...group, views: group.views.filter((view) => view.visible) }))
     .filter((group) => group.views.length > 0);
   return {
     groups,
+    /** A section of the file, shown or not: tells a hidden one from an address that never existed. */
+    known: (view: string) => every.some((g) => g.views.some((v) => v.id === view)),
     has: (view: string) => groups.some((g) => g.views.some((v) => v.id === view)),
     /** Views the coach can see in the menu but the athlete has not shared yet. */
     locked: (view: string) =>

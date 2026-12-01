@@ -134,7 +134,11 @@ export function WeekReview({
               </div>
               <aside className="week-review-feedback">
                 <h3 className="week-review-label">Feedback del atleta</h3>
-                {checkins.isPending && <p role="status">Cargando feedback…</p>}
+                {checkins.isPending && (
+                  <p role="status" className="state-loading">
+                    Cargando feedback…
+                  </p>
+                )}
                 {checkins.isError && (
                   <p role="alert">
                     No se pudo cargar el feedback.{' '}

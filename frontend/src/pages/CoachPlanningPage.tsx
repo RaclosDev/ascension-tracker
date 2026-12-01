@@ -131,7 +131,9 @@ function ApplyDialog({ applying, onClose }: { applying: Applying; onClose: () =>
           : 'Elige al atleta. Se abrirá su nutrición para cargar esta pauta y ajustarla antes de publicar.'}
       </p>
       {clients.isLoading ? (
-        <p role="status">Cargando atletas…</p>
+        <p role="status" className="state-loading">
+          Cargando atletas…
+        </p>
       ) : clients.isError ? (
         <p role="alert">No se pudieron cargar tus atletas. Cierra y vuelve a intentarlo.</p>
       ) : allowed.length === 0 ? (

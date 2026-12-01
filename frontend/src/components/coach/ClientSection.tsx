@@ -36,7 +36,7 @@ export function Stat({ label, value }: { label: string; value: string }) {
 }
 
 export function QueryState({ isLoading, isError }: { isLoading: boolean; isError: boolean }) {
-  if (isLoading) return <p style={{ color: 'var(--text-secondary)' }}>Cargando…</p>;
+  if (isLoading) return <p className="state-loading">Cargando…</p>;
   if (isError) return <p role="alert">No se pudieron cargar estos datos.</p>;
   return null;
 }

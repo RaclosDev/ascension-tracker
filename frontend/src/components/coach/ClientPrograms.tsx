@@ -283,7 +283,11 @@ export default function ProgramsSection({
             >
               Asignar
             </button>
-            {programId && selected.isLoading && <p role="status">Cargando vista previa…</p>}
+            {programId && selected.isLoading && (
+              <p role="status" className="state-loading">
+                Cargando vista previa…
+              </p>
+            )}
             {programId && selected.isError && (
               <p role="alert">
                 No se pudo cargar la vista previa.{' '}

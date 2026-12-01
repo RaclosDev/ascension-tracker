@@ -850,3 +850,20 @@ details.block-explain:not([open]) {
     width: min(680px, calc(100% - 10rem - 12px));
   }
 }
+
+/* ---- A block longer than the screen scrolls inside its own list: the views, the block's name
+   and its actions stay where they are. ---- */
+@media (min-width: 1024px) {
+  .block-view > ol.block-weeks {
+    max-height: calc(100dvh - var(--block-chrome, 128px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-medium) transparent;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .block-view {
+    --block-chrome: 204px;
+  }
+}
