@@ -919,3 +919,243 @@
     font-size: 0.94rem;
   }
 }
+
+/* ---- The coach's general panel on a desk takes the measure of the athlete's file: a bar line
+   with the title and what the page needs, 36px controls, 6px corners, one thin frame per block
+   and tabs as one segmented strip. Scoped out of the athlete's file, which has its own layer. ---- */
+@media (min-width: 1024px) {
+  .coach-workspace:not(.coach-student) {
+    gap: 12px;
+  }
+  .coach-workspace:not(.coach-student) > .coach-page-heading {
+    flex-wrap: nowrap;
+    min-height: 46px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .coach-workspace:not(.coach-student) > .coach-page-heading > div:first-child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 14px;
+    min-width: 0;
+  }
+  .coach-workspace:not(.coach-student) > .coach-page-heading h1 {
+    margin: 0;
+    font-size: 1.7rem;
+    line-height: 1.15;
+  }
+  .coach-workspace:not(.coach-student) > .coach-page-heading .coach-description {
+    margin: 0;
+    font-size: 0.85rem;
+    line-height: 1.4;
+  }
+  .coach-workspace:not(.coach-student) :is(.btn, .coach-chip) {
+    min-height: 36px;
+  }
+  .coach-workspace:not(.coach-student) > .coach-page-heading .btn {
+    padding-inline: 14px;
+    font-size: 0.9rem;
+  }
+  .coach-workspace:not(.coach-student) .card {
+    border-radius: 6px;
+  }
+  .coach-workspace:not(.coach-student) .coach-search {
+    min-height: 36px;
+    height: 36px;
+    border-radius: 6px;
+  }
+  .coach-workspace:not(.coach-student) .coach-search input {
+    min-height: 0;
+    height: 34px;
+    font-size: 0.9rem;
+  }
+  .coach-workspace:not(.coach-student) .coach-sort :is(.ui-select, select) {
+    min-height: 36px;
+    height: 36px;
+    border-radius: 6px;
+    font-size: 0.88rem;
+  }
+  .coach-workspace:not(.coach-student) h2 {
+    margin-bottom: 0.5rem;
+  }
+
+  /* Tabs of a page (Seguimientos, Biblioteca): one strip, like the athlete's sections. */
+  .coach-workspace:not(.coach-student) :is(.coach-review-tabs, .coach-library-tabs) {
+    display: inline-flex;
+    flex-wrap: nowrap;
+    gap: 0;
+    width: fit-content;
+    max-width: 100%;
+    overflow: hidden;
+    border: 1px solid var(--wall-line, var(--border-medium));
+    border-radius: 6px;
+  }
+  .coach-workspace:not(.coach-student) :is(.coach-review-tabs, .coach-library-tabs) > * {
+    min-height: 36px;
+    padding: 0 13px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--text-secondary);
+    font-family: var(--font-display);
+    font-size: 0.95rem;
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    box-shadow: none;
+  }
+  .coach-workspace:not(.coach-student) :is(.coach-review-tabs, .coach-library-tabs) > * + * {
+    border-left: 1px solid var(--wall-line, var(--border-medium));
+  }
+  .coach-workspace:not(.coach-student) :is(.coach-review-tabs, .coach-library-tabs) > *:hover {
+    background: var(--bg-glass);
+    color: var(--text-primary);
+  }
+  .coach-workspace:not(.coach-student)
+    :is(.coach-review-tabs, .coach-library-tabs)
+    > :is([aria-selected='true'], [aria-pressed='true'], [aria-current]) {
+    background: var(--wall-active-bg, var(--text-primary));
+    color: var(--wall-active-ink, var(--bg-primary));
+    font-weight: 400;
+  }
+  .coach-workspace:not(.coach-student) :is(.coach-review-tabs, .coach-library-tabs) > * span {
+    font-family: var(--font-main);
+    font-size: 0.74rem;
+    letter-spacing: 0;
+    color: inherit;
+    opacity: 0.75;
+  }
+}
+@media (min-width: 1024px) {
+  /* What is pressed has 6px corners; the pill is left for states that only inform. */
+  .coach-workspace:not(.coach-student) .coach-home-action,
+  .coach-workspace:not(.coach-student) .coach-library-tools .coach-chip {
+    border-radius: 6px;
+  }
+  .coach-workspace:not(.coach-student) .coach-home-column {
+    padding: 0.85rem 1.1rem 0.5rem;
+  }
+  .coach-workspace:not(.coach-student) .coach-home-item {
+    min-height: 48px;
+    padding-block: 0.35rem;
+  }
+  .coach-workspace:not(.coach-student) .coach-home-lifts ul {
+    gap: 8px;
+  }
+  .coach-workspace:not(.coach-student) .coach-section-heading h2 {
+    font-size: 1.15rem;
+  }
+}
+@media (min-width: 1024px) {
+  /* Ajustes del entrenador: its parts are the same segmented strip, above the open one. */
+  .coach-workspace:not(.coach-student) .athlete-manage {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .coach-workspace:not(.coach-student) .athlete-manage-tabs {
+    position: static;
+    flex-direction: row;
+    gap: 0;
+    width: fit-content;
+    max-width: 100%;
+    overflow: hidden;
+    border: 1px solid var(--wall-line, var(--border-medium));
+    border-radius: 6px;
+  }
+  .coach-workspace:not(.coach-student) .athlete-manage-tabs a {
+    min-height: 36px;
+    padding: 0 13px;
+    border: 0;
+    border-radius: 0;
+    color: var(--text-secondary);
+    font-family: var(--font-display);
+    font-size: 0.95rem;
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .coach-workspace:not(.coach-student) .athlete-manage-tabs a + a {
+    border-left: 1px solid var(--wall-line, var(--border-medium));
+  }
+  .coach-workspace:not(.coach-student) .athlete-manage-tabs a:hover {
+    background: var(--bg-glass);
+    color: var(--text-primary);
+  }
+  .coach-workspace:not(.coach-student) .athlete-manage-tabs a[aria-current='page'] {
+    background: var(--wall-active-bg, var(--text-primary));
+    color: var(--wall-active-ink, var(--bg-primary));
+  }
+  .coach-workspace:not(.coach-student) .athlete-manage-panel {
+    max-width: 860px;
+    gap: 12px;
+  }
+  .coach-workspace:not(.coach-student) .athlete-manage .card {
+    padding: 14px 16px 16px;
+  }
+  .coach-workspace:not(.coach-student) .athlete-manage .card h2 {
+    margin: 0 0 2px;
+    font-family: var(--font-main);
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .coach-workspace:not(.coach-student) .athlete-manage .card :is(.coach-description, p) {
+    max-width: 72ch;
+    font-size: 0.86rem;
+    line-height: 1.45;
+  }
+  .coach-workspace:not(.coach-student) .athlete-manage .card label {
+    font-size: 0.86rem;
+  }
+  .coach-workspace:not(.coach-student)
+    .athlete-manage
+    .card
+    :is(select, input:not([type='checkbox'], [type='radio'])) {
+    min-height: 36px;
+    height: 36px;
+    padding-block: 0;
+    font-size: 0.9rem;
+  }
+  .coach-workspace:not(.coach-student) .athlete-manage .card textarea {
+    font-size: 0.9rem;
+    line-height: 1.45;
+  }
+  /* The roster: a row an athlete, slim enough for a long list. */
+  .coach-workspace:not(.coach-student) .coach-roster-table td {
+    padding-block: 8px;
+  }
+  .coach-workspace:not(.coach-student) .coach-roster-table th {
+    padding-block: 9px;
+  }
+}
+@media (min-width: 1024px) {
+  .coach-workspace:not(.coach-student) .athlete-manage .card .ui-select {
+    min-height: 36px;
+    height: 36px;
+    font-size: 0.9rem;
+  }
+  .coach-workspace:not(.coach-student) .athlete-manage .card .btn {
+    min-height: 36px;
+    padding-block: 0;
+  }
+  .coach-workspace:not(.coach-student) .athlete-manage .card label:has(> input[type='checkbox']) {
+    min-height: 32px;
+  }
+  .coach-workspace:not(.coach-student) .athlete-manage .card fieldset {
+    gap: 8px;
+  }
+  .coach-workspace:not(.coach-student)
+    .athlete-manage
+    .card
+    label:has(> input[type='checkbox'])
+    + label:has(> input[type='checkbox']) {
+    margin-top: -8px;
+  }
+  .coach-workspace:not(.coach-student) .athlete-manage .card form {
+    gap: 12px;
+  }
+}
