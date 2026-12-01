@@ -4450,6 +4450,23 @@
     border-radius: 6px;
     background: var(--bg-card);
   }
+  /* A programme is one row inside that frame: what it is on the left, what to do with it on
+     the right, both clear of the frame's edge. */
+  .athlete-main .pg-list > .pg-item,
+  .athlete-main .pg-list > .pg-item:first-child,
+  .athlete-main .pg-list > .pg-item:last-child {
+    padding: 12px 16px;
+  }
+  .athlete-main .pg-item-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px 20px;
+  }
+  .athlete-main .pg-item-text strong {
+    font-weight: 400;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+  }
   .athlete-main .pg-preview {
     margin-top: 4px;
   }
