@@ -12,6 +12,24 @@ import { weekRange, type DropProps } from './AthleteCalendar';
  */
 const EXERCISE_DRAG = 'application/x-ascension-exercise';
 
+/**
+ * What travels with the pointer: a small card with the exercise, instead of the browser's
+ * washed-out copy of the whole row.
+ */
+function carry(e: DragEvent, name: string, dose: string) {
+  const card = document.createElement('div');
+  card.className = 'wg-carry';
+  const title = document.createElement('b');
+  title.textContent = name;
+  const detail = document.createElement('span');
+  detail.textContent = dose;
+  card.append(title, detail);
+  document.body.append(card);
+  e.dataTransfer.setDragImage(card, 16, 18);
+  // The browser copies it on this tick; it has no business staying in the page.
+  setTimeout(() => card.remove(), 0);
+}
+
 export function WeekGrid({
   week,
   sessionOf,
@@ -51,11 +69,13 @@ export function WeekGrid({
   const blank = week.days.every((day) => !sessionOf(day.dayIndex));
   // Dragging one exercise: where it would land, to draw the line there.
   const [target, setTarget] = useState<{ day: number; at: number | null } | null>(null);
+  const [lifted, setLifted] = useState<{ day: number; index: number } | null>(null);
   const canMove = editable && !!onMoveExercise;
   const carried = (e: DragEvent) => e.dataTransfer.types.includes(EXERCISE_DRAG);
   const land = (e: DragEvent, toDay: number, at?: number) => {
     const data = e.dataTransfer.getData(EXERCISE_DRAG);
     setTarget(null);
+    setLifted(null);
     if (!data) return;
     e.preventDefault();
     e.stopPropagation();
@@ -156,10 +176,25 @@ export function WeekGrid({
                                     JSON.stringify({ day: day.dayIndex, index: i }),
                                   );
                                   e.dataTransfer.effectAllowed = 'move';
+                                  carry(
+                                    e,
+                                    exercise.exerciseName || exercise.exerciseId,
+                                    doseText(exercise),
+                                  );
+                                  // After the browser has taken its picture, the row left behind fades.
+                                  requestAnimationFrame(() =>
+                                    setLifted({ day: day.dayIndex, index: i }),
+                                  );
                                 }
                               : undefined
                           }
-                          onDragEnd={() => setTarget(null)}
+                          data-lifted={
+                            lifted?.day === day.dayIndex && lifted.index === i ? '' : undefined
+                          }
+                          onDragEnd={() => {
+                            setTarget(null);
+                            setLifted(null);
+                          }}
                           onDragOver={
                             canMove
                               ? (e) => {
