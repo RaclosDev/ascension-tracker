@@ -61,7 +61,7 @@ PARA ENTRENADORES
 PRIVACIDAD
 Tus datos de salud solo se usan con tu consentimiento explícito y nunca se venden ni se usan para publicidad. Puedes descargarlos o borrar tu cuenta desde los ajustes.
 
-Entra con tu cuenta de Google, con email y contraseña o con una llave de acceso.
+Entra con tu cuenta de Google o con una llave de acceso.
 
 Ascension no es un producto sanitario ni sustituye el consejo de un profesional de la salud.
 ```
@@ -87,9 +87,12 @@ Orden recomendado: 01 inicio, 02 entreno en curso, 03 nutrición, 04 progreso de
 Hay que dar a Google una cuenta de prueba con la que entrar:
 
 - «Toda la funcionalidad está disponible sin restricciones especiales» → **No**: hace falta iniciar sesión.
-- Instrucciones: «Abre la app, pulsa "Crear cuenta", o entra con email y contraseña con la cuenta de
-  prueba. Para el modo entrenador: menú → Modo entrenador.» Crea antes una cuenta de prueba con email
-  y contraseña (con el email verificado) y pon sus credenciales en el formulario de Play Console.
+- Cuenta: `revision-play@ascension.raclos.es`, creada directamente en la base de datos con el email
+  verificado (en producción no hay proveedor de correo, así que el registro con email no está
+  disponible). La contraseña está en `%USERPROFILE%\claves-android\ascension\cuenta-revision-play.txt`.
+- Instrucciones (en inglés, como pide Play): «On the sign-in screen, type the email and password above
+  and tap "Iniciar sesión" (the app is in Spanish). On first use, accept the health-data consent to
+  continue. The app has no payments, subscriptions or ads.»
 
 ### Anuncios
 
