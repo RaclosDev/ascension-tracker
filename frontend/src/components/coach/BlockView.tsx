@@ -57,8 +57,8 @@ const BLOCK_STEPS = (
       vez todas las que estén completas.
     </li>
     <li>
-      <strong>Cierra.</strong> Abajo se suman las series por grupo muscular de cada semana, y en la
-      última el seguimiento del atleta añade dos preguntas de fin de bloque.
+      <strong>Cierra.</strong> «Series por músculo» suma las series de cada grupo muscular semana a
+      semana, y en la última el seguimiento del atleta añade dos preguntas de fin de bloque.
     </li>
   </ol>
 );
@@ -71,6 +71,8 @@ export function BlockView({ link, lead, onOpenWeek }: Props) {
   const [range, setRange] = useState<{ from: string; count: number } | null>(null);
   const [panel, setPanel] = useState<'block' | 'library' | null>(null);
   const [repeating, setRepeating] = useState<string | null>(null);
+  // The weeks and the load they add up to are two readings of the block: one on screen at a time.
+  const [mode, setMode] = useState<'weeks' | 'load'>('weeks');
   const [targets, setTargets] = useState<string[]>([]);
   const [name, setName] = useState('');
   const [start, setStart] = useState('');
@@ -258,6 +260,17 @@ export function BlockView({ link, lead, onOpenWeek }: Props) {
         </div>
       )}
 
+      {load.groups.length > 0 && (
+        <div className="block-modes" role="group" aria-label="Qué ver del bloque">
+          <button type="button" aria-pressed={mode === 'weeks'} onClick={() => setMode('weeks')}>
+            Semanas
+          </button>
+          <button type="button" aria-pressed={mode === 'load'} onClick={() => setMode('load')}>
+            Series por músculo
+          </button>
+        </div>
+      )}
+
       {canEdit && (
         <div className="block-actions">
           {ready.length ? (
@@ -435,7 +448,7 @@ export function BlockView({ link, lead, onOpenWeek }: Props) {
         </form>
       )}
 
-      <ol className="block-weeks">
+      <ol className="block-weeks" hidden={mode === 'load' && load.groups.length > 0}>
         {weeks.map((week, index) => {
           const state = weekState(week, today);
           const editable = canEdit && week.weekStart >= today;
@@ -658,7 +671,7 @@ export function BlockView({ link, lead, onOpenWeek }: Props) {
       </ol>
 
       {load.groups.length > 0 && (
-        <section className="block-load" aria-labelledby="block-load-title">
+        <section className="block-load" aria-labelledby="block-load-title" hidden={mode !== 'load'}>
           <h3 id="block-load-title">Series por grupo muscular y semana</h3>
           <p>Cuanto más marcada la celda, más series de ese grupo en esa semana.</p>
           <div className="block-load-scroll">

@@ -506,3 +506,289 @@ details.block-explain:not([open]) {
     text-underline-offset: 3px;
   }
 }
+
+/* ---- Two readings of the block, one at a time: its weeks, or the sets they add up to. ---- */
+.block-modes {
+  display: inline-flex;
+  width: fit-content;
+  overflow: hidden;
+  border: 1px solid var(--border-medium);
+  border-radius: 6px;
+}
+.block-modes button {
+  min-height: 36px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.block-modes button + button {
+  border-left: 1px solid var(--border-medium);
+}
+.block-modes button:hover {
+  background: var(--bg-glass);
+  color: var(--text-primary);
+}
+.block-modes button[aria-pressed='true'] {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  box-shadow: inset 0 -2px 0 var(--accent-primary);
+}
+.block-modes button:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: -2px;
+}
+.block-weeks[hidden],
+.block-load[hidden] {
+  display: none;
+}
+
+/* ---- Desktop: the whole block on one screen. Line one: views, the block's name and its range.
+   Line two: what to do with it and which reading is up. Then the weeks, each a slim row: who it
+   is and its controls on the left, the seven days on the right. ---- */
+@media (min-width: 1100px) {
+  .block-view {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 10px 14px;
+  }
+  .block-view > * {
+    grid-column: 1 / -1;
+  }
+  .block-view > .week-bar {
+    grid-column: 1;
+    grid-row: 1;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .block-view > .block-head {
+    grid-column: 2 / -1;
+    grid-row: 1;
+    flex-wrap: nowrap;
+    min-height: 46px;
+  }
+  .block-view::after {
+    content: '';
+    grid-column: 1 / -1;
+    grid-row: 1;
+    align-self: end;
+    margin-bottom: -6px;
+    border-bottom: 1px solid var(--border-subtle);
+    pointer-events: none;
+  }
+  .block-head-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 12px;
+    padding-left: 6px;
+  }
+  .block-head h3 {
+    font-size: 1.1rem;
+    white-space: nowrap;
+  }
+  .block-range select {
+    width: 8.5rem;
+    min-height: 36px;
+    height: 36px;
+  }
+  .block-view > .block-actions {
+    grid-column: 1 / 3;
+    grid-row: 2;
+  }
+  .block-view > .block-modes {
+    grid-column: 4;
+    grid-row: 2;
+  }
+  .block-view > details.block-explain {
+    position: relative;
+    grid-column: 3;
+    grid-row: 2;
+    justify-self: end;
+  }
+  /* Opened, the four steps drop over the weeks instead of pushing them down. */
+  .block-view > details.block-explain[open] {
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+  }
+  .block-view > details.block-explain[open] summary {
+    display: inline-flex;
+    min-height: 28px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .block-view > details.block-explain[open] ol {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 5;
+    width: min(760px, 52vw);
+    margin: 0;
+    padding: 14px 16px;
+    border: 1px solid var(--border-medium);
+    border-radius: 6px;
+    background: var(--bg-card);
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.35);
+  }
+  .block-actions .btn-secondary {
+    border-color: transparent;
+    color: var(--text-secondary);
+  }
+  .block-actions .btn-secondary:hover:not(:disabled),
+  .block-actions .btn-secondary[aria-expanded='true'] {
+    background: var(--bg-glass);
+    color: var(--text-primary);
+  }
+  .block-uptodate {
+    min-height: 36px;
+    font-size: 0.88rem;
+  }
+
+  .block-week {
+    grid-template-columns: 11.5rem minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    gap: 4px 16px;
+    padding: 10px 0;
+  }
+  .block-week-head {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .block-week-open {
+    grid-template-columns: auto 1fr;
+    align-items: baseline;
+    gap: 0 8px;
+  }
+  .block-week-open strong {
+    font-size: 0.95rem;
+  }
+  .block-week-open span {
+    font-size: 0.8rem;
+  }
+  .block-week-state span {
+    padding: 1px 7px;
+    font-size: 0.7rem;
+  }
+  .block-week-intent {
+    grid-column: 1;
+    grid-row: 2;
+    padding-top: 4px;
+  }
+  .block-week-intent > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .block-week-intent select {
+    min-height: 32px;
+    height: 32px;
+    max-width: none;
+    font-size: 0.84rem;
+  }
+  .block-week > .block-days,
+  .block-week > .block-days-empty {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    align-self: stretch;
+  }
+  .block-week-foot {
+    grid-column: 1;
+    grid-row: 3;
+    align-content: start;
+  }
+  .block-week-foot p {
+    font-size: 0.76rem;
+    line-height: 1.35;
+  }
+  .block-link {
+    min-height: 28px;
+    font-size: 0.8rem;
+  }
+  .block-week-actions .block-link {
+    min-width: 0;
+  }
+  .block-days li {
+    padding: 6px 9px;
+    gap: 1px;
+  }
+  .block-days strong {
+    font-size: 0.84rem;
+  }
+  .block-load-scroll {
+    border-radius: 6px;
+  }
+  .block-load th,
+  .block-load td {
+    padding: 5px 10px;
+  }
+  .block-load h3 {
+    font-family: var(--font-main);
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 0;
+  }
+}
+@media (min-width: 1100px) {
+  /* The views strip sits where it sits in the week, so switching does not make it jump. */
+  .block-view {
+    padding-top: 5px;
+  }
+}
+@media (min-width: 1100px) {
+  /* Editing the block or saving it drops a sheet over the weeks: nothing below moves. */
+  .block-view {
+    position: relative;
+  }
+  .block-view > .block-panel {
+    position: absolute;
+    top: 108px;
+    left: 0;
+    z-index: 5;
+    width: min(680px, 100%);
+    padding: 14px 16px;
+    border-radius: 6px;
+    background: var(--bg-card);
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.35);
+  }
+  .block-panel :is(input, select).form-input {
+    min-height: 36px;
+    height: 36px;
+  }
+  .block-panel-actions .btn {
+    min-height: 36px;
+  }
+}
+@media (min-width: 1100px) {
+  /* «Repetir en…» opens beside its week, over the days, and moves nothing either. */
+  .block-week {
+    position: relative;
+  }
+  .block-week > .block-repeat {
+    position: absolute;
+    top: 8px;
+    left: calc(11.5rem + 16px);
+    z-index: 5;
+    width: min(680px, calc(100% - 11.5rem - 16px));
+    padding: 12px 16px;
+    border-radius: 6px;
+    background: var(--bg-card);
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.35);
+  }
+  .block-week:last-child:not(:first-child) > .block-repeat {
+    top: auto;
+    bottom: 8px;
+  }
+  .block-repeat fieldset label {
+    min-height: 32px;
+    font-size: 0.86rem;
+  }
+}
