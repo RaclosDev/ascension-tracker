@@ -1865,3 +1865,105 @@
     min-width: 8.6rem;
   }
 }
+
+/* ---- The athlete's latest sessions with the open exercise, beside its set table. ---- */
+.set-trend {
+  display: none;
+}
+@media (min-width: 1100px) {
+  .week-editor .cal-body[data-panel='wide'] .cal-day-body:not([data-wide]) .set-card {
+    grid-template-columns: max-content minmax(260px, 440px);
+    grid-auto-flow: row dense;
+    column-gap: 48px;
+  }
+  .week-editor .cal-body[data-panel='wide'] .cal-day-body:not([data-wide]) .set-card > * {
+    grid-column: 1 / -1;
+  }
+  .week-editor .cal-body[data-panel='wide'] .cal-day-body:not([data-wide]) .set-card > .set-rows,
+  .week-editor .cal-body[data-panel='wide'] .cal-day-body:not([data-wide]) .set-card > .set-add {
+    grid-column: 1;
+  }
+  .week-editor
+    .cal-body[data-panel='wide']
+    .cal-day-body:not([data-wide])
+    .set-trend:not([hidden]) {
+    display: block;
+    grid-column: 2;
+    grid-row: span 2;
+    align-self: start;
+    padding-left: 24px;
+    border-left: 1px solid var(--border-subtle);
+  }
+  .set-trend h4 {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 0 8px;
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+  .set-trend h4 span {
+    color: var(--text-secondary);
+    font-weight: 600;
+  }
+  .set-trend h4 span[data-up] {
+    color: var(--text-primary);
+  }
+  .set-trend ol {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .set-trend li {
+    display: grid;
+    grid-template-columns: 52px minmax(40px, 1fr) max-content minmax(0, max-content);
+    align-items: center;
+    gap: 10px;
+    min-height: 30px;
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .set-trend time {
+    color: var(--text-secondary);
+  }
+  .set-trend-bar {
+    height: 6px;
+    border-radius: 3px;
+    background: rgb(255 255 255 / 0.06);
+    overflow: hidden;
+  }
+  .set-trend-bar i {
+    display: block;
+    height: 100%;
+    border-radius: 3px;
+    background: var(--text-secondary);
+  }
+  .set-trend li:first-child .set-trend-bar i {
+    background: var(--accent-primary);
+  }
+  .set-trend b {
+    font-weight: 600;
+    text-align: right;
+  }
+  .set-trend small {
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+}
+
+/* With a panel beside the day, the day's arrows stay over the day and leave the panel its own close. */
+@container daypanel (min-width: 980px) {
+  .week-editor
+    .cal-body[data-panel='wide']
+    .week-panel:has(.cal-day-body[data-wide] .day-session)
+    > .week-panel-head {
+    right: calc(400px + 24px + 10px);
+  }
+}

@@ -167,3 +167,16 @@
   outline: 2px solid var(--accent-primary);
   outline-offset: 1px;
 }
+
+/* One frame for the search: the field's own border and focus ring would draw a box inside the box. */
+.exs .exs-field input[type='search'],
+.exs .exs-field input[type='search']:focus,
+.exs .exs-field input[type='search']:focus-visible {
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  background: none !important;
+}
+.exs-field {
+  border-radius: 6px;
+}

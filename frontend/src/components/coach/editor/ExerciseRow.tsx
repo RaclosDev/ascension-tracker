@@ -16,6 +16,9 @@ import type { PrescribedLoad, ProgramExercise, SetTarget } from '@/lib/coach/coa
 import { effortOf, parseReps, repsText, rowsOf, withRows } from '@/lib/coach/prescription';
 import { restLabel } from '@/lib/coach/today';
 import type { WorkoutSet } from '@/lib/workout/types';
+import type { ExerciseUse } from '@/lib/coach/exerciseHistory';
+
+type ExerciseUseRecent = ExerciseUse['recent'];
 import type { EffortMethod } from '@/lib/coach/prescription';
 import { AthleteHistory, usePrescribing } from './prescribing';
 import { Select } from '@/components/ui/select';
@@ -161,6 +164,47 @@ function PastSet({
   );
 }
 
+/** The athlete's latest sessions with this exercise: top load as a bar, reps beside it. */
+function Trend({
+  sessions,
+  hidden,
+}: {
+  sessions: NonNullable<ExerciseUseRecent>;
+  hidden: boolean;
+}) {
+  const rows = sessions.map((session) => {
+    const weights = session.sets.map((set) => Number(set.weight) || 0);
+    return {
+      date: session.date,
+      top: Math.max(0, ...weights),
+      low: Math.min(...weights),
+      reps: session.sets.map((set) => set.reps || '–').join(' · '),
+    };
+  });
+  const max = Math.max(...rows.map((row) => row.top));
+  return (
+    <aside className="set-trend" hidden={hidden} aria-label="Últimas sesiones con este ejercicio">
+      <h4>Últimas sesiones · carga más alta y repeticiones</h4>
+      <ol>
+        {rows.map((row) => (
+          <li key={row.date}>
+            <time>{format(row.date, 'd MMM', { locale: es })}</time>
+            <span className="set-trend-bar" aria-hidden="true">
+              <i style={{ width: max > 0 ? `${Math.max(4, (row.top / max) * 100)}%` : 0 }} />
+            </span>
+            <b>
+              {row.top > 0
+                ? `${row.low !== row.top ? `${formatAmount(row.low)}–` : ''}${formatAmount(row.top)} kg`
+                : 'Sin carga'}
+            </b>
+            <small>{row.reps} reps</small>
+          </li>
+        ))}
+      </ol>
+    </aside>
+  );
+}
+
 export function ExerciseRow({
   drag,
   index,
@@ -201,9 +245,8 @@ export function ExerciseRow({
   // Grip and machine only matter for some exercises: two empty tags on every card were noise.
   const [variants, setVariants] = useState(false);
   const askVariant = variants || !!exercise.variantGrip || !!exercise.variantMachine;
-  const last = useContext(AthleteHistory).find(
-    (use) => use.exerciseId === exercise.exerciseId,
-  )?.last;
+  const use = useContext(AthleteHistory).find((item) => item.exerciseId === exercise.exerciseId);
+  const last = use?.last;
   const versus = !!detail && !!last;
   const folded = !!compact && !open;
   const [openSet, setOpenSet] = useState<number | null>(null);
@@ -696,6 +739,7 @@ export function ExerciseRow({
         })}
       </div>
 
+      {detail && use && <Trend sessions={use.recent} hidden={folded} />}
       {problem && (
         <p className="set-problem" role="status">
           {problem}

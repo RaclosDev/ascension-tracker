@@ -13,17 +13,23 @@ export interface ExerciseUse {
   /** Sessions it appears in. */
   times: number;
   last: LastDone;
+  /** The latest sessions with it, newest first: the trend a coach reads before the next load. */
+  recent: LastDone[];
 }
+
+const RECENT = 5;
 
 const worked = (set: WorkoutSet) =>
   set.completed && set.type !== 'warmup' && !!(set.weight || set.reps);
 
+const kilos = (weight: WorkoutSet['weight']) => String(weight).replace('.', ',');
+
 /** "80 kg × 6", or only the part the athlete logged. */
 export const setText = (set: WorkoutSet) =>
   set.weight && set.reps
-    ? `${set.weight} kg × ${set.reps}`
+    ? `${kilos(set.weight)} kg × ${set.reps}`
     : set.weight
-      ? `${set.weight} kg`
+      ? `${kilos(set.weight)} kg`
       : `${set.reps} reps`;
 
 /** The heaviest set of a session: what a coach looks at before writing the next load. */
@@ -42,12 +48,16 @@ export function exerciseUse(history: CompletedWorkout[]): ExerciseUse[] {
       const sets = exercise.sets.filter(worked);
       if (!sets.length) continue;
       const use = uses.get(exercise.exerciseId);
-      if (use) use.times++;
-      else
+      const done = { date: workout.startedAt, variant: exercise.variant, sets };
+      if (use) {
+        use.times++;
+        if (use.recent.length < RECENT) use.recent.push(done);
+      } else
         uses.set(exercise.exerciseId, {
           exerciseId: exercise.exerciseId,
           times: 1,
-          last: { date: workout.startedAt, variant: exercise.variant, sets },
+          last: done,
+          recent: [done],
         });
     }
   return [...uses.values()].sort((a, b) => b.times - a.times || b.last.date - a.last.date);
