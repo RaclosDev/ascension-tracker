@@ -76,10 +76,12 @@ versiones anteriores vean el aviso.
   lleva la SHA-256 de la clave original (`2D:CC…`), la clásica actual (`A9:0A…`), la poscuántica
   (`60:A1…`) y la de subida (`EE:02…`).
 - **Clientes OAuth de Android** (proyecto `miporra`, el mismo que el cliente web de Ascension): uno
-  por cada SHA-1 (Play clásica `9F:80…`, Play poscuántica `B6:07…`, Play original `81:F1…` y clave
+  por cada SHA-1 (Play clásica `9F:80…`, Play poscuántica `B6:07…`, Play original `70:FA…`, que es con la que Play firma hoy los APK; hay otro cliente con `81:F1…`, una huella equivocada que no sirve y clave
   de subida `C5:30…`). Si falta el de la clave con la que Google firma la app instalada, «Continuar
   con Google» falla (en la web sale el error de Android, p. ej. «Developer console is not set up
-  correctly»). La pantalla de consentimiento del proyecto tiene que estar «En producción»: en
+  correctly»). Para saber con qué clave está firmada la app instalada: `adb shell pm path
+  es.raclos.ascension.twa`, `adb pull` de ese APK y `apksigner verify --print-certs` (SHA-1 del
+  «Signer #1»). La pantalla de consentimiento del proyecto tiene que estar «En producción»: en
   «Prueba» solo entran los usuarios de prueba. No hay que copiar los id de los clientes en ningún
   sitio: la app pide el token para el cliente web (`native-login/GoogleSignInActivity.java`) y el
   backend lo valida como siempre.
