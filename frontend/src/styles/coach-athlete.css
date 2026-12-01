@@ -4495,3 +4495,138 @@
     width: 360px;
   }
 }
+
+/* ---- Section tabs (Powerlifting, Ajustes del atleta) take the look of the planning's views:
+   one segmented strip on the bar line. ---- */
+@media (min-width: 1024px) {
+  .athlete-main .athlete-manage-tabs {
+    position: static;
+    flex-direction: row;
+    gap: 0;
+    width: fit-content;
+    max-width: 100%;
+    overflow: hidden;
+    border: 1px solid var(--wall-line, var(--border-medium));
+    border-radius: 6px;
+  }
+  .athlete-main .athlete-manage-tabs a {
+    min-height: 36px;
+    padding: 0 13px;
+    border: 0;
+    border-radius: 0;
+    color: var(--text-secondary);
+    font-family: var(--font-display);
+    font-size: 0.95rem;
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .athlete-main .athlete-manage-tabs a + a {
+    border-left: 1px solid var(--wall-line, var(--border-medium));
+  }
+  .athlete-main .athlete-manage-tabs a:hover {
+    background: var(--bg-glass);
+    color: var(--text-primary);
+  }
+  .athlete-main .athlete-manage-tabs a[aria-current='page'] {
+    background: var(--wall-active-bg, var(--text-primary));
+    color: var(--wall-active-ink, var(--bg-primary));
+  }
+  .athlete-main:has(.athlete-manage) {
+    padding-top: 8px;
+  }
+  /* Powerlifting: tabs, the next meet and its settings share the bar line. */
+  .athlete-main .pw-head {
+    flex-wrap: nowrap;
+    align-items: center;
+    min-height: 46px;
+    margin-top: 7px;
+    padding-bottom: 8px;
+  }
+  .athlete-main .pw-head-side {
+    flex-wrap: nowrap;
+    min-width: 0;
+    padding: 0;
+  }
+  .athlete-main .pw-head-next {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .athlete-main .pw-settings-link {
+    flex: none;
+    min-height: 32px;
+    padding: 0 10px;
+    border-color: transparent;
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+  }
+  .athlete-main .pw-settings-link:hover {
+    background: var(--bg-glass);
+    color: var(--text-primary);
+  }
+  /* Nothing to save: no bar. With changes it is a thin strip, not a floating slab. */
+  .athlete-main .pw-save:not(:has(.btn-secondary, [role='alert'], [role='status'])) {
+    display: none;
+  }
+  .athlete-main .pw-save {
+    padding: 8px 10px 8px 14px;
+    border-radius: 6px;
+    box-shadow: none;
+  }
+}
+@media (min-width: 1024px) {
+  .athlete-main .athlete-manage .athlete-manage-tabs a[aria-current='page'],
+  .athlete-main .pw-head .athlete-manage-tabs a[aria-current='page'] {
+    border-bottom: 0;
+    background: var(--wall-active-bg, var(--text-primary));
+    color: var(--wall-active-ink, var(--bg-primary));
+  }
+  .athlete-main .athlete-manage > .athlete-manage-tabs {
+    margin: 7px 0 12px;
+  }
+  .athlete-main .athlete-manage:has(> .athlete-manage-tabs)::before {
+    content: none;
+  }
+}
+
+/* ---- Powerlifting, content: 6px corners, references that are read whole, links you can hit. ---- */
+@media (min-width: 1024px) {
+  .athlete-main .pw :is(.pw-col, .pw-strip, .pw-tm-field, .pw-card, .card) {
+    border-radius: 6px;
+  }
+  .athlete-main .pw .pw-mark {
+    grid-template-columns: 4.75rem minmax(0, 1fr) auto;
+    gap: 10px;
+    min-height: 48px;
+    padding: 6px 14px;
+  }
+  .athlete-main .pw .pw-mark-kg {
+    font-size: 1.3rem;
+  }
+  .athlete-main .pw .pw-mark-ref {
+    display: -webkit-box;
+    overflow: hidden;
+    line-height: 1.25;
+    text-overflow: clip;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .athlete-main .pw .pw-col-add .btn {
+    min-height: 32px;
+    border-color: var(--border-subtle);
+    font-size: 0.8rem;
+  }
+  .athlete-main .pw .pw-board-hint {
+    max-width: none;
+    color: var(--text-muted);
+    font-size: 0.78rem;
+  }
+  .athlete-main .pw a:not(.btn, .athlete-manage-tabs a, .pw-settings-link) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
+  }
+}
