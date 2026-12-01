@@ -1124,11 +1124,12 @@ export function WeekEditor({
               {view === 'day' && !focused && (
                 <button
                   type="button"
-                  className="btn btn-secondary week-panel-wide"
-                  title="Pliega el calendario y abre la sesión a lo ancho, con los ejercicios al lado"
+                  className="set-icon week-panel-wide"
+                  aria-label="Ampliar"
+                  title="Ampliar: pliega el calendario y abre la sesión a lo ancho"
                   onClick={() => onWide(true)}
                 >
-                  <Maximize2 size={14} aria-hidden /> Ampliar
+                  <Maximize2 size={16} aria-hidden />
                 </button>
               )}
               <button

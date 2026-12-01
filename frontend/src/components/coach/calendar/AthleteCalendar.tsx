@@ -175,7 +175,9 @@ export function AthleteCalendar({
                             {day.session.name || 'Sesión'}
                           </span>
                           <small>
-                            {day.session.exercises.length} ej · {sets(day)} series
+                            <span>{day.session.exercises.length} ej</span>
+                            <i> · </i>
+                            <span>{sets(day)} series</span>
                             {missed ? ' · sin registrar' : ''}
                           </small>
                         </span>
