@@ -233,6 +233,8 @@ export function WeekEditor({
   const [openEx, setOpenEx] = useState<number | 'all' | null>(0);
   const [adding, setAdding] = useState(false);
   const openDay = (next: number, exercise: number | 'all' | null = 0) => {
+    // Picking a day or an exercise takes the screen back from the exercise picker.
+    setAdding(false);
     setOpenEx(exercise);
     onSelect(saved.weekStart, next);
   };
@@ -1120,7 +1122,8 @@ export function WeekEditor({
               <AthleteHistory.Provider value={history}>
                 <div
                   className="week-panel-body cal-day-body"
-                  data-wide={focused && (adding || panel) ? '' : undefined}
+                  data-wide={focused && panel ? '' : undefined}
+                  data-adding={focused && adding && !panel ? '' : undefined}
                 >
                   <div className="cal-day-main" {...(focused ? dropTarget(day) : {})}>
                     <fieldset disabled={locked} className="cal-fieldset">
@@ -1200,9 +1203,12 @@ export function WeekEditor({
                           current={session?.exercises.map((exercise) => exercise.exerciseId) ?? []}
                           disabled={locked}
                           dragType={DRAG_TYPE}
-                          onAdd={(exercise) =>
-                            addExercises(day, [newExercise(exercise.id, exercise.name)])
-                          }
+                          wide={!panel}
+                          onAdd={(exercise) => {
+                            addExercises(day, [newExercise(exercise.id, exercise.name)]);
+                            // The picker covered the session: step aside so the new exercise shows.
+                            if (!panel) setAdding(false);
+                          }}
                         />
                       </div>
                       {panelBodies}

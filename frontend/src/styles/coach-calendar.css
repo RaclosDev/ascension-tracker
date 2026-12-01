@@ -2185,3 +2185,50 @@
     transition: none;
   }
 }
+
+/* ---- Adding an exercise takes the session's place across its whole width: the search and the
+   coach's favourites on one side, what this athlete already trains on the other. ---- */
+.ex-own {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  min-width: 0;
+}
+@media (min-width: 1100px) {
+  .week-editor
+    .cal-body[data-panel='wide']
+    .cal-day-body[data-adding]
+    :is(.day-list, .day-list-empty, .day-add) {
+    display: none;
+  }
+  .week-editor .cal-body[data-panel='wide'] .cal-day-body[data-adding] .week-support {
+    position: static;
+    max-height: none;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-subtle);
+    overflow: visible;
+  }
+  .week-editor .cal-body[data-panel='wide'] .cal-day-body[data-adding] .week-support-head strong {
+    font-size: 1rem;
+  }
+  .ex-panel[data-across] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 40px;
+  }
+  .ex-panel[data-across] .ex-own {
+    padding-left: 40px;
+    border-left: 1px solid var(--border-subtle);
+  }
+  .ex-panel[data-across] .ex-own > .ex-group:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+  /* Two short lists side by side read faster than one long one. */
+  .ex-panel[data-across] :is(.exs-results, .ex-group ul) {
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    column-gap: 16px;
+  }
+  .ex-panel[data-across] .exs-field {
+    max-width: 460px;
+  }
+}
