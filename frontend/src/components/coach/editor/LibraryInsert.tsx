@@ -1,15 +1,17 @@
 import { defaultItem, useLibraryItems, useSaveLibraryItem } from '@/lib/coach/library';
 import { useState } from 'react';
+import { Star } from 'lucide-react';
 import {
   useCoachPrograms,
   useCoachProgram,
-  type Program,
   type ProgramDay,
   type ProgramExercise,
 } from '@/lib/coach/coachPrograms';
 import { WEEKDAY_LABELS } from '@/lib/coach/weekdays';
 import { Select } from '@/components/ui/select';
+import { doseText } from '@/lib/coach/prescription';
 
+/** The coach's templates on one side, the sessions of the chosen one on the other, ready to add. */
 export function LibraryInsert({
   onInsert,
   onAddExercises,
@@ -21,207 +23,228 @@ export function LibraryInsert({
   const library = useCoachPrograms();
   const [id, setId] = useState('');
   const source = useCoachProgram(id || null);
-  const [day, setDay] = useState('0');
-  const [target, setTarget] = useState(1);
-  const [mode, setMode] = useState('session');
-  const [picked, setPicked] = useState<number[]>([]);
+  /** Where each session of the template goes, and which of its exercises were ticked. */
+  const [targets, setTargets] = useState<Record<number, number>>({});
+  const [picked, setPicked] = useState<Record<number, number[]>>({});
   const [query, setQuery] = useState('');
   const [favorites, setFavorites] = useState(false);
   const [maxMinutes, setMaxMinutes] = useState('');
   const items = useLibraryItems();
   const track = useSaveLibraryItem();
   const itemFor = (id: string) => items.data?.find((i) => i.type === 'PROGRAM' && i.id === id);
-  const selected = source.data?.days[Number(day)];
-  const insert = (program: Program) => {
-    if (!selected) return;
+  const used = () => {
     if (items.isSuccess)
       track.mutate({ ...defaultItem('PROGRAM', id), ...itemFor(id), used: true });
-    if (mode === 'exercises') {
-      onAddExercises(
-        target,
-        selected.exercises.filter((_, i) => picked.includes(i)),
-      );
-      setPicked([]);
-      return;
-    }
-    const days =
-      mode === 'week' ? program.days.filter((d) => d.week === selected.week) : [selected];
-    onInsert(
-      structuredClone(days).map((d) => ({
-        ...d,
-        week: 1,
-        dayIndex: mode === 'week' ? d.dayIndex : target,
-      })),
-    );
   };
+  const ready = (library.data ?? []).filter((p) => p.status !== 'DRAFT');
+  const templates = ready
+    .filter(
+      (p) =>
+        (!maxMinutes ||
+          (itemFor(p.id)?.minutes != null && itemFor(p.id)!.minutes! <= Number(maxMinutes))) &&
+        [p.name, ...(itemFor(p.id)?.tags ?? []), itemFor(p.id)?.equipment ?? '']
+          .join(' ')
+          .toLocaleLowerCase()
+          .includes(query.toLocaleLowerCase()) &&
+        (!favorites || itemFor(p.id)?.favorite),
+    )
+    .sort(
+      (a, b) =>
+        Number(!!itemFor(b.id)?.favorite) - Number(!!itemFor(a.id)?.favorite) ||
+        (itemFor(b.id)?.lastUsed ?? '').localeCompare(itemFor(a.id)?.lastUsed ?? ''),
+    );
+  const days = source.data?.days ?? [];
+  const weeks = [...new Set(days.map((d) => d.week))];
   return (
-    <details data-tour="library-insert" className="card" open>
-      <summary className="cursor-pointer font-bold">Añadir de tus plantillas</summary>
-      <div className="library-insert-grid">
-        <label className="flex gap-2 items-center">
-          <input
-            type="checkbox"
-            checked={favorites}
-            onChange={(e) => setFavorites(e.target.checked)}
-          />
-          Solo favoritos
-        </label>
-        <label className="flex flex-col gap-1 min-w-0">
-          Buscar nombre, etiqueta o material
-          <input
-            className="form-input min-h-11"
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </label>
-        <label className="flex flex-col gap-1 min-w-0">
-          Duración máxima (min)
-          <input
-            className="w-24 form-input min-h-11"
-            type="number"
-            min={1}
-            max={300}
-            value={maxMinutes}
-            onChange={(e) => setMaxMinutes(e.target.value)}
-          />
-        </label>
-        <label className="flex flex-col gap-1 min-w-0">
-          Plantilla
-          <Select
-            className="form-input min-h-11"
-            value={id}
-            onChange={(e) => {
-              setId(e.target.value);
-              setDay('0');
-              setPicked([]);
-            }}
-          >
-            <option value="">Selecciona una plantilla</option>
-            {library.data
-              ?.filter(
-                (p) =>
-                  p.status !== 'DRAFT' &&
-                  (!maxMinutes ||
-                    (itemFor(p.id)?.minutes != null &&
-                      itemFor(p.id)!.minutes! <= Number(maxMinutes))) &&
-                  [p.name, ...(itemFor(p.id)?.tags ?? []), itemFor(p.id)?.equipment ?? '']
-                    .join(' ')
-                    .toLocaleLowerCase()
-                    .includes(query.toLocaleLowerCase()) &&
-                  (!favorites || itemFor(p.id)?.favorite),
-              )
-              .sort(
-                (a, b) =>
-                  Number(!!itemFor(b.id)?.favorite) - Number(!!itemFor(a.id)?.favorite) ||
-                  (itemFor(b.id)?.lastUsed ?? '').localeCompare(itemFor(a.id)?.lastUsed ?? ''),
-              )
-              .map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} · {p.dayCount} sesiones
-                </option>
-              ))}
-          </Select>
-        </label>
-        {library.isError && (
-          <p role="alert">
-            No se pudo cargar la biblioteca.{' '}
+    <details data-tour="library-insert" className="lib-insert" open>
+      <summary>Tus plantillas</summary>
+      <div className="lib-insert-body">
+        <div className="lib-insert-list">
+          <div className="lib-insert-filters">
+            <input
+              className="form-input"
+              type="search"
+              aria-label="Buscar plantilla por nombre, etiqueta o material"
+              placeholder="Buscar plantilla…"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
             <button
-              className="btn btn-secondary"
               type="button"
-              onClick={() => void library.refetch()}
+              className="lib-insert-fav"
+              aria-pressed={favorites}
+              title="Solo favoritas"
+              aria-label="Solo favoritas"
+              onClick={() => setFavorites(!favorites)}
             >
-              Reintentar
+              <Star size={16} aria-hidden />
             </button>
-          </p>
-        )}
-        {source.isFetching && <p role="status">Cargando plantilla…</p>}
-        {source.isError && <p role="alert">No se pudo cargar la plantilla.</p>}
-        {source.data && (
-          <>
-            <label className="flex flex-col gap-1 min-w-0">
-              Contenido
-              <Select
-                className="form-input min-h-11"
-                value={mode}
-                onChange={(e) => setMode(e.target.value)}
+            <input
+              className="form-input lib-insert-minutes"
+              type="number"
+              min={1}
+              max={300}
+              aria-label="Duración máxima en minutos"
+              title="Duración máxima en minutos"
+              placeholder="máx. min"
+              value={maxMinutes}
+              onChange={(e) => setMaxMinutes(e.target.value)}
+            />
+          </div>
+          {library.isError && (
+            <p role="alert">
+              No se pudo cargar la biblioteca.{' '}
+              <button
+                className="btn btn-secondary"
+                type="button"
+                onClick={() => void library.refetch()}
               >
-                <option value="session">Una sesión o bloque</option>
-                <option value="week">Una semana completa</option>
-                <option value="exercises">Ejercicios sueltos de una sesión</option>
-              </Select>
-            </label>
-            <label className="flex flex-col gap-1 min-w-0">
-              {mode === 'week' ? 'Semana de origen (elige una sesión)' : 'Sesión de origen'}
-              <Select
-                className="form-input min-h-11"
-                value={day}
-                onChange={(e) => {
-                  setDay(e.target.value);
-                  setPicked([]);
-                }}
-              >
-                {source.data.days.map((d, i) => (
-                  <option key={i} value={i}>
-                    S{d.week} · {d.name}
-                  </option>
-                ))}
-              </Select>
-            </label>
-            {mode !== 'week' && (
-              <label className="flex flex-col gap-1 min-w-0">
-                Día de destino
-                <Select
-                  className="form-input min-h-11"
-                  value={target}
-                  onChange={(e) => setTarget(Number(e.target.value))}
+                Reintentar
+              </button>
+            </p>
+          )}
+          {library.isSuccess && templates.length === 0 && (
+            <p className="week-panel-hint">
+              {ready.length
+                ? 'Ninguna plantilla coincide con el filtro.'
+                : 'Aún no tienes plantillas listas. Guarda un programa en la biblioteca para reutilizarlo aquí.'}
+            </p>
+          )}
+          <ul>
+            {templates.map((p) => (
+              <li key={p.id}>
+                <button
+                  type="button"
+                  aria-pressed={id === p.id}
+                  onClick={() => {
+                    setId(id === p.id ? '' : p.id);
+                    setTargets({});
+                    setPicked({});
+                  }}
                 >
-                  {WEEKDAY_LABELS.map((label, i) => (
-                    <option key={label} value={i + 1}>
-                      {label}
-                    </option>
-                  ))}
-                </Select>
-              </label>
-            )}
-            {selected && mode !== 'exercises' && (
-              <p className="text-sm">
-                {selected.exercises.map((e) => e.exerciseName ?? e.exerciseId).join(' · ')}
-              </p>
-            )}
-            {selected && mode === 'exercises' && (
-              <fieldset className="library-pick">
-                <legend>Ejercicios que añadir</legend>
-                {selected.exercises.map((e, i) => (
-                  <label key={i}>
-                    <input
-                      type="checkbox"
-                      checked={picked.includes(i)}
-                      onChange={(event) =>
-                        setPicked(
-                          event.target.checked
-                            ? [...picked, i].sort()
-                            : picked.filter((n) => n !== i),
-                        )
-                      }
-                    />
-                    {e.exerciseName ?? e.exerciseId}
-                  </label>
-                ))}
-              </fieldset>
-            )}
-            <button
-              type="button"
-              className="btn btn-secondary"
-              disabled={!selected || source.isFetching || (mode === 'exercises' && !picked.length)}
-              onClick={() => source.data && insert(source.data)}
-            >
-              {mode === 'exercises'
-                ? 'Añadir ejercicios'
-                : `Insertar ${mode === 'week' ? 'semana' : 'sesión'}`}
-            </button>
-          </>
-        )}
+                  <strong>{p.name}</strong>
+                  <small>
+                    {p.dayCount} {p.dayCount === 1 ? 'sesión' : 'sesiones'}
+                    {itemFor(p.id)?.minutes != null && ` · ${itemFor(p.id)!.minutes} min`}
+                  </small>
+                  {itemFor(p.id)?.favorite && (
+                    <Star className="lib-insert-star" size={13} aria-label="Favorita" />
+                  )}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="lib-insert-detail">
+          {!id && (
+            <p className="week-panel-hint">
+              Elige una plantilla para ver sus sesiones. Puedes añadir una sesión entera a un día,
+              solo algunos de sus ejercicios, o la semana completa.
+            </p>
+          )}
+          {source.isFetching && <p role="status">Cargando plantilla…</p>}
+          {source.isError && <p role="alert">No se pudo cargar la plantilla.</p>}
+          {source.data &&
+            weeks.map((week) => (
+              <section key={week} className="lib-insert-week">
+                <header>
+                  <strong>{weeks.length > 1 ? `Semana ${week}` : source.data.name}</strong>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    disabled={source.isFetching}
+                    onClick={() => {
+                      used();
+                      onInsert(
+                        structuredClone(days.filter((d) => d.week === week)).map((d) => ({
+                          ...d,
+                          week: 1,
+                        })),
+                      );
+                    }}
+                  >
+                    Insertar semana completa
+                  </button>
+                </header>
+                <ul className="week-last">
+                  {days.map((d, i) => {
+                    if (d.week !== week) return null;
+                    const ticked = picked[i] ?? [];
+                    const target = targets[i] ?? d.dayIndex;
+                    return (
+                      <li key={i}>
+                        <div className="lib-insert-day">
+                          <strong>{d.name || 'Sesión sin nombre'}</strong>
+                          <small>
+                            {d.exercises.length}{' '}
+                            {d.exercises.length === 1 ? 'ejercicio' : 'ejercicios'}
+                          </small>
+                        </div>
+                        <ol>
+                          {d.exercises.map((e, n) => (
+                            <li key={n}>
+                              <label className="lib-insert-ex">
+                                <input
+                                  type="checkbox"
+                                  checked={ticked.includes(n)}
+                                  onChange={(event) =>
+                                    setPicked({
+                                      ...picked,
+                                      [i]: event.target.checked
+                                        ? [...ticked, n].sort((a, b) => a - b)
+                                        : ticked.filter((x) => x !== n),
+                                    })
+                                  }
+                                />
+                                <span>{e.exerciseName ?? e.exerciseId}</span>
+                                <small>{doseText(e)}</small>
+                              </label>
+                            </li>
+                          ))}
+                        </ol>
+                        <div className="lib-insert-add">
+                          <Select
+                            className="form-input"
+                            aria-label={`Día de destino de ${d.name || 'la sesión'}`}
+                            value={target}
+                            onChange={(e) =>
+                              setTargets({ ...targets, [i]: Number(e.target.value) })
+                            }
+                          >
+                            {WEEKDAY_LABELS.map((label, n) => (
+                              <option key={label} value={n + 1}>
+                                {label}
+                              </option>
+                            ))}
+                          </Select>
+                          <button
+                            type="button"
+                            className="btn btn-secondary"
+                            disabled={source.isFetching}
+                            onClick={() => {
+                              used();
+                              if (ticked.length) {
+                                onAddExercises(
+                                  target,
+                                  d.exercises.filter((_, n) => ticked.includes(n)),
+                                );
+                                setPicked({ ...picked, [i]: [] });
+                              } else
+                                onInsert([{ ...structuredClone(d), week: 1, dayIndex: target }]);
+                            }}
+                          >
+                            {ticked.length
+                              ? `Añadir ${ticked.length} ${ticked.length === 1 ? 'ejercicio' : 'ejercicios'}`
+                              : 'Añadir sesión'}
+                          </button>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ))}
+        </div>
       </div>
     </details>
   );

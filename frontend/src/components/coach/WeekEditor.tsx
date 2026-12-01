@@ -236,7 +236,8 @@ export function WeekEditor({
     setOpenEx(exercise);
     onSelect(saved.weekStart, next);
   };
-  const view = focused ? 'day' : (panel ?? (day ? 'day' : null));
+  // The week's own panels (last week, library, notes) take the panel whole: they are not about a day.
+  const view = panel ?? (day ? 'day' : null);
   // An opened panel may land above or below what is on screen: bring it into view and focus it.
   useEffect(() => {
     if (!panel || focused) return;
@@ -793,15 +794,23 @@ export function WeekEditor({
           </div>
         </details>
         {previewButton}
-        {focused && (
+        {(focused || !isCoachTourFrame()) && (
+          // A switch like the eye: lit while the month is up, and the way back to the week.
           <button
             type="button"
             className="btn btn-secondary"
-            title="Ver el mes"
-            onClick={() => onWide(false)}
+            title={focused ? 'Ver el mes' : 'Volver a la semana'}
+            aria-pressed={isCoachTourFrame() ? undefined : !focused && !preview}
+            disabled={preview}
+            onClick={() => {
+              if (focused) return onWide(false);
+              if (!day) onSelect(saved.weekStart, 1);
+              setPanel(null);
+              onWide(true);
+            }}
           >
             <CalendarDays size={15} aria-hidden />{' '}
-            <span className="week-tool-label">Ver el mes</span>
+            <span className="week-tool-label">{focused ? 'Ver el mes' : 'Volver a la semana'}</span>
           </button>
         )}
       </div>
@@ -1085,7 +1094,7 @@ export function WeekEditor({
             closePanel();
           }}
         >
-          <div className="card week-panel">
+          <div className="card week-panel" data-support={panel ?? undefined}>
             <header className="week-panel-head">
               <h3>{title}</h3>
               {view === 'day' && day && (
@@ -1135,8 +1144,7 @@ export function WeekEditor({
               <AthleteHistory.Provider value={history}>
                 <div
                   className="week-panel-body cal-day-body"
-                  data-support={focused && panel ? panel : undefined}
-                  data-adding={focused && (adding || panel) ? '' : undefined}
+                  data-adding={focused && adding ? '' : undefined}
                 >
                   <div className="cal-day-main" {...(focused ? dropTarget(day) : {})}>
                     <fieldset disabled={locked} className="cal-fieldset">
@@ -1188,26 +1196,19 @@ export function WeekEditor({
                     </fieldset>
                     {facts && <DayFacts day={facts} link={link} only="training" />}
                   </div>
-                  {focused && (adding || panel) && (
+                  {focused && adding && (
                     <div className="week-support">
                       <div className="week-support-head">
-                        <strong>
-                          {panel
-                            ? PANELS.find((option) => option.id === panel)?.label
-                            : 'Añadir ejercicio'}
-                        </strong>
+                        <strong>Añadir ejercicio</strong>
                         <button
                           type="button"
                           className="week-support-back"
-                          onClick={() => {
-                            setPanel(null);
-                            setAdding(false);
-                          }}
+                          onClick={() => setAdding(false)}
                         >
                           Volver a la sesión
                         </button>
                       </div>
-                      <div hidden={!!panel}>
+                      <div>
                         <ExercisePanel
                           linkId={link.linkId}
                           athlete={personName(link.client).split(' ')[0]}
@@ -1215,21 +1216,20 @@ export function WeekEditor({
                           current={session?.exercises.map((exercise) => exercise.exerciseId) ?? []}
                           disabled={locked}
                           dragType={DRAG_TYPE}
-                          wide={!panel}
+                          wide
                           onAdd={(exercise) => {
                             addExercises(day, [newExercise(exercise.id, exercise.name)]);
                             // The picker covered the session: step aside so the new exercise shows.
-                            if (!panel) setAdding(false);
+                            setAdding(false);
                           }}
                         />
                       </div>
-                      {panelBodies}
                     </div>
                   )}
                 </div>
               </AthleteHistory.Provider>
             )}
-            {!focused && panelBodies}
+            {view !== 'day' && panelBodies}
           </div>
         </aside>
       </div>
