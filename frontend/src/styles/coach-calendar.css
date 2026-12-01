@@ -2984,3 +2984,109 @@
     grid-column: 2 / span 2;
   }
 }
+
+/* ---- Revisar lo hecho, a day open: the whole review on one screen. The bar keeps the height of
+   the planning's, the days are a slim strip, and the session reads as a rail of exercises (with
+   the note to the athlete under it) beside the one that is open. ---- */
+@media (min-width: 1100px) {
+  .athlete-main .week-bar .week-toolbar-picker label {
+    font-size: 0 !important;
+    gap: 0;
+  }
+  .week-review.cal-body[data-panel='wide'] .cal-strip-day button {
+    min-height: 52px;
+    gap: 1px;
+    padding: 6px 10px;
+  }
+  .week-review.cal-body[data-panel='wide'] .cal-strip-day button br {
+    display: none;
+  }
+  .week-review .week-panel {
+    padding: 12px 16px 14px;
+  }
+  .week-review .week-panel-head {
+    margin-bottom: 2px;
+  }
+  .week-review .cal-day-main:has(> .day-review) > .week-review-label {
+    display: none;
+  }
+  .week-review .day-review .session-review {
+    grid-template-columns: 250px minmax(0, 1fr);
+    gap: 10px 16px;
+    align-items: start;
+    margin-top: 8px;
+  }
+  .week-review .day-review .session-review > .wr:has(> .wr-tabs) {
+    display: contents;
+  }
+  .week-review .day-review .session-review .wr-stats {
+    grid-column: 1;
+    margin: 0;
+  }
+  .week-review .day-review .session-review .wr-quote {
+    grid-column: 2;
+    margin: 0;
+  }
+  .week-review .day-review .session-review .wr-tabs {
+    grid-column: 1;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 2px;
+  }
+  .week-review .day-review .session-review .wr-tabs button {
+    justify-content: space-between;
+    width: 100%;
+    padding-block: 7px;
+    border-color: transparent;
+    line-height: 1.25;
+  }
+  .week-review .day-review .session-review .wr-tabs button[aria-pressed='true'] {
+    border-color: var(--border-medium);
+    box-shadow: inset 2px 0 0 var(--accent-primary);
+  }
+  .week-review .day-review .session-review .wr-list[data-paged] {
+    grid-column: 2;
+    grid-row: span 2;
+  }
+  .week-review .day-review .session-review:has(.wr-tabs) > .wr-comment {
+    grid-column: 1;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-subtle);
+  }
+  .week-review .day-review .wr-comment textarea {
+    min-height: 64px;
+    border-radius: 6px;
+    font-size: 0.86rem;
+  }
+  .week-review .day-review .wr-comment summary {
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+  }
+  .week-review .day-review .wr-comment .btn {
+    min-height: 34px;
+    padding-inline: 12px;
+    font-size: 0.82rem;
+  }
+}
+@media (min-width: 1100px) {
+  .week-review.cal-body[data-panel='wide'] .cal-strip-plan,
+  .week-review.cal-body[data-panel='wide'] .cal-strip-plan * {
+    overflow: visible;
+    white-space: normal;
+    text-overflow: clip;
+  }
+  .week-review .day-review .session-review .wr-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 12px;
+    align-items: end;
+  }
+  .week-review .day-review .wr-comment textarea {
+    min-height: 96px;
+  }
+  .week-review .day-fact-links a,
+  .week-review .day-facts a {
+    display: inline-block;
+    padding-block: 4px;
+  }
+}

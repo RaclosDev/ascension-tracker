@@ -69,6 +69,7 @@ export function ProgramSessions({
           assignmentId={assignmentId}
           session={session}
           exerciseName={exerciseName}
+          paged
         />
       </div>
     );
@@ -146,11 +147,13 @@ function SessionDetail({
   assignmentId,
   session,
   exerciseName,
+  paged,
 }: {
   linkId: string;
   assignmentId: string;
   session: ProgramSession;
   exerciseName: (id: string) => string;
+  paged?: boolean;
 }) {
   const workout = useClientData<CompletedWorkout>(
     linkId,
@@ -175,6 +178,7 @@ function SessionDetail({
           workout={workout.data}
           exerciseName={exerciseName}
           prescribed={session.exercises}
+          paged={paged}
         />
       )}
       {session.workoutId && (
@@ -228,7 +232,7 @@ export function CommentBox({
     );
 
   return (
-    <div className="md:col-span-2 flex flex-col gap-2">
+    <div className="wr-comment md:col-span-2 flex flex-col gap-2">
       {!!contexts.length && (
         <details>
           <summary className="cursor-pointer text-sm">
