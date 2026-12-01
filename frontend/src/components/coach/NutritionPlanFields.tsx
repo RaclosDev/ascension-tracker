@@ -27,14 +27,17 @@ export function NutritionPlanFields({
 }) {
   return (
     <fieldset disabled={disabled} className="min-w-0 flex flex-col gap-3">
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="plan-edit-days grid gap-4 sm:grid-cols-2">
         {NUTRITION_DAYS.map((day) => {
           const parsed = parseDay(value[day.key]);
           return (
-            <fieldset key={day.key} className="min-w-0 flex flex-col gap-2">
+            <fieldset key={day.key} className="plan-edit-day min-w-0 flex flex-col gap-2">
               <legend className="font-semibold text-foreground mb-1">{day.label}</legend>
               {NUTRITION_MACROS.map((macro) => (
-                <label key={macro.key} className="flex items-center justify-between gap-3 text-sm">
+                <label
+                  key={macro.key}
+                  className="plan-edit-macro flex items-center justify-between gap-3 text-sm"
+                >
                   <span>{macro.label} (g)</span>
                   <input
                     type="number"
@@ -54,7 +57,7 @@ export function NutritionPlanFields({
                   />
                 </label>
               ))}
-              <p className="text-sm font-bold text-foreground">
+              <p className="plan-edit-kcal text-sm font-bold text-foreground">
                 {parsed ? `${formatNumber(dayKcal(parsed))} kcal` : 'Gramos enteros entre 0 y 1000'}
               </p>
               <DayMeals
@@ -103,7 +106,7 @@ function DayMeals({
   const border = { borderColor: 'var(--border-subtle)' };
 
   return (
-    <div className="flex flex-col gap-2 mt-2">
+    <div className="plan-edit-meals flex flex-col gap-2 mt-2">
       <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>
         Comidas pautadas
       </span>
@@ -116,8 +119,11 @@ function DayMeals({
         const recipe = recipes.find((r) => r.id === meal.recipeId);
         const servings = parseServings(meal.servings);
         return (
-          <div key={meal.id} className="flex flex-col gap-1 rounded-lg p-2 bg-black/10">
-            <div className="flex gap-2">
+          <div
+            key={meal.id}
+            className="plan-edit-meal flex flex-col gap-1 rounded-lg p-2 bg-black/10"
+          >
+            <div className="plan-edit-meal-row flex gap-2">
               <input
                 className={`${input} flex-1`}
                 style={border}

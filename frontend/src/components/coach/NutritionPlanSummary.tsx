@@ -5,7 +5,9 @@ import type { NutritionPlan } from '@/lib/coach/nutritionPlan';
 import { formatNumber } from '../../utils/formatNumber';
 
 type Plan = Pick<NutritionPlan, 'training' | 'rest' | 'notes' | 'meals'>;
-const servings = (value: number) => `${value} ${value === 1 ? 'ración' : 'raciones'}`;
+/** Grams and servings the Spanish way: 82,5, not 82.5. */
+const dec = (value: number) => String(value).replace('.', ',');
+const servings = (value: number) => `${dec(value)} ${value === 1 ? 'ración' : 'raciones'}`;
 
 /** The whole plan written out, for the preview before publishing and for past versions. */
 export function NutritionPlanSummary({ plan }: { plan: Plan }) {
@@ -37,7 +39,7 @@ export function NutritionPlanSummary({ plan }: { plan: Plan }) {
                       {servings(meal.servings)} · {formatNumber(meal.kcal)} kcal
                     </p>
                     <p>
-                      P {meal.protein} g · H {meal.carbs} g · G {meal.fat} g
+                      P {dec(meal.protein)} g · H {dec(meal.carbs)} g · G {dec(meal.fat)} g
                     </p>
                     {meal.description && <p className="plan-summary-text">{meal.description}</p>}
                   </li>
@@ -50,16 +52,16 @@ export function NutritionPlanSummary({ plan }: { plan: Plan }) {
   );
 }
 
-/** The active plan in a strip: the targets of each kind of day, with its dishes one click away. */
+/** The active plan whole: the targets of each kind of day and its dishes under them; either list folds. */
 export function NutritionPlanBrief({ plan }: { plan: Plan }) {
-  const [open, setOpen] = useState<string | null>(null);
+  const [folded, setFolded] = useState<string[]>([]);
   return (
     <div className="plan-brief">
       <div className="plan-brief-days">
         {NUTRITION_DAYS.map((day) => {
           const target = plan[day.key];
           const meals = plan.meals.filter((meal) => meal.dayType === day.type);
-          const shown = open === day.key;
+          const shown = !folded.includes(day.key);
           return (
             <section key={day.key} className="plan-brief-day">
               <h3>{day.label}</h3>
@@ -86,7 +88,9 @@ export function NutritionPlanBrief({ plan }: { plan: Plan }) {
                   className="plan-brief-toggle"
                   aria-expanded={shown}
                   aria-controls={`plan-brief-${day.key}`}
-                  onClick={() => setOpen(shown ? null : day.key)}
+                  onClick={() =>
+                    setFolded(shown ? [...folded, day.key] : folded.filter((k) => k !== day.key))
+                  }
                 >
                   {meals.length === 1 ? '1 plato pautado' : `${meals.length} platos pautados`}
                   <ChevronDown size={16} aria-hidden />
@@ -102,8 +106,8 @@ export function NutritionPlanBrief({ plan }: { plan: Plan }) {
                       <span className="plan-brief-dish">
                         {meal.name}
                         <small>
-                          {servings(meal.servings)} · P {meal.protein} · H {meal.carbs} · G{' '}
-                          {meal.fat} g
+                          {servings(meal.servings)} · P {dec(meal.protein)} · H {dec(meal.carbs)} ·
+                          G {dec(meal.fat)} g
                         </small>
                         {meal.description && <small>{meal.description}</small>}
                       </span>
