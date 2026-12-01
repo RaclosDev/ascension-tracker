@@ -14,6 +14,7 @@ import {
   type ContactTopic,
 } from '../lib/coach/plan';
 import { Select } from '@/components/ui/select';
+import { isAndroidApp } from '@/lib/android/app';
 
 const STATUS_TEXT: Record<string, string> = {
   TRIALING: 'Prueba gratis',
@@ -27,23 +28,36 @@ const TOPICS: { id: ContactTopic; label: string }[] = [
   { id: 'CUSTOM', label: 'Plan a medida' },
   { id: 'OTHER', label: 'Otra consulta' },
 ];
+/** In the Google Play app the form is only for questions: plans are not sold there. */
+const APP_TOPICS: { id: ContactTopic; label: string }[] = [{ id: 'OTHER', label: 'Consulta' }];
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString('es-ES', { timeZone: 'Europe/Madrid' });
 
-/** The coach's plan, the prices, how to pay by transfer and a way to write to us. */
+/**
+ * The coach's plan, the prices, how to pay by transfer and a way to write to us.
+ *
+ * Inside the Google Play app (lib/android/app.ts) Google only allows selling digital services through
+ * its own billing, so there the page shows the current plan and its limits and nothing else: no
+ * prices, no bank details and no way to ask for a plan. A coach with a plan keeps using it as usual.
+ */
 export default function CoachPlanPage() {
+  const [androidApp] = useState(isAndroidApp);
   const profile = useCoachProfile();
   const isCoach = profile.data?.coach === true;
   const subscription = useCoachSubscription(isCoach);
-  const billing = useCoachBilling(isCoach);
+  const billing = useCoachBilling(isCoach && !androidApp);
 
   return (
     <div className="fade-in coach-page coach-workspace">
       <CoachPageHeader
-        title="Plan y facturación"
-        description="Tu plan, los precios y cómo contratar o cambiar."
+        title={androidApp ? 'Tu plan' : 'Plan y facturación'}
+        description={
+          androidApp
+            ? 'Tu plan actual y sus límites.'
+            : 'Tu plan, los precios y cómo contratar o cambiar.'
+        }
       />
       <div className="flex flex-col gap-6">
         {(profile.isLoading || subscription.isLoading || billing.isLoading) && (
@@ -57,15 +71,27 @@ export default function CoachPlanPage() {
         {profile.data && !isCoach && (
           <section className="card">
             <p style={{ color: 'var(--text-secondary)' }}>
-              Activa el modo entrenador para ver tu plan. Si tienes dudas antes, escríbenos aquí
-              abajo.
+              {androidApp
+                ? 'Activa el modo entrenador para ver tu plan.'
+                : 'Activa el modo entrenador para ver tu plan. Si tienes dudas antes, escríbenos aquí abajo.'}
             </p>
           </section>
         )}
         {subscription.data && <CurrentPlan subscription={subscription.data} />}
-        {billing.data && <Plans billing={billing.data} current={subscription.data} />}
-        {billing.data && <HowToPay billing={billing.data} />}
-        <ContactForm />
+        {androidApp ? (
+          <section className="card">
+            <p style={{ color: 'var(--text-secondary)' }}>
+              Los planes no se contratan ni se cambian desde la app de Android. Tu plan funciona
+              aquí igual que en cualquier otro dispositivo.
+            </p>
+          </section>
+        ) : (
+          <>
+            {billing.data && <Plans billing={billing.data} current={subscription.data} />}
+            {billing.data && <HowToPay billing={billing.data} />}
+          </>
+        )}
+        <ContactForm androidApp={androidApp} />
       </div>
     </div>
   );
@@ -175,9 +201,11 @@ function HowToPay({ billing }: { billing: CoachBilling }) {
   );
 }
 
-function ContactForm() {
+function ContactForm({ androidApp }: { androidApp: boolean }) {
   const [params] = useSearchParams();
-  const initial = TOPICS.find((t) => t.id === params.get('tema'))?.id ?? 'PLAN';
+  const topics = androidApp ? APP_TOPICS : TOPICS;
+  const initial =
+    topics.find((t) => t.id === params.get('tema'))?.id ?? (androidApp ? 'OTHER' : 'PLAN');
   const [topic, setTopic] = useState<ContactTopic>(initial);
   const [message, setMessage] = useState('');
   const [clients, setClients] = useState('');
@@ -210,43 +238,48 @@ function ContactForm() {
         <Mail size={18} aria-hidden /> Escríbenos
       </h2>
       <p className="mb-3" style={{ color: 'var(--text-secondary)' }}>
-        Para contratar un plan, pedir uno a medida o cualquier duda. Te respondemos al email de tu
-        cuenta.
+        {androidApp
+          ? 'Para cualquier duda sobre tu cuenta. Te respondemos al email de tu cuenta.'
+          : 'Para contratar un plan, pedir uno a medida o cualquier duda. Te respondemos al email de tu cuenta.'}
       </p>
       {sent ? (
         <p role="status">Mensaje enviado. Te responderemos pronto al email de tu cuenta.</p>
       ) : (
         <form className="flex flex-col gap-3" onSubmit={submit}>
-          <label className="flex flex-col gap-1 text-sm">
-            <span style={{ color: 'var(--text-secondary)' }}>Tema</span>
-            <Select
-              className="rounded-lg px-3 py-2 bg-black/20 border"
-              style={{ borderColor: 'var(--border-subtle)' }}
-              value={topic}
-              onChange={(e) => setTopic(e.target.value as ContactTopic)}
-            >
-              {TOPICS.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.label}
-                </option>
-              ))}
-            </Select>
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
-            <span style={{ color: 'var(--text-secondary)' }}>
-              ¿Cuántos atletas llevas? (opcional)
-            </span>
-            <input
-              type="number"
-              min={1}
-              max={10000}
-              inputMode="numeric"
-              className="rounded-lg px-3 py-2 bg-black/20 border w-40"
-              style={{ borderColor: 'var(--border-subtle)' }}
-              value={clients}
-              onChange={(e) => setClients(e.target.value)}
-            />
-          </label>
+          {!androidApp && (
+            <>
+              <label className="flex flex-col gap-1 text-sm">
+                <span style={{ color: 'var(--text-secondary)' }}>Tema</span>
+                <Select
+                  className="rounded-lg px-3 py-2 bg-black/20 border"
+                  style={{ borderColor: 'var(--border-subtle)' }}
+                  value={topic}
+                  onChange={(e) => setTopic(e.target.value as ContactTopic)}
+                >
+                  {topics.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.label}
+                    </option>
+                  ))}
+                </Select>
+              </label>
+              <label className="flex flex-col gap-1 text-sm">
+                <span style={{ color: 'var(--text-secondary)' }}>
+                  ¿Cuántos atletas llevas? (opcional)
+                </span>
+                <input
+                  type="number"
+                  min={1}
+                  max={10000}
+                  inputMode="numeric"
+                  className="rounded-lg px-3 py-2 bg-black/20 border w-40"
+                  style={{ borderColor: 'var(--border-subtle)' }}
+                  value={clients}
+                  onChange={(e) => setClients(e.target.value)}
+                />
+              </label>
+            </>
+          )}
           <label className="flex flex-col gap-1 text-sm">
             <span style={{ color: 'var(--text-secondary)' }}>Mensaje</span>
             <textarea

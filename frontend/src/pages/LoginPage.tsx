@@ -6,6 +6,7 @@ import LandingFooter from '../components/landing/LandingFooter';
 import SiteHeader from '../components/landing/SiteHeader';
 import { useAuth } from '../context/AuthContext';
 import api from '../api/client';
+import { isAndroidApp } from '../lib/android/app';
 import '../components/landing/landing.css';
 
 // /login: one centred card, laid out like PorrApp's and LoopDeck's. ?modo=registro opens it on
@@ -17,13 +18,18 @@ export default function LoginPage() {
     params.get('modo') === 'registro' ? 'register' : 'login',
   );
   const registering = mode === 'register';
+  // In the Google Play app this is the first screen: no way back to the website's front page and
+  // no demo (its coach section shows the plans' prices).
+  const [androidApp] = useState(isAndroidApp);
 
   return (
     <div className="landing fam">
       <SiteHeader>
-        <Link to="/" className="fam-navlink">
-          ← Volver
-        </Link>
+        {!androidApp && (
+          <Link to="/" className="fam-navlink">
+            ← Volver
+          </Link>
+        )}
       </SiteHeader>
       <main className="fam-container fam-auth">
         <section className="fam-card landing-rise" aria-labelledby="entrar-title">
@@ -50,9 +56,11 @@ export default function LoginPage() {
             <a href="/privacidad">política de privacidad</a>.
           </p>
         </section>
-        <a href="/demo" className="fam-btn fam-auth__demo">
-          Probar la demo sin registrarte
-        </a>
+        {!androidApp && (
+          <a href="/demo" className="fam-btn fam-auth__demo">
+            Probar la demo sin registrarte
+          </a>
+        )}
       </main>
       <LandingFooter />
     </div>

@@ -30,7 +30,7 @@ export async function showRestPush(registration: NotificationRegistration, paylo
   const options = {
     body: data.body,
     icon: '/icon-192.png',
-    badge: '/icon-192.png',
+    badge: '/notification-badge.png',
     vibrate: [200, 100, 200, 100, 300],
     tag: data.tag,
     renotify: false,

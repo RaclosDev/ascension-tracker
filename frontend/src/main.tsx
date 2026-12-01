@@ -8,6 +8,9 @@ import './index.css';
 import './paper.css';
 import './dark.css';
 import { applyColorMode, readColorMode } from './utils/colorMode';
+import { rememberAndroidApp } from './lib/android/app';
+import { initAndroidGoogleSignIn } from './lib/android/googleSignIn';
+import { captureNativePushLaunch, installNativePushRecheck } from './lib/android/nativePush';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -15,6 +18,15 @@ if (import.meta.env.DEV) {
   import('@axe-core/react').then((axe) => {
     axe.default(React, ReactDOM, 1000);
   });
+}
+
+// App de Android de Google Play: lo que la app cuenta en la URL se guarda y se quita antes de que
+// el router la lea. El orden importa: rememberAndroidApp borra las marcas que leen los otros dos.
+if (!EMBED) {
+  initAndroidGoogleSignIn();
+  captureNativePushLaunch();
+  rememberAndroidApp();
+  installNativePushRecheck();
 }
 
 // Initialize theme before rendering to avoid FOUC
