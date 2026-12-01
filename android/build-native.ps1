@@ -32,6 +32,9 @@ if (-not (Test-Path $almacen)) {
 
 # Bubblewrap busca la clave junto a twa-manifest.json (está en .gitignore).
 Copy-Item $almacen (Join-Path $PSScriptRoot 'ascension-upload.keystore') -Force
+# La configuración de Firebase (avisos nativos) se guarda en la misma carpeta.
+$firebase = Join-Path $carpeta 'google-services.json'
+if (Test-Path $firebase) { Copy-Item $firebase (Join-Path $PSScriptRoot 'google-services.json') -Force }
 
 $guardadas = Get-Content -Path $claves
 $env:BUBBLEWRAP_KEYSTORE_PASSWORD = [System.Net.NetworkCredential]::new('', (ConvertTo-SecureString $guardadas[0])).Password

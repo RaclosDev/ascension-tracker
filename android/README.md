@@ -66,55 +66,29 @@ Para cada versión nueva, sube `appVersionCode`, `appVersionName` y el `version=
 apruebe la versión, sube `LATEST_ANDROID_VERSION` en `frontend/src/lib/android/app.ts` para que las
 versiones anteriores vean el aviso.
 
-## Pasos manuales pendientes (con tu cuenta)
+## Cuentas y claves (estado a 1 dic 2026)
 
-### 1. Alta en Play Console y prueba cerrada
+- **Play Console**: app «Ascension: entreno y nutrición» (`es.raclos.ascension.twa`) creada en la
+  cuenta RaclosDEV, con la firma de apps de Google Play. Prueba cerrada «Alpha» con el Google Group
+  `porrapp-testers@googlegroups.com` y la versión 1 subida.
+- **Firma de apps de Play**: Google firma con rotación de clave. `assetlinks.json` lleva la SHA-256 de
+  la clave original (`2D:CC…`), la de la clave actual (`A9:0A…`) y la de la clave de subida (`EE:02…`).
+- **Clientes OAuth de Android** (proyecto `miporra`, el mismo que el cliente web de Ascension): uno
+  por cada SHA-1 (Play clave actual `9F:80…`, Play clave original `81:F1…` y clave de subida `C5:30…`).
+  No hay que copiar sus id en ningún sitio: la app pide el token para el cliente web
+  (`native-login/GoogleSignInActivity.java`) y el backend lo valida como siempre.
+- **Firebase**: proyecto `ascension-4787d` (sin Analytics) con la app Android. `google-services.json`
+  y la cuenta de servicio (`fcm-service-account.json`) están en `%USERPROFILE%\claves-android\ascension\`;
+  `build-native.ps1` copia `google-services.json` al proyecto en cada compilación.
+- **Backend**: la variable `FCM_SERVICE_ACCOUNT` de Heroku lleva la cuenta de servicio en base64.
+  Sin ella el servidor no envía por FCM y la web sigue usando los avisos de Chrome. Para ponerla:
 
-1. [Play Console](https://play.google.com/console) → _Crear aplicación_: nombre «Ascension: entreno y
-   nutrición», idioma español (España), aplicación, gratuita.
-2. Rellena la ficha y _Contenido de la app_ con `android/store/ficha.md` y sube los gráficos de
-   `android/store/`.
-3. _Pruebas → Prueba cerrada_ → crea la pista, añade como testers el Google Group de porrApp y sube
-   `Ascension-1.0.0-v1.aab`. Acepta la firma de apps de Google Play.
-4. Las cuentas personales necesitan **12 testers durante 14 días seguidos** antes de pedir el acceso a
-   producción (respuestas preparadas en `ficha.md`).
+  ```powershell
+  heroku config:set -a ascension-backend FCM_SERVICE_ACCOUNT=([Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:USERPROFILE\claves-android\ascension\fcm-service-account.json")))
+  ```
 
-### 2. Verificar el dominio (sin barra de direcciones)
-
-`frontend/public/.well-known/assetlinks.json` ya lleva la huella de la clave de subida (sirve para los
-`.apk` instalados a mano). Falta la de Google Play:
-
-1. Play Console → _Integridad de la app_ → _Firma de apps_ → copia la huella **SHA-256** del
-   certificado de firma de apps.
-2. Añádela a `sha256_cert_fingerprints` en `assetlinks.json` (junto a la que ya está), despliega y
-   comprueba que `https://ascension.raclos.es/.well-known/assetlinks.json` responde con el JSON.
-
-### 3. Cliente OAuth de Android (acceso con Google nativo)
-
-En [Google Cloud Console](https://console.cloud.google.com/apis/credentials), en el mismo proyecto
-que el cliente OAuth web de Ascension (es el proyecto `498045926443`, el mismo que el de porrApp):
-
-1. _Crear credenciales_ → _ID de cliente de OAuth_ → tipo **Android**.
-2. Nombre del paquete: `es.raclos.ascension.twa`.
-3. Huella **SHA-1** del certificado de firma de apps de Google Play (Play Console → _Firma de apps_).
-4. Repite con la SHA-1 de la clave de subida (`keytool -list -v -keystore
-   %USERPROFILE%\claves-android\ascension\ascension-upload.keystore`) para probar los `.apk` a mano.
-
-No hay que copiar el id de esos clientes en ningún sitio: la app pide el token para el cliente web
-(está en `native-login/GoogleSignInActivity.java`) y el backend lo valida como siempre. Sin el cliente
-Android, el selector falla y la app pasa al botón de Google de la web.
-
-### 4. Firebase (avisos nativos)
-
-1. [Consola de Firebase](https://console.firebase.google.com) → añade Firebase al proyecto de Google
-   Cloud de arriba (o usa el de porrApp) → _Añadir app_ → Android → paquete `es.raclos.ascension.twa`.
-2. Descarga `google-services.json` y déjalo en `android/google-services.json` (está en `.gitignore`).
-3. _Configuración del proyecto_ → _Cuentas de servicio_ → _Generar nueva clave privada_. Pon ese JSON
-   (tal cual o en base64) en la variable `FCM_SERVICE_ACCOUNT` del backend en Heroku.
-4. Sube la versión (`appVersionCode` 2, `version=2`), genera el paquete y súbelo a la prueba cerrada.
-
-Sin `google-services.json` la app se genera igual (la versión 1 va así) y los avisos siguen
-llegando por Chrome; sin `FCM_SERVICE_ACCOUNT` en el servidor, la web tampoco usa los avisos nativos.
+Las cuentas personales de Play Console necesitan **12 testers durante 14 días seguidos** en la prueba
+cerrada antes de pedir el acceso a producción (respuestas preparadas en `store/ficha.md`).
 
 ## Rehacer los gráficos de la ficha
 
