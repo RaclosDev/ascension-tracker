@@ -386,8 +386,10 @@ export function ExerciseRow({
     return scale === 'RPE' ? { rpe: value, rir: null } : { rir: value, rpe: null };
   };
   const shape = rows.find((row) => row.load)?.load ?? null;
-  const mode = pending?.mode ?? shape?.mode ?? 'KG';
-  const lift = (pending?.lift ?? shape?.lift ?? 'squat') as Lift;
+  // An empty competition lift starts in % of the athlete's TM; any load already typed decides.
+  const basic = shape ? undefined : prefs.percentLiftOf(exercise.exerciseId);
+  const mode = pending?.mode ?? shape?.mode ?? (basic ? 'PERCENT_TM' : 'KG');
+  const lift = (pending?.lift ?? shape?.lift ?? basic ?? 'squat') as Lift;
   const increment = pending?.increment ?? shape?.increment ?? 2.5;
   const unit = shape?.unit ?? prefs.unitOf(exercise.exerciseId);
   const loadOf = (amount: number): PrescribedLoad =>
@@ -694,6 +696,30 @@ export function ExerciseRow({
               <option value="deadlift">% del máximo de peso muerto</option>
             </Select>
           </label>
+          {mode !== 'KG' && (
+            <label>
+              Redondeo de kilos
+              <Select
+                className="form-input"
+                value={String(increment)}
+                onChange={(e) => {
+                  const next = Number(e.target.value);
+                  setPending({ mode, lift, increment: next });
+                  commit(
+                    rows.map((row) =>
+                      row.load && row.load.mode !== 'KG'
+                        ? { ...row, load: { ...row.load, increment: next } }
+                        : row,
+                    ),
+                  );
+                }}
+              >
+                <option value="2.5">De 2,5 en 2,5 kg</option>
+                <option value="1">De 1 en 1 kg</option>
+                <option value="0.5">De 0,5 en 0,5 kg</option>
+              </Select>
+            </label>
+          )}
           {mode === 'KG' && !shape && (
             <label>
               Carga en texto

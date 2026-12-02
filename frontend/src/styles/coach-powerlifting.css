@@ -732,6 +732,14 @@
 .pw-save:not(:has(.btn-secondary, [role='alert'], [role='status'])) {
   display: none;
 }
+/* The save bar floats over the bottom of the form: a field reached with Tab or a click stops above
+   it, so the last attempt is never typed in behind the bar. */
+.pw-form :is(input, select, textarea, button) {
+  scroll-margin-bottom: 96px;
+}
+.pw-form .pw-meet-body {
+  padding-bottom: 8px;
+}
 .pw-save-actions {
   display: flex;
   flex-wrap: wrap;

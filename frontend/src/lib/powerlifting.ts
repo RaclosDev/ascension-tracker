@@ -28,6 +28,10 @@ const LIFT_BY_EXERCISE = new Map<string, Lift>(
   ),
 );
 
+/** The competition lift a catalog exercise is, if any. */
+export const competitionLiftOf = (exerciseId: string): Lift | undefined =>
+  LIFT_BY_EXERCISE.get(exerciseId);
+
 /** Estimated one-rep max (Epley). Sets above 10 reps are too unreliable to estimate a max. */
 export function estimateOneRepMax(weight: number, reps: number): number | null {
   if (!Number.isFinite(weight) || weight <= 0 || !Number.isInteger(reps) || reps < 1) return null;

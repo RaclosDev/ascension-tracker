@@ -3033,12 +3033,15 @@
     min-width: 0;
     white-space: nowrap;
   }
+  /* The save state is never the part cut: it is short, and the counts beside it give way first. */
   .week-bar .week-bar-meta [role='status'] {
-    overflow: hidden;
-    text-overflow: ellipsis;
+    flex: none;
     font-weight: 600;
   }
   .week-bar .week-bar-meta .coach-week-counts {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     margin: 0;
     color: var(--text-muted);
     font-weight: 400;

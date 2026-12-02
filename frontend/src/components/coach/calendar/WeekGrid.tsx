@@ -3,7 +3,7 @@ import { format, parseISO } from 'date-fns';
 import { CalendarDays, Check, Plus } from 'lucide-react';
 import type { CalendarWeek } from '@/lib/coach/calendar';
 import { WEEKDAY_LABELS, type ProgramDay } from '@/lib/coach/coachPrograms';
-import { doseText, protocolText } from '@/lib/coach/prescription';
+import { doseText, gridText, protocolText } from '@/lib/coach/prescription';
 import { weekRange, type DropProps } from './AthleteCalendar';
 
 /**
@@ -234,7 +234,7 @@ export function WeekGrid({
                           onClick={() => onOpenExercise(day.dayIndex, i)}
                         >
                           <b>{exercise.exerciseName || exercise.exerciseId}</b>
-                          <span>{doseText(exercise)}</span>
+                          <span>{gridText(exercise)}</span>
                         </button>
                       </li>
                     ))}

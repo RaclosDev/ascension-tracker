@@ -5,6 +5,7 @@ import { getExerciseMap, useExerciseCatalog } from '@/lib/workout/exercises';
 import { unitFor, type EffortMethod, type LoadUnit } from '@/lib/coach/prescription';
 import type { AvoidedExercise } from '@/lib/coach/setup';
 import type { ExerciseUse } from '@/lib/coach/exerciseHistory';
+import { competitionLiftOf } from '@/lib/powerlifting';
 
 /** The athlete's own effort method, when it differs from how the coach usually prescribes. */
 export const AthleteEffort = createContext<EffortMethod | null>(null);
@@ -33,6 +34,14 @@ export function usePrescribing() {
     unitOf: (exerciseId: string) => unitFor(exercises.get(exerciseId)?.equipment, dumbbell),
     muscleOf: (exerciseId: string) => exercises.get(exerciseId)?.muscle,
     maxOf: (lift: string) => maxes[lift] ?? null,
+    /**
+     * A competition lift for an athlete with its training max is prescribed in % by default: the
+     * coach no longer switches it by hand, three clicks per lift and week.
+     */
+    percentLiftOf: (exerciseId: string) => {
+      const lift = competitionLiftOf(exerciseId);
+      return lift && maxes[lift] != null ? lift : undefined;
+    },
     avoidedOf: (exerciseId: string) => avoided.find((item) => item.exerciseId === exerciseId),
   };
 }

@@ -1,3 +1,4 @@
+import { useTodayPlans } from '@/lib/coach/today';
 import { useMemo, useState } from 'react';
 import { addDays, format, isToday, isYesterday, startOfWeek } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -138,6 +139,10 @@ function Dashboard() {
   const week = useWeek(history);
 
   const [startModalOpen, setStartModalOpen] = useState(false);
+  // With the coach's session waiting today, that is the button that leads; this one starts a free one.
+  const coachSessionToday = !!useTodayPlans().data?.some(
+    (plan) => plan.phase === 'ACTIVE' && !!plan.day && !plan.completedWorkoutId,
+  );
   const [repeatOpen, setRepeatOpen] = useState(false);
 
   if (isLoadingHistory) {
@@ -184,12 +189,18 @@ function Dashboard() {
               )}
               <button
                 type="button"
-                className="btn btn-primary wk-quick-start"
+                className={`btn ${coachSessionToday && !active ? 'btn-secondary' : 'btn-primary'} wk-quick-start`}
                 onClick={() => (active ? setTab('train') : setStartModalOpen(true))}
-                aria-label={active ? 'Continuar entreno' : 'Empezar entrenamiento'}
+                aria-label={
+                  active
+                    ? 'Continuar entreno'
+                    : coachSessionToday
+                      ? 'Empezar un entreno libre'
+                      : 'Empezar entrenamiento'
+                }
               >
                 <Play size={16} fill="currentColor" aria-hidden />
-                {active ? 'Continuar' : 'Empezar'}
+                {active ? 'Continuar' : coachSessionToday ? 'Entreno libre' : 'Empezar'}
               </button>
             </div>
           </div>

@@ -1559,14 +1559,13 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Dose, load and effort on one line: the row keeps its height; the whole of it is in the tooltip. */
 .wg-line span {
-  display: -webkit-box;
   overflow: hidden;
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .wg-line:hover,
 .wg-head:hover,

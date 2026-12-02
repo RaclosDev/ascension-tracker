@@ -114,6 +114,7 @@ export function PowerMeetForm({
                     className="form-input min-h-11"
                     required
                     value={content.date}
+                    ahead
                     onChange={(date) => set({ date })}
                   />
                 </label>

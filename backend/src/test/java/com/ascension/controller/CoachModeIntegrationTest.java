@@ -303,7 +303,8 @@ class CoachModeIntegrationTest {
                 {"clientName":"  Ana López ","permissions":{"training":true,"nutrition":true,"body":false,
                  "editTraining":true,"editNutrition":true},
                  "profile":{"sex":"F","age":31,"heightCm":165,"startWeight":64.5,"goalWeight":60,
-                            "activityFactor":1.55,"appModules":"TRAINING_NUTRITION"}}
+                            "activityFactor":1.55,"appModules":"TRAINING_NUTRITION"},
+                 "setup":{"services":{"training":true,"nutrition":true,"progress":true},"reviewed":false}}
                 """;
         String token = json.readTree(mvc.perform(as(post("/api/coach/invitations")
                         .contentType("application/json").content(body), coach))
@@ -323,7 +324,10 @@ class CoachModeIntegrationTest {
                 .andExpect(jsonPath("$.profile.startWeight").value(64.5))
                 .andExpect(jsonPath("$.profile.appModules").value("TRAINING_NUTRITION"));
 
-        accept(client, token, TRAINING_ONLY);
+        String linkId = accept(client, token, TRAINING_ONLY);
+        // The goal weight typed in the invitation is kept as the agreed one on the coach's side.
+        mvc.perform(as(get("/api/coach/clients/{id}", linkId), coach))
+                .andExpect(jsonPath("$.setup.goalWeight").value(60.0));
         Integer leftovers = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM coach_invitations i JOIN users u ON u.id = i.coach_user_id
                 WHERE u.email = ? AND (i.client_name IS NOT NULL OR i.prefill_start_weight IS NOT NULL

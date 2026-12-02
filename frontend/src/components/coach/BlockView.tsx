@@ -667,13 +667,16 @@ export function BlockView({ link, lead, onOpenWeek }: Props) {
                       className="btn btn-primary"
                       disabled={!targets.length || repeat.isPending}
                     >
-                      {targets.length
-                        ? `Repetir en ${plural(targets.length, 'semana', 'semanas')}`
-                        : 'Elige semanas'}
+                      {repeat.isPending
+                        ? `Copiando en ${plural(targets.length, 'semana', 'semanas')}…`
+                        : targets.length
+                          ? `Repetir en ${plural(targets.length, 'semana', 'semanas')}`
+                          : 'Elige semanas'}
                     </button>
                     <button
                       type="button"
                       className="btn btn-secondary"
+                      disabled={repeat.isPending}
                       onClick={() => setRepeating(null)}
                     >
                       Cancelar

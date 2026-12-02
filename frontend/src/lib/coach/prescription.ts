@@ -160,6 +160,28 @@ export function doseText(exercise: ProgramExercise): string {
 }
 
 /**
+ * The week grid's line: the dose plus the intensity, so a block reads without opening each exercise
+ * ("4 × 4 · 82,5 % · RPE 8", "3 × 10–12 · 60 kg · RIR 2"). Differing sets show their range.
+ */
+export function gridText(exercise: ProgramExercise): string {
+  const rows = rowsOf(exercise);
+  const loads = rows.map((row) => row.load).filter((load): load is PrescribedLoad => !!load);
+  const range = (values: number[]) => {
+    const lo = Math.min(...values);
+    const hi = Math.max(...values);
+    return lo === hi ? n(lo) : `${n(lo)}–${n(hi)}`;
+  };
+  const sameMode = loads.length > 0 && loads.every((load) => load.mode === loads[0].mode);
+  const load = sameMode
+    ? `${range(loads.map((l) => l.amount))}${loads[0].mode === 'KG' ? ' kg' : ' %'}`
+    : '';
+  const rpe = rows.map((row) => row.rpe).filter((v): v is number => v != null);
+  const rir = rows.map((row) => row.rir).filter((v): v is number => v != null);
+  const effort = rpe.length ? `RPE ${range(rpe)}` : rir.length ? `RIR ${range(rir)}` : '';
+  return [doseText(exercise), load || exercise.loadHint, effort].filter(Boolean).join(' · ');
+}
+
+/**
  * What the athlete reads. Equal sets are one group ("4 × 8 · RIR 2 · 65 kg"), a top set and its
  * back-offs add up ("1 × 5 + 2 × 8"), and a ladder lists what changes set by set
  * ("3 × 12/10/8 · RIR 2/1/0 · 50 kg").

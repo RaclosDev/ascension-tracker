@@ -133,8 +133,13 @@ export const ExerciseCard = React.memo(function ExerciseCard({
   const coachProtocol = useWorkoutStore(
     (state) => state.active?.coachExerciseProtocols?.[row?.id ?? ''],
   );
+  // A coach's session asks for effort only when its exercise carries an RPE or RIR target: someone
+  // trained without one does not get an effort column to fill in.
+  const prescribedEffort = prescribed && /\b(RPE|RIR)\b/.test(coachProtocol ?? '');
   const showRpe =
-    (settings?.showRpe ?? false) || prescribed || !!row?.sets.some((set) => set.rir || set.rpe);
+    (settings?.showRpe ?? false) ||
+    prescribedEffort ||
+    !!row?.sets.some((set) => set.rir || set.rpe);
   const isCardio = meta?.muscle === 'cardio';
 
   // Compact columns: set#(with prev below), kg, reps, [rpe], check

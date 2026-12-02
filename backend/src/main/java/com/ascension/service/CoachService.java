@@ -351,7 +351,14 @@ public class CoachService {
             throw new InvalidInputException("Ya estás vinculado con este entrenador.");
         }
         jdbcTemplate.update("""
-                UPDATE coach_clients SET coaching_setup = i.coaching_setup, setup_updated_at = NOW(),
+                UPDATE coach_clients SET coaching_setup = CASE
+                        -- The goal weight the coach typed in the invitation stays as the agreed one, even
+                        -- when the athlete already had an account and keeps their own settings.
+                        WHEN i.coaching_setup IS NOT NULL AND i.prefill_goal_weight BETWEEN 20 AND 400
+                             AND i.coaching_setup ->> 'goalWeight' IS NULL
+                        THEN jsonb_set(i.coaching_setup, '{goalWeight}', to_jsonb(i.prefill_goal_weight))
+                        ELSE i.coaching_setup END,
+                    setup_updated_at = NOW(),
                     setup_started_at = CASE WHEN i.coaching_setup IS NOT NULL THEN NOW() END,
                     review_day = i.review_day, review_time = i.review_time, review_zone = i.review_zone
                 FROM coach_invitations i WHERE coach_clients.id = ? AND i.id = ?

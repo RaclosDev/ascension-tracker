@@ -8,6 +8,7 @@ import { format } from 'date-fns';
 import api from '../../api/client';
 import { parseSafeWeight } from '../../utils/weightHelper';
 import { useTodayPlans } from '../../lib/coach/today';
+import { useMyCoaches } from '../../lib/coach/api';
 import { useLocalToday } from '../../hooks/use-local-today';
 import type { FoodLog, Macros, WeightEntry } from '../../types/api';
 import '../../styles/athlete-workout.css';
@@ -293,14 +294,30 @@ function GoalStats(p: HomeOverviewProps) {
     ['Racha', `${p.streak} ${p.streak === 1 ? 'día' : 'días'}`],
   ];
   return (
-    <dl className="wk-stats hv-stats">
-      {stats.map(([label, value]) => (
-        <div key={label}>
-          <dt>{label}</dt>
-          <dd className="tabular-nums">{value}</dd>
-        </div>
-      ))}
-    </dl>
+    <>
+      <dl className="wk-stats hv-stats">
+        {stats.map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd className="tabular-nums">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <CoachGoal own={p.goal} />
+    </>
+  );
+}
+
+/** The goal weight the coach agreed, when it is not the one the athlete set for themselves. */
+function CoachGoal({ own }: { own: number }) {
+  const coach = useMyCoaches().data?.find((c) => c.setup?.goalWeight != null);
+  const agreed = coach?.setup?.goalWeight;
+  if (agreed == null || Math.abs(agreed - own) < 0.05) return null;
+  return (
+    <p className="hv-coach-goal">
+      {coach?.coach.name || 'Tu entrenador'} ha fijado <strong>{kg(agreed)}</strong> como objetivo
+      contigo.
+    </p>
   );
 }
 

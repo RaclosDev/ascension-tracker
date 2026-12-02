@@ -430,3 +430,16 @@ button.tv-step:focus-visible {
     padding: 16px;
   }
 }
+
+/* The coach's agreed goal weight, under the goal figures, when it differs from the athlete's own. */
+.hv-coach-goal {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 12px 28px 14px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: var(--fs-meta);
+  color: var(--text-secondary);
+}
+.hv-coach-goal strong {
+  color: var(--text-primary);
+}

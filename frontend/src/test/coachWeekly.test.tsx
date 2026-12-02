@@ -147,7 +147,7 @@ describe('preparación semanal', () => {
     fireEvent.change(screen.getByLabelText('Qué cambias esta semana y por qué'), {
       target: { value: 'Reducir fatiga' },
     });
-    await waitFor(() => expect(screen.getByText(/^Borrador sin publicar/)).toBeInTheDocument(), {
+    await waitFor(() => expect(screen.getByText(/^Borrador$/)).toBeInTheDocument(), {
       timeout: 4000,
     });
     expect(mocked.put).toHaveBeenCalledTimes(1);
@@ -159,7 +159,7 @@ describe('preparación semanal', () => {
     );
     expect(saved.content.privateNotes).toBe('Solo para mí');
     expect(saved.content.program.days[0].exercises[0].prescription?.load?.amount).toBe(50);
-    await screen.findByText('Semana publicada');
+    expect(await screen.findByTitle(/^Semana publicada/)).toHaveTextContent('Publicada');
   }, 15000);
   it('keeps the local text when another session saves first', async () => {
     show();

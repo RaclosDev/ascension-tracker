@@ -1,3 +1,4 @@
+import { programTitle } from '../../lib/coach/programTitle';
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import toast from 'react-hot-toast';
 import {
@@ -485,20 +486,31 @@ export function WeekEditor({
   const status = saving
     ? 'Guardando…'
     : saved.weekStart < weekDate()
-      ? 'Semana pasada · solo lectura'
+      ? 'Solo lectura'
       : failed
         ? 'No se pudo guardar'
         : draft.dirty
           ? 'Cambios sin guardar'
           : published
-            ? 'Semana publicada'
+            ? 'Publicada'
             : saved.publishedVersion != null
-              ? 'Sin publicar'
+              ? 'Cambios sin publicar'
               : saved.version > 0
-                ? 'Borrador sin publicar'
+                ? 'Borrador'
                 : programWeek
-                  ? `Semana ${programWeek.week} de ${programWeek.weeks} de «${programWeek.name}» · si la cambias, solo cambia esta semana`
+                  ? `Semana ${programWeek.week} de ${programWeek.weeks} del programa`
                   : 'Semana sin preparar';
+  // The status is kept short so it is never cut; the whole sentence is in its tooltip.
+  const statusTitle =
+    saved.weekStart < weekDate()
+      ? 'Semana pasada: solo lectura'
+      : programWeek && !draft.dirty && !saving && saved.version === 0
+        ? `Semana ${programWeek.week} de ${programWeek.weeks} de «${programWeek.name}». Si la cambias, solo cambia esta semana.`
+        : published
+          ? 'Semana publicada: el atleta la ve tal como está'
+          : saved.version > 0 && !draft.dirty && !saving
+            ? 'Guardada como borrador: el atleta no la ve hasta que la publiques'
+            : status;
   // Nothing new for the athlete: the button steps back so "publish" is only loud when it does something.
   const upToDate = published && !draft.dirty && !saving;
   const nothingToPublish = program.days.length === 0 && saved.publishedVersion == null;
@@ -577,7 +589,7 @@ export function WeekEditor({
             <input
               className="form-input min-h-11"
               maxLength={120}
-              value={program.name}
+              value={programTitle(program.name)}
               onChange={(e) => editProgram({ ...program, name: e.target.value })}
             />
           </label>
@@ -843,7 +855,11 @@ export function WeekEditor({
             {formatCoachDate(format(addDays(parseISO(saved.weekStart), 6), 'yyyy-MM-dd'))}
           </h2>
           <div className="week-bar-meta">
-            <p role="status" data-dirty={draft.dirty || saving ? '' : undefined}>
+            <p
+              role="status"
+              title={statusTitle}
+              data-dirty={draft.dirty || saving ? '' : undefined}
+            >
               {status}
             </p>
             {failed && !stale && (
