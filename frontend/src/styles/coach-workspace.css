@@ -1198,3 +1198,18 @@
     border-bottom: 1px solid var(--border-subtle);
   }
 }
+.coach-pending-actions {
+  display: inline-flex;
+  gap: 4px;
+}
+/* A renewed link sits under its invitation, ready to copy. */
+.coach-pending-link {
+  grid-column: 2 / -1;
+  display: flex;
+  gap: 8px;
+}
+.coach-pending-link input {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+}

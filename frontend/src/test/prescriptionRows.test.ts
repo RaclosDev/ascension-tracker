@@ -96,6 +96,7 @@ describe('pauta serie a serie', () => {
     expect(unitFor('barra', 'EACH')).toBe('TOTAL');
     expect(effortOf([row({ rpe: 8 })], 'RIR')).toBe('RPE');
     expect(effortOf([row()], 'NONE')).toBe('NONE');
+    expect(effortOf([row({ rir: 2 })], 'NONE')).toBe('NONE');
     const dumbbells = withRows(legacy, [
       row({ load: { mode: 'KG', amount: 20, unit: 'EACH' } }),
       row({ load: { mode: 'KG', amount: 20, unit: 'EACH' } }),

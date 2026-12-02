@@ -219,6 +219,17 @@ export function useCreateInvitation() {
   });
 }
 
+/** A new link for a pending invitation whose link was lost; the old one stops working. */
+export function useRenewInvitation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) =>
+      (await api.post<CreatedInvitation>(`/coach/invitations/${encodeURIComponent(id)}/renew`))
+        .data,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.invitations }),
+  });
+}
+
 export function useRevokeInvitation() {
   const queryClient = useQueryClient();
   return useMutation({

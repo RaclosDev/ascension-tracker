@@ -49,6 +49,12 @@ export const usePublishBlock = (id: string) =>
       weeks: weeks.map((week) => ({ week: week.weekStart, expectedVersion: week.version })),
     }),
   );
+/** Published weeks prescribed in percentages: their kilos were set with the training max of the day. */
+export const percentWeeks = async (id: string) =>
+  (await api.get<string[]>(`${path(id)}/percent-weeks`)).data;
+/** Publishes those weeks again so their kilos follow the current training max. */
+export const useRefreshLoads = (id: string) =>
+  useBlockMutation<void>(id, () => api.post(`${path(id)}/refresh-loads`));
 export const useRepeatWeek = (id: string) =>
   useBlockMutation(id, (request: { source: string; targets: string[] }) =>
     api.post(`${path(id)}/repeat`, request),

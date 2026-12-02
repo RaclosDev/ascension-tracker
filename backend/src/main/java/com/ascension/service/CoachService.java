@@ -180,6 +180,27 @@ public class CoachService {
                 coachId);
     }
 
+    /**
+     * A new link for a pending invitation, for when the first one was lost. Only the hash of a link is kept,
+     * so the old one cannot be shown again: it stops working and the invitation keeps its data and requests.
+     */
+    @Transactional
+    public CreatedInvitation renewInvitation(String coachEmail, UUID invitationId) {
+        UUID coachId = requireCoachId(coachEmail);
+        byte[] bytes = new byte[32];
+        random.nextBytes(bytes);
+        String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        Instant expiresAt = Instant.now().plus(INVITATION_TTL);
+        int updated = jdbcTemplate.update("""
+                UPDATE coach_invitations SET token_hash = ?, expires_at = ?
+                WHERE id = ? AND coach_user_id = ? AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at > NOW()
+                """, RefreshToken.hashToken(token), Timestamp.from(expiresAt), invitationId, coachId);
+        if (updated == 0) {
+            throw new EntityNotFoundException("Invitación no encontrada");
+        }
+        return new CreatedInvitation(invitationId, token, expiresAt);
+    }
+
     @Transactional
     public void revokeInvitation(String coachEmail, UUID invitationId) {
         UUID coachId = requireCoachId(coachEmail);

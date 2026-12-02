@@ -16,6 +16,8 @@ import {
   type SavedPowerProfile,
 } from '../../lib/coach/powerlifting';
 import { meetTotals, usePowerMeets } from '../../lib/coach/powerMeets';
+import { percentWeeks, useRefreshLoads } from '../../lib/coach/blocks';
+import { confirmAction } from '../../lib/confirmation';
 import { QueryErrorNotice } from '../QueryErrorNotice';
 import { bestMark, PowerMarksEditor } from './PowerMarksEditor';
 import { PowerMeets } from './PowerMeets';
@@ -154,6 +156,25 @@ function PowerForm({
   const stale = value.version !== saved.version;
   const set = (patch: Partial<PowerProfile>) =>
     draft.setValue({ ...value, profile: { ...profile, ...patch } });
+  const refresh = useRefreshLoads(saved.linkId);
+  // Published weeks keep the kilos worked out when they were published: a new maximum asks about them.
+  const offerRefresh = async () => {
+    const weeks = await percentWeeks(saved.linkId).catch(() => []);
+    if (weeks.length === 0) return;
+    const list = weeks.map((week) => formatShortDate(week)).join(', ');
+    const asked = await confirmAction({
+      title: 'Recalcular las semanas publicadas',
+      description: `${weeks.length === 1 ? 'La semana del' : 'Las semanas del'} ${list} ${weeks.length === 1 ? 'está publicada' : 'están publicadas'} en porcentajes con los kilos del TM anterior. ¿Recalcular sus kilos con el TM nuevo? Tu atleta verá las cargas nuevas; lo que ya ha entrenado no cambia.`,
+      confirmLabel: 'Recalcular kilos',
+      destructive: false,
+    });
+    if (!asked) return;
+    refresh.mutate(undefined, {
+      onSuccess: () => toast.success('Kilos recalculados con el TM nuevo'),
+      onError: (cause) =>
+        toast.error(apiErrorMessage(cause, 'No se pudieron recalcular los kilos')),
+    });
+  };
   return (
     <form
       className="pw-form"
@@ -161,10 +182,15 @@ function PowerForm({
         e.preventDefault();
         if (!canEdit || stale || save.isPending) return;
         setError(null);
+        const maxChanged = POWER_LIFTS.some(
+          (lift) =>
+            value.profile.trainingMax[MAX_KEYS[lift]] !== saved.profile.trainingMax[MAX_KEYS[lift]],
+        );
         save.mutate(value, {
           onSuccess: () => {
             draft.clear();
             toast.success('Perfil de powerlifting guardado');
+            if (maxChanged) void offerRefresh();
           },
           onError: (cause) =>
             setError(apiErrorMessage(cause, 'No se pudo guardar. Conservamos tu borrador.')),
@@ -340,6 +366,11 @@ function PowerSummary({
         <p className="pw-hint">
           La referencia con la que programas las cargas. Puede no coincidir con el 1RM real.
         </p>
+        {POWER_LIFTS.some((lift) => (profile.trainingMax[MAX_KEYS[lift]] ?? 0) > 450) && (
+          <p className="pw-hint" role="status" data-warn>
+            Hay un TM por encima de 450 kg: revisa que no sobre una cifra antes de guardar.
+          </p>
+        )}
       </section>
       <section className="card pw-card" aria-labelledby="pw-best-title">
         <div className="pw-card-head">

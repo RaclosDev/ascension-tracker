@@ -15,9 +15,9 @@ function change(now: number, before: number) {
 
 /** Work sets per muscle group for the week on screen, against the week before. */
 export function WeekVolume({ program, last }: { program: Program; last: Program | null }) {
-  const { muscleOf } = usePrescribing();
+  const { muscleOf, maxOf } = usePrescribing();
   const [open, setOpen] = useState(() => localStorage.getItem(KEY) === '1');
-  const volume = weekVolume(program, last, muscleOf);
+  const volume = weekVolume(program, last, muscleOf, maxOf);
   if (!volume.groups.length) return null;
   const jumps = volume.groups.filter((group) => group.jump);
   return (

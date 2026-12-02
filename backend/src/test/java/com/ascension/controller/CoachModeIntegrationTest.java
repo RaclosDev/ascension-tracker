@@ -156,9 +156,18 @@ class CoachModeIntegrationTest {
                 + "(SELECT id FROM users WHERE email = ?)", coach);
         mvc.perform(acceptRequest(client, token, BODY_ONLY)).andExpect(status().isNotFound());
 
-        String revoked = invite(coach);
+        String lost = invite(coach);
         String invitationId = json.readTree(mvc.perform(as(get("/api/coach/invitations"), coach))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get(0).get("id").asString();
+        // A lost link is replaced by a new one: the old one stops working, the invitation stays.
+        mvc.perform(as(post("/api/coach/invitations/{id}/renew", invitationId), notCoach)).andExpect(status().isForbidden());
+        mvc.perform(as(post("/api/coach/invitations/{id}/renew", invitationId), coach())).andExpect(status().isNotFound());
+        String revoked = json.readTree(mvc.perform(as(post("/api/coach/invitations/{id}/renew", invitationId), coach))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(invitationId))
+                .andReturn().getResponse().getContentAsString()).get("token").asString();
+        assertThat(revoked).isNotEqualTo(lost);
+        mvc.perform(as(get("/api/coaching/invitations/{token}", lost), client)).andExpect(status().isNotFound());
+        mvc.perform(as(get("/api/coaching/invitations/{token}", revoked), client)).andExpect(status().isOk());
         mvc.perform(as(delete("/api/coach/invitations/{id}", invitationId), coach)).andExpect(status().isNoContent());
         mvc.perform(acceptRequest(client, revoked, BODY_ONLY)).andExpect(status().isNotFound());
         mvc.perform(as(delete("/api/coach/invitations/{id}", invitationId), coach)).andExpect(status().isNotFound());

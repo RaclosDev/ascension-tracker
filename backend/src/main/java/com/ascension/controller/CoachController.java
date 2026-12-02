@@ -81,6 +81,13 @@ public class CoachController {
         return ResponseEntity.status(HttpStatus.CREATED).body(coachService.createInvitation(email, request));
     }
 
+    @PostMapping("/invitations/{id}/renew")
+    public ResponseEntity<CreatedInvitation> renew(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
+        String email = SecurityUtils.extractEmail(jwt);
+        if (email == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        return ResponseEntity.ok(coachService.renewInvitation(email, id));
+    }
+
     @DeleteMapping("/invitations/{id}")
     public ResponseEntity<Void> revoke(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
         String email = SecurityUtils.extractEmail(jwt);

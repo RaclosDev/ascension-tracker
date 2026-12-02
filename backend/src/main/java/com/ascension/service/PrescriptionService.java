@@ -24,15 +24,19 @@ public class PrescriptionService {
         String profile = jdbc.queryForList("SELECT content::text FROM coach_powerlifting_profiles WHERE link_id = ?",
                 String.class, linkId).stream().findFirst().orElse("{}");
         var maxes = JSON.readTree(profile).path("trainingMax");
+        // An athlete the coach trains without an effort target gets no RPE or RIR, wherever the sessions came from.
+        boolean noEffort = jdbc.queryForList("SELECT coaching_setup->>'effortMethod' FROM coach_clients WHERE id = ?",
+                String.class, linkId).stream().anyMatch("NONE"::equals);
         List<Day> days = program.days().stream().map(day -> new Day(day.week(), day.dayIndex(), day.name(), day.notes(),
                 day.exercises().stream().map(e -> {
                     Prescription p = e.prescription();
-                    if (p == null) return e;
-                    Prescription resolved = new Prescription(resolve(p.load(), maxes), p.sets() == null ? null : p.sets().stream()
-                            .map(s -> new SetTarget(s.kind(), s.reps(), s.rpe(), s.rir(), resolve(s.load(), maxes), s.notes(), s.repsMax())).toList());
+                    Prescription resolved = p == null ? null : new Prescription(resolve(p.load(), maxes), p.sets() == null ? null : p.sets().stream()
+                            .map(s -> new SetTarget(s.kind(), s.reps(), noEffort ? null : s.rpe(), noEffort ? null : s.rir(),
+                                    resolve(s.load(), maxes), s.notes(), s.repsMax())).toList());
+                    if (p == null && !noEffort) return e;
                     return new Exercise(e.exerciseId(), e.exerciseName(), e.variantGrip(), e.variantMachine(), e.sets(),
-                            e.repsMin(), e.repsMax(), e.targetRpe(), e.targetRir(), e.restSeconds(), e.loadHint(),
-                            e.supersetGroup(), e.notes(), resolved);
+                            e.repsMin(), e.repsMax(), noEffort ? null : e.targetRpe(), noEffort ? null : e.targetRir(),
+                            e.restSeconds(), e.loadHint(), e.supersetGroup(), e.notes(), resolved);
                 }).toList())).toList();
         return new Program(program.id(), program.name(), program.notes(), program.weeks(), days, program.updatedAt(), program.status());
     }

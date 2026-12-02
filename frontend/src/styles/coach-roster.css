@@ -434,3 +434,8 @@
     scrollbar-width: thin;
   }
 }
+@media (min-width: 1024px) {
+  .coach-pending ul:has(.coach-pending-link) {
+    max-height: none;
+  }
+}

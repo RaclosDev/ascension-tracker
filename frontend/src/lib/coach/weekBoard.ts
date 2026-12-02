@@ -8,6 +8,7 @@ import {
   type Program,
   type ProgramDay,
   type ProgramExercise,
+  type SetTarget,
 } from './coachPrograms';
 import { protocolText, rowsOf } from './prescription';
 import { restLabel } from './today';
@@ -106,25 +107,43 @@ interface Load {
   tonnage: number;
 }
 
+/** The athlete's training max of a lift, to read percentages in kilos before they are published. */
+export type MaxOf = (lift: string) => number | null;
+
+/** Kilos of one set: as written, as published, or worked out from the training max. */
+function setKilos(load: SetTarget['load'], maxOf?: MaxOf): number | null {
+  if (!load) return null;
+  if (load.mode === 'KG') return load.amount;
+  if (load.resolvedKg != null) return load.resolvedKg;
+  const max = load.lift ? maxOf?.(load.lift) : null;
+  if (max == null) return null;
+  const step = load.increment ?? 2.5;
+  return Math.round((max * load.amount) / 100 / step) * step;
+}
+
 /** Work sets (warm-ups excluded) and estimated tonnage of one exercise. */
-function exerciseLoad(exercise: ProgramExercise): Load {
+function exerciseLoad(exercise: ProgramExercise, maxOf?: MaxOf): Load {
   let sets = 0;
   let tonnage = 0;
   for (const row of rowsOf(exercise)) {
     if (row.kind === 'WARMUP') continue;
     sets += 1;
-    const kg = row.load?.mode === 'KG' ? row.load.amount : (row.load?.resolvedKg ?? null);
+    const kg = setKilos(row.load, maxOf);
     if (kg != null && row.reps != null)
       tonnage += kg * row.reps * (row.load?.unit === 'EACH' ? 2 : 1);
   }
   return { sets, tonnage };
 }
 
-function loadByGroup(program: Program, muscleOf: (exerciseId: string) => MuscleGroup | undefined) {
+function loadByGroup(
+  program: Program,
+  muscleOf: (exerciseId: string) => MuscleGroup | undefined,
+  maxOf?: MaxOf,
+) {
   const groups = new Map<Group, Load>();
   for (const exercise of program.days.flatMap((day) => day.exercises)) {
     const group = muscleOf(exercise.exerciseId) ?? 'other';
-    const load = exerciseLoad(exercise);
+    const load = exerciseLoad(exercise, maxOf);
     const total = groups.get(group) ?? { sets: 0, tonnage: 0 };
     groups.set(group, { sets: total.sets + load.sets, tonnage: total.tonnage + load.tonnage });
   }
@@ -146,9 +165,10 @@ export function weekVolume(
   program: Program,
   last: Program | null,
   muscleOf: (exerciseId: string) => MuscleGroup | undefined,
+  maxOf?: MaxOf,
 ): WeekVolume {
-  const now = loadByGroup(program, muscleOf);
-  const before = last ? loadByGroup(last, muscleOf) : null;
+  const now = loadByGroup(program, muscleOf, maxOf);
+  const before = last ? loadByGroup(last, muscleOf, maxOf) : null;
   const sum = (groups: Map<Group, Load>, key: keyof Load) =>
     [...groups.values()].reduce((total, load) => total + load[key], 0);
   return {

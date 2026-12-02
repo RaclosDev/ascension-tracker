@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { CoachSetupFields } from './CoachSetupFields';
 import { emptySetup } from '../../lib/coach/setup';
 import toast from 'react-hot-toast';
-import { Copy, MailOpen, Share2, Trash2 } from 'lucide-react';
+import { Copy, Link2, MailOpen, Share2, Trash2 } from 'lucide-react';
 import { QueryErrorNotice } from '../QueryErrorNotice';
 import { APP_MODULE_OPTIONS } from '../../lib/appModules';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../ui/dialog';
@@ -22,6 +22,7 @@ import {
   invitationUrl,
   useCoachInvitations,
   useCreateInvitation,
+  useRenewInvitation,
   useRevokeInvitation,
 } from '../../lib/coach/api';
 import { Select } from '@/components/ui/select';
@@ -227,8 +228,9 @@ function InvitationForm({ defaults }: { defaults: ProfessionalSettings }) {
           <div>
             <h3>Invitación preparada</h3>
             <p className="coach-description">
-              Copia o comparte el enlace antes de cerrar. Cuando el atleta lo acepte, aparecerá en
-              tu cartera para revisar sus datos y preparar el primer plan.
+              Copia o comparte el enlace antes de cerrar (si lo pierdes, crea uno nuevo desde
+              Invitaciones pendientes). Cuando el atleta lo acepte, aparecerá en tu cartera para
+              revisar sus datos y preparar el primer plan.
             </p>
           </div>
           <div className="flex flex-col sm:flex-row gap-2">
@@ -262,6 +264,17 @@ function InvitationForm({ defaults }: { defaults: ProfessionalSettings }) {
 export function PendingInvitations() {
   const invitations = useCoachInvitations(true);
   const revoke = useRevokeInvitation();
+  const renew = useRenewInvitation();
+  // The link just made for one invitation, shown under it until copied or closed.
+  const [fresh, setFresh] = useState<{ id: string; url: string } | null>(null);
+  const copyLink = async (url: string) => {
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success('Enlace copiado');
+    } catch {
+      toast.error('No se pudo copiar; cópialo a mano');
+    }
+  };
   if (invitations.isError)
     return (
       <QueryErrorNotice retry={() => void invitations.refetch()} pending={invitations.isFetching} />
@@ -284,28 +297,76 @@ export function PendingInvitations() {
               Sin aceptar · {expiresIn(inv.expiresAt)}
               {inv.prefilled && ' · datos rellenados'}
             </span>
-            <button
-              type="button"
-              className="coach-pending-revoke"
-              aria-label={`Revocar la invitación de ${inv.clientName ?? 'atleta sin nombre'}`}
-              disabled={revoke.isPending}
-              onClick={async () => {
-                if (
-                  !(await confirmAction({
-                    title: 'Revocar invitación',
-                    description: `El enlace de ${inv.clientName ?? 'este atleta'} dejará de funcionar. Para invitarle de nuevo tendrás que crear otro.`,
-                    confirmLabel: 'Revocar invitación',
-                    destructive: true,
-                  }))
-                )
-                  return;
-                revoke.mutate(inv.id, {
-                  onError: (e) => toast.error(apiErrorMessage(e, 'No se pudo revocar')),
-                });
-              }}
-            >
-              <Trash2 size={15} aria-hidden /> Revocar
-            </button>
+            <span className="coach-pending-actions">
+              <button
+                type="button"
+                className="coach-pending-revoke"
+                aria-label={`Nuevo enlace para ${inv.clientName ?? 'el atleta sin nombre'}`}
+                title="El enlace solo se muestra al crearlo: si lo perdiste, crea uno nuevo (el anterior deja de funcionar)"
+                disabled={renew.isPending}
+                onClick={async () => {
+                  if (
+                    !(await confirmAction({
+                      title: 'Nuevo enlace de invitación',
+                      description: `El enlace anterior de ${inv.clientName ?? 'este atleta'} dejará de funcionar y tendrás uno nuevo, válido 7 días, con los mismos datos.`,
+                      confirmLabel: 'Crear enlace nuevo',
+                      destructive: false,
+                    }))
+                  )
+                    return;
+                  renew.mutate(inv.id, {
+                    onSuccess: (created) => {
+                      const url = invitationUrl(created.token);
+                      // Shown to copy with a click: copying on its own fails once the dialog took the focus.
+                      setFresh({ id: inv.id, url });
+                    },
+                    onError: (e) => toast.error(apiErrorMessage(e, 'No se pudo crear el enlace')),
+                  });
+                }}
+              >
+                <Link2 size={15} aria-hidden /> Nuevo enlace
+              </button>
+              <button
+                type="button"
+                className="coach-pending-revoke"
+                aria-label={`Revocar la invitación de ${inv.clientName ?? 'atleta sin nombre'}`}
+                disabled={revoke.isPending}
+                onClick={async () => {
+                  if (
+                    !(await confirmAction({
+                      title: 'Revocar invitación',
+                      description: `El enlace de ${inv.clientName ?? 'este atleta'} dejará de funcionar. Para invitarle de nuevo tendrás que crear otro.`,
+                      confirmLabel: 'Revocar invitación',
+                      destructive: true,
+                    }))
+                  )
+                    return;
+                  revoke.mutate(inv.id, {
+                    onError: (e) => toast.error(apiErrorMessage(e, 'No se pudo revocar')),
+                  });
+                }}
+              >
+                <Trash2 size={15} aria-hidden /> Revocar
+              </button>
+            </span>
+            {fresh?.id === inv.id && (
+              <span className="coach-pending-link">
+                <input
+                  readOnly
+                  className="form-input"
+                  aria-label={`Enlace nuevo de ${inv.clientName ?? 'la invitación'}`}
+                  value={fresh.url}
+                  onFocus={(e) => e.currentTarget.select()}
+                />
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => copyLink(fresh.url)}
+                >
+                  <Copy size={15} aria-hidden /> Copiar
+                </button>
+              </span>
+            )}
           </li>
         ))}
       </ul>

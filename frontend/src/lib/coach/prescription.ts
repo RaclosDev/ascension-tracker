@@ -235,6 +235,8 @@ export const unitFor = (equipment: string | undefined, dumbbell: LoadUnit): Load
 
 /** The method the effort column shows: what the rows already use, else the coach's preference. */
 export function effortOf(rows: SetTarget[], preferred: EffortMethod): EffortMethod {
+  // Trained without an effort target: whatever a copied session brought is not shown, nor sent.
+  if (preferred === 'NONE') return 'NONE';
   if (rows.some((row) => row.rpe != null)) return 'RPE';
   if (rows.some((row) => row.rir != null)) return 'RIR';
   return preferred;

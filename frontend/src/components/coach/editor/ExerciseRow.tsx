@@ -60,6 +60,22 @@ const parseRest = (text: string) => {
         : NaN;
   return Number.isFinite(total) && total <= 900 ? total : undefined;
 };
+/** Figures a coach rarely means: worth a second look before the athlete sees them. */
+function odd(rows: SetTarget[]): string | null {
+  const kilos = Math.max(0, ...rows.map((row) => (row.load?.mode === 'KG' ? row.load.amount : 0)));
+  const percent = Math.max(
+    0,
+    ...rows.map((row) => (row.load?.mode === 'KG' ? 0 : (row.load?.amount ?? 0))),
+  );
+  const reps = Math.max(0, ...rows.map((row) => row.reps ?? 0));
+  if (kilos > 400)
+    return `${comma(kilos)} kg es una carga poco habitual: revísala antes de publicar.`;
+  if (percent > 105)
+    return `${comma(percent)} % del TM es más que su máximo: revísalo antes de publicar.`;
+  if (reps > 30) return `${reps} repeticiones es mucho para una serie: revísalo antes de publicar.`;
+  return null;
+}
+
 /** What each percentage comes to in kilos with the athlete's training max, as it will be published. */
 function Kilos({ rows, lift, increment }: { rows: SetTarget[]; lift: Lift; increment: number }) {
   const max = usePrescribing().maxOf(lift);
@@ -141,8 +157,14 @@ function Cell<T>({
         if (value !== undefined) onCommit(value);
       }}
       onBlur={() => {
+        // A value that cannot be read is not kept: say so, instead of putting the old one back in silence.
+        const rejected = draft != null && parse(draft) === undefined;
         setDraft(null);
-        onProblem(null);
+        onProblem(
+          rejected
+            ? `«${draft.trim()}» no vale en ${label.toLowerCase()}: se queda ${text ? `en ${text}` : 'vacío'}. ${hint}`
+            : null,
+        );
       }}
       onKeyDown={onKeyDown}
     />
@@ -816,10 +838,16 @@ export function ExerciseRow({
         {mode !== 'KG' && <Kilos rows={rows} lift={lift} increment={increment} />}
       </div>
       {detail && use && <Trend sessions={use.recent} hidden={folded} effort={effort} />}
-      {problem && (
+      {problem ? (
         <p className="set-problem" role="status">
           {problem}
         </p>
+      ) : (
+        odd(rows) && (
+          <p className="set-problem" role="status">
+            {odd(rows)}
+          </p>
+        )
       )}
       <button
         type="button"
