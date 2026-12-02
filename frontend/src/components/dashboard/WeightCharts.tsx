@@ -1,3 +1,4 @@
+import { formatNumber } from '../../utils/formatNumber';
 import { useMemo, useState } from 'react';
 import {
   Area,
@@ -189,7 +190,7 @@ function TrendBody({
             <Tooltip
               {...tooltipStyle}
               formatter={(v, name) => [
-                `${Number(v).toFixed(2)} kg`,
+                `${formatNumber(Number(v), 2)} kg`,
                 name === 'mean' ? 'Media 7 días' : 'Peso',
               ]}
             />
@@ -265,12 +266,15 @@ function ChangeBody({
                 Math.floor((bottom - (bottom < 0 ? pad : 0)) * 10) / 10,
                 Math.ceil((top + (top > 0 ? pad : 0)) * 10) / 10,
               ]}
-              tickFormatter={(v: number) => `${v > 0 ? '+' : ''}${v.toFixed(1)}`}
+              tickFormatter={(v: number) => `${v > 0 ? '+' : ''}${formatNumber(v, 1)}`}
             />
             <Tooltip
               {...tooltipStyle}
               cursor={{ fill: 'var(--bg-glass)' }}
-              formatter={(v) => [`${Number(v) > 0 ? '+' : ''}${Number(v).toFixed(2)} kg`, 'Cambio']}
+              formatter={(v) => [
+                `${Number(v) > 0 ? '+' : ''}${formatNumber(Number(v), 2)} kg`,
+                'Cambio',
+              ]}
             />
             <ReferenceLine y={0} stroke="var(--border-medium)" />
             <Bar dataKey="delta" radius={[3, 3, 3, 3]} maxBarSize={28}>

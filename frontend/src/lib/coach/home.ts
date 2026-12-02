@@ -11,18 +11,6 @@ import { es } from 'date-fns/locale';
 import api from '../../api/client';
 
 /** Mirrors the backend CoachHomeDtos records. */
-interface KeyLift {
-  linkId: string;
-  exerciseId: string;
-  customName: string | null;
-  workoutId: string;
-  date: string;
-  weight: number;
-  reps: number;
-  e1rm: number;
-  trend: number | null;
-}
-
 interface HomeMeet {
   linkId: string;
   id: string;
@@ -31,7 +19,6 @@ interface HomeMeet {
 }
 
 interface CoachHome {
-  lifts: KeyLift[];
   meets: HomeMeet[];
 }
 
@@ -58,9 +45,6 @@ export function nextWeekDeadline(today = new Date()) {
 }
 
 export const shortDate = (iso: string) => format(parseISO(iso), 'd MMM', { locale: es });
-
-export const kilos = (value: number) =>
-  `${value.toLocaleString('es-ES', { maximumFractionDigits: 1 })} kg`;
 
 export function daysUntilText(iso: string, today = new Date()) {
   const days = differenceInCalendarDays(parseISO(iso), today);

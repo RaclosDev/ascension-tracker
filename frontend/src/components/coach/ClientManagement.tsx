@@ -18,21 +18,27 @@ import {
 } from '../../lib/coach/api';
 
 const TABS = [
-  ['objetivo', 'Objetivo y disponibilidad'],
-  ['servicio', 'Servicios'],
+  ['objetivo', 'Objetivo y servicios'],
   ['vetados', 'Ejercicios vetados'],
-  ['agenda', 'Agenda del seguimiento'],
-  ['preguntas', 'Preguntas del seguimiento'],
-  ['permisos', 'Permisos'],
-  ['relacion', 'Relación'],
+  ['seguimiento', 'Seguimiento'],
+  ['acceso', 'Permisos y relación'],
 ] as const;
+/** Links saved before the groups were merged still land on the right one. */
+const MOVED: Record<string, (typeof TABS)[number][0]> = {
+  servicio: 'objetivo',
+  agenda: 'seguimiento',
+  preguntas: 'seguimiento',
+  permisos: 'acceso',
+  relacion: 'acceso',
+};
 
-/** The athlete's settings, one group at a time. */
+/** The athlete's settings, one group at a time; what belongs together shares the screen. */
 export function ClientManagement({ link }: { link: CoachClient }) {
   const end = useEndClient();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const tab = TABS.find(([id]) => id === params.get('ajuste'))?.[0] ?? 'objetivo';
+  const asked = params.get('ajuste') ?? '';
+  const tab = TABS.find(([id]) => id === (MOVED[asked] ?? asked))?.[0] ?? 'objetivo';
   const href = (id: string) => {
     const next = new URLSearchParams(params);
     next.set('ajuste', id);
@@ -57,25 +63,29 @@ export function ClientManagement({ link }: { link: CoachClient }) {
           </Link>
         ))}
       </nav>
-      <div className="athlete-manage-panel">
-        {tab === 'objetivo' && <ClientSetupForm key={link.linkId} link={link} part="objetivo" />}
-        {tab === 'servicio' && (
+      <div className="athlete-manage-panel" data-cols={tab === 'vetados' ? undefined : tab}>
+        {tab === 'objetivo' && (
           <>
-            <ClientSetupForm key={link.linkId} link={link} part="servicio" />
-            {link.permissions.training && (
-              <PowerliftingToggle linkId={link.linkId} canEdit={link.permissions.editTraining} />
-            )}
+            <ClientSetupForm key={link.linkId} link={link} part="objetivo" />
+            <div className="athlete-manage-col">
+              <ClientSetupForm key={`${link.linkId}-s`} link={link} part="servicio" />
+              {link.permissions.training && (
+                <PowerliftingToggle linkId={link.linkId} canEdit={link.permissions.editTraining} />
+              )}
+            </div>
           </>
         )}
         {tab === 'vetados' && <AvoidedExercises link={link} />}
-        {tab === 'agenda' && (
-          <ClientSchedule
-            key={`${link.linkId}-${JSON.stringify(link.followup?.schedule)}`}
-            link={link}
-          />
+        {tab === 'seguimiento' && (
+          <>
+            <ClientSchedule
+              key={`${link.linkId}-${JSON.stringify(link.followup?.schedule)}`}
+              link={link}
+            />
+            <CheckinTemplateEditor linkId={link.linkId} />
+          </>
         )}
-        {tab === 'preguntas' && <CheckinTemplateEditor linkId={link.linkId} />}
-        {tab === 'permisos' && (
+        {tab === 'acceso' && (
           <section className="card">
             <h2>Permisos del atleta</h2>
             <p className="coach-description">
@@ -99,8 +109,8 @@ export function ClientManagement({ link }: { link: CoachClient }) {
             </dl>
           </section>
         )}
-        {tab === 'relacion' && (
-          <>
+        {tab === 'acceso' && (
+          <div className="athlete-manage-col">
             <section className="card">
               <h2>Datos de la relación</h2>
               <dl className="coach-facts">
@@ -149,7 +159,7 @@ export function ClientManagement({ link }: { link: CoachClient }) {
                 {end.isPending ? 'Terminando…' : 'Terminar relación'}
               </button>
             </section>
-          </>
+          </div>
         )}
       </div>
     </div>

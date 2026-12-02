@@ -24,7 +24,7 @@ test.describe('Dashboard Page & KPI Metrics Suite', () => {
     const card = weightCard(page);
     await expect(card).toBeVisible({ timeout: 10000 });
     await expect(card.getByRole('term').filter({ hasText: 'Faltan' })).toBeVisible();
-    await expect(card.getByRole('definition').filter({ hasText: '3.2 kg' })).toBeVisible();
+    await expect(card.getByRole('definition').filter({ hasText: '3,2 kg' })).toBeVisible();
     await expect(card.getByRole('term').filter({ hasText: 'Llegada' })).toBeVisible();
     await expect(card.getByRole('term').filter({ hasText: 'Kg por semana' })).toBeVisible();
 
@@ -33,8 +33,8 @@ test.describe('Dashboard Page & KPI Metrics Suite', () => {
     const goal = page.getByRole('region', { name: 'Meta', exact: true });
     await expect(goal.getByRole('progressbar', { name: /progreso hacia la meta/i })).toBeVisible();
     await expect(goal.getByText('54 % hecho')).toBeVisible();
-    await expect(goal.getByText('85.0 kg')).toBeVisible();
-    await expect(goal.getByText('78.0 kg')).toBeVisible();
+    await expect(goal.getByText('85 kg')).toBeVisible();
+    await expect(goal.getByText('78 kg')).toBeVisible();
   });
 
   test('2. quick-add new weight submits POST /api/weights and shows success toast when today has no entry', async ({

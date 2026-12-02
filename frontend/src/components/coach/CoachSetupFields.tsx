@@ -6,10 +6,13 @@ export function CoachSetupFields({
   value,
   onChange,
   part,
+  legend,
 }: {
   value: CoachSetup;
   onChange: (value: CoachSetup) => void;
   part?: 'servicio' | 'objetivo';
+  /** Shows the services heading even when only that half is rendered. */
+  legend?: boolean;
 }) {
   const services = part !== 'objetivo';
   const goal = part !== 'servicio';
@@ -17,7 +20,7 @@ export function CoachSetupFields({
     <div className="flex flex-col gap-4">
       {services && (
         <fieldset className="flex flex-col gap-2">
-          <legend className={part === 'servicio' ? 'sr-only' : 'form-label mb-2'}>
+          <legend className={part === 'servicio' && !legend ? 'sr-only' : 'form-label mb-2'}>
             Servicios acordados
           </legend>
           {(Object.keys(SERVICE_LABELS) as (keyof typeof SERVICE_LABELS)[]).map((key) => (
@@ -39,7 +42,7 @@ export function CoachSetupFields({
       )}
       {goal && (
         <label className="flex flex-col gap-1">
-          <span className="form-label">Prioridad del seguimiento</span>
+          <span className="form-label">Qué busca el atleta</span>
           <Select
             className="form-input"
             value={value.goalFocus ?? ''}
@@ -60,7 +63,7 @@ export function CoachSetupFields({
       )}
       {goal && (
         <label className="flex flex-col gap-1">
-          <span className="form-label">Objetivo del servicio (opcional)</span>
+          <span className="form-label">Su objetivo, con tus palabras (opcional)</span>
           <textarea
             className="form-input"
             rows={2}
@@ -72,7 +75,7 @@ export function CoachSetupFields({
       )}
       {goal && value.services.training && (
         <label className="flex flex-col gap-1">
-          <span className="form-label">Esfuerzo en sus pautas</span>
+          <span className="form-label">Cómo le marcas la intensidad</span>
           <Select
             className="form-input"
             value={value.effortMethod ?? ''}

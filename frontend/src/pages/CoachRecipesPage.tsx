@@ -15,7 +15,7 @@ import '../styles/coach-library.css';
 const LIBRARY = '/entrenador/planificacion?pestana=recetas';
 const MACROS = [
   { key: 'protein', label: 'Proteína' },
-  { key: 'carbs', label: 'Carbohidratos' },
+  { key: 'carbs', label: 'Hidratos' },
   { key: 'fat', label: 'Grasa' },
 ] as const;
 type MacroKey = (typeof MACROS)[number]['key'];
@@ -45,7 +45,11 @@ export default function CoachRecipesPage() {
         title={id ? 'Editar receta' : 'Nueva receta'}
         description="Un plato con sus macros por ración, para pautar comidas a tus atletas."
       />
-      {id && recipes.isLoading && <p role="status">Cargando…</p>}
+      {id && recipes.isLoading && (
+        <p role="status" className="state-loading">
+          Cargando…
+        </p>
+      )}
       {id && recipes.isError && (
         <p role="alert">{apiErrorMessage(recipes.error, 'No se pudo cargar la receta.')}</p>
       )}

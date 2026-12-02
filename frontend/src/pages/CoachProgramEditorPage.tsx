@@ -6,6 +6,7 @@ import { ArrowLeft, Plus, Save } from 'lucide-react';
 import { apiErrorMessage } from '../lib/coach/api';
 import { useSessionDraft } from '../hooks/useSessionDraft';
 import { ProgramPreview } from '../components/coach/ProgramPreview';
+import { rowsOf } from '../lib/coach/prescription';
 import {
   MAX_WEEKS,
   WEEKDAY_LABELS,
@@ -47,7 +48,7 @@ export default function CoachProgramEditorPage() {
   const loaded = useCoachProgram(isNew ? null : programId);
 
   if (!isNew && loaded.isLoading) {
-    return <Shell>{<p style={{ color: 'var(--text-secondary)' }}>Cargando…</p>}</Shell>;
+    return <Shell>{<p className="state-loading">Cargando…</p>}</Shell>;
   }
   if (!isNew && (loaded.isError || !loaded.data)) {
     return (
@@ -212,7 +213,7 @@ export function ProgramEditor({
   }`;
 
   return (
-    <div className="fade-in pb-16">
+    <div className="fade-in pb-16 program-editor">
       <header className="mb-4 pb-2 border-b border-white/5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <Link
@@ -342,7 +343,7 @@ export function ProgramEditor({
         <ProgramPreview program={program} />
       ) : (
         <fieldset disabled={pending} className="min-w-0">
-          <section className="card mb-4 grid gap-3 sm:grid-cols-[1fr_8rem]">
+          <section className="pe-meta card mb-4 grid gap-3 sm:grid-cols-[1fr_8rem]">
             <label className="flex flex-col gap-1">
               <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>
                 Nombre
@@ -431,30 +432,58 @@ export function ProgramEditor({
             }}
           />
 
+          {/* The week at a glance: a day is picked here and edited below, one at a time. */}
+          <ol className="pe-days" aria-label={`Días de la semana ${currentWeek}`}>
+            {WEEKDAY_LABELS.map((label, i) => {
+              const dayIndex = i + 1;
+              const day = findDay(program, currentWeek, dayIndex);
+              const sets = day?.exercises.reduce((n, e) => n + rowsOf(e).length, 0) ?? 0;
+              return (
+                <li key={dayIndex} className="program-day-drop" {...dropTarget(dayIndex)}>
+                  {day ? (
+                    <button
+                      type="button"
+                      className="pe-day"
+                      aria-pressed={targetDay === dayIndex}
+                      onClick={() => setChosenDay(dayIndex)}
+                    >
+                      <small>{label.slice(0, 3)}</small>
+                      <strong>{day.name || 'Sesión'}</strong>
+                      <span>
+                        {day.exercises.length} ej · {sets} {sets === 1 ? 'serie' : 'series'}
+                      </span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="pe-day pe-day-rest"
+                      aria-label={`Añadir entrenamiento el ${label.toLowerCase()}`}
+                      onClick={() => {
+                        edit((p) => addDay(p, currentWeek, dayIndex));
+                        setChosenDay(dayIndex);
+                      }}
+                    >
+                      <small>{label.slice(0, 3)}</small>
+                      <span>Descanso</span>
+                      <Plus size={15} aria-hidden />
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+
           <div className="program-editor-body">
             <div className="flex flex-col gap-3 min-w-0">
+              {!weekDays.length && (
+                <p className="pe-empty">
+                  Esta semana no tiene sesiones todavía. Añade una desde el día que toque.
+                </p>
+              )}
               {WEEKDAY_LABELS.map((label, i) => {
                 const dayIndex = i + 1;
                 const day = findDay(program, currentWeek, dayIndex);
-                if (!day) {
-                  return (
-                    <div
-                      key={dayIndex}
-                      className="card program-day-drop flex items-center justify-between gap-3 py-3"
-                      {...dropTarget(dayIndex)}
-                    >
-                      <span style={{ color: 'var(--text-secondary)' }}>{label} · descanso</span>
-                      <button
-                        type="button"
-                        className="btn btn-secondary"
-                        aria-label={`Añadir entrenamiento el ${label.toLowerCase()}`}
-                        onClick={() => edit((p) => addDay(p, currentWeek, dayIndex))}
-                      >
-                        <Plus size={16} aria-hidden /> Añadir día
-                      </button>
-                    </div>
-                  );
-                }
+                if (!day || dayIndex !== targetDay) return null;
                 return (
                   <div
                     key={dayIndex}
@@ -465,7 +494,10 @@ export function ProgramEditor({
                     {...dropTarget(dayIndex)}
                   >
                     <DayEditor
+                      key={`${currentWeek}-${dayIndex}`}
                       label={label}
+                      fold
+                      flat
                       onAddExercise={() => focusSearch(dayIndex)}
                       day={day}
                       weeks={program.weeks}

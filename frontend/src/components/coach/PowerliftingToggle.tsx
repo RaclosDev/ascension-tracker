@@ -9,7 +9,9 @@ export function PowerliftingToggle({ linkId, canEdit }: { linkId: string; canEdi
     <section className="card">
       <h2>Especialidad</h2>
       {profile.isPending ? (
-        <p role="status">Cargando especialidad…</p>
+        <p role="status" className="state-loading">
+          Cargando especialidad…
+        </p>
       ) : profile.isError ? (
         <p role="alert">
           No se pudo cargar la especialidad.{' '}

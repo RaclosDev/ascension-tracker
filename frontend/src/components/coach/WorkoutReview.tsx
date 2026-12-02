@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Dumbbell, MessageSquareQuote } from 'lucide-react';
 import type { CompletedWorkout, WorkoutExercise, WorkoutSet } from '@/lib/workout/types';
 import type { ProgramExercise, SetTarget } from '@/lib/coach/coachPrograms';
@@ -6,6 +7,7 @@ import { BASE_EXERCISES, useExerciseCatalog } from '@/lib/workout/exercises';
 import { TechniqueVideoLink } from '../workout/TechniqueVideo';
 import { PrescriptionSummary } from './PrescriptionSummary';
 import '../../styles/workout-review.css';
+import { formatAmount } from '../../utils/formatNumber';
 
 const TAGS: Partial<Record<WorkoutSet['type'], { tag: string; label: string }>> = {
   warmup: { tag: 'C', label: 'calentamiento' },
@@ -25,12 +27,17 @@ function goalText(goal?: SetTarget) {
   if (!goal) return '—';
   const load = goal.load
     ? goal.load.mode === 'KG'
-      ? `${goal.load.amount} kg`
+      ? `${formatAmount(goal.load.amount)} kg`
       : goal.load.resolvedKg != null
-        ? `${goal.load.resolvedKg} kg`
-        : `${goal.load.amount} %`
+        ? `${formatAmount(goal.load.resolvedKg)} kg`
+        : `${formatAmount(goal.load.amount)} %`
     : '';
-  const effort = goal.rpe != null ? `RPE ${goal.rpe}` : goal.rir != null ? `RIR ${goal.rir}` : '';
+  const effort =
+    goal.rpe != null
+      ? `RPE ${formatAmount(goal.rpe)}`
+      : goal.rir != null
+        ? `RIR ${formatAmount(goal.rir)}`
+        : '';
   return [repsText(goal), effort, load].filter(Boolean).join(' · ') || '—';
 }
 
@@ -39,11 +46,15 @@ export function WorkoutReview({
   workout,
   exerciseName,
   prescribed = [],
+  paged = false,
 }: {
   workout: CompletedWorkout;
   exerciseName: (id: string) => string;
   prescribed?: ProgramExercise[];
+  /** One exercise on screen at a time, picked from a strip: the review fits without scrolling. */
+  paged?: boolean;
 }) {
+  const [picked, setPicked] = useState(0);
   const catalog = useExerciseCatalog().data;
   const gifs = new Map(
     [...BASE_EXERCISES, ...(Array.isArray(catalog) ? catalog : [])].map((e) => [e.id, e.gifUrl]),
@@ -52,6 +63,13 @@ export function WorkoutReview({
   const done = sets.filter((set) => set.completed);
   const effort = done.filter((set) => set.rpe?.trim() || set.rir?.trim());
   const skipped = prescribed.filter((p) => !workout.exercises.some((e) => sameVariant(p, e)));
+  const shown = Math.min(picked, workout.exercises.length + skipped.length - 1);
+  const nameOf = (exercise: CompletedWorkout['exercises'][number]) => {
+    const matches = prescribed.filter((p) => sameVariant(p, exercise));
+    return (
+      (matches.length === 1 ? matches[0].exerciseName : null) ?? exerciseName(exercise.exerciseId)
+    );
+  };
   return (
     <div className="wr">
       <dl className="wr-stats">
@@ -83,7 +101,40 @@ export function WorkoutReview({
           </div>
         </blockquote>
       )}
-      <ol className="wr-list">
+      {paged && (
+        <div className="wr-tabs" role="group" aria-label="Ejercicio a la vista">
+          {workout.exercises.map((exercise, index) => {
+            const completed = exercise.sets.filter((set) => set.completed).length;
+            return (
+              <button
+                key={exercise.id}
+                type="button"
+                aria-pressed={index === shown}
+                onClick={() => setPicked(index)}
+              >
+                <span>
+                  {index + 1}. {nameOf(exercise)}
+                </span>
+                <small data-short={completed < exercise.sets.length || undefined}>
+                  {completed}/{exercise.sets.length}
+                </small>
+              </button>
+            );
+          })}
+          {skipped.map((p, i) => (
+            <button
+              key={`skipped-${i}`}
+              type="button"
+              aria-pressed={workout.exercises.length + i === shown}
+              onClick={() => setPicked(workout.exercises.length + i)}
+            >
+              <span>{p.exerciseName ?? exerciseName(p.exerciseId)}</span>
+              <small data-short="">No lo hizo</small>
+            </button>
+          ))}
+        </div>
+      )}
+      <ol className="wr-list" data-paged={paged || undefined}>
         {workout.exercises.map((exercise, index) => {
           const matches = prescribed.filter((p) => sameVariant(p, exercise));
           const target = matches.length === 1 ? matches[0] : undefined;
@@ -106,7 +157,7 @@ export function WorkoutReview({
             .join(' · ');
           const gif = gifs.get(exercise.exerciseId);
           return (
-            <li key={exercise.id} className="wr-card">
+            <li key={exercise.id} className="wr-card" hidden={paged && index !== shown}>
               <header className="wr-head">
                 <span className="wr-media" aria-hidden="true">
                   {gif ? <img src={gif} alt="" loading="lazy" /> : <Dumbbell size={16} />}
@@ -167,7 +218,7 @@ export function WorkoutReview({
                     return (
                       <tr key={set.id} data-skipped={set.completed ? undefined : ''}>
                         <th scope="row">
-                          <span className="wr-num" data-kind={set.type}>
+                          <span className="wr-num" data-kind={set.type} title={tag?.label}>
                             {tag?.tag ?? numbers[i]}
                           </span>
                           <span className="sr-only">
@@ -182,22 +233,26 @@ export function WorkoutReview({
                           {shortReps && <span className="sr-only"> (por debajo del objetivo)</span>}
                         </td>
                         <td>
-                          {rir ? `RIR ${set.rir}` : set.rpe ? `RPE ${set.rpe}` : '—'}
+                          {rir
+                            ? `RIR ${formatAmount(set.rir ?? '')}`
+                            : set.rpe
+                              ? `RPE ${formatAmount(set.rpe)}`
+                              : '—'}
                           {delta != null && delta !== 0 && (
                             <span
                               className="wr-delta"
-                              title={`${delta > 0 ? '+' : ''}${delta} frente a lo pautado`}
+                              title={`${delta > 0 ? '+' : '−'}${formatAmount(Math.abs(delta))} frente a lo pautado`}
                             >
-                              {delta > 0 ? '+' : ''}
-                              {delta}
+                              {delta > 0 ? '+' : '−'}
+                              {formatAmount(Math.abs(delta))}
                             </span>
                           )}
                         </td>
                         <td data-warn={shortLoad || undefined}>
                           {set.weight
-                            ? `${set.weight} kg`
+                            ? `${formatAmount(set.weight)} kg`
                             : set.distance
-                              ? `${set.distance} km`
+                              ? `${formatAmount(set.distance)} km`
                               : '—'}
                         </td>
                       </tr>
@@ -225,6 +280,7 @@ export function WorkoutReview({
             name={p.exerciseName ?? exerciseName(p.exerciseId)}
             gif={gifs.get(p.exerciseId)}
             badge="No lo hizo"
+            hidden={paged && workout.exercises.length + i !== shown}
           />
         ))}
       </ol>
@@ -238,15 +294,17 @@ function PlannedCard({
   gif,
   badge,
   index,
+  hidden,
 }: {
   exercise: ProgramExercise;
   name: string;
   gif?: string;
   badge?: string;
   index?: number;
+  hidden?: boolean;
 }) {
   return (
-    <li className="wr-card" data-skipped={badge ? '' : undefined}>
+    <li className="wr-card" data-skipped={badge ? '' : undefined} hidden={hidden}>
       <header className="wr-head">
         <span className="wr-media" aria-hidden="true">
           {gif ? <img src={gif} alt="" loading="lazy" /> : <Dumbbell size={16} />}

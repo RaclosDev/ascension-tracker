@@ -83,7 +83,10 @@ export function BodyHeatmap({
     return data;
   }, [history, catalog]);
 
-  const colors = ['#86efac', 'var(--color-success)', 'var(--color-success)', '#16a34a', '#dc2626'];
+  // One hue, five strengths: the more sets a muscle took, the fuller the colour.
+  const colors = [28, 46, 64, 82, 100].map(
+    (share) => `color-mix(in srgb, var(--accent-primary) ${share}%, var(--bg-card))`,
+  );
   const modelProps = {
     data: bodyData,
     highlightedColors: colors,
@@ -146,6 +149,20 @@ export function BodyHeatmap({
         <span>Frente</span>
         <span>•</span>
         <span>Espalda</span>
+      </div>
+      <div
+        className="flex items-center justify-center gap-1 text-[11px] mt-1"
+        style={{ color: 'var(--text-secondary)' }}
+      >
+        <span>Menos series</span>
+        {colors.map((color) => (
+          <i
+            key={color}
+            aria-hidden
+            style={{ width: 10, height: 10, borderRadius: 2, background: color }}
+          />
+        ))}
+        <span>Más</span>
       </div>
     </div>
   );

@@ -34,9 +34,9 @@ describe('FoodPortionEditor Component', () => {
 
     expect(screen.getByText('Avena Suave')).toBeDefined();
     expect(screen.getByText('375 kcal')).toBeDefined();
-    expect(screen.getByText('13.5g')).toBeDefined();
-    expect(screen.getByText('60.0g')).toBeDefined();
-    expect(screen.getByText('7.0g')).toBeDefined();
+    expect(screen.getByText('13,5g')).toBeDefined();
+    expect(screen.getByText('60,0g')).toBeDefined();
+    expect(screen.getByText('7,0g')).toBeDefined();
   });
 
   it('allows quantity change in grams mode', () => {

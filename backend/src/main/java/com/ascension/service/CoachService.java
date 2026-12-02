@@ -1,6 +1,7 @@
 package com.ascension.service;
 
 import com.ascension.util.Emails;
+import com.ascension.dto.CoachDtos;
 import com.ascension.dto.CoachDtos.AccessExport;
 import com.ascension.dto.CoachDtos.AccessLogEntry;
 import com.ascension.dto.CoachDtos.AssignmentExport;
@@ -180,6 +181,27 @@ public class CoachService {
                 coachId);
     }
 
+    /**
+     * A new link for a pending invitation, for when the first one was lost. Only the hash of a link is kept,
+     * so the old one cannot be shown again: it stops working and the invitation keeps its data and requests.
+     */
+    @Transactional
+    public CreatedInvitation renewInvitation(String coachEmail, UUID invitationId) {
+        UUID coachId = requireCoachId(coachEmail);
+        byte[] bytes = new byte[32];
+        random.nextBytes(bytes);
+        String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        Instant expiresAt = Instant.now().plus(INVITATION_TTL);
+        int updated = jdbcTemplate.update("""
+                UPDATE coach_invitations SET token_hash = ?, expires_at = ?
+                WHERE id = ? AND coach_user_id = ? AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at > NOW()
+                """, RefreshToken.hashToken(token), Timestamp.from(expiresAt), invitationId, coachId);
+        if (updated == 0) {
+            throw new EntityNotFoundException("Invitación no encontrada");
+        }
+        return new CreatedInvitation(invitationId, token, expiresAt);
+    }
+
     @Transactional
     public void revokeInvitation(String coachEmail, UUID invitationId) {
         UUID coachId = requireCoachId(coachEmail);
@@ -194,6 +216,23 @@ public class CoachService {
 
     public List<CoachClient> listClients(String coachEmail) {
         return findClients(coachEmail, null);
+    }
+
+    /** The coach's former athletes, latest first; someone who came back appears only as current. */
+    @Transactional(readOnly = true)
+    public List<CoachDtos.FormerClient> listFormerClients(String coachEmail) {
+        UUID coachId = requireCoachId(coachEmail);
+        return jdbcTemplate.query("""
+                SELECT * FROM (
+                    SELECT DISTINCT ON (cc.client_user_id) cc.id, cc.created_at, cc.ended_at, u.name, u.email, u.picture
+                    FROM coach_clients cc JOIN users u ON u.id = cc.client_user_id
+                    WHERE cc.coach_user_id = ? AND cc.status = 'ENDED'
+                      AND NOT EXISTS (SELECT 1 FROM coach_clients a WHERE a.coach_user_id = cc.coach_user_id
+                                      AND a.client_user_id = cc.client_user_id AND a.status = 'ACTIVE')
+                    ORDER BY cc.client_user_id, cc.ended_at DESC NULLS LAST
+                ) last_link ORDER BY ended_at DESC NULLS LAST LIMIT 200
+                """, (rs, n) -> new CoachDtos.FormerClient(rs.getObject("id", UUID.class), person(rs),
+                        instant(rs, "created_at"), instant(rs, "ended_at")), coachId);
     }
 
     public CoachClient client(String coachEmail, UUID linkId) {
@@ -312,7 +351,14 @@ public class CoachService {
             throw new InvalidInputException("Ya estás vinculado con este entrenador.");
         }
         jdbcTemplate.update("""
-                UPDATE coach_clients SET coaching_setup = i.coaching_setup, setup_updated_at = NOW(),
+                UPDATE coach_clients SET coaching_setup = CASE
+                        -- The goal weight the coach typed in the invitation stays as the agreed one, even
+                        -- when the athlete already had an account and keeps their own settings.
+                        WHEN i.coaching_setup IS NOT NULL AND i.prefill_goal_weight BETWEEN 20 AND 400
+                             AND i.coaching_setup ->> 'goalWeight' IS NULL
+                        THEN jsonb_set(i.coaching_setup, '{goalWeight}', to_jsonb(i.prefill_goal_weight))
+                        ELSE i.coaching_setup END,
+                    setup_updated_at = NOW(),
                     setup_started_at = CASE WHEN i.coaching_setup IS NOT NULL THEN NOW() END,
                     review_day = i.review_day, review_time = i.review_time, review_zone = i.review_zone
                 FROM coach_invitations i WHERE coach_clients.id = ? AND i.id = ?

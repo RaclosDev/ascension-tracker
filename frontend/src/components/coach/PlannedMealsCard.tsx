@@ -7,19 +7,33 @@ import api from '@/api/client';
 import { apiErrorMessage } from '@/lib/coach/api';
 import { useMyNutritionPlan, type DayType, type PlannedMeal } from '@/lib/coach/nutritionPlan';
 import type { Meal } from '@/types/api';
+import { formatNumber } from '../../utils/formatNumber';
 
 /** 100 "g" per serving: editing the quantity in the diary then scales the macros. */
 const GRAMS_PER_SERVING = 100;
 
 const servingsLabel = (servings: number) =>
-  `${servings.toLocaleString('es-ES')} ${servings === 1 ? 'ración' : 'raciones'}`;
+  `${formatNumber(servings, 2)} ${servings === 1 ? 'ración' : 'raciones'}`;
 
-/** The diary meal a prescribed slot goes to: same name, else the same position. */
+const plain = (text: string) => text.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+/** What a coach calls each moment of the day, so «Merienda» finds «Snacks» instead of dinner. */
+const MOMENTS = [
+  /desayun/,
+  /media manana|almuerzo|tentempie|merienda|snack|picoteo|pre.?entreno|post.?entreno/,
+  /comida|mediodia/,
+  /cena|noche/,
+];
+
+/** The diary meal a prescribed slot goes to: same name, else the same moment, else the same position. */
 export function targetMeal(slotName: string, slotIndex: number, meals: Meal[]) {
-  const byName = meals.findIndex(
-    (meal) => meal.name.trim().toLowerCase() === slotName.trim().toLowerCase(),
-  );
-  const index = byName >= 0 ? byName : Math.min(slotIndex, meals.length - 1);
+  const slot = plain(slotName);
+  let index = meals.findIndex((meal) => plain(meal.name) === slot);
+  if (index < 0) {
+    const moment = MOMENTS.find((pattern) => pattern.test(slot));
+    if (moment) index = meals.findIndex((meal) => moment.test(plain(meal.name)));
+  }
+  if (index < 0) index = Math.min(slotIndex, meals.length - 1);
   return { index, meal: meals[index] };
 }
 
@@ -39,9 +53,12 @@ export default function PlannedMealsCard({
   // Slots logged in this visit, per date, so a second tap does not log twice by accident.
   const [logged, setLogged] = useState<Record<string, true>>({});
 
+  // A day without a type is one the plan did not cover yet: it keeps the athlete's own targets.
+  if (!dayType) return null;
   const all = plan.data?.meals ?? [];
-  const day = all.filter((meal) => meal.dayType === (dayType ?? 'REST'));
-  if (day.length === 0 || meals.length === 0) return null;
+  const day = all.filter((meal) => meal.dayType === dayType);
+  const notes = plan.data?.notes?.trim();
+  if ((day.length === 0 && !notes) || meals.length === 0) return null;
 
   const log = async (planned: PlannedMeal, slotIndex: number) => {
     const { index, meal } = targetMeal(planned.slotName, slotIndex, meals);
@@ -69,8 +86,16 @@ export default function PlannedMealsCard({
   };
 
   return (
-    <section className="card mb-4" aria-label="Comidas pautadas">
-      <h2 className="card-title mb-2">Comidas pautadas</h2>
+    <section className="card mb-4" aria-label="Pauta de tu entrenador">
+      {notes && (
+        <div className={day.length > 0 ? 'mb-3' : undefined}>
+          <h2 className="card-title mb-1">Notas de tu entrenador</h2>
+          <p className="text-sm whitespace-pre-line" style={{ color: 'var(--text-secondary)' }}>
+            {notes}
+          </p>
+        </div>
+      )}
+      {day.length > 0 && <h2 className="card-title mb-2">Comidas pautadas</h2>}
       <ul className="flex flex-col gap-2">
         {day.map((planned, slotIndex) => {
           const done = logged[`${date}:${slotIndex}`];
@@ -83,10 +108,11 @@ export default function PlannedMealsCard({
                 <div className="text-xs uppercase" style={{ color: 'var(--text-secondary)' }}>
                   {planned.slotName}
                 </div>
-                <div className="font-bold text-white truncate">{planned.name}</div>
-                <div className="text-sm truncate" style={{ color: 'var(--text-secondary)' }}>
-                  {servingsLabel(planned.servings)} · {planned.kcal} kcal · P {planned.protein} g ·
-                  C {planned.carbs} g · G {planned.fat} g
+                <div className="font-bold text-white">{planned.name}</div>
+                <div className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+                  {servingsLabel(planned.servings)} · {formatNumber(planned.kcal)} kcal · P{' '}
+                  {formatNumber(planned.protein, 1)} g · H {formatNumber(planned.carbs, 1)} g · G{' '}
+                  {formatNumber(planned.fat, 1)} g
                 </div>
                 {planned.description && (
                   <details className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>

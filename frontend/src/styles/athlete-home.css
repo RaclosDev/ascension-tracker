@@ -521,3 +521,224 @@
 .legend-away {
   background: var(--color-danger);
 }
+
+/* Inicio centrado en el entreno: lo de hoy arriba y a lo ancho; debajo, marcas y peso lado a lado. */
+.home-goal {
+  max-width: 80ch;
+  margin: -4px 0 16px;
+  color: var(--text-secondary);
+}
+.home-goal b {
+  color: var(--text-primary);
+}
+@media (min-width: 1100px) {
+  .fade-in > .dashboard-focus {
+    align-items: stretch;
+    display: flex;
+    flex-direction: column;
+  }
+  .fade-in > .dashboard-focus .today-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    column-gap: 24px;
+  }
+  .fade-in > .dashboard-focus .today-row + .today-row {
+    border-top: 0;
+  }
+  .fade-in > .dashboard-focus > .dashboard-focus-main {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(440px, 1fr));
+    align-items: start;
+    gap: 16px;
+  }
+}
+.home-weight {
+  display: grid;
+  gap: 12px;
+}
+.home-weight h2,
+.home-weight-facts {
+  margin: 0;
+}
+.home-weight-facts {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.home-weight .quick-add-card {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.home-weight-more > summary {
+  cursor: pointer;
+  min-height: 36px;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+@media (min-width: 1100px) {
+  .fade-in > .dashboard-focus > .dashboard-today {
+    position: static;
+    width: 100%;
+    max-width: none;
+  }
+  .fade-in > .dashboard-focus .today-card {
+    width: 100%;
+    max-width: none;
+  }
+}
+
+/* Weekly check-in: on a wide screen the form and the past weeks sit side by side, so the athlete
+   answers with last week's reply in view instead of four screens further down. */
+.checkin-page {
+  max-width: 48rem;
+}
+.checkin-cols {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+@media (min-width: 1100px) {
+  .checkin-page[data-history] {
+    max-width: 76rem;
+  }
+  .checkin-page[data-history] .checkin-cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+/* Who looked at what: a line per day, not per request. */
+.access-log {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.875rem;
+}
+.access-day {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--border-subtle);
+}
+.access-day:first-child {
+  border-top: 0;
+}
+.access-date {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.access-actions {
+  display: block;
+  color: var(--text-secondary);
+}
+.access-older > summary {
+  padding: 0.5rem 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Meals in settings: stacked on a phone; on a wide screen one line per meal under shared column
+   heads, like a small table. Leaving a macro empty lets the app share it out ("Auto"). */
+.meal-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.meal-rows-head {
+  display: none;
+}
+.meal-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border-radius: 6px;
+  background: var(--bg-glass);
+}
+.meal-row[data-dragging] {
+  background: var(--bg-glass-strong);
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+}
+.meal-row-top {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.meal-row-macros {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4rem;
+}
+.meal-row-macros > label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.meal-row-macros .form-input {
+  padding: 0.4rem 0.5rem;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 900px) {
+  .meal-rows {
+    --meal-cols: 5.5rem 5.5rem 5.5rem;
+    gap: 0;
+  }
+  .meal-rows-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--meal-cols);
+    column-gap: 0.5rem;
+    padding: 0 3.25rem 0.4rem 3.25rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+  .meal-row {
+    flex-direction: row;
+    align-items: center;
+    padding: 0.35rem 0;
+    border-radius: 0;
+    background: none;
+    border-top: 1px solid var(--border-subtle);
+  }
+  .meal-row[data-dragging] {
+    background: var(--bg-card);
+  }
+  .meal-row-top {
+    display: contents;
+  }
+  .meal-row-top > .form-input {
+    order: 1;
+    min-width: 0;
+  }
+  .meal-row-top > div {
+    order: 0;
+  }
+  .meal-row-macros {
+    order: 2;
+    flex: none;
+    grid-template-columns: var(--meal-cols);
+    gap: 0.5rem;
+  }
+  .meal-row-top > button {
+    order: 3;
+  }
+  /* Named once in the column heads. */
+  .meal-row-macros > label > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* A day's figures name their unit when more than one is on show. */
+.tv-day-value > small {
+  font-size: 0.7em;
+  font-weight: 500;
+  color: var(--text-muted);
+}

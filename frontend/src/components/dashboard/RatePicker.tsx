@@ -1,3 +1,4 @@
+import { formatNumber } from '../../utils/formatNumber';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Crosshair, History, Pencil } from 'lucide-react';
@@ -98,7 +99,7 @@ export function RatePicker({ rate, pref, onChange, weeklyGoal }: Props) {
           setOpen((o) => !o);
         }}
       >
-        <span className="tabular-nums">{rate.toFixed(2)} kg/sem</span>
+        <span className="tabular-nums">{formatNumber(rate, 2)} kg/sem</span>
         <span className="sr-only">, cambiar el ritmo de la proyección</span>
         <ChevronDown size={12} aria-hidden className={open ? 'rotate-180' : ''} />
       </button>
@@ -139,7 +140,7 @@ export function RatePicker({ rate, pref, onChange, weeklyGoal }: Props) {
                         {mode === 'goal' && weeklyGoal != null && (
                           <span className="tabular-nums opacity-70">
                             {' '}
-                            ({Math.abs(weeklyGoal).toFixed(2)} kg/sem)
+                            ({formatNumber(Math.abs(weeklyGoal), 2)} kg/sem)
                           </span>
                         )}
                       </span>

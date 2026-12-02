@@ -148,7 +148,8 @@ function MetricEntry({
           <div className="flex flex-wrap items-center gap-2">
             <input
               id="tracking-metric-value"
-              className="form-input max-w-32"
+              className="form-input"
+              style={{ width: '9rem' }}
               type="text"
               inputMode={isWeight ? 'decimal' : 'numeric'}
               value={input}
@@ -166,7 +167,7 @@ function MetricEntry({
             {value !== null && (
               <button
                 type="button"
-                className="btn btn-danger min-h-11"
+                className="btn btn-secondary min-h-11"
                 onClick={() => void removeEntry()}
               >
                 Borrar registro

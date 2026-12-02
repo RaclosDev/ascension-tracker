@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import type { CoachClient } from '../../lib/coach/api';
+import { useSheetFocus } from '../../hooks/use-sheet-focus';
 
 type Place = { top: number; left: number; width: number };
 
@@ -39,32 +40,19 @@ export function AthleteDetails({
   anchor: HTMLElement;
   onClose: () => void;
 }) {
-  const card = useRef<HTMLDivElement>(null);
+  const card = useSheetFocus<HTMLDivElement>(onClose);
   const [place, setPlace] = useState<Place>(() => placeNear(anchor));
   useLayoutEffect(() => setPlace(placeNear(anchor)), [anchor]);
 
   useEffect(() => {
-    const away = (e: PointerEvent) => {
-      const target = e.target as Node;
-      if (!card.current?.contains(target) && !anchor.contains(target)) onClose();
-    };
-    const key = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      onClose();
-      anchor.focus();
-    };
     const move = () => setPlace(placeNear(anchor));
-    document.addEventListener('pointerdown', away);
-    document.addEventListener('keydown', key);
     window.addEventListener('resize', move);
     window.addEventListener('scroll', move, true);
     return () => {
-      document.removeEventListener('pointerdown', away);
-      document.removeEventListener('keydown', key);
       window.removeEventListener('resize', move);
       window.removeEventListener('scroll', move, true);
     };
-  }, [anchor, onClose]);
+  }, [anchor]);
 
   const rows = [
     { label: 'Objetivo', text: link.setup?.goal },
@@ -80,6 +68,7 @@ export function AthleteDetails({
       className="athlete-details"
       role="dialog"
       aria-label="Ficha del atleta completa"
+      tabIndex={-1}
       style={{ top: place.top, left: place.left, width: place.width }}
     >
       <button

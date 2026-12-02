@@ -1,11 +1,13 @@
+import { programTitle } from '../../lib/coach/programTitle';
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import toast from 'react-hot-toast';
 import {
+  CalendarDays,
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Copy,
-  Dumbbell,
   Eye,
   History,
   Library,
@@ -66,7 +68,7 @@ import { AthleteCalendar, longDate } from './calendar/AthleteCalendar';
 import { DayFacts } from './calendar/DayFacts';
 import { DaySession } from './calendar/DaySession';
 import { ExercisePanel } from './calendar/ExercisePanel';
-import { WeekStrip } from './calendar/WeekStrip';
+import { WeekGrid } from './calendar/WeekGrid';
 import { AthleteHistory } from './editor/prescribing';
 import { ProgramPreview } from './ProgramPreview';
 import { Select } from '@/components/ui/select';
@@ -210,10 +212,11 @@ export function WeekEditor({
   const copyMenu = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const close = (e: Event) => {
-      const menu = copyMenu.current;
-      if (!menu?.open) return;
-      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !menu.contains(e.target as Node))
-        menu.open = false;
+      for (const menu of [copyMenu.current]) {
+        if (!menu?.open) continue;
+        if (e instanceof KeyboardEvent ? e.key === 'Escape' : !menu.contains(e.target as Node))
+          menu.open = false;
+      }
     };
     document.addEventListener('pointerdown', close);
     document.addEventListener('keydown', close);
@@ -225,7 +228,17 @@ export function WeekEditor({
   const drawer = useRef<HTMLElement>(null);
   // Wide, the day stays open and the panels become tabs beside it.
   const focused = wide && !!day && !preview;
-  const view = focused ? 'day' : (panel ?? (day ? 'day' : null));
+  // Under the week grid: the exercise open set by set, and whether the exercise picker is out.
+  const [openEx, setOpenEx] = useState<number | 'all' | null>(0);
+  const [adding, setAdding] = useState(false);
+  const openDay = (next: number, exercise: number | 'all' | null = 0) => {
+    // Picking a day or an exercise takes the screen back from the exercise picker.
+    setAdding(false);
+    setOpenEx(exercise);
+    onSelect(saved.weekStart, next);
+  };
+  // The week's own panels (last week, library, notes) take the panel whole: they are not about a day.
+  const view = panel ?? (day ? 'day' : null);
   // An opened panel may land above or below what is on screen: bring it into view and focus it.
   useEffect(() => {
     if (!panel || focused) return;
@@ -301,10 +314,16 @@ export function WeekEditor({
         exercises: [...day.exercises, ...structuredClone(exercises)],
       })),
     );
+    // What was just added is what gets prescribed next.
+    if (dayIndex === day) setOpenEx((open) => (open === 'all' ? open : current));
   };
   const removeExercise = (dayIndex: number, index: number) => {
     const removed = findDay(program, 1, dayIndex)?.exercises[index];
     if (!removed) return;
+    if (dayIndex === day)
+      setOpenEx((open) =>
+        typeof open === 'number' && open >= index ? Math.max(0, open - 1) : open,
+      );
     editProgram(
       updateDay(program, 1, dayIndex, (day) => ({
         ...day,
@@ -438,6 +457,8 @@ export function WeekEditor({
   /** Opens the session wide with the cursor ready to look for an exercise. */
   const search = () => {
     onWide(true);
+    setPanel(null);
+    setAdding(true);
     setTimeout(
       () =>
         drawer.current
@@ -465,64 +486,73 @@ export function WeekEditor({
   const status = saving
     ? 'Guardando…'
     : saved.weekStart < weekDate()
-      ? 'Semana pasada · solo lectura'
+      ? 'Solo lectura'
       : failed
         ? 'No se pudo guardar'
         : draft.dirty
           ? 'Cambios sin guardar'
           : published
-            ? 'Semana publicada'
+            ? 'Publicada'
             : saved.publishedVersion != null
-              ? 'Cambios guardados · publica para que el atleta los vea'
+              ? 'Cambios sin publicar'
               : saved.version > 0
-                ? 'Borrador guardado · el atleta aún no lo ve'
+                ? 'Borrador'
                 : programWeek
-                  ? `Semana ${programWeek.week} de ${programWeek.weeks} de «${programWeek.name}» · si la cambias, solo cambia esta semana`
+                  ? `Semana ${programWeek.week} de ${programWeek.weeks} del programa`
                   : 'Semana sin preparar';
-  const panelTabs = focused ? (
-    <div className="week-support-tabs" role="group" aria-label="Paneles de apoyo">
-      <button
-        type="button"
-        data-week-panel="exercises"
-        aria-pressed={!panel}
-        onClick={() => setPanel(null)}
-      >
-        <Dumbbell size={16} aria-hidden />
-        Ejercicios
-      </button>
-      {PANELS.map(({ id, label, short, icon: Icon }) => (
-        <button
-          key={id}
-          type="button"
-          data-week-panel={id}
-          aria-label={label}
-          aria-pressed={panel === id}
-          onClick={() => setPanel(panel === id ? null : id)}
-        >
-          <Icon size={16} aria-hidden />
-          {short}
-        </button>
-      ))}
-    </div>
-  ) : (
+  // The status is kept short so it is never cut; the whole sentence is in its tooltip.
+  const statusTitle =
+    saved.weekStart < weekDate()
+      ? 'Semana pasada: solo lectura'
+      : programWeek && !draft.dirty && !saving && saved.version === 0
+        ? `Semana ${programWeek.week} de ${programWeek.weeks} de «${programWeek.name}». Si la cambias, solo cambia esta semana.`
+        : published
+          ? 'Semana publicada: el atleta la ve tal como está'
+          : saved.version > 0 && !draft.dirty && !saving
+            ? 'Guardada como borrador: el atleta no la ve hasta que la publiques'
+            : status;
+  // Nothing new for the athlete: the button steps back so "publish" is only loud when it does something.
+  const upToDate = published && !draft.dirty && !saving;
+  const nothingToPublish = program.days.length === 0 && saved.publishedVersion == null;
+  const panelTabs =
     // Beside the athlete's view the panels have nothing to act on, so they step aside.
-    !preview && (
-      <div className="week-tools-group" role="group" aria-label="Paneles de apoyo">
+    isCoachTourFrame() ? (
+      !preview && (
+        <div className="week-tools-group" role="group" aria-label="Paneles de apoyo">
+          {PANELS.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              className="btn btn-secondary"
+              data-week-panel={option.id}
+              aria-pressed={panel === option.id}
+              onClick={() => setPanel(panel === option.id ? null : option.id)}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      )
+    ) : (
+      // In the bar they are three icons next to the week they support.
+      <div className="week-quick" role="group" aria-label="Paneles de apoyo">
         {PANELS.map((option) => (
           <button
             key={option.id}
             type="button"
-            className="btn btn-secondary"
             data-week-panel={option.id}
+            aria-label={option.label}
+            title={option.label}
             aria-pressed={panel === option.id}
+            // Beside the athlete's view they have nothing to act on, but they keep their place.
+            disabled={preview}
             onClick={() => setPanel(panel === option.id ? null : option.id)}
           >
-            {option.label}
+            <option.icon size={18} aria-hidden />
           </button>
         ))}
       </div>
-    )
-  );
+    );
   const panelBodies = (
     <fieldset disabled={locked} className="cal-fieldset" hidden={!panel}>
       <div hidden={panel !== 'previous'} className="week-panel-body">
@@ -539,7 +569,9 @@ export function WeekEditor({
             />
           </>
         ) : source && previous.isPending ? (
-          <p role="status">Cargando la semana anterior…</p>
+          <p role="status" className="state-loading">
+            Cargando la semana anterior…
+          </p>
         ) : (
           <p className="week-panel-hint">
             No hay sesiones publicadas la semana anterior. Parte de una plantilla o añade ejercicios
@@ -557,7 +589,7 @@ export function WeekEditor({
             <input
               className="form-input min-h-11"
               maxLength={120}
-              value={program.name}
+              value={programTitle(program.name)}
               onChange={(e) => editProgram({ ...program, name: e.target.value })}
             />
           </label>
@@ -638,6 +670,181 @@ export function WeekEditor({
       </div>
     </fieldset>
   );
+  const previewButton = (
+    <button
+      type="button"
+      className="btn btn-secondary"
+      disabled={locked}
+      data-tour="student-preview"
+      aria-pressed={preview}
+      title={preview ? 'Volver al editor' : 'Vista del atleta'}
+      onClick={() => setPreview(!preview)}
+    >
+      {preview && isCoachTourFrame() ? (
+        <Pencil size={15} aria-hidden />
+      ) : (
+        <Eye size={15} aria-hidden />
+      )}
+      <span className="week-tool-label">{preview ? 'Volver al editor' : 'Vista del atleta'}</span>
+    </button>
+  );
+  const tools = (
+    <div className="week-tools">
+      {isCoachTourFrame() && panelTabs}
+      <div className="week-tools-group">
+        <details className="week-menu" data-tour="copy-menu" ref={copyMenu}>
+          <summary className="btn btn-secondary" title="Copiar">
+            <Copy size={15} aria-hidden /> <span className="week-tool-label">Copiar</span>
+            <ChevronDown size={14} aria-hidden />
+          </summary>
+          <div
+            className="week-menu-items"
+            onClick={(e) => {
+              if ((e.target as HTMLElement).closest('button')) copyMenu.current!.open = false;
+            }}
+          >
+            <button
+              type="button"
+              data-tour="copy-week"
+              disabled={locked || !previous.data || previous.isFetching}
+              title={
+                !locked && !previous.data && !previous.isFetching
+                  ? 'No hay una semana anterior publicada de la que partir'
+                  : undefined
+              }
+              onClick={async () => {
+                if (!lastWeek) return;
+                if (!lastWeek.days.length) {
+                  setError('El programa anterior no contiene sesiones para esa semana.');
+                  return;
+                }
+                if (
+                  program.days.length &&
+                  !(await confirmAction({
+                    title: 'Copiar semana anterior',
+                    description:
+                      'Se sustituirán los días y notas públicas del borrador por la semana anterior. Las notas privadas y la decisión se conservan.',
+                    confirmLabel: 'Copiar semana',
+                    destructive: true,
+                  }))
+                )
+                  return;
+                editProgram({ ...structuredClone(lastWeek), name: program.name });
+                setPanel((current) => (current === 'previous' ? null : current));
+              }}
+            >
+              Copiar semana anterior
+              <small>Parte de lo que pautaste la semana pasada</small>
+            </button>
+            <button
+              type="button"
+              title={
+                !locked && (!source || !lastWeek?.days.length)
+                  ? 'No hay una semana anterior publicada de la que partir'
+                  : 'Copia la semana anterior con las cargas y repeticiones que el atleta registró'
+              }
+              disabled={locked || !source || !lastWeek?.days.length || copyingDone}
+              onClick={async () => {
+                if (!lastWeek || !source) return;
+                if (
+                  program.days.length &&
+                  !(await confirmAction({
+                    title: 'Copiar lo registrado',
+                    description:
+                      'Se sustituirán los días del borrador por la semana anterior, con las cargas y repeticiones que el atleta registró. Las notas privadas y la decisión se conservan.',
+                    confirmLabel: 'Copiar lo registrado',
+                    destructive: true,
+                  }))
+                )
+                  return;
+                setCopyingDone(true);
+                try {
+                  const done = await fetchDone(
+                    saved.linkId,
+                    source.id,
+                    shiftWeek(saved.weekStart, -1),
+                  );
+                  const next = withDone(structuredClone(lastWeek), done);
+                  if (!next.changed) {
+                    setError(
+                      'El atleta no registró ningún ejercicio de la semana anterior. Usa «Copiar semana anterior» para partir de lo pautado.',
+                    );
+                    return;
+                  }
+                  editProgram({ ...next.program, name: program.name });
+                  toast.success(
+                    `Copiado lo que hizo en ${next.changed} ${next.changed === 1 ? 'ejercicio' : 'ejercicios'}; el resto queda como estaba pautado`,
+                  );
+                } catch (e) {
+                  setError(
+                    apiErrorMessage(e, 'No se pudieron cargar los entrenamientos registrados'),
+                  );
+                } finally {
+                  setCopyingDone(false);
+                }
+              }}
+            >
+              {copyingDone ? 'Copiando…' : 'Copiar lo registrado'}
+              <small>La semana pasada con los kilos y repeticiones que hizo</small>
+            </button>
+            <button
+              type="button"
+              disabled={!program.days.length}
+              title={
+                program.days.length
+                  ? 'Copia la semana como texto para pegarla en un mensaje'
+                  : 'Añade alguna sesión para poder copiarla'
+              }
+              onClick={() =>
+                void navigator.clipboard
+                  .writeText(weekText(program, saved.weekStart))
+                  .then(() => toast.success('Semana copiada como texto'))
+                  .catch(() => toast.error('No se pudo copiar. Revisa los permisos del navegador.'))
+              }
+            >
+              Copiar como texto
+              <small>Para pegar esta semana en un mensaje</small>
+            </button>
+          </div>
+        </details>
+        {previewButton}
+        {(focused || !isCoachTourFrame()) && (
+          // A switch like the eye: lit while the month is up, and the way back to the week.
+          <button
+            type="button"
+            className="btn btn-secondary"
+            title={focused ? 'Ver el mes' : 'Volver a la semana'}
+            aria-pressed={isCoachTourFrame() ? undefined : !focused && !preview}
+            disabled={preview}
+            onClick={() => {
+              if (focused) return onWide(false);
+              if (!day) onSelect(saved.weekStart, 1);
+              setPanel(null);
+              onWide(true);
+            }}
+          >
+            <CalendarDays size={15} aria-hidden />{' '}
+            <span className="week-tool-label">{focused ? 'Ver el mes' : 'Volver a la semana'}</span>
+          </button>
+        )}
+      </div>
+    </div>
+  );
+  const gridOpen = !!(focused && openWeek && day);
+  const context = (
+    <div className="week-context">
+      <WeekVolume program={program} last={lastWeek} />
+      <span className="week-intent" title="Tipo de semana">
+        {INTENTS[value.content.intent]}
+      </span>
+      {value.content.decision && (
+        <p className="week-decision" title={value.content.decision}>
+          <b>Tu nota de la semana{published && !draft.dirty ? '' : ' (sin publicar)'}:</b>{' '}
+          {value.content.decision}
+        </p>
+      )}
+    </div>
+  );
   return (
     <section className="week-editor min-w-0" aria-label="Preparar semana">
       <header className="week-bar">
@@ -648,7 +855,11 @@ export function WeekEditor({
             {formatCoachDate(format(addDays(parseISO(saved.weekStart), 6), 'yyyy-MM-dd'))}
           </h2>
           <div className="week-bar-meta">
-            <p role="status" data-dirty={draft.dirty || saving ? '' : undefined}>
+            <p
+              role="status"
+              title={statusTitle}
+              data-dirty={draft.dirty || saving ? '' : undefined}
+            >
               {status}
             </p>
             {failed && !stale && (
@@ -664,18 +875,15 @@ export function WeekEditor({
                 Reintentar
               </button>
             )}
-            <p className="coach-week-counts">
-              {program.days.length} {program.days.length === 1 ? 'sesión' : 'sesiones'} · {sets}{' '}
-              series · {INTENTS[value.content.intent]}
-            </p>
           </div>
         </div>
         {canEdit && (
           <span className="week-bar-publish" data-tour="week-publish">
             <button
               type="button"
-              className="btn btn-primary"
-              disabled={publish.isPending || stale || (published && !draft.dirty && !saving)}
+              className={upToDate ? 'btn btn-secondary week-published' : 'btn btn-primary'}
+              disabled={publish.isPending || stale || upToDate || nothingToPublish}
+              title={nothingToPublish ? 'Añade al menos una sesión para poder publicar' : undefined}
               onClick={async () => {
                 const problems = publishProblems(program);
                 if (problems.length) {
@@ -704,143 +912,22 @@ export function WeekEditor({
                 }
               }}
             >
-              {publish.isPending ? 'Publicando…' : 'Publicar semana'}
+              {publish.isPending ? (
+                'Publicando…'
+              ) : upToDate ? (
+                <>
+                  <Check size={16} aria-hidden /> Publicada
+                </>
+              ) : saved.publishedVersion != null ? (
+                'Publicar cambios'
+              ) : (
+                'Publicar semana'
+              )}
             </button>
           </span>
         )}
-        <div className="week-tools">
-          {!focused && panelTabs}
-          <div className="week-tools-group">
-            <details className="week-menu" data-tour="copy-menu" ref={copyMenu}>
-              <summary className="btn btn-secondary">
-                <Copy size={15} aria-hidden /> Copiar
-                <ChevronDown size={14} aria-hidden />
-              </summary>
-              <div
-                className="week-menu-items"
-                onClick={(e) => {
-                  if ((e.target as HTMLElement).closest('button')) copyMenu.current!.open = false;
-                }}
-              >
-                <button
-                  type="button"
-                  data-tour="copy-week"
-                  disabled={locked || !previous.data || previous.isFetching}
-                  title={
-                    !locked && !previous.data && !previous.isFetching
-                      ? 'No hay una semana anterior publicada de la que partir'
-                      : undefined
-                  }
-                  onClick={async () => {
-                    if (!lastWeek) return;
-                    if (!lastWeek.days.length) {
-                      setError('El programa anterior no contiene sesiones para esa semana.');
-                      return;
-                    }
-                    if (
-                      program.days.length &&
-                      !(await confirmAction({
-                        title: 'Copiar semana anterior',
-                        description:
-                          'Se sustituirán los días y notas públicas del borrador por la semana anterior. Las notas privadas y la decisión se conservan.',
-                        confirmLabel: 'Copiar semana',
-                        destructive: true,
-                      }))
-                    )
-                      return;
-                    editProgram({ ...structuredClone(lastWeek), name: program.name });
-                    setPanel((current) => (current === 'previous' ? null : current));
-                  }}
-                >
-                  Copiar semana anterior
-                  <small>Parte de lo que pautaste la semana pasada</small>
-                </button>
-                <button
-                  type="button"
-                  title={
-                    !locked && (!source || !lastWeek?.days.length)
-                      ? 'No hay una semana anterior publicada de la que partir'
-                      : 'Copia la semana anterior con las cargas y repeticiones que el atleta registró'
-                  }
-                  disabled={locked || !source || !lastWeek?.days.length || copyingDone}
-                  onClick={async () => {
-                    if (!lastWeek || !source) return;
-                    if (
-                      program.days.length &&
-                      !(await confirmAction({
-                        title: 'Copiar lo registrado',
-                        description:
-                          'Se sustituirán los días del borrador por la semana anterior, con las cargas y repeticiones que el atleta registró. Las notas privadas y la decisión se conservan.',
-                        confirmLabel: 'Copiar lo registrado',
-                        destructive: true,
-                      }))
-                    )
-                      return;
-                    setCopyingDone(true);
-                    try {
-                      const done = await fetchDone(
-                        saved.linkId,
-                        source.id,
-                        shiftWeek(saved.weekStart, -1),
-                      );
-                      const next = withDone(structuredClone(lastWeek), done);
-                      if (!next.changed) {
-                        setError(
-                          'El atleta no registró ningún ejercicio de la semana anterior. Usa «Copiar semana anterior» para partir de lo pautado.',
-                        );
-                        return;
-                      }
-                      editProgram({ ...next.program, name: program.name });
-                      toast.success(
-                        `Copiado lo que hizo en ${next.changed} ${next.changed === 1 ? 'ejercicio' : 'ejercicios'}; el resto queda como estaba pautado`,
-                      );
-                    } catch (e) {
-                      setError(
-                        apiErrorMessage(e, 'No se pudieron cargar los entrenamientos registrados'),
-                      );
-                    } finally {
-                      setCopyingDone(false);
-                    }
-                  }}
-                >
-                  {copyingDone ? 'Copiando…' : 'Copiar lo registrado'}
-                  <small>La semana pasada con los kilos y repeticiones que hizo</small>
-                </button>
-                <button
-                  type="button"
-                  disabled={!program.days.length}
-                  title={
-                    program.days.length
-                      ? 'Copia la semana como texto para pegarla en un mensaje'
-                      : 'Añade alguna sesión para poder copiarla'
-                  }
-                  onClick={() =>
-                    void navigator.clipboard
-                      .writeText(weekText(program, saved.weekStart))
-                      .then(() => toast.success('Semana copiada como texto'))
-                      .catch(() =>
-                        toast.error('No se pudo copiar. Revisa los permisos del navegador.'),
-                      )
-                  }
-                >
-                  Copiar como texto
-                  <small>Para pegar esta semana en un mensaje</small>
-                </button>
-              </div>
-            </details>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              disabled={locked}
-              data-tour="student-preview"
-              aria-pressed={preview}
-              onClick={() => setPreview(!preview)}
-            >
-              {preview ? <Pencil size={15} aria-hidden /> : <Eye size={15} aria-hidden />}
-              {preview ? 'Volver al editor' : 'Vista del atleta'}
-            </button>
-          </div>
-        </div>
+        {!isCoachTourFrame() && panelTabs}
+        {isCoachTourFrame() ? tools : <div className="week-icons">{tools}</div>}
       </header>
       {error && <p role="alert">{error}</p>}
       {saved.linkedFrom ? (
@@ -940,6 +1027,26 @@ export function WeekEditor({
           </details>
         </div>
       )}
+      {canEdit && !preview && program.days.length === 0 && !!lastWeek?.days.length && (
+        <div className="week-blank" role="note">
+          <p>
+            <strong>Esta semana está sin preparar.</strong> Parte de la anterior y cambia solo lo
+            que toque.
+          </p>
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={locked}
+            onClick={() => {
+              editProgram({ ...structuredClone(lastWeek), name: program.name });
+              setPanel((current) => (current === 'previous' ? null : current));
+            }}
+          >
+            <Copy size={15} aria-hidden /> Copiar la semana pasada
+          </button>
+        </div>
+      )}
+      {!gridOpen && context}
       {preview && <ProgramPreview program={program} />}
       <div
         className="cal-body"
@@ -947,14 +1054,32 @@ export function WeekEditor({
         hidden={preview}
       >
         {focused && openWeek && day ? (
-          <WeekStrip
+          <WeekGrid
             week={openWeek}
+            sessionOf={(d) => findDay(program, 1, d)}
             selected={day}
-            onSelect={(next) => onSelect(saved.weekStart, next)}
-            onClose={() => onWide(false)}
+            openExercise={typeof openEx === 'number' ? openEx : null}
+            onOpenDay={(next) => openDay(next)}
+            onOpenExercise={(next, index) => openDay(next, index)}
+            onAddExercise={(next) => {
+              openDay(next, openEx === 'all' ? 'all' : null);
+              search();
+            }}
+            onAddSession={(next) => {
+              editProgram(addDay(program, 1, next));
+              openDay(next, null);
+              search();
+            }}
+            onMoveExercise={(from, index, to, at) => {
+              const place = at ?? findDay(program, 1, to)?.exercises.length ?? 0;
+              // Keep the dragged exercise open below, wherever it landed.
+              if (apply(sendExercise(program, from, index, to, true, at), to))
+                openDay(to, openEx === 'all' ? 'all' : place);
+            }}
             drop={dropTarget}
             dragType={DRAG_TYPE}
             editable={!locked}
+            footer={context}
           />
         ) : (
           <AthleteCalendar
@@ -987,7 +1112,7 @@ export function WeekEditor({
             closePanel();
           }}
         >
-          <div className="card week-panel">
+          <div className="card week-panel" data-support={panel ?? undefined}>
             <header className="week-panel-head">
               <h3>{title}</h3>
               {view === 'day' && day && (
@@ -997,9 +1122,7 @@ export function WeekEditor({
                     className="set-icon"
                     aria-label="Día anterior"
                     onClick={() =>
-                      day > 1
-                        ? onSelect(saved.weekStart, day - 1)
-                        : onSelect(shiftWeek(saved.weekStart, -1), 7)
+                      day > 1 ? openDay(day - 1) : onSelect(shiftWeek(saved.weekStart, -1), 7)
                     }
                   >
                     <ChevronLeft size={18} aria-hidden />
@@ -1009,9 +1132,7 @@ export function WeekEditor({
                     className="set-icon"
                     aria-label="Día siguiente"
                     onClick={() =>
-                      day < 7
-                        ? onSelect(saved.weekStart, day + 1)
-                        : onSelect(shiftWeek(saved.weekStart, 1), 1)
+                      day < 7 ? openDay(day + 1) : onSelect(shiftWeek(saved.weekStart, 1), 1)
                     }
                   >
                     <ChevronRight size={18} aria-hidden />
@@ -1021,11 +1142,12 @@ export function WeekEditor({
               {view === 'day' && !focused && (
                 <button
                   type="button"
-                  className="btn btn-secondary week-panel-wide"
-                  title="Pliega el calendario y abre la sesión a lo ancho, con los ejercicios al lado"
+                  className="set-icon week-panel-wide"
+                  aria-label="Ampliar"
+                  title="Ampliar: pliega el calendario y abre la sesión a lo ancho"
                   onClick={() => onWide(true)}
                 >
-                  <Maximize2 size={14} aria-hidden /> Ampliar
+                  <Maximize2 size={16} aria-hidden />
                 </button>
               )}
               <button
@@ -1039,14 +1161,20 @@ export function WeekEditor({
             </header>
             {view === 'day' && day && (
               <AthleteHistory.Provider value={history}>
-                <div className="week-panel-body cal-day-body" data-wide={focused ? '' : undefined}>
+                <div
+                  className="week-panel-body cal-day-body"
+                  data-adding={focused && adding ? '' : undefined}
+                >
                   <div className="cal-day-main" {...(focused ? dropTarget(day) : {})}>
                     <fieldset disabled={locked} className="cal-fieldset">
                       <DaySession
                         key={day}
                         wide={focused}
+                        only={focused ? openEx : 'all'}
+                        onShowAll={focused ? (all) => setOpenEx(all ? 'all' : 0) : undefined}
                         onSearch={search}
                         label={`${WEEKDAY_LABELS[day - 1]} ${dateOf(day, 'dd/MM')}`}
+                        date={title}
                         weekday={dayName(day)}
                         day={session}
                         lastDay={lastWeek?.days.find((d) => d.dayIndex === day)}
@@ -1087,10 +1215,19 @@ export function WeekEditor({
                     </fieldset>
                     {facts && <DayFacts day={facts} link={link} only="training" />}
                   </div>
-                  {focused && (
+                  {focused && adding && (
                     <div className="week-support">
-                      {panelTabs}
-                      <div hidden={!!panel}>
+                      <div className="week-support-head">
+                        <strong>Añadir ejercicio</strong>
+                        <button
+                          type="button"
+                          className="week-support-back"
+                          onClick={() => setAdding(false)}
+                        >
+                          Volver a la sesión
+                        </button>
+                      </div>
+                      <div>
                         <ExercisePanel
                           linkId={link.linkId}
                           athlete={personName(link.client).split(' ')[0]}
@@ -1098,29 +1235,22 @@ export function WeekEditor({
                           current={session?.exercises.map((exercise) => exercise.exerciseId) ?? []}
                           disabled={locked}
                           dragType={DRAG_TYPE}
-                          onAdd={(exercise) =>
-                            addExercises(day, [newExercise(exercise.id, exercise.name)])
-                          }
+                          wide
+                          onAdd={(exercise) => {
+                            addExercises(day, [newExercise(exercise.id, exercise.name)]);
+                            // The picker covered the session: step aside so the new exercise shows.
+                            setAdding(false);
+                          }}
                         />
                       </div>
-                      {panelBodies}
                     </div>
                   )}
                 </div>
               </AthleteHistory.Provider>
             )}
-            {!focused && panelBodies}
+            {panelBodies}
           </div>
         </aside>
-      </div>
-      <div className="week-context">
-        <WeekVolume program={program} last={lastWeek} />
-        {value.content.decision && (
-          <p className="week-decision">
-            {published && !draft.dirty ? 'Decisión publicada' : 'Decisión sin publicar'}:{' '}
-            {value.content.decision}
-          </p>
-        )}
       </div>
     </section>
   );

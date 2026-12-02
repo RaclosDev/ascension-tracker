@@ -17,7 +17,9 @@ export default function CoachClientRegisterPage() {
   return (
     <CoachWorkspace className="coach-student athlete-page coach-workout-calendar-page coach-register-page">
       {client.isPending ? (
-        <p role="status">Cargando atleta…</p>
+        <p role="status" className="state-loading">
+          Cargando atleta…
+        </p>
       ) : client.isError || !client.data ? (
         <QueryErrorNotice retry={client.refetch} pending={client.isFetching} />
       ) : (

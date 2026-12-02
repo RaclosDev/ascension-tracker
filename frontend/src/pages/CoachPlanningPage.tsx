@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowUpRight, Copy, Plus, Search, Star, Tag, Trash2, X } from 'lucide-react';
+import { ArrowRight, Copy, Plus, Search, Star, Tag, Trash2, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { CoachPageHeader, CoachWorkspace } from '../components/coach/CoachWorkspace';
-import { apiErrorMessage, formatCoachDate, personName, useCoachClients } from '../lib/coach/api';
+import { apiErrorMessage, personName, useCoachClients } from '../lib/coach/api';
 import {
   useCoachPrograms,
   useDeleteProgram,
@@ -22,6 +22,7 @@ import { useCoachRecipes, useDeleteRecipe } from '../lib/coach/coachRecipes';
 import { LibraryItemFields } from '../components/coach/LibraryItemFields';
 import { confirmAction } from '../lib/confirmation';
 import { clientHref } from '../lib/coach/workspace';
+import { formatNumber } from '../utils/formatNumber';
 import '../styles/coach-library.css';
 
 const TABS = [
@@ -88,7 +89,6 @@ function programMeta(program: ProgramSummary, tab: TabId, item?: LibraryItem) {
     item?.minutes ? `${item.minutes} min` : '',
     item?.equipment ?? '',
     ...(item?.tags ?? []).map((tag) => `#${tag}`),
-    `Editado el ${formatCoachDate(program.updatedAt)}`,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -132,7 +132,9 @@ function ApplyDialog({ applying, onClose }: { applying: Applying; onClose: () =>
           : 'Elige al atleta. Se abrirá su nutrición para cargar esta pauta y ajustarla antes de publicar.'}
       </p>
       {clients.isLoading ? (
-        <p role="status">Cargando atletas…</p>
+        <p role="status" className="state-loading">
+          Cargando atletas…
+        </p>
       ) : clients.isError ? (
         <p role="alert">No se pudieron cargar tus atletas. Cierra y vuelve a intentarlo.</p>
       ) : allowed.length === 0 ? (
@@ -156,7 +158,7 @@ function ApplyDialog({ applying, onClose }: { applying: Applying; onClose: () =>
                 }
               >
                 {personName(c.client)}
-                <ArrowUpRight size={16} aria-hidden />
+                <ArrowRight size={16} aria-hidden />
               </button>
             </li>
           ))}
@@ -234,7 +236,7 @@ export default function CoachPlanningPage() {
       id: t.id,
       name: t.name,
       to: `/entrenador/pautas/${encodeURIComponent(t.id)}`,
-      meta: `${t.trainingKcal} kcal entreno · ${t.restKcal} kcal descanso`,
+      meta: `${formatNumber(t.trainingKcal)} kcal entreno · ${formatNumber(t.restKcal)} kcal descanso`,
       apply: 'nutrition',
       remove: async () => {
         if (
@@ -256,7 +258,7 @@ export default function CoachPlanningPage() {
       id: r.id,
       name: r.name,
       to: `/entrenador/recetas?editar=${encodeURIComponent(r.id)}`,
-      meta: `${r.kcal} kcal · P ${r.protein} · C ${r.carbs} · G ${r.fat} g por ración`,
+      meta: `${formatNumber(r.kcal)} kcal · P ${formatNumber(r.protein, 1)} · H ${formatNumber(r.carbs, 1)} · G ${formatNumber(r.fat, 1)} g por ración`,
       remove: async () => {
         if (
           await confirmed(

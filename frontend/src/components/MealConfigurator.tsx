@@ -1,3 +1,4 @@
+import '../styles/athlete-home.css';
 import { confirmAction } from '../lib/confirmation';
 import { useQueryClient } from '@tanstack/react-query';
 import { QueryErrorNotice } from './QueryErrorNotice';
@@ -133,11 +134,13 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
       <DragDropContext onDragEnd={handleDragEnd}>
         <Droppable droppableId="mealsList">
           {(provided) => (
-            <div
-              {...provided.droppableProps}
-              ref={provided.innerRef}
-              style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-sm)' }}
-            >
+            <div {...provided.droppableProps} ref={provided.innerRef} className="meal-rows">
+              <div className="meal-rows-head" aria-hidden="true">
+                <span>Comida</span>
+                <span style={{ color: 'var(--color-protein)' }}>Proteínas (g)</span>
+                <span style={{ color: 'var(--color-carbs)' }}>Hidratos (g)</span>
+                <span style={{ color: 'var(--color-fat)' }}>Grasas (g)</span>
+              </div>
               {meals.map((meal, index) => (
                 <Draggable
                   key={(meal.id || index).toString()}
@@ -148,22 +151,14 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
                     <div
                       ref={provided.innerRef}
                       {...provided.draggableProps}
-                      style={{
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: '8px',
-                        background: snapshot.isDragging
-                          ? 'var(--bg-glass-strong)'
-                          : 'var(--bg-glass)',
-                        padding: '12px',
-                        borderRadius: 'var(--radius-md)',
-                        boxShadow: snapshot.isDragging ? '0 5px 15px rgba(0,0,0,0.3)' : 'none',
-                        ...provided.draggableProps.style,
-                      }}
+                      className="meal-row"
+                      data-dragging={snapshot.isDragging ? '' : undefined}
+                      style={provided.draggableProps.style}
                     >
-                      <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                      <div className="meal-row-top">
                         <div
                           {...provided.dragHandleProps}
+                          aria-label={`Mover ${meal.name || 'comida'}`}
                           style={{
                             padding: '10px',
                             cursor: 'grab',
@@ -200,6 +195,7 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
                           value={meal.name || ''}
                           onChange={(e) => updateMeal(index, 'name', e.target.value)}
                           placeholder="Nombre"
+                          aria-label="Nombre de la comida"
                         />
                         <button
                           className="btn"
@@ -219,19 +215,14 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
                           }}
                           disabled={saving || !meal.id}
                           title="Eliminar comida"
+                          aria-label={`Eliminar ${meal.name || 'comida'}`}
                         >
                           <Trash2 size={18} />
                         </button>
                       </div>
 
-                      <div
-                        style={{
-                          display: 'grid',
-                          gridTemplateColumns: 'repeat(3, 1fr)',
-                          gap: '6px',
-                        }}
-                      >
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                      <div className="meal-row-macros">
+                        <label>
                           <span
                             style={{
                               fontSize: '0.7rem',
@@ -244,7 +235,7 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
                           <input
                             type="number"
                             className="form-input"
-                            style={{ padding: '6px', fontSize: '1rem' }}
+                            inputMode="decimal"
                             value={meal.fixedProtein ?? ''}
                             onChange={(e) => {
                               const val = e.target.value;
@@ -256,8 +247,8 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
                             }}
                             placeholder="Auto"
                           />
-                        </div>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                        </label>
+                        <label>
                           <span
                             style={{
                               fontSize: '0.7rem',
@@ -270,7 +261,7 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
                           <input
                             type="number"
                             className="form-input"
-                            style={{ padding: '6px', fontSize: '1rem' }}
+                            inputMode="decimal"
                             value={meal.fixedCarbs ?? ''}
                             onChange={(e) => {
                               const val = e.target.value;
@@ -278,8 +269,8 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
                             }}
                             placeholder="Auto"
                           />
-                        </div>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                        </label>
+                        <label>
                           <span
                             style={{
                               fontSize: '0.7rem',
@@ -292,7 +283,7 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
                           <input
                             type="number"
                             className="form-input"
-                            style={{ padding: '6px', fontSize: '1rem' }}
+                            inputMode="decimal"
                             value={meal.fixedFat ?? ''}
                             onChange={(e) => {
                               const val = e.target.value;
@@ -300,7 +291,7 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
                             }}
                             placeholder="Auto"
                           />
-                        </div>
+                        </label>
                       </div>
                     </div>
                   )}

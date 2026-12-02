@@ -1,3 +1,4 @@
+import { formatNumber } from '@/utils/formatNumber';
 import { useRef } from 'react';
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -107,8 +108,8 @@ export default function MacroSummaryHeader({
 
       <div className="day-totals-row">
         <p className="day-totals-kcal tabular-nums">
-          {kcal}
-          <span>{kcalTarget > 0 ? ` / ${kcalTarget} kcal` : ' kcal'}</span>
+          {formatNumber(kcal)}
+          <span>{kcalTarget > 0 ? ` / ${formatNumber(kcalTarget)} kcal` : ' kcal'}</span>
         </p>
         {kcalTarget > 0 && (
           <span className="day-totals-pct tabular-nums">{Math.round(pct(kcal, kcalTarget))}%</span>
@@ -122,8 +123,8 @@ export default function MacroSummaryHeader({
       <p className="day-totals-left" data-over={over || undefined}>
         {kcalTarget > 0
           ? over
-            ? `${Math.abs(left)} kcal por encima del objetivo`
-            : `Quedan ${left} kcal`
+            ? `${formatNumber(Math.abs(left))} kcal por encima del objetivo`
+            : `Quedan ${formatNumber(left)} kcal`
           : 'Configura tu objetivo en Ajustes'}
       </p>
 

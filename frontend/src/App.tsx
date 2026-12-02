@@ -15,6 +15,7 @@ import { applyColorMode, readColorMode, watchSystemColorMode } from './utils/col
 import { lazyWithRetry, isChunkLoadError } from './utils/lazyWithRetry';
 
 const DashboardPage = lazyWithRetry(() => import('./pages/DashboardPage'));
+const NotFoundPage = lazyWithRetry(() => import('./pages/NotFoundPage'));
 const TrackingPage = lazyWithRetry(() => import('./pages/TrackingPage'));
 const TrackingMetricPage = lazyWithRetry(() => import('./pages/TrackingMetricPage'));
 const NutritionPage = lazyWithRetry(() => import('./pages/NutritionPage'));
@@ -255,6 +256,7 @@ function AppContent() {
               <Route path="admin/planes" element={<AdminPlansPage />} />
               <Route path="checkin/:linkId" element={<CoachCheckinPage />} />
               <Route path="invitacion/:token" element={<InvitationPage />} />
+              <Route path="*" element={<NotFoundPage />} />
             </Route>
             <Route path="/restablecer-contrasena" element={<ResetPasswordPage />} />
             <Route path="/verificar-email" element={<VerifyEmailPage />} />

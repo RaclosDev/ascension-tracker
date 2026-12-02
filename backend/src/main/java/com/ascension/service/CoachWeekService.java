@@ -118,6 +118,42 @@ public class CoachWeekService {
         return published;
     }
 
+    /**
+     * Published weeks, from this one on, prescribed in percentages of a training max. Their kilos were
+     * worked out when they were published, so a new training max leaves them behind until they are refreshed.
+     * Weeks with edits not yet published are left out: publishing them already uses the current training max.
+     */
+    @Transactional
+    public List<LocalDate> percentWeeks(String email, UUID link) {
+        access.require(email, link, CoachAccessPolicy.Action.VIEW_PROGRAMS);
+        return percentWeeks(link);
+    }
+
+    /** Publishes the percentage weeks again, so their kilos follow the athlete's current training max. */
+    @Transactional
+    public List<LocalDate> refreshLoads(String email, UUID link) {
+        var client = access.require(email, link, CoachAccessPolicy.Action.ASSIGN_PROGRAM);
+        schedule.lock(link);
+        List<LocalDate> weeks = percentWeeks(link);
+        for (LocalDate week : weeks) {
+            Saved saved = current(link, week);
+            LocalDate start = week.isBefore(AppClock.today()) ? AppClock.today() : week;
+            var assigned = assignments.publishWeek(client, saved.content().program(), start);
+            jdbc.update("UPDATE coach_week_plans SET assignment_id = ?, updated_at = NOW() WHERE link_id = ? AND week_start = ?",
+                    assigned.id(), link, week);
+        }
+        return weeks;
+    }
+
+    private List<LocalDate> percentWeeks(UUID link) {
+        return jdbc.queryForList("""
+                SELECT week_start FROM coach_week_plans
+                WHERE link_id = ? AND week_start >= ? AND published_version = version
+                  AND jsonb_path_exists(content, '$.program.days[*].exercises[*].prescription.**.mode ? (@ == "PERCENT_TM")')
+                ORDER BY week_start
+                """, LocalDate.class, link, thisMonday());
+    }
+
     /** Copies one week's sessions onto others, which then follow it until they are edited by hand. */
     @Transactional
     public List<Saved> repeat(String email, UUID link, Repeat request) {
@@ -175,7 +211,8 @@ public class CoachWeekService {
     /** The source's sessions under the target week's own name, notes and intent. */
     private static Content repeated(Program source, Saved target) {
         Content own = target.content();
-        return new Content(new Program(null, own.program().name(), source.notes(), 1, source.days(), null,
+        // The sessions come from the source; the note to the athlete is each week's own, like its type.
+        return new Content(new Program(null, own.program().name(), own.program().notes(), 1, source.days(), null,
                 source.status()), own.privateNotes(), own.intent(), own.decision());
     }
 

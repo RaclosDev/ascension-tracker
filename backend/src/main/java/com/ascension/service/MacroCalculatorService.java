@@ -41,9 +41,13 @@ public class MacroCalculatorService {
     /**
      * The targets for {@code date}. A coach's plan in force wins over the user's own settings:
      * training-day targets when an assigned program prescribes a session that day, rest-day ones otherwise.
+     * A past day is read against the plan in force that day (before the first one, the user's own targets apply,
+     * as the coach sees them in the diary); today and the days ahead follow the plan as it stands now.
      */
     public MacrosDTO getMacros(String userEmail, LocalDate date) {
-        var plan = nutritionPlanService.inForce(userEmail);
+        var plan = date == null || !date.isBefore(AppClock.today())
+                ? nutritionPlanService.inForce(userEmail)
+                : nutritionPlanService.inForceOn(userEmail, date);
         if (plan.isPresent()) {
             boolean training = clientProgramService.isTrainingDay(userEmail, date);
             var targets = training ? plan.get().training() : plan.get().rest();

@@ -40,6 +40,22 @@ export interface DatePickerProps {
   'aria-labelledby'?: string;
   'aria-describedby'?: string;
   'aria-invalid'?: boolean;
+  /**
+   * Para fechas que se planifican con semanas de antelación (una competición): los atajos son
+   * «en 8, 12 y 16 semanas» en vez de «Hoy» y «Ayer».
+   */
+  ahead?: boolean;
+}
+
+/** «20/2/2027», «20-02-27» o «2027-02-20» escritos a mano; si no es una fecha real, nada. */
+export function parseTypedDate(text: string): string | null {
+  const clean = text.trim();
+  if (ISO.test(clean)) return toIso(toTime(clean)) === clean ? clean : null;
+  const m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})$/.exec(clean);
+  if (!m) return null;
+  const year = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]);
+  const iso = `${year}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+  return ISO.test(iso) && toIso(toTime(iso)) === iso ? iso : null;
 }
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -120,6 +136,7 @@ export function DatePicker({
   'aria-labelledby': ariaLabelledBy,
   'aria-describedby': ariaDescribedBy,
   'aria-invalid': ariaInvalid,
+  ahead,
 }: DatePickerProps) {
   const autoId = useId();
   const triggerId = id ?? `${autoId}-trigger`;
@@ -133,6 +150,7 @@ export function DatePicker({
   const valid = ISO.test(value) ? value : '';
   const [cursor, setCursor] = useState(() => clamp(valid || today, min, max));
   const [moveFocus, setMoveFocus] = useState(false);
+  const [typed, setTyped] = useState('');
   const markedSet = new Set(marked);
 
   const place = useCallback(() => {
@@ -307,6 +325,7 @@ export function DatePicker({
           p.style.left = `${Math.max(EDGE, b.left)}px`;
           p.style.top = `${b.bottom + GAP}px`;
           setCursor(clamp(valid || today, min, max));
+          setTyped('');
         }}
         onToggle={(e) => {
           const isOpen = (e.nativeEvent as ToggleEvent).newState === 'open';
@@ -376,14 +395,54 @@ export function DatePicker({
             </div>
           ))}
         </div>
+        {/* A date months away is quicker typed than reached month by month. */}
+        <label className="ui-date-type">
+          <span className="sr-only">Escribir la fecha</span>
+          <input
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
+            placeholder="o escríbela: 20/2/2027"
+            value={typed}
+            aria-invalid={typed !== '' && !parseTypedDate(typed) ? true : undefined}
+            onChange={(e) => {
+              setTyped(e.target.value);
+              const iso = parseTypedDate(e.target.value);
+              if (iso && allowed(iso)) setCursor(iso);
+            }}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter') return;
+              e.preventDefault();
+              e.stopPropagation();
+              const iso = parseTypedDate(typed);
+              if (iso && allowed(iso)) pick(iso);
+            }}
+          />
+        </label>
         <div className="ui-date-foot">
           <span className="ui-date-quick">
-            {allowed(today) && (
+            {ahead &&
+              [8, 12, 16].map((weeksAhead) => {
+                const iso = addDays(today, weeksAhead * 7);
+                return (
+                  allowed(iso) && (
+                    <button
+                      key={weeksAhead}
+                      type="button"
+                      aria-label={`Dentro de ${weeksAhead} semanas`}
+                      onClick={() => pick(iso)}
+                    >
+                      +{weeksAhead} sem.
+                    </button>
+                  )
+                );
+              })}
+            {!ahead && allowed(today) && (
               <button type="button" onClick={() => pick(today)}>
                 Hoy
               </button>
             )}
-            {allowed(yesterday) && (
+            {!ahead && allowed(yesterday) && (
               <button type="button" onClick={() => pick(yesterday)}>
                 Ayer
               </button>

@@ -1,5 +1,7 @@
 import type { PowerBlock } from '../../lib/coach/powerMeets';
 import { Link } from 'react-router-dom';
+import { format, parseISO } from 'date-fns';
+import { es } from 'date-fns/locale';
 import { shiftWeek, weekDate } from '../../lib/coach/weeks';
 import { DatePicker } from '@/components/ui/date-picker';
 import { InfoTip } from '@/components/ui/InfoTip';
@@ -54,7 +56,7 @@ export function PowerBlocksEditor({
                     className="pw-chip"
                     to={`/entrenador/atletas/${linkId}?seccion=semana&semana=${week}`}
                   >
-                    Semana {week}
+                    {format(parseISO(week), 'd MMM', { locale: es })}
                   </Link>
                 ))}
             </div>

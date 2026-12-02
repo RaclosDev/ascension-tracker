@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { addDays, format, parseISO } from 'date-fns';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
   personName,
@@ -24,7 +24,7 @@ import {
 import { es } from 'date-fns/locale';
 import { ClientAvatar } from './ClientAvatar';
 import { CoachPageHeader } from './CoachWorkspace';
-import { CoachWeekGrid } from './CoachWeekCalendar';
+import { doneText } from '../../lib/coach/exerciseHistory';
 
 export function WeeklyWorkoutList({
   linkId,
@@ -67,7 +67,9 @@ export function WeeklyWorkoutList({
     return (
       <>
         <header className="ew-head">{heading}</header>
-        <p role="status">Cargando entrenos…</p>
+        <p role="status" className="state-loading">
+          Cargando entrenos…
+        </p>
       </>
     );
   if (query.isError)
@@ -86,7 +88,7 @@ export function WeeklyWorkoutList({
         {heading}
         <dl className="ew-sum">
           <div>
-            <dt>Entrenos</dt>
+            <dt>{workouts.length === 1 ? 'Entreno' : 'Entrenos'}</dt>
             <dd role="status">
               {workouts.length}
               <span className="sr-only">
@@ -108,47 +110,37 @@ export function WeeklyWorkoutList({
           </div>
         </dl>
       </header>
-      <CoachWeekGrid
-        week={week}
-        renderDay={(date) => {
-          const sessions = workouts.filter(
-            (workout) => format(workout.startedAt, 'yyyy-MM-dd') === date,
-          );
-          if (!sessions.length) return null;
-          return (
-            <ul className="coach-workout-calendar-sessions">
-              {sessions.map((workout) => (
-                <li key={workout.id}>
-                  <Link className="coach-workout-calendar-session" to={workoutHref(workout.id)}>
-                    <span className="coach-workout-calendar-name">
-                      <strong>{workout.name || 'Entrenamiento'}</strong>
-                      <ArrowUpRight size={15} aria-hidden />
+      {workouts.length === 0 ? (
+        <p className="ew-empty">Sin entrenos registrados esta semana.</p>
+      ) : (
+        <ol className="ew-sessions">
+          {workouts.map((workout) => (
+            <li key={workout.id}>
+              <Link className="ew-session" to={workoutHref(workout.id)}>
+                <span className="ew-session-head">
+                  <small>{format(workout.startedAt, 'EEE d', { locale: es })}</small>
+                  <strong>{workout.name || 'Entrenamiento'}</strong>
+                  <ArrowRight size={15} aria-hidden />
+                </span>
+                <span className="ew-session-meta">
+                  {completedSets(workout.exercises)} series ·{' '}
+                  {formatSessionLength(workout.finishedAt - workout.startedAt)}
+                  {sessionVolume(workout.exercises) > 0 &&
+                    ` · ${formatKg(sessionVolume(workout.exercises))}`}
+                </span>
+                <span className="ew-session-list" role="list" aria-label="Ejercicios">
+                  {workout.exercises.map((exercise) => (
+                    <span key={exercise.id} role="listitem">
+                      <span>{names.get(exercise.exerciseId)?.name ?? 'Ejercicio'}</span>
+                      <span>{doneText(exercise.sets) || 'sin series'}</span>
                     </span>
-                    <span className="coach-workout-calendar-meta">
-                      {completedSets(workout.exercises)} series ·{' '}
-                      {formatSessionLength(workout.finishedAt - workout.startedAt)}
-                    </span>
-                    {workout.exercises.length > 0 && (
-                      <ul className="coach-workout-calendar-exercises" aria-label="Ejercicios">
-                        {workout.exercises.slice(0, 3).map((exercise) => (
-                          <li key={exercise.id}>
-                            {names.get(exercise.exerciseId)?.name ?? 'Ejercicio'}
-                          </li>
-                        ))}
-                        {workout.exercises.length > 3 && (
-                          <li className="coach-workout-calendar-more">
-                            +{workout.exercises.length - 3} más
-                          </li>
-                        )}
-                      </ul>
-                    )}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          );
-        }}
-      />
+                  ))}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      )}
     </>
   );
 }
@@ -173,7 +165,11 @@ export function WeeklyWorkoutDetail({
     [custom.data, catalog.data],
   );
   if (query.isPending || custom.isPending || catalog.isPending)
-    return <p role="status">Cargando entrenos…</p>;
+    return (
+      <p role="status" className="state-loading">
+        Cargando entrenos…
+      </p>
+    );
   if (query.isError || custom.isError || catalog.isError)
     return (
       <QueryErrorNotice
@@ -201,7 +197,9 @@ export function WeeklyWorkoutDetail({
       </div>
       <div className="coach-quick-workout-detail">
         {hasProgram && prescription.isPending ? (
-          <p role="status">Cargando pauta del entrenador…</p>
+          <p role="status" className="state-loading">
+            Cargando pauta del entrenador…
+          </p>
         ) : (
           <>
             {hasProgram && prescription.isError && (

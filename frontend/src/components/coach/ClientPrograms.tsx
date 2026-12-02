@@ -20,6 +20,14 @@ import { ProgramPreview } from './ProgramPreview';
 import { Select } from '@/components/ui/select';
 import { DatePicker } from '@/components/ui/date-picker';
 import { useAthleteLinks } from './AthleteShell';
+import { usePowerProfile } from '../../lib/coach/powerlifting';
+import { rowsOf } from '../../lib/coach/prescription';
+
+const LIFT_NAMES: Record<string, string> = {
+  squat: 'sentadilla',
+  bench: 'banca',
+  deadlift: 'peso muerto',
+};
 import '../../styles/coach-programs.css';
 
 const statusText = (a: ProgramAssignment) =>
@@ -41,10 +49,34 @@ export default function ProgramsSection({
   const [programId, setProgramId] = useState(() => params.get('programa') ?? '');
   const selected = useCoachProgram(programId || null);
   const ready = library.data?.filter((program) => program.status !== 'DRAFT') ?? [];
-  const [startDate, setStartDate] = useState(() => format(new Date(), 'yyyy-MM-dd'));
+  // A programme is written Monday to Sunday: starting mid-week would leave its first sessions out.
+  const [startDate, setStartDate] = useState(() => {
+    const today = new Date();
+    const untilMonday = (8 - today.getDay()) % 7;
+    return format(
+      new Date(today.getFullYear(), today.getMonth(), today.getDate() + untilMonday),
+      'yyyy-MM-dd',
+    );
+  });
   const [openAssignment, setOpenAssignment] = useState<string | null>(null);
   const [showHistory, setShowHistory] = useState(false);
   const active = assignments.data?.find((a) => a.status === 'ACTIVE');
+  const power = usePowerProfile(linkId);
+  // A programme in percentages needs the athlete's training max of each lift it uses: say so before assigning.
+  const missingMax = useMemo(() => {
+    const maxes = power.data?.profile?.trainingMax as Record<string, number | null> | undefined;
+    const lifts = new Set(
+      (selected.data?.days ?? []).flatMap((day) =>
+        day.exercises.flatMap((exercise) =>
+          rowsOf(exercise).flatMap((row) =>
+            row.load && row.load.mode !== 'KG' && row.load.lift ? [row.load.lift] : [],
+          ),
+        ),
+      ),
+    );
+    return [...lifts].filter((lift) => !(maxes?.[lift] && maxes[lift]! > 0));
+  }, [selected.data, power.data]);
+  const [failure, setFailure] = useState<string | null>(null);
   const custom = useClientCustomExercises(linkId);
   const catalog = useExerciseCatalog();
   const exerciseMap = useMemo(
@@ -105,7 +137,8 @@ export default function ProgramsSection({
               aria-expanded={open}
               onClick={() => setOpenAssignment(open ? null : a.id)}
             >
-              {open ? 'Ocultar sesiones' : 'Sesiones'}
+              {/* One label, open or closed: the arrow and aria-expanded say which. */}
+              Sesiones
               <ChevronDown size={15} aria-hidden />
             </button>
             {a.status !== 'ENDED' && canAssign && (
@@ -158,10 +191,12 @@ export default function ProgramsSection({
       {
         onSuccess: () => {
           setProgramId('');
+          setFailure(null);
           toast.success('Programa asignado');
         },
         onError: (e) => {
-          toast.error(apiErrorMessage(e, 'No se pudo asignar el programa'));
+          // Next to the button, not only in a toast that may go unseen.
+          setFailure(apiErrorMessage(e, 'No se pudo asignar el programa'));
           void selected.refetch();
         },
       },
@@ -204,7 +239,7 @@ export default function ProgramsSection({
           {assignments.data && fromLibrary.length === 0 && (
             <p className="pg-empty">
               {programs.length === 0
-                ? 'Aún no le has asignado ningún programa.'
+                ? 'No sigue ningún programa: sus semanas se pautan una a una en Planificación. Asígnale uno solo si quieres que las próximas se rellenen solas.'
                 : 'Ningún programa de tu biblioteca en marcha.'}
             </p>
           )}
@@ -277,13 +312,36 @@ export default function ProgramsSection({
                 selected.data.status === 'DRAFT' ||
                 selected.isFetching ||
                 assignments.isError ||
-                assignments.isPending
+                assignments.isPending ||
+                missingMax.length > 0
               }
               onClick={submit}
             >
               Asignar
             </button>
-            {programId && selected.isLoading && <p role="status">Cargando vista previa…</p>}
+            {programId && missingMax.length > 0 && (
+              <p role="alert" className="pg-warn">
+                Este programa pauta en porcentajes y falta su training max de{' '}
+                {missingMax.map((lift) => LIFT_NAMES[lift] ?? lift).join(', ')}. Ponlo en{' '}
+                <Link
+                  className="pg-link"
+                  to={viewHref(power.data?.profile?.enabled ? 'powerlifting' : 'gestion')}
+                >
+                  Powerlifting › Resumen
+                </Link>{' '}
+                (se activa en Ajustes del atleta › Especialidad) y podrás asignarlo.
+              </p>
+            )}
+            {failure && (
+              <p role="alert" className="pg-warn">
+                {failure}
+              </p>
+            )}
+            {programId && selected.isLoading && (
+              <p role="status" className="state-loading">
+                Cargando vista previa…
+              </p>
+            )}
             {programId && selected.isError && (
               <p role="alert">
                 No se pudo cargar la vista previa.{' '}

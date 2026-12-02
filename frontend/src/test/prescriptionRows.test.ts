@@ -51,6 +51,35 @@ describe('pauta serie a serie', () => {
     expect(prescribedSet(next, 1)).toMatchObject({ weight: 100, min: 5, max: 5 });
   });
 
+  it('lists a ladder set by set instead of adding up single sets', () => {
+    const kg = (amount: number) => ({ mode: 'KG' as const, amount, unit: 'TOTAL' as const });
+    const ladder = (rows: SetTarget[]) => protocolText(withRows(legacy, rows));
+    expect(
+      ladder([
+        row({ reps: 12, rir: 2, load: kg(50) }),
+        row({ reps: 10, rir: 2, load: kg(50) }),
+        row({ reps: 8, rir: 2, load: kg(50) }),
+      ]),
+    ).toBe('3 × 12/10/8 · RIR 2 · 50 kg');
+    expect(
+      ladder([
+        row({ reps: 12, rir: 2, load: kg(50) }),
+        row({ reps: 10, rir: 1, load: kg(55) }),
+        row({ reps: 8, rir: 0, load: kg(60) }),
+      ]),
+    ).toBe('3 × 12/10/8 · RIR 2/1/0 · 50/55/60 kg');
+    expect(ladder([row({ rir: 2 }), row({ rir: 1 }), row({ rir: 0 })])).toBe('3 × 8 · RIR 2/1/0');
+    expect(
+      ladder([
+        row({ kind: 'WARMUP', reps: 10 }),
+        row({ reps: 12 }),
+        row({ reps: 12 }),
+        row({ reps: 10 }),
+        row({ reps: 8 }),
+      ]),
+    ).toBe('1 × 10 de calentamiento + 4 × 12/12/10/8');
+  });
+
   it('reads a rep range typed in one cell', () => {
     expect(parseReps('12-15')).toEqual({ reps: 12, repsMax: 15 });
     expect(parseReps(' 8 ')).toEqual({ reps: 8, repsMax: null });
@@ -67,6 +96,7 @@ describe('pauta serie a serie', () => {
     expect(unitFor('barra', 'EACH')).toBe('TOTAL');
     expect(effortOf([row({ rpe: 8 })], 'RIR')).toBe('RPE');
     expect(effortOf([row()], 'NONE')).toBe('NONE');
+    expect(effortOf([row({ rir: 2 })], 'NONE')).toBe('NONE');
     const dumbbells = withRows(legacy, [
       row({ load: { mode: 'KG', amount: 20, unit: 'EACH' } }),
       row({ load: { mode: 'KG', amount: 20, unit: 'EACH' } }),

@@ -33,7 +33,12 @@ const APP_TOPICS: { id: ContactTopic; label: string }[] = [{ id: 'OTHER', label:
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const formatDate = (iso: string) =>
-  new Date(iso).toLocaleDateString('es-ES', { timeZone: 'Europe/Madrid' });
+  new Date(iso).toLocaleDateString('es-ES', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Europe/Madrid',
+  });
 
 /**
  * The coach's plan, the prices, how to pay by transfer and a way to write to us.
@@ -52,16 +57,16 @@ export default function CoachPlanPage() {
   return (
     <div className="fade-in coach-page coach-workspace">
       <CoachPageHeader
-        title={androidApp ? 'Tu plan' : 'Plan y facturación'}
+        title={androidApp ? 'Tu plan' : 'Suscripción'}
         description={
           androidApp
             ? 'Tu plan actual y sus límites.'
             : 'Tu plan, los precios y cómo contratar o cambiar.'
         }
       />
-      <div className="flex flex-col gap-6">
+      <div className="coach-plan-body flex flex-col gap-6">
         {(profile.isLoading || subscription.isLoading || billing.isLoading) && (
-          <p style={{ color: 'var(--text-secondary)' }}>Cargando…</p>
+          <p className="state-loading">Cargando…</p>
         )}
         {(subscription.isError || billing.isError) && (
           <p role="alert">
@@ -73,7 +78,7 @@ export default function CoachPlanPage() {
             <p style={{ color: 'var(--text-secondary)' }}>
               {androidApp
                 ? 'Activa el modo entrenador para ver tu plan.'
-                : 'Activa el modo entrenador para ver tu plan. Si tienes dudas antes, escríbenos aquí abajo.'}
+                : 'Activa el modo entrenador para ver tu plan. Si tienes dudas antes, escríbenos desde esta página.'}
             </p>
           </section>
         )}
@@ -138,7 +143,7 @@ function Plans({ billing, current }: { billing: CoachBilling; current?: CoachSub
           >
             <p className="font-bold text-white">{planName(plan.id)}</p>
             <p className="text-xl font-black text-white">
-              {plan.monthlyPriceEur === 0 ? 'Gratis' : `${plan.monthlyPriceEur} €/mes`}
+              {plan.monthlyPriceEur === 0 ? '0 €' : `${plan.monthlyPriceEur} €/mes`}
             </p>
             {plan.monthlyPriceEur > 0 && free > 0 && (
               <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
@@ -154,7 +159,7 @@ function Plans({ billing, current }: { billing: CoachBilling; current?: CoachSub
       </ul>
       <p className="mt-3 text-sm" style={{ color: 'var(--text-secondary)' }}>
         ¿{top > 0 ? `Más de ${top} atletas, un` : 'Un'} equipo de entrenadores o algo a medida?
-        Escríbenos con el formulario de abajo y te preparamos un plan.
+        Escríbenos con el formulario de esta página y te preparamos un plan.
       </p>
     </section>
   );
@@ -167,7 +172,7 @@ function HowToPay({ billing }: { billing: CoachBilling }) {
       {billing.transferHolder && billing.transferIban ? (
         <>
           <p style={{ color: 'var(--text-secondary)' }}>
-            Haz una transferencia mensual (o anual) a esta cuenta y escríbenos abajo qué plan
+            Haz una transferencia mensual (o anual) a esta cuenta y escríbenos aquí qué plan
             quieres. Lo activamos en cuanto llegue.
           </p>
           <dl className="mt-3 grid gap-1 text-sm">

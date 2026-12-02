@@ -83,7 +83,7 @@
     min-height: 40px;
     padding-block: 8px;
     padding-inline: 10px;
-    font-size: 0.8rem;
+    font-size: var(--fs-meta);
     letter-spacing: 0.02em;
     white-space: normal;
     line-height: 1.2;
@@ -110,7 +110,7 @@
   margin-left: -4px;
   border-radius: 6px;
   color: var(--text-secondary);
-  font-size: 0.82rem;
+  font-size: var(--fs-meta);
   font-weight: 600;
 }
 .athlete-back:hover {
@@ -125,12 +125,12 @@
   flex-basis: 44px;
   width: 44px;
   height: 44px;
-  font-size: 0.95rem;
+  font-size: var(--fs-strong);
 }
 .coach-page.athlete-page h1.athlete-name {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.6rem;
+  font-size: var(--fs-display);
   font-weight: 400;
   line-height: 1.1;
   overflow-wrap: anywhere;
@@ -138,7 +138,7 @@
 .athlete-meta {
   margin: 1px 0 0;
   color: var(--text-secondary);
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   line-height: 1.35;
 }
 /* Goal and equipment in one framed panel; the full text is in the tooltip and in Ajustes. */
@@ -162,7 +162,7 @@
   border-left: 1px solid var(--border-medium);
 }
 .athlete-context dt {
-  font-size: 0.68rem;
+  font-size: var(--fs-micro);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -172,7 +172,7 @@
   display: -webkit-box;
   margin: 0;
   overflow: hidden;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   line-height: 1.35;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -198,7 +198,7 @@
   border-color: transparent;
   background: none;
   color: var(--text-secondary);
-  font-size: 0.82rem;
+  font-size: var(--fs-meta);
   font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
@@ -224,7 +224,7 @@
   border: 1px solid var(--border-medium);
   border-radius: 6px;
   background: var(--bg-secondary);
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   line-height: 1.45;
 }
 .athlete-note > svg {
@@ -249,7 +249,7 @@
   min-height: 24px;
   padding: 0 4px;
   color: var(--text-secondary);
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   text-decoration: underline;
 }
 .athlete-note-edit:hover {
@@ -273,7 +273,7 @@
 .athlete-note-count {
   margin-right: auto;
   color: var(--text-secondary);
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   font-variant-numeric: tabular-nums;
 }
 
@@ -310,7 +310,7 @@
   padding: 0 12px;
   border-radius: 6px;
   color: var(--text-secondary);
-  font-size: 0.86rem;
+  font-size: var(--fs-body);
   font-weight: 600;
   white-space: nowrap;
   text-decoration: none;
@@ -373,13 +373,16 @@
     min-height: 32px;
     padding: 0 8px;
     color: var(--text-primary);
-    font-size: 0.72rem;
+    font-size: var(--fs-micro);
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
   }
   .athlete-nav .athlete-group-link svg {
     color: var(--text-secondary);
+  }
+  .athlete-nav .athlete-group-link[aria-current='page'] svg {
+    color: inherit;
   }
   .athlete-subtabs {
     display: grid;
@@ -388,7 +391,7 @@
   .athlete-nav .athlete-subtabs a {
     min-height: 34px;
     padding: 0 10px 0 32px;
-    font-size: 0.86rem;
+    font-size: var(--fs-body);
   }
 }
 .athlete-badge {
@@ -401,7 +404,7 @@
   border-radius: 10px;
   background: var(--accent-primary);
   color: var(--bg-primary);
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
@@ -462,7 +465,7 @@
   min-height: 44px;
   padding: 0 12px;
   border-bottom: 2px solid transparent;
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
   font-weight: 600;
   color: var(--text-secondary);
   white-space: nowrap;
@@ -555,7 +558,7 @@
   align-items: center;
   margin-top: 2px;
   color: var(--color-warning);
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   font-weight: 500;
 }
 
@@ -608,7 +611,7 @@
 }
 .checkin-week-head h3 {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: var(--fs-title);
   font-weight: 700;
 }
 .checkin-week-head p {
@@ -640,17 +643,17 @@
   font-variant-numeric: tabular-nums;
 }
 .checkin-scores dt {
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .checkin-scores dd {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: var(--fs-title);
   font-weight: 700;
   line-height: 1.25;
 }
 .checkin-scores dd small {
-  font-size: 0.82rem;
+  font-size: var(--fs-meta);
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -661,7 +664,7 @@
   margin: 0;
 }
 .checkin-answers dt {
-  font-size: 0.82rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .checkin-answers dd {
@@ -671,7 +674,7 @@
 }
 .checkin-meta {
   margin: 0;
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .checkin-thread {
@@ -694,7 +697,7 @@
 }
 .checkin-thread p:first-child {
   margin-bottom: 2px;
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .checkin-status {
@@ -702,7 +705,7 @@
   align-items: center;
   min-height: 22px;
   color: var(--text-secondary);
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -714,7 +717,7 @@
 }
 .checkin-brief {
   color: var(--text-secondary);
-  font-size: 0.82rem;
+  font-size: var(--fs-meta);
   font-variant-numeric: tabular-nums;
 }
 .checkin-actions {
@@ -736,7 +739,7 @@
   min-width: 0;
 }
 .checkin-reply > label {
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
   font-weight: 600;
 }
 .checkin-reply textarea {
@@ -750,7 +753,7 @@
 }
 .checkin-days h4 {
   margin: 0 0 4px;
-  font-size: 0.95rem;
+  font-size: var(--fs-strong);
   font-weight: 700;
 }
 .checkin-days ol {
@@ -769,7 +772,7 @@
   min-height: 40px;
   padding: 6px 0;
   border-top: 1px solid var(--border-subtle);
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
   font-variant-numeric: tabular-nums;
 }
 .checkin-days li[data-future] {
@@ -778,7 +781,7 @@
 .checkin-days-head {
   display: none;
   padding-bottom: 4px;
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .checkin-day-name {
@@ -794,7 +797,7 @@
 }
 .checkin-day-name i {
   display: block;
-  font-size: 0.7rem;
+  font-size: var(--fs-micro);
   font-style: normal;
   font-weight: 600;
   color: var(--text-primary);
@@ -848,7 +851,7 @@
   border: 0;
   border-radius: 6px;
   background: none;
-  font-size: 0.82rem;
+  font-size: var(--fs-meta);
   font-weight: 600;
   color: var(--text-secondary);
   cursor: pointer;
@@ -885,7 +888,7 @@
   padding: 4px 0;
 }
 .checkin-day-form label {
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .checkin-day-form textarea {
@@ -900,7 +903,7 @@
 
 .checkin-past h3 {
   margin: 0 0 4px;
-  font-size: 1rem;
+  font-size: var(--fs-strong);
   font-weight: 700;
 }
 .checkin-past ul {
@@ -1079,13 +1082,13 @@
   min-width: 0;
 }
 .athlete-nutrition-targets dt {
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   font-weight: 600;
   color: var(--text-secondary);
 }
 .athlete-nutrition-targets dd {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
   font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
 }
@@ -1105,7 +1108,7 @@
 }
 .athlete-nutrition-own {
   margin: 12px 0 0;
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
   color: var(--text-secondary);
 }
 .plan-view,
@@ -1135,19 +1138,19 @@
 .plan-brief-day h3 {
   grid-area: label;
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   font-weight: 600;
   color: var(--text-secondary);
 }
 .plan-brief-kcal {
   grid-area: kcal;
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
   font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
 }
 .plan-brief-kcal b {
-  font-size: 1.5rem;
+  font-size: var(--fs-head);
   font-weight: 700;
   line-height: 1.2;
   color: var(--text-primary);
@@ -1166,12 +1169,12 @@
   align-items: baseline;
 }
 .plan-brief-macros dt {
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .plan-brief-macros dd {
   margin: 0;
-  font-size: 0.92rem;
+  font-size: var(--fs-strong);
   font-weight: 600;
   color: var(--text-primary);
 }
@@ -1179,7 +1182,7 @@
 .plan-brief-none {
   grid-area: toggle;
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   color: var(--text-secondary);
 }
 .plan-brief-toggle {
@@ -1222,11 +1225,11 @@
   align-items: baseline;
   padding: 8px 0;
   border-top: 1px solid var(--border-subtle);
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
   font-variant-numeric: tabular-nums;
 }
 .plan-brief-slot {
-  font-size: 0.82rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
   overflow-wrap: anywhere;
 }
@@ -1239,7 +1242,7 @@
   color: var(--text-primary);
 }
 .plan-brief-dish small {
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   font-weight: 400;
   white-space: pre-wrap;
   color: var(--text-secondary);
@@ -1253,7 +1256,7 @@
   margin: 0;
   padding-top: 12px;
   border-top: 1px solid var(--border-subtle);
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   color: var(--text-secondary);
@@ -1284,7 +1287,7 @@
 }
 .plan-view-head > p {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
   color: var(--text-secondary);
 }
 @media (pointer: coarse) {
@@ -1318,7 +1321,7 @@
 }
 .plan-summary h3 {
   margin: 0 0 4px;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -1340,14 +1343,14 @@
   border-top: 1px solid var(--border-medium);
 }
 .plan-summary-kcal {
-  font-size: 1.5rem;
+  font-size: var(--fs-head);
   font-weight: 700;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
   color: var(--text-primary);
 }
 .plan-summary-macros {
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
   font-variant-numeric: tabular-nums;
 }
 .plan-summary-day ul {
@@ -1359,12 +1362,12 @@
 .plan-summary-day li {
   padding: 8px 0;
   border-top: 1px solid var(--border-subtle);
-  font-size: 0.82rem;
+  font-size: var(--fs-meta);
   font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
 }
 .plan-summary-meal {
-  font-size: 0.92rem;
+  font-size: var(--fs-strong);
   font-weight: 600;
   overflow-wrap: anywhere;
   color: var(--text-primary);
@@ -1406,7 +1409,7 @@
 }
 .diary-summary {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
   color: var(--text-secondary);
 }
 .diary-days {
@@ -1453,27 +1456,27 @@
   display: flex;
   gap: 6px;
   align-items: baseline;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
 }
 .diary-day-name b {
-  font-size: 0.95rem;
+  font-size: var(--fs-strong);
   color: var(--text-primary);
 }
 .diary-day-name i {
   margin-left: auto;
-  font-size: 0.7rem;
+  font-size: var(--fs-micro);
   font-style: normal;
   font-weight: 600;
   color: var(--text-primary);
 }
 .diary-day-kcal {
-  font-size: 1.05rem;
+  font-size: var(--fs-title);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--text-primary);
 }
 .diary-day-kcal small {
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   font-weight: 400;
   color: var(--text-secondary);
 }
@@ -1486,7 +1489,7 @@
   display: inline-flex;
   gap: 6px;
   align-items: center;
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
 }
 .diary-day-state::before {
   content: '';
@@ -1507,7 +1510,8 @@
 .diary-day[data-state='today'] .diary-day-state::before {
   background: linear-gradient(90deg, currentColor 50%, transparent 50%);
 }
-.diary-day[data-state='logged'] .diary-day-state::before {
+.diary-day[data-state='logged'] .diary-day-state::before,
+.diary-day[data-state='own'] .diary-day-state::before {
   background: currentColor;
 }
 .diary-day[data-state='empty'] .diary-day-state::before,
@@ -1528,13 +1532,13 @@
 }
 .diary-detail-head h3 {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: var(--fs-title);
   font-weight: 700;
 }
 .diary-detail-head p,
 .diary-empty {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
   color: var(--text-secondary);
 }
 .diary-totals {
@@ -1549,17 +1553,17 @@
   min-width: 0;
 }
 .diary-totals dt {
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .diary-totals dd {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
 }
 .diary-totals dd b {
-  font-size: 1.25rem;
+  font-size: var(--fs-title);
   color: var(--text-primary);
 }
 .diary-meter {
@@ -1594,12 +1598,12 @@
 }
 .diary-meal h4 {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: var(--fs-strong);
   font-weight: 700;
 }
 .diary-meal header p {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
 }
@@ -1612,7 +1616,7 @@
   margin: 8px 0 0;
   padding: 0;
   list-style: none;
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
 }
 .diary-meal li {
   display: flex;
@@ -1639,6 +1643,23 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+/* Seven days in a tablet's width: the figure alone, and a label that wraps under its mark. */
+@media (min-width: 720px) and (max-width: 1023px) {
+  .diary-day {
+    padding: 10px 8px;
+  }
+  .diary-day-kcal small {
+    display: none;
+  }
+  .diary-day-state {
+    align-items: flex-start;
+    font-size: var(--fs-micro);
+    line-height: 1.25;
+  }
+  .diary-day-state::before {
+    margin-top: 2px;
+  }
+}
 @media (max-width: 719px) {
   .diary-bar {
     justify-content: flex-start;
@@ -1659,7 +1680,7 @@
     display: none;
   }
   .diary-day-kcal {
-    font-size: 0.78rem;
+    font-size: var(--fs-meta);
   }
   .diary-day-state {
     font-size: 0;
@@ -1680,7 +1701,7 @@
   gap: 6px;
 }
 .week-toolbar-picker label {
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .week-toolbar-picker .btn {
@@ -1694,7 +1715,7 @@
   min-height: 44px;
   display: inline-flex;
   align-items: center;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   color: var(--text-secondary);
   text-decoration: underline;
 }
@@ -1714,7 +1735,7 @@
 }
 .week-panel-head h3 {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: var(--fs-strong);
 }
 .week-panel-body {
   display: flex;
@@ -1727,7 +1748,7 @@
 }
 .week-panel-hint {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   line-height: 1.45;
   color: var(--text-secondary);
 }
@@ -1772,19 +1793,19 @@
 .week-last-head strong {
   display: block;
   overflow: hidden;
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
   color: var(--text-primary);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .week-last-head small {
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   font-variant-numeric: tabular-nums;
 }
 .week-last-head .btn {
   min-height: 36px;
   padding: 0 10px;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
 }
 .week-last ol {
   display: grid;
@@ -1797,14 +1818,14 @@
 .week-last ol li {
   display: grid;
   gap: 1px;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
 }
 .week-last ol span {
   overflow-wrap: anywhere;
 }
 .week-last-dose {
   color: var(--text-secondary);
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   font-variant-numeric: tabular-nums;
 }
 .week-last-dose * {
@@ -1820,18 +1841,33 @@
   font-size: 0;
   gap: 0;
 }
+/* The label is hidden by size, so the picker has to get its own back: the open week is always named. */
+.week-bar .week-toolbar-picker .ui-date {
+  width: auto;
+  font-size: var(--fs-body);
+  white-space: nowrap;
+}
+.week-bar .week-toolbar-picker .ui-date .ui-select-value::before {
+  content: 'Semana del ';
+  color: var(--text-secondary);
+}
+.week-bar .week-toolbar,
+.week-bar .week-toolbar-picker {
+  align-items: center;
+}
 .week-bar .week-toolbar-picker input {
   width: 150px;
 }
+/* A size under the other strips: the bar also carries the week, its tools and its status. */
 .week-bar .segmented-option {
   padding-inline: 0.75rem;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
 }
 .week-bar .week-toolbar-picker .btn:not([aria-label]) {
   padding-inline: 12px;
 }
 .week-bar .week-bar-info {
-  flex: 1 1 200px;
+  flex: 1 1 130px;
   min-width: 0;
 }
 .week-bar .week-bar-meta {
@@ -1846,6 +1882,9 @@
   flex: 0 0 auto;
   padding-inline: 1rem;
   white-space: nowrap;
+}
+.week-bar .week-toolbar .segmented-option {
+  padding-inline: 0.6rem;
 }
 .week-editor {
   display: flex;
@@ -1870,7 +1909,7 @@
 }
 .week-bar h2 {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: var(--fs-title);
   line-height: 1.3;
 }
 .week-bar-meta {
@@ -1878,7 +1917,7 @@
   flex-wrap: wrap;
   gap: 2px 14px;
   margin-top: 2px;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
@@ -1899,6 +1938,43 @@
   align-items: center;
   gap: 8px;
 }
+/* A publish button that cannot do anything yet must not look ready. */
+.week-bar-publish .btn-primary:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+/* An unplanned week: one obvious way to start, the way a coach duplicates last week's sheet. */
+.week-blank {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+}
+.week-blank p {
+  margin: 0;
+  color: var(--text-secondary);
+}
+.week-blank strong {
+  color: var(--text-primary);
+}
+/* Second line of the bar on a desktop: the tools, then the button that delivers the week, at the right edge. */
+@media (min-width: 901px) {
+  .week-bar > .week-bar-publish {
+    order: 3;
+  }
+}
+/* Published and unchanged: a quiet confirmation, not a call to action. */
+.week-bar-publish .week-published:disabled {
+  opacity: 1;
+  border-color: var(--border-subtle);
+  color: var(--color-success, #4ade80);
+  cursor: default;
+}
 /* Load and the week's decision share one line; the muscle-group detail opens below it. */
 .week-context {
   display: flex;
@@ -1913,7 +1989,10 @@
   flex: 1 1 280px;
   min-width: 0;
   margin: 0;
-  font-size: 0.85rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-body);
   line-height: 1.4;
   color: var(--text-secondary);
 }
@@ -1946,12 +2025,12 @@
 .week-conflict-main p {
   flex: 1 1 320px;
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
 }
 .week-conflict summary {
   width: fit-content;
   margin-top: 8px;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
   cursor: pointer;
 }
@@ -1978,7 +2057,7 @@
 .week-tools .btn {
   min-height: 40px;
   padding-inline: 12px;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   white-space: nowrap;
 }
 .week-menu {
@@ -2018,14 +2097,14 @@
   border-radius: 6px;
   background: none;
   color: var(--text-primary);
-  font-size: 0.88rem;
+  font-size: var(--fs-body);
   font-weight: 600;
   text-align: left;
   cursor: pointer;
 }
 .week-menu-items button small {
   color: var(--text-secondary);
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   font-weight: 400;
 }
 .week-menu-items button:hover:not(:disabled),
@@ -2047,7 +2126,7 @@
   align-items: center;
   min-height: 36px;
   color: var(--text-secondary);
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   cursor: pointer;
 }
 .week-volume > summary::-webkit-details-marker {
@@ -2084,7 +2163,7 @@
 .week-volume {
   display: grid;
   gap: 6px;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
@@ -2110,7 +2189,7 @@
   color: var(--text-primary);
 }
 .week-volume li small {
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
 }
 .week-volume li[data-jump] {
   border-color: var(--accent-primary);
@@ -2152,7 +2231,7 @@
   flex: 1 1 auto;
   min-height: 36px;
   padding-inline: 10px;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
 }
 .week-bar-retry:focus-visible,
 .week-undo button:focus-visible {
@@ -2181,7 +2260,7 @@
 }
 .library-pick legend {
   padding: 0;
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .library-pick label {
@@ -2189,7 +2268,7 @@
   align-items: center;
   gap: 8px;
   min-height: 36px;
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
 }
 .week-reset {
   align-self: flex-start;
@@ -2221,7 +2300,7 @@
 }
 .coach-day-empty {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
   color: var(--text-secondary);
 }
 .coach-day-add {
@@ -2290,7 +2369,7 @@
   grid-template-columns: 36px repeat(2, minmax(0, 1fr)) 32px;
 }
 .set-grid-head {
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   font-weight: 600;
   letter-spacing: 0.02em;
   color: var(--text-secondary);
@@ -2299,7 +2378,7 @@
 .set-number {
   height: 36px;
   border-radius: 6px;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
@@ -2312,7 +2391,7 @@
 }
 .set-number:not([data-kind='WORK']) {
   color: var(--accent-light, #31859a);
-  font-size: 0.7rem;
+  font-size: var(--fs-micro);
 }
 .set-number[data-note]::after {
   content: '';
@@ -2352,11 +2431,11 @@
 .set-options .form-input {
   min-height: 36px;
   padding: 4px 8px;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
 }
 .set-note {
   padding: 0 36px 2px 44px;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .set-add {
@@ -2368,7 +2447,7 @@
   margin-left: 36px;
   padding: 0 10px;
   border-radius: 6px;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -2383,7 +2462,7 @@
   border: 1px dashed var(--border-subtle);
   border-radius: 6px;
   background: transparent;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   color: var(--text-primary);
 }
 .set-exercise-note::placeholder {
@@ -2401,17 +2480,17 @@
   display: grid;
   gap: 4px;
   min-width: 0;
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .set-problem {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   color: #f0a48f;
 }
 .set-options-hint {
   grid-column: 1 / -1;
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 @media (pointer: coarse) {
@@ -2449,7 +2528,19 @@
 .week-bar .week-tools .btn {
   min-height: 36px;
   padding-inline: 10px;
-  font-size: 0.82rem;
+  font-size: var(--fs-meta);
+}
+/* Support actions stay quiet so the week and «Publicar» carry the bar; the open panel keeps its frame. */
+.week-bar .week-tools .btn-secondary:not([aria-pressed='true']) {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-secondary);
+}
+.week-bar .week-tools .btn-secondary:not([aria-pressed='true']):hover,
+.week-bar .week-tools .week-menu[open] > summary {
+  background: var(--bg-glass);
+  color: var(--text-primary);
 }
 @media (pointer: coarse) {
   .week-bar .week-tools .btn {
@@ -2510,7 +2601,7 @@
     min-height: 36px;
   }
   .week-bar .week-bar-meta {
-    font-size: 0.76rem;
+    font-size: var(--fs-meta);
     line-height: 1.3;
   }
   .week-bar .week-tools {
@@ -2519,7 +2610,7 @@
   .week-bar .week-tools .btn {
     min-height: 32px;
     padding: 0 10px;
-    font-size: 0.8rem;
+    font-size: var(--fs-meta);
   }
 }
 
@@ -2539,7 +2630,7 @@
   .athlete-rail .athlete-identity .coach-client-avatar {
     width: 36px;
     height: 36px;
-    font-size: 0.85rem;
+    font-size: var(--fs-body);
   }
   .athlete-rail .athlete-meta {
     grid-column: 1 / -1;
@@ -2548,24 +2639,24 @@
   .athlete-rail .athlete-context {
     gap: 4px;
   }
-  .athlete-rail .athlete-context > div {
-    grid-template-columns: 64px minmax(0, 1fr);
+  /* Label above its value so goal and equipment get the rail's full width and two lines. */
+  .athlete-rail .athlete-context {
     gap: 8px;
-    align-items: baseline;
+  }
+  .athlete-rail .athlete-context > div {
+    gap: 1px;
+    padding-right: 22px;
   }
   .athlete-rail .athlete-context dt {
-    font-size: 0.62rem;
+    font-size: var(--fs-micro);
   }
   .athlete-rail .athlete-context dd {
-    display: block;
-    font-size: 0.8rem;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    font-size: var(--fs-meta);
   }
   .athlete-rail .athlete-note {
     padding: 6px 8px;
     gap: 6px;
-    font-size: 0.8rem;
+    font-size: var(--fs-meta);
     line-height: 1.35;
   }
   .athlete-rail .athlete-note > svg {
@@ -2577,6 +2668,28 @@
   display: flex;
   align-items: center;
   gap: 5px;
+}
+/* Pause or resume follow-ups from the date itself: a quiet word, not a button that competes. */
+.athlete-review {
+  flex-wrap: wrap;
+}
+.athlete-review-toggle {
+  flex: none;
+  white-space: nowrap;
+  margin-left: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--text-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.athlete-review-toggle:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 /* Goal and equipment stay on one line each; the chevron unfolds the full text in place. */
@@ -2677,14 +2790,14 @@
 .athlete-details dt {
   margin-bottom: 2px;
   color: var(--text-secondary);
-  font-size: 0.68rem;
+  font-size: var(--fs-micro);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 .athlete-details dd {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
   line-height: 1.5;
   overflow-wrap: anywhere;
   white-space: pre-line;
@@ -2738,7 +2851,7 @@
   border-radius: 6px;
   background: var(--bg-glass);
   color: var(--text-primary);
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -2785,4 +2898,2597 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
+}
+
+/* The pinned note is the coach's own reminder: three lines before it folds. */
+.athlete-rail .athlete-note p {
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+/* Second line of the week bar on a desktop: tools and the publish button share the right edge. */
+@media (min-width: 901px) {
+  .week-bar > .week-tools {
+    order: 2;
+    flex: 0 1 auto;
+    margin-left: auto;
+  }
+}
+.set-card-variant-add {
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--fs-meta);
+  text-decoration: underline;
+  white-space: nowrap;
+  min-height: 32px;
+  cursor: pointer;
+}
+
+/* Inside the athlete's file the rail is already a menu: the settings' own tabs run across the top
+   instead of adding a third column of navigation. */
+@media (min-width: 900px) {
+  .athlete-frame .athlete-manage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .athlete-frame .athlete-manage-tabs {
+    position: static;
+    flex-direction: row;
+    gap: 4px;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .athlete-frame .athlete-manage-tabs a {
+    min-height: 44px;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    white-space: nowrap;
+  }
+  .athlete-frame .athlete-manage-tabs a:hover {
+    background: none;
+  }
+  .athlete-frame .athlete-manage-tabs a[aria-current='page'] {
+    border-bottom-color: var(--text-primary);
+    background: none;
+  }
+}
+
+/* Desktop rail and phone: the athlete's goal, equipment and note fold behind «Ficha», so the menu
+   (and on a phone the work itself) comes first. */
+.athlete-file-toggle {
+  display: none;
+}
+@media (min-width: 1024px), (max-width: 719px) {
+  .athlete-rail .athlete-file-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    margin: -4px -6px;
+    padding: 0 6px;
+    border-radius: 4px;
+    color: var(--text-secondary);
+    font-size: var(--fs-meta);
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+  }
+  .athlete-rail .athlete-file-toggle small {
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: var(--fs-micro);
+    font-weight: 400;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .athlete-rail .athlete-file-toggle svg {
+    flex: none;
+    transition: transform 0.15s ease;
+  }
+  .athlete-rail .athlete-file-toggle[aria-expanded='true'] svg {
+    transform: rotate(90deg);
+  }
+  .athlete-rail .athlete-file-toggle:hover {
+    background: var(--bg-glass);
+    color: var(--text-primary);
+  }
+  .athlete-rail .athlete-file-toggle:focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 1px;
+  }
+  .athlete-rail
+    .athlete-header[data-folded]
+    :is(.athlete-context-wrap, .athlete-note, .athlete-pin) {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .athlete-rail .athlete-file-toggle svg {
+    transition: none;
+  }
+}
+
+/* ---- Week bar on one line: views, the open week, a short status, «···» and publish. ---- */
+@media (min-width: 901px) {
+  .week-bar {
+    flex-wrap: nowrap;
+    gap: 14px;
+  }
+  .week-bar > .week-toolbar {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+  }
+  .week-bar > .week-bar-info {
+    order: 1;
+    flex: 1 1 0;
+    display: flex;
+    justify-content: flex-end;
+  }
+  .week-bar .week-bar-meta {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: baseline;
+    gap: 10px;
+    min-width: 0;
+    white-space: nowrap;
+  }
+  /* The save state is never the part cut: it is short, and the counts beside it give way first. */
+  .week-bar .week-bar-meta [role='status'] {
+    flex: none;
+    font-weight: 600;
+  }
+  .week-bar .week-bar-meta .coach-week-counts {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin: 0;
+    color: var(--text-muted);
+    font-weight: 400;
+  }
+  .week-bar > .btn[data-tour='student-preview'] {
+    order: 2;
+  }
+  .week-bar > .week-more {
+    order: 3;
+  }
+  .week-bar > .week-bar-publish {
+    order: 4;
+  }
+}
+/* The arrows and the date read as one quiet control instead of three boxes. */
+.week-bar .week-toolbar-picker {
+  gap: 0;
+}
+.week-bar .week-toolbar-picker > .btn,
+.week-bar .week-toolbar-picker .ui-date {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+.week-bar .week-toolbar-picker > .btn {
+  color: var(--text-secondary);
+}
+.week-bar .week-toolbar-picker > .btn:hover:not(:disabled),
+.week-bar .week-toolbar-picker .ui-date:hover {
+  background: var(--bg-glass);
+  color: var(--text-primary);
+}
+.week-bar .week-toolbar-picker .ui-date {
+  font-weight: 600;
+}
+.week-bar .week-toolbar-picker .ui-date .ui-select-value::before {
+  content: none;
+}
+
+/* «···»: everything that supports the week without being the week. */
+.week-more {
+  position: relative;
+  flex: none;
+}
+.week-more > summary {
+  list-style: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.week-more > summary::-webkit-details-marker {
+  display: none;
+}
+.week-more > summary:hover,
+.week-more[open] > summary {
+  background: var(--bg-glass);
+  color: var(--text-primary);
+}
+/* A panel is open from the menu: the dots say so. */
+.week-more[data-active] > summary {
+  color: var(--accent-primary);
+}
+.week-bar .week-more > .week-tools {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  display: grid;
+  gap: 2px;
+  width: 280px;
+  max-width: calc(100vw - 32px);
+  padding: 6px;
+  border: 1px solid var(--border-medium);
+  border-radius: 6px;
+  background: var(--bg-secondary);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
+}
+.week-more .week-tools-group {
+  display: grid;
+  gap: 2px;
+}
+.week-bar .week-more .week-tools .btn,
+.week-bar .week-more .week-tools .btn-secondary:not([aria-pressed='true']) {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 40px;
+  padding-inline: 10px;
+  border-color: transparent;
+  color: var(--text-primary);
+  font-size: var(--fs-body);
+}
+.week-more .week-menu > summary svg:last-child {
+  margin-left: auto;
+}
+.week-more .week-menu-items {
+  position: static;
+  min-width: 0;
+  margin: 2px 0 4px 10px;
+  padding: 0 0 0 6px;
+  border: 0;
+  border-left: 1px solid var(--border-subtle);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* The week's load closes the grid it describes. */
+.wg-foot {
+  padding: 2px 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+}
+.wg-foot .week-context {
+  gap: 0 20px;
+}
+@media (min-width: 901px) {
+  .week-bar > .week-bar-info {
+    flex: 1 1 auto;
+  }
+  .week-bar .week-bar-meta p {
+    white-space: nowrap;
+  }
+  .week-bar .week-toolbar .segmented {
+    width: auto;
+  }
+  .week-bar .week-toolbar .segmented .segmented-option {
+    flex: 0 0 auto;
+    min-width: 0;
+    padding-inline: 14px;
+  }
+}
+.week-volume > summary .week-volume-change {
+  color: var(--text-muted);
+}
+.week-volume > summary .week-volume-jump {
+  color: var(--color-warning, #fbbf24);
+}
+.week-intent {
+  color: var(--text-muted);
+  font-size: var(--fs-body);
+}
+.week-bar .week-bar-publish .btn {
+  white-space: nowrap;
+}
+.week-bar > .week-bar-publish {
+  flex: none;
+}
+/* The menu's rows fill it; the bar's right-aligned tools would bunch them at one side. */
+.week-bar .week-more > .week-tools {
+  justify-content: stretch;
+  justify-items: stretch;
+}
+/* A narrow desktop has no room for the status on the same line: it takes its own, under the views. */
+@media (min-width: 901px) and (max-width: 1439px) {
+  .week-bar {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .week-bar .week-toolbar {
+    gap: 8px;
+  }
+  .week-bar .week-toolbar .segmented .segmented-option {
+    padding-inline: 9px;
+  }
+  .week-bar .week-bar-publish .btn {
+    padding-inline: 14px;
+  }
+  .week-bar > .week-more,
+  .week-bar > .btn[data-tour='student-preview'] {
+    margin-left: auto;
+  }
+  .week-bar > .btn[data-tour='student-preview'] + .week-more {
+    margin-left: 0;
+  }
+}
+
+/* ---- Desktop: the athlete's file is a full-height column and the work starts at the top edge. ---- */
+@media (min-width: 1024px) {
+  .main-content:has(.athlete-page) {
+    padding: 0;
+  }
+  .main-content-inner:has(.athlete-frame) {
+    padding-top: 0;
+  }
+  .athlete-frame {
+    grid-template-columns: 232px minmax(0, 1fr);
+    gap: 0;
+  }
+  .athlete-rail {
+    top: 0;
+    gap: 12px;
+    min-height: 100dvh;
+    max-height: 100dvh;
+    padding: 18px 16px 16px;
+  }
+  .athlete-main {
+    padding: 18px 20px 32px;
+  }
+  /* The week bar brings its own breathing room. */
+  .athlete-main:has(.week-bar) {
+    padding-top: 8px;
+  }
+  .week-bar .week-bar-publish .btn {
+    min-height: 36px;
+    padding-inline: 18px;
+    font-size: var(--fs-strong);
+  }
+}
+
+/* ---- Last week, library and notes: three icons right after the week they support. ---- */
+.week-quick {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+.week-quick button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition:
+    background-color 0.12s ease,
+    color 0.12s ease;
+}
+.week-quick button:hover {
+  background: var(--bg-glass);
+  color: var(--text-primary);
+}
+.week-quick button[aria-pressed='true'] {
+  background: var(--bg-glass);
+  color: var(--accent-primary);
+  box-shadow: inset 0 -2px 0 var(--accent-primary);
+}
+.week-quick button:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 1px;
+}
+@media (min-width: 901px) {
+  .week-bar > .week-quick {
+    order: 0;
+    margin-left: 4px;
+    padding-left: 12px;
+    border-left: 1px solid var(--border-subtle);
+  }
+  .week-bar > .week-more {
+    order: 0;
+    margin-left: -12px;
+  }
+  .week-bar .week-more > .week-tools {
+    right: auto;
+    left: 0;
+  }
+}
+/* Nothing new to publish: the button is plainly off. */
+.week-bar-publish .week-published:disabled {
+  border-color: var(--border-subtle);
+  background: transparent;
+  color: var(--text-muted);
+  opacity: 1;
+  cursor: default;
+}
+
+/* ---- Copy, month and athlete's view: icons in the bar too, next to the support panels. ---- */
+.week-icons {
+  flex: none;
+}
+.week-bar .week-icons .week-tools,
+.week-bar .week-icons .week-tools-group {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 2px;
+}
+.week-bar .week-icons .week-tools .btn,
+.week-bar .week-icons .week-tools .btn-secondary:not([aria-pressed='true']) {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  min-width: 0;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-secondary);
+}
+.week-bar .week-icons .week-tools .btn svg {
+  width: 18px;
+  height: 18px;
+}
+.week-bar .week-icons .week-tools .btn:hover:not(:disabled),
+.week-bar .week-icons .week-menu[open] > summary {
+  background: var(--bg-glass);
+  color: var(--text-primary);
+}
+.week-bar .week-icons .week-menu > summary svg:last-child {
+  display: none;
+}
+.week-icons .week-tool-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.week-bar .week-icons .week-menu-items {
+  right: auto;
+  left: 0;
+}
+@media (min-width: 901px) {
+  .week-bar > .week-icons {
+    order: 0;
+    margin-left: -12px;
+  }
+}
+/* Below the full desk width the bar is two lines with a fixed order: views, week and publish
+   above; tools and status below. The primary action never shrinks and never leaves the first line. */
+@media (min-width: 901px) and (max-width: 1439px) {
+  .week-bar {
+    justify-content: flex-start;
+  }
+  .week-bar::before {
+    content: '';
+    order: 5;
+    flex: 0 0 100%;
+    height: 0;
+    margin-top: -8px;
+  }
+  .week-bar > .week-bar-publish {
+    order: 4;
+    flex: none;
+    margin-left: auto;
+  }
+  .week-bar > .week-quick {
+    order: 6;
+    margin-left: 0;
+    padding-left: 0;
+    border-left: 0;
+  }
+  .week-bar > .week-icons {
+    order: 7;
+    margin-left: 0;
+  }
+  .week-bar > .week-more {
+    order: 7;
+    margin-left: 0;
+  }
+  .week-bar > .week-bar-info {
+    order: 8;
+    flex: 1 1 auto;
+    justify-content: flex-end;
+  }
+  .week-bar .week-bar-meta [role='status'] {
+    overflow: visible;
+  }
+}
+
+/* The athlete's view is a switch: the eye stays where it was, lit while it is on. */
+.week-bar .week-icons .week-tools .btn[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--bg-glass);
+  color: var(--accent-primary);
+  box-shadow: inset 0 -2px 0 var(--accent-primary);
+}
+.week-quick button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.week-quick button:disabled:hover {
+  background: none;
+  color: var(--text-secondary);
+}
+
+/* ---- One scale for the athlete's file on a desktop: the sections outside the week editor take
+   its sizes (36px controls, 0.9rem text, 6px corners) instead of the phone-first ones. ---- */
+@media (min-width: 1024px) {
+  .athlete-main {
+    font-size: var(--fs-body);
+  }
+  .athlete-main .card:not(.week-editor .card) {
+    padding: 16px 18px;
+    border-radius: 6px;
+  }
+  .athlete-main .btn:not(.week-editor .btn) {
+    min-height: 36px;
+    padding: 0 14px;
+    font-size: var(--fs-body);
+  }
+  .athlete-main .btn-primary:not(.week-editor .btn) {
+    padding-inline: 18px;
+    font-size: var(--fs-strong);
+  }
+  .athlete-main .form-input:not(.week-editor .form-input) {
+    min-height: 38px;
+    padding: 8px 10px;
+    font-size: var(--fs-body);
+  }
+  .athlete-main textarea.form-input:not(.week-editor .form-input) {
+    line-height: 1.45;
+  }
+  .athlete-main label:not(.week-editor label) {
+    font-size: var(--fs-meta);
+  }
+}
+
+/* ---- Entrenos hechos on a desktop reads like the planned week: a quiet line for the week,
+   seven thin columns, each session a block of plain lines (no boxes inside boxes). ---- */
+@media (min-width: 1024px) {
+  .athlete-main .coach-weekly-workouts-nav {
+    margin: 0 0 4px;
+    padding: 0 0 8px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .athlete-main .coach-workout-week-picker {
+    gap: 2px;
+  }
+  .athlete-main .coach-workout-week-picker > button {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    min-width: 0;
+    height: 36px;
+    min-height: 0;
+    padding: 0;
+    border-color: transparent;
+    border-radius: 6px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-secondary);
+  }
+  .athlete-main .coach-workout-week-picker > button:hover:not(:disabled) {
+    background: var(--bg-glass);
+    color: var(--text-primary);
+  }
+  .athlete-main .coach-workout-week-range {
+    font-size: var(--fs-strong);
+    font-weight: 600;
+  }
+  .athlete-main .ew-week.card {
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .athlete-main .ew-week + .ew-week {
+    margin-top: 8px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border-subtle);
+    border-radius: 0;
+  }
+  .athlete-main .ew-head {
+    align-items: baseline;
+    margin-bottom: 8px;
+  }
+  .athlete-main .ew-head h2 {
+    font-family: var(--font-main);
+    font-size: var(--fs-strong);
+    font-weight: 700;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .athlete-main .ew-sum {
+    gap: 0 18px;
+  }
+  .athlete-main .ew-sum > div {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: baseline;
+    gap: 5px;
+  }
+  .athlete-main .ew-sum dt {
+    color: var(--text-secondary);
+    font-size: var(--fs-meta);
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: lowercase;
+  }
+  .athlete-main .ew-sum dd {
+    font-family: var(--font-main);
+    font-size: var(--fs-body);
+    font-weight: 700;
+    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .athlete-main .coach-workout-calendar {
+    gap: 6px;
+  }
+  .athlete-main .coach-workout-calendar-day {
+    min-height: 0;
+    padding: 0;
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    background: var(--bg-card);
+  }
+  .athlete-main .coach-workout-calendar-day > h2 {
+    margin: 0;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border-subtle);
+    color: var(--text-secondary);
+    font-family: var(--font-main);
+    font-size: var(--fs-micro);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .athlete-main .coach-workout-calendar-day > :not(h2):not(ul) {
+    padding: 8px 10px;
+    color: var(--text-muted);
+    font-size: var(--fs-meta);
+    text-align: left;
+  }
+  .athlete-main .coach-workout-calendar-sessions {
+    gap: 0;
+    padding: 0;
+  }
+  .athlete-main .coach-workout-calendar-sessions > li + li {
+    border-top: 1px solid var(--border-subtle);
+  }
+  .athlete-main .coach-workout-calendar-session {
+    gap: 2px;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  .athlete-main .coach-workout-calendar-session:hover {
+    background: var(--bg-glass);
+  }
+  .athlete-main .coach-workout-calendar-name strong {
+    font-size: var(--fs-body);
+    line-height: 1.25;
+  }
+  .athlete-main .coach-workout-calendar-name svg {
+    color: var(--text-muted);
+  }
+  .athlete-main .coach-workout-calendar-meta {
+    color: var(--text-secondary);
+    font-size: var(--fs-meta);
+    font-variant-numeric: tabular-nums;
+  }
+  .athlete-main .coach-workout-calendar-exercises {
+    gap: 1px;
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--border-subtle);
+    font-size: var(--fs-meta);
+  }
+  .athlete-main .coach-workout-calendar-exercises li {
+    overflow: hidden;
+    color: var(--text-secondary);
+    line-height: 1.5;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+@media (min-width: 1024px) {
+  .athlete-main section.ew-week.card:not(.week-editor .card) {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .athlete-main section.ew-week.card + section.ew-week.card:not(.week-editor .card) {
+    margin-top: 6px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border-subtle);
+  }
+  .athlete-main .ew-head h2,
+  .athlete-main .ew-head h2 > :not(.ew-current) {
+    font-family: var(--font-main);
+    font-size: var(--fs-strong);
+    font-weight: 700;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .athlete-main .coach-workout-calendar-day > h2,
+  .athlete-main .coach-workout-calendar-day > h2 * {
+    font-family: var(--font-main);
+    font-size: var(--fs-micro);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .athlete-main .coach-workout-calendar-sessions {
+    margin: 0;
+    padding: 0;
+  }
+  .athlete-main .coach-workout-calendar-sessions > li {
+    margin: 0;
+    padding: 0;
+  }
+  .athlete-main details.athlete-disclosure.card:not(.week-editor .card) {
+    padding: 4px 14px;
+  }
+  .athlete-main details.athlete-disclosure > summary {
+    min-height: 36px;
+    color: var(--text-secondary);
+    font-size: var(--fs-body);
+  }
+}
+@media (min-width: 1024px) {
+  .athlete-main section.ew-week.card:not(.week-editor .card) {
+    gap: 8px;
+    padding: 6px 0 0;
+  }
+  .athlete-main .ew-week .coach-workout-calendar-day {
+    min-height: 5.5rem;
+    border-radius: 6px;
+    background: var(--bg-card);
+  }
+  .athlete-main .ew-week .coach-workout-calendar-sessions {
+    padding: 0;
+  }
+  .athlete-main .ew-week .coach-workout-calendar-session {
+    padding: 8px 10px;
+    border-radius: 0;
+  }
+}
+
+/* ---- Diario de comidas: the week bar and its arrows like the planning's; no title box. ---- */
+@media (min-width: 1024px) {
+  .athlete-main .athlete-nutrition > section.card:not(.week-editor .card) {
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .athlete-main .athlete-nutrition > section.card > .card-title {
+    display: none;
+  }
+  .athlete-main .athlete-nutrition-targets {
+    padding: 10px 14px;
+    border-radius: 6px;
+  }
+  .athlete-main .diary-nav .btn:not(.week-editor .btn) {
+    width: 36px;
+    min-width: 0;
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-secondary);
+  }
+  .athlete-main .diary-nav .btn:hover:not(:disabled) {
+    background: var(--bg-glass);
+    color: var(--text-primary);
+  }
+  .athlete-main .diary-days {
+    border-radius: 6px;
+  }
+  .athlete-main .diary-detail {
+    padding: 14px 16px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    background: var(--bg-card);
+  }
+}
+
+/* ---- Seguimientos: same scale; the current week is a thin card, past weeks plain rows. ---- */
+@media (min-width: 1024px) {
+  .athlete-main .athlete-section-title h2 {
+    font-size: var(--fs-title);
+  }
+  .athlete-main .checkin-week {
+    padding: 14px 16px;
+    border-radius: 6px;
+  }
+  .athlete-main .checkin-week-head h3 {
+    font-size: var(--fs-strong);
+  }
+  .athlete-main .checkin-week-head p,
+  .athlete-main .checkin-week-empty {
+    color: var(--text-secondary);
+    font-size: var(--fs-body);
+  }
+  .athlete-main .checkin-days h4 {
+    display: none;
+  }
+  .athlete-main .checkin-days li {
+    font-size: var(--fs-body);
+  }
+  .athlete-main .checkin-past h3 {
+    color: var(--text-secondary);
+    font-size: var(--fs-meta);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .athlete-main .checkin-past-toggle {
+    min-height: 40px;
+    font-size: var(--fs-body);
+  }
+  .athlete-main .checkin-past-toggle strong,
+  .athlete-main .checkin-past-toggle > :first-child {
+    font-size: var(--fs-body);
+  }
+}
+
+/* ---- Programas: the hint is a line, not a box of prose; the assign form a slim column. ---- */
+@media (min-width: 1024px) {
+  .athlete-main .pg-head h2 {
+    font-size: var(--fs-meta);
+  }
+  .athlete-main .pg-hint,
+  .athlete-main .pg-empty {
+    max-width: 70ch;
+    color: var(--text-secondary);
+    font-size: var(--fs-body);
+  }
+}
+@media (min-width: 1024px) {
+  /* The frames these sections drop are set with more weight upstream. */
+  .athlete-main section.ew-week.card:not(.week-editor .card),
+  .athlete-main .athlete-nutrition > section.card:not(.week-editor .card) {
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    overflow: visible;
+  }
+  .athlete-main section.ew-week.card + section.ew-week.card:not(.week-editor .card) {
+    border-top: 1px solid var(--border-subtle) !important;
+  }
+  .athlete-main .ew-head {
+    padding-inline: 2px;
+  }
+  .athlete-main .ew-sum {
+    flex-wrap: nowrap;
+    margin: 0;
+  }
+  .athlete-main .diary-bar {
+    padding-inline: 2px;
+  }
+  .athlete-main .checkin-days li {
+    min-height: 0;
+  }
+}
+@media (min-width: 1024px) {
+  /* Entrenos hechos, settled: one frame per week, the days as columns divided by hairlines. */
+  .athlete-main section.ew-week.card:not(.week-editor .card),
+  .athlete-main section.ew-week.card + section.ew-week.card:not(.week-editor .card) {
+    gap: 0;
+    margin-top: 0;
+    padding: 0;
+    border: 1px solid var(--border-subtle) !important;
+    border-radius: 6px !important;
+    background: var(--bg-card) !important;
+    overflow: hidden;
+  }
+  .athlete-main .ew-week .ew-head {
+    margin: 0;
+    padding: 10px 12px;
+  }
+  .athlete-main .ew-week .coach-workout-calendar {
+    gap: 0;
+    border-top: 1px solid var(--border-subtle);
+  }
+  .athlete-main .ew-week .coach-workout-calendar-day,
+  .athlete-main .ew-week .coach-workout-calendar-day:has(h2 span) {
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  .athlete-main .ew-week .coach-workout-calendar-day + .coach-workout-calendar-day {
+    border-left: 1px solid var(--border-subtle);
+  }
+  .athlete-main .ew-week .coach-workout-calendar-day:has(h2 span) > h2 {
+    box-shadow: inset 0 2px 0 var(--accent-primary);
+  }
+}
+@media (min-width: 1024px) {
+  /* Diario, settled: one frame holding the week line, the seven days and the open day. */
+  .athlete-main .athlete-nutrition > section.card:not(.week-editor .card) {
+    padding: 0;
+    border: 1px solid var(--border-subtle) !important;
+    border-radius: 6px !important;
+    background: var(--bg-card) !important;
+    overflow: hidden;
+  }
+  .athlete-main .athlete-nutrition .diary {
+    gap: 0;
+  }
+  .athlete-main .athlete-nutrition .diary-bar {
+    margin: 0;
+    padding: 6px 12px 6px 6px;
+  }
+  .athlete-main .athlete-nutrition .diary-days {
+    margin: 0;
+    border-width: 1px 0;
+    border-radius: 0;
+  }
+  .athlete-main .athlete-nutrition .diary-detail {
+    margin: 0;
+    padding: 14px 16px 16px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  .athlete-main .athlete-nutrition .diary-detail-head h3,
+  .athlete-main .athlete-nutrition .diary-detail-head h2 {
+    font-size: var(--fs-strong);
+  }
+}
+
+/* ---- Entrenos hechos: every session of the week as a column with what was actually done,
+   exercise by exercise. A day without a session takes no room. ---- */
+.ew-empty {
+  margin: 0;
+  padding: 10px 12px;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  font-size: var(--fs-body);
+}
+.ew-sessions {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--border-subtle);
+  list-style: none;
+}
+.ew-sessions > li {
+  min-width: 0;
+  /* Hairlines between columns and rows without doubling at the edges. */
+  box-shadow:
+    1px 0 0 var(--border-subtle),
+    0 1px 0 var(--border-subtle);
+}
+.ew-session {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  height: 100%;
+  padding: 10px 12px 12px;
+  color: inherit;
+  text-decoration: none;
+}
+.ew-session:hover {
+  background: var(--bg-glass);
+}
+.ew-session:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: -2px;
+}
+.ew-session-head {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) 16px;
+  align-items: baseline;
+  gap: 8px;
+}
+.ew-session-head small {
+  color: var(--text-secondary);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.ew-session-head strong {
+  overflow: hidden;
+  font-size: var(--fs-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ew-session-head svg {
+  align-self: center;
+  color: var(--text-muted);
+}
+.ew-session:hover .ew-session-head svg {
+  color: var(--text-primary);
+}
+.ew-session-meta {
+  color: var(--text-secondary);
+  font-size: var(--fs-meta);
+  font-variant-numeric: tabular-nums;
+}
+.ew-session-list {
+  display: grid;
+  gap: 0;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-subtle);
+}
+.ew-session-list > span {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  gap: 12px;
+  align-items: baseline;
+  min-height: 24px;
+  font-size: var(--fs-meta);
+}
+.ew-session-list > span > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ew-session-list > span > :last-child {
+  color: var(--text-secondary);
+  font-size: var(--fs-meta);
+  font-variant-numeric: tabular-nums;
+}
+.ew-sessions {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+}
+.ew-session-list > span {
+  padding: 2px 0;
+  line-height: 1.3;
+}
+.ew-session-list > span > :first-child {
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
+}
+@media (min-width: 1024px) {
+  .athlete-main section.ew-week.card:not(.week-editor .card) {
+    box-shadow: none !important;
+  }
+}
+
+/* ---- A logged session read by the coach: the totals on one line, the exercises two abreast
+   so prescribed and done sit close together instead of stretched across the screen. ---- */
+@media (min-width: 1024px) {
+  .athlete-main .coach-workout-review-page {
+    gap: 10px;
+  }
+  .athlete-main .coach-workout-review-page .coach-page-heading h2 {
+    font-size: var(--fs-title);
+  }
+  .athlete-main .coach-workout-review-page .coach-client-avatar {
+    width: 28px;
+    height: 28px;
+  }
+  .athlete-main .coach-workout-review-page .coach-workout-detail-client {
+    color: var(--text-secondary);
+    font-size: var(--fs-body);
+  }
+  .athlete-main .coach-workout-review-stats.card:not(.week-editor .card) {
+    padding: 0;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+  .athlete-main .coach-workout-review-page :is(.workout-session-stats, .wr-stats) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 24px;
+    margin: 0;
+  }
+  .athlete-main .coach-workout-review-page :is(.workout-session-stats, .wr-stats) > div {
+    display: flex;
+    flex: none;
+    flex-direction: row-reverse;
+    align-items: baseline;
+    gap: 6px;
+    width: auto;
+    padding: 0;
+    border: 0;
+  }
+  .athlete-main .coach-workout-review-page :is(.workout-session-stats, .wr-stats) dt {
+    width: auto;
+    color: var(--text-secondary);
+    font-size: var(--fs-meta);
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: lowercase;
+  }
+  .athlete-main .coach-workout-review-page :is(.workout-session-stats, .wr-stats) dd {
+    width: auto;
+    font-family: var(--font-main);
+    font-size: var(--fs-strong);
+    font-weight: 700;
+    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .athlete-main .coach-workout-review-page .wr {
+    gap: 10px;
+  }
+  .athlete-main .coach-workout-review-page .wr-quote {
+    padding: 10px 12px;
+    border-radius: 6px;
+  }
+  .athlete-main .coach-workout-review-page .wr-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 500px), 1fr));
+    align-items: start;
+    gap: 10px;
+  }
+  .athlete-main .coach-workout-review-page .wr-card {
+    padding: 10px 12px;
+    border-radius: 6px;
+  }
+  .athlete-main .coach-workout-review-page .wr-media,
+  .athlete-main .coach-workout-review-page .wr-media img {
+    width: 32px;
+    height: 32px;
+  }
+  .athlete-main .coach-workout-review-page .wr-name strong {
+    font-size: var(--fs-strong);
+  }
+  .athlete-main .coach-workout-review-page .wr-name small {
+    font-size: var(--fs-meta);
+  }
+  .athlete-main .coach-workout-review-page .wr-sets {
+    font-size: var(--fs-meta);
+  }
+  .athlete-main .coach-workout-review-page .wr-sets :is(td, th) {
+    height: 30px;
+    padding-block: 4px;
+  }
+}
+@media (min-width: 1024px) {
+  .athlete-main .coach-workout-review-page .workout-session-stats {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  .athlete-main .coach-workout-review-page .coach-client-avatar {
+    flex: none;
+    overflow: hidden;
+  }
+  .athlete-main .coach-workout-review-page .coach-client-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .athlete-main .coach-workout-review-page .coach-quick-workout-detail > .wr-note {
+    margin: 0;
+    padding: 0;
+    background: none;
+    color: var(--text-secondary);
+    font-size: var(--fs-body);
+  }
+}
+@media (min-width: 1024px) {
+  /* `.card` paints its frame with ::before; where the frame is ours or gone, that one goes. */
+  .athlete-main section.ew-week.card::before,
+  .athlete-main .athlete-nutrition > section.card::before,
+  .athlete-main .coach-workout-review-stats.card::before {
+    content: none;
+  }
+}
+
+/* ---- Training history: a table of sessions, one line each, that opens in place. ---- */
+.tr-history {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tr-history > li {
+  border-top: 1px solid var(--border-subtle);
+}
+.tr-history-row {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) max-content 72px;
+  gap: 12px;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 8px;
+  font-size: var(--fs-body);
+  list-style: none;
+  cursor: pointer;
+}
+.tr-history-row::-webkit-details-marker {
+  display: none;
+}
+.tr-history-row:hover {
+  background: var(--bg-glass);
+}
+.tr-history-row:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: -2px;
+}
+.tr-history-row time,
+.tr-history-row > span {
+  color: var(--text-secondary);
+  font-size: var(--fs-meta);
+  font-variant-numeric: tabular-nums;
+}
+.tr-history-row strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tr-history-row .tr-history-origin {
+  justify-self: end;
+  color: var(--text-muted);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.tr-history-row .tr-history-origin[data-free] {
+  color: var(--accent-primary);
+}
+.tr-history details[open] > .tr-history-row {
+  background: var(--bg-secondary);
+}
+.tr-history details[open] {
+  padding-bottom: 12px;
+}
+.tr-history details[open] > :not(summary) {
+  margin-top: 10px;
+  padding-inline: 8px;
+}
+.tr-history-pages {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: var(--fs-meta);
+  font-variant-numeric: tabular-nums;
+}
+.tr-stats {
+  margin-top: 14px;
+  border-top: 1px solid var(--border-subtle);
+}
+.tr-stats > summary {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  cursor: pointer;
+}
+@media (max-width: 640px) {
+  .tr-history-row {
+    grid-template-columns: minmax(0, 1fr) max-content;
+    gap: 2px 10px;
+    padding-block: 8px;
+  }
+  .tr-history-row strong {
+    grid-row: 1;
+    grid-column: 1;
+  }
+  .tr-history-row time {
+    grid-row: 2;
+    grid-column: 1;
+  }
+}
+@media (min-width: 1024px) {
+  /* The history lives inside the disclosure: one frame, not two. */
+  .athlete-main details.athlete-disclosure > section.card:not(.week-editor .card) {
+    padding: 4px 0 8px;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+  .athlete-main details.athlete-disclosure > section.card::before {
+    content: none;
+  }
+  .athlete-main details.athlete-disclosure > section.card > h3 {
+    display: none;
+  }
+  .athlete-main .tr-history-filters {
+    margin-bottom: 10px;
+  }
+  .athlete-main .tr-history .wr-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr));
+    align-items: start;
+    gap: 10px;
+  }
+}
+@media (min-width: 1024px) {
+  .athlete-main .tr-history .wr-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 24px;
+    margin: 0;
+  }
+  .athlete-main .tr-history .wr-stats > div {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .athlete-main .tr-history .wr-stats dt {
+    color: var(--text-secondary);
+    font-size: var(--fs-meta);
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: lowercase;
+  }
+  .athlete-main .tr-history .wr-stats dd {
+    font-family: var(--font-main);
+    font-size: var(--fs-strong);
+    font-weight: 700;
+    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .athlete-main .tr-history .wr-card {
+    padding: 10px 12px;
+    border-radius: 6px;
+  }
+  .athlete-main .tr-history .wr-sets {
+    font-size: var(--fs-meta);
+  }
+  .athlete-main .tr-history .wr-sets :is(td, th) {
+    height: 30px;
+    padding-block: 4px;
+  }
+}
+
+/* ---- The bar every section of the athlete's file opens with: its modes on the left, what the
+   open mode needs next to them. Same line, same height as the week bar of the planning. ---- */
+.athlete-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.athlete-bar > .athlete-bar-end {
+  margin-left: auto;
+}
+@media (min-width: 1024px) {
+  .athlete-bar {
+    min-height: 46px;
+  }
+  .athlete-bar .segmented {
+    width: auto;
+  }
+  .athlete-bar .segmented .segmented-option {
+    flex: 0 0 auto;
+    min-width: 0;
+    padding-inline: 14px;
+  }
+  .athlete-main .athlete-bar .coach-weekly-workouts-nav {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .athlete-main .athlete-bar .btn:not(.week-editor .btn) {
+    min-height: 32px;
+    padding-inline: 10px;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-secondary);
+    font-size: var(--fs-meta);
+  }
+  .athlete-main .athlete-bar .btn:hover:not(:disabled) {
+    background: var(--bg-glass);
+    color: var(--text-primary);
+  }
+}
+.tr-stats-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 40px;
+  margin-bottom: 16px;
+}
+.tr-stats-maps {
+  display: grid;
+  gap: 12px;
+}
+@media (min-width: 900px) {
+  .tr-stats-maps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.tr > .tr-stats {
+  margin-top: 0;
+  border-top: 0;
+}
+@media (min-width: 1024px) {
+  .athlete-main:has(> .athlete-bar),
+  .athlete-main:has(> * > .athlete-bar) {
+    padding-top: 8px;
+  }
+  .athlete-bar .segmented .segmented-option {
+    min-height: 36px;
+  }
+  .athlete-main .tr-history-filters {
+    align-items: center;
+    gap: 16px;
+  }
+  .athlete-main .tr-history-filters label {
+    flex: none;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    max-width: none;
+    color: var(--text-secondary);
+  }
+  .athlete-main .tr-history-filters input {
+    width: 260px;
+  }
+  .athlete-main .tr-history-pages .btn:not(.week-editor .btn) {
+    min-height: 32px;
+    border-color: var(--border-subtle);
+    font-size: var(--fs-meta);
+  }
+  .athlete-main .tr-stats-totals {
+    padding: 12px 16px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    background: var(--bg-card);
+  }
+  .athlete-main .tr-stats-maps > * {
+    min-height: 0;
+    padding: 14px 16px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    background: var(--bg-card);
+    box-shadow: none;
+  }
+  .athlete-main .tr-stats-maps > .card::before {
+    content: none;
+  }
+}
+@media (min-width: 1024px) {
+  .athlete-bar {
+    margin-top: 7px;
+  }
+  .athlete-main .tr-stats-maps {
+    gap: 0;
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    background: var(--bg-card);
+  }
+  .athlete-main .tr-stats-maps > * {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    border: 0 !important;
+    border-radius: 0;
+    background: none !important;
+  }
+  .athlete-main .tr-stats-maps > * + * {
+    border-left: 1px solid var(--border-subtle) !important;
+  }
+}
+
+/* ---- Programas: assigning is the bar at the top (pick, date, button on one line); below it,
+   what the athlete follows as plain rows. The explanation is one muted line. ---- */
+@media (min-width: 1024px) {
+  .athlete-main .pg {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .athlete-main .pg-assign.card:not(.week-editor .card) {
+    position: static;
+    order: -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    width: auto;
+    min-height: 46px;
+    margin-top: 7px;
+    padding: 0 0 8px;
+    border: 0 !important;
+    border-bottom: 1px solid var(--border-subtle) !important;
+    border-radius: 0;
+    background: none !important;
+    box-shadow: none !important;
+  }
+  .athlete-main:has(.pg) {
+    padding-top: 8px;
+  }
+  .athlete-main .pg-assign.card::before,
+  .athlete-main .pg-main > .card::before {
+    content: none;
+  }
+  .athlete-main .pg-assign .pg-head {
+    margin: 0;
+  }
+  .athlete-main .pg-assign .pg-head h2 {
+    color: var(--text-primary);
+    font-family: var(--font-main);
+    font-size: var(--fs-body);
+    font-weight: 700;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .athlete-main .pg-assign .pg-hint {
+    margin: 0;
+  }
+  .athlete-main .pg-form {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+  }
+  .athlete-main .pg-form label {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+  .athlete-main .pg-form label .form-input {
+    width: 260px;
+  }
+  .athlete-main .pg-form label:nth-of-type(2) .form-input {
+    width: 150px;
+  }
+  .athlete-main .pg-form > .btn {
+    width: auto;
+    margin-left: auto;
+  }
+  .athlete-main .pg-main > .card:not(.week-editor .card) {
+    padding: 0;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+  .athlete-main .pg-main .pg-head h2 {
+    color: var(--text-secondary);
+  }
+  .athlete-main .pg-main .pg-hint {
+    max-width: none;
+    margin: 4px 0 10px;
+    color: var(--text-muted);
+    font-size: var(--fs-meta);
+  }
+  .athlete-main .pg-empty {
+    max-width: none;
+    padding: 14px 16px;
+    border: 1px dashed var(--border-subtle);
+    border-radius: 6px;
+    color: var(--text-secondary);
+  }
+  .athlete-main .pg-list {
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    background: var(--bg-card);
+  }
+  /* A programme is one row inside that frame: what it is on the left, what to do with it on
+     the right, both clear of the frame's edge. */
+  .athlete-main .pg-list > .pg-item,
+  .athlete-main .pg-list > .pg-item:first-child,
+  .athlete-main .pg-list > .pg-item:last-child {
+    padding: 12px 16px;
+  }
+  .athlete-main .pg-item-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px 20px;
+  }
+  .athlete-main .pg-item-text strong {
+    font-weight: 400;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+  }
+  .athlete-main .pg-preview {
+    margin-top: 4px;
+  }
+}
+@media (min-width: 1024px) {
+  .athlete-main .pg .pg-assign .pg-head h2 {
+    font-size: var(--fs-body);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .athlete-main .pg .pg-assign {
+    align-self: stretch;
+    max-width: none;
+  }
+  .athlete-main .pg .pg-form {
+    flex: 1 1 auto;
+  }
+  .athlete-main .pg .pg-main {
+    display: grid;
+    gap: 0;
+  }
+}
+@media (min-width: 1024px) {
+  .athlete-main .pg .pg-main {
+    padding-top: 12px;
+  }
+}
+@media (min-width: 1024px) {
+  /* While a programme is being previewed, the prose steps aside and the preview takes the width. */
+  .athlete-main .pg:has(.pg-preview) :is(.pg-main .pg-hint, .pg-empty) {
+    display: none;
+  }
+  .athlete-main .pg .pg-preview {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+  }
+  .athlete-main .pg .pg-assign .pg-hint {
+    flex: 1 1 100%;
+    max-width: none;
+    color: var(--text-muted);
+    font-size: var(--fs-meta);
+  }
+}
+@media (min-width: 1024px) {
+  .athlete-main .pg-form label:first-of-type .form-input {
+    width: 360px;
+  }
+}
+
+/* ---- Section tabs (Powerlifting, Ajustes del atleta) take the look of the planning's views:
+   one segmented strip on the bar line. ---- */
+@media (min-width: 1024px) {
+  .athlete-main .athlete-manage-tabs {
+    position: static;
+    flex-direction: row;
+    gap: 0;
+    flex: none;
+    width: fit-content;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border: 1px solid var(--wall-line, var(--border-medium));
+    border-radius: 6px;
+  }
+  .athlete-main .athlete-manage-tabs a {
+    flex: none;
+    min-height: 36px;
+    padding: 0 13px;
+    border: 0;
+    border-radius: 0;
+    color: var(--text-secondary);
+    font-family: var(--font-display);
+    font-size: var(--fs-strong);
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .athlete-main .athlete-manage-tabs a + a {
+    border-left: 1px solid var(--wall-line, var(--border-medium));
+  }
+  .athlete-main .athlete-manage-tabs a:hover {
+    background: var(--bg-glass);
+    color: var(--text-primary);
+  }
+  .athlete-main .athlete-manage-tabs a[aria-current='page'] {
+    background: var(--wall-active-bg, var(--text-primary));
+    color: var(--wall-active-ink, var(--bg-primary));
+  }
+  .athlete-main:has(.athlete-manage) {
+    padding-top: 8px;
+  }
+  /* Powerlifting: tabs, the next meet and its settings share the bar line. */
+  .athlete-main .pw-head {
+    flex-wrap: nowrap;
+    align-items: center;
+    min-height: 46px;
+    margin-top: 7px;
+    padding-bottom: 8px;
+  }
+  .athlete-main .pw-head-side {
+    flex-wrap: nowrap;
+    min-width: 0;
+    padding: 0;
+  }
+  .athlete-main .pw-head-next {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .athlete-main .pw-settings-link {
+    flex: none;
+    min-height: 32px;
+    padding: 0 10px;
+    border-color: transparent;
+    color: var(--text-secondary);
+    font-size: var(--fs-meta);
+  }
+  .athlete-main .pw-settings-link:hover {
+    background: var(--bg-glass);
+    color: var(--text-primary);
+  }
+  /* With changes the bar is a thin strip, not a floating slab. */
+  .athlete-main .pw-save {
+    padding: 8px 10px 8px 14px;
+    border-radius: 6px;
+    box-shadow: none;
+  }
+}
+@media (min-width: 1024px) {
+  .athlete-main .athlete-manage .athlete-manage-tabs a[aria-current='page'],
+  .athlete-main .pw-head .athlete-manage-tabs a[aria-current='page'] {
+    border-bottom: 0;
+    background: var(--wall-active-bg, var(--text-primary));
+    color: var(--wall-active-ink, var(--bg-primary));
+  }
+  .athlete-main .athlete-manage > .athlete-manage-tabs {
+    margin: 7px 0 12px;
+  }
+  .athlete-main .athlete-manage:has(> .athlete-manage-tabs)::before {
+    content: none;
+  }
+}
+
+/* ---- Powerlifting, content: 6px corners, references that are read whole, links you can hit. ---- */
+@media (min-width: 1024px) {
+  .athlete-main .pw :is(.pw-col, .pw-strip, .pw-tm-field, .pw-card, .card) {
+    border-radius: 6px;
+  }
+  .athlete-main .pw .pw-mark {
+    grid-template-columns: 4.75rem minmax(0, 1fr) auto;
+    gap: 10px;
+    min-height: 48px;
+    padding: 6px 14px;
+  }
+  .athlete-main .pw .pw-mark-kg {
+    font-size: var(--fs-head);
+  }
+  .athlete-main .pw .pw-mark-ref {
+    display: -webkit-box;
+    overflow: hidden;
+    line-height: 1.25;
+    text-overflow: clip;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .athlete-main .pw .pw-col-add .btn {
+    min-height: 32px;
+    border-color: var(--border-subtle);
+    font-size: var(--fs-meta);
+  }
+  .athlete-main .pw .pw-board-hint {
+    max-width: none;
+    color: var(--text-muted);
+    font-size: var(--fs-meta);
+  }
+  .athlete-main .pw a:not(.btn, .athlete-manage-tabs a, .pw-settings-link) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
+  }
+}
+
+/* ---- Pauta de nutrición: one frame — a bar with its date and the edit button, the two kinds
+   of day side by side with their dishes open, the general notes closing it. ---- */
+@media (min-width: 1024px) {
+  .athlete-main .plan-view-head {
+    align-items: center;
+    min-height: 46px;
+    margin: 0;
+    padding: 4px 8px 4px 14px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .athlete-main .plan-view-head p {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: var(--fs-body);
+  }
+  .athlete-main .plan-view-head .btn:not(.week-editor .btn) {
+    min-height: 32px;
+  }
+  .athlete-main .plan-brief {
+    gap: 0;
+  }
+  .athlete-main .plan-brief-days {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0;
+    align-items: start;
+  }
+  .athlete-main .plan-brief-day {
+    padding: 12px 16px 6px;
+    border: 0;
+  }
+  .athlete-main .plan-brief-day + .plan-brief-day {
+    border-left: 1px solid var(--border-subtle);
+  }
+  .athlete-main .plan-brief-day h3 {
+    color: var(--text-secondary);
+    font-size: var(--fs-micro);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .athlete-main .plan-brief-toggle {
+    min-height: 28px;
+    color: var(--text-secondary);
+    font-size: var(--fs-meta);
+  }
+  .athlete-main .plan-brief-meals li {
+    grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+    padding: 6px 0;
+    font-size: var(--fs-body);
+  }
+  .athlete-main .plan-brief-dish small {
+    color: var(--text-secondary);
+    font-size: var(--fs-meta);
+    font-weight: 400;
+  }
+  .athlete-main .plan-brief-notes {
+    max-width: none;
+    margin: 0;
+    padding: 10px 16px;
+    border-top: 1px solid var(--border-subtle);
+    color: var(--text-secondary);
+    font-size: var(--fs-body);
+  }
+  .athlete-main .plan-history {
+    margin: 0;
+    padding: 2px 16px;
+    border-top: 1px solid var(--border-subtle);
+  }
+}
+@media (min-width: 1024px) {
+  .athlete-main .plan-brief-days {
+    align-items: stretch;
+  }
+  /* Both kinds of day start their rows at the top, so the two columns read line against line. */
+  .athlete-main .plan-brief-day {
+    align-content: start;
+  }
+}
+/* Two narrow columns: the meal's moment goes above its dish instead of taking a third of the row. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .athlete-main .plan-brief-meals li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 12px;
+  }
+  .athlete-main .plan-brief-slot {
+    grid-column: 1 / -1;
+    font-size: var(--fs-micro);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+}
+
+/* ---- Editing the plan on a desktop: the three macros on one line, each dish on one line
+   (name, recipe, servings, kcal, remove), so both kinds of day fit without scrolling. ---- */
+@media (min-width: 1024px) {
+  .athlete-main .athlete-nutrition section.card > div > .flex.flex-col {
+    gap: 10px;
+    padding: 12px 16px;
+  }
+  :is(.athlete-main, .plan-library) .plan-edit-days {
+    gap: 0 32px;
+  }
+  :is(.athlete-main, .plan-library) .plan-edit-day {
+    display: grid;
+    grid-template-columns: repeat(3, max-content) minmax(0, 1fr);
+    gap: 6px 16px;
+    align-items: center;
+  }
+  :is(.athlete-main, .plan-library) .plan-edit-day > legend {
+    color: var(--text-secondary);
+    font-size: var(--fs-micro);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  :is(.athlete-main, .plan-library) .plan-edit-macro {
+    justify-content: flex-start;
+    gap: 8px;
+    color: var(--text-secondary);
+  }
+  :is(.athlete-main, .plan-library) .plan-edit-macro input {
+    width: 72px;
+    min-height: 36px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    color: var(--text-primary);
+    font-size: var(--fs-body);
+    font-variant-numeric: tabular-nums;
+  }
+  :is(.athlete-main, .plan-library) .plan-edit-kcal {
+    justify-self: end;
+    margin: 0;
+    font-size: var(--fs-strong);
+    font-variant-numeric: tabular-nums;
+  }
+  :is(.athlete-main, .plan-library) .plan-edit-meals {
+    grid-column: 1 / -1;
+    gap: 0;
+    margin-top: 4px;
+  }
+  :is(.athlete-main, .plan-library) .plan-edit-meals > span:first-child {
+    display: none;
+  }
+  :is(.athlete-main, .plan-library) .plan-edit-meal {
+    display: grid;
+    grid-template-columns: 130px minmax(0, 1fr) 64px 76px 32px;
+    gap: 6px;
+    align-items: center;
+    padding: 5px 0;
+    border-top: 1px solid var(--border-subtle);
+    border-radius: 0;
+    background: none;
+  }
+  :is(.athlete-main, .plan-library) .plan-edit-meal-row {
+    display: contents;
+  }
+  :is(.athlete-main, .plan-library) .plan-edit-meal :is(input, .ui-select) {
+    width: 100%;
+    min-height: 34px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: var(--fs-body);
+  }
+  :is(.athlete-main, .plan-library) .plan-edit-meal-row > input:first-child {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  :is(.athlete-main, .plan-library) .plan-edit-meal > .ui-select,
+  :is(.athlete-main, .plan-library) .plan-edit-meal > :not(.plan-edit-meal-row, span) {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  :is(.athlete-main, .plan-library) .plan-edit-meal-row > input[type='number'] {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  :is(.athlete-main, .plan-library) .plan-edit-meal > span:last-child {
+    grid-column: 4;
+    grid-row: 1;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  :is(.athlete-main, .plan-library) .plan-edit-meal-row > .btn:not(.week-editor .btn) {
+    grid-column: 5;
+    grid-row: 1;
+    width: 32px;
+    min-width: 0;
+    min-height: 32px;
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-secondary);
+  }
+  :is(.athlete-main, .plan-library) .plan-edit-meal-row > .btn:hover {
+    background: var(--bg-glass);
+    color: var(--color-danger, #f87171);
+  }
+  :is(.athlete-main, .plan-library) .plan-edit-meals > .btn:not(.week-editor .btn) {
+    justify-self: start;
+    min-height: 30px;
+    margin-top: 6px;
+    border-color: var(--border-subtle);
+    font-size: var(--fs-meta);
+  }
+}
+@media (min-width: 1024px) {
+  :is(.athlete-main, .plan-library) .plan-edit-days {
+    gap: 0 24px;
+  }
+  :is(.athlete-main, .plan-library) .plan-edit-day {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+  }
+  :is(.athlete-main, .plan-library) .plan-edit-kcal {
+    margin-left: auto;
+    white-space: nowrap;
+  }
+  :is(.athlete-main, .plan-library) .plan-edit-meals {
+    flex: 1 1 100%;
+  }
+  :is(.athlete-main, .plan-library) .plan-edit-meal {
+    grid-template-columns: 100px minmax(0, 1fr) 56px 64px 30px;
+  }
+  .athlete-main .athlete-nutrition section.card .btn-secondary:not(.week-editor .btn) {
+    min-height: 32px;
+    font-size: var(--fs-meta);
+  }
+  .athlete-main .athlete-nutrition section.card textarea {
+    min-height: 56px;
+  }
+}
+@media (min-width: 1024px) {
+  :is(.athlete-main, .plan-library) .plan-edit-day {
+    flex-direction: row;
+  }
+}
+/* Both kinds of day start on the same line whatever each one holds, and below 1440 a dish takes two
+   lines so its recipe has room to be read instead of shrinking to an arrow. */
+@media (min-width: 1024px) {
+  :is(.athlete-main, .plan-library) .plan-edit-days {
+    align-items: start;
+  }
+  :is(.athlete-main, .plan-library) .plan-edit-day {
+    align-content: flex-start;
+  }
+  :is(.athlete-main, .plan-library) :is(.plan-edit-sum, .plan-edit-odd) {
+    flex: 1 1 100%;
+    margin: 6px 0 0;
+    color: var(--text-secondary);
+    font-size: var(--fs-meta);
+    font-variant-numeric: tabular-nums;
+  }
+  :is(.athlete-main, .plan-library) .plan-edit-sum b {
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+  :is(.athlete-main, .plan-library) :is(.plan-edit-sum[data-off], .plan-edit-odd) {
+    padding-left: 8px;
+    border-left: 3px solid var(--accent-primary);
+    color: var(--text-primary);
+  }
+  :is(.athlete-main, .plan-library) .plan-edit-kcal {
+    gap: 6px;
+    color: var(--text-secondary);
+  }
+  :is(.athlete-main, .plan-library) .plan-edit-kcal input {
+    width: 84px;
+    min-height: 36px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    color: var(--text-primary);
+    font-size: var(--fs-strong);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1599px) {
+  :is(.athlete-main, .plan-library) .plan-edit-meal {
+    grid-template-columns: minmax(0, 1fr) 56px 64px 30px;
+  }
+  :is(.athlete-main, .plan-library) .plan-edit-meal > .ui-select,
+  :is(.athlete-main, .plan-library) .plan-edit-meal > :not(.plan-edit-meal-row, span) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  :is(.athlete-main, .plan-library) .plan-edit-meal-row > input[type='number'] {
+    grid-column: 2;
+  }
+  :is(.athlete-main, .plan-library) .plan-edit-meal > span:last-child {
+    grid-column: 3;
+  }
+  :is(.athlete-main, .plan-library) .plan-edit-meal-row > .btn:not(.week-editor .btn) {
+    grid-column: 4;
+  }
+}
+@media (min-width: 1600px) {
+  :is(.athlete-main, .plan-library) .plan-edit-meal {
+    grid-template-columns: 130px minmax(0, 1fr) 56px 64px 30px;
+  }
+}
+
+/* ---- Seguimientos del atleta: the bar picks the week, the screen shows only that one. ---- */
+.athlete-checkins {
+  gap: 0;
+}
+.checkin-weeks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+.checkin-weeks button {
+  position: relative;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-secondary);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+  transition-property: background-color, color, border-color;
+  transition-duration: 0.12s;
+}
+.checkin-weeks button:hover {
+  background: var(--bg-glass);
+  color: var(--text-primary);
+}
+.checkin-weeks button[aria-pressed='true'] {
+  border-color: var(--border-medium);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  box-shadow: inset 0 -2px 0 var(--accent-primary);
+}
+.checkin-weeks button:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 1px;
+}
+/* A week that still waits for the coach carries a dot: it is found without opening any. */
+.checkin-weeks button[data-pending]::after {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--accent-primary);
+  vertical-align: 2px;
+}
+@media (min-width: 1024px) {
+  .athlete-main .checkin-week {
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 6px;
+  }
+  /* Two columns always: what the athlete sent on the left, the conversation and what to do next
+     on the right, so a past week fits the screen like the current one. */
+  .athlete-main .checkin-week-body {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+  }
+  .athlete-main .checkin-week-body .checkin-week-side {
+    position: static;
+  }
+}
+@media (min-width: 1024px) {
+  /* The days in the narrow column: day, session, kcal, weight and an icon to comment. */
+  .athlete-main .checkin-week-side :is(.checkin-days li, .checkin-days-head) {
+    grid-template-columns: 4rem minmax(0, 1fr) 36px;
+    gap: 2px 10px;
+  }
+  .athlete-main .checkin-week-side .checkin-days li {
+    min-height: 40px;
+    padding: 4px 0;
+  }
+  .athlete-main .checkin-week-side .checkin-days-head {
+    padding-bottom: 2px;
+  }
+  .athlete-main .checkin-week-side .checkin-day-name i {
+    display: block;
+    margin-left: 0;
+  }
+  .athlete-main .checkin-week-side .checkin-fact-number {
+    flex-basis: 4.75rem;
+  }
+  .athlete-main .checkin-week-side .checkin-fact-workout {
+    overflow-wrap: normal;
+  }
+  .athlete-main .checkin-week-side li > .checkin-day-add {
+    width: 36px;
+    min-height: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+  .athlete-main .checkin-week-side li > .checkin-day-add span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .athlete-main .checkin-week-side .checkin-day-comment {
+    padding: 4px 8px;
+    border-radius: 6px;
+    color: var(--text-secondary);
+    font-size: var(--fs-meta);
+    line-height: 1.4;
+  }
+  .athlete-main .checkin-week-side .checkin-day-comment .checkin-day-add {
+    min-height: 28px;
+  }
+  .athlete-main .checkin-answers dd,
+  .athlete-main .checkin-thread p + p {
+    font-size: var(--fs-body);
+  }
+  .athlete-main .checkin-thread p:first-child {
+    font-size: var(--fs-meta);
+  }
+  .athlete-main .checkin-week .checkin-scores {
+    gap: 8px 22px;
+  }
+  .athlete-main .checkin-fact-workout a {
+    display: inline-block;
+    padding-block: 5px;
+  }
+}
+
+/* ---- Ajustes del atleta: four groups; what belongs together shares the screen in two columns,
+   with the density of the planning (36px controls, 6px corners, thin frames). ---- */
+.athlete-manage-col {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  align-content: start;
+}
+@media (min-width: 1024px) {
+  .athlete-main .athlete-manage-panel {
+    max-width: var(--page-form);
+    gap: 12px;
+  }
+  .athlete-main .athlete-manage-panel[data-cols] {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    max-width: var(--page-wide);
+    align-items: start;
+  }
+  .athlete-main .athlete-manage .card {
+    padding: 14px 16px 16px;
+    border-radius: 6px;
+  }
+  .athlete-main .athlete-manage .card h2 {
+    margin: 0 0 2px;
+    font-family: var(--font-main);
+    font-size: var(--fs-strong);
+    font-weight: 700;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .athlete-main .athlete-manage .card .coach-description {
+    margin-block: 2px 0;
+    max-width: 68ch;
+    font-size: var(--fs-body);
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+  .athlete-main .athlete-manage .card form {
+    gap: 12px;
+    margin-top: 10px;
+  }
+  .athlete-main .athlete-manage form.card {
+    gap: 12px;
+  }
+  .athlete-main .athlete-manage .card label,
+  .athlete-main .athlete-manage .card legend {
+    font-size: var(--fs-body);
+  }
+  .athlete-main .athlete-manage .card :is(.form-input, select, input:not([type='checkbox'])) {
+    min-height: 36px;
+    font-size: var(--fs-body);
+  }
+  .athlete-main .athlete-manage .card textarea.form-input {
+    min-height: 60px;
+  }
+  .athlete-main .athlete-manage .card .btn {
+    min-height: 36px;
+  }
+  .athlete-main .athlete-manage .coach-facts > div {
+    min-height: 38px;
+    padding-block: 6px;
+    font-size: var(--fs-body);
+  }
+  .athlete-main .athlete-manage .coach-facts > div:last-child {
+    border-bottom: 0;
+  }
+}
+@media (min-width: 1024px) {
+  /* The questions are text to read whole: they take the wide column. */
+  .athlete-main .athlete-manage-panel[data-cols='seguimiento'] {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  }
+  .athlete-main .athlete-manage .card :is(select, input:not([type='checkbox'], [type='radio'])),
+  .athlete-main .athlete-manage .card .form-input:not(textarea) {
+    height: 36px;
+    min-height: 36px;
+    padding-block: 0;
+  }
+  .athlete-main .athlete-manage .card .grid.sm\:grid-cols-2:has(input[type='number']) {
+    grid-template-columns: minmax(0, 1fr) max-content;
+    gap: 12px;
+  }
+  /* Experience and equipment are sentences and take a line each; the days are one figure. */
+  .athlete-main .athlete-manage .card .grid.sm\:grid-cols-2:has(input[type='number']) > label {
+    grid-column: 1 / -1;
+  }
+  .athlete-main
+    .athlete-manage
+    .card
+    .grid.sm\:grid-cols-2:has(input[type='number'])
+    > label:has(input[type='number']) {
+    order: 3;
+    flex-direction: row;
+    gap: 12px;
+    align-items: center;
+  }
+  .athlete-main .athlete-manage .card label:has(> input[type='number']) > input {
+    width: 88px;
+    font-variant-numeric: tabular-nums;
+  }
+  .athlete-main
+    .athlete-manage
+    .card
+    .grid.sm\:grid-cols-2:has(input[type='number'])
+    > label.sm\:col-span-2 {
+    order: 2;
+  }
+  .athlete-main .athlete-manage .card .flex.flex-col.gap-4 {
+    gap: 12px;
+  }
+  .athlete-main .athlete-manage .card label.min-h-10,
+  .athlete-main .athlete-manage .card label.min-h-11 {
+    min-height: 32px;
+  }
+  .athlete-main .athlete-manage .card fieldset.flex-col {
+    gap: 0;
+  }
+  .athlete-main .athlete-manage .card p.mb-3 {
+    margin-bottom: 10px;
+    max-width: 68ch;
+    font-size: var(--fs-body);
+    line-height: 1.45;
+  }
+  .athlete-main .athlete-manage .card form .rounded-lg {
+    border-radius: 6px;
+    font-size: var(--fs-body);
+  }
+  .athlete-main .athlete-manage .card form .flex.gap-2:not(.flex-wrap) > .btn {
+    width: 36px;
+    padding: 0;
+  }
+}
+
+/* ---- Tracking semanal: same look, but each week is a slim row (its averages on the left, the
+   seven days beside them), so six weeks are read on one screen instead of scrolling past them. ---- */
+@media (min-width: 1024px) {
+  .athlete-main .coach-tracking-toggle {
+    margin-top: 7px;
+    margin-bottom: 8px;
+  }
+  .athlete-main .coach-tracking-toggle .segmented-option {
+    min-height: 36px;
+  }
+  .athlete-main .coach-tracking.calendar-container {
+    gap: 6px;
+  }
+  .athlete-main .coach-tracking .calendar-week {
+    display: grid;
+    grid-template-columns: 12rem minmax(0, 1fr);
+    gap: 0 16px;
+    align-items: center;
+    margin: 0;
+    padding: 6px 8px 6px 14px;
+    border-radius: 6px;
+  }
+  .athlete-main .coach-tracking .calendar-week-header {
+    display: grid;
+    gap: 6px;
+    align-content: center;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .athlete-main .coach-tracking .calendar-week-stats {
+    /* The shared component sets these inline: here they yield to the slim row. */
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 0 !important;
+    justify-content: start !important;
+    justify-items: start;
+    width: auto;
+    font-size: var(--fs-meta);
+    line-height: 1.35;
+    text-align: left;
+    font-variant-numeric: tabular-nums;
+  }
+  .athlete-main .coach-tracking .calendar-week-stats > div {
+    display: flex;
+    gap: 6px;
+    display: grid !important;
+    grid-template-columns: 5.6rem max-content;
+    align-items: baseline;
+    white-space: nowrap;
+    min-height: 0;
+    padding: 0 !important;
+    background: none !important;
+    font-size: inherit !important;
+  }
+  .athlete-main .coach-tracking .calendar-week-stats strong {
+    font-size: var(--fs-meta);
+  }
+  .athlete-main .coach-tracking .calendar-grid {
+    gap: 5px;
+    margin: 0;
+  }
+  .athlete-main .coach-tracking .calendar-day {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 3px 6px;
+    align-items: baseline;
+    min-height: 0;
+    padding: 5px 6px 6px;
+    border-radius: 5px;
+  }
+  .athlete-main .coach-tracking .calendar-day-name {
+    margin: 0;
+    font-size: var(--fs-micro);
+    text-align: left;
+  }
+  .athlete-main .coach-tracking .calendar-day-date {
+    margin: 0;
+    font-size: var(--fs-micro);
+    text-align: right;
+  }
+  .athlete-main .coach-tracking .coach-tracking-cells {
+    grid-column: 1 / -1;
+    gap: 2px;
+    margin: 0;
+  }
+  .athlete-main .coach-tracking .coach-tracking-cell {
+    min-height: 22px;
+    padding-block: 0;
+    border-radius: 4px;
+    font-size: var(--fs-meta);
+  }
+  .athlete-main .coach-tracking .calendar-week-title {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    min-height: 24px;
+  }
+  .athlete-main .coach-tracking .calendar-day-date {
+    white-space: nowrap;
+  }
+  /* A day still to come is quieter through its colour, not through a see-through layer that
+     drops the text under a readable contrast. */
+  .athlete-main .coach-tracking .calendar-day.is-future {
+    opacity: 1;
+    border-style: dashed;
+  }
+  .athlete-main .coach-tracking .calendar-day.is-future :is(.calendar-day-name, .calendar-day-date),
+  .athlete-main .coach-tracking .coach-tracking-cell > span {
+    opacity: 1;
+    color: var(--text-muted);
+  }
+}
+/* Seven days in a narrow column: the unit is said once, in the week's summary, and the day keeps
+   only its figure. */
+@media (min-width: 1024px) and (max-width: 1439px) {
+  .athlete-main .coach-tracking .coach-tracking-cell small {
+    display: none;
+  }
+  .athlete-main .coach-tracking .calendar-week {
+    gap: 0 12px;
+    padding-left: 10px;
+  }
+  .athlete-main .coach-tracking .calendar-day {
+    gap: 3px 4px;
+    padding-inline: 4px;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .athlete-main .coach-tracking :is(.calendar-day-name, .calendar-day-date) {
+    font-size: var(--fs-micro);
+  }
+  .athlete-main .coach-tracking .calendar-day {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 0;
+  }
+  .athlete-main .coach-tracking .coach-tracking-cells {
+    width: 100%;
+    margin-top: 3px;
+  }
+  /* The week's title already gives its Monday and the columns run Monday to Sunday: the
+     day's own date would cost a line in each of the six weeks. */
+  .athlete-main .coach-tracking .calendar-day-date {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+.metrics-head a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+}
+
+/* ---- The days of a follow-up in the narrow column: the session takes what the two figures
+   leave and is cut with an ellipsis, never broken a letter per line. ---- */
+@media (min-width: 1024px) {
+  .athlete-main .checkin-week-side .checkin-day-facts {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 4.5rem 4.5rem;
+    gap: 2px 10px;
+    align-items: center;
+  }
+  .athlete-main .checkin-week-side .checkin-fact-workout,
+  .athlete-main .checkin-week-side .checkin-fact-workout dd {
+    min-width: 0;
+    flex-wrap: nowrap;
+  }
+  .athlete-main .checkin-week-side .checkin-fact-workout a {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .athlete-main .checkin-week-body {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: 20px;
+  }
+  .athlete-main .checkin-week-side :is(.checkin-days li, .checkin-days-head) {
+    grid-template-columns: 3.4rem minmax(0, 1fr) 36px;
+    gap: 2px 8px;
+  }
+}
+/* A long follow-up scrolls inside its own two columns: the page and the week tabs stay put. */
+@media (min-width: 1024px) {
+  .athlete-main .checkin-week-body > :is(.checkin-week-main, .checkin-week-side) {
+    max-height: calc(100dvh - 196px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+}
+
+@media (min-width: 1024px) {
+  .athlete-main .athlete-nutrition-targets {
+    box-sizing: border-box;
+    min-height: 71px;
+  }
+}
+.checkin-next {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-primary);
+  font-weight: 600;
+}
+/* A percentage read in kilos, under the sets it belongs to. */
+.set-kilos {
+  margin: 4px 0 0;
+  color: var(--text-primary);
+  font-size: var(--fs-meta);
+  font-variant-numeric: tabular-nums;
+}
+.set-kilos span,
+.set-kilos[data-missing] {
+  color: var(--text-secondary);
 }

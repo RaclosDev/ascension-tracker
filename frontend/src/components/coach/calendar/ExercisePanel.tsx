@@ -20,6 +20,7 @@ export function ExercisePanel({
   current,
   disabled,
   dragType,
+  wide = false,
   onAdd,
 }: {
   linkId: string;
@@ -31,6 +32,8 @@ export function ExercisePanel({
   current: string[];
   disabled: boolean;
   dragType: string;
+  /** Spread across the session's width: search on one side, the athlete's own exercises on the other. */
+  wide?: boolean;
   onAdd: (exercise: Pick<Exercise, 'id' | 'name'>) => void;
 }) {
   const history = useContext(AthleteHistory);
@@ -100,19 +103,25 @@ export function ExercisePanel({
       </section>
     );
   return (
-    <aside className="ex-panel" aria-label="Ejercicios para la sesión">
+    <aside
+      className="ex-panel"
+      data-across={wide ? '' : undefined}
+      aria-label="Ejercicios para la sesión"
+    >
       <h3 className="sr-only">Añadir ejercicios</h3>
       <fieldset disabled={disabled} className="ex-search">
-        <ExerciseSearch limit={5} dragType={dragType} onPick={onAdd} />
+        <ExerciseSearch limit={wide ? 8 : 5} dragType={dragType} onPick={onAdd} />
       </fieldset>
-      {list('Suele hacerlos en la misma sesión', paired)}
-      {list(`Los que más entrena ${athlete}`, rest)}
-      {known.length === 0 && (
-        <p className="ex-none">
-          Cuando {athlete} registre entrenos verás aquí sus ejercicios más usados, con lo que hizo
-          la última vez.
-        </p>
-      )}
+      <div className="ex-own">
+        {list('Suele hacerlos en la misma sesión', paired)}
+        {list(`Los que más entrena ${athlete}`, rest)}
+        {known.length === 0 && (
+          <p className="ex-none">
+            Cuando {athlete} registre entrenos verás aquí sus ejercicios más usados, con lo que hizo
+            la última vez.
+          </p>
+        )}
+      </div>
     </aside>
   );
 }

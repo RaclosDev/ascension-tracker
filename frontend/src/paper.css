@@ -334,7 +334,7 @@ body,
   select:not(.bg-transparent),
   .ui-select:not(.bg-transparent)
 ) {
-  border: 2px solid var(--text-primary);
+  border: 1px solid color-mix(in srgb, var(--text-primary) 45%, transparent);
   border-radius: 4px;
   background-color: var(--bg-input);
 }
@@ -342,7 +342,7 @@ body,
 .quick-add-input,
 .weight-input,
 .picker-search-input {
-  border: 2px solid var(--text-primary);
+  border: 1px solid color-mix(in srgb, var(--text-primary) 45%, transparent);
   border-radius: 4px;
   background-color: var(--bg-input);
 }
@@ -677,92 +677,6 @@ html:not([data-mode='light']) .kpi-card:not(.landing *) {
   color: var(--wall-active-ink);
   border: 0;
   box-shadow: 3px 4px 0 var(--wall-shadow);
-}
-/* Desktop: the menu folds to a rail of icons to leave the width to the work. */
-.sidebar-rail-toggle {
-  display: none;
-}
-@media (min-width: 769px) {
-  :root:has(.sidebar[data-rail]) {
-    --sidebar-width: 64px;
-  }
-  .sidebar {
-    transition: width 0.18s ease;
-  }
-  .app-container {
-    transition: padding-left 0.18s ease;
-  }
-  .sidebar-header {
-    position: relative;
-  }
-  .sidebar-rail-toggle {
-    position: absolute;
-    top: 10px;
-    right: 8px;
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    border-radius: 4px;
-    color: var(--text-secondary);
-  }
-  .sidebar-rail-toggle:hover {
-    background: var(--bg-glass);
-    color: var(--text-primary);
-  }
-  .sidebar[data-rail] .sidebar-header {
-    display: flex;
-    flex-direction: column-reverse;
-    align-items: center;
-    gap: 8px;
-    padding-inline: 0;
-  }
-  .sidebar[data-rail] .sidebar-rail-toggle {
-    position: static;
-  }
-  .sidebar[data-rail] .sidebar-brand-container {
-    align-items: center;
-  }
-  /* Folded, the name is its initial and the accent dot. */
-  .sidebar[data-rail] .app-wordmark {
-    font-size: 0;
-  }
-  .sidebar[data-rail] .app-wordmark::before {
-    content: 'A';
-  }
-  .sidebar[data-rail] .app-wordmark::before,
-  .sidebar[data-rail] .app-wordmark-dot {
-    font-size: 2rem;
-  }
-  .sidebar[data-rail] .logo-subtitle,
-  .sidebar[data-rail] .sidebar-account-chevron {
-    display: none;
-  }
-  .sidebar[data-rail] .sidebar-nav {
-    padding-inline: 8px;
-  }
-  .sidebar[data-rail] .nav-item {
-    justify-content: center;
-    padding-inline: 0;
-  }
-  .sidebar[data-rail] .nav-icon {
-    margin-right: 0;
-  }
-  /* The names stay for screen readers and show as tooltips. */
-  .sidebar[data-rail] .nav-item > span:not(.nav-icon, .sidebar-account-avatar) {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .sidebar,
-  .app-container {
-    transition: none;
-  }
 }
 .mobile-bottom-nav {
   background: var(--bg-card);
@@ -1214,6 +1128,12 @@ html:not([data-mode='light']) .kpi-card:not(.landing *) {
 }
 .btn-sm {
   min-height: 36px;
+}
+/* A button that cannot act yet must not look ready. */
+.btn:disabled,
+.btn[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 .btn-primary {
   background: var(--wall-active-bg);
@@ -1985,6 +1905,24 @@ html:not([data-mode='light']) .marker-ink {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.ui-select-sized {
+  display: grid;
+}
+.ui-select-sized > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ui-select-measure {
+  height: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.ui-select-measure::after {
+  content: attr(data-label);
 }
 .ui-select-chevron {
   flex-shrink: 0;

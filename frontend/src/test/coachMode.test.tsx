@@ -279,7 +279,8 @@ describe('SettingsCoachSection', () => {
         editNutrition: false,
       }),
     );
-    expect(screen.getByText(/Laura Coach · Peso/)).toBeDefined();
+    // One row per day: the coach, and what they opened that day.
+    expect(document.querySelector('.access-day')?.textContent).toMatch(/Laura Coach.*Peso/);
   });
 
   it('drops the prescribing permission along with training', async () => {
@@ -424,9 +425,12 @@ describe('CoachClientPage', () => {
         />
       </>,
     );
+    // The list of sessions and the totals are modes of the same screen.
+    fireEvent.click(await screen.findByRole('button', { name: 'Historial' }));
     expect(
       await screen.findByText('1. Press inclinado en polea', {}, { timeout: 10000 }),
     ).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Estadísticas' }));
     expect((await screen.findByTestId('activity-heatmap')).dataset.workouts).toBe('1');
     expect((await screen.findByTestId('body-heatmap')).dataset.custom).toBe('1');
     expect(mockedApi.get.mock.calls.some(([url]) => url.includes('/weights'))).toBe(false);

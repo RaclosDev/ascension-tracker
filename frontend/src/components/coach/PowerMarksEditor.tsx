@@ -8,11 +8,13 @@ import {
   type PowerMark,
   type PowerProfile,
 } from '../../lib/coach/powerlifting';
+import { DecimalInput } from '@/components/ui/decimal-input';
 import { DatePicker, formatShortDate, todayIso } from '@/components/ui/date-picker';
+import { formatNumber } from '../../utils/formatNumber';
 
 const PAGE = 8;
 const MAX_MARKS = 200;
-const kg = (n: number) => n.toLocaleString('es-ES', { maximumFractionDigits: 2 });
+const kg = (n: number) => formatNumber(n, 2);
 const signed = (n: number) => (n > 0 ? `+${kg(n)}` : n < 0 ? `−${kg(-n)}` : '=');
 const contextLabel = (m: PowerMark) => (m.context === 'COMPETITION' ? 'competición' : 'entreno');
 
@@ -293,18 +295,13 @@ function MarkForm({
         <label className="pw-field">
           Peso
           <span className="pw-kg-input">
-            <input
-              type="number"
-              inputMode="decimal"
-              min="0.01"
-              max="1500"
-              step="0.01"
+            <DecimalInput
               placeholder="0"
               autoFocus
               aria-invalid={kgError && draft.kg ? true : undefined}
               aria-describedby={error ? errorId : undefined}
-              value={draft.kg || ''}
-              onChange={(e) => set({ kg: Number(e.target.value) })}
+              value={draft.kg || null}
+              onChange={(kg) => set({ kg: kg ?? 0 })}
             />
             <span aria-hidden="true">kg</span>
           </span>

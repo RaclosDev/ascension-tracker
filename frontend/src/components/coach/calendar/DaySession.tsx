@@ -1,3 +1,4 @@
+import { Select } from '@/components/ui/select';
 import { useEffect, useRef, useState } from 'react';
 import { DragDropContext, Draggable, Droppable } from '@hello-pangea/dnd';
 import { Copy, MoreHorizontal, Plus } from 'lucide-react';
@@ -14,12 +15,15 @@ import { ExerciseRow } from '../editor/ExerciseRow';
 /** The training of one day: every exercise on a line, with the details one click away. */
 export function DaySession({
   label,
+  date,
   weekday,
   day,
   lastDay,
   others,
   readOnly,
   wide,
+  only = 'all',
+  onShowAll,
   onSearch,
   onChange,
   onAdd,
@@ -32,6 +36,8 @@ export function DaySession({
 }: {
   /** "Lunes 16/11" */
   label: string;
+  /** "Lunes 7 de diciembre": heads the session when the panel has no title bar of its own. */
+  date?: string;
   /** "lunes" */
   weekday: string;
   day?: ProgramDay;
@@ -41,6 +47,9 @@ export function DaySession({
   readOnly: boolean;
   /** The session has the screen: exercises open set by set, beside what the athlete last did. */
   wide: boolean;
+  /** Under the week grid one exercise is open at a time; 'all' unfolds the whole session. */
+  only?: number | 'all' | null;
+  onShowAll?: (all: boolean) => void;
   /** Opens the session wide and takes the cursor to the exercise search. */
   onSearch: () => void;
   onChange: (change: (day: ProgramDay) => ProgramDay) => void;
@@ -59,20 +68,24 @@ export function DaySession({
   const list = useRef<HTMLOListElement | null>(null);
   const before = useRef(day?.exercises.length ?? 0);
   const count = day?.exercises.length ?? 0;
+  const hasDay = !!day;
+  const existed = useRef(hasDay);
   // A picked exercise is ready to be prescribed: the cursor lands on its first cell.
   useEffect(() => {
-    const grew = count > before.current;
+    // One more exercise is a pick; a whole session appearing (copied day or week) must not move the page.
+    const grew = count === before.current + 1 && existed.current;
     before.current = count;
+    existed.current = hasDay;
     if (grew && wide)
       list.current
         ?.querySelector<HTMLElement>(':scope > li:last-of-type [data-cell="0:0"]')
         ?.focus();
-  }, [count, wide]);
+  }, [count, wide, hasDay]);
 
   if (!day)
     return (
       <div className="day-empty">
-        <p>{readOnly ? 'No había sesión pautada este día.' : 'Día de descanso: sin sesión.'}</p>
+        <p>{readOnly ? 'No había sesión pautada este día.' : 'Este día no tiene sesión.'}</p>
         {!readOnly && (
           <div className="day-empty-actions">
             <button
@@ -107,6 +120,11 @@ export function DaySession({
   return (
     <div className="day-session">
       <div className="day-session-head">
+        {date && (
+          <span className="day-session-date" aria-hidden="true">
+            {date}
+          </span>
+        )}
         <input
           className="day-session-name"
           aria-label={`Nombre del día (${label})`}
@@ -118,6 +136,16 @@ export function DaySession({
         <small>
           {count} {count === 1 ? 'ejercicio' : 'ejercicios'} · {sets} series
         </small>
+        {onShowAll && count > 1 && (
+          <button
+            type="button"
+            className="day-session-all"
+            aria-pressed={only === 'all'}
+            onClick={() => onShowAll(only !== 'all')}
+          >
+            {only === 'all' ? 'Ver solo uno' : 'Ver todos'}
+          </button>
+        )}
         <button
           type="button"
           className="set-icon"
@@ -147,7 +175,7 @@ export function DaySession({
           </label>
           <label>
             Enviar la sesión a
-            <select
+            <Select
               className="form-input"
               value={sendTo}
               onChange={(e) => setSendTo(Number(e.target.value))}
@@ -158,19 +186,19 @@ export function DaySession({
                   {other.busy ? ' (con sesión)' : ''}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           {target?.busy && (
             <label>
               Ese día ya tiene sesión
-              <select
+              <Select
                 className="form-input"
                 value={clash}
                 onChange={(e) => setClash(e.target.value as 'replace' | 'merge')}
               >
                 <option value="merge">Añadir estos ejercicios al final</option>
                 <option value="replace">Sustituirla (se pierde la que hay)</option>
-              </select>
+              </Select>
             </label>
           )}
           <div className="day-menu-actions">
@@ -248,6 +276,7 @@ export function DaySession({
                     <ExerciseRow
                       compact
                       detail={wide}
+                      hidden={only !== 'all' && only !== i}
                       drag={drag}
                       index={i}
                       exercise={exercise}
@@ -271,6 +300,9 @@ export function DaySession({
           )}
         </Droppable>
       </DragDropContext>
+      {count > 0 && only === null && (
+        <p className="day-list-empty">Pulsa un ejercicio de la semana para editar sus series.</p>
+      )}
       {!count && (
         <p className="day-list-empty">
           {wide
@@ -281,6 +313,7 @@ export function DaySession({
       <button
         type="button"
         className="day-add"
+        hidden={only !== 'all'}
         aria-label={`Añadir ejercicio el ${weekday}`}
         disabled={full}
         onClick={onSearch}

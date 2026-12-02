@@ -63,7 +63,7 @@ export default function CoachSettingsPage() {
                 <Link to="/settings?section=theme">Apariencia</Link>
                 <Link to="/settings?section=data">Datos y cuenta</Link>
                 <Link to="/entrenador/plan">Suscripción a Ascension</Link>
-                <Link to="/entrenador/guia">Guía interactiva</Link>
+                <Link to="/entrenador/guia">Tour del entrenador</Link>
               </div>
             </section>
           )}

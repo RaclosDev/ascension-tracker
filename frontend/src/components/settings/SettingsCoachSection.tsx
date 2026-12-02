@@ -2,6 +2,7 @@ import { confirmAction } from '../../lib/confirmation';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { GraduationCap } from 'lucide-react';
+import '../../styles/athlete-home.css';
 import { SettingsSectionHeader } from './SettingsSectionHeader';
 import {
   PERMISSION_LABELS,
@@ -15,11 +16,53 @@ import {
   useEndCoach,
   useMyCoaches,
   useUpdateCoachPermissions,
+  type AccessLogEntry,
   type CoachPermissions,
   type MyCoach,
 } from '../../lib/coach/api';
 
 const SCOPES = Object.keys(PERMISSION_LABELS) as (keyof CoachPermissions)[];
+
+/** Days shown before the rest folds away: the last week of visits answers "has my coach looked?". */
+const RECENT_DAYS = 5;
+
+/** One line per day and coach, with everything they opened that day, instead of a line per request. */
+function AccessLog({ entries }: { entries: AccessLogEntry[] }) {
+  const days: { key: string; who: string; date: string; actions: string[] }[] = [];
+  for (const entry of entries) {
+    const key = `${entry.coach.email}-${entry.date.slice(0, 10)}`;
+    let day = days.find((d) => d.key === key);
+    if (!day) {
+      day = { key, who: personName(entry.coach), date: entry.date, actions: [] };
+      days.push(day);
+    }
+    const label = accessActionLabel(entry.action);
+    if (!day.actions.includes(label)) day.actions.push(label);
+  }
+  const row = (day: (typeof days)[number]) => (
+    <li key={day.key} className="access-day">
+      <span className="access-date">{formatCoachDate(day.date)}</span>
+      <span>
+        <b>{day.who}</b>
+        <span className="access-actions">{day.actions.join(' · ')}</span>
+      </span>
+    </li>
+  );
+  const older = days.slice(RECENT_DAYS);
+  return (
+    <>
+      <ul className="access-log">{days.slice(0, RECENT_DAYS).map(row)}</ul>
+      {older.length > 0 && (
+        <details className="access-older">
+          <summary>
+            Ver {older.length} {older.length === 1 ? 'día anterior' : 'días anteriores'}
+          </summary>
+          <ul className="access-log">{older.map(row)}</ul>
+        </details>
+      )}
+    </>
+  );
+}
 
 /** The client's control panel: who coaches them, what each coach sees, and when they looked. */
 export function SettingsCoachSection() {
@@ -57,21 +100,7 @@ export function SettingsCoachSection() {
             <h3 className="settings-group-title" style={{ marginBottom: '0.5rem' }}>
               Qué han consultado (últimos 90 días)
             </h3>
-            <ul className="flex flex-col gap-1 text-sm">
-              {accessLog.data.map((entry) => (
-                <li
-                  key={`${entry.coach.email}-${entry.action}-${entry.date}`}
-                  className="flex justify-between gap-2"
-                >
-                  <span>
-                    {personName(entry.coach)} · {accessActionLabel(entry.action)}
-                  </span>
-                  <span style={{ color: 'var(--text-secondary)' }}>
-                    {formatCoachDate(entry.date)}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <AccessLog entries={accessLog.data} />
           </div>
         )}
 

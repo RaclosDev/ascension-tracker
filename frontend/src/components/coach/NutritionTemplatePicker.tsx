@@ -47,7 +47,9 @@ export function NutritionTemplatePicker({
             adaptado al atleta.
           </p>
           {list.isPending ? (
-            <p role="status">Cargando biblioteca…</p>
+            <p role="status" className="state-loading">
+              Cargando biblioteca…
+            </p>
           ) : list.isError ? (
             <div role="alert">
               No se pudo cargar la biblioteca.{' '}
@@ -82,7 +84,9 @@ export function NutritionTemplatePicker({
           )}
           {id &&
             (selected.isPending ? (
-              <p role="status">Cargando pauta…</p>
+              <p role="status" className="state-loading">
+                Cargando pauta…
+              </p>
             ) : selected.isError ? (
               <div role="alert">
                 No se pudo cargar esta pauta.{' '}

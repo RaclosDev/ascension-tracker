@@ -1,10 +1,12 @@
 import { useState, type ReactNode } from 'react';
 import { UserPlus } from 'lucide-react';
 import { useCoachProfile } from '../../lib/coach/api';
+import { usePageTitle } from '../../hooks/usePageTitle';
 import { ActivateCoach } from './ActivateCoach';
 import { InviteDialog } from './CoachInvitations';
 import { QueryErrorNotice } from '../QueryErrorNotice';
 import '../../styles/coach-workspace.css';
+import '../../styles/coach-primitives.css';
 
 export function CoachWorkspace({
   children,
@@ -14,7 +16,12 @@ export function CoachWorkspace({
   className?: string;
 }) {
   const profile = useCoachProfile();
-  if (profile.isPending) return <p role="status">Cargando tu espacio de entrenador…</p>;
+  if (profile.isPending)
+    return (
+      <p role="status" className="state-loading">
+        Cargando tu espacio de entrenador…
+      </p>
+    );
   if (profile.isError)
     return <QueryErrorNotice retry={() => void profile.refetch()} pending={profile.isFetching} />;
   if (!profile.data?.coach) return <ActivateCoach />;
@@ -34,6 +41,7 @@ export function CoachPageHeader({
   children?: ReactNode;
 }) {
   const Heading = level === 1 ? 'h1' : 'h2';
+  usePageTitle(level === 1 ? title : null);
   return (
     <header className="coach-page-heading">
       <div>

@@ -1,6 +1,7 @@
+import { ClientAvatar } from '../components/coach/ClientAvatar';
 import { Link } from 'react-router-dom';
 import { useCoachFilters } from '../lib/coach/useCoachFilters';
-import { ArrowUpRight, Search } from 'lucide-react';
+import { ArrowRight, Search } from 'lucide-react';
 import { personName } from '../lib/coach/api';
 import { signalText } from '../lib/coach/clientStatus';
 import { clientHref, searchName, useCoachRoster } from '../lib/coach/workspace';
@@ -30,7 +31,7 @@ function Reviews() {
   const count = pending.reduce((n, row) => n + (row.status?.pendingReplies ?? 0), 0);
   return (
     <>
-      <CoachPageHeader title="Seguimiento semanal">
+      <CoachPageHeader title="Seguimientos">
         <Link className="btn btn-secondary" to="/entrenador/ajustes">
           Configurar seguimiento
         </Link>
@@ -55,7 +56,7 @@ function Reviews() {
             aria-pressed={waiting}
             onClick={() => update('vista', 'esperando')}
           >
-            Pendiente del atleta{' '}
+            Esperando al atleta{' '}
             <span className="coach-chip-count">{ready ? missing.length : '—'}</span>
           </button>
           <button
@@ -100,7 +101,7 @@ function Reviews() {
           ) : (
             <section
               className="card coach-worklist"
-              aria-label={waiting ? 'Pendiente del atleta' : 'Seguimientos por responder'}
+              aria-label={waiting ? 'Esperando al atleta' : 'Seguimientos por responder'}
             >
               {visible.length === 0 ? (
                 <div className="coach-empty-inline">
@@ -129,9 +130,7 @@ function Reviews() {
                         <Link
                           to={`${clientHref(link.linkId, 'revisiones')}&origen=revisiones&lista=${encodeURIComponent(params.toString())}`}
                         >
-                          <span className="coach-avatar" aria-hidden>
-                            {personName(link.client).slice(0, 1).toUpperCase()}
-                          </span>
+                          <ClientAvatar client={link.client} />
                           <span>
                             <strong>{personName(link.client)}</strong>
                             <small>
@@ -142,7 +141,7 @@ function Reviews() {
                           </span>
                           <span className="coach-row-action">
                             {waiting ? 'Ver historial' : 'Revisar'}{' '}
-                            <ArrowUpRight size={16} aria-hidden />
+                            <ArrowRight size={16} aria-hidden />
                           </span>
                         </Link>
                       </li>

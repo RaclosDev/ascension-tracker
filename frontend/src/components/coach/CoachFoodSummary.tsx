@@ -29,12 +29,22 @@ export function CoachFoodSummary({ linkId, date }: { linkId: string; date: strin
           { kcal: 0, protein: 0, carbs: 0, fat: 0 },
         )
       : null);
-  if (query.isPending) return <p role="status">Cargando comidas…</p>;
+  if (query.isPending)
+    return (
+      <p role="status" className="state-loading">
+        Cargando comidas…
+      </p>
+    );
   if (query.isError) return <QueryErrorNotice retry={query.refetch} pending={query.isFetching} />;
-  if (older.isFetching && !day && !older.data) return <p role="status">Cargando comidas…</p>;
+  if (older.isFetching && !day && !older.data)
+    return (
+      <p role="status" className="state-loading">
+        Cargando comidas…
+      </p>
+    );
   if (older.isError) return <QueryErrorNotice retry={older.refetch} pending={older.isFetching} />;
   const future = date > format(new Date(), 'yyyy-MM-dd');
-  const labels = { kcal: 'kcal', protein: 'Proteínas', carbs: 'Carbohidratos', fat: 'Grasas' };
+  const labels = { kcal: 'kcal', protein: 'Proteínas', carbs: 'Hidratos', fat: 'Grasas' };
   return (
     <details className="coach-food-summary" onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary>

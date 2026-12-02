@@ -17,25 +17,32 @@
   table-layout: fixed;
 }
 .coach-roster-table th:first-child {
-  width: 24%;
+  width: 22%;
 }
 .coach-roster-table th:nth-child(2) {
-  width: 15%;
-}
-.coach-roster-table th:nth-child(3) {
   width: 14%;
 }
+.coach-roster-table th:nth-child(3) {
+  width: 13%;
+}
 .coach-roster-table th:nth-child(4) {
-  width: 17%;
+  width: 11%;
+}
+.coach-roster-table th:nth-child(5) {
+  width: 16%;
+}
+.roster-weight {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .roster-checkin {
   display: grid;
   gap: 1px;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   color: var(--text-primary);
 }
 .roster-checkin small {
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .roster-checkin[data-due] small {
@@ -45,7 +52,7 @@
 .coach-roster-table th {
   padding: 14px 20px;
   border-bottom: 1px solid var(--border-medium);
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   letter-spacing: 0.035em;
 }
 .coach-roster-table td {
@@ -58,7 +65,7 @@
   gap: 14px;
 }
 .coach-roster-table .coach-row-link {
-  font-size: 0.95rem;
+  font-size: var(--fs-strong);
   font-weight: 600;
 }
 /* Siguiente paso: el mismo dibujo para todos; lo que te toca a ti, en color. */
@@ -70,7 +77,7 @@
   min-height: 44px;
   padding: 6px 10px 6px 12px;
   border-radius: 8px;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   line-height: 1.35;
   font-weight: 600;
   color: var(--text-primary);
@@ -91,7 +98,7 @@
   gap: 8px;
 }
 .roster-step-text small {
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   font-weight: 400;
   color: var(--text-secondary);
 }
@@ -129,7 +136,7 @@
   border-radius: 999px;
   background: var(--accent-primary);
   color: #fff;
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -148,7 +155,7 @@
   padding: 3px 10px 3px 8px;
   border: 1px solid var(--border-subtle);
   border-radius: 999px;
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   font-weight: 600;
   white-space: nowrap;
   color: var(--text-secondary);
@@ -166,7 +173,7 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   color: var(--text-primary);
   text-decoration: none;
 }
@@ -175,7 +182,7 @@
   text-underline-offset: 4px;
 }
 .coach-roster-table .coach-muted {
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
 }
 
 /* Resumen: cuatro preguntas, cada una filtra la lista. */
@@ -216,7 +223,7 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -233,7 +240,7 @@
   opacity: 0.6;
 }
 .roster-tile small {
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
 }
 
 /* El filtro sigue siendo un select nativo (tiene grupos), vestido como los demás. */
@@ -248,7 +255,7 @@
     no-repeat right 12px center;
   color: var(--text-primary);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   cursor: pointer;
 }
 .coach-roster-toolbar .coach-sort select option,
@@ -267,9 +274,14 @@
 .coach-roster-cards > li > .roster-step {
   margin: 4px 16px 0;
 }
-@media (max-width: 640px) {
+/* Four tiles are two rows of two before they are three and an orphan. */
+@media (max-width: 1023px) {
   .roster-glance {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .roster-glance {
     gap: 8px;
   }
   /* En el móvil cada dato va en una línea (cifra y rótulo) para que la lista asome sin scroll. */
@@ -285,7 +297,7 @@
     padding: 6px 10px;
   }
   .roster-tile-head {
-    font-size: 0.66rem;
+    font-size: var(--fs-micro);
     line-height: 1.2;
     letter-spacing: 0.04em;
   }
@@ -294,7 +306,7 @@
   }
   .roster-tile strong {
     min-width: 1.1em;
-    font-size: 1.6rem;
+    font-size: var(--fs-display);
     text-align: center;
   }
   .roster-tile small {
@@ -310,10 +322,167 @@
     flex-direction: column;
     align-items: stretch;
     gap: 2px;
-    font-size: 0.72rem;
+    font-size: var(--fs-micro);
   }
   .coach-roster-toolbar .coach-sort :is(select, .ui-select) {
     width: 100%;
     min-width: 0;
   }
+}
+
+/* The tiles are filters, not a second home: one line each so the roster starts higher. */
+.roster-tile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: 'n head' 'n cap';
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 0;
+  padding: 10px 14px;
+  border-radius: 6px;
+}
+.roster-tile strong {
+  grid-area: n;
+  font-size: var(--fs-display);
+}
+.roster-tile-head {
+  grid-area: head;
+}
+.roster-tile small {
+  grid-area: cap;
+}
+
+/* A long roster scrolls inside its own frame, under a header that stays: the page itself does not.
+   The page takes the height of the screen and the table what the rest leaves it. */
+@media (min-width: 1024px) {
+  .coach-workspace.coach-page:has(> .coach-roster-wrap) {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - 50px);
+  }
+  .coach-workspace.coach-page:has(> .coach-roster-wrap) > * {
+    flex: none;
+  }
+  .coach-workspace.coach-page > .coach-roster-wrap {
+    flex: 1 1 0;
+    min-height: 260px;
+    overflow: hidden auto;
+    scrollbar-width: thin;
+  }
+  .coach-workspace.coach-page .coach-roster-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--bg-card);
+  }
+}
+
+/* A column head is the button that orders by it: the arrow shows on the one in use. */
+.roster-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  margin: -6px -8px;
+  padding: 0 8px;
+  border-radius: 4px;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+.roster-sort svg {
+  flex: none;
+  opacity: 0;
+}
+.roster-sort:hover {
+  background: var(--bg-glass);
+  color: var(--text-primary);
+}
+.roster-sort:hover svg {
+  opacity: 0.5;
+}
+.roster-sort[data-active] {
+  color: var(--text-primary);
+}
+.roster-sort[data-active] svg {
+  opacity: 1;
+}
+.roster-sort:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 1px;
+}
+
+/* The filter's options gain their counts when the roster's status arrives: its width is set from
+   the start, so the bar does not shift a moment after the page opens. */
+@media (min-width: 1024px) {
+  .coach-roster-toolbar .coach-sort select {
+    width: 250px;
+  }
+}
+@media (min-width: 1280px) {
+  .coach-roster-toolbar .coach-sort select {
+    width: 290px;
+  }
+}
+/* However many invitations wait, they take one row and a peek of the next: the roster keeps its height. */
+@media (min-width: 1024px) {
+  .coach-pending ul {
+    max-height: 92px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+}
+@media (min-width: 1024px) {
+  .coach-pending ul:has(.coach-pending-link) {
+    max-height: none;
+  }
+}
+
+/* Former athletes: one folded line under the roster; opened, a short list with their dates. */
+.coach-former {
+  margin-top: 12px;
+  font-size: var(--fs-meta);
+  color: var(--text-secondary);
+}
+.coach-former summary {
+  width: fit-content;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.coach-former summary span {
+  margin-left: 4px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+.coach-former ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 6px 24px;
+  max-height: 160px;
+  margin: 10px 0 6px;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.coach-former li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.coach-former li strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+.coach-former li span {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.coach-former p {
+  margin: 0;
 }

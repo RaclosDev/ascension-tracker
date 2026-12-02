@@ -33,7 +33,10 @@ for (const width of [390, 1440]) {
     await expect(page.getByRole('heading', { name: 'Biblioteca', exact: true })).toBeVisible();
     await page.getByRole('link', { name: 'Nuevo programa', exact: true }).click();
     await page.getByLabel('Nombre', { exact: true }).fill('Fuerza · bloque inicial');
-    await page.getByRole('button', { name: 'Añadir entrenamiento el lunes' }).click();
+    const monday = page.getByRole('button', { name: 'Añadir entrenamiento el lunes' });
+    // On a phone the floating nav covers the bottom of the screen.
+    await monday.evaluate((button) => button.scrollIntoView({ block: 'center' }));
+    await monday.click();
     await page.getByLabel('Buscar ejercicio para añadir').fill('banca');
     await page.getByRole('button', { name: /^Press de Banca Plano$/ }).click();
     await page.reload();

@@ -3,6 +3,7 @@ import { ChevronDown } from 'lucide-react';
 import { formatCoachDate } from '@/lib/coach/api';
 import { useNutritionPlanHistory, useNutritionPlanVersion } from '@/lib/coach/nutritionPlan';
 import { NutritionPlanSummary } from './NutritionPlanSummary';
+import { formatNumber } from '../../utils/formatNumber';
 
 export function NutritionPlanHistory({ linkId }: { linkId: string }) {
   const [open, setOpen] = useState(false);
@@ -25,7 +26,11 @@ export function NutritionPlanHistory({ linkId }: { linkId: string }) {
             Últimas 20 versiones de esta relación. Cada una conserva los objetivos y las comidas
             publicados.
           </p>
-          {history.isPending && <p role="status">Cargando historial…</p>}
+          {history.isPending && (
+            <p role="status" className="state-loading">
+              Cargando historial…
+            </p>
+          )}
           {history.isError && (
             <div role="alert">
               No se pudo cargar el historial.{' '}
@@ -49,7 +54,8 @@ export function NutritionPlanHistory({ linkId }: { linkId: string }) {
                       {version.status === 'ACTIVE' ? 'Activa' : 'Finalizada'}
                     </p>
                     <p className="text-sm">
-                      Entreno {version.training.kcal} kcal · Descanso {version.rest.kcal} kcal
+                      Entreno {formatNumber(version.training.kcal)} kcal · Descanso{' '}
+                      {formatNumber(version.rest.kcal)} kcal
                     </p>
                     {version.endedAt && (
                       <p className="text-xs">Finalizada el {formatCoachDate(version.endedAt)}</p>
@@ -78,7 +84,12 @@ export function NutritionPlanHistory({ linkId }: { linkId: string }) {
 
 function Version({ linkId, planId }: { linkId: string; planId: string }) {
   const version = useNutritionPlanVersion(linkId, planId);
-  if (version.isPending) return <p role="status">Cargando versión…</p>;
+  if (version.isPending)
+    return (
+      <p role="status" className="state-loading">
+        Cargando versión…
+      </p>
+    );
   if (version.isError)
     return (
       <div role="alert">

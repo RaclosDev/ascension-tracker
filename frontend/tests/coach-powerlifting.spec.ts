@@ -75,7 +75,7 @@ for (const width of [390, 1440]) {
     await expect(page.getByLabel('Mostrar herramientas de powerlifting')).toBeChecked();
     await page.getByRole('link', { name: 'Entrenamiento', exact: true }).click();
     await page.getByRole('link', { name: 'Powerlifting', exact: true }).click();
-    const tm = page.getByRole('spinbutton', { name: 'Sentadilla', exact: true });
+    const tm = page.getByRole('textbox', { name: 'Sentadilla', exact: true });
     await tm.fill('180');
     await expect(page.getByText('Tienes cambios sin guardar.')).toBeVisible();
     await page.reload();

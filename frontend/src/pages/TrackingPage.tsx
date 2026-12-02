@@ -11,6 +11,7 @@ import { DayData, WeekData, TrackingModalData, WeeklyMetricResponse } from '../t
 import { WEIGHT_DELTAS, STEPS_DELTAS, mergeWeeksData } from '../utils/trackingHelpers';
 import { TrackingMetricToggle } from '../components/tracking/TrackingMetricToggle';
 import { TrackingEntryModal } from '../components/tracking/TrackingEntryModal';
+import { useMyCoaches } from '../lib/coach/api';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import '../styles/athlete-tracking.css';
 import { TrackingLadder, type TrackingMetric } from '../components/tracking/TrackingLadder';
@@ -63,6 +64,12 @@ export default function TrackingPage() {
   const [modalSteps, setModalSteps] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const savingRef = useRef(false);
+  // A coach who asks for a number of daily steps: the athlete sees it while logging theirs.
+  const coaches = useMyCoaches().data;
+  const coachWithGoal = Array.isArray(coaches) ? coaches.find((c) => c.setup?.stepGoal) : undefined;
+  const stepGoal = coachWithGoal?.setup?.stepGoal
+    ? { steps: coachWithGoal.setup.stepGoal, coach: coachWithGoal.coach.name || 'tu entrenador' }
+    : null;
 
   const {
     data: weeks = [],
@@ -263,6 +270,7 @@ export default function TrackingPage() {
         onClose={() => {
           if (!savingRef.current) setModalData(null);
         }}
+        stepGoal={stepGoal}
       />
     </div>
   );

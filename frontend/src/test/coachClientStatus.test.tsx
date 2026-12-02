@@ -77,6 +77,7 @@ describe('Semáforo de atletas', () => {
       'Atleta',
       'Semana siguiente',
       'Último registro',
+      'Peso · 3 sem.',
       'Último seguimiento',
       'Siguiente paso',
     ]);

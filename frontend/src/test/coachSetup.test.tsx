@@ -54,7 +54,7 @@ describe('Servicio e incorporación', () => {
         <ClientSetupForm link={link} />
       </QueryClientProvider>,
     );
-    const goal = screen.getByLabelText('Objetivo del servicio (opcional)');
+    const goal = screen.getByLabelText('Su objetivo, con tus palabras (opcional)');
     fireEvent.change(goal, { target: { value: 'Ganar fuerza' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar servicio' }));
     await waitFor(() => expect(toast.error).toHaveBeenCalled());

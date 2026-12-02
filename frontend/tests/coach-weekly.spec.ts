@@ -162,6 +162,8 @@ for (const width of [390, 1920]) {
     });
     await page.goto('/entrenador/atletas/l1?seccion=semana&vista=revision');
     await expect(page.getByText(/^4 días por semana/)).toBeVisible();
+    const file = page.getByRole('button', { name: /^Ficha/ });
+    if ((await file.getAttribute('aria-expanded')) === 'false') await file.click();
     await expect(
       page
         .locator('.athlete-context')
@@ -185,11 +187,13 @@ for (const width of [390, 1920]) {
     await previousPrograms.click();
     await expect(previousHeading).toBeVisible();
     await previousPrograms.click();
-    await page.getByRole('button', { name: 'Calendario', exact: true }).click();
+    await page.getByRole('button', { name: 'Semana', exact: true }).click();
     await page.locator('.week-menu > summary').click();
     await page.getByRole('button', { name: 'Copiar semana anterior' }).click();
     // The copied Monday shows on the calendar and opens beside it, summed up in its head.
-    await expect(page.getByRole('button', { name: /^lunes 16 de noviembre, Torso/ })).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: /^lunes 16( de noviembre)?, Torso, 1 ejercicio/i }),
+    ).toBeVisible();
     // The review keeps its own panel mounted behind the calendar.
     const session = page.locator('.cal-panel').filter({ visible: true });
     await expect(session).toContainText('1 ejercicio · 3 series');
@@ -226,13 +230,13 @@ for (const width of [390, 1920]) {
     );
     await page.getByRole('button', { name: 'Vista del atleta' }).click();
     const preview = page.getByRole('region', { name: 'Vista previa del programa' });
-    await expect(preview.getByRole('cell', { name: '45', exact: true }).first()).toBeVisible();
+    await expect(preview.getByText(/· 45 kg/).first()).toBeVisible();
     await expect(preview).not.toContainText('Revisar disponibilidad del miércoles.');
     await page.getByRole('button', { name: 'Publicar semana', exact: true }).click();
     const confirmation = page.getByRole('dialog', { name: 'Publicar semana' });
     await expect(confirmation).toContainText('3 series');
     await confirmation.getByRole('button', { name: 'Publicar semana', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Publicar semana', exact: true })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Publicada', exact: true })).toBeDisabled();
     expect(saved.content.program.days[0].exercises[0].prescription?.sets?.[0]?.load?.amount).toBe(
       45,
     );

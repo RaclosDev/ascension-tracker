@@ -78,11 +78,11 @@ describe('Pauta de nutrición', () => {
     expect(save.disabled).toBe(true);
 
     fill('Proteína día de entreno', '180');
-    fill('Carbohidratos día de entreno', '300');
+    fill('Hidratos día de entreno', '300');
     fill('Grasa día de entreno', '70');
-    expect(screen.getByText('2550 kcal')).toBeTruthy();
+    expect(screen.getByLabelText('Kcal día de entreno')).toHaveValue(2550);
     fill('Proteína día de descanso', '180');
-    fill('Carbohidratos día de descanso', '150');
+    fill('Hidratos día de descanso', '150');
     fill('Grasa día de descanso', '80');
     fill('Notas para tu atleta', '  Bebe agua ');
     fireEvent.click(save);
@@ -99,14 +99,14 @@ describe('Pauta de nutrición', () => {
       }),
     );
     fireEvent.click(await screen.findByRole('button', { name: 'Editar pauta' }));
-    expect(screen.getByRole('button', { name: 'Quitar pauta' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Retirar pauta' })).toBeTruthy();
   });
 
   it('shows the plan read-only without the edit permission', async () => {
     mockedApi.get.mockResolvedValue({ data: plan });
     wrap(<NutritionPlanSection linkId="l1" canEdit={false} />);
 
-    expect(await screen.findByText('2550')).toBeTruthy();
+    expect(await screen.findByText('2.550')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Publicar pauta' })).toBeNull();
     expect(screen.queryByLabelText('Proteína día de entreno')).toBeNull();
   });
@@ -147,11 +147,11 @@ describe('Pauta de nutrición', () => {
     fill('Proteína día de entreno', '190');
     vi.mocked(confirmAction).mockResolvedValue(false);
     fireEvent.click(screen.getByRole('button', { name: 'Publicar pauta' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Quitar pauta' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Retirar pauta' }));
     expect(mockedApi.post).not.toHaveBeenCalled();
     expect(screen.getByLabelText('Proteína día de entreno')).toHaveValue(190);
     vi.mocked(confirmAction).mockResolvedValue(true);
-    fireEvent.click(screen.getByRole('button', { name: 'Quitar pauta' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Retirar pauta' }));
     await vi.waitFor(() =>
       expect(mockedApi.post).toHaveBeenCalledWith('/coach/clients/l1/nutrition-plan/p1/end'),
     );
@@ -202,7 +202,7 @@ describe('Pauta de nutrición', () => {
     mockedApi.get.mockRejectedValueOnce(new Error('offline')).mockResolvedValue({ data: plan });
     wrap(<NutritionPlanSection linkId="l1" canEdit={false} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Reintentar pauta' }));
-    expect(await screen.findByText('2550')).toBeTruthy();
+    expect(await screen.findByText('2.550')).toBeTruthy();
     expect(screen.queryByText('Sin pauta: tu atleta usa sus propios objetivos.')).toBeNull();
   });
 
@@ -216,7 +216,7 @@ describe('Pauta de nutrición', () => {
 
     expect(await screen.findByText(/Pautado por Laura/)).toBeTruthy();
     expect(screen.queryByText('Editor de macros')).toBeNull();
-    expect(screen.getByText('2040 kcal')).toBeTruthy();
+    expect(screen.getByText('2.040 kcal')).toBeTruthy();
     expect(mockedApi.get).toHaveBeenCalledWith('/coaching/nutrition-plan');
   });
 

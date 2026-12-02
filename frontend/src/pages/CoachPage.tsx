@@ -28,7 +28,7 @@ function Dashboard() {
       <CoachPageHeader title="Inicio" description="Qué vence esta semana y cómo van tus atletas.">
         <div className="coach-inline-actions">
           <Link className="btn btn-secondary" to="/entrenador/guia">
-            Guía interactiva
+            Tour del entrenador
           </Link>
           <InviteClientButton />
         </div>
@@ -37,7 +37,9 @@ function Dashboard() {
         <CoachTourWelcome />
       </Suspense>
       {clients.isPending ? (
-        <p role="status">Cargando atletas…</p>
+        <p role="status" className="state-loading">
+          Cargando atletas…
+        </p>
       ) : clients.isError ? (
         <QueryErrorNotice retry={() => void clients.refetch()} pending={clients.isFetching} />
       ) : rows.length === 0 ? (

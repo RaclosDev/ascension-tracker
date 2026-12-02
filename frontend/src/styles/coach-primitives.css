@@ -1,0 +1,305 @@
+/* The coach's panel, one set of measures. Every section used to carry its own control height,
+   corner and pressed state; these are the only place those numbers live. The root's two classes
+   are named together so the rules hold whichever section's stylesheet happens to load last. */
+.coach-workspace {
+  --ctl-h: 36px;
+  --ctl-radius: 6px;
+  --ctl-inset: 4px;
+  --ctl-ease: 0.12s ease-out;
+  /* The shared activity calendar is green in the athlete's app; here it wears the panel's accent. */
+  --calendar-color: var(--accent-primary);
+}
+/* On paper the accent is a dark teal: the figure on a full day is white, not ink. */
+html[data-mode='light'] .coach-workspace {
+  --calendar-ink: #fff;
+}
+
+/* ---- What is pressed has one corner. ---- */
+.coach-workspace.coach-page .btn,
+.coach-workspace.coach-page .form-input,
+.coach-workspace.coach-page .ui-select.form-input,
+.coach-workspace.coach-page .coach-search input {
+  border-radius: var(--ctl-radius);
+}
+
+/* ---- One height for the controls of a bar or a page head: buttons, selects, dates, search
+   and every strip of tabs. ---- */
+.coach-workspace.coach-page :is(.coach-page-heading, .coach-inline-actions) .btn,
+.coach-workspace.coach-page .ui-select.form-input,
+.coach-workspace.coach-page .coach-search input,
+.coach-workspace.coach-page .coach-pending-revoke,
+.coach-workspace.coach-page .coach-library-icon {
+  min-height: var(--ctl-h);
+  height: var(--ctl-h);
+  padding-block: 0;
+}
+.coach-workspace.coach-page .coach-library-icon {
+  width: var(--ctl-h);
+}
+@media (min-width: 1024px) {
+  .coach-workspace.coach-page .segmented > .segmented-option,
+  .coach-workspace.coach-page .athlete-manage-tabs a,
+  .coach-workspace.coach-page .coach-library-tabs [role='tab'] {
+    min-height: var(--ctl-h);
+    height: var(--ctl-h);
+    padding-block: 0;
+  }
+}
+
+/* ---- A filter of several switches is not a strip of tabs: each one is on or off by itself, so
+   it reads as a row of toggles (quiet when off, lit and underlined when on). ---- */
+.coach-workspace.coach-page .coach-tracking-toggle {
+  display: inline-flex;
+  width: auto;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.coach-workspace.coach-page .coach-tracking-toggle > .segmented-option {
+  flex: none;
+  padding-inline: 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--ctl-radius);
+  background: none;
+  color: var(--text-muted);
+  font-family: var(--font-main);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.coach-workspace.coach-page .coach-tracking-toggle > .segmented-option[aria-pressed='true'] {
+  border-color: var(--border-medium);
+  background: var(--bg-glass);
+  box-shadow: inset 0 -2px 0 var(--accent-primary);
+  color: var(--text-primary);
+}
+
+/* ---- Everything that is pressed answers the same way. ---- */
+.coach-workspace :is(button, summary, [role='tab'], a.btn):not(:disabled) {
+  cursor: pointer;
+}
+.coach-workspace
+  :is(
+    .btn,
+    .set-icon,
+    .segmented-option,
+    .week-quick button,
+    .athlete-manage-tabs a,
+    .coach-library-tabs [role='tab'],
+    .coach-library-icon,
+    .coach-chip,
+    .pe-day,
+    .block-link
+  ) {
+  transition:
+    background-color var(--ctl-ease),
+    color var(--ctl-ease),
+    border-color var(--ctl-ease),
+    scale var(--ctl-ease);
+}
+.coach-workspace
+  :is(.btn, .set-icon, .week-quick button, .coach-library-icon, .coach-chip):active:not(:disabled) {
+  transform: none;
+  scale: 0.96;
+  opacity: 1;
+}
+/* Rows that open something say so under the pointer. */
+@media (hover: hover) {
+  .coach-workspace
+    :is(.coach-home-item, .pe-day, .athlete-group-link:not([aria-current='page'])):hover {
+    background: var(--bg-glass);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .coach-workspace :is(.btn, .set-icon, .week-quick button, .coach-library-icon, .coach-chip) {
+    transition: none;
+  }
+  .coach-workspace
+    :is(.btn, .set-icon, .week-quick button, .coach-library-icon, .coach-chip):active:not(
+      :disabled
+    ) {
+    scale: none;
+  }
+}
+
+/* ---- The label that says what a bar's switches do. ---- */
+.athlete-bar-label {
+  color: var(--text-muted);
+  font-size: var(--fs-meta);
+  font-weight: 600;
+}
+.coach-workspace.coach-page .athlete-bar > .coach-tracking-toggle {
+  margin: 0;
+}
+
+/* ---- One title for a card or a section: the condensed face, one size. Small uppercase labels
+   that only name a group of fields keep the text face. ---- */
+.coach-workspace.coach-page
+  :is(h2, h3):not(.sr-only):not(
+    :is(
+        .plan-brief-day,
+        .coach-pending,
+        .pg-assign,
+        .week-editor,
+        .block-view,
+        .program-editor,
+        [role='dialog']
+      )
+      *
+  ) {
+  font-family: var(--font-display);
+  font-size: var(--fs-title);
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+
+/* ---- A key figure (the day's calories, a target) is set in the condensed
+   face wherever it appears, like the figures of Métricas and Powerlifting. ---- */
+.coach-workspace.coach-page
+  :is(.athlete-nutrition-targets dd b, .diary-day-kcal, .plan-brief-kcal b) {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.coach-workspace.coach-page .diary-day-kcal small {
+  font-family: var(--font-main);
+  letter-spacing: 0;
+}
+.coach-workspace.coach-page :is(.athlete-nutrition-targets dd b, .plan-brief-kcal b) {
+  font-size: var(--fs-title);
+}
+
+/* ---- A week with one or two sessions takes the measure of what it holds, instead of a wide
+   frame with one column filled and the rest blank. ---- */
+@media (min-width: 1024px) {
+  .coach-workspace.coach-page .athlete-main .ew-week .ew-sessions {
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  }
+  .coach-workspace.coach-page .athlete-main section.ew-week.card:has(.ew-sessions > li:only-child) {
+    max-width: var(--page-form);
+  }
+  .coach-workspace.coach-page
+    .athlete-main
+    section.ew-week.card:has(.ew-sessions > li:first-child:nth-last-child(2)) {
+    max-width: var(--page-wide);
+  }
+}
+
+/* ---- Waiting for data reads the same everywhere: a quiet line with a bar that breathes,
+   never bare text dropped where the content will be. ---- */
+.coach-workspace .state-loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--ctl-h);
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-meta);
+}
+.coach-workspace .state-loading::before {
+  content: '';
+  flex: none;
+  width: 28px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--border-medium);
+  animation: state-loading 1.2s ease-in-out infinite alternate;
+}
+@keyframes state-loading {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .coach-workspace .state-loading::before {
+    animation: none;
+  }
+}
+
+/* The one-off passkey offer sits above the page; it must not cost the screen its last rows. */
+:has(> .coach-workspace) > .passkey-strip,
+.coach-workspace .passkey-strip {
+  margin-bottom: 8px;
+}
+/* It also arrives after the page has drawn: it takes the foot of the page, where it pushes
+   nothing, instead of dropping every block of Inicio a line. */
+:has(> .coach-workspace):has(> .passkey-strip) {
+  display: flex;
+  flex-direction: column;
+}
+:has(> .coach-workspace) > .passkey-strip {
+  order: 1;
+  margin: 12px 0 0;
+}
+
+/* ---- Below the desktop a strip of tabs is the same strip as on it: one boxed row, the current
+   one filled, that scrolls sideways when it does not fit. ---- */
+@media (max-width: 1023px) {
+  .coach-workspace.coach-page :is(.athlete-manage-tabs, .coach-library-tabs, .coach-review-tabs) {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0;
+    width: fit-content;
+    max-width: 100%;
+    padding: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border: 1px solid var(--wall-line, var(--border-medium));
+    border-radius: 6px;
+    background: none;
+  }
+  .coach-workspace.coach-page
+    :is(.athlete-manage-tabs, .coach-library-tabs, .coach-review-tabs)
+    > :is(a, button) {
+    flex: none;
+    min-height: 40px;
+    padding: 0 13px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--text-secondary);
+    font-family: var(--font-display);
+    font-size: var(--fs-strong);
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .coach-workspace.coach-page
+    :is(.athlete-manage-tabs, .coach-library-tabs, .coach-review-tabs)
+    > :is(a, button)
+    + :is(a, button) {
+    border-left: 1px solid var(--wall-line, var(--border-medium));
+  }
+  .coach-workspace.coach-page
+    :is(.athlete-manage-tabs, .coach-library-tabs, .coach-review-tabs)
+    > :is([aria-current='page'], [aria-selected='true'], [aria-pressed='true']) {
+    background: var(--wall-active-bg, var(--text-primary));
+    color: var(--wall-active-ink, var(--bg-primary));
+  }
+}
+
+/* ---- The strip that switches between Semana, Bloque and Revisar stays on the same pixel in the
+   three views: it hangs from the top of its bar whatever stands beside it. ---- */
+@media (min-width: 1024px) {
+  .coach-workspace.coach-page .week-bar .week-toolbar > .segmented {
+    align-self: flex-start;
+  }
+  .coach-workspace.coach-page .block-view > .week-bar {
+    align-self: start;
+    margin-top: 1px;
+  }
+  .coach-workspace.coach-page .week-bar .week-toolbar-link {
+    min-height: var(--ctl-h);
+    height: var(--ctl-h);
+  }
+}

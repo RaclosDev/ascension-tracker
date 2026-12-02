@@ -14,12 +14,12 @@
   padding: 0 0.9rem;
   border-bottom: 2px solid transparent;
   color: var(--text-secondary);
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
   font-weight: 500;
   cursor: pointer;
 }
 .coach-library-tabs button span {
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   font-variant-numeric: tabular-nums;
 }
 .coach-library-tabs button:hover {
@@ -103,7 +103,7 @@
   gap: 0.3rem;
   min-width: 0;
   color: var(--text-secondary);
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
 }
 .coach-library-fields .form-input {
   min-height: 44px;
@@ -125,7 +125,7 @@
 }
 .coach-library-name strong {
   overflow: hidden;
-  font-size: 0.95rem;
+  font-size: var(--fs-strong);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -136,7 +136,7 @@
 }
 .coach-library-name small {
   color: var(--text-secondary);
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
 }
 .coach-library-name em {
   color: var(--text-primary);
@@ -171,7 +171,7 @@
   border: 1px solid var(--border-medium);
   border-radius: 999px;
   color: var(--text-primary);
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -187,7 +187,7 @@
   margin: 0;
   padding: 1.5rem 0;
   color: var(--text-secondary);
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
 }
 .coach-library-empty p {
   margin: 0;
@@ -195,7 +195,7 @@
 .coach-library-more {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
 }
 .coach-library-dialog {
   width: min(440px, calc(100vw - 2rem));
@@ -220,14 +220,14 @@
 .coach-library-dialog h2 {
   margin: 0;
   padding-top: 0.5rem;
-  font-size: 1.05rem;
+  font-size: var(--fs-title);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 .coach-library-dialog p {
   margin: 0.5rem 0 1rem;
   color: var(--text-secondary);
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
   line-height: 1.5;
 }
 .coach-library-dialog ul {
@@ -248,7 +248,7 @@
   min-height: 48px;
   padding: 0 0.5rem;
   color: var(--text-primary);
-  font-size: 0.95rem;
+  font-size: var(--fs-strong);
   text-align: left;
   cursor: pointer;
 }
@@ -283,7 +283,7 @@
   }
   .coach-library-tabs button {
     padding: 0 0.4rem;
-    font-size: 0.82rem;
+    font-size: var(--fs-meta);
   }
   .coach-library-tabs button span {
     display: none;
@@ -301,7 +301,7 @@
   gap: 0.3rem;
   min-width: 0;
   color: var(--text-secondary);
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
 }
 .coach-recipe-form fieldset {
   display: grid;
@@ -314,7 +314,7 @@
 .coach-recipe-form legend {
   margin-bottom: 0.5rem;
   padding: 0;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   font-weight: 600;
 }
 .coach-recipe-kcal {
@@ -327,16 +327,46 @@
   flex-wrap: wrap;
   gap: 0.5rem;
 }
-/* Las recetas son filas cortas: en escritorio caben dos por fila. */
-@media (min-width: 1100px) {
-  .coach-library-list[data-tab='recetas'] {
+/* On a desk every list of the library runs two to a row, and a long one scrolls inside its
+   own frame: the page, its tabs and its search stay put. */
+@media (min-width: 1024px) {
+  .coach-library-list {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--library-cols, 2), minmax(0, 1fr));
+    align-content: start;
+    max-height: calc(100dvh - 216px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-medium) transparent;
   }
-  .coach-library-list[data-tab='recetas'] > li:nth-child(2) {
+  .coach-library-list > li:nth-child(2) {
     border-top: 0;
   }
-  .coach-library-list[data-tab='recetas'] > li:nth-child(even) {
+  .coach-library-list > li:nth-child(even) {
     border-left: 1px solid var(--border-subtle);
   }
+  .coach-library-list > li:only-child {
+    grid-column: 1 / -1;
+  }
+}
+/* Two to a row would cut the names on a narrow desk: one column there, still inside its frame. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .coach-library-list {
+    --library-cols: 1;
+    max-height: calc(100dvh - 252px);
+  }
+  .coach-library-list > li:nth-child(2) {
+    border-top: 1px solid var(--border-subtle);
+  }
+  .coach-library-list > li:nth-child(even) {
+    border-left: 0;
+  }
+}
+/* The same underlined tabs as Powerlifting and the settings: sentence case, the body face. */
+.coach-library-tabs button {
+  font-family: var(--font-main);
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
 }

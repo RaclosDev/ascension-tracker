@@ -3,6 +3,7 @@ import type { FoodLog } from '../../types/api';
 import { QueryErrorNotice } from '../QueryErrorNotice';
 import { MealSubtotal } from '../nutrition/MealSubtotal';
 import { MealIcon } from '../MealIcon';
+import { formatNumber } from '../../utils/formatNumber';
 
 export function ClientFoodDay({ linkId, date }: { linkId: string; date: string }) {
   const query = useClientData<FoodLog[]>(linkId, `nutrition/logs?date=${date}`, true);
@@ -22,7 +23,12 @@ export function ClientFoodDay({ linkId, date }: { linkId: string; date: string }
       }),
       { kcal: 0, protein: 0, carbs: 0, fat: 0 },
     );
-  if (query.isPending) return <p role="status">Cargando comidas…</p>;
+  if (query.isPending)
+    return (
+      <p role="status" className="state-loading">
+        Cargando comidas…
+      </p>
+    );
   if (query.isError)
     return <QueryErrorNotice retry={() => void query.refetch()} pending={query.isFetching} />;
   if (!logs.length)
@@ -53,10 +59,10 @@ export function ClientFoodDay({ linkId, date }: { linkId: string; date: string }
                     <span className="coach-muted">{log.quantity} g</span>
                   </div>
                   <div className="coach-quick-food-nutrients">
-                    <strong>{Math.round(log.kcal)} kcal</strong>
+                    <strong>{formatNumber(log.kcal)} kcal</strong>
                     <span className="coach-muted">
-                      P {log.protein.toFixed(1)} · C {log.carbs.toFixed(1)} · G {log.fat.toFixed(1)}{' '}
-                      g
+                      P {formatNumber(log.protein, 1)} · H {formatNumber(log.carbs, 1)} · G{' '}
+                      {formatNumber(log.fat, 1)} g
                     </span>
                   </div>
                 </li>

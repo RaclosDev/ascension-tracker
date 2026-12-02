@@ -129,13 +129,18 @@ const ACTION_LABELS: Record<string, string> = {
   VIEW_NUTRITION: 'Comidas',
   VIEW_TARGETS: 'Objetivos de nutrición',
   VIEW_PROGRAMS: 'Programas asignados',
+  VIEW_CHECKINS: 'Seguimientos',
+  VIEW_PHOTOS: 'Fotos de progreso',
+  EDIT_TRAINING: 'Editar entrenamiento',
+  EDIT_NUTRITION: 'Editar nutrición',
   COMMENT_WORKOUT: 'Comentar entrenamiento',
   COMMENT_DAY: 'Comentar un día',
   ASSIGN_PROGRAM: 'Asignar programa',
   SET_NUTRITION_PLAN: 'Pautar nutrición',
 };
 
-export const accessActionLabel = (action: string) => ACTION_LABELS[action] ?? action;
+/** An action nobody labelled yet still reads as words, never as a code. */
+export const accessActionLabel = (action: string) => ACTION_LABELS[action] ?? 'Otros datos';
 
 const dateFmt = new Intl.DateTimeFormat('es-ES', {
   day: 'numeric',
@@ -198,6 +203,20 @@ export function useActivateCoach() {
   });
 }
 
+export interface FormerClient {
+  linkId: string;
+  client: CoachPerson;
+  since: string;
+  endedAt: string | null;
+}
+
+/** Athletes the coach no longer works with; under the clients key so ending one refreshes it. */
+export const useFormerClients = () =>
+  useQuery({
+    queryKey: ['coach', 'clients', 'former'],
+    queryFn: async () => (await api.get<FormerClient[]>('/coach/clients/former')).data,
+  });
+
 export const useCoachInvitations = (enabled: boolean) =>
   useQuery({
     queryKey: keys.invitations,
@@ -210,6 +229,17 @@ export function useCreateInvitation() {
   return useMutation({
     mutationFn: async (request?: InvitationRequest) =>
       (await api.post<CreatedInvitation>('/coach/invitations', request ?? {})).data,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.invitations }),
+  });
+}
+
+/** A new link for a pending invitation whose link was lost; the old one stops working. */
+export function useRenewInvitation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) =>
+      (await api.post<CreatedInvitation>(`/coach/invitations/${encodeURIComponent(id)}/renew`))
+        .data,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.invitations }),
   });
 }
@@ -231,10 +261,15 @@ export const useCoachClients = (enabled: boolean) =>
     queryFn: async () => (await api.get<CoachClient[]>('/coach/clients')).data,
   });
 
+/** The link is gone (ended, or never this coach's): retrying or blaming the connection is wrong. */
+export const isGone = (error: unknown) =>
+  [403, 404].includes((error as { response?: { status?: number } })?.response?.status ?? 0);
+
 export const useCoachClient = (linkId: string) =>
   useQuery({
     queryKey: ['coach', 'clients', linkId] as const,
     enabled: !!linkId,
+    retry: (failures, error) => !isGone(error) && failures < 2,
     // The athlete grants permissions from their own device: pick them up without a reload.
     refetchOnWindowFocus: true,
     queryFn: async () =>

@@ -4,13 +4,13 @@
   gap: 20px;
 }
 .program-preview-head h2 {
-  font-size: 1.15rem;
+  font-size: var(--fs-title);
   font-weight: 700;
   overflow-wrap: anywhere;
 }
 .program-preview-head p {
   margin-top: 2px;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   color: var(--text-secondary);
 }
 .program-preview-day {
@@ -27,12 +27,12 @@
   gap: 4px 12px;
 }
 .program-preview-day h3 {
-  font-size: 1rem;
+  font-size: var(--fs-strong);
   font-weight: 700;
   overflow-wrap: anywhere;
 }
 .program-preview-day > header p {
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .program-preview-grid {
@@ -47,7 +47,7 @@
   border-left: 3px solid var(--accent-color, var(--border-medium));
   border-radius: 4px;
   background: rgb(255 255 255 / 0.02);
-  font-size: 0.82rem;
+  font-size: var(--fs-meta);
   font-style: italic;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -58,19 +58,19 @@
   align-items: center;
   gap: 4px;
   margin: -6px 0 10px;
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .program-preview-sets {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   font-variant-numeric: tabular-nums;
 }
 .program-preview-sets th {
   padding: 0.4rem 0.5rem;
   border-bottom: 1px solid var(--border-subtle);
-  font-size: 0.7rem;
+  font-size: var(--fs-micro);
   font-weight: 700;
   text-align: center;
   color: var(--text-muted, var(--text-secondary));
@@ -91,7 +91,7 @@
 }
 .program-preview-value small {
   font-family: var(--font-main);
-  font-size: 0.68rem;
+  font-size: var(--fs-micro);
   font-weight: 500;
   color: var(--text-secondary);
 }
@@ -102,7 +102,7 @@
   padding: 0 4px;
   border-radius: 6px;
   background: rgb(255 255 255 / 0.05);
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   font-weight: 600;
   line-height: 24px;
   color: var(--text-secondary);
@@ -122,11 +122,179 @@
   display: grid;
   gap: 2px;
   margin-top: 8px;
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .program-preview-set-notes strong {
   margin-right: 4px;
   font-weight: 600;
   color: var(--text-primary);
+}
+
+/* ---- The programme at a glance: a week on screen, its days as columns, one line per exercise. ---- */
+.pp {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.pp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+}
+.pp-head h2 {
+  margin: 0;
+  font-family: var(--font-main);
+  font-size: var(--fs-strong);
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.pp-head p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-meta);
+  font-variant-numeric: tabular-nums;
+}
+.pp-weeks {
+  display: flex;
+  flex-wrap: wrap;
+  align-self: center;
+  gap: 2px;
+  margin-left: auto;
+}
+.pp-weeks::before {
+  content: 'Semana';
+  align-self: center;
+  margin-right: 6px;
+  color: var(--text-secondary);
+  font-size: var(--fs-meta);
+}
+.pp-weeks button {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.pp-weeks button:hover {
+  background: var(--bg-glass);
+  color: var(--text-primary);
+}
+.pp-weeks button[aria-pressed='true'] {
+  border-color: var(--border-medium);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  box-shadow: inset 0 -2px 0 var(--accent-primary);
+}
+.pp-weeks button:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 1px;
+}
+.pp-note {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-meta);
+  line-height: 1.4;
+}
+.pp-empty {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-body);
+}
+.pp-days {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  align-items: start;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pp-day {
+  min-width: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  background: var(--bg-card);
+}
+.pp-day > header {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0 8px;
+  align-items: baseline;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.pp-day > header small {
+  color: var(--text-secondary);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.pp-day > header strong {
+  overflow: hidden;
+  font-size: var(--fs-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pp-day > header span {
+  grid-column: 1 / -1;
+  color: var(--text-secondary);
+  font-size: var(--fs-meta);
+  font-variant-numeric: tabular-nums;
+}
+.pp-day > .pp-note,
+.pp-day > .pp-empty {
+  padding: 8px 10px 0;
+}
+.pp-day > ol {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pp-day > ol > li {
+  display: grid;
+  gap: 1px;
+  padding: 7px 10px;
+}
+.pp-day > ol > li + li {
+  border-top: 1px solid var(--border-subtle);
+}
+.pp-day > ol > li[data-superset] {
+  box-shadow: inset 2px 0 0 var(--accent-primary);
+}
+.pp-name {
+  font-size: var(--fs-body);
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.pp-name small {
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+.pp-dose {
+  color: var(--text-secondary);
+  font-size: var(--fs-meta);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+}
+.pp-ex-note {
+  color: var(--text-muted);
+  font-size: var(--fs-meta);
+  font-style: italic;
+  line-height: 1.35;
+}
+.pp-day > .pp-note {
+  padding-bottom: 2px;
 }

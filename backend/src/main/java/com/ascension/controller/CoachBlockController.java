@@ -56,6 +56,20 @@ public class CoachBlockController {
         return ResponseEntity.ok(service.publishMany(email, linkId, request));
     }
 
+    @GetMapping("/percent-weeks")
+    public ResponseEntity<List<LocalDate>> percentWeeks(@PathVariable UUID linkId, @AuthenticationPrincipal Jwt jwt) {
+        String email = SecurityUtils.extractEmail(jwt);
+        if (email == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        return ResponseEntity.ok(service.percentWeeks(email, linkId));
+    }
+
+    @PostMapping("/refresh-loads")
+    public ResponseEntity<List<LocalDate>> refreshLoads(@PathVariable UUID linkId, @AuthenticationPrincipal Jwt jwt) {
+        String email = SecurityUtils.extractEmail(jwt);
+        if (email == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        return ResponseEntity.ok(service.refreshLoads(email, linkId));
+    }
+
     @PostMapping("/repeat")
     public ResponseEntity<List<Saved>> repeat(@PathVariable UUID linkId,
             @Valid @RequestBody Repeat request, @AuthenticationPrincipal Jwt jwt) {

@@ -15,7 +15,7 @@ export interface CoachTourStep {
  * screens while a day is open, or in the athlete preview.
  */
 const PLANNED =
-  '.cal-week[data-focus] .cal-session:not([data-state="free"]), .cal-strip-plan:not([data-rest]), [aria-label="Vista previa del programa"]';
+  '.cal-week[data-focus] .cal-session:not([data-state="free"]), .cal-strip-plan:not([data-rest]), .wg-title:not([data-rest]), [aria-label="Vista previa del programa"]';
 
 export const COACH_TOUR_STEPS: CoachTourStep[] = [
   {
@@ -62,7 +62,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     id: 'client-tabs',
     chapter: 'Planificar una semana',
     title: 'Las pestañas de cada atleta',
-    body: 'Entrenamiento abre el calendario del atleta: cada día con su sesión, lo que registró y su nutrición. Las demás pestañas separan nutrición, progreso, seguimientos y gestión. Dependen de los servicios y permisos.',
+    body: 'Entrenamiento abre la semana del atleta: cada día con su sesión y un ejercicio por línea. Las demás pestañas separan nutrición, progreso, seguimientos y gestión. Dependen de los servicios y permisos.',
     path: '/entrenador/atletas/tour-lucia?seccion=semana',
     target: '.athlete-nav .athlete-tabs',
   },
@@ -86,7 +86,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     id: 'prescription',
     chapter: 'Planificar una semana',
     title: 'Edita la prescripción aquí',
-    body: 'Este es el editor real: al pulsar un día del calendario se abre su sesión, con cada ejercicio en una línea de series, repeticiones, esfuerzo y carga. La flecha despliega el serie a serie, la nota, el descanso y la superserie. Cada atleta recibe su propia adaptación.',
+    body: 'Este es el editor real: la semana entera está arriba, con cada ejercicio en una línea de series, repeticiones, esfuerzo y carga. Al pulsar un ejercicio se abre debajo su serie a serie, con la nota, el descanso y la superserie. Cada atleta recibe su propia adaptación.',
     path: '/entrenador/atletas/tour-lucia?seccion=semana',
     target: '[data-tour="exercise-prescription"]',
     prepare: [
@@ -101,7 +101,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
       {
         // Coming back from the week settings, the day has to be opened again.
         click:
-          '.cal-week[data-focus] .cal-cell:has(.cal-session:not([data-state="free"])) .cal-day, .cal-strip-day:has(.cal-strip-plan:not([data-rest]))',
+          '.cal-week[data-focus] .cal-cell:has(.cal-session:not([data-state="free"])) .cal-day, .cal-strip-day:has(.cal-strip-plan:not([data-rest])), .wg-day:not([data-rest]) .wg-head',
         until: '[data-tour="exercise-prescription"]',
       },
     ],
@@ -246,7 +246,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     id: 'history',
     chapter: 'Seguimiento',
     title: 'Busca y revisa sesiones',
-    body: 'Filtra por nombre u origen. Al abrir una sesión comparas lo pautado con las series registradas y revisas esfuerzo, notas y comentarios.',
+    body: 'Semana enseña lo entrenado estos días; Historial filtra por nombre u origen. Al abrir una sesión comparas lo pautado con las series registradas y revisas esfuerzo, notas y comentarios.',
     path: '/entrenador/atletas/tour-lucia/entrenos',
     target: '[data-tour="training-history"]',
   },
@@ -373,3 +373,61 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     target: '[data-tour-nav="/entrenador/guia"]',
   },
 ];
+
+/**
+ * Short routes by what the coach does: five to ten steps over the screens their work lives in.
+ * The full route keeps every step for whoever wants the whole app.
+ */
+export const TOUR_ROUTES = {
+  fuerza: {
+    label: 'Fuerza y powerlifting',
+    description:
+      'Preparar y publicar la semana, responder el seguimiento y la ficha de powerlifting.',
+    ids: [
+      'home',
+      'open-client',
+      'copy',
+      'prescription',
+      'preview',
+      'publish',
+      'checkin',
+      'power-tab',
+      'power',
+      'finish',
+    ],
+  },
+  nutricion: {
+    label: 'Nutrición',
+    description: 'La pauta de nutrición, el seguimiento y el progreso que comparte el atleta.',
+    ids: ['home', 'open-client', 'nutrition-tab', 'nutrition', 'checkin', 'progress', 'finish'],
+  },
+  peso: {
+    label: 'Pérdida de peso',
+    description: 'Invitar, poner una rutina sencilla, ver peso y pasos, y responder.',
+    ids: [
+      'home',
+      'invite',
+      'open-client',
+      'copy',
+      'publish',
+      'progress',
+      'checkin',
+      'management',
+      'finish',
+    ],
+  },
+  completo: {
+    label: 'Completo',
+    description: 'Todas las pantallas, capítulo a capítulo.',
+    ids: COACH_TOUR_STEPS.map((step) => step.id),
+  },
+} as const satisfies Record<string, { label: string; description: string; ids: readonly string[] }>;
+
+export type TourRoute = keyof typeof TOUR_ROUTES;
+
+export function tourSteps(route: TourRoute | undefined): CoachTourStep[] {
+  const ids: readonly string[] = TOUR_ROUTES[route ?? 'completo'].ids;
+  return ids
+    .map((id) => COACH_TOUR_STEPS.find((step) => step.id === id))
+    .filter((step): step is CoachTourStep => !!step);
+}

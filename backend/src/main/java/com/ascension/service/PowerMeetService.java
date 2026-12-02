@@ -36,6 +36,18 @@ public class PowerMeetService {
         jdbc.query("SELECT id FROM coach_clients WHERE id = ? FOR UPDATE", (rs, n) -> rs.getObject(1), linkId);
         access.require(email, linkId, CoachAccessPolicy.Action.EDIT_POWERLIFTING);
         validate(request.content());
+        // Two meets on one day is a typo, not a plan: an archived one does not count.
+        if (!request.content().archived()) {
+            List<String> clash = jdbc.queryForList("""
+                    SELECT content->>'name' FROM coach_powerlifting_meets
+                    WHERE link_id = ? AND content->>'date' = ? AND NOT COALESCE((content->>'archived')::boolean, false)
+                      AND (CAST(? AS uuid) IS NULL OR id <> CAST(? AS uuid))
+                    """, String.class, linkId, request.content().date().toString(), id, id);
+            if (!clash.isEmpty()) {
+                throw new InvalidInputException("Ese día ya tiene otra competición: «" + clash.getFirst()
+                        + "». Cambia la fecha o archiva la otra.");
+            }
+        }
         if (id == null) {
             if (request.expectedVersion() != 0) throw new InvalidInputException("Una competición nueva debe empezar sin versión previa.");
             Integer count = jdbc.queryForObject("SELECT COUNT(*) FROM coach_powerlifting_meets WHERE link_id = ?", Integer.class, linkId);
@@ -51,6 +63,16 @@ public class PowerMeetService {
                     JSON.writeValueAsString(request.content()), id, linkId);
         }
         return get(linkId, id);
+    }
+
+    /** A meet created by mistake can go; one with results is better archived, and the screen says so. */
+    @Transactional
+    public void delete(String email, UUID linkId, UUID id) {
+        jdbc.query("SELECT id FROM coach_clients WHERE id = ? FOR UPDATE", (rs, n) -> rs.getObject(1), linkId);
+        access.require(email, linkId, CoachAccessPolicy.Action.EDIT_POWERLIFTING);
+        if (jdbc.update("DELETE FROM coach_powerlifting_meets WHERE id = ? AND link_id = ?", id, linkId) == 0) {
+            throw new EntityNotFoundException("Competición no encontrada");
+        }
     }
 
     @Transactional(readOnly = true)

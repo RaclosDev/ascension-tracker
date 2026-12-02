@@ -10,6 +10,7 @@ import {
 import { QueryErrorNotice } from '../QueryErrorNotice';
 
 const MAX_QUESTIONS = 10;
+const MAX_LENGTH = 200;
 
 /** The questions every client of this coach answers in the weekly seguimiento. */
 export function CheckinTemplateEditor({ linkId }: { linkId?: string }) {
@@ -31,7 +32,7 @@ export function CheckinTemplateEditor({ linkId }: { linkId?: string }) {
           </>
         )}
       </p>
-      {template.isLoading && <p style={{ color: 'var(--text-secondary)' }}>Cargando…</p>}
+      {template.isLoading && <p className="state-loading">Cargando…</p>}
       {template.isError && (
         <QueryErrorNotice retry={() => void template.refetch()} pending={template.isFetching} />
       )}
@@ -80,15 +81,27 @@ function Editor({ initial, linkId }: { initial: string[]; linkId?: string }) {
       }}
     >
       {questions.map((q, i) => (
-        <div key={i} className="flex gap-2">
+        <div key={i} className="flex items-center gap-2">
           <input
             className="rounded-lg px-3 py-2 bg-black/20 border min-w-0 flex-1"
             style={{ borderColor: 'var(--border-subtle)' }}
             aria-label={`Pregunta ${i + 1}`}
-            maxLength={200}
+            maxLength={MAX_LENGTH}
             value={q}
             onChange={(e) => setQuestions(questions.map((x, j) => (j === i ? e.target.value : x)))}
           />
+          {/* The field stops at 200: say so before the athlete gets a question cut mid-word. */}
+          {q.length >= MAX_LENGTH - 40 && (
+            <span
+              className="text-xs tabular-nums"
+              style={{
+                color: q.length >= MAX_LENGTH ? 'var(--color-danger)' : 'var(--text-secondary)',
+              }}
+              aria-live="polite"
+            >
+              {q.length}/{MAX_LENGTH}
+            </span>
+          )}
           <button
             type="button"
             className="btn btn-secondary"
@@ -112,6 +125,13 @@ function Editor({ initial, linkId }: { initial: string[]; linkId?: string }) {
           Guardar preguntas
         </button>
       </div>
+      {(questions.length >= MAX_QUESTIONS || !valid) && (
+        <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+          {questions.length >= MAX_QUESTIONS
+            ? `Caben ${MAX_QUESTIONS} preguntas como máximo: quita una para añadir otra.`
+            : 'Hay una pregunta vacía: escríbela o quítala para guardar.'}
+        </p>
+      )}
     </form>
   );
 }

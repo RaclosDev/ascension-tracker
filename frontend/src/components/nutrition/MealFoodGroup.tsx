@@ -1,3 +1,4 @@
+import { formatNumber } from '../../utils/formatNumber';
 import { MealSubtotal } from './MealSubtotal';
 import React, { useMemo } from 'react';
 import { ChevronDown, Copy, Plus } from 'lucide-react';
@@ -407,8 +408,9 @@ export const MealFoodGroup: React.FC<MealFoodGroupProps> = ({
                       );
                     })()}
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-                      {Math.round(editingLog.kcal)} kcal | P: {editingLog.protein.toFixed(1)}g | H:{' '}
-                      {editingLog.carbs.toFixed(1)}g | G: {editingLog.fat.toFixed(1)}g
+                      {Math.round(editingLog.kcal)} kcal | P: {formatNumber(editingLog.protein, 1)}g
+                      | H: {formatNumber(editingLog.carbs, 1)}g | G:{' '}
+                      {formatNumber(editingLog.fat, 1)}g
                     </div>
                     <div
                       style={{
@@ -478,9 +480,9 @@ export const MealFoodGroup: React.FC<MealFoodGroupProps> = ({
                           </span>
                           {' • '}
                           {Math.round(Number(log.kcal) || 0)} kcal | P:{' '}
-                          {(Number(log.protein) || 0).toFixed(1)}g | H:{' '}
-                          {(Number(log.carbs) || 0).toFixed(1)}g | G:{' '}
-                          {(Number(log.fat) || 0).toFixed(1)}g
+                          {formatNumber(Number(log.protein) || 0, 1)}g | H:{' '}
+                          {formatNumber(Number(log.carbs) || 0, 1)}g | G:{' '}
+                          {formatNumber(Number(log.fat) || 0, 1)}g
                         </div>
                       </div>
                     </div>

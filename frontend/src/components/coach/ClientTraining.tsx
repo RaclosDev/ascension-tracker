@@ -1,14 +1,13 @@
 import { WorkoutReview } from './WorkoutReview';
 import { CommentBox } from './ProgramSessions';
 import { useMemo, useState, useDeferredValue } from 'react';
-import { Dumbbell } from 'lucide-react';
 import { useClientData, useClientCustomExercises } from '../../lib/coach/api';
 import { useExerciseCatalog, getExerciseMap } from '../../lib/workout/exercises';
 import { ActivityHeatmap } from '../workout/heatmap';
 import { BodyHeatmap } from '../workout/body-heatmap';
-import { formatDay, formatKg } from '../../lib/workout/format';
+import { completedSets, formatDay, formatKg, sessionVolume } from '../../lib/workout/format';
 import type { CompletedWorkout } from '../../lib/workout/types';
-import { Section, Stat, QueryState, num } from './ClientSection';
+import { Stat, QueryState, num } from './ClientSection';
 import { Select } from '@/components/ui/select';
 const YEAR_MS = 365 * 24 * 60 * 60 * 1000;
 
@@ -25,7 +24,14 @@ interface WorkoutStats {
   totalSets: number;
 }
 
-export default function TrainingSection({ linkId }: { linkId: string }) {
+export default function TrainingSection({
+  linkId,
+  view,
+}: {
+  linkId: string;
+  /** One thing at a time: the list of sessions, or the totals and the heatmaps. */
+  view: 'history' | 'stats';
+}) {
   const [page, setPage] = useState(0);
   const [origin, setOrigin] = useState('ALL');
   const [search, setSearch] = useState('');
@@ -47,114 +53,125 @@ export default function TrainingSection({ linkId }: { linkId: string }) {
   const s = stats.data;
 
   return (
-    <Section title="Entrenamiento" icon={<Dumbbell size={18} aria-hidden />}>
-      <h3 className="text-sm font-bold text-foreground mb-2">Historial de entrenamientos</h3>
-      <div data-tour="training-history" className="flex flex-wrap items-end gap-3 mb-3">
-        <label className="flex flex-col gap-1 text-sm min-w-0 flex-1 max-w-sm">
-          Buscar por nombre
-          <input
-            type="search"
-            className="form-input min-h-11"
-            maxLength={120}
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(0);
-            }}
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          Origen
-          <Select
-            className="form-input min-h-11"
-            value={origin}
-            onChange={(e) => {
-              setOrigin(e.target.value);
-              setPage(0);
-            }}
-          >
-            <option value="ALL">Todos</option>
-            <option value="PRESCRIBED">Pautados</option>
-            <option value="FREE">Libres</option>
-          </Select>
-        </label>
-      </div>
-      <QueryState isLoading={history.isLoading} isError={history.isError} />
-      {history.data?.content.length === 0 && (
-        <p style={{ color: 'var(--text-secondary)' }}>Aún no ha registrado entrenamientos.</p>
-      )}
-      <ul className="flex flex-col gap-3">
-        {history.data?.content.map((workout) => (
-          <li
-            key={workout.id}
-            className="border-t pt-3"
-            style={{ borderColor: 'var(--border-subtle)' }}
-          >
-            <details>
-              <summary className="cursor-pointer py-2">
-                <strong>{workout.name || 'Entrenamiento'}</strong> · {formatDay(workout.startedAt)}{' '}
-                · {workout.programDayId ? 'Pautado' : 'Libre'}
-              </summary>
-              <WorkoutReview
-                workout={workout}
-                exerciseName={(id) => exerciseMap.get(id)?.name ?? 'Ejercicio'}
+    <section className="tr" data-view={view}>
+      {view === 'history' && (
+        <>
+          <div className="tr-history-filters flex flex-wrap items-end gap-3 mb-3">
+            <label className="flex flex-col gap-1 text-sm min-w-0 flex-1 max-w-sm">
+              Buscar por nombre
+              <input
+                type="search"
+                className="form-input min-h-11"
+                maxLength={120}
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(0);
+                }}
               />
-              <HistoryComment
-                linkId={linkId}
-                workoutId={workout.id}
-                contexts={workout.exercises.map((exercise) => ({
-                  name: exerciseMap.get(exercise.exerciseId)?.name ?? 'Ejercicio',
-                  sets: exercise.sets.length,
-                  videoSeconds: exercise.videoSeconds,
-                }))}
-              />
-            </details>
-          </li>
-        ))}
-      </ul>
-      {history.data && history.data.totalPages > 1 && (
-        <nav className="flex gap-3 items-center mt-4" aria-label="Páginas de entrenamientos">
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={page === 0}
-            onClick={() => setPage(page - 1)}
-          >
-            Anterior
-          </button>
-          <span>
-            Página {page + 1} de {history.data.totalPages} · {history.data.totalElements}{' '}
-            entrenamientos
-          </span>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={page + 1 >= history.data.totalPages}
-            onClick={() => setPage(page + 1)}
-          >
-            Siguiente
-          </button>
-        </nav>
+            </label>
+            <label className="flex flex-col gap-1 text-sm">
+              Origen
+              <Select
+                className="form-input min-h-11"
+                value={origin}
+                onChange={(e) => {
+                  setOrigin(e.target.value);
+                  setPage(0);
+                }}
+              >
+                <option value="ALL">Todos</option>
+                <option value="PRESCRIBED">Pautados</option>
+                <option value="FREE">Libres</option>
+              </Select>
+            </label>
+          </div>
+          <QueryState isLoading={history.isLoading} isError={history.isError} />
+          {history.data?.content.length === 0 && (
+            <p style={{ color: 'var(--text-secondary)' }}>Aún no ha registrado entrenamientos.</p>
+          )}
+          <ul className="tr-history">
+            {history.data?.content.map((workout) => (
+              <li key={workout.id}>
+                <details>
+                  <summary className="tr-history-row">
+                    <time>{formatDay(workout.startedAt)}</time>
+                    <strong>{workout.name || 'Entrenamiento'}</strong>
+                    <span>
+                      {completedSets(workout.exercises)} series
+                      {sessionVolume(workout.exercises) > 0 &&
+                        ` · ${formatKg(sessionVolume(workout.exercises))}`}
+                    </span>
+                    <span
+                      className="tr-history-origin"
+                      data-free={workout.programDayId ? undefined : ''}
+                    >
+                      {workout.programDayId ? 'Pautado' : 'Libre'}
+                    </span>
+                  </summary>
+                  <WorkoutReview
+                    workout={workout}
+                    exerciseName={(id) => exerciseMap.get(id)?.name ?? 'Ejercicio'}
+                  />
+                  <HistoryComment
+                    linkId={linkId}
+                    workoutId={workout.id}
+                    contexts={workout.exercises.map((exercise) => ({
+                      name: exerciseMap.get(exercise.exerciseId)?.name ?? 'Ejercicio',
+                      sets: exercise.sets.length,
+                      videoSeconds: exercise.videoSeconds,
+                    }))}
+                  />
+                </details>
+              </li>
+            ))}
+          </ul>
+          {history.data && history.data.totalPages > 1 && (
+            <nav className="tr-history-pages" aria-label="Páginas de entrenamientos">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={page === 0}
+                onClick={() => setPage(page - 1)}
+              >
+                Anterior
+              </button>
+              <span>
+                Página {page + 1} de {history.data.totalPages} · {history.data.totalElements}{' '}
+                entrenamientos
+              </span>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={page + 1 >= history.data.totalPages}
+                onClick={() => setPage(page + 1)}
+              >
+                Siguiente
+              </button>
+            </nav>
+          )}
+        </>
       )}
-      <details className="mt-5">
-        <summary className="cursor-pointer py-3 font-bold">Estadísticas y actividad</summary>{' '}
-        {s && (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-4">
-            <Stat label="Entrenos" value={num(s.totalWorkouts)} />
-            <Stat label="Horas" value={num(s.totalDurationSeconds / 3600)} />
-            <Stat label="Series" value={num(s.totalSets)} />
-            <Stat label="Volumen" value={formatKg(s.totalVolume)} />
-          </div>
-        )}
-        <QueryState isLoading={recent.isLoading} isError={recent.isError} />
-        {recent.data && recent.data.length > 0 && (
-          <div className="grid gap-4 md:grid-cols-2 mb-4">
-            <ActivityHeatmap history={recent.data} />
-            <BodyHeatmap history={recent.data} customExercises={custom.data ?? []} />
-          </div>
-        )}
-      </details>
-    </Section>
+      {view === 'stats' && (
+        <div className="tr-stats">
+          {s && (
+            <div className="tr-stats-totals">
+              <Stat label="Entrenos" value={num(s.totalWorkouts)} />
+              <Stat label="Horas" value={num(s.totalDurationSeconds / 3600)} />
+              <Stat label="Series" value={num(s.totalSets)} />
+              <Stat label="Volumen" value={formatKg(s.totalVolume)} />
+            </div>
+          )}
+          <QueryState isLoading={recent.isLoading} isError={recent.isError} />
+          {recent.data && recent.data.length > 0 && (
+            <div className="tr-stats-maps">
+              <ActivityHeatmap history={recent.data} />
+              <BodyHeatmap history={recent.data} customExercises={custom.data ?? []} />
+            </div>
+          )}
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -172,7 +189,12 @@ function HistoryComment({
     `workouts/${encodeURIComponent(workoutId)}/comment`,
     true,
   );
-  if (comment.isPending) return <p role="status">Cargando comentario…</p>;
+  if (comment.isPending)
+    return (
+      <p role="status" className="state-loading">
+        Cargando comentario…
+      </p>
+    );
   if (comment.isError)
     return (
       <p role="alert">

@@ -10,6 +10,8 @@ public class DashboardDTO {
     private Double currentWeeklyAverage;
     private Double totalLost;
     private Double remaining;
+    /** The weight the progress is measured against: the coach's agreed one on the coach's side. */
+    private Double goalWeight;
     private Double progress;
     private String estimatedDate;
     private Double avgWeeklyChange;

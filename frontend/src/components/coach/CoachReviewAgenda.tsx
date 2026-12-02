@@ -1,3 +1,4 @@
+import { timeZoneLabel } from '@/lib/coach/timeZones';
 import { Link } from 'react-router-dom';
 import { personName } from '../../lib/coach/api';
 import { nextReviewLabel, REVIEW_DAYS } from '../../lib/coach/coachSchedule';
@@ -10,11 +11,11 @@ export function CoachReviewAgenda({ rows, search }: { rows: CoachRow[]; search: 
   const visible = active.filter(({ link }) =>
     searchName(personName(link.client)).includes(searchName(search.trim())),
   );
+  const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   return (
     <section aria-label="Agenda semanal" className="flex flex-col gap-4">
       <p className="coach-description">
-        Horario semanal de envío del seguimiento. Cada hora se muestra en la zona acordada con ese
-        atleta. La próxima fecha incluye el margen de incorporación o reanudación.
+        Qué día y a qué hora envía cada atleta su seguimiento de la semana.
       </p>
       {visible.length === 0 && (
         <div className="card coach-empty-inline">
@@ -49,9 +50,13 @@ export function CoachReviewAgenda({ rows, search }: { rows: CoachRow[]; search: 
                       <span>
                         <strong>{personName(link.client)}</strong>
                         <small>
-                          {followup.schedule.time.slice(0, 5)} · {followup.schedule.timeZone}
+                          A las {followup.schedule.time.slice(0, 5)}
+                          {/* The zone only when it is not the coach's own: otherwise it is noise on every row. */}
+                          {followup.schedule.timeZone === localZone
+                            ? ''
+                            : ` (${timeZoneLabel(followup.schedule.timeZone)})`}{' '}
+                          · próximo: {nextReviewLabel(followup)}
                         </small>
-                        <small>Próxima: {nextReviewLabel(followup)}</small>
                       </span>
                       <span className="coach-row-action">Abrir seguimiento</span>
                     </Link>

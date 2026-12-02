@@ -98,14 +98,14 @@ public class ClientStatusService {
                        CASE WHEN cc.can_view_body THEN (
                            SELECT AVG(we.weight) FROM weight_entries we
                            WHERE we.user_email = u.email AND we.date BETWEEN clock.today - 27 AND clock.today - 21) END AS earlier_weight,
-                       CASE WHEN cc.can_view_body THEN (
+                       CASE WHEN cc.can_view_body THEN COALESCE(CAST(cc.coaching_setup ->> 'goalWeight' AS double precision), (
                            SELECT s.goal_weight FROM user_settings s
                            WHERE s.user_email = u.email AND s.weekly_goal <> 0 AND s.goal_weight > 0
                              AND cc.coaching_setup #>> '{services,progress}' = 'true'
                              AND COALESCE(cc.coaching_setup ->> 'goalFocus', 'WEIGHT_CHANGE') = 'WEIGHT_CHANGE'
                              AND NOT EXISTS (SELECT 1 FROM coach_powerlifting_profiles pp
                                  WHERE pp.link_id = cc.id AND pp.content ->> 'enabled' = 'true'
-                                   AND cc.coaching_setup #>> '{services,nutrition}' <> 'true')) END AS goal_weight,
+                                   AND cc.coaching_setup #>> '{services,nutrition}' <> 'true'))) END AS goal_weight,
                        cc.coaching_setup #>> '{services,training}' = 'true' AND cc.can_edit_training AND NOT EXISTS (
                            SELECT 1 FROM program_assignments pa
                            JOIN programs p ON p.id = pa.program_id

@@ -62,6 +62,11 @@ public class WeightService {
     // Dashboard
 
     public DashboardDTO getDashboard(String userEmail) {
+        return getDashboard(userEmail, null);
+    }
+
+    /** {@code goalOverride}: the goal the coach agreed with the athlete, read instead of the athlete's own. */
+    public DashboardDTO getDashboard(String userEmail, Double goalOverride) {
         UserSettingsDTO settings = settingsService.getSettings(userEmail);
         if (settings == null) {
             settings = UserSettingsDTO.builder()
@@ -75,7 +80,7 @@ public class WeightService {
         List<WeightEntry> allEntries = weightEntryRepository.findAllByUserEmailOrderByDateAsc(userEmail);
 
         Double startWeight = settings.getStartWeight() != null ? settings.getStartWeight() : 80.0;
-        Double goalWeight = settings.getGoalWeight() != null ? settings.getGoalWeight() : 75.0;
+        Double goalWeight = goalOverride != null ? goalOverride : settings.getGoalWeight() != null ? settings.getGoalWeight() : 75.0;
 
         if (allEntries.isEmpty()) {
             return DashboardDTO.builder()
@@ -83,6 +88,7 @@ public class WeightService {
                     .currentWeeklyAverage(startWeight)
                     .totalLost(0.0)
                     .remaining(startWeight - goalWeight)
+                    .goalWeight(goalWeight)
                     .progress(0.0)
                     .estimatedDate("--")
                     .avgWeeklyChange(0.0)
@@ -133,6 +139,7 @@ public class WeightService {
                 .currentWeeklyAverage(round2(currentWeeklyAverage))
                 .totalLost(round2(totalLost))
                 .remaining(round2(remaining))
+                .goalWeight(goalWeight)
                 .progress(round1(progress))
                 .estimatedDate(estimatedDate)
                 .avgWeeklyChange(round3(avgWeeklyChange))

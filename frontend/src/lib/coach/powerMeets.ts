@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/client';
+import { formatNumber } from '../../utils/formatNumber';
 import { POWER_LIFTS, type PowerLift, type PowerProfile } from './powerlifting';
 
 export interface PowerAttempt {
@@ -125,14 +126,26 @@ export function meetTotals(attempts: PowerAttempt[]) {
     validLifts: POWER_LIFTS.filter((lift) => best(lift, true) !== null).length,
   };
 }
+/** Beyond these a figure is almost surely a typo (an extra zero), whatever the federation. */
+const UNUSUAL_KG: Record<PowerLift, number> = { SQUAT: 500, BENCH: 400, DEADLIFT: 500 };
+const kgText = (kg: number) => formatNumber(kg, 2);
+
 export function attemptWarning(
   attempt: PowerAttempt,
   previous: PowerAttempt | undefined,
   rules: MeetContent['rules'],
 ) {
-  if (rules !== 'IPF_2026') return null;
   const kg = attempt.actualKg ?? attempt.plannedKg;
   if (kg === null) return null;
+  // Checks any meet needs: the bar is loaded in plates, never goes down, and has a sane top.
+  if (kg > UNUSUAL_KG[attempt.lift])
+    return `${kgText(kg)} kg es una carga poco habitual: revisa que no sobre una cifra.`;
+  if (Math.abs(kg / 0.5 - Math.round(kg / 0.5)) > 0.00001)
+    return `${kgText(kg)} kg no se puede cargar con discos: en competición va de 2,5 en 2,5 kg (0,5 en récords).`;
+  const before = previous?.actualKg ?? previous?.plannedKg;
+  if (before != null && kg < before)
+    return `Menos que el intento ${previous?.number} (${kgText(before)} kg): en competición la barra nunca baja.`;
+  if (rules !== 'IPF_2026') return null;
   if (!attempt.recordAttempt && Math.abs(kg / 2.5 - Math.round(kg / 2.5)) > 0.00001)
     return 'Revisa el peso: el incremento ordinario IPF es de 2,5 kg. Las excepciones de récord tienen requisitos propios.';
   const previousKg = previous?.actualKg ?? previous?.plannedKg;
@@ -152,6 +165,19 @@ export const usePowerMeets = (linkId: string) =>
     retry: false,
     queryFn: async () => (await api.get<PowerMeet[]>(path(linkId))).data,
   });
+export function useDeletePowerMeet(linkId: string) {
+  const cache = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      await api.delete(`${path(linkId)}/${encodeURIComponent(id)}`);
+      return id;
+    },
+    onSuccess: (id) =>
+      cache.setQueryData<PowerMeet[]>(key(linkId), (current) =>
+        (current ?? []).filter((m) => m.id !== id),
+      ),
+  });
+}
 export function useSavePowerMeet(linkId: string) {
   const cache = useQueryClient();
   return useMutation({

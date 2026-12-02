@@ -50,6 +50,18 @@
   --accent-primary-light: #339cff;
   --accent-primary-dark: #0066cc;
   --accent-glow: rgba(11, 95, 116, 0.15);
+  --accent-light: var(--accent-glow);
+  /* The coach's panel sets its text from these seven steps and no others. */
+  --fs-micro: 0.7rem;
+  --fs-meta: 0.78rem;
+  --fs-body: 0.85rem;
+  --fs-strong: 0.95rem;
+  --fs-title: 1.15rem;
+  --fs-head: 1.4rem;
+  --fs-display: 1.7rem;
+  /* The two measures a page of the coach's panel may take: a form, or cards side by side. */
+  --page-form: 860px;
+  --page-wide: 1280px;
   /* Semantic */
   --color-success: var(--accent-primary);
   --color-success-bg: var(--accent-glow);
@@ -236,7 +248,8 @@ body {
   text-decoration: none;
   font-size: 0.9rem;
   font-weight: 500;
-  transition: all var(--transition-fast);
+  transition: var(--transition-fast);
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, scale;
   cursor: pointer;
   border: none;
   background: none;
@@ -289,7 +302,8 @@ body {
   font-family: var(--font-main);
   font-weight: 600;
   text-align: center;
-  transition: all var(--transition-fast);
+  transition: var(--transition-fast);
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, scale;
   outline: none;
 }
 .quick-add-input:focus {
@@ -367,7 +381,8 @@ body {
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   padding: var(--space-xl);
-  transition: all var(--transition-base);
+  transition: var(--transition-base);
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, scale;
   position: relative;
   overflow: hidden;
 }
@@ -488,7 +503,8 @@ body {
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   padding: var(--space-xl);
-  transition: all var(--transition-base);
+  transition: var(--transition-base);
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, scale;
 }
 .chart-card.full-width {
   grid-column: 1/-1;
@@ -528,7 +544,8 @@ body {
   font-size: 0.875rem;
   font-family: var(--font-main);
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: var(--transition-fast);
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, scale;
   border: none;
   text-decoration: none;
   touch-action: manipulation;
@@ -583,7 +600,8 @@ body {
   font-family: var(--font-main);
   font-weight: 500;
   text-align: center;
-  transition: all var(--transition-fast);
+  transition: var(--transition-fast);
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, scale;
   outline: none;
 }
 @media (hover: hover) {
@@ -635,7 +653,8 @@ body {
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   padding: var(--space-xl);
-  transition: all var(--transition-base);
+  transition: var(--transition-base);
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, scale;
 }
 @media (hover: hover) {
   .card:hover {
@@ -673,7 +692,8 @@ body {
   color: var(--text-primary);
   font-size: 1rem;
   font-family: var(--font-main);
-  transition: all var(--transition-fast);
+  transition: var(--transition-fast);
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, scale;
   outline: none;
 }
 .form-input:focus {
@@ -728,7 +748,8 @@ input[type='number'] {
   border-radius: var(--radius-lg);
   padding: var(--space-md);
   margin-bottom: var(--space-lg);
-  transition: all var(--transition-base);
+  transition: var(--transition-base);
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, scale;
 }
 .calendar-week:hover {
   border-color: var(--border-medium);
@@ -770,7 +791,8 @@ input[type='number'] {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  transition: all var(--transition-fast);
+  transition: var(--transition-fast);
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, scale;
   cursor: text;
   position: relative;
   min-height: 80px;
@@ -977,7 +999,8 @@ input[type='number']::-webkit-outer-spin-button {
   padding: 0.75rem 1rem;
   color: var(--text-secondary);
   border-radius: var(--radius-md);
-  transition: all var(--transition-fast);
+  transition: var(--transition-fast);
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, scale;
   background: transparent;
   border: 1px solid transparent;
   font-size: 0.95rem;
@@ -1159,6 +1182,10 @@ input[type='number']::-webkit-outer-spin-button {
   }
   .mobile-bottom-nav.nav-hidden {
     display: none !important;
+  }
+  /* Whatever is scrolled into view (focus, anchors) stops above the floating nav. */
+  html {
+    scroll-padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 96px);
   }
   .sidebar {
     position: fixed;
@@ -1504,7 +1531,9 @@ textarea,
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  transition: all 0.2s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, scale;
+  transition-duration: 0.2s;
+  transition-timing-function: ease;
   touch-action: manipulation;
 }
 .options-tabs-bar .opt-tab-btn:hover {
@@ -1711,7 +1740,9 @@ textarea,
   font-size: 0.88rem;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, scale;
+  transition-duration: 0.2s;
+  transition-timing-function: ease;
   touch-action: manipulation;
 }
 
@@ -1803,7 +1834,8 @@ textarea,
   align-items: center;
   padding: 0.5rem 1rem;
   border-radius: 12px;
-  transition: all var(--transition-fast);
+  transition: var(--transition-fast);
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, scale;
   text-align: center;
   margin: 2px 0;
   border: 1px solid transparent;
@@ -1857,7 +1889,8 @@ textarea,
   font-weight: 700;
   text-align: center;
   outline: none;
-  transition: all var(--transition-fast);
+  transition: var(--transition-fast);
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, scale;
 }
 @media (max-width: 640px) {
   .workout-exercise-card .set-input {
@@ -1888,7 +1921,8 @@ textarea,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: all var(--transition-fast);
+  transition: var(--transition-fast);
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, scale;
   font-size: 1.15rem;
   margin: 0 auto;
 }
@@ -1919,7 +1953,8 @@ textarea,
   color: var(--text-secondary);
   font-size: 0.88rem;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: var(--transition-fast);
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, scale;
   font-family: var(--font-main);
   font-weight: 600;
   display: flex;
@@ -1945,7 +1980,8 @@ textarea,
   font-size: 1.05rem;
   font-weight: 700;
   cursor: pointer;
-  transition: all var(--transition-base);
+  transition: var(--transition-base);
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, scale;
   font-family: var(--font-main);
   display: flex;
   align-items: center;
@@ -2100,7 +2136,9 @@ textarea,
   bottom: 1rem;
   z-index: 100;
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
-  transition: all 0.2s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, scale;
+  transition-duration: 0.2s;
+  transition-timing-function: ease;
 }
 
 @media (max-width: 768px) {
@@ -2293,7 +2331,9 @@ textarea,
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, scale;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
 }
 
 .workout-sheet-close:hover {
@@ -2524,7 +2564,9 @@ textarea,
   font-weight: 600;
   font-family: var(--font-main);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, scale;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
 }
 .picker-create-btn:hover {
   border-color: var(--accent-primary);
@@ -2618,7 +2660,9 @@ textarea,
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  transition: all 0.15s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, scale;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
 }
 .exercise-card-variant-badge:hover {
   background: rgba(17, 24, 39, 0.1);
@@ -2640,7 +2684,9 @@ textarea,
   border: 1px solid rgba(17, 24, 39, 0.12);
   border-radius: 9999px;
   padding: 0.2rem 0.55rem;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, scale;
+  transition-duration: 0.2s;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   cursor: pointer;
   line-height: 1.2;
 }
@@ -2713,7 +2759,9 @@ textarea,
   min-width: 36px;
   min-height: 36px;
   border-radius: 8px;
-  transition: all 0.15s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, scale;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2858,7 +2906,9 @@ textarea,
   cursor: pointer;
   color: var(--text-primary);
   font-family: var(--font-main);
-  transition: all 0.12s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, scale;
+  transition-duration: 0.12s;
+  transition-timing-function: ease;
 }
 .set-type-btn:hover {
   border-color: rgba(17, 24, 39, 0.2);
@@ -2884,7 +2934,9 @@ textarea,
   font-family: var(--font-main);
   font-variant-numeric: tabular-nums;
   outline: none;
-  transition: all 0.15s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, scale;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
   min-height: 40px;
 }
 .set-input::placeholder {
@@ -2915,7 +2967,9 @@ textarea,
   border-radius: 10px;
   border: 1px solid rgba(17, 24, 39, 0.12);
   cursor: pointer;
-  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, scale;
+  transition-duration: 0.18s;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
   background: rgba(17, 24, 39, 0.05);
   color: var(--text-muted);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
@@ -2960,7 +3014,9 @@ textarea,
   font-size: 0.82rem;
   font-weight: 600;
   font-family: var(--font-main);
-  transition: all 0.15s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, scale;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
 }
 .add-set-btn:hover {
   border-color: var(--accent-primary);
@@ -2987,7 +3043,9 @@ textarea,
   background: var(--accent-primary);
   color: var(--accent-text, white);
   font-family: var(--font-main);
-  transition: all 0.15s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, scale;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3007,7 +3065,9 @@ textarea,
   background: transparent;
   color: var(--text-secondary);
   font-family: var(--font-main);
-  transition: all 0.15s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, scale;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3044,7 +3104,9 @@ textarea,
   font-weight: 600;
   font-family: var(--font-main);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, scale;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
 }
 .add-exercise-btn:hover {
   border-color: var(--accent-primary);
@@ -3070,7 +3132,7 @@ textarea,
 }
 
 /* Webkit Scroll Padding Fix & Keyboard Overlap Fix */
-@media (max-width: 1024px) {
+@media (max-width: 768px) {
   .main-content {
     padding-bottom: calc(96px + env(safe-area-inset-bottom)) !important;
   }
@@ -3500,7 +3562,8 @@ input[type='range']:active::-moz-range-thumb {
   font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all var(--transition-base, 0.2s ease);
+  transition: var(--transition-base, 0.2s ease);
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, scale;
 }
 
 .active-workout-resume-btn:hover {
@@ -3650,4 +3713,51 @@ html.is-embed * {
 html.is-embed::-webkit-scrollbar,
 html.is-embed *::-webkit-scrollbar {
   display: none;
+}
+/* A person's name, not a menu entry: the body face fits "Entrenador local" where the display caps cut it. */
+.sidebar-account-name {
+  font-family: var(--font-main);
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Figures line up and never shift as they change; headings break evenly, prose avoids orphans. */
+body {
+  font-variant-numeric: tabular-nums;
+}
+h1,
+h2,
+h3,
+h4 {
+  text-wrap: balance;
+}
+p,
+li,
+dd {
+  text-wrap: pretty;
+}
+
+/* An address that leads nowhere: what happened and the one way back. */
+.not-found {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 560px;
+  margin: 48px auto;
+  padding: 28px;
+}
+.not-found h1 {
+  margin: 0;
+  font-size: var(--fs-title, 1.5rem);
+}
+.not-found p {
+  margin: 0;
+  color: var(--text-secondary);
+}
+.not-found code {
+  overflow-wrap: anywhere;
+  color: var(--text-primary);
 }

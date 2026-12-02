@@ -1,6 +1,7 @@
+import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import type { CoachRecipe } from '@/lib/coach/coachRecipes';
-import { dayKcal } from '@/lib/coach/nutritionPlan';
+import { dayKcal, type DayGrams } from '@/lib/coach/nutritionPlan';
 import {
   NUTRITION_DAYS,
   NUTRITION_MACROS,
@@ -12,6 +13,7 @@ import {
   type NutritionDraft,
 } from '@/lib/coach/nutritionDraft';
 import { Select } from '@/components/ui/select';
+import { formatNumber } from '../../utils/formatNumber';
 
 export function NutritionPlanFields({
   value,
@@ -26,14 +28,18 @@ export function NutritionPlanFields({
 }) {
   return (
     <fieldset disabled={disabled} className="min-w-0 flex flex-col gap-3">
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="plan-edit-days grid gap-4 sm:grid-cols-2">
         {NUTRITION_DAYS.map((day) => {
           const parsed = parseDay(value[day.key]);
+          const blank = NUTRITION_MACROS.some((macro) => !String(value[day.key][macro.key]).trim());
           return (
-            <fieldset key={day.key} className="min-w-0 flex flex-col gap-2">
+            <fieldset key={day.key} className="plan-edit-day min-w-0 flex flex-col gap-2">
               <legend className="font-semibold text-foreground mb-1">{day.label}</legend>
               {NUTRITION_MACROS.map((macro) => (
-                <label key={macro.key} className="flex items-center justify-between gap-3 text-sm">
+                <label
+                  key={macro.key}
+                  className="plan-edit-macro flex items-center justify-between gap-3 text-sm"
+                >
                   <span>{macro.label} (g)</span>
                   <input
                     type="number"
@@ -53,11 +59,27 @@ export function NutritionPlanFields({
                   />
                 </label>
               ))}
-              <p className="text-sm font-bold text-foreground">
-                {parsed ? `${dayKcal(parsed)} kcal` : 'Gramos enteros entre 0 y 1000'}
-              </p>
+              <KcalField
+                label={`Kcal ${day.label.toLowerCase()}`}
+                grams={value[day.key]}
+                kcal={parsed ? dayKcal(parsed) : null}
+                onChange={(grams) => onChange({ ...value, [day.key]: grams })}
+              />
+              {/* The range only reads as an error once something typed breaks it. */}
+              {!parsed && !blank && (
+                <p className="plan-edit-odd" role="alert">
+                  Gramos enteros entre 0 y 1000 en cada macro.
+                </p>
+              )}
+              {parsed && (dayKcal(parsed) < 800 || dayKcal(parsed) > 6000) && (
+                <p className="plan-edit-odd" role="status">
+                  {formatNumber(dayKcal(parsed))} kcal es una cifra poco habitual: revisa los gramos
+                  antes de publicar.
+                </p>
+              )}
               <DayMeals
                 day={day}
+                target={parsed}
                 meals={value.meals}
                 recipes={recipes}
                 canEdit={!disabled}
@@ -81,14 +103,75 @@ export function NutritionPlanFields({
   );
 }
 
+type Grams = NutritionDraft['training'];
+
+/**
+ * The day's kcal, which a coach may also type: the grams follow. With protein and fat already
+ * set only the carbs move; from nothing, the day is split 30 % protein, 40 % carbs, 30 % fat.
+ */
+function KcalField({
+  label,
+  grams,
+  kcal,
+  onChange,
+}: {
+  label: string;
+  grams: Grams;
+  kcal: number | null;
+  onChange: (grams: Grams) => void;
+}) {
+  const [text, setText] = useState<string | null>(null);
+  const commit = () => {
+    if (text === null) return;
+    const asked = Number(text.replace(',', '.'));
+    setText(null);
+    if (!Number.isFinite(asked) || asked <= 0 || asked === kcal) return;
+    const set = (field: string) => (field.trim() === '' ? null : Number(field));
+    const p = set(grams.protein);
+    const f = set(grams.fat);
+    const known = p !== null && f !== null && Number.isFinite(p) && Number.isFinite(f);
+    const protein = known ? p : Math.round((asked * 0.3) / 4);
+    const fat = known ? f : Math.round((asked * 0.3) / 9);
+    const carbs = Math.max(0, Math.round((asked - 4 * protein - 9 * fat) / 4));
+    onChange({ protein: String(protein), carbs: String(carbs), fat: String(fat) });
+  };
+  return (
+    <label
+      className="plan-edit-kcal flex items-center gap-2 text-sm"
+      title="Escribe las kcal del día y se ajustan los hidratos"
+    >
+      <input
+        type="number"
+        inputMode="numeric"
+        min={0}
+        step={10}
+        className="min-h-11 rounded-lg px-3 py-2 border text-right"
+        aria-label={label}
+        placeholder="–"
+        value={text ?? (kcal === null ? '' : String(kcal))}
+        onChange={(event) => setText(event.target.value)}
+        onBlur={commit}
+        onKeyDown={(event) => {
+          if (event.key !== 'Enter') return;
+          event.preventDefault();
+          commit();
+        }}
+      />
+      <span>kcal</span>
+    </label>
+  );
+}
+
 function DayMeals({
   day,
+  target,
   meals,
   recipes,
   canEdit,
   onChange,
 }: {
   day: (typeof NUTRITION_DAYS)[number];
+  target: DayGrams | null;
   meals: MealDraft[];
   recipes: CoachRecipe[];
   canEdit: boolean;
@@ -100,9 +183,27 @@ function DayMeals({
     onChange((all) => all.map((meal) => (meal.id === id ? { ...meal, ...change } : meal)));
   const input = 'rounded-lg px-3 py-2 border min-w-0 min-h-11';
   const border = { borderColor: 'var(--border-subtle)' };
+  // What the dishes add up to, so the coach sees whether they match the day's target.
+  const sum = own.reduce(
+    (total, meal) => {
+      const recipe = recipes.find((r) => r.id === meal.recipeId);
+      const servings = parseServings(meal.servings);
+      if (!recipe || servings == null) return total;
+      const n = mealNutrition(recipe, servings);
+      return {
+        kcal: total.kcal + n.kcal,
+        protein: total.protein + n.protein,
+        carbs: total.carbs + n.carbs,
+        fat: total.fat + n.fat,
+      };
+    },
+    { kcal: 0, protein: 0, carbs: 0, fat: 0 },
+  );
+  const goal = target ? dayKcal(target) : 0;
+  const off = goal > 0 && Math.abs(sum.kcal - goal) / goal > 0.1;
 
   return (
-    <div className="flex flex-col gap-2 mt-2">
+    <div className="plan-edit-meals flex flex-col gap-2 mt-2">
       <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>
         Comidas pautadas
       </span>
@@ -115,8 +216,11 @@ function DayMeals({
         const recipe = recipes.find((r) => r.id === meal.recipeId);
         const servings = parseServings(meal.servings);
         return (
-          <div key={meal.id} className="flex flex-col gap-1 rounded-lg p-2 bg-black/10">
-            <div className="flex gap-2">
+          <div
+            key={meal.id}
+            className="plan-edit-meal flex flex-col gap-1 rounded-lg p-2 bg-black/10"
+          >
+            <div className="plan-edit-meal-row flex gap-2">
               <input
                 className={`${input} flex-1`}
                 style={border}
@@ -174,12 +278,23 @@ function DayMeals({
               {meal.deletedName || (meal.recipeId && !recipe)
                 ? 'Receta no disponible: elige otra o quita la comida.'
                 : recipe && servings != null
-                  ? `${mealNutrition(recipe, servings).kcal} kcal`
+                  ? `${formatNumber(mealNutrition(recipe, servings).kcal)} kcal`
                   : 'Raciones entre 0,25 y 10'}
             </span>
           </div>
         );
       })}
+      {own.length > 0 && target && (
+        <p className="plan-edit-sum" data-off={off || undefined}>
+          <b>
+            Platos: {formatNumber(sum.kcal)} de {formatNumber(goal)} kcal
+          </b>{' '}
+          · P {formatNumber(sum.protein)}/{target.protein} · H {formatNumber(sum.carbs)}/
+          {target.carbs} · G {formatNumber(sum.fat)}/{target.fat} g
+          {off &&
+            ` · ${sum.kcal > goal ? 'sobran' : 'faltan'} ${formatNumber(Math.abs(sum.kcal - goal))} kcal`}
+        </p>
+      )}
       {canEdit && (
         <button
           type="button"

@@ -1,13 +1,16 @@
 import type { PrescribedLoad, ProgramExercise, SetTarget } from './coachPrograms';
+import { formatNumber } from '../../utils/formatNumber';
+
+const n = (value: number) => formatNumber(value, 2);
 const KINDS = { WORK: 'Trabajo', WARMUP: 'Calentamiento', TOP: 'Top set', BACKOFF: 'Back-off' };
 export function loadText(load?: PrescribedLoad | null): string {
   if (!load) return '';
   const unit = load.unit === 'EACH' ? ' por mancuerna / lado' : ' totales';
-  if (load.mode === 'KG') return `${load.amount} kg${unit}`;
+  if (load.mode === 'KG') return `${n(load.amount)} kg${unit}`;
   const lift = { squat: 'sentadilla', bench: 'banca', deadlift: 'peso muerto' }[
     load.lift ?? 'squat'
   ];
-  return `${load.amount}% TM ${lift}${load.resolvedKg != null ? ` = ${load.resolvedKg} kg${unit} (TM ${load.referenceKg} kg, ${load.referenceDate})` : ` · redondeo ${load.increment ?? 2.5} kg`}`;
+  return `${n(load.amount)} % TM ${lift}${load.resolvedKg != null ? ` = ${n(load.resolvedKg)} kg${unit} (TM ${load.referenceKg == null ? '—' : n(load.referenceKg)} kg, ${load.referenceDate})` : ` · redondeo ${n(load.increment ?? 2.5)} kg`}`;
 }
 function resolvedWeight(load?: PrescribedLoad | null): number | null {
   return load?.mode === 'KG' ? load.amount : (load?.resolvedKg ?? null);
@@ -25,7 +28,7 @@ export function prescribedSet(exercise: ProgramExercise, index: number) {
   const weight = resolvedWeight(load);
   const loadLabel =
     load?.mode === 'KG' && load.unit === 'TOTAL'
-      ? `${load.amount} kg`
+      ? `${n(load.amount)} kg`
       : loadText(load) || exercise.loadHint || 'Carga libre';
   const repsLabel = min != null ? (min === max ? String(min) : `${min}–${max}`) : null;
   const kindLabel = set && set.kind !== 'WORK' ? KINDS[set.kind] : null;
@@ -43,7 +46,7 @@ export function prescribedSet(exercise: ProgramExercise, index: number) {
       kindLabel,
       loadLabel,
       repsLabel && `${repsLabel} reps`,
-      effort && `${effort.kind} ${effort.value}`,
+      effort && `${effort.kind} ${n(effort.value)}`,
       set?.notes,
     ]
       .filter(Boolean)
@@ -106,42 +109,142 @@ export const repsText = (set: Pick<SetTarget, 'reps' | 'repsMax'>) =>
   set.reps == null ? '' : set.repsMax != null ? `${set.reps}-${set.repsMax}` : String(set.reps);
 
 const LIFTS = { squat: 'sentadilla', bench: 'banca', deadlift: 'peso muerto' };
-function shortLoad(load: PrescribedLoad | null): string {
+const eachText = (load: PrescribedLoad, compact: boolean) =>
+  load.unit !== 'EACH' ? '' : compact ? ' c/u' : ' por mancuerna';
+/** Compact is for the week grid: the lift a percentage refers to stays in the day's editor. */
+function shortLoad(load: PrescribedLoad | null, compact = false): string {
   if (!load) return '';
-  const each = load.unit === 'EACH' ? ' por mancuerna' : '';
-  if (load.mode === 'KG') return `${load.amount} kg${each}`;
-  const resolved = load.resolvedKg != null ? ` (${load.resolvedKg} kg${each})` : '';
-  return `${load.amount} % de ${LIFTS[load.lift ?? 'squat']}${resolved}`;
+  const each = eachText(load, compact);
+  if (load.mode === 'KG') return `${n(load.amount)} kg${each}`;
+  const resolved = load.resolvedKg != null ? ` (${n(load.resolvedKg)} kg${each})` : '';
+  if (compact) return `${n(load.amount)} %${resolved}`;
+  return `${n(load.amount)} % de ${LIFTS[load.lift ?? 'squat']}${resolved}`;
 }
 const effortText = (set: SetTarget) =>
-  set.rpe != null ? `RPE ${set.rpe}` : set.rir != null ? `RIR ${set.rir}` : '';
+  set.rpe != null ? `RPE ${n(set.rpe)}` : set.rir != null ? `RIR ${n(set.rir)}` : '';
 
-/** What the athlete reads: equal consecutive sets grouped, "1 × 5 + 2 × 8 · RIR 2 · 65 kg". */
-export function protocolText(exercise: ProgramExercise): string {
+/** "12/10/8", or the single value when every set shares it. */
+const perSet = (values: string[]) =>
+  values.every((value) => value === values[0]) ? values[0] : values.join('/');
+/** "RIR 2/1/0": the method once when every set uses the same one. */
+function effortList(sets: SetTarget[]): string {
+  const texts = sets.map(effortText);
+  if (texts.every((text) => !text)) return '';
+  const method = sets.every((set) => set.rpe != null)
+    ? 'RPE'
+    : sets.every((set) => set.rpe == null && set.rir != null)
+      ? 'RIR'
+      : null;
+  if (!method) return perSet(texts.map((text) => text || '–'));
+  return `${method} ${perSet(sets.map((set) => n((method === 'RPE' ? set.rpe : set.rir)!)))}`;
+}
+/** "50/55/60 kg": the unit once when every set is plain kilos. */
+function loadList(sets: SetTarget[], compact: boolean): string {
+  const loads = sets.map((set) => set.load);
+  if (loads.every((load) => !load)) return '';
+  const first = loads[0];
+  if (first && loads.every((load) => load?.mode === 'KG' && load.unit === first.unit))
+    return `${perSet(loads.map((load) => n(load!.amount)))} kg${eachText(first, compact)}`;
+  return perSet(loads.map((load) => shortLoad(load, compact) || '–'));
+}
+
+/** The week grid's one-glance dose: "4 × 8", "3 × 12/10/8" or "3 series". */
+export function doseText(exercise: ProgramExercise): string {
+  const rows = rowsOf(exercise);
+  const reps = rows.every((row) => row.reps != null)
+    ? perSet(rows.map((row) => repsText(row).replace('-', '–')))
+    : '';
+  return reps
+    ? `${rows.length} × ${reps}`
+    : `${rows.length} ${rows.length === 1 ? 'serie' : 'series'}`;
+}
+
+/**
+ * The week grid's line: the dose plus the intensity, so a block reads without opening each exercise
+ * ("4 × 4 · 82,5 % · RPE 8", "3 × 10–12 · 60 kg · RIR 2"). Differing sets show their range.
+ */
+export function gridText(exercise: ProgramExercise): string {
+  const rows = rowsOf(exercise);
+  const loads = rows.map((row) => row.load).filter((load): load is PrescribedLoad => !!load);
+  const range = (values: number[]) => {
+    const lo = Math.min(...values);
+    const hi = Math.max(...values);
+    return lo === hi ? n(lo) : `${n(lo)}–${n(hi)}`;
+  };
+  const sameMode = loads.length > 0 && loads.every((load) => load.mode === loads[0].mode);
+  const load = sameMode
+    ? `${range(loads.map((l) => l.amount))}${loads[0].mode === 'KG' ? ' kg' : ' %'}`
+    : '';
+  const rpe = rows.map((row) => row.rpe).filter((v): v is number => v != null);
+  const rir = rows.map((row) => row.rir).filter((v): v is number => v != null);
+  const effort = rpe.length ? `RPE ${range(rpe)}` : rir.length ? `RIR ${range(rir)}` : '';
+  return [doseText(exercise), load || exercise.loadHint, effort].filter(Boolean).join(' · ');
+}
+
+/**
+ * What the athlete reads. Equal sets are one group ("4 × 8 · RIR 2 · 65 kg"), a top set and its
+ * back-offs add up ("1 × 5 + 2 × 8"), and a ladder lists what changes set by set
+ * ("3 × 12/10/8 · RIR 2/1/0 · 50 kg").
+ */
+export function protocolText(exercise: ProgramExercise, compact = false): string {
   const rows = rowsOf(exercise);
   const efforts = rows.map(effortText);
-  const loads = rows.map((row) => shortLoad(row.load));
+  const loads = rows.map((row) => shortLoad(row.load, compact));
   const sameEffort = efforts.every((value) => value === efforts[0]);
   const sameLoad = loads.every((value) => value === loads[0]);
-  const groups: { label: string; count: number }[] = [];
+  // Runs of the same kind of set, each split into groups of identical consecutive sets.
+  const runs: { kind: SetTarget['kind']; sets: SetTarget[]; groups: SetTarget[][] }[] = [];
   rows.forEach((row, i) => {
-    const reps = repsText(row).replace('-', '–');
-    const label = [
-      row.kind !== 'WORK' ? KINDS[row.kind].toLowerCase() : '',
-      reps,
-      sameLoad || !loads[i] ? '' : `con ${loads[i]}`,
-      sameEffort || !efforts[i] ? '' : `(${efforts[i]})`,
-    ].join('|');
-    const last = groups[groups.length - 1];
-    if (last?.label === label) last.count += 1;
-    else groups.push({ label, count: 1 });
+    const key = [repsText(row), sameLoad ? '' : loads[i], sameEffort ? '' : efforts[i]].join('|');
+    let run = runs[runs.length - 1];
+    if (run?.kind !== row.kind) runs.push((run = { kind: row.kind, sets: [], groups: [] }));
+    const group = run.groups[run.groups.length - 1];
+    const previous = group?.[0];
+    const previousKey =
+      previous &&
+      [
+        repsText(previous),
+        sameLoad ? '' : shortLoad(previous.load, compact),
+        sameEffort ? '' : effortText(previous),
+      ].join('|');
+    if (group && previousKey === key) group.push(row);
+    else run.groups.push([row]);
+    run.sets.push(row);
   });
-  const sets = groups
-    .map(({ label, count }) => {
-      const [kind, reps, load, effort] = label.split('|');
-      const dose = reps ? `${count} × ${reps}` : `${count} ${count === 1 ? 'serie' : 'series'}`;
-      return [dose, kind && `de ${kind}`, load, effort].filter(Boolean).join(' ');
-    })
+  const dose = (sets: SetTarget[]) => {
+    const reps = perSet(sets.map((set) => repsText(set).replace('-', '–')));
+    return reps
+      ? `${sets.length} × ${reps}`
+      : `${sets.length} ${sets.length === 1 ? 'serie' : 'series'}`;
+  };
+  const ladder = (run: (typeof runs)[number]) =>
+    run.sets.every((set) => set.reps != null) &&
+    run.groups.length > 1 &&
+    (run.groups.length > 2 || run.groups.every((group) => group.length === 1));
+  const kindOf = (run: (typeof runs)[number]) =>
+    run.kind !== 'WORK' ? `de ${KINDS[run.kind].toLowerCase()}` : '';
+
+  if (runs.length === 1 && ladder(runs[0])) {
+    const [run] = runs;
+    return [
+      [dose(run.sets), kindOf(run)].filter(Boolean).join(' '),
+      effortList(run.sets),
+      loadList(run.sets, compact) || exercise.loadHint,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  }
+  const part = (sets: SetTarget[], run: (typeof runs)[number]) => {
+    const load = sameLoad ? '' : loadList(sets, compact);
+    const effort = sameEffort ? '' : effortList(sets);
+    return [dose(sets), kindOf(run), load && `con ${load}`, effort && `(${effort})`]
+      .filter(Boolean)
+      .join(' ');
+  };
+  const sets = runs
+    .flatMap((run) =>
+      ladder(run) ? [part(run.sets, run)] : run.groups.map((group) => part(group, run)),
+    )
     .join(' + ');
   return [sets, sameEffort && efforts[0], (sameLoad && loads[0]) || exercise.loadHint]
     .filter(Boolean)
@@ -154,6 +257,8 @@ export const unitFor = (equipment: string | undefined, dumbbell: LoadUnit): Load
 
 /** The method the effort column shows: what the rows already use, else the coach's preference. */
 export function effortOf(rows: SetTarget[], preferred: EffortMethod): EffortMethod {
+  // Trained without an effort target: whatever a copied session brought is not shown, nor sent.
+  if (preferred === 'NONE') return 'NONE';
   if (rows.some((row) => row.rpe != null)) return 'RPE';
   if (rows.some((row) => row.rir != null)) return 'RIR';
   return preferred;

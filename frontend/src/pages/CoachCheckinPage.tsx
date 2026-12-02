@@ -1,3 +1,4 @@
+import '../styles/athlete-home.css';
 import { Link, useParams } from 'react-router-dom';
 import { useState } from 'react';
 import toast from 'react-hot-toast';
@@ -33,7 +34,10 @@ export default function CoachCheckinPage() {
   const past = (history.data ?? []).filter((c) => c.id !== current.data?.current?.id);
 
   return (
-    <div className="fade-in max-w-3xl mx-auto px-4 pt-2 sm:pt-4">
+    <div
+      className="fade-in checkin-page mx-auto px-4 pt-2 sm:pt-4"
+      data-history={past.length > 0 ? '' : undefined}
+    >
       <Link to="/settings" className="inline-flex items-center gap-1 mb-3" style={muted}>
         <ArrowLeft size={16} aria-hidden /> Ajustes
       </Link>
@@ -46,68 +50,70 @@ export default function CoachCheckinPage() {
           </p>
         )}
       </header>
-      <div className="flex flex-col gap-6">
-        {current.isLoading && <p style={muted}>Cargando…</p>}
-        {current.isError &&
-          (isAxiosError(current.error) && current.error.response?.status === 404 ? (
-            <p role="alert">
-              Ya no estás vinculado con este entrenador. Puedes consultar las semanas anteriores.
-            </p>
-          ) : (
-            <QueryErrorNotice retry={() => void current.refetch()} pending={current.isFetching} />
-          ))}
-        {current.data && (
-          <>
-            {current.data.followup && (
-              <section className="card">
-                <h2>Tu horario de seguimiento</h2>
-                <p>{scheduleLabel(current.data.followup.schedule)}</p>
-                <p className="coach-description">
-                  {current.data.followup.schedule.paused
-                    ? 'El seguimiento está en pausa. Puedes enviar un seguimiento, pero no recibirás recordatorios.'
-                    : current.data.followup.nextDueAt
-                      ? `Próxima fecha: ${nextReviewLabel(current.data.followup)}. Puedes enviarlo antes.`
-                      : 'Tu entrenador está preparando el seguimiento. Aún no hay una fecha de seguimiento confirmada.'}
-                </p>
-              </section>
-            )}
-            <PushToggle text="Activa los avisos para recibir el recordatorio en el horario acordado y saber cuándo te responde tu entrenador." />
-          </>
-        )}
-        {dayComments.data && dayComments.data.length > 0 && (
-          <section className="card flex flex-col gap-3">
-            <h2 className="card-title">Comentarios de tu entrenador esta semana</h2>
-            <ul className="flex flex-col gap-3">
-              {dayComments.data.map((comment) => (
-                <li key={comment.date}>
-                  <p className="text-sm" style={muted}>
-                    {formatCoachDate(comment.date)}
+      <div className="checkin-cols">
+        <div className="flex flex-col gap-6">
+          {current.isLoading && <p className="state-loading">Cargando…</p>}
+          {current.isError &&
+            (isAxiosError(current.error) && current.error.response?.status === 404 ? (
+              <p role="alert">
+                Ya no estás vinculado con este entrenador. Puedes consultar las semanas anteriores.
+              </p>
+            ) : (
+              <QueryErrorNotice retry={() => void current.refetch()} pending={current.isFetching} />
+            ))}
+          {current.data && (
+            <>
+              {current.data.followup && (
+                <section className="card">
+                  <h2>Tu horario de seguimiento</h2>
+                  <p>{scheduleLabel(current.data.followup.schedule)}</p>
+                  <p className="coach-description">
+                    {current.data.followup.schedule.paused
+                      ? 'El seguimiento está en pausa. Puedes enviar un seguimiento, pero no recibirás recordatorios.'
+                      : current.data.followup.nextDueAt
+                        ? `Próxima fecha: ${nextReviewLabel(current.data.followup)}. Puedes enviarlo antes.`
+                        : 'Tu entrenador está preparando el seguimiento. Aún no hay una fecha de seguimiento confirmada.'}
                   </p>
-                  <p className="whitespace-pre-wrap break-words">{comment.text}</p>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-        {current.data &&
-          (current.data.current?.coachReply ? (
-            <section className="card">
-              <h2 className="card-title">Esta semana</h2>
-              <CheckinCard checkin={current.data.current} />
-              <CheckinUpdateForm linkId={linkId} checkin={current.data.current} />
+                </section>
+              )}
+              <PushToggle text="Activa los avisos para recibir el recordatorio en el horario acordado y saber cuándo te responde tu entrenador." />
+            </>
+          )}
+          {dayComments.data && dayComments.data.length > 0 && (
+            <section className="card flex flex-col gap-3">
+              <h2 className="card-title">Comentarios de tu entrenador esta semana</h2>
+              <ul className="flex flex-col gap-3">
+                {dayComments.data.map((comment) => (
+                  <li key={comment.date}>
+                    <p className="text-sm" style={muted}>
+                      {formatCoachDate(comment.date)}
+                    </p>
+                    <p className="whitespace-pre-wrap break-words">{comment.text}</p>
+                  </li>
+                ))}
+              </ul>
             </section>
-          ) : (
-            <CheckinForm
-              key={`${linkId}:${current.data.weekStart}:${current.data.current?.updatedAt ?? JSON.stringify(current.data.questions)}`}
-              linkId={linkId}
-              data={current.data}
-            />
-          ))}
-        {history.isError && (
-          <QueryErrorNotice retry={() => void history.refetch()} pending={history.isFetching} />
-        )}
+          )}
+          {current.data &&
+            (current.data.current?.coachReply ? (
+              <section className="card">
+                <h2 className="card-title">Esta semana</h2>
+                <CheckinCard checkin={current.data.current} />
+                <CheckinUpdateForm linkId={linkId} checkin={current.data.current} />
+              </section>
+            ) : (
+              <CheckinForm
+                key={`${linkId}:${current.data.weekStart}:${current.data.current?.updatedAt ?? JSON.stringify(current.data.questions)}`}
+                linkId={linkId}
+                data={current.data}
+              />
+            ))}
+          {history.isError && (
+            <QueryErrorNotice retry={() => void history.refetch()} pending={history.isFetching} />
+          )}
+        </div>
         {past.length > 0 && (
-          <section className="card flex flex-col gap-3">
+          <section className="card flex flex-col gap-3 checkin-past">
             <h2 className="card-title">Semanas anteriores</h2>
             {past.map((c) => (
               <CheckinCard key={c.id} checkin={c} />

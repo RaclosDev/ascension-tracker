@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -12,21 +12,33 @@ import {
 } from 'lucide-react';
 import { personName, type CoachClient } from '../../lib/coach/api';
 import { useClientStatus } from '../../lib/coach/clientStatus';
-import { nextReviewCountdown, nextReviewLabel, REVIEW_DAYS } from '../../lib/coach/coachSchedule';
+import {
+  nextReviewCountdown,
+  nextReviewLabel,
+  REVIEW_DAYS,
+  useSaveSchedule,
+  type ReviewSchedule,
+} from '../../lib/coach/coachSchedule';
+import { confirmAction } from '../../lib/confirmation';
+import toast from 'react-hot-toast';
 import { usePowerProfile } from '../../lib/coach/powerlifting';
 import { AthleteDetails, useAthleteDetails } from './AthleteDetails';
 import { AthleteNote } from './AthleteNote';
 import { AthleteWarmup } from './AthleteWarmup';
 import { ClientAvatar } from './ClientAvatar';
+import { usePageTitle } from '../../hooks/usePageTitle';
 import '../../styles/coach-workspace.css';
 import '../../styles/coach-student.css';
 import '../../styles/coach-athlete.css';
+import '../../styles/coach-primitives.css';
 
 const RECORD_ROUTES = ['registro', 'entrenos', 'comidas', 'pasos', 'peso'];
 /** Pages reached from inside Progreso light up its entry. */
 const PROGRESS_VIEWS = ['registro', 'peso', 'pasos'];
 
 /** Links between the athlete's views. Only the roster filters and the origin travel with them. */
+const FILE_KEY = 'ascension_athlete_file';
+
 export function useAthleteLinks(linkId: string) {
   const [params] = useSearchParams();
   const fromReviews = params.get('origen') === 'revisiones';
@@ -59,14 +71,53 @@ export function useAthleteLinks(linkId: string) {
   };
 }
 
+/**
+ * Pausing follow-ups was five clicks deep in the athlete's settings: here it is one, beside the date,
+ * with what it does said in the confirmation.
+ */
+function PauseToggle({ linkId, schedule }: { linkId: string; schedule: ReviewSchedule }) {
+  const save = useSaveSchedule(linkId);
+  const paused = schedule.paused;
+  return (
+    <button
+      type="button"
+      className="athlete-review-toggle"
+      disabled={save.isPending}
+      onClick={async () => {
+        if (
+          !paused &&
+          !(await confirmAction({
+            title: 'Pausar el seguimiento',
+            description:
+              'Se paran los recordatorios y avisos de seguimiento. Conservas su historial y sus permisos, y sigue ocupando una plaza. Puedes reanudarlo cuando quieras.',
+            confirmLabel: 'Pausar',
+          }))
+        )
+          return;
+        save.mutate(
+          { ...schedule, paused: !paused },
+          {
+            onSuccess: () =>
+              toast.success(paused ? 'Seguimiento reanudado' : 'Seguimiento en pausa'),
+            onError: () => toast.error('No se pudo cambiar el seguimiento'),
+          },
+        );
+      }}
+    >
+      {paused ? 'Reanudar' : 'Pausar'}
+    </button>
+  );
+}
+
 /** Which views the coach can open with the athlete's current permissions and agreed services. */
 export function useAthleteViews(link: CoachClient) {
   const power = usePowerProfile(link.linkId, link.permissions.training);
-  const training = link.permissions.training;
-  const trainingLog = training && link.setup?.services.training !== false;
+  // Someone coached only on nutrition has no training in the file, whatever they share.
+  const training = link.permissions.training && link.setup?.services.training !== false;
+  const trainingLog = training;
   const nutritionService = link.setup?.services.nutrition !== false;
   const nutrition = link.permissions.nutrition && nutritionService;
-  const groups = [
+  const every = [
     {
       id: 'entrenamiento',
       label: 'Entrenamiento',
@@ -114,11 +165,14 @@ export function useAthleteViews(link: CoachClient) {
       icon: Settings,
       views: [{ id: 'gestion', label: 'Ajustes del atleta', visible: true }],
     },
-  ]
+  ];
+  const groups = every
     .map((group) => ({ ...group, views: group.views.filter((view) => view.visible) }))
     .filter((group) => group.views.length > 0);
   return {
     groups,
+    /** A section of the file, shown or not: tells a hidden one from an address that never existed. */
+    known: (view: string) => every.some((g) => g.views.some((v) => v.id === view)),
     has: (view: string) => groups.some((g) => g.views.some((v) => v.id === view)),
     /** Views the coach can see in the menu but the athlete has not shared yet. */
     locked: (view: string) =>
@@ -147,9 +201,12 @@ export function AthleteShell({
   const activeGroup = groups.find((group) => group.views.some((view) => view.id === current));
   const setup = link.setup;
   const followup = link.followup;
-  const days = setup?.trainingDays
-    ? `${setup.trainingDays} ${setup.trainingDays === 1 ? 'día' : 'días'} por semana`
-    : 'Sin disponibilidad definida';
+  const days =
+    setup?.services.training === false
+      ? 'Sin entrenamiento pautado'
+      : setup?.trainingDays
+        ? `${setup.trainingDays} ${setup.trainingDays === 1 ? 'día' : 'días'} por semana`
+        : 'Sin disponibilidad definida';
   // Short form: the weekday it repeats on and how long until the next one; the full date is in the tooltip.
   const review = followup && {
     text: followup.schedule.paused
@@ -162,6 +219,8 @@ export function AthleteShell({
   const goBack = back ?? links.back;
   const details = useAthleteDetails();
   const hasContext = !!(setup?.goal || setup?.equipment);
+  // Desktop rail: goal, equipment and note fold away so the menu sits right under the name.
+  const [fileOpen, setFileOpen] = useState(() => localStorage.getItem(FILE_KEY) === '1');
 
   // Fetch the other athlete pages ahead of time so switching tabs never blanks the header.
   useEffect(() => {
@@ -175,6 +234,8 @@ export function AthleteShell({
   // On a phone the menu scrolls sideways: keep the entry you are on in sight.
   const tabs = useRef<HTMLDivElement>(null);
   const activeId = activeGroup?.id;
+  const viewLabel = activeGroup?.views.find((view) => view.id === current)?.label;
+  usePageTitle([viewLabel, personName(link.client)].filter(Boolean).join(' · '));
   useEffect(() => {
     tabs.current
       ?.querySelector('[aria-current="page"]')
@@ -189,20 +250,34 @@ export function AthleteShell({
           <ArrowLeft size={16} aria-hidden />
           {goBack.label}
         </Link>
-        <header className="athlete-header">
+        <header className="athlete-header" data-folded={fileOpen ? undefined : ''}>
           <div className="athlete-identity">
             <ClientAvatar client={link.client} />
             <div className="min-w-0">
               <h1 className="athlete-name">{personName(link.client)}</h1>
               <p className="athlete-meta">{days}</p>
-              {review && (
+              {review && followup && (
                 <p className="athlete-meta athlete-review" title={review.title}>
                   <CalendarClock size={13} aria-label="Seguimiento" />
                   {review.text}
+                  <PauseToggle linkId={link.linkId} schedule={followup.schedule} />
                 </p>
               )}
             </div>
           </div>
+          <button
+            type="button"
+            className="athlete-file-toggle"
+            aria-expanded={fileOpen}
+            onClick={() => {
+              localStorage.setItem(FILE_KEY, fileOpen ? '0' : '1');
+              setFileOpen(!fileOpen);
+            }}
+          >
+            <ChevronRight size={14} aria-hidden />
+            Ficha
+            <small>objetivo, material y nota</small>
+          </button>
           <div className="athlete-context-wrap">
             <dl className="athlete-context">
               <div>

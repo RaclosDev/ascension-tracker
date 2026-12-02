@@ -1,7 +1,7 @@
 /*
  * Desktop side menu as a rail: icons only until the pointer reaches the left edge (or focus
- * enters it), then it opens to full width and pushes the page aside. The push is a transform,
- * so charts and lists are not re-laid out on every frame.
+ * enters it), then it opens to full width over the page. The page itself never moves, so
+ * nothing is pushed off the right edge while the pointer rests on the menu.
  */
 @media (min-width: 769px) {
   .app-container.has-rail {
@@ -16,18 +16,15 @@
     /* Closing waits a beat so a quick pass over the edge does not flicker the menu. */
     transition: width 0.28s var(--rail-ease) 0.22s;
   }
-  .has-rail > .sidebar:hover,
+  .has-rail > .sidebar:not([data-shut]):hover,
   .has-rail > .sidebar:has(:focus-visible) {
     width: var(--sidebar-width);
     transition-delay: 0.06s;
   }
 
-  .has-rail > .main-content {
-    transition: transform 0.28s var(--rail-ease) 0.22s;
-  }
-  .has-rail:has(> .sidebar:hover, > .sidebar :focus-visible) > .main-content {
-    transform: translateX(calc(var(--sidebar-width) - var(--rail-width)));
-    transition-delay: 0.06s;
+  .has-rail > .sidebar:not([data-shut]):hover,
+  .has-rail > .sidebar:has(:focus-visible) {
+    box-shadow: 12px 0 28px rgba(0, 0, 0, 0.28);
   }
 
   /* Header: a monogram on the rail, the full wordmark once open. */
@@ -73,14 +70,28 @@
     transition: opacity 0.14s ease;
   }
 
-  .has-rail > .sidebar:hover .nav-label,
+  /* Coach account: the initial sits where the icons do; name and chevron come with the labels. */
+  .has-rail .sidebar .sidebar-account-toggle {
+    padding-left: 12px;
+  }
+  .has-rail .sidebar-account-name,
+  .has-rail .sidebar-account-chevron {
+    opacity: 0;
+    transition: opacity 0.14s ease;
+  }
+
+  .has-rail > .sidebar:not([data-shut]):hover .nav-label,
   .has-rail > .sidebar:has(:focus-visible) .nav-label,
-  .has-rail > .sidebar:hover .sidebar-brand-container,
+  .has-rail > .sidebar:not([data-shut]):hover .sidebar-account-name,
+  .has-rail > .sidebar:has(:focus-visible) .sidebar-account-name,
+  .has-rail > .sidebar:not([data-shut]):hover .sidebar-account-chevron,
+  .has-rail > .sidebar:has(:focus-visible) .sidebar-account-chevron,
+  .has-rail > .sidebar:not([data-shut]):hover .sidebar-brand-container,
   .has-rail > .sidebar:has(:focus-visible) .sidebar-brand-container {
     opacity: 1;
     transition-delay: 0.16s;
   }
-  .has-rail > .sidebar:hover .sidebar-mono,
+  .has-rail > .sidebar:not([data-shut]):hover .sidebar-mono,
   .has-rail > .sidebar:has(:focus-visible) .sidebar-mono {
     opacity: 0;
     transition-delay: 0s;
@@ -98,8 +109,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .has-rail > .sidebar,
-  .has-rail > .main-content,
   .has-rail .nav-label,
+  .has-rail .sidebar-account-name,
+  .has-rail .sidebar-account-chevron,
   .has-rail .sidebar-mono,
   .has-rail .sidebar-brand-container {
     transition: none !important;

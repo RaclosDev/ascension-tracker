@@ -6,7 +6,9 @@ import {
   type PowerAttempt,
 } from '../../lib/coach/powerMeets';
 import { Select } from '@/components/ui/select';
+import { DecimalInput } from '@/components/ui/decimal-input';
 import { InfoTip } from '@/components/ui/InfoTip';
+import { formatAmount } from '../../utils/formatNumber';
 
 export function PowerAttemptsEditor({
   attempts,
@@ -36,14 +38,18 @@ export function PowerAttemptsEditor({
       <dl className="pw-best" aria-live="polite">
         <div>
           <dt>Total previsto</dt>
-          <dd>{totals.planned === null ? 'Faltan cargas previstas' : `${totals.planned} kg`}</dd>
+          <dd>
+            {totals.planned === null
+              ? 'Faltan cargas previstas'
+              : `${formatAmount(totals.planned)} kg`}
+          </dd>
         </div>
         <div>
           <dt>{totals.finished ? 'Total registrado' : 'Total provisional'}</dt>
           <dd>
             {totals.actual === null
               ? `Sin total · ${totals.validLifts}/3 levantamientos válidos`
-              : `${totals.actual} kg`}
+              : `${formatAmount(totals.actual)} kg`}
           </dd>
         </div>
       </dl>
@@ -86,36 +92,20 @@ export function PowerAttemptsEditor({
                         )}
                       </th>
                       <td className="p-1">
-                        <input
+                        <DecimalInput
                           className="form-input min-h-11 w-24"
                           aria-label={`${label} · Previsto (kg)`}
-                          type="number"
-                          min={0.01}
-                          max={1500}
-                          step={0.01}
-                          value={attempt.plannedKg ?? ''}
-                          onChange={(e) =>
-                            change(attempt, {
-                              plannedKg: e.target.value ? Number(e.target.value) : null,
-                            })
-                          }
+                          value={attempt.plannedKg}
+                          onChange={(plannedKg) => change(attempt, { plannedKg })}
                         />
                       </td>
                       <td className="p-1">
-                        <input
+                        <DecimalInput
                           className="form-input min-h-11 w-24"
                           aria-label={`${label} · Realizado (kg)`}
-                          type="number"
-                          min={0.01}
-                          max={1500}
-                          step={0.01}
                           required={attempt.result === 'VALID' || attempt.result === 'INVALID'}
-                          value={attempt.actualKg ?? ''}
-                          onChange={(e) =>
-                            change(attempt, {
-                              actualKg: e.target.value ? Number(e.target.value) : null,
-                            })
-                          }
+                          value={attempt.actualKg}
+                          onChange={(actualKg) => change(attempt, { actualKg })}
                         />
                       </td>
                       <td className="p-1">

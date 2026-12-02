@@ -2,15 +2,22 @@ import { useState } from 'react';
 import type { Program } from '@/lib/coach/coachPrograms';
 import { weekVolume } from '@/lib/coach/weekBoard';
 import { usePrescribing } from './prescribing';
+import { formatNumber } from '../../../utils/formatNumber';
 
 const KEY = 'coach-week-volume-open';
-const kg = (value: number) => `${value.toLocaleString('es-ES')} kg`;
+const kg = (value: number) => `${formatNumber(value, 1)} kg`;
+
+/** "+29 %" against last week's tonnage. */
+function change(now: number, before: number) {
+  const percent = Math.round(((now - before) / before) * 100);
+  return `${percent > 0 ? '+' : percent < 0 ? '−' : ''}${Math.abs(percent)} %`;
+}
 
 /** Work sets per muscle group for the week on screen, against the week before. */
 export function WeekVolume({ program, last }: { program: Program; last: Program | null }) {
-  const { muscleOf } = usePrescribing();
+  const { muscleOf, maxOf } = usePrescribing();
   const [open, setOpen] = useState(() => localStorage.getItem(KEY) === '1');
-  const volume = weekVolume(program, last, muscleOf);
+  const volume = weekVolume(program, last, muscleOf, maxOf);
   if (!volume.groups.length) return null;
   const jumps = volume.groups.filter((group) => group.jump);
   return (
@@ -24,18 +31,28 @@ export function WeekVolume({ program, last }: { program: Program; last: Program 
       }}
     >
       <summary>
-        <strong>Carga de la semana</strong>
+        <span className="sr-only">Carga de la semana: </span>
         <span>
-          {volume.sets} series de trabajo
-          {volume.tonnage > 0 && ` · ${kg(volume.tonnage)} estimados`}
-          {volume.tonnage > 0 &&
-            !!volume.tonnageBefore &&
-            ` (semana pasada ${kg(volume.tonnageBefore)})`}
+          <strong>{volume.sets} series</strong>
+          {volume.tonnage > 0 && ` · ${kg(volume.tonnage)}`}
+          {volume.tonnage > 0 && !!volume.tonnageBefore && (
+            <span
+              className="week-volume-change"
+              title={`Kilos estimados. Semana pasada: ${kg(volume.tonnageBefore)}`}
+            >
+              {' '}
+              ({change(volume.tonnage, volume.tonnageBefore)})
+            </span>
+          )}
         </span>
         {jumps.length > 0 && (
-          <span className="week-volume-jump">
-            Sube más de un 30 %:{' '}
-            {jumps.map((group) => `${group.label} (${group.before} → ${group.sets})`).join(', ')}
+          <span
+            className="week-volume-jump"
+            title="Sube más de un 30 % respecto a la semana pasada"
+          >
+            {jumps
+              .map((group) => `${group.label} sube de ${group.before} a ${group.sets}`)
+              .join(' · ')}
           </span>
         )}
       </summary>

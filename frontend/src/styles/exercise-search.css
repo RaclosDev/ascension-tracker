@@ -26,7 +26,7 @@
   background: none;
   color: var(--text-primary);
   font: inherit;
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
 }
 .exs-filters {
   display: flex;
@@ -44,7 +44,7 @@
   border-radius: 999px;
   background: none;
   color: var(--text-secondary);
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   font-weight: 600;
   cursor: pointer;
 }
@@ -60,7 +60,7 @@
 }
 .exs-hint {
   margin: 2px 0 0;
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -75,7 +75,7 @@
 }
 .exs-none {
   padding: 8px 0;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   color: var(--text-secondary);
 }
 .exs-row {
@@ -128,12 +128,12 @@
   display: grid;
   flex: 1;
   min-width: 0;
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
   font-weight: 600;
   line-height: 1.25;
 }
 .exs-name small {
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   font-weight: 400;
   color: var(--text-secondary);
 }
@@ -166,4 +166,17 @@
 .exs-chip:focus-visible {
   outline: 2px solid var(--accent-primary);
   outline-offset: 1px;
+}
+
+/* One frame for the search: the field's own border and focus ring would draw a box inside the box. */
+.exs .exs-field input[type='search'],
+.exs .exs-field input[type='search']:focus,
+.exs .exs-field input[type='search']:focus-visible {
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  background: none !important;
+}
+.exs-field {
+  border-radius: 6px;
 }

@@ -16,7 +16,7 @@
 .coach-week-quick-header .coach-muted {
   display: block;
   margin-top: 4px;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
 }
 .coach-week-quick-content {
   display: flex;
@@ -41,7 +41,7 @@
 }
 .coach-workout-detail-client time {
   color: var(--text-secondary);
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
   font-weight: 400;
 }
 .card.coach-workout-review-stats {
@@ -69,12 +69,12 @@
 }
 .coach-quick-workout-detail h5 {
   margin-bottom: 12px;
-  font-size: 0.95rem;
+  font-size: var(--fs-strong);
 }
 .coach-quick-workout-detail th,
 .coach-quick-workout-detail td {
   padding: 10px 8px;
-  font-size: 0.8125rem;
+  font-size: var(--fs-meta);
 }
 .coach-quick-workout-detail thead {
   color: var(--text-secondary);
@@ -83,7 +83,7 @@
   padding: 12px 16px;
   border: 1px solid var(--border-subtle);
   border-radius: 6px;
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
 }
 .coach-quick-days {
   display: grid;
@@ -103,11 +103,11 @@
   cursor: pointer;
 }
 .coach-quick-days button span {
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   text-transform: capitalize;
 }
 .coach-quick-days button strong {
-  font-size: 1.05rem;
+  font-size: var(--fs-title);
   font-variant-numeric: tabular-nums;
 }
 .coach-quick-days button[aria-pressed='true'] {
@@ -128,7 +128,7 @@
   border-bottom: 1px solid var(--border-subtle);
 }
 .coach-quick-daily-total h3 {
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   margin-bottom: 8px;
   color: var(--text-secondary);
 }
@@ -149,7 +149,7 @@
   align-items: center;
   gap: 8px;
   margin: 0 0 12px;
-  font-size: 1.1rem;
+  font-size: var(--fs-title);
   font-weight: 600;
 }
 .coach-quick-meal h3 svg {
@@ -166,7 +166,7 @@
   flex-shrink: 0;
 }
 .coach-quick-food-nutrients .coach-muted {
-  font-size: 0.7rem;
+  font-size: var(--fs-micro);
   margin-top: 4px;
 }
 .coach-quick-body-summary {
@@ -184,18 +184,18 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
   color: var(--text-secondary);
 }
 .coach-quick-body-summary strong {
   display: block;
   margin-block: 12px 4px;
-  font-size: 1.6rem;
+  font-size: var(--fs-display);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .coach-quick-body-summary p {
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .coach-quick-measurements th,
@@ -210,13 +210,13 @@
   text-align: center;
 }
 .coach-quick-empty h3 {
-  font-size: 1rem;
+  font-size: var(--fs-strong);
   font-weight: 600;
   margin-bottom: 8px;
 }
 .coach-quick-empty p {
   color: var(--text-secondary);
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
 }
 @media (max-width: 640px) {
   .coach-week-quick {
@@ -248,7 +248,7 @@
     padding: 14px;
   }
   .coach-quick-body-summary strong {
-    font-size: 1.25rem;
+    font-size: var(--fs-title);
   }
 }
 .coach-weekly-workouts-nav {
@@ -294,7 +294,7 @@
 .coach-workout-week-range {
   width: 11rem;
   min-width: 0;
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
   font-weight: 700;
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -338,14 +338,14 @@
   border-bottom: 1px solid var(--border-subtle);
   background: color-mix(in srgb, var(--bg-primary), var(--text-primary) 4%);
   font-family: var(--font-main);
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
 }
 .coach-workout-calendar-day time {
   text-transform: capitalize;
 }
 .coach-workout-calendar-day h2 span {
   color: var(--accent-primary);
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
 }
 .coach-workout-calendar-sessions {
   display: grid;
@@ -364,7 +364,7 @@
   border-radius: 5px;
   background: var(--bg-card);
   color: var(--text-secondary);
-  font-size: 0.8125rem;
+  font-size: var(--fs-meta);
   text-decoration: none;
   font-variant-numeric: tabular-nums;
 }
@@ -383,14 +383,14 @@ a.coach-workout-calendar-session:focus-visible {
   justify-content: space-between;
   gap: 4px;
   color: var(--text-primary);
-  font-size: 0.9375rem;
+  font-size: var(--fs-strong);
   overflow-wrap: anywhere;
 }
 .coach-workout-calendar-name svg {
   flex-shrink: 0;
 }
 .coach-workout-calendar-meta {
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
 }
 .coach-workout-calendar-exercises {
   display: grid;
@@ -408,7 +408,7 @@ a.coach-workout-calendar-session:focus-visible {
 .coach-workout-calendar-empty {
   margin: 0;
   padding: 12px;
-  font-size: 0.8125rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 @container (max-width: 980px) {
@@ -440,7 +440,7 @@ a.coach-workout-calendar-session:focus-visible {
   display: grid;
   gap: 14px;
   padding: 12px;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
 }
 .coach-register-day > div {
   display: grid;
@@ -451,7 +451,7 @@ a.coach-workout-calendar-session:focus-visible {
 }
 .coach-food-summary {
   padding: 10px;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   min-width: 0;
 }
 .coach-food-summary summary {
@@ -540,14 +540,14 @@ a.coach-workout-calendar-session:focus-visible {
   gap: 6px;
 }
 .coach-register-training > strong {
-  font-size: 0.7rem;
+  font-size: var(--fs-micro);
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--text-secondary);
 }
 .coach-register-training > span {
   color: var(--text-secondary);
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
 }
 .coach-register-page .coach-register-training a {
   display: block;
@@ -570,12 +570,12 @@ a.coach-workout-calendar-session:focus-visible {
   border-top: 1px solid var(--border-subtle);
 }
 .coach-register-metric strong {
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   font-weight: 400;
   color: var(--text-secondary);
 }
 .coach-register-metric span {
-  font-size: 1rem;
+  font-size: var(--fs-strong);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -610,7 +610,7 @@ a.coach-workout-calendar-session:focus-visible {
   gap: 10px;
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.6rem;
+  font-size: var(--fs-display);
   line-height: 1;
   text-transform: uppercase;
   color: var(--text-primary);
@@ -620,7 +620,7 @@ a.coach-workout-calendar-session:focus-visible {
   border-radius: 999px;
   background: color-mix(in srgb, var(--accent-primary) 20%, transparent);
   font-family: var(--font-main);
-  font-size: 0.68rem;
+  font-size: var(--fs-micro);
   font-weight: 700;
   letter-spacing: 0.05em;
   color: var(--accent-primary-light, var(--accent-primary));
@@ -632,7 +632,7 @@ a.coach-workout-calendar-session:focus-visible {
   margin: 0;
 }
 .ew-sum dt {
-  font-size: 0.68rem;
+  font-size: var(--fs-micro);
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -641,7 +641,7 @@ a.coach-workout-calendar-session:focus-visible {
 .ew-sum dd {
   margin: 2px 0 0;
   font-family: var(--font-display);
-  font-size: 1.2rem;
+  font-size: var(--fs-title);
   line-height: 1.1;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;

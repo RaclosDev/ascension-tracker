@@ -13,7 +13,7 @@
 .coach-eyebrow {
   margin: 0 0 0.45rem;
   color: var(--text-secondary);
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -29,12 +29,12 @@
 }
 .coach-description {
   color: var(--text-secondary);
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
   line-height: 1.6;
   margin-top: 0.25rem;
 }
 .coach-workspace h2 {
-  font-size: 1.25rem;
+  font-size: var(--fs-title);
   font-weight: 700;
   line-height: 1.35;
   margin-bottom: 0.75rem;
@@ -63,6 +63,7 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   border: 1px solid var(--border-medium);
   border-radius: 6px;
+  background: var(--bg-card);
 }
 .coach-home-column {
   display: flex;
@@ -83,20 +84,20 @@
   align-items: baseline;
   gap: 0.5rem;
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--fs-strong);
   font-weight: 600;
 }
 .coach-home-count {
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: 1.5rem;
+  font-size: var(--fs-head);
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 .coach-home-column header p {
   margin: 0.3rem 0 0;
   color: var(--text-secondary);
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
 }
 .coach-home-column header p[data-urgent] {
   color: var(--text-primary);
@@ -104,7 +105,6 @@
 }
 .coach-home-columns ul,
 .coach-home-setup ul,
-.coach-home-lifts ul,
 .coach-home-meets ul {
   margin: 0;
   padding: 0;
@@ -129,14 +129,14 @@
 }
 .coach-home-item strong {
   overflow: hidden;
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .coach-home-item small {
   color: var(--text-secondary);
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
 }
 .coach-home-item small[data-warn] {
   color: var(--text-primary);
@@ -151,7 +151,7 @@
   padding: 0.3rem 0.65rem;
   border: 1px solid var(--border-medium);
   border-radius: 999px;
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -160,8 +160,7 @@
   border-color: var(--text-primary);
   background: var(--wall-highlight-bg);
 }
-.coach-home-item:hover strong,
-.coach-home-lifts a:hover strong {
+.coach-home-item:hover strong {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -169,7 +168,7 @@
   margin: 0;
   padding: 1rem 0;
   color: var(--text-secondary);
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
 }
 .coach-home-more {
   margin: auto 0 0;
@@ -180,7 +179,7 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   font-weight: 600;
 }
 .coach-home-setup {
@@ -201,7 +200,7 @@
   border: 1px solid var(--border-medium);
   border-radius: 6px;
   color: var(--text-primary);
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
 }
 .coach-home-setup a:hover {
   background: var(--wall-highlight-bg);
@@ -209,67 +208,9 @@
 .coach-home-setup a span {
   color: var(--text-secondary);
 }
-.coach-home-lifts,
 .coach-home-meets {
   display: grid;
   gap: 0.75rem;
-}
-.coach-home-lifts .coach-section-heading span {
-  color: var(--text-secondary);
-  font-size: 0.8rem;
-}
-.coach-home-lifts ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  gap: 0.75rem;
-}
-.coach-home-lifts a {
-  display: grid;
-  gap: 0.2rem;
-  height: 100%;
-  padding: 0.9rem 1rem;
-  border: 1px solid var(--border-medium);
-  border-radius: 6px;
-  color: var(--text-primary);
-}
-.coach-home-lifts a:hover {
-  background: var(--wall-highlight-bg);
-}
-.coach-home-lifts a > strong {
-  font-size: 0.9rem;
-  font-weight: 600;
-}
-.coach-home-lifts a > span:not(.coach-home-e1rm),
-.coach-home-lifts a > small {
-  color: var(--text-secondary);
-  font-size: 0.8rem;
-}
-.coach-home-e1rm {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.25rem 0.75rem;
-  margin-top: 0.35rem;
-  font-family: var(--font-display);
-  font-size: 1.35rem;
-  line-height: 1.2;
-  font-variant-numeric: tabular-nums;
-}
-.coach-home-trend {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  font-family: inherit;
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-.coach-home-trend[data-trend='flat'],
-.coach-home-trend[data-trend='down'] {
-  color: var(--text-secondary);
-}
-.coach-home-trend[data-trend='up'] {
-  color: var(--accent-primary);
 }
 .coach-settings-form {
   display: grid;
@@ -308,7 +249,7 @@
   align-items: center;
   gap: 0.3rem;
   min-height: 44px;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   font-weight: 600;
 }
 .coach-action-list {
@@ -331,7 +272,7 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.coach-action-list a > span:not(.coach-avatar):not(.coach-row-action) {
+.coach-action-list a > span:not(.coach-avatar, .coach-client-avatar, .coach-row-action) {
   flex: 1;
   min-width: 0;
 }
@@ -343,7 +284,7 @@
 .coach-action-list small {
   color: var(--text-secondary);
   margin-top: 0.2rem;
-  font-size: 0.82rem;
+  font-size: var(--fs-meta);
 }
 .coach-avatar {
   display: grid;
@@ -359,7 +300,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   font-weight: 600;
   flex-shrink: 0;
 }
@@ -408,7 +349,7 @@
   background: transparent;
   border: none;
   color: var(--text-primary);
-  font-size: 1rem;
+  font-size: var(--fs-strong);
 }
 .coach-list-controls .coach-search {
   flex: 1 1 240px;
@@ -419,7 +360,7 @@
   align-items: center;
   gap: 0.6rem;
   min-height: 44px;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   color: var(--text-secondary);
 }
 .coach-sort .ui-select,
@@ -439,7 +380,7 @@
 }
 .coach-list-count {
   color: var(--text-secondary);
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   margin-top: -0.5rem;
 }
 .coach-text-button {
@@ -454,7 +395,7 @@
   align-self: flex-start;
   min-height: 44px;
   color: var(--text-secondary);
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
 }
 .coach-workspace .coach-client-header {
   margin-bottom: 0;
@@ -473,7 +414,7 @@
   flex-shrink: 0;
   border-bottom: 3px solid transparent;
   color: var(--text-secondary);
-  font-size: 0.88rem;
+  font-size: var(--fs-body);
   font-weight: 600;
 }
 .coach-client-nav a[aria-current='page'] {
@@ -508,7 +449,7 @@
   gap: 0.5rem 1rem;
   padding: 0.65rem 0;
   border-bottom: 1px solid var(--border-subtle);
-  font-size: 0.88rem;
+  font-size: var(--fs-body);
 }
 .coach-facts dt {
   color: var(--text-secondary);
@@ -523,7 +464,7 @@
   padding-left: 1.1rem;
   margin-top: 1rem;
   line-height: 1.7;
-  font-size: 0.88rem;
+  font-size: var(--fs-body);
 }
 .coach-end-section {
   border-left: 3px solid var(--color-danger);
@@ -670,13 +611,13 @@
 .coach-week-quick-header h2 {
   margin: 0;
   font-family: var(--font-body, sans-serif);
-  font-size: 1.1rem;
+  font-size: var(--fs-title);
   font-weight: 700;
 }
 .coach-week-quick-nav {
   border-block: 1px solid var(--border-color);
   padding-block: 8px;
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
 }
 .coach-quick-icon {
   display: inline-flex;
@@ -708,7 +649,7 @@
   min-height: 44px;
   padding-block: 10px;
   cursor: pointer;
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
   font-weight: 600;
 }
 .coach-quick-day summary .coach-muted {
@@ -721,7 +662,7 @@
   justify-content: space-between;
   gap: 12px;
   padding-block: 10px;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
 }
 .coach-quick-foods .coach-muted {
   display: block;
@@ -740,4 +681,535 @@
 }
 .coach-utilities {
   max-width: 860px;
+}
+
+/* Invitation: name and services up front; everything else waits behind one disclosure. */
+.invite-more {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 12px;
+}
+.invite-more > summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text-primary);
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.invite-more > summary::before {
+  content: '+';
+  width: 1ch;
+  color: var(--text-secondary);
+}
+.invite-more[open] > summary::before {
+  content: '−';
+}
+.invite-more > summary::-webkit-details-marker {
+  display: none;
+}
+.invite-more[open] {
+  gap: 16px;
+}
+
+/* Fields in the coach's panel: a 1px line like its cards, still clear of 3:1 against the surface. */
+:is(.coach-workspace, .athlete-frame) :is(.form-input, .ui-select:not(.bg-transparent)) {
+  border-width: 1px;
+  border-color: color-mix(in srgb, var(--text-primary) 45%, transparent);
+}
+:is(.coach-workspace, .athlete-frame) :is(.form-input, .ui-select):hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--text-primary) 70%, transparent);
+}
+/* Native tick boxes sized and coloured like the rest of the panel. */
+:is(.coach-workspace, .athlete-frame, [role='dialog']) input:is([type='checkbox'], [type='radio']) {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  accent-color: var(--accent-primary);
+}
+
+/* A list of people to act on: the rows carry their own spacing, so the card stays tight around them. */
+.card.coach-worklist {
+  padding-block: 4px;
+}
+.coach-worklist .coach-action-list a {
+  min-height: 64px;
+  padding-block: 0.75rem;
+}
+
+/* Invitations not accepted yet: a quiet list under the athletes' table, in the table's own language. */
+.coach-pending {
+  margin-top: 28px;
+}
+.coach-pending h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 8px;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.coach-pending h2 span {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.coach-pending ul {
+  margin: 0;
+  padding: 0;
+  border: 1px dashed var(--border-color);
+  border-radius: 6px;
+  list-style: none;
+}
+.coach-pending li {
+  display: grid;
+  grid-template-columns: 40px minmax(120px, 280px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 14px;
+  min-height: 60px;
+  padding: 8px 12px 8px 20px;
+}
+.coach-pending li + li {
+  border-top: 1px solid var(--border-subtle);
+}
+.coach-pending-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px dashed var(--border-color);
+  border-radius: 50%;
+  color: var(--text-secondary);
+}
+.coach-pending li > strong {
+  color: var(--text-primary);
+  font-size: var(--fs-strong);
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.coach-pending li > .coach-pending-meta {
+  font-weight: 400;
+  color: var(--text-secondary);
+  font-size: var(--fs-body);
+}
+.coach-pending-revoke {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 4px;
+  color: var(--text-secondary);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  cursor: pointer;
+}
+.coach-pending-revoke:hover:not(:disabled) {
+  background: var(--bg-glass);
+  color: var(--text-primary);
+}
+.coach-pending-revoke:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 1px;
+}
+@media (max-width: 640px) {
+  .coach-pending li {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    padding-left: 12px;
+  }
+  .coach-pending-meta {
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
+}
+
+/* ---- Desktop: every coach screen starts at the top edge with the same side margins as an
+   athlete's file, so nothing jumps when moving between them. ---- */
+@media (min-width: 1024px) {
+  .main-content:has(.coach-page:not(.athlete-page)) {
+    padding: 18px 20px 32px;
+  }
+  .main-content-inner:has(.coach-page:not(.athlete-page)) {
+    max-width: 1400px;
+    padding-top: 0;
+  }
+  .coach-workspace:not(.athlete-page) {
+    gap: 1rem;
+  }
+  .coach-page-heading {
+    min-height: 40px;
+    padding-bottom: 0;
+  }
+  .main-content .coach-page-heading h1:not(.sr-only) {
+    font-size: var(--fs-display);
+    line-height: 1;
+  }
+  .coach-page-heading .btn {
+    min-height: 36px;
+    padding-inline: 18px;
+    font-size: var(--fs-strong);
+  }
+}
+
+/* ---- The coach's general panel on a desk takes the measure of the athlete's file: a bar line
+   with the title and what the page needs, 36px controls, 6px corners, one thin frame per block
+   and tabs as one segmented strip. Scoped out of the athlete's file, which has its own layer. ---- */
+@media (min-width: 1024px) {
+  .coach-workspace:not(.coach-student) {
+    gap: 12px;
+  }
+  .coach-workspace:not(.coach-student) > .coach-page-heading {
+    flex-wrap: nowrap;
+    min-height: 46px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .coach-workspace:not(.coach-student) > .coach-page-heading > div:first-child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 14px;
+    min-width: 0;
+  }
+  .coach-workspace:not(.coach-student) > .coach-page-heading h1 {
+    margin: 0;
+    font-size: var(--fs-display);
+    line-height: 1.15;
+  }
+  .coach-workspace:not(.coach-student) > .coach-page-heading .coach-description {
+    margin: 0;
+    font-size: var(--fs-body);
+    line-height: 1.4;
+  }
+  .coach-workspace:not(.coach-student) :is(.btn, .coach-chip) {
+    min-height: 36px;
+  }
+  .coach-workspace:not(.coach-student) > .coach-page-heading .btn {
+    padding-inline: 14px;
+    font-size: var(--fs-body);
+  }
+  .coach-workspace:not(.coach-student) .card {
+    border-radius: 6px;
+  }
+  .coach-workspace:not(.coach-student) .coach-search {
+    min-height: 36px;
+    height: 36px;
+    border-radius: 6px;
+  }
+  .coach-workspace:not(.coach-student) .coach-search input {
+    min-height: 0;
+    height: 34px;
+    font-size: var(--fs-body);
+  }
+  .coach-workspace:not(.coach-student) .coach-sort :is(.ui-select, select) {
+    min-height: 36px;
+    height: 36px;
+    border-radius: 6px;
+    font-size: var(--fs-body);
+  }
+  .coach-workspace:not(.coach-student) h2 {
+    margin-bottom: 0.5rem;
+  }
+
+  /* Tabs of a page (Seguimientos, Biblioteca): one strip, like the athlete's sections. */
+  .coach-workspace:not(.coach-student) :is(.coach-review-tabs, .coach-library-tabs) {
+    display: inline-flex;
+    flex-wrap: nowrap;
+    gap: 0;
+    width: fit-content;
+    max-width: 100%;
+    overflow: hidden;
+    border: 1px solid var(--wall-line, var(--border-medium));
+    border-radius: 6px;
+  }
+  .coach-workspace:not(.coach-student) :is(.coach-review-tabs, .coach-library-tabs) > * {
+    min-height: 36px;
+    padding: 0 13px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--text-secondary);
+    font-family: var(--font-display);
+    font-size: var(--fs-strong);
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    box-shadow: none;
+  }
+  .coach-workspace:not(.coach-student) :is(.coach-review-tabs, .coach-library-tabs) > * + * {
+    border-left: 1px solid var(--wall-line, var(--border-medium));
+  }
+  .coach-workspace:not(.coach-student) :is(.coach-review-tabs, .coach-library-tabs) > *:hover {
+    background: var(--bg-glass);
+    color: var(--text-primary);
+  }
+  .coach-workspace:not(.coach-student)
+    :is(.coach-review-tabs, .coach-library-tabs)
+    > :is([aria-selected='true'], [aria-pressed='true'], [aria-current]) {
+    background: var(--wall-active-bg, var(--text-primary));
+    color: var(--wall-active-ink, var(--bg-primary));
+    font-weight: 400;
+  }
+  .coach-workspace:not(.coach-student) :is(.coach-review-tabs, .coach-library-tabs) > * span {
+    font-family: var(--font-main);
+    font-size: var(--fs-micro);
+    letter-spacing: 0;
+    color: inherit;
+    opacity: 0.75;
+  }
+}
+@media (min-width: 1024px) {
+  /* What is pressed has 6px corners; the pill is left for states that only inform. */
+  .coach-workspace:not(.coach-student) .coach-home-action,
+  .coach-workspace:not(.coach-student) .coach-library-tools .coach-chip {
+    border-radius: 6px;
+  }
+  .coach-workspace:not(.coach-student) .coach-home-column {
+    padding: 0.85rem 1.1rem 0.5rem;
+  }
+  .coach-workspace:not(.coach-student) .coach-home-item {
+    min-height: 48px;
+    padding-block: 0.35rem;
+  }
+  .coach-workspace:not(.coach-student) .coach-section-heading h2 {
+    font-size: var(--fs-title);
+  }
+}
+@media (min-width: 1024px) {
+  /* Ajustes del entrenador: its parts are the same segmented strip, above the open one. */
+  .coach-workspace:not(.coach-student) .athlete-manage {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .coach-workspace:not(.coach-student) .athlete-manage-tabs {
+    position: static;
+    flex-direction: row;
+    gap: 0;
+    width: fit-content;
+    max-width: 100%;
+    overflow: hidden;
+    border: 1px solid var(--wall-line, var(--border-medium));
+    border-radius: 6px;
+  }
+  .coach-workspace:not(.coach-student) .athlete-manage-tabs a {
+    min-height: 36px;
+    padding: 0 13px;
+    border: 0;
+    border-radius: 0;
+    color: var(--text-secondary);
+    font-family: var(--font-display);
+    font-size: var(--fs-strong);
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .coach-workspace:not(.coach-student) .athlete-manage-tabs a + a {
+    border-left: 1px solid var(--wall-line, var(--border-medium));
+  }
+  .coach-workspace:not(.coach-student) .athlete-manage-tabs a:hover {
+    background: var(--bg-glass);
+    color: var(--text-primary);
+  }
+  .coach-workspace:not(.coach-student) .athlete-manage-tabs a[aria-current='page'] {
+    background: var(--wall-active-bg, var(--text-primary));
+    color: var(--wall-active-ink, var(--bg-primary));
+  }
+  .coach-workspace:not(.coach-student) .athlete-manage-panel {
+    max-width: var(--page-form);
+    gap: 12px;
+  }
+  .coach-workspace:not(.coach-student) .athlete-manage .card {
+    padding: 14px 16px 16px;
+  }
+  .coach-workspace:not(.coach-student) .athlete-manage .card h2 {
+    margin: 0 0 2px;
+    font-family: var(--font-main);
+    font-size: var(--fs-strong);
+    font-weight: 700;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .coach-workspace:not(.coach-student) .athlete-manage .card :is(.coach-description, p) {
+    max-width: 72ch;
+    font-size: var(--fs-body);
+    line-height: 1.45;
+  }
+  .coach-workspace:not(.coach-student) .athlete-manage .card label {
+    font-size: var(--fs-body);
+  }
+  .coach-workspace:not(.coach-student)
+    .athlete-manage
+    .card
+    :is(select, input:not([type='checkbox'], [type='radio'])) {
+    min-height: 36px;
+    height: 36px;
+    padding-block: 0;
+    font-size: var(--fs-body);
+  }
+  .coach-workspace:not(.coach-student) .athlete-manage .card textarea {
+    font-size: var(--fs-body);
+    line-height: 1.45;
+  }
+  /* The roster: a row an athlete, slim enough for a long list. */
+  .coach-workspace:not(.coach-student) .coach-roster-table td {
+    padding-block: 8px;
+  }
+  .coach-workspace:not(.coach-student) .coach-roster-table th {
+    padding-block: 9px;
+  }
+}
+@media (min-width: 1024px) {
+  .coach-workspace:not(.coach-student) .athlete-manage .card .ui-select {
+    min-height: 36px;
+    height: 36px;
+    font-size: var(--fs-body);
+  }
+  .coach-workspace:not(.coach-student) .athlete-manage .card .btn {
+    min-height: 36px;
+    padding-block: 0;
+  }
+  .coach-workspace:not(.coach-student) .athlete-manage .card label:has(> input[type='checkbox']) {
+    min-height: 32px;
+  }
+  .coach-workspace:not(.coach-student) .athlete-manage .card fieldset {
+    gap: 8px;
+  }
+  .coach-workspace:not(.coach-student)
+    .athlete-manage
+    .card
+    label:has(> input[type='checkbox'])
+    + label:has(> input[type='checkbox']) {
+    margin-top: -8px;
+  }
+  .coach-workspace:not(.coach-student) .athlete-manage .card form {
+    gap: 12px;
+  }
+}
+@media (min-width: 1024px) {
+  .coach-workspace:not(.coach-student) .coach-library-apply {
+    border-radius: 6px;
+  }
+}
+@media (min-width: 1024px) {
+  /* Library nutrition plan: the same one-screen editor as in the athlete's file. */
+  .plan-library.card {
+    gap: 10px;
+    padding: 12px 16px 14px;
+  }
+  .plan-library > label {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    font-size: var(--fs-body);
+  }
+  .plan-library :is(input, .ui-select):not([type='checkbox']) {
+    min-height: 36px;
+    height: 36px;
+    font-size: var(--fs-body);
+  }
+  .plan-library > p.text-sm {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: var(--fs-meta);
+  }
+  .plan-library .btn {
+    min-height: 34px;
+    padding-block: 0;
+    font-size: var(--fs-body);
+  }
+  /* Suscripción: plan, prices, how to pay and the form share the screen in two columns. */
+  .coach-workspace:not(.coach-student):has(.coach-plan-grid, .plan-tiers) .card {
+    padding: 14px 16px;
+  }
+}
+@media (min-width: 1024px) {
+  /* Suscripción: the plan, the prices and how to pay on the left; the form to write to us on the
+     right, so the page is read without scrolling. */
+  .coach-plan-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(320px, 1fr);
+    grid-auto-flow: dense;
+    gap: 12px;
+    align-items: start;
+  }
+  .coach-plan-body > * {
+    grid-column: 1;
+  }
+  .coach-plan-body > #contacto {
+    grid-column: 2;
+    grid-row: 1 / span 6;
+  }
+  .coach-plan-body > .card {
+    padding: 14px 16px;
+  }
+  .coach-plan-body .card-title {
+    margin-bottom: 6px;
+    font-size: var(--fs-title);
+  }
+  .coach-plan-body :is(input, select, .ui-select):not([type='checkbox']) {
+    min-height: 36px;
+    font-size: var(--fs-body);
+  }
+  .coach-plan-body p {
+    font-size: var(--fs-body);
+  }
+  .plan-library .plan-edit-days {
+    align-items: start;
+  }
+  .plan-library .plan-edit-day {
+    align-content: start;
+  }
+}
+
+/* ---- Seguimientos with a long roster: the people go in columns, and what does not fit scrolls
+   inside the list's own frame, under the tabs and the search. ---- */
+@media (min-width: 1024px) {
+  .coach-workspace.coach-page:has(> .coach-review-bar) {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - 50px);
+  }
+  .coach-workspace.coach-page:has(> .coach-review-bar) > * {
+    flex: none;
+  }
+  .coach-workspace.coach-page:has(> .coach-review-bar) > :is(section, .coach-worklist):last-child {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .coach-workspace.coach-page:has(> .coach-review-bar) .coach-action-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+    column-gap: 28px;
+  }
+  .coach-workspace.coach-page:has(> .coach-review-bar) .coach-action-list li {
+    border-top: 0;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+}
+.coach-pending-actions {
+  display: inline-flex;
+  gap: 4px;
+}
+/* A renewed link sits under its invitation, ready to copy. */
+.coach-pending-link {
+  grid-column: 2 / -1;
+  display: flex;
+  gap: 8px;
+}
+.coach-pending-link input {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
 }

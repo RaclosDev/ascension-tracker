@@ -1,3 +1,4 @@
+import { formatNumber } from '../../utils/formatNumber';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
@@ -44,7 +45,7 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
     const initial = todayWeight ?? recentWeight;
     if (initial === undefined) return;
     seeded.current = true;
-    setQuickWeight((current) => (current === '' ? initial.toString() : current));
+    setQuickWeight((current) => (current === '' ? initial.toString().replace('.', ',') : current));
   }, [todayWeight, recentWeight]);
 
   const invalidateQueries = useCallback(() => {
@@ -58,7 +59,7 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
     try {
       if (previous === undefined) await api.delete(`/weights/${date}`);
       else await api.post('/weights', { date, weight: previous });
-      setQuickWeight(previous === undefined ? '' : previous.toString());
+      setQuickWeight(previous === undefined ? '' : previous.toString().replace('.', ','));
       invalidateQueries();
       toast.success(previous === undefined ? 'Peso eliminado' : `Peso restaurado: ${previous} kg`);
     } catch {
@@ -183,7 +184,9 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
               value={quickWeight}
               onChange={(e) => setQuickWeight(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && saveWeight()}
-              placeholder={hasTodayWeight && todayWeight ? todayWeight.toFixed(2) : '00.00'}
+              placeholder={
+                hasTodayWeight && todayWeight ? todayWeight.toFixed(2).replace('.', ',') : '00,00'
+              }
               disabled={isPending}
             />
             <span className="weigh-in-unit" aria-hidden="true">
@@ -214,13 +217,13 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
           {yesterdayWeight !== undefined ? (
             <>
               <span>
-                Anterior <span className="tabular-nums">{yesterdayWeight.toFixed(2)} kg</span>
+                Anterior <span className="tabular-nums">{formatNumber(yesterdayWeight, 2)} kg</span>
               </span>
               {DeltaIcon !== null && deltaVsYesterday !== null && (
                 <span className="weigh-in-delta tabular-nums" style={{ color: deltaColor }}>
                   <DeltaIcon size={13} aria-hidden="true" />
                   {deltaVsYesterday > 0 ? '+' : ''}
-                  {deltaVsYesterday.toFixed(2)} kg
+                  {formatNumber(deltaVsYesterday, 2)} kg
                 </span>
               )}
             </>
@@ -258,7 +261,9 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
             <span className="flex items-center gap-1">
               <Calendar size={11} aria-hidden="true" /> {capitalizeFirst(todayLabel)}
             </span>
-            {yesterdayWeight !== undefined && <span>Ayer: {yesterdayWeight.toFixed(2)} kg</span>}
+            {yesterdayWeight !== undefined && (
+              <span>Ayer: {formatNumber(yesterdayWeight, 2)} kg</span>
+            )}
             {DeltaIcon !== null && deltaVsYesterday !== null && (
               <span
                 className="flex items-center gap-0.5 font-semibold tabular-nums"
@@ -266,7 +271,7 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
               >
                 <DeltaIcon size={12} aria-hidden="true" />
                 {deltaVsYesterday > 0 ? '+' : ''}
-                {deltaVsYesterday.toFixed(2)} kg
+                {formatNumber(deltaVsYesterday, 2)} kg
               </span>
             )}
           </div>
@@ -293,7 +298,9 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
               value={quickWeight}
               onChange={(e) => setQuickWeight(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && saveWeight()}
-              placeholder={hasTodayWeight && todayWeight ? todayWeight.toFixed(2) : '00.00'}
+              placeholder={
+                hasTodayWeight && todayWeight ? todayWeight.toFixed(2).replace('.', ',') : '00,00'
+              }
               disabled={isPending}
             />
             <span

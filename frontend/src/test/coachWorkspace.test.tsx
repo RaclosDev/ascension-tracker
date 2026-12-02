@@ -130,7 +130,7 @@ describe('Espacio del entrenador', () => {
     );
     fireEvent.click(screen.getByRole('link', { name: 'Ver todos los seguimientos' }));
     expect(await screen.findByText('2 por responder')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Pendiente del atleta/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Esperando al atleta/ }));
     expect(await screen.findByText('2 semanas sin seguimiento')).toBeInTheDocument();
   });
 
@@ -185,10 +185,10 @@ describe('Espacio del entrenador', () => {
     const search = await screen.findByRole('searchbox');
     act(() => {
       fireEvent.change(search, { target: { value: 'Bruno' } });
-      fireEvent.click(screen.getByRole('button', { name: /Pendiente del atleta/ }));
+      fireEvent.click(screen.getByRole('button', { name: /Esperando al atleta/ }));
     });
     expect(await screen.findByRole('searchbox')).toHaveValue('Bruno');
-    expect(screen.getByRole('button', { name: /Pendiente del atleta/ })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: /Esperando al atleta/ })).toHaveAttribute(
       'aria-pressed',
       'true',
     );

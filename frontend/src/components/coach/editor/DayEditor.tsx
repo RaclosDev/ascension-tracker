@@ -21,6 +21,7 @@ export function DayEditor({
   label,
   compact = false,
   flat = false,
+  fold = false,
   day,
   weeks,
   onChange,
@@ -32,6 +33,8 @@ export function DayEditor({
   compact?: boolean;
   /** Always-open card without the collapsible summary: the week editor shows one day at a time. */
   flat?: boolean;
+  /** Each exercise is one line that opens on demand: a whole session fits a screen. */
+  fold?: boolean;
   day: ProgramDay;
   weeks: number;
   onChange: (change: (day: ProgramDay) => ProgramDay) => void;
@@ -105,6 +108,7 @@ export function DayEditor({
                       <ExerciseRow
                         drag={drag}
                         index={i}
+                        compact={fold}
                         exercise={exercise}
                         onChange={(next) =>
                           setExercises((list) => list.map((e, j) => (j === i ? next : e)))

@@ -20,7 +20,7 @@ test('coach tour opens real screens under the deployed framing policy', async ({
     await route.fulfill({ response, headers: { ...response.headers(), ...headers } });
   });
   await page.goto('/entrenador');
-  await page.getByRole('button', { name: 'Empezar guía interactiva' }).click();
+  await page.getByRole('button', { name: /^Completo · \d+ pasos$/ }).click();
   await expect(page.getByRole('button', { name: 'Siguiente', exact: true })).toBeEnabled({
     timeout: 20000,
   });

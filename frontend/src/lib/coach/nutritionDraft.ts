@@ -17,7 +17,7 @@ export const NUTRITION_DAYS = [
 ] as const;
 export const NUTRITION_MACROS = [
   { key: 'protein', label: 'Proteína' },
-  { key: 'carbs', label: 'Carbohidratos' },
+  { key: 'carbs', label: 'Hidratos' },
   { key: 'fat', label: 'Grasa' },
 ] as const;
 export const MAX_MEALS = 20;

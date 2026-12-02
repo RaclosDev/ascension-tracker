@@ -2,14 +2,22 @@ import '../styles/coach-quick-view.css';
 import { Suspense } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
-import { apiErrorMessage, personName, useCoachClient, type CoachClient } from '../lib/coach/api';
+import {
+  apiErrorMessage,
+  isGone,
+  personName,
+  useCoachClient,
+  type CoachClient,
+} from '../lib/coach/api';
 import { AthleteShell, useAthleteLinks, useAthleteViews } from '../components/coach/AthleteShell';
 import { ClientManagement } from '../components/coach/ClientManagement';
 import { CheckinsSection } from '../components/coach/CheckinsSection';
 import { SectionSkeleton } from '../components/coach/SectionSkeleton';
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
+import { Skeleton } from '../components/ui/skeleton';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import '../styles/coach-workspace.css';
+import '../styles/coach-primitives.css';
 import '../styles/coach-student.css';
 
 const ClientProgress = lazyWithRetry(() => import('../components/coach/ClientProgress'));
@@ -29,15 +37,30 @@ export default function CoachClientPage() {
     <div className="coach-page coach-workspace coach-student athlete-page">
       {link ? (
         <AthleteSections link={link} />
+      ) : clients.isPending ? (
+        // The file's own frame while it loads: rail on the left, section on the right, so
+        // nothing jumps sideways when the athlete arrives.
+        <div className="athlete-frame" role="status" aria-label="Cargando ficha…">
+          <aside className="athlete-rail" aria-hidden="true">
+            <Skeleton className="h-6 w-32" />
+            <Skeleton className="h-10" />
+            <Skeleton className="h-40" />
+            <Skeleton className="h-24" />
+          </aside>
+          <div className="athlete-main">
+            <div className="flex flex-col gap-3 pt-2">
+              <Skeleton className="h-10" />
+              <Skeleton className="h-64" />
+            </div>
+          </div>
+        </div>
       ) : (
         <>
           <Link to={back.to} className="coach-back-link">
             <ArrowLeft size={16} aria-hidden />
             {back.label}
           </Link>
-          {clients.isPending ? (
-            <p role="status">Cargando ficha…</p>
-          ) : clients.isError ? (
+          {clients.isError && !isGone(clients.error) ? (
             <section className="card">
               <h1>Ficha no disponible</h1>
               <p>{apiErrorMessage(clients.error, 'No se pudo cargar la ficha del atleta.')}</p>
@@ -61,7 +84,10 @@ function AthleteSections({ link }: { link: CoachClient }) {
   const { sectionHref, recordHref, viewHref } = useAthleteLinks(linkId);
   const views = useAthleteViews(link);
   // Planning is where a coach spends the time; the summary covers athletes without that permission.
-  const asked = params.get('seccion') ?? (link.permissions.training ? 'semana' : 'progreso');
+  const asked =
+    params.get('seccion') ??
+    ['semana', 'nutricion', 'progreso'].find((id) => views.has(id) && !views.locked(id)) ??
+    'progreso';
   // The summary now opens inside Progreso; old links keep working.
   const section = asked === 'resumen' ? 'metricas' : asked;
   const open = (id: string) => section === id && views.has(id) && !views.locked(id);
@@ -91,15 +117,15 @@ function AthleteSections({ link }: { link: CoachClient }) {
           {open('metricas') && (
             <ClientMetrics link={link} sectionHref={sectionHref} recordHref={recordHref} />
           )}
-          {open('revisiones') && <CheckinsSection link={link} />}
+          {open('revisiones') && <CheckinsSection key={link.linkId} link={link} />}
           {open('gestion') && <ClientManagement link={link} />}
           {views.locked(section) && (
             <section className="card athlete-locked">
               <h2>{personName(link.client)} aún no comparte su nutrición contigo</h2>
               <p>
                 El servicio de nutrición está contratado, pero falta su permiso. Se concede desde su
-                aplicación, en Ajustes → Entrenador, marcando «Nutrición» y «Pautar
-                nutrición». En cuanto lo haga, aquí verás su pauta y sus comidas registradas.
+                aplicación, en Ajustes → Entrenador, marcando «Nutrición» y «Pautar nutrición». En
+                cuanto lo haga, aquí verás su pauta y sus comidas registradas.
               </p>
               <Link to={sectionHref('gestion')} className="btn btn-secondary mt-3">
                 Ver servicios y permisos
@@ -108,8 +134,12 @@ function AthleteSections({ link }: { link: CoachClient }) {
           )}
           {!views.has(section) && (
             <section className="card">
-              <h2>Sección no disponible</h2>
-              <p>Esta sección no está disponible con los permisos actuales.</p>
+              <h2>{views.known(section) ? 'Sección no disponible' : 'Esta sección no existe'}</h2>
+              <p>
+                {views.known(section)
+                  ? 'Tu atleta no comparte estos datos o el servicio no está acordado.'
+                  : 'El enlace apunta a una sección que ya no está en la ficha.'}
+              </p>
               <Link to={sectionHref('progreso')} className="btn btn-secondary mt-3">
                 Ir a progreso
               </Link>

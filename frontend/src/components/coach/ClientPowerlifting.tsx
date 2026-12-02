@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Settings } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useSessionDraft } from '../../hooks/useSessionDraft';
+import { DecimalInput } from '../ui/decimal-input';
 import { apiErrorMessage } from '../../lib/coach/api';
 import {
   isSavedPowerProfile,
@@ -15,6 +16,8 @@ import {
   type SavedPowerProfile,
 } from '../../lib/coach/powerlifting';
 import { meetTotals, usePowerMeets } from '../../lib/coach/powerMeets';
+import { percentWeeks, useRefreshLoads } from '../../lib/coach/blocks';
+import { confirmAction } from '../../lib/confirmation';
 import { QueryErrorNotice } from '../QueryErrorNotice';
 import { bestMark, PowerMarksEditor } from './PowerMarksEditor';
 import { PowerMeets } from './PowerMeets';
@@ -23,6 +26,7 @@ import { PowerExerciseMappings } from './PowerExerciseMappings';
 import { Select } from '@/components/ui/select';
 import { formatShortDate, todayIso } from '@/components/ui/date-picker';
 import '../../styles/coach-powerlifting.css';
+import { formatAmount, formatNumber } from '../../utils/formatNumber';
 
 // Cada apartado en su pestaña; Ajustes va aparte, como botón, porque se toca poco.
 const VIEWS = [
@@ -103,7 +107,9 @@ export default function ClientPowerlifting({
       </div>
       <div className="athlete-manage-panel pw-panel">
         {query.isPending ? (
-          <p role="status">Cargando perfil de powerlifting…</p>
+          <p role="status" className="state-loading">
+            Cargando perfil de powerlifting…
+          </p>
         ) : query.isError ? (
           <QueryErrorNotice pending={query.isFetching} retry={() => void query.refetch()} />
         ) : view === 'competiciones' ? (
@@ -150,6 +156,25 @@ function PowerForm({
   const stale = value.version !== saved.version;
   const set = (patch: Partial<PowerProfile>) =>
     draft.setValue({ ...value, profile: { ...profile, ...patch } });
+  const refresh = useRefreshLoads(saved.linkId);
+  // Published weeks keep the kilos worked out when they were published: a new maximum asks about them.
+  const offerRefresh = async () => {
+    const weeks = await percentWeeks(saved.linkId).catch(() => []);
+    if (weeks.length === 0) return;
+    const list = weeks.map((week) => formatShortDate(week)).join(', ');
+    const asked = await confirmAction({
+      title: 'Recalcular las semanas publicadas',
+      description: `${weeks.length === 1 ? 'La semana del' : 'Las semanas del'} ${list} ${weeks.length === 1 ? 'está publicada' : 'están publicadas'} en porcentajes con los kilos del TM anterior. ¿Recalcular sus kilos con el TM nuevo? Tu atleta verá las cargas nuevas; lo que ya ha entrenado no cambia.`,
+      confirmLabel: 'Recalcular kilos',
+      destructive: false,
+    });
+    if (!asked) return;
+    refresh.mutate(undefined, {
+      onSuccess: () => toast.success('Kilos recalculados con el TM nuevo'),
+      onError: (cause) =>
+        toast.error(apiErrorMessage(cause, 'No se pudieron recalcular los kilos')),
+    });
+  };
   return (
     <form
       className="pw-form"
@@ -157,10 +182,15 @@ function PowerForm({
         e.preventDefault();
         if (!canEdit || stale || save.isPending) return;
         setError(null);
+        const maxChanged = POWER_LIFTS.some(
+          (lift) =>
+            value.profile.trainingMax[MAX_KEYS[lift]] !== saved.profile.trainingMax[MAX_KEYS[lift]],
+        );
         save.mutate(value, {
           onSuccess: () => {
             draft.clear();
             toast.success('Perfil de powerlifting guardado');
+            if (maxChanged) void offerRefresh();
           },
           onError: (cause) =>
             setError(apiErrorMessage(cause, 'No se pudo guardar. Conservamos tu borrador.')),
@@ -262,7 +292,7 @@ function MarksStrip({ linkId, profile }: { linkId: string; profile: PowerProfile
   if (bests.every((b) => !b)) return null;
   const sum = bests.reduce((acc, b) => acc + (b?.kg ?? 0), 0);
   const target = next?.content.targetTotal ?? planned;
-  const kg = (n: number) => n.toLocaleString('es-ES', { maximumFractionDigits: 2 });
+  const kg = (n: number) => formatNumber(n, 2);
   return (
     <div className="pw-strip">
       <p className="pw-strip-total">
@@ -316,18 +346,14 @@ function PowerSummary({
             <label key={lift} className="pw-tm-field">
               <span>{POWER_LABELS[lift]}</span>
               <span className="pw-tm-input">
-                <input
-                  type="number"
-                  min="0.01"
-                  max="1500"
-                  step="0.01"
+                <DecimalInput
                   placeholder="—"
-                  value={profile.trainingMax[MAX_KEYS[lift]] ?? ''}
-                  onChange={(e) =>
+                  value={profile.trainingMax[MAX_KEYS[lift]]}
+                  onChange={(value) =>
                     set({
                       trainingMax: {
                         ...profile.trainingMax,
-                        [MAX_KEYS[lift]]: e.target.value === '' ? null : Number(e.target.value),
+                        [MAX_KEYS[lift]]: value,
                       },
                     })
                   }
@@ -340,6 +366,11 @@ function PowerSummary({
         <p className="pw-hint">
           La referencia con la que programas las cargas. Puede no coincidir con el 1RM real.
         </p>
+        {POWER_LIFTS.some((lift) => (profile.trainingMax[MAX_KEYS[lift]] ?? 0) > 450) && (
+          <p className="pw-hint" role="status" data-warn>
+            Hay un TM por encima de 450 kg: revisa que no sobre una cifra antes de guardar.
+          </p>
+        )}
       </section>
       <section className="card pw-card" aria-labelledby="pw-best-title">
         <div className="pw-card-head">
@@ -358,7 +389,7 @@ function PowerSummary({
             return (
               <div key={lift}>
                 <dt>{POWER_LABELS[lift]}</dt>
-                <dd>{best ? `${best.kg.toLocaleString('es')} kg` : '—'}</dd>
+                <dd>{best ? `${formatNumber(best.kg, 2)} kg` : '—'}</dd>
                 <dd className="pw-best-meta">
                   {best
                     ? `${shortDate(best.date)} · ${best.context === 'COMPETITION' ? 'competición' : 'entreno'}`
@@ -377,7 +408,7 @@ function PowerSummary({
           </Link>
         </div>
         {meets.isPending ? (
-          <p className="pw-hint">Cargando…</p>
+          <p className="pw-hint state-loading">Cargando…</p>
         ) : next ? (
           <div className="pw-next">
             <strong>{next.content.name}</strong>
@@ -386,9 +417,9 @@ function PowerSummary({
             </span>
             <span className="pw-hint">
               {next.content.targetTotal
-                ? `Objetivo de total: ${next.content.targetTotal} kg`
+                ? `Objetivo de total: ${formatAmount(next.content.targetTotal)} kg`
                 : 'Sin total objetivo'}
-              {planned ? ` · Intentos previstos: ${planned} kg` : ''}
+              {planned ? ` · Intentos previstos: ${formatAmount(planned)} kg` : ''}
             </span>
           </div>
         ) : (

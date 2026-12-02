@@ -10,6 +10,8 @@ export interface DashboardData {
   // Current weight minus start weight (WeightService): negative means weight lost.
   totalLost: number;
   remaining: number;
+  /** What the progress is measured against: on the coach's side, the goal they agreed. */
+  goalWeight?: number | null;
   progress: number;
   estimatedDate: string;
   avgWeeklyChange: number;
@@ -95,7 +97,6 @@ export interface FoodLog {
   fat: number;
   portionsJson?: string;
 }
-
 
 export interface SavedFood {
   id?: number;

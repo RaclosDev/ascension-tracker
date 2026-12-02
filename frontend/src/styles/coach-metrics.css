@@ -47,7 +47,7 @@
   align-items: center;
   gap: 8px;
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -57,7 +57,7 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: 0.82rem;
+  font-size: var(--fs-meta);
   font-weight: 600;
   color: var(--text-secondary);
   text-decoration: none;
@@ -69,7 +69,7 @@
 .metrics-figure {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 0.95rem;
+  font-size: var(--fs-strong);
 }
 .metrics-figure strong {
   font-family: var(--font-display);
@@ -81,7 +81,7 @@
 }
 .metrics-caption {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   color: var(--text-secondary);
 }
 .metrics-empty {
@@ -96,7 +96,7 @@
   margin: 0;
 }
 .metrics-facts dt {
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -104,7 +104,7 @@
 }
 .metrics-facts dd {
   margin: 2px 0 0;
-  font-size: 1.05rem;
+  font-size: var(--fs-title);
   font-weight: 700;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
@@ -134,14 +134,14 @@
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--text-secondary);
 }
 .metrics-goal-head strong {
-  font-size: 1.05rem;
+  font-size: var(--fs-title);
   letter-spacing: 0;
   color: var(--text-primary);
 }
@@ -174,7 +174,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .metrics-key {
@@ -194,6 +194,77 @@
   border-radius: 2px;
   background: var(--accent-primary);
 }
+.metrics-key-goal {
+  width: 16px;
+  margin-left: 12px;
+  border-top: 2px dashed var(--text-secondary);
+}
+/* Period of the weight chart: four small toggles over its top right corner. */
+.metrics-range {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  flex: none !important;
+}
+.metrics-range button {
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: transparent;
+  font-size: var(--fs-meta);
+  color: var(--text-secondary);
+}
+.metrics-range button[aria-pressed='true'] {
+  border-color: var(--text-primary);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.metrics-chart > .metrics-range + * {
+  flex: 1;
+  min-height: 0;
+}
+/* A goal set from the card: the figure, and a quiet link to change it. */
+.metrics-goal-set {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+.metrics-goal-edit {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  color: var(--text-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.metrics-goal-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+.metrics-goal-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--fs-meta);
+  color: var(--text-secondary);
+}
+.metrics-goal-input {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.metrics-goal-input input {
+  width: 96px;
+}
+.metrics-goal-form .metrics-caption {
+  flex-basis: 100%;
+}
 .metrics-chart-wait {
   border-radius: 8px;
   background: var(--bg-secondary);
@@ -206,14 +277,14 @@
   border: 1px solid var(--border-medium);
   border-radius: 8px;
   background: var(--bg-card, var(--bg-primary));
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .metrics-tip span::first-letter {
   text-transform: uppercase;
 }
 .metrics-tip strong {
-  font-size: 0.95rem;
+  font-size: var(--fs-strong);
   color: var(--text-primary);
 }
 
@@ -230,7 +301,7 @@
   grid-auto-columns: minmax(0, 1fr);
   gap: 6px;
   height: 110px;
-  margin: 14px 0 0;
+  margin: 22px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -250,9 +321,35 @@
 .metrics-bars li[data-current] span {
   background: var(--accent-primary);
 }
+/* The week's figure on its bar: 7.483 and 10.330 no longer read as the same height. */
+/* The bar is measured against its own track, not the column with the date under it: 7.483
+   against 10.330 reads as the 72 % it is. */
+.metrics-bars-track {
+  font-style: normal;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.metrics-bars-track span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+.metrics-bars b {
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 0;
+  right: 0;
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
 .metrics-bars small {
   overflow: hidden;
-  font-size: 0.68rem;
+  font-size: var(--fs-micro);
   text-align: center;
   white-space: nowrap;
   color: var(--text-secondary);
@@ -274,7 +371,7 @@
   max-height: 30px;
   border-radius: 6px;
   background: var(--bg-secondary);
-  font-size: 0.66rem;
+  font-size: var(--fs-micro);
   font-weight: 600;
   text-transform: uppercase;
   color: var(--text-secondary);
@@ -291,5 +388,13 @@
   }
   .metrics-chart {
     height: 220px;
+  }
+}
+
+/* While its figures load the weight card already has the height it will take, so the cards
+   under it do not drop when they arrive. */
+@media (min-width: 1024px) {
+  .metrics-weight[aria-busy] {
+    min-height: 370px;
   }
 }

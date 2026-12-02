@@ -2,6 +2,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import React, { useRef, useState, type ReactNode } from 'react';
 import { Trash2, Scale, Footprints, Apple, X } from 'lucide-react';
 import { TrackingModalData } from '../../types/tracking';
+import { formatNumber } from '../../utils/formatNumber';
 import { capitalizeFirst } from '../../utils/dateHelper';
 import {
   AlertDialog,
@@ -28,6 +29,8 @@ interface TrackingEntryModalProps {
   onSave: () => void;
   onDelete: () => void;
   onClose: () => void;
+  /** Daily steps a coach asked for, shown under the steps field. */
+  stepGoal?: { steps: number; coach: string } | null;
 }
 
 export const TrackingEntryModal: React.FC<TrackingEntryModalProps> = ({
@@ -43,6 +46,7 @@ export const TrackingEntryModal: React.FC<TrackingEntryModalProps> = ({
   onSave,
   onDelete,
   onClose,
+  stepGoal,
 }) => {
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const previousFocus = useRef<HTMLElement | null>(null);
@@ -107,7 +111,11 @@ export const TrackingEntryModal: React.FC<TrackingEntryModalProps> = ({
               value={modalWeight}
               onChange={onWeightChange}
               deltas={weightDeltas}
-              format={(step) => (step > 0 ? `+${step.toFixed(2)}` : step.toFixed(2))}
+              format={(step) =>
+                step > 0
+                  ? `+${step.toFixed(2).replace('.', ',')}`
+                  : step.toFixed(2).replace('.', ',')
+              }
               short={(step) =>
                 `${step > 0 ? '+' : '−'}${String(Math.abs(step)).replace(/^0\./, '.')}`
               }
@@ -138,6 +146,7 @@ export const TrackingEntryModal: React.FC<TrackingEntryModalProps> = ({
               ariaUnit=""
               onDelta={(step) => onDeltaAdjust('steps', step)}
             />
+            <CoachStepGoal goal={stepGoal} />
 
             <p className="te-kcal">
               <Apple size={16} aria-hidden="true" />
@@ -246,6 +255,16 @@ type MetricStepperProps = {
   ariaUnit: string;
   onDelta: (step: number) => void;
 };
+
+/** The daily steps a coach asked for, under the steps the athlete is logging. */
+function CoachStepGoal({ goal }: { goal?: { steps: number; coach: string } | null }) {
+  if (!goal) return null;
+  return (
+    <p className="te-goal">
+      Objetivo de {goal.coach}: <strong>{formatNumber(goal.steps)} pasos al día</strong>
+    </p>
+  );
+}
 
 /** One metric: the figure in the middle, the small steps down on the left and up on the right. */
 function MetricStepper({

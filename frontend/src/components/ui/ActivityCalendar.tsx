@@ -31,6 +31,10 @@ export function ActivityCalendar({
   });
   const previousMonth = addMonths(month, -1);
   const latestMonth = month >= startOfMonth(today);
+  // A month with nothing logged would be half the card of blank days: it only shows once it has data.
+  const previousKey = getLocalDateString(previousMonth).slice(0, 7);
+  const showPrevious = [...values.keys()].some((date) => date.startsWith(previousKey));
+  const months = showPrevious ? [previousMonth, month] : [month];
   const maxValue = Math.max(1, ...values.values());
 
   return (
@@ -44,8 +48,12 @@ export function ActivityCalendar({
           <ChevronLeft size={20} aria-hidden="true" />
         </button>
         <h4 aria-live="polite">
-          {capitalizeFirst(format(previousMonth, 'MMM yyyy', { locale: es }))}
-          <span aria-hidden="true"> – </span>
+          {showPrevious && (
+            <>
+              {capitalizeFirst(format(previousMonth, 'MMM yyyy', { locale: es }))}
+              <span aria-hidden="true"> – </span>
+            </>
+          )}
           {capitalizeFirst(format(month, 'MMM yyyy', { locale: es }))}
         </h4>
         <button
@@ -59,8 +67,9 @@ export function ActivityCalendar({
       </div>
       <div
         className={`activity-calendar-months${onSelect ? ' activity-calendar-months-interactive' : ''}`}
+        data-single={showPrevious ? undefined : ''}
       >
-        {[previousMonth, month].map((start) => (
+        {months.map((start) => (
           <div key={getLocalDateString(start)}>
             <h5>{capitalizeFirst(format(start, 'MMMM yyyy', { locale: es }))}</h5>
             <div className="activity-calendar-days">

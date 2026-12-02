@@ -21,10 +21,12 @@ import { AthleteCalendar } from './calendar/AthleteCalendar';
 import { WeekReview } from './WeekReview';
 import { WeekEditor } from './WeekEditor';
 import { BlockView } from './BlockView';
-import { AthleteAvoided, AthleteEffort } from './editor/prescribing';
+import { AthleteAvoided, AthleteEffort, AthleteMaxes } from './editor/prescribing';
+import { usePowerProfile } from '@/lib/coach/powerlifting';
 import { DatePicker } from '@/components/ui/date-picker';
 
 const NONE: AvoidedExercise[] = [];
+const NO_MAXES = {};
 
 /** The calendar keeps its place while the plan of the week that was just opened arrives. */
 function PendingCalendar({
@@ -77,6 +79,8 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
       { replace },
     );
   const { recordHref } = useAthleteLinks(link.linkId);
+  const power = usePowerProfile(link.linkId, link.permissions.training);
+  const maxes = power.data?.profile?.trainingMax ?? NO_MAXES;
   const requested = params.get('semana');
   const selected =
     requested && /^\d{4}-\d{2}-\d{2}$/.test(requested) && !Number.isNaN(Date.parse(requested))
@@ -99,7 +103,7 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
   // On a wide screen the open day takes the room and the calendar folds into a strip of days;
   // the coach can go back to the calendar, and it survives changing day or week.
   const [wide, setWide] = useState(
-    () => window.matchMedia?.('(min-width: 1100px)').matches ?? false,
+    () => window.matchMedia?.('(min-width: 900px)').matches ?? false,
   );
   const pick = (week: string, next: number | null) => {
     if (week > shiftWeek(weekDate(), 52)) return;
@@ -167,7 +171,7 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
         value={view}
         onChange={setView}
         options={[
-          { value: 'prepare', label: 'Calendario' },
+          { value: 'prepare', label: 'Semana' },
           { value: 'block', label: 'Bloque' },
           { value: 'review', label: 'Revisar lo hecho' },
         ]}
@@ -226,17 +230,19 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
       )}
     </div>
   );
+  // Outside the editor the toolbar wears the same bar, so the tabs never move between views.
+  const bar = <header className="week-bar">{toolbar}</header>;
   if (view === 'block')
     return (
       <div className="coach-planning-workspace flex flex-col gap-4">
         <AthleteEffort.Provider value={link.setup?.effortMethod ?? null}>
-          <BlockView link={link} lead={toolbar} onOpenWeek={openWeek} />
+          <BlockView link={link} lead={bar} onOpenWeek={openWeek} />
         </AthleteEffort.Provider>
       </div>
     );
   return (
     <div className="coach-planning-workspace flex flex-col gap-4">
-      {!ready && toolbar}
+      {!ready && bar}
       {assignments.isPending || draft.isPending || (fromProgram && programPlan.isPending) ? (
         <PendingCalendar link={link} from={from} focus={planningWeek} onSelect={pick} />
       ) : assignments.isError || draft.isError ? (
@@ -260,24 +266,26 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
           </div>
           <div hidden={view !== 'prepare'}>
             <AthleteEffort.Provider value={link.setup?.effortMethod ?? null}>
-              <AthleteAvoided.Provider value={link.notes?.avoidedExercises ?? NONE}>
-                <WeekEditor
-                  key={`${link.linkId}:${planningWeek}`}
-                  saved={saved!}
-                  source={previous}
-                  programWeek={programWeek}
-                  programGoesOn={programGoesOn}
-                  canEdit={link.permissions.editTraining && planningWeek >= weekDate()}
-                  reload={() => draft.refetch()}
-                  lead={toolbar}
-                  link={link}
-                  from={from}
-                  day={day === undefined ? openingDay(saved!) : day}
-                  onSelect={pick}
-                  wide={wide}
-                  onWide={setWide}
-                />
-              </AthleteAvoided.Provider>
+              <AthleteMaxes.Provider value={maxes}>
+                <AthleteAvoided.Provider value={link.notes?.avoidedExercises ?? NONE}>
+                  <WeekEditor
+                    key={`${link.linkId}:${planningWeek}`}
+                    saved={saved!}
+                    source={previous}
+                    programWeek={programWeek}
+                    programGoesOn={programGoesOn}
+                    canEdit={link.permissions.editTraining && planningWeek >= weekDate()}
+                    reload={() => draft.refetch()}
+                    lead={toolbar}
+                    link={link}
+                    from={from}
+                    day={day === undefined ? openingDay(saved!) : day}
+                    onSelect={pick}
+                    wide={wide}
+                    onWide={setWide}
+                  />
+                </AthleteAvoided.Provider>
+              </AthleteMaxes.Provider>
             </AthleteEffort.Provider>
           </div>
         </div>

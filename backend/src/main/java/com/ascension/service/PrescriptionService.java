@@ -24,24 +24,39 @@ public class PrescriptionService {
         String profile = jdbc.queryForList("SELECT content::text FROM coach_powerlifting_profiles WHERE link_id = ?",
                 String.class, linkId).stream().findFirst().orElse("{}");
         var maxes = JSON.readTree(profile).path("trainingMax");
+        // An athlete the coach trains without an effort target gets no RPE or RIR, wherever the sessions came from.
+        boolean noEffort = jdbc.queryForList("SELECT coaching_setup->>'effortMethod' FROM coach_clients WHERE id = ?",
+                String.class, linkId).stream().anyMatch("NONE"::equals);
         List<Day> days = program.days().stream().map(day -> new Day(day.week(), day.dayIndex(), day.name(), day.notes(),
                 day.exercises().stream().map(e -> {
                     Prescription p = e.prescription();
-                    if (p == null) return e;
-                    Prescription resolved = new Prescription(resolve(p.load(), maxes), p.sets() == null ? null : p.sets().stream()
-                            .map(s -> new SetTarget(s.kind(), s.reps(), s.rpe(), s.rir(), resolve(s.load(), maxes), s.notes(), s.repsMax())).toList());
+                    Prescription resolved = p == null ? null : new Prescription(resolve(p.load(), maxes), p.sets() == null ? null : p.sets().stream()
+                            .map(s -> new SetTarget(s.kind(), s.reps(), noEffort ? null : s.rpe(), noEffort ? null : s.rir(),
+                                    resolve(s.load(), maxes), s.notes(), s.repsMax())).toList());
+                    if (p == null && !noEffort) return e;
                     return new Exercise(e.exerciseId(), e.exerciseName(), e.variantGrip(), e.variantMachine(), e.sets(),
-                            e.repsMin(), e.repsMax(), e.targetRpe(), e.targetRir(), e.restSeconds(), e.loadHint(),
-                            e.supersetGroup(), e.notes(), resolved);
+                            e.repsMin(), e.repsMax(), noEffort ? null : e.targetRpe(), noEffort ? null : e.targetRir(),
+                            e.restSeconds(), e.loadHint(), e.supersetGroup(), e.notes(), resolved);
                 }).toList())).toList();
         return new Program(program.id(), program.name(), program.notes(), program.weeks(), days, program.updatedAt(), program.status());
+    }
+
+    private static String liftName(String lift) {
+        if (lift == null) return "cada básico";
+        return switch (lift) {
+            case "squat" -> "sentadilla";
+            case "bench" -> "banca";
+            case "deadlift" -> "peso muerto";
+            default -> lift;
+        };
     }
 
     private static Load resolve(Load load, tools.jackson.databind.JsonNode maxes) {
         if (load == null) return null;
         if ("KG".equals(load.mode())) return new Load("KG", load.amount(), load.unit(), null, null, null, load.amount(), null);
         if (load.lift() == null || !maxes.path(load.lift()).isNumber() || maxes.path(load.lift()).asDouble() <= 0)
-            throw new InvalidInputException("Define el training max de " + (load.lift() == null ? "cada básico" : load.lift()) + " en Powerlifting antes de publicar porcentajes.");
+            throw new InvalidInputException("Falta el training max de " + liftName(load.lift())
+                    + ": ponlo en Powerlifting › Resumen (se activa en Ajustes del atleta › Especialidad) antes de publicar porcentajes.");
         BigDecimal reference = maxes.path(load.lift()).decimalValue();
         BigDecimal step = load.increment() == null ? new BigDecimal("2.5") : load.increment();
         BigDecimal kg = reference.multiply(load.amount()).divide(new BigDecimal("100"))

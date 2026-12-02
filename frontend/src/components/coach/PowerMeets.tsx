@@ -4,6 +4,7 @@ import type { PowerProfile } from '../../lib/coach/powerlifting';
 import { meetTotals, newPowerMeet, usePowerMeets } from '../../lib/coach/powerMeets';
 import { QueryErrorNotice } from '../QueryErrorNotice';
 import { PowerMeetForm } from './PowerMeetForm';
+import { formatAmount } from '../../utils/formatNumber';
 
 export function PowerMeets({
   linkId,
@@ -24,7 +25,12 @@ export function PowerMeets({
     else next.delete('competicion');
     setParams(next);
   };
-  if (meets.isPending) return <p role="status">Cargando competiciones…</p>;
+  if (meets.isPending)
+    return (
+      <p role="status" className="state-loading">
+        Cargando competiciones…
+      </p>
+    );
   if (meets.isError)
     return <QueryErrorNotice pending={meets.isFetching} retry={() => void meets.refetch()} />;
   const saved =
@@ -46,6 +52,7 @@ export function PowerMeets({
               canEdit={canEdit}
               reload={() => void meets.refetch()}
               onSaved={choose}
+              others={meets.data}
             />
           ) : (
             <p role="alert">Competición no disponible.</p>
@@ -109,10 +116,10 @@ export function PowerMeets({
                       </span>
                       <span>
                         {totals.actual !== null
-                          ? `${totals.finished ? 'Registrado' : 'Provisional'}: ${totals.actual} kg`
+                          ? `${totals.finished ? 'Registrado' : 'Provisional'}: ${formatAmount(totals.actual)} kg`
                           : 'Sin total registrado'}
                         {meet.content.targetTotal
-                          ? ` · Objetivo: ${meet.content.targetTotal} kg`
+                          ? ` · Objetivo: ${formatAmount(meet.content.targetTotal)} kg`
                           : ''}
                       </span>
                     </button>

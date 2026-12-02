@@ -1,3 +1,4 @@
+import { DAY_TIMES, TIME_ZONES, timeZoneLabel } from '@/lib/coach/timeZones';
 import { confirmAction } from '../../lib/confirmation';
 import { useState } from 'react';
 import toast from 'react-hot-toast';
@@ -28,7 +29,9 @@ export function ProfessionalSettingsEditor({ section }: { section: ProfessionalS
     <section data-tour="professional-settings" className="card">
       <h2>{TITLES[section]}</h2>
       {settings.isPending ? (
-        <p role="status">Cargando ajustes profesionales…</p>
+        <p role="status" className="state-loading">
+          Cargando ajustes profesionales…
+        </p>
       ) : settings.isError ? (
         <QueryErrorNotice pending={settings.isFetching} retry={() => void settings.refetch()} />
       ) : (
@@ -178,38 +181,38 @@ function SettingsForm({
           </div>
           <label className="flex flex-col gap-1">
             Hora del seguimiento inicial
-            <input
-              type="time"
+            <Select
               className="form-input min-h-11"
-              required
               value={value.review.time.slice(0, 5)}
               onChange={(e) => review({ time: e.target.value })}
-            />
+            >
+              {[...new Set([value.review.time.slice(0, 5), ...DAY_TIMES])].sort().map((time) => (
+                <option key={time} value={time}>
+                  {time}
+                </option>
+              ))}
+            </Select>
           </label>
         </div>
         <label className="flex flex-col gap-1">
           Zona horaria de los seguimientos
-          <input
+          <Select
             className="form-input min-h-11"
-            list="professional-timezones"
-            required
-            maxLength={80}
             value={value.review.timeZone}
             onChange={(e) => review({ timeZone: e.target.value })}
-          />
+          >
+            {[
+              ...TIME_ZONES,
+              ...(TIME_ZONES.some((zone) => zone.value === value.review.timeZone)
+                ? []
+                : [{ value: value.review.timeZone, label: timeZoneLabel(value.review.timeZone) }]),
+            ].map((zone) => (
+              <option key={zone.value} value={zone.value}>
+                {zone.label}
+              </option>
+            ))}
+          </Select>
         </label>
-        <datalist id="professional-timezones">
-          {[
-            'Europe/Madrid',
-            'Atlantic/Canary',
-            'America/Mexico_City',
-            'America/Bogota',
-            'America/Argentina/Buenos_Aires',
-            'UTC',
-          ].map((zone) => (
-            <option key={zone} value={zone} />
-          ))}
-        </datalist>
         <p className="coach-description">
           La agenda se fija al crear la invitación. Estos cambios no modifican invitaciones enviadas
           ni atletas actuales. Podrás ajustar cada agenda en la ficha del atleta.

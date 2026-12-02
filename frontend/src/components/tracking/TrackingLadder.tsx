@@ -80,6 +80,7 @@ function DayCells({ week, metrics, onOpenDay }: { week: WeekData } & Omit<Props,
                 return (
                   <span key={m} className="tv-day-value tabular-nums" data-metric={m}>
                     {show(m, value)}
+                    {metrics.length > 1 && value !== null && <small> {UNIT[m]}</small>}
                   </span>
                 );
               })
@@ -157,15 +158,14 @@ export function TrackingLadder({ weeks, metrics, onOpenDay }: Props) {
               <span className="tv-step-when">
                 {current ? 'Esta' : format(monday, 'd MMM', { locale: es })}
               </span>
-              {single && (
-                <span className="tv-step-track" aria-hidden="true">
-                  <span
-                    style={{
-                      width: leadAvg === null ? 0 : `${((leadAvg - min) / (max - min)) * 100}%`,
-                    }}
-                  />
-                </span>
-              )}
+              {/* With several figures the bar still tells the lead one's trend on a wide screen. */}
+              <span className="tv-step-track" aria-hidden="true">
+                <span
+                  style={{
+                    width: leadAvg === null ? 0 : `${((leadAvg - min) / (max - min)) * 100}%`,
+                  }}
+                />
+              </span>
               {metrics.map((m) => {
                 const d = delta(m, week);
                 return (

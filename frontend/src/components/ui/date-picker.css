@@ -161,6 +161,26 @@
   background: currentColor;
 }
 
+/* A typed date, under the month: for a day months away. */
+.ui-date-type {
+  display: block;
+  margin-top: 8px;
+}
+.ui-date-type input {
+  width: 100%;
+  min-height: 32px;
+  padding: 0 8px;
+  border: 1px solid color-mix(in srgb, var(--sheet-ink) 35%, transparent);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--sheet-ink);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.ui-date-type input[aria-invalid='true'] {
+  border-color: var(--danger, #e5484d);
+}
 .ui-date-foot {
   display: flex;
   align-items: center;

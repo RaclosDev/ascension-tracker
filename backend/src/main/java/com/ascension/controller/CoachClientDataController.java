@@ -63,6 +63,7 @@ public class CoachClientDataController {
     private final CoachSessionService sessionService;
     private final com.ascension.service.CoachDayCommentService dayCommentService;
     private final ProgressPhotoService photoService;
+    private final com.ascension.service.CoachSetupService setupService;
 
     @GetMapping("/weights")
     public ResponseEntity<List<WeightEntryDTO>> weights(
@@ -75,7 +76,8 @@ public class CoachClientDataController {
 
     @GetMapping("/weights/dashboard")
     public ResponseEntity<DashboardDTO> weightDashboard(@PathVariable UUID linkId, @AuthenticationPrincipal Jwt jwt) {
-        return read(jwt, linkId, Action.VIEW_WEIGHT, weightService::getDashboard);
+        Double agreed = setupService.agreedGoalWeight(linkId);
+        return read(jwt, linkId, Action.VIEW_WEIGHT, email -> weightService.getDashboard(email, agreed));
     }
 
     @GetMapping("/weights/weekly")

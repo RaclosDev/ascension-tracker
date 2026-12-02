@@ -68,22 +68,27 @@ export default function ClientProgress({
 
   return (
     <>
-      <div
-        className="segmented coach-tracking-toggle"
-        role="toolbar"
-        aria-label="Registros mostrados"
-      >
-        {options.map(({ id, label, icon: Icon }) => (
-          <button
-            key={id}
-            type="button"
-            className="segmented-option"
-            aria-pressed={shows(id)}
-            onClick={() => toggle(id)}
-          >
-            <Icon size={16} aria-hidden /> {label}
-          </button>
-        ))}
+      <div className="athlete-bar">
+        <span className="athlete-bar-label" id="tracking-shown">
+          Mostrar
+        </span>
+        <div
+          className="segmented coach-tracking-toggle"
+          role="group"
+          aria-labelledby="tracking-shown"
+        >
+          {options.map(({ id, label, icon: Icon }) => (
+            <button
+              key={id}
+              type="button"
+              className="segmented-option"
+              aria-pressed={shows(id)}
+              onClick={() => toggle(id)}
+            >
+              <Icon size={16} aria-hidden /> {label}
+            </button>
+          ))}
+        </div>
       </div>
       {(shows('peso') || shows('pasos') || shows('kcal')) && (
         <CoachTracking
@@ -92,6 +97,7 @@ export default function ClientProgress({
           steps={shows('pasos')}
           calories={shows('kcal')}
           weekHref={weekHref}
+          stepGoal={link.setup?.stepGoal}
         />
       )}
     </>

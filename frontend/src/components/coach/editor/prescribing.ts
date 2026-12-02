@@ -5,9 +5,13 @@ import { getExerciseMap, useExerciseCatalog } from '@/lib/workout/exercises';
 import { unitFor, type EffortMethod, type LoadUnit } from '@/lib/coach/prescription';
 import type { AvoidedExercise } from '@/lib/coach/setup';
 import type { ExerciseUse } from '@/lib/coach/exerciseHistory';
+import { competitionLiftOf } from '@/lib/powerlifting';
 
 /** The athlete's own effort method, when it differs from how the coach usually prescribes. */
 export const AthleteEffort = createContext<EffortMethod | null>(null);
+
+/** The training max of each competition lift for the athlete being planned, in kilos. */
+export const AthleteMaxes = createContext<Partial<Record<string, number | null>>>({});
 
 /** Exercises the coach has ruled out for the athlete being planned. */
 export const AthleteAvoided = createContext<AvoidedExercise[]>([]);
@@ -19,6 +23,7 @@ export const AthleteHistory = createContext<ExerciseUse[]>([]);
 export function usePrescribing() {
   const athlete = useContext(AthleteEffort);
   const avoided = useContext(AthleteAvoided);
+  const maxes = useContext(AthleteMaxes);
   const { data: settings } = useProfessionalSettings();
   const { data: catalog } = useExerciseCatalog();
   const { data: custom } = useCustomExercises();
@@ -28,6 +33,15 @@ export function usePrescribing() {
     effort: athlete ?? settings?.effortMethod ?? ('RIR' as EffortMethod),
     unitOf: (exerciseId: string) => unitFor(exercises.get(exerciseId)?.equipment, dumbbell),
     muscleOf: (exerciseId: string) => exercises.get(exerciseId)?.muscle,
+    maxOf: (lift: string) => maxes[lift] ?? null,
+    /**
+     * A competition lift for an athlete with its training max is prescribed in % by default: the
+     * coach no longer switches it by hand, three clicks per lift and week.
+     */
+    percentLiftOf: (exerciseId: string) => {
+      const lift = competitionLiftOf(exerciseId);
+      return lift && maxes[lift] != null ? lift : undefined;
+    },
     avoidedOf: (exerciseId: string) => avoided.find((item) => item.exerciseId === exerciseId),
   };
 }

@@ -8,10 +8,11 @@ import { apiErrorMessage, useClientData, type CoachClient } from '../../lib/coac
 import { useSaveComment, useSaveDayComment, type DayComment } from '../../lib/coach/sessions';
 import type { CompletedWorkout } from '../../lib/workout/types';
 import type { WeekSummary } from '../../types/api';
+import { esNumber, formatNumber } from '../../utils/formatNumber';
 
 const COMMENT_MAX = 1000;
 const capital = (text: string) => text.charAt(0).toLocaleUpperCase('es') + text.slice(1);
-const kg = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
+const kg = esNumber(1);
 
 /**
  * The seven days of a week as the athlete lived them, each open to a comment: on its session when
@@ -108,11 +109,7 @@ export function CheckinWeekDays({ link, week }: { link: CoachClient; week: strin
                     data-empty={kcalDay == null ? '' : undefined}
                   >
                     <dt className="sr-only">Comida</dt>
-                    <dd>
-                      {kcalDay == null
-                        ? '—'
-                        : `${Math.round(kcalDay).toLocaleString('es-ES')} kcal`}
-                    </dd>
+                    <dd>{kcalDay == null ? '—' : `${formatNumber(kcalDay)} kcal`}</dd>
                   </div>
                 )}
                 {body && (
@@ -208,8 +205,13 @@ function CommentBox({
         </button>
       </div>
     ) : (
-      <button type="button" className="checkin-day-add" onClick={() => setDraft('')}>
-        <MessageSquarePlus size={15} aria-hidden /> Comentar el día
+      <button
+        type="button"
+        className="checkin-day-add"
+        title="Comentar el día"
+        onClick={() => setDraft('')}
+      >
+        <MessageSquarePlus size={15} aria-hidden /> <span>Comentar el día</span>
       </button>
     );
 

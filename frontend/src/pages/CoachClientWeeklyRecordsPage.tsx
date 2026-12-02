@@ -12,6 +12,7 @@ import { useClientData, useCoachClient } from '../lib/coach/api';
 import { weekDate, shiftWeek } from '../lib/coach/weeks';
 import type { WeekSummary } from '../types/api';
 import { getLocalDateString } from '../utils/dateHelper';
+import { esNumber } from '../utils/formatNumber';
 
 const records = {
   meals: { title: 'Comidas', endpoint: 'nutrition/calories/weekly', unit: 'kcal' },
@@ -20,7 +21,7 @@ const records = {
 };
 
 type Metric = keyof typeof records;
-const formatAmount = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 });
+const formatAmount = esNumber(2);
 
 export default function CoachClientWeeklyRecordsPage({ metric }: { metric: Metric }) {
   return (
@@ -54,7 +55,9 @@ function WeeklyRecords({ metric }: { metric: Metric }) {
   return (
     <>
       {athlete.isPending ? (
-        <p role="status">Cargando atleta…</p>
+        <p role="status" className="state-loading">
+          Cargando atleta…
+        </p>
       ) : athlete.isError || !link ? (
         <QueryErrorNotice retry={athlete.refetch} pending={athlete.isFetching} />
       ) : (
@@ -111,7 +114,12 @@ function WeeklyRecordGrid({
 }) {
   const { endpoint, unit } = records[metric];
   const query = useClientData<WeekSummary[]>(linkId, endpoint, true);
-  if (query.isPending) return <p role="status">Cargando registros…</p>;
+  if (query.isPending)
+    return (
+      <p role="status" className="state-loading">
+        Cargando registros…
+      </p>
+    );
   if (query.isError) return <QueryErrorNotice retry={query.refetch} pending={query.isFetching} />;
 
   const summary = query.data?.find(({ weekStart }) => weekStart === week);

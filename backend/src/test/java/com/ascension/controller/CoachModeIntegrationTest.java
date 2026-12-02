@@ -133,9 +133,16 @@ class CoachModeIntegrationTest {
                 .andExpect(jsonPath("$.length()").value(0));
         mvc.perform(as(get("/api/coaching/coaches"), client))
                 .andExpect(jsonPath("$.length()").value(0));
+        // The coach keeps a list of who they worked with, and only that.
+        mvc.perform(as(get("/api/coach/clients/former"), coach))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].linkId").value(linkId))
+                .andExpect(jsonPath("$[0].endedAt").exists());
+        mvc.perform(as(get("/api/coach/clients/former"), otherCoach)).andExpect(jsonPath("$.length()").value(0));
 
-        // A fresh invitation can link them again after the old link ended.
+        // A fresh invitation can link them again after the old link ended; then they are current, not former.
         accept(client, invite(coach), BODY_ONLY);
+        mvc.perform(as(get("/api/coach/clients/former"), coach)).andExpect(jsonPath("$.length()").value(0));
     }
 
     @Test
@@ -156,9 +163,18 @@ class CoachModeIntegrationTest {
                 + "(SELECT id FROM users WHERE email = ?)", coach);
         mvc.perform(acceptRequest(client, token, BODY_ONLY)).andExpect(status().isNotFound());
 
-        String revoked = invite(coach);
+        String lost = invite(coach);
         String invitationId = json.readTree(mvc.perform(as(get("/api/coach/invitations"), coach))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get(0).get("id").asString();
+        // A lost link is replaced by a new one: the old one stops working, the invitation stays.
+        mvc.perform(as(post("/api/coach/invitations/{id}/renew", invitationId), notCoach)).andExpect(status().isForbidden());
+        mvc.perform(as(post("/api/coach/invitations/{id}/renew", invitationId), coach())).andExpect(status().isNotFound());
+        String revoked = json.readTree(mvc.perform(as(post("/api/coach/invitations/{id}/renew", invitationId), coach))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(invitationId))
+                .andReturn().getResponse().getContentAsString()).get("token").asString();
+        assertThat(revoked).isNotEqualTo(lost);
+        mvc.perform(as(get("/api/coaching/invitations/{token}", lost), client)).andExpect(status().isNotFound());
+        mvc.perform(as(get("/api/coaching/invitations/{token}", revoked), client)).andExpect(status().isOk());
         mvc.perform(as(delete("/api/coach/invitations/{id}", invitationId), coach)).andExpect(status().isNoContent());
         mvc.perform(acceptRequest(client, revoked, BODY_ONLY)).andExpect(status().isNotFound());
         mvc.perform(as(delete("/api/coach/invitations/{id}", invitationId), coach)).andExpect(status().isNotFound());
@@ -287,7 +303,8 @@ class CoachModeIntegrationTest {
                 {"clientName":"  Ana López ","permissions":{"training":true,"nutrition":true,"body":false,
                  "editTraining":true,"editNutrition":true},
                  "profile":{"sex":"F","age":31,"heightCm":165,"startWeight":64.5,"goalWeight":60,
-                            "activityFactor":1.55,"appModules":"TRAINING_NUTRITION"}}
+                            "activityFactor":1.55,"appModules":"TRAINING_NUTRITION"},
+                 "setup":{"services":{"training":true,"nutrition":true,"progress":true},"reviewed":false}}
                 """;
         String token = json.readTree(mvc.perform(as(post("/api/coach/invitations")
                         .contentType("application/json").content(body), coach))
@@ -307,7 +324,10 @@ class CoachModeIntegrationTest {
                 .andExpect(jsonPath("$.profile.startWeight").value(64.5))
                 .andExpect(jsonPath("$.profile.appModules").value("TRAINING_NUTRITION"));
 
-        accept(client, token, TRAINING_ONLY);
+        String linkId = accept(client, token, TRAINING_ONLY);
+        // The goal weight typed in the invitation is kept as the agreed one on the coach's side.
+        mvc.perform(as(get("/api/coach/clients/{id}", linkId), coach))
+                .andExpect(jsonPath("$.setup.goalWeight").value(60.0));
         Integer leftovers = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM coach_invitations i JOIN users u ON u.id = i.coach_user_id
                 WHERE u.email = ? AND (i.client_name IS NOT NULL OR i.prefill_start_weight IS NOT NULL

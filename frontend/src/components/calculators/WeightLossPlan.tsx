@@ -1,3 +1,4 @@
+import { formatNumber } from '../../utils/formatNumber';
 import { readWeightPlan, persistWeightPlan } from '../../utils/weightPlanPreferences';
 import { useState, useMemo } from 'react';
 import { Footprints, Utensils } from 'lucide-react';
@@ -83,12 +84,12 @@ export default function WeightLossPlan({
     if (ratePct > 1.5) {
       warnings.push({
         level: 'danger',
-        msg: `Ritmo del ${ratePct.toFixed(1)}% semanal: riesgo de pérdida muscular. Aumenta el plazo.`,
+        msg: `Ritmo del ${formatNumber(ratePct, 1)}% semanal: riesgo de pérdida muscular. Aumenta el plazo.`,
       });
     } else if (ratePct > 1) {
       warnings.push({
         level: 'warning',
-        msg: `Ritmo del ${ratePct.toFixed(1)}% semanal: agresivo pero viable si mantienes proteína alta.`,
+        msg: `Ritmo del ${formatNumber(ratePct, 1)}% semanal: agresivo pero viable si mantienes proteína alta.`,
       });
     }
 
@@ -141,7 +142,7 @@ export default function WeightLossPlan({
     if (ratePct > 0.5) {
       warnings.push({
         level: 'warning',
-        msg: `Subir un ${ratePct.toFixed(1)}% semanal es rápido: parte será grasa. Para ganar músculo limpio, alarga el plazo.`,
+        msg: `Subir un ${formatNumber(ratePct, 1)}% semanal es rápido: parte será grasa. Para ganar músculo limpio, alarga el plazo.`,
       });
     }
     return { dailyIntake: tdee + surplus, surplus, weeklyRate, warnings };
@@ -277,7 +278,7 @@ export default function WeightLossPlan({
           >
             <div className="kpi-card" style={{ padding: '16px', textAlign: 'center' }}>
               <div className="kpi-value" style={{ fontSize: '1.3rem' }}>
-                {plan.totalKgToLose.toFixed(1)} kg
+                {formatNumber(plan.totalKgToLose, 1)} kg
               </div>
               <div className="kpi-detail">Total a perder</div>
             </div>

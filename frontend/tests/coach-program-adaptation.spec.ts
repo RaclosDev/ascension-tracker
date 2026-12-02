@@ -107,6 +107,7 @@ for (const width of [390, 1440]) {
       'Ana García',
     );
     await page.getByLabel('Nombre', { exact: true }).fill('Fuerza · adaptación Ana');
+    await page.getByRole('button', { name: 'Serie a serie y opciones de Press banca' }).click();
     const addSet = page.getByRole('button', { name: 'Serie', exact: true });
     await addSet.click();
     await addSet.click();
@@ -127,7 +128,7 @@ for (const width of [390, 1440]) {
     });
     const lastExercise = page
       .getByRole('region', { name: 'Vista previa del programa' })
-      .getByRole('cell', { name: '6–8' })
+      .getByText('5 × 6–8', { exact: false })
       .last();
     await lastExercise.evaluate((element) => element.scrollIntoView({ block: 'center' }));
     await expect(lastExercise).toBeInViewport();

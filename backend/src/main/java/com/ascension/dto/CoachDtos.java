@@ -77,6 +77,10 @@ public final class CoachDtos {
     public record Person(String name, String email, String picture) {
     }
 
+    /** Someone the coach no longer works with: who, and from when to when. Nothing else of theirs. */
+    public record FormerClient(UUID linkId, Person client, Instant since, Instant endedAt) {
+    }
+
     public record CoachClient(UUID linkId, Person client, Permissions permissions, Instant since,
                               CoachSetupDtos.Setup setup, CoachScheduleDtos.Followup followup,
                               CoachSetupDtos.CoachNotes notes) {

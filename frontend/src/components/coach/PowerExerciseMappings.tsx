@@ -35,7 +35,7 @@ export function PowerExerciseMappings({
         Clasifica tus ejercicios personalizados y variantes registrados. Las variantes quedan fuera
         de las marcas de competición salvo que actives su filtro en Seguimiento.
       </p>
-      {query.isPending && <p>Cargando ejercicios registrados…</p>}
+      {query.isPending && <p className="state-loading">Cargando ejercicios registrados…</p>}
       {query.isError && (
         <p role="alert">
           No se pudieron cargar los ejercicios.{' '}

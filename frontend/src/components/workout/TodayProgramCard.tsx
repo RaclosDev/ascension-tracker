@@ -1,3 +1,4 @@
+import { programTitle } from '../../lib/coach/programTitle';
 import { confirmAction } from '../../lib/confirmation';
 import toast from 'react-hot-toast';
 import { CalendarCheck, Check, Play } from 'lucide-react';
@@ -13,13 +14,25 @@ const PHASE_LABEL = { ACTIVE: 'Hoy', UPCOMING: 'Próximamente', FINISHED: 'Compl
 export function TodayProgramCard({ exerciseName }: { exerciseName: (id: string) => string }) {
   const plans = useTodayPlans();
   if (!plans.data?.length) return null;
+  // Nearest first; of the weeks still to come only the next one gets a card, the rest a count.
+  const sorted = [...plans.data].sort(
+    (a, b) => PHASE_ORDER[a.phase] - PHASE_ORDER[b.phase] || a.startDate.localeCompare(b.startDate),
+  );
+  const upcoming = sorted.filter((plan) => plan.phase === 'UPCOMING');
+  const later = upcoming.length - 1;
   return (
     <section aria-label="Hoy" className="flex flex-col gap-3" style={{ marginBottom: '1.5rem' }}>
-      {[...plans.data]
-        .sort((a, b) => PHASE_ORDER[a.phase] - PHASE_ORDER[b.phase])
+      {sorted
+        .filter((plan) => plan.phase !== 'UPCOMING' || plan === upcoming[0])
         .map((plan) => (
           <PlanCard key={plan.assignmentId} plan={plan} exerciseName={exerciseName} />
         ))}
+      {later > 0 && (
+        <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+          {later === 1 ? 'Hay 1 semana más preparada' : `Hay ${later} semanas más preparadas`} por
+          tu entrenador.
+        </p>
+      )}
     </section>
   );
 }
@@ -67,7 +80,7 @@ function PlanCard({
             className="text-xs font-semibold uppercase"
             style={{ color: 'var(--text-secondary)' }}
           >
-            {PHASE_LABEL[plan.phase]} · {plan.programName}
+            {PHASE_LABEL[plan.phase]} · {programTitle(plan.programName)}
             {byCoach}
           </div>
           {plan.phase === 'ACTIVE' && plan.day && (
@@ -76,7 +89,8 @@ function PlanCard({
         </div>
         {plan.phase === 'ACTIVE' && plan.week != null && plan.dayIndex != null && (
           <span className="text-sm whitespace-nowrap" style={{ color: 'var(--text-secondary)' }}>
-            Semana {plan.week} de {plan.weeks}, {WEEKDAY_LABELS[plan.dayIndex - 1].toLowerCase()}
+            {(plan.weeks ?? 1) > 1 ? `Semana ${plan.week} de ${plan.weeks}, ` : ''}
+            {WEEKDAY_LABELS[plan.dayIndex - 1].toLowerCase()}
           </span>
         )}
       </header>
@@ -97,7 +111,7 @@ function PlanCard({
           <p style={{ color: 'var(--text-secondary)' }}>Has completado todas las semanas.</p>
           {leaveButton(
             'Quitar',
-            `¿Quitar «${plan.programName}» de Hoy? Seguirás teniéndolo guardado.`,
+            `¿Quitar «${programTitle(plan.programName)}» de Hoy? Seguirás teniéndolo guardado.`,
           )}
         </div>
       )}
@@ -167,7 +181,7 @@ function PlanCard({
         </details>
       )}
 
-      {plan.phase !== 'FINISHED' && (
+      {plan.phase === 'ACTIVE' && plan.day && (
         <div className="flex items-center gap-2 text-xs" style={{ color: 'var(--text-secondary)' }}>
           <CalendarCheck size={14} aria-hidden />
           <span>Si cambias ejercicios o series, quedará como «pautado modificado».</span>

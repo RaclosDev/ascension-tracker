@@ -1,3 +1,4 @@
+import { formatNumber } from '../../utils/formatNumber';
 import { useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
@@ -7,6 +8,7 @@ import { format } from 'date-fns';
 import api from '../../api/client';
 import { parseSafeWeight } from '../../utils/weightHelper';
 import { useTodayPlans } from '../../lib/coach/today';
+import { useMyCoaches } from '../../lib/coach/api';
 import { useLocalToday } from '../../hooks/use-local-today';
 import type { FoodLog, Macros, WeightEntry } from '../../types/api';
 import '../../styles/athlete-workout.css';
@@ -89,7 +91,7 @@ function WeightInput({ w }: { w: WeighIn }) {
 function WeightFigure({ w, value }: { w: WeighIn; value: number }) {
   return (
     <p className={`wk-count${w.editing ? ' hv-edit' : ''}`}>
-      {w.editing ? <WeightInput w={w} /> : value.toFixed(1)}
+      {w.editing ? <WeightInput w={w} /> : formatNumber(value, 1)}
       <span>kg</span>
     </p>
   );
@@ -121,7 +123,7 @@ function vsPrevious({ todayWeight, previousWeight }: HomeOverviewProps) {
   if (previousWeight === undefined) return 'Tu primer registro';
   const d = Math.round((todayWeight - previousWeight) * 100) / 100;
   if (d === 0) return 'Igual que el último registro';
-  return `${Math.abs(d).toFixed(2)} kg ${d < 0 ? 'menos' : 'más'} que el último registro`;
+  return `${formatNumber(Math.abs(d), 2)} kg ${d < 0 ? 'menos' : 'más'} que el último registro`;
 }
 
 /** Monday to Sunday of this week, marking the days with a weigh-in. */
@@ -168,9 +170,9 @@ function GoalRule({ start, goal, currentWeight }: HomeOverviewProps) {
         <span className="goal-track-now" style={{ left: `${pct}%` }} />
       </div>
       <div className="goal-track-ends tabular-nums">
-        <span>{start.toFixed(1)} kg</span>
+        <span>{formatNumber(start, 1)} kg</span>
         <span>{Math.round(pct)} % hecho</span>
-        <span>{goal.toFixed(1)} kg</span>
+        <span>{formatNumber(goal, 1)} kg</span>
       </div>
     </>
   );
@@ -213,7 +215,11 @@ function TodayRows({ p, w }: { p: HomeOverviewProps; w?: WeighIn }) {
           <div className="hv-row-main">
             <span className="hv-row-label">Peso</span>
             <span className={`hv-row-figure tabular-nums${w.editing ? ' hv-edit' : ''}`}>
-              {w.editing ? <WeightInput w={w} /> : (p.todayWeight ?? p.currentWeight).toFixed(1)}
+              {w.editing ? (
+                <WeightInput w={w} />
+              ) : (
+                formatNumber(p.todayWeight ?? p.currentWeight, 1)
+              )}
               <small>kg</small>
             </span>
             <span className="hv-row-note">{vsPrevious(p)}</span>
@@ -230,7 +236,9 @@ function TodayRows({ p, w }: { p: HomeOverviewProps; w?: WeighIn }) {
             <span className="hv-row-label">Comidas</span>
             <span className="hv-row-figure tabular-nums">
               {food ? food.eaten : '—'}
-              <small>{food && food.target > 0 ? `de ${food.target} kcal` : 'kcal'}</small>
+              <small>
+                {food && food.target > 0 ? ` de ${formatNumber(food.target)} kcal` : ' kcal'}
+              </small>
             </span>
             {food && food.target > 0 && (
               <span className="hv-bar" aria-hidden="true">
@@ -267,7 +275,7 @@ function ChartPanel({ p }: { p: HomeOverviewProps }) {
 }
 
 const shortDate = (arrival: string) => arrival.replace(/ \d{4}$/, '');
-const kg = (v: number) => `${v.toFixed(1)} kg`;
+const kg = (v: number) => `${formatNumber(v, 1)} kg`;
 
 /** Las cifras de la meta, en dos columnas junto al peso de hoy. */
 function GoalStats(p: HomeOverviewProps) {
@@ -281,19 +289,38 @@ function GoalStats(p: HomeOverviewProps) {
     ],
     ['Faltan', kg(Math.abs(p.goal - p.currentWeight))],
     ['Llegada', p.arrival ? shortDate(p.arrival) : '—'],
-    ['Kg por semana', p.rate.toFixed(2)],
+    ['Kg por semana', formatNumber(p.rate, 2)],
     ['Media semanal', p.weeklyAverage ? kg(p.weeklyAverage) : '—'],
     ['Racha', `${p.streak} ${p.streak === 1 ? 'día' : 'días'}`],
   ];
   return (
-    <dl className="wk-stats hv-stats">
-      {stats.map(([label, value]) => (
-        <div key={label}>
-          <dt>{label}</dt>
-          <dd className="tabular-nums">{value}</dd>
-        </div>
-      ))}
-    </dl>
+    <>
+      <dl className="wk-stats hv-stats">
+        {stats.map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd className="tabular-nums">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <CoachGoal own={p.goal} />
+    </>
+  );
+}
+
+/** The goal weight the coach agreed, when it is not the one the athlete set for themselves. */
+function CoachGoal({ own }: { own: number }) {
+  const coaches = useMyCoaches().data;
+  const coach = Array.isArray(coaches)
+    ? coaches.find((c) => c.setup?.goalWeight != null)
+    : undefined;
+  const agreed = coach?.setup?.goalWeight;
+  if (agreed == null || Math.abs(agreed - own) < 0.05) return null;
+  return (
+    <p className="hv-coach-goal">
+      {coach?.coach.name || 'Tu entrenador'} ha fijado <strong>{kg(agreed)}</strong> como objetivo
+      contigo.
+    </p>
   );
 }
 
