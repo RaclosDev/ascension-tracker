@@ -12,6 +12,8 @@ import {
 } from '../lib/admin/plans';
 import {
   useAdminContactRequests,
+  useCoachAccessGrants,
+  useSetCoachAccess,
   useSetContactHandled,
   type AdminContactRequest,
 } from '../lib/coach/plan';
@@ -90,6 +92,7 @@ const TOPIC_NAMES: Record<string, string> = {
   PLAN: 'Plan',
   CUSTOM: 'Plan a medida',
   OTHER: 'Otra consulta',
+  COACH_ACCESS: 'Acceso al modo entrenador',
 };
 
 /** Messages from the in-app contact form, open ones first. */
@@ -118,6 +121,21 @@ function ContactRequests() {
 
 function ContactRow({ request }: { request: AdminContactRequest }) {
   const setHandled = useSetContactHandled();
+  const asksAccess = request.topic === 'COACH_ACCESS';
+  const grants = useCoachAccessGrants(asksAccess);
+  const setAccess = useSetCoachAccess();
+  const granted = grants.data?.some((g) => g.email === request.email.toLowerCase()) ?? false;
+  const toggleAccess = () =>
+    setAccess.mutate(
+      { email: request.email, granted: !granted },
+      {
+        onSuccess: () => {
+          if (!granted && !handled) setHandled.mutate({ id: request.id, handled: true });
+          toast.success(granted ? 'Acceso retirado' : 'Acceso concedido');
+        },
+        onError: (error) => toast.error(apiErrorMessage(error, 'No se pudo guardar.')),
+      },
+    );
   const handled = request.handledAt !== null;
   const toggle = () =>
     setHandled.mutate(
@@ -137,14 +155,26 @@ function ContactRow({ request }: { request: AdminContactRequest }) {
         </a>
       </p>
       <p className="whitespace-pre-wrap break-words">{request.message}</p>
-      <button
-        type="button"
-        className="btn btn-secondary self-start"
-        disabled={setHandled.isPending}
-        onClick={toggle}
-      >
-        {handled ? 'Marcar como pendiente' : 'Marcar como atendida'}
-      </button>
+      <div className="flex flex-wrap gap-2">
+        {asksAccess && (
+          <button
+            type="button"
+            className={`btn ${granted ? 'btn-secondary' : 'btn-primary'}`}
+            disabled={setAccess.isPending || grants.isPending}
+            onClick={toggleAccess}
+          >
+            {granted ? 'Retirar acceso' : 'Dar acceso al modo entrenador'}
+          </button>
+        )}
+        <button
+          type="button"
+          className="btn btn-secondary"
+          disabled={setHandled.isPending}
+          onClick={toggle}
+        >
+          {handled ? 'Marcar como pendiente' : 'Marcar como atendida'}
+        </button>
+      </div>
     </li>
   );
 }

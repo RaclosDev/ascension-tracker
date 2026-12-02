@@ -33,22 +33,26 @@ public class CoachController {
     private final com.ascension.service.CoachHomeService homeService;
     private final com.ascension.service.CoachSetupService setupService;
     private final com.ascension.service.CoachScheduleService scheduleService;
+    private final com.ascension.service.CoachAccessService accessService;
 
     @GetMapping("/profile")
     public ResponseEntity<CoachStatus> profile(@AuthenticationPrincipal Jwt jwt) {
         String email = SecurityUtils.extractEmail(jwt);
         if (email == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        return ResponseEntity.ok(new CoachStatus(coachService.isCoach(email)));
+        boolean coach = coachService.isCoach(email);
+        return ResponseEntity.ok(new CoachStatus(coach, coach || accessService.allowed(email)));
     }
 
     @PostMapping("/profile")
     public ResponseEntity<CoachStatus> activate(@AuthenticationPrincipal Jwt jwt) {
         String email = SecurityUtils.extractEmail(jwt);
         if (email == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        // Invite-only: whoever is not a coach yet needs an admin to grant the access first.
+        if (!coachService.isCoach(email)) accessService.requireAllowed(email);
         coachService.activateCoach(email);
         // Turning coach mode on is the act of accepting the coach terms shown on that screen.
         consentService.grant(email, com.ascension.dto.ConsentDtos.Kind.COACH_TERMS);
-        return ResponseEntity.ok(new CoachStatus(true));
+        return ResponseEntity.ok(new CoachStatus(true, true));
     }
 
     @GetMapping("/subscription")

@@ -17,7 +17,7 @@ public final class ContactDtos {
     }
 
     public record NewContactRequest(
-            @NotNull @Pattern(regexp = "PLAN|CUSTOM|OTHER") String topic,
+            @NotNull @Pattern(regexp = "PLAN|CUSTOM|OTHER|COACH_ACCESS") String topic,
             @NotBlank @Size(max = 2000) String message,
             @Min(1) @Max(10000) Integer desiredClients) {
     }

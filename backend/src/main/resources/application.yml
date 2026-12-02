@@ -102,6 +102,9 @@ app:
   admin:
     emails: ${APP_ADMIN_EMAILS:}
   coach:
+    access:
+      # Invite-only by default: only emails an admin granted (or admins) can turn coach mode on.
+      open: ${COACH_ACCESS_OPEN:false}
     trial-days: ${COACH_TRIAL_DAYS:14}
     trial-plan: PRO
     free-plan: FREE

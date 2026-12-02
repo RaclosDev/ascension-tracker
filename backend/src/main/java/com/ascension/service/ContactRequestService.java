@@ -53,10 +53,13 @@ public class ContactRequestService {
                 INSERT INTO contact_requests (user_id, topic, message, desired_clients) VALUES (?, ?, ?, ?)
                 """, userId, request.topic(), request.message().trim(), request.desiredClients());
         log.info("Contact request ({}) from {}", request.topic(), PiiMasker.maskEmail(userEmail));
+        boolean access = "COACH_ACCESS".equals(request.topic());
         for (String admin : adminProperties.getEmails()) {
             if (admin != null && !admin.isBlank()) {
-                pushNotificationService.sendAsync(Emails.normalize(admin), "Nueva solicitud de contacto",
-                        "Alguien pregunta por los planes de entrenador.", "contact-request", "/admin/planes");
+                pushNotificationService.sendAsync(Emails.normalize(admin),
+                        access ? "Nueva solicitud de acceso" : "Nueva solicitud de contacto",
+                        access ? "Alguien pide probar el modo entrenador." : "Alguien pregunta por los planes de entrenador.",
+                        "contact-request", "/admin/planes");
             }
         }
     }

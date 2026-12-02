@@ -12,9 +12,11 @@ import {
 import {
   peekPendingInvitation,
   personName,
+  useCoachProfile,
   useInvitationPreview,
   type InvitationProfile,
 } from '../lib/coach/api';
+import { CoachAccessRequest } from './coach/CoachAccessRequest';
 import { calcBmr, calcTdee, parseNumber } from '../utils/nutritionCalculators';
 import { getLocalDateString } from '../utils/dateHelper';
 import WeightLossPlan, { weightGoal } from './calculators/WeightLossPlan';
@@ -57,6 +59,9 @@ export default function OnboardingScreen({
   const [role, setRole] = useState<'user' | 'coach'>('user');
   const [modules, setModules] = useState<AppModules>('FULL');
   // El entrenador no rellena «Sobre ti» ni el plan: entra directo a gestionar atletas.
+  // Coach mode is invite-only: without access the coach asks for it here instead.
+  const coachProfile = useCoachProfile(!invited && role === 'coach');
+  const coachClosed = !invited && role === 'coach' && coachProfile.data?.access === false;
   const isCoach = !invited && role === 'coach';
   const withNutrition = !isCoach && hasNutrition(modules);
   const [form, setForm] = useState<OnboardingForm>({
@@ -300,7 +305,22 @@ export default function OnboardingScreen({
                     </label>
                   ))}
                 </div>
-                {role === 'coach' && (
+                {role === 'coach' && coachClosed && (
+                  <div style={{ marginTop: '0.75rem' }}>
+                    <CoachAccessRequest
+                      after={
+                        <button
+                          type="button"
+                          className="btn btn-secondary"
+                          onClick={() => setRole('user')}
+                        >
+                          Mientras, empezar con mi propio entreno
+                        </button>
+                      }
+                    />
+                  </div>
+                )}
+                {role === 'coach' && !coachClosed && (
                   <p
                     style={{
                       color: 'var(--text-secondary)',
@@ -341,14 +361,16 @@ export default function OnboardingScreen({
               </fieldset>
             )}
 
-            <button
-              type="submit"
-              className="btn btn-primary"
-              disabled={loading}
-              style={{ width: '100%', padding: '0.875rem' }}
-            >
-              {isCoach ? (loading ? 'Guardando…' : 'Empezar') : 'Continuar'}
-            </button>
+            {!coachClosed && (
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={loading || (isCoach && coachProfile.isPending)}
+                style={{ width: '100%', padding: '0.875rem' }}
+              >
+                {isCoach ? (loading ? 'Guardando…' : 'Empezar') : 'Continuar'}
+              </button>
+            )}
           </form>
         ) : step === 1 ? (
           <>

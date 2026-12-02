@@ -224,3 +224,32 @@ test.describe('Onboarding Flow', () => {
     expect(payload?.sex).toBeUndefined();
   });
 });
+
+test('a coach without access asks for it and can start with their own training meanwhile', async ({
+  page,
+}, testInfo) => {
+  await setupAuthMocks(page);
+  await page.route('**/api/settings**', (route) => route.fulfill({ status: 204, body: '' }));
+  await page.route('**/api/coach/profile', (route) =>
+    route.fulfill({ json: { coach: false, access: false } }),
+  );
+  let request: Record<string, unknown> | null = null;
+  await page.route('**/api/contact-requests', (route) => {
+    request = route.request().postDataJSON() as Record<string, unknown>;
+    return route.fulfill({ status: 201, body: '' });
+  });
+  await page.goto('/');
+  await expect(page.getByText('Bienvenido a Ascension')).toBeVisible({ timeout: 15000 });
+  await page.getByText('Soy entrenador', { exact: true }).click();
+  await expect(page.getByText('El modo entrenador está en prueba cerrada')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Empezar', exact: true })).toHaveCount(0);
+  await page.screenshot({ path: testInfo.outputPath('coach-closed.png'), fullPage: true });
+  await page.getByLabel('¿A quién entrenas?').fill('12 atletas de fuerza, online');
+  await page.getByRole('button', { name: 'Solicitar acceso' }).click();
+  await expect(page.getByText('Solicitud enviada')).toBeVisible();
+  expect(request).toEqual({ topic: 'COACH_ACCESS', message: '12 atletas de fuerza, online' });
+  await page.screenshot({ path: testInfo.outputPath('coach-requested.png'), fullPage: true });
+  await page.getByRole('button', { name: 'Mientras, empezar con mi propio entreno' }).click();
+  await expect(page.getByText('¿Qué quieres llevar en la app?')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Continuar' })).toBeVisible();
+});

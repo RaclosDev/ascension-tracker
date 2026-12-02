@@ -30,7 +30,7 @@ export interface CoachBilling {
   transferIban: string | null;
 }
 
-export type ContactTopic = 'PLAN' | 'CUSTOM' | 'OTHER';
+export type ContactTopic = 'PLAN' | 'CUSTOM' | 'OTHER' | 'COACH_ACCESS';
 
 export interface NewContactRequest {
   topic: ContactTopic;
@@ -80,6 +80,30 @@ export const useSendContactRequest = () =>
   });
 
 const contactKey = ['admin', 'contact-requests'] as const;
+const accessKey = ['admin', 'coach-access'] as const;
+
+export interface CoachAccessGrant {
+  email: string;
+  grantedAt: string;
+}
+
+/** Emails an admin allowed to turn coach mode on: coach mode is invite-only. */
+export const useCoachAccessGrants = (enabled: boolean) =>
+  useQuery({
+    queryKey: accessKey,
+    queryFn: async () => (await api.get<CoachAccessGrant[]>('/admin/coach-access')).data,
+    enabled,
+  });
+
+export function useSetCoachAccess() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ email, granted }: { email: string; granted: boolean }) => {
+      await api.post(granted ? '/admin/coach-access' : '/admin/coach-access/revoke', { email });
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: accessKey }),
+  });
+}
 
 export const useAdminContactRequests = (enabled: boolean) =>
   useQuery({

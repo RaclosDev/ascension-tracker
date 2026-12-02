@@ -34,6 +34,7 @@ public class AdminController {
     private final CoachSubscriptionService subscriptionService;
     private final ContactRequestService contactRequestService;
     private final EmailVerificationService verification;
+    private final com.ascension.service.CoachAccessService coachAccessService;
 
     @GetMapping("/me")
     public ResponseEntity<AdminStatus> me(@AuthenticationPrincipal Jwt jwt) {
@@ -73,6 +74,37 @@ public class AdminController {
     }
 
     public record HandledChange(boolean handled) {
+    }
+
+    /** Emails allowed to turn coach mode on, newest first. */
+    @GetMapping("/coach-access")
+    public ResponseEntity<List<com.ascension.service.CoachAccessService.Grant>> coachAccess(
+            @AuthenticationPrincipal Jwt jwt) {
+        requireAdmin(jwt);
+        return ResponseEntity.ok(coachAccessService.list());
+    }
+
+    @PostMapping("/coach-access")
+    public ResponseEntity<Void> grantCoachAccess(@AuthenticationPrincipal Jwt jwt,
+                                                 @Valid @RequestBody AccessChange change) {
+        String admin = requireAdmin(jwt);
+        coachAccessService.grant(change.email());
+        log.info("Admin {} granted coach access to {}", PiiMasker.maskEmail(admin), PiiMasker.maskEmail(change.email()));
+        return ResponseEntity.noContent().build();
+    }
+
+    /** The email goes in the body, not the path, so it stays out of access logs. */
+    @PostMapping("/coach-access/revoke")
+    public ResponseEntity<Void> revokeCoachAccess(@AuthenticationPrincipal Jwt jwt,
+                                                  @Valid @RequestBody AccessChange change) {
+        String admin = requireAdmin(jwt);
+        coachAccessService.revoke(change.email());
+        log.info("Admin {} revoked coach access of {}", PiiMasker.maskEmail(admin), PiiMasker.maskEmail(change.email()));
+        return ResponseEntity.noContent().build();
+    }
+
+    public record AccessChange(@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Email
+                               @jakarta.validation.constraints.Size(max = 320) String email) {
     }
 
     private String requireAdmin(Jwt jwt) {

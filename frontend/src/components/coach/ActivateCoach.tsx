@@ -1,8 +1,17 @@
 import toast from 'react-hot-toast';
-import { apiErrorMessage, useActivateCoach } from '../../lib/coach/api';
+import { apiErrorMessage, useActivateCoach, useCoachProfile } from '../../lib/coach/api';
+import { CoachAccessRequest } from './CoachAccessRequest';
 
 export function ActivateCoach() {
   const activate = useActivateCoach();
+  const access = useCoachProfile().data?.access;
+  // Invite-only: without access the screen asks for it instead of offering a button that fails.
+  if (access === false)
+    return (
+      <section className="card">
+        <CoachAccessRequest />
+      </section>
+    );
   return (
     <section className="card">
       <h2 className="card-title">Lleva a tus atletas desde Ascension</h2>
