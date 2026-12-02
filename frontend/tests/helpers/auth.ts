@@ -21,10 +21,15 @@ export async function setupAuthMocks(
   page: Page,
   options: { showCoachTour?: boolean } = {},
 ): Promise<void> {
-  // The pointer starts in the top-left corner, on the side menu, which then opens over the page
-  // and covers what a test clicks: it rests in the middle of the screen instead.
-  const viewport = page.viewportSize();
-  if (viewport) await page.mouse.move(viewport.width / 2, viewport.height / 2);
+  // On Linux the pointer of a freshly loaded page sits in the top-left corner, on the side menu,
+  // which then opens over the page and covers what a test clicks. After every load it rests in
+  // the middle of the screen instead.
+  const centre = () => {
+    const viewport = page.viewportSize();
+    if (viewport) void page.mouse.move(viewport.width / 2, viewport.height / 2).catch(() => {});
+  };
+  page.on('domcontentloaded', centre);
+  page.on('load', centre);
   if (!options.showCoachTour) {
     await page.addInitScript(() => {
       localStorage.setItem(
