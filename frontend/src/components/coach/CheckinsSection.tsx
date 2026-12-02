@@ -83,8 +83,11 @@ export function CheckinsSection({ link }: { link: CoachClient }) {
   const earlier = all.filter((item) => item.weekStart !== current);
   const pending = all.filter(needsReply).length;
   // What waits for the coach's answer opens first: it is why they came to this screen.
+  // Once chosen it stays put, so answering a week does not jump away from the reply just sent.
   const [picked, setPicked] = useState<string | null>(null);
-  const week = picked ?? earlier.find(needsReply)?.weekStart ?? current;
+  const opening = earlier.find(needsReply)?.weekStart ?? current;
+  if (picked === null && checkins.data && !checkins.isFetching) setPicked(opening);
+  const week = picked ?? opening;
   const shown = all.find((item) => item.weekStart === week);
 
   return (

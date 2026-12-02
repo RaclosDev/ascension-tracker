@@ -140,9 +140,10 @@ function Dashboard() {
 
   const [startModalOpen, setStartModalOpen] = useState(false);
   // With the coach's session waiting today, that is the button that leads; this one starts a free one.
-  const coachSessionToday = !!useTodayPlans().data?.some(
-    (plan) => plan.phase === 'ACTIVE' && !!plan.day && !plan.completedWorkoutId,
-  );
+  const todayPlans = useTodayPlans().data;
+  const coachSessionToday =
+    Array.isArray(todayPlans) &&
+    todayPlans.some((plan) => plan.phase === 'ACTIVE' && !!plan.day && !plan.completedWorkoutId);
   const [repeatOpen, setRepeatOpen] = useState(false);
 
   if (isLoadingHistory) {

@@ -161,7 +161,7 @@ for (const width of [1440, 390]) {
 
     await page.getByRole('link', { name: 'Ver todos los seguimientos' }).click();
     await expect(
-      page.getByRole('heading', { name: 'Seguimiento semanal', exact: true }),
+      page.getByRole('heading', { name: 'Seguimientos', exact: true, level: 1 }),
     ).toBeVisible();
     await page.getByRole('link', { name: /Ana García.*por responder/ }).click();
     await expect(page.getByRole('heading', { name: 'Seguimientos semanales' })).toBeVisible();

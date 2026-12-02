@@ -142,7 +142,7 @@ for (const width of [390, 1440]) {
     await page.getByRole('button', { name: 'Vista previa de la pauta', exact: true }).click();
     const preview = page.getByRole('region', { name: 'Vista previa de la pauta' });
     await expect(preview).toContainText('Bowl actualizado');
-    await expect(preview).toContainText('1.5 raciones · 799 kcal');
+    await expect(preview).toContainText('1,5 raciones · 799 kcal');
     await preview
       .getByText('Comida: Bowl actualizado')
       .evaluate((el) => el.scrollIntoView({ block: 'center' }));
@@ -154,7 +154,7 @@ for (const width of [390, 1440]) {
     const adherenceReadsBefore = adherenceReads;
     await page.getByRole('button', { name: 'Publicar pauta', exact: true }).click();
     const confirmation = page.getByRole('dialog', { name: 'Publicar pauta nutricional' });
-    await expect(confirmation).toContainText('solo para este atleta');
+    await expect(confirmation).toContainText('solo a este atleta');
     await confirmation.getByRole('button', { name: 'Publicar pauta', exact: true }).click();
     await expect(page.getByText('Pauta de nutrición publicada', { exact: true })).toBeVisible();
     await expect.poll(() => targetReads).toBeGreaterThan(targetReadsBefore);

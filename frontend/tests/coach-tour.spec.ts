@@ -34,7 +34,7 @@ for (const width of [1920, 390]) {
     });
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto('/entrenador');
-    await page.getByRole('button', { name: 'Empezar guía interactiva' }).click();
+    await page.getByRole('button', { name: /^Completo · \d+ pasos$/ }).click();
     await expect(page).toHaveURL(/\/guia\/recorrido$/);
     for (const [index, step] of COACH_TOUR_STEPS.entries()) {
       await test.step(step.title, async () => {

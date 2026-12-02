@@ -117,7 +117,7 @@ function AthleteSections({ link }: { link: CoachClient }) {
           {open('metricas') && (
             <ClientMetrics link={link} sectionHref={sectionHref} recordHref={recordHref} />
           )}
-          {open('revisiones') && <CheckinsSection link={link} />}
+          {open('revisiones') && <CheckinsSection key={link.linkId} link={link} />}
           {open('gestion') && <ClientManagement link={link} />}
           {views.locked(section) && (
             <section className="card athlete-locked">

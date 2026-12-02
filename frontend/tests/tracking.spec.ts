@@ -176,10 +176,10 @@ test.describe('Tracking Page - Seguimiento Semanal & Deltas', () => {
     await expect(stepsInput).toHaveValue('8500');
 
     // Ajustes delta de peso (+0.1, -0.1, +0.5, -0.5)
-    const plus01 = modal.getByRole('button', { name: /ajustar peso en \+0\.1/i });
-    const minus01 = modal.getByRole('button', { name: /ajustar peso en -0\.1/i });
-    const plus05 = modal.getByRole('button', { name: /ajustar peso en \+0\.5/i });
-    const minus05 = modal.getByRole('button', { name: /ajustar peso en -0\.5/i });
+    const plus01 = modal.getByRole('button', { name: /ajustar peso en \+0[.,]1/i });
+    const minus01 = modal.getByRole('button', { name: /ajustar peso en -0[.,]1/i });
+    const plus05 = modal.getByRole('button', { name: /ajustar peso en \+0[.,]5/i });
+    const minus05 = modal.getByRole('button', { name: /ajustar peso en -0[.,]5/i });
 
     await plus01.click();
     await expect(weightInput).toHaveValue('81.30');
@@ -252,7 +252,7 @@ test.describe('Tracking Page - Seguimiento Semanal & Deltas', () => {
     await expect(modal).toBeVisible();
 
     // Modificar peso (+0.5 -> 81.70) y pasos (+1000 -> 9500)
-    await modal.getByRole('button', { name: /ajustar peso en \+0\.5/i }).click();
+    await modal.getByRole('button', { name: /ajustar peso en \+0[.,]5/i }).click();
     await modal.getByRole('button', { name: /ajustar pasos en \+1000/i }).click();
 
     // Guardar cambios

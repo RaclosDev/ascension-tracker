@@ -310,7 +310,10 @@ function GoalStats(p: HomeOverviewProps) {
 
 /** The goal weight the coach agreed, when it is not the one the athlete set for themselves. */
 function CoachGoal({ own }: { own: number }) {
-  const coach = useMyCoaches().data?.find((c) => c.setup?.goalWeight != null);
+  const coaches = useMyCoaches().data;
+  const coach = Array.isArray(coaches)
+    ? coaches.find((c) => c.setup?.goalWeight != null)
+    : undefined;
   const agreed = coach?.setup?.goalWeight;
   if (agreed == null || Math.abs(agreed - own) < 0.05) return null;
   return (

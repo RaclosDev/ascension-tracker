@@ -101,7 +101,7 @@ for (const width of [390, 1440]) {
     failHistory = false;
     await page.getByRole('button', { name: 'Reintentar', exact: true }).click();
     const squat = page.getByRole('region', { name: 'Sentadilla', exact: true });
-    await expect(squat.getByText('1110 kg de volumen', { exact: true })).toBeVisible();
+    await expect(squat.getByText('1.110 kg de volumen', { exact: true })).toBeVisible();
     await expect(squat.getByText('110 % del TM (100 kg)', { exact: true })).toBeVisible();
     await chooseOption(page.getByLabel('Periodo'), '4');
     await expect(squat.getByText('610 kg de volumen', { exact: true })).toBeVisible();

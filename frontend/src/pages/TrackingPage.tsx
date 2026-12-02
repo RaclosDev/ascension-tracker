@@ -65,7 +65,8 @@ export default function TrackingPage() {
   const [isSaving, setIsSaving] = useState(false);
   const savingRef = useRef(false);
   // A coach who asks for a number of daily steps: the athlete sees it while logging theirs.
-  const coachWithGoal = useMyCoaches().data?.find((c) => c.setup?.stepGoal);
+  const coaches = useMyCoaches().data;
+  const coachWithGoal = Array.isArray(coaches) ? coaches.find((c) => c.setup?.stepGoal) : undefined;
   const stepGoal = coachWithGoal?.setup?.stepGoal
     ? { steps: coachWithGoal.setup.stepGoal, coach: coachWithGoal.coach.name || 'tu entrenador' }
     : null;

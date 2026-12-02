@@ -69,8 +69,8 @@ for (const width of [390, 1440]) {
     await page.getByLabel('Entrenamiento', { exact: true }).uncheck();
     await page.getByLabel('Nutrición', { exact: true }).check();
     await chooseOption(page.getByLabel('Día del seguimiento inicial'), '3');
-    await page.getByLabel('Hora del seguimiento inicial').fill('17:30');
-    await page.getByLabel('Zona horaria de los seguimientos').fill('Atlantic/Canary');
+    await chooseOption(page.getByLabel('Hora del seguimiento inicial'), '17:30');
+    await chooseOption(page.getByLabel('Zona horaria de los seguimientos'), 'Atlantic/Canary');
     await page.reload();
     await page.getByRole('link', { name: 'Perfil', exact: true }).click();
     await expect(page.getByLabel('Nombre profesional', { exact: true })).toHaveValue(

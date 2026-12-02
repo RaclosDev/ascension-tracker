@@ -92,10 +92,10 @@ for (const width of [390, 1440]) {
     await page.getByLabel('Nombre de la pauta').fill('Base de entrenamiento');
     for (const [label, value] of Object.entries({
       'Proteína día de entreno': '180',
-      'Carbohidratos día de entreno': '300',
+      'Hidratos día de entreno': '300',
       'Grasa día de entreno': '70',
       'Proteína día de descanso': '180',
-      'Carbohidratos día de descanso': '150',
+      'Hidratos día de descanso': '150',
       'Grasa día de descanso': '80',
     }))
       await page.getByLabel(label, { exact: true }).fill(value);
@@ -105,7 +105,7 @@ for (const width of [390, 1440]) {
     await expect(page.getByLabel('Proteína día de entreno', { exact: true })).toHaveValue('180');
     await page.getByRole('button', { name: 'Vista previa de la pauta' }).click();
     await expect(page.getByRole('region', { name: 'Vista previa de la pauta' })).toContainText(
-      '2550 kcal',
+      '2.550 kcal',
     );
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,

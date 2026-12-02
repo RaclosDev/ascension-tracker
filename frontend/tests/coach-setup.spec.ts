@@ -89,7 +89,7 @@ for (const width of [1440, 390]) {
     });
     await page.goto('/entrenador/atletas/l1?seccion=gestion');
     await page
-      .getByLabel('Objetivo del servicio (opcional)')
+      .getByLabel('Su objetivo, con tus palabras (opcional)')
       .fill('Preparar la primera competición');
     await page.getByLabel('Días disponibles por semana (opcional)').fill('4');
     await page.getByLabel('Material disponible (opcional)').fill('Rack, barra y discos');
@@ -98,19 +98,19 @@ for (const width of [1440, 390]) {
     await expect(page.getByText('Objetivo guardado', { exact: true })).toBeVisible();
     await page
       .getByRole('navigation', { name: 'Apartados de los ajustes' })
-      .getByRole('link', { name: 'Agenda del seguimiento', exact: true })
+      .getByRole('link', { name: 'Seguimiento', exact: true })
       .click();
     await chooseOption(page.getByLabel('Día del seguimiento'), '3');
-    await page.getByLabel('Hora del seguimiento').fill('17:30');
-    await page.getByLabel('Zona horaria').fill('Atlantic/Canary');
+    await chooseOption(page.getByLabel('Hora del seguimiento'), '17:30');
+    await chooseOption(page.getByLabel('Zona horaria'), 'Atlantic/Canary');
     await page.getByLabel('Pausar seguimiento').check();
     await page.getByRole('button', { name: 'Guardar agenda' }).click();
     await expect(page.getByRole('button', { name: 'Guardar agenda' })).toBeDisabled();
     await page.reload();
     await expect(page.getByLabel('Pausar seguimiento')).toBeChecked();
     await expect(page.getByLabel('Día del seguimiento')).toHaveAttribute('data-value', '3');
-    await expect(page.getByLabel('Hora del seguimiento')).toHaveValue('17:30');
-    await expect(page.getByLabel('Zona horaria')).toHaveValue('Atlantic/Canary');
+    await expect(page.getByLabel('Hora del seguimiento')).toHaveAttribute('data-value', '17:30');
+    await expect(page.getByLabel('Zona horaria')).toHaveAttribute('data-value', 'Atlantic/Canary');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
@@ -122,6 +122,8 @@ for (const width of [1440, 390]) {
     await page.getByRole('button', { name: 'Guardar agenda' }).click();
     await expect(page.getByRole('button', { name: 'Guardar agenda' })).toBeDisabled();
     await expect(page.getByText(/^4 días por semana/)).toBeVisible();
+    const file = page.getByRole('button', { name: /^Ficha/ });
+    if ((await file.getAttribute('aria-expanded')) === 'false') await file.click();
     const context = page.locator('.athlete-context');
     await expect(
       context.getByText('Preparar la primera competición', { exact: true }),

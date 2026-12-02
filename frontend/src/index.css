@@ -1183,6 +1183,10 @@ input[type='number']::-webkit-outer-spin-button {
   .mobile-bottom-nav.nav-hidden {
     display: none !important;
   }
+  /* Whatever is scrolled into view (focus, anchors) stops above the floating nav. */
+  html {
+    scroll-padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 96px);
+  }
   .sidebar {
     position: fixed;
     top: 0;

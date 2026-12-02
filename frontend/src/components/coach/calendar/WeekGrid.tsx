@@ -138,7 +138,7 @@ export function WeekGrid({
                     type="button"
                     className="wg-head"
                     aria-current={selected === day.dayIndex ? 'true' : undefined}
-                    aria-label={`${weekday} ${date}, ${session.name || 'Sesión'}, ${session.exercises.length} ejercicios, ${sets} series`}
+                    aria-label={`${weekday} ${date}, ${session.name || 'Sesión'}, ${session.exercises.length} ${session.exercises.length === 1 ? 'ejercicio' : 'ejercicios'}, ${sets} ${sets === 1 ? 'serie' : 'series'}`}
                     onClick={() => onOpenDay(day.dayIndex)}
                   >
                     <span className="wg-date">
