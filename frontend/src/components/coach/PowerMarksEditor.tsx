@@ -8,6 +8,7 @@ import {
   type PowerMark,
   type PowerProfile,
 } from '../../lib/coach/powerlifting';
+import { DecimalInput } from '@/components/ui/decimal-input';
 import { DatePicker, formatShortDate, todayIso } from '@/components/ui/date-picker';
 import { formatNumber } from '../../utils/formatNumber';
 
@@ -294,18 +295,13 @@ function MarkForm({
         <label className="pw-field">
           Peso
           <span className="pw-kg-input">
-            <input
-              type="number"
-              inputMode="decimal"
-              min="0.01"
-              max="1500"
-              step="0.01"
+            <DecimalInput
               placeholder="0"
               autoFocus
               aria-invalid={kgError && draft.kg ? true : undefined}
               aria-describedby={error ? errorId : undefined}
-              value={draft.kg || ''}
-              onChange={(e) => set({ kg: Number(e.target.value) })}
+              value={draft.kg || null}
+              onChange={(kg) => set({ kg: kg ?? 0 })}
             />
             <span aria-hidden="true">kg</span>
           </span>

@@ -1,6 +1,8 @@
 export interface TourProgress {
   status: 'started' | 'dismissed' | 'completed';
   step: number;
+  /** The short route the coach chose; without one, the full tour. */
+  route?: 'fuerza' | 'nutricion' | 'peso' | 'completo';
 }
 
 const memory = new Map<string, TourProgress>();
@@ -19,7 +21,9 @@ export function readTourProgress(account: string): TourProgress | null {
         ['started', 'dismissed', 'completed'].includes(String(value.status)) &&
         typeof value.step === 'number' &&
         Number.isInteger(value.step) &&
-        value.step >= 0
+        value.step >= 0 &&
+        (!('route' in value) ||
+          ['fuerza', 'nutricion', 'peso', 'completo'].includes(String(value.route)))
       ) {
         return value as TourProgress;
       }

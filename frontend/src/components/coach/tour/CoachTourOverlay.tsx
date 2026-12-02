@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
-import { COACH_TOUR_STEPS } from './steps';
+import type { CoachTourStep } from './steps';
 import type { TourRect } from './useTourTarget';
 import { Select } from '@/components/ui/select';
 
@@ -35,6 +35,8 @@ export function tourPopupPosition(
 }
 
 interface Props {
+  /** The route being walked: a short one by specialty, or every step. */
+  steps: CoachTourStep[];
   index: number;
   rect: TourRect | null;
   error: boolean;
@@ -43,8 +45,8 @@ interface Props {
   retry: () => void;
 }
 
-export default function CoachTourOverlay({ index, rect, error, go, close, retry }: Props) {
-  const step = COACH_TOUR_STEPS[index];
+export default function CoachTourOverlay({ steps, index, rect, error, go, close, retry }: Props) {
+  const step = steps[index];
   const popup = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const [size, setSize] = useState({ width: 360, height: 300 });
@@ -52,7 +54,7 @@ export default function CoachTourOverlay({ index, rect, error, go, close, retry 
     width: window.innerWidth,
     height: window.innerHeight,
   });
-  const last = index === COACH_TOUR_STEPS.length - 1;
+  const last = index === steps.length - 1;
   const ready = rect !== null;
   const next = () => (last ? close(true) : go(index + 1));
   useLayoutEffect(() => {
@@ -133,7 +135,7 @@ export default function CoachTourOverlay({ index, rect, error, go, close, retry 
           <X size={20} />
         </button>
         <p className="coach-tour-eyebrow">
-          Tour · {index + 1}/{COACH_TOUR_STEPS.length} · {step.chapter}
+          Tour · {index + 1}/{steps.length} · {step.chapter}
         </p>
         <h1 id="coach-tour-title" ref={heading} tabIndex={-1}>
           {step.title}
@@ -164,7 +166,7 @@ export default function CoachTourOverlay({ index, rect, error, go, close, retry 
         <label className="coach-tour-jump">
           Ir a un paso
           <Select value={index} onChange={(event) => go(Number(event.target.value))}>
-            {COACH_TOUR_STEPS.map((item, position) => (
+            {steps.map((item, position) => (
               <option key={item.id} value={position}>
                 {position + 1}. {item.title}
               </option>

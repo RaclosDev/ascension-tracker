@@ -25,7 +25,11 @@ public final class CoachSetupDtos {
                         @Size(max = 400) String equipment,
                         boolean reviewed,
                         @jakarta.validation.constraints.Pattern(regexp="GENERAL|PERFORMANCE|MAINTAIN|WEIGHT_CHANGE") String goalFocus,
-                        @jakarta.validation.constraints.Pattern(regexp="RIR|RPE|NONE") String effortMethod) { }
+                        @jakarta.validation.constraints.Pattern(regexp="RIR|RPE|NONE") String effortMethod,
+                        /** Daily steps the coach asks for; the athlete sees it beside their own steps. */
+                        @Min(1000) @Max(50000) Integer stepGoal,
+                        /** Weight the coach and athlete agreed on; the coach's progress reads against it. */
+                        @jakarta.validation.constraints.DecimalMin("20.0") @jakarta.validation.constraints.DecimalMax("400.0") Double goalWeight) { }
 
     /** An exercise the coach does not want to prescribe to this athlete, with the reason if any. */
     public record Avoided(@jakarta.validation.constraints.NotBlank @Size(max = 80) String exerciseId,

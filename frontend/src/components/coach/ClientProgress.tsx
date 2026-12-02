@@ -97,6 +97,7 @@ export default function ClientProgress({
           steps={shows('pasos')}
           calories={shows('kcal')}
           weekHref={weekHref}
+          stepGoal={link.setup?.stepGoal}
         />
       )}
     </>

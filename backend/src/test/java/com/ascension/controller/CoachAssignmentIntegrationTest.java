@@ -546,7 +546,8 @@ class CoachAssignmentIntegrationTest {
                         .content("{\"source\":\"" + first + "\",\"targets\":[\"" + second + "\"]}"))
                 .andExpect(status().isBadRequest());
         mvc.perform(as(put(base + "/weeks/" + first), coach).contentType("application/json")
-                .content(save.formatted(0, week, "Base", "BUILD"))).andExpect(status().isOk());
+                .content(save.formatted(0, week.replace("\"name\":\"Fuerza\"", "\"name\":\"Fuerza\",\"notes\":\"Solo para la 1\""),
+                        "Base", "BUILD"))).andExpect(status().isOk());
         mvc.perform(as(put(base + "/weeks/" + third), coach).contentType("application/json")
                 .content(save.formatted(0, week.replace("Torso", "Descarga"), "Bajar fatiga", "DELOAD")))
                 .andExpect(status().isOk());
@@ -554,6 +555,8 @@ class CoachAssignmentIntegrationTest {
                         .content("{\"source\":\"" + first + "\",\"targets\":[\"" + second + "\",\"" + third + "\"]}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].linkedFrom").value(first.toString()))
+                // The sessions repeat; the note to the athlete was written for that week only.
+                .andExpect(jsonPath("$[0].content.program.notes").doesNotExist())
                 .andExpect(jsonPath("$[1].content.program.days[0].name").value("Torso"))
                 .andExpect(jsonPath("$[1].content.intent").value("DELOAD"))
                 .andExpect(jsonPath("$[1].content.privateNotes").value("Bajar fatiga"))

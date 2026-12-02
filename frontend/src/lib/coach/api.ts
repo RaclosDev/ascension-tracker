@@ -203,6 +203,20 @@ export function useActivateCoach() {
   });
 }
 
+export interface FormerClient {
+  linkId: string;
+  client: CoachPerson;
+  since: string;
+  endedAt: string | null;
+}
+
+/** Athletes the coach no longer works with; under the clients key so ending one refreshes it. */
+export const useFormerClients = () =>
+  useQuery({
+    queryKey: ['coach', 'clients', 'former'],
+    queryFn: async () => (await api.get<FormerClient[]>('/coach/clients/former')).data,
+  });
+
 export const useCoachInvitations = (enabled: boolean) =>
   useQuery({
     queryKey: keys.invitations,

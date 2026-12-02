@@ -232,3 +232,13 @@
     animation: none;
   }
 }
+
+/* The coach's daily steps, under the steps being logged. */
+.te-goal {
+  margin: -4px 0 0;
+  font-size: var(--fs-meta);
+  color: var(--text-secondary);
+}
+.te-goal strong {
+  color: var(--text-primary);
+}

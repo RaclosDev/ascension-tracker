@@ -42,6 +42,22 @@ describe('competition totals', () => {
     ).toMatchObject({ planned: null, actual: null, validLifts: 0 });
   });
 });
+describe('checks every meet needs', () => {
+  it('flags a lower attempt, a weight no plates can make and an extra zero', () => {
+    expect(
+      attemptWarning(attempt({ number: 2, plannedKg: 190 }), attempt({ plannedKg: 200 }), 'CUSTOM'),
+    ).toContain('nunca baja');
+    expect(attemptWarning(attempt({ plannedKg: 181.3 }), undefined, 'CUSTOM')).toContain(
+      '181,3 kg no se puede cargar',
+    );
+    expect(
+      attemptWarning(attempt({ lift: 'BENCH', plannedKg: 1000 }), undefined, 'CUSTOM'),
+    ).toContain('poco habitual');
+    expect(
+      attemptWarning(attempt({ number: 2, plannedKg: 205 }), attempt({ plannedKg: 200 }), 'CUSTOM'),
+    ).toBeNull();
+  });
+});
 describe('optional IPF guidance', () => {
   it('warns about ordinary weights and successful progression without imposing rules on other meets', () => {
     expect(attemptWarning(attempt({ plannedKg: 201 }), undefined, 'CUSTOM')).toBeNull();

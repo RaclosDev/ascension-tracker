@@ -29,6 +29,7 @@ import {
   InviteClientButton,
 } from '../components/coach/CoachWorkspace';
 import { PendingInvitations } from '../components/coach/CoachInvitations';
+import { useFormerClients } from '../lib/coach/api';
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
 import { ClientAvatar } from '../components/coach/ClientAvatar';
 import '../styles/coach-roster.css';
@@ -432,7 +433,40 @@ function Clients() {
         </>
       )}
       <PendingInvitations />
+      <FormerClients />
     </>
+  );
+}
+
+/** Who the coach worked with before: folded to one line, so the roster keeps its rows. */
+function FormerClients() {
+  const former = useFormerClients();
+  if (!former.data?.length) return null;
+  const day = (iso: string | null) =>
+    iso
+      ? new Date(iso).toLocaleDateString('es-ES', {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+        })
+      : '—';
+  return (
+    <details className="coach-former">
+      <summary>
+        Antiguos atletas <span>{former.data.length}</span>
+      </summary>
+      <ul>
+        {former.data.map((f) => (
+          <li key={f.linkId}>
+            <strong>{f.client.name || f.client.email}</strong>
+            <span>
+              {day(f.since)} – {day(f.endedAt)}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p>Ya no ves sus datos. Para volver a trabajar con alguien, envíale una invitación nueva.</p>
+    </details>
   );
 }
 

@@ -1,4 +1,5 @@
-import { Suspense, useMemo, type ReactNode } from 'react';
+import { Suspense, useMemo, useState, type ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -15,6 +16,9 @@ import { QueryErrorNotice } from '../../QueryErrorNotice';
 import { QueryState } from '../ClientSection';
 import '../../../styles/coach-metrics.css';
 import { InfoTip } from '@/components/ui/InfoTip';
+import { DecimalInput } from '@/components/ui/decimal-input';
+import { useSaveCoachSetup, type CoachSetup } from '../../../lib/coach/setup';
+import { apiErrorMessage } from '../../../lib/coach/api';
 import { esNumber } from '../../../utils/formatNumber';
 
 const MetricsWeightChart = lazyWithRetry(() => import('./MetricsWeightChart'));
@@ -28,6 +32,14 @@ const kgSigned = (value: number | null | undefined) =>
   value == null || !Number.isFinite(value) ? '—' : `${signed.format(value)} kg`;
 const whole = esNumber(0);
 const shortDay = (iso: string) => format(parseISO(iso), 'd MMM', { locale: es });
+
+type Range = '1M' | '3M' | '6M' | '1A';
+const RANGES: { value: Range; label: string; days: number }[] = [
+  { value: '1M', label: '1 mes', days: 31 },
+  { value: '3M', label: '3 meses', days: 92 },
+  { value: '6M', label: '6 meses', days: 183 },
+  { value: '1A', label: '1 año', days: 366 },
+];
 
 const stepsShared = (link: CoachClient) =>
   link.permissions.body && link.setup?.services?.progress !== false;
@@ -52,10 +64,10 @@ export default function ClientMetrics({
           Este atleta no comparte su peso, sus pasos ni sus fotos contigo.
         </p>
       )}
-      {body && <WeightCard linkId={link.linkId} href={recordHref('peso')} />}
+      {body && <WeightCard link={link} href={recordHref('peso')} />}
       {(steps || body) && (
         <div className="metrics-pair">
-          {steps && <StepsCard linkId={link.linkId} href={recordHref('pasos')} />}
+          {steps && <StepsCard link={link} href={recordHref('pasos')} />}
           {body && <LoggingCard linkId={link.linkId} />}
         </div>
       )}
@@ -107,7 +119,103 @@ function CardHead({ icon, title, href }: { icon: ReactNode; title: string; href?
   );
 }
 
-function WeightCard({ linkId, href }: { linkId: string; href: string }) {
+/**
+ * A goal the coach sets from where they read the figure: the agreed weight, the daily steps.
+ * It lives in the athlete's setup, so it needs one to exist (the ficha creates it).
+ */
+function GoalEdit({
+  link,
+  field,
+  label,
+  unit,
+  min,
+  max,
+  shown,
+}: {
+  link: CoachClient;
+  field: 'goalWeight' | 'stepGoal';
+  label: string;
+  unit: string;
+  min: number;
+  max: number;
+  /** What is in force now, written out. */
+  shown: string;
+}) {
+  const save = useSaveCoachSetup(link.linkId);
+  const cache = useQueryClient();
+  const setup = link.setup as CoachSetup | null | undefined;
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState<number | null>(setup?.[field] ?? null);
+  const [error, setError] = useState<string | null>(null);
+  if (!setup) return <span className="metrics-caption">{shown}</span>;
+  const valid = value == null || (value >= min && value <= max);
+  if (!editing)
+    return (
+      <span className="metrics-goal-set">
+        <span className="metrics-caption">{shown}</span>
+        <button
+          type="button"
+          className="metrics-goal-edit"
+          onClick={() => {
+            setValue(setup[field] ?? null);
+            setError(null);
+            setEditing(true);
+          }}
+        >
+          {setup[field] != null ? 'Cambiar' : 'Fijar'}
+        </button>
+      </span>
+    );
+  return (
+    <form
+      className="metrics-goal-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!valid) return;
+        const next = field === 'stepGoal' && value != null ? Math.round(value) : value;
+        save.mutate(
+          { ...setup, [field]: next },
+          {
+            onSuccess: () => {
+              setEditing(false);
+              void cache.invalidateQueries({ queryKey: ['coach', 'client', link.linkId] });
+            },
+            onError: (cause) => setError(apiErrorMessage(cause, 'No se pudo guardar el objetivo.')),
+          },
+        );
+      }}
+    >
+      <label>
+        {label}
+        <span className="metrics-goal-input">
+          <DecimalInput
+            className="form-input"
+            autoFocus
+            value={value}
+            aria-invalid={!valid || undefined}
+            onChange={setValue}
+          />
+          {unit}
+        </span>
+      </label>
+      <button className="btn btn-primary" disabled={!valid || save.isPending}>
+        {save.isPending ? 'Guardando…' : 'Guardar'}
+      </button>
+      <button type="button" className="btn btn-secondary" onClick={() => setEditing(false)}>
+        Cancelar
+      </button>
+      {(!valid || error) && (
+        <p className="metrics-caption" role="status" data-warn>
+          {error ?? `Entre ${whole.format(min)} y ${whole.format(max)} ${unit}. Vacío lo quita.`}
+        </p>
+      )}
+    </form>
+  );
+}
+
+function WeightCard({ link, href }: { link: CoachClient; href: string }) {
+  const linkId = link.linkId;
+  const [range, setRange] = useState<Range>('3M');
   const dashboard = useClientData<DashboardData>(linkId, 'weights/dashboard', true);
   const entries = useClientData<WeightEntry[]>(linkId, 'weights', true);
   const d = dashboard.data;
@@ -119,6 +227,12 @@ function WeightCard({ linkId, href }: { linkId: string; href: string }) {
   const remaining = d?.remaining ?? null;
   // The backend sends a written-out date, or "--" when there is no pace to project from.
   const eta = d?.estimatedDate && /\d/.test(d.estimatedDate) ? d.estimatedDate : null;
+  const shown = useMemo(() => {
+    const days = RANGES.find((r) => r.value === range)?.days ?? 92;
+    const from = new Date(Date.now() - days * 86_400_000).toLocaleDateString('sv-SE');
+    return (entries.data ?? []).filter((e) => e.date >= from);
+  }, [entries.data, range]);
+  const agreed = link.setup?.goalWeight ?? null;
   return (
     <section
       className="card metrics-card metrics-weight"
@@ -183,11 +297,42 @@ function WeightCard({ linkId, href }: { linkId: string; href: string }) {
                     ? ` · llegada estimada el ${eta}`
                     : ' · sin ritmo para estimar la llegada'}
               </p>
+              <GoalEdit
+                link={link}
+                field="goalWeight"
+                label="Peso objetivo"
+                unit="kg"
+                min={20}
+                max={400}
+                shown={
+                  agreed != null
+                    ? `Peso objetivo ${kg.format(agreed)} kg, fijado por ti`
+                    : d.goalWeight
+                      ? `Peso objetivo ${kg.format(d.goalWeight)} kg, el que puso el atleta`
+                      : 'Sin peso objetivo'
+                }
+              />
             </div>
           </div>
           <figure className="metrics-chart" aria-label="Evolución del peso">
+            <div className="metrics-range" role="group" aria-label="Periodo de la gráfica">
+              {RANGES.map((r) => (
+                <button
+                  key={r.value}
+                  type="button"
+                  aria-pressed={range === r.value}
+                  onClick={() => setRange(r.value)}
+                >
+                  {r.label}
+                </button>
+              ))}
+            </div>
             <Suspense fallback={<div className="metrics-chart-wait" />}>
-              <MetricsWeightChart entries={entries.data} />
+              {shown.length ? (
+                <MetricsWeightChart entries={shown} goal={d.goalWeight ?? null} />
+              ) : (
+                <p className="metrics-empty">Sin pesajes en este periodo.</p>
+              )}
             </Suspense>
             <figcaption>
               <InfoTip label="Cómo leer la gráfica de peso">
@@ -199,6 +344,10 @@ function WeightCard({ linkId, href }: { linkId: string; href: string }) {
                   <span className="metrics-key metrics-key-line" /> Media 7 días
                 </strong>
                 La media de la última semana suaviza las subidas y bajadas diarias.
+                <strong>
+                  <span className="metrics-key metrics-key-goal" /> Objetivo
+                </strong>
+                El peso objetivo, como línea discontinua.
               </InfoTip>
             </figcaption>
           </figure>
@@ -208,7 +357,9 @@ function WeightCard({ linkId, href }: { linkId: string; href: string }) {
   );
 }
 
-function StepsCard({ linkId, href }: { linkId: string; href: string }) {
+function StepsCard({ link, href }: { link: CoachClient; href: string }) {
+  const linkId = link.linkId;
+  const goal = link.setup?.stepGoal ?? null;
   const query = useClientData<WeekSummary[]>(linkId, 'steps/weekly', true);
   const weeks = (query.data ?? []).filter((w) => w.average != null).slice(-8);
   const latest = weeks.at(-1);
@@ -231,6 +382,19 @@ function StepsCard({ linkId, href }: { linkId: string; href: string }) {
             Semana del {shortDay(latest.weekStart)}
             {typical != null && <> · antes, {whole.format(typical)} de media</>}
           </p>
+          <GoalEdit
+            link={link}
+            field="stepGoal"
+            label="Objetivo diario"
+            unit="pasos"
+            min={1000}
+            max={50000}
+            shown={
+              goal != null
+                ? `Objetivo ${whole.format(goal)} al día · ${(latest.average ?? 0) >= goal ? 'cumplido esta semana' : `faltan ${whole.format(goal - (latest.average ?? 0))}`}`
+                : 'Sin objetivo de pasos'
+            }
+          />
           <ol className="metrics-bars" aria-label="Media de pasos al día por semana">
             {weeks.map((w, i) => (
               <li
@@ -238,7 +402,11 @@ function StepsCard({ linkId, href }: { linkId: string; href: string }) {
                 data-current={i === weeks.length - 1 || undefined}
                 title={`Semana del ${shortDay(w.weekStart)}: ${whole.format(w.average ?? 0)} pasos/día`}
               >
-                <span style={{ height: `${((w.average ?? 0) / top) * 100}%` }} />
+                <i className="metrics-bars-track">
+                  <span style={{ height: `${((w.average ?? 0) / top) * 100}%` }}>
+                    <b>{kg.format(Math.round((w.average ?? 0) / 100) / 10)}k</b>
+                  </span>
+                </i>
                 <small>{shortDay(w.weekStart)}</small>
               </li>
             ))}

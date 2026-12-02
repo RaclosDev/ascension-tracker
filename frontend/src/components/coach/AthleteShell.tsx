@@ -12,7 +12,15 @@ import {
 } from 'lucide-react';
 import { personName, type CoachClient } from '../../lib/coach/api';
 import { useClientStatus } from '../../lib/coach/clientStatus';
-import { nextReviewCountdown, nextReviewLabel, REVIEW_DAYS } from '../../lib/coach/coachSchedule';
+import {
+  nextReviewCountdown,
+  nextReviewLabel,
+  REVIEW_DAYS,
+  useSaveSchedule,
+  type ReviewSchedule,
+} from '../../lib/coach/coachSchedule';
+import { confirmAction } from '../../lib/confirmation';
+import toast from 'react-hot-toast';
 import { usePowerProfile } from '../../lib/coach/powerlifting';
 import { AthleteDetails, useAthleteDetails } from './AthleteDetails';
 import { AthleteNote } from './AthleteNote';
@@ -61,6 +69,44 @@ export function useAthleteLinks(linkId: string) {
       label: fromReviews ? 'Volver a seguimientos' : 'Volver a atletas',
     },
   };
+}
+
+/**
+ * Pausing follow-ups was five clicks deep in the athlete's settings: here it is one, beside the date,
+ * with what it does said in the confirmation.
+ */
+function PauseToggle({ linkId, schedule }: { linkId: string; schedule: ReviewSchedule }) {
+  const save = useSaveSchedule(linkId);
+  const paused = schedule.paused;
+  return (
+    <button
+      type="button"
+      className="athlete-review-toggle"
+      disabled={save.isPending}
+      onClick={async () => {
+        if (
+          !paused &&
+          !(await confirmAction({
+            title: 'Pausar el seguimiento',
+            description:
+              'Se paran los recordatorios y avisos de seguimiento. Conservas su historial y sus permisos, y sigue ocupando una plaza. Puedes reanudarlo cuando quieras.',
+            confirmLabel: 'Pausar',
+          }))
+        )
+          return;
+        save.mutate(
+          { ...schedule, paused: !paused },
+          {
+            onSuccess: () =>
+              toast.success(paused ? 'Seguimiento reanudado' : 'Seguimiento en pausa'),
+            onError: () => toast.error('No se pudo cambiar el seguimiento'),
+          },
+        );
+      }}
+    >
+      {paused ? 'Reanudar' : 'Pausar'}
+    </button>
+  );
 }
 
 /** Which views the coach can open with the athlete's current permissions and agreed services. */
@@ -210,10 +256,11 @@ export function AthleteShell({
             <div className="min-w-0">
               <h1 className="athlete-name">{personName(link.client)}</h1>
               <p className="athlete-meta">{days}</p>
-              {review && (
+              {review && followup && (
                 <p className="athlete-meta athlete-review" title={review.title}>
                   <CalendarClock size={13} aria-label="Seguimiento" />
                   {review.text}
+                  <PauseToggle linkId={link.linkId} schedule={followup.schedule} />
                 </p>
               )}
             </div>

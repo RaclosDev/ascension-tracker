@@ -11,6 +11,10 @@ export interface CoachSetup {
   reviewed: boolean;
   /** Set only when this athlete works with a different effort method than the coach's usual one. */
   effortMethod?: 'RIR' | 'RPE' | 'NONE' | null;
+  /** Daily steps the coach asks for; the athlete sees it when logging their steps. */
+  stepGoal?: number | null;
+  /** Weight agreed with the athlete; the coach's progress reads against it. */
+  goalWeight?: number | null;
 }
 
 export interface AvoidedExercise {

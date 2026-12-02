@@ -102,10 +102,28 @@ function Kilos({ rows, lift, increment }: { rows: SetTarget[]; lift: Lift; incre
   );
 }
 
+/** RPE and RIR read the same effort from two ends: RPE 8 is two reps in reserve. */
+const convert = (rows: SetTarget[], to: 'RPE' | 'RIR'): SetTarget[] =>
+  rows.map((row) =>
+    to === 'RPE'
+      ? {
+          ...row,
+          rpe: row.rpe ?? (row.rir == null ? null : Math.min(10, Math.max(1, 10 - row.rir))),
+          rir: null,
+        }
+      : {
+          ...row,
+          rir:
+            row.rir ??
+            (row.rpe == null ? null : Math.min(10, Math.max(0, Math.round(10 - row.rpe)))),
+          rpe: null,
+        },
+  );
+
 const HINTS = {
   reps: 'Repeticiones: un número o un rango como 8-10, entre 1 y 100.',
-  RIR: 'RIR: un número entero de 0 a 10.',
-  RPE: 'RPE: de 1 a 10, con medios puntos (7,5).',
+  RIR: 'RIR: un número entero de 0 a 10. Para pautarlo en RPE escribe «RPE 8».',
+  RPE: 'RPE: de 1 a 10, con medios puntos (7,5). Para pautarlo en RIR escribe «RIR 2».',
   KG: 'Carga: solo el número, por ejemplo 62,5.',
   PERCENT_TM: 'Porcentaje: solo el número, de 0 a 200.',
   rest: 'Descanso: segundos (90) o minutos (2:00), hasta 15 minutos.',
@@ -349,7 +367,24 @@ export function ExerciseRow({
   const [sendTo, setSendTo] = useState(send?.days[0]?.value ?? 1);
 
   const rows = rowsOf(exercise);
-  const effort = effortOf(rows, prefs.effort);
+  // Each exercise keeps its own scale: the main lift in RPE, the accessories in RIR, in one session.
+  const [pendingEffort, setPendingEffort] = useState<'RPE' | 'RIR'>();
+  const effort: EffortMethod =
+    prefs.effort === 'NONE' ? 'NONE' : (pendingEffort ?? effortOf(rows, prefs.effort));
+  const setEffort = (to: 'RPE' | 'RIR') => {
+    setPendingEffort(to);
+    if (to !== effort) commit(convert(rows, to));
+  };
+  /** «RIR 2» typed in an RPE column switches the exercise to RIR, as a coach would write it. */
+  const parseEffort = (text: string): Partial<SetTarget> | null | undefined => {
+    const prefixed = /^\s*(rpe|rir)\s*(.*)$/i.exec(text);
+    const scale = (prefixed ? prefixed[1].toUpperCase() : effort) as 'RPE' | 'RIR';
+    const rest = prefixed ? prefixed[2] : text;
+    if (prefixed && !rest.trim()) return undefined;
+    const value = (scale === 'RPE' ? numberIn(1, 10, 0.5) : numberIn(0, 10, 1))(rest);
+    if (value === undefined) return undefined;
+    return scale === 'RPE' ? { rpe: value, rir: null } : { rir: value, rpe: null };
+  };
   const shape = rows.find((row) => row.load)?.load ?? null;
   const mode = pending?.mode ?? shape?.mode ?? 'KG';
   const lift = (pending?.lift ?? shape?.lift ?? 'squat') as Lift;
@@ -633,6 +668,19 @@ export function ExerciseRow({
               }}
             />
           </label>
+          {prefs.effort !== 'NONE' && (
+            <label>
+              El esfuerzo se pauta en
+              <Select
+                className="form-input"
+                value={effort}
+                onChange={(e) => setEffort(e.target.value as 'RPE' | 'RIR')}
+              >
+                <option value="RPE">RPE (1 a 10)</option>
+                <option value="RIR">RIR (en reserva)</option>
+              </Select>
+            </label>
+          )}
           <label>
             La carga se pauta en
             <Select
@@ -770,13 +818,25 @@ export function ExerciseRow({
                     hint={HINTS[effort]}
                     onProblem={setProblem}
                     text={comma((effort === 'RPE' ? row.rpe : row.rir) ?? '')}
-                    parse={effort === 'RPE' ? numberIn(1, 10, 0.5) : numberIn(0, 10, 1)}
-                    onCommit={(value) =>
-                      edit(
-                        i,
-                        effort === 'RPE' ? { rpe: value, rir: null } : { rir: value, rpe: null },
-                      )
-                    }
+                    parse={parseEffort}
+                    onCommit={(value) => {
+                      const patch = value ?? (effort === 'RPE' ? { rpe: null } : { rir: null });
+                      const scale =
+                        'rpe' in patch && patch.rpe != null
+                          ? 'RPE'
+                          : 'rir' in patch && patch.rir != null
+                            ? 'RIR'
+                            : effort;
+                      if (scale !== effort) {
+                        // The whole exercise moves to the scale typed, the other sets converted.
+                        setPendingEffort(scale);
+                        commit(
+                          convert(rows, scale).map((row, j) =>
+                            j === i ? { ...row, ...patch } : row,
+                          ),
+                        );
+                      } else edit(i, patch);
+                    }}
                     onKeyDown={keys(i, 1)}
                   />
                 )}

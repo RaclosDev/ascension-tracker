@@ -9,6 +9,8 @@ interface TrackingWeeklyStatsProps {
   showWeight: boolean;
   showSteps: boolean;
   showCalories: boolean;
+  /** Daily steps the coach asked for, shown beside the week's average. */
+  stepGoal?: number | null;
 }
 
 export const TrackingWeeklyStats: React.FC<TrackingWeeklyStatsProps> = ({
@@ -16,6 +18,7 @@ export const TrackingWeeklyStats: React.FC<TrackingWeeklyStatsProps> = ({
   showWeight,
   showSteps,
   showCalories,
+  stepGoal,
 }) => {
   return (
     <div
@@ -122,6 +125,15 @@ export const TrackingWeeklyStats: React.FC<TrackingWeeklyStatsProps> = ({
             {week.averageSteps !== null ? (
               <>
                 {formatNumber(week.averageSteps)}
+                {stepGoal ? (
+                  <span
+                    title="Objetivo de pasos al día"
+                    style={{ color: 'var(--text-secondary)', fontWeight: 400 }}
+                  >
+                    {' '}
+                    / {formatNumber(stepGoal)}
+                  </span>
+                ) : null}
                 <span className="hide-on-mobile"> pasos</span>
               </>
             ) : (

@@ -25,6 +25,13 @@ public class CoachSetupService {
         return json == null ? null : mapper.readValue(json, Setup.class);
     }
 
+    /** The goal weight the coach set for this athlete, if any. */
+    @Transactional(readOnly = true)
+    public Double agreedGoalWeight(UUID linkId) {
+        return jdbc.queryForList("SELECT CAST(coaching_setup ->> 'goalWeight' AS double precision) FROM coach_clients WHERE id = ?",
+                Double.class, linkId).stream().filter(java.util.Objects::nonNull).findFirst().orElse(null);
+    }
+
     public String encode(Setup setup) {
         return setup == null ? null : mapper.writeValueAsString(setup);
     }

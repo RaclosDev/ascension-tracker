@@ -1,6 +1,7 @@
 package com.ascension.service;
 
 import com.ascension.util.Emails;
+import com.ascension.dto.CoachDtos;
 import com.ascension.dto.CoachDtos.AccessExport;
 import com.ascension.dto.CoachDtos.AccessLogEntry;
 import com.ascension.dto.CoachDtos.AssignmentExport;
@@ -215,6 +216,23 @@ public class CoachService {
 
     public List<CoachClient> listClients(String coachEmail) {
         return findClients(coachEmail, null);
+    }
+
+    /** The coach's former athletes, latest first; someone who came back appears only as current. */
+    @Transactional(readOnly = true)
+    public List<CoachDtos.FormerClient> listFormerClients(String coachEmail) {
+        UUID coachId = requireCoachId(coachEmail);
+        return jdbcTemplate.query("""
+                SELECT * FROM (
+                    SELECT DISTINCT ON (cc.client_user_id) cc.id, cc.created_at, cc.ended_at, u.name, u.email, u.picture
+                    FROM coach_clients cc JOIN users u ON u.id = cc.client_user_id
+                    WHERE cc.coach_user_id = ? AND cc.status = 'ENDED'
+                      AND NOT EXISTS (SELECT 1 FROM coach_clients a WHERE a.coach_user_id = cc.coach_user_id
+                                      AND a.client_user_id = cc.client_user_id AND a.status = 'ACTIVE')
+                    ORDER BY cc.client_user_id, cc.ended_at DESC NULLS LAST
+                ) last_link ORDER BY ended_at DESC NULLS LAST LIMIT 200
+                """, (rs, n) -> new CoachDtos.FormerClient(rs.getObject("id", UUID.class), person(rs),
+                        instant(rs, "created_at"), instant(rs, "ended_at")), coachId);
     }
 
     public CoachClient client(String coachEmail, UUID linkId) {

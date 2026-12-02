@@ -2,8 +2,10 @@ import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { useSessionDraft } from '../../hooks/useSessionDraft';
 import { apiErrorMessage, formatCoachDate } from '../../lib/coach/api';
+import { confirmAction } from '../../lib/confirmation';
 import {
   isPowerMeet,
+  useDeletePowerMeet,
   useSavePowerMeet,
   type MeetContent,
   type PowerMeet,
@@ -11,6 +13,7 @@ import {
 import { PowerAttemptsEditor } from './PowerAttemptsEditor';
 import { PowerBlocksEditor } from './PowerBlocksEditor';
 import { Select } from '@/components/ui/select';
+import { DecimalInput } from '@/components/ui/decimal-input';
 import { DatePicker } from '@/components/ui/date-picker';
 
 export function PowerMeetForm({
@@ -18,11 +21,14 @@ export function PowerMeetForm({
   canEdit,
   reload,
   onSaved,
+  others = [],
 }: {
   saved: PowerMeet;
   canEdit: boolean;
   reload: () => void;
-  onSaved: (id: string) => void;
+  onSaved: (id: string | null) => void;
+  /** The athlete's other meets, to catch a second one on the same day before saving. */
+  others?: PowerMeet[];
 }) {
   const draft = useSessionDraft(
     `power-meet:${saved.linkId}:${saved.id || 'new'}`,
@@ -30,6 +36,7 @@ export function PowerMeetForm({
     isPowerMeet,
   );
   const save = useSavePowerMeet(saved.linkId);
+  const remove = useDeletePowerMeet(saved.linkId);
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<'PREP' | 'DAY'>('PREP');
   const value = canEdit ? draft.value : saved;
@@ -37,6 +44,13 @@ export function PowerMeetForm({
   const stale = value.version !== saved.version;
   const set = (patch: Partial<MeetContent>) =>
     draft.setValue({ ...value, content: { ...content, ...patch } });
+  const today = new Date().toLocaleDateString('sv-SE');
+  const clash = content.archived
+    ? undefined
+    : others.find(
+        (m) => m.id !== saved.id && !m.content.archived && m.content.date === content.date,
+      );
+  const recorded = content.attempts.some((a) => a.result !== 'PENDING');
   return (
     <form
       className="pw-form"
@@ -135,16 +149,10 @@ export function PowerMeetForm({
                 </label>
                 <label className="pw-field">
                   Objetivo de total (kg)
-                  <input
+                  <DecimalInput
                     className="form-input min-h-11"
-                    type="number"
-                    min="0.01"
-                    max="4500"
-                    step="0.01"
-                    value={content.targetTotal ?? ''}
-                    onChange={(e) =>
-                      set({ targetTotal: e.target.value ? Number(e.target.value) : null })
-                    }
+                    value={content.targetTotal}
+                    onChange={(targetTotal) => set({ targetTotal })}
                   />
                 </label>
                 <label className="pw-field">
@@ -159,6 +167,19 @@ export function PowerMeetForm({
                   </Select>
                 </label>
               </div>
+              {clash ? (
+                <p className="pw-hint" data-warn role="status">
+                  Ese día ya está «{clash.content.name}». Cambia la fecha o archiva la otra.
+                </p>
+              ) : (
+                !saved.id &&
+                content.date &&
+                content.date < today && (
+                  <p className="pw-hint" data-warn role="status">
+                    Fecha pasada: se guardará como una competición ya celebrada.
+                  </p>
+                )
+              )}
               {content.rules === 'IPF_2026' && (
                 <p className="pw-hint">
                   Avisos orientativos sobre incrementos; no validan inscripción, récords ni
@@ -239,7 +260,11 @@ export function PowerMeetForm({
       )}
       {canEdit && (
         <div className="pw-save pw-save-actions">
-          <button className="btn btn-primary" disabled={save.isPending || stale || !draft.dirty}>
+          <button
+            className="btn btn-primary"
+            disabled={save.isPending || stale || !draft.dirty || !!clash}
+            title={clash ? 'Ese día ya tiene otra competición' : undefined}
+          >
             {save.isPending ? 'Guardando…' : 'Guardar competición'}
           </button>
           {draft.dirty && (
@@ -253,6 +278,35 @@ export function PowerMeetForm({
               }}
             >
               Descartar borrador de competición
+            </button>
+          )}
+          {saved.id && (
+            <button
+              type="button"
+              className="btn btn-secondary pw-delete"
+              disabled={remove.isPending || save.isPending}
+              onClick={async () => {
+                const ok = await confirmAction({
+                  title: `¿Borrar «${saved.content.name}»?`,
+                  description: recorded
+                    ? 'Tiene intentos registrados y se perderán. Si solo quieres quitarla de la lista, archívala.'
+                    : 'Se borra con sus bloques e intentos. No se puede deshacer.',
+                  confirmLabel: 'Borrar competición',
+                  destructive: true,
+                });
+                if (!ok) return;
+                remove.mutate(saved.id, {
+                  onSuccess: () => {
+                    draft.clear();
+                    onSaved(null);
+                    toast.success('Competición borrada');
+                  },
+                  onError: (cause) =>
+                    setError(apiErrorMessage(cause, 'No se pudo borrar la competición.')),
+                });
+              }}
+            >
+              Borrar competición
             </button>
           )}
         </div>

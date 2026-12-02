@@ -5,6 +5,7 @@ import {
   CartesianGrid,
   ComposedChart,
   Line,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -18,7 +19,14 @@ const kg = esNumber(1);
 const day = (t: number) => format(t, 'd MMM', { locale: es });
 
 /** Every weigh-in as a faint dot, and the 7-day average as the line that tells the trend. */
-export default function MetricsWeightChart({ entries }: { entries: WeightEntry[] }) {
+export default function MetricsWeightChart({
+  entries,
+  goal = null,
+}: {
+  entries: WeightEntry[];
+  /** The goal weight, drawn as a dashed line when it is near enough to read beside the weigh-ins. */
+  goal?: number | null;
+}) {
   const data = useMemo(() => {
     const points = [...entries]
       .map((e) => ({ t: new Date(e.date + 'T00:00:00').getTime(), weight: e.weight }))
@@ -29,6 +37,9 @@ export default function MetricsWeightChart({ entries }: { entries: WeightEntry[]
     });
   }, [entries]);
   const weights = data.map((p) => p.weight);
+  // A goal far below the weigh-ins would flatten them into a line: only drawn within 15 kg.
+  const near = goal != null && Math.abs(goal - weights[weights.length - 1]) <= 15;
+  if (near) weights.push(goal);
   const lo = Math.floor(Math.min(...weights) - 0.3);
   const hi = Math.ceil(Math.max(...weights) + 0.3);
   const step = Math.max(1, Math.ceil((hi - lo) / 5));
@@ -72,6 +83,20 @@ export default function MetricsWeightChart({ entries }: { entries: WeightEntry[]
             );
           }}
         />
+        {near && (
+          <ReferenceLine
+            y={goal}
+            stroke="var(--text-secondary)"
+            strokeDasharray="4 4"
+            ifOverflow="extendDomain"
+            label={{
+              value: `Objetivo ${kg.format(goal)} kg`,
+              position: 'insideTopRight',
+              fill: 'var(--text-secondary)',
+              fontSize: 11,
+            }}
+          />
+        )}
         <Line
           dataKey="weight"
           stroke="none"

@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '../../ui/dialog';
 import { readTourProgress, saveTourProgress } from './progress';
+import { TOUR_ROUTES, type TourRoute } from './steps';
 
 export default function CoachTourWelcome() {
   const { user } = useAuth();
@@ -35,16 +36,22 @@ function Welcome({ account }: { account: string }) {
         <p className="text-sm text-muted-foreground">
           No necesitas tener atletas. La demo no modifica tus datos.
         </p>
-        <button
-          className="btn btn-primary"
-          onClick={() => {
-            saveTourProgress(account, { status: 'started', step: 0 });
-            setOpen(false);
-            navigate('/entrenador/guia/recorrido');
-          }}
-        >
-          Empezar el tour
-        </button>
+        <p className="text-sm">Elige el recorrido que encaja con tu trabajo:</p>
+        <div className="grid gap-2">
+          {(Object.keys(TOUR_ROUTES) as TourRoute[]).map((route, i) => (
+            <button
+              key={route}
+              className={`btn ${i === 0 ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() => {
+                saveTourProgress(account, { status: 'started', step: 0, route });
+                setOpen(false);
+                navigate('/entrenador/guia/recorrido');
+              }}
+            >
+              {TOUR_ROUTES[route].label} · {TOUR_ROUTES[route].ids.length} pasos
+            </button>
+          ))}
+        </div>
         <button className="btn btn-secondary" onClick={dismiss}>
           Ahora no
         </button>

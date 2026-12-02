@@ -35,8 +35,10 @@ export function CoachTracking({
   steps,
   calories,
   weekHref,
+  stepGoal,
 }: {
   linkId: string;
+  stepGoal?: number | null;
   /** Which metrics the coach can read and has chosen to show. */
   weights: boolean;
   steps: boolean;
@@ -82,6 +84,7 @@ export function CoachTracking({
               showWeight={weights}
               showSteps={steps}
               showCalories={calories}
+              stepGoal={stepGoal}
             />
           </div>
           <div className="calendar-grid">

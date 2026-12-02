@@ -84,6 +84,9 @@ export function BlockView({ link, lead, onOpenWeek }: Props) {
   // Until the coach moves the range, the athlete's own block decides which weeks are on screen.
   const shown = range ?? (defined ? { from: defined.startWeek, count: defined.weeks } : fallback);
   const block = useCoachBlock(id, shown.from, shown.count);
+  // The library keeps the athlete's block whole, whichever weeks the arrows left on screen.
+  const saved = defined ? { from: defined.startWeek, count: defined.weeks } : shown;
+  const whole = useCoachBlock(id, saved.from, saved.count);
   const { muscleOf } = usePrescribing();
   const saveBlock = useSaveBlock(id);
   const deleteBlock = useDeleteBlock(id);
@@ -410,7 +413,8 @@ export function BlockView({ link, lead, onOpenWeek }: Props) {
           onClose={() => setPanel(null)}
           onSubmit={(event) => {
             event.preventDefault();
-            saveProgram.mutate(blockProgram(name.trim(), weeks), {
+            if (!whole.data) return;
+            saveProgram.mutate(blockProgram(name.trim(), whole.data.weeks), {
               onSuccess: () => {
                 toast.success(
                   'Guardado en Biblioteca › Programas. Desde allí puedes aplicarlo a otro atleta.',
@@ -432,15 +436,26 @@ export function BlockView({ link, lead, onOpenWeek }: Props) {
             />
           </label>
           <p>
-            Se guarda una copia de las sesiones de estas semanas como programa, sin notas privadas
-            ni datos de {personName(link.client)}. Lo encontrarás en Biblioteca › Programas para
-            aplicarlo a otros atletas.
+            Se guarda{' '}
+            <strong>
+              {defined ? `el bloque entero` : 'lo que ves'}:{' '}
+              {plural(saved.count, 'semana', 'semanas')}, del {day(saved.from)} al{' '}
+              {day(shiftWeek(saved.from, saved.count - 1))}
+              {whole.data &&
+                `, ${plural(
+                  whole.data.weeks.reduce((sum, week) => sum + week.content.program.days.length, 0),
+                  'sesión',
+                  'sesiones',
+                )}`}
+            </strong>
+            , como programa, sin notas privadas ni datos de {personName(link.client)}. Lo
+            encontrarás en Biblioteca › Programas para aplicarlo a otros atletas.
           </p>
           <div className="block-panel-actions">
             <button
               type="submit"
               className="btn btn-primary"
-              disabled={!name.trim() || saveProgram.isPending}
+              disabled={!name.trim() || saveProgram.isPending || !whole.data}
             >
               Guardar copia
             </button>

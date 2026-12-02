@@ -133,9 +133,16 @@ class CoachModeIntegrationTest {
                 .andExpect(jsonPath("$.length()").value(0));
         mvc.perform(as(get("/api/coaching/coaches"), client))
                 .andExpect(jsonPath("$.length()").value(0));
+        // The coach keeps a list of who they worked with, and only that.
+        mvc.perform(as(get("/api/coach/clients/former"), coach))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].linkId").value(linkId))
+                .andExpect(jsonPath("$[0].endedAt").exists());
+        mvc.perform(as(get("/api/coach/clients/former"), otherCoach)).andExpect(jsonPath("$.length()").value(0));
 
-        // A fresh invitation can link them again after the old link ended.
+        // A fresh invitation can link them again after the old link ended; then they are current, not former.
         accept(client, invite(coach), BODY_ONLY);
+        mvc.perform(as(get("/api/coach/clients/former"), coach)).andExpect(jsonPath("$.length()").value(0));
     }
 
     @Test

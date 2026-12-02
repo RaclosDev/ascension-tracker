@@ -369,3 +369,61 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     target: '[data-tour-nav="/entrenador/guia"]',
   },
 ];
+
+/**
+ * Short routes by what the coach does: five to ten steps over the screens their work lives in.
+ * The full route keeps every step for whoever wants the whole app.
+ */
+export const TOUR_ROUTES = {
+  fuerza: {
+    label: 'Fuerza y powerlifting',
+    description:
+      'Preparar y publicar la semana, responder el seguimiento y la ficha de powerlifting.',
+    ids: [
+      'home',
+      'open-client',
+      'copy',
+      'prescription',
+      'preview',
+      'publish',
+      'checkin',
+      'power-tab',
+      'power',
+      'finish',
+    ],
+  },
+  nutricion: {
+    label: 'Nutrición',
+    description: 'La pauta de nutrición, el seguimiento y el progreso que comparte el atleta.',
+    ids: ['home', 'open-client', 'nutrition-tab', 'nutrition', 'checkin', 'progress', 'finish'],
+  },
+  peso: {
+    label: 'Pérdida de peso',
+    description: 'Invitar, poner una rutina sencilla, ver peso y pasos, y responder.',
+    ids: [
+      'home',
+      'invite',
+      'open-client',
+      'copy',
+      'publish',
+      'progress',
+      'checkin',
+      'management',
+      'finish',
+    ],
+  },
+  completo: {
+    label: 'Completo',
+    description: 'Todas las pantallas, capítulo a capítulo.',
+    ids: COACH_TOUR_STEPS.map((step) => step.id),
+  },
+} as const satisfies Record<string, { label: string; description: string; ids: readonly string[] }>;
+
+export type TourRoute = keyof typeof TOUR_ROUTES;
+
+export function tourSteps(route: TourRoute | undefined): CoachTourStep[] {
+  const ids: readonly string[] = TOUR_ROUTES[route ?? 'completo'].ids;
+  return ids
+    .map((id) => COACH_TOUR_STEPS.find((step) => step.id === id))
+    .filter((step): step is CoachTourStep => !!step);
+}

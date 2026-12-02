@@ -47,6 +47,14 @@ public class CoachPowerliftingController {
         return ResponseEntity.ok(meets.save(email, linkId, id, request));
     }
 
+    @DeleteMapping("/meets/{id}")
+    public ResponseEntity<Void> deleteMeet(@PathVariable UUID linkId, @PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
+        String email = SecurityUtils.extractEmail(jwt);
+        if (email == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        meets.delete(email, linkId, id);
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping
     public ResponseEntity<Saved> get(@PathVariable UUID linkId, @AuthenticationPrincipal Jwt jwt) {
         String email = SecurityUtils.extractEmail(jwt);

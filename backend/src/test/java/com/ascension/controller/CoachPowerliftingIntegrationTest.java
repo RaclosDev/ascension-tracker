@@ -117,6 +117,15 @@ class CoachPowerliftingIntegrationTest {
         mvc.perform(as(put(path + "/" + id), coach).contentType("application/json")
                 .content(request.replace("\"expectedVersion\":0", "\"expectedVersion\":1").replace("\"archived\":false", "\"archived\":true")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.version").value(2));
+        // The archived one leaves the day free; a second active meet that day is refused, and a mistake can be deleted.
+        String second = json.readTree(mvc.perform(as(post(path), coach).contentType("application/json").content(request))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asString();
+        mvc.perform(as(post(path), coach).contentType("application/json").content(request))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value(org.hamcrest.Matchers.containsString("Campeonato")));
+        mvc.perform(as(delete(path + "/" + second), client)).andExpect(status().isNotFound());
+        mvc.perform(as(delete(path + "/" + second), coach)).andExpect(status().isNoContent());
+        mvc.perform(as(delete(path + "/" + second), coach)).andExpect(status().isNotFound());
         String otherLink = link(coach, user());
         mvc.perform(as(put("/api/coach/clients/" + otherLink + "/powerlifting/meets/" + id), coach)
                 .contentType("application/json").content(request)).andExpect(status().isNotFound());

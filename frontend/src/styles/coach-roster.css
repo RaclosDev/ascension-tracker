@@ -439,3 +439,50 @@
     max-height: none;
   }
 }
+
+/* Former athletes: one folded line under the roster; opened, a short list with their dates. */
+.coach-former {
+  margin-top: 12px;
+  font-size: var(--fs-meta);
+  color: var(--text-secondary);
+}
+.coach-former summary {
+  width: fit-content;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.coach-former summary span {
+  margin-left: 4px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+.coach-former ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 6px 24px;
+  max-height: 160px;
+  margin: 10px 0 6px;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.coach-former li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.coach-former li strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+.coach-former li span {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.coach-former p {
+  margin: 0;
+}

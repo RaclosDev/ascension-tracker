@@ -52,6 +52,7 @@ export function PowerMeets({
               canEdit={canEdit}
               reload={() => void meets.refetch()}
               onSaved={choose}
+              others={meets.data}
             />
           ) : (
             <p role="alert">Competición no disponible.</p>

@@ -96,6 +96,13 @@ public class CoachController {
         return ResponseEntity.noContent().build();
     }
 
+    @GetMapping("/clients/former")
+    public ResponseEntity<List<com.ascension.dto.CoachDtos.FormerClient>> formerClients(@AuthenticationPrincipal Jwt jwt) {
+        String email = SecurityUtils.extractEmail(jwt);
+        if (email == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        return ResponseEntity.ok(coachService.listFormerClients(email));
+    }
+
     @GetMapping("/clients")
     public ResponseEntity<List<CoachClient>> clients(@AuthenticationPrincipal Jwt jwt) {
         String email = SecurityUtils.extractEmail(jwt);

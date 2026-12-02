@@ -23,6 +23,25 @@
 .coach-tour-chapters span {
   color: var(--text-secondary);
 }
+/* Jumping straight to a part of the full tour: one row of chips, so the page fits on one screen. */
+.coach-tour-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.coach-tour-parts button {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: baseline;
+}
+.coach-tour-parts span {
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+.coach-tour-parts span::before {
+  content: '· ';
+}
 .coach-tour-run {
   position: fixed;
   inset: 0;

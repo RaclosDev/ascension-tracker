@@ -211,7 +211,8 @@ public class CoachWeekService {
     /** The source's sessions under the target week's own name, notes and intent. */
     private static Content repeated(Program source, Saved target) {
         Content own = target.content();
-        return new Content(new Program(null, own.program().name(), source.notes(), 1, source.days(), null,
+        // The sessions come from the source; the note to the athlete is each week's own, like its type.
+        return new Content(new Program(null, own.program().name(), own.program().notes(), 1, source.days(), null,
                 source.status()), own.privateNotes(), own.intent(), own.decision());
     }
 

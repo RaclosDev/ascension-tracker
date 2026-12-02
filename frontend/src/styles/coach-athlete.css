@@ -2669,6 +2669,28 @@
   align-items: center;
   gap: 5px;
 }
+/* Pause or resume follow-ups from the date itself: a quiet word, not a button that competes. */
+.athlete-review {
+  flex-wrap: wrap;
+}
+.athlete-review-toggle {
+  flex: none;
+  white-space: nowrap;
+  margin-left: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--text-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.athlete-review-toggle:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 
 /* Goal and equipment stay on one line each; the chevron unfolds the full text in place. */
 .athlete-context-wrap {
