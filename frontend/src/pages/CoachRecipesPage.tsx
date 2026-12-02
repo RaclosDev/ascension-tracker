@@ -15,7 +15,7 @@ import '../styles/coach-library.css';
 const LIBRARY = '/entrenador/planificacion?pestana=recetas';
 const MACROS = [
   { key: 'protein', label: 'Proteína' },
-  { key: 'carbs', label: 'Carbohidratos' },
+  { key: 'carbs', label: 'Hidratos' },
   { key: 'fat', label: 'Grasa' },
 ] as const;
 type MacroKey = (typeof MACROS)[number]['key'];

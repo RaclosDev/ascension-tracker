@@ -244,7 +244,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     id: 'history',
     chapter: 'Seguimiento',
     title: 'Busca y revisa sesiones',
-    body: 'Filtra por nombre u origen. Al abrir una sesión comparas lo pautado con las series registradas y revisas esfuerzo, notas y comentarios.',
+    body: 'Semana enseña lo entrenado estos días; Historial filtra por nombre u origen. Al abrir una sesión comparas lo pautado con las series registradas y revisas esfuerzo, notas y comentarios.',
     path: '/entrenador/atletas/tour-lucia/entrenos',
     target: '[data-tour="training-history"]',
   },

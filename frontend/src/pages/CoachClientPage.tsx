@@ -78,7 +78,10 @@ function AthleteSections({ link }: { link: CoachClient }) {
   const { sectionHref, recordHref, viewHref } = useAthleteLinks(linkId);
   const views = useAthleteViews(link);
   // Planning is where a coach spends the time; the summary covers athletes without that permission.
-  const asked = params.get('seccion') ?? (link.permissions.training ? 'semana' : 'progreso');
+  const asked =
+    params.get('seccion') ??
+    ['semana', 'nutricion', 'progreso'].find((id) => views.has(id) && !views.locked(id)) ??
+    'progreso';
   // The summary now opens inside Progreso; old links keep working.
   const section = asked === 'resumen' ? 'metricas' : asked;
   const open = (id: string) => section === id && views.has(id) && !views.locked(id);

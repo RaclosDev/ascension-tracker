@@ -39,6 +39,8 @@ interface Filter {
   label: string;
   matches: (row: CoachRow) => boolean;
 }
+const trains = ({ link }: CoachRow) =>
+  link.permissions.training && link.setup?.services.training !== false;
 const weekPending = ({ link, status }: CoachRow) =>
   link.setup?.services.training === true &&
   link.permissions.training &&
@@ -401,7 +403,7 @@ function Clients() {
                         <span className="coach-muted">
                           Último registro: {activityText(row.status?.lastActivity)}
                         </span>
-                        {row.link.permissions.training && row.status?.nextWeekStatus && (
+                        {trains(row) && row.status?.nextWeekStatus && (
                           <span className="coach-muted">
                             Semana siguiente: {weekText(row.status.nextWeekStatus).toLowerCase()}
                           </span>
@@ -519,7 +521,7 @@ const weekText = (state: NonNullable<NonNullable<CoachRow['status']>['nextWeekSt
   state === 'SCHEDULED' ? 'Publicada' : state === 'DRAFT' ? 'Borrador' : 'Sin preparar';
 
 function WeekStatus({ row }: { row: CoachRow }) {
-  if (!row.link.permissions.training) return <span className="coach-muted">—</span>;
+  if (!trains(row)) return <span className="coach-muted">—</span>;
   if (!row.status) return <span className="coach-muted">No disponible</span>;
   const state = row.status.nextWeekStatus;
   if (!state) return <span className="coach-muted">—</span>;

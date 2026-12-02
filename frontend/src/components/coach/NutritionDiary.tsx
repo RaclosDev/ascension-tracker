@@ -23,7 +23,7 @@ type DayState = keyof typeof STATES;
 const MACROS = [
   { key: 'kcal', label: 'Calorías', unit: 'kcal' },
   { key: 'protein', label: 'Proteína', unit: 'g' },
-  { key: 'carbs', label: 'Carbohidratos', unit: 'g' },
+  { key: 'carbs', label: 'Hidratos', unit: 'g' },
   { key: 'fat', label: 'Grasa', unit: 'g' },
 ] as const;
 const round = (value: number) => formatNumber(value);
@@ -230,7 +230,7 @@ function DiaryDay({ linkId, date, day }: { linkId: string; date: string; day?: A
                 <header>
                   <h4>{items[0].mealName || `Comida ${(items[0].mealIndex ?? 0) + 1}`}</h4>
                   <p>
-                    <b>{round(subtotal.kcal)} kcal</b> · P {round(subtotal.protein)} · C{' '}
+                    <b>{round(subtotal.kcal)} kcal</b> · P {round(subtotal.protein)} · H{' '}
                     {round(subtotal.carbs)} · G {round(subtotal.fat)} g
                   </p>
                 </header>

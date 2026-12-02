@@ -15,8 +15,12 @@ import {
   useCoachNutritionPlan,
   useEndNutritionPlan,
   useSetNutritionPlan,
+  dayKcal,
   type NutritionPlan,
+  type NutritionPlanRequest,
 } from '@/lib/coach/nutritionPlan';
+import { useSaveNutritionTemplate } from '@/lib/coach/nutritionTemplates';
+import { formatNumber } from '../../utils/formatNumber';
 import { NutritionPlanFields } from './NutritionPlanFields';
 import { NutritionPlanHistory } from './NutritionPlanHistory';
 import { NutritionPlanBrief, NutritionPlanSummary } from './NutritionPlanSummary';
@@ -72,6 +76,74 @@ export function NutritionPlanSection({ linkId, canEdit }: { linkId: string; canE
   );
 }
 
+/** «Aplicar a…» arrives with ?pauta=<id>; once used, it must not reopen the library over the result. */
+function forgetTemplate() {
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has('pauta')) return;
+  url.searchParams.delete('pauta');
+  window.history.replaceState(window.history.state, '', url);
+}
+
+/** Keeps the plan on screen in the library, so the next athlete starts from it. */
+function SaveAsTemplate({
+  plan,
+  disabled,
+}: {
+  plan: NutritionPlanRequest | null;
+  disabled: boolean;
+}) {
+  const save = useSaveNutritionTemplate();
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState('');
+  if (!open)
+    return (
+      <button
+        type="button"
+        className="btn btn-secondary"
+        disabled={disabled || !plan}
+        onClick={() => setOpen(true)}
+      >
+        Guardar en biblioteca
+      </button>
+    );
+  return (
+    <form
+      className="plan-save-template flex flex-wrap items-center gap-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!plan || !name.trim() || save.isPending) return;
+        save.mutate(
+          { id: null, name: name.trim(), plan, expectedVersion: null },
+          {
+            onSuccess: () => {
+              toast.success('Pauta guardada en tu biblioteca');
+              setOpen(false);
+              setName('');
+            },
+            onError: (cause) => toast.error(apiErrorMessage(cause, 'No se pudo guardar la pauta.')),
+          },
+        );
+      }}
+    >
+      <input
+        className="form-input min-h-11"
+        aria-label="Nombre de la pauta en la biblioteca"
+        placeholder="Nombre en la biblioteca"
+        maxLength={120}
+        autoFocus
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+      />
+      <button type="submit" className="btn btn-secondary" disabled={!name.trim() || save.isPending}>
+        Guardar
+      </button>
+      <button type="button" className="btn btn-secondary" onClick={() => setOpen(false)}>
+        Cancelar
+      </button>
+    </form>
+  );
+}
+
 function PlanForm({
   linkId,
   plan,
@@ -110,8 +182,7 @@ function PlanForm({
     if (
       !(await confirmAction({
         title: 'Publicar pauta nutricional',
-        description:
-          '¿Publicar esta pauta solo para este atleta? Se aplicará ahora y sustituirá la anterior, que se conservará en el historial.',
+        description: `Entreno ${formatNumber(dayKcal(request.training))} kcal · descanso ${formatNumber(dayKcal(request.rest))} kcal · ${request.meals.length} ${request.meals.length === 1 ? 'plato' : 'platos'}. Se aplicará ahora solo a este atleta y sustituirá la anterior, que se conservará en el historial.`,
         confirmLabel: 'Publicar pauta',
         destructive: false,
       }))
@@ -133,6 +204,7 @@ function PlanForm({
       {
         onSuccess: () => {
           draft.clear();
+          forgetTemplate();
           setEditing(false);
           toast.success('Pauta de nutrición publicada');
         },
@@ -219,6 +291,7 @@ function PlanForm({
                 })
               ) {
                 draft.clear();
+                forgetTemplate();
                 setPreview(false);
                 setError(null);
               }
@@ -309,9 +382,10 @@ function PlanForm({
             Volver a la pauta
           </button>
         )}
+        <SaveAsTemplate plan={ready ? request : null} disabled={busy} />
         {plan && (
           <button type="button" className="btn btn-secondary" disabled={busy} onClick={remove}>
-            Quitar pauta
+            Retirar pauta
           </button>
         )}
       </div>

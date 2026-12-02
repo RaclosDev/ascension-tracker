@@ -44,7 +44,7 @@ export function CoachFoodSummary({ linkId, date }: { linkId: string; date: strin
     );
   if (older.isError) return <QueryErrorNotice retry={older.refetch} pending={older.isFetching} />;
   const future = date > format(new Date(), 'yyyy-MM-dd');
-  const labels = { kcal: 'kcal', protein: 'Proteínas', carbs: 'Carbohidratos', fat: 'Grasas' };
+  const labels = { kcal: 'kcal', protein: 'Proteínas', carbs: 'Hidratos', fat: 'Grasas' };
   return (
     <details className="coach-food-summary" onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary>

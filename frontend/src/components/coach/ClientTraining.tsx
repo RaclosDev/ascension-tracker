@@ -56,10 +56,7 @@ export default function TrainingSection({
     <section className="tr" data-view={view}>
       {view === 'history' && (
         <>
-          <div
-            data-tour="training-history"
-            className="tr-history-filters flex flex-wrap items-end gap-3 mb-3"
-          >
+          <div className="tr-history-filters flex flex-wrap items-end gap-3 mb-3">
             <label className="flex flex-col gap-1 text-sm min-w-0 flex-1 max-w-sm">
               Buscar por nombre
               <input

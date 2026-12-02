@@ -107,7 +107,8 @@ html[data-mode='light'] .coach-workspace {
 }
 /* Rows that open something say so under the pointer. */
 @media (hover: hover) {
-  .coach-workspace :is(.coach-home-item, .pe-day, .athlete-group-link):hover {
+  .coach-workspace
+    :is(.coach-home-item, .pe-day, .athlete-group-link:not([aria-current='page'])):hover {
     background: var(--bg-glass);
   }
 }

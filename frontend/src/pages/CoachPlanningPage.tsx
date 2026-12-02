@@ -22,6 +22,7 @@ import { useCoachRecipes, useDeleteRecipe } from '../lib/coach/coachRecipes';
 import { LibraryItemFields } from '../components/coach/LibraryItemFields';
 import { confirmAction } from '../lib/confirmation';
 import { clientHref } from '../lib/coach/workspace';
+import { formatNumber } from '../utils/formatNumber';
 import '../styles/coach-library.css';
 
 const TABS = [
@@ -235,7 +236,7 @@ export default function CoachPlanningPage() {
       id: t.id,
       name: t.name,
       to: `/entrenador/pautas/${encodeURIComponent(t.id)}`,
-      meta: `${t.trainingKcal} kcal entreno · ${t.restKcal} kcal descanso`,
+      meta: `${formatNumber(t.trainingKcal)} kcal entreno · ${formatNumber(t.restKcal)} kcal descanso`,
       apply: 'nutrition',
       remove: async () => {
         if (
@@ -257,7 +258,7 @@ export default function CoachPlanningPage() {
       id: r.id,
       name: r.name,
       to: `/entrenador/recetas?editar=${encodeURIComponent(r.id)}`,
-      meta: `${r.kcal} kcal · P ${r.protein} · C ${r.carbs} · G ${r.fat} g por ración`,
+      meta: `${formatNumber(r.kcal)} kcal · P ${formatNumber(r.protein, 1)} · H ${formatNumber(r.carbs, 1)} · G ${formatNumber(r.fat, 1)} g por ración`,
       remove: async () => {
         if (
           await confirmed(

@@ -1129,6 +1129,12 @@ html:not([data-mode='light']) .kpi-card:not(.landing *) {
 .btn-sm {
   min-height: 36px;
 }
+/* A button that cannot act yet must not look ready. */
+.btn:disabled,
+.btn[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
 .btn-primary {
   background: var(--wall-active-bg);
   color: var(--wall-active-ink);

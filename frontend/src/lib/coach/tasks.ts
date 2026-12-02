@@ -86,7 +86,7 @@ export function clientTasks({ link, status }: CoachRow): CoachTask[] {
             : signal.reason === 'CHECKIN_MISSING'
               ? 'Consultar seguimiento pendiente'
               : signal.reason === 'INACTIVE'
-                ? 'Contactar con el atleta'
+                ? 'Ver su último registro'
                 : signal.reason === 'FEW_FOOD_LOGS'
                   ? 'Revisar registro de comida'
                   : 'Revisar evolución del peso',

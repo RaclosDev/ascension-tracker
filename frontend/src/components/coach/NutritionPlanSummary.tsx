@@ -74,7 +74,7 @@ export function NutritionPlanBrief({ plan }: { plan: Plan }) {
                   <dd>{target.protein} g</dd>
                 </div>
                 <div>
-                  <dt>Carbohidratos</dt>
+                  <dt>Hidratos</dt>
                   <dd>{target.carbs} g</dd>
                 </div>
                 <div>

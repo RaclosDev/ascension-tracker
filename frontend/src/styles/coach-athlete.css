@@ -4912,6 +4912,64 @@
     flex-direction: row;
   }
 }
+/* Both kinds of day start on the same line whatever each one holds, and below 1440 a dish takes two
+   lines so its recipe has room to be read instead of shrinking to an arrow. */
+@media (min-width: 1024px) {
+  :is(.athlete-main, .plan-library) .plan-edit-days {
+    align-items: start;
+  }
+  :is(.athlete-main, .plan-library) .plan-edit-day {
+    align-content: flex-start;
+  }
+  :is(.athlete-main, .plan-library) :is(.plan-edit-sum, .plan-edit-odd) {
+    flex: 1 1 100%;
+    margin: 6px 0 0;
+    color: var(--text-secondary);
+    font-size: var(--fs-meta);
+    font-variant-numeric: tabular-nums;
+  }
+  :is(.athlete-main, .plan-library) .plan-edit-sum b {
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+  :is(.athlete-main, .plan-library) :is(.plan-edit-sum[data-off], .plan-edit-odd) {
+    padding-left: 8px;
+    border-left: 3px solid var(--accent-primary);
+    color: var(--text-primary);
+  }
+  :is(.athlete-main, .plan-library) .plan-edit-kcal[data-state='blank'] {
+    color: var(--text-secondary);
+  }
+  :is(.athlete-main, .plan-library) .plan-edit-kcal[data-state='error'] {
+    color: var(--color-danger);
+    font-size: var(--fs-meta);
+    font-weight: 600;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1439px) {
+  :is(.athlete-main, .plan-library) .plan-edit-meal {
+    grid-template-columns: minmax(0, 1fr) 56px 64px 30px;
+  }
+  :is(.athlete-main, .plan-library) .plan-edit-meal > .ui-select,
+  :is(.athlete-main, .plan-library) .plan-edit-meal > :not(.plan-edit-meal-row, span) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  :is(.athlete-main, .plan-library) .plan-edit-meal-row > input[type='number'] {
+    grid-column: 2;
+  }
+  :is(.athlete-main, .plan-library) .plan-edit-meal > span:last-child {
+    grid-column: 3;
+  }
+  :is(.athlete-main, .plan-library) .plan-edit-meal-row > .btn:not(.week-editor .btn) {
+    grid-column: 4;
+  }
+}
+@media (min-width: 1440px) {
+  :is(.athlete-main, .plan-library) .plan-edit-meal {
+    grid-template-columns: 130px minmax(0, 1fr) 56px 64px 30px;
+  }
+}
 
 /* ---- Seguimientos del atleta: the bar picks the week, the screen shows only that one. ---- */
 .athlete-checkins {

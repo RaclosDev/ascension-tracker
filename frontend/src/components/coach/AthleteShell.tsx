@@ -66,8 +66,9 @@ export function useAthleteLinks(linkId: string) {
 /** Which views the coach can open with the athlete's current permissions and agreed services. */
 export function useAthleteViews(link: CoachClient) {
   const power = usePowerProfile(link.linkId, link.permissions.training);
-  const training = link.permissions.training;
-  const trainingLog = training && link.setup?.services.training !== false;
+  // Someone coached only on nutrition has no training in the file, whatever they share.
+  const training = link.permissions.training && link.setup?.services.training !== false;
+  const trainingLog = training;
   const nutritionService = link.setup?.services.nutrition !== false;
   const nutrition = link.permissions.nutrition && nutritionService;
   const every = [
@@ -154,9 +155,12 @@ export function AthleteShell({
   const activeGroup = groups.find((group) => group.views.some((view) => view.id === current));
   const setup = link.setup;
   const followup = link.followup;
-  const days = setup?.trainingDays
-    ? `${setup.trainingDays} ${setup.trainingDays === 1 ? 'día' : 'días'} por semana`
-    : 'Sin disponibilidad definida';
+  const days =
+    setup?.services.training === false
+      ? 'Sin entrenamiento pautado'
+      : setup?.trainingDays
+        ? `${setup.trainingDays} ${setup.trainingDays === 1 ? 'día' : 'días'} por semana`
+        : 'Sin disponibilidad definida';
   // Short form: the weekday it repeats on and how long until the next one; the full date is in the tooltip.
   const review = followup && {
     text: followup.schedule.paused

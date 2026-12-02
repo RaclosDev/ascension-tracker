@@ -67,7 +67,7 @@ describe('Editor de recetas del entrenador', () => {
     fill('Nombre', '  Bowl de pollo ');
     fill('Ingredientes y preparación', ' ');
     fill('Proteína por ración', '45');
-    fill('Carbohidratos por ración', '60');
+    fill('Hidratos por ración', '60');
     fill('Grasa por ración', '12.5');
     expect(screen.getByText('533 kcal por ración')).toBeTruthy();
     fireEvent.click(save);

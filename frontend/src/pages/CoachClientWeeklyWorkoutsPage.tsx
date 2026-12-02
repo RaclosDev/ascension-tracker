@@ -58,7 +58,7 @@ function WeeklyWorkoutsPage() {
             <WeeklyWorkoutDetail linkId={linkId} workoutId={workoutId} client={link.client} />
           ) : (
             <>
-              <div className="athlete-bar">
+              <div className="athlete-bar" data-tour="training-history">
                 <SegmentedControl
                   value={mode}
                   onChange={setMode}

@@ -1,7 +1,7 @@
 /*
  * Desktop side menu as a rail: icons only until the pointer reaches the left edge (or focus
- * enters it), then it opens to full width and pushes the page aside. The push is a transform,
- * so charts and lists are not re-laid out on every frame.
+ * enters it), then it opens to full width over the page. The page itself never moves, so
+ * nothing is pushed off the right edge while the pointer rests on the menu.
  */
 @media (min-width: 769px) {
   .app-container.has-rail {
@@ -22,12 +22,9 @@
     transition-delay: 0.06s;
   }
 
-  .has-rail > .main-content {
-    transition: transform 0.28s var(--rail-ease) 0.22s;
-  }
-  .has-rail:has(> .sidebar:hover, > .sidebar :focus-visible) > .main-content {
-    transform: translateX(calc(var(--sidebar-width) - var(--rail-width)));
-    transition-delay: 0.06s;
+  .has-rail > .sidebar:hover,
+  .has-rail > .sidebar:has(:focus-visible) {
+    box-shadow: 12px 0 28px rgba(0, 0, 0, 0.28);
   }
 
   /* Header: a monogram on the rail, the full wordmark once open. */
@@ -112,7 +109,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .has-rail > .sidebar,
-  .has-rail > .main-content,
   .has-rail .nav-label,
   .has-rail .sidebar-account-name,
   .has-rail .sidebar-account-chevron,
