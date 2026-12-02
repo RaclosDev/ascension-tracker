@@ -251,7 +251,15 @@ export default function Layout() {
 
       <div className={`app-container${isCoachTourFrame() ? '' : ' has-rail'}`}>
         {/* Barra lateral / Cajón deslizable (desktop) */}
-        <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
+        {/* Picking a section shuts the rail at once: it reopens when the pointer comes back. */}
+        <aside
+          className={`sidebar ${sidebarOpen ? 'open' : ''}`}
+          onClick={(event) => {
+            if ((event.target as HTMLElement).closest('.nav-item'))
+              event.currentTarget.setAttribute('data-shut', '');
+          }}
+          onMouseLeave={(event) => event.currentTarget.removeAttribute('data-shut')}
+        >
           <div className="sidebar-header">
             <span className="sidebar-mono" aria-hidden="true">
               A<span className="app-wordmark-dot">.</span>

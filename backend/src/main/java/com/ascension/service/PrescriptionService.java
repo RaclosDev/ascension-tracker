@@ -37,11 +37,22 @@ public class PrescriptionService {
         return new Program(program.id(), program.name(), program.notes(), program.weeks(), days, program.updatedAt(), program.status());
     }
 
+    private static String liftName(String lift) {
+        if (lift == null) return "cada básico";
+        return switch (lift) {
+            case "squat" -> "sentadilla";
+            case "bench" -> "banca";
+            case "deadlift" -> "peso muerto";
+            default -> lift;
+        };
+    }
+
     private static Load resolve(Load load, tools.jackson.databind.JsonNode maxes) {
         if (load == null) return null;
         if ("KG".equals(load.mode())) return new Load("KG", load.amount(), load.unit(), null, null, null, load.amount(), null);
         if (load.lift() == null || !maxes.path(load.lift()).isNumber() || maxes.path(load.lift()).asDouble() <= 0)
-            throw new InvalidInputException("Define el training max de " + (load.lift() == null ? "cada básico" : load.lift()) + " en Powerlifting antes de publicar porcentajes.");
+            throw new InvalidInputException("Falta el training max de " + liftName(load.lift())
+                    + ": ponlo en Powerlifting › Resumen (se activa en Ajustes del atleta › Especialidad) antes de publicar porcentajes.");
         BigDecimal reference = maxes.path(load.lift()).decimalValue();
         BigDecimal step = load.increment() == null ? new BigDecimal("2.5") : load.increment();
         BigDecimal kg = reference.multiply(load.amount()).divide(new BigDecimal("100"))

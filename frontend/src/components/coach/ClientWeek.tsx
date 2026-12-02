@@ -21,10 +21,12 @@ import { AthleteCalendar } from './calendar/AthleteCalendar';
 import { WeekReview } from './WeekReview';
 import { WeekEditor } from './WeekEditor';
 import { BlockView } from './BlockView';
-import { AthleteAvoided, AthleteEffort } from './editor/prescribing';
+import { AthleteAvoided, AthleteEffort, AthleteMaxes } from './editor/prescribing';
+import { usePowerProfile } from '@/lib/coach/powerlifting';
 import { DatePicker } from '@/components/ui/date-picker';
 
 const NONE: AvoidedExercise[] = [];
+const NO_MAXES = {};
 
 /** The calendar keeps its place while the plan of the week that was just opened arrives. */
 function PendingCalendar({
@@ -77,6 +79,8 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
       { replace },
     );
   const { recordHref } = useAthleteLinks(link.linkId);
+  const power = usePowerProfile(link.linkId, link.permissions.training);
+  const maxes = power.data?.profile?.trainingMax ?? NO_MAXES;
   const requested = params.get('semana');
   const selected =
     requested && /^\d{4}-\d{2}-\d{2}$/.test(requested) && !Number.isNaN(Date.parse(requested))
@@ -262,24 +266,26 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
           </div>
           <div hidden={view !== 'prepare'}>
             <AthleteEffort.Provider value={link.setup?.effortMethod ?? null}>
-              <AthleteAvoided.Provider value={link.notes?.avoidedExercises ?? NONE}>
-                <WeekEditor
-                  key={`${link.linkId}:${planningWeek}`}
-                  saved={saved!}
-                  source={previous}
-                  programWeek={programWeek}
-                  programGoesOn={programGoesOn}
-                  canEdit={link.permissions.editTraining && planningWeek >= weekDate()}
-                  reload={() => draft.refetch()}
-                  lead={toolbar}
-                  link={link}
-                  from={from}
-                  day={day === undefined ? openingDay(saved!) : day}
-                  onSelect={pick}
-                  wide={wide}
-                  onWide={setWide}
-                />
-              </AthleteAvoided.Provider>
+              <AthleteMaxes.Provider value={maxes}>
+                <AthleteAvoided.Provider value={link.notes?.avoidedExercises ?? NONE}>
+                  <WeekEditor
+                    key={`${link.linkId}:${planningWeek}`}
+                    saved={saved!}
+                    source={previous}
+                    programWeek={programWeek}
+                    programGoesOn={programGoesOn}
+                    canEdit={link.permissions.editTraining && planningWeek >= weekDate()}
+                    reload={() => draft.refetch()}
+                    lead={toolbar}
+                    link={link}
+                    from={from}
+                    day={day === undefined ? openingDay(saved!) : day}
+                    onSelect={pick}
+                    wide={wide}
+                    onWide={setWide}
+                  />
+                </AthleteAvoided.Provider>
+              </AthleteMaxes.Provider>
             </AthleteEffort.Provider>
           </div>
         </div>

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import type { CoachRecipe } from '@/lib/coach/coachRecipes';
 import { dayKcal, type DayGrams } from '@/lib/coach/nutritionPlan';
@@ -58,18 +59,18 @@ export function NutritionPlanFields({
                   />
                 </label>
               ))}
+              <KcalField
+                label={`Kcal ${day.label.toLowerCase()}`}
+                grams={value[day.key]}
+                kcal={parsed ? dayKcal(parsed) : null}
+                onChange={(grams) => onChange({ ...value, [day.key]: grams })}
+              />
               {/* The range only reads as an error once something typed breaks it. */}
-              <p
-                className={`plan-edit-kcal text-sm ${parsed ? 'font-bold text-foreground' : ''}`}
-                data-state={parsed ? undefined : blank ? 'blank' : 'error'}
-                role={parsed || blank ? undefined : 'alert'}
-              >
-                {parsed
-                  ? `${formatNumber(dayKcal(parsed))} kcal`
-                  : blank
-                    ? '– kcal'
-                    : 'Gramos enteros entre 0 y 1000'}
-              </p>
+              {!parsed && !blank && (
+                <p className="plan-edit-odd" role="alert">
+                  Gramos enteros entre 0 y 1000 en cada macro.
+                </p>
+              )}
               {parsed && (dayKcal(parsed) < 800 || dayKcal(parsed) > 6000) && (
                 <p className="plan-edit-odd" role="status">
                   {formatNumber(dayKcal(parsed))} kcal es una cifra poco habitual: revisa los gramos
@@ -99,6 +100,65 @@ export function NutritionPlanFields({
         />
       </label>
     </fieldset>
+  );
+}
+
+type Grams = NutritionDraft['training'];
+
+/**
+ * The day's kcal, which a coach may also type: the grams follow. With protein and fat already
+ * set only the carbs move; from nothing, the day is split 30 % protein, 40 % carbs, 30 % fat.
+ */
+function KcalField({
+  label,
+  grams,
+  kcal,
+  onChange,
+}: {
+  label: string;
+  grams: Grams;
+  kcal: number | null;
+  onChange: (grams: Grams) => void;
+}) {
+  const [text, setText] = useState<string | null>(null);
+  const commit = () => {
+    if (text === null) return;
+    const asked = Number(text.replace(',', '.'));
+    setText(null);
+    if (!Number.isFinite(asked) || asked <= 0 || asked === kcal) return;
+    const set = (field: string) => (field.trim() === '' ? null : Number(field));
+    const p = set(grams.protein);
+    const f = set(grams.fat);
+    const known = p !== null && f !== null && Number.isFinite(p) && Number.isFinite(f);
+    const protein = known ? p : Math.round((asked * 0.3) / 4);
+    const fat = known ? f : Math.round((asked * 0.3) / 9);
+    const carbs = Math.max(0, Math.round((asked - 4 * protein - 9 * fat) / 4));
+    onChange({ protein: String(protein), carbs: String(carbs), fat: String(fat) });
+  };
+  return (
+    <label
+      className="plan-edit-kcal flex items-center gap-2 text-sm"
+      title="Escribe las kcal del día y se ajustan los hidratos"
+    >
+      <input
+        type="number"
+        inputMode="numeric"
+        min={0}
+        step={10}
+        className="min-h-11 rounded-lg px-3 py-2 border text-right"
+        aria-label={label}
+        placeholder="–"
+        value={text ?? (kcal === null ? '' : String(kcal))}
+        onChange={(event) => setText(event.target.value)}
+        onBlur={commit}
+        onKeyDown={(event) => {
+          if (event.key !== 'Enter') return;
+          event.preventDefault();
+          commit();
+        }}
+      />
+      <span>kcal</span>
+    </label>
   );
 }
 

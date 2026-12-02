@@ -236,10 +236,15 @@ export const useCoachClients = (enabled: boolean) =>
     queryFn: async () => (await api.get<CoachClient[]>('/coach/clients')).data,
   });
 
+/** The link is gone (ended, or never this coach's): retrying or blaming the connection is wrong. */
+export const isGone = (error: unknown) =>
+  [403, 404].includes((error as { response?: { status?: number } })?.response?.status ?? 0);
+
 export const useCoachClient = (linkId: string) =>
   useQuery({
     queryKey: ['coach', 'clients', linkId] as const,
     enabled: !!linkId,
+    retry: (failures, error) => !isGone(error) && failures < 2,
     // The athlete grants permissions from their own device: pick them up without a reload.
     refetchOnWindowFocus: true,
     queryFn: async () =>

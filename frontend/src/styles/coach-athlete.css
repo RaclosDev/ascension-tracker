@@ -381,6 +381,9 @@
   .athlete-nav .athlete-group-link svg {
     color: var(--text-secondary);
   }
+  .athlete-nav .athlete-group-link[aria-current='page'] svg {
+    color: inherit;
+  }
   .athlete-subtabs {
     display: grid;
     gap: 2px;
@@ -4937,16 +4940,22 @@
     border-left: 3px solid var(--accent-primary);
     color: var(--text-primary);
   }
-  :is(.athlete-main, .plan-library) .plan-edit-kcal[data-state='blank'] {
+  :is(.athlete-main, .plan-library) .plan-edit-kcal {
+    gap: 6px;
     color: var(--text-secondary);
   }
-  :is(.athlete-main, .plan-library) .plan-edit-kcal[data-state='error'] {
-    color: var(--color-danger);
-    font-size: var(--fs-meta);
-    font-weight: 600;
+  :is(.athlete-main, .plan-library) .plan-edit-kcal input {
+    width: 84px;
+    min-height: 36px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    color: var(--text-primary);
+    font-size: var(--fs-strong);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
   }
 }
-@media (min-width: 1024px) and (max-width: 1439px) {
+@media (min-width: 1024px) and (max-width: 1599px) {
   :is(.athlete-main, .plan-library) .plan-edit-meal {
     grid-template-columns: minmax(0, 1fr) 56px 64px 30px;
   }
@@ -4965,7 +4974,7 @@
     grid-column: 4;
   }
 }
-@media (min-width: 1440px) {
+@media (min-width: 1600px) {
   :is(.athlete-main, .plan-library) .plan-edit-meal {
     grid-template-columns: 130px minmax(0, 1fr) 56px 64px 30px;
   }
@@ -5438,4 +5447,22 @@
     box-sizing: border-box;
     min-height: 71px;
   }
+}
+.checkin-next {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-primary);
+  font-weight: 600;
+}
+/* A percentage read in kilos, under the sets it belongs to. */
+.set-kilos {
+  margin: 4px 0 0;
+  color: var(--text-primary);
+  font-size: var(--fs-meta);
+  font-variant-numeric: tabular-nums;
+}
+.set-kilos span,
+.set-kilos[data-missing] {
+  color: var(--text-secondary);
 }

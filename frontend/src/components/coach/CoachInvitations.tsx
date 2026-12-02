@@ -1,3 +1,4 @@
+import { confirmAction } from '../../lib/confirmation';
 import {
   useProfessionalSettings,
   type ProfessionalSettings,
@@ -137,7 +138,29 @@ function InvitationForm({ defaults }: { defaults: ProfessionalSettings }) {
               placeholder="Ej.: Ana López"
             />
           </label>
-          <CoachSetupFields value={setup} onChange={setSetup} part="servicio" legend />
+          <CoachSetupFields
+            value={setup}
+            onChange={(next) => {
+              // A service needs its data: ticking one asks the athlete to share what it uses.
+              const was = setup.services;
+              const now = next.services;
+              setAsks((asked) => ({
+                ...asked,
+                ...(now.training !== was.training && {
+                  training: now.training,
+                  editTraining: now.training,
+                }),
+                ...(now.nutrition !== was.nutrition && {
+                  nutrition: now.nutrition,
+                  editNutrition: now.nutrition,
+                }),
+                ...(now.progress !== was.progress && { body: now.progress }),
+              }));
+              setSetup(next);
+            }}
+            part="servicio"
+            legend
+          />
           <details className="invite-more">
             <summary>Más opciones</summary>
             <p className="coach-description">
@@ -266,11 +289,20 @@ export function PendingInvitations() {
               className="coach-pending-revoke"
               aria-label={`Revocar la invitación de ${inv.clientName ?? 'atleta sin nombre'}`}
               disabled={revoke.isPending}
-              onClick={() =>
+              onClick={async () => {
+                if (
+                  !(await confirmAction({
+                    title: 'Revocar invitación',
+                    description: `El enlace de ${inv.clientName ?? 'este atleta'} dejará de funcionar. Para invitarle de nuevo tendrás que crear otro.`,
+                    confirmLabel: 'Revocar invitación',
+                    destructive: true,
+                  }))
+                )
+                  return;
                 revoke.mutate(inv.id, {
                   onError: (e) => toast.error(apiErrorMessage(e, 'No se pudo revocar')),
-                })
-              }
+                });
+              }}
             >
               <Trash2 size={15} aria-hidden /> Revocar
             </button>

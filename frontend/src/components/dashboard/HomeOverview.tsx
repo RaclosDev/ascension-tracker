@@ -235,7 +235,9 @@ function TodayRows({ p, w }: { p: HomeOverviewProps; w?: WeighIn }) {
             <span className="hv-row-label">Comidas</span>
             <span className="hv-row-figure tabular-nums">
               {food ? food.eaten : '—'}
-              <small>{food && food.target > 0 ? `de ${food.target} kcal` : 'kcal'}</small>
+              <small>
+                {food && food.target > 0 ? ` de ${formatNumber(food.target)} kcal` : ' kcal'}
+              </small>
             </span>
             {food && food.target > 0 && (
               <span className="hv-bar" aria-hidden="true">

@@ -174,8 +174,14 @@ function WeightCard({ linkId, href }: { linkId: string; href: string }) {
                   ? 'Sin objetivo marcado'
                   : Math.abs(remaining) < 0.05
                     ? 'Objetivo alcanzado'
-                    : `Faltan ${kg.format(Math.abs(remaining))} kg por ${remaining < 0 ? 'subir' : 'bajar'}`}
-                {eta ? ` · llegada estimada el ${eta}` : ' · sin ritmo para estimar la llegada'}
+                    : progress >= 100
+                      ? `Objetivo superado por ${kg.format(Math.abs(remaining))} kg`
+                      : `Faltan ${kg.format(Math.abs(remaining))} kg por ${remaining < 0 ? 'subir' : 'bajar'}`}
+                {remaining == null || progress >= 100
+                  ? ''
+                  : eta
+                    ? ` · llegada estimada el ${eta}`
+                    : ' · sin ritmo para estimar la llegada'}
               </p>
             </div>
           </div>

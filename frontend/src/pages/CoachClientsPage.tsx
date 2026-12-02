@@ -116,6 +116,14 @@ const SORTS: { value: string; label: string; compare?: (a: CoachRow, b: CoachRow
     compare: (a, b) => (a.status?.lastActivity ?? '').localeCompare(b.status?.lastActivity ?? ''),
   },
   {
+    // Whoever moved most, either way, first; the athletes without weigh-ins last.
+    value: 'weight',
+    label: 'Cambio de peso',
+    compare: (a, b) =>
+      Number(a.status?.weightChange == null) - Number(b.status?.weightChange == null) ||
+      (a.status?.weightChange ?? 0) - (b.status?.weightChange ?? 0),
+  },
+  {
     value: 'checkin',
     label: 'Último seguimiento',
     compare: (a, b) =>
@@ -355,6 +363,7 @@ function Clients() {
                       {column('name', 'Atleta')}
                       {column('week', 'Semana siguiente')}
                       {column('activity', 'Último registro')}
+                      {column('weight', 'Peso · 3 sem.')}
                       {column('checkin', 'Último seguimiento')}
                       {column('priority', 'Siguiente paso')}
                     </tr>
@@ -381,6 +390,9 @@ function Clients() {
                           >
                             {activityText(row.status?.lastActivity)}
                           </Link>
+                        </td>
+                        <td>
+                          <WeightChange row={row} />
                         </td>
                         <td>
                           <Checkin row={row} />
@@ -519,6 +531,25 @@ function Checkin({ row: { status } }: { row: CoachRow }) {
 
 const weekText = (state: NonNullable<NonNullable<CoachRow['status']>['nextWeekStatus']>) =>
   state === 'SCHEDULED' ? 'Publicada' : state === 'DRAFT' ? 'Borrador' : 'Sin preparar';
+
+const signedKg = new Intl.NumberFormat('es-ES', {
+  maximumFractionDigits: 1,
+  signDisplay: 'exceptZero',
+});
+
+/** Kilos up or down over the last three weeks, the figure a coach reads the roster for. */
+function WeightChange({ row }: { row: CoachRow }) {
+  const change = row.status?.weightChange;
+  if (!row.link.permissions.body || change == null) return <span className="coach-muted">—</span>;
+  return (
+    <span
+      className="roster-weight"
+      title="Media de la última semana frente a la de tres semanas antes"
+    >
+      {signedKg.format(change).replace('-', '−')} kg
+    </span>
+  );
+}
 
 function WeekStatus({ row }: { row: CoachRow }) {
   if (!trains(row)) return <span className="coach-muted">—</span>;

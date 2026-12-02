@@ -3,8 +3,15 @@ import { addDays, format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import toast from 'react-hot-toast';
 import { Link } from 'react-router-dom';
-import { CalendarPlus, Pin } from 'lucide-react';
-import { apiErrorMessage, formatCoachDate, type CoachClient } from '../../lib/coach/api';
+import { ArrowRight, CalendarPlus, Pin } from 'lucide-react';
+import {
+  apiErrorMessage,
+  formatCoachDate,
+  personName,
+  useCoachClients,
+  type CoachClient,
+} from '../../lib/coach/api';
+import { clientHref } from '../../lib/coach/workspace';
 import { confirmAction } from '../../lib/confirmation';
 import { useSaveCoachNotes } from '../../lib/coach/setup';
 import { shiftWeek, weekDate } from '../../lib/coach/weeks';
@@ -43,6 +50,25 @@ const statusText = (checkin: Checkin) =>
     : checkin.coachReply
       ? 'Actualizado por el atleta'
       : 'Por responder';
+
+/** With this athlete answered, the next one who waits is one click away, not back through the list. */
+function NextPending({ linkId, fallback }: { linkId: string; fallback: string }) {
+  const statuses = useClientStatus(true);
+  const clients = useCoachClients(true);
+  const next = statuses.data?.find((s) => s.linkId !== linkId && s.pendingReplies > 0);
+  const person = next && clients.data?.find((c) => c.linkId === next.linkId);
+  if (!person) return fallback;
+  const name = personName(person.client);
+  return (
+    <Link
+      className="checkin-next"
+      to={clientHref(person.linkId, 'revisiones')}
+      aria-label={`Todo respondido. Siguiente por responder: ${name}`}
+    >
+      Siguiente: {name.split(' ')[0]} <ArrowRight size={14} aria-hidden />
+    </Link>
+  );
+}
 
 /** One week on screen: the bar picks which, this one by default or the first that waits for an answer. */
 export function CheckinsSection({ link }: { link: CoachClient }) {
@@ -84,7 +110,11 @@ export function CheckinsSection({ link }: { link: CoachClient }) {
         </div>
         {all.length > 0 && (
           <p className="coach-description athlete-bar-end">
-            {pending === 0 ? 'Todo respondido' : `${pending} por responder`}
+            {pending === 0 ? (
+              <NextPending linkId={linkId} fallback="Todo respondido" />
+            ) : (
+              `${pending} por responder`
+            )}
           </p>
         )}
       </div>

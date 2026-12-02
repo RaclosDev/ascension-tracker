@@ -2,7 +2,13 @@ import '../styles/coach-quick-view.css';
 import { Suspense } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
-import { apiErrorMessage, personName, useCoachClient, type CoachClient } from '../lib/coach/api';
+import {
+  apiErrorMessage,
+  isGone,
+  personName,
+  useCoachClient,
+  type CoachClient,
+} from '../lib/coach/api';
 import { AthleteShell, useAthleteLinks, useAthleteViews } from '../components/coach/AthleteShell';
 import { ClientManagement } from '../components/coach/ClientManagement';
 import { CheckinsSection } from '../components/coach/CheckinsSection';
@@ -54,7 +60,7 @@ export default function CoachClientPage() {
             <ArrowLeft size={16} aria-hidden />
             {back.label}
           </Link>
-          {clients.isError ? (
+          {clients.isError && !isGone(clients.error) ? (
             <section className="card">
               <h1>Ficha no disponible</h1>
               <p>{apiErrorMessage(clients.error, 'No se pudo cargar la ficha del atleta.')}</p>

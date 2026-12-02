@@ -17,16 +17,23 @@
   table-layout: fixed;
 }
 .coach-roster-table th:first-child {
-  width: 24%;
+  width: 22%;
 }
 .coach-roster-table th:nth-child(2) {
-  width: 15%;
-}
-.coach-roster-table th:nth-child(3) {
   width: 14%;
 }
+.coach-roster-table th:nth-child(3) {
+  width: 13%;
+}
 .coach-roster-table th:nth-child(4) {
-  width: 17%;
+  width: 11%;
+}
+.coach-roster-table th:nth-child(5) {
+  width: 16%;
+}
+.roster-weight {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .roster-checkin {
   display: grid;
@@ -417,5 +424,13 @@
 @media (min-width: 1280px) {
   .coach-roster-toolbar .coach-sort select {
     width: 290px;
+  }
+}
+/* However many invitations wait, they take one row and a peek of the next: the roster keeps its height. */
+@media (min-width: 1024px) {
+  .coach-pending ul {
+    max-height: 92px;
+    overflow-y: auto;
+    scrollbar-width: thin;
   }
 }

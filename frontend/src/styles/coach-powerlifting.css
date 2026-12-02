@@ -1076,3 +1076,11 @@
     order: 2;
   }
 }
+/* «Quitar bloque N» is a worded action, not an icon: it takes the width of its words. */
+.pw-block > .power-mark-remove {
+  width: auto;
+  padding: 0 10px;
+  justify-self: start;
+  white-space: nowrap;
+  font-size: var(--fs-meta);
+}

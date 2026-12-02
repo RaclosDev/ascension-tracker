@@ -41,7 +41,15 @@ export default function ProgramsSection({
   const [programId, setProgramId] = useState(() => params.get('programa') ?? '');
   const selected = useCoachProgram(programId || null);
   const ready = library.data?.filter((program) => program.status !== 'DRAFT') ?? [];
-  const [startDate, setStartDate] = useState(() => format(new Date(), 'yyyy-MM-dd'));
+  // A programme is written Monday to Sunday: starting mid-week would leave its first sessions out.
+  const [startDate, setStartDate] = useState(() => {
+    const today = new Date();
+    const untilMonday = (8 - today.getDay()) % 7;
+    return format(
+      new Date(today.getFullYear(), today.getMonth(), today.getDate() + untilMonday),
+      'yyyy-MM-dd',
+    );
+  });
   const [openAssignment, setOpenAssignment] = useState<string | null>(null);
   const [showHistory, setShowHistory] = useState(false);
   const active = assignments.data?.find((a) => a.status === 'ACTIVE');

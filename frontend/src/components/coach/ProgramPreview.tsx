@@ -4,6 +4,7 @@ import { WEEKDAY_LABELS } from '../../lib/coach/weekdays';
 import { protocolText, rowsOf } from '../../lib/coach/prescription';
 import { restLabel } from '../../lib/coach/today';
 import { getExerciseMap, useExerciseCatalog } from '../../lib/workout/exercises';
+import { programTitle } from '../../lib/coach/programTitle';
 import '../../styles/program-preview.css';
 
 /**
@@ -20,7 +21,7 @@ export function ProgramPreview({ program }: { program: Program }) {
   return (
     <section className="pp" aria-label="Vista previa del programa">
       <header className="pp-head">
-        <h2>{program.name || 'Programa sin nombre'}</h2>
+        <h2>{programTitle(program.name) || 'Programa sin nombre'}</h2>
         <p>
           {program.weeks} {program.weeks === 1 ? 'semana' : 'semanas'} · {program.days.length}{' '}
           {program.days.length === 1 ? 'sesión' : 'sesiones'}

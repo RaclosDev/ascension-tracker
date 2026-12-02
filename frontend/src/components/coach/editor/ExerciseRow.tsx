@@ -60,6 +60,32 @@ const parseRest = (text: string) => {
         : NaN;
   return Number.isFinite(total) && total <= 900 ? total : undefined;
 };
+/** What each percentage comes to in kilos with the athlete's training max, as it will be published. */
+function Kilos({ rows, lift, increment }: { rows: SetTarget[]; lift: Lift; increment: number }) {
+  const max = usePrescribing().maxOf(lift);
+  const name = { squat: 'sentadilla', bench: 'banca', deadlift: 'peso muerto' }[lift] ?? lift;
+  const percents = [...new Set(rows.flatMap((row) => (row.load ? [row.load.amount] : [])))];
+  if (max == null)
+    return (
+      <p className="set-kilos" data-missing>
+        Sin training max de {name}: ponlo en Powerlifting › Resumen para ver los kilos y poder
+        publicar.
+      </p>
+    );
+  if (percents.length === 0) return null;
+  const kilos = (percent: number) =>
+    comma(Math.round((max * percent) / 100 / increment) * increment);
+  return (
+    <p className="set-kilos">
+      {percents.map((percent) => `${comma(percent)} % = ${kilos(percent)} kg`).join(' · ')}
+      <span>
+        {' '}
+        · TM {comma(max)} kg, redondeo {comma(increment)} kg
+      </span>
+    </p>
+  );
+}
+
 const HINTS = {
   reps: 'Repeticiones: un número o un rango como 8-10, entre 1 y 100.',
   RIR: 'RIR: un número entero de 0 a 10.',
@@ -787,8 +813,8 @@ export function ExerciseRow({
             </div>
           );
         })}
+        {mode !== 'KG' && <Kilos rows={rows} lift={lift} increment={increment} />}
       </div>
-
       {detail && use && <Trend sessions={use.recent} hidden={folded} effort={effort} />}
       {problem && (
         <p className="set-problem" role="status">
