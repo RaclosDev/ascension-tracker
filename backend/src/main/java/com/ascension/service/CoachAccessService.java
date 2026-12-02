@@ -1,6 +1,8 @@
 package com.ascension.service;
 
 import com.ascension.config.AdminProperties;
+import com.ascension.service.auth.AccountEmails;
+import com.ascension.service.auth.EmailSender;
 import com.ascension.util.Emails;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -20,12 +22,20 @@ public class CoachAccessService {
     private final JdbcTemplate jdbc;
     private final AdminProperties admins;
     private final boolean open;
+    private final EmailSender emails;
+    private final PushNotificationService push;
+    private final String baseUrl;
 
     public CoachAccessService(JdbcTemplate jdbc, AdminProperties admins,
-                              @Value("${app.coach.access.open:false}") boolean open) {
+                              @Value("${app.coach.access.open:false}") boolean open, EmailSender emails,
+                              PushNotificationService push,
+                              @Value("${app.public-base-url:https://ascension.raclos.es}") String baseUrl) {
         this.jdbc = jdbc;
         this.admins = admins;
         this.open = open;
+        this.emails = emails;
+        this.push = push;
+        this.baseUrl = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
     }
 
     public record Grant(String email, Instant grantedAt) {
@@ -42,9 +52,14 @@ public class CoachAccessService {
         if (!allowed(email)) throw new ResponseStatusException(HttpStatus.FORBIDDEN, ACCESS_REQUIRED);
     }
 
+    /** Grants the access and, the first time only, tells the person by email and push. */
     public void grant(String email) {
-        jdbc.update("INSERT INTO coach_access (email) VALUES (?) ON CONFLICT (email) DO NOTHING",
-                Emails.normalizeRequired(email));
+        String to = Emails.normalizeRequired(email);
+        int added = jdbc.update("INSERT INTO coach_access (email) VALUES (?) ON CONFLICT (email) DO NOTHING", to);
+        if (added == 0) return;
+        if (emails.enabled()) emails.send(AccountEmails.coachAccessGranted(to, baseUrl));
+        push.sendAsync(to, "Ya puedes probar el modo entrenador",
+                "Actívalo desde Entrenador para invitar a tus atletas.", "coach-access", "/entrenador");
     }
 
     /** Takes back the right to turn coach mode on; a coach who already did keeps their workspace. */

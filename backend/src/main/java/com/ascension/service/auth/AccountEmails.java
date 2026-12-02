@@ -4,7 +4,7 @@ import com.ascension.service.auth.EmailSender.Email;
 import org.springframework.web.util.HtmlUtils;
 
 /** Texts of the account emails, in Spanish, as plain text and as simple HTML. */
-final class AccountEmails {
+public final class AccountEmails {
 
     private AccountEmails() {
     }
@@ -42,6 +42,14 @@ final class AccountEmails {
                 "Para elegir una contraseña nueva abre este enlace: " + link,
                 "Caduca en 30 minutos y solo sirve una vez. Al cambiarla se cerrarán tus sesiones abiertas "
                         + "y se borrarán tus llaves de acceso. Si no has sido tú, ignora este correo.");
+    }
+
+    /** An admin let this account into the invite-only coach mode. */
+    public static Email coachAccessGranted(String to, String baseUrl) {
+        return email(to, "Ya puedes probar el modo entrenador de Ascension",
+                "Te hemos dado acceso al modo entrenador de Ascension.",
+                "Entra en " + baseUrl + "/entrenador y pulsa «Activar modo entrenador» para empezar a invitar "
+                        + "a tus atletas.");
     }
 
     private static Email email(String to, String subject, String first, String second) {

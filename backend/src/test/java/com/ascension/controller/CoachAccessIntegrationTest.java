@@ -22,13 +22,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = {"app.coach.access.open=false", "app.admin.emails=boss@access.test"})
 @org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 @DisabledIfDockerUnavailable
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, PasswordAuthIntegrationTest.Mail.class})
 class CoachAccessIntegrationTest {
 
     private static final String ADMIN = "boss@access.test";
 
     @Autowired MockMvc mvc;
     @Autowired UserService users;
+    @Autowired PasswordAuthIntegrationTest.CapturingEmailSender mail;
 
     @Test
     void anAccountWithoutAccessCannotTurnCoachModeOnUntilAnAdminGrantsIt() throws Exception {
@@ -48,6 +49,13 @@ class CoachAccessIntegrationTest {
         mvc.perform(as(post("/api/admin/coach-access"), ADMIN)
                         .contentType("application/json").content(body(email.toUpperCase())))
                 .andExpect(status().isNoContent());
+        // The person hears about it by email once, not again when the access is granted twice.
+        mvc.perform(as(post("/api/admin/coach-access"), ADMIN)
+                        .contentType("application/json").content(body(email)))
+                .andExpect(status().isNoContent());
+        org.assertj.core.api.Assertions.assertThat(mail.sent.stream().filter(m -> m.to().equals(email)).toList())
+                .singleElement()
+                .satisfies(m -> org.assertj.core.api.Assertions.assertThat(m.subject()).contains("modo entrenador"));
         mvc.perform(as(get("/api/admin/coach-access"), ADMIN))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.email == '" + email + "')]").exists());
