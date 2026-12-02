@@ -89,7 +89,8 @@ public class AdminController {
                                                  @Valid @RequestBody AccessChange change) {
         String admin = requireAdmin(jwt);
         coachAccessService.grant(change.email());
-        log.info("Admin {} granted coach access to {}", PiiMasker.maskEmail(admin), PiiMasker.maskEmail(change.email()));
+        String person = PiiMasker.maskEmail(change.email());
+        log.info("Admin {} granted coach access to {}", PiiMasker.maskEmail(admin), person);
         return ResponseEntity.noContent().build();
     }
 
@@ -99,7 +100,8 @@ public class AdminController {
                                                   @Valid @RequestBody AccessChange change) {
         String admin = requireAdmin(jwt);
         coachAccessService.revoke(change.email());
-        log.info("Admin {} revoked coach access of {}", PiiMasker.maskEmail(admin), PiiMasker.maskEmail(change.email()));
+        String person = PiiMasker.maskEmail(change.email());
+        log.info("Admin {} revoked coach access of {}", PiiMasker.maskEmail(admin), person);
         return ResponseEntity.noContent().build();
     }
 

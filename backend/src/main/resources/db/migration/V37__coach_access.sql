@@ -3,6 +3,7 @@ CREATE TABLE coach_access (
     email character varying(320) PRIMARY KEY,
     granted_at timestamp with time zone NOT NULL DEFAULT now()
 );
+ALTER TABLE coach_access ENABLE ROW LEVEL SECURITY;
 
 -- Whoever is already a coach keeps the access they have.
 INSERT INTO coach_access (email)
