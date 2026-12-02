@@ -2,6 +2,12 @@ import api from '@/api/client';
 import { haptics } from '@/lib/haptics';
 import { getWorkoutAccountRevision } from './accountIdentity';
 import { showRestPush } from './pushPayload';
+import {
+  nativePushActive,
+  nativePushUsable,
+  syncNativeDevice,
+  unregisterNativeDevice,
+} from '@/lib/android/nativePush';
 
 let audio: HTMLAudioElement | null = null;
 let subscribedRevision: number | null = null;
@@ -15,6 +21,11 @@ export function pushNotificationsPaused(): boolean {
   } catch {
     return pausedInMemory;
   }
+}
+
+/** The person asked to turn notifications on again (before leaving for the app's native screen). */
+export function resumePushNotifications(): void {
+  setPushPaused(false);
 }
 
 function setPushPaused(paused: boolean) {
@@ -94,6 +105,9 @@ export async function dismissRestNotifications() {
 export async function notifyRestFinished() {
   if (typeof window === 'undefined' || !('Notification' in window) || pushNotificationsPaused())
     return;
+  // In the Android app the server's notification is shown by the app itself (FCM); a second one
+  // from Chrome would show up twice.
+  if (nativePushActive()) return;
 
   if (Notification.permission === 'granted') {
     const tag =
@@ -127,6 +141,7 @@ export async function notifyRestFinished() {
  * to Web Push. Resolves to whether the device ends up subscribed.
  */
 export async function enablePushNotifications(): Promise<boolean> {
+  if (await nativePushUsable()) return enableNativePush();
   if (
     typeof window === 'undefined' ||
     !('Notification' in window) ||
@@ -193,7 +208,31 @@ async function subscribeToPush(revision: number): Promise<boolean> {
   }
 }
 
+/**
+ * Android app with native notifications: registers this phone if Android already allows them. It
+ * never asks: the permission dialog is a native screen that PushToggle opens from a tap.
+ */
+async function enableNativePush(): Promise<boolean> {
+  const revision = getWorkoutAccountRevision();
+  try {
+    if (!(await syncNativeDevice()) || revision !== getWorkoutAccountRevision()) return false;
+    subscribedRevision = revision;
+    setPushPaused(false);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function disablePushNotifications(): Promise<void> {
+  if (await nativePushUsable()) {
+    const revision = getWorkoutAccountRevision();
+    await unregisterNativeDevice();
+    if (revision !== getWorkoutAccountRevision()) throw new Error('La sesión ha cambiado');
+    subscribedRevision = null;
+    setPushPaused(true);
+    return;
+  }
   const revision = getWorkoutAccountRevision();
   await subscriptionInFlight?.promise;
   const reg = await navigator.serviceWorker?.getRegistration();

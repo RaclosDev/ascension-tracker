@@ -1,0 +1,11 @@
+# Bubblewrap genera aquí el proyecto Gradle a partir de twa-manifest.json: se rehace con
+# `bubblewrap update`, así que solo se guardan la configuración y las instrucciones.
+*
+!.gitignore
+!twa-manifest.json
+!README.md
+!native-login/
+!native-login/**
+!build-native.ps1
+!store/
+!store/**

@@ -22,6 +22,8 @@ import { WorkoutElapsedTimer } from './workout/WorkoutElapsedTimer';
 import OnboardingScreen from './OnboardingScreen';
 import { PasskeyPrompt } from './PasskeyPrompt';
 import { EmailVerificationNotice } from './EmailVerificationNotice';
+import { AndroidUpdatePrompt } from './android/AndroidUpdatePrompt';
+import { reportAndroidAppVersion } from '../lib/android/app';
 import { preloadRoute } from '../utils/routePreload';
 
 import { Skeleton } from './ui/skeleton';
@@ -120,6 +122,11 @@ export default function Layout() {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const userInitial = (user?.name || user?.email || '?').trim().charAt(0).toUpperCase();
+  // Google Play app: note in the account which version of the app it is used with.
+  useEffect(() => {
+    if (!user?.email || DEMO) return;
+    reportAndroidAppVersion(user.email, (version) => api.put('/android-app/version', { version }));
+  }, [user?.email]);
   const hasActiveWorkout = useWorkoutStore((s) => s.active !== null);
   const hideNav = hasActiveWorkout && location.pathname === '/workout';
 
@@ -432,6 +439,7 @@ export default function Layout() {
               }
             >
               {user?.email && !isCoachTourFrame() && <EmailVerificationNotice />}
+              {!isCoachTourFrame() && <AndroidUpdatePrompt />}
               <div key={location.pathname} className="route-fade">
                 {user?.email &&
                   !isCoachTourFrame() &&

@@ -1,3 +1,5 @@
+import { isAndroidApp } from '../../../lib/android/app';
+
 export interface CoachTourStep {
   id: string;
   chapter: string;
@@ -348,7 +350,9 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     id: 'subscription',
     chapter: 'Configuración',
     title: 'Tu plan está en Suscripción',
-    body: 'Suscripción está en el menú de tu cuenta, al pie del lateral. Contiene tu plan, límites y opciones de contratación. El recorrido no realiza compras ni envía solicitudes.',
+    body: isAndroidApp()
+      ? 'Suscripción está en el menú de tu cuenta, al pie del lateral. Contiene tu plan y sus límites.'
+      : 'Suscripción está en el menú de tu cuenta, al pie del lateral. Contiene tu plan, límites y opciones de contratación. El recorrido no realiza compras ni envía solicitudes.',
     path: '/entrenador/ajustes',
     target: '[data-tour-nav="/entrenador/plan"]',
   },

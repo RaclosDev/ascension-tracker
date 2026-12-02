@@ -139,6 +139,8 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/error").permitAll()
                 .requestMatchers("/api/version", "/api/auth/config", "/api/public/info").permitAll()
+                // La app de Android contesta sin sesión a la consulta de avisos (NativePushController).
+                .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/push/native-state").permitAll()
                 .requestMatchers("/actuator/health", "/actuator/health/liveness", "/actuator/health/readiness").permitAll()
                 .requestMatchers("/api/**").authenticated()
                 .anyRequest().denyAll()

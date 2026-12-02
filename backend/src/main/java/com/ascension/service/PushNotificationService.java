@@ -45,18 +45,21 @@ public class PushNotificationService {
     private final PushSubscriptionRepository subscriptionRepo;
     private final RestTimerService restTimerService;
     private final ThreadPoolTaskExecutor pushExecutor;
+    private final FcmSender fcm;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     public PushNotificationService(
             PushSubscriptionRepository subscriptionRepo,
             RestTimerService restTimerService,
             @Qualifier("pushNotificationExecutor") ThreadPoolTaskExecutor pushExecutor,
-            @Autowired(required = false) PushService pushService
+            @Autowired(required = false) PushService pushService,
+            FcmSender fcm
     ) {
         this.subscriptionRepo = subscriptionRepo;
         this.restTimerService = restTimerService;
         this.pushExecutor = pushExecutor;
         this.pushService = pushService;
+        this.fcm = fcm;
     }
 
     public void setPushService(PushService pushService) {
@@ -101,6 +104,58 @@ public class PushNotificationService {
                     subscriptionRepo.save(sub);
                 }
         );
+    }
+
+    /** Los móviles de la app no usan las claves de Web Push: las columnas no admiten vacíos. */
+    static final String NATIVE_KEY = "fcm";
+
+    /** Si el servidor puede enviar avisos a la app de Android por FCM. */
+    public boolean isNativePushEnabled() {
+        return fcm.isEnabled();
+    }
+
+    /**
+     * Guarda el móvil de la app de Android (su token de FCM). El token solo lo conoce la app de ese
+     * móvil, que se lo da a la web al abrirla: si estaba con otra cuenta (cambio de sesión en el mismo
+     * móvil), pasa a esta.
+     */
+    @Transactional
+    public void saveNativeDevice(String userEmail, String token) {
+        if (!FcmSender.isValidToken(token)) throw new IllegalArgumentException("Dispositivo no válido");
+        if (!fcm.isEnabled()) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,
+                    "Los avisos de la app no están disponibles ahora mismo");
+        }
+        String endpoint = FcmSender.endpointFor(token);
+        java.util.Optional<PushSubscription> existing = subscriptionRepo.findByEndpoint(endpoint);
+        if (existing.isPresent()) {
+            PushSubscription sub = existing.get();
+            if (!userEmail.equals(sub.getUserEmail())) {
+                sub.setUserEmail(userEmail);
+                subscriptionRepo.save(sub);
+            }
+            return;
+        }
+        List<PushSubscription> current = new java.util.ArrayList<>(subscriptionRepo.findByUserEmail(userEmail));
+        current.sort(java.util.Comparator.comparing(PushSubscription::getId));
+        int excess = current.size() - (MAX_SUBSCRIPTIONS_PER_USER - 1);
+        if (excess > 0) {
+            subscriptionRepo.deleteAll(current.subList(0, excess));
+            subscriptionRepo.flush();
+        }
+        subscriptionRepo.save(PushSubscription.builder()
+                .userEmail(userEmail)
+                .endpoint(endpoint)
+                .p256dh(NATIVE_KEY)
+                .auth(NATIVE_KEY)
+                .build());
+    }
+
+    @Transactional
+    public void removeNativeDevice(String userEmail, String token) {
+        if (!FcmSender.isValidToken(token)) return;
+        subscriptionRepo.deleteByEndpointAndUserEmail(FcmSender.endpointFor(token), userEmail);
     }
 
     @Transactional
@@ -201,7 +256,7 @@ public class PushNotificationService {
     }
 
     private boolean deliver(String userEmail, Map<String, String> fields, RestTimer timer) {
-        if (pushService == null) {
+        if (pushService == null && !fcm.isEnabled()) {
             log.warn("PushService is not initialized. Skipping push to {}", com.ascension.util.PiiMasker.maskEmail(userEmail));
             return false;
         }
@@ -229,6 +284,8 @@ public class PushNotificationService {
     }
 
     private boolean deliverToSubscription(PushSubscription sub, String payload) {
+        if (FcmSender.isNativeEndpoint(sub.getEndpoint())) return deliverToNativeDevice(sub, payload);
+        if (pushService == null) return false;
         try {
             Notification notification = new Notification(
                     sub.getEndpoint(),
@@ -263,6 +320,20 @@ public class PushNotificationService {
         }
         return false;
     }
+
+    /** Móvil con la app de Android: el aviso va por FCM y lo muestra la propia app. */
+    private boolean deliverToNativeDevice(PushSubscription sub, String payload) {
+        FcmSender.Result result = fcm.send(sub.getEndpoint(), payload, NATIVE_TTL_SECONDS);
+        if (result == FcmSender.Result.GONE) {
+            log.warn("Native device {} is no longer registered, removing it", sub.getId());
+            removeSubscriptionByEndpoint(sub.getEndpoint());
+            return true;
+        }
+        return result == FcmSender.Result.SENT;
+    }
+
+    /** Un aviso de descanso o de seguimiento que llega horas tarde ya no sirve. */
+    private static final int NATIVE_TTL_SECONDS = 6 * 60 * 60;
 
     private HttpResponse executePushSend(Notification notification) throws Exception {
         Future<HttpResponse> future = pushService.sendAsync(notification);

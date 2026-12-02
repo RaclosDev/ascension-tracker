@@ -2,6 +2,8 @@
 // La API se simula en el navegador: no hace falta backend, cuenta de Google ni Gemini.
 // Uso: con `npm run dev -- --host localhost --port 5173` en frontend/, desde la raíz:
 //      node docs/screenshots/capture.mjs [origen] [captura ...]
+// Con CAPTURE_PLAY=1 hace las capturas de la ficha de Google Play: 1080×1920 (9:16), con la web
+// como la ve la app de Android, en android/store/screenshots/.
 import { createRequire } from 'node:module';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -9,7 +11,8 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(new URL('../../frontend/package.json', import.meta.url));
 const { chromium, expect } = require('@playwright/test');
 const [origin = 'http://localhost:5173', ...only] = process.argv.slice(2);
-const output = fileURLToPath(new URL('./', import.meta.url));
+const play = process.env.CAPTURE_PLAY === '1';
+const output = fileURLToPath(new URL(play ? '../../android/store/screenshots/' : './', import.meta.url));
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 
 // ---------- Personas ----------
@@ -171,8 +174,8 @@ const browser = await chromium.launch();
 // Miniaturas de ejercicios: dataset público enlazado desde exercises-base.json.
 const allowedOrigins = [origin, 'https://fonts.googleapis.com', 'https://fonts.gstatic.com', 'https://raw.githubusercontent.com', 'https://randomuser.me'];
 const contextOptions = {
-  viewport: { width: 430, height: 932 },
-  deviceScaleFactor: 3,
+  viewport: play ? { width: 405, height: 720 } : { width: 430, height: 932 },
+  deviceScaleFactor: play ? 1080 / 405 : 3,
   isMobile: true,
   hasTouch: true,
   locale: 'es-ES',
@@ -188,6 +191,8 @@ const open = async (role, time) => {
   const context = await browser.newContext(contextOptions);
   // Hora fija: el atleta ya ha desayunado y comido; el entrenador revisa a última hora de la tarde.
   await context.clock.setFixedTime(time);
+  // La app de Android de Google Play: sin precios ni pagos (frontend/src/lib/android/app.ts).
+  if (play) await context.addInitScript(() => sessionStorage.setItem('ascension:android-app', '1'));
   const page = await context.newPage();
   await page.route('**/*', (route) => {
     const url = new URL(route.request().url());
@@ -231,6 +236,11 @@ const capture = async (page, name) => {
   await settle(page);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.waitForTimeout(600);
+  if (play) {
+    await page.screenshot({ path: `${output}/${name}.png`, animations: 'disabled' });
+    console.log(`✓ ${name}.png`);
+    return;
+  }
   const shot = await page.screenshot({ animations: 'disabled' });
   // Se captura a 3× y se reduce a 860×1864 (2×) para que los PNG del repositorio no pesen tanto.
   const resize = await browser.newPage({ viewport: { width: 860, height: 1864 }, deviceScaleFactor: 1 });

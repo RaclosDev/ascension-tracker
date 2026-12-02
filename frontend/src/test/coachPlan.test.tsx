@@ -103,3 +103,38 @@ describe('Suscripción', () => {
     expect(await screen.findByText(/Mensaje enviado/)).toBeTruthy();
   });
 });
+
+describe('Plan en la app de Android de Google Play', () => {
+  beforeEach(() => {
+    mockedApi.get.mockReset();
+    mockedApi.post.mockReset();
+    sessionStorage.setItem('ascension:android-app', '1');
+  });
+  afterEach(() => {
+    cleanup();
+    sessionStorage.clear();
+  });
+
+  it('shows the current plan without prices, bank details or a way to buy', async () => {
+    mockApi(true, billing('Ascension SL', 'ES00 1234'));
+    mockedApi.post.mockResolvedValue({ data: undefined });
+    renderPage('/entrenador/plan?tema=PLAN');
+    expect(await screen.findByText('Tu plan: Pro')).toBeTruthy();
+    expect(screen.getByText(/4 de 25 atletas/)).toBeTruthy();
+    expect(screen.getByText(/no se contratan ni se cambian desde la app/)).toBeTruthy();
+    expect(screen.queryByText(/€/)).toBeNull();
+    expect(screen.queryByText('ES00 1234')).toBeNull();
+    expect(screen.queryByText(/Contratar o cambiar de plan/)).toBeNull();
+    expect(screen.queryByLabelText(/Cuántos atletas/)).toBeNull();
+    expect(mockedApi.get).not.toHaveBeenCalledWith('/coach/billing');
+
+    fireEvent.change(screen.getByLabelText('Mensaje'), { target: { value: 'Una duda' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar' }));
+    await vi.waitFor(() =>
+      expect(mockedApi.post).toHaveBeenCalledWith('/contact-requests', {
+        topic: 'OTHER',
+        message: 'Una duda',
+      }),
+    );
+  });
+});
