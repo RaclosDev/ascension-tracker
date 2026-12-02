@@ -659,13 +659,17 @@ export function ExerciseRow({
         </p>
       )}
       <div role="group" aria-label={`Series de ${name}`} className="set-rows" hidden={folded}>
-        {versus && (
+        {/* The line is there before the athlete's history arrives, so the cards below do not drop
+            when «Hizo el…» joins it. */}
+        {detail && (
           <div className={`${columns} set-grid-sides`} aria-hidden>
             <span />
             <span style={{ gridColumn: `span ${sides}` }}>Pauta</span>
-            <span className="set-past-side" style={{ gridColumn: `span ${sides}` }}>
-              Hizo el {format(last.date, 'd MMM', { locale: es })}
-            </span>
+            {versus && (
+              <span className="set-past-side" style={{ gridColumn: `span ${sides}` }}>
+                Hizo el {format(last.date, 'd MMM', { locale: es })}
+              </span>
+            )}
             <span />
           </div>
         )}

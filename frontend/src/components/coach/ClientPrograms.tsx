@@ -105,7 +105,8 @@ export default function ProgramsSection({
               aria-expanded={open}
               onClick={() => setOpenAssignment(open ? null : a.id)}
             >
-              {open ? 'Ocultar sesiones' : 'Sesiones'}
+              {/* One label, open or closed: the arrow and aria-expanded say which. */}
+              Sesiones
               <ChevronDown size={15} aria-hidden />
             </button>
             {a.status !== 'ENDED' && canAssign && (

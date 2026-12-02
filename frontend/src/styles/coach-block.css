@@ -620,10 +620,11 @@ html[data-mode='light'] .block-days li:not([data-empty]) {
     border-color: transparent;
     background: transparent;
   }
+  /* Same weight open or closed: a bolder word is a wider one, and the link would shift. */
   .block-view > details.block-explain[open] summary {
     display: inline-flex;
     min-height: 28px;
-    font-weight: 600;
+    font-weight: 400;
     text-decoration: underline;
     text-underline-offset: 3px;
   }

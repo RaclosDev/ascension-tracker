@@ -1,6 +1,6 @@
 import { groupMealLogs } from '../utils/mealGroups';
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
-import { Suspense, useRef, useMemo } from 'react';
+import { Suspense, useRef, useMemo, type ReactNode } from 'react';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import { useQueryClient } from '@tanstack/react-query';
 import { Meal } from '../types/api';
@@ -8,6 +8,7 @@ import { Plus } from 'lucide-react';
 import '../styles/athlete-nutrition.css';
 import { SegmentedControl } from '../components/ui/segmented-control';
 import { Skeleton } from '../components/ui/skeleton';
+import { useMyNutritionPlan } from '../lib/coach/nutritionPlan';
 import MacroSummaryHeader from '../components/nutrition/MacroSummaryHeader';
 import { MealFoodGroup } from '../components/nutrition/MealFoodGroup';
 import { useNutritionDiary } from '../hooks/nutrition/useNutritionDiary';
@@ -17,6 +18,20 @@ import { invalidateDiary } from '../lib/nutrition/invalidateDiary';
 const MyFoodsPage = lazyWithRetry(() => import('./MyFoodsPage'));
 const FoodSearchModal = lazyWithRetry(() => import('../components/FoodSearchModal'));
 const PlannedMealsCard = lazyWithRetry(() => import('../components/coach/PlannedMealsCard'));
+
+const dayPlaceholder = <Skeleton className="h-[320px] w-full rounded-xl" />;
+function AfterPlan({ children }: { children: ReactNode }) {
+  return useMyNutritionPlan().isPending ? dayPlaceholder : <>{children}</>;
+}
+/** Holds the day back until the coach's plan (and the card's code) are in, when there is one. */
+function HoldForPlan({ wait, children }: { wait: boolean; children: ReactNode }) {
+  if (!wait) return <>{children}</>;
+  return (
+    <Suspense fallback={dayPlaceholder}>
+      <AfterPlan>{children}</AfterPlan>
+    </Suspense>
+  );
+}
 
 export default function NutritionPage() {
   const queryClient = useQueryClient();
@@ -186,39 +201,68 @@ export default function NutritionPage() {
               />
             </aside>
             <div className="nutri-main">
-              {macros.coachName && (
-                <Suspense fallback={null}>
+              {/* With a coach the planned meals arrive a moment later: the day waits for them and
+                  both are drawn at once, instead of the meals dropping under the card. */}
+              <HoldForPlan wait={!!macros.coachName}>
+                {macros.coachName && (
                   <PlannedMealsCard date={selectedDate} dayType={macros.dayType} meals={meals} />
-                </Suspense>
-              )}
+                )}
 
-              <div className="pb-16 min-[1025px]:pb-8">
-                <div className="nutrition-meals-grid" ref={mealsGridRef}>
-                  {meals.map((meal: Meal, index: number) => {
-                    const logs = mealGroups.active[index];
-                    const isCollapsed = collapsedMeals[index];
+                <div className="pb-16 min-[1025px]:pb-8">
+                  <div className="nutrition-meals-grid" ref={mealsGridRef}>
+                    {meals.map((meal: Meal, index: number) => {
+                      const logs = mealGroups.active[index];
+                      const isCollapsed = collapsedMeals[index];
 
-                    return (
+                      return (
+                        <MealFoodGroup
+                          key={meal.mealKey || meal.id || index}
+                          meal={meal}
+                          mealIndex={index}
+                          logs={logs}
+                          isCollapsed={isCollapsed}
+                          isDragOver={dragOverMealIndex === index}
+                          editingLog={editingLog}
+                          editInputMode={editInputMode}
+                          onToggleCollapse={toggleMealCollapse}
+                          onCopyFromYesterday={handleCopyFromYesterday}
+                          onOpenAddFoodModal={(mIdx) => {
+                            setSelectedMealIndex(mIdx);
+                            setSearchModalOpen(true);
+                          }}
+                          onDragStart={handleDragStart}
+                          onDrag={handleDrag}
+                          onDragOver={handleDragOver}
+                          onDragLeave={handleDragLeave}
+                          onDrop={handleDropOnMeal}
+                          onEditLog={handleEditLog}
+                          onDeleteLog={handleDeleteLog}
+                          onEditInputModeChange={setEditInputMode}
+                          onEditQuantityChange={handleEditQuantityChange}
+                          onUpdateLog={handleUpdateLog}
+                          onCancelEdit={() => setEditingLog(null)}
+                        />
+                      );
+                    })}
+                    {mealGroups.historical.map((group, historicalIndex) => (
                       <MealFoodGroup
-                        key={meal.mealKey || meal.id || index}
-                        meal={meal}
-                        mealIndex={index}
-                        logs={logs}
-                        isCollapsed={isCollapsed}
-                        isDragOver={dragOverMealIndex === index}
+                        key={group.key}
+                        historical
+                        meal={group.meal}
+                        mealIndex={-historicalIndex - 1}
+                        logs={group.logs}
+                        isCollapsed={Boolean(collapsedMeals[-historicalIndex - 1])}
+                        isDragOver={false}
                         editingLog={editingLog}
                         editInputMode={editInputMode}
                         onToggleCollapse={toggleMealCollapse}
                         onCopyFromYesterday={handleCopyFromYesterday}
-                        onOpenAddFoodModal={(mIdx) => {
-                          setSelectedMealIndex(mIdx);
-                          setSearchModalOpen(true);
-                        }}
+                        onOpenAddFoodModal={() => {}}
                         onDragStart={handleDragStart}
                         onDrag={handleDrag}
-                        onDragOver={handleDragOver}
+                        onDragOver={() => {}}
                         onDragLeave={handleDragLeave}
-                        onDrop={handleDropOnMeal}
+                        onDrop={() => {}}
                         onEditLog={handleEditLog}
                         onDeleteLog={handleDeleteLog}
                         onEditInputModeChange={setEditInputMode}
@@ -226,37 +270,10 @@ export default function NutritionPage() {
                         onUpdateLog={handleUpdateLog}
                         onCancelEdit={() => setEditingLog(null)}
                       />
-                    );
-                  })}
-                  {mealGroups.historical.map((group, historicalIndex) => (
-                    <MealFoodGroup
-                      key={group.key}
-                      historical
-                      meal={group.meal}
-                      mealIndex={-historicalIndex - 1}
-                      logs={group.logs}
-                      isCollapsed={Boolean(collapsedMeals[-historicalIndex - 1])}
-                      isDragOver={false}
-                      editingLog={editingLog}
-                      editInputMode={editInputMode}
-                      onToggleCollapse={toggleMealCollapse}
-                      onCopyFromYesterday={handleCopyFromYesterday}
-                      onOpenAddFoodModal={() => {}}
-                      onDragStart={handleDragStart}
-                      onDrag={handleDrag}
-                      onDragOver={() => {}}
-                      onDragLeave={handleDragLeave}
-                      onDrop={() => {}}
-                      onEditLog={handleEditLog}
-                      onDeleteLog={handleDeleteLog}
-                      onEditInputModeChange={setEditInputMode}
-                      onEditQuantityChange={handleEditQuantityChange}
-                      onUpdateLog={handleUpdateLog}
-                      onCancelEdit={() => setEditingLog(null)}
-                    />
-                  ))}
+                    ))}
+                  </div>
                 </div>
-              </div>
+              </HoldForPlan>
             </div>
           </div>
 
