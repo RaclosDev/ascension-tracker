@@ -1510,7 +1510,8 @@
 .diary-day[data-state='today'] .diary-day-state::before {
   background: linear-gradient(90deg, currentColor 50%, transparent 50%);
 }
-.diary-day[data-state='logged'] .diary-day-state::before {
+.diary-day[data-state='logged'] .diary-day-state::before,
+.diary-day[data-state='own'] .diary-day-state::before {
   background: currentColor;
 }
 .diary-day[data-state='empty'] .diary-day-state::before,

@@ -27,6 +27,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -213,6 +214,24 @@ public class NutritionPlanService {
                 WHERE cu.email = ? AND p.status = 'ACTIVE'
                   AND cc.status = 'ACTIVE' AND cc.can_view_nutrition AND cc.can_edit_nutrition
                 """.formatted(COLUMNS), PLAN, Emails.normalize(email)).stream().findFirst().map(this::withMeals);
+    }
+
+    /**
+     * The plan that was in force for this user on {@code date}, read the way the coach's diary reads it:
+     * each day against the version published by then, and nothing before the first one.
+     */
+    @Transactional(readOnly = true)
+    public Optional<NutritionPlan> inForceOn(String email, LocalDate date) {
+        return jdbcTemplate.query("""
+                SELECT %s, co.name, co.email, co.picture FROM nutrition_plans p
+                JOIN users cu ON cu.id = p.client_user_id
+                JOIN coach_clients cc ON cc.id = p.coach_link_id
+                JOIN coach_public_profiles co ON co.id = cc.coach_user_id
+                WHERE cu.email = ? AND cc.status = 'ACTIVE' AND cc.can_view_nutrition
+                  AND CAST(p.created_at AS date) <= ? AND (p.ended_at IS NULL OR CAST(p.ended_at AS date) >= ?)
+                  AND (p.ended_at IS NOT NULL OR cc.can_edit_nutrition)
+                ORDER BY p.created_at DESC LIMIT 1
+                """.formatted(COLUMNS), PLAN, Emails.normalize(email), date, date).stream().findFirst().map(this::withMeals);
     }
 
     @Transactional(readOnly = true)

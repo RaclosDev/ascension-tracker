@@ -53,8 +53,10 @@ export default function PlannedMealsCard({
   // Slots logged in this visit, per date, so a second tap does not log twice by accident.
   const [logged, setLogged] = useState<Record<string, true>>({});
 
+  // A day without a type is one the plan did not cover yet: it keeps the athlete's own targets.
+  if (!dayType) return null;
   const all = plan.data?.meals ?? [];
-  const day = all.filter((meal) => meal.dayType === (dayType ?? 'REST'));
+  const day = all.filter((meal) => meal.dayType === dayType);
   const notes = plan.data?.notes?.trim();
   if ((day.length === 0 && !notes) || meals.length === 0) return null;
 

@@ -77,6 +77,13 @@ class CoachNutritionIntegrationTest {
                 .andExpect(jsonPath("$.coach.email").value(coach))
                 .andExpect(jsonPath("$.rest.kcal").value(180 * 4 + 150 * 4 + 80 * 9));
 
+        // A day before the plan existed keeps the client's own targets, as the coach's diary reads it.
+        mvc.perform(as(get("/api/nutrition/macros").param("date", monday.minusDays(1).toString()), client))
+                .andExpect(jsonPath("$.coachName").doesNotExist())
+                .andExpect(jsonPath("$.dayType").doesNotExist());
+        // From here on the plan counts as published a fortnight ago, so this week's days fall under it.
+        backdate(linkId);
+
         // Without a program every day is a rest day; a prescribed session makes it a training day.
         mvc.perform(as(get("/api/nutrition/macros").param("date", monday.toString()), client))
                 .andExpect(jsonPath("$.dayType").value("REST"))
@@ -220,6 +227,10 @@ class CoachNutritionIntegrationTest {
                 .andExpect(jsonPath("$.coaching.nutritionPlans[0].meals.length()").value(3));
     }
 
+    private void backdate(String linkId) {
+        jdbc.update("UPDATE nutrition_plans SET created_at = created_at - INTERVAL '14 days' WHERE coach_link_id = ?::uuid", linkId);
+    }
+
     @Test
     void publishingANewProgramDoesNotTurnThePastDaysOfThePreviousOneIntoRestDays() throws Exception {
         String coach = coach();
@@ -227,6 +238,7 @@ class CoachNutritionIntegrationTest {
         String linkId = accept(client, invite(coach), EDIT_ALL);
         mvc.perform(as(put(PATH, linkId), coach).contentType("application/json").content(PLAN))
                 .andExpect(status().isOk());
+        backdate(linkId);
         LocalDate lastMonday = monday.minusWeeks(1);
         assign(coach, linkId, createProgram(coach), lastMonday);
         mvc.perform(as(get("/api/nutrition/macros").param("date", lastMonday.toString()), client))

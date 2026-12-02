@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { addDays, format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
-import { useClientData } from '../../lib/coach/api';
+import { useClientData, type CoachTargets } from '../../lib/coach/api';
 import { useNutritionAdherence, type AdherenceDay } from '../../lib/coach/nutritionAdherence';
 import { shiftWeek, weekDate } from '../../lib/coach/weeks';
 import type { FoodLog, WeekSummary } from '../../types/api';
@@ -15,6 +15,7 @@ const STATES = {
   on: 'En objetivo',
   off: 'Fuera de objetivo',
   logged: 'Registrado',
+  own: 'Objetivo propio',
   today: 'Día en curso',
   empty: 'Sin registro',
   future: 'Pendiente',
@@ -49,6 +50,8 @@ export function NutritionDiary({ linkId }: { linkId: string }) {
   const [picked, setPicked] = useState(today);
   const adherence = useNutritionAdherence(linkId, WEEKS);
   const weekly = useClientData<WeekSummary[]>(linkId, 'nutrition/calories/weekly', true);
+  // Before the coach's plan, a day is read against the athlete's own target, labelled as such.
+  const own = useClientData<CoachTargets>(linkId, 'targets', true).data?.kcal ?? null;
   const planned = adherence.data?.find((item) => item.weekStart === week);
   const logged = weekly.data?.find((item) => item.weekStart === week);
   const days = Array.from({ length: 7 }, (_, index) => {
@@ -61,13 +64,15 @@ export function NutritionDiary({ linkId }: { linkId: string }) {
       : kcal === null
         ? 'empty'
         : !day?.target
-          ? 'logged'
+          ? own
+            ? 'own'
+            : 'logged'
           : day.onTarget
             ? 'on'
             : date === today
               ? 'today'
               : 'off';
-    return { date, day, kcal, state };
+    return { date, day, kcal, state, future };
   });
   const selected = days.find((item) => item.date === picked) ?? days[0];
   const move = (step: number) => {
@@ -132,7 +137,7 @@ export function NutritionDiary({ linkId }: { linkId: string }) {
         </p>
       </div>
       <ol className="diary-days">
-        {days.map(({ date, day, kcal, state }) => (
+        {days.map(({ date, day, kcal, state, future }) => (
           <li key={date}>
             <button
               type="button"
@@ -151,19 +156,40 @@ export function NutritionDiary({ linkId }: { linkId: string }) {
               </span>
               <span className="diary-day-kcal">
                 {kcal === null ? '—' : round(kcal)}
-                {day?.target && <small> / {round(day.target.kcal)}</small>}
+                {day?.target ? (
+                  <small> / {round(day.target.kcal)}</small>
+                ) : (
+                  own &&
+                  !future && <small title="Objetivo propio del atleta"> / {round(own)}</small>
+                )}
               </span>
               <span className="diary-day-state">{STATES[state]}</span>
             </button>
           </li>
         ))}
       </ol>
-      <DiaryDay key={selected.date} linkId={linkId} date={selected.date} day={selected.day} />
+      <DiaryDay
+        key={selected.date}
+        linkId={linkId}
+        date={selected.date}
+        day={selected.day}
+        own={own}
+      />
     </div>
   );
 }
 
-function DiaryDay({ linkId, date, day }: { linkId: string; date: string; day?: AdherenceDay }) {
+function DiaryDay({
+  linkId,
+  date,
+  day,
+  own,
+}: {
+  linkId: string;
+  date: string;
+  day?: AdherenceDay;
+  own: number | null;
+}) {
   const future = date > format(new Date(), 'yyyy-MM-dd');
   const query = useClientData<FoodLog[]>(linkId, `nutrition/logs?date=${date}`, !future);
   const logs = query.data ?? [];
@@ -184,7 +210,9 @@ function DiaryDay({ linkId, date, day }: { linkId: string; date: string; day?: A
             ? day.dayType === 'TRAINING'
               ? 'Día de entreno'
               : 'Día de descanso'
-            : 'Sin pauta ese día'}
+            : own
+              ? `Sin pauta ese día · objetivo propio ${round(own)} kcal`
+              : 'Sin pauta ese día'}
         </p>
       </header>
       {(logs.length > 0 || target) && (
