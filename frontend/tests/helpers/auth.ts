@@ -21,6 +21,10 @@ export async function setupAuthMocks(
   page: Page,
   options: { showCoachTour?: boolean } = {},
 ): Promise<void> {
+  // The pointer starts in the top-left corner, on the side menu, which then opens over the page
+  // and covers what a test clicks: it rests in the middle of the screen instead.
+  const viewport = page.viewportSize();
+  if (viewport) await page.mouse.move(viewport.width / 2, viewport.height / 2);
   if (!options.showCoachTour) {
     await page.addInitScript(() => {
       localStorage.setItem(
