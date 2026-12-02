@@ -189,16 +189,23 @@ const keys = {
 
 // ---- Coach side ----
 
-export const useCoachProfile = () =>
+/** {@code access}: may turn coach mode on; coach mode is invite-only. */
+export interface CoachProfileStatus {
+  coach: boolean;
+  access?: boolean;
+}
+
+export const useCoachProfile = (enabled = true) =>
   useQuery({
     queryKey: keys.profile,
-    queryFn: async () => (await api.get<{ coach: boolean }>('/coach/profile')).data,
+    queryFn: async () => (await api.get<CoachProfileStatus>('/coach/profile')).data,
+    enabled,
   });
 
 export function useActivateCoach() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async () => (await api.post<{ coach: boolean }>('/coach/profile')).data,
+    mutationFn: async () => (await api.post<CoachProfileStatus>('/coach/profile')).data,
     onSuccess: (data) => queryClient.setQueryData(keys.profile, data),
   });
 }

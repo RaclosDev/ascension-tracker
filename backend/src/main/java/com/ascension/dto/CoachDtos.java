@@ -40,7 +40,8 @@ public final class CoachDtos {
         }
     }
 
-    public record CoachStatus(boolean coach) {
+    /** {@code access}: may turn coach mode on (always true for a coach). */
+    public record CoachStatus(boolean coach, boolean access) {
     }
 
     /** The raw token is only returned once, when the invitation is created. */

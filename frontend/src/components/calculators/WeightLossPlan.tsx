@@ -96,7 +96,7 @@ export default function WeightLossPlan({
     if (dailyIntake < bmr) {
       warnings.push({
         level: 'danger',
-        msg: `Ingesta de ${Math.round(dailyIntake)} kcal por debajo de tu BMR (${Math.round(bmr)} kcal). Mueve el slider hacia pasos o aumenta el plazo.`,
+        msg: `Ingesta de ${formatNumber(dailyIntake)} kcal por debajo de tu BMR (${formatNumber(bmr)} kcal). Mueve el slider hacia pasos o aumenta el plazo.`,
       });
     }
 
@@ -110,7 +110,7 @@ export default function WeightLossPlan({
     if (stepsPct >= 100) {
       warnings.push({
         level: 'warning',
-        msg: `¡Solo con los pasos cubres el déficit! Puedes comer a mantenimiento (${Math.round(tdee)} kcal).`,
+        msg: `¡Solo con los pasos cubres el déficit! Puedes comer a mantenimiento (${formatNumber(tdee)} kcal).`,
       });
     }
 
@@ -193,23 +193,26 @@ export default function WeightLossPlan({
             }}
           />
         </div>
-        <div className="form-group" style={{ marginBottom: 0 }}>
-          <label className="form-label" htmlFor="plan-weeks">
-            Plazo (semanas)
-          </label>
-          <input
-            id="plan-weeks"
-            type="number"
-            className="form-input"
-            value={weeks}
-            onChange={(e) => {
-              setWeeks(e.target.value);
-              persistWeightPlan({ weeks: e.target.value });
-            }}
-            min={1}
-            max={104}
-          />
-        </div>
+        {/* Keeping the weight has no deadline: the field only shows when there is a change to time. */}
+        {goal !== 'maintain' && (
+          <div className="form-group" style={{ marginBottom: 0 }}>
+            <label className="form-label" htmlFor="plan-weeks">
+              Plazo (semanas)
+            </label>
+            <input
+              id="plan-weeks"
+              type="number"
+              className="form-input"
+              value={weeks}
+              onChange={(e) => {
+                setWeeks(e.target.value);
+                persistWeightPlan({ weeks: e.target.value });
+              }}
+              min={1}
+              max={104}
+            />
+          </div>
+        )}
       </div>
 
       {altPlan && (
@@ -227,15 +230,15 @@ export default function WeightLossPlan({
               className="kpi-value"
               style={{ color: 'var(--accent-primary)', fontSize: '2.5rem' }}
             >
-              {Math.round(altPlan.dailyIntake)} kcal
+              {formatNumber(altPlan.dailyIntake)} kcal
             </div>
             <div className="kpi-detail">
               {goal === 'maintain' ? 'Calorías de mantenimiento' : 'Calorías diarias para ganar'}
             </div>
             <div style={{ marginTop: '6px', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
               {goal === 'maintain'
-                ? `Tu gasto diario estimado: ${Math.round(tdee)} kcal`
-                : `Gasto diario ${Math.round(tdee)} + superávit ${Math.round(altPlan.surplus)} kcal · ${altPlan.weeklyRate.toFixed(2)} kg/semana`}
+                ? `Tu gasto diario estimado: ${formatNumber(tdee)} kcal`
+                : `Gasto diario ${formatNumber(tdee)} + superávit ${formatNumber(altPlan.surplus)} kcal · ${formatNumber(altPlan.weeklyRate, 2)} kg/semana`}
             </div>
           </div>
           {altPlan.warnings.map((w, i) => (
@@ -284,7 +287,7 @@ export default function WeightLossPlan({
             </div>
             <div className="kpi-card" style={{ padding: '16px', textAlign: 'center' }}>
               <div className="kpi-value" style={{ fontSize: '1.3rem' }}>
-                {Math.round(plan.dailyDeficitNeeded)}
+                {formatNumber(plan.dailyDeficitNeeded)}
               </div>
               <div className="kpi-detail">Déficit diario (kcal)</div>
             </div>
@@ -345,7 +348,7 @@ export default function WeightLossPlan({
                   gap: '4px',
                 }}
               >
-                <Footprints size={13} /> {Math.round(plan.stepsKcal)} kcal
+                <Footprints size={13} /> {formatNumber(plan.stepsKcal)} kcal
               </span>
               <span style={{ color: 'var(--text-secondary)', fontSize: '0.75rem' }}>
                 {Math.round(stepsPct)}% pasos / {Math.round(100 - stepsPct)}% dieta
@@ -359,7 +362,7 @@ export default function WeightLossPlan({
                   gap: '4px',
                 }}
               >
-                <Utensils size={13} /> {Math.round(plan.dietDeficit)} kcal
+                <Utensils size={13} /> {formatNumber(plan.dietDeficit)} kcal
               </span>
             </div>
 
@@ -406,11 +409,11 @@ export default function WeightLossPlan({
               className="kpi-value"
               style={{ color: 'var(--accent-primary)', fontSize: '2.5rem' }}
             >
-              {Math.round(plan.dailyIntake)} kcal
+              {formatNumber(plan.dailyIntake)} kcal
             </div>
             <div className="kpi-detail">Calorías diarias a comer</div>
             <div style={{ marginTop: '6px', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-              Gasto diario {Math.round(tdee)} − recorte {Math.round(plan.dietDeficit)} kcal
+              Gasto diario {formatNumber(tdee)} − recorte {formatNumber(plan.dietDeficit)} kcal
             </div>
           </div>
 
