@@ -1758,12 +1758,10 @@
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
-  .diary-day-protein {
-    display: none;
-  }
+  /* The coloured line under each day says how it went; the tiny mark beside it is left out. */
+  .diary-day-protein,
   .diary-day-state {
-    font-size: 0;
-    gap: 0;
+    display: none;
   }
 }
 
@@ -2775,7 +2773,7 @@
   flex: 0 0 100%;
   text-align: left;
   white-space: nowrap;
-  margin-left: 18px;
+  margin-left: 0;
   padding: 0;
   border: 0;
   background: none;
@@ -5630,8 +5628,9 @@
 .diary-day[data-state='off'] .diary-day-diff {
   color: var(--color-danger, #c0392b);
 }
+/* Today is still open: how far it is from the target is a fact, not a warning yet. */
 .diary-day[data-state='today'] .diary-day-diff {
-  color: var(--color-warning, #b7791f);
+  color: var(--text-secondary);
 }
 .diary-day[data-state='off'] {
   box-shadow: inset 0 -3px 0 var(--color-danger, #c0392b);

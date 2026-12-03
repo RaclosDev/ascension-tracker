@@ -29,6 +29,7 @@ import '../../styles/coach-powerlifting.css';
 import { formatAmount, formatNumber } from '../../utils/formatNumber';
 import { who } from '@/lib/coach/who';
 import { EdgeTabs } from './EdgeTabs';
+import { PowerRecent } from './PowerRecent';
 
 // Cada apartado en su pestaña; Ajustes va aparte, como botón, porque se toca poco.
 const VIEWS = [
@@ -127,6 +128,7 @@ export default function ClientPowerlifting({
             reload={() => void query.refetch()}
             marksHref={href('marcas')}
             meetsHref={href('competiciones')}
+            progressHref={href('seguimiento')}
           />
         )}
       </div>
@@ -141,6 +143,7 @@ function PowerForm({
   reload,
   marksHref,
   meetsHref,
+  progressHref,
 }: {
   view: FormView;
   saved: SavedPowerProfile;
@@ -148,6 +151,7 @@ function PowerForm({
   reload: () => void;
   marksHref: string;
   meetsHref: string;
+  progressHref: string;
 }) {
   // El borrador vive en la sesión, así que cambiar de apartado no pierde lo escrito.
   const draft = useSessionDraft(`powerlifting:${saved.linkId}`, saved, isSavedPowerProfile);
@@ -230,6 +234,7 @@ function PowerForm({
             set={set}
             marksHref={marksHref}
             meetsHref={meetsHref}
+            progressHref={progressHref}
           />
         )}
         {view === 'marcas' && (
@@ -415,12 +420,14 @@ function PowerSummary({
   set,
   marksHref,
   meetsHref,
+  progressHref,
 }: {
   linkId: string;
   profile: PowerProfile;
   set: (patch: Partial<PowerProfile>) => void;
   marksHref: string;
   meetsHref: string;
+  progressHref: string;
 }) {
   const meets = useNextMeet(linkId);
   const { next, days, planned } = meets;
@@ -514,6 +521,7 @@ function PowerSummary({
           <p className="pw-empty">No hay ninguna competición próxima.</p>
         )}
       </section>
+      <PowerRecent linkId={linkId} profile={profile} progressHref={progressHref} />
     </div>
   );
 }

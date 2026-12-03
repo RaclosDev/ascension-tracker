@@ -88,7 +88,9 @@ function PlanCard({
             className="text-xs font-semibold uppercase"
             style={{ color: 'var(--text-secondary)' }}
           >
-            {PHASE_LABEL[plan.phase]} · {programTitle(plan.programName)}
+            {/* Today's card is titled with its day already: «Hoy» above it would say it twice. */}
+            {plan.phase === 'ACTIVE' ? '' : `${PHASE_LABEL[plan.phase]} · `}
+            {programTitle(plan.programName)}
             {byCoach}
           </div>
           {/* The day leads, weekday and session in one title; the block's facts stay grey above. */}

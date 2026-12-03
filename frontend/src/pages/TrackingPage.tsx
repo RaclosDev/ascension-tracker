@@ -20,18 +20,21 @@ const ProgressPhotosSection = lazyWithRetry(
   () => import('../components/photos/ProgressPhotosSection'),
 );
 
-const getInitialMetricVisibility = (key: string): boolean => {
+const METRICS: TrackingMetric[] = ['weight', 'steps', 'calories'];
+const LEAD_KEY = 'tracking_lead';
+
+const initialLead = (): TrackingMetric => {
   try {
-    const saved = localStorage.getItem(key);
-    return saved !== null ? JSON.parse(saved) : true;
+    const saved = localStorage.getItem(LEAD_KEY) as TrackingMetric | null;
+    return saved && METRICS.includes(saved) ? saved : 'weight';
   } catch {
-    return true;
+    return 'weight';
   }
 };
 
-const setMetricVisibility = (key: string, value: boolean) => {
+const saveLead = (value: TrackingMetric) => {
   try {
-    localStorage.setItem(key, JSON.stringify(value));
+    localStorage.setItem(LEAD_KEY, value);
   } catch {
     // Ignore storage errors in restricted contexts
   }
@@ -39,25 +42,9 @@ const setMetricVisibility = (key: string, value: boolean) => {
 
 export default function TrackingPage() {
   const queryClient = useQueryClient();
-  const [showWeight, setShowWeight] = useState<boolean>(() =>
-    getInitialMetricVisibility('tracking_showWeight'),
-  );
-  const [showSteps, setShowSteps] = useState<boolean>(() =>
-    getInitialMetricVisibility('tracking_showSteps'),
-  );
-  const [showCalories, setShowCalories] = useState<boolean>(() =>
-    getInitialMetricVisibility('tracking_showCalories'),
-  );
-
-  useEffect(() => {
-    setMetricVisibility('tracking_showWeight', showWeight);
-  }, [showWeight]);
-  useEffect(() => {
-    setMetricVisibility('tracking_showSteps', showSteps);
-  }, [showSteps]);
-  useEffect(() => {
-    setMetricVisibility('tracking_showCalories', showCalories);
-  }, [showCalories]);
+  // One metric leads (the big figure and the ladder's bars); the other two follow it.
+  const [lead, setLead] = useState<TrackingMetric>(initialLead);
+  useEffect(() => saveLead(lead), [lead]);
 
   const [modalData, setModalData] = useState<TrackingModalData | null>(null);
   const [modalWeight, setModalWeight] = useState('');
@@ -200,14 +187,7 @@ export default function TrackingPage() {
     }
   };
 
-  const picked: TrackingMetric[] = [
-    ...(showWeight ? (['weight'] as const) : []),
-    ...(showSteps ? (['steps'] as const) : []),
-    ...(showCalories ? (['calories'] as const) : []),
-  ];
-  const metrics: TrackingMetric[] = picked.length ? picked : ['weight'];
-  // The last metric left stays on: an empty sheet would look broken.
-  const canHide = picked.length > 1;
+  const metrics: TrackingMetric[] = [lead, ...METRICS.filter((m) => m !== lead)];
 
   if (isLoading && weeks.length === 0) {
     return (
@@ -230,18 +210,7 @@ export default function TrackingPage() {
       {isError && <QueryErrorNotice retry={fetchData} pending={isFetching} />}
       <header className="track-head">
         <h1 className="page-title-desktop">Seguimiento</h1>
-        <TrackingMetricToggle
-          showWeight={metrics.includes('weight')}
-          showSteps={showSteps}
-          showCalories={showCalories}
-          onToggleWeight={() =>
-            showWeight ? canHide && setShowWeight(false) : setShowWeight(true)
-          }
-          onToggleSteps={() => (showSteps ? canHide && setShowSteps(false) : setShowSteps(true))}
-          onToggleCalories={() =>
-            showCalories ? canHide && setShowCalories(false) : setShowCalories(true)
-          }
-        />
+        <TrackingMetricToggle value={lead} onChange={setLead} />
       </header>
       {weeks.length === 0 && !isError ? (
         <p className="card chart-empty track-empty">Aún no hay registros.</p>

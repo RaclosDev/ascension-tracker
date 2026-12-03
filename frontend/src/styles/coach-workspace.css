@@ -226,6 +226,8 @@
 .coach-home-meets {
   display: grid;
   gap: 0.75rem;
+  /* The same air above it as between the panel's other blocks. */
+  margin-top: 24px;
 }
 .coach-settings-form {
   display: grid;
