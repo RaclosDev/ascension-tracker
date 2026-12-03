@@ -253,6 +253,13 @@ function DayMeals({
         (key) => target[key] > 0 && sum[key] > target[key] * 1.1,
       )
     : [];
+  // And one well short of it, once the dishes come close to the day's kcal.
+  const short =
+    target && !off
+      ? (['protein', 'carbs', 'fat'] as const).filter(
+          (key) => target[key] > 0 && sum[key] < target[key] * 0.9,
+        )
+      : [];
   const macroNames = { protein: 'la proteína', carbs: 'los hidratos', fat: 'la grasa' };
 
   return (
@@ -554,7 +561,10 @@ function DayMeals({
         );
       })}
       {own.length > 0 && target && (
-        <p className="plan-edit-sum" data-off={off || over.length > 0 || undefined}>
+        <p
+          className="plan-edit-sum"
+          data-off={off || over.length > 0 || short.length > 0 || undefined}
+        >
           <b>
             Platos: {formatNumber(sum.kcal)} de {formatNumber(goal)} kcal
           </b>{' '}
@@ -564,6 +574,8 @@ function DayMeals({
             ` · ${sum.kcal > goal ? 'sobran' : 'faltan'} ${formatNumber(Math.abs(sum.kcal - goal))} kcal`}
           {over.length > 0 &&
             ` · se pasa${over.length > 1 ? 'n' : ''} ${over.map((key) => macroNames[key]).join(' y ')}`}
+          {short.length > 0 &&
+            ` · falta${short.length > 1 ? 'n' : ''} ${short.map((key) => macroNames[key]).join(' y ')}`}
         </p>
       )}
       {canEdit && (

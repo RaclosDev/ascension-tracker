@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useQueryClient } from '@tanstack/react-query';
 import { Check, Plus } from 'lucide-react';
@@ -130,68 +130,77 @@ export default function PlannedMealsCard({
           const part = slotIndex > first && !planned.alternative;
           // The meal's dishes still to log, for one tap on its first dish: the oil is the one forgotten.
           const pendingDishes = run.filter((k) => !day[k].alternative && !isDone(k));
+          // A meal of several dishes gets a header of its own: its name, its kcal and one button.
+          const dishes = run.filter((k) => !day[k].alternative);
+          const header = slotIndex === first && !planned.alternative && dishes.length > 1;
           const wholeMeal =
-            slotIndex === first &&
-            !planned.alternative &&
-            run.filter((k) => !day[k].alternative).length > 1 &&
-            pendingDishes.length > 0 &&
-            !run.some((k) => day[k].alternative && isDone(k));
+            header && pendingDishes.length > 0 && !run.some((k) => day[k].alternative && isDone(k));
+          const mealKcal = dishes.reduce((total, k) => total + day[k].kcal, 0);
           const chosenOther =
             !done &&
             run.some(
               (k) => k !== slotIndex && isDone(k) && (planned.alternative || day[k].alternative),
             );
           return (
-            <li
-              key={`${planned.slotName}-${slotIndex}`}
-              className="flex items-center justify-between gap-3"
-            >
-              <div className="min-w-0 flex-1">
-                <div className="text-xs uppercase" style={{ color: 'var(--text-secondary)' }}>
-                  {planned.alternative
-                    ? 'o bien'
-                    : part
-                      ? 'y'
-                      : choice
-                        ? `${planned.slotName} · elige una`
-                        : planned.slotName}
+            <Fragment key={`${planned.slotName}-${slotIndex}`}>
+              {header && (
+                <li className="planned-meal-head flex items-center justify-between gap-3">
+                  <span className="text-xs uppercase" style={{ color: 'var(--text-secondary)' }}>
+                    {planned.slotName}
+                    {choice ? ' · elige una' : ''} · {formatNumber(mealKcal)} kcal
+                  </span>
+                  {wholeMeal && (
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      disabled={pending !== null}
+                      onClick={async () => {
+                        for (const k of pendingDishes) await log(day[k], k);
+                      }}
+                    >
+                      Registrar toda la comida ({pendingDishes.length})
+                    </button>
+                  )}
+                </li>
+              )}
+              <li className="flex items-center justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  {!header && (
+                    <div className="text-xs uppercase" style={{ color: 'var(--text-secondary)' }}>
+                      {planned.alternative
+                        ? 'o bien'
+                        : part
+                          ? 'y'
+                          : choice
+                            ? `${planned.slotName} · elige una`
+                            : planned.slotName}
+                    </div>
+                  )}
+                  <div className="font-bold text-white">{planned.name}</div>
+                  <div className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+                    {amountLabel(planned)} · {formatNumber(planned.kcal)} kcal · P{' '}
+                    {formatNumber(planned.protein, 1)} g · H {formatNumber(planned.carbs, 1)} g · G{' '}
+                    {formatNumber(planned.fat, 1)} g
+                  </div>
+                  {planned.description && (
+                    <details className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
+                      <summary className="cursor-pointer">Preparación</summary>
+                      <p className="whitespace-pre-line mt-1">{planned.description}</p>
+                    </details>
+                  )}
                 </div>
-                <div className="font-bold text-white">{planned.name}</div>
-                <div className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-                  {amountLabel(planned)} · {formatNumber(planned.kcal)} kcal · P{' '}
-                  {formatNumber(planned.protein, 1)} g · H {formatNumber(planned.carbs, 1)} g · G{' '}
-                  {formatNumber(planned.fat, 1)} g
-                </div>
-                {wholeMeal && (
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm mt-1"
-                    disabled={pending !== null}
-                    onClick={async () => {
-                      for (const k of pendingDishes) await log(day[k], k);
-                    }}
-                  >
-                    Registrar toda la comida ({pendingDishes.length})
-                  </button>
-                )}
-                {planned.description && (
-                  <details className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
-                    <summary className="cursor-pointer">Preparación</summary>
-                    <p className="whitespace-pre-line mt-1">{planned.description}</p>
-                  </details>
-                )}
-              </div>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                aria-label={done ? `${planned.name} registrado` : `Registrar ${planned.name}`}
-                disabled={pending !== null || done || chosenOther}
-                onClick={() => log(planned, slotIndex)}
-              >
-                {done ? <Check size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
-                {done ? 'Hecho' : 'Registrar'}
-              </button>
-            </li>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  aria-label={done ? `${planned.name} registrado` : `Registrar ${planned.name}`}
+                  disabled={pending !== null || done || chosenOther}
+                  onClick={() => log(planned, slotIndex)}
+                >
+                  {done ? <Check size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
+                  {done ? 'Hecho' : 'Registrar'}
+                </button>
+              </li>
+            </Fragment>
           );
         })}
       </ul>

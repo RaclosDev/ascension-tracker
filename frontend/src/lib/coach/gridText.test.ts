@@ -60,7 +60,7 @@ describe('the week card line', () => {
     };
     const exercise = { exerciseId: 'sq', sets: 3, prescription: { sets: [top, back, back] } };
     expect(gridText(withKilos(exercise as unknown as ProgramExercise, { squat: 180 }))).toBe(
-      '1 × 3 top + 2 × 3 back-off · 157,5 / 142,5 kg · RPE 8',
+      '1 × 3 top 157,5 + 2 × 3 back-off 142,5 kg · RPE 8',
     );
   });
 });
