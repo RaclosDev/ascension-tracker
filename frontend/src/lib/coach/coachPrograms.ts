@@ -178,7 +178,7 @@ export function moveItem<T>(items: T[], from: number, to: number): T[] {
 /** Problems the backend would reject, in Spanish, so the coach sees them before saving. */
 export function programProblems(program: Program): string[] {
   const problems: string[] = [];
-  if (!program.name.trim()) problems.push('El programa necesita un nombre.');
+  if (!program.name.trim()) problems.push('Ponle un nombre.');
   for (const day of program.days) {
     const where = `Semana ${day.week}, ${WEEKDAY_LABELS[day.dayIndex - 1]}`;
     if (!day.name.trim()) problems.push(`${where}: el día necesita un nombre.`);

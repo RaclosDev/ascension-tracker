@@ -74,7 +74,7 @@ const STATE_FILTERS: Filter[] = [
   },
   {
     value: 'noProgram',
-    label: 'Sin programa',
+    label: 'Sin bloque',
     matches: (r) => !!r.status?.signals.some((s) => s.reason === 'NO_PROGRAM'),
   },
   { value: 'setup', label: 'Incorporación', matches: (r) => !r.link.setup?.reviewed },

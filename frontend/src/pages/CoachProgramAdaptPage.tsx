@@ -38,7 +38,7 @@ export default function CoachProgramAdaptPage() {
         <p role="alert">
           {!allowed && client.data
             ? 'Necesitas permiso para pautar entrenamiento.'
-            : apiErrorMessage(client.error ?? program.error, 'No se pudo cargar el programa.')}
+            : apiErrorMessage(client.error ?? program.error, 'No se pudo cargar el bloque.')}
         </p>
         {(client.isError || program.isError) && (
           <button

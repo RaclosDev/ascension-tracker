@@ -102,7 +102,7 @@ for (const width of [390, 1440]) {
     });
     await page.goto('/entrenador/atletas/l1?seccion=entrenamiento');
     await page.getByRole('link', { name: 'Adaptar', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Adaptar programa' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Adaptar bloque' })).toBeVisible();
     await expect(page.getByText('Adaptación solo para', { exact: false })).toContainText(
       'Ana García',
     );
@@ -115,7 +115,7 @@ for (const width of [390, 1440]) {
     await expect(page.getByLabel('Nombre', { exact: true })).toHaveValue('Fuerza · adaptación Ana');
     await expect(page.getByLabel('Repeticiones de la serie 5')).toHaveValue('6-8');
     await page.getByRole('button', { name: 'Vista previa', exact: true }).click();
-    await expect(page.getByRole('region', { name: 'Vista previa del programa' })).toContainText(
+    await expect(page.getByRole('region', { name: 'Vista previa del bloque' })).toContainText(
       '6–8',
     );
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
@@ -127,7 +127,7 @@ for (const width of [390, 1440]) {
       animations: 'disabled',
     });
     const lastExercise = page
-      .getByRole('region', { name: 'Vista previa del programa' })
+      .getByRole('region', { name: 'Vista previa del bloque' })
       .getByText('5 × 6–8', { exact: false })
       .last();
     await lastExercise.evaluate((element) => element.scrollIntoView({ block: 'center' }));
@@ -142,7 +142,7 @@ for (const width of [390, 1440]) {
     await confirmation.getByRole('button', { name: 'Publicar adaptación' }).click();
     await expect(page).toHaveURL(/atletas\/l1\?seccion=entrenamiento$/);
     await expect(page.getByText('Fuerza · adaptación Ana', { exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Ver programas anteriores' }).click();
+    await page.getByRole('button', { name: 'Ver bloques anteriores' }).click();
     await expect(page.getByText('Fuerza original', { exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Adaptar', exact: true })).toHaveCount(1);
     expect(submitted).toMatchObject({

@@ -15,7 +15,7 @@ export interface CoachTourStep {
  * screens while a day is open, or in the athlete preview.
  */
 const PLANNED =
-  '.cal-week[data-focus] .cal-session:not([data-state="free"]), .cal-strip-plan:not([data-rest]), .wg-title:not([data-rest]), [aria-label="Vista previa del programa"]';
+  '.cal-week[data-focus] .cal-session:not([data-state="free"]), .cal-strip-plan:not([data-rest]), .wg-title:not([data-rest]), [aria-label="Vista previa del bloque"]';
 
 export const COACH_TOUR_STEPS: CoachTourStep[] = [
   {
@@ -196,9 +196,9 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     id: 'preview',
     chapter: 'Planificar una semana',
     title: 'Así se presenta la pauta',
-    body: 'Esta es la vista previa real del programa. Revisa sesiones, cargas e indicaciones antes de publicar. Tus notas privadas no aparecen aquí.',
+    body: 'Esta es la vista previa real del bloque. Revisa sesiones, cargas e indicaciones antes de publicar. Tus notas privadas no aparecen aquí.',
     path: '/entrenador/atletas/tour-lucia?seccion=semana',
-    target: '[aria-label="Vista previa del programa"]',
+    target: '[aria-label="Vista previa del bloque"]',
     prepare: [
       {
         click: '[data-tour="copy-week"]',
@@ -206,7 +206,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
       },
       {
         click: '[data-tour="student-preview"]',
-        until: '[aria-label="Vista previa del programa"]',
+        until: '[aria-label="Vista previa del bloque"]',
       },
     ],
   },
@@ -238,7 +238,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     id: 'history-tab',
     chapter: 'Seguimiento',
     title: 'Abre el historial de entrenamiento',
-    body: 'Entrenamientos reúne programas asignados y sesiones realizadas, incluidos entrenos libres. Vamos a cambiar a esa pestaña.',
+    body: 'Entrenamientos reúne bloques asignados y sesiones realizadas, incluidos entrenos libres. Vamos a cambiar a esa pestaña.',
     path: '/entrenador/atletas/tour-lucia?seccion=revisiones',
     target: '.coach-client-nav [data-athlete-nav~="entrenamiento"]',
   },
@@ -310,7 +310,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     id: 'resources',
     chapter: 'Biblioteca',
     title: 'Cada recurso tiene su pestaña',
-    body: 'Sesiones, semanas, programas, pautas de nutrición y recetas. Preparas el recurso una vez y con «Aplicar a…» lo llevas al atleta que elijas.',
+    body: 'Sesiones, semanas, bloques, pautas de nutrición y recetas. Preparas el recurso una vez y con «Aplicar a…» lo llevas al atleta que elijas.',
     path: '/entrenador/planificacion',
     target: '.coach-library-tabs',
   },
@@ -326,7 +326,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     id: 'create-session',
     chapter: 'Biblioteca',
     title: 'Crea una sesión reutilizable',
-    body: 'Nueva sesión abre el editor para una sesión suelta. En las pestañas Semanas y Programas el mismo botón crea una semana o un programa completo.',
+    body: 'Nueva sesión abre el editor para una sesión suelta. En las pestañas Semanas y Bloques el mismo botón crea una semana o un bloque completo.',
     path: '/entrenador/planificacion',
     target: 'a[href="/entrenador/programas/nuevo?tipo=sesion"]',
   },

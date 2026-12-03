@@ -409,7 +409,7 @@ export default function SettingsPage() {
               <SettingsSectionHeader
                 title="Estrategia de Macros"
                 icon={Scale}
-                description="Tus calorías diarias y cómo se reparten entre proteína, grasa y carbohidratos."
+                description="Tus calorías diarias y cómo se reparten entre proteína, grasa e hidratos."
               />
               <div className="settings-card-body">
                 <MacroEditorGate>

@@ -496,7 +496,7 @@ describe('CoachClientPage', () => {
     vi.mocked(confirmAction).mockResolvedValue(true);
     renderAt('/entrenador/atletas/link-9?seccion=entrenamiento', routes);
 
-    const select = await screen.findByLabelText('Programa');
+    const select = await screen.findByLabelText('Bloque');
     await screen.findByRole('menuitemradio', { name: 'Hipertrofia', hidden: true });
     chooseOption(select, 'p-2');
     chooseDate(screen.getByLabelText('Empieza el'), '2026-11-09');

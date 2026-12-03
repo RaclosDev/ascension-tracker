@@ -53,7 +53,7 @@ export default function CoachProgramEditorPage() {
   if (!isNew && (loaded.isError || !loaded.data)) {
     return (
       <Shell>
-        <p role="alert">{apiErrorMessage(loaded.error, 'No se encontró el programa.')}</p>
+        <p role="alert">{apiErrorMessage(loaded.error, 'No se encontró el bloque.')}</p>
       </Shell>
     );
   }
@@ -138,16 +138,14 @@ export function ProgramEditor({
       { ...program, status, ...(asCopy ? { id: null, updatedAt: null } : {}) },
       {
         onSuccess: (saved) => {
-          toast.success(status === 'READY' ? 'Programa listo para asignar' : 'Borrador guardado');
+          toast.success(status === 'READY' ? 'Listo para asignar' : 'Borrador guardado');
           draft.clear();
           if (saved.id && program.id !== saved.id) {
             navigate(`/entrenador/programas/${saved.id}`, { replace: true });
           }
         },
         onError: (e) =>
-          setSaveError(
-            apiErrorMessage(e, 'No se pudo guardar el programa. Conservamos tus cambios.'),
-          ),
+          setSaveError(apiErrorMessage(e, 'No se pudo guardar. Conservamos tus cambios.')),
       },
     );
   };
@@ -237,7 +235,7 @@ export function ProgramEditor({
             <ArrowLeft size={16} aria-hidden />
           </Link>
           <h1 className="text-2xl font-black text-foreground tracking-tight">
-            {publication ? 'Adaptar programa' : program.id ? 'Editar programa' : 'Nuevo programa'}
+            {publication ? 'Adaptar bloque' : program.id ? 'Editar plantilla' : 'Nueva plantilla'}
           </h1>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -402,7 +400,7 @@ export function ProgramEditor({
           {problems.length > 0 && dirty && !saveError && (
             <ul
               className="card mb-4 text-sm flex flex-col gap-1"
-              aria-label="Problemas del programa"
+              aria-label="Problemas de la plantilla"
             >
               {problems.slice(0, 5).map((problem) => (
                 <li key={problem} style={{ color: 'var(--danger, #f87171)' }}>

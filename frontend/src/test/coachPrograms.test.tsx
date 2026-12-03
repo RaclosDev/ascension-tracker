@@ -208,7 +208,7 @@ describe('CoachProgramEditorPage', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: /^Press banca$/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Vista previa' }));
-    expect(screen.getByRole('region', { name: 'Vista previa del programa' })).toHaveTextContent(
+    expect(screen.getByRole('region', { name: 'Vista previa del bloque' })).toHaveTextContent(
       'Press banca',
     );
     fireEvent.click(screen.getByRole('button', { name: 'Guardar listo para asignar' }));
@@ -255,7 +255,7 @@ describe('CoachProgramEditorPage', () => {
     renderAt('/entrenador/programas/nuevo');
     fireEvent.click(screen.getByRole('button', { name: 'Añadir entrenamiento el martes' }));
     fireEvent.click(screen.getByRole('button', { name: 'Guardar borrador' }));
-    expect(await screen.findByText('El programa necesita un nombre.')).toBeDefined();
+    expect(await screen.findByText('Ponle un nombre.')).toBeDefined();
     expect(mockedApi.post).not.toHaveBeenCalled();
   });
 

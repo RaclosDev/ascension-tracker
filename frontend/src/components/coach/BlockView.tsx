@@ -417,7 +417,7 @@ export function BlockView({ link, lead, onOpenWeek }: Props) {
             saveProgram.mutate(blockProgram(name.trim(), whole.data.weeks), {
               onSuccess: () => {
                 toast.success(
-                  'Guardado en Biblioteca › Programas. Desde allí puedes aplicarlo a otro atleta.',
+                  'Guardado en Biblioteca › Bloques. Desde allí puedes aplicarlo a otro atleta.',
                 );
                 setPanel(null);
               },
@@ -449,7 +449,7 @@ export function BlockView({ link, lead, onOpenWeek }: Props) {
                 )}`}
             </strong>
             , como programa, sin notas privadas ni datos de {personName(link.client)}. Lo
-            encontrarás en Biblioteca › Programas para aplicarlo a otros atletas.
+            encontrarás en Biblioteca › Bloques para aplicarlo a otros atletas.
           </p>
           <div className="block-panel-actions">
             <button

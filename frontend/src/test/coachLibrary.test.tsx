@@ -106,7 +106,7 @@ describe('Biblioteca del entrenador', () => {
     );
     expect(screen.getByRole('tab', { name: /Sesiones/ })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: /Sesiones/ })).toHaveTextContent('2');
-    expect(screen.getByRole('tab', { name: /Programas/ })).toHaveTextContent('2');
+    expect(screen.getByRole('tab', { name: /Bloques/ })).toHaveTextContent('2');
     expect(screen.getByRole('link', { name: /Nueva sesión/ })).toHaveAttribute(
       'href',
       '/entrenador/programas/nuevo?tipo=sesion',

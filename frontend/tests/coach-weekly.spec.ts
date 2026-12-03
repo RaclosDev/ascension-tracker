@@ -179,7 +179,7 @@ for (const width of [390, 1920]) {
     await expect(reply).toBeVisible();
     await page.keyboard.press('Enter');
     await expect(reply).toBeHidden();
-    const previousPrograms = page.getByText('Programas anteriores de esta semana (1)', {
+    const previousPrograms = page.getByText('Bloques anteriores de esta semana (1)', {
       exact: true,
     });
     const previousHeading = page.getByRole('heading', { name: 'Programa sustituido' });
@@ -229,7 +229,7 @@ for (const width of [390, 1920]) {
       'Revisar disponibilidad del miércoles.',
     );
     await page.getByRole('button', { name: 'Vista del atleta' }).click();
-    const preview = page.getByRole('region', { name: 'Vista previa del programa' });
+    const preview = page.getByRole('region', { name: 'Vista previa del bloque' });
     await expect(preview.getByText(/· 45 kg/).first()).toBeVisible();
     await expect(preview).not.toContainText('Revisar disponibilidad del miércoles.');
     await page.getByRole('button', { name: 'Publicar semana', exact: true }).click();
