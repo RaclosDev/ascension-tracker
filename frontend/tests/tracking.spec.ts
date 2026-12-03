@@ -123,6 +123,12 @@ test.describe('Tracking Page - Seguimiento Semanal & Deltas', () => {
       'aria-pressed',
       'true',
     );
+
+    // En el móvil cada día enseña todas las métricas marcadas, no solo la primera.
+    await page.setViewportSize({ width: 390, height: 844 });
+    const phoneDay = page.locator('.tv-day').first();
+    await expect(phoneDay.getByText('81,2')).toBeVisible();
+    await expect(phoneDay.getByText('2.000')).toBeVisible();
   });
 
   test('3. Modal de edición de día y ajustes delta de peso y pasos', async ({ page }) => {
