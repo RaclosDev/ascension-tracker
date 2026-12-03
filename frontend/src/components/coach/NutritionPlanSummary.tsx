@@ -1,8 +1,19 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { NUTRITION_DAYS } from '@/lib/coach/nutritionDraft';
 import { mealCount, slotLabel, type NutritionPlan } from '@/lib/coach/nutritionPlan';
 import { formatNumber } from '../../utils/formatNumber';
+
+/** What a meal's dishes add up to, its options («o bien») aside. */
+function mealKcal(
+  meals: { slotName: string; kcal: number; alternative?: boolean | null }[],
+  index: number,
+) {
+  let kcal = meals[index].kcal;
+  for (let k = index + 1; meals[k]?.slotName === meals[index].slotName; k++)
+    if (!meals[k].alternative) kcal += meals[k].kcal;
+  return kcal;
+}
 
 type Plan = Pick<NutritionPlan, 'training' | 'rest' | 'notes' | 'meals'>;
 /** Grams and servings the Spanish way: 82,5, not 82.5. */
@@ -103,20 +114,47 @@ export function NutritionPlanBrief({ plan }: { plan: Plan }) {
               )}
               {shown && (
                 <ul id={`plan-brief-${day.key}`} className="plan-brief-meals">
-                  {meals.map((meal, index) => (
-                    <li key={index}>
-                      <span className="plan-brief-slot">{slotLabel(meals, index)}</span>
-                      <span className="plan-brief-dish">
-                        {meal.name}
-                        <small>
-                          {meal.grams != null ? `${dec(meal.grams)} g` : servings(meal.servings)} ·
-                          P {dec(meal.protein)} · H {dec(meal.carbs)} · G {dec(meal.fat)} g
-                        </small>
-                        {meal.description && <small>{meal.description}</small>}
-                      </span>
-                      <span className="plan-brief-meal-kcal">{formatNumber(meal.kcal)} kcal</span>
-                    </li>
-                  ))}
+                  {meals.map((meal, index) => {
+                    const link = slotLabel(meals, index);
+                    const joined = link === 'y' || link === 'o bien';
+                    return (
+                      <Fragment key={index}>
+                        {/* Each meal is a heading across the column, its dishes under it. */}
+                        {!joined && (
+                          <li className="plan-brief-head">
+                            {meal.slotName}
+                            <span>
+                              {' '}
+                              · {formatNumber(mealKcal(meals, index))} kcal
+                              {meals[index + 1]?.slotName === meal.slotName &&
+                              meals.some(
+                                (m, k) =>
+                                  k > index && m.alternative && m.slotName === meal.slotName,
+                              )
+                                ? ' · elige una'
+                                : ''}
+                            </span>
+                          </li>
+                        )}
+                        <li>
+                          <span className="plan-brief-dish">
+                            {link === 'o bien' && <em className="plan-brief-or">o bien</em>}
+                            {meal.name}
+                            <small>
+                              {meal.grams != null
+                                ? `${dec(meal.grams)} g`
+                                : servings(meal.servings)}{' '}
+                              · P {dec(meal.protein)} · H {dec(meal.carbs)} · G {dec(meal.fat)} g
+                            </small>
+                            {meal.description && <small>{meal.description}</small>}
+                          </span>
+                          <span className="plan-brief-meal-kcal">
+                            {formatNumber(meal.kcal)} kcal
+                          </span>
+                        </li>
+                      </Fragment>
+                    );
+                  })}
                 </ul>
               )}
             </section>

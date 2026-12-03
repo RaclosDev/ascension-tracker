@@ -84,7 +84,8 @@ export const nutritionDraft = (
         slotName: meal.slotName,
         recipeId: meal.grams ? null : meal.recipeId,
         deletedName: meal.recipeId || meal.grams ? null : meal.name,
-        servings: String(meal.servings),
+        // Written as the coach reads it: «1,5», not «1.5».
+        servings: String(meal.servings).replace('.', ','),
         food: meal.grams
           ? {
               name: meal.name,

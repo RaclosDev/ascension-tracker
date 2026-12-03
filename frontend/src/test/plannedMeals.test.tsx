@@ -107,7 +107,11 @@ describe('Comidas pautadas', () => {
     ).toBeTruthy();
     const save = screen.getByRole('button', { name: 'Publicar pauta' }) as HTMLButtonElement;
     expect(save.disabled).toBe(true);
-    fireEvent.click(screen.getByRole('button', { name: 'Quitar la comida 1 día de descanso' }));
+    // «Quitar» is in the meal's «⋮» menu.
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Acciones de la comida 1 día de descanso' }),
+    );
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Quitar la comida 1 día de descanso' }));
     expect(save.disabled).toBe(false);
 
     fireEvent.click(screen.getAllByRole('button', { name: /Añadir comida/ })[0]);

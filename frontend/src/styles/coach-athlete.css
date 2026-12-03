@@ -1239,13 +1239,45 @@
 }
 .plan-brief-meals li {
   display: grid;
-  grid-template-columns: 6.5rem minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 12px;
   align-items: baseline;
   padding: 8px 0;
   border-top: 1px solid var(--border-subtle);
   font-size: var(--fs-body);
   font-variant-numeric: tabular-nums;
+}
+/* The meal's own line across the column: «COMIDA · 334 kcal», its dishes under it. */
+.plan-brief-meals li.plan-brief-head {
+  display: block;
+  padding: 12px 0 2px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-primary);
+}
+.plan-brief-meals li.plan-brief-head:first-child {
+  border-top: 0;
+  padding-top: 4px;
+}
+.plan-brief-meals li.plan-brief-head span {
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-secondary);
+}
+.plan-brief-meals li.plan-brief-head + li {
+  border-top: 0;
+}
+.plan-brief-or {
+  font-size: var(--fs-micro);
+  font-style: normal;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-secondary);
 }
 .plan-brief-slot {
   font-size: var(--fs-meta);
@@ -4800,7 +4832,7 @@
     font-size: var(--fs-meta);
   }
   .athlete-main .plan-brief-meals li {
-    grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     padding: 6px 0;
     font-size: var(--fs-body);
   }
@@ -4927,7 +4959,7 @@
     grid-column: 2;
     grid-row: 1;
   }
-  :is(.athlete-main, .plan-library) .plan-edit-meal-row > input[type='number'] {
+  :is(.athlete-main, .plan-library) .plan-edit-meal-row > input:is([type='number'], [inputmode='decimal']) {
     grid-column: 3;
     grid-row: 1;
   }
@@ -5047,7 +5079,7 @@
     grid-column: 1 / -1;
     grid-row: 2;
   }
-  :is(.athlete-main, .plan-library) .plan-edit-meal-row > input[type='number'] {
+  :is(.athlete-main, .plan-library) .plan-edit-meal-row > input:is([type='number'], [inputmode='decimal']) {
     grid-column: 2;
   }
   :is(.athlete-main, .plan-library) .plan-edit-meal > span:last-child {
@@ -5674,6 +5706,89 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px 16px;
+}
+/* An option's kcal: the figure, and under it, small, that it does not add to the day. */
+.plan-edit-nosum {
+  display: block;
+  font-size: var(--fs-micro);
+  line-height: 1.2;
+  color: var(--text-muted);
+}
+/* The dishes' total stays in sight at the foot of its column while the meals scroll by. */
+:is(.athlete-main, .plan-library) .plan-edit-sum {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding-block: 8px;
+  background: var(--bg-card);
+}
+/* «⋮» per meal: where the bin was, and a small list of what can be done to it. */
+.plan-meal-menu {
+  position: relative;
+  flex: none;
+}
+:is(.athlete-main, .plan-library) .plan-edit-meal-row > .plan-meal-menu {
+  grid-column: 5;
+  grid-row: 1;
+}
+:is(.athlete-main, .plan-library) .plan-meal-menu > .btn {
+  flex: none;
+  width: 32px;
+  min-width: 0;
+  min-height: 32px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-secondary);
+}
+.plan-meal-menu > .btn svg {
+  flex: none;
+}
+:is(.athlete-main, .plan-library) .plan-meal-menu > .btn:hover,
+:is(.athlete-main, .plan-library) .plan-meal-menu > .btn[aria-expanded='true'] {
+  background: var(--bg-glass);
+  color: var(--text-primary);
+}
+.plan-meal-menu > [role='menu'] {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 4px);
+  right: 0;
+  display: grid;
+  min-width: 230px;
+  padding: 4px;
+  border: 1px solid var(--border-medium);
+  border-radius: 8px;
+  background: var(--bg-card);
+  box-shadow: 0 12px 28px rgb(0 0 0 / 0.35);
+}
+.plan-meal-menu [role='menuitem'] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  font-size: var(--fs-body);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+.plan-meal-menu [role='menuitem']:hover:not(:disabled),
+.plan-meal-menu [role='menuitem']:focus-visible {
+  background: var(--bg-glass);
+  outline: none;
+}
+.plan-meal-menu [role='menuitem']:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.plan-meal-menu [role='menuitem'][data-danger] {
+  color: var(--color-danger, #f87171);
 }
 .plan-food-search {
   display: grid;

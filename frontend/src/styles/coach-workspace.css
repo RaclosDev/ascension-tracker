@@ -742,6 +742,14 @@
   min-height: 64px;
   padding-block: 0.75rem;
 }
+.coach-worklist .coach-action-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.coach-worklist .coach-action-list li > a {
+  flex: 1;
+}
 
 /* Invitations not accepted yet: a quiet list under the athletes' table, in the table's own language. */
 .coach-pending {
@@ -1223,14 +1231,13 @@
     overflow-y: auto;
     scrollbar-width: thin;
   }
-  .coach-workspace.coach-page:has(> .coach-review-bar) .coach-action-list {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
-    column-gap: 28px;
+  /* One row per client across the page: «Revisar» sits at the far right, the line runs edge to
+     edge, and a two-line note does not push the row out of line with the others. */
+  .coach-workspace.coach-page:has(> .coach-review-bar) .coach-action-list a {
+    align-items: flex-start;
   }
-  .coach-workspace.coach-page:has(> .coach-review-bar) .coach-action-list li {
-    border-top: 0;
-    border-bottom: 1px solid var(--border-subtle);
+  .coach-workspace.coach-page:has(> .coach-review-bar) .coach-action-list .coach-row-action {
+    align-self: center;
   }
 }
 .coach-pending-actions {
