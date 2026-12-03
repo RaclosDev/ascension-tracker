@@ -7,11 +7,14 @@ export function loadText(load?: PrescribedLoad | null): string {
   if (!load) return '';
   const unit = load.unit === 'EACH' ? ' por mancuerna / lado' : ' totales';
   if (load.mode === 'KG') return `${n(load.amount)} kg${unit}`;
+  if (load.mode === 'PERCENT_TOP') return topShareText(load.amount);
   const lift = { squat: 'sentadilla', bench: 'banca', deadlift: 'peso muerto' }[
     load.lift ?? 'squat'
   ];
   return `${n(load.amount)} % TM ${lift}${load.resolvedKg != null ? ` = ${n(load.resolvedKg)} kg${unit} (TM ${load.referenceKg == null ? '—' : n(load.referenceKg)} kg, ${load.referenceDate})` : ` · redondeo ${n(load.increment ?? 2.5)} kg`}`;
 }
+/** «Top set −10 %»: a back-off read as how much lighter it is than the top set. */
+export const topShareText = (percent: number) => `top set −${n(100 - percent)} %`;
 function resolvedWeight(load?: PrescribedLoad | null): number | null {
   return load?.mode === 'KG' ? load.amount : (load?.resolvedKg ?? null);
 }
@@ -42,6 +45,11 @@ export function prescribedSet(exercise: ProgramExercise, index: number) {
     kindLabel,
     notes: set?.notes,
     warmup: set?.kind === 'WARMUP',
+    top: set?.kind === 'TOP',
+    fromTop:
+      load?.mode === 'PERCENT_TOP'
+        ? { percent: load.amount, increment: load.increment ?? 2.5 }
+        : null,
     text: [
       kindLabel,
       loadLabel,

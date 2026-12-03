@@ -8,6 +8,10 @@ import { shiftWeek, weekDate } from '../../lib/coach/weeks';
 import type { FoodLog, WeekSummary } from '../../types/api';
 import { QueryErrorNotice } from '../QueryErrorNotice';
 import { formatNumber } from '../../utils/formatNumber';
+import {
+  useProfessionalSettings,
+  useSaveProfessionalSettings,
+} from '../../lib/coach/professionalSettings';
 
 /** How far back the adherence of the plan is kept in view. */
 const WEEKS = 12;
@@ -28,6 +32,18 @@ const MACROS = [
   { key: 'fat', label: 'Grasa', unit: 'g' },
 ] as const;
 const round = (value: number) => formatNumber(value);
+/** The margins a coach can pick; 10 % unless they choose another. */
+const MARGINS = [5, 10, 15, 20] as const;
+
+/** On target: kcal within the margin and protein no further below it, against that day's plan. */
+function onTarget(day: AdherenceDay | undefined, margin: number) {
+  if (!day?.target || !day.intake || day.target.kcal <= 0) return false;
+  const share = margin / 100;
+  return (
+    Math.abs(day.intake.kcal - day.target.kcal) <= day.target.kcal * share &&
+    day.intake.protein >= day.target.protein * (1 - share)
+  );
+}
 const capital = (text: string) => text.charAt(0).toLocaleUpperCase('es') + text.slice(1);
 
 function sum(logs: FoodLog[]) {
@@ -52,6 +68,9 @@ export function NutritionDiary({ linkId }: { linkId: string }) {
   const weekly = useClientData<WeekSummary[]>(linkId, 'nutrition/calories/weekly', true);
   // Before the coach's plan, a day is read against the athlete's own target, labelled as such.
   const own = useClientData<CoachTargets>(linkId, 'targets', true).data?.kcal ?? null;
+  const settings = useProfessionalSettings();
+  const saveSettings = useSaveProfessionalSettings();
+  const margin = settings.data?.kcalMargin ?? 10;
   const planned = adherence.data?.find((item) => item.weekStart === week);
   const logged = weekly.data?.find((item) => item.weekStart === week);
   const days = Array.from({ length: 7 }, (_, index) => {
@@ -67,13 +86,14 @@ export function NutritionDiary({ linkId }: { linkId: string }) {
           ? own
             ? 'own'
             : 'logged'
-          : day.onTarget
+          : onTarget(day, margin)
             ? 'on'
             : date === today
               ? 'today'
               : 'off';
     return { date, day, kcal, state, future };
   });
+  const onTargetDays = days.filter((item) => item.state === 'on').length;
   const selected = days.find((item) => item.date === picked) ?? days[0];
   const move = (step: number) => {
     const next = shiftWeek(week, step);
@@ -125,7 +145,7 @@ export function NutritionDiary({ linkId }: { linkId: string }) {
         <p className="diary-summary">
           {planned && planned.plannedDays > 0
             ? [
-                `${planned.onTargetDays} de ${planned.loggedDays} días registrados en objetivo`,
+                `${onTargetDays} de ${planned.loggedDays} días registrados en objetivo (±${margin} %)`,
                 planned.kcalPct !== null && `kcal ${planned.kcalPct} %`,
                 planned.proteinPct !== null && `proteína ${planned.proteinPct} %`,
               ]
@@ -135,6 +155,26 @@ export function NutritionDiary({ linkId }: { linkId: string }) {
               ? `Media de ${round(logged.average)} kcal al día · sin pauta esta semana`
               : 'Sin pauta ni registros esta semana'}
         </p>
+        {settings.data && (
+          <label className="diary-margin">
+            <span>Margen</span>
+            <select
+              className="form-input"
+              value={margin}
+              disabled={saveSettings.isPending}
+              onChange={(e) =>
+                settings.data &&
+                saveSettings.mutate({ ...settings.data, kcalMargin: Number(e.target.value) })
+              }
+            >
+              {MARGINS.map((value) => (
+                <option key={value} value={value}>
+                  ±{value} %
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
       <ol className="diary-days">
         {days.map(({ date, day, kcal, state, future }) => (
@@ -163,7 +203,18 @@ export function NutritionDiary({ linkId }: { linkId: string }) {
                   !future && <small title="Objetivo propio del atleta"> / {round(own)}</small>
                 )}
               </span>
-              <span className="diary-day-state">{STATES[state]}</span>
+              {day?.target && day.intake && (
+                <span className="diary-day-protein">
+                  P {round(day.intake.protein)}
+                  <small> / {round(day.target.protein)} g</small>
+                </span>
+              )}
+              <span className="diary-day-state">
+                {STATES[state]}
+                {day?.dayType && (
+                  <small> · {day.dayType === 'TRAINING' ? 'Entreno' : 'Descanso'}</small>
+                )}
+              </span>
             </button>
           </li>
         ))}

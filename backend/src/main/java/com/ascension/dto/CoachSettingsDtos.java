@@ -3,6 +3,7 @@ package com.ascension.dto;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -20,7 +21,8 @@ public final class CoachSettingsDtos {
                            @Pattern(regexp = "RIR|RPE|NONE") String effortMethod,
                            @Pattern(regexp = "EACH|TOTAL") String dumbbellLoad,
                            @Pattern(regexp = "STRENGTH|NUTRITION|WEIGHT_LOSS|GENERAL") String specialty,
-                           @Pattern(regexp = "ATLETA|CLIENTE|PACIENTE") String clientTerm) {
+                           @Pattern(regexp = "ATLETA|CLIENTE|PACIENTE") String clientTerm,
+                           @Min(5) @Max(20) Integer kcalMargin) {
         @JsonIgnore
         @AssertTrue(message = "Las nuevas incorporaciones empiezan con seguimiento activo")
         public boolean isReviewActive() {

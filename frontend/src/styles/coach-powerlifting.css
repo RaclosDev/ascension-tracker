@@ -1097,3 +1097,33 @@
   border-left: 3px solid var(--accent-primary);
   color: var(--text-primary);
 }
+
+.pw-e1rm {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 180px;
+  margin-bottom: 12px;
+  overflow: visible;
+}
+.pw-e1rm-line {
+  fill: none;
+  stroke: var(--text-primary);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.pw-e1rm-dot {
+  fill: var(--bg-primary, var(--card));
+  stroke: var(--text-primary);
+  stroke-width: 2;
+}
+.pw-e1rm-tm line {
+  stroke: var(--text-secondary);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+.pw-e1rm-tm text {
+  fill: var(--text-secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}

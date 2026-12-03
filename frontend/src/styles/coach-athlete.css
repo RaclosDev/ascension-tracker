@@ -1485,6 +1485,26 @@
   color: var(--text-secondary);
   font-weight: 400;
 }
+.diary-day-protein {
+  font-size: var(--fs-meta);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+.diary-day-protein small {
+  color: var(--text-secondary);
+}
+.diary-margin {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  margin-left: auto;
+  font-size: var(--fs-meta);
+  color: var(--text-secondary);
+}
+.diary-margin select {
+  width: auto;
+  min-height: 36px;
+}
 .diary-day-state {
   display: inline-flex;
   gap: 6px;
@@ -2413,6 +2433,17 @@
   background: rgb(0 0 0 / 0.2);
   color: var(--text-primary);
   text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+/* A back-off taken from the top set: no kilos to type, the share reads in place. */
+.set-from-top {
+  display: grid;
+  place-items: center;
+  height: 36px;
+  border: 1px dashed var(--border-medium);
+  border-radius: 6px;
+  color: var(--text-secondary);
+  font-size: var(--fs-meta);
   font-variant-numeric: tabular-nums;
 }
 .set-cell:hover {

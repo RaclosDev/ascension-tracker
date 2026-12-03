@@ -8,7 +8,7 @@ import java.util.List;
 
 public final class PrescriptionDtos {
     private PrescriptionDtos() { }
-    public record Load(@NotNull @Pattern(regexp = "KG|PERCENT_TM") String mode,
+    public record Load(@NotNull @Pattern(regexp = "KG|PERCENT_TM|PERCENT_TOP") String mode,
                        @NotNull @DecimalMin("0") @DecimalMax("2000") BigDecimal amount,
                        @NotNull @Pattern(regexp = "TOTAL|EACH") String unit,
                        @Pattern(regexp = "squat|bench|deadlift") String lift,

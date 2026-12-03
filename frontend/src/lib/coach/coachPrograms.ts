@@ -22,7 +22,8 @@ export interface ProgramExercise {
 }
 
 export interface PrescribedLoad {
-  mode: 'KG' | 'PERCENT_TM';
+  /** PERCENT_TOP: a share of the top set the athlete lifts that day, for back-offs. */
+  mode: 'KG' | 'PERCENT_TM' | 'PERCENT_TOP';
   amount: number;
   unit: 'TOTAL' | 'EACH';
   lift?: 'squat' | 'bench' | 'deadlift' | null;

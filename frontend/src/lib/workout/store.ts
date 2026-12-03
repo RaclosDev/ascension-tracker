@@ -59,11 +59,22 @@ export interface PrescribedDay {
       type: 'normal' | 'warmup';
       label?: string;
       effort?: { kind: string; value: number } | null;
+      /** The top set: back-offs set as a share of it follow what the athlete lifts. */
+      top?: boolean;
+      fromTop?: { percent: number; increment: number } | null;
     }[];
     protocol?: string;
     restSeconds?: number | null;
     notes: string;
   }[];
+}
+
+/** A back-off's kilos from the top set's, rounded to the coach's step; blank until the top set has some. */
+export function backOffKilos(top: string, share: { percent: number; increment: number }) {
+  const kilos = Number(top.replace(',', '.'));
+  if (!top.trim() || !Number.isFinite(kilos) || kilos <= 0) return '';
+  const step = share.increment > 0 ? share.increment : 2.5;
+  return String(Math.round((kilos * share.percent) / 100 / step) * step);
 }
 
 /** Done as prescribed only when every exercise, in order, got exactly its prescribed completed sets. */
@@ -258,6 +269,8 @@ export const useWorkoutStore = create<WorkoutState>()(
                 repsMax: target.repsMax ?? null,
                 varies,
                 effort: target.effort ?? null,
+                ...(target.top ? { top: true } : {}),
+                ...(target.fromTop ? { fromTop: target.fromTop } : {}),
               };
             }
             return {
@@ -472,11 +485,26 @@ export const useWorkoutStore = create<WorkoutState>()(
       },
 
       updateSet: (exerciseRowId, setId, patch) => {
+        const active = get().active;
+        const plan = active?.coachSetPlan ?? {};
         set({
-          active: patchActive(get().active, exerciseRowId, (ex) => ({
-            ...ex,
-            sets: ex.sets.map((s) => (s.id === setId ? { ...s, ...patch } : s)),
-          })),
+          active: patchActive(active, exerciseRowId, (ex) => {
+            const before = ex.sets.find((s) => s.id === setId);
+            const sets = ex.sets.map((s) => (s.id === setId ? { ...s, ...patch } : s));
+            if (!before || patch.weight === undefined || !plan[setId]?.top) return { ...ex, sets };
+            // The coach set the back-offs as a share of the top set: they follow its kilos,
+            // unless the athlete already typed their own.
+            return {
+              ...ex,
+              sets: sets.map((s) => {
+                const share = plan[s.id]?.fromTop;
+                if (!share || s.completed) return s;
+                const untouched =
+                  s.weight === '' || s.weight === backOffKilos(before.weight, share);
+                return untouched ? { ...s, weight: backOffKilos(patch.weight ?? '', share) } : s;
+              }),
+            };
+          }),
         });
       },
 

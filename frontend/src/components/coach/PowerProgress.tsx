@@ -66,6 +66,7 @@ export function PowerProgress({ linkId, profile }: { linkId: string; profile: Po
         maxLoad: 0,
         rpe: null,
         rpeCount: 0,
+        e1rm: null,
       },
   );
   const highestVolume = Math.max(1, ...chart.map((w) => w.volume));
@@ -189,6 +190,7 @@ export function PowerProgress({ linkId, profile }: { linkId: string; profile: Po
                     </dd>
                   </div>
                 </dl>
+                <E1rmChart weeks={chart} tm={tm && tm > 0 ? tm : null} />
                 <div className="pw-chart-head">
                   <h4>Volumen semanal</h4>
                   <span className="pw-hint">toneladas por semana (kg × reps)</span>
@@ -226,5 +228,63 @@ export function PowerProgress({ linkId, profile }: { linkId: string; profile: Po
         </>
       )}
     </div>
+  );
+}
+
+/**
+ * The best estimated 1RM of each week as a line, against the training max: whether the lift
+ * moves, and whether the TM the percentages hang from still matches it.
+ */
+function E1rmChart({
+  weeks,
+  tm,
+}: {
+  weeks: { week: string; e1rm: number | null }[];
+  tm: number | null;
+}) {
+  const points = weeks.flatMap((w, index) => (w.e1rm === null ? [] : [{ ...w, index }]));
+  if (points.length === 0) return null;
+  const values = [...points.map((p) => p.e1rm!), ...(tm ? [tm] : [])];
+  const low = Math.min(...values) * 0.96;
+  const high = Math.max(...values) * 1.03;
+  const width = 600;
+  const height = 150;
+  const pad = { left: 8, right: 64, top: 10, bottom: 10 };
+  const x = (index: number) =>
+    pad.left +
+    (weeks.length === 1 ? 0.5 : index / (weeks.length - 1)) * (width - pad.left - pad.right);
+  const y = (kg: number) =>
+    pad.top + (1 - (kg - low) / (high - low || 1)) * (height - pad.top - pad.bottom);
+  const first = points[0].e1rm!;
+  const last = points[points.length - 1].e1rm!;
+  const summary = `e1RM semanal: de ${number(first)} a ${number(last)} kg${tm ? `; TM ${number(tm)} kg` : ''}`;
+  return (
+    <>
+      <div className="pw-chart-head">
+        <h4>e1RM semanal</h4>
+        <span className="pw-hint">
+          mejor serie de cada semana{tm ? ' · la línea discontinua es el TM' : ''}
+        </span>
+      </div>
+      <svg className="pw-e1rm" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={summary}>
+        {tm && (
+          <g className="pw-e1rm-tm">
+            <line x1={pad.left} x2={width - pad.right} y1={y(tm)} y2={y(tm)} />
+            <text x={width - pad.right + 6} y={y(tm) + 4}>
+              TM {number(tm)}
+            </text>
+          </g>
+        )}
+        <polyline
+          className="pw-e1rm-line"
+          points={points.map((p) => `${x(p.index)},${y(p.e1rm!)}`).join(' ')}
+        />
+        {points.map((p) => (
+          <circle key={p.week} className="pw-e1rm-dot" cx={x(p.index)} cy={y(p.e1rm!)} r={4}>
+            <title>{`Semana del ${weekDate(p.week)}: ${number(p.e1rm!)} kg`}</title>
+          </circle>
+        ))}
+      </svg>
+    </>
   );
 }

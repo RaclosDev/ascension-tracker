@@ -92,6 +92,25 @@ class CoachAssignmentIntegrationTest {
     }
 
     @Test
+    void aBackOffCanBeAShareOfTheTopSetAndKeepsItsKilosOpen() throws Exception {
+        String coach = coach(); String link = accept(user(), invite(coach), EDIT);
+        String sets = PROGRAM.replace("\"sets\":4", """
+                "sets":2,"prescription":{"load":null,"sets":[
+                {"kind":"TOP","reps":3,"rpe":8,"load":{"mode":"KG","amount":140,"unit":"TOTAL"}},
+                {"kind":"BACKOFF","reps":5,"load":{"mode":"PERCENT_TOP","amount":90,"unit":"TOTAL","increment":2.5}}]}
+                """);
+        String program = json.readTree(mvc.perform(as(post("/api/coach/programs"), coach).contentType("application/json").content(sets))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asString();
+        String assignment = assign(coach, link, program).get("id").asString();
+        mvc.perform(as(get("/api/coach/clients/" + link + "/programs/" + assignment + "/plan"), coach)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.days[0].exercises[0].prescription.sets[1].load.mode").value("PERCENT_TOP"))
+                .andExpect(jsonPath("$.days[0].exercises[0].prescription.sets[1].load.amount").value(90))
+                .andExpect(jsonPath("$.days[0].exercises[0].prescription.sets[1].load.resolvedKg").doesNotExist());
+        mvc.perform(as(post("/api/coach/programs"), coach).contentType("application/json")
+                .content(sets.replace("\"amount\":90", "\"amount\":40"))).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void anAthleteTrainedWithoutAnEffortTargetGetsNoRpeOrRir() throws Exception {
         String coach = coach(); String link = accept(user(), invite(coach), EDIT);
         jdbc.update("UPDATE coach_clients SET coaching_setup = COALESCE(coaching_setup, '{}'::jsonb) || '{\"effortMethod\":\"NONE\"}'::jsonb WHERE id = ?::uuid", link);

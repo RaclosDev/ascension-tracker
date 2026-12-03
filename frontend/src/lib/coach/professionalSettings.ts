@@ -19,6 +19,8 @@ export interface ProfessionalSettings {
   specialty?: 'STRENGTH' | 'NUTRITION' | 'WEIGHT_LOSS' | 'GENERAL' | null;
   /** How they call the people they train. */
   clientTerm?: 'ATLETA' | 'CLIENTE' | 'PACIENTE' | null;
+  /** How far from the kcal target, in percent, a day still counts as on target. */
+  kcalMargin?: number | null;
 }
 
 export function isProfessionalSettings(value: unknown): value is ProfessionalSettings {
