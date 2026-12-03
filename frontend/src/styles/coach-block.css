@@ -239,10 +239,23 @@ details.block-explain:not([open]) {
   border-color: var(--text-primary);
   color: var(--text-primary);
 }
+.block-week-state span[data-state='meet'] {
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+  font-weight: 600;
+}
 .block-week-state span[data-state='changed'],
 .block-week-state span[data-state='incomplete'] {
   border-color: var(--accent-primary);
   color: var(--text-primary);
+}
+.block-head .block-meet {
+  margin: 2px 0 0;
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.block-head > .block-range {
+  flex: none;
 }
 .block-week-intent select {
   width: 100%;

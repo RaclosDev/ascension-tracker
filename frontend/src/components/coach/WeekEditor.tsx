@@ -25,6 +25,7 @@ import {
   useClientData,
   type CoachClient,
 } from '@/lib/coach/api';
+import { DELOAD_RULE, deloadProgram } from '@/lib/coach/deload';
 import { exerciseUse } from '@/lib/coach/exerciseHistory';
 import type { CompletedWorkout } from '@/lib/workout/types';
 import { useAthleteCalendar } from '@/lib/coach/calendar';
@@ -49,6 +50,7 @@ import {
   INTENTS,
   isSavedWeek,
   shiftWeek,
+  useCoachWeek,
   usePublishWeek,
   useSaveWeek,
   weekDate,
@@ -98,6 +100,8 @@ export function WeekEditor({
   onSelect,
   wide,
   onWide,
+  landing = false,
+  onLanded,
   programWeek,
   programGoesOn,
 }: {
@@ -120,6 +124,9 @@ export function WeekEditor({
   /** The open day takes the screen: the calendar folds to its week and the exercises sit beside. */
   wide: boolean;
   onWide: (wide: boolean) => void;
+  /** The first week on arrival: on a phone, the open day is brought into view. */
+  landing?: boolean;
+  onLanded?: () => void;
 }) {
   const draft = useSessionDraft(
     `coach-week:${saved.linkId}:${saved.weekStart}`,
@@ -157,6 +164,8 @@ export function WeekEditor({
   const stale = conflict || (!saving && !adopted && value.version !== saved.version);
   const published = saved.publishedVersion === saved.version && saved.version > 0;
   const locked = publish.isPending || !canEdit || stale;
+  // Once per week: a second click would lighten the already lightened week.
+  const [deloadedWeek, setDeloadedWeek] = useState<string | null>(null);
 
   // What is on screen right now, for work that finishes after later edits.
   const latest = useRef({ value, dirty: draft.dirty });
@@ -250,6 +259,13 @@ export function WeekEditor({
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only a newly opened panel moves focus
   }, [panel]);
+  // On a phone the day sits under the month, three screens down: arriving, go straight to it.
+  useEffect(() => {
+    if (!landing || !day) return;
+    onLanded?.();
+    if (focused || window.matchMedia?.('(min-width: 1100px)').matches) return;
+    requestAnimationFrame(() => drawer.current?.scrollIntoView?.({ block: 'start' }));
+  }, [landing, day, focused, onLanded]);
   const closePanel = () => {
     if (!panel) return onSelect(saved.weekStart, null);
     const opener =
@@ -294,6 +310,22 @@ export function WeekEditor({
         ? weekFrom(previous.data, source, shiftWeek(saved.weekStart, -1))
         : null,
     [previous.data, source, saved.weekStart],
+  );
+  // The coach's own previous week, published or still a draft: a peaking is drafted weeks ahead.
+  const priorPlan = useCoachWeek(saved.linkId, shiftWeek(saved.weekStart, -1));
+  const priorDraft =
+    isSavedWeek(priorPlan.data) && priorPlan.data.content.program.days.length
+      ? priorPlan.data
+      : null;
+  const priorIsDraft = !!priorDraft && priorDraft.version !== priorDraft.publishedVersion;
+  const priorWeek: Program | null =
+    priorDraft?.content.program ?? (lastWeek?.days.length ? lastWeek : null);
+  const priorLabel = formatCoachDate(shiftWeek(saved.weekStart, -1));
+  // Already the week before lightened: the button would change nothing.
+  const deloaded = useMemo(
+    () =>
+      !!priorWeek && JSON.stringify(deloadProgram(priorWeek).days) === JSON.stringify(program.days),
+    [priorWeek, program.days],
   );
   const dayName = (dayIndex: number) => WEEKDAY_LABELS[dayIndex - 1].toLocaleLowerCase('es');
   const dateOf = (dayIndex: number, pattern: string) =>
@@ -551,6 +583,7 @@ export function WeekEditor({
             data-week-panel={option.id}
             aria-label={option.label}
             title={option.label}
+            data-short={option.short}
             aria-pressed={panel === option.id}
             // Beside the athlete's view they have nothing to act on, but they keep their place.
             disabled={preview}
@@ -683,6 +716,7 @@ export function WeekEditor({
       className="btn btn-secondary"
       disabled={locked}
       data-tour="student-preview"
+      data-short={preview ? 'Editor' : 'Vista atleta'}
       aria-pressed={preview}
       title={preview ? 'Volver al editor' : `Vista del ${who.one}`}
       onClick={() => setPreview(!preview)}
@@ -702,7 +736,7 @@ export function WeekEditor({
       {isCoachTourFrame() && panelTabs}
       <div className="week-tools-group">
         <details className="week-menu" data-tour="copy-menu" ref={copyMenu}>
-          <summary className="btn btn-secondary" title="Copiar">
+          <summary className="btn btn-secondary" title="Copiar" data-short="Copiar">
             <Copy size={15} aria-hidden /> <span className="week-tool-label">Copiar</span>
             <ChevronDown size={14} aria-hidden />
           </summary>
@@ -715,30 +749,31 @@ export function WeekEditor({
             <button
               type="button"
               data-tour="copy-week"
-              disabled={locked || !previous.data || previous.isFetching}
+              disabled={locked || (!priorDraft && (!previous.data || previous.isFetching))}
               title={
-                !locked && !previous.data && !previous.isFetching
-                  ? 'No hay una semana anterior publicada de la que partir'
+                !locked && !priorDraft && !previous.data && !previous.isFetching
+                  ? 'No hay una semana anterior de la que partir'
                   : undefined
               }
               onClick={async () => {
-                if (!lastWeek) return;
-                if (!lastWeek.days.length) {
-                  setError('El bloque anterior no contiene sesiones para esa semana.');
+                if (!priorWeek) {
+                  if (lastWeek)
+                    setError('El bloque anterior no contiene sesiones para esa semana.');
                   return;
                 }
                 if (
                   program.days.length &&
                   !(await confirmAction({
                     title: 'Copiar semana anterior',
-                    description:
-                      'Se sustituirán los días y notas públicas del borrador por la semana anterior. Las notas privadas y la decisión se conservan.',
+                    description: `Se sustituirán los días y notas públicas del borrador por la semana del ${priorLabel}${priorIsDraft ? ', que aún es un borrador sin publicar' : ''}. Las notas privadas y la decisión se conservan.`,
                     confirmLabel: 'Copiar semana',
                     destructive: true,
                   }))
                 )
                   return;
-                editProgram({ ...structuredClone(lastWeek), name: program.name });
+                editProgram({ ...structuredClone(priorWeek), name: program.name });
+                if (priorIsDraft)
+                  toast(`Copiada la semana del ${priorLabel}, que aún es un borrador`);
                 setPanel((current) => (current === 'previous' ? null : current));
               }}
             >
@@ -822,6 +857,7 @@ export function WeekEditor({
             type="button"
             className="btn btn-secondary"
             title={focused ? 'Ver el mes' : 'Volver a la semana'}
+            data-short={focused ? 'Mes' : 'Semana'}
             aria-pressed={isCoachTourFrame() ? undefined : !focused && !preview}
             disabled={preview}
             onClick={() => {
@@ -841,10 +877,57 @@ export function WeekEditor({
   const gridOpen = !!(focused && openWeek && day);
   const context = (
     <div className="week-context">
-      <WeekVolume program={program} last={lastWeek} />
+      <WeekVolume
+        program={program}
+        last={priorWeek}
+        deload={
+          value.content.intent === 'DELOAD'
+            ? 'this'
+            : priorDraft?.content.intent === 'DELOAD'
+              ? 'last'
+              : null
+        }
+      />
       <span className="week-intent" title="Tipo de semana">
         {INTENTS[value.content.intent]}
       </span>
+      {/* Marking a deload changes nothing by itself: lightening the sessions is one click. */}
+      {/* From the week before, so a second click gives the same week and never a lighter one. */}
+      {value.content.intent === 'DELOAD' &&
+        (priorWeek || program.days.length > 0) &&
+        !locked &&
+        !deloaded &&
+        deloadedWeek !== saved.weekStart && (
+          <button
+            type="button"
+            className="btn btn-secondary week-deload"
+            title={
+              priorWeek
+                ? `La semana del ${priorLabel} con ${DELOAD_RULE}`
+                : `Aplica a cada ejercicio: ${DELOAD_RULE}`
+            }
+            onClick={async () => {
+              if (
+                priorWeek &&
+                program.days.length &&
+                !(await confirmAction({
+                  title: 'Descarga desde la semana anterior',
+                  description: `Los días de esta semana se sustituyen por los de la semana del ${priorLabel}${priorIsDraft ? ' (borrador sin publicar)' : ''} con ${DELOAD_RULE}. Las notas privadas y la decisión se conservan.`,
+                  confirmLabel: 'Aplicar descarga',
+                }))
+              )
+                return;
+              editProgram({
+                ...deloadProgram(structuredClone(priorWeek ?? program)),
+                name: program.name,
+              });
+              if (!priorWeek) setDeloadedWeek(saved.weekStart);
+              toast.success(`Descarga aplicada: ${DELOAD_RULE}`);
+            }}
+          >
+            {priorWeek ? 'Descarga desde la semana anterior' : 'Aligerar como descarga'}
+          </button>
+        )}
       {value.content.decision && (
         <p className="week-decision" title={value.content.decision}>
           <b>Tu nota de la semana{published && !draft.dirty ? '' : ' (sin publicar)'}:</b>{' '}

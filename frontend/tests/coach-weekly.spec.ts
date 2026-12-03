@@ -179,14 +179,9 @@ for (const width of [390, 1920]) {
     await expect(reply).toBeVisible();
     await page.keyboard.press('Enter');
     await expect(reply).toBeHidden();
-    const previousPrograms = page.getByText('Bloques anteriores de esta semana (1)', {
-      exact: true,
-    });
-    const previousHeading = page.getByRole('heading', { name: 'Programa sustituido' });
-    await expect(previousHeading).toBeHidden();
-    await previousPrograms.click();
-    await expect(previousHeading).toBeVisible();
-    await previousPrograms.click();
+    // Every program with sessions this week is in view; a replaced one with none stays out of the way.
+    await expect(page.getByText(/Bloques anteriores/)).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Programa sustituido' })).toBeHidden();
     await page.getByRole('button', { name: 'Semana', exact: true }).click();
     await page.locator('.week-menu > summary').click();
     await page.getByRole('button', { name: 'Copiar semana anterior' }).click();

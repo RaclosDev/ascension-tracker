@@ -73,19 +73,21 @@ export function WeekReview({
             <div className="week-panel-body cal-day-body" data-wide="">
               <div className="cal-day-main">
                 <h3 className="week-review-label">Pautado y registrado</h3>
-                {visible.length === 0 && (
-                  <p className="week-panel-hint">No hay nada pautado esta semana.</p>
-                )}
-                {visible.map((a) => (
-                  <ProgramSessions
-                    key={a.id}
-                    linkId={linkId}
-                    assignmentId={a.id}
-                    weekStart={week}
-                    date={day.date}
-                    exerciseName={exerciseName}
-                  />
-                ))}
+                {/* The day's session may belong to a block that ended later in the week (republished
+                    midweek): every block of the week is asked, and the one that had it answers. */}
+                {!day.session && <p className="week-panel-hint">Sin sesión pautada este día.</p>}
+                {day.session &&
+                  relevant.map((a) => (
+                    <ProgramSessions
+                      key={a.id}
+                      linkId={linkId}
+                      assignmentId={a.id}
+                      weekStart={week}
+                      date={day.date}
+                      exerciseName={exerciseName}
+                      quiet
+                    />
+                  ))}
               </div>
               <DayFacts day={day} link={link} />
             </div>
@@ -96,37 +98,21 @@ export function WeekReview({
                 {relevant.length === 0 && (
                   <p className="week-panel-hint">No hay nada pautado esta semana.</p>
                 )}
-                {visible.map((a) => (
-                  <div key={a.id}>
-                    <h4>{a.programName}</h4>
+                {/* Every block that had sessions this week, in the order they ran: the days already
+                    trained under a block replaced midweek come first, not folded away. */}
+                {[...previous, ...visible]
+                  .sort((a, b) => a.startDate.localeCompare(b.startDate))
+                  .map((a) => (
                     <ProgramSessions
+                      key={a.id}
                       linkId={linkId}
                       assignmentId={a.id}
                       weekStart={week}
                       exerciseName={exerciseName}
+                      title={a.programName}
+                      quiet
                     />
-                  </div>
-                ))}
-                {previous.length > 0 && (
-                  <details className="border-t pt-3">
-                    <summary className="cursor-pointer min-h-11">
-                      Bloques anteriores de esta semana ({previous.length})
-                    </summary>
-                    <div className="flex flex-col gap-4 pt-3">
-                      {previous.map((a) => (
-                        <div key={a.id}>
-                          <h4>{a.programName}</h4>
-                          <ProgramSessions
-                            linkId={linkId}
-                            assignmentId={a.id}
-                            weekStart={week}
-                            exerciseName={exerciseName}
-                          />
-                        </div>
-                      ))}
-                    </div>
-                  </details>
-                )}
+                  ))}
                 <p className="day-fact-links">
                   <Link to={`/entrenador/atletas/${linkId}?seccion=entrenamiento`}>
                     Abrir historial completo y entrenos libres

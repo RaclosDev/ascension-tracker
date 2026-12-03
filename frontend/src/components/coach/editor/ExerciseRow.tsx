@@ -26,7 +26,7 @@ import type { WorkoutSet } from '@/lib/workout/types';
 import type { ExerciseUse } from '@/lib/coach/exerciseHistory';
 
 type ExerciseUseRecent = ExerciseUse['recent'];
-import type { EffortMethod } from '@/lib/coach/prescription';
+import { gridText, withKilos, type EffortMethod } from '@/lib/coach/prescription';
 import { AthleteHistory, usePrescribing } from './prescribing';
 import { Select } from '@/components/ui/select';
 import { GRIPS, MACHINES, VariantChip } from './VariantChip';
@@ -120,7 +120,8 @@ function Kilos({ rows, lift, increment }: { rows: SetTarget[]; lift: Lift; incre
       {[
         ...percents.map((percent) => `${comma(percent)} % = ${kilos(percent)} kg`),
         ...shares.map(
-          (share) => `back-off −${comma(100 - share)} % ≈ ${backOff(top?.amount ?? 0, share)} kg`,
+          (share) =>
+            `back-off −${comma(100 - share)} % ≈ ${backOff(top?.amount ?? 0, share)} kg, sigue al top que haga`,
         ),
       ].join(' · ')}
       <span>
@@ -511,17 +512,28 @@ export function ExerciseRow({
         : { mode: 'PERCENT_TM' as const, lift: value as Lift, increment };
     setPending(next);
     if (!shape) return;
-    // Kilos and percentages are different numbers: 62,5 kg must not turn into 62,5 %.
-    const keep = next.mode !== 'KG' && shape.mode !== 'KG';
+    // Kilos and percentages are different numbers: 62,5 kg must not turn into 62,5 %. With the TM
+    // one becomes the other (87 % ↔ 157,5 kg); without it there is nothing to convert with.
+    const convert = (load: PrescribedLoad): PrescribedLoad | null => {
+      const base = { ...load, resolvedKg: null, referenceKg: null };
+      if (next.mode !== 'KG' && load.mode !== 'KG') return { ...base, ...next };
+      if (next.mode === 'KG') {
+        const max = prefs.maxOf(load.lift ?? '');
+        const step = load.increment ?? increment;
+        if (!max) return null;
+        return {
+          ...base,
+          mode: 'KG',
+          lift: null,
+          amount: Math.round((max * load.amount) / 100 / step) * step,
+        };
+      }
+      const max = prefs.maxOf(next.lift);
+      if (!max) return null;
+      return { ...base, ...next, amount: Math.round((load.amount / max) * 200) / 2 };
+    };
     commit(
-      rows.map((row) =>
-        row.load && !fromTop(row)
-          ? {
-              ...row,
-              load: keep ? { ...row.load, ...next, resolvedKg: null, referenceKg: null } : null,
-            }
-          : row,
-      ),
+      rows.map((row) => (row.load && !fromTop(row) ? { ...row, load: convert(row.load) } : row)),
     );
   };
 
@@ -564,6 +576,18 @@ export function ExerciseRow({
     part && part.value ? (part as Part & { value: string }) : null,
   );
   const summary = slots.filter((part): part is Part & { value: string } => !!part);
+  // A top set with its back-offs is not «3 series at 87 %»: folded, it reads as the week's cards do,
+  // each part with its kilos («1 × 3 top 157,5 + 2 × 3 back-off 142,5 kg · RPE 8»).
+  const mixedKinds = rows.length > 1 && rows.some((row) => row.kind !== rows[0].kind);
+  const line = mixedKinds
+    ? gridText(
+        withKilos(exercise, {
+          squat: prefs.maxOf('squat'),
+          bench: prefs.maxOf('bench'),
+          deadlift: prefs.maxOf('deadlift'),
+        }),
+      )
+    : null;
   const columns = `${effort === 'NONE' ? 'set-grid set-grid-2' : 'set-grid'}${versus ? ' set-grid-versus' : ''}`;
   const sides = effort === 'NONE' ? 2 : 3;
   const variant = [exercise.variantMachine, exercise.variantGrip].filter(Boolean).join(' · ');
@@ -650,19 +674,23 @@ export function ExerciseRow({
           <button
             type="button"
             className="set-sum"
-            aria-label={`Abrir ${name}: ${summary.map((part) => [part.lead, part.value, part.unit].filter(Boolean).join(' ')).join(', ')}`}
+            aria-label={`Abrir ${name}: ${line ?? summary.map((part) => [part.lead, part.value, part.unit].filter(Boolean).join(' ')).join(', ')}`}
             onClick={() => setOpen(true)}
           >
-            {slots.map((part, i) =>
-              part ? (
-                <span key={i} className="set-sum-part" data-slot={i}>
-                  {part.lead && <small>{part.lead}</small>}
-                  <strong>{part.value}</strong>
-                  <small>{part.unit}</small>
-                </span>
-              ) : (
-                <span key={i} className="set-sum-part" data-slot={i} data-empty="" />
-              ),
+            {line ? (
+              <span className="set-sum-line">{line}</span>
+            ) : (
+              slots.map((part, i) =>
+                part ? (
+                  <span key={i} className="set-sum-part" data-slot={i}>
+                    {part.lead && <small>{part.lead}</small>}
+                    <strong>{part.value}</strong>
+                    <small>{part.unit}</small>
+                  </span>
+                ) : (
+                  <span key={i} className="set-sum-part" data-slot={i} data-empty="" />
+                ),
+              )
             )}
           </button>
         )}
@@ -758,9 +786,9 @@ export function ExerciseRow({
               onChange={(e) => setLoadMode(e.target.value)}
             >
               <option value="KG">Kilos</option>
-              <option value="squat">% del máximo de sentadilla</option>
-              <option value="bench">% del máximo de banca</option>
-              <option value="deadlift">% del máximo de peso muerto</option>
+              <option value="squat">% del TM de sentadilla</option>
+              <option value="bench">% del TM de banca</option>
+              <option value="deadlift">% del TM de peso muerto</option>
             </Select>
           </label>
           {mode !== 'KG' && (
@@ -835,7 +863,7 @@ export function ExerciseRow({
           <p className="set-options-hint">
             Dos ejercicios con el mismo número de superserie se hacen seguidos.
             {mode !== 'KG' &&
-              ` El porcentaje se convierte a kilos al publicar, con el máximo que el ${who.one} tiene guardado en su sección Powerlifting. Al cambiar entre kilos y porcentaje las cargas se vacían.`}
+              ` El porcentaje se convierte a kilos al publicar, con el TM (máximo de entrenamiento) que el ${who.one} tiene guardado en Powerlifting. Al cambiar entre kilos y porcentaje, las cargas se convierten con ese TM; sin TM se vacían.`}
           </p>
         </div>
       )}

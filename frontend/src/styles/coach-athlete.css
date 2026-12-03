@@ -3296,6 +3296,11 @@
   color: var(--text-muted);
   font-size: var(--fs-body);
 }
+.week-context .week-deload {
+  min-height: 32px;
+  padding-block: 4px;
+  white-space: nowrap;
+}
 .week-bar .week-bar-publish .btn {
   white-space: nowrap;
 }
@@ -5925,4 +5930,24 @@
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
+}
+/* On a phone there is no tooltip: each icon says what it does underneath, in a word or two. */
+@media (max-width: 900px) {
+  .week-bar .week-quick button,
+  .week-bar .week-icons .week-tools .btn,
+  .week-bar .week-icons .week-tools .btn-secondary:not([aria-pressed='true']) {
+    grid-template-rows: auto auto;
+    gap: 2px;
+    width: auto;
+    min-width: 44px;
+    height: auto;
+    min-height: 44px;
+    padding: 4px 6px;
+  }
+  .week-bar [data-short]::after {
+    content: attr(data-short);
+    font-size: 11px;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
 }
