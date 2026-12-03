@@ -89,7 +89,8 @@ function programMeta(program: ProgramSummary, tab: TabId, item?: LibraryItem) {
         : `${plural(program.weeks, 'semana', 'semanas')} · ${days}`;
   return [
     size,
-    item?.minutes ? `${item.minutes} min` : '',
+    // A week or a block lasts weeks: the minutes are each session's.
+    item?.minutes ? `${item.minutes} min${tab === 'sesiones' ? '' : ' por sesión'}` : '',
     item?.equipment ?? '',
     ...(item?.tags ?? []).map((tag) => `#${tag}`),
   ]
@@ -282,11 +283,18 @@ export default function CoachPlanningPage() {
   };
   const query = tab === 'nutricion' ? templates : tab === 'recetas' ? recipes : programs;
   const term = search.trim().toLocaleLowerCase('es');
-  const rows = rowsByTab[tab].filter(
-    (r) =>
-      `${r.name} ${r.words ?? ''}`.toLocaleLowerCase('es').includes(term) &&
-      (!training || !favorites || itemFor(r.id)?.favorite),
-  );
+  // The favourites lead, each group in its own order: the ones a coach uses most are at hand.
+  const rows = rowsByTab[tab]
+    .filter(
+      (r) =>
+        `${r.name} ${r.words ?? ''}`.toLocaleLowerCase('es').includes(term) &&
+        (!training || !favorites || itemFor(r.id)?.favorite),
+    )
+    .sort(
+      (a, b) =>
+        Number(!!training && !!itemFor(b.id)?.favorite) -
+        Number(!!training && !!itemFor(a.id)?.favorite),
+    );
 
   const select = (id: TabId) => {
     const next = new URLSearchParams(params);

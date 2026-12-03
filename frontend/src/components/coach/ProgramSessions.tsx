@@ -32,6 +32,8 @@ export function ProgramSessions({
   exerciseName,
   weekStart,
   date,
+  quiet = false,
+  title,
 }: {
   linkId: string;
   assignmentId: string;
@@ -39,6 +41,10 @@ export function ProgramSessions({
   weekStart?: string;
   /** Only that day, already open; or a line saying the program has no session then. */
   date?: string;
+  /** Say nothing when this program has no session that day or week (another one may). */
+  quiet?: boolean;
+  /** The program's name over its sessions, shown only when it has some to show. */
+  title?: string;
 }) {
   const sessions = useProgramSessions(linkId, assignmentId);
   const [openDay, setOpenDay] = useState<string | null>(null);
@@ -52,7 +58,8 @@ export function ProgramSessions({
 
   if (date) {
     const session = sessions.data?.find((s) => s.date === date);
-    if (!session) return <p className="week-panel-hint">Sin sesión pautada este día.</p>;
+    if (!session)
+      return quiet ? null : <p className="week-panel-hint">Sin sesión pautada este día.</p>;
     const status = sessionStatus(session, today);
     return (
       <div className="day-review">
@@ -77,11 +84,13 @@ export function ProgramSessions({
   }
   if (sessions.isLoading) return <p className="state-loading">Cargando…</p>;
   if (sessions.isError) return <p role="alert">No se pudieron cargar las sesiones.</p>;
+  if (quiet && sessions.data && visible.length === 0) return null;
   if (!sessions.data?.length)
     return <p style={{ color: 'var(--text-secondary)' }}>Todavía no tiene días.</p>;
 
   return (
     <div>
+      {title && <h4>{title}</h4>}
       {!weekStart && (
         <button
           type="button"
@@ -92,7 +101,7 @@ export function ProgramSessions({
           {allWeeks ? 'Ver semana actual' : 'Ver todas las semanas'}
         </button>
       )}
-      {visible.length === 0 && <p>No hay sesiones pautadas para esta semana.</p>}
+      {visible.length === 0 && !quiet && <p>No hay sesiones pautadas para esta semana.</p>}
       <ol className="flex flex-col gap-2 mt-2">
         {visible.map((session) => {
           const status = sessionStatus(session, today);

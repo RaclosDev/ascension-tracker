@@ -15,12 +15,21 @@ function change(now: number, before: number) {
 }
 
 /** Work sets per muscle group for the week on screen, against the week before. */
-export function WeekVolume({ program, last }: { program: Program; last: Program | null }) {
+export function WeekVolume({
+  program,
+  last,
+  deload = null,
+}: {
+  program: Program;
+  last: Program | null;
+  /** A deload on either side makes the change against last week noise (−40 %, then +70 %). */
+  deload?: 'this' | 'last' | null;
+}) {
   const { muscleOf, maxOf } = usePrescribing();
   const [open, setOpen] = useState(() => localStorage.getItem(KEY) === '1');
   // Kilos lifted only mean something to a strength coach.
   const strength = useShowsStrength();
-  const volume = weekVolume(program, last, muscleOf, maxOf);
+  const volume = weekVolume(program, deload ? null : last, muscleOf, maxOf);
   if (!volume.groups.length) return null;
   // The two biggest jumps by name, the rest as a count: one line, even on a phone.
   const jumps = volume.groups
@@ -49,6 +58,12 @@ export function WeekVolume({ program, last }: { program: Program; last: Program 
             >
               {' '}
               ({change(volume.tonnage, volume.tonnageBefore)})
+            </span>
+          )}
+          {deload === 'last' && (
+            <span className="week-volume-change" title="La semana pasada fue de descarga">
+              {' '}
+              (tras una descarga)
             </span>
           )}
         </span>

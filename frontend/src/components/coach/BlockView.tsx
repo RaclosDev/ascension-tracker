@@ -1,8 +1,8 @@
-import { protocolText } from '@/lib/coach/prescription';
+import { gridText, withKilos } from '@/lib/coach/prescription';
 import { Select } from '@/components/ui/select';
 import { SheetForm } from '@/components/ui/sheet-form';
 import { useState, type ReactNode } from 'react';
-import { addDays, format, parseISO } from 'date-fns';
+import { addDays, differenceInCalendarWeeks, format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -24,6 +24,7 @@ import {
 } from '@/lib/coach/blocks';
 import { useSaveProgram, WEEKDAY_LABELS } from '@/lib/coach/coachPrograms';
 import { INTENTS, shiftWeek, weekDate, type SavedWeek } from '@/lib/coach/weeks';
+import { usePowerMeets } from '@/lib/coach/powerMeets';
 import { confirmAction } from '@/lib/confirmation';
 import { SectionSkeleton } from './SectionSkeleton';
 import { usePrescribing } from './editor/prescribing';
@@ -41,7 +42,10 @@ interface Props {
   /** The switch between preparing, the block and the review. */
   lead: ReactNode;
   onOpenWeek: (week: string) => void;
+  /** The athlete's training maxes, to show each percentage in kilos. */
+  maxes?: Partial<Record<string, number | null>>;
 }
+const NO_MAXES = {};
 
 /** What the view is for, said once: it is the one screen of the athlete that spans more than a week. */
 const BLOCK_STEPS = (
@@ -66,10 +70,11 @@ const BLOCK_STEPS = (
 );
 
 /** Several weeks of one athlete at a glance: what each holds, how they relate and how the load moves. */
-export function BlockView({ link, lead, onOpenWeek }: Props) {
+export function BlockView({ link, lead, onOpenWeek, maxes = NO_MAXES }: Props) {
   const id = link.linkId;
   const canEdit = link.permissions.editTraining;
   const today = weekDate();
+  const meets = usePowerMeets(link.linkId);
   const [range, setRange] = useState<{ from: string; count: number } | null>(null);
   const [panel, setPanel] = useState<'block' | 'library' | null>(null);
   const [repeating, setRepeating] = useState<string | null>(null);
@@ -191,6 +196,18 @@ export function BlockView({ link, lead, onOpenWeek }: Props) {
     });
   };
 
+  // A peaking is planned backwards from the meet: how far it is, on the block and on its week.
+  const meet = (meets.data ?? [])
+    .filter((m) => !m.content.archived && m.content.date >= today)
+    .sort((a, b) => a.content.date.localeCompare(b.content.date))[0];
+  const meetWeek = meet ? weekDate(new Date(`${meet.content.date}T12:00:00`)) : null;
+  const weeksToMeet = meetWeek
+    ? differenceInCalendarWeeks(parseISO(meetWeek), parseISO(today), { weekStartsOn: 1 })
+    : null;
+  const meetLabel = meet
+    ? `${meet.content.name || 'la competición'} (${day(meet.content.date)})`
+    : '';
+
   const startRepeat = (week: SavedWeek) => {
     setRepeating(repeating === week.weekStart ? null : week.weekStart);
     setTargets([]);
@@ -217,6 +234,13 @@ export function BlockView({ link, lead, onOpenWeek }: Props) {
               </>
             )}
           </p>
+          {meet && weeksToMeet != null && (
+            <p className="block-meet">
+              {weeksToMeet === 0
+                ? `Esta semana es ${meetLabel}`
+                : `Faltan ${plural(weeksToMeet, 'semana', 'semanas')} para ${meetLabel}`}
+            </p>
+          )}
         </div>
         <div className="block-range">
           <button
@@ -493,6 +517,7 @@ export function BlockView({ link, lead, onOpenWeek }: Props) {
                   <span data-state={state}>{WEEK_STATE[state]}</span>
                   {week.weekStart === today && <span>Esta semana</span>}
                   {week.weekStart === blockEnd && <span>Fin de bloque</span>}
+                  {week.weekStart === meetWeek && <span data-state="meet">Competición</span>}
                 </p>
               </div>
               <label className="block-week-intent">
@@ -533,9 +558,7 @@ export function BlockView({ link, lead, onOpenWeek }: Props) {
                             {/* The first lift carries the block: its sets and load week after week are the progression. */}
                             {session.exercises[0] && (
                               <small className="block-day-lead">
-                                {protocolText(session.exercises[0])
-                                  .replace(/ de (sentadilla|banca|peso muerto)/, '')
-                                  .replace(/ × /g, '×') || 'Sin pautar'}
+                                {gridText(withKilos(session.exercises[0], maxes)) || 'Sin pautar'}
                               </small>
                             )}
                             <small>

@@ -31,6 +31,24 @@ const LIFT_NAMES: Record<string, string> = {
 import '../../styles/coach-programs.css';
 import { who } from '@/lib/coach/who';
 
+/** Where each running or scheduled plan stops: its last week, or the date it was cut short. */
+const planEnd = (a: ProgramAssignment) => {
+  const end = format(
+    new Date(parseISO(a.startDate).getTime() + a.weeks * 7 * 86_400_000),
+    'yyyy-MM-dd',
+  );
+  return a.effectiveUntil && a.effectiveUntil < end ? a.effectiveUntil : end;
+};
+/** The Monday on or after a date. */
+const mondayFrom = (iso: string) => {
+  const date = parseISO(iso);
+  const untilMonday = (8 - date.getDay()) % 7;
+  return format(
+    new Date(date.getFullYear(), date.getMonth(), date.getDate() + untilMonday),
+    'yyyy-MM-dd',
+  );
+};
+
 const statusText = (a: ProgramAssignment) =>
   a.status === 'SCHEDULED' ? 'Programado' : a.status === 'ENDED' ? 'Terminado' : 'En curso';
 
@@ -51,14 +69,18 @@ export default function ProgramsSection({
   const selected = useCoachProgram(programId || null);
   const ready = library.data?.filter((program) => program.status !== 'DRAFT') ?? [];
   // A programme is written Monday to Sunday: starting mid-week would leave its first sessions out.
-  const [startDate, setStartDate] = useState(() => {
-    const today = new Date();
-    const untilMonday = (8 - today.getDay()) % 7;
-    return format(
-      new Date(today.getFullYear(), today.getMonth(), today.getDate() + untilMonday),
-      'yyyy-MM-dd',
-    );
-  });
+  const nextMonday = mondayFrom(format(new Date(), 'yyyy-MM-dd'));
+  // The first Monday nothing is planned yet: a new block goes after what is published, not over it.
+  const planned = (assignments.data ?? []).filter((a) => a.status !== 'ENDED');
+  const plannedUntil = planned.reduce((last, a) => (planEnd(a) > last ? planEnd(a) : last), '');
+  const firstFree = plannedUntil > nextMonday ? mondayFrom(plannedUntil) : nextMonday;
+  const [chosenDate, setStartDate] = useState<string | null>(null);
+  const startDate = chosenDate ?? firstFree;
+  // Weeks already planned from the chosen start: they would be replaced, so they are counted aloud.
+  const replacedWeeks =
+    plannedUntil > startDate
+      ? Math.ceil(differenceInCalendarDays(parseISO(plannedUntil), parseISO(startDate)) / 7)
+      : 0;
   const [openAssignment, setOpenAssignment] = useState<string | null>(null);
   const [showHistory, setShowHistory] = useState(false);
   const active = assignments.data?.find((a) => a.status === 'ACTIVE');
@@ -178,12 +200,21 @@ export default function ProgramsSection({
   const submit = async () => {
     if (!programId || !startDate || !selected.data || selected.data.status === 'DRAFT') return;
     if (
-      active &&
+      (active || replacedWeeks > 0) &&
       !(await confirmAction({
-        title: 'Sustituir la plantilla en curso',
-        description: `«${active.programName}» continuará hasta el ${formatCoachDate(startDate)}. Si ya hay una versión para esa fecha, se sustituirá. Los entrenamientos registrados se conservan. ¿Asignar la nueva plantilla?`,
-        confirmLabel: 'Asignar plantilla',
-        destructive: false,
+        title:
+          replacedWeeks > 0
+            ? `Sustituir ${replacedWeeks} ${replacedWeeks === 1 ? 'semana pautada' : 'semanas pautadas'}`
+            : 'Sustituir la plantilla en curso',
+        description:
+          replacedWeeks > 0
+            ? `Desde el ${formatCoachDate(startDate)} hasta el ${formatCoachDate(plannedUntil)} ya hay ${replacedWeeks} ${replacedWeeks === 1 ? 'semana pautada' : 'semanas pautadas'}: la nueva plantilla las sustituye. La primera semana libre es la del ${formatCoachDate(firstFree)}. Los entrenamientos registrados se conservan.`
+            : `«${active!.programName}» continuará hasta el ${formatCoachDate(startDate)}. Los entrenamientos registrados se conservan. ¿Asignar la nueva plantilla?`,
+        confirmLabel:
+          replacedWeeks > 0
+            ? `Sustituir ${replacedWeeks} ${replacedWeeks === 1 ? 'semana' : 'semanas'}`
+            : 'Asignar plantilla',
+        destructive: replacedWeeks > 0,
       }))
     )
       return;
@@ -363,6 +394,22 @@ export default function ProgramsSection({
                   {active && 'La plantilla actual continúa hasta esa fecha.'} Los registros
                   anteriores se conservan. La vista previa está debajo.
                 </p>
+                {replacedWeeks > 0 && (
+                  <p role="alert" className="pg-warn">
+                    Desde esa fecha ya hay {replacedWeeks}{' '}
+                    {replacedWeeks === 1 ? 'semana pautada' : 'semanas pautadas'} (hasta el{' '}
+                    {formatCoachDate(plannedUntil)}) que se sustituirían. La primera semana libre es
+                    la del{' '}
+                    <button
+                      type="button"
+                      className="pg-link"
+                      onClick={() => setStartDate(firstFree)}
+                    >
+                      {formatCoachDate(firstFree)}
+                    </button>
+                    .
+                  </p>
+                )}
                 {selected.data.status === 'DRAFT' && (
                   <p role="alert">
                     Esta plantilla ha vuelto a borrador. Márcala como lista antes de asignarlo.

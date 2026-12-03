@@ -110,6 +110,8 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
   const [wide, setWide] = useState(
     () => window.matchMedia?.('(min-width: 900px)').matches ?? false,
   );
+  // The first week shown on arrival; later weeks open where the coach left the page.
+  const [landing, setLanding] = useState(true);
   const pick = (week: string, next: number | null) => {
     if (week > shiftWeek(weekDate(), 52)) return;
     setPlanningWeek(week);
@@ -241,7 +243,7 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
     return (
       <div className="coach-planning-workspace flex flex-col gap-4">
         <AthleteEffort.Provider value={link.setup?.effortMethod ?? null}>
-          <BlockView link={link} lead={bar} onOpenWeek={openWeek} />
+          <BlockView link={link} lead={bar} onOpenWeek={openWeek} maxes={maxes} />
         </AthleteEffort.Provider>
       </div>
     );
@@ -288,6 +290,8 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
                     onSelect={pick}
                     wide={wide}
                     onWide={setWide}
+                    landing={landing}
+                    onLanded={() => setLanding(false)}
                   />
                 </AthleteAvoided.Provider>
               </AthleteMaxes.Provider>
