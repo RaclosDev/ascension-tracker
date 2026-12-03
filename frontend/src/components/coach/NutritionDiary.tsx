@@ -327,30 +327,37 @@ function DiaryDay({
         </p>
       ) : (
         <div className="diary-meals">
-          {[...meals].map(([key, items]) => {
-            const subtotal = sum(items);
-            return (
-              <section key={key} className="diary-meal">
-                <header>
-                  <h4>{items[0].mealName || `Comida ${(items[0].mealIndex ?? 0) + 1}`}</h4>
-                  <p>
-                    <b>{round(subtotal.kcal)} kcal</b> · P {round(subtotal.protein)} · H{' '}
-                    {round(subtotal.carbs)} · G {round(subtotal.fat)} g
-                  </p>
-                </header>
-                <ul>
-                  {items.map((log, index) => (
-                    <li key={log.id ?? index}>
-                      <span>
-                        {log.product} <small>{round(log.quantity)} g</small>
-                      </span>
-                      <span>{round(log.kcal)} kcal</span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            );
-          })}
+          {/* In the order of the day's meals, not in the order they were logged. */}
+          {[...meals]
+            .sort(([, a], [, b]) => (a[0].mealIndex ?? 0) - (b[0].mealIndex ?? 0))
+            .map(([key, items]) => {
+              const subtotal = sum(items);
+              return (
+                <section key={key} className="diary-meal">
+                  <header>
+                    <h4>{items[0].mealName || `Comida ${(items[0].mealIndex ?? 0) + 1}`}</h4>
+                    <p>
+                      <b>{round(subtotal.kcal)} kcal</b> · P {round(subtotal.protein)} · H{' '}
+                      {round(subtotal.carbs)} · G {round(subtotal.fat)} g
+                    </p>
+                  </header>
+                  <ul>
+                    {items.map((log, index) => (
+                      <li key={log.id ?? index}>
+                        <span>
+                          {/* «Comida: Brócoli» under «Comida» says the meal twice. */}
+                          {items[0].mealName && log.product.startsWith(`${items[0].mealName}: `)
+                            ? log.product.slice(items[0].mealName.length + 2)
+                            : log.product}{' '}
+                          <small>{round(log.quantity)} g</small>
+                        </span>
+                        <span>{round(log.kcal)} kcal</span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              );
+            })}
         </div>
       )}
     </section>

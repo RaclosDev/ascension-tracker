@@ -185,3 +185,17 @@ export const useMyNutritionPlan = (date?: string) =>
         ).data,
       ),
   });
+
+/**
+ * How a planned dish reads in a list of one day's meals: the meal's name on its first dish, «y» on
+ * the others eaten with it, and «o bien» on an option that replaces them.
+ */
+export function slotLabel(meals: PlannedMeal[], index: number): string {
+  const meal = meals[index];
+  if (meal.alternative) return 'o bien';
+  return index > 0 && meals[index - 1].slotName === meal.slotName ? 'y' : meal.slotName;
+}
+
+/** How many meals a day has: its dishes («y») and options («o bien») are not meals of their own. */
+export const mealCount = (meals: PlannedMeal[]) =>
+  meals.filter((_, index) => !['y', 'o bien'].includes(slotLabel(meals, index))).length;

@@ -247,6 +247,13 @@ function DayMeals({
   );
   const goal = target ? dayKcal(target) : 0;
   const off = goal > 0 && Math.abs(sum.kcal - goal) / goal > 0.1;
+  // A macro well past its grams reads at once, even when the kcal square.
+  const over = target
+    ? (['protein', 'carbs', 'fat'] as const).filter(
+        (key) => target[key] > 0 && sum[key] > target[key] * 1.1,
+      )
+    : [];
+  const macroNames = { protein: 'la proteína', carbs: 'los hidratos', fat: 'la grasa' };
 
   return (
     <div className="plan-edit-meals flex flex-col gap-2 mt-2">
@@ -547,7 +554,7 @@ function DayMeals({
         );
       })}
       {own.length > 0 && target && (
-        <p className="plan-edit-sum" data-off={off || undefined}>
+        <p className="plan-edit-sum" data-off={off || over.length > 0 || undefined}>
           <b>
             Platos: {formatNumber(sum.kcal)} de {formatNumber(goal)} kcal
           </b>{' '}
@@ -555,6 +562,8 @@ function DayMeals({
           {target.carbs} · G {formatNumber(sum.fat)}/{target.fat} g
           {off &&
             ` · ${sum.kcal > goal ? 'sobran' : 'faltan'} ${formatNumber(Math.abs(sum.kcal - goal))} kcal`}
+          {over.length > 0 &&
+            ` · se pasa${over.length > 1 ? 'n' : ''} ${over.map((key) => macroNames[key]).join(' y ')}`}
         </p>
       )}
       {canEdit && (

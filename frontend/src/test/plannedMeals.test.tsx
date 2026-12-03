@@ -204,4 +204,22 @@ describe('Comidas pautadas', () => {
       (screen.getByRole('button', { name: 'Registrar Tortilla' }) as HTMLButtonElement).disabled,
     ).toBe(true);
   });
+
+  it('logs every dish of a meal with one tap', async () => {
+    routes({
+      '/coaching/nutrition-plan?date=2026-11-05': plan([
+        meal({}),
+        meal({ name: 'Aceite de oliva', grams: 10, servings: 0.1 }),
+      ]),
+    });
+    mockedApi.post.mockResolvedValue({ data: {} });
+    wrap(<PlannedMealsCard date="2026-11-05" dayType="TRAINING" meals={diary} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Registrar toda la comida (2)' }));
+    await vi.waitFor(() => expect(mockedApi.post).toHaveBeenCalledTimes(2));
+    expect(mockedApi.post).toHaveBeenLastCalledWith(
+      '/nutrition/logs',
+      expect.objectContaining({ product: 'Comida: Aceite de oliva', quantity: 10 }),
+    );
+    expect(screen.getByText('y')).toBeTruthy();
+  });
 });

@@ -201,12 +201,25 @@ export function withKilos(
     const step = load.increment ?? 2.5;
     return { ...load, resolvedKg: Math.round((max * load.amount) / 100 / step) * step };
   };
+  const shared = kilos(exercise.prescription!.load) ?? null;
+  const resolved = sets.map((set) => ({ ...set, load: kilos(set.load) ?? null }));
+  // A back-off at a share of the top set follows the top set's kilos.
+  const topKg = resolved.find((set) => set.kind === 'TOP')?.load ?? shared;
+  const top = topKg?.mode === 'KG' ? topKg.amount : (topKg?.resolvedKg ?? null);
   return {
     ...exercise,
     prescription: {
       ...exercise.prescription!,
-      load: kilos(exercise.prescription!.load) ?? null,
-      sets: sets.map((set) => ({ ...set, load: kilos(set.load) ?? null })),
+      load: shared,
+      sets: resolved.map((set) => {
+        const load = set.load;
+        if (load?.mode !== 'PERCENT_TOP' || load.resolvedKg != null || top == null) return set;
+        const step = load.increment ?? 2.5;
+        return {
+          ...set,
+          load: { ...load, resolvedKg: Math.round((top * load.amount) / 100 / step) * step },
+        };
+      }),
     },
   };
 }
@@ -232,10 +245,20 @@ export function gridText(exercise: ProgramExercise): string {
       : loads[0].mode === 'PERCENT_TM' && kilos.length === loads.length
         ? `${range(kilos)} kg (${range(loads.map((l) => l.amount))} %)`
         : `${range(loads.map((l) => l.amount))} %`;
+  // Mixed loads (a top set and its back-offs) still read in kilos when every set has them.
+  const setKilos = rows.map((row) =>
+    row.load?.mode === 'KG' ? row.load.amount : (row.load?.resolvedKg ?? null),
+  );
+  const mixed =
+    !sameMode && setKilos.length > 0 && setKilos.every((kg) => kg != null)
+      ? `${[...new Set(setKilos.map((kg) => n(kg!)))].join(' / ')} kg`
+      : '';
   const rpe = rows.map((row) => row.rpe).filter((v): v is number => v != null);
   const rir = rows.map((row) => row.rir).filter((v): v is number => v != null);
   const effort = rpe.length ? `RPE ${range(rpe)}` : rir.length ? `RIR ${range(rir)}` : '';
-  return [doseText(exercise), load || exercise.loadHint, effort].filter(Boolean).join(' · ');
+  return [doseText(exercise), load || mixed || exercise.loadHint, effort]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 /**

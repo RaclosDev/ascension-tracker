@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { NUTRITION_DAYS } from '@/lib/coach/nutritionDraft';
-import type { NutritionPlan } from '@/lib/coach/nutritionPlan';
+import { mealCount, slotLabel, type NutritionPlan } from '@/lib/coach/nutritionPlan';
 import { formatNumber } from '../../utils/formatNumber';
 
 type Plan = Pick<NutritionPlan, 'training' | 'rest' | 'notes' | 'meals'>;
@@ -30,10 +30,10 @@ export function NutritionPlanSummary({ plan }: { plan: Plan }) {
             <ul>
               {plan.meals
                 .filter((meal) => meal.dayType === day.type)
-                .map((meal, index) => (
+                .map((meal, index, own) => (
                   <li key={index}>
                     <p className="plan-summary-meal">
-                      {meal.alternative ? 'o bien' : meal.slotName}: {meal.name}
+                      {slotLabel(own, index)}: {meal.name}
                     </p>
                     <p>
                       {meal.grams != null ? `${dec(meal.grams)} g` : servings(meal.servings)} ·{' '}
@@ -93,19 +93,19 @@ export function NutritionPlanBrief({ plan }: { plan: Plan }) {
                     setFolded(shown ? [...folded, day.key] : folded.filter((k) => k !== day.key))
                   }
                 >
-                  {meals.length === 1 ? '1 plato pautado' : `${meals.length} platos pautados`}
+                  {mealCount(meals) === 1
+                    ? '1 comida pautada'
+                    : `${mealCount(meals)} comidas pautadas`}
                   <ChevronDown size={16} aria-hidden />
                 </button>
               ) : (
-                <p className="plan-brief-none">Sin platos pautados</p>
+                <p className="plan-brief-none">Sin comidas pautadas</p>
               )}
               {shown && (
                 <ul id={`plan-brief-${day.key}`} className="plan-brief-meals">
                   {meals.map((meal, index) => (
                     <li key={index}>
-                      <span className="plan-brief-slot">
-                        {meal.alternative ? 'o bien' : meal.slotName}
-                      </span>
+                      <span className="plan-brief-slot">{slotLabel(meals, index)}</span>
                       <span className="plan-brief-dish">
                         {meal.name}
                         <small>
