@@ -127,7 +127,7 @@ describe('Hoy: programa pautado', () => {
 
     expect(await screen.findByText(/Ya has registrado el entreno de hoy/)).toBeTruthy();
     expect(screen.getByText('Hoy es día de descanso.')).toBeTruthy();
-    expect(screen.getByText(/Tu programa empieza el/)).toBeTruthy();
+    expect(screen.getByText(/^Empieza el/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Empezar entreno pautado/ })).toBeNull();
   });
 

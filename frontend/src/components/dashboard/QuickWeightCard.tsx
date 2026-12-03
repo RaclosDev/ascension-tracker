@@ -2,14 +2,12 @@ import { formatNumber } from '../../utils/formatNumber';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { Scale, Calendar, Check, Loader2, TrendingDown, TrendingUp, Minus } from 'lucide-react';
+import { Scale, Check, Loader2, TrendingDown, TrendingUp, Minus } from 'lucide-react';
 import api from '../../api/client';
 import { haptics } from '../../lib/haptics';
 import { parseSafeWeight } from '../../utils/weightHelper';
-import { capitalizeFirst } from '../../utils/dateHelper';
 
 interface QuickWeightCardProps {
-  todayLabel: string;
   todayDateStr: string;
   todayWeight?: number;
   recentWeight?: number;
@@ -22,7 +20,6 @@ interface QuickWeightCardProps {
 }
 
 export const QuickWeightCard = React.memo(function QuickWeightCard({
-  todayLabel,
   todayDateStr,
   todayWeight,
   recentWeight,
@@ -242,25 +239,15 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
         <div className="min-w-0 flex-1 basis-40">
           <div className="flex items-center gap-2">
             <Scale size={16} aria-hidden="true" style={{ color: 'var(--text-secondary)' }} />
+            {/* Whether it is done today is said once, in «Hoy»; here, only the entry and how it moves. */}
             <span className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
               Peso de hoy
-            </span>
-            <span
-              className="text-[0.68rem] font-bold uppercase tracking-wide"
-              style={{
-                color: registered ? 'var(--color-success, #34d399)' : 'var(--color-warning)',
-              }}
-            >
-              {registered ? 'Registrado' : 'Pendiente'}
             </span>
           </div>
           <div
             className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[0.72rem]"
             style={{ color: 'var(--text-secondary)' }}
           >
-            <span className="flex items-center gap-1">
-              <Calendar size={11} aria-hidden="true" /> {capitalizeFirst(todayLabel)}
-            </span>
             {yesterdayWeight !== undefined && (
               <span>Ayer: {formatNumber(yesterdayWeight, 2)} kg</span>
             )}

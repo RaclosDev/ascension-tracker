@@ -44,7 +44,13 @@ export function PowerliftingCard() {
   const anyMark = LIFTS.some((lift) => markOf(lift));
   const best = useMemo(() => bestLifts(history.data ?? []), [history.data]);
   const hasAll = LIFTS.every((l) => best[l]);
-  const total = hasAll ? LIFTS.reduce((sum, l) => sum + (best[l]?.e1rm ?? 0), 0) : 0;
+  // With a record in all three lifts the total is theirs, the one the coach reads; else the estimates.
+  const allMarks = LIFTS.every((l) => markOf(l));
+  const total = allMarks
+    ? LIFTS.reduce((sum, l) => sum + (markOf(l)?.kg ?? 0), 0)
+    : hasAll
+      ? LIFTS.reduce((sum, l) => sum + (best[l]?.e1rm ?? 0), 0)
+      : 0;
   const latestWeight = weights.data
     ?.filter((w) => Number.isFinite(w.weight) && w.weight > 0)
     .reduce<WeightEntry | undefined>(
@@ -53,7 +59,7 @@ export function PowerliftingCard() {
     );
   const bodyweight = latestWeight?.weight ?? settings.data?.startWeight;
   const dots =
-    hasAll && weights.isSuccess && settings.isSuccess
+    (allMarks || hasAll) && weights.isSuccess && settings.isSuccess
       ? dotsScore(total, bodyweight, settings.data?.sex)
       : null;
   const anyLift = anyMark || LIFTS.some((l) => best[l]);
@@ -83,9 +89,13 @@ export function PowerliftingCard() {
         </p>
       ) : (
         <>
-          <dl className="grid grid-cols-3 gap-2">
+          {/* One row per lift on a phone, three columns from tablet up. */}
+          <dl className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             {LIFTS.map((lift) => (
-              <div key={lift} className="flex flex-col">
+              <div
+                key={lift}
+                className="grid grid-cols-[6.5rem_auto_1fr] items-baseline gap-x-3 sm:flex sm:flex-col"
+              >
                 <dt style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
                   {LIFT_LABELS[lift]}
                 </dt>
@@ -102,7 +112,9 @@ export function PowerliftingCard() {
                       ? `${markOf(lift)!.context === 'COMPETITION' ? 'Competición' : 'Entreno'} · ${new Date(`${markOf(lift)!.date}T12:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}`
                       : 'Sin récord'}
                     {best[lift] && (
-                      <span className="block">Estimado: {formatKg(best[lift].e1rm)}</span>
+                      <span className="block whitespace-nowrap">
+                        Estimado: {formatKg(best[lift].e1rm)}
+                      </span>
                     )}
                   </dd>
                 )}
@@ -124,13 +136,14 @@ export function PowerliftingCard() {
             className="mt-3 tabular-nums"
             style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}
           >
-            {hasAll ? (
+            {allMarks || hasAll ? (
               <>
-                Suma de estimaciones{' '}
+                {allMarks ? 'Total de récords' : 'Suma de estimaciones'}{' '}
                 <strong style={{ color: 'var(--text-primary)' }}>{formatKg(total)}</strong>
                 {dots != null && (
                   <>
-                    {' · '}DOTS estimado{' '}
+                    {' · '}
+                    {allMarks ? 'DOTS' : 'DOTS estimado'}{' '}
                     <strong style={{ color: 'var(--text-primary)' }}>
                       {formatNumber(Number(dots), 1)}
                     </strong>

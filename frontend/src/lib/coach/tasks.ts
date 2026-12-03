@@ -85,7 +85,7 @@ export function clientTasks({ link, status }: CoachRow): CoachTask[] {
           : signal.reason === 'NO_NUTRITION_PLAN'
             ? 'Preparar pauta nutricional'
             : signal.reason === 'CHECKIN_MISSING'
-              ? 'Consultar seguimiento pendiente'
+              ? 'Ver seguimiento atrasado'
               : signal.reason === 'INACTIVE'
                 ? 'Ver su último registro'
                 : signal.reason === 'FEW_FOOD_LOGS'

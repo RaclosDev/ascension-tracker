@@ -295,22 +295,6 @@
   background: var(--bg-secondary);
   scrollbar-width: thin;
 }
-/* A row cut at an edge fades there, so the cut tab reads as «slide for more». */
-:is(.athlete-tabs, .athlete-manage-tabs, .coach-library-tabs, .coach-review-tabs)[data-more-end] {
-  mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
-}
-:is(.athlete-tabs, .athlete-manage-tabs, .coach-library-tabs, .coach-review-tabs)[data-more-start] {
-  mask-image: linear-gradient(to right, transparent, #000 40px);
-}
-:is(.athlete-tabs, .athlete-manage-tabs, .coach-library-tabs, .coach-review-tabs)[data-more-start][data-more-end] {
-  mask-image: linear-gradient(
-    to right,
-    transparent,
-    #000 40px,
-    #000 calc(100% - 40px),
-    transparent
-  );
-}
 .athlete-group {
   display: contents;
 }
@@ -1760,8 +1744,13 @@
   .diary-day-kcal small {
     display: none;
   }
+  /* A phone's seven cells carry the kcal and the coloured mark; protein is in the day below. */
   .diary-day-kcal {
-    font-size: var(--fs-meta);
+    font-size: 1.15rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .diary-day-protein {
+    display: none;
   }
   .diary-day-state {
     font-size: 0;
@@ -5697,12 +5686,19 @@
   font-style: italic;
   color: var(--text-secondary);
 }
+/* A loose food is one line, like a recipe: its name, its facts per 100 g and «Cambiar» beside it. */
 .plan-edit-food {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
   margin: 0;
   font-size: var(--fs-body);
 }
 .plan-edit-food small {
   color: var(--text-secondary);
+  font-size: var(--fs-meta);
+  white-space: nowrap;
 }
 .plan-edit-switch {
   padding: 2px 0;
@@ -5717,7 +5713,7 @@
   cursor: pointer;
 }
 .plan-edit-food .plan-edit-switch {
-  margin-left: 8px;
+  margin-left: 0;
 }
 .plan-edit-actions {
   display: flex;

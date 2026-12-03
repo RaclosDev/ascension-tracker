@@ -89,7 +89,7 @@ describe('Semáforo de atletas', () => {
     ]);
     expect(rows[0]).toHaveTextContent('Responder seguimiento');
     expect(rows[0]).toHaveTextContent('2');
-    expect(rows[1]).toHaveTextContent('Consultar seguimiento pendiente');
+    expect(rows[1]).toHaveTextContent('Ver seguimiento atrasado');
     expect(rows[2]).toHaveTextContent('Al día');
     for (const row of rows) expect(within(row).getAllByRole('link').length).toBeLessThanOrEqual(3);
 

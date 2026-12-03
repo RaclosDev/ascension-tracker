@@ -25,7 +25,12 @@ export function TodayProgramCard({ exerciseName }: { exerciseName: (id: string) 
       {sorted
         .filter((plan) => plan.phase !== 'UPCOMING' || plan === upcoming[0])
         .map((plan) => (
-          <PlanCard key={plan.assignmentId} plan={plan} exerciseName={exerciseName} />
+          <PlanCard
+            key={plan.assignmentId}
+            plan={plan}
+            running={sorted.some((other) => other.phase === 'ACTIVE')}
+            exerciseName={exerciseName}
+          />
         ))}
       {later > 0 && (
         <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
@@ -39,9 +44,12 @@ export function TodayProgramCard({ exerciseName }: { exerciseName: (id: string) 
 
 function PlanCard({
   plan,
+  running,
   exerciseName,
 }: {
   plan: TodayPlan;
+  /** Another week is in progress, so an upcoming one follows it. */
+  running: boolean;
   exerciseName: (id: string) => string;
 }) {
   const startFromProgramDay = useWorkoutStore((s) => s.startFromProgramDay);
@@ -102,7 +110,8 @@ function PlanCard({
 
       {plan.phase === 'UPCOMING' && (
         <p style={{ color: 'var(--text-secondary)' }}>
-          Tu programa empieza el {formatCoachDate(plan.startDate)}.
+          {/* With a week already running this one is what follows it, not the start of it all. */}
+          {running ? 'Empieza' : 'Tu programa empieza'} el {formatCoachDate(plan.startDate)}.
         </p>
       )}
 

@@ -142,7 +142,8 @@ function KcalField({
   const [moved, setMoved] = useState<string | null>(null);
   const commit = () => {
     if (text === null) return;
-    const asked = Number(text.replace(',', '.'));
+    // «2.100» as it is shown, or «2100» as typed: the dot groups thousands.
+    const asked = Number(text.replace(/\./g, '').replace(',', '.'));
     setText(null);
     if (!Number.isFinite(asked) || asked <= 0 || asked === kcal) return;
     const set = (field: string) => (field.trim() === '' ? null : Number(field));
@@ -175,14 +176,12 @@ function KcalField({
       title="Escribe las kcal del día y se ajustan los hidratos"
     >
       <input
-        type="number"
+        type="text"
         inputMode="numeric"
-        min={0}
-        step={10}
-        className="min-h-11 rounded-lg px-3 py-2 border text-right"
+        className="min-h-11 rounded-lg px-3 py-2 border text-right tabular-nums"
         aria-label={label}
         placeholder="–"
-        value={text ?? (kcal === null ? '' : String(kcal))}
+        value={text ?? (kcal === null ? '' : formatNumber(kcal))}
         onChange={(event) => setText(event.target.value)}
         onBlur={commit}
         onKeyDown={(event) => {
@@ -431,9 +430,8 @@ function DayMeals({
                   <strong>{meal.food.name}</strong>
                 )}
                 <small>
-                  {' '}
-                  · por 100 g: P {formatNumber(meal.food.protein)} H {formatNumber(meal.food.carbs)}{' '}
-                  G {formatNumber(meal.food.fat)}
+                  por 100 g: P {formatNumber(meal.food.protein)} H {formatNumber(meal.food.carbs)} G{' '}
+                  {formatNumber(meal.food.fat)}
                 </small>
                 {canEdit && (
                   <button
