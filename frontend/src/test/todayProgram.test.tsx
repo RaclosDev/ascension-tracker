@@ -144,11 +144,12 @@ describe('Hoy: programa pautado', () => {
       ],
     });
     renderCard();
-    await screen.findByText(/Próximamente · Semana próxima/);
+    await screen.findByText(/Empieza el/);
     const cards = screen.getAllByRole('article');
     expect(cards[0].textContent).toContain('Semana actual');
     expect(cards[0].textContent).not.toContain('Próximamente');
-    expect(cards[1].textContent).toContain('Próximamente · Semana próxima');
+    expect(cards[1].textContent).toContain('Semana próxima');
+    expect(cards[1].textContent).toContain('Empieza el');
     expect(cards[1].textContent).not.toContain('Hoy ·');
   });
 

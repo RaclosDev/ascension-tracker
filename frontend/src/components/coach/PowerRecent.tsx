@@ -13,10 +13,10 @@ const WEEKS = 4;
 /** The best estimated 1RM of each week as a small line: up, flat or down at a glance. */
 function Spark({ values }: { values: (number | null)[] }) {
   const points = values.filter((value): value is number => value != null);
-  if (points.length < 2) return <span aria-hidden="true">—</span>;
+  if (points.length === 0) return <span aria-hidden="true">—</span>;
   const lo = Math.min(...points);
   const hi = Math.max(...points);
-  const x = (i: number) => 4 + (i * 72) / (points.length - 1);
+  const x = (i: number) => (points.length === 1 ? 40 : 4 + (i * 72) / (points.length - 1));
   const y = (v: number) => (hi === lo ? 12 : 20 - ((v - lo) / (hi - lo)) * 16);
   const last = points[points.length - 1];
   const label = last > points[0] ? 'sube' : last < points[0] ? 'baja' : 'estable';
@@ -30,7 +30,18 @@ function Spark({ values }: { values: (number | null)[] }) {
         strokeLinejoin="round"
         strokeLinecap="round"
       />
-      <circle cx={x(points.length - 1)} cy={y(last)} r="2.5" fill="currentColor" />
+      {/* A dot per week, its figure on hover: a deload week reads as one lower point, not a trend. */}
+      {points.map((v, i) => (
+        <circle
+          key={i}
+          cx={x(i)}
+          cy={y(v)}
+          r={i === points.length - 1 ? 2.5 : 1.8}
+          fill="currentColor"
+        >
+          <title>{`${formatNumber(v, 1)} kg`}</title>
+        </circle>
+      ))}
     </svg>
   );
 }
@@ -74,7 +85,9 @@ export function PowerRecent({
               <th scope="col">
                 <span className="sr-only">Levantamiento</span>
               </th>
-              <th scope="col">1RM est. (kg)</th>
+              <th scope="col" title="1RM estimado">
+                1RM (kg)
+              </th>
               <th scope="col">% del TM</th>
               <th scope="col">Series</th>
               <th scope="col" className="pw-recent-trend">
