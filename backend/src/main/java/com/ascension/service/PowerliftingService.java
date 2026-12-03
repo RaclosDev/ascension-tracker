@@ -56,6 +56,30 @@ public class PowerliftingService {
         return current(linkId);
     }
 
+    /**
+     * The athlete's own best mark per lift, from the powerlifting profile of each active coach who has
+     * it turned on: the same figure the coach reads in «Marcas», so both sides speak of one record.
+     */
+    @Transactional(readOnly = true)
+    public List<OwnMark> ownBestMarks(String email) {
+        List<String> contents = jdbc.queryForList("""
+                SELECT p.content::text FROM coach_powerlifting_profiles p JOIN coach_clients c ON c.id = p.link_id
+                WHERE c.client_user_id = (SELECT id FROM users WHERE email = ?) AND c.status = 'ACTIVE'
+                """, String.class, Emails.normalize(email));
+        java.util.Map<Lift, Mark> best = new java.util.EnumMap<>(Lift.class);
+        for (String content : contents) {
+            Profile profile = JSON.readValue(content, Profile.class);
+            if (!profile.enabled() || profile.marks() == null) continue;
+            for (Mark mark : profile.marks()) {
+                Mark kept = best.get(mark.lift());
+                if (kept == null || mark.kg().compareTo(kept.kg()) > 0) best.put(mark.lift(), mark);
+            }
+        }
+        return best.values().stream()
+                .map(m -> new OwnMark(m.lift(), m.kg(), m.date(), m.context()))
+                .toList();
+    }
+
     @Transactional(readOnly = true)
     public List<Saved> exportFor(String email) {
         return jdbc.query("""

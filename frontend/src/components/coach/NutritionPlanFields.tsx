@@ -289,6 +289,23 @@ function DayMeals({
       <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>
         Comidas pautadas
       </span>
+      {/* The day's total first, and it stays at the top while the meals scroll under it. */}
+      {own.length > 0 && target && check && (
+        <p className="plan-edit-sum" data-off={check.off || gaps.length > 0 || undefined}>
+          <b>
+            Platos: {formatNumber(check.sum.kcal)} de {formatNumber(check.goal)} kcal
+          </b>{' '}
+          · P {formatNumber(check.sum.protein)}/{target.protein} · H {formatNumber(check.sum.carbs)}
+          /{target.carbs} · G {formatNumber(check.sum.fat)}/{target.fat} g
+          {(check.off || gaps.length > 0) && (
+            <span className="plan-edit-warn">
+              {check.off &&
+                ` · ${check.sum.kcal > check.goal ? 'sobran' : 'faltan'} ${formatNumber(Math.abs(check.sum.kcal - check.goal))} kcal`}
+              {gaps.map((gap) => ` · ${gap}`).join('')}
+            </span>
+          )}
+        </p>
+      )}
       {own.length === 0 && (
         <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
           Sin comidas: solo cuentan los macros.
@@ -534,22 +551,6 @@ function DayMeals({
           </div>
         );
       })}
-      {own.length > 0 && target && check && (
-        <p className="plan-edit-sum" data-off={check.off || gaps.length > 0 || undefined}>
-          <b>
-            Platos: {formatNumber(check.sum.kcal)} de {formatNumber(check.goal)} kcal
-          </b>{' '}
-          · P {formatNumber(check.sum.protein)}/{target.protein} · H {formatNumber(check.sum.carbs)}
-          /{target.carbs} · G {formatNumber(check.sum.fat)}/{target.fat} g
-          {(check.off || gaps.length > 0) && (
-            <span className="plan-edit-warn">
-              {check.off &&
-                ` · ${check.sum.kcal > check.goal ? 'sobran' : 'faltan'} ${formatNumber(Math.abs(check.sum.kcal - check.goal))} kcal`}
-              {gaps.map((gap) => ` · ${gap}`).join('')}
-            </span>
-          )}
-        </p>
-      )}
       {canEdit && (
         <button
           type="button"

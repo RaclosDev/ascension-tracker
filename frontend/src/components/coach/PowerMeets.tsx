@@ -5,6 +5,7 @@ import { meetTotals, newPowerMeet, usePowerMeets } from '../../lib/coach/powerMe
 import { QueryErrorNotice } from '../QueryErrorNotice';
 import { PowerMeetForm } from './PowerMeetForm';
 import { formatAmount } from '../../utils/formatNumber';
+import { categoryLabel } from '@/lib/coach/powerMeets';
 
 export function PowerMeets({
   linkId,
@@ -112,7 +113,9 @@ export function PowerMeets({
                       <strong>{meet.content.name}</strong>
                       <span>
                         {meet.content.blocks.length} bloques ·{' '}
-                        {meet.content.category || 'Categoría sin definir'}
+                        {meet.content.category
+                          ? categoryLabel(meet.content.category)
+                          : 'Categoría sin definir'}
                       </span>
                       <span>
                         {totals.actual !== null

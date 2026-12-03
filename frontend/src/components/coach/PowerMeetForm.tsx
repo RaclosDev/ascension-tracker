@@ -15,6 +15,7 @@ import { PowerBlocksEditor } from './PowerBlocksEditor';
 import { Select } from '@/components/ui/select';
 import { DecimalInput } from '@/components/ui/decimal-input';
 import { DatePicker } from '@/components/ui/date-picker';
+import { categoryLabel } from '@/lib/coach/powerMeets';
 
 export function PowerMeetForm({
   saved,
@@ -229,7 +230,8 @@ export function PowerMeetForm({
         {view === 'DAY' && (
           <>
             <p className="pw-hint">
-              {formatCoachDate(content.date)} · {content.category || 'Sin categoría'} ·{' '}
+              {formatCoachDate(content.date)} ·{' '}
+              {content.category ? categoryLabel(content.category) : 'Sin categoría'} ·{' '}
               {{ CLASSIC: 'Clásico / raw', EQUIPPED: 'Equipado', OTHER: 'Otro' }[content.equipment]}
             </p>
             <PowerAttemptsEditor

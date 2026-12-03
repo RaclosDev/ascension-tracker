@@ -26,6 +26,7 @@ import { clientHref } from '../lib/coach/workspace';
 import { formatNumber } from '../utils/formatNumber';
 import '../styles/coach-library.css';
 import { who } from '@/lib/coach/who';
+import { useScrollEdges } from '../hooks/use-scroll-edges';
 
 const TABS = [
   {
@@ -173,6 +174,8 @@ function ApplyDialog({ applying, onClose }: { applying: Applying; onClose: () =>
 export default function CoachPlanningPage() {
   const [params, setParams] = useSearchParams();
   // A nutrition coach opens the library on what they use: plans and recipes.
+  const tabsRef = useRef<HTMLDivElement>(null);
+  useScrollEdges(tabsRef);
   const home: TabId = useShowsTraining() ? 'sesiones' : 'nutricion';
   // A dietitian's library holds diets and recipes only: no empty training shelves.
   const tabs = home === 'nutricion' ? TABS.slice(3) : TABS;
@@ -316,7 +319,7 @@ export default function CoachPlanningPage() {
           <Plus size={16} aria-hidden /> {current.create}
         </Link>
       </CoachPageHeader>
-      <div className="coach-library-tabs" role="tablist" aria-label="Tipo de recurso">
+      <div ref={tabsRef} className="coach-library-tabs" role="tablist" aria-label="Tipo de recurso">
         {tabs.map((t) => (
           <button
             key={t.id}

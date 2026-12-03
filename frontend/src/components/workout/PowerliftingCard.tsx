@@ -9,6 +9,15 @@ import { bestLifts, dotsScore, LIFT_LABELS, type Lift } from '@/lib/powerlifting
 import { QueryErrorNotice } from '../QueryErrorNotice';
 
 const LIFTS: Lift[] = ['squat', 'bench', 'deadlift'];
+const MARK_LIFT = { squat: 'SQUAT', bench: 'BENCH', deadlift: 'DEADLIFT' } as const;
+
+/** A best mark as the coach records it in «Marcas». */
+interface OwnMark {
+  lift: 'SQUAT' | 'BENCH' | 'DEADLIFT';
+  kg: number;
+  date: string;
+  context: 'TRAINING' | 'COMPETITION';
+}
 
 const formatKg = (kg: number) => `${formatNumber(kg, 1)} kg`;
 
@@ -25,6 +34,14 @@ export function PowerliftingCard() {
     staleTime: 5 * 60 * 1000,
   });
 
+  // The record the coach keeps leads: the athlete and the coach read the same figure.
+  const marks = useQuery<OwnMark[]>({
+    queryKey: ['coaching', 'powerlifting', 'marks'],
+    queryFn: () => api.get<OwnMark[]>('/coaching/powerlifting/marks').then((r) => r.data),
+    staleTime: 5 * 60 * 1000,
+  });
+  const markOf = (lift: Lift) => marks.data?.find((m) => m.lift === MARK_LIFT[lift]);
+  const anyMark = LIFTS.some((lift) => markOf(lift));
   const best = useMemo(() => bestLifts(history.data ?? []), [history.data]);
   const hasAll = LIFTS.every((l) => best[l]);
   const total = hasAll ? LIFTS.reduce((sum, l) => sum + (best[l]?.e1rm ?? 0), 0) : 0;
@@ -39,7 +56,7 @@ export function PowerliftingCard() {
     hasAll && weights.isSuccess && settings.isSuccess
       ? dotsScore(total, bodyweight, settings.data?.sex)
       : null;
-  const anyLift = LIFTS.some((l) => best[l]);
+  const anyLift = anyMark || LIFTS.some((l) => best[l]);
 
   return (
     <section className="card mb-6" aria-labelledby="power-title">
@@ -51,7 +68,9 @@ export function PowerliftingCard() {
         >
           <Trophy className="size-4" aria-hidden /> Powerlifting
         </h3>
-        <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>1RM estimado</span>
+        <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+          {anyMark ? 'Récords' : '1RM estimado'}
+        </span>
       </div>
       {history.isPending ? (
         <p role="status">Cargando registros de fuerza…</p>
@@ -71,9 +90,23 @@ export function PowerliftingCard() {
                   {LIFT_LABELS[lift]}
                 </dt>
                 <dd className="font-bold tabular-nums" style={{ color: 'var(--text-primary)' }}>
-                  {best[lift] ? formatKg(best[lift].e1rm) : '—'}
+                  {markOf(lift)
+                    ? formatKg(markOf(lift)!.kg)
+                    : best[lift]
+                      ? formatKg(best[lift].e1rm)
+                      : '—'}
                 </dd>
-                {best[lift] && (
+                {anyMark && (
+                  <dd className="text-xs text-[var(--text-secondary)]">
+                    {markOf(lift)
+                      ? `${markOf(lift)!.context === 'COMPETITION' ? 'Competición' : 'Entreno'} · ${new Date(`${markOf(lift)!.date}T12:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}`
+                      : 'Sin récord'}
+                    {best[lift] && (
+                      <span className="block">Estimado: {formatKg(best[lift].e1rm)}</span>
+                    )}
+                  </dd>
+                )}
+                {!anyMark && best[lift] && (
                   <dd className="text-xs text-[var(--text-secondary)]">
                     {new Date(best[lift].date).toLocaleDateString('es-ES', {
                       day: 'numeric',

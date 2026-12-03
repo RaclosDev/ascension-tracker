@@ -195,3 +195,7 @@ export function useSavePowerMeet(linkId: string) {
       ),
   });
 }
+
+/** «-93 kg» reads as a negative number: it is the weight class, written «Categoría −93 kg». */
+export const categoryLabel = (category: string) =>
+  `Categoría ${category.trim().replace(/^-(?=\d)/, '−')}`;

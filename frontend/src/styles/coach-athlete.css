@@ -296,16 +296,13 @@
   scrollbar-width: thin;
 }
 /* A row cut at an edge fades there, so the cut tab reads as «slide for more». */
-.athlete-tabs[data-more-end],
-.athlete-manage-tabs[data-more-end] {
+:is(.athlete-tabs, .athlete-manage-tabs, .coach-library-tabs, .coach-review-tabs)[data-more-end] {
   mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
 }
-.athlete-tabs[data-more-start],
-.athlete-manage-tabs[data-more-start] {
+:is(.athlete-tabs, .athlete-manage-tabs, .coach-library-tabs, .coach-review-tabs)[data-more-start] {
   mask-image: linear-gradient(to right, transparent, #000 40px);
 }
-.athlete-tabs[data-more-start][data-more-end],
-.athlete-manage-tabs[data-more-start][data-more-end] {
+:is(.athlete-tabs, .athlete-manage-tabs, .coach-library-tabs, .coach-review-tabs)[data-more-start][data-more-end] {
   mask-image: linear-gradient(
     to right,
     transparent,
@@ -1651,6 +1648,19 @@
   border-radius: 2px;
   background: var(--text-primary);
 }
+/* Each macro in the colour the client sees it in; amber once it is clearly past its goal. */
+.diary-meter[data-macro='protein'] > span {
+  background: var(--color-protein, var(--text-primary));
+}
+.diary-meter[data-macro='carbs'] > span {
+  background: var(--color-carbs, var(--text-primary));
+}
+.diary-meter[data-macro='fat'] > span {
+  background: var(--color-fat, var(--text-primary));
+}
+.diary-meter[data-over] > span {
+  background: var(--color-warning, #fbbf24);
+}
 .diary-meals {
   display: grid;
   gap: 0 32px;
@@ -2757,10 +2767,17 @@
 .athlete-review {
   flex-wrap: wrap;
 }
+/* The sentence wraps beside its icon instead of dropping under it as one block. */
+.athlete-review-text {
+  flex: 1 1 0;
+  min-width: 0;
+}
 .athlete-review-toggle {
-  flex: none;
+  /* Its own line under the date, like «Escribir» under the days: the sentence never breaks around it. */
+  flex: 0 0 100%;
+  text-align: left;
   white-space: nowrap;
-  margin-left: 4px;
+  margin-left: 18px;
   padding: 0;
   border: 0;
   background: none;
@@ -5707,6 +5724,10 @@
   flex-wrap: wrap;
   gap: 4px 16px;
 }
+/* A dish joined with «y» sits indented under its meal, so it reads as part of it. */
+:is(.athlete-main, .plan-library) .plan-edit-meal:has(.plan-edit-or) {
+  padding-left: 16px;
+}
 /* An option's kcal: the figure, and under it, small, that it does not add to the day. */
 .plan-edit-nosum {
   display: block;
@@ -5714,10 +5735,15 @@
   line-height: 1.2;
   color: var(--text-muted);
 }
-/* The dishes' total stays in sight at the foot of its column while the meals scroll by. */
+/* «clip», not «hidden»: it still trims the corners, but does not stop the total below sticking. */
+:is(.athlete-main, .plan-library) .card:has(.plan-edit-sum),
+.athlete-main .athlete-nutrition > section.card:not(.week-editor .card):has(.plan-edit-sum) {
+  overflow: clip;
+}
+/* The dishes' total stays in sight at the top of its column while the meals scroll by. */
 :is(.athlete-main, .plan-library) .plan-edit-sum {
   position: sticky;
-  bottom: 0;
+  top: 0;
   z-index: 2;
   padding-block: 8px;
   background: var(--bg-card);

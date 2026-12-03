@@ -183,6 +183,7 @@ export default function Layout() {
   // The page fades in on its own (.route-fade); a whole-document View Transition used to
   // animate the fixed header and nav too, and captured the old page because the router
   // commits inside its own transition.
+  const railRef = useRef<HTMLElement>(null);
   const navigateTo = useCallback(
     (path: string) => {
       if (`${location.pathname}${location.search}` !== path) {
@@ -266,11 +267,8 @@ export default function Layout() {
         {/* Barra lateral / Cajón deslizable (desktop) */}
         {/* Picking a section shuts the rail at once: it reopens when the pointer comes back. */}
         <aside
+          ref={railRef}
           className={`sidebar ${sidebarOpen ? 'open' : ''}`}
-          onClick={(event) => {
-            if ((event.target as HTMLElement).closest('.nav-item'))
-              event.currentTarget.setAttribute('data-shut', '');
-          }}
           onMouseLeave={(event) => event.currentTarget.removeAttribute('data-shut')}
         >
           <div className="sidebar-header">
@@ -301,6 +299,8 @@ export default function Layout() {
                   onClick={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
+                    // The section is chosen: the rail shuts at once, under the pointer still on it.
+                    railRef.current?.setAttribute('data-shut', '');
                     closeSidebar();
                     navigateTo(item.path);
                   }}

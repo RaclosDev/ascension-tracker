@@ -44,6 +44,16 @@ public class CoachingController {
     private final NutritionPlanService nutritionPlanService;
     private final CheckinService checkinService;
     private final CheckinNotifier checkinNotifier;
+    private final com.ascension.service.PowerliftingService powerliftingService;
+
+    /** The athlete's best mark per lift as their coach records it, so the app shows the same record. */
+    @GetMapping("/powerlifting/marks")
+    public ResponseEntity<List<com.ascension.dto.PowerliftingDtos.OwnMark>> powerMarks(
+            @AuthenticationPrincipal Jwt jwt) {
+        String email = SecurityUtils.extractEmail(jwt);
+        if (email == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        return ResponseEntity.ok(powerliftingService.ownBestMarks(email));
+    }
 
     /**
      * What each active program prescribes on {@code date}: the client's local day, since the server's

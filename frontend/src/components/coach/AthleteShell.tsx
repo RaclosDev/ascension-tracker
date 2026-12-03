@@ -218,7 +218,8 @@ export function AthleteShell({
   const review = followup && {
     text: followup.schedule.paused
       ? 'Seguimiento en pausa'
-      : `${REVIEW_DAYS[followup.schedule.day - 1].replace(/o$/, 'os')} · ${nextReviewCountdown(followup)}`,
+      : // The weekday it repeats on and how soon, on one line; the icon says it is the follow-up.
+        `${REVIEW_DAYS[followup.schedule.day - 1].replace(/o$/, 'os')} · ${nextReviewCountdown(followup)}`,
     title: followup.schedule.paused
       ? undefined
       : `Próximo seguimiento: ${nextReviewLabel(followup)}`,
@@ -271,7 +272,7 @@ export function AthleteShell({
               {review && followup && (
                 <p className="athlete-meta athlete-review" title={review.title}>
                   <CalendarClock size={13} aria-label="Seguimiento" />
-                  {review.text}
+                  <span className="athlete-review-text">{review.text}</span>
                   <PauseToggle linkId={link.linkId} schedule={followup.schedule} />
                 </p>
               )}

@@ -83,6 +83,18 @@ export default function NutritionPage() {
     `${activeTab}-${loading}-${meals.length}`,
   );
 
+  // The food search, opened on the meal of the hour: from the floating «+» or the day's card.
+  const openAdd = () => {
+    const hour = new Date().getHours();
+    let defaultIdx = 0;
+    if (hour >= 12 && hour < 17) defaultIdx = 1;
+    else if (hour >= 17 && hour < 20) defaultIdx = 2;
+    else if (hour >= 20 || hour < 6)
+      defaultIdx = meals.length > 3 ? 3 : Math.max(0, meals.length - 1);
+    setSelectedMealIndex(Math.min(defaultIdx, Math.max(0, meals.length - 1)));
+    setSearchModalOpen(true);
+  };
+
   const tabs = (
     <SegmentedControl
       options={[
@@ -176,16 +188,7 @@ export default function NutritionPage() {
               right: '1rem',
             }}
             inert={mealActionsInView}
-            onClick={() => {
-              const hour = new Date().getHours();
-              let defaultIdx = 0;
-              if (hour >= 12 && hour < 17) defaultIdx = 1;
-              else if (hour >= 17 && hour < 20) defaultIdx = 2;
-              else if (hour >= 20 || hour < 6)
-                defaultIdx = meals.length > 3 ? 3 : Math.max(0, meals.length - 1);
-              setSelectedMealIndex(Math.min(defaultIdx, Math.max(0, meals.length - 1)));
-              setSearchModalOpen(true);
-            }}
+            onClick={openAdd}
             aria-label="Añadir alimento"
           >
             <Plus size={26} strokeWidth={2.5} />
@@ -198,6 +201,7 @@ export default function NutritionPage() {
                 onDateChange={setSelectedDate}
                 consumed={consumed}
                 macros={macros}
+                onAdd={openAdd}
               />
             </aside>
             <div className="nutri-main" ref={mealsGridRef}>
