@@ -7,6 +7,7 @@ import type {
   PlannedMeal,
 } from './nutritionPlan';
 import { dayKcal } from './nutritionPlan';
+import { formatNumber } from '../../utils/formatNumber';
 import type { CoachRecipe } from './coachRecipes';
 
 export function mealNutrition(recipe: DayGrams, servings: number) {
@@ -291,7 +292,9 @@ export function squareNote(draft: NutritionDraft, recipes: CoachRecipe[]): strin
     const check = dayCheck(meals, day, recipes);
     const label = type === 'TRAINING' ? 'entreno' : 'descanso';
     const diff = Math.round(check.sum.kcal - check.goal);
-    const kcal = check.off ? [`${diff > 0 ? 'sobran' : 'faltan'} ${Math.abs(diff)} kcal`] : [];
+    const kcal = check.off
+      ? [`${diff > 0 ? 'sobran' : 'faltan'} ${formatNumber(Math.abs(diff))} kcal`]
+      : [];
     const said = [...kcal, ...macroGaps(check)];
     return said.length ? [`${label}: ${said.join(', ')}`] : [];
   });

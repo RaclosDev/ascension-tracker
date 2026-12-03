@@ -135,15 +135,37 @@ export default function PlannedMealsCard({
           const pendingDishes = run.filter((k) => !day[k].alternative && !isDone(k));
           // A meal of several dishes gets a header of its own: its name, its kcal and one button.
           const dishes = run.filter((k) => !day[k].alternative);
-          const header = slotIndex === first && !planned.alternative && dishes.length > 1;
+          // So does a meal with options to choose from: «Cena · elige una» reads as a title too.
+          const header =
+            slotIndex === first && !planned.alternative && (dishes.length > 1 || choice);
           const wholeMeal =
-            header && pendingDishes.length > 0 && !run.some((k) => day[k].alternative && isDone(k));
-          const mealKcal = dishes.reduce((total, k) => total + day[k].kcal, 0);
-          const chosenOther =
-            !done &&
-            run.some(
-              (k) => k !== slotIndex && isDone(k) && (planned.alternative || day[k].alternative),
-            );
+            header &&
+            dishes.length > 1 &&
+            pendingDishes.length > 0 &&
+            !run.some((k) => day[k].alternative && isDone(k));
+          // The title's kcal: those of the option eaten, else the range of the options on offer.
+          const ownKcal = dishes.reduce((total, k) => total + day[k].kcal, 0);
+          const options = [
+            ownKcal,
+            ...run.filter((k) => day[k].alternative).map((k) => day[k].kcal),
+          ];
+          const eatenOption = run.find((k) => day[k].alternative && isDone(k));
+          const eatenOwn = dishes.some((k) => isDone(k));
+          const low = Math.min(...options);
+          const high = Math.max(...options);
+          const mealKcal =
+            eatenOption !== undefined
+              ? formatNumber(day[eatenOption].kcal)
+              : eatenOwn || low === high
+                ? formatNumber(ownKcal)
+                : `${formatNumber(low)}–${formatNumber(high)}`;
+          // The option logged instead of this one: this one then reads as a quiet note, not a button.
+          const chosen = done
+            ? undefined
+            : run.find(
+                (k) => k !== slotIndex && isDone(k) && (planned.alternative || day[k].alternative),
+              );
+          const chosenOther = chosen !== undefined;
           return (
             <Fragment key={`${planned.slotName}-${slotIndex}`}>
               {header && (
@@ -158,7 +180,7 @@ export default function PlannedMealsCard({
                       className="text-sm font-normal"
                       style={{ color: 'var(--text-secondary)' }}
                     >
-                      {choice ? '· elige una ' : ''}· {formatNumber(mealKcal)} kcal
+                      · {mealKcal} kcal
                     </span>
                   </h3>
                   {wholeMeal && (
@@ -172,6 +194,11 @@ export default function PlannedMealsCard({
                     >
                       Registrar toda la comida ({pendingDishes.length})
                     </button>
+                  )}
+                  {choice && (
+                    <span className="w-full text-sm" style={{ color: 'var(--text-secondary)' }}>
+                      Elige una de las opciones
+                    </span>
                   )}
                 </li>
               )}
@@ -197,6 +224,11 @@ export default function PlannedMealsCard({
                     {formatNumber(planned.protein, 1)} g · H {formatNumber(planned.carbs, 1)} g · G{' '}
                     {formatNumber(planned.fat, 1)} g
                   </div>
+                  {chosen !== undefined && (
+                    <div className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
+                      Elegiste: {day[chosen].name}
+                    </div>
+                  )}
                   {planned.description && (
                     <details className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
                       <summary className="cursor-pointer">Preparación</summary>
@@ -204,20 +236,18 @@ export default function PlannedMealsCard({
                     </details>
                   )}
                 </div>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  aria-label={done ? `${planned.name} registrado` : `Registrar ${planned.name}`}
-                  disabled={pending !== null || done || chosenOther}
-                  onClick={() => log(planned, slotIndex)}
-                >
-                  {done ? (
-                    <Check size={16} aria-hidden />
-                  ) : chosenOther ? null : (
-                    <Plus size={16} aria-hidden />
-                  )}
-                  {done ? 'Hecho' : chosenOther ? 'Elegiste la otra opción' : 'Registrar'}
-                </button>
+                {!chosenOther && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    aria-label={done ? `${planned.name} registrado` : `Registrar ${planned.name}`}
+                    disabled={pending !== null || done}
+                    onClick={() => log(planned, slotIndex)}
+                  >
+                    {done ? <Check size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
+                    {done ? 'Hecho' : 'Registrar'}
+                  </button>
+                )}
               </li>
             </Fragment>
           );
