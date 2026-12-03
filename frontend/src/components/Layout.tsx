@@ -447,12 +447,13 @@ export default function Layout() {
               {user?.email && !isCoachTourFrame() && <EmailVerificationNotice />}
               {!isCoachTourFrame() && <AndroidUpdatePrompt />}
               <div key={location.pathname} className="route-fade">
+                <Outlet />
+                {/* After the page, not before it: what the person came to do comes first. */}
                 {user?.email &&
                   !isCoachTourFrame() &&
                   PASSKEY_PROMPT_PATHS.includes(location.pathname) && (
                     <PasskeyPrompt email={user.email} />
                   )}
-                <Outlet />
               </div>
             </Suspense>
           </div>

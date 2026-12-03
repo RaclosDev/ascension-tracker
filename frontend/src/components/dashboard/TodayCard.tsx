@@ -2,7 +2,7 @@ import { formatNumber } from '@/utils/formatNumber';
 import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Dumbbell, Footprints, MessageSquare, Utensils } from 'lucide-react';
+import { Dumbbell, Footprints, MessageSquare, Scale, Utensils } from 'lucide-react';
 import api from '../../api/client';
 import { useTodayPlans } from '../../lib/coach/today';
 import { useLocalToday } from '../../hooks/use-local-today';
@@ -13,6 +13,8 @@ import { useCalendarEntries } from '../../hooks/useCalendarEntries';
 
 interface Props {
   showNutrition: boolean;
+  /** Today's weigh-in when the person tracks their weight: null when not yet weighed. */
+  weight?: { today: number | null } | null;
 }
 
 function Row({
@@ -25,7 +27,7 @@ function Row({
   icon: ReactNode;
   title: string;
   detail?: string;
-  to: string;
+  to: string | (() => void);
   action: string;
 }) {
   return (
@@ -46,9 +48,19 @@ function Row({
           </p>
         )}
       </div>
-      <Link to={to} className="btn btn-secondary btn-sm min-h-11 shrink-0 px-3 text-xs">
-        {action}
-      </Link>
+      {typeof to === 'string' ? (
+        <Link to={to} className="btn btn-secondary btn-sm min-h-11 shrink-0 px-3 text-xs">
+          {action}
+        </Link>
+      ) : (
+        <button
+          type="button"
+          className="btn btn-secondary btn-sm min-h-11 shrink-0 px-3 text-xs"
+          onClick={to}
+        >
+          {action}
+        </button>
+      )}
     </li>
   );
 }
@@ -169,8 +181,25 @@ function CoachRow({ link }: { link: MyCoach }) {
   return null;
 }
 
-/** What is planned for today: the session, the food and, only with a coach, the seguimiento. */
-export function TodayCard({ showNutrition }: Props) {
+/** The weigh-in first thing in the morning: its button takes you to the weight field on this page. */
+function WeightRow({ today }: { today: number | null }) {
+  return (
+    <Row
+      icon={<Scale size={18} />}
+      title="Peso"
+      detail={today != null ? `${formatNumber(today, 1)} kg anotado` : 'Aún sin pesarte hoy'}
+      to={() => {
+        const field = document.getElementById('peso-hoy');
+        field?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        field?.querySelector<HTMLInputElement>('input')?.focus({ preventScroll: true });
+      }}
+      action={today != null ? 'Ver' : 'Anotar'}
+    />
+  );
+}
+
+/** What is planned for today: the weigh-in, the session, the food and, with a coach, the seguimiento. */
+export function TodayCard({ showNutrition, weight }: Props) {
   const { data: coaches = [] } = useMyCoaches();
   return (
     <section aria-labelledby="today-card-title" className="card today-card p-4 mb-5">
@@ -182,6 +211,7 @@ export function TodayCard({ showNutrition }: Props) {
         Hoy
       </h2>
       <ul className="today-list m-0 list-none p-0">
+        {weight && <WeightRow today={weight.today} />}
         <WorkoutRow />
         {showNutrition && <NutritionRow />}
         <StepsRow coaches={coaches} />

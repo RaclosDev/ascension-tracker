@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
+import { PlanMealMenu } from './PlanMealMenu';
 import type { CoachRecipe } from '@/lib/coach/coachRecipes';
 import { dayKcal, type DayGrams } from '@/lib/coach/nutritionPlan';
 import {
@@ -22,6 +23,14 @@ import { Select } from '@/components/ui/select';
 import { formatNumber } from '../../utils/formatNumber';
 import { PlanFoodSearch } from './PlanFoodSearch';
 import { who } from '@/lib/coach/who';
+
+/** A dish's kcal; an option («o bien») says under it, small, that it does not add to the day. */
+const kcalLabel = (kcal: number, alternative?: boolean) => (
+  <>
+    {formatNumber(kcal)} kcal
+    {alternative && <small className="plan-edit-nosum">no suma</small>}
+  </>
+);
 
 export function NutritionPlanFields({
   value,
@@ -233,6 +242,45 @@ function DayMeals({
   const border = { borderColor: 'var(--border-subtle)' };
   // What the dishes add up to, so the coach sees whether they match the day's target.
   const [foodFor, setFoodFor] = useState<string | null>(null);
+  // «Y»: one more dish in this meal, after its other dishes and before its options.
+  const addDish = (meal: MealDraft, i: number) => {
+    const id = crypto.randomUUID();
+    onChange((all) => {
+      let at = all.findIndex((m) => m.id === meal.id);
+      while (all[at + 1]?.part && all[at + 1].dayType === meal.dayType) at++;
+      const dish: MealDraft = {
+        id,
+        dayType: meal.dayType,
+        slotName: headOf(all, meal).slotName.trim() || defaultMealName(i),
+        recipeId: null,
+        deletedName: null,
+        servings: '1',
+        part: true,
+      };
+      return [...all.slice(0, at + 1), dish, ...all.slice(at + 1)];
+    });
+    setFoodFor(id);
+  };
+  // «O bien»: another option for the whole meal, after its dishes and options.
+  const addOption = (meal: MealDraft, i: number) =>
+    onChange((all) => {
+      let at = all.findIndex((m) => m.id === meal.id);
+      while (
+        (all[at + 1]?.alternative || all[at + 1]?.part) &&
+        all[at + 1].dayType === meal.dayType
+      )
+        at++;
+      const option: MealDraft = {
+        id: crypto.randomUUID(),
+        dayType: meal.dayType,
+        slotName: meal.slotName.trim() || defaultMealName(i),
+        recipeId: null,
+        deletedName: null,
+        servings: '1',
+        alternative: true,
+      };
+      return [...all.slice(0, at + 1), option, ...all.slice(at + 1)];
+    });
   const check = target ? dayCheck(own, target, recipes) : null;
   const gaps = check ? macroGaps(check) : [];
 
@@ -289,11 +337,8 @@ function DayMeals({
                 </span>
               ) : (
                 <input
-                  type="number"
+                  type="text"
                   inputMode="decimal"
-                  min={0.25}
-                  max={10}
-                  step={0.25}
                   className={`${input} w-20 text-right`}
                   style={border}
                   aria-label={`Raciones de la comida ${i + 1} ${dayLabel}`}
@@ -303,14 +348,52 @@ function DayMeals({
                 />
               )}
               {canEdit && (
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  aria-label={`Quitar la comida ${i + 1} ${dayLabel}`}
-                  onClick={() => onChange((all) => removeMeal(all, meal))}
-                >
-                  <Trash2 size={16} aria-hidden />
-                </button>
+                <PlanMealMenu
+                  label={`Acciones de la comida ${i + 1} ${dayLabel}`}
+                  actions={[
+                    ...(!meal.alternative
+                      ? [
+                          {
+                            label: 'Añadir alimento a esta comida',
+                            aria: `+ y otro alimento en la comida ${i + 1} ${dayLabel}`,
+                            icon: 'add' as const,
+                            disabled: meals.length >= MAX_MEALS,
+                            run: () => addDish(meal, i),
+                          },
+                        ]
+                      : []),
+                    ...(!meal.alternative && !meal.part
+                      ? [
+                          {
+                            label: 'Añadir otra opción (o bien)',
+                            aria: `+ o bien (otra opción) para la comida ${i + 1} ${dayLabel}`,
+                            icon: 'option' as const,
+                            disabled: meals.length >= MAX_MEALS,
+                            run: () => addOption(meal, i),
+                          },
+                          {
+                            label: 'Subir',
+                            aria: `Subir la comida ${i + 1} ${dayLabel}`,
+                            icon: 'up' as const,
+                            disabled: i === 0,
+                            run: () => onChange((all) => moveMeal(all, meal, -1)),
+                          },
+                          {
+                            label: 'Bajar',
+                            aria: `Bajar la comida ${i + 1} ${dayLabel}`,
+                            icon: 'down' as const,
+                            run: () => onChange((all) => moveMeal(all, meal, 1)),
+                          },
+                        ]
+                      : []),
+                    {
+                      label: 'Quitar',
+                      aria: `Quitar la comida ${i + 1} ${dayLabel}`,
+                      icon: 'remove' as const,
+                      run: () => onChange((all) => removeMeal(all, meal)),
+                    },
+                  ]}
+                />
               )}
             </div>
             {meal.food ? (
@@ -424,109 +507,26 @@ function DayMeals({
                 )}
               </>
             )}
-            {canEdit && (
+            {canEdit && !meal.food && foodFor !== meal.id && !recipe && (
               <div className="plan-edit-actions">
-                {!meal.food && foodFor !== meal.id && !recipe && (
-                  <button
-                    type="button"
-                    className="plan-edit-switch"
-                    onClick={() => setFoodFor(meal.id)}
-                  >
-                    Alimento suelto en gramos
-                  </button>
-                )}
-                {!meal.alternative && (
-                  <button
-                    type="button"
-                    className="plan-edit-switch"
-                    aria-label={`+ y otro alimento en la comida ${i + 1} ${dayLabel}`}
-                    title="Añadir otro alimento o receta a esta comida (pollo, y arroz, y fruta)"
-                    disabled={meals.length >= MAX_MEALS}
-                    onClick={() => {
-                      const id = crypto.randomUUID();
-                      onChange((all) => {
-                        let at = all.findIndex((m) => m.id === meal.id);
-                        while (all[at + 1]?.part && all[at + 1].dayType === meal.dayType) at++;
-                        const dish: MealDraft = {
-                          id,
-                          dayType: meal.dayType,
-                          slotName: headOf(all, meal).slotName.trim() || defaultMealName(i),
-                          recipeId: null,
-                          deletedName: null,
-                          servings: '1',
-                          part: true,
-                        };
-                        return [...all.slice(0, at + 1), dish, ...all.slice(at + 1)];
-                      });
-                      setFoodFor(id);
-                    }}
-                  >
-                    + y otro alimento
-                  </button>
-                )}
-                {!meal.alternative && !meal.part && (
-                  <button
-                    type="button"
-                    className="plan-edit-switch"
-                    aria-label={`+ o bien (otra opción) para la comida ${i + 1} ${dayLabel}`}
-                    title="Añadir otra opción («o bien…»)"
-                    disabled={meals.length >= MAX_MEALS}
-                    onClick={() =>
-                      onChange((all) => {
-                        let at = all.findIndex((m) => m.id === meal.id);
-                        while (
-                          (all[at + 1]?.alternative || all[at + 1]?.part) &&
-                          all[at + 1].dayType === meal.dayType
-                        )
-                          at++;
-                        const option: MealDraft = {
-                          id: crypto.randomUUID(),
-                          dayType: meal.dayType,
-                          slotName: meal.slotName.trim() || defaultMealName(i),
-                          recipeId: null,
-                          deletedName: null,
-                          servings: '1',
-                          alternative: true,
-                        };
-                        return [...all.slice(0, at + 1), option, ...all.slice(at + 1)];
-                      })
-                    }
-                  >
-                    + o bien (otra opción)
-                  </button>
-                )}
-                {!meal.part && !meal.alternative && (
-                  <>
-                    <button
-                      type="button"
-                      className="plan-edit-switch"
-                      aria-label={`Subir la comida ${i + 1} ${dayLabel}`}
-                      disabled={i === 0}
-                      onClick={() => onChange((all) => moveMeal(all, meal, -1))}
-                    >
-                      <ArrowUp size={14} aria-hidden /> Subir
-                    </button>
-                    <button
-                      type="button"
-                      className="plan-edit-switch"
-                      aria-label={`Bajar la comida ${i + 1} ${dayLabel}`}
-                      onClick={() => onChange((all) => moveMeal(all, meal, 1))}
-                    >
-                      <ArrowDown size={14} aria-hidden /> Bajar
-                    </button>
-                  </>
-                )}
+                <button
+                  type="button"
+                  className="plan-edit-switch"
+                  onClick={() => setFoodFor(meal.id)}
+                >
+                  Alimento suelto en gramos
+                </button>
               </div>
             )}
             <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>
               {meal.food
                 ? mealDraftNutrition(meal, recipes)
-                  ? `${formatNumber(mealDraftNutrition(meal, recipes)!.kcal)} kcal${meal.alternative ? ' · no suma al día' : ''}`
+                  ? kcalLabel(mealDraftNutrition(meal, recipes)!.kcal, meal.alternative)
                   : 'Gramos entre 1 y 1000'
                 : meal.deletedName || (meal.recipeId && !recipe)
                   ? 'Receta no disponible: elige otra o quita la comida.'
                   : recipe && servings != null
-                    ? `${formatNumber(mealNutrition(recipe, servings).kcal)} kcal${meal.alternative ? ' · no suma al día' : ''}`
+                    ? kcalLabel(mealNutrition(recipe, servings).kcal, meal.alternative)
                     : servings == null
                       ? 'Raciones entre 0,25 y 10'
                       : ''}

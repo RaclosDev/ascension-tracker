@@ -168,12 +168,17 @@ export default function DashboardPage() {
         {/* What to do today leads; the numbers that explain how it is going come after. */}
         <div className="dashboard-focus">
           <aside className="dashboard-today" aria-label="Plan de hoy">
-            <TodayCard showNutrition={showNutrition} />
+            <TodayCard
+              showNutrition={showNutrition}
+              weight={
+                hasBodyTracking(settings.appModules) ? { today: todayEntry?.weight ?? null } : null
+              }
+            />
           </aside>
           <div className="dashboard-focus-main">
             {powerlifting && <PowerliftingCard />}
             {hasBodyTracking(settings.appModules) && (
-              <section className="card home-weight">
+              <section className="card home-weight" id="peso-hoy">
                 <h2>Peso</h2>
                 <p className="home-weight-facts">
                   {dashboard?.currentWeeklyAverage

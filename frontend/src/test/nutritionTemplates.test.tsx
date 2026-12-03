@@ -137,7 +137,9 @@ describe('Biblioteca de pautas', () => {
     expect(
       screen.getByRole('menuitemradio', { name: 'Receta no disponible', hidden: true }),
     ).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /Quitar la comida 1/ }));
+    // «Quitar» is in the meal's «⋮» menu.
+    fireEvent.click(screen.getByRole('button', { name: /Acciones de la comida 1/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /Quitar la comida 1/ }));
     expect(
       (screen.getByRole('button', { name: 'Guardar en biblioteca' }) as HTMLButtonElement).disabled,
     ).toBe(false);
