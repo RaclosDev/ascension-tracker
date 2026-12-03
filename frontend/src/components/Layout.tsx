@@ -45,6 +45,7 @@ import { haptics } from '@/lib/haptics';
 import { useAuth } from '../context/AuthContext';
 import { isPathEnabled } from '../lib/appModules';
 import { useCoachProfile } from '../lib/coach/api';
+import { useClientTerm } from '../lib/coach/terms';
 import {
   coachNavItems,
   coachAccountItems,
@@ -146,6 +147,7 @@ export default function Layout() {
   });
   const needsOnboarding = !loadingConfig && !configError && settings === null;
   const isCoach = useCoachProfile().data?.coach === true;
+  const clientTerm = useClientTerm(isCoach);
 
   useEffect(() => {
     if (isCoach && personalPaths.includes(location.pathname)) {
@@ -221,7 +223,11 @@ export default function Layout() {
   // Hide the sections of the modules the user switched off (Ajustes › Módulos).
   // «Entrenador» solo aparece a quien tiene activado el modo entrenador (y entonces es lo único).
   const visibleNav = isCoach
-    ? coachNavItems
+    ? coachNavItems.map((item) =>
+        item.path === '/entrenador/atletas'
+          ? { ...item, label: clientTerm.Many, shortLabel: clientTerm.Many }
+          : item,
+      )
     : navItems.filter((i) =>
         i.path === '/entrenador' ? false : isPathEnabled(i.path, settings?.appModules),
       );

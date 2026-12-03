@@ -107,7 +107,7 @@ export function LibraryInsert({
             <p className="week-panel-hint">
               {ready.length
                 ? 'Ninguna plantilla coincide con el filtro.'
-                : 'Aún no tienes plantillas listas. Guarda un programa en la biblioteca para reutilizarlo aquí.'}
+                : 'Aún no tienes plantillas listas. Guarda un bloque en la biblioteca para reutilizarlo aquí.'}
             </p>
           )}
           <ul>

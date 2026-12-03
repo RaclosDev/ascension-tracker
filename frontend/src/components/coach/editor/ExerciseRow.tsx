@@ -13,7 +13,14 @@ import {
 import type { DraggableProvided } from '@hello-pangea/dnd';
 import '../../../styles/coach-athlete.css';
 import type { PrescribedLoad, ProgramExercise, SetTarget } from '@/lib/coach/coachPrograms';
-import { effortOf, parseReps, repsText, rowsOf, withRows } from '@/lib/coach/prescription';
+import {
+  effortOf,
+  parseReps,
+  repsText,
+  rowsOf,
+  topShareText,
+  withRows,
+} from '@/lib/coach/prescription';
 import { restLabel } from '@/lib/coach/today';
 import type { WorkoutSet } from '@/lib/workout/types';
 import type { ExerciseUse } from '@/lib/coach/exerciseHistory';
@@ -65,7 +72,7 @@ function odd(rows: SetTarget[]): string | null {
   const kilos = Math.max(0, ...rows.map((row) => (row.load?.mode === 'KG' ? row.load.amount : 0)));
   const percent = Math.max(
     0,
-    ...rows.map((row) => (row.load?.mode === 'KG' ? 0 : (row.load?.amount ?? 0))),
+    ...rows.map((row) => (row.load?.mode === 'PERCENT_TM' ? row.load.amount : 0)),
   );
   const reps = Math.max(0, ...rows.map((row) => row.reps ?? 0));
   if (kilos > 400)
@@ -80,7 +87,9 @@ function odd(rows: SetTarget[]): string | null {
 function Kilos({ rows, lift, increment }: { rows: SetTarget[]; lift: Lift; increment: number }) {
   const max = usePrescribing().maxOf(lift);
   const name = { squat: 'sentadilla', bench: 'banca', deadlift: 'peso muerto' }[lift] ?? lift;
-  const percents = [...new Set(rows.flatMap((row) => (row.load ? [row.load.amount] : [])))];
+  const percents = [
+    ...new Set(rows.flatMap((row) => (row.load?.mode === 'PERCENT_TM' ? [row.load.amount] : []))),
+  ];
   if (max == null)
     return (
       <p className="set-kilos" data-missing>
@@ -385,10 +394,13 @@ export function ExerciseRow({
     if (value === undefined) return undefined;
     return scale === 'RPE' ? { rpe: value, rir: null } : { rir: value, rpe: null };
   };
-  const shape = rows.find((row) => row.load)?.load ?? null;
+  // A back-off taken from the top set has its own load; the exercise's comes from the other sets.
+  const fromTop = (row: SetTarget) => row.load?.mode === 'PERCENT_TOP';
+  const shape = rows.find((row) => row.load && !fromTop(row))?.load ?? null;
   // An empty competition lift starts in % of the athlete's TM; any load already typed decides.
   const basic = shape ? undefined : prefs.percentLiftOf(exercise.exerciseId);
-  const mode = pending?.mode ?? shape?.mode ?? (basic ? 'PERCENT_TM' : 'KG');
+  const mode = (pending?.mode ?? shape?.mode ?? (basic ? 'PERCENT_TM' : 'KG')) as
+    'KG' | 'PERCENT_TM';
   const lift = (pending?.lift ?? shape?.lift ?? basic ?? 'squat') as Lift;
   const increment = pending?.increment ?? shape?.increment ?? 2.5;
   const unit = shape?.unit ?? prefs.unitOf(exercise.exerciseId);
@@ -448,7 +460,7 @@ export function ExerciseRow({
     const keep = next.mode !== 'KG' && shape.mode !== 'KG';
     commit(
       rows.map((row) =>
-        row.load
+        row.load && !fromTop(row)
           ? {
               ...row,
               load: keep ? { ...row.load, ...next, resolvedKg: null, referenceKg: null } : null,
@@ -488,7 +500,7 @@ export function ExerciseRow({
       unit: '',
     },
     {
-      value: spread(rows.map((row) => row.load?.amount)),
+      value: spread(rows.map((row) => (fromTop(row) ? null : row.load?.amount))),
       unit: loadHeader,
     },
   ];
@@ -866,17 +878,27 @@ export function ExerciseRow({
                     onKeyDown={keys(i, 1)}
                   />
                 )}
-                <Cell
-                  cell={`${i}:2`}
-                  numeric
-                  label={`Carga de la serie ${i + 1} (${loadHeader})`}
-                  hint={HINTS[mode]}
-                  onProblem={setProblem}
-                  text={comma(row.load?.amount ?? '')}
-                  parse={numberIn(0, mode === 'KG' ? 2000 : 200, 0.25)}
-                  onCommit={(value) => edit(i, { load: value == null ? null : loadOf(value) })}
-                  onKeyDown={keys(i, 2)}
-                />
+                {fromTop(row) ? (
+                  <span
+                    className="set-from-top"
+                    title="Se calcula con el top set que haga ese día"
+                    aria-label={`Carga de la serie ${i + 1}: ${topShareText(row.load!.amount)}`}
+                  >
+                    −{comma(100 - row.load!.amount)} %
+                  </span>
+                ) : (
+                  <Cell
+                    cell={`${i}:2`}
+                    numeric
+                    label={`Carga de la serie ${i + 1} (${loadHeader})`}
+                    hint={HINTS[mode]}
+                    onProblem={setProblem}
+                    text={comma(row.load?.amount ?? '')}
+                    parse={numberIn(0, mode === 'KG' ? 2000 : 200, 0.25)}
+                    onCommit={(value) => edit(i, { load: value == null ? null : loadOf(value) })}
+                    onKeyDown={keys(i, 2)}
+                  />
+                )}
                 {versus && <PastSet set={last.sets[i]} effort={effort} index={i} />}
                 <button
                   type="button"
@@ -906,6 +928,36 @@ export function ExerciseRow({
                       </option>
                     ))}
                   </Select>
+                  {row.kind === 'BACKOFF' && rows.some((other) => other.kind === 'TOP') && (
+                    <Select
+                      className="form-input"
+                      aria-label={`Carga del back-off ${i + 1}`}
+                      value={fromTop(row) ? String(row.load!.amount) : ''}
+                      onChange={(e) =>
+                        edit(
+                          i,
+                          {
+                            load: e.target.value
+                              ? {
+                                  mode: 'PERCENT_TOP',
+                                  amount: Number(e.target.value),
+                                  unit,
+                                  increment,
+                                }
+                              : null,
+                          },
+                          false,
+                        )
+                      }
+                    >
+                      <option value="">Carga que escribo</option>
+                      {[95, 90, 85, 80, 75].map((percent) => (
+                        <option key={percent} value={percent}>
+                          Top set −{100 - percent} %
+                        </option>
+                      ))}
+                    </Select>
+                  )}
                   <input
                     className="form-input"
                     aria-label={`Nota de la serie ${i + 1}`}

@@ -111,6 +111,8 @@ export function toPrescribedDay(day: TodayDay): PrescribedDay {
           type: target.warmup ? ('warmup' as const) : ('normal' as const),
           label: target.text,
           effort: target.effort,
+          top: target.top,
+          fromTop: target.fromTop,
         };
       }),
       protocol: protocolText(e),

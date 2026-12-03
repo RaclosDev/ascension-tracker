@@ -19,15 +19,15 @@ export function ProgramPreview({ program }: { program: Program }) {
   const [picked, setPicked] = useState(weeks[0] ?? 1);
   const week = weeks.includes(picked) ? picked : (weeks[0] ?? 1);
   return (
-    <section className="pp" aria-label="Vista previa del programa">
+    <section className="pp" aria-label="Vista previa del bloque">
       <header className="pp-head">
-        <h2>{programTitle(program.name) || 'Programa sin nombre'}</h2>
+        <h2>{programTitle(program.name) || 'Sin nombre'}</h2>
         <p>
           {program.weeks} {program.weeks === 1 ? 'semana' : 'semanas'} · {program.days.length}{' '}
           {program.days.length === 1 ? 'sesión' : 'sesiones'}
         </p>
         {weeks.length > 1 && (
-          <div className="pp-weeks" role="group" aria-label="Semana del programa">
+          <div className="pp-weeks" role="group" aria-label="Semana del bloque">
             {weeks.map((n) => (
               <button
                 key={n}

@@ -44,7 +44,7 @@ export const SETTINGS_SECTIONS = [
     id: 'macros',
     group: 'Nutrición',
     label: 'Macros',
-    hint: 'Calorías, proteína, grasa y carbohidratos',
+    hint: 'Calorías, proteína, grasa e hidratos',
     icon: Scale,
   },
   {

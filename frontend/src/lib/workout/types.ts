@@ -125,6 +125,8 @@ export interface ActiveWorkout {
       repsMax?: number | null;
       varies: boolean;
       effort?: { kind: string; value: number } | null;
+      top?: boolean;
+      fromTop?: { percent: number; increment: number } | null;
     }
   >;
   /** Seconds of rest the coach prescribed, per exercise row. */

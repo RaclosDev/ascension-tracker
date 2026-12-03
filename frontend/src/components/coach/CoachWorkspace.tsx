@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { UserPlus } from 'lucide-react';
 import { useCoachProfile } from '../../lib/coach/api';
+import { useClientTerm } from '../../lib/coach/terms';
 import { usePageTitle } from '../../hooks/usePageTitle';
 import { ActivateCoach } from './ActivateCoach';
 import { InviteDialog } from './CoachInvitations';
@@ -55,6 +56,7 @@ export function CoachPageHeader({
 
 export function InviteClientButton() {
   const [open, setOpen] = useState(false);
+  const term = useClientTerm();
   return (
     <>
       <button
@@ -63,7 +65,7 @@ export function InviteClientButton() {
         type="button"
         onClick={() => setOpen(true)}
       >
-        <UserPlus size={16} aria-hidden /> Invitar atleta
+        <UserPlus size={16} aria-hidden /> Invitar {term.one}
       </button>
       <InviteDialog open={open} onOpenChange={setOpen} />
     </>

@@ -47,6 +47,25 @@ class CoachSettingsIntegrationTest {
     }
 
     @Test
+    void specialtyTermAndMarginAreSavedAndKeptWhenNotSent() throws Exception {
+        String owner = coach();
+        String withProfile = body(0, 3).replace("\"version\":0", "\"version\":0,\"specialty\":\"NUTRITION\",\"clientTerm\":\"PACIENTE\",\"kcalMargin\":15");
+        mvc.perform(as(put("/api/coach/settings"), owner).contentType("application/json").content(withProfile))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.specialty").value("NUTRITION"))
+                .andExpect(jsonPath("$.clientTerm").value("PACIENTE"))
+                .andExpect(jsonPath("$.kcalMargin").value(15));
+        mvc.perform(as(put("/api/coach/settings"), owner).contentType("application/json").content(body(1, 3)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.specialty").value("NUTRITION"))
+                .andExpect(jsonPath("$.clientTerm").value("PACIENTE"))
+                .andExpect(jsonPath("$.kcalMargin").value(15));
+        String wrong = body(2, 3).replace("\"version\":2", "\"version\":2,\"kcalMargin\":50");
+        mvc.perform(as(put("/api/coach/settings"), owner).contentType("application/json").content(wrong))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void invitationKeepsItsAgendaAfterDefaultsChangeAndUsesProfessionalIdentity() throws Exception {
         String owner = coach();
         String client = user();

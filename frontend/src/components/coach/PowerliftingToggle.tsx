@@ -1,10 +1,14 @@
 import toast from 'react-hot-toast';
 import { apiErrorMessage } from '@/lib/coach/api';
 import { usePowerProfile, useSavePowerProfile } from '@/lib/coach/powerlifting';
+import { useShowsStrength } from '@/lib/coach/terms';
 
 export function PowerliftingToggle({ linkId, canEdit }: { linkId: string; canEdit: boolean }) {
   const profile = usePowerProfile(linkId);
   const save = useSavePowerProfile(linkId);
+  const strength = useShowsStrength();
+  // A nutrition or weight-loss coach does not see it, unless it is already on for this athlete.
+  if (!strength && profile.data?.profile.enabled !== true) return null;
   return (
     <section className="card">
       <h2>Especialidad</h2>

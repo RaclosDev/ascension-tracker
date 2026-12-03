@@ -715,7 +715,7 @@ export function WeekEditor({
               onClick={async () => {
                 if (!lastWeek) return;
                 if (!lastWeek.days.length) {
-                  setError('El programa anterior no contiene sesiones para esa semana.');
+                  setError('El bloque anterior no contiene sesiones para esa semana.');
                   return;
                 }
                 if (

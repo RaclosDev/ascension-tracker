@@ -54,6 +54,9 @@ public class PrescriptionService {
     private static Load resolve(Load load, tools.jackson.databind.JsonNode maxes) {
         if (load == null) return null;
         if ("KG".equals(load.mode())) return new Load("KG", load.amount(), load.unit(), null, null, null, load.amount(), null);
+        // A share of the top set the athlete lifts that day: their app works out the kilos once it is logged.
+        if ("PERCENT_TOP".equals(load.mode())) return new Load(load.mode(), load.amount(), load.unit(), null,
+                load.increment() == null ? new BigDecimal("2.5") : load.increment(), null, null, null);
         if (load.lift() == null || !maxes.path(load.lift()).isNumber() || maxes.path(load.lift()).asDouble() <= 0)
             throw new InvalidInputException("Falta el training max de " + liftName(load.lift())
                     + ": ponlo en Powerlifting › Resumen (se activa en Ajustes del atleta › Especialidad) antes de publicar porcentajes.");
@@ -82,5 +85,8 @@ public class PrescriptionService {
     private static void validateLoad(Load load) {
         if (load != null && "PERCENT_TM".equals(load.mode()) && (load.lift() == null || load.amount().compareTo(new BigDecimal("200")) > 0))
             throw new InvalidInputException("El porcentaje de TM necesita un básico y un valor entre 0 y 200.");
+        if (load != null && "PERCENT_TOP".equals(load.mode())
+                && (load.amount().compareTo(new BigDecimal("50")) < 0 || load.amount().compareTo(new BigDecimal("100")) > 0))
+            throw new InvalidInputException("El back-off se pauta entre el 50 y el 100 % del top set.");
     }
 }

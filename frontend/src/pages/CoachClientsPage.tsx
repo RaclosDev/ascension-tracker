@@ -33,6 +33,7 @@ import { useFormerClients } from '../lib/coach/api';
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
 import { ClientAvatar } from '../components/coach/ClientAvatar';
 import { RosterWeek } from '../components/coach/RosterWeek';
+import { useClientTerm } from '../lib/coach/terms';
 import { SegmentedControl } from '../components/ui/segmented-control';
 import '../styles/coach-roster.css';
 import { Select } from '@/components/ui/select';
@@ -73,7 +74,7 @@ const STATE_FILTERS: Filter[] = [
   },
   {
     value: 'noProgram',
-    label: 'Sin programa',
+    label: 'Sin bloque',
     matches: (r) => !!r.status?.signals.some((s) => s.reason === 'NO_PROGRAM'),
   },
   { value: 'setup', label: 'Incorporación', matches: (r) => !r.link.setup?.reviewed },
@@ -213,6 +214,7 @@ function Clients() {
     );
   };
   const weekView = params.get('vista') === 'semana';
+  const term = useClientTerm();
   const listQuery = params.toString();
   const href = (linkId: string, section?: string) =>
     `${clientHref(linkId, section)}${section ? '&' : '?'}lista=${encodeURIComponent(listQuery)}`;
@@ -222,7 +224,7 @@ function Clients() {
 
   return (
     <>
-      <CoachPageHeader title="Atletas">
+      <CoachPageHeader title={term.Many}>
         {rows.length > 0 && (
           <SegmentedControl
             className="roster-view-toggle"

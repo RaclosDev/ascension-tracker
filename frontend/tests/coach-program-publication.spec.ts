@@ -31,7 +31,7 @@ for (const width of [390, 1440]) {
 
     await page.goto('/entrenador/programas');
     await expect(page.getByRole('heading', { name: 'Biblioteca', exact: true })).toBeVisible();
-    await page.getByRole('link', { name: 'Nuevo programa', exact: true }).click();
+    await page.getByRole('link', { name: 'Nuevo bloque', exact: true }).click();
     await page.getByLabel('Nombre', { exact: true }).fill('Fuerza · bloque inicial');
     const monday = page.getByRole('button', { name: 'Añadir entrenamiento el lunes' });
     // On a phone the floating nav covers the bottom of the screen.
@@ -50,7 +50,7 @@ for (const width of [390, 1440]) {
       page.getByRole('button', { name: 'Guardar borrador', exact: true }),
     ).toBeDisabled();
     await page.getByRole('button', { name: 'Vista previa', exact: true }).click();
-    await expect(page.getByRole('region', { name: 'Vista previa del programa' })).toContainText(
+    await expect(page.getByRole('region', { name: 'Vista previa del bloque' })).toContainText(
       'Press de Banca Plano',
     );
     await page.screenshot({ path: info.outputPath('program-preview.png'), fullPage: true });

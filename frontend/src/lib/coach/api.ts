@@ -107,7 +107,7 @@ export const PERMISSION_LABELS: Record<keyof CoachPermissions, { title: string; 
     training: { title: 'Entrenamiento', detail: 'Entrenamientos registrados y estadísticas.' },
     editTraining: {
       title: 'Pautar entrenamiento',
-      detail: 'Asignarte programas de entrenamiento. Nunca cambia lo que registras.',
+      detail: 'Asignarte bloques de entrenamiento. Nunca cambia lo que registras.',
     },
     nutrition: {
       title: 'Nutrición',
@@ -128,14 +128,14 @@ const ACTION_LABELS: Record<string, string> = {
   EDIT_POWERLIFTING: 'Editar powerlifting',
   VIEW_NUTRITION: 'Comidas',
   VIEW_TARGETS: 'Objetivos de nutrición',
-  VIEW_PROGRAMS: 'Programas asignados',
+  VIEW_PROGRAMS: 'Bloques asignados',
   VIEW_CHECKINS: 'Seguimientos',
   VIEW_PHOTOS: 'Fotos de progreso',
   EDIT_TRAINING: 'Editar entrenamiento',
   EDIT_NUTRITION: 'Editar nutrición',
   COMMENT_WORKOUT: 'Comentar entrenamiento',
   COMMENT_DAY: 'Comentar un día',
-  ASSIGN_PROGRAM: 'Asignar programa',
+  ASSIGN_PROGRAM: 'Asignar bloque',
   SET_NUTRITION_PLAN: 'Pautar nutrición',
 };
 

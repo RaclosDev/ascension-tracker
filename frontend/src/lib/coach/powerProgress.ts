@@ -31,7 +31,13 @@ export function powerProgress(
     }
     const summarize = (entries: typeof rows) => {
       const rpes = entries.flatMap((s) => (s.rpe === null ? [] : [s.rpe]));
+      const e1rms = entries.flatMap((s) => {
+        const e1rm = estimateOneRepMax(s.weight, s.reps);
+        return e1rm === null ? [] : [Math.round(e1rm * 2) / 2];
+      });
       return {
+        /** The best estimated 1RM of these sets, or null without any of 1 to 10 reps. */
+        e1rm: e1rms.length ? Math.max(...e1rms) : null,
         sets: entries.length,
         reps: entries.reduce((sum, s) => sum + s.reps, 0),
         volume: entries.reduce((sum, s) => sum + s.weight * s.reps, 0),

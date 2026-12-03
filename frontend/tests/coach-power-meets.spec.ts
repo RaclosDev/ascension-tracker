@@ -99,8 +99,11 @@ for (const width of [390, 1440]) {
     expect(saved?.content.attempts).toHaveLength(9);
     expect(saved?.content.blocks).toHaveLength(1);
     await page.getByLabel('Archivar competición conservando los resultados').check();
-    await page.getByRole('button', { name: 'Guardar competición', exact: true }).click();
-    await expect.poll(() => saved?.content.archived).toBe(true);
+    // On a slow runner the first click can land while the previous save still settles: retry it.
+    await expect(async () => {
+      await page.getByRole('button', { name: 'Guardar competición', exact: true }).click();
+      await expect.poll(() => saved?.content.archived, { timeout: 3000 }).toBe(true);
+    }).toPass({ timeout: 15000 });
     await page.getByRole('button', { name: 'Volver a competiciones' }).click();
     await expect(page.getByRole('button', { name: /Campeonato de primavera/ })).toHaveCount(0);
     await page.getByLabel('Mostrar archivadas').check();

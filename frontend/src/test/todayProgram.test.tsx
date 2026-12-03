@@ -25,7 +25,7 @@ import {
   toPrescribedDay,
   type TodayPlan,
 } from '../lib/coach/today';
-import { programOrigin, useWorkoutStore } from '../lib/workout/store';
+import { backOffKilos, programOrigin, useWorkoutStore } from '../lib/workout/store';
 import type { ProgramExercise } from '../lib/coach/coachPrograms';
 
 const mockedApi = vi.mocked(api);
@@ -193,6 +193,58 @@ describe('Hoy: programa pautado', () => {
     expect(record.programOrigin).toBe('PRESCRIBED_MODIFIED');
 
     expect(programOrigin([{ exerciseId: 'a', sets: 1 }], [])).toBe('PRESCRIBED_MODIFIED');
+  });
+
+  it('fills the back-offs from the top set the athlete lifts, until they type their own', () => {
+    const topAndBack: ProgramExercise = {
+      ...bench,
+      sets: 3,
+      prescription: {
+        load: null,
+        sets: [
+          {
+            kind: 'TOP',
+            reps: 3,
+            rpe: 8,
+            rir: null,
+            load: { mode: 'KG', amount: 140, unit: 'TOTAL' },
+          },
+          ...[0, 1].map(() => ({
+            kind: 'BACKOFF' as const,
+            reps: 5,
+            rpe: null,
+            rir: null,
+            load: {
+              mode: 'PERCENT_TOP' as const,
+              amount: 90,
+              unit: 'TOTAL' as const,
+              increment: 2.5,
+            },
+          })),
+        ],
+      },
+    };
+    const day = toPrescribedDay(plan({ day: { ...plan().day!, exercises: [topAndBack] } }).day!);
+    expect(day.exercises[0].targets![1].label).toContain('top set −10 %');
+    useWorkoutStore.getState().startFromProgramDay(day);
+    const ex = useWorkoutStore.getState().active!.exercises[0];
+    expect(ex.sets.map((s) => s.weight)).toEqual(['140', '', '']);
+
+    useWorkoutStore.getState().updateSet(ex.id, ex.sets[0].id, { weight: '150' });
+    expect(useWorkoutStore.getState().active!.exercises[0].sets.map((s) => s.weight)).toEqual([
+      '150',
+      '135',
+      '135',
+    ]);
+    // The athlete's own kilos on a back-off stay when the top set changes again.
+    useWorkoutStore.getState().updateSet(ex.id, ex.sets[2].id, { weight: '130' });
+    useWorkoutStore.getState().updateSet(ex.id, ex.sets[0].id, { weight: '145' });
+    expect(useWorkoutStore.getState().active!.exercises[0].sets.map((s) => s.weight)).toEqual([
+      '145',
+      '130',
+      '130',
+    ]);
+    expect(backOffKilos('', { percent: 90, increment: 2.5 })).toBe('');
   });
 
   it('keeps an own workout unlinked', () => {

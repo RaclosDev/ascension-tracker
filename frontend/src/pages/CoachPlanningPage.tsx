@@ -40,8 +40,8 @@ const TABS = [
   },
   {
     id: 'programas',
-    label: 'Programas',
-    create: 'Nuevo programa',
+    label: 'Bloques',
+    create: 'Nuevo bloque',
     to: '/entrenador/programas/nuevo',
   },
   { id: 'nutricion', label: 'Nutrición', create: 'Nueva pauta', to: '/entrenador/pautas/nueva' },
@@ -52,7 +52,7 @@ type TabId = (typeof TABS)[number]['id'];
 const EMPTY: Record<TabId, string> = {
   sesiones: 'Aún no has guardado ninguna sesión suelta.',
   semanas: 'Aún no has guardado ninguna semana.',
-  programas: 'Aún no has guardado ningún programa.',
+  programas: 'Aún no has guardado ningún bloque.',
   nutricion: 'Aún no has guardado ninguna pauta de nutrición.',
   recetas: 'Aún no has guardado ninguna receta.',
 };
@@ -128,7 +128,7 @@ function ApplyDialog({ applying, onClose }: { applying: Applying; onClose: () =>
       </header>
       <p>
         {training
-          ? 'Elige al atleta. Verás el programa antes de asignarlo y podrás fijar la fecha de inicio.'
+          ? 'Elige al atleta. Lo verás antes de asignarlo y podrás fijar la fecha de inicio.'
           : 'Elige al atleta. Se abrirá su nutrición para cargar esta pauta y ajustarla antes de publicar.'}
       </p>
       {clients.isLoading ? (

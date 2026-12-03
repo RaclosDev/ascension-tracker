@@ -1,4 +1,5 @@
 import '../styles/coach-quick-view.css';
+import { useProfessionalSettings } from '../lib/coach/professionalSettings';
 import { Suspense } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
@@ -84,9 +85,14 @@ function AthleteSections({ link }: { link: CoachClient }) {
   const { sectionHref, recordHref, viewHref } = useAthleteLinks(linkId);
   const views = useAthleteViews(link);
   // Planning is where a coach spends the time; the summary covers athletes without that permission.
+  // A nutrition coach lands on the food; anyone else on the planning.
+  const nutritionFirst = useProfessionalSettings().data?.specialty === 'NUTRITION';
   const asked =
     params.get('seccion') ??
-    ['semana', 'nutricion', 'progreso'].find((id) => views.has(id) && !views.locked(id)) ??
+    (nutritionFirst
+      ? ['nutricion', 'semana', 'progreso']
+      : ['semana', 'nutricion', 'progreso']
+    ).find((id) => views.has(id) && !views.locked(id)) ??
     'progreso';
   // The summary now opens inside Progreso; old links keep working.
   const section = asked === 'resumen' ? 'metricas' : asked;

@@ -14,6 +14,7 @@ import {
 } from '../../lib/coach/professionalSettings';
 import { QueryErrorNotice } from '../QueryErrorNotice';
 import { Select } from '@/components/ui/select';
+import { SPECIALTIES, type ClientTerm } from '../../lib/coach/terms';
 
 export type ProfessionalSection = 'perfil' | 'incorporaciones' | 'pautar';
 const TITLES: Record<ProfessionalSection, string> = {
@@ -116,6 +117,38 @@ function SettingsForm({
             onChange={(e) => set({ presentation: e.target.value })}
             placeholder="Qué trabajáis juntos y cómo te organizas."
           />
+        </label>
+        <label className="flex flex-col gap-1">
+          Tu especialidad
+          <Select
+            value={value.specialty ?? ''}
+            onChange={(e) => {
+              const chosen = SPECIALTIES.find((s) => s.value === e.target.value);
+              if (chosen) set({ specialty: chosen.value, services: chosen.services });
+            }}
+          >
+            {!value.specialty && <option value="">Sin elegir</option>}
+            {SPECIALTIES.map((s) => (
+              <option key={s.value} value={s.value}>
+                {s.label}
+              </option>
+            ))}
+          </Select>
+          <small className="coach-description">
+            Esconde lo que no usas (las herramientas de fuerza, si no haces fuerza) y propone los
+            servicios de las invitaciones. Con cada persona puedes cambiarlo en sus ajustes.
+          </small>
+        </label>
+        <label className="flex flex-col gap-1">
+          Cómo llamas a las personas que llevas
+          <Select
+            value={value.clientTerm ?? 'ATLETA'}
+            onChange={(e) => set({ clientTerm: e.target.value as ClientTerm })}
+          >
+            <option value="ATLETA">Atletas</option>
+            <option value="CLIENTE">Clientes</option>
+            <option value="PACIENTE">Pacientes</option>
+          </Select>
         </label>
         <label className="flex items-center gap-3 min-h-11">
           <input

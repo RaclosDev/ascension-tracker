@@ -73,7 +73,7 @@ export function WeekReview({
               <div className="cal-day-main">
                 <h3 className="week-review-label">Pautado y registrado</h3>
                 {visible.length === 0 && (
-                  <p className="week-panel-hint">No hay programa para esta semana.</p>
+                  <p className="week-panel-hint">No hay nada pautado esta semana.</p>
                 )}
                 {visible.map((a) => (
                   <ProgramSessions
@@ -93,7 +93,7 @@ export function WeekReview({
               <div className="cal-day-main">
                 <h3 className="week-review-label">Pautado y registrado</h3>
                 {relevant.length === 0 && (
-                  <p className="week-panel-hint">No hay programa para esta semana.</p>
+                  <p className="week-panel-hint">No hay nada pautado esta semana.</p>
                 )}
                 {visible.map((a) => (
                   <div key={a.id}>
@@ -109,7 +109,7 @@ export function WeekReview({
                 {previous.length > 0 && (
                   <details className="border-t pt-3">
                     <summary className="cursor-pointer min-h-11">
-                      Programas anteriores de esta semana ({previous.length})
+                      Bloques anteriores de esta semana ({previous.length})
                     </summary>
                     <div className="flex flex-col gap-4 pt-3">
                       {previous.map((a) => (

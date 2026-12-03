@@ -150,9 +150,9 @@ export default function ProgramsSection({
                 onClick={async () => {
                   if (
                     !(await confirmAction({
-                      title: 'Terminar programa',
+                      title: 'Terminar bloque',
                       description: `¿Terminar «${a.programName}»? Tu atleta conserva su copia.`,
-                      confirmLabel: 'Terminar programa',
+                      confirmLabel: 'Terminar bloque',
                       destructive: true,
                     }))
                   )
@@ -179,9 +179,9 @@ export default function ProgramsSection({
     if (
       active &&
       !(await confirmAction({
-        title: 'Sustituir programa del atleta',
-        description: `«${active.programName}» continuará hasta el ${formatCoachDate(startDate)}. Si ya hay una versión para esa fecha, se sustituirá. Los entrenamientos registrados se conservan. ¿Asignar el nuevo programa?`,
-        confirmLabel: 'Asignar programa',
+        title: 'Sustituir el bloque en curso',
+        description: `«${active.programName}» continuará hasta el ${formatCoachDate(startDate)}. Si ya hay una versión para esa fecha, se sustituirá. Los entrenamientos registrados se conservan. ¿Asignar el nuevo bloque?`,
+        confirmLabel: 'Asignar bloque',
         destructive: false,
       }))
     )
@@ -192,11 +192,11 @@ export default function ProgramsSection({
         onSuccess: () => {
           setProgramId('');
           setFailure(null);
-          toast.success('Programa asignado');
+          toast.success('Bloque asignado');
         },
         onError: (e) => {
           // Next to the button, not only in a toast that may go unseen.
-          setFailure(apiErrorMessage(e, 'No se pudo asignar el programa'));
+          setFailure(apiErrorMessage(e, 'No se pudo asignar el bloque'));
           void selected.refetch();
         },
       },
@@ -210,7 +210,7 @@ export default function ProgramsSection({
       aria-expanded={showHistory}
       onClick={() => setShowHistory(!showHistory)}
     >
-      {showHistory ? 'Ocultar programas anteriores' : 'Ver programas anteriores'}
+      {showHistory ? 'Ocultar bloques anteriores' : 'Ver bloques anteriores'}
     </button>
   );
   return (
@@ -219,12 +219,12 @@ export default function ProgramsSection({
         <section className="card pg-card" aria-labelledby="pg-library-title">
           <header className="pg-head">
             <h2 id="pg-library-title">
-              <Library size={16} aria-hidden /> Programas de tu biblioteca
+              <Library size={16} aria-hidden /> Bloques de tu biblioteca
             </h2>
             {historyToggle}
           </header>
           <p className="pg-hint">
-            Un programa es la base: cada semana se abre ya rellena en{' '}
+            Un bloque es la base: cada semana se abre ya rellena en{' '}
             <Link className="pg-link" to={sectionHref('semana')}>
               Planificación
             </Link>
@@ -239,8 +239,8 @@ export default function ProgramsSection({
           {assignments.data && fromLibrary.length === 0 && (
             <p className="pg-empty">
               {programs.length === 0
-                ? 'No sigue ningún programa: sus semanas se pautan una a una en Planificación. Asígnale uno solo si quieres que las próximas se rellenen solas.'
-                : 'Ningún programa de tu biblioteca en marcha.'}
+                ? 'No sigue ningún bloque: sus semanas se pautan una a una en Planificación. Asígnale uno solo si quieres que las próximas se rellenen solas.'
+                : 'Ningún bloque de tu biblioteca en marcha.'}
             </p>
           )}
           {fromLibrary.length > 0 && <ul className="pg-list">{fromLibrary.map(row)}</ul>}
@@ -248,11 +248,11 @@ export default function ProgramsSection({
       </div>
       <aside className="card pg-card pg-assign" aria-labelledby="pg-assign-title">
         <header className="pg-head">
-          <h2 id="pg-assign-title">Asignar un programa de tu biblioteca</h2>
+          <h2 id="pg-assign-title">Asignar un bloque de tu biblioteca</h2>
         </header>
         {!canAssign && (
           <p className="pg-hint">
-            Para asignarle programas, tu atleta tiene que darte el permiso «Pautar entrenamiento» en
+            Para asignarle bloques, tu atleta tiene que darte el permiso «Pautar entrenamiento» en
             sus ajustes.
           </p>
         )}
@@ -270,20 +270,20 @@ export default function ProgramsSection({
         )}
         {canAssign && library.data && ready.length === 0 && (
           <p className="pg-hint">
-            Prepara un programa y márcalo como listo en tu{' '}
+            Prepara un bloque y márcalo como listo en tu{' '}
             <Link to="/entrenador/planificacion?pestana=programas">biblioteca</Link> para asignarlo.
           </p>
         )}
         {canAssign && ready.length > 0 && (
           <div className="pg-form">
             <label>
-              Programa
+              Bloque
               <Select
                 className="form-input min-h-11"
                 value={programId}
                 onChange={(e) => setProgramId(e.target.value)}
               >
-                <option value="">Elige un programa</option>
+                <option value="">Elige un bloque</option>
                 {ready.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name}
@@ -321,7 +321,7 @@ export default function ProgramsSection({
             </button>
             {programId && missingMax.length > 0 && (
               <p role="alert" className="pg-warn">
-                Este programa pauta en porcentajes y falta su training max de{' '}
+                Este bloque pauta en porcentajes y falta su training max de{' '}
                 {missingMax.map((lift) => LIFT_NAMES[lift] ?? lift).join(', ')}. Ponlo en{' '}
                 <Link
                   className="pg-link"
@@ -357,14 +357,14 @@ export default function ProgramsSection({
             {selected.data && (
               <>
                 <p className="pg-hint">
-                  Se publicará una copia de este programa solo para este atleta, con inicio el{' '}
+                  Se publicará una copia de este bloque solo para este atleta, con inicio el{' '}
                   {formatCoachDate(startDate)}.{' '}
-                  {active && 'El programa actual continúa hasta esa fecha.'} Los registros
-                  anteriores se conservan. La vista previa está debajo.
+                  {active && 'El bloque actual continúa hasta esa fecha.'} Los registros anteriores
+                  se conservan. La vista previa está debajo.
                 </p>
                 {selected.data.status === 'DRAFT' && (
                   <p role="alert">
-                    Este programa ha vuelto a borrador. Márcalo como listo antes de asignarlo.
+                    Este bloque ha vuelto a borrador. Márcalo como listo antes de asignarlo.
                   </p>
                 )}
               </>

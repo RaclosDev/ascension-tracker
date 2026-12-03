@@ -16,6 +16,7 @@ import {
 } from '../../lib/coach/weekReview';
 import { formatNumber } from '../../utils/formatNumber';
 import { ClientAvatar } from './ClientAvatar';
+import { useClientTerm } from '../../lib/coach/terms';
 import { QueryErrorNotice } from '../QueryErrorNotice';
 import {
   Dialog,
@@ -48,6 +49,7 @@ export function RosterWeek({
   href: (linkId: string) => string;
 }) {
   const [start, setStart] = useState<string | null>(null);
+  const term = useClientTerm();
   const review = useWeekReview(start);
   const [writing, setWriting] = useState<{ row: ReviewRow; client: CoachClient } | null>(null);
   const byId = new Map(clients.map((c) => [c.linkId, c]));
@@ -105,7 +107,7 @@ export function RosterWeek({
             <caption className="sr-only">Semana de cada atleta, de peor a mejor</caption>
             <thead>
               <tr>
-                <th scope="col">Atleta</th>
+                <th scope="col">{term.One}</th>
                 <th scope="col">Por qué</th>
                 {shows.weight && <th scope="col">Peso</th>}
                 {shows.steps && <th scope="col">Pasos</th>}

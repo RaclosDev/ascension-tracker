@@ -22,7 +22,8 @@ export interface ProgramExercise {
 }
 
 export interface PrescribedLoad {
-  mode: 'KG' | 'PERCENT_TM';
+  /** PERCENT_TOP: a share of the top set the athlete lifts that day, for back-offs. */
+  mode: 'KG' | 'PERCENT_TM' | 'PERCENT_TOP';
   amount: number;
   unit: 'TOTAL' | 'EACH';
   lift?: 'squat' | 'bench' | 'deadlift' | null;
@@ -178,7 +179,7 @@ export function moveItem<T>(items: T[], from: number, to: number): T[] {
 /** Problems the backend would reject, in Spanish, so the coach sees them before saving. */
 export function programProblems(program: Program): string[] {
   const problems: string[] = [];
-  if (!program.name.trim()) problems.push('El programa necesita un nombre.');
+  if (!program.name.trim()) problems.push('Ponle un nombre.');
   for (const day of program.days) {
     const where = `Semana ${day.week}, ${WEEKDAY_LABELS[day.dayIndex - 1]}`;
     if (!day.name.trim()) problems.push(`${where}: el día necesita un nombre.`);

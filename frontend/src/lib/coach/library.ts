@@ -13,7 +13,7 @@ export interface LibraryItem {
   used?: boolean;
 }
 export const CATEGORIES = {
-  PROGRAM: 'Programa',
+  PROGRAM: 'Bloque',
   WEEK: 'Semana',
   SESSION: 'Sesión',
   BLOCK: 'Bloque',

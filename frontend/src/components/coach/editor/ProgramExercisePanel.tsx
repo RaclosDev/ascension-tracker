@@ -113,7 +113,7 @@ export function ProgramExercisePanel({
   const shown = ranked.slice(0, SHOWN);
 
   return (
-    <aside className="ex-panel program-ex-panel" aria-label="Ejercicios para el programa">
+    <aside className="ex-panel program-ex-panel" aria-label="Ejercicios para el bloque">
       <h3 className="sr-only">Añadir ejercicios</h3>
       <label className="program-ex-target">
         <span>Añadir a</span>
@@ -144,8 +144,8 @@ export function ProgramExercisePanel({
         />
       </fieldset>
       {shown.length > 0 ? (
-        <section className="ex-group" aria-label="Los que más usas en tus programas">
-          <h4>Los que más usas en tus programas</h4>
+        <section className="ex-group" aria-label="Los que más usas en tus bloques">
+          <h4>Los que más usas en tus bloques</h4>
           <ul>
             {shown.map((use) => {
               const info = names.get(use.id);
