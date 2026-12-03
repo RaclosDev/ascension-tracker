@@ -153,9 +153,9 @@ export function TrackingLadder({ weeks, metrics, onOpenDay, stepGoal }: Props) {
                 {m === 'steps' && stepGoal ? <small> de {count(stepGoal)}</small> : null}
                 {/* Only the days with something logged count: say how many, so a low figure reads right. */}
                 {m === 'calories' && average(m, thisWeek) !== null && (
-                  <small>
-                    {' '}
-                    · {logged(thisWeek)} {logged(thisWeek) === 1 ? 'día' : 'días'} anotados
+                  <small className="wk-stats-note">
+                    media de {logged(thisWeek)}{' '}
+                    {logged(thisWeek) === 1 ? 'día anotado' : 'días anotados'}
                   </small>
                 )}
               </dd>

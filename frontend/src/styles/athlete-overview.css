@@ -25,6 +25,16 @@
 .wk-hero.hv-stack .wk-stats dd {
   font-size: 1.6rem;
 }
+/* What a figure counts, small under it, never on its line. */
+.wk-hero.hv-stack .wk-stats dd .wk-stats-note {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-main);
+  font-size: var(--fs-micro);
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--text-secondary);
+}
 @media (min-width: 1025px) {
   .wk-hero.hv-goal-hero {
     grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
@@ -366,6 +376,24 @@ button.tv-step:focus-visible {
   }
   .tv-day-value:is([data-metric='steps'], [data-metric='calories']) {
     font-size: max(10px, min(var(--fs), 27cqi));
+  }
+}
+/* A phone shows the figure of the chosen tab only, with its bar; the others are in their own tabs. */
+@media (max-width: 480px) {
+  .tv-ladder:not([data-metrics='1']) .tv-step {
+    grid-template-columns: 44px minmax(0, 1fr) 76px 16px;
+    gap: 10px;
+  }
+  .tv-ladder:not([data-metrics='1']) .tv-step-track {
+    display: block;
+  }
+  .tv-ladder .tv-step-figs ~ .tv-step-figs,
+  .tv-ladder .tv-day-value + .tv-day-value {
+    display: none;
+  }
+  .tv-ladder:not([data-metrics='1']) .tv-step .tv-step-figs em {
+    display: inline;
+    margin-left: 3px;
   }
 }
 @media (max-width: 480px) {

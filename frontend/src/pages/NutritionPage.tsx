@@ -220,7 +220,7 @@ export default function NutritionPage() {
                 <div className="pb-16 min-[1025px]:pb-8">
                   {/* Under the plan the log reads as what it is: what was eaten, to edit or add to. */}
                   {macros.coachName && (
-                    <h2 className="nutri-log-title">
+                    <h2 className="card-title nutri-log-title">
                       Lo que has anotado
                       <small>Edita una comida o añade algo fuera de la pauta</small>
                     </h2>

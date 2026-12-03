@@ -298,11 +298,12 @@ function PowerForm({
   );
 }
 
+/** «2 dic», with the year only when it is not this one: a mark's date stays on one line. */
 const shortDate = (iso: string) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString('es-ES', {
     day: 'numeric',
     month: 'short',
-    year: 'numeric',
+    ...(iso.slice(0, 4) === String(new Date().getFullYear()) ? {} : { year: 'numeric' }),
   });
 
 /** La suma de los récords frente al objetivo de la próxima competición. */

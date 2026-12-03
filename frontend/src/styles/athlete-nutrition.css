@@ -303,19 +303,24 @@
 .nutri-log-title {
   display: grid;
   gap: 2px;
-  margin: 8px 4px 12px;
-  font-family: var(--font-main);
-  font-size: var(--fs-body);
-  letter-spacing: 0;
-  text-transform: none;
-  font-weight: 700;
+  margin: 24px 4px 12px;
   color: var(--text-primary);
 }
 .nutri-log-title small {
+  font-family: var(--font-main);
   font-size: var(--fs-meta);
+  letter-spacing: 0;
+  text-transform: none;
   font-weight: 400;
   color: var(--text-secondary);
 }
 .nutri-log-title::after {
   content: none;
+}
+
+/* On a phone with a coach's plan the plan is what to see next: the kcal split gives way to it. */
+@media (max-width: 639px) {
+  body:has(.planned-card) .day-split {
+    display: none;
+  }
 }

@@ -301,6 +301,12 @@
 .athlete-group:not([data-current]) .athlete-subtabs {
   display: none;
 }
+/* In the phone's single row the open group is its own tabs: its name beside them read as one more. */
+@media (max-width: 1023px) {
+  .athlete-nav .athlete-group-link[aria-current='true'] {
+    display: none;
+  }
+}
 .athlete-nav a {
   display: inline-flex;
   flex: none;
@@ -1745,8 +1751,11 @@
     display: none;
   }
   /* A phone's seven cells carry the kcal and the coloured mark; protein is in the day below. */
-  .diary-day-kcal {
-    font-size: 1.15rem;
+  /* The body face at a small size: condensed figures in cells this narrow run into each other. */
+  .coach-workspace.coach-page .diary-day .diary-day-kcal {
+    font-family: var(--font-main);
+    font-size: 0.8rem;
+    font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
   .diary-day-protein {
@@ -2771,11 +2780,19 @@
   border: 0;
   background: none;
   font: inherit;
-  font-weight: 600;
-  color: var(--text-primary);
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  font-weight: 500;
+  color: var(--text-secondary);
   cursor: pointer;
+}
+/* A quiet action with its icon, not a bare underlined word: it reads as a button you can find. */
+.athlete-review-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.athlete-review-toggle:hover,
+.athlete-review-toggle:focus-visible {
+  color: var(--text-primary);
 }
 .athlete-review-toggle:disabled {
   opacity: 0.5;
@@ -5714,6 +5731,16 @@
 }
 .plan-edit-food .plan-edit-switch {
   margin-left: 0;
+}
+/* On a desktop the facts take a fixed column, so every name box ends at the same edge. */
+@media (min-width: 1024px) {
+  .plan-edit-food {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 11.5rem auto;
+  }
+  .plan-edit-food small {
+    text-align: right;
+  }
 }
 .plan-edit-actions {
   display: flex;
