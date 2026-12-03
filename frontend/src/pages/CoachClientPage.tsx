@@ -86,15 +86,17 @@ function AthleteSections({ link }: { link: CoachClient }) {
   const { sectionHref, recordHref, viewHref } = useAthleteLinks(linkId);
   const views = useAthleteViews(link);
   // Planning is where a coach spends the time; the summary covers athletes without that permission.
-  // A nutrition coach lands on the food; anyone else on the planning.
-  const nutritionFirst = useProfessionalSettings().data?.specialty === 'NUTRITION';
+  // A nutrition coach lands on the food and never on a training plan; a weight-loss coach on the
+  // progress (weight, steps, kcal); anyone else on the planning.
+  const specialty = useProfessionalSettings().data?.specialty;
+  const order =
+    specialty === 'NUTRITION'
+      ? ['nutricion', 'progreso']
+      : specialty === 'WEIGHT_LOSS'
+        ? ['progreso', 'nutricion', 'semana']
+        : ['semana', 'nutricion', 'progreso'];
   const asked =
-    params.get('seccion') ??
-    (nutritionFirst
-      ? ['nutricion', 'semana', 'progreso']
-      : ['semana', 'nutricion', 'progreso']
-    ).find((id) => views.has(id) && !views.locked(id)) ??
-    'progreso';
+    params.get('seccion') ?? order.find((id) => views.has(id) && !views.locked(id)) ?? 'progreso';
   // The summary now opens inside Progreso; old links keep working.
   const section = asked === 'resumen' ? 'metricas' : asked;
   const open = (id: string) => section === id && views.has(id) && !views.locked(id);

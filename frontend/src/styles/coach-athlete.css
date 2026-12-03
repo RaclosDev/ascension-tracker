@@ -5558,3 +5558,27 @@
 .diary-day[data-state='on'] {
   box-shadow: inset 0 -3px 0 var(--color-success, #2f855a);
 }
+
+/* The recipe search sits right under the recipe it filters, at every width. */
+@media (min-width: 1024px) {
+  :is(.athlete-main, .plan-library) .plan-edit-meal > input.plan-edit-find {
+    grid-column: 2;
+    grid-row: 2;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1599px) {
+  :is(.athlete-main, .plan-library) .plan-edit-meal > input.plan-edit-find {
+    grid-column: 1 / -1;
+  }
+  :is(.athlete-main, .plan-library) .plan-edit-meal:has(> .plan-edit-find) > .ui-select {
+    grid-row: 3;
+  }
+}
+
+/* «Escribir» in the file header: the icon sits on the same line as the word. */
+.athlete-review-toggle.athlete-write {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}

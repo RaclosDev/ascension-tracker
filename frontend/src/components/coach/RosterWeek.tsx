@@ -276,7 +276,11 @@ export function WriteToClient({ client }: { client: CoachClient }) {
   };
   return (
     <>
-      <button type="button" className="athlete-review-toggle" onClick={() => setOpen(true)}>
+      <button
+        type="button"
+        className="athlete-review-toggle athlete-write"
+        onClick={() => setOpen(true)}
+      >
         <MessageCircle size={13} aria-hidden /> Escribir
       </button>
       {open && !review.isPending && (
