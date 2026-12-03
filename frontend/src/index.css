@@ -3132,9 +3132,11 @@ textarea,
 }
 
 /* Webkit Scroll Padding Fix & Keyboard Overlap Fix */
+/* The end of every page clears the floating nav and the round «+» above it (131 px), so the last
+   button of a list is never left under them. */
 @media (max-width: 768px) {
   .main-content {
-    padding-bottom: calc(96px + env(safe-area-inset-bottom)) !important;
+    padding-bottom: calc(148px + env(safe-area-inset-bottom)) !important;
   }
 }
 
@@ -3347,8 +3349,9 @@ textarea,
   flex-shrink: 0;
 }
 .food-search-tool-btn--ai {
-  color: #fff;
-  background: var(--gradient-protein-carbs, linear-gradient(90deg, #8b5cf6, #3b82f6));
+  /* The app's own accent, like every other main action: no colour of its own. */
+  color: var(--accent-text);
+  background: var(--accent-primary);
 }
 
 .food-search-body {

@@ -6,6 +6,7 @@ import { PushToggle } from '../components/coach/PushToggle';
 import { CoachPageHeader, CoachWorkspace } from '../components/coach/CoachWorkspace';
 import '../styles/coach-athlete.css';
 import { who } from '@/lib/coach/who';
+import { EdgeTabs } from '../components/coach/EdgeTabs';
 
 const TABS = [
   ['perfil', 'Perfil'],
@@ -30,7 +31,7 @@ export default function CoachSettingsPage() {
         description={`Cómo te presentas, cómo empiezan tus ${who.many} y cómo pautas.`}
       />
       <div className="athlete-manage">
-        <nav className="athlete-manage-tabs" aria-label="Apartados de los ajustes">
+        <EdgeTabs className="athlete-manage-tabs" label="Apartados de los ajustes">
           {tabs.map(([id, label]) => (
             <Link
               key={id}
@@ -46,7 +47,7 @@ export default function CoachSettingsPage() {
               {label}
             </Link>
           ))}
-        </nav>
+        </EdgeTabs>
         <div className="athlete-manage-panel">
           {(tab === 'perfil' || tab === 'incorporaciones' || tab === 'pautar') && (
             <ProfessionalSettingsEditor section={tab} />

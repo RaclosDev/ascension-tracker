@@ -22,6 +22,9 @@ import { apiErrorMessage } from '../../../lib/coach/api';
 import { esNumber } from '../../../utils/formatNumber';
 import { who } from '@/lib/coach/who';
 
+/** Sunday first, as getDay counts: «X» for Wednesday so it is not a second «M». */
+const DAY_LETTERS = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
+
 const MetricsWeightChart = lazyWithRetry(() => import('./MetricsWeightChart'));
 
 const kg = esNumber(1);
@@ -440,7 +443,7 @@ function LoggingCard({ linkId }: { linkId: string }) {
                 data-on={day.hasData || undefined}
                 title={`${format(parseISO(day.date), "EEEE d 'de' MMM", { locale: es })}: ${day.hasData ? 'se pesó' : 'sin pesaje'}`}
               >
-                {format(parseISO(day.date), 'EEEEE', { locale: es })}
+                {DAY_LETTERS[parseISO(day.date).getDay()]}
               </li>
             ))}
           </ol>

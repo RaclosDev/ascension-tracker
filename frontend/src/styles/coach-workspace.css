@@ -745,13 +745,36 @@
 
 /* Invitations not accepted yet: a quiet list under the athletes' table, in the table's own language. */
 .coach-pending {
-  margin-top: 28px;
+  margin-top: 16px;
+}
+.coach-pending summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  cursor: pointer;
+  list-style: none;
+}
+.coach-pending summary::-webkit-details-marker {
+  display: none;
+}
+.coach-pending summary::after {
+  content: '▸';
+  color: var(--text-muted);
+  font-size: var(--fs-micro);
+  transition: rotate 0.15s ease;
+}
+.coach-pending[open] summary::after {
+  rotate: 90deg;
+}
+.coach-pending summary:hover h2 {
+  color: var(--text-primary);
 }
 .coach-pending h2 {
   display: flex;
   align-items: baseline;
   gap: 8px;
-  margin: 0 0 8px;
+  margin: 0;
   color: var(--text-secondary);
   font-family: inherit;
   font-size: var(--fs-micro);
@@ -764,7 +787,7 @@
   font-variant-numeric: tabular-nums;
 }
 .coach-pending ul {
-  margin: 0;
+  margin: 8px 0 0;
   padding: 0;
   border: 1px dashed var(--border-color);
   border-radius: 6px;
@@ -1065,7 +1088,15 @@
   }
   /* The roster: a row an athlete, slim enough for a long list. */
   .coach-workspace:not(.coach-student) .coach-roster-table td {
-    padding-block: 8px;
+    padding-block: 6px;
+  }
+  /* With a mouse the row's links need no finger-sized height: ten athletes fit at 1440×900. */
+  .coach-workspace:not(.coach-student) .coach-roster-table .roster-register {
+    min-height: 36px;
+  }
+  .coach-workspace:not(.coach-student) .coach-roster-table a.roster-step {
+    min-height: 40px;
+    padding-block: 4px;
   }
   .coach-workspace:not(.coach-student) .coach-roster-table th {
     padding-block: 9px;

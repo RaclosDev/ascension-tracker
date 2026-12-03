@@ -133,11 +133,10 @@ export default function PlannedMealsCard({
           const part = slotIndex > first && !planned.alternative;
           // The meal's dishes still to log, for one tap on its first dish: the oil is the one forgotten.
           const pendingDishes = run.filter((k) => !day[k].alternative && !isDone(k));
-          // A meal of several dishes gets a header of its own: its name, its kcal and one button.
+          // The dishes eaten together; several of them earn one button to log the whole meal.
           const dishes = run.filter((k) => !day[k].alternative);
-          // So does a meal with options to choose from: «Cena · elige una» reads as a title too.
-          const header =
-            slotIndex === first && !planned.alternative && (dishes.length > 1 || choice);
+          // Every meal gets the same title, whether one dish or several: one hierarchy for the day.
+          const header = slotIndex === first && !planned.alternative;
           const wholeMeal =
             header &&
             dishes.length > 1 &&
@@ -240,6 +239,7 @@ export default function PlannedMealsCard({
                   <button
                     type="button"
                     className="btn btn-secondary"
+                    data-meal-actions
                     aria-label={done ? `${planned.name} registrado` : `Registrar ${planned.name}`}
                     disabled={pending !== null || done}
                     onClick={() => log(planned, slotIndex)}

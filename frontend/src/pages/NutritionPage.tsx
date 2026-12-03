@@ -74,7 +74,7 @@ export default function NutritionPage() {
 
   const mealGroups = useMemo(() => groupMealLogs(meals, foodLogs), [meals, foodLogs]);
 
-  // The floating "+" only appears once every meal row's own buttons are off screen,
+  // The floating "+" only appears once every meal row's own buttons (planned or logged) are off screen,
   // so it can never sit on top of them.
   const mealsGridRef = useRef<HTMLDivElement>(null);
   const mealActionsInView = useAnyInView(
@@ -200,7 +200,7 @@ export default function NutritionPage() {
                 macros={macros}
               />
             </aside>
-            <div className="nutri-main">
+            <div className="nutri-main" ref={mealsGridRef}>
               {/* With a coach the planned meals arrive a moment later: the day waits for them and
                   both are drawn at once, instead of the meals dropping under the card. */}
               <HoldForPlan wait={!!macros.coachName}>
@@ -214,7 +214,7 @@ export default function NutritionPage() {
                 )}
 
                 <div className="pb-16 min-[1025px]:pb-8">
-                  <div className="nutrition-meals-grid" ref={mealsGridRef}>
+                  <div className="nutrition-meals-grid">
                     {meals.map((meal: Meal, index: number) => {
                       const logs = mealGroups.active[index];
                       const isCollapsed = collapsedMeals[index];

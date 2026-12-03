@@ -17,6 +17,7 @@ import {
   type CoachPermissions,
 } from '../../lib/coach/api';
 import { who } from '@/lib/coach/who';
+import { EdgeTabs } from './EdgeTabs';
 
 const TABS = [
   ['objetivo', 'Objetivo y servicios'],
@@ -47,7 +48,7 @@ export function ClientManagement({ link }: { link: CoachClient }) {
   };
   return (
     <div className="athlete-manage">
-      <nav className="athlete-manage-tabs" aria-label="Apartados de los ajustes">
+      <EdgeTabs className="athlete-manage-tabs" label="Apartados de los ajustes">
         {TABS.map(([id, label]) => (
           <Link
             key={id}
@@ -63,7 +64,7 @@ export function ClientManagement({ link }: { link: CoachClient }) {
             {label}
           </Link>
         ))}
-      </nav>
+      </EdgeTabs>
       <div className="athlete-manage-panel" data-cols={tab === 'vetados' ? undefined : tab}>
         {tab === 'objetivo' && (
           <>

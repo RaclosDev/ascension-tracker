@@ -4,6 +4,7 @@ import { X } from 'lucide-react';
 import type { CoachClient } from '../../lib/coach/api';
 import { useSheetFocus } from '../../hooks/use-sheet-focus';
 import { who } from '@/lib/coach/who';
+import { useShowsTraining } from '@/lib/coach/terms';
 
 type Place = { top: number; left: number; width: number };
 
@@ -55,9 +56,13 @@ export function AthleteDetails({
     };
   }, [anchor]);
 
+  const showsTraining = useShowsTraining();
   const rows = [
     { label: 'Objetivo', text: link.setup?.goal },
-    { label: 'Material', text: link.setup?.equipment },
+    {
+      label: 'Material',
+      text: showsTraining && link.setup?.services.training !== false && link.setup?.equipment,
+    },
     { label: 'Nota fijada', text: link.notes?.pinnedNote },
   ].filter((row) => row.text);
 

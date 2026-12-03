@@ -262,7 +262,7 @@ function SettingsForm({
         disabled={save.isPending}
       >
         <p className="coach-description">
-          Se aplica a todos los ejercicios que pautes, para no elegirlo en cada uno. Un {who.one}
+          Se aplica a todos los ejercicios que pautes, para no elegirlo en cada uno. Un {who.one}{' '}
           concreto puede tener otro método de esfuerzo desde su ficha.
         </p>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -303,7 +303,7 @@ function SettingsForm({
             onChange={(e) => set({ repeatWeeks: e.target.checked })}
           />
           <span>
-            Repetir la semana a todos cada semana
+            Repetir sola cada viernes, a todos
             <small className="block coach-description">
               Si el viernes no has preparado la semana siguiente de un {who.one}, se le copia la
               actual y se publica. Puedes quitárselo a uno concreto desde su ficha.

@@ -28,6 +28,7 @@ import { formatShortDate, todayIso } from '@/components/ui/date-picker';
 import '../../styles/coach-powerlifting.css';
 import { formatAmount, formatNumber } from '../../utils/formatNumber';
 import { who } from '@/lib/coach/who';
+import { EdgeTabs } from './EdgeTabs';
 
 // Cada apartado en su pestaña; Ajustes va aparte, como botón, porque se toca poco.
 const VIEWS = [
@@ -82,13 +83,13 @@ export default function ClientPowerlifting({
         Powerlifting
       </h2>
       <div className="pw-head">
-        <nav className="athlete-manage-tabs" aria-label="Apartados de powerlifting">
+        <EdgeTabs className="athlete-manage-tabs" label="Apartados de powerlifting">
           {VIEWS.filter(([id]) => id !== 'ajustes').map(([id, label]) => (
             <Link key={id} to={href(id)} replace aria-current={id === view ? 'page' : undefined}>
               {label}
             </Link>
           ))}
-        </nav>
+        </EdgeTabs>
         <div className="pw-head-side">
           {meet.next && (
             <p className="pw-head-next">

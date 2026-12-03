@@ -1,6 +1,7 @@
 import { WriteToClient } from './RosterWeek';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { useClientTerm } from '../../lib/coach/terms';
+import { useClientTerm, useShowsTraining } from '../../lib/coach/terms';
+import { useScrollEdges } from '../../hooks/use-scroll-edges';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -205,12 +206,14 @@ export function AthleteShell({
   const activeGroup = groups.find((group) => group.views.some((view) => view.id === current));
   const setup = link.setup;
   const followup = link.followup;
-  const days =
-    setup?.services.training === false
-      ? 'Sin entrenamiento pautado'
-      : setup?.trainingDays
-        ? `${setup.trainingDays} ${setup.trainingDays === 1 ? 'día' : 'días'} por semana`
-        : 'Sin disponibilidad definida';
+  // Training facts only where training is part of the job: a dietitian's client has no «material».
+  const showsTraining = useShowsTraining();
+  const trains = showsTraining && setup?.services.training !== false;
+  const days = !trains
+    ? null
+    : setup?.trainingDays
+      ? `${setup.trainingDays} ${setup.trainingDays === 1 ? 'día' : 'días'} por semana`
+      : 'Sin disponibilidad definida';
   // Short form: the weekday it repeats on and how long until the next one; the full date is in the tooltip.
   const review = followup && {
     text: followup.schedule.paused
@@ -222,7 +225,7 @@ export function AthleteShell({
   };
   const goBack = back ?? links.back;
   const details = useAthleteDetails();
-  const hasContext = !!(setup?.goal || setup?.equipment);
+  const hasContext = !!(setup?.goal || (trains && setup?.equipment));
   // Desktop rail: goal, equipment and note fold away so the menu sits right under the name.
   const [fileOpen, setFileOpen] = useState(() => localStorage.getItem(FILE_KEY) === '1');
 
@@ -240,10 +243,13 @@ export function AthleteShell({
   const activeId = activeGroup?.id;
   const viewLabel = activeGroup?.views.find((view) => view.id === current)?.label;
   usePageTitle([viewLabel, personName(link.client)].filter(Boolean).join(' · '));
+  useScrollEdges(tabs);
   useEffect(() => {
-    tabs.current
-      ?.querySelector('[aria-current="page"]')
-      ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    // Centred, so the tabs on both sides of it show there is more to slide to.
+    const on = tabs.current?.querySelector<HTMLElement>('[aria-current="page"]');
+    const row = tabs.current;
+    if (on && row && row.scrollWidth > row.clientWidth)
+      row.scrollTo?.({ left: on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2 });
   }, [activeId]);
 
   // The athlete's file: a rail with who they are and every area, and the work beside it.
@@ -282,7 +288,7 @@ export function AthleteShell({
           >
             <ChevronRight size={14} aria-hidden />
             Ficha
-            <small>objetivo, material y nota</small>
+            <small>{trains ? 'objetivo, material y nota' : 'objetivo y nota'}</small>
           </button>
           <div className="athlete-context-wrap">
             <dl className="athlete-context">
@@ -292,14 +298,16 @@ export function AthleteShell({
                   {setup?.goal || <Link to={links.sectionHref('gestion')}>Añadir objetivo</Link>}
                 </dd>
               </div>
-              <div>
-                <dt>Material</dt>
-                <dd title={setup?.equipment || undefined}>
-                  {setup?.equipment || (
-                    <Link to={links.sectionHref('gestion')}>Añadir material</Link>
-                  )}
-                </dd>
-              </div>
+              {trains && (
+                <div>
+                  <dt>Material</dt>
+                  <dd title={setup?.equipment || undefined}>
+                    {setup?.equipment || (
+                      <Link to={links.sectionHref('gestion')}>Añadir material</Link>
+                    )}
+                  </dd>
+                </div>
+              )}
             </dl>
             {hasContext && (
               <button
