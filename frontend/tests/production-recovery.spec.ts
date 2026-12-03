@@ -5,9 +5,28 @@ import deployment from '../vercel.json' with { type: 'json' };
 
 test('coach tour opens real screens under the deployed framing policy', async ({ page }) => {
   await setupAuthMocks(page, { showCoachTour: true });
-  await page.route('**/api/coach/**', (route) =>
-    route.fulfill({ json: route.request().url().endsWith('/profile') ? { coach: true } : [] }),
-  );
+  // A new coach has not said what they do yet: the first visit asks it.
+  const settings = {
+    displayName: 'Coach',
+    presentation: '',
+    showAccountPhoto: false,
+    services: { training: true, nutrition: true, progress: true },
+    prefill: true,
+    review: { day: 1, time: '09:00', timeZone: 'Europe/Madrid', paused: false },
+    version: 0,
+    specialty: null,
+  };
+  await page.route('**/api/coach/**', (route) => {
+    const url = route.request().url();
+    if (url.endsWith('/coach/settings'))
+      return route.fulfill({
+        json:
+          route.request().method() === 'PUT'
+            ? { ...(route.request().postDataJSON() as object), version: 1 }
+            : settings,
+      });
+    return route.fulfill({ json: url.endsWith('/profile') ? { coach: true } : [] });
+  });
   await page.route('**/api/passkeys', (route) => route.fulfill({ json: [] }));
   const headers = Object.fromEntries(
     deployment.headers[0].headers.map(({ key, value }) => [key.toLowerCase(), value]),
@@ -20,7 +39,8 @@ test('coach tour opens real screens under the deployed framing policy', async ({
     await route.fulfill({ response, headers: { ...response.headers(), ...headers } });
   });
   await page.goto('/entrenador');
-  await page.getByRole('button', { name: /^Completo · \d+ pasos$/ }).click();
+  await page.getByRole('button', { name: 'De todo un poco', exact: true }).click();
+  await page.getByRole('button', { name: 'Ver el recorrido', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Siguiente', exact: true })).toBeEnabled({
     timeout: 20000,
   });
