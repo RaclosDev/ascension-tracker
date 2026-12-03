@@ -302,8 +302,8 @@
 /* The log under a coach's plan gets a heading, so it does not read as the plan again. */
 .nutri-log-title {
   display: grid;
-  gap: 2px;
-  margin: 24px 4px 12px;
+  gap: 6px;
+  margin: 28px 4px 16px;
   color: var(--text-primary);
 }
 .nutri-log-title small {

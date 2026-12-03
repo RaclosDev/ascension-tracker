@@ -1,65 +1,45 @@
-import React from 'react';
 import { Scale, Footprints, Apple } from 'lucide-react';
+import type { TrackingMetric } from './TrackingLadder';
 
-interface TrackingMetricToggleProps {
-  showWeight: boolean;
-  showSteps: boolean;
-  showCalories: boolean;
-  onToggleWeight: () => void;
-  onToggleSteps: () => void;
-  onToggleCalories: () => void;
-}
+const OPTIONS = [
+  { value: 'weight', label: 'Peso', Icon: Scale },
+  { value: 'steps', label: 'Pasos', Icon: Footprints },
+  { value: 'calories', label: 'Kcal', Icon: Apple },
+] as const;
 
-const OPTION_STYLE: React.CSSProperties = {
-  minWidth: '80px',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  gap: '0.35rem',
-};
-
-export const TrackingMetricToggle: React.FC<TrackingMetricToggleProps> = ({
-  showWeight,
-  showSteps,
-  showCalories,
-  onToggleWeight,
-  onToggleSteps,
-  onToggleCalories,
-}) => {
+/** Real tabs: the one picked leads the sheet, its figure big and its bars in the ladder. */
+export function TrackingMetricToggle({
+  value,
+  onChange,
+}: {
+  value: TrackingMetric;
+  onChange: (metric: TrackingMetric) => void;
+}) {
   return (
     <div
       className="segmented"
       style={{ marginBottom: 'var(--space-xl)', overflowX: 'auto' }}
-      role="toolbar"
-      aria-label="Filtro de métricas mostradas en el calendario"
+      role="group"
+      aria-label="Métrica principal"
     >
-      <button
-        type="button"
-        className="segmented-option"
-        onClick={onToggleWeight}
-        aria-pressed={showWeight}
-        style={OPTION_STYLE}
-      >
-        <Scale className="w-4 h-4 inline-block" aria-hidden="true" /> Peso
-      </button>
-      <button
-        type="button"
-        className="segmented-option"
-        onClick={onToggleSteps}
-        aria-pressed={showSteps}
-        style={OPTION_STYLE}
-      >
-        <Footprints className="w-4 h-4 inline-block" aria-hidden="true" /> Pasos
-      </button>
-      <button
-        type="button"
-        className="segmented-option"
-        onClick={onToggleCalories}
-        aria-pressed={showCalories}
-        style={OPTION_STYLE}
-      >
-        <Apple className="w-4 h-4 inline-block" aria-hidden="true" /> Kcal
-      </button>
+      {OPTIONS.map(({ value: metric, label, Icon }) => (
+        <button
+          key={metric}
+          type="button"
+          className="segmented-option"
+          aria-pressed={value === metric}
+          onClick={() => onChange(metric)}
+          style={{
+            minWidth: '80px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '0.35rem',
+          }}
+        >
+          <Icon className="w-4 h-4 inline-block" aria-hidden="true" /> {label}
+        </button>
+      ))}
     </div>
   );
-};
+}
