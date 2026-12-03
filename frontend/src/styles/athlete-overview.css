@@ -383,25 +383,13 @@ button.tv-step:focus-visible {
     font-size: max(10px, min(var(--fs), 27cqi));
   }
 }
-/* A phone shows the figure of the chosen tab only, with its bar; the others are in their own tabs. */
 @media (max-width: 480px) {
-  .tv-ladder:not([data-metrics='1']) .tv-step {
-    grid-template-columns: 44px minmax(0, 1fr) 76px 16px;
-    gap: 10px;
+  /* Three columns on a phone: «Sin registros» breaks in two lines instead of touching the arrow. */
+  .tv-ladder[data-metrics='3'] .tv-step-none {
+    font-size: 0.72rem;
+    line-height: 1.2;
+    white-space: normal;
   }
-  .tv-ladder:not([data-metrics='1']) .tv-step-track {
-    display: block;
-  }
-  .tv-ladder .tv-step-figs ~ .tv-step-figs,
-  .tv-ladder .tv-day-value + .tv-day-value {
-    display: none;
-  }
-  .tv-ladder:not([data-metrics='1']) .tv-step .tv-step-figs em {
-    display: inline;
-    margin-left: 3px;
-  }
-}
-@media (max-width: 480px) {
   .tv-ladder[data-metrics='3'] .tv-step-figs strong {
     font-size: 1.05rem;
   }
