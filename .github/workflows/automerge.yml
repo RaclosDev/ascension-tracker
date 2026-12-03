@@ -72,6 +72,14 @@ jobs:
               echo "::notice::PR #$pr no fusionado por este job ($state, $status): ya fusionado, por detrás de main o con commits nuevos."
               exit 0
             fi
+            # BLOCKED: a la rama aún le falta algo que exige main (otro check o el análisis de código
+            # por terminar). No es un fallo: se deja activado el auto-merge de GitHub, que fusiona en
+            # cuanto se cumpla, y el job acaba en verde para no mandar un aviso falso.
+            if [ "$state" = "OPEN" ] && [ "$status" = "BLOCKED" ]; then
+              gh pr merge "$pr" --auto --squash --delete-branch --match-head-commit "$SHA" || true
+              echo "::notice title=PR #$pr pendiente::Main aún no lo deja fusionar (BLOCKED). Queda con auto-merge: se fusionará solo en cuanto se cumplan los requisitos."
+              exit 0
+            fi
             echo "::error::No se pudo fusionar el PR #$pr ($state, $status)."
             exit 1
           fi
