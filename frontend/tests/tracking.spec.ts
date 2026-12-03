@@ -70,45 +70,59 @@ test.describe('Tracking Page - Seguimiento Semanal & Deltas', () => {
     }
   });
 
-  test('2. La métrica principal se elige y se recuerda', async ({ page }) => {
+  test('2. Peso, pasos y kcal se combinan y se recuerdan', async ({ page }) => {
     await setupAuthMocks(page);
 
     await page.goto('/tracking');
 
-    // Peso, Pasos y Kcal eligen qué métrica manda: una pulsada a la vez, las otras siguen al lado.
-    const group = page.getByRole('group', { name: /m[eé]trica principal/i });
+    // Peso, Pasos y Kcal se combinan como se quiera; la primera marcada manda.
+    const group = page.getByRole('group', { name: /m[eé]tricas mostradas/i });
     await expect(group).toBeVisible({ timeout: 15000 });
     const weight = group.getByRole('button', { name: 'Peso', exact: true });
     const steps = group.getByRole('button', { name: 'Pasos', exact: true });
     const kcal = group.getByRole('button', { name: 'Kcal', exact: true });
 
-    await expect(weight).toHaveAttribute('aria-pressed', 'true');
-    await expect(steps).toHaveAttribute('aria-pressed', 'false');
-    await expect(kcal).toHaveAttribute('aria-pressed', 'false');
+    for (const button of [weight, steps, kcal])
+      await expect(button).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('.wk-count')).toContainText('kg');
-
-    // Las tres métricas siguen en las celdas del día (escritorio).
     const firstDayCell = page.locator('.tv-day').first();
     await expect(firstDayCell).toContainText('81,2');
     await expect(firstDayCell).toContainText('8.500');
     await expect(firstDayCell).toContainText('2.000');
 
-    // Elegir Kcal la pone al frente y lo guarda.
+    // Quitar Peso y Pasos deja solo Kcal, que pasa a mandar; la última no se puede quitar.
+    await weight.click();
+    await steps.click();
+    await expect(weight).toHaveAttribute('aria-pressed', 'false');
+    await expect(steps).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('.wk-count')).toContainText('kcal');
+    await expect(firstDayCell).not.toContainText('81,2');
     await kcal.click();
     await expect(kcal).toHaveAttribute('aria-pressed', 'true');
-    await expect(weight).toHaveAttribute('aria-pressed', 'false');
-    await expect(page.locator('.wk-count')).toContainText('kcal');
-    await expect(firstDayCell).toContainText('81,2');
-    expect(await page.evaluate(() => localStorage.getItem('tracking_lead'))).toBe('calories');
 
-    // Tras recargar sigue al frente.
+    // Volver a marcar Peso: Peso y Kcal a la vez, y Peso manda otra vez.
+    await weight.click();
+    await expect(weight).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.wk-count')).toContainText('kg');
+    await expect(firstDayCell).toContainText('81,2');
+    await expect(firstDayCell).toContainText('2.000');
+    await expect(firstDayCell).not.toContainText('8.500');
+
+    // Tras recargar se mantiene la combinación.
     await page.reload();
-    const reloaded = page.getByRole('group', { name: /m[eé]trica principal/i });
+    const reloaded = page.getByRole('group', { name: /m[eé]tricas mostradas/i });
+    await expect(reloaded.getByRole('button', { name: 'Peso', exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expect(reloaded.getByRole('button', { name: 'Pasos', exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
     await expect(reloaded.getByRole('button', { name: 'Kcal', exact: true })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
-    await expect(page.locator('.wk-count')).toContainText('kcal');
   });
 
   test('3. Modal de edición de día y ajustes delta de peso y pasos', async ({ page }) => {

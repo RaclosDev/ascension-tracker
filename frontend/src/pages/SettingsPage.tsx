@@ -352,6 +352,10 @@ export default function SettingsPage() {
         <SettingsSectionNav
           active={activeSection}
           only={isCoach ? COACH_SETTINGS_SECTIONS : undefined}
+          onLogout={() => {
+            logout();
+            toast.success('Sesión cerrada');
+          }}
         />
 
         <section

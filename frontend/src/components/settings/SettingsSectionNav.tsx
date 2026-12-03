@@ -6,6 +6,7 @@ import {
   Dumbbell,
   GraduationCap,
   LayoutGrid,
+  LogOut,
   LucideIcon,
   Palette,
   Scale,
@@ -103,6 +104,8 @@ interface SettingsSectionNavProps {
   active: SettingsSectionId;
   /** Only these sections; all of them when omitted. */
   only?: readonly SettingsSectionId[];
+  /** Closing the session from the index itself, without opening «Datos y cuenta». */
+  onLogout?: () => void;
 }
 
 /**
@@ -110,7 +113,7 @@ interface SettingsSectionNavProps {
  * dentro); en escritorio, la columna lateral. El nombre accesible de cada enlace es solo su
  * etiqueta: la pista va como descripción.
  */
-export function SettingsSectionNav({ active, only }: SettingsSectionNavProps) {
+export function SettingsSectionNav({ active, only, onLogout }: SettingsSectionNavProps) {
   const groups = SETTINGS_GROUPS.map((title, index) => ({
     title,
     headingId: `settings-nav-group-${index}`,
@@ -153,6 +156,20 @@ export function SettingsSectionNav({ active, only }: SettingsSectionNavProps) {
           </ul>
         </div>
       ))}
+      {onLogout && (
+        <ul className="settings-nav-list">
+          <li>
+            <button
+              type="button"
+              className="settings-nav-item settings-nav-logout"
+              onClick={onLogout}
+            >
+              <LogOut size={18} aria-hidden="true" />
+              <span className="settings-nav-text">Cerrar sesión</span>
+            </button>
+          </li>
+        </ul>
+      )}
     </nav>
   );
 }

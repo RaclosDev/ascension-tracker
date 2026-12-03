@@ -197,8 +197,10 @@ test.describe('Settings Page & User Preferences Flows', () => {
 
     await page.goto('/settings?section=data');
 
-    // Locate and click "Cerrar Sesión"
-    const logoutBtn = page.locator('#contenido').getByRole('button', { name: /Cerrar Sesión/i });
+    // «Cerrar sesión» is in the settings index itself, without opening «Datos y cuenta».
+    const logoutBtn = page
+      .getByRole('navigation', { name: 'Secciones de ajustes' })
+      .getByRole('button', { name: /Cerrar Sesión/i });
     await logoutBtn.scrollIntoViewIfNeeded();
     await expect(logoutBtn).toBeVisible();
     await logoutBtn.click();

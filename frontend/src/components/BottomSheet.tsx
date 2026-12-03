@@ -7,9 +7,18 @@ interface BottomSheetProps {
   onClose: () => void;
   title?: string;
   children: ReactNode;
+  /** «menu»: a small floating panel over the bottom bar instead of a full-width sheet. */
+  variant?: 'sheet' | 'menu';
 }
 
-export default function BottomSheet({ isOpen, onClose, title, children }: BottomSheetProps) {
+export default function BottomSheet({
+  isOpen,
+  onClose,
+  title,
+  children,
+  variant = 'sheet',
+}: BottomSheetProps) {
+  const menu = variant === 'menu';
   const [translateY, setTranslateY] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const startYRef = useRef(0);
@@ -62,9 +71,9 @@ export default function BottomSheet({ isOpen, onClose, title, children }: Bottom
       }}
     >
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="bottom-sheet-overlay">
+        <DialogPrimitive.Overlay className={`bottom-sheet-overlay${menu ? ' is-menu' : ''}`}>
           <DialogPrimitive.Content
-            className="bottom-sheet-content"
+            className={`bottom-sheet-content${menu ? ' is-menu' : ''}`}
             aria-describedby={undefined}
             onOpenAutoFocus={() => {
               returnFocusRef.current =
@@ -84,7 +93,7 @@ export default function BottomSheet({ isOpen, onClose, title, children }: Bottom
               transition: isDragging ? 'none' : 'transform 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
             }}
           >
-            <div className="bottom-sheet-drag-handle" />
+            {!menu && <div className="bottom-sheet-drag-handle" />}
             <DialogPrimitive.Title className={title ? 'bottom-sheet-title' : 'sr-only'}>
               {title || 'Panel de opciones'}
             </DialogPrimitive.Title>

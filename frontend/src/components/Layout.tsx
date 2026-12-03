@@ -541,6 +541,7 @@ export default function Layout() {
         isOpen={moreMenuOpen}
         onClose={() => setMoreMenuOpen(false)}
         title="Más opciones"
+        variant="menu"
       >
         <nav className="more-sheet" aria-label="Más secciones">
           <ul className="more-sheet-list">
@@ -584,7 +585,9 @@ export default function Layout() {
               void logout();
             }}
           >
-            <LogOut size={18} aria-hidden="true" />
+            <span className="more-sheet-icon" aria-hidden="true">
+              <LogOut size={18} />
+            </span>
             Cerrar sesión
           </button>
         </nav>
