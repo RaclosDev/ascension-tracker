@@ -113,6 +113,17 @@
   font-weight: 700;
   color: var(--text-secondary);
 }
+/* On a phone the day's card opens the food search too: logging starts at the top of the page. */
+.day-totals-add {
+  width: 100%;
+  margin-top: 10px;
+  justify-content: center;
+}
+@media (min-width: 1025px) {
+  .day-totals-add {
+    display: none;
+  }
+}
 .day-totals-left {
   margin: 8px 0 0;
   font-size: 0.8rem;

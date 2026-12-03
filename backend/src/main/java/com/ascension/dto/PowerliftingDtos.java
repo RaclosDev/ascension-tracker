@@ -43,5 +43,8 @@ public final class PowerliftingDtos {
 
     public record Saved(UUID linkId, Profile profile, int version, Instant updatedAt) { }
 
+    /** A best mark as the athlete sees it: the lift, the weight, when and where; not the coach's reference. */
+    public record OwnMark(Lift lift, BigDecimal kg, LocalDate date, Context context) { }
+
     public record SaveRequest(@NotNull @Valid Profile profile, @NotNull @Min(0) Integer expectedVersion) { }
 }

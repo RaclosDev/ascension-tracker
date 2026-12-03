@@ -76,6 +76,7 @@ export function AthleteCalendar({
   /** The focused week accepts changes: its sessions can be dragged to another day. */
   editable?: boolean;
 }) {
+  const today = format(new Date(), 'yyyy-MM-dd');
   return (
     <div className="cal" role="group" aria-label={`Calendario del ${who.one}`} aria-busy={loading}>
       <div className="cal-head" aria-hidden>
@@ -101,7 +102,12 @@ export function AthleteCalendar({
               onClick={() => onSelect(week.weekStart, null)}
             >
               <strong>{weekRange(week.weekStart)}</strong>
-              {week.state ? (
+              {/* The week being trained is «En curso», whatever its plan was saved as. */}
+              {week.days.some((day) => day.date === today) ? (
+                <span className="cal-state" data-state="current">
+                  En curso
+                </span>
+              ) : week.state ? (
                 <span className="cal-state" data-state={week.state}>
                   {WEEK_STATE[week.state]}
                 </span>

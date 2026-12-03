@@ -222,12 +222,17 @@ export function NutritionDiary({ linkId }: { linkId: string }) {
                   !future && <small title={`Objetivo propio del ${who.one}`}> / {round(own)}</small>
                 )}
               </span>
-              {day?.target && day.intake && (
-                <span className="diary-day-protein">
-                  P {round(day.intake.protein)}
-                  <small> / {round(day.target.protein)} g</small>
-                </span>
-              )}
+              {/* Always a protein line, «P —» when there is none: every state sits at the same height. */}
+              <span className="diary-day-protein">
+                {day?.target && day.intake ? (
+                  <>
+                    P {round(day.intake.protein)}
+                    <small> / {round(day.target.protein)} g</small>
+                  </>
+                ) : (
+                  <span aria-hidden="true">P —</span>
+                )}
+              </span>
               <span className="diary-day-state">
                 {STATES[state]}
                 {diff !== null && state !== 'on' && state !== 'logged' && (
@@ -304,7 +309,13 @@ function DiaryDay({
                   {goal != null ? ` / ${round(goal)} ${macro.unit}` : ` ${macro.unit}`}
                 </dd>
                 {goal != null && goal > 0 && (
-                  <span className="diary-meter" aria-hidden>
+                  // Each macro in its own colour, as the client sees it; amber once it is past the goal.
+                  <span
+                    className="diary-meter"
+                    data-macro={macro.key}
+                    data-over={value > goal * 1.1 || undefined}
+                    aria-hidden
+                  >
                     <span style={{ width: `${Math.min(100, (value / goal) * 100)}%` }} />
                   </span>
                 )}
@@ -346,12 +357,14 @@ function DiaryDay({
                       <li key={log.id ?? index}>
                         <span>
                           {/* «Comida: Brócoli» under «Comida» says the meal twice. */}
-                          {items[0].mealName && log.product.startsWith(`${items[0].mealName}: `)
+                          {(items[0].mealName && log.product.startsWith(`${items[0].mealName}: `)
                             ? log.product.slice(items[0].mealName.length + 2)
-                            : log.product}{' '}
-                          {/* A recipe logged from the plan already says its servings; its «grams» are not real. */}
+                            : log.product
+                          ).replace(/ · [\d.,]+ g$/, '')}{' '}
+                          {/* One format for the amount, «· 250 g» in grey; a recipe from the plan already
+                              says its servings, and its «grams» are not real. */}
                           {!/\d raci(ón|ones)$/.test(log.product) && (
-                            <small>{round(log.quantity)} g</small>
+                            <small>· {round(log.quantity)} g</small>
                           )}
                         </span>
                         <span>{round(log.kcal)} kcal</span>

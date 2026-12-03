@@ -83,6 +83,39 @@ class CoachPowerliftingIntegrationTest {
         mvc.perform(as(get(path), coach)).andExpect(status().isNotFound());
     }
 
+    @Test
+    void athleteReadsOwnBestMarksWithoutTheCoachReference() throws Exception {
+        String coach = coach();
+        String client = user();
+        String link = link(coach, client);
+        String path = "/api/coach/clients/" + link + "/powerlifting";
+        mvc.perform(as(get("/api/coaching/powerlifting/marks"), client))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        String twoSquats = PROFILE.replace("\"reference\":\"Campeonato\"}]",
+                "\"reference\":\"Campeonato\"},{\"id\":\"00000000-0000-0000-0000-000000000002\","
+                        + "\"lift\":\"SQUAT\",\"kg\":182.5,\"date\":\"2026-02-01\",\"context\":\"TRAINING\","
+                        + "\"reference\":\"Nota privada\"}]");
+        mvc.perform(as(put(path), coach).contentType("application/json").content(twoSquats))
+                .andExpect(status().isOk());
+        mvc.perform(as(get("/api/coaching/powerlifting/marks"), client))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].lift").value("SQUAT"))
+                .andExpect(jsonPath("$[0].kg").value(190))
+                .andExpect(jsonPath("$[0].context").value("COMPETITION"))
+                .andExpect(jsonPath("$[0].reference").doesNotExist());
+        // Someone else's athlete sees none of it.
+        mvc.perform(as(get("/api/coaching/powerlifting/marks"), user()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        // A profile switched off is not shown to the athlete either.
+        mvc.perform(as(put(path), coach).contentType("application/json")
+                        .content(twoSquats.replace("\"expectedVersion\":0", "\"expectedVersion\":1")
+                                .replace("\"enabled\":true", "\"enabled\":false")))
+                .andExpect(status().isOk());
+        mvc.perform(as(get("/api/coaching/powerlifting/marks"), client))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+    }
+
     private String user() {
         String email = UUID.randomUUID() + "@power.test";
         users.ensureUserExists(email, "Power Test", null);

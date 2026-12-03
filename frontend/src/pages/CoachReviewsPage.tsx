@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { ClientAvatar } from '../components/coach/ClientAvatar';
 import { Link } from 'react-router-dom';
 import { useCoachFilters } from '../lib/coach/useCoachFilters';
@@ -11,6 +12,7 @@ import { CoachReviewAgenda } from '../components/coach/CoachReviewAgenda';
 import { who } from '@/lib/coach/who';
 import { WriteToClient } from '../components/coach/RosterWeek';
 import { useClientCheckins } from '../lib/coach/checkins';
+import { useScrollEdges } from '../hooks/use-scroll-edges';
 
 export default function CoachReviewsPage() {
   return (
@@ -21,6 +23,8 @@ export default function CoachReviewsPage() {
 }
 
 function Reviews() {
+  const tabsRef = useRef<HTMLDivElement>(null);
+  useScrollEdges(tabsRef);
   const { clients, status, rows, ready } = useCoachRoster();
   const { params, update } = useCoachFilters();
   const waiting = params.get('vista') === 'esperando';
@@ -41,6 +45,7 @@ function Reviews() {
       </CoachPageHeader>
       <div className="coach-review-bar">
         <div
+          ref={tabsRef}
           className="coach-chips coach-review-tabs"
           role="group"
           aria-label="Filtrar seguimientos"
@@ -141,8 +146,13 @@ function Reviews() {
                                 ? signalText(missingSignal)
                                 : `${state?.pendingReplies} por responder`}
                             </small>
-                            {!waiting && <PendingScores linkId={link.linkId} />}
                           </span>
+                          {/* Energy, sleep and pain in the middle of the row, between who and «Revisar». */}
+                          {!waiting && (
+                            <span className="coach-row-scores">
+                              <PendingScores linkId={link.linkId} />
+                            </span>
+                          )}
                           <span className="coach-row-action">
                             {waiting ? 'Ver historial' : 'Revisar'}{' '}
                             <ArrowRight size={16} aria-hidden />

@@ -2,7 +2,7 @@ import { formatNumber } from '@/utils/formatNumber';
 import { useRef } from 'react';
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { DatePicker } from '@/components/ui/date-picker';
 import { addDaysToDateString, isTodayLocal } from '../../utils/dateHelper';
 
@@ -23,6 +23,8 @@ interface MacroSummaryHeaderProps {
     coachName?: string | null;
     dayType?: 'TRAINING' | 'REST' | null;
   };
+  /** Opens the food search: on a phone the day starts with a way to log what was not planned. */
+  onAdd?: () => void;
 }
 
 const num = (v: unknown) => Math.round(Number(v) || 0);
@@ -49,6 +51,7 @@ export default function MacroSummaryHeader({
   onDateChange,
   consumed,
   macros,
+  onAdd,
 }: MacroSummaryHeaderProps) {
   const touchX = useRef<number | null>(null);
   const step = (days: number) => onDateChange(addDaysToDateString(date, days));
@@ -127,6 +130,11 @@ export default function MacroSummaryHeader({
             : `Quedan ${formatNumber(left)} kcal`
           : 'Configura tu objetivo en Ajustes'}
       </p>
+      {onAdd && (
+        <button type="button" className="btn btn-secondary day-totals-add" onClick={onAdd}>
+          <Plus size={16} aria-hidden /> Añadir alimento
+        </button>
+      )}
 
       <dl className="day-macros">
         {MACROS.map((m) => {

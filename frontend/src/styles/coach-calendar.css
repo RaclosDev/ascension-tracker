@@ -73,6 +73,10 @@
   background: var(--accent-light);
   color: var(--text-primary);
 }
+.cal-state[data-state='current'] {
+  border-color: var(--accent-primary);
+  color: var(--text-primary);
+}
 .cal-state[data-state='program'] {
   border-color: var(--accent-light);
   color: var(--text-primary);
@@ -164,6 +168,7 @@
   min-width: 0;
 }
 .cal-session {
+  position: relative;
   display: grid;
   min-width: 0;
   padding: 3px 6px;
@@ -192,6 +197,14 @@
 }
 .cal-session small {
   display: block;
+}
+/* «Done» is a mark in the card's lower corner, by its series, clear of the name. */
+.cal-session:is([data-state='done'], [data-state='free']) .cal-session-name svg {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  margin: 0;
+  color: var(--color-success, #4ade80);
 }
 .cal-session-name svg {
   display: inline;
@@ -3007,7 +3020,7 @@
     .cal-session-name
     svg {
     position: absolute;
-    top: 6px;
+    bottom: 5px;
     right: 4px;
     margin: 0;
   }

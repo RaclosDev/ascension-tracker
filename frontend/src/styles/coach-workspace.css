@@ -179,6 +179,11 @@
   padding-top: 0.25rem;
   border-top: 1px solid var(--border-subtle);
 }
+/* Nothing due: the column says so, with its setting right under the sentence, not at its foot. */
+.coach-home-empty + .coach-home-more {
+  margin-top: 0;
+  border-top: 0;
+}
 .coach-home-more a {
   display: inline-flex;
   align-items: center;
@@ -749,6 +754,28 @@
 }
 .coach-worklist .coach-action-list li > a {
   flex: 1;
+}
+/* Wide screens: who on the left, how the week went in the middle, «Revisar» on the right. */
+@media (min-width: 1024px) {
+  .coach-worklist .coach-action-list a > span:not(.coach-avatar, .coach-client-avatar, .coach-row-action, .coach-row-scores) {
+    flex: 0 0 260px;
+  }
+  .coach-worklist .coach-action-list .coach-row-scores {
+    flex: 1;
+    min-width: 0;
+    align-self: center;
+  }
+}
+/* Narrow screens: the scores drop to their own line under the name. */
+@media (max-width: 1023px) {
+  .coach-worklist .coach-action-list a:has(.coach-row-scores) {
+    flex-wrap: wrap;
+  }
+  .coach-worklist .coach-action-list .coach-row-scores {
+    order: 3;
+    flex: 1 0 100%;
+    padding-left: calc(38px + 0.85rem);
+  }
 }
 
 /* Invitations not accepted yet: a quiet list under the athletes' table, in the table's own language. */
