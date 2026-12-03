@@ -1,3 +1,8 @@
+import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
+import api from '../../api/client';
+import { confirmAction } from '../../lib/confirmation';
 import { useWeekReview } from '@/lib/coach/weekReview';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
@@ -49,8 +54,18 @@ export function CoachHomeBoard({ rows }: { rows: CoachRow[] }) {
             urgent={weeks.length > 0 && deadline.daysLeft <= 1}
             empty="Todas las semanas están publicadas."
             more={
-              weeks.length > SHOWN && (
-                <Link to="/entrenador/atletas?filtro=nextWeek">Ver las {weeks.length}</Link>
+              (weeks.length > SHOWN || weeks.length > 0) && (
+                <>
+                  <RepeatWeeks
+                    links={weeks
+                      .filter((row) => row.status?.nextWeekStatus === 'MISSING')
+                      .map((row) => row.link.linkId)}
+                    week={deadline.weekStart}
+                  />
+                  {weeks.length > SHOWN && (
+                    <Link to="/entrenador/atletas?filtro=nextWeek">Ver las {weeks.length}</Link>
+                  )}
+                </>
               )
             }
           >
@@ -262,5 +277,46 @@ function WeekReviewSummary() {
       </span>
       <ArrowRight size={16} aria-hidden />
     </Link>
+  );
+}
+
+/**
+ * Most weeks do not change: one button copies this week into next for everyone who has nothing
+ * prepared yet, and publishes it. A week already started by hand is left for the coach to finish.
+ */
+function RepeatWeeks({ links, week }: { links: string[]; week: string }) {
+  const [busy, setBusy] = useState(false);
+  const cache = useQueryClient();
+  if (links.length === 0) return null;
+  const run = async () => {
+    if (
+      !(await confirmAction({
+        title: 'Repetir la semana',
+        description: `${links.length === 1 ? `1 ${who.one} no tiene` : `${links.length} ${who.many} no tienen`} nada preparado para la semana que viene. Se les copia esta semana tal cual y se publica. Los borradores no se tocan.`,
+        confirmLabel: 'Repetir y publicar',
+      }))
+    )
+      return;
+    setBusy(true);
+    const results = await Promise.allSettled(
+      links.map((id) =>
+        api.post(`/coach/clients/${encodeURIComponent(id)}/weeks/${week}/repeat-previous`),
+      ),
+    );
+    setBusy(false);
+    const done = results.filter((r) => r.status === 'fulfilled').length;
+    const missed = results.length - done;
+    if (done > 0)
+      toast.success(`${done} ${done === 1 ? 'semana publicada' : 'semanas publicadas'}`);
+    if (missed > 0)
+      toast.error(
+        `${missed} sin semana que repetir: ${missed === 1 ? 'prepárala' : 'prepáralas'} a mano.`,
+      );
+    void cache.invalidateQueries({ queryKey: ['coach'] });
+  };
+  return (
+    <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={run}>
+      {busy ? 'Publicando…' : `Repetir esta semana a ${links.length}`}
+    </button>
   );
 }

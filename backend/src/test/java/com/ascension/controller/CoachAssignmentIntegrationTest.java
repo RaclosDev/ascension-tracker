@@ -111,6 +111,29 @@ class CoachAssignmentIntegrationTest {
     }
 
     @Test
+    void aWeekThatDoesNotChangeIsRepeatedAndPublishedInOneGoButNeverOverAStartedOne() throws Exception {
+        String coach = coach(); String link = accept(user(), invite(coach), EDIT);
+        String week = PROGRAM.replace("\"weeks\":2", "\"weeks\":1");
+        LocalDate monday = LocalDate.now().with(java.time.temporal.TemporalAdjusters.next(java.time.DayOfWeek.MONDAY));
+        String base = "/api/coach/clients/" + link + "/weeks/";
+        String content = "{\"expectedVersion\":%d,\"content\":{\"program\":%s,\"privateNotes\":\"\",\"intent\":\"BUILD\",\"decision\":\"\"}}";
+        mvc.perform(as(put(base + monday), coach).contentType("application/json").content(content.formatted(0, week)))
+                .andExpect(status().isOk());
+
+        LocalDate next = monday.plusWeeks(1);
+        mvc.perform(as(post(base + next + "/repeat-previous"), coach))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.publishedVersion").value(1))
+                .andExpect(jsonPath("$.content.program.days.length()").value(json.readTree(week).get("days").size()));
+        // Started by now: repeating again would overwrite it.
+        mvc.perform(as(post(base + next + "/repeat-previous"), coach)).andExpect(status().isBadRequest());
+        // Nothing before an empty week: nothing to repeat.
+        mvc.perform(as(post(base + next.plusWeeks(2) + "/repeat-previous"), coach)).andExpect(status().isBadRequest());
+        mvc.perform(as(post(base + next.plusWeeks(1) + "/repeat-previous"), coach()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     void anAthleteTrainedWithoutAnEffortTargetGetsNoRpeOrRir() throws Exception {
         String coach = coach(); String link = accept(user(), invite(coach), EDIT);
         jdbc.update("UPDATE coach_clients SET coaching_setup = COALESCE(coaching_setup, '{}'::jsonb) || '{\"effortMethod\":\"NONE\"}'::jsonb WHERE id = ?::uuid", link);

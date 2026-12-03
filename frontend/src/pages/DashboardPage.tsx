@@ -174,13 +174,13 @@ export default function DashboardPage() {
             {powerlifting && <PowerliftingCard />}
             {hasBodyTracking(settings.appModules) && (
               <section className="card home-weight">
-                <h2>{performance ? 'Peso' : 'Mantenimiento del peso'}</h2>
+                <h2>Peso</h2>
                 <p className="home-weight-facts">
                   {dashboard?.currentWeeklyAverage
                     ? `Media de esta semana ${formatNumber(dashboard.currentWeeklyAverage, 1)} kg`
                     : 'Aún no hay registros suficientes para una media semanal'}
                   {settings.goalWeight
-                    ? ` · referencia ${formatNumber(settings.goalWeight, 1)} kg`
+                    ? ` · objetivo ${formatNumber(settings.goalWeight, 1)} kg`
                     : ''}
                 </p>
                 <QuickWeightCard

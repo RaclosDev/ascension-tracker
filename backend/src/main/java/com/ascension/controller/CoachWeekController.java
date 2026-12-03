@@ -38,6 +38,15 @@ public class CoachWeekController {
         return ResponseEntity.ok(service.save(email, linkId, week, request));
     }
 
+    @PostMapping("/repeat-previous")
+    public ResponseEntity<Saved> repeatPrevious(@PathVariable UUID linkId,
+            @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate week,
+            @AuthenticationPrincipal Jwt jwt) {
+        String email = SecurityUtils.extractEmail(jwt);
+        if (email == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        return ResponseEntity.ok(service.repeatPrevious(email, linkId, week));
+    }
+
     @PostMapping("/publish")
     public ResponseEntity<Saved> publish(@PathVariable UUID linkId,
             @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate week,

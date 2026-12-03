@@ -952,7 +952,7 @@ export function ExerciseRow({
                       }
                     >
                       <option value="">Carga que escribo</option>
-                      {[97.5, 95, 92.5, 90, 88, 87.5, 85, 82.5, 80, 75, 70].map((percent) => (
+                      {[97.5, 95, 92.5, 90, 87.5, 85, 82.5, 80, 75, 70].map((percent) => (
                         <option key={percent} value={percent}>
                           Top set −{comma(100 - percent)} %
                         </option>
