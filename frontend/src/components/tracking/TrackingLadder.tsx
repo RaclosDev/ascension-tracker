@@ -196,7 +196,10 @@ export function TrackingLadder({ weeks, metrics, onOpenDay, stepGoal }: Props) {
                         {!single && <em>{UNIT[m]}</em>}
                       </strong>
                     )}
-                    <small>{d !== null && d !== undefined ? signed(m, d) : ' '}</small>
+                    {/* Kcal weeks are often half-logged: their change week to week misleads. */}
+                    <small>
+                      {m !== 'calories' && d !== null && d !== undefined ? signed(m, d) : ' '}
+                    </small>
                   </span>
                 );
               })}

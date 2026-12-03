@@ -29,15 +29,10 @@ export function TodayProgramCard({ exerciseName }: { exerciseName: (id: string) 
             key={plan.assignmentId}
             plan={plan}
             running={sorted.some((other) => other.phase === 'ACTIVE')}
+            more={plan === upcoming[0] ? later : 0}
             exerciseName={exerciseName}
           />
         ))}
-      {later > 0 && (
-        <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-          {later === 1 ? 'Hay 1 semana más preparada' : `Hay ${later} semanas más preparadas`} por
-          tu entrenador.
-        </p>
-      )}
     </section>
   );
 }
@@ -45,11 +40,14 @@ export function TodayProgramCard({ exerciseName }: { exerciseName: (id: string) 
 function PlanCard({
   plan,
   running,
+  more,
   exerciseName,
 }: {
   plan: TodayPlan;
   /** Another week is in progress, so an upcoming one follows it. */
   running: boolean;
+  /** Weeks prepared after this one: said at the foot of the card, not loose under it. */
+  more: number;
   exerciseName: (id: string) => string;
 }) {
   const startFromProgramDay = useWorkoutStore((s) => s.startFromProgramDay);
@@ -86,6 +84,13 @@ function PlanCard({
         {/* The day leads, weekday and session in one title; the block and its coach follow in grey,
             in plain case, so the line stays short. «Hoy» would say the title twice. */}
         <div className="min-w-0 flex flex-col">
+          {plan.phase === 'UPCOMING' && (
+            <h2 className="text-lg font-bold text-white">
+              {/* With a week already running this one is what follows it, not the start of it all. */}
+              {running ? 'Empieza' : 'Tu programa empieza'} el{' '}
+              {formatCoachDate(plan.startDate).replace(` ${new Date().getFullYear()}`, '')}
+            </h2>
+          )}
           {plan.phase === 'ACTIVE' && plan.day && (
             <h2 className="text-lg font-bold text-white truncate">
               {plan.dayIndex != null && `${WEEKDAY_LABELS[plan.dayIndex - 1]} · `}
@@ -110,11 +115,10 @@ function PlanCard({
         </p>
       )}
 
-      {plan.phase === 'UPCOMING' && (
-        <p style={{ color: 'var(--text-secondary)' }}>
-          {/* With a week already running this one is what follows it, not the start of it all. */}
-          {running ? 'Empieza' : 'Tu programa empieza'} el{' '}
-          {formatCoachDate(plan.startDate).replace(` ${new Date().getFullYear()}`, '')}.
+      {plan.phase === 'UPCOMING' && more > 0 && (
+        <p className="text-sm m-0" style={{ color: 'var(--text-secondary)' }}>
+          {more === 1 ? 'Y 1 semana más preparada' : `Y ${more} semanas más preparadas`} por tu
+          entrenador.
         </p>
       )}
 

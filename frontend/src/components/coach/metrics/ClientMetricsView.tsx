@@ -470,6 +470,8 @@ function LoggingCard({ linkId }: { linkId: string }) {
 function PhotosCard({ linkId }: { linkId: string }) {
   const query = useClientData<PhotoList>(linkId, 'progress-photos', true);
   const photos = query.data?.photos ?? [];
+  // No photo storage on the server: the client cannot upload any, so there is no card to show.
+  if (query.data && query.data.enabled === false) return null;
   return (
     <section className="card metrics-card">
       <CardHead icon={<Camera size={17} aria-hidden />} title="Fotos de progreso" />
