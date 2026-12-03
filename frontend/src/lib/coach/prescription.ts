@@ -197,9 +197,14 @@ export function gridText(exercise: ProgramExercise): string {
     return lo === hi ? n(lo) : `${n(lo)}–${n(hi)}`;
   };
   const sameMode = loads.length > 0 && loads.every((load) => load.mode === loads[0].mode);
-  const load = sameMode
-    ? `${range(loads.map((l) => l.amount))}${loads[0].mode === 'KG' ? ' kg' : ' %'}`
-    : '';
+  const kilos = loads.map((l) => l.resolvedKg).filter((kg): kg is number => kg != null);
+  const load = !sameMode
+    ? ''
+    : loads[0].mode === 'KG'
+      ? `${range(loads.map((l) => l.amount))} kg`
+      : loads[0].mode === 'PERCENT_TM' && kilos.length === loads.length
+        ? `${range(kilos)} kg (${range(loads.map((l) => l.amount))} %)`
+        : `${range(loads.map((l) => l.amount))} %`;
   const rpe = rows.map((row) => row.rpe).filter((v): v is number => v != null);
   const rir = rows.map((row) => row.rir).filter((v): v is number => v != null);
   const effort = rpe.length ? `RPE ${range(rpe)}` : rir.length ? `RIR ${range(rir)}` : '';

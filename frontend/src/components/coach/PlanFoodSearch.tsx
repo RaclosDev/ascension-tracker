@@ -133,17 +133,19 @@ export function PlanFoodSearch({
               onChange={(e) => setManual({ ...manual, name: e.target.value })}
             />
           </label>
-          <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-            Por 100 g, en gramos:
-          </span>
-          {field('p', 'Proteína')}
-          {field('c', 'Hidratos')}
-          {field('f', 'Grasa')}
-          <output className="plan-food-manual-kcal" aria-live="polite">
-            {ready
-              ? `${formatNumber(mealNutrition({ protein: food.protein!, carbs: food.carbs!, fat: food.fat! }, 1).kcal)} kcal/100 g`
-              : '— kcal/100 g'}
-          </output>
+          <div className="plan-food-manual-row">
+            <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+              Por 100 g, en gramos:
+            </span>
+            {field('p', 'Proteína')}
+            {field('c', 'Hidratos')}
+            {field('f', 'Grasa')}
+            <output className="plan-food-manual-kcal" aria-live="polite">
+              {ready
+                ? `${formatNumber(mealNutrition({ protein: food.protein!, carbs: food.carbs!, fat: food.fat! }, 1).kcal)} kcal/100 g`
+                : '— kcal/100 g'}
+            </output>
+          </div>
         </div>
         <div className="plan-food-search-bar">
           <button

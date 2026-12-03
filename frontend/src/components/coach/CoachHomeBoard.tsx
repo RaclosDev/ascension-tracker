@@ -350,20 +350,21 @@ function RepeatAlways() {
         type="checkbox"
         checked={on}
         disabled={save.isPending}
-        onChange={(e) =>
+        onChange={(e) => {
+          const next = e.target.checked;
           save.mutate(
-            { ...settings.data, repeatWeeks: e.target.checked },
+            { ...settings.data, repeatWeeks: next },
             {
               onSuccess: () =>
                 toast.success(
-                  e.target.checked
+                  next
                     ? 'Cada viernes se repetirá la semana a quien no tenga la siguiente'
                     : 'Ya no se repiten solas las semanas',
                 ),
               onError: () => toast.error('No se pudo guardar el ajuste'),
             },
-          )
-        }
+          );
+        }}
       />
       <span>
         Repetir sola cada viernes

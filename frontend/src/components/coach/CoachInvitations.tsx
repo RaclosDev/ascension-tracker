@@ -264,7 +264,12 @@ function InvitationForm({ defaults }: { defaults: ProfessionalSettings }) {
                     disabled={scopeDisabled(asks, scope)}
                     onChange={(e) => setAsks((p) => withScope(p, scope, e.target.checked))}
                   />
-                  <span className="text-foreground">{PERMISSION_LABELS[scope].title}</span>
+                  {/* «Ver su nutrición», not «Nutrición»: the service above already has that name. */}
+                  <span className="text-foreground">
+                    {PERMISSION_LABELS[scope].title.startsWith('Pautar')
+                      ? PERMISSION_LABELS[scope].title
+                      : `Ver su ${PERMISSION_LABELS[scope].title.toLowerCase()}`}
+                  </span>
                 </label>
               ))}
               <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>

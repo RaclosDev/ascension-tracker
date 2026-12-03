@@ -7,6 +7,7 @@ import {
   nutritionDraft,
   nutritionProblem,
   nutritionRequest,
+  squareNote,
 } from '../lib/coach/nutritionDraft';
 
 vi.mock('../api/client', () => ({ default: { get: vi.fn() } }));
@@ -53,6 +54,15 @@ describe('a planned meal can be a loose food in grams, or another option', () =>
     const value = draft();
     value.meals[0].grams = '';
     expect(nutritionProblem(value)).toBe('Los gramos de «Arroz blanco» van de 25 a 1000.');
+  });
+
+  it('warns at publishing when the dishes do not add up to the day', () => {
+    // 80 g of rice is 277 kcal against a 2.230 kcal training day; the alternative does not count.
+    const value = draft();
+    value.meals = value.meals.slice(0, 1);
+    expect(squareNote(value, [])).toBe(
+      ' Ojo, los platos no cuadran con las kcal (entreno: faltan 1953 kcal).',
+    );
   });
 
   it('starts the first plan from the kcal agreed at sign-up', () => {

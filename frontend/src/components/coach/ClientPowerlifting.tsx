@@ -358,17 +358,17 @@ function TmBehind({
   set: (patch: Partial<PowerProfile>) => void;
 }) {
   const storeKey = `pw-tm-dismissed:${linkId}`;
-  const [dismissed, setDismissed] = useState(() => localStorage.getItem(storeKey) ?? '');
+  const [dismissed, setDismissed] = useState(
+    () => new Set((localStorage.getItem(storeKey) ?? '').split(',').filter(Boolean)),
+  );
   const behind = POWER_LIFTS.flatMap((lift) => {
     const tm = profile.trainingMax[MAX_KEYS[lift]];
     const best = bestMark(profile.marks, lift);
     if (!tm || !best) return [];
     const to = suggestedTm(best.kg);
-    return to > tm ? [{ lift, tm, best, to }] : [];
+    return to > tm && !dismissed.has(best.id) ? [{ lift, tm, best, to }] : [];
   });
-  // The records it was about: a new one brings the notice back.
-  const signature = behind.map(({ best }) => best.id).join(',');
-  if (behind.length === 0 || signature === dismissed) return null;
+  if (behind.length === 0) return null;
   return (
     <div className="pw-hint pw-tm-behind" role="status" data-warn>
       <span>
@@ -395,8 +395,10 @@ function TmBehind({
         type="button"
         className="btn btn-secondary"
         onClick={() => {
-          localStorage.setItem(storeKey, signature);
-          setDismissed(signature);
+          // The records it was about: a new record of the lift brings the notice back.
+          const next = new Set([...dismissed, ...behind.map(({ best }) => best.id)]);
+          localStorage.setItem(storeKey, [...next].join(','));
+          setDismissed(next);
         }}
       >
         No ahora

@@ -103,6 +103,15 @@ export function NutritionDiary({ linkId }: { linkId: string }) {
     return { date, day, kcal, state, future, diff };
   });
   const onTargetDays = days.filter((item) => item.state === 'on').length;
+  // Percentages over the closed days only: the day in progress would drag the week down.
+  const closed = days.filter((item) => item.date < today && item.day?.target && item.day.intake);
+  const pctOf = (key: 'kcal' | 'protein') => {
+    const target = closed.reduce((sum, item) => sum + (item.day!.target![key] ?? 0), 0);
+    const intake = closed.reduce((sum, item) => sum + (item.day!.intake![key] ?? 0), 0);
+    return target > 0 ? Math.round((intake / target) * 100) : null;
+  };
+  const kcalPct = pctOf('kcal');
+  const proteinPct = pctOf('protein');
   const judgedDays = days.filter((item) => item.state === 'on' || item.state === 'off').length;
   const selected = days.find((item) => item.date === picked) ?? days[0];
   const move = (step: number) => {
@@ -156,8 +165,8 @@ export function NutritionDiary({ linkId }: { linkId: string }) {
           {planned && planned.plannedDays > 0
             ? [
                 `${onTargetDays} de ${judgedDays} días registrados en objetivo (±${margin} %)`,
-                planned.kcalPct !== null && `kcal ${planned.kcalPct} %`,
-                planned.proteinPct !== null && `proteína ${planned.proteinPct} %`,
+                kcalPct !== null && `kcal ${kcalPct} %`,
+                proteinPct !== null && `proteína ${proteinPct} %`,
               ]
                 .filter(Boolean)
                 .join(' · ')
