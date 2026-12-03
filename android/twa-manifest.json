@@ -14,7 +14,7 @@
   "enableNotifications": true,
   "startUrl": "/?app=android&login=nativo&version=1",
   "iconUrl": "https://ascension.raclos.es/icon-512.png",
-  "maskableIconUrl": "https://ascension.raclos.es/icon-512.png",
+  "maskableIconUrl": "https://ascension.raclos.es/icon-maskable-512.png",
   "monochromeIconUrl": "https://ascension.raclos.es/icon-192.png",
   "splashScreenFadeOutDuration": 300,
   "signingKey": {

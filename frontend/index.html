@@ -13,8 +13,12 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="application-name" content="Ascension">
   <link rel="manifest" href="/manifest.json">
-  <link rel="icon" type="image/png" href="/favicon.png">
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <!-- Con el navegador en modo oscuro, la pestaña lleva el icono invertido (fondo tinta, A papel). -->
+  <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" media="(prefers-color-scheme: light)">
+  <link rel="icon" type="image/png" sizes="64x64" href="/favicon-dark.png" media="(prefers-color-scheme: dark)">
+  <!-- En el iPhone, el icono tinta: con los iconos en «Oscuro» (iOS 18+) un fondo claro queda apagado;
+       tinta con la A papel se ve bien en todos los modos. -->
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
   <meta name="description" content="Ascension: registra tus entrenos, tus comidas con una foto y tu peso. Gratis, en español y sin conexión.">
   <title>Ascension</title>
   <meta property="og:type" content="website">
