@@ -10,6 +10,7 @@ import { QueryErrorNotice } from '../components/QueryErrorNotice';
 import { CoachReviewAgenda } from '../components/coach/CoachReviewAgenda';
 import { who } from '@/lib/coach/who';
 import { WriteToClient } from '../components/coach/RosterWeek';
+import { useClientCheckins } from '../lib/coach/checkins';
 
 export default function CoachReviewsPage() {
   return (
@@ -140,6 +141,7 @@ function Reviews() {
                                 ? signalText(missingSignal)
                                 : `${state?.pendingReplies} por responder`}
                             </small>
+                            {!waiting && <PendingScores linkId={link.linkId} />}
                           </span>
                           <span className="coach-row-action">
                             {waiting ? 'Ver historial' : 'Revisar'}{' '}
@@ -158,5 +160,34 @@ function Reviews() {
         </>
       )}
     </>
+  );
+}
+
+/**
+ * How the unanswered check-in went, before opening it: energy and sleep, the low ones marked, and
+ * whether something hurts.
+ */
+function PendingScores({ linkId }: { linkId: string }) {
+  const checkins = useClientCheckins(linkId);
+  const list = Array.isArray(checkins.data) ? checkins.data : [];
+  const pending = list.find((checkin) => !checkin.coachReply);
+  if (!pending) return null;
+  const pain = pending.answers.find(
+    (answer) =>
+      /molesti|lesi|dolor/i.test(answer.question) &&
+      answer.answer.trim() !== '' &&
+      !/^(no|nada|ninguna?)\b/i.test(answer.answer.trim()),
+  );
+  const score = (label: string, value: number) => (
+    <span data-low={value <= 2 || undefined}>
+      {label} {value}/5
+    </span>
+  );
+  return (
+    <small className="coach-review-scores">
+      {score('Energía', pending.energy)}
+      {score('Sueño', pending.sleep)}
+      {pain && <span data-low>Molestia: {pain.answer}</span>}
+    </small>
   );
 }

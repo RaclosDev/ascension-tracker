@@ -9,6 +9,7 @@ import {
   defaultMealName,
   nextMealName,
   mealNutrition,
+  mealDraftNutrition,
   parseDay,
   parseServings,
   type MealDraft,
@@ -16,6 +17,7 @@ import {
 } from '@/lib/coach/nutritionDraft';
 import { Select } from '@/components/ui/select';
 import { formatNumber } from '../../utils/formatNumber';
+import { PlanFoodSearch } from './PlanFoodSearch';
 import { who } from '@/lib/coach/who';
 
 export function NutritionPlanFields({
@@ -226,12 +228,12 @@ function DayMeals({
   const input = 'rounded-lg px-3 py-2 border min-w-0 min-h-11';
   const border = { borderColor: 'var(--border-subtle)' };
   // What the dishes add up to, so the coach sees whether they match the day's target.
+  const [foodFor, setFoodFor] = useState<string | null>(null);
   const sum = own.reduce(
     (total, meal) => {
-      const recipe = recipes.find((r) => r.id === meal.recipeId);
-      const servings = parseServings(meal.servings);
-      if (!recipe || servings == null) return total;
-      const n = mealNutrition(recipe, servings);
+      // An alternative («o bien») replaces the meal before it: it never adds to the day.
+      const n = meal.alternative ? null : mealDraftNutrition(meal, recipes);
+      if (!n) return total;
       return {
         kcal: total.kcal + n.kcal,
         protein: total.protein + n.protein,
@@ -263,27 +265,48 @@ function DayMeals({
             className="plan-edit-meal flex flex-col gap-1 rounded-lg p-2 bg-black/10"
           >
             <div className="plan-edit-meal-row flex gap-2">
-              <input
-                className={`${input} flex-1`}
-                style={border}
-                maxLength={60}
-                placeholder={defaultMealName(i)}
-                aria-label={`Nombre de la comida ${i + 1} ${dayLabel}`}
-                value={meal.slotName}
-                onChange={(e) => patch(meal.id, { slotName: e.target.value })}
-              />
-              <input
-                type="number"
-                inputMode="decimal"
-                min={0.25}
-                max={10}
-                step={0.25}
-                className={`${input} w-20 text-right`}
-                style={border}
-                aria-label={`Raciones de la comida ${i + 1} ${dayLabel}`}
-                value={meal.servings}
-                onChange={(e) => patch(meal.id, { servings: e.target.value })}
-              />
+              {meal.alternative ? (
+                <span className="plan-edit-or">o bien</span>
+              ) : (
+                <input
+                  className={`${input} flex-1`}
+                  style={border}
+                  maxLength={60}
+                  placeholder={defaultMealName(i)}
+                  aria-label={`Nombre de la comida ${i + 1} ${dayLabel}`}
+                  value={meal.slotName}
+                  onChange={(e) => patch(meal.id, { slotName: e.target.value })}
+                />
+              )}
+              {meal.food ? (
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={25}
+                  max={1000}
+                  step={5}
+                  className={`${input} w-20 text-right`}
+                  style={border}
+                  aria-label={`Gramos de la comida ${i + 1} ${dayLabel}`}
+                  title="Gramos"
+                  value={meal.grams ?? ''}
+                  onChange={(e) => patch(meal.id, { grams: e.target.value })}
+                />
+              ) : (
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min={0.25}
+                  max={10}
+                  step={0.25}
+                  className={`${input} w-20 text-right`}
+                  style={border}
+                  aria-label={`Raciones de la comida ${i + 1} ${dayLabel}`}
+                  title="Raciones"
+                  value={meal.servings}
+                  onChange={(e) => patch(meal.id, { servings: e.target.value })}
+                />
+              )}
               {canEdit && (
                 <button
                   type="button"
@@ -295,78 +318,156 @@ function DayMeals({
                 </button>
               )}
             </div>
-            {searchable && canEdit && !recipe && (
-              <input
-                type="search"
-                className={`${input} plan-edit-find`}
-                style={border}
-                aria-label={`Buscar receta para la comida ${i + 1} ${dayLabel}`}
-                placeholder="Buscar receta… (Intro elige la primera)"
-                value={find[meal.id] ?? ''}
-                onChange={(e) => setFind((all) => ({ ...all, [meal.id]: e.target.value }))}
-                onKeyDown={(e) => {
-                  if (e.key !== 'Enter') return;
-                  e.preventDefault();
-                  const first = matches(meal.id)[0];
-                  if (first) pickRecipe(meal.id, first.id);
+            {meal.food ? (
+              <p className="plan-edit-food">
+                <strong>{meal.food.name}</strong>
+                <small>
+                  {' '}
+                  · por 100 g: P {formatNumber(meal.food.protein)} H {formatNumber(meal.food.carbs)}{' '}
+                  G {formatNumber(meal.food.fat)}
+                </small>
+                {canEdit && (
+                  <button
+                    type="button"
+                    className="plan-edit-switch"
+                    onClick={() => patch(meal.id, { food: null, grams: '' })}
+                  >
+                    Cambiar
+                  </button>
+                )}
+              </p>
+            ) : foodFor === meal.id ? (
+              <PlanFoodSearch
+                label={`Buscar alimento para la comida ${i + 1} ${dayLabel}`}
+                onCancel={() => setFoodFor(null)}
+                onPick={(food) => {
+                  patch(meal.id, { food, grams: '100', recipeId: null, deletedName: null });
+                  setFoodFor(null);
                 }}
               />
-            )}
-            {/* While typing, the matches replace the dropdown: one click, or Enter, picks. */}
-            {searchable && canEdit && !recipe && (find[meal.id] ?? '').trim() ? (
-              <ul
-                className="plan-edit-results"
-                aria-label={`Recetas que coinciden, comida ${i + 1}`}
-              >
-                {matches(meal.id).length === 0 ? (
-                  <li className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-                    Ninguna receta se llama así.
-                  </li>
-                ) : (
-                  matches(meal.id)
-                    .slice(0, 6)
-                    .map((r) => (
-                      <li key={r.id}>
-                        <button type="button" onClick={() => pickRecipe(meal.id, r.id)}>
-                          <strong>{r.name}</strong>
-                          <small>{recipeFacts(r)}</small>
-                        </button>
-                      </li>
-                    ))
-                )}
-              </ul>
             ) : (
-              <Select
-                className={input}
-                style={border}
-                aria-label={`Receta de la comida ${i + 1} ${dayLabel}`}
-                value={meal.recipeId ?? ''}
-                onChange={(e) =>
-                  patch(meal.id, { recipeId: e.target.value || null, deletedName: null })
-                }
-              >
-                <option value="">
-                  {meal.deletedName ? `${meal.deletedName} (receta borrada)` : 'Elige una receta'}
-                </option>
-                {recipes.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {/* Its kcal and macros per serving, to square the day without guessing. */}
-                    {`${r.name} · ${recipeFacts(r)}`}
-                  </option>
-                ))}
-                {meal.recipeId && !recipe && (
-                  <option value={meal.recipeId}>Receta no disponible</option>
+              <>
+                {searchable && canEdit && !recipe && (
+                  <input
+                    type="search"
+                    className={`${input} plan-edit-find`}
+                    style={border}
+                    aria-label={`Buscar receta para la comida ${i + 1} ${dayLabel}`}
+                    placeholder="Buscar receta… (Intro elige la primera)"
+                    value={find[meal.id] ?? ''}
+                    onChange={(e) => setFind((all) => ({ ...all, [meal.id]: e.target.value }))}
+                    onKeyDown={(e) => {
+                      if (e.key !== 'Enter') return;
+                      e.preventDefault();
+                      const first = matches(meal.id)[0];
+                      if (first) pickRecipe(meal.id, first.id);
+                    }}
+                  />
                 )}
-              </Select>
+                {/* While typing, the matches replace the dropdown: one click, or Enter, picks. */}
+                {searchable && canEdit && !recipe && (find[meal.id] ?? '').trim() ? (
+                  <ul
+                    className="plan-edit-results"
+                    aria-label={`Recetas que coinciden, comida ${i + 1}`}
+                  >
+                    {matches(meal.id).length === 0 ? (
+                      <li className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+                        Ninguna receta se llama así.
+                      </li>
+                    ) : (
+                      matches(meal.id)
+                        .slice(0, 6)
+                        .map((r) => (
+                          <li key={r.id}>
+                            <button type="button" onClick={() => pickRecipe(meal.id, r.id)}>
+                              <strong>{r.name}</strong>
+                              <small>{recipeFacts(r)}</small>
+                            </button>
+                          </li>
+                        ))
+                    )}
+                  </ul>
+                ) : (
+                  <Select
+                    className={input}
+                    style={border}
+                    aria-label={`Receta de la comida ${i + 1} ${dayLabel}`}
+                    value={meal.recipeId ?? ''}
+                    onChange={(e) =>
+                      patch(meal.id, { recipeId: e.target.value || null, deletedName: null })
+                    }
+                  >
+                    <option value="">
+                      {meal.deletedName
+                        ? `${meal.deletedName} (receta borrada)`
+                        : 'Elige una receta'}
+                    </option>
+                    {recipes.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {/* Its kcal and macros per serving, to square the day without guessing. */}
+                        {`${r.name} · ${recipeFacts(r)}`}
+                      </option>
+                    ))}
+                    {meal.recipeId && !recipe && (
+                      <option value={meal.recipeId}>Receta no disponible</option>
+                    )}
+                  </Select>
+                )}
+              </>
+            )}
+            {canEdit && (
+              <div className="plan-edit-actions">
+                {!meal.food && foodFor !== meal.id && !recipe && (
+                  <button
+                    type="button"
+                    className="plan-edit-switch"
+                    onClick={() => setFoodFor(meal.id)}
+                  >
+                    Alimento suelto en gramos
+                  </button>
+                )}
+                {!meal.alternative && (
+                  <button
+                    type="button"
+                    className="plan-edit-switch"
+                    aria-label={`+ o bien (otra opción) para la comida ${i + 1} ${dayLabel}`}
+                    title="Añadir otra opción («o bien…»)"
+                    disabled={meals.length >= MAX_MEALS}
+                    onClick={() =>
+                      onChange((all) => {
+                        let at = all.findIndex((m) => m.id === meal.id);
+                        while (all[at + 1]?.alternative && all[at + 1].dayType === meal.dayType)
+                          at++;
+                        const option: MealDraft = {
+                          id: crypto.randomUUID(),
+                          dayType: meal.dayType,
+                          slotName: meal.slotName.trim() || defaultMealName(i),
+                          recipeId: null,
+                          deletedName: null,
+                          servings: '1',
+                          alternative: true,
+                        };
+                        return [...all.slice(0, at + 1), option, ...all.slice(at + 1)];
+                      })
+                    }
+                  >
+                    + o bien (otra opción)
+                  </button>
+                )}
+              </div>
             )}
             <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-              {meal.deletedName || (meal.recipeId && !recipe)
-                ? 'Receta no disponible: elige otra o quita la comida.'
-                : recipe && servings != null
-                  ? `${formatNumber(mealNutrition(recipe, servings).kcal)} kcal`
-                  : servings == null
-                    ? 'Raciones entre 0,25 y 10'
-                    : ''}
+              {meal.food
+                ? mealDraftNutrition(meal, recipes)
+                  ? `${formatNumber(mealDraftNutrition(meal, recipes)!.kcal)} kcal${meal.alternative ? ' · no suma al día' : ''}`
+                  : 'Gramos entre 25 y 1000'
+                : meal.deletedName || (meal.recipeId && !recipe)
+                  ? 'Receta no disponible: elige otra o quita la comida.'
+                  : recipe && servings != null
+                    ? `${formatNumber(mealNutrition(recipe, servings).kcal)} kcal${meal.alternative ? ' · no suma al día' : ''}`
+                    : servings == null
+                      ? 'Raciones entre 0,25 y 10'
+                      : ''}
             </span>
           </div>
         );

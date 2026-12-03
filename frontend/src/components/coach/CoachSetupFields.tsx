@@ -36,6 +36,22 @@ export function CoachSetupFields({
               {SERVICE_LABELS[key]}
             </label>
           ))}
+          {value.services.training && (
+            <label className="flex items-start gap-3 min-h-10 cursor-pointer">
+              <input
+                type="checkbox"
+                className="mt-1"
+                checked={!!value.repeatWeeks}
+                onChange={(e) => onChange({ ...value, repeatWeeks: e.target.checked })}
+              />
+              <span>
+                Repetir la semana cada semana
+                <small className="block coach-description">
+                  Si el viernes no has preparado la siguiente, se le copia esta y se publica.
+                </small>
+              </span>
+            </label>
+          )}
           <p className="coach-description">
             Define vuestro trabajo. El {who.one} autoriza por separado el acceso a sus datos.
           </p>

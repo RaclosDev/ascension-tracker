@@ -1,6 +1,5 @@
 package com.ascension.service;
 
-import com.ascension.dto.CoachRecipeDtos;
 import com.ascension.dto.NutritionPlanDtos.DayRequest;
 import com.ascension.dto.NutritionPlanDtos.DayTargets;
 import com.ascension.dto.NutritionPlanDtos.PlannedMeal;
@@ -118,15 +117,10 @@ public class NutritionTemplateService {
 
     private Content snapshot(UUID owner, SaveRequest request) {
         var plan = request.plan();
-        List<PlannedMeal> meals = plan.meals() == null ? List.of() : plan.meals().stream().map(meal -> {
-            var recipe = recipes.require(owner, meal.recipeId());
-            double servings = Math.round(meal.servings() * 100) / 100.0;
-            double protein = CoachRecipeDtos.grams(recipe.protein() * servings);
-            double carbs = CoachRecipeDtos.grams(recipe.carbs() * servings);
-            double fat = CoachRecipeDtos.grams(recipe.fat() * servings);
-            return new PlannedMeal(meal.dayType(), meal.slotName().strip(), recipe.id(), recipe.name(),
-                    recipe.description(), servings, CoachRecipeDtos.kcal(protein, carbs, fat), protein, carbs, fat);
-        }).toList();
+        var requested = plan.meals() == null ? List.<com.ascension.dto.NutritionPlanDtos.MealRequest>of() : plan.meals();
+        PlannedMealSource.requireAlternativesFollowAMeal(requested);
+        List<PlannedMeal> meals = requested.stream()
+                .map(meal -> PlannedMealSource.of(owner, meal, recipes).planned(meal)).toList();
         return new Content(targets(plan.training()), targets(plan.rest()),
                 plan.notes() == null || plan.notes().isBlank() ? null : plan.notes().strip(), meals);
     }

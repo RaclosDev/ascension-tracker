@@ -1,0 +1,102 @@
+import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import api from '../api/client';
+import { PlanFoodSearch } from '../components/coach/PlanFoodSearch';
+import {
+  mealDraftNutrition,
+  nutritionDraft,
+  nutritionProblem,
+  nutritionRequest,
+} from '../lib/coach/nutritionDraft';
+
+vi.mock('../api/client', () => ({ default: { get: vi.fn() } }));
+
+const rice = { name: 'Arroz blanco', protein: 7, carbs: 78, fat: 0.6 };
+const draft = () => ({
+  ...nutritionDraft(null),
+  training: { protein: '150', carbs: '250', fat: '70' },
+  rest: { protein: '150', carbs: '200', fat: '70' },
+  meals: [
+    {
+      id: '1',
+      dayType: 'TRAINING' as const,
+      slotName: 'Comida',
+      recipeId: null,
+      deletedName: null,
+      servings: '1',
+      food: rice,
+      grams: '80',
+    },
+    {
+      id: '2',
+      dayType: 'TRAINING' as const,
+      slotName: 'Comida',
+      recipeId: 'r1',
+      deletedName: null,
+      servings: '1',
+      alternative: true,
+    },
+  ],
+});
+
+describe('a planned meal can be a loose food in grams, or another option', () => {
+  it('sends the food with its grams and the alternative as such', () => {
+    expect(nutritionProblem(draft())).toBeNull();
+    expect(nutritionRequest(draft())?.meals).toEqual([
+      { dayType: 'TRAINING', slotName: 'Comida', food: rice, grams: 80 },
+      { dayType: 'TRAINING', slotName: 'Comida', recipeId: 'r1', servings: 1, alternative: true },
+    ]);
+  });
+
+  it('works out a food by its grams and asks for them when they are missing', () => {
+    expect(mealDraftNutrition(draft().meals[0], [])).toMatchObject({ carbs: 62.4, kcal: 277 });
+    const value = draft();
+    value.meals[0].grams = '';
+    expect(nutritionProblem(value)).toBe('Los gramos de «Arroz blanco» van de 25 a 1000.');
+  });
+
+  it('comes back from a published plan per 100 g, ready to edit', () => {
+    const plan = nutritionDraft({
+      training: { kcal: 2000, protein: 150, carbs: 250, fat: 70 },
+      rest: { kcal: 1800, protein: 150, carbs: 200, fat: 70 },
+      notes: null,
+      meals: [
+        {
+          dayType: 'TRAINING',
+          slotName: 'Comida',
+          recipeId: null,
+          name: 'Arroz blanco',
+          description: null,
+          servings: 0.8,
+          kcal: 288,
+          protein: 5.6,
+          carbs: 62.4,
+          fat: 0.5,
+          grams: 80,
+          alternative: false,
+        },
+      ],
+    });
+    expect(plan.meals[0]).toMatchObject({ food: { name: 'Arroz blanco', carbs: 78 }, grams: '80' });
+    expect(plan.meals[0].deletedName).toBeNull();
+  });
+
+  it('finds the food in the food search and hands it over per 100 g', async () => {
+    vi.mocked(api.get).mockResolvedValue({
+      data: {
+        products: [
+          {
+            product_name: 'Arroz blanco',
+            nutriments: { proteins_100g: 7, carbohydrates_100g: 78, fat_100g: 0.6 },
+          },
+        ],
+      },
+    });
+    const onPick = vi.fn();
+    render(<PlanFoodSearch label="Buscar alimento" onPick={onPick} onCancel={() => {}} />);
+    fireEvent.change(screen.getByLabelText('Buscar alimento'), { target: { value: 'arroz' } });
+    fireEvent.keyDown(screen.getByLabelText('Buscar alimento'), { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('button', { name: /Arroz blanco/ }));
+    await waitFor(() => expect(onPick).toHaveBeenCalledWith(rice));
+  });
+});

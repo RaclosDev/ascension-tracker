@@ -431,6 +431,19 @@ export function ExerciseRow({
 
   const commit = (next: SetTarget[]) => onChange(withRows(exercise, next));
   /** Later sets that still matched this one follow the edit, so equal sets are typed once. */
+  /** One click per change of type, in the order a strength day is written: top set, back-offs, warm-up. */
+  const cycleKind = (i: number) => {
+    const order: SetTarget['kind'][] = ['WORK', 'TOP', 'BACKOFF', 'WARMUP'];
+    const row = rows[i];
+    const kind = order[(order.indexOf(row.kind) + 1) % order.length];
+    const top = rows.find((other, j) => j !== i && other.kind === 'TOP')?.load;
+    let load = row.load;
+    // A back-off hangs from the top set (−10 % to start); no other kind keeps that link.
+    if (kind === 'BACKOFF' && top)
+      load = { mode: 'PERCENT_TOP', amount: 90, unit: top.unit, increment: top.increment };
+    else if (row.load?.mode === 'PERCENT_TOP') load = null;
+    commit(rows.map((other, j) => (j === i ? { ...other, kind, load } : other)));
+  };
   const edit = (i: number, patch: Partial<SetTarget>, fill = true) => {
     const keys = Object.keys(patch) as (keyof SetTarget)[];
     const before = rows[i];
@@ -867,12 +880,15 @@ export function ExerciseRow({
                 <button
                   type="button"
                   className="set-number"
-                  aria-label={`Serie ${i + 1}${kind.tag ? `, ${kind.label.toLowerCase()}` : ''}: tipo y nota`}
+                  aria-label={`Serie ${i + 1}, ${kind.label.toLowerCase()}: pulsa para cambiar el tipo`}
                   aria-expanded={openSet === i}
-                  title="Tipo de serie y nota"
+                  title="Pulsa para cambiar: trabajo, top set, back-off o calentamiento"
                   data-kind={row.kind}
                   data-note={row.notes ? '' : undefined}
-                  onClick={() => setOpenSet(openSet === i ? null : i)}
+                  onClick={() => {
+                    cycleKind(i);
+                    setOpenSet(i);
+                  }}
                 >
                   {kind.tag || i + 1}
                 </button>

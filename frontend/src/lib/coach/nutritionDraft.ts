@@ -1,4 +1,11 @@
-import type { DayGrams, DayType, NutritionPlan, NutritionPlanRequest } from './nutritionPlan';
+import type {
+  DayGrams,
+  DayType,
+  NutritionPlan,
+  NutritionPlanRequest,
+  PlannedFood,
+  PlannedMeal,
+} from './nutritionPlan';
 import { dayKcal } from './nutritionPlan';
 import type { CoachRecipe } from './coachRecipes';
 
@@ -29,6 +36,11 @@ export interface MealDraft {
   recipeId: string | null;
   deletedName: string | null;
   servings: string;
+  /** A loose food instead of a recipe, with its macros per 100 g. */
+  food?: PlannedFood | null;
+  grams?: string;
+  /** «O bien»: another option for the meal before it. */
+  alternative?: boolean;
 }
 
 export interface NutritionDraft {
@@ -50,14 +62,29 @@ export const nutritionDraft = (
     training: grams('training'),
     rest: grams('rest'),
     notes: plan?.notes ?? '',
-    meals: (plan?.meals ?? []).map((meal, index) => ({
-      id: String(index),
-      dayType: meal.dayType,
-      slotName: meal.slotName,
-      recipeId: meal.recipeId,
-      deletedName: meal.recipeId ? null : meal.name,
-      servings: String(meal.servings),
-    })),
+    meals: (plan?.meals ?? []).map((meal, index) => {
+      // A food comes back with the macros of its grams; the editor works per 100 g.
+      const per100 = (value: number) =>
+        meal.grams ? Math.round((value / meal.grams) * 1000) / 10 : value;
+      return {
+        id: String(index),
+        dayType: meal.dayType,
+        slotName: meal.slotName,
+        recipeId: meal.grams ? null : meal.recipeId,
+        deletedName: meal.recipeId || meal.grams ? null : meal.name,
+        servings: String(meal.servings),
+        food: meal.grams
+          ? {
+              name: meal.name,
+              protein: per100(meal.protein),
+              carbs: per100(meal.carbs),
+              fat: per100(meal.fat),
+            }
+          : null,
+        grams: meal.grams ? String(meal.grams) : '',
+        alternative: !!meal.alternative,
+      };
+    }),
   };
 };
 
@@ -86,6 +113,22 @@ export const isNutritionDraft = (value: unknown): value is NutritionDraft =>
       nullableText(meal.deletedName, 120) &&
       text(meal.servings, 12),
   );
+
+const parseGrams = (value: string | undefined) => {
+  const n = Number((value ?? '').replace(',', '.'));
+  return (value ?? '').trim() !== '' && Number.isInteger(n) && n >= 25 && n <= 1000 ? n : null;
+};
+
+/** What one meal adds to the day: a recipe by its servings, a food by its grams. */
+export function mealDraftNutrition(meal: MealDraft, recipes: CoachRecipe[]) {
+  if (meal.food) {
+    const grams = parseGrams(meal.grams);
+    return grams == null ? null : mealNutrition(meal.food, grams / 100);
+  }
+  const recipe = recipes.find((r) => r.id === meal.recipeId);
+  const servings = parseServings(meal.servings);
+  return recipe && servings != null ? mealNutrition(recipe, servings) : null;
+}
 
 export const parseServings = (value: string) => {
   const n = Number(value.replace(',', '.'));
@@ -125,6 +168,11 @@ export function nutritionProblem(draft: NutritionDraft): string | null {
   }
   for (const meal of draft.meals) {
     const day = meal.dayType === 'TRAINING' ? 'entreno' : 'descanso';
+    if (meal.food) {
+      if (parseGrams(meal.grams) === null)
+        return `Los gramos de «${meal.food.name}» van de 25 a 1000.`;
+      continue;
+    }
     if (!meal.recipeId) return `Elige la receta de «${mealName(draft, meal)}» (día de ${day}).`;
     if (parseServings(meal.servings) === null)
       return `Las raciones de «${mealName(draft, meal)}» van de 0,25 a 10.`;
@@ -138,6 +186,19 @@ export function nutritionRequest(draft: NutritionDraft): NutritionPlanRequest | 
   if (!training || !rest) return null;
   const meals = [];
   for (const meal of draft.meals) {
+    const alternative = meal.alternative ? { alternative: true } : {};
+    if (meal.food) {
+      const grams = parseGrams(meal.grams);
+      if (grams === null) return null;
+      meals.push({
+        dayType: meal.dayType,
+        slotName: mealName(draft, meal),
+        food: meal.food,
+        grams,
+        ...alternative,
+      });
+      continue;
+    }
     const servings = parseServings(meal.servings);
     if (!meal.recipeId || servings === null) return null;
     meals.push({
@@ -145,6 +206,7 @@ export function nutritionRequest(draft: NutritionDraft): NutritionPlanRequest | 
       slotName: mealName(draft, meal),
       recipeId: meal.recipeId,
       servings: Math.round(servings * 100) / 100,
+      ...alternative,
     });
   }
   return { training, rest, notes: draft.notes.trim() || null, meals };
@@ -155,15 +217,34 @@ export function previewNutrition(request: NutritionPlanRequest, recipes: CoachRe
     training: { ...request.training, kcal: dayKcal(request.training) },
     rest: { ...request.rest, kcal: dayKcal(request.rest) },
     notes: request.notes,
-    meals: (request.meals ?? []).flatMap((meal) => {
+    meals: (request.meals ?? []).flatMap((meal): PlannedMeal[] => {
+      const base = {
+        dayType: meal.dayType,
+        slotName: meal.slotName,
+        alternative: meal.alternative ?? false,
+      };
+      if (meal.food && meal.grams)
+        return [
+          {
+            ...base,
+            recipeId: null,
+            servings: meal.grams / 100,
+            grams: meal.grams,
+            name: meal.food.name,
+            description: null,
+            ...mealNutrition(meal.food, meal.grams / 100),
+          },
+        ];
       const recipe = recipes.find((item) => item.id === meal.recipeId);
       return recipe
         ? [
             {
-              ...meal,
+              ...base,
+              recipeId: recipe.id,
+              servings: meal.servings ?? 1,
               name: recipe.name,
               description: recipe.description,
-              ...mealNutrition(recipe, meal.servings),
+              ...mealNutrition(recipe, meal.servings ?? 1),
             },
           ]
         : [];

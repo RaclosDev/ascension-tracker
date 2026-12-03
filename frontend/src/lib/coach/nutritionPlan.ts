@@ -35,14 +35,29 @@ export interface PlannedMeal {
   protein: number;
   carbs: number;
   fat: number;
+  /** Grams of a loose food; absent for a recipe in servings. */
+  grams?: number | null;
+  /** «O bien»: another option for the meal before it; it does not add to the day. */
+  alternative?: boolean | null;
+}
+
+/** A food without a recipe: name and macros per 100 g, as the food search gives them. */
+export interface PlannedFood {
+  name: string;
+  protein: number;
+  carbs: number;
+  fat: number;
 }
 
 interface MealRequest {
   dayType: DayType;
   slotName: string;
-  recipeId: string;
-  servings: number;
+  recipeId?: string;
+  servings?: number;
   expectedRecipeUpdatedAt?: string;
+  food?: PlannedFood;
+  grams?: number;
+  alternative?: boolean;
 }
 
 export type DayGrams = Pick<DayTargets, 'protein' | 'carbs' | 'fat'>;

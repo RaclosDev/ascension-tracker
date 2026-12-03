@@ -49,6 +49,7 @@ class CoachAssignmentIntegrationTest {
     @Autowired UserService users;
     @Autowired AccountDeletionService accountDeletion;
     @Autowired ObjectMapper json;
+    @Autowired com.ascension.service.WeekAutoRepeat autoRepeat;
 
     @Test
     void libraryFavoritesArePersonalAndCannotReferToAnotherCoachsProgram() throws Exception {
@@ -108,6 +109,31 @@ class CoachAssignmentIntegrationTest {
                 .andExpect(jsonPath("$.days[0].exercises[0].prescription.sets[1].load.resolvedKg").doesNotExist());
         mvc.perform(as(post("/api/coach/programs"), coach).contentType("application/json")
                 .content(sets.replace("\"amount\":90", "\"amount\":40"))).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void aClientMarkedToRepeatGetsNextWeekOnItsOwnAndTheOthersDoNot() throws Exception {
+        String coach = coach();
+        String repeating = accept(user(), invite(coach), EDIT);
+        String manual = accept(user(), invite(coach), EDIT);
+        String week = PROGRAM.replace("\"weeks\":2", "\"weeks\":1");
+        LocalDate monday = LocalDate.now().with(java.time.temporal.TemporalAdjusters.next(java.time.DayOfWeek.MONDAY));
+        String content = "{\"expectedVersion\":0,\"content\":{\"program\":%s,\"privateNotes\":\"\",\"intent\":\"BUILD\",\"decision\":\"\"}}";
+        for (String link : List.of(repeating, manual))
+            mvc.perform(as(put("/api/coach/clients/" + link + "/weeks/" + monday), coach)
+                    .contentType("application/json").content(content.formatted(week))).andExpect(status().isOk());
+        mvc.perform(as(put("/api/coach/clients/{link}/setup", repeating), coach).contentType("application/json")
+                .content("{\"services\":{\"training\":true,\"nutrition\":false,\"progress\":false},\"reviewed\":true,\"repeatWeeks\":true}"))
+                .andExpect(status().isOk());
+
+        LocalDate next = monday.plusWeeks(1);
+        org.assertj.core.api.Assertions.assertThat(autoRepeat.repeatFor(next)).isEqualTo(1);
+        mvc.perform(as(get("/api/coach/clients/" + repeating + "/weeks/" + next), coach))
+                .andExpect(jsonPath("$.publishedVersion").value(1));
+        mvc.perform(as(get("/api/coach/clients/" + manual + "/weeks/" + next), coach))
+                .andExpect(jsonPath("$.version").value(0));
+        // Already there: the next run leaves it alone.
+        org.assertj.core.api.Assertions.assertThat(autoRepeat.repeatFor(next)).isZero();
     }
 
     @Test

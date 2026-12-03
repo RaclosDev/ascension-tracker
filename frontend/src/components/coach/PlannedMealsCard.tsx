@@ -12,8 +12,11 @@ import { formatNumber } from '../../utils/formatNumber';
 /** 100 "g" per serving: editing the quantity in the diary then scales the macros. */
 const GRAMS_PER_SERVING = 100;
 
-const servingsLabel = (servings: number) =>
-  `${formatNumber(servings, 2)} ${servings === 1 ? 'ración' : 'raciones'}`;
+/** A loose food goes by its grams; a recipe by its servings. */
+const amountLabel = (meal: PlannedMeal) =>
+  meal.grams != null
+    ? `${formatNumber(meal.grams)} g`
+    : `${formatNumber(meal.servings, 2)} ${meal.servings === 1 ? 'ración' : 'raciones'}`;
 
 const plain = (text: string) => text.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
@@ -68,8 +71,8 @@ export default function PlannedMealsCard({
         date,
         mealIndex: index,
         mealKey: meal?.mealKey,
-        product: `${planned.name} · ${servingsLabel(planned.servings)}`,
-        quantity: Math.round(planned.servings * GRAMS_PER_SERVING),
+        product: `${planned.name} · ${amountLabel(planned)}`,
+        quantity: planned.grams ?? Math.round(planned.servings * GRAMS_PER_SERVING),
         kcal: planned.kcal,
         protein: planned.protein,
         carbs: planned.carbs,
@@ -106,11 +109,11 @@ export default function PlannedMealsCard({
             >
               <div className="min-w-0 flex-1">
                 <div className="text-xs uppercase" style={{ color: 'var(--text-secondary)' }}>
-                  {planned.slotName}
+                  {planned.alternative ? 'o bien' : planned.slotName}
                 </div>
                 <div className="font-bold text-white">{planned.name}</div>
                 <div className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-                  {servingsLabel(planned.servings)} · {formatNumber(planned.kcal)} kcal · P{' '}
+                  {amountLabel(planned)} · {formatNumber(planned.kcal)} kcal · P{' '}
                   {formatNumber(planned.protein, 1)} g · H {formatNumber(planned.carbs, 1)} g · G{' '}
                   {formatNumber(planned.fat, 1)} g
                 </div>
