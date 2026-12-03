@@ -472,10 +472,12 @@ describe('CoachClientPage', () => {
     expect(await screen.findByText('Sección no disponible')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Entrenamiento' })).not.toBeInTheDocument();
     // The header asks only for the pending follow-up count, never for the unshared area.
-    expect(mockedApi.get.mock.calls.map(([url]) => url)).toEqual([
-      '/coach/clients/link-9',
-      '/coach/clients/link-9/status',
-    ]);
+    // (The coach's own settings, for their specialty and wording, are not the client's data.)
+    expect(
+      mockedApi.get.mock.calls
+        .map(([url]) => url)
+        .filter((url) => url.startsWith('/coach/clients')),
+    ).toEqual(['/coach/clients/link-9', '/coach/clients/link-9/status']);
   });
 
   it('lists assigned programs but only assigns with the edit permission', async () => {

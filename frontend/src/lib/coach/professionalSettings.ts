@@ -15,6 +15,10 @@ export interface ProfessionalSettings {
   effortMethod?: 'RIR' | 'RPE' | 'NONE';
   /** Dumbbell loads: per dumbbell or both added up. */
   dumbbellLoad?: 'EACH' | 'TOTAL';
+  /** What the coach does: it hides the tools they do not use. */
+  specialty?: 'STRENGTH' | 'NUTRITION' | 'WEIGHT_LOSS' | 'GENERAL' | null;
+  /** How they call the people they train. */
+  clientTerm?: 'ATLETA' | 'CLIENTE' | 'PACIENTE' | null;
 }
 
 export function isProfessionalSettings(value: unknown): value is ProfessionalSettings {
@@ -47,10 +51,11 @@ export function isProfessionalSettings(value: unknown): value is ProfessionalSet
 }
 
 const key = ['coach', 'professional-settings'] as const;
-export function useProfessionalSettings() {
+export function useProfessionalSettings(enabled = true) {
   return useQuery({
     queryKey: key,
     retry: false,
+    enabled,
     queryFn: async () => {
       const { data } = await api.get<unknown>('/coach/settings');
       if (!isProfessionalSettings(data)) throw new Error('No se pudieron cargar los ajustes');

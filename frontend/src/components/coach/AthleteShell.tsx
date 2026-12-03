@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useClientTerm } from '../../lib/coach/terms';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -42,6 +43,7 @@ const FILE_KEY = 'ascension_athlete_file';
 export function useAthleteLinks(linkId: string) {
   const [params] = useSearchParams();
   const fromReviews = params.get('origen') === 'revisiones';
+  const term = useClientTerm();
   const listQuery = new URLSearchParams(params.get('lista') ?? '').toString();
   const base = `/entrenador/atletas/${encodeURIComponent(linkId)}`;
   const carried = () => {
@@ -66,7 +68,7 @@ export function useAthleteLinks(linkId: string) {
       RECORD_ROUTES.includes(view) ? recordHref(view) : sectionHref(view),
     back: {
       to: `/entrenador/${fromReviews ? 'revisiones' : 'atletas'}${listQuery ? `?${listQuery}` : ''}`,
-      label: fromReviews ? 'Volver a seguimientos' : 'Volver a atletas',
+      label: fromReviews ? 'Volver a seguimientos' : `Volver a ${term.many}`,
     },
   };
 }

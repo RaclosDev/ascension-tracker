@@ -18,7 +18,9 @@ public final class CoachSettingsDtos {
                            @Valid @NotNull CoachScheduleDtos.Schedule review,
                            @NotNull @Min(0) Integer version,
                            @Pattern(regexp = "RIR|RPE|NONE") String effortMethod,
-                           @Pattern(regexp = "EACH|TOTAL") String dumbbellLoad) {
+                           @Pattern(regexp = "EACH|TOTAL") String dumbbellLoad,
+                           @Pattern(regexp = "STRENGTH|NUTRITION|WEIGHT_LOSS|GENERAL") String specialty,
+                           @Pattern(regexp = "ATLETA|CLIENTE|PACIENTE") String clientTerm) {
         @JsonIgnore
         @AssertTrue(message = "Las nuevas incorporaciones empiezan con seguimiento activo")
         public boolean isReviewActive() {

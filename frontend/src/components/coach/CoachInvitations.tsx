@@ -26,6 +26,7 @@ import {
   useRevokeInvitation,
 } from '../../lib/coach/api';
 import { Select } from '@/components/ui/select';
+import { useClientTerm } from '@/lib/coach/terms';
 
 export function InviteDialog({
   open,
@@ -34,11 +35,12 @@ export function InviteDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const term = useClientTerm();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xl overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Invitar atleta</DialogTitle>
+          <DialogTitle>Invitar {term.one}</DialogTitle>
           <DialogDescription>
             Cada enlace sirve para un atleta y caduca a los 7 días. Solo se muestra una vez: cópialo
             o compártelo. Ábrelo con la cuenta de tu atleta, no con la tuya.
