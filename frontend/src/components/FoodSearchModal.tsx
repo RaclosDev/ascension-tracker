@@ -319,7 +319,7 @@ export default function FoodSearchModal({
         ? 'Asistente IA'
         : activeOverlay === 'manual'
           ? 'Crear Manual'
-          : 'Buscar Alimento';
+          : 'Buscar alimento';
   return (
     <ModalFrame
       open={Boolean(isOpen)}

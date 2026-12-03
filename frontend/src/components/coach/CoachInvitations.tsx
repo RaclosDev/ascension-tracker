@@ -372,10 +372,13 @@ export function PendingInvitations() {
   if (!invitations.data || invitations.data.length === 0) return null;
 
   return (
-    <section className="coach-pending" aria-labelledby="coach-pending-title">
-      <h2 id="coach-pending-title">
-        Invitaciones pendientes <span>{invitations.data.length}</span>
-      </h2>
+    // Folded by default: the table of athletes keeps the screen, and the count says what waits.
+    <details className="coach-pending">
+      <summary>
+        <h2 id="coach-pending-title">
+          Invitaciones pendientes <span>{invitations.data.length}</span>
+        </h2>
+      </summary>
       <ul>
         {invitations.data.map((inv) => (
           <li key={inv.id}>
@@ -460,7 +463,7 @@ export function PendingInvitations() {
           </li>
         ))}
       </ul>
-    </section>
+    </details>
   );
 }
 

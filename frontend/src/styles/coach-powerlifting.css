@@ -206,6 +206,19 @@
   font-variant-numeric: tabular-nums;
   -moz-appearance: textfield;
 }
+/* On a phone a third of the screen holds «112,5» only at a smaller size: the figure is never cut. */
+@media (max-width: 480px) {
+  .pw-tm {
+    gap: 8px;
+  }
+  .pw-tm-input {
+    gap: 3px;
+    padding: 8px;
+  }
+  .pw-tm-input input {
+    font-size: 1.5rem;
+  }
+}
 .pw-tm-input input::-webkit-inner-spin-button,
 .pw-tm-input input::-webkit-outer-spin-button {
   -webkit-appearance: none;

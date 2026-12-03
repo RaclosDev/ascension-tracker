@@ -174,7 +174,9 @@ export default function CoachPlanningPage() {
   const [params, setParams] = useSearchParams();
   // A nutrition coach opens the library on what they use: plans and recipes.
   const home: TabId = useShowsTraining() ? 'sesiones' : 'nutricion';
-  const tab: TabId = TABS.find((t) => t.id === params.get('pestana'))?.id ?? home;
+  // A dietitian's library holds diets and recipes only: no empty training shelves.
+  const tabs = home === 'nutricion' ? TABS.slice(3) : TABS;
+  const tab: TabId = tabs.find((t) => t.id === params.get('pestana'))?.id ?? home;
   const current = TABS.find((t) => t.id === tab)!;
   const training = tab === 'sesiones' || tab === 'semanas' || tab === 'programas';
   const [search, setSearch] = useState('');
@@ -315,7 +317,7 @@ export default function CoachPlanningPage() {
         </Link>
       </CoachPageHeader>
       <div className="coach-library-tabs" role="tablist" aria-label="Tipo de recurso">
-        {(home === 'nutricion' ? [...TABS.slice(3), ...TABS.slice(0, 3)] : TABS).map((t) => (
+        {tabs.map((t) => (
           <button
             key={t.id}
             type="button"
@@ -327,9 +329,9 @@ export default function CoachPlanningPage() {
             onClick={() => select(t.id)}
             onKeyDown={(e) => {
               if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-              const index = TABS.findIndex((x) => x.id === t.id);
+              const index = tabs.findIndex((x) => x.id === t.id);
               const next =
-                TABS[(index + (e.key === 'ArrowRight' ? 1 : -1) + TABS.length) % TABS.length];
+                tabs[(index + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
               select(next.id);
               document.getElementById(`biblioteca-tab-${next.id}`)?.focus();
             }}

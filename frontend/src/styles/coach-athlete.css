@@ -295,6 +295,25 @@
   background: var(--bg-secondary);
   scrollbar-width: thin;
 }
+/* A row cut at an edge fades there, so the cut tab reads as «slide for more». */
+.athlete-tabs[data-more-end],
+.athlete-manage-tabs[data-more-end] {
+  mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+}
+.athlete-tabs[data-more-start],
+.athlete-manage-tabs[data-more-start] {
+  mask-image: linear-gradient(to right, transparent, #000 40px);
+}
+.athlete-tabs[data-more-start][data-more-end],
+.athlete-manage-tabs[data-more-start][data-more-end] {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 40px,
+    #000 calc(100% - 40px),
+    transparent
+  );
+}
 .athlete-group {
   display: contents;
 }
@@ -3217,7 +3236,8 @@
   color: var(--text-muted);
 }
 .week-volume > summary .week-volume-jump {
-  color: var(--color-warning, #fbbf24);
+  /* A jump is information, not an alarm (after a deload every muscle jumps): neutral text. */
+  color: var(--text-secondary);
 }
 .week-intent {
   color: var(--text-muted);

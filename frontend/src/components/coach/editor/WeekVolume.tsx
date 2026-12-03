@@ -22,7 +22,11 @@ export function WeekVolume({ program, last }: { program: Program; last: Program 
   const strength = useShowsStrength();
   const volume = weekVolume(program, last, muscleOf, maxOf);
   if (!volume.groups.length) return null;
-  const jumps = volume.groups.filter((group) => group.jump);
+  // The two biggest jumps by name, the rest as a count: one line, even on a phone.
+  const jumps = volume.groups
+    .filter((group) => group.jump)
+    .sort((a, b) => b.sets - (b.before ?? 0) - (a.sets - (a.before ?? 0)));
+  const named = jumps.slice(0, 2);
   return (
     <details
       className="week-volume"
@@ -53,9 +57,10 @@ export function WeekVolume({ program, last }: { program: Program; last: Program 
             className="week-volume-jump"
             title="Sube más de un 30 % respecto a la semana pasada"
           >
-            {jumps
+            {named
               .map((group) => `${group.label} sube de ${group.before} a ${group.sets}`)
               .join(' · ')}
+            {jumps.length > named.length && ` y ${jumps.length - named.length} más`}
           </span>
         )}
       </summary>

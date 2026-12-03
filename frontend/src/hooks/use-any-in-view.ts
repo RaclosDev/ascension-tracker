@@ -2,7 +2,7 @@ import { RefObject, useEffect, useState } from 'react';
 
 /**
  * True while at least one element matching `selector` inside the container is on screen.
- * The matches are read again whenever `key` changes, so pass whatever adds or removes them.
+ * Matches added or removed later are followed as they come; `key` restarts the watch.
  * Without IntersectionObserver it reports false.
  */
 export function useAnyInView(
@@ -14,13 +14,13 @@ export function useAnyInView(
 
   useEffect(() => {
     const container = containerRef.current;
-    const targets = container ? Array.from(container.querySelectorAll(selector)) : [];
-    if (targets.length === 0 || typeof IntersectionObserver === 'undefined') {
+    if (!container || typeof IntersectionObserver === 'undefined') {
       setAnyInView(false);
       return;
     }
 
     const visible = new Set<Element>();
+    const watched = new Set<Element>();
     const observer = new IntersectionObserver((entries) => {
       for (const entry of entries) {
         if (entry.isIntersecting) visible.add(entry.target);
@@ -28,8 +28,32 @@ export function useAnyInView(
       }
       setAnyInView(visible.size > 0);
     });
-    targets.forEach((target) => observer.observe(target));
-    return () => observer.disconnect();
+    // Matches that arrive later (a card loaded on its own) are watched too, and gone ones dropped.
+    const sync = () => {
+      const now = new Set(container.querySelectorAll(selector));
+      now.forEach((target) => {
+        if (!watched.has(target)) {
+          watched.add(target);
+          observer.observe(target);
+        }
+      });
+      let dropped = false;
+      watched.forEach((target) => {
+        if (!now.has(target)) {
+          watched.delete(target);
+          dropped = visible.delete(target) || dropped;
+          observer.unobserve(target);
+        }
+      });
+      if (watched.size === 0 || dropped) setAnyInView(visible.size > 0);
+    };
+    sync();
+    const mutations = typeof MutationObserver === 'undefined' ? null : new MutationObserver(sync);
+    mutations?.observe(container, { childList: true, subtree: true });
+    return () => {
+      observer.disconnect();
+      mutations?.disconnect();
+    };
   }, [containerRef, selector, key]);
 
   return anyInView;

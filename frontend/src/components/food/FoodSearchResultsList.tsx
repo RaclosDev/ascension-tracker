@@ -3,6 +3,19 @@ import { GENERIC_FOODS } from '../../lib/nutrition/generic-foods';
 import { getSanitizedKcal } from '../../utils/portionHelper';
 import { FoodLog } from '../../types/api';
 
+/**
+ * A logged line as the food it was: a planned meal is logged as «Merienda: Nueces» or
+ * «Comida: Lentejas · 1 ración», and the list shows «Nueces» and the kcal of one serving.
+ */
+function recentName(product: string): { name: string; servings: number | null } {
+  const portion = product.match(/\s·\s([\d.,]+)\s(?:ración|raciones)$/);
+  const name = product
+    .replace(/^[^:·]{1,30}:\s+/, '')
+    .replace(/\s·\s[\d.,]+\s(?:ración|raciones)$/, '');
+  const servings = portion ? Number(portion[1].replace(',', '.')) : null;
+  return { name, servings: servings && servings > 0 ? servings : null };
+}
+
 export type SavedFoodExtended = {
   id?: number | string;
   name: string;
@@ -74,12 +87,13 @@ export function FoodSearchResultsList({
                 marginBottom: '0.5rem',
               }}
             >
-              Últimos Alimentos Añadidos
+              Últimos alimentos
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
               {filteredRecent.map((log: FoodLog) => {
+                const { name, servings } = recentName(log.product);
                 const q = Number(log.quantity) || 100;
-                const kcal100 = Math.round((Number(log.kcal) || 0) * (100 / q));
+                const kcal = Number(log.kcal) || 0;
                 return (
                   <div
                     key={log.id}
@@ -93,9 +107,11 @@ export function FoodSearchResultsList({
                     }}
                     onClick={() => onSelectRecent(log)}
                   >
-                    <div style={{ fontWeight: 500, fontSize: '0.95rem' }}>{log.product}</div>
+                    <div style={{ fontWeight: 500, fontSize: '0.95rem' }}>{name}</div>
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-                      {kcal100} kcal / 100g
+                      {servings
+                        ? `${Math.round(kcal / servings)} kcal / ración`
+                        : `${Math.round(kcal * (100 / q))} kcal / 100 g`}
                     </div>
                   </div>
                 );
@@ -114,7 +130,7 @@ export function FoodSearchResultsList({
                 marginBottom: '0.5rem',
               }}
             >
-              Mis Alimentos Guardados
+              Mis alimentos guardados
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
               {filteredSaved.map((food: SavedFoodExtended) => (

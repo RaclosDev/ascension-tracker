@@ -863,10 +863,12 @@ export function WeekEditor({
             {formatCoachDate(format(addDays(parseISO(saved.weekStart), 6), 'yyyy-MM-dd'))}
           </h2>
           <div className="week-bar-meta">
+            {/* «Publicada» is already the button beside it: the line only speaks when it adds something. */}
             <p
               role="status"
               title={statusTitle}
               data-dirty={draft.dirty || saving ? '' : undefined}
+              className={upToDate && canEdit ? 'sr-only' : undefined}
             >
               {status}
             </p>

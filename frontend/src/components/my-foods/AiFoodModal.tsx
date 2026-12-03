@@ -166,7 +166,7 @@ export default function AiFoodModal({
             disabled={!aiQuery.trim()}
             style={{ width: '100%', padding: '0.8rem' }}
           >
-            {pendingAiCount > 0 ? `Buscando (${pendingAiCount})...` : 'Buscar Alimento'}
+            {pendingAiCount > 0 ? `Buscando (${pendingAiCount})...` : 'Buscar alimento'}
           </button>
         </form>
       </div>

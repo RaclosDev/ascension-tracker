@@ -380,15 +380,24 @@ function Clients() {
               .
             </p>
           ) : visible.length === 0 ? (
+            // A small sentence that repeats what was looked for, not a headline.
             <div className="card coach-empty-inline">
-              <h2>No hay {who.many} con estos filtros</h2>
+              <p>
+                {search.trim()
+                  ? `Ningún ${who.one} coincide con «${search.trim()}»${filter !== ALL ? ' en este filtro' : ''}.`
+                  : `No hay ${who.many} en este filtro.`}
+              </p>
               <button type="button" className="btn btn-secondary" onClick={clear}>
-                Limpiar filtros
+                {search.trim() && filter === ALL ? 'Limpiar búsqueda' : 'Limpiar filtros'}
               </button>
             </div>
           ) : (
             <>
-              <p className="coach-list-count" role="status">
+              {/* With nothing filtered the count repeats «Todos los clientes (10)»: only a screen reader hears it. */}
+              <p
+                className={`coach-list-count${visible.length === rows.length ? ' sr-only' : ''}`}
+                role="status"
+              >
                 {visible.length === rows.length
                   ? `${rows.length} ${who.many}`
                   : `${visible.length} de ${rows.length} ${who.many}`}
@@ -536,7 +545,7 @@ function NextStep({
               </span>
             )}
           </span>
-          {task.id !== 'reply' && <small>{task.detail}</small>}
+          {task.id !== 'reply' && <small title={task.detail}>{task.detail}</small>}
         </span>
         <ArrowRight size={15} aria-hidden />
       </Link>
@@ -559,10 +568,9 @@ function NextStep({
         data-owner="client"
         to={href(row.link.linkId, tasks[0].section)}
       >
-        <Hourglass size={15} aria-hidden />
         <span className="roster-step-text">
           <span>{tasks[0].title}</span>
-          <small>{tasks[0].detail}</small>
+          <small title={tasks[0].detail}>{tasks[0].detail}</small>
         </span>
         <ArrowRight size={15} aria-hidden />
       </Link>
@@ -592,9 +600,10 @@ function Checkin({ row: { status } }: { row: CoachRow }) {
     status.pendingReplies > 0
       ? [activityText(status.lastCheckin), 'Por responder']
       : late
-        ? [late === 1 ? 'Atrasado 1 semana' : `Atrasado ${late} semanas`, 'No ha llegado']
+        ? // «Atrasado» already says it has not come: one line keeps the row slim.
+          [late === 1 ? 'Atrasado 1 semana' : `Atrasado ${late} semanas`, null]
         : status.lastCheckin
-          ? [activityText(status.lastCheckin), 'Respondido']
+          ? [activityText(status.lastCheckin), null]
           : ['Sin seguimientos', null];
   return (
     <span className="roster-checkin" data-due={status.pendingReplies > 0 || !!late || undefined}>
