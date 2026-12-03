@@ -279,19 +279,22 @@ function DayMeals({
                 />
               )}
               {meal.food ? (
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  min={25}
-                  max={1000}
-                  step={5}
-                  className={`${input} w-20 text-right`}
-                  style={border}
-                  aria-label={`Gramos de la comida ${i + 1} ${dayLabel}`}
-                  title="Gramos"
-                  value={meal.grams ?? ''}
-                  onChange={(e) => patch(meal.id, { grams: e.target.value })}
-                />
+                <span className="plan-edit-grams">
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={25}
+                    max={1000}
+                    step={5}
+                    className={`${input} w-20 text-right`}
+                    style={border}
+                    aria-label={`Gramos de la comida ${i + 1} ${dayLabel}`}
+                    title="Gramos"
+                    value={meal.grams ?? ''}
+                    onChange={(e) => patch(meal.id, { grams: e.target.value })}
+                  />
+                  <span aria-hidden="true">g</span>
+                </span>
               ) : (
                 <input
                   type="number"
@@ -320,7 +323,21 @@ function DayMeals({
             </div>
             {meal.food ? (
               <p className="plan-edit-food">
-                <strong>{meal.food.name}</strong>
+                {canEdit ? (
+                  // The name the client reads: a brand's label can be made plain («Arroz basmati, crudo»).
+                  <input
+                    className={`${input} plan-edit-food-name`}
+                    style={border}
+                    maxLength={120}
+                    aria-label={`Nombre del alimento de la comida ${i + 1} ${dayLabel}`}
+                    value={meal.food.name}
+                    onChange={(e) =>
+                      patch(meal.id, { food: { ...meal.food!, name: e.target.value } })
+                    }
+                  />
+                ) : (
+                  <strong>{meal.food.name}</strong>
+                )}
                 <small>
                   {' '}
                   · por 100 g: P {formatNumber(meal.food.protein)} H {formatNumber(meal.food.carbs)}{' '}

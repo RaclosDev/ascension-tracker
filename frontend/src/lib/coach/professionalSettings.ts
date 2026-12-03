@@ -21,6 +21,8 @@ export interface ProfessionalSettings {
   clientTerm?: 'ATLETA' | 'CLIENTE' | 'PACIENTE' | null;
   /** How far from the kcal target, in percent, a day still counts as on target. */
   kcalMargin?: number | null;
+  /** Every client's week repeats on its own when the next is not prepared; a client can say no. */
+  repeatWeeks?: boolean | null;
 }
 
 export function isProfessionalSettings(value: unknown): value is ProfessionalSettings {

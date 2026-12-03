@@ -169,11 +169,16 @@ export function nutritionProblem(draft: NutritionDraft): string | null {
   for (const meal of draft.meals) {
     const day = meal.dayType === 'TRAINING' ? 'entreno' : 'descanso';
     if (meal.food) {
+      if (!meal.food.name.trim())
+        return `Ponle nombre al alimento de «${mealName(draft, meal)}» (día de ${day}).`;
       if (parseGrams(meal.grams) === null)
         return `Los gramos de «${meal.food.name}» van de 25 a 1000.`;
       continue;
     }
-    if (!meal.recipeId) return `Elige la receta de «${mealName(draft, meal)}» (día de ${day}).`;
+    if (!meal.recipeId)
+      return meal.alternative
+        ? `Elige la receta o el alimento de la alternativa de «${mealName(draft, meal)}» (día de ${day}), o quítala.`
+        : `Elige la receta de «${mealName(draft, meal)}» (día de ${day}).`;
     if (parseServings(meal.servings) === null)
       return `Las raciones de «${mealName(draft, meal)}» van de 0,25 a 10.`;
   }
@@ -193,7 +198,7 @@ export function nutritionRequest(draft: NutritionDraft): NutritionPlanRequest | 
       meals.push({
         dayType: meal.dayType,
         slotName: mealName(draft, meal),
-        food: meal.food,
+        food: { ...meal.food, name: meal.food.name.trim() },
         grams,
         ...alternative,
       });

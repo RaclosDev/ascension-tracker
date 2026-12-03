@@ -102,6 +102,17 @@ export default function PlannedMealsCard({
       <ul className="flex flex-col gap-2">
         {day.map((planned, slotIndex) => {
           const done = logged[`${date}:${slotIndex}`];
+          // A meal and its «o bien» options are one choice: the client eats one of them.
+          let first = slotIndex;
+          while (first > 0 && day[first].alternative) first--;
+          let last = first;
+          while (day[last + 1]?.alternative) last++;
+          const choice = last > first;
+          const chosenOther =
+            !done &&
+            Array.from({ length: last - first + 1 }, (_, k) => first + k).some(
+              (k) => logged[`${date}:${k}`],
+            );
           return (
             <li
               key={`${planned.slotName}-${slotIndex}`}
@@ -109,7 +120,11 @@ export default function PlannedMealsCard({
             >
               <div className="min-w-0 flex-1">
                 <div className="text-xs uppercase" style={{ color: 'var(--text-secondary)' }}>
-                  {planned.alternative ? 'o bien' : planned.slotName}
+                  {planned.alternative
+                    ? 'o bien'
+                    : choice
+                      ? `${planned.slotName} · elige una`
+                      : planned.slotName}
                 </div>
                 <div className="font-bold text-white">{planned.name}</div>
                 <div className="text-sm" style={{ color: 'var(--text-secondary)' }}>
@@ -128,7 +143,7 @@ export default function PlannedMealsCard({
                 type="button"
                 className="btn btn-secondary"
                 aria-label={done ? `${planned.name} registrado` : `Registrar ${planned.name}`}
-                disabled={pending !== null || done}
+                disabled={pending !== null || done || chosenOther}
                 onClick={() => log(planned, slotIndex)}
               >
                 {done ? <Check size={16} aria-hidden /> : <Plus size={16} aria-hidden />}

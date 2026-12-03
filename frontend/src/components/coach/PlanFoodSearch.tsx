@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import api from '../../api/client';
 import type { PlannedFood } from '../../lib/coach/nutritionPlan';
+import { basicFoods } from '../../lib/coach/basicFoods';
 import { formatNumber } from '../../utils/formatNumber';
 import { mealNutrition } from '../../lib/coach/nutritionDraft';
 
@@ -23,9 +24,38 @@ function toFood(product: Product): PlannedFood | null {
   };
 }
 
+const macro = (text: string) => {
+  const value = Number(text.replace(',', '.'));
+  return text.trim() !== '' && Number.isFinite(value) && value >= 0 && value <= 100 ? value : null;
+};
+
+function FoodButton({
+  food,
+  onPick,
+  tag,
+}: {
+  food: PlannedFood;
+  onPick: () => void;
+  tag?: string;
+}) {
+  return (
+    <li>
+      <button type="button" onClick={onPick}>
+        <strong>{food.name}</strong>
+        <small>
+          {tag && <span className="plan-food-tag">{tag} · </span>}
+          {formatNumber(mealNutrition(food, 1).kcal)} kcal/100 g · P {formatNumber(food.protein)} H{' '}
+          {formatNumber(food.carbs)} G {formatNumber(food.fat)}
+        </small>
+      </button>
+    </li>
+  );
+}
+
 /**
- * A loose food for a planned meal (rice, chicken, a yoghurt) without making a recipe of it first:
- * the same food search the athlete uses, macros per 100 g, and the grams go in the meal.
+ * A loose food for a planned meal (rice, chicken, a yoghurt) without making a recipe of it first.
+ * Generic foods answer as you type and work offline; Enter adds branded products from the food
+ * search; and anything else can be written by hand. Macros are per 100 g; the grams go in the meal.
  */
 export function PlanFoodSearch({
   label,
@@ -38,7 +68,11 @@ export function PlanFoodSearch({
 }) {
   const [query, setQuery] = useState('');
   const [state, setState] = useState<'idle' | 'loading' | 'error'>('idle');
-  const [foods, setFoods] = useState<PlannedFood[] | null>(null);
+  const [brands, setBrands] = useState<PlannedFood[] | null>(null);
+  const [manual, setManual] = useState<{ name: string; p: string; c: string; f: string } | null>(
+    null,
+  );
+  const basics = basicFoods(query);
   const search = async () => {
     const q = query.trim();
     if (!q) return;
@@ -46,8 +80,8 @@ export function PlanFoodSearch({
     try {
       const { data } = await api.get<Product>(`/food-external/search?q=${encodeURIComponent(q)}`);
       const products = (data.products ?? (data.product ? [data.product] : [])) as Product[];
-      const seen = new Set<string>();
-      setFoods(
+      const seen = new Set(basics.map((food) => food.name.toLowerCase()));
+      setBrands(
         products
           .map(toFood)
           .filter((food): food is PlannedFood => {
@@ -62,6 +96,75 @@ export function PlanFoodSearch({
       setState('error');
     }
   };
+
+  if (manual) {
+    const food = {
+      name: manual.name.trim().slice(0, 120),
+      protein: macro(manual.p),
+      carbs: macro(manual.c),
+      fat: macro(manual.f),
+    };
+    const ready =
+      food.name !== '' && food.protein != null && food.carbs != null && food.fat != null;
+    const field = (key: 'p' | 'c' | 'f', text: string) => (
+      <label className="plan-food-manual-macro">
+        {text}
+        <input
+          type="text"
+          inputMode="decimal"
+          className="rounded-lg px-2 py-2 border min-h-11 w-20 text-right"
+          style={{ borderColor: 'var(--border-subtle)' }}
+          value={manual[key]}
+          onChange={(e) => setManual({ ...manual, [key]: e.target.value })}
+        />
+      </label>
+    );
+    return (
+      <div className="plan-food-search">
+        <div className="plan-food-manual">
+          <label className="plan-food-manual-name">
+            Nombre
+            <input
+              className="rounded-lg px-3 py-2 border min-h-11"
+              style={{ borderColor: 'var(--border-subtle)' }}
+              maxLength={120}
+              autoFocus
+              value={manual.name}
+              onChange={(e) => setManual({ ...manual, name: e.target.value })}
+            />
+          </label>
+          <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+            Por 100 g, en gramos:
+          </span>
+          {field('p', 'Proteína')}
+          {field('c', 'Hidratos')}
+          {field('f', 'Grasa')}
+        </div>
+        <div className="plan-food-search-bar">
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={!ready}
+            onClick={() =>
+              ready &&
+              onPick({
+                name: food.name,
+                protein: food.protein!,
+                carbs: food.carbs!,
+                fat: food.fat!,
+              })
+            }
+          >
+            Usar este alimento
+          </button>
+          <button type="button" className="btn btn-secondary" onClick={() => setManual(null)}>
+            Volver a buscar
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="plan-food-search">
       <div className="plan-food-search-bar">
@@ -70,10 +173,14 @@ export function PlanFoodSearch({
           className="rounded-lg px-3 py-2 border min-w-0 min-h-11 flex-1"
           style={{ borderColor: 'var(--border-subtle)' }}
           aria-label={label}
-          placeholder="Alimento: arroz, pechuga de pollo… (Intro busca)"
+          placeholder="Alimento: arroz, pechuga de pollo… (Intro busca también marcas)"
           value={query}
           autoFocus
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setBrands(null);
+            setState('idle');
+          }}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               e.preventDefault();
@@ -82,37 +189,37 @@ export function PlanFoodSearch({
           }}
         />
         <button type="button" className="btn btn-secondary" onClick={() => void search()}>
-          Buscar
+          Buscar marcas
+        </button>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={() => setManual({ name: query.trim(), p: '', c: '', f: '' })}
+        >
+          Escribirlo a mano
         </button>
         <button type="button" className="btn btn-secondary" onClick={onCancel}>
           Volver a receta
         </button>
       </div>
-      {state === 'loading' && <p className="text-xs">Buscando…</p>}
+      {state === 'loading' && <p className="text-xs">Buscando marcas…</p>}
       {state === 'error' && (
         <p className="text-xs" role="alert">
-          No se pudo buscar ahora. Prueba otra vez.
+          La búsqueda de marcas no responde ahora. Usa un básico o escríbelo a mano.
         </p>
       )}
-      {foods && state === 'idle' && (
+      {(basics.length > 0 || (brands && state === 'idle')) && (
         <ul className="plan-edit-results" aria-label="Alimentos encontrados">
-          {foods.length === 0 ? (
+          {basics.slice(0, 8).map((food) => (
+            <FoodButton key={food.name} food={food} tag="Básico" onPick={() => onPick(food)} />
+          ))}
+          {brands?.map((food) => (
+            <FoodButton key={food.name} food={food} onPick={() => onPick(food)} />
+          ))}
+          {brands && brands.length === 0 && basics.length === 0 && (
             <li className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-              Nada con ese nombre. Prueba con una palabra más general.
+              Nada con ese nombre. Prueba con una palabra más general o escríbelo a mano.
             </li>
-          ) : (
-            foods.map((food) => (
-              <li key={food.name}>
-                <button type="button" onClick={() => onPick(food)}>
-                  <strong>{food.name}</strong>
-                  <small>
-                    {formatNumber(mealNutrition(food, 1).kcal)} kcal/100 g · P{' '}
-                    {formatNumber(food.protein)} H {formatNumber(food.carbs)} G{' '}
-                    {formatNumber(food.fat)}
-                  </small>
-                </button>
-              </li>
-            ))
           )}
         </ul>
       )}

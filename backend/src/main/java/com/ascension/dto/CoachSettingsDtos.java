@@ -22,7 +22,8 @@ public final class CoachSettingsDtos {
                            @Pattern(regexp = "EACH|TOTAL") String dumbbellLoad,
                            @Pattern(regexp = "STRENGTH|NUTRITION|WEIGHT_LOSS|GENERAL") String specialty,
                            @Pattern(regexp = "ATLETA|CLIENTE|PACIENTE") String clientTerm,
-                           @Min(5) @Max(20) Integer kcalMargin) {
+                           @Min(5) @Max(20) Integer kcalMargin,
+                           Boolean repeatWeeks) {
         @JsonIgnore
         @AssertTrue(message = "Las nuevas incorporaciones empiezan con seguimiento activo")
         public boolean isReviewActive() {

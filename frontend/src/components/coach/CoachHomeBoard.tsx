@@ -13,6 +13,10 @@ import { clientTasks } from '../../lib/coach/tasks';
 import { daysUntilText, nextWeekDeadline, shortDate, useCoachHome } from '../../lib/coach/home';
 import { who } from '@/lib/coach/who';
 import { useShowsTraining } from '@/lib/coach/terms';
+import {
+  useProfessionalSettings,
+  useSaveProfessionalSettings,
+} from '@/lib/coach/professionalSettings';
 
 const SHOWN = 6;
 
@@ -54,25 +58,28 @@ export function CoachHomeBoard({ rows }: { rows: CoachRow[] }) {
             urgent={weeks.length > 0 && deadline.daysLeft <= 1}
             empty="Todas las semanas están publicadas."
             more={
-              (weeks.length > SHOWN || weeks.length > 0) && (
-                <>
-                  <RepeatWeeks
-                    people={weeks
-                      .filter((row) => row.status?.nextWeekStatus === 'MISSING')
-                      .map((row) => ({ id: row.link.linkId, name: personName(row.link.client) }))}
-                    week={deadline.weekStart}
-                  />
-                  <PublishDrafts
-                    people={weeks
-                      .filter((row) => row.status?.nextWeekStatus === 'DRAFT')
-                      .map((row) => ({ id: row.link.linkId, name: personName(row.link.client) }))}
-                    week={deadline.weekStart}
-                  />
-                  {weeks.length > SHOWN && (
-                    <Link to="/entrenador/atletas?filtro=nextWeek">Ver las {weeks.length}</Link>
-                  )}
-                </>
-              )
+              <>
+                <RepeatAlways />
+                {weeks.length > 0 && (
+                  <>
+                    <RepeatWeeks
+                      people={weeks
+                        .filter((row) => row.status?.nextWeekStatus === 'MISSING')
+                        .map((row) => ({ id: row.link.linkId, name: personName(row.link.client) }))}
+                      week={deadline.weekStart}
+                    />
+                    <PublishDrafts
+                      people={weeks
+                        .filter((row) => row.status?.nextWeekStatus === 'DRAFT')
+                        .map((row) => ({ id: row.link.linkId, name: personName(row.link.client) }))}
+                      week={deadline.weekStart}
+                    />
+                    {weeks.length > SHOWN && (
+                      <Link to="/entrenador/atletas?filtro=nextWeek">Ver las {weeks.length}</Link>
+                    )}
+                  </>
+                )}
+              </>
             }
           >
             {weeks.slice(0, SHOWN).map((row) => (
@@ -325,6 +332,41 @@ function RepeatWeeks({ people, week }: { people: { id: string; name: string }[];
     <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={run}>
       {busy ? 'Publicando…' : `Repetir esta semana a ${links.length}`}
     </button>
+  );
+}
+
+/** The weekly chore once and for all: every week repeats on its own unless the coach prepares it. */
+function RepeatAlways() {
+  const settings = useProfessionalSettings();
+  const save = useSaveProfessionalSettings();
+  if (!settings.data) return null;
+  const on = !!settings.data.repeatWeeks;
+  return (
+    <label
+      className="coach-home-repeat"
+      title={`Si el viernes no has preparado la semana siguiente de un ${who.one}, se le copia la actual y se publica.`}
+    >
+      <input
+        type="checkbox"
+        checked={on}
+        disabled={save.isPending}
+        onChange={(e) =>
+          save.mutate(
+            { ...settings.data, repeatWeeks: e.target.checked },
+            {
+              onSuccess: () =>
+                toast.success(
+                  e.target.checked
+                    ? 'Cada viernes se repetirá la semana a quien no tenga la siguiente'
+                    : 'Ya no se repiten solas las semanas',
+                ),
+              onError: () => toast.error('No se pudo guardar el ajuste'),
+            },
+          )
+        }
+      />
+      Repetir sola cada viernes
+    </label>
   );
 }
 

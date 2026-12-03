@@ -295,6 +295,21 @@ function SettingsForm({
           </label>
         </div>
         <p className="coach-description">En barra, máquina y polea la carga es siempre el total.</p>
+        <label className="flex items-start gap-3 min-h-10 cursor-pointer">
+          <input
+            type="checkbox"
+            className="mt-1"
+            checked={!!value.repeatWeeks}
+            onChange={(e) => set({ repeatWeeks: e.target.checked })}
+          />
+          <span>
+            Repetir la semana a todos cada semana
+            <small className="block coach-description">
+              Si el viernes no has preparado la semana siguiente de un {who.one}, se le copia la
+              actual y se publica. Puedes quitárselo a uno concreto desde su ficha.
+            </small>
+          </span>
+        </label>
       </fieldset>
 
       {draft.notice && (

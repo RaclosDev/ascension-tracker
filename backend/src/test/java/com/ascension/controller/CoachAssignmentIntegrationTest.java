@@ -134,6 +134,17 @@ class CoachAssignmentIntegrationTest {
                 .andExpect(jsonPath("$.version").value(0));
         // Already there: the next run leaves it alone.
         org.assertj.core.api.Assertions.assertThat(autoRepeat.repeatFor(next)).isZero();
+
+        // Repeating for every client by default: a client the coach said no to still stays out...
+        jdbc.update("UPDATE coach_profiles SET repeat_weeks = true WHERE user_id = (SELECT coach_user_id FROM coach_clients WHERE id = ?::uuid)", manual);
+        String setup = "{\"services\":{\"training\":true,\"nutrition\":false,\"progress\":false},\"reviewed\":true%s}";
+        mvc.perform(as(put("/api/coach/clients/{link}/setup", manual), coach).contentType("application/json")
+                .content(setup.formatted(",\"repeatWeeks\":false"))).andExpect(status().isOk());
+        org.assertj.core.api.Assertions.assertThat(autoRepeat.repeatFor(next)).isZero();
+        // ...and one with no choice of its own follows the default.
+        mvc.perform(as(put("/api/coach/clients/{link}/setup", manual), coach).contentType("application/json")
+                .content(setup.formatted(""))).andExpect(status().isOk());
+        org.assertj.core.api.Assertions.assertThat(autoRepeat.repeatFor(next)).isEqualTo(1);
     }
 
     @Test

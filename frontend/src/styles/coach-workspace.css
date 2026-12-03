@@ -1240,3 +1240,14 @@
 .coach-home-review:hover {
   border-color: var(--text-primary);
 }
+
+/* «Repetir sola cada viernes»: a quiet switch beside the column's actions. */
+.coach-home-repeat {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
