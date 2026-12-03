@@ -98,7 +98,8 @@ function PlanCard({
             </h2>
           )}
           <p className="text-sm m-0" style={{ color: 'var(--text-secondary)' }}>
-            {plan.phase === 'ACTIVE' ? '' : `${PHASE_LABEL[plan.phase]} · `}
+            {/* Today and the next week are titled already; only a finished block needs saying so. */}
+            {plan.phase === 'FINISHED' ? `${PHASE_LABEL[plan.phase]} · ` : ''}
             {programTitle(plan.programName)}
             {byCoach}
           </p>
