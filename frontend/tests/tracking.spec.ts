@@ -70,87 +70,45 @@ test.describe('Tracking Page - Seguimiento Semanal & Deltas', () => {
     }
   });
 
-  test('2. Reactividad de toggles de métricas y persistencia en localStorage', async ({ page }) => {
+  test('2. La métrica principal se elige y se recuerda', async ({ page }) => {
     await setupAuthMocks(page);
 
     await page.goto('/tracking');
 
-    // 1. Toolbar 'Filtro de métricas'
-    const toolbar = page.getByRole('toolbar', {
-      name: /filtro de m[eé]tricas/i,
-    });
-    await expect(toolbar).toBeVisible({ timeout: 15000 });
+    // Peso, Pasos y Kcal eligen qué métrica manda: una pulsada a la vez, las otras siguen al lado.
+    const group = page.getByRole('group', { name: /m[eé]trica principal/i });
+    await expect(group).toBeVisible({ timeout: 15000 });
+    const weight = group.getByRole('button', { name: 'Peso', exact: true });
+    const steps = group.getByRole('button', { name: 'Pasos', exact: true });
+    const kcal = group.getByRole('button', { name: 'Kcal', exact: true });
 
-    // 2. Botones toggle con aria-pressed
-    const weightToggle = toolbar.getByRole('button', { name: 'Peso', exact: true });
-    const stepsToggle = toolbar.getByRole('button', { name: 'Pasos', exact: true });
-    const kcalToggle = toolbar.getByRole('button', { name: 'Kcal', exact: true });
+    await expect(weight).toHaveAttribute('aria-pressed', 'true');
+    await expect(steps).toHaveAttribute('aria-pressed', 'false');
+    await expect(kcal).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('.wk-count')).toContainText('kg');
 
-    await expect(weightToggle).toBeVisible();
-    await expect(stepsToggle).toBeVisible();
-    await expect(kcalToggle).toBeVisible();
-
-    await expect(weightToggle).toHaveAttribute('aria-pressed', 'true');
-    await expect(stepsToggle).toHaveAttribute('aria-pressed', 'true');
-    await expect(kcalToggle).toHaveAttribute('aria-pressed', 'true');
-
-    // Celda de lunes con valores iniciales
+    // Las tres métricas siguen en las celdas del día (escritorio).
     const firstDayCell = page.locator('.tv-day').first();
     await expect(firstDayCell).toContainText('81,2');
     await expect(firstDayCell).toContainText('8.500');
     await expect(firstDayCell).toContainText('2.000');
 
-    // 3. Visibilidad condicional y persistencia de Peso
-    await weightToggle.click();
-    await expect(weightToggle).toHaveAttribute('aria-pressed', 'false');
-    await expect(firstDayCell).not.toContainText('81,2');
-    expect(await page.evaluate(() => localStorage.getItem('tracking_showWeight'))).toBe('false');
+    // Elegir Kcal la pone al frente y lo guarda.
+    await kcal.click();
+    await expect(kcal).toHaveAttribute('aria-pressed', 'true');
+    await expect(weight).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('.wk-count')).toContainText('kcal');
+    await expect(firstDayCell).toContainText('81,2');
+    expect(await page.evaluate(() => localStorage.getItem('tracking_lead'))).toBe('calories');
 
-    // Visibilidad condicional y persistencia de Pasos
-    await stepsToggle.click();
-    await expect(stepsToggle).toHaveAttribute('aria-pressed', 'false');
-    await expect(firstDayCell).not.toContainText('8.500');
-    expect(await page.evaluate(() => localStorage.getItem('tracking_showSteps'))).toBe('false');
-
-    // La última métrica visible no se puede ocultar: la hoja nunca queda vacía
-    await kcalToggle.click();
-    await expect(kcalToggle).toHaveAttribute('aria-pressed', 'true');
-    await expect(firstDayCell).toContainText('2.000');
-    expect(await page.evaluate(() => localStorage.getItem('tracking_showCalories'))).toBe('true');
-
-    // 4. Persistencia tras recargar la página
+    // Tras recargar sigue al frente.
     await page.reload();
-
-    const reloadedToolbar = page.getByRole('toolbar', {
-      name: /filtro de m[eé]tricas/i,
-    });
-    const reloadedWeightToggle = reloadedToolbar.getByRole('button', {
-      name: 'Peso',
-      exact: true,
-    });
-    const reloadedStepsToggle = reloadedToolbar.getByRole('button', {
-      name: 'Pasos',
-      exact: true,
-    });
-    const reloadedKcalToggle = reloadedToolbar.getByRole('button', {
-      name: 'Kcal',
-      exact: true,
-    });
-
-    await expect(reloadedWeightToggle).toHaveAttribute('aria-pressed', 'false');
-    await expect(reloadedStepsToggle).toHaveAttribute('aria-pressed', 'false');
-    await expect(reloadedKcalToggle).toHaveAttribute('aria-pressed', 'true');
-
-    const reloadedCell = page.locator('.tv-day').first();
-    await expect(reloadedCell).not.toContainText('81,2');
-    await expect(reloadedCell).not.toContainText('8.500');
-    await expect(reloadedCell).toContainText('2.000');
-
-    // Reactivar Peso y comprobar que vuelve a mostrarse
-    await reloadedWeightToggle.click();
-    await expect(reloadedWeightToggle).toHaveAttribute('aria-pressed', 'true');
-    await expect(reloadedCell).toContainText('81,2');
-    expect(await page.evaluate(() => localStorage.getItem('tracking_showWeight'))).toBe('true');
+    const reloaded = page.getByRole('group', { name: /m[eé]trica principal/i });
+    await expect(reloaded.getByRole('button', { name: 'Kcal', exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expect(page.locator('.wk-count')).toContainText('kcal');
   });
 
   test('3. Modal de edición de día y ajustes delta de peso y pasos', async ({ page }) => {
