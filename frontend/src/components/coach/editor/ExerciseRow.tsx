@@ -102,6 +102,11 @@ function Kilos({ rows, lift, increment }: { rows: SetTarget[]; lift: Lift; incre
   const kilos = (percent: number) =>
     comma(Math.round((max * percent) / 100 / increment) * increment);
   // A back-off hangs from the top set: its kilos are a share of the top set's percentage.
+  // Worked out from the top set's rounded kilos, as the athlete's app does.
+  const backOff = (topPercent: number, share: number) => {
+    const topKilos = Math.round((max * topPercent) / 100 / increment) * increment;
+    return comma(Math.round((topKilos * share) / 100 / increment) * increment);
+  };
   const top = rows.find((row) => row.kind === 'TOP' && row.load?.mode === 'PERCENT_TM')?.load;
   const shares = top
     ? [
@@ -115,8 +120,7 @@ function Kilos({ rows, lift, increment }: { rows: SetTarget[]; lift: Lift; incre
       {[
         ...percents.map((percent) => `${comma(percent)} % = ${kilos(percent)} kg`),
         ...shares.map(
-          (share) =>
-            `back-off −${comma(100 - share)} % ≈ ${kilos(((top?.amount ?? 0) * share) / 100)} kg`,
+          (share) => `back-off −${comma(100 - share)} % ≈ ${backOff(top?.amount ?? 0, share)} kg`,
         ),
       ].join(' · ')}
       <span>

@@ -31,3 +31,12 @@
 .coach-action-list li > .athlete-write {
   margin-right: 12px;
 }
+
+/* Icon only: a square target the size of the other row buttons. */
+.athlete-write[data-icon] {
+  justify-content: center;
+  min-width: 36px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  text-decoration: none;
+}

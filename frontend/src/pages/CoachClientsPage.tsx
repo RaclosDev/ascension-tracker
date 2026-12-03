@@ -321,7 +321,9 @@ function Clients() {
                   {count(ALL)}
                 </option>
                 <optgroup label="Por estado">
-                  {STATE_FILTERS.filter((f) => showsTraining || f.value !== 'nextWeek').map((f) => (
+                  {STATE_FILTERS.filter(
+                    (f) => showsTraining || (f.value !== 'nextWeek' && f.value !== 'noProgram'),
+                  ).map((f) => (
                     <option key={f.value} value={f.value} disabled={!ready}>
                       {f.label}
                       {count(f)}
@@ -413,7 +415,7 @@ function Clients() {
                             <Link className="coach-row-link" to={href(row.link.linkId)}>
                               {personName(row.link.client)}
                             </Link>
-                            <WriteToClient client={row.link} />
+                            <WriteToClient client={row.link} iconOnly />
                           </div>
                         </td>
                         {showsTraining && (

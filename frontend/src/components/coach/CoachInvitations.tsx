@@ -28,6 +28,7 @@ import {
 import { Select } from '@/components/ui/select';
 import { useClientTerm } from '@/lib/coach/terms';
 import { who } from '@/lib/coach/who';
+import { WEEKDAY_LABELS } from '@/lib/coach/weekdays';
 
 export function InviteDialog({
   open,
@@ -78,6 +79,7 @@ function InvitationForm({ defaults }: { defaults: ProfessionalSettings }) {
     body: defaults.services.progress,
   });
   const [fillIn, setFillIn] = useState(defaults.prefill);
+  const [reviewDay, setReviewDay] = useState(defaults.review.day);
   const [profile, setProfile] = useState<ProfileForm>(EMPTY_PROFILE);
   const [setup, setSetup] = useState(() => ({
     ...emptySetup(),
@@ -91,6 +93,7 @@ function InvitationForm({ defaults }: { defaults: ProfessionalSettings }) {
       permissions: asks,
       profile: fillIn ? toProfile(profile) : undefined,
       setup,
+      reviewDay,
     };
     create.mutate(request, {
       onSuccess: (created) => {
@@ -207,6 +210,16 @@ function InvitationForm({ defaults }: { defaults: ProfessionalSettings }) {
               </label>
             </div>
           )}
+          <label className="flex flex-col gap-1">
+            <span className="form-label">Día de seguimiento</span>
+            <Select value={reviewDay} onChange={(e) => setReviewDay(Number(e.target.value))}>
+              {WEEKDAY_LABELS.map((label, i) => (
+                <option key={label} value={i + 1}>
+                  {label}
+                </option>
+              ))}
+            </Select>
+          </label>
           <details className="invite-more">
             <summary>Más opciones</summary>
             <p className="coach-description">

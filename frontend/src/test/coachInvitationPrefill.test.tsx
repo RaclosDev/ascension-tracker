@@ -102,6 +102,7 @@ describe('Invitación con datos del entrenador', () => {
         clientName: 'Ana López',
         permissions: trainingOnly,
         setup: emptySetup(),
+        reviewDay: 7,
         profile: {
           sex: 'F',
           age: 31,

@@ -46,6 +46,7 @@ class CoachCheckinIntegrationTest {
     @Autowired MockMvc mvc;
     @Autowired UserService users;
     @Autowired ObjectMapper json;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     private final LocalDate monday = LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
 
@@ -293,6 +294,19 @@ class CoachCheckinIntegrationTest {
                 .andExpect(jsonPath("$.coaching.checkins.length()").value(0));
         mvc.perform(as(get("/api/user/export"), client))
                 .andExpect(jsonPath("$.coaching.checkins[0].checkin.weightAvg").value(80.4));
+    }
+
+    @Test
+    void theCheckInDayAgreedWhenInvitingIsTheOneTheClientGets() throws Exception {
+        String coach = coach();
+        String token = json.readTree(mvc.perform(as(post("/api/coach/invitations"), coach)
+                        .contentType("application/json").content("{\"reviewDay\":4}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("token").asString();
+        String link = accept(user(), token, WITH_BODY);
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject(
+                "SELECT review_day FROM coach_clients WHERE id = ?::uuid", Integer.class, link)).isEqualTo(4);
+        mvc.perform(as(post("/api/coach/invitations"), coach).contentType("application/json")
+                .content("{\"reviewDay\":8}")).andExpect(status().isBadRequest());
     }
 
     private void configure(String coach, String link, boolean training, boolean nutrition) throws Exception {

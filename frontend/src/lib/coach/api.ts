@@ -57,6 +57,8 @@ export interface InvitationRequest {
   clientName?: string;
   permissions?: CoachPermissions;
   profile?: InvitationProfile;
+  /** Check-in weekday agreed at sign-up, 1 = Monday. */
+  reviewDay?: number;
 }
 
 export interface PendingInvitation {

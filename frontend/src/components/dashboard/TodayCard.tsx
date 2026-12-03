@@ -2,13 +2,14 @@ import { formatNumber } from '@/utils/formatNumber';
 import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Dumbbell, MessageSquare, Utensils } from 'lucide-react';
+import { Dumbbell, Footprints, MessageSquare, Utensils } from 'lucide-react';
 import api from '../../api/client';
 import { useTodayPlans } from '../../lib/coach/today';
 import { useLocalToday } from '../../hooks/use-local-today';
 import { personName, useMyCoaches, type MyCoach } from '../../lib/coach/api';
 import { useMyCheckin } from '../../lib/coach/checkins';
 import type { FoodLog, Macros } from '../../types/api';
+import { useCalendarEntries } from '../../hooks/useCalendarEntries';
 
 interface Props {
   showNutrition: boolean;
@@ -120,6 +121,24 @@ function NutritionRow() {
   );
 }
 
+/** Today's steps against the goal a coach set; nothing when nobody asked for steps. */
+function StepsRow({ coaches }: { coaches: MyCoach[] }) {
+  const goal = coaches.find((link) => link.setup?.stepGoal)?.setup?.stepGoal;
+  const date = useLocalToday();
+  const steps = useCalendarEntries('steps');
+  if (!goal) return null;
+  const today = steps.data?.get(date);
+  return (
+    <Row
+      icon={<Footprints size={18} />}
+      title="Pasos"
+      detail={`${today != null ? formatNumber(today) : '0'} de ${formatNumber(goal)}`}
+      to="/tracking"
+      action="Anotar"
+    />
+  );
+}
+
 function CoachRow({ link }: { link: MyCoach }) {
   const { data, isError } = useMyCheckin(link.linkId);
   if (isError || !data) return null;
@@ -165,6 +184,7 @@ export function TodayCard({ showNutrition }: Props) {
       <ul className="today-list m-0 list-none p-0">
         <WorkoutRow />
         {showNutrition && <NutritionRow />}
+        <StepsRow coaches={coaches} />
         {coaches.map((link) => (
           <CoachRow key={link.linkId} link={link} />
         ))}
