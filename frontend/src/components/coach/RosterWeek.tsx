@@ -25,6 +25,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { who } from '@/lib/coach/who';
+import { useShowsTraining } from '@/lib/coach/terms';
+import '../../styles/coach-write.css';
 
 const LEVEL_TEXT = { RED: 'Atención', AMBER: 'Vigilar', GREEN: 'Al día', GREY: 'Sin valorar' };
 const CHECKIN_TEXT = { SENT: 'Por responder', REPLIED: 'Respondido', MISSING: 'Sin enviar' };
@@ -56,10 +58,11 @@ export function RosterWeek({
   const week = review.data;
   const current = weekDate();
   const rows = week?.rows.filter((r) => byId.has(r.linkId)) ?? [];
+  const showsTraining = useShowsTraining();
   const shows = {
     weight: rows.some((r) => r.weight),
     steps: rows.some((r) => r.steps),
-    training: rows.some((r) => r.training),
+    training: showsTraining && rows.some((r) => r.training),
     food: rows.some((r) => r.food),
   };
 
@@ -153,7 +156,7 @@ export function RosterWeek({
                     </td>
                     <td className="roster-review-why">
                       <span className="sr-only">{LEVEL_TEXT[row.level]}: </span>
-                      {whyText(row)}
+                      {whyText(row, showsTraining)}
                     </td>
                     {shows.weight && <td>{weightCell(row)}</td>}
                     {shows.steps && <td>{stepsCell(row)}</td>}
@@ -194,7 +197,7 @@ export function RosterWeek({
                     </Link>
                     <p className="roster-review-why">
                       <span className="sr-only">{LEVEL_TEXT[row.level]}: </span>
-                      {whyText(row)}
+                      {whyText(row, showsTraining)}
                     </p>
                   </div>
                   <button
@@ -223,10 +226,12 @@ export function RosterWeek({
   );
 }
 
-function whyText(row: ReviewRow) {
+/** Why the row has its colour. A coach who does not train anyone never reads about workouts. */
+function whyText(row: ReviewRow, training = true) {
   if (row.paused) return 'En pausa';
   if (row.starting) return 'Empieza esta semana';
-  return row.signals.length === 0 ? 'Todo en orden' : row.signals.map(reasonText).join(' · ');
+  const signals = row.signals.filter((signal) => training || signal.reason !== 'FEW_WORKOUTS');
+  return signals.length === 0 ? 'Todo en orden' : signals.map(reasonText).join(' · ');
 }
 
 function weightCell(row: ReviewRow) {
@@ -251,7 +256,14 @@ function foodCell(row: ReviewRow, days: number) {
   const logged = `${f.days} de ${days} días`;
   if (f.kcal === null) return logged;
   const target = f.kcalTarget ? ` / ${formatNumber(f.kcalTarget)}` : '';
-  return `${logged} · ${formatNumber(f.kcal)}${target} kcal`;
+  // Two short lines instead of one long one: the column fits a 1024 px screen.
+  return (
+    <>
+      {logged}
+      <br />
+      {`${formatNumber(f.kcal)}${target} kcal`}
+    </>
+  );
 }
 
 /** «Escribir» on the athlete's file: the same message as in the review, from last week's main reason. */
@@ -276,11 +288,7 @@ export function WriteToClient({ client }: { client: CoachClient }) {
   };
   return (
     <>
-      <button
-        type="button"
-        className="athlete-review-toggle athlete-write"
-        onClick={() => setOpen(true)}
-      >
+      <button type="button" className="athlete-write" onClick={() => setOpen(true)}>
         <MessageCircle size={13} aria-hidden /> Escribir
       </button>
       {open && !review.isPending && (

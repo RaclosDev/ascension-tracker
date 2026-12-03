@@ -1,0 +1,33 @@
+/* «Escribir»: one look wherever it appears (file header, list, check-ins), icon and word on one line. */
+.athlete-write {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--text-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+/* Seguimientos › Esperando: «Escribir» sits at the end of the person's row. */
+.coach-action-list li:has(> .athlete-write) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.coach-action-list li:has(> .athlete-write) > a {
+  flex: 1;
+  min-width: 0;
+}
+.coach-action-list li > .athlete-write {
+  margin-right: 12px;
+}

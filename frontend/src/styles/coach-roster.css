@@ -635,3 +635,20 @@
   min-width: 36px;
   padding-inline: 8px;
 }
+
+/* At 1024–1279 px every column has to fit: tighter cells and a narrower reason column. */
+@media (max-width: 1279px) {
+  .roster-review-table :is(td, th) {
+    padding-inline: 8px;
+  }
+  .roster-review-table td.roster-review-why {
+    min-width: 15ch;
+    max-width: 24ch;
+  }
+}
+
+/* Lista: «Escribir» at the end of the name cell, out of the way of the name's link. */
+.coach-client-identity > .athlete-write {
+  margin-left: auto;
+  padding-inline: 8px;
+}

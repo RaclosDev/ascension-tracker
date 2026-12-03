@@ -9,6 +9,7 @@ import { CoachPageHeader, CoachWorkspace } from '../components/coach/CoachWorksp
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
 import { CoachReviewAgenda } from '../components/coach/CoachReviewAgenda';
 import { who } from '@/lib/coach/who';
+import { WriteToClient } from '../components/coach/RosterWeek';
 
 export default function CoachReviewsPage() {
   return (
@@ -145,6 +146,8 @@ function Reviews() {
                             <ArrowRight size={16} aria-hidden />
                           </span>
                         </Link>
+                        {/* Late with the check-in: a message is usually the next step, right here. */}
+                        {waiting && <WriteToClient client={link} />}
                       </li>
                     );
                   })}

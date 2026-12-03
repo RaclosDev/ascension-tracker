@@ -159,19 +159,34 @@ function PowerForm({
     draft.setValue({ ...value, profile: { ...profile, ...patch } });
   const refresh = useRefreshLoads(saved.linkId);
   // Published weeks keep the kilos worked out when they were published: a new maximum asks about them.
-  const offerRefresh = async () => {
+  const offerRefresh = async (before: SavedPowerProfile, after: SavedPowerProfile) => {
     const weeks = await percentWeeks(saved.linkId).catch(() => []);
     if (weeks.length === 0) return;
     const list = weeks.map((week) => formatShortDate(week)).join(', ');
+    // What moves, in kilos: the coach sees the change before the athlete does.
+    const changes = POWER_LIFTS.flatMap((lift) => {
+      const from = before.profile.trainingMax[MAX_KEYS[lift]];
+      const to = after.profile.trainingMax[MAX_KEYS[lift]];
+      if (from === to || from == null || to == null) return [];
+      const step = to - from;
+      return [
+        `${POWER_LABELS[lift]}: TM ${formatAmount(from)} → ${formatAmount(to)} kg (${step > 0 ? '+' : '−'}${formatAmount(Math.abs(step))} kg)`,
+      ];
+    });
     const asked = await confirmAction({
       title: 'Recalcular las semanas publicadas',
-      description: `${weeks.length === 1 ? 'La semana del' : 'Las semanas del'} ${list} ${weeks.length === 1 ? 'está publicada' : 'están publicadas'} en porcentajes con los kilos del TM anterior. ¿Recalcular sus kilos con el TM nuevo? Tu ${who.one} verá las cargas nuevas; lo que ya ha entrenado no cambia.`,
+      description: `${weeks.length === 1 ? 'La semana del' : 'Las semanas del'} ${list} ${weeks.length === 1 ? 'está publicada' : 'están publicadas'} en porcentajes con los kilos del TM anterior.${changes.length ? ` ${changes.join('. ')}.` : ''} ¿Recalcular sus kilos con el TM nuevo? Siguen publicadas: tu ${who.one} verá las cargas nuevas y lo que ya ha entrenado no cambia.`,
       confirmLabel: 'Recalcular kilos',
       destructive: false,
     });
     if (!asked) return;
     refresh.mutate(undefined, {
-      onSuccess: () => toast.success('Kilos recalculados con el TM nuevo'),
+      onSuccess: () =>
+        toast.success(
+          weeks.length === 1
+            ? '1 semana recalculada y publicada con el TM nuevo'
+            : `${weeks.length} semanas recalculadas y publicadas con el TM nuevo`,
+        ),
       onError: (cause) =>
         toast.error(apiErrorMessage(cause, 'No se pudieron recalcular los kilos')),
     });
@@ -191,7 +206,7 @@ function PowerForm({
           onSuccess: () => {
             draft.clear();
             toast.success('Perfil de powerlifting guardado');
-            if (maxChanged) void offerRefresh();
+            if (maxChanged) void offerRefresh(saved, value);
           },
           onError: (cause) =>
             setError(apiErrorMessage(cause, 'No se pudo guardar. Conservamos tu borrador.')),

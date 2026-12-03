@@ -1,4 +1,4 @@
-import { competitionLiftOf } from '@/lib/powerlifting';
+import { competitionLiftOf, LIFT_LABELS } from '@/lib/powerlifting';
 import '../../../styles/exercise-search.css';
 import { useContext, useMemo, useRef, useState } from 'react';
 import { Dumbbell, Plus, Search, Star } from 'lucide-react';
@@ -61,7 +61,15 @@ export function ExerciseSearch({
     .filter((ex) => {
       if (equipment && ex.equipment !== equipment) return false;
       if (favorites && !itemFor(ex.id)?.favorite) return false;
-      const text = normalizeString([ex.name, ...(ex.tags ?? [])].join(' '));
+      // A competition lift also answers to its usual name: «banca» finds the flat barbell press.
+      const lift = competitionLiftOf(ex.id);
+      const text = normalizeString(
+        [
+          ex.name,
+          ...(ex.tags ?? []),
+          lift === 'bench' ? 'press de banca' : lift ? LIFT_LABELS[lift] : '',
+        ].join(' '),
+      );
       return words.every((word) => text.includes(word));
     })
     .sort(

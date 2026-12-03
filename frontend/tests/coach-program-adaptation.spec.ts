@@ -142,7 +142,7 @@ for (const width of [390, 1440]) {
     await confirmation.getByRole('button', { name: 'Publicar adaptación' }).click();
     await expect(page).toHaveURL(/atletas\/l1\?seccion=entrenamiento$/);
     await expect(page.getByText('Fuerza · adaptación Ana', { exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Ver bloques anteriores' }).click();
+    await page.getByRole('button', { name: 'Ver plantillas anteriores' }).click();
     await expect(page.getByText('Fuerza original', { exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Adaptar', exact: true })).toHaveCount(1);
     expect(submitted).toMatchObject({

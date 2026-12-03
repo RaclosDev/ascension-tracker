@@ -39,6 +39,7 @@ import { SegmentedControl } from '../components/ui/segmented-control';
 import '../styles/coach-roster.css';
 import { Select } from '@/components/ui/select';
 import { who } from '@/lib/coach/who';
+import { WriteToClient } from '../components/coach/RosterWeek';
 
 interface Filter {
   value: string;
@@ -412,6 +413,7 @@ function Clients() {
                             <Link className="coach-row-link" to={href(row.link.linkId)}>
                               {personName(row.link.client)}
                             </Link>
+                            <WriteToClient client={row.link} />
                           </div>
                         </td>
                         {showsTraining && (
