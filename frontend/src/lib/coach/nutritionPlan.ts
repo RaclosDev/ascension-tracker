@@ -193,7 +193,16 @@ export const useMyNutritionPlan = (date?: string) =>
 export function slotLabel(meals: PlannedMeal[], index: number): string {
   const meal = meals[index];
   if (meal.alternative) return 'o bien';
-  return index > 0 && meals[index - 1].slotName === meal.slotName ? 'y' : meal.slotName;
+  if (index > 0 && meals[index - 1].slotName === meal.slotName) return 'y';
+  // A meal of several dishes says what they add up to.
+  let kcal = meal.kcal;
+  let dishes = 1;
+  for (let k = index + 1; meals[k]?.slotName === meal.slotName; k++) {
+    if (meals[k].alternative) continue;
+    kcal += meals[k].kcal;
+    dishes++;
+  }
+  return dishes > 1 ? `${meal.slotName} (${Math.round(kcal)} kcal)` : meal.slotName;
 }
 
 /** How many meals a day has: its dishes («y») and options («o bien») are not meals of their own. */

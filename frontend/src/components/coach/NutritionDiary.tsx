@@ -349,7 +349,10 @@ function DiaryDay({
                           {items[0].mealName && log.product.startsWith(`${items[0].mealName}: `)
                             ? log.product.slice(items[0].mealName.length + 2)
                             : log.product}{' '}
-                          <small>{round(log.quantity)} g</small>
+                          {/* A recipe logged from the plan already says its servings; its «grams» are not real. */}
+                          {!/\d raci(ón|ones)$/.test(log.product) && (
+                            <small>{round(log.quantity)} g</small>
+                          )}
                         </span>
                         <span>{round(log.kcal)} kcal</span>
                       </li>

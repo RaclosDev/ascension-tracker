@@ -256,6 +256,26 @@ export function gridText(exercise: ProgramExercise): string {
   const rpe = rows.map((row) => row.rpe).filter((v): v is number => v != null);
   const rir = rows.map((row) => row.rir).filter((v): v is number => v != null);
   const effort = rpe.length ? `RPE ${range(rpe)}` : rir.length ? `RIR ${range(rir)}` : '';
+  // A top set and its back-offs, published or not, read each part with its own kilos:
+  // «1 × 2 top 185 + 2 × 4 back-off 170 kg», never a range that hides which weight goes where.
+  if (rows.some((row) => row.kind !== rows[0].kind) && setKilos.every((kg) => kg != null)) {
+    const runs: { kind: SetTarget['kind']; rows: SetTarget[]; kg: number[] }[] = [];
+    rows.forEach((row, i) => {
+      const run = runs[runs.length - 1];
+      if (run && run.kind === row.kind) {
+        run.rows.push(row);
+        run.kg.push(setKilos[i]!);
+      } else runs.push({ kind: row.kind, rows: [row], kg: [setKilos[i]!] });
+    });
+    const tag = { WORK: '', TOP: ' top', BACKOFF: ' back-off', WARMUP: ' cal.' } as const;
+    const dose = runs
+      .map(
+        (run) =>
+          `${run.rows.length} × ${perSet(run.rows.map((row) => repsText(row).replace('-', '–')))}${tag[run.kind]} ${perSet(run.kg.map(n))}`,
+      )
+      .join(' + ');
+    return [`${dose} kg`, effort].filter(Boolean).join(' · ');
+  }
   return [doseText(exercise), load || mixed || exercise.loadHint, effort]
     .filter(Boolean)
     .join(' · ');
