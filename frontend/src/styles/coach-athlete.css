@@ -4999,6 +4999,10 @@
     border-left: 3px solid var(--accent-primary);
     color: var(--text-primary);
   }
+  :is(.athlete-main, .plan-library) .plan-edit-warn {
+    color: var(--color-warning, #fbbf24);
+    font-weight: 600;
+  }
   :is(.athlete-main, .plan-library) .plan-edit-kcal {
     gap: 6px;
     color: var(--text-secondary);

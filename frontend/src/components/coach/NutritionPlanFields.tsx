@@ -3,6 +3,8 @@ import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import type { CoachRecipe } from '@/lib/coach/coachRecipes';
 import { dayKcal, type DayGrams } from '@/lib/coach/nutritionPlan';
 import {
+  dayCheck,
+  macroGaps,
   NUTRITION_DAYS,
   NUTRITION_MACROS,
   MAX_MEALS,
@@ -231,36 +233,8 @@ function DayMeals({
   const border = { borderColor: 'var(--border-subtle)' };
   // What the dishes add up to, so the coach sees whether they match the day's target.
   const [foodFor, setFoodFor] = useState<string | null>(null);
-  const sum = own.reduce(
-    (total, meal) => {
-      // An alternative («o bien») replaces the meal before it: it never adds to the day.
-      const n = meal.alternative ? null : mealDraftNutrition(meal, recipes);
-      if (!n) return total;
-      return {
-        kcal: total.kcal + n.kcal,
-        protein: total.protein + n.protein,
-        carbs: total.carbs + n.carbs,
-        fat: total.fat + n.fat,
-      };
-    },
-    { kcal: 0, protein: 0, carbs: 0, fat: 0 },
-  );
-  const goal = target ? dayKcal(target) : 0;
-  const off = goal > 0 && Math.abs(sum.kcal - goal) / goal > 0.1;
-  // A macro well past its grams reads at once, even when the kcal square.
-  const over = target
-    ? (['protein', 'carbs', 'fat'] as const).filter(
-        (key) => target[key] > 0 && sum[key] > target[key] * 1.1,
-      )
-    : [];
-  // And one well short of it, once the dishes come close to the day's kcal.
-  const short =
-    target && !off
-      ? (['protein', 'carbs', 'fat'] as const).filter(
-          (key) => target[key] > 0 && sum[key] < target[key] * 0.9,
-        )
-      : [];
-  const macroNames = { protein: 'la proteína', carbs: 'los hidratos', fat: 'la grasa' };
+  const check = target ? dayCheck(own, target, recipes) : null;
+  const gaps = check ? macroGaps(check) : [];
 
   return (
     <div className="plan-edit-meals flex flex-col gap-2 mt-2">
@@ -560,22 +534,20 @@ function DayMeals({
           </div>
         );
       })}
-      {own.length > 0 && target && (
-        <p
-          className="plan-edit-sum"
-          data-off={off || over.length > 0 || short.length > 0 || undefined}
-        >
+      {own.length > 0 && target && check && (
+        <p className="plan-edit-sum" data-off={check.off || gaps.length > 0 || undefined}>
           <b>
-            Platos: {formatNumber(sum.kcal)} de {formatNumber(goal)} kcal
+            Platos: {formatNumber(check.sum.kcal)} de {formatNumber(check.goal)} kcal
           </b>{' '}
-          · P {formatNumber(sum.protein)}/{target.protein} · H {formatNumber(sum.carbs)}/
-          {target.carbs} · G {formatNumber(sum.fat)}/{target.fat} g
-          {off &&
-            ` · ${sum.kcal > goal ? 'sobran' : 'faltan'} ${formatNumber(Math.abs(sum.kcal - goal))} kcal`}
-          {over.length > 0 &&
-            ` · se pasa${over.length > 1 ? 'n' : ''} ${over.map((key) => macroNames[key]).join(' y ')}`}
-          {short.length > 0 &&
-            ` · falta${short.length > 1 ? 'n' : ''} ${short.map((key) => macroNames[key]).join(' y ')}`}
+          · P {formatNumber(check.sum.protein)}/{target.protein} · H {formatNumber(check.sum.carbs)}
+          /{target.carbs} · G {formatNumber(check.sum.fat)}/{target.fat} g
+          {(check.off || gaps.length > 0) && (
+            <span className="plan-edit-warn">
+              {check.off &&
+                ` · ${check.sum.kcal > check.goal ? 'sobran' : 'faltan'} ${formatNumber(Math.abs(check.sum.kcal - check.goal))} kcal`}
+              {gaps.map((gap) => ` · ${gap}`).join('')}
+            </span>
+          )}
         </p>
       )}
       {canEdit && (

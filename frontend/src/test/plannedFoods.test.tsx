@@ -8,6 +8,7 @@ import {
   nutritionProblem,
   nutritionRequest,
   squareNote,
+  macroGaps,
   type NutritionDraft,
 } from '../lib/coach/nutritionDraft';
 
@@ -61,9 +62,7 @@ describe('a planned meal can be a loose food in grams, or another option', () =>
     // 80 g of rice is 277 kcal against a 2.230 kcal training day; the alternative does not count.
     const value = draft();
     value.meals = value.meals.slice(0, 1);
-    expect(squareNote(value, [])).toBe(
-      ' Ojo, los platos no cuadran con las kcal (entreno: faltan 1953 kcal).',
-    );
+    expect(squareNote(value, [])).toBe(' Ojo, los platos no cuadran (entreno: faltan 1953 kcal).');
   });
 
   it('takes several dishes in one meal, all under its name, and reads them back as such', () => {
@@ -167,5 +166,18 @@ describe('a planned meal can be a loose food in grams, or another option', () =>
     fireEvent.change(screen.getByLabelText('Grasa'), { target: { value: '2,5' } });
     fireEvent.click(screen.getByRole('button', { name: 'Usar este alimento' }));
     expect(onPick).toHaveBeenCalledWith({ name: 'pollo', protein: 20, carbs: 0, fat: 2.5 });
+  });
+});
+
+describe('macroGaps', () => {
+  it('agrees the verb with the macro it names', () => {
+    expect(macroGaps({ over: ['carbs'], short: ['protein'] })).toEqual([
+      'se pasan los hidratos',
+      'falta la proteína',
+    ]);
+    expect(macroGaps({ over: ['fat'], short: ['protein', 'fat'] })).toEqual([
+      'se pasa la grasa',
+      'faltan la proteína y la grasa',
+    ]);
   });
 });

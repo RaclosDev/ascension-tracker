@@ -286,17 +286,56 @@ export function previewNutrition(request: NutritionPlanRequest, recipes: CoachRe
 export function squareNote(draft: NutritionDraft, recipes: CoachRecipe[]): string {
   const parts = (['TRAINING', 'REST'] as const).flatMap((type) => {
     const day = parseDay(type === 'TRAINING' ? draft.training : draft.rest);
-    const meals = draft.meals.filter((meal) => meal.dayType === type && !meal.alternative);
-    if (!day || meals.length === 0) return [];
-    const goal = dayKcal(day);
-    const sum = meals.reduce(
-      (total, meal) => total + (mealDraftNutrition(meal, recipes)?.kcal ?? 0),
-      0,
-    );
-    const diff = Math.round(sum - goal);
-    if (!goal || Math.abs(diff) / goal <= 0.1) return [];
+    const meals = draft.meals.filter((meal) => meal.dayType === type);
+    if (!day || meals.every((meal) => meal.alternative)) return [];
+    const check = dayCheck(meals, day, recipes);
     const label = type === 'TRAINING' ? 'entreno' : 'descanso';
-    return [`${label}: ${diff > 0 ? 'sobran' : 'faltan'} ${Math.abs(diff)} kcal`];
+    const diff = Math.round(check.sum.kcal - check.goal);
+    const kcal = check.off ? [`${diff > 0 ? 'sobran' : 'faltan'} ${Math.abs(diff)} kcal`] : [];
+    const said = [...kcal, ...macroGaps(check)];
+    return said.length ? [`${label}: ${said.join(', ')}`] : [];
   });
-  return parts.length ? ` Ojo, los platos no cuadran con las kcal (${parts.join('; ')}).` : '';
+  return parts.length ? ` Ojo, los platos no cuadran (${parts.join('; ')}).` : '';
+}
+
+const MACROS = ['protein', 'carbs', 'fat'] as const;
+const MACRO_NAMES = { protein: 'la proteína', carbs: 'los hidratos', fat: 'la grasa' };
+
+/**
+ * What a day's dishes add up to against its target (alternatives aside): kcal more than 10 % off,
+ * a macro well past its grams, and one well short of it once the kcal come close.
+ */
+export function dayCheck(meals: MealDraft[], day: DayGrams, recipes: CoachRecipe[]) {
+  const sum = meals.reduce(
+    (total, meal) => {
+      // An alternative («o bien») replaces the meal before it: it never adds to the day.
+      const n = meal.alternative ? null : mealDraftNutrition(meal, recipes);
+      if (!n) return total;
+      return {
+        kcal: total.kcal + n.kcal,
+        protein: total.protein + n.protein,
+        carbs: total.carbs + n.carbs,
+        fat: total.fat + n.fat,
+      };
+    },
+    { kcal: 0, protein: 0, carbs: 0, fat: 0 },
+  );
+  const goal = dayKcal(day);
+  const off = goal > 0 && Math.abs(sum.kcal - goal) / goal > 0.1;
+  const over = MACROS.filter((key) => day[key] > 0 && sum[key] > day[key] * 1.1);
+  const short = off ? [] : MACROS.filter((key) => day[key] > 0 && sum[key] < day[key] * 0.9);
+  return { sum, goal, off, over, short };
+}
+
+/** «se pasan los hidratos», «falta la proteína»: the verb agrees with what it names. */
+export function macroGaps({ over, short }: { over: readonly string[]; short: readonly string[] }) {
+  const phrase = (verb: string, keys: readonly string[]) => {
+    const plural = keys.length > 1 || keys[0] === 'carbs';
+    const names = keys.map((key) => MACRO_NAMES[key as keyof typeof MACRO_NAMES]).join(' y ');
+    return `${verb}${plural ? 'n' : ''} ${names}`;
+  };
+  return [
+    ...(over.length ? [phrase('se pasa', over)] : []),
+    ...(short.length ? [phrase('falta', short)] : []),
+  ];
 }
