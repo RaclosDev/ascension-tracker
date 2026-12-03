@@ -71,7 +71,7 @@ public final class NutritionPlanDtos {
             @DecimalMax(value = "10", message = "Máximo 10 raciones") Double servings,
             Instant expectedRecipeUpdatedAt,
             @Valid FoodRequest food,
-            @Min(value = 25, message = "Mínimo 25 g") @Max(value = 1000, message = "Máximo 1000 g") Integer grams,
+            @Min(value = 1, message = "Mínimo 1 g") @Max(value = 1000, message = "Máximo 1000 g") Integer grams,
             Boolean alternative) {
         public boolean isAlternative() {
             return Boolean.TRUE.equals(alternative);

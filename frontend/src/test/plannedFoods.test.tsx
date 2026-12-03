@@ -8,12 +8,13 @@ import {
   nutritionProblem,
   nutritionRequest,
   squareNote,
+  type NutritionDraft,
 } from '../lib/coach/nutritionDraft';
 
 vi.mock('../api/client', () => ({ default: { get: vi.fn() } }));
 
 const rice = { name: 'Arroz blanco', protein: 7, carbs: 78, fat: 0.6 };
-const draft = () => ({
+const draft = (): NutritionDraft => ({
   ...nutritionDraft(null),
   training: { protein: '150', carbs: '250', fat: '70' },
   rest: { protein: '150', carbs: '200', fat: '70' },
@@ -53,7 +54,7 @@ describe('a planned meal can be a loose food in grams, or another option', () =>
     expect(mealDraftNutrition(draft().meals[0], [])).toMatchObject({ carbs: 62.4, kcal: 277 });
     const value = draft();
     value.meals[0].grams = '';
-    expect(nutritionProblem(value)).toBe('Los gramos de «Arroz blanco» van de 25 a 1000.');
+    expect(nutritionProblem(value)).toBe('Los gramos de «Arroz blanco» van de 1 a 1000.');
   });
 
   it('warns at publishing when the dishes do not add up to the day', () => {
@@ -63,6 +64,36 @@ describe('a planned meal can be a loose food in grams, or another option', () =>
     expect(squareNote(value, [])).toBe(
       ' Ojo, los platos no cuadran con las kcal (entreno: faltan 1953 kcal).',
     );
+  });
+
+  it('takes several dishes in one meal, all under its name, and reads them back as such', () => {
+    const value = draft();
+    value.meals = [
+      { ...value.meals[0], slotName: 'Cena' },
+      { ...value.meals[0], id: '3', slotName: '', food: { ...rice, name: 'Brócoli' }, part: true },
+    ];
+    const meals = nutritionRequest(value)!.meals;
+    expect(meals.map((meal) => meal.slotName)).toEqual(['Cena', 'Cena']);
+    const back = nutritionDraft({
+      training: { kcal: 2230, protein: 150, carbs: 250, fat: 70 },
+      rest: { kcal: 2030, protein: 150, carbs: 200, fat: 70 },
+      notes: null,
+      meals: meals.map((meal) => ({
+        dayType: meal.dayType,
+        slotName: meal.slotName,
+        recipeId: null,
+        name: meal.food!.name,
+        description: null,
+        servings: 0.8,
+        kcal: 277,
+        protein: 5.6,
+        carbs: 62.4,
+        fat: 0.5,
+        grams: 80,
+        alternative: false,
+      })),
+    });
+    expect(back.meals.map((meal) => meal.part)).toEqual([false, true]);
   });
 
   it('starts the first plan from the kcal agreed at sign-up', () => {
