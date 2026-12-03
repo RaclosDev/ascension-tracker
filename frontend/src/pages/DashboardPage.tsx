@@ -7,8 +7,6 @@ import { toWeeklyDeltaData, toWeightChartData } from '../lib/weightCharts';
 import { DashboardData, WeightEntry, WeekSummary, UserSettings } from '../types/api';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import api from '../api/client';
-import { format } from 'date-fns';
-import { es } from 'date-fns/locale';
 import { Skeleton } from '../components/ui/skeleton';
 import { DashboardChartsSkeleton } from '../components/workout/skeletons/DashboardChartsSkeleton';
 import { QuickWeightCard } from '../components/dashboard/QuickWeightCard';
@@ -110,7 +108,6 @@ export default function DashboardPage() {
   const isLoading = loadingDash || loadingWeights || loadingWeekly || loadingSettings;
 
   const todayDateStr = useLocalToday();
-  const today = new Date(`${todayDateStr}T00:00:00`);
   const todayEntry = weights.find((w: WeightEntry) => w.date === todayDateStr);
   const hasTodayWeight = !!todayEntry;
   const recentWeight =
@@ -118,9 +115,6 @@ export default function DashboardPage() {
 
   // Previous day weight (last entry that is not today)
   const yesterdayWeight = weights.filter((w: WeightEntry) => w.date < todayDateStr).at(-1)?.weight;
-
-  const dayNames = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
-  const todayLabel = `${dayNames[today.getDay()]}, ${format(today, "d 'de' MMMM 'de' yyyy", { locale: es })}`;
 
   const weightChartData = useMemo(() => toWeightChartData(weights), [weights]);
   const deltaData = useMemo(() => toWeeklyDeltaData(weekSummaries), [weekSummaries]);
@@ -189,7 +183,6 @@ export default function DashboardPage() {
                     : ''}
                 </p>
                 <QuickWeightCard
-                  todayLabel={todayLabel}
                   todayDateStr={todayDateStr}
                   todayWeight={todayEntry?.weight}
                   recentWeight={recentWeight}

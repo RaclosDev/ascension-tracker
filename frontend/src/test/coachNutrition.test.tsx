@@ -80,7 +80,7 @@ describe('Pauta de nutrición', () => {
     fill('Proteína día de entreno', '180');
     fill('Hidratos día de entreno', '300');
     fill('Grasa día de entreno', '70');
-    expect(screen.getByLabelText('Kcal día de entreno')).toHaveValue(2550);
+    expect(screen.getByLabelText('Kcal día de entreno')).toHaveValue('2.550');
     fill('Proteína día de descanso', '180');
     fill('Hidratos día de descanso', '150');
     fill('Grasa día de descanso', '80');

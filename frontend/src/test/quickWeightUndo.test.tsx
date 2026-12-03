@@ -30,7 +30,6 @@ function mount(todayWeight: number | undefined) {
   render(
     <QueryClientProvider client={client}>
       <QuickWeightCard
-        todayLabel="Viernes"
         todayDateStr="2026-11-27"
         todayWeight={todayWeight}
         recentWeight={80}

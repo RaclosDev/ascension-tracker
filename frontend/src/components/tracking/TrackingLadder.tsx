@@ -37,6 +37,7 @@ const show = (m: TrackingMetric, v: number | null | undefined) =>
   v == null ? '—' : m === 'weight' ? formatBodyKg(v) : count(v);
 const average = (m: TrackingMetric, w: WeekData) =>
   m === 'weight' ? w.averageWeight : m === 'steps' ? w.averageSteps : w.averageCalories;
+const logged = (w: WeekData) => w.days.filter((day) => day.calories !== null).length;
 const delta = (m: TrackingMetric, w: WeekData) =>
   m === 'weight' ? w.deltaWeight : m === 'steps' ? w.deltaSteps : w.deltaCalories;
 const signed = (m: TrackingMetric, n: number) =>
@@ -150,6 +151,13 @@ export function TrackingLadder({ weeks, metrics, onOpenDay, stepGoal }: Props) {
               <dd className="tabular-nums">
                 {show(m, average(m, thisWeek))}
                 {m === 'steps' && stepGoal ? <small> de {count(stepGoal)}</small> : null}
+                {/* Only the days with something logged count: say how many, so a low figure reads right. */}
+                {m === 'calories' && average(m, thisWeek) !== null && (
+                  <small>
+                    {' '}
+                    · {logged(thisWeek)} {logged(thisWeek) === 1 ? 'día' : 'días'} anotados
+                  </small>
+                )}
               </dd>
             </div>
           ))}

@@ -116,7 +116,7 @@ function compareLabel(count: number, prev: number) {
   const diff = count - prev;
   if (diff === 0) return `Igual que la semana pasada (${prev})`;
   // Mid-week «menos» reads as a telling-off: it says how far along the week is instead.
-  if (diff < 0) return `Llevas ${count} de los ${prev} de la semana pasada`;
+  if (diff < 0) return `La semana pasada hiciste ${prev}`;
   return `${diff} más que la semana pasada (${prev})`;
 }
 
