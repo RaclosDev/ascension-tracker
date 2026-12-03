@@ -32,6 +32,8 @@ import { PendingInvitations } from '../components/coach/CoachInvitations';
 import { useFormerClients } from '../lib/coach/api';
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
 import { ClientAvatar } from '../components/coach/ClientAvatar';
+import { RosterWeek } from '../components/coach/RosterWeek';
+import { SegmentedControl } from '../components/ui/segmented-control';
 import '../styles/coach-roster.css';
 import { Select } from '@/components/ui/select';
 
@@ -210,6 +212,7 @@ function Clients() {
       </th>
     );
   };
+  const weekView = params.get('vista') === 'semana';
   const listQuery = params.toString();
   const href = (linkId: string, section?: string) =>
     `${clientHref(linkId, section)}${section ? '&' : '?'}lista=${encodeURIComponent(listQuery)}`;
@@ -220,6 +223,17 @@ function Clients() {
   return (
     <>
       <CoachPageHeader title="Atletas">
+        {rows.length > 0 && (
+          <SegmentedControl
+            className="roster-view-toggle"
+            value={weekView ? 'week' : 'list'}
+            onChange={(value) => update('vista', value === 'week' ? 'semana' : '')}
+            options={[
+              { value: 'list', label: 'Lista' },
+              { value: 'week', label: 'Semana' },
+            ]}
+          />
+        )}
         <InviteClientButton />
       </CoachPageHeader>
       {clients.isPending ? (
@@ -233,6 +247,8 @@ function Clients() {
           <h2>Aún no tienes atletas</h2>
           <p>Invita a tu primer atleta para empezar a trabajar juntos.</p>
         </section>
+      ) : weekView ? (
+        <RosterWeek clients={rows.map((r) => r.link)} href={(linkId) => href(linkId)} />
       ) : (
         <>
           {/* The tiles hold their place while the status loads: the list below does not drop. */}

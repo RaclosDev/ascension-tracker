@@ -34,6 +34,7 @@ public class CoachController {
     private final com.ascension.service.CoachSetupService setupService;
     private final com.ascension.service.CoachScheduleService scheduleService;
     private final com.ascension.service.CoachAccessService accessService;
+    private final com.ascension.service.CoachWeekReviewService weekReviewService;
 
     @GetMapping("/profile")
     public ResponseEntity<CoachStatus> profile(@AuthenticationPrincipal Jwt jwt) {
@@ -98,6 +99,40 @@ public class CoachController {
         if (email == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         coachService.revokeInvitation(email, id);
         return ResponseEntity.noContent().build();
+    }
+
+    /** The Monday review of every active client; {@code start} is any day of the week, by default the last full one. */
+    @GetMapping("/clients/week")
+    public ResponseEntity<com.ascension.dto.CoachWeekReviewDtos.Week> week(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestParam(required = false)
+            @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE)
+            java.time.LocalDate start) {
+        String email = SecurityUtils.extractEmail(jwt);
+        if (email == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        return ResponseEntity.ok(weekReviewService.week(email, start));
+    }
+
+    public record ContactPhone(@jakarta.validation.constraints.Size(max = 30) String phone) {
+    }
+
+    @PutMapping("/clients/{linkId}/contact")
+    public ResponseEntity<Void> contactPhone(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID linkId,
+                                             @Valid @RequestBody ContactPhone body) {
+        String email = SecurityUtils.extractEmail(jwt);
+        if (email == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        weekReviewService.setPhone(email, linkId, body.phone());
+        return ResponseEntity.noContent().build();
+    }
+
+    public record Contacted(Instant at) {
+    }
+
+    @PostMapping("/clients/{linkId}/contacted")
+    public ResponseEntity<Contacted> contacted(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID linkId) {
+        String email = SecurityUtils.extractEmail(jwt);
+        if (email == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        return ResponseEntity.ok(new Contacted(weekReviewService.markContacted(email, linkId)));
     }
 
     @GetMapping("/clients/former")
