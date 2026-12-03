@@ -13,6 +13,8 @@ export interface CoachSetup {
   effortMethod?: 'RIR' | 'RPE' | 'NONE' | null;
   /** Daily steps the coach asks for; the athlete sees it when logging their steps. */
   stepGoal?: number | null;
+  /** Daily kcal agreed at sign-up; the first meal plan starts from it. */
+  kcalGoal?: number | null;
   /** Weight agreed with the athlete; the coach's progress reads against it. */
   goalWeight?: number | null;
   /** From Friday on, an unprepared next week is this one repeated and published. */

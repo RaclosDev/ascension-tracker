@@ -256,6 +256,26 @@ class CoachNutritionIntegrationTest {
                 """.formatted(bowl))).andExpect(status().isBadRequest());
     }
 
+    @Test
+    void aNewPlanDoesNotRewriteWhatAPastDayAskedFor() throws Exception {
+        String coach = coach();
+        String client = user();
+        String link = accept(client, invite(coach), EDIT_ALL);
+        mvc.perform(as(put(PATH, link), coach).contentType("application/json").content(PLAN))
+                .andExpect(status().isOk());
+        backdate(link);
+        mvc.perform(as(put(PATH, link), coach).contentType("application/json").content(PLAN.replace("180", "190")))
+                .andExpect(status().isOk());
+
+        String yesterday = com.ascension.util.AppClock.today().minusDays(1).toString();
+        mvc.perform(as(get("/api/coaching/nutrition-plan").param("date", yesterday), client))
+                .andExpect(jsonPath("$.training.protein").value(180));
+        mvc.perform(as(get("/api/coaching/nutrition-plan"), client))
+                .andExpect(jsonPath("$.training.protein").value(190));
+        mvc.perform(as(get("/api/coaching/nutrition-plan").param("date", com.ascension.util.AppClock.today().toString()), client))
+                .andExpect(jsonPath("$.training.protein").value(190));
+    }
+
     private void backdate(String linkId) {
         jdbc.update("UPDATE nutrition_plans SET created_at = created_at - INTERVAL '14 days' WHERE coach_link_id = ?::uuid", linkId);
     }

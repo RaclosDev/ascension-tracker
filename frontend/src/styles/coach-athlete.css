@@ -5700,7 +5700,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  flex: 1 1 14rem;
+  flex: 1 1 100%;
   font-size: 0.8125rem;
 }
 .plan-food-manual-macro {
@@ -5708,4 +5708,23 @@
   flex-direction: column;
   gap: 0.25rem;
   font-size: 0.8125rem;
+}
+
+/* The day's kcal leads, on its own line and large; the macros in grams sit under it. */
+:is(.athlete-main, .plan-library) .plan-edit-day > .plan-edit-kcal {
+  grid-column: 1 / -1;
+  flex: 1 1 100%;
+  justify-self: start;
+  margin-left: 0;
+  font-size: var(--fs-strong);
+}
+:is(.athlete-main, .plan-library) .plan-edit-day > .plan-edit-kcal input {
+  width: 96px;
+  font-weight: 700;
+}
+
+.plan-food-manual-kcal {
+  align-self: center;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }

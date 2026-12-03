@@ -65,12 +65,20 @@ public class CoachingController {
         return ResponseEntity.ok(clientProgramService.today(email, day));
     }
 
-    /** The nutrition targets a coach sets for this user, while in force; 204 when there are none. */
+    /**
+     * The nutrition targets a coach sets for this user, while in force; 204 when there are none. A past
+     * {@code date} gets the plan that was in force that day: a new plan never rewrites yesterday.
+     */
     @GetMapping("/nutrition-plan")
-    public ResponseEntity<NutritionPlan> nutritionPlan(@AuthenticationPrincipal Jwt jwt) {
+    public ResponseEntity<NutritionPlan> nutritionPlan(@RequestParam(required = false)
+                                                       @org.springframework.format.annotation.DateTimeFormat(
+                                                               iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE)
+                                                       LocalDate date,
+                                                       @AuthenticationPrincipal Jwt jwt) {
         String email = SecurityUtils.extractEmail(jwt);
         if (email == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        return nutritionPlanService.inForce(email)
+        boolean past = date != null && date.isBefore(AppClock.today());
+        return (past ? nutritionPlanService.inForceOn(email, date) : nutritionPlanService.inForce(email))
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.noContent().build());
     }

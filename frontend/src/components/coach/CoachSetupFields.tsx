@@ -44,14 +44,27 @@ export function CoachSetupFields({
               <input
                 type="checkbox"
                 className="mt-1"
-                checked={value.repeatWeeks ?? repeatDefault}
-                onChange={(e) => onChange({ ...value, repeatWeeks: e.target.checked })}
+                // With «repeat for everyone» on, this box is the exception: leave this one out.
+                checked={repeatDefault ? value.repeatWeeks === false : !!value.repeatWeeks}
+                onChange={(e) =>
+                  onChange({
+                    ...value,
+                    repeatWeeks: repeatDefault
+                      ? e.target.checked
+                        ? false
+                        : null
+                      : e.target.checked,
+                  })
+                }
               />
               <span>
-                Repetir la semana cada semana
+                {repeatDefault
+                  ? `No repetir sola la semana a este ${who.one}`
+                  : 'Repetir sola la semana cada viernes'}
                 <small className="block coach-description">
-                  Si el viernes no has preparado la siguiente, se le copia esta y se publica.
-                  {value.repeatWeeks == null && ' Ahora sigue tu ajuste general.'}
+                  {repeatDefault
+                    ? 'Tienes activado repetir a todos: con esta casilla, sus semanas solo se publican cuando las prepares tú.'
+                    : 'Si el viernes no has preparado la siguiente, se le copia esta y se publica.'}
                 </small>
               </span>
             </label>

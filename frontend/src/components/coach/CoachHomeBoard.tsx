@@ -365,7 +365,10 @@ function RepeatAlways() {
           )
         }
       />
-      Repetir sola cada viernes
+      <span>
+        Repetir sola cada viernes
+        <small>Sin semana preparada, se copia la actual y se publica sin pasar por ti.</small>
+      </span>
     </label>
   );
 }

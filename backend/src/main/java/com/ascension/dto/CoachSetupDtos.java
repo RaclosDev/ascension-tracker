@@ -31,7 +31,9 @@ public final class CoachSetupDtos {
                         /** Weight the coach and athlete agreed on; the coach's progress reads against it. */
                         @jakarta.validation.constraints.DecimalMin("20.0") @jakarta.validation.constraints.DecimalMax("400.0") Double goalWeight,
                         /** From Friday on, an unprepared next week is this one repeated and published. */
-                        Boolean repeatWeeks) { }
+                        Boolean repeatWeeks,
+                        /** Daily kcal agreed at sign-up; the first meal plan starts from it. */
+                        @Min(800) @Max(6000) Integer kcalGoal) { }
 
     /** An exercise the coach does not want to prescribe to this athlete, with the reason if any. */
     public record Avoided(@jakarta.validation.constraints.NotBlank @Size(max = 80) String exerciseId,
