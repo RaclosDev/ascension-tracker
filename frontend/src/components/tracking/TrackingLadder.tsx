@@ -15,6 +15,8 @@ interface Props {
   /** Metrics shown, in display order. Never empty. */
   metrics: TrackingMetric[];
   onOpenDay: OpenDay;
+  /** Daily steps the coach asked for, shown beside the steps average. */
+  stepGoal?: number | null;
 }
 
 const UNIT: Record<TrackingMetric, string> = { weight: 'kg', steps: 'pasos', calories: 'kcal' };
@@ -96,7 +98,7 @@ function DayCells({ week, metrics, onOpenDay }: { week: WeekData } & Omit<Props,
  * Weekly averages one under another. The current week always shows its days; any other week
  * opens on tap.
  */
-export function TrackingLadder({ weeks, metrics, onOpenDay }: Props) {
+export function TrackingLadder({ weeks, metrics, onOpenDay, stepGoal }: Props) {
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
   const currentMonday = getMondayStr();
   const ordered = [...weeks].reverse();
@@ -131,6 +133,9 @@ export function TrackingLadder({ weeks, metrics, onOpenDay }: Props) {
           {show(lead, latest ? average(lead, latest) : null)}
           <span>{UNIT[lead]}</span>
         </p>
+        {lead === 'steps' && stepGoal ? (
+          <p className="wk-compare tabular-nums">Objetivo: {count(stepGoal)} pasos al día</p>
+        ) : null}
         {span !== null && (
           <p className="wk-compare tabular-nums">
             {signed(lead, span)} {UNIT[lead]} en {weeks.length} semanas
@@ -142,7 +147,10 @@ export function TrackingLadder({ weeks, metrics, onOpenDay }: Props) {
           {rest.map((m) => (
             <div key={m}>
               <dt>{LABEL[m]}</dt>
-              <dd className="tabular-nums">{show(m, average(m, thisWeek))}</dd>
+              <dd className="tabular-nums">
+                {show(m, average(m, thisWeek))}
+                {m === 'steps' && stepGoal ? <small> de {count(stepGoal)}</small> : null}
+              </dd>
             </div>
           ))}
         </dl>

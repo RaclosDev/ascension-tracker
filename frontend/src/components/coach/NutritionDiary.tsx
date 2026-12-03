@@ -103,6 +103,7 @@ export function NutritionDiary({ linkId }: { linkId: string }) {
     return { date, day, kcal, state, future, diff };
   });
   const onTargetDays = days.filter((item) => item.state === 'on').length;
+  const judgedDays = days.filter((item) => item.state === 'on' || item.state === 'off').length;
   const selected = days.find((item) => item.date === picked) ?? days[0];
   const move = (step: number) => {
     const next = shiftWeek(week, step);
@@ -154,7 +155,7 @@ export function NutritionDiary({ linkId }: { linkId: string }) {
         <p className="diary-summary">
           {planned && planned.plannedDays > 0
             ? [
-                `${onTargetDays} de ${planned.loggedDays} días registrados en objetivo (±${margin} %)`,
+                `${onTargetDays} de ${judgedDays} días registrados en objetivo (±${margin} %)`,
                 planned.kcalPct !== null && `kcal ${planned.kcalPct} %`,
                 planned.proteinPct !== null && `proteína ${planned.proteinPct} %`,
               ]

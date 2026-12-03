@@ -57,9 +57,9 @@ export function CoachHomeBoard({ rows }: { rows: CoachRow[] }) {
               (weeks.length > SHOWN || weeks.length > 0) && (
                 <>
                   <RepeatWeeks
-                    links={weeks
+                    people={weeks
                       .filter((row) => row.status?.nextWeekStatus === 'MISSING')
-                      .map((row) => row.link.linkId)}
+                      .map((row) => ({ id: row.link.linkId, name: personName(row.link.client) }))}
                     week={deadline.weekStart}
                   />
                   {weeks.length > SHOWN && (
@@ -284,7 +284,8 @@ function WeekReviewSummary() {
  * Most weeks do not change: one button copies this week into next for everyone who has nothing
  * prepared yet, and publishes it. A week already started by hand is left for the coach to finish.
  */
-function RepeatWeeks({ links, week }: { links: string[]; week: string }) {
+function RepeatWeeks({ people, week }: { people: { id: string; name: string }[]; week: string }) {
+  const links = people.map((person) => person.id);
   const [busy, setBusy] = useState(false);
   const cache = useQueryClient();
   if (links.length === 0) return null;
@@ -292,7 +293,7 @@ function RepeatWeeks({ links, week }: { links: string[]; week: string }) {
     if (
       !(await confirmAction({
         title: 'Repetir la semana',
-        description: `${links.length === 1 ? `1 ${who.one} no tiene` : `${links.length} ${who.many} no tienen`} nada preparado para la semana que viene. Se les copia esta semana tal cual y se publica. Los borradores no se tocan.`,
+        description: `${links.length === 1 ? `1 ${who.one} no tiene` : `${links.length} ${who.many} no tienen`} nada preparado para la semana que viene: ${people.map((person) => person.name).join(', ')}. Se les copia esta semana tal cual y se publica. Los borradores no se tocan.`,
         confirmLabel: 'Repetir y publicar',
       }))
     )

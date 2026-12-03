@@ -101,9 +101,24 @@ function Kilos({ rows, lift, increment }: { rows: SetTarget[]; lift: Lift; incre
   if (percents.length === 0) return null;
   const kilos = (percent: number) =>
     comma(Math.round((max * percent) / 100 / increment) * increment);
+  // A back-off hangs from the top set: its kilos are a share of the top set's percentage.
+  const top = rows.find((row) => row.kind === 'TOP' && row.load?.mode === 'PERCENT_TM')?.load;
+  const shares = top
+    ? [
+        ...new Set(
+          rows.flatMap((row) => (row.load?.mode === 'PERCENT_TOP' ? [row.load.amount] : [])),
+        ),
+      ]
+    : [];
   return (
     <p className="set-kilos">
-      {percents.map((percent) => `${comma(percent)} % = ${kilos(percent)} kg`).join(' · ')}
+      {[
+        ...percents.map((percent) => `${comma(percent)} % = ${kilos(percent)} kg`),
+        ...shares.map(
+          (share) =>
+            `back-off −${comma(100 - share)} % ≈ ${kilos(((top?.amount ?? 0) * share) / 100)} kg`,
+        ),
+      ].join(' · ')}
       <span>
         {' '}
         · TM {comma(max)} kg, redondeo {comma(increment)} kg
@@ -433,7 +448,25 @@ export function ExerciseRow({
     );
   const addAfter = (i: number, column = 0) => {
     if (rows.length >= MAX_SETS) return;
-    commit([...rows.slice(0, i + 1), { ...rows[i], notes: null }, ...rows.slice(i + 1)]);
+    const base = rows[i];
+    // After a top set the next one is its back-off (top set −10 %); after that, more of the same.
+    const next: SetTarget =
+      base.kind === 'TOP'
+        ? {
+            ...base,
+            kind: 'BACKOFF',
+            notes: null,
+            load: base.load
+              ? {
+                  mode: 'PERCENT_TOP',
+                  amount: 90,
+                  unit: base.load.unit,
+                  increment: base.load.increment,
+                }
+              : null,
+          }
+        : { ...base, notes: null };
+    commit([...rows.slice(0, i + 1), next, ...rows.slice(i + 1)]);
     focus(i + 1, column);
   };
   const keys = (i: number, column: number) => (event: KeyboardEvent<HTMLInputElement>) => {

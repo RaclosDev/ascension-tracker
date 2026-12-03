@@ -104,7 +104,7 @@ export const parseDay = (value: Record<keyof DayGrams, string>): DayGrams | null
 };
 
 /** Names a meal gets by its place in the day, so the coach only types one when it is different. */
-const MEAL_NAMES = ['Desayuno', 'Media mañana', 'Comida', 'Merienda', 'Cena', 'Recena'];
+const MEAL_NAMES = ['Desayuno', 'Comida', 'Cena', 'Merienda', 'Media mañana', 'Recena'];
 export const defaultMealName = (index: number) => MEAL_NAMES[index] ?? `Comida ${index + 1}`;
 /** The first usual name the day does not have yet: adding a meal never renames the others. */
 export const nextMealName = (taken: string[]) =>

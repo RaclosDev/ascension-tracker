@@ -247,7 +247,12 @@ export default function TrackingPage() {
         <p className="card chart-empty track-empty">Aún no hay registros.</p>
       ) : (
         <div style={{ opacity: isLoading ? 0.5 : 1, transition: 'opacity 0.2s' }}>
-          <TrackingLadder weeks={weeks} metrics={metrics} onOpenDay={handleOpenDayModal} />
+          <TrackingLadder
+            weeks={weeks}
+            metrics={metrics}
+            onOpenDay={handleOpenDayModal}
+            stepGoal={stepGoal?.steps}
+          />
         </div>
       )}
 

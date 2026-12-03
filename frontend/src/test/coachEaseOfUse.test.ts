@@ -39,12 +39,12 @@ describe('the nutrition editor says what is missing', () => {
         },
       ],
     };
-    expect(nutritionProblem(value)).toBe('Elige la receta de «Media mañana» (día de entreno).');
+    expect(nutritionProblem(value)).toBe('Elige la receta de «Comida» (día de entreno).');
     value.meals[1].recipeId = 'r2';
     expect(nutritionProblem(value)).toBeNull();
     expect(nutritionRequest(value)?.meals.map((meal) => meal.slotName)).toEqual([
       'Desayuno',
-      'Media mañana',
+      'Comida',
     ]);
   });
 });
