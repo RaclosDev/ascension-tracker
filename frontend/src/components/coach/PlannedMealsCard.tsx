@@ -143,7 +143,22 @@ export default function PlannedMealsCard({
             dishes.length > 1 &&
             pendingDishes.length > 0 &&
             !run.some((k) => day[k].alternative && isDone(k));
-          const mealKcal = dishes.reduce((total, k) => total + day[k].kcal, 0);
+          // The title's kcal: those of the option eaten, else the range of the options on offer.
+          const ownKcal = dishes.reduce((total, k) => total + day[k].kcal, 0);
+          const options = [
+            ownKcal,
+            ...run.filter((k) => day[k].alternative).map((k) => day[k].kcal),
+          ];
+          const eatenOption = run.find((k) => day[k].alternative && isDone(k));
+          const eatenOwn = dishes.some((k) => isDone(k));
+          const low = Math.min(...options);
+          const high = Math.max(...options);
+          const mealKcal =
+            eatenOption !== undefined
+              ? formatNumber(day[eatenOption].kcal)
+              : eatenOwn || low === high
+                ? formatNumber(ownKcal)
+                : `${formatNumber(low)}–${formatNumber(high)}`;
           // The option logged instead of this one: this one then reads as a quiet note, not a button.
           const chosen = done
             ? undefined
@@ -165,7 +180,7 @@ export default function PlannedMealsCard({
                       className="text-sm font-normal"
                       style={{ color: 'var(--text-secondary)' }}
                     >
-                      · {formatNumber(mealKcal)} kcal
+                      · {mealKcal} kcal
                     </span>
                   </h3>
                   {wholeMeal && (

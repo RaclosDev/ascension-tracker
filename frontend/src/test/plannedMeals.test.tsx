@@ -180,7 +180,7 @@ describe('Comidas pautadas', () => {
     routes({
       '/coaching/nutrition-plan?date=2026-11-05': plan([
         meal({}),
-        meal({ name: 'Tortilla', alternative: true }),
+        meal({ name: 'Tortilla', alternative: true, kcal: 400 }),
       ]),
     });
     const logs = [
@@ -203,6 +203,8 @@ describe('Comidas pautadas', () => {
     // The other option is no longer a button: a quiet note says which one was eaten.
     expect(screen.queryByRole('button', { name: 'Registrar Tortilla' })).toBeNull();
     expect(screen.getByText('Elegiste: Bowl de pollo')).toBeTruthy();
+    // The title gives the kcal of the option eaten, not the range of the options.
+    expect(screen.getByText('· 799 kcal')).toBeTruthy();
     expect(screen.getByText('Elige una de las opciones')).toBeTruthy();
   });
 
