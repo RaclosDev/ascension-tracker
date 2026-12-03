@@ -1102,7 +1102,6 @@
   display: block;
   width: 100%;
   height: auto;
-  max-height: 180px;
   margin-bottom: 12px;
   overflow: visible;
 }
@@ -1125,5 +1124,11 @@
 .pw-e1rm-tm text {
   fill: var(--text-secondary);
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.pw-e1rm-value {
+  fill: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }

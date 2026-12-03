@@ -155,7 +155,7 @@ export function NutritionDiary({ linkId }: { linkId: string }) {
               ? `Media de ${round(logged.average)} kcal al día · sin pauta esta semana`
               : 'Sin pauta ni registros esta semana'}
         </p>
-        {settings.data && (
+        {settings.data && planned && planned.plannedDays > 0 && (
           <label className="diary-margin">
             <span>Margen</span>
             <select

@@ -243,16 +243,20 @@ function E1rmChart({
   tm: number | null;
 }) {
   const points = weeks.flatMap((w, index) => (w.e1rm === null ? [] : [{ ...w, index }]));
-  if (points.length === 0) return null;
+  if (points.length < 2)
+    return points.length === 0 ? null : (
+      <p className="pw-hint">
+        La línea del e1RM aparece con dos semanas con series de 1 a 10 repeticiones.
+      </p>
+    );
   const values = [...points.map((p) => p.e1rm!), ...(tm ? [tm] : [])];
   const low = Math.min(...values) * 0.96;
   const high = Math.max(...values) * 1.03;
-  const width = 600;
-  const height = 150;
-  const pad = { left: 8, right: 64, top: 10, bottom: 10 };
-  const x = (index: number) =>
-    pad.left +
-    (weeks.length === 1 ? 0.5 : index / (weeks.length - 1)) * (width - pad.left - pad.right);
+  const width = 1000;
+  const height = 130;
+  const pad = { top: 26, bottom: 12 };
+  // Each week sits over its column of the volume chart below.
+  const x = (index: number) => ((index + 0.5) / weeks.length) * width;
   const y = (kg: number) =>
     pad.top + (1 - (kg - low) / (high - low || 1)) * (height - pad.top - pad.bottom);
   const first = points[0].e1rm!;
@@ -269,8 +273,8 @@ function E1rmChart({
       <svg className="pw-e1rm" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={summary}>
         {tm && (
           <g className="pw-e1rm-tm">
-            <line x1={pad.left} x2={width - pad.right} y1={y(tm)} y2={y(tm)} />
-            <text x={width - pad.right + 6} y={y(tm) + 4}>
+            <line x1={0} x2={width} y1={y(tm)} y2={y(tm)} />
+            <text x={4} y={y(tm) - 6}>
               TM {number(tm)}
             </text>
           </g>
@@ -283,6 +287,20 @@ function E1rmChart({
           <circle key={p.week} className="pw-e1rm-dot" cx={x(p.index)} cy={y(p.e1rm!)} r={4}>
             <title>{`Semana del ${weekDate(p.week)}: ${number(p.e1rm!)} kg`}</title>
           </circle>
+        ))}
+        {(x(points[points.length - 1].index) - x(points[0].index) > 160
+          ? [points[0], points[points.length - 1]]
+          : [points[points.length - 1]]
+        ).map((p) => (
+          <text
+            key={p.week}
+            className="pw-e1rm-value"
+            x={x(p.index)}
+            y={y(p.e1rm!) - 10}
+            textAnchor={x(p.index) > width - 60 ? 'end' : x(p.index) < 60 ? 'start' : 'middle'}
+          >
+            {number(p.e1rm!)} kg
+          </text>
         ))}
       </svg>
     </>
