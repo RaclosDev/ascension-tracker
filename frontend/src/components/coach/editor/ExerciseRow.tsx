@@ -94,8 +94,8 @@ function Kilos({ rows, lift, increment }: { rows: SetTarget[]; lift: Lift; incre
   if (max == null)
     return (
       <p className="set-kilos" data-missing>
-        Sin training max de {name}: ponlo en Powerlifting › Resumen para ver los kilos y poder
-        publicar.
+        Sin TM (máximo de entrenamiento) de {name}: ponlo en Powerlifting › Resumen para ver los
+        kilos y poder publicar.
       </p>
     );
   if (percents.length === 0) return null;
@@ -952,9 +952,9 @@ export function ExerciseRow({
                       }
                     >
                       <option value="">Carga que escribo</option>
-                      {[95, 90, 85, 80, 75].map((percent) => (
+                      {[97.5, 95, 92.5, 90, 88, 87.5, 85, 82.5, 80, 75, 70].map((percent) => (
                         <option key={percent} value={percent}>
-                          Top set −{100 - percent} %
+                          Top set −{comma(100 - percent)} %
                         </option>
                       ))}
                     </Select>

@@ -114,6 +114,7 @@ export type MaxOf = (lift: string) => number | null;
 function setKilos(load: SetTarget['load'], maxOf?: MaxOf): number | null {
   if (!load) return null;
   if (load.mode === 'KG') return load.amount;
+  if (load.mode === 'PERCENT_TOP') return null;
   if (load.resolvedKg != null) return load.resolvedKg;
   const max = load.lift ? maxOf?.(load.lift) : null;
   if (max == null) return null;
@@ -125,10 +126,20 @@ function setKilos(load: SetTarget['load'], maxOf?: MaxOf): number | null {
 function exerciseLoad(exercise: ProgramExercise, maxOf?: MaxOf): Load {
   let sets = 0;
   let tonnage = 0;
-  for (const row of rowsOf(exercise)) {
+  const rows = rowsOf(exercise);
+  // A back-off taken from the top set weighs that share of the top set's kilos.
+  const top = rows.find((row) => row.kind === 'TOP');
+  const topKg = top ? setKilos(top.load, maxOf) : null;
+  for (const row of rows) {
     if (row.kind === 'WARMUP') continue;
     sets += 1;
-    const kg = setKilos(row.load, maxOf);
+    const share = row.load?.mode === 'PERCENT_TOP' ? row.load : null;
+    const kg = share
+      ? topKg == null
+        ? null
+        : Math.round((topKg * share.amount) / 100 / (share.increment ?? 2.5)) *
+          (share.increment ?? 2.5)
+      : setKilos(row.load, maxOf);
     if (kg != null && row.reps != null)
       tonnage += kg * row.reps * (row.load?.unit === 'EACH' ? 2 : 1);
   }

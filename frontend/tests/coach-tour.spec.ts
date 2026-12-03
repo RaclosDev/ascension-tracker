@@ -5,8 +5,26 @@ import { COACH_TOUR_STEPS } from '../src/components/coach/tour/steps';
 
 async function setupNewCoach(page: Page) {
   await setupAuthMocks(page, { showCoachTour: true });
+  // A new coach has not said what they do yet: the first visit asks it.
+  const settings = {
+    displayName: 'Coach',
+    presentation: '',
+    showAccountPhoto: false,
+    services: { training: true, nutrition: true, progress: true },
+    prefill: true,
+    review: { day: 1, time: '09:00', timeZone: 'Europe/Madrid', paused: false },
+    version: 0,
+    specialty: null,
+  };
   await page.route('**/api/coach/**', (route) => {
     const path = new URL(route.request().url()).pathname;
+    if (path.endsWith('/coach/settings'))
+      return route.fulfill({
+        json:
+          route.request().method() === 'PUT'
+            ? { ...(route.request().postDataJSON() as object), version: 1 }
+            : settings,
+      });
     return route.fulfill({ json: path.endsWith('/profile') ? { coach: true } : [] });
   });
   await page.route('**/api/passkeys', (route) => route.fulfill({ json: [] }));
@@ -34,8 +52,11 @@ for (const width of [1920, 390]) {
     });
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto('/entrenador');
-    await page.getByRole('button', { name: /^Completo · \d+ pasos$/ }).click();
+    await page.getByRole('button', { name: 'De todo un poco', exact: true }).click();
+    await page.getByRole('button', { name: 'Ver el recorrido', exact: true }).click();
     await expect(page).toHaveURL(/\/guia\/recorrido$/);
+    // Saving the specialty is the coach's own choice; from here on the demo writes nothing.
+    writes.length = 0;
     for (const [index, step] of COACH_TOUR_STEPS.entries()) {
       await test.step(step.title, async () => {
         await expect(page.getByRole('heading', { name: step.title, exact: true })).toBeVisible();

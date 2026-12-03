@@ -58,7 +58,7 @@ public class PrescriptionService {
         if ("PERCENT_TOP".equals(load.mode())) return new Load(load.mode(), load.amount(), load.unit(), null,
                 load.increment() == null ? new BigDecimal("2.5") : load.increment(), null, null, null);
         if (load.lift() == null || !maxes.path(load.lift()).isNumber() || maxes.path(load.lift()).asDouble() <= 0)
-            throw new InvalidInputException("Falta el training max de " + liftName(load.lift())
+            throw new InvalidInputException("Falta el TM (máximo de entrenamiento) de " + liftName(load.lift())
                     + ": ponlo en Powerlifting › Resumen (se activa en Ajustes del atleta › Especialidad) antes de publicar porcentajes.");
         BigDecimal reference = maxes.path(load.lift()).decimalValue();
         BigDecimal step = load.increment() == null ? new BigDecimal("2.5") : load.increment();

@@ -127,7 +127,7 @@ export function useAthleteViews(link: CoachClient) {
       icon: Dumbbell,
       views: [
         { id: 'semana', label: 'Planificación', visible: training },
-        { id: 'entrenamiento', label: 'Bloques', visible: training },
+        { id: 'entrenamiento', label: 'Asignar plantilla', visible: training },
         {
           id: 'powerlifting',
           label: 'Powerlifting',

@@ -1,3 +1,4 @@
+import { competitionLiftOf } from '@/lib/powerlifting';
 import '../../../styles/exercise-search.css';
 import { useContext, useMemo, useRef, useState } from 'react';
 import { Dumbbell, Plus, Search, Star } from 'lucide-react';
@@ -66,6 +67,10 @@ export function ExerciseSearch({
     .sort(
       (a, b) =>
         Number(!!itemFor(b.id)?.favorite) - Number(!!itemFor(a.id)?.favorite) ||
+        // "sentadilla" means the competition squat before any machine that shares the word.
+        (words.length > 0
+          ? Number(!!competitionLiftOf(b.id)) - Number(!!competitionLiftOf(a.id))
+          : 0) ||
         (itemFor(b.id)?.lastUsed ?? '').localeCompare(itemFor(a.id)?.lastUsed ?? ''),
     )
     .slice(0, limit);

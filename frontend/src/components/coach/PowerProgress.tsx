@@ -288,10 +288,8 @@ function E1rmChart({
             <title>{`Semana del ${weekDate(p.week)}: ${number(p.e1rm!)} kg`}</title>
           </circle>
         ))}
-        {(x(points[points.length - 1].index) - x(points[0].index) > 160
-          ? [points[0], points[points.length - 1]]
-          : [points[points.length - 1]]
-        ).map((p) => (
+        {/* Every point carries its kilos while they fit; on a long period, the first and last. */}
+        {(points.length <= 13 ? points : [points[0], points[points.length - 1]]).map((p) => (
           <text
             key={p.week}
             className="pw-e1rm-value"
