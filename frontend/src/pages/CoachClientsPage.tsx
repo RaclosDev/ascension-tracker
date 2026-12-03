@@ -1,3 +1,4 @@
+import { useShowsTraining } from '@/lib/coach/terms';
 import { Link } from 'react-router-dom';
 import { useCoachFilters } from '../lib/coach/useCoachFilters';
 import {
@@ -50,7 +51,13 @@ const weekPending = ({ link, status }: CoachRow) =>
   link.setup?.services.training === true &&
   link.permissions.training &&
   (status?.nextWeekStatus === 'MISSING' || status?.nextWeekStatus === 'DRAFT');
-const ALL: Filter = { value: '', label: `Todos los ${who.many}`, matches: () => true };
+const ALL: Filter = {
+  value: '',
+  get label() {
+    return `Todos los ${who.many}`;
+  },
+  matches: () => true,
+};
 const STATE_FILTERS: Filter[] = [
   {
     value: 'tasks',
@@ -65,7 +72,9 @@ const STATE_FILTERS: Filter[] = [
   },
   {
     value: 'waiting',
-    label: `Esperando al ${who.one}`,
+    get label() {
+      return `Esperando al ${who.one}`;
+    },
     matches: (r) => clientTasks(r).some((t) => t.owner === 'client'),
   },
   {
@@ -164,7 +173,9 @@ const GLANCE = [
   },
   {
     filter: 'waiting',
-    title: `Esperando al ${who.one}`,
+    get title() {
+      return `Esperando al ${who.one}`;
+    },
     caption: 'les toca a ellos mover ficha',
     icon: Hourglass,
   },
@@ -179,6 +190,7 @@ export default function CoachClientsPage() {
 }
 
 function Clients() {
+  const showsTraining = useShowsTraining();
   const { clients, status, rows, ready } = useCoachRoster();
   const { params, update, clear } = useCoachFilters();
   const filter = FILTERS.find((f) => f.value === params.get('filtro')) ?? ALL;
@@ -257,29 +269,31 @@ function Clients() {
           {/* The tiles hold their place while the status loads: the list below does not drop. */}
           {
             <ul className="roster-glance" aria-label={`Resumen de ${who.many}`} aria-busy={!ready}>
-              {GLANCE.map(({ filter: value, title, caption, icon: Icon }) => {
-                const f = FILTERS.find((x) => x.value === value) ?? ALL;
-                const n = rows.filter(f.matches).length;
-                const on = filter.value === value;
-                return (
-                  <li key={value}>
-                    <button
-                      type="button"
-                      className="roster-tile"
-                      aria-pressed={on}
-                      data-zero={n === 0 || undefined}
-                      disabled={!ready}
-                      onClick={() => update('filtro', on ? '' : value)}
-                    >
-                      <span className="roster-tile-head">
-                        <Icon size={15} aria-hidden /> {title}
-                      </span>
-                      <strong>{ready ? n : '–'}</strong>
-                      <small>{on ? 'Mostrando solo estos · quitar' : caption}</small>
-                    </button>
-                  </li>
-                );
-              })}
+              {GLANCE.filter((g) => showsTraining || g.filter !== 'nextWeek').map(
+                ({ filter: value, title, caption, icon: Icon }) => {
+                  const f = FILTERS.find((x) => x.value === value) ?? ALL;
+                  const n = rows.filter(f.matches).length;
+                  const on = filter.value === value;
+                  return (
+                    <li key={value}>
+                      <button
+                        type="button"
+                        className="roster-tile"
+                        aria-pressed={on}
+                        data-zero={n === 0 || undefined}
+                        disabled={!ready}
+                        onClick={() => update('filtro', on ? '' : value)}
+                      >
+                        <span className="roster-tile-head">
+                          <Icon size={15} aria-hidden /> {title}
+                        </span>
+                        <strong>{ready ? n : '–'}</strong>
+                        <small>{on ? 'Mostrando solo estos · quitar' : caption}</small>
+                      </button>
+                    </li>
+                  );
+                },
+              )}
             </ul>
           }
           <div className="coach-list-controls coach-roster-toolbar">
@@ -382,7 +396,7 @@ function Clients() {
                   <thead>
                     <tr>
                       {column('name', `${who.One}`)}
-                      {column('week', 'Semana siguiente')}
+                      {showsTraining && column('week', 'Semana siguiente')}
                       {column('activity', 'Último registro')}
                       {column('weight', 'Peso · 3 sem.')}
                       {column('checkin', 'Último seguimiento')}
@@ -400,9 +414,11 @@ function Clients() {
                             </Link>
                           </div>
                         </td>
-                        <td>
-                          <WeekStatus row={row} />
-                        </td>
+                        {showsTraining && (
+                          <td>
+                            <WeekStatus row={row} />
+                          </td>
+                        )}
                         <td>
                           <Link
                             className="roster-register"

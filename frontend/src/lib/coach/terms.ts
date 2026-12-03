@@ -11,6 +11,11 @@ export function useClientTerm(enabled = true) {
   return { one: who.one, many: who.many, One: who.One, Many: who.Many };
 }
 
+/** Weeks of training to deliver mean nothing to a coach who only does nutrition. */
+export function useShowsTraining() {
+  return useProfessionalSettings().data?.specialty !== 'NUTRITION';
+}
+
 /** Strength tools only for coaches who do strength, or who have not said what they do. */
 export function useShowsStrength() {
   const specialty = useProfessionalSettings().data?.specialty;

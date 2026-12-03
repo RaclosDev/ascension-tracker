@@ -6,11 +6,13 @@ import { activityText, clientHref, type CoachRow } from '../../lib/coach/workspa
 import { clientTasks } from '../../lib/coach/tasks';
 import { daysUntilText, nextWeekDeadline, shortDate, useCoachHome } from '../../lib/coach/home';
 import { who } from '@/lib/coach/who';
+import { useShowsTraining } from '@/lib/coach/terms';
 
 const SHOWN = 6;
 
 /** What is due, in three columns by urgency: weeks to deliver, logging and follow-ups. */
 export function CoachHomeBoard({ rows }: { rows: CoachRow[] }) {
+  const showsTraining = useShowsTraining();
   const deadline = nextWeekDeadline();
   const weeks = rows.filter(
     (row) =>
@@ -36,29 +38,31 @@ export function CoachHomeBoard({ rows }: { rows: CoachRow[] }) {
 
   return (
     <>
-      <div className="coach-home-columns">
-        <Column
-          title="Semanas por entregar"
-          count={weeks.length}
-          note={`Semana del ${deadline.range} · ${deadline.dueText}`}
-          urgent={weeks.length > 0 && deadline.daysLeft <= 1}
-          empty="Todas las semanas están publicadas."
-          more={
-            weeks.length > SHOWN && (
-              <Link to="/entrenador/atletas?filtro=nextWeek">Ver las {weeks.length}</Link>
-            )
-          }
-        >
-          {weeks.slice(0, SHOWN).map((row) => (
-            <Item
-              key={row.link.linkId}
-              to={`${clientHref(row.link.linkId, 'semana')}&semana=${deadline.weekStart}`}
-              name={personName(row.link.client)}
-              detail={row.status?.nextWeekStatus === 'DRAFT' ? 'Borrador' : 'Sin preparar'}
-              action={row.status?.nextWeekStatus === 'DRAFT' ? 'Terminar' : 'Preparar'}
-            />
-          ))}
-        </Column>
+      <div className="coach-home-columns" data-columns={showsTraining ? 3 : 2}>
+        {showsTraining && (
+          <Column
+            title="Semanas por entregar"
+            count={weeks.length}
+            note={`Semana del ${deadline.range} · ${deadline.dueText}`}
+            urgent={weeks.length > 0 && deadline.daysLeft <= 1}
+            empty="Todas las semanas están publicadas."
+            more={
+              weeks.length > SHOWN && (
+                <Link to="/entrenador/atletas?filtro=nextWeek">Ver las {weeks.length}</Link>
+              )
+            }
+          >
+            {weeks.slice(0, SHOWN).map((row) => (
+              <Item
+                key={row.link.linkId}
+                to={`${clientHref(row.link.linkId, 'semana')}&semana=${deadline.weekStart}`}
+                name={personName(row.link.client)}
+                detail={row.status?.nextWeekStatus === 'DRAFT' ? 'Borrador' : 'Sin preparar'}
+                action={row.status?.nextWeekStatus === 'DRAFT' ? 'Terminar' : 'Preparar'}
+              />
+            ))}
+          </Column>
+        )}
         <Column
           title="Registro al día"
           note={`Último registro de cada ${who.one}`}

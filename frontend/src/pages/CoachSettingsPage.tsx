@@ -1,3 +1,4 @@
+import { useShowsTraining } from '@/lib/coach/terms';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ProfessionalSettingsEditor } from '../components/coach/ProfessionalSettingsEditor';
 import { CheckinTemplateEditor } from '../components/coach/CheckinTemplateEditor';
@@ -18,7 +19,10 @@ const TABS = [
 /** The coach's own settings, one part at a time like the settings of an athlete. */
 export default function CoachSettingsPage() {
   const [params] = useSearchParams();
-  const tab = TABS.find(([id]) => id === params.get('apartado'))?.[0] ?? 'perfil';
+  const showsTraining = useShowsTraining();
+  // How to write sets and loads is no business of a coach who only does nutrition.
+  const tabs = TABS.filter(([id]) => id !== 'pautar' || showsTraining);
+  const tab = tabs.find(([id]) => id === params.get('apartado'))?.[0] ?? 'perfil';
   return (
     <CoachWorkspace>
       <CoachPageHeader
@@ -27,7 +31,7 @@ export default function CoachSettingsPage() {
       />
       <div className="athlete-manage">
         <nav className="athlete-manage-tabs" aria-label="Apartados de los ajustes">
-          {TABS.map(([id, label]) => (
+          {tabs.map(([id, label]) => (
             <Link
               key={id}
               to={`?apartado=${id}`}

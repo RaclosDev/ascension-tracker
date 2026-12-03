@@ -1,3 +1,4 @@
+import { useShowsTraining } from '@/lib/coach/terms';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Copy, Plus, Search, Star, Tag, Trash2, X } from 'lucide-react';
@@ -171,7 +172,9 @@ function ApplyDialog({ applying, onClose }: { applying: Applying; onClose: () =>
 
 export default function CoachPlanningPage() {
   const [params, setParams] = useSearchParams();
-  const tab: TabId = TABS.find((t) => t.id === params.get('pestana'))?.id ?? 'sesiones';
+  // A nutrition coach opens the library on what they use: plans and recipes.
+  const home: TabId = useShowsTraining() ? 'sesiones' : 'nutricion';
+  const tab: TabId = TABS.find((t) => t.id === params.get('pestana'))?.id ?? home;
   const current = TABS.find((t) => t.id === tab)!;
   const training = tab === 'sesiones' || tab === 'semanas' || tab === 'programas';
   const [search, setSearch] = useState('');
@@ -284,7 +287,7 @@ export default function CoachPlanningPage() {
     const next = new URLSearchParams(params);
     setSearch('');
     setOrganizing(null);
-    if (id === 'sesiones') next.delete('pestana');
+    if (id === home) next.delete('pestana');
     else next.set('pestana', id);
     setParams(next, { replace: true });
   };

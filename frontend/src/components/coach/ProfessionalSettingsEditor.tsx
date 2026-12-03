@@ -19,7 +19,9 @@ import { who } from '@/lib/coach/who';
 
 export type ProfessionalSection = 'perfil' | 'incorporaciones' | 'pautar';
 const TITLES: Record<ProfessionalSection, string> = {
-  perfil: `Lo que ve tu ${who.one}`,
+  get perfil() {
+    return `Lo que ve tu ${who.one}`;
+  },
   incorporaciones: 'Nuevas incorporaciones',
   pautar: 'Forma de pautar',
 };
