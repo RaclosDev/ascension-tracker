@@ -87,12 +87,12 @@ describe('Hoy: programa pautado', () => {
     mockedApi.get.mockResolvedValue({ data: [plan()] });
     renderCard();
 
-    expect(await screen.findByRole('heading', { name: 'Torso' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Jueves · Torso' })).toBeTruthy();
     expect(mockedApi.get).toHaveBeenCalledWith('/coaching/today', {
       params: { date: localIsoDate() },
     });
     expect(screen.getByText(/de Laura/)).toBeTruthy();
-    expect(screen.getByText('Semana 1 de 4, jueves')).toBeTruthy();
+    expect(screen.getByText('Semana 1 de 4')).toBeTruthy();
     expect(screen.getByText('2 × 6–8 · RPE 8 · descanso 2:00')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: /Empezar entreno pautado/ }));

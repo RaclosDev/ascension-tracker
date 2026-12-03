@@ -51,6 +51,9 @@
   .workout-tabs-row .segmented button {
     min-width: 0;
     padding-inline: 4px;
+    /* Four labels and the square in a phone's width: a touch tighter so none meets its border. */
+    font-size: 0.85rem;
+    letter-spacing: 0.02em;
   }
   .workout-tab-action .tab-action-label {
     position: absolute;

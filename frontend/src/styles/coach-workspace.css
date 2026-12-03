@@ -776,6 +776,8 @@
 @media (max-width: 1023px) {
   .coach-worklist .coach-action-list a:has(.coach-row-scores) {
     flex-wrap: wrap;
+    /* The scores sit right under the name's line, part of the same row. */
+    row-gap: 2px;
   }
   .coach-worklist .coach-action-list .coach-row-scores {
     order: 3;

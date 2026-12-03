@@ -91,14 +91,17 @@ function PlanCard({
             {PHASE_LABEL[plan.phase]} · {programTitle(plan.programName)}
             {byCoach}
           </div>
+          {/* The day leads, weekday and session in one title; the block's facts stay grey above. */}
           {plan.phase === 'ACTIVE' && plan.day && (
-            <h2 className="text-lg font-bold text-white truncate">{plan.day.name}</h2>
+            <h2 className="text-lg font-bold text-white truncate">
+              {plan.dayIndex != null && `${WEEKDAY_LABELS[plan.dayIndex - 1]} · `}
+              {plan.day.name}
+            </h2>
           )}
         </div>
-        {plan.phase === 'ACTIVE' && plan.week != null && plan.dayIndex != null && (
+        {plan.phase === 'ACTIVE' && plan.week != null && (plan.weeks ?? 1) > 1 && (
           <span className="text-sm whitespace-nowrap" style={{ color: 'var(--text-secondary)' }}>
-            {(plan.weeks ?? 1) > 1 ? `Semana ${plan.week} de ${plan.weeks}, ` : ''}
-            {WEEKDAY_LABELS[plan.dayIndex - 1].toLowerCase()}
+            Semana {plan.week} de {plan.weeks}
           </span>
         )}
       </header>
@@ -111,7 +114,8 @@ function PlanCard({
       {plan.phase === 'UPCOMING' && (
         <p style={{ color: 'var(--text-secondary)' }}>
           {/* With a week already running this one is what follows it, not the start of it all. */}
-          {running ? 'Empieza' : 'Tu programa empieza'} el {formatCoachDate(plan.startDate)}.
+          {running ? 'Empieza' : 'Tu programa empieza'} el{' '}
+          {formatCoachDate(plan.startDate).replace(` ${new Date().getFullYear()}`, '')}.
         </p>
       )}
 

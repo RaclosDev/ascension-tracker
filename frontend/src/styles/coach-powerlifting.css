@@ -268,6 +268,50 @@
   border-bottom: 0;
   padding-bottom: 0;
 }
+/* A phone: one row per lift, name | weight | when, as the athlete's own card reads them. */
+@media (max-width: 480px) {
+  .pw-best {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .pw-best > div {
+    display: grid;
+    grid-template-columns: 8rem auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 12px;
+    padding: 8px 0;
+  }
+  .pw-best > div + div {
+    border-top: 1px solid var(--border-subtle);
+  }
+  .pw-best dd {
+    margin: 0;
+    font-size: var(--fs-title);
+  }
+  .pw-best .pw-best-meta {
+    margin: 0;
+    text-align: right;
+  }
+  /* The TM likewise: label beside its box, one lift per row. */
+  .pw-tm {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pw-tm-field {
+    grid-template-columns: 8rem minmax(0, 1fr);
+    grid-template-rows: auto;
+    align-items: center;
+  }
+  .pw-best dt,
+  .pw-tm-field > span:first-child {
+    white-space: nowrap;
+  }
+  .pw-tm-input {
+    padding: 4px 10px;
+  }
+  .pw-tm-input input {
+    font-size: 1.35rem;
+  }
+}
 
 /* Marcas: un tablero por levantamiento con el récord arriba y el historial debajo. */
 .pw-marks-view {

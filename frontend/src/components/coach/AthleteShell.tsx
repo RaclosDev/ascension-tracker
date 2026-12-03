@@ -9,6 +9,8 @@ import {
   ChevronRight,
   Dumbbell,
   MessageSquareText,
+  Pause,
+  Play,
   Settings,
   TrendingUp,
   Utensils,
@@ -109,7 +111,8 @@ function PauseToggle({ linkId, schedule }: { linkId: string; schedule: ReviewSch
         );
       }}
     >
-      {paused ? 'Reanudar' : 'Pausar'}
+      {paused ? <Play size={12} aria-hidden /> : <Pause size={12} aria-hidden />}
+      {paused ? 'Reanudar' : 'Pausar seguimiento'}
     </button>
   );
 }
