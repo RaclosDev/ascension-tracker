@@ -11,6 +11,7 @@ import {
   type CoachRecipe,
 } from '../lib/coach/coachRecipes';
 import '../styles/coach-library.css';
+import { who } from '@/lib/coach/who';
 
 const LIBRARY = '/entrenador/planificacion?pestana=recetas';
 const MACROS = [
@@ -43,7 +44,7 @@ export default function CoachRecipesPage() {
       </Link>
       <CoachPageHeader
         title={id ? 'Editar receta' : 'Nueva receta'}
-        description="Un plato con sus macros por ración, para pautar comidas a tus atletas."
+        description={`Un plato con sus macros por ración, para pautar comidas a tus ${who.many}.`}
       />
       {id && recipes.isLoading && (
         <p role="status" className="state-loading">

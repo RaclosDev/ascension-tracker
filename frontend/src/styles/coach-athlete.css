@@ -5523,3 +5523,14 @@
 .set-kilos[data-missing] {
   color: var(--text-secondary);
 }
+
+/* What still keeps a nutrition plan from publishing, beside the button it greys out. */
+.plan-edit-problem {
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--color-warning, var(--accent-primary));
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--color-warning, var(--accent-primary)) 10%, transparent);
+  font-size: var(--fs-body);
+  color: var(--text-primary);
+}

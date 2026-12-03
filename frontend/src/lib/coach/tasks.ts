@@ -1,5 +1,6 @@
 import type { CoachRow } from './workspace';
 import { signalText, type StatusSignal } from './clientStatus';
+import { who } from '@/lib/coach/who';
 
 export interface CoachTask {
   id: string;
@@ -65,8 +66,8 @@ export function clientTasks({ link, status }: CoachRow): CoachTask[] {
   if (missing.length)
     tasks.push({
       id: 'consent',
-      title: 'Confirmar permisos con el atleta',
-      detail: `Falta acceso a ${missing.join(' y ')}. Solo el atleta puede autorizarlo.`,
+      title: `Confirmar permisos con el ${who.one}`,
+      detail: `Falta acceso a ${missing.join(' y ')}. Solo el ${who.one} puede autorizarlo.`,
       section: 'gestion',
       owner: 'client',
     });

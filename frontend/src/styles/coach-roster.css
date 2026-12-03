@@ -488,83 +488,133 @@
 }
 
 /* ---- The Monday review: the same list, one week per athlete, worst first. ---- */
-.roster-week {
+.roster-review {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
-.roster-week-bar {
+.roster-review-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px 16px;
 }
-.roster-week-nav {
+.roster-review-nav {
   display: flex;
   align-items: center;
   gap: 8px;
 }
-.roster-week-nav strong {
+.roster-review-nav strong {
   min-width: 15ch;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
-.roster-week-table td {
+.roster-review-table td {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.roster-week-table td.roster-week-why {
+.roster-review-table td.roster-review-why {
   white-space: normal;
+  overflow-wrap: normal;
+  min-width: 22ch;
   max-width: 34ch;
   color: var(--text-secondary);
 }
-.roster-week-table tr[data-level='RED'] .roster-week-why,
-.roster-week-table tr[data-level='AMBER'] .roster-week-why {
+.roster-review-table tr[data-level='RED'] .roster-review-why,
+.roster-review-table tr[data-level='AMBER'] .roster-review-why {
   color: var(--text-primary);
 }
-.roster-week-dot {
+.roster-review-dot {
   flex: none;
   width: 10px;
   height: 10px;
   border-radius: 50%;
   background: var(--border-medium);
 }
-.roster-week-dot[data-level='RED'] {
+.roster-review-dot[data-level='RED'] {
   background: var(--color-danger);
 }
-.roster-week-dot[data-level='AMBER'] {
+.roster-review-dot[data-level='AMBER'] {
   background: var(--color-warning);
 }
-.roster-week-dot[data-level='GREEN'] {
+.roster-review-dot[data-level='GREEN'] {
   background: var(--color-success);
 }
-.roster-week-contact {
+.roster-review-contact {
   text-align: right;
 }
-.roster-week-contact small {
+.roster-review-contact small {
   display: block;
   margin-top: 2px;
   color: var(--text-secondary);
 }
-.roster-week-field {
+.roster-review-field {
   display: flex;
   flex-direction: column;
   gap: 6px;
   font-size: 0.85rem;
   font-weight: 600;
 }
-.roster-week-field small {
+.roster-review-field small {
   font-weight: 400;
   color: var(--text-secondary);
 }
-.roster-week-field textarea {
+.roster-review-field textarea {
   resize: vertical;
   font-weight: 400;
 }
-.roster-week-step {
+.roster-review-step {
   width: var(--ctl-h, 36px);
   min-width: 0;
   padding: 0;
   justify-content: center;
+}
+
+.roster-review-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px;
+  padding: 12px 14px;
+}
+.roster-review-card .roster-review-dot {
+  margin-top: 6px;
+}
+.roster-review-card .btn {
+  min-width: 44px;
+  min-height: 44px;
+}
+.roster-review-why {
+  margin: 2px 0 0;
+  font-size: var(--fs-meta);
+  color: var(--text-secondary);
+}
+.roster-review-cards li[data-level='RED'] {
+  border-left-color: var(--color-danger);
+}
+.roster-review-cards li[data-level='AMBER'] {
+  border-left-color: var(--color-warning);
+}
+.roster-review-cards li[data-level='GREEN'] {
+  border-left-color: var(--color-success);
+}
+
+/* Lista/Semana: a fixed strip beside the title, so neither the title nor the invite button get squeezed. */
+.roster-view-toggle {
+  flex: 0 1 260px;
+  margin-left: auto;
+}
+.coach-page-heading:has(.roster-view-toggle) > div:first-child {
+  flex: none;
+}
+.coach-page-heading:has(.roster-view-toggle) > .btn {
+  flex: none;
+  white-space: nowrap;
+}
+@media (max-width: 1023px) {
+  .roster-view-toggle {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
 }

@@ -11,6 +11,7 @@ import {
   tourStatuses,
   tourWeek,
 } from './CoachTourFixtures';
+import { who } from '@/lib/coach/who';
 
 export function tourResponse(path: string): unknown {
   if (path === '/coach/profile') return { coach: true };
@@ -119,7 +120,7 @@ export function installCoachTourPreview() {
   const adapter: AxiosAdapter = async (config) => {
     if ((config.method ?? 'get').toLowerCase() !== 'get') {
       throw new AxiosError(
-        'El tour enseña dónde guardar; sal del recorrido para trabajar con tus atletas.',
+        `El tour enseña dónde guardar; sal del recorrido para trabajar con tus ${who.many}.`,
         'ERR_TOUR_READ_ONLY',
         config,
       );

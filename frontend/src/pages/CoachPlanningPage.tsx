@@ -24,6 +24,7 @@ import { confirmAction } from '../lib/confirmation';
 import { clientHref } from '../lib/coach/workspace';
 import { formatNumber } from '../utils/formatNumber';
 import '../styles/coach-library.css';
+import { who } from '@/lib/coach/who';
 
 const TABS = [
   {
@@ -128,20 +129,20 @@ function ApplyDialog({ applying, onClose }: { applying: Applying; onClose: () =>
       </header>
       <p>
         {training
-          ? 'Elige al atleta. Lo verás antes de asignarlo y podrás fijar la fecha de inicio.'
-          : 'Elige al atleta. Se abrirá su nutrición para cargar esta pauta y ajustarla antes de publicar.'}
+          ? `Elige al ${who.one}. Lo verás antes de asignarlo y podrás fijar la fecha de inicio.`
+          : `Elige al ${who.one}. Se abrirá su nutrición para cargar esta pauta y ajustarla antes de publicar.`}
       </p>
       {clients.isLoading ? (
         <p role="status" className="state-loading">
-          Cargando atletas…
+          Cargando {who.many}…
         </p>
       ) : clients.isError ? (
-        <p role="alert">No se pudieron cargar tus atletas. Cierra y vuelve a intentarlo.</p>
+        <p role="alert">No se pudieron cargar tus {who.many}. Cierra y vuelve a intentarlo.</p>
       ) : allowed.length === 0 ? (
         <p className="coach-library-empty">
           {training
-            ? 'Ningún atleta te ha dado permiso para pautar su entrenamiento.'
-            : 'Ningún atleta te ha dado permiso para pautar su nutrición.'}
+            ? `Ningún ${who.one} te ha dado permiso para pautar su entrenamiento.`
+            : `Ningún ${who.one} te ha dado permiso para pautar su nutrición.`}
         </p>
       ) : (
         <ul>
@@ -220,7 +221,7 @@ export default function CoachPlanningPage() {
             if (
               await confirmed(
                 'Borrar de la biblioteca',
-                `¿Borrar «${p.name}» de la biblioteca? Los atletas conservan sus copias. No se puede deshacer.`,
+                `¿Borrar «${p.name}» de la biblioteca? Los ${who.many} conservan sus copias. No se puede deshacer.`,
                 'Borrar',
               )
             )
@@ -242,7 +243,7 @@ export default function CoachPlanningPage() {
         if (
           await confirmed(
             'Borrar pauta de la biblioteca',
-            `¿Borrar «${t.name}» de la biblioteca? Las pautas de tus atletas se conservarán.`,
+            `¿Borrar «${t.name}» de la biblioteca? Las pautas de tus ${who.many} se conservarán.`,
             'Borrar pauta',
           )
         )
@@ -304,7 +305,7 @@ export default function CoachPlanningPage() {
     <CoachWorkspace>
       <CoachPageHeader
         title="Biblioteca"
-        description="Lo que preparas una vez y aplicas a cualquier atleta."
+        description={`Lo que preparas una vez y aplicas a cualquier ${who.one}.`}
       >
         <Link className="btn btn-primary" to={current.to}>
           <Plus size={16} aria-hidden /> {current.create}
@@ -432,7 +433,7 @@ export default function CoachPlanningPage() {
                     <button
                       type="button"
                       className="coach-library-apply"
-                      aria-label={`Aplicar ${row.name} a un atleta`}
+                      aria-label={`Aplicar ${row.name} a un ${who.one}`}
                       onClick={() => setApplying({ row, kind: row.apply! })}
                     >
                       Aplicar a…

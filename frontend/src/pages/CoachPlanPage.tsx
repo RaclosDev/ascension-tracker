@@ -15,6 +15,7 @@ import {
 } from '../lib/coach/plan';
 import { Select } from '@/components/ui/select';
 import { isAndroidApp } from '@/lib/android/app';
+import { who } from '@/lib/coach/who';
 
 const STATUS_TEXT: Record<string, string> = {
   TRIALING: 'Prueba gratis',
@@ -111,14 +112,14 @@ function CurrentPlan({ subscription }: { subscription: CoachSubscription }) {
   } else if (status === 'ACTIVE' && currentPeriodEnd && effectivePlan !== 'FREE') {
     detail = `Pagado hasta el ${formatDate(new Date(new Date(currentPeriodEnd).getTime() - 1).toISOString())}.`;
   } else if (effectivePlan === 'FREE' && status !== 'FREE') {
-    detail = 'Tu periodo terminó y ahora estás en el plan gratis. Tus atletas siguen ahí.';
+    detail = `Tu periodo terminó y ahora estás en el plan gratis. Tus ${who.many} siguen ahí.`;
   }
   return (
     <section className="card">
       <h2 className="card-title">Tu plan: {planName(effectivePlan)}</h2>
       <p style={{ color: 'var(--text-secondary)' }}>
         {STATUS_TEXT[status] ?? status} · {subscription.activeClients} de {subscription.maxClients}{' '}
-        atletas · {subscription.aiDailyLimit} consultas de IA al día
+        {who.many} · {subscription.aiDailyLimit} consultas de IA al día
       </p>
       {detail && <p className="mt-2 text-sm">{detail}</p>}
     </section>
@@ -151,14 +152,14 @@ function Plans({ billing, current }: { billing: CoachBilling; current?: CoachSub
               </p>
             )}
             <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-              Hasta {plan.maxClients} {plan.maxClients === 1 ? 'atleta' : 'atletas'} ·{' '}
+              Hasta {plan.maxClients} {plan.maxClients === 1 ? `${who.one}` : `${who.many}`} ·{' '}
               {plan.aiDailyLimit} IA/día
             </p>
           </li>
         ))}
       </ul>
       <p className="mt-3 text-sm" style={{ color: 'var(--text-secondary)' }}>
-        ¿{top > 0 ? `Más de ${top} atletas, un` : 'Un'} equipo de entrenadores o algo a medida?
+        ¿{top > 0 ? `Más de ${top} ${who.many}, un` : 'Un'} equipo de entrenadores o algo a medida?
         Escríbenos con el formulario de esta página y te preparamos un plan.
       </p>
     </section>
@@ -270,7 +271,7 @@ function ContactForm({ androidApp }: { androidApp: boolean }) {
               </label>
               <label className="flex flex-col gap-1 text-sm">
                 <span style={{ color: 'var(--text-secondary)' }}>
-                  ¿Cuántos atletas llevas? (opcional)
+                  ¿Cuántos {who.many} llevas? (opcional)
                 </span>
                 <input
                   type="number"

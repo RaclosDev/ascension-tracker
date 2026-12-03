@@ -5,6 +5,7 @@ import { useAuth } from '../../../context/AuthContext';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '../../ui/dialog';
 import { readTourProgress, saveTourProgress } from './progress';
 import { TOUR_ROUTES, type TourRoute } from './steps';
+import { who } from '@/lib/coach/who';
 
 export default function CoachTourWelcome() {
   const { user } = useAuth();
@@ -30,11 +31,11 @@ function Welcome({ account }: { account: string }) {
       <DialogContent>
         <DialogTitle>Conoce tu espacio de entrenador</DialogTitle>
         <DialogDescription>
-          Recorre las pantallas con Lucía, una atleta de ejemplo. Iremos abriendo las pestañas y
+          Recorre las pantallas con Lucía, una {who.one} de ejemplo. Iremos abriendo las pestañas y
           señalando dónde revisar su feedback, preparar la semana y comprobar cómo la recibe.
         </DialogDescription>
         <p className="text-sm text-muted-foreground">
-          No necesitas tener atletas. La demo no modifica tus datos.
+          No necesitas tener {who.many}. La demo no modifica tus datos.
         </p>
         <p className="text-sm">Elige el recorrido que encaja con tu trabajo:</p>
         <div className="grid gap-2">

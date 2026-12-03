@@ -8,6 +8,7 @@ import { NutritionDiary } from './NutritionDiary';
 import { NutritionPlanSection } from './NutritionPlanSection';
 import { Section, num } from './ClientSection';
 import { formatNumber } from '../../utils/formatNumber';
+import { who } from '@/lib/coach/who';
 
 /** Nutrition in two views: what the athlete ate, and the plan the coach sets. */
 export default function NutritionSection({
@@ -26,7 +27,7 @@ export default function NutritionSection({
   const current = plan.data;
   const ownLine = plan.isSuccess && !plan.data && own && (
     <p className="athlete-nutrition-own">
-      Objetivos propios de tu atleta: {num(own.kcal, ' kcal')} · P{' '}
+      Objetivos propios de tu {who.one}: {num(own.kcal, ' kcal')} · P{' '}
       {num(own.customProteinGrams, ' g')} · H {num(own.customCarbsGrams, ' g')} · G{' '}
       {num(own.customFatGrams, ' g')}
     </p>

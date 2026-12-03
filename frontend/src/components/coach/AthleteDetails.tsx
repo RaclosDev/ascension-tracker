@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import type { CoachClient } from '../../lib/coach/api';
 import { useSheetFocus } from '../../hooks/use-sheet-focus';
+import { who } from '@/lib/coach/who';
 
 type Place = { top: number; left: number; width: number };
 
@@ -67,7 +68,7 @@ export function AthleteDetails({
       id="athlete-details"
       className="athlete-details"
       role="dialog"
-      aria-label="Ficha del atleta completa"
+      aria-label={`Ficha del ${who.one} completa`}
       tabIndex={-1}
       style={{ top: place.top, left: place.left, width: place.width }}
     >

@@ -20,6 +20,7 @@ import { DecimalInput } from '@/components/ui/decimal-input';
 import { useSaveCoachSetup, type CoachSetup } from '../../../lib/coach/setup';
 import { apiErrorMessage } from '../../../lib/coach/api';
 import { esNumber } from '../../../utils/formatNumber';
+import { who } from '@/lib/coach/who';
 
 const MetricsWeightChart = lazyWithRetry(() => import('./MetricsWeightChart'));
 
@@ -61,7 +62,7 @@ export default function ClientMetrics({
       <Attention link={link} sectionHref={sectionHref} />
       {!body && (
         <p className="coach-description">
-          Este atleta no comparte su peso, sus pasos ni sus fotos contigo.
+          Este {who.one} no comparte su peso, sus pasos ni sus fotos contigo.
         </p>
       )}
       {body && <WeightCard link={link} href={recordHref('peso')} />}
@@ -308,7 +309,7 @@ function WeightCard({ link, href }: { link: CoachClient; href: string }) {
                   agreed != null
                     ? `Peso objetivo ${kg.format(agreed)} kg, fijado por ti`
                     : d.goalWeight
-                      ? `Peso objetivo ${kg.format(d.goalWeight)} kg, el que puso el atleta`
+                      ? `Peso objetivo ${kg.format(d.goalWeight)} kg, el que puso el ${who.one}`
                       : 'Sin peso objetivo'
                 }
               />

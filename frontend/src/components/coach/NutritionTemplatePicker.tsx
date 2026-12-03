@@ -5,6 +5,7 @@ import { useNutritionTemplate, useNutritionTemplates } from '@/lib/coach/nutriti
 import { nutritionDraft, type NutritionDraft } from '@/lib/coach/nutritionDraft';
 import { NutritionPlanSummary } from './NutritionPlanSummary';
 import { Select } from '@/components/ui/select';
+import { who } from '@/lib/coach/who';
 
 export function NutritionTemplatePicker({
   onCopy,
@@ -44,7 +45,7 @@ export function NutritionTemplatePicker({
         <div className="card flex flex-col gap-3">
           <p>
             Copiar solo cambia este borrador. Revisa las recetas actuales y publica cuando esté
-            adaptado al atleta.
+            adaptado al {who.one}.
           </p>
           {list.isPending ? (
             <p role="status" className="state-loading">

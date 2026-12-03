@@ -11,6 +11,7 @@ import { dayNotes, longDate, weekRange } from './calendar/AthleteCalendar';
 import { WeekStrip } from './calendar/WeekStrip';
 import { ProgramSessions } from './ProgramSessions';
 import '../../styles/coach-calendar.css';
+import { who } from '@/lib/coach/who';
 
 /** What a day of a reviewed week says in the column: what was planned and whether it was trained. */
 const reviewed = (day: CalendarDay) => {
@@ -133,7 +134,7 @@ export function WeekReview({
                 </p>
               </div>
               <aside className="week-review-feedback">
-                <h3 className="week-review-label">Feedback del atleta</h3>
+                <h3 className="week-review-label">Feedback del {who.one}</h3>
                 {checkins.isPending && (
                   <p role="status" className="state-loading">
                     Cargando feedback…
@@ -186,7 +187,7 @@ export function WeekReview({
                           .map((update, i) => (
                             <blockquote key={i} className="border-l-2 pl-3">
                               <strong>
-                                Actualización del atleta · {formatCoachDate(update.createdAt)}
+                                Actualización del {who.one} · {formatCoachDate(update.createdAt)}
                               </strong>
                               <p className="whitespace-pre-wrap">{update.body}</p>
                             </blockquote>

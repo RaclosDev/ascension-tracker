@@ -11,6 +11,7 @@ import { defaultItem, useLibraryItems, useSaveLibraryItem } from '@/lib/coach/li
 import { apiErrorMessage } from '@/lib/coach/api';
 import { AthleteAvoided } from './prescribing';
 import { Select } from '@/components/ui/select';
+import { who } from '@/lib/coach/who';
 
 const EQUIPMENT_LABEL: Record<string, string> = { maquina: 'máquina' };
 const equipmentLabel = (value: string) => {
@@ -169,7 +170,7 @@ export function ExerciseSearch({
                   {ex.name}
                   <small id={`exs-meta-${ex.id}`} data-vetoed={vetoed || undefined}>
                     {vetoed
-                      ? 'Vetado para este atleta'
+                      ? `Vetado para este ${who.one}`
                       : `${equipmentLabel(ex.equipment)}${ex.custom ? ' · propio' : ''}`}
                   </small>
                 </span>

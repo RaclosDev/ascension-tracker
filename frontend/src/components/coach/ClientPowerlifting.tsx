@@ -27,6 +27,7 @@ import { Select } from '@/components/ui/select';
 import { formatShortDate, todayIso } from '@/components/ui/date-picker';
 import '../../styles/coach-powerlifting.css';
 import { formatAmount, formatNumber } from '../../utils/formatNumber';
+import { who } from '@/lib/coach/who';
 
 // Cada apartado en su pestaña; Ajustes va aparte, como botón, porque se toca poco.
 const VIEWS = [
@@ -164,7 +165,7 @@ function PowerForm({
     const list = weeks.map((week) => formatShortDate(week)).join(', ');
     const asked = await confirmAction({
       title: 'Recalcular las semanas publicadas',
-      description: `${weeks.length === 1 ? 'La semana del' : 'Las semanas del'} ${list} ${weeks.length === 1 ? 'está publicada' : 'están publicadas'} en porcentajes con los kilos del TM anterior. ¿Recalcular sus kilos con el TM nuevo? Tu atleta verá las cargas nuevas; lo que ya ha entrenado no cambia.`,
+      description: `${weeks.length === 1 ? 'La semana del' : 'Las semanas del'} ${list} ${weeks.length === 1 ? 'está publicada' : 'están publicadas'} en porcentajes con los kilos del TM anterior. ¿Recalcular sus kilos con el TM nuevo? Tu ${who.one} verá las cargas nuevas; lo que ya ha entrenado no cambia.`,
       confirmLabel: 'Recalcular kilos',
       destructive: false,
     });
@@ -199,7 +200,7 @@ function PowerForm({
     >
       {!canEdit && (
         <p role="status" className="pw-hint">
-          Solo lectura. El atleta debe permitirte editar su entrenamiento para guardar cambios.
+          Solo lectura. El {who.one} debe permitirte editar su entrenamiento para guardar cambios.
         </p>
       )}
       <fieldset disabled={!canEdit || save.isPending} className="pw-body">
@@ -452,7 +453,7 @@ function PowerSettings({
           Especialización en powerlifting activa
         </label>
         <p className="pw-hint">
-          Al desactivarla, Powerlifting desaparece del menú del atleta; el perfil y las marcas se
+          Al desactivarla, Powerlifting desaparece del menú del {who.one}; el perfil y las marcas se
           conservan.
         </p>
         <div className="pw-settings-fields">

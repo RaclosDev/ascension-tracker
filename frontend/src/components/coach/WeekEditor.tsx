@@ -72,6 +72,7 @@ import { WeekGrid } from './calendar/WeekGrid';
 import { AthleteHistory } from './editor/prescribing';
 import { ProgramPreview } from './ProgramPreview';
 import { Select } from '@/components/ui/select';
+import { who } from '@/lib/coach/who';
 
 const DRAG_TYPE = 'application/x-ascension-week-item';
 const AUTOSAVE_MS = 1500;
@@ -507,9 +508,9 @@ export function WeekEditor({
       : programWeek && !draft.dirty && !saving && saved.version === 0
         ? `Semana ${programWeek.week} de ${programWeek.weeks} de «${programWeek.name}». Si la cambias, solo cambia esta semana.`
         : published
-          ? 'Semana publicada: el atleta la ve tal como está'
+          ? `Semana publicada: el ${who.one} la ve tal como está`
           : saved.version > 0 && !draft.dirty && !saving
-            ? 'Guardada como borrador: el atleta no la ve hasta que la publiques'
+            ? `Guardada como borrador: el ${who.one} no la ve hasta que la publiques`
             : status;
   // Nothing new for the athlete: the button steps back so "publish" is only loud when it does something.
   const upToDate = published && !draft.dirty && !saving;
@@ -610,7 +611,7 @@ export function WeekEditor({
             </Select>
           </label>
           <label data-tour="week-comment" className="flex flex-col gap-1 min-w-0">
-            Comentario para el atleta
+            Comentario para el {who.one}
             <textarea
               className="form-input min-h-11"
               maxLength={2000}
@@ -641,7 +642,7 @@ export function WeekEditor({
               onChange={(e) => edit({ ...value.content, privateNotes: e.target.value })}
             />
             <p className="text-sm">
-              Solo tú puedes ver estas notas. No forman parte de la pauta del atleta.
+              Solo tú puedes ver estas notas. No forman parte de la pauta del {who.one}.
             </p>
           </details>
         </div>
@@ -655,8 +656,7 @@ export function WeekEditor({
               if (
                 await confirmAction({
                   title: 'Empezar de cero',
-                  description:
-                    'Se quitarán los días del borrador. Los registros del atleta se conservan.',
+                  description: `Se quitarán los días del borrador. Los registros del ${who.one} se conservan.`,
                   confirmLabel: 'Vaciar días',
                   destructive: true,
                 })
@@ -677,7 +677,7 @@ export function WeekEditor({
       disabled={locked}
       data-tour="student-preview"
       aria-pressed={preview}
-      title={preview ? 'Volver al editor' : 'Vista del atleta'}
+      title={preview ? 'Volver al editor' : `Vista del ${who.one}`}
       onClick={() => setPreview(!preview)}
     >
       {preview && isCoachTourFrame() ? (
@@ -685,7 +685,9 @@ export function WeekEditor({
       ) : (
         <Eye size={15} aria-hidden />
       )}
-      <span className="week-tool-label">{preview ? 'Volver al editor' : 'Vista del atleta'}</span>
+      <span className="week-tool-label">
+        {preview ? 'Volver al editor' : `Vista del ${who.one}`}
+      </span>
     </button>
   );
   const tools = (
@@ -741,7 +743,7 @@ export function WeekEditor({
               title={
                 !locked && (!source || !lastWeek?.days.length)
                   ? 'No hay una semana anterior publicada de la que partir'
-                  : 'Copia la semana anterior con las cargas y repeticiones que el atleta registró'
+                  : `Copia la semana anterior con las cargas y repeticiones que el ${who.one} registró`
               }
               disabled={locked || !source || !lastWeek?.days.length || copyingDone}
               onClick={async () => {
@@ -750,8 +752,7 @@ export function WeekEditor({
                   program.days.length &&
                   !(await confirmAction({
                     title: 'Copiar lo registrado',
-                    description:
-                      'Se sustituirán los días del borrador por la semana anterior, con las cargas y repeticiones que el atleta registró. Las notas privadas y la decisión se conservan.',
+                    description: `Se sustituirán los días del borrador por la semana anterior, con las cargas y repeticiones que el ${who.one} registró. Las notas privadas y la decisión se conservan.`,
                     confirmLabel: 'Copiar lo registrado',
                     destructive: true,
                   }))
@@ -767,7 +768,7 @@ export function WeekEditor({
                   const next = withDone(structuredClone(lastWeek), done);
                   if (!next.changed) {
                     setError(
-                      'El atleta no registró ningún ejercicio de la semana anterior. Usa «Copiar semana anterior» para partir de lo pautado.',
+                      `El ${who.one} no registró ningún ejercicio de la semana anterior. Usa «Copiar semana anterior» para partir de lo pautado.`,
                     );
                     return;
                   }
@@ -898,7 +899,7 @@ export function WeekEditor({
                 if (
                   !(await confirmAction({
                     title: 'Publicar semana',
-                    description: `El atleta verá ${sessions} ${sessions === 1 ? 'sesión' : 'sesiones'} (${sets} series) y tu comentario desde el ${formatCoachDate(start)}. ${programGoesOn ? `Sustituye solo esta semana: «${programGoesOn}» sigue desde el lunes siguiente` : 'Sustituye a lo que tuviera pautado a partir de ese día'}; los días ya pasados no se le marcan como pendientes.`,
+                    description: `El ${who.one} verá ${sessions} ${sessions === 1 ? 'sesión' : 'sesiones'} (${sets} series) y tu comentario desde el ${formatCoachDate(start)}. ${programGoesOn ? `Sustituye solo esta semana: «${programGoesOn}» sigue desde el lunes siguiente` : 'Sustituye a lo que tuviera pautado a partir de ese día'}; los días ya pasados no se le marcan como pendientes.`,
                     confirmLabel: 'Publicar semana',
                   }))
                 )

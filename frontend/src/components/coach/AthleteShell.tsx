@@ -32,6 +32,7 @@ import '../../styles/coach-workspace.css';
 import '../../styles/coach-student.css';
 import '../../styles/coach-athlete.css';
 import '../../styles/coach-primitives.css';
+import { who } from '@/lib/coach/who';
 
 const RECORD_ROUTES = ['registro', 'entrenos', 'comidas', 'pasos', 'peso'];
 /** Pages reached from inside Progreso light up its entry. */
@@ -67,7 +68,7 @@ export function useAthleteLinks(linkId: string) {
     viewHref: (view: string) =>
       RECORD_ROUTES.includes(view) ? recordHref(view) : sectionHref(view),
     back: {
-      to: `/entrenador/${fromReviews ? 'revisiones' : 'atletas'}${listQuery ? `?${listQuery}` : ''}`,
+      to: `/entrenador/${fromReviews ? 'revisiones' : `${who.many}`}${listQuery ? `?${listQuery}` : ''}`,
       label: fromReviews ? 'Volver a seguimientos' : `Volver a ${term.many}`,
     },
   };
@@ -163,9 +164,9 @@ export function useAthleteViews(link: CoachClient) {
     },
     {
       id: 'gestion',
-      label: 'Ajustes del atleta',
+      label: `Ajustes del ${who.one}`,
       icon: Settings,
-      views: [{ id: 'gestion', label: 'Ajustes del atleta', visible: true }],
+      views: [{ id: 'gestion', label: `Ajustes del ${who.one}`, visible: true }],
     },
   ];
   const groups = every
@@ -247,7 +248,7 @@ export function AthleteShell({
   // The athlete's file: a rail with who they are and every area, and the work beside it.
   return (
     <div className="athlete-frame">
-      <aside className="athlete-rail" aria-label="Ficha del atleta">
+      <aside className="athlete-rail" aria-label={`Ficha del ${who.one}`}>
         <Link to={goBack.to} className="athlete-back">
           <ArrowLeft size={16} aria-hidden />
           {goBack.label}
@@ -324,7 +325,7 @@ export function AthleteShell({
             <AthleteDetails link={link} anchor={details.anchor} onClose={details.close} />
           )}
         </header>
-        <nav className="coach-client-nav athlete-nav" aria-label="Secciones del atleta">
+        <nav className="coach-client-nav athlete-nav" aria-label={`Secciones del ${who.one}`}>
           <div className="athlete-tabs" ref={tabs}>
             {groups.map((group) => {
               const isCurrent = group === activeGroup;

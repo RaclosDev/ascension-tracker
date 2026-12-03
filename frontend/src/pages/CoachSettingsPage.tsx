@@ -4,6 +4,7 @@ import { CheckinTemplateEditor } from '../components/coach/CheckinTemplateEditor
 import { PushToggle } from '../components/coach/PushToggle';
 import { CoachPageHeader, CoachWorkspace } from '../components/coach/CoachWorkspace';
 import '../styles/coach-athlete.css';
+import { who } from '@/lib/coach/who';
 
 const TABS = [
   ['perfil', 'Perfil'],
@@ -22,7 +23,7 @@ export default function CoachSettingsPage() {
     <CoachWorkspace>
       <CoachPageHeader
         title="Ajustes del entrenador"
-        description="Cómo te presentas, cómo empiezan tus atletas y cómo pautas."
+        description={`Cómo te presentas, cómo empiezan tus ${who.many} y cómo pautas.`}
       />
       <div className="athlete-manage">
         <nav className="athlete-manage-tabs" aria-label="Apartados de los ajustes">
@@ -51,7 +52,7 @@ export default function CoachSettingsPage() {
             <section className="card">
               <h2>Avisos de seguimiento</h2>
               <PushToggle
-                text="Recibe un aviso en este dispositivo cuando un atleta envíe su seguimiento."
+                text={`Recibe un aviso en este dispositivo cuando un ${who.one} envíe su seguimiento.`}
                 unsupportedText="Este navegador no admite avisos. Puedes consultar los nuevos seguimientos en Seguimientos."
               />
             </section>

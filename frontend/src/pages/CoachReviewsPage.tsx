@@ -8,6 +8,7 @@ import { clientHref, searchName, useCoachRoster } from '../lib/coach/workspace';
 import { CoachPageHeader, CoachWorkspace } from '../components/coach/CoachWorkspace';
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
 import { CoachReviewAgenda } from '../components/coach/CoachReviewAgenda';
+import { who } from '@/lib/coach/who';
 
 export default function CoachReviewsPage() {
   return (
@@ -56,7 +57,7 @@ function Reviews() {
             aria-pressed={waiting}
             onClick={() => update('vista', 'esperando')}
           >
-            Esperando al atleta{' '}
+            Esperando al {who.one}{' '}
             <span className="coach-chip-count">{ready ? missing.length : '—'}</span>
           </button>
           <button
@@ -70,10 +71,10 @@ function Reviews() {
         </div>
         <label className="coach-search">
           <Search size={18} aria-hidden />
-          <span className="sr-only">Buscar seguimiento por atleta</span>
+          <span className="sr-only">Buscar seguimiento por {who.one}</span>
           <input
             type="search"
-            placeholder="Buscar atleta"
+            placeholder={`Buscar ${who.one}`}
             value={search}
             onChange={(e) => update('q', e.target.value)}
           />
@@ -101,7 +102,7 @@ function Reviews() {
           ) : (
             <section
               className="card coach-worklist"
-              aria-label={waiting ? 'Esperando al atleta' : 'Seguimientos por responder'}
+              aria-label={waiting ? `Esperando al ${who.one}` : 'Seguimientos por responder'}
             >
               {visible.length === 0 ? (
                 <div className="coach-empty-inline">
@@ -115,9 +116,9 @@ function Reviews() {
                   <p>
                     {search
                       ? 'Prueba con otro nombre.'
-                      : 'Puedes consultar el historial desde la ficha de cada atleta.'}
+                      : `Puedes consultar el historial desde la ficha de cada ${who.one}.`}
                   </p>
-                  <Link to="/entrenador/atletas">Ver atletas</Link>
+                  <Link to="/entrenador/atletas">Ver {who.many}</Link>
                 </div>
               ) : (
                 <ul className="coach-action-list">

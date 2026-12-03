@@ -12,6 +12,7 @@ import {
   useProfessionalSettings,
   useSaveProfessionalSettings,
 } from '../../lib/coach/professionalSettings';
+import { who } from '@/lib/coach/who';
 
 /** How far back the adherence of the plan is kept in view. */
 const WEEKS = 12;
@@ -200,7 +201,7 @@ export function NutritionDiary({ linkId }: { linkId: string }) {
                   <small> / {round(day.target.kcal)}</small>
                 ) : (
                   own &&
-                  !future && <small title="Objetivo propio del atleta"> / {round(own)}</small>
+                  !future && <small title={`Objetivo propio del ${who.one}`}> / {round(own)}</small>
                 )}
               </span>
               {day?.target && day.intake && (

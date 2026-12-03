@@ -8,6 +8,7 @@ import { TechniqueVideoLink } from '../workout/TechniqueVideo';
 import { PrescriptionSummary } from './PrescriptionSummary';
 import '../../styles/workout-review.css';
 import { formatAmount } from '../../utils/formatNumber';
+import { who } from '@/lib/coach/who';
 
 const TAGS: Partial<Record<WorkoutSet['type'], { tag: string; label: string }>> = {
   warmup: { tag: 'C', label: 'calentamiento' },
@@ -96,7 +97,7 @@ export function WorkoutReview({
         <blockquote className="wr-quote">
           <MessageSquareQuote size={16} aria-hidden />
           <div>
-            <strong>Comentario del atleta</strong>
+            <strong>Comentario del {who.one}</strong>
             <p>{workout.notes}</p>
           </div>
         </blockquote>

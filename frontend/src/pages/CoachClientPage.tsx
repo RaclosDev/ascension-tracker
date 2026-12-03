@@ -20,6 +20,7 @@ import { lazyWithRetry } from '../utils/lazyWithRetry';
 import '../styles/coach-workspace.css';
 import '../styles/coach-primitives.css';
 import '../styles/coach-student.css';
+import { who } from '@/lib/coach/who';
 
 const ClientProgress = lazyWithRetry(() => import('../components/coach/ClientProgress'));
 const ClientMetrics = lazyWithRetry(() => import('../components/coach/ClientMetrics'));
@@ -64,13 +65,13 @@ export default function CoachClientPage() {
           {clients.isError && !isGone(clients.error) ? (
             <section className="card">
               <h1>Ficha no disponible</h1>
-              <p>{apiErrorMessage(clients.error, 'No se pudo cargar la ficha del atleta.')}</p>
+              <p>{apiErrorMessage(clients.error, `No se pudo cargar la ficha del ${who.one}.`)}</p>
               <QueryErrorNotice retry={() => void clients.refetch()} pending={clients.isFetching} />
             </section>
           ) : (
             <section className="card">
-              <h1>Atleta no disponible</h1>
-              <p>Este atleta ya no está vinculado contigo o no tienes acceso a su ficha.</p>
+              <h1>{who.One} no disponible</h1>
+              <p>Este {who.one} ya no está vinculado contigo o no tienes acceso a su ficha.</p>
             </section>
           )}
         </>
@@ -143,7 +144,7 @@ function AthleteSections({ link }: { link: CoachClient }) {
               <h2>{views.known(section) ? 'Sección no disponible' : 'Esta sección no existe'}</h2>
               <p>
                 {views.known(section)
-                  ? 'Tu atleta no comparte estos datos o el servicio no está acordado.'
+                  ? `Tu ${who.one} no comparte estos datos o el servicio no está acordado.`
                   : 'El enlace apunta a una sección que ya no está en la ficha.'}
               </p>
               <Link to={sectionHref('progreso')} className="btn btn-secondary mt-3">

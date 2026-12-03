@@ -6,6 +6,7 @@ import {
   NUTRITION_DAYS,
   NUTRITION_MACROS,
   MAX_MEALS,
+  defaultMealName,
   mealNutrition,
   parseDay,
   parseServings,
@@ -14,6 +15,7 @@ import {
 } from '@/lib/coach/nutritionDraft';
 import { Select } from '@/components/ui/select';
 import { formatNumber } from '../../utils/formatNumber';
+import { who } from '@/lib/coach/who';
 
 export function NutritionPlanFields({
   value,
@@ -90,7 +92,7 @@ export function NutritionPlanFields({
         })}
       </div>
       <label className="flex flex-col gap-1 text-sm">
-        Notas para tu atleta
+        Notas para tu {who.one}
         <textarea
           className="rounded-lg px-3 py-2 border min-w-0"
           rows={3}
@@ -131,9 +133,16 @@ function KcalField({
     const f = set(grams.fat);
     const known = p !== null && f !== null && Number.isFinite(p) && Number.isFinite(f);
     const protein = known ? p : Math.round((asked * 0.3) / 4);
-    const fat = known ? f : Math.round((asked * 0.3) / 9);
-    const carbs = Math.max(0, Math.round((asked - 4 * protein - 9 * fat) / 4));
-    onChange({ protein: String(protein), carbs: String(carbs), fat: String(fat) });
+    const wanted = known ? f : Math.round((asked * 0.3) / 9);
+    // Whole grams land 4 kcal apart; moving the fat up to 2 g lets the day hit the kcal typed.
+    const options = [0, -1, 1, -2, 2]
+      .map((shift) => Math.max(0, wanted + shift))
+      .map((fat) => {
+        const carbs = Math.max(0, Math.round((asked - 4 * protein - 9 * fat) / 4));
+        return { fat, carbs, miss: Math.abs(4 * protein + 4 * carbs + 9 * fat - asked) };
+      });
+    const best = options.reduce((a, b) => (b.miss < a.miss ? b : a));
+    onChange({ protein: String(protein), carbs: String(best.carbs), fat: String(best.fat) });
   };
   return (
     <label
@@ -225,7 +234,7 @@ function DayMeals({
                 className={`${input} flex-1`}
                 style={border}
                 maxLength={60}
-                placeholder="Desayuno"
+                placeholder={defaultMealName(i)}
                 aria-label={`Nombre de la comida ${i + 1} ${dayLabel}`}
                 value={meal.slotName}
                 onChange={(e) => patch(meal.id, { slotName: e.target.value })}
@@ -279,7 +288,9 @@ function DayMeals({
                 ? 'Receta no disponible: elige otra o quita la comida.'
                 : recipe && servings != null
                   ? `${formatNumber(mealNutrition(recipe, servings).kcal)} kcal`
-                  : 'Raciones entre 0,25 y 10'}
+                  : servings == null
+                    ? 'Raciones entre 0,25 y 10'
+                    : ''}
             </span>
           </div>
         );
@@ -306,7 +317,7 @@ function DayMeals({
               {
                 id: crypto.randomUUID(),
                 dayType: day.type,
-                slotName: '',
+                slotName: defaultMealName(own.length),
                 recipeId: null,
                 deletedName: null,
                 servings: '1',

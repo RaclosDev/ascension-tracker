@@ -9,6 +9,7 @@ import {
 } from '../components/coach/CoachWorkspace';
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
+import { who } from '@/lib/coach/who';
 
 const CoachTourWelcome = lazyWithRetry(() => import('../components/coach/tour/CoachTourWelcome'));
 
@@ -25,7 +26,10 @@ function Dashboard() {
 
   return (
     <>
-      <CoachPageHeader title="Inicio" description="Qué vence esta semana y cómo van tus atletas.">
+      <CoachPageHeader
+        title="Inicio"
+        description={`Qué vence esta semana y cómo van tus ${who.many}.`}
+      >
         <div className="coach-inline-actions">
           <Link className="btn btn-secondary" to="/entrenador/guia">
             Tour del entrenador
@@ -38,17 +42,17 @@ function Dashboard() {
       </Suspense>
       {clients.isPending ? (
         <p role="status" className="state-loading">
-          Cargando atletas…
+          Cargando {who.many}…
         </p>
       ) : clients.isError ? (
         <QueryErrorNotice retry={() => void clients.refetch()} pending={clients.isFetching} />
       ) : rows.length === 0 ? (
         <section className="card coach-welcome">
-          <p className="coach-eyebrow">Tu primer atleta</p>
+          <p className="coach-eyebrow">Tu primer {who.one}</p>
           <h2>Empieza por una invitación</h2>
           <p>
-            Tu atleta acepta el enlace y elige qué datos compartir contigo. Después podrás revisar
-            su evolución y asignarle un programa.
+            Tu {who.one} acepta el enlace y elige qué datos compartir contigo. Después podrás
+            revisar su evolución y asignarle un programa.
           </p>
           <div className="coach-inline-actions">
             <InviteClientButton />
@@ -66,7 +70,7 @@ function Dashboard() {
             <p role="status" className="coach-description">
               {status.isPending
                 ? 'Actualizando el seguimiento…'
-                : 'Falta información de seguimiento de algún atleta.'}
+                : `Falta información de seguimiento de algún ${who.one}.`}
             </p>
           )}
           {ready && <CoachHomeBoard rows={rows} />}

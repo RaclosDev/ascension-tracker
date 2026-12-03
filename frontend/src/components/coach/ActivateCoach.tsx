@@ -1,6 +1,7 @@
 import toast from 'react-hot-toast';
 import { apiErrorMessage, useActivateCoach, useCoachProfile } from '../../lib/coach/api';
 import { CoachAccessRequest } from './CoachAccessRequest';
+import { who } from '@/lib/coach/who';
 
 export function ActivateCoach() {
   const activate = useActivateCoach();
@@ -14,11 +15,11 @@ export function ActivateCoach() {
     );
   return (
     <section className="card">
-      <h2 className="card-title">Lleva a tus atletas desde Ascension</h2>
+      <h2 className="card-title">Lleva a tus {who.many} desde Ascension</h2>
       <p className="mb-4" style={{ color: 'var(--text-secondary)' }}>
-        Invita a tus atletas con un enlace. Cada atleta elige qué te comparte (cuerpo, entrenamiento
-        o nutrición) y puede cambiarlo o terminar la relación cuando quiera. Esta cuenta pasa a ser
-        solo de entrenador: para llevar tu propio seguimiento usa otra cuenta.
+        Invita a tus {who.many} con un enlace. Cada {who.one} elige qué te comparte (cuerpo,
+        entrenamiento o nutrición) y puede cambiarlo o terminar la relación cuando quiera. Esta
+        cuenta pasa a ser solo de entrenador: para llevar tu propio seguimiento usa otra cuenta.
       </p>
       <button
         type="button"

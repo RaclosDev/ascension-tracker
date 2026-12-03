@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { personName } from '../../lib/coach/api';
 import { nextReviewLabel, REVIEW_DAYS } from '../../lib/coach/coachSchedule';
 import { clientHref, searchName, type CoachRow } from '../../lib/coach/workspace';
+import { who } from '@/lib/coach/who';
 
 export function CoachReviewAgenda({ rows, search }: { rows: CoachRow[]; search: string }) {
   const active = rows.filter(
@@ -15,13 +16,13 @@ export function CoachReviewAgenda({ rows, search }: { rows: CoachRow[]; search: 
   return (
     <section aria-label="Agenda semanal" className="flex flex-col gap-4">
       <p className="coach-description">
-        Qué día y a qué hora envía cada atleta su seguimiento de la semana.
+        Qué día y a qué hora envía cada {who.one} su seguimiento de la semana.
       </p>
       {visible.length === 0 && (
         <div className="card coach-empty-inline">
           <h2>{search ? 'No hay coincidencias' : 'Sin seguimientos programados'}</h2>
-          <p>Configura el servicio y la agenda desde Gestión en la ficha del atleta.</p>
-          <Link to="/entrenador/atletas">Ver atletas</Link>
+          <p>Configura el servicio y la agenda desde Gestión en la ficha del {who.one}.</p>
+          <Link to="/entrenador/atletas">Ver {who.many}</Link>
         </div>
       )}
       {REVIEW_DAYS.map((day, index) => {

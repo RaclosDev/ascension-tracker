@@ -29,6 +29,7 @@ const LIFT_NAMES: Record<string, string> = {
   deadlift: 'peso muerto',
 };
 import '../../styles/coach-programs.css';
+import { who } from '@/lib/coach/who';
 
 const statusText = (a: ProgramAssignment) =>
   a.status === 'SCHEDULED' ? 'Programado' : a.status === 'ENDED' ? 'Terminado' : 'En curso';
@@ -151,7 +152,7 @@ export default function ProgramsSection({
                   if (
                     !(await confirmAction({
                       title: 'Terminar bloque',
-                      description: `¿Terminar «${a.programName}»? Tu atleta conserva su copia.`,
+                      description: `¿Terminar «${a.programName}»? Tu ${who.one} conserva su copia.`,
                       confirmLabel: 'Terminar bloque',
                       destructive: true,
                     }))
@@ -252,8 +253,8 @@ export default function ProgramsSection({
         </header>
         {!canAssign && (
           <p className="pg-hint">
-            Para asignarle bloques, tu atleta tiene que darte el permiso «Pautar entrenamiento» en
-            sus ajustes.
+            Para asignarle bloques, tu {who.one} tiene que darte el permiso «Pautar entrenamiento»
+            en sus ajustes.
           </p>
         )}
         {canAssign && library.isError && (
@@ -329,7 +330,7 @@ export default function ProgramsSection({
                 >
                   Powerlifting › Resumen
                 </Link>{' '}
-                (se activa en Ajustes del atleta › Especialidad) y podrás asignarlo.
+                (se activa en Ajustes del {who.one} › Especialidad) y podrás asignarlo.
               </p>
             )}
             {failure && (
@@ -357,7 +358,7 @@ export default function ProgramsSection({
             {selected.data && (
               <>
                 <p className="pg-hint">
-                  Se publicará una copia de este bloque solo para este atleta, con inicio el{' '}
+                  Se publicará una copia de este bloque solo para este {who.one}, con inicio el{' '}
                   {formatCoachDate(startDate)}.{' '}
                   {active && 'El bloque actual continúa hasta esa fecha.'} Los registros anteriores
                   se conservan. La vista previa está debajo.

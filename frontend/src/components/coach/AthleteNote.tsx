@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { apiErrorMessage, type CoachClient } from '../../lib/coach/api';
 import { useSaveCoachNotes } from '../../lib/coach/setup';
 import { undoToast } from './undoToast';
+import { who } from '@/lib/coach/who';
 
 export const NOTE_MAX = 600;
 
@@ -87,7 +88,7 @@ export function AthleteNote({
         type="button"
         className="btn btn-secondary athlete-pin"
         aria-label="Fijar una nota"
-        title="Fijar una nota sobre este atleta"
+        title={`Fijar una nota sobre este ${who.one}`}
         onClick={() => setDraft('')}
       >
         <Pin size={15} aria-hidden /> Nota

@@ -32,6 +32,7 @@ import { Select } from '@/components/ui/select';
 import { GRIPS, MACHINES, VariantChip } from './VariantChip';
 import { BASE_EXERCISES, useExerciseCatalog } from '@/lib/workout/exercises';
 import { formatAmount } from '../../../utils/formatNumber';
+import { who } from '@/lib/coach/who';
 
 const MAX_SETS = 20;
 const KINDS: { value: SetTarget['kind']; label: string; tag: string }[] = [
@@ -552,7 +553,7 @@ export function ExerciseRow({
           {variant && folded && <span className="set-card-variant">{variant}</span>}
           {vetoed && (
             <span className="set-card-vetoed" role="status">
-              <TriangleAlert size={13} aria-hidden /> Vetado para este atleta
+              <TriangleAlert size={13} aria-hidden /> Vetado para este {who.one}
               {vetoed.reason ? `: ${vetoed.reason}` : ''}
             </span>
           )}
@@ -561,7 +562,7 @@ export function ExerciseRow({
           className="set-exercise-note"
           hidden={folded}
           aria-label={`Nota de ${name}`}
-          placeholder="Nota para el atleta (técnica, tempo, sensaciones)"
+          placeholder={`Nota para el ${who.one} (técnica, tempo, sensaciones)`}
           maxLength={500}
           value={exercise.notes ?? ''}
           onChange={(e) => onChange({ ...exercise, notes: e.target.value || null })}
@@ -780,7 +781,7 @@ export function ExerciseRow({
           <p className="set-options-hint">
             Dos ejercicios con el mismo número de superserie se hacen seguidos.
             {mode !== 'KG' &&
-              ' El porcentaje se convierte a kilos al publicar, con el máximo que el atleta tiene guardado en su sección Powerlifting. Al cambiar entre kilos y porcentaje las cargas se vacían.'}
+              ` El porcentaje se convierte a kilos al publicar, con el máximo que el ${who.one} tiene guardado en su sección Powerlifting. Al cambiar entre kilos y porcentaje las cargas se vacían.`}
           </p>
         </div>
       )}

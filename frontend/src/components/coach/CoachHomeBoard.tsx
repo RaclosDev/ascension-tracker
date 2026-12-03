@@ -5,6 +5,7 @@ import { personName } from '../../lib/coach/api';
 import { activityText, clientHref, type CoachRow } from '../../lib/coach/workspace';
 import { clientTasks } from '../../lib/coach/tasks';
 import { daysUntilText, nextWeekDeadline, shortDate, useCoachHome } from '../../lib/coach/home';
+import { who } from '@/lib/coach/who';
 
 const SHOWN = 6;
 
@@ -60,9 +61,11 @@ export function CoachHomeBoard({ rows }: { rows: CoachRow[] }) {
         </Column>
         <Column
           title="Registro al día"
-          note="Último registro de cada atleta"
-          empty="Aún no hay atletas."
-          more={rows.length > SHOWN && <Link to="/entrenador/atletas">Ver todos los atletas</Link>}
+          note={`Último registro de cada ${who.one}`}
+          empty={`Aún no hay ${who.many}.`}
+          more={
+            rows.length > SHOWN && <Link to="/entrenador/atletas">Ver todos los {who.many}</Link>
+          }
         >
           {logs.slice(0, SHOWN).map((row) => (
             <Item

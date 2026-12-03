@@ -15,10 +15,11 @@ import {
 import { QueryErrorNotice } from '../QueryErrorNotice';
 import { Select } from '@/components/ui/select';
 import { SPECIALTIES, type ClientTerm } from '../../lib/coach/terms';
+import { who } from '@/lib/coach/who';
 
 export type ProfessionalSection = 'perfil' | 'incorporaciones' | 'pautar';
 const TITLES: Record<ProfessionalSection, string> = {
-  perfil: 'Lo que ve tu atleta',
+  perfil: `Lo que ve tu ${who.one}`,
   incorporaciones: 'Nuevas incorporaciones',
   pautar: 'Forma de pautar',
 };
@@ -108,7 +109,7 @@ function SettingsForm({
           />
         </label>
         <label className="flex flex-col gap-1">
-          Presentación para tus atletas
+          Presentación para tus {who.many}
           <textarea
             className="form-input"
             rows={3}
@@ -145,7 +146,7 @@ function SettingsForm({
             value={value.clientTerm ?? 'ATLETA'}
             onChange={(e) => set({ clientTerm: e.target.value as ClientTerm })}
           >
-            <option value="ATLETA">Atletas</option>
+            <option value="ATLETA">{who.Many}</option>
             <option value="CLIENTE">Clientes</option>
             <option value="PACIENTE">Pacientes</option>
           </Select>
@@ -156,7 +157,7 @@ function SettingsForm({
             checked={value.showAccountPhoto}
             onChange={(e) => set({ showAccountPhoto: e.target.checked })}
           />
-          Mostrar mi foto de cuenta a mis atletas
+          Mostrar mi foto de cuenta a mis {who.many}
         </label>
         <aside className="rounded-lg border p-4" aria-label="Vista previa del perfil">
           <p className="text-sm mb-2">Así te presentas</p>
@@ -176,7 +177,7 @@ function SettingsForm({
       >
         <p className="coach-description">
           Se proponen al crear invitaciones. Puedes adaptar los servicios y quién rellena los datos
-          antes de enviarlas. El atleta decide sus permisos.
+          antes de enviarlas. El {who.one} decide sus permisos.
         </p>
         {(Object.keys(SERVICE_LABELS) as (keyof typeof SERVICE_LABELS)[]).map((key) => (
           <label key={key} className="flex items-center gap-3 min-h-11">
@@ -194,7 +195,7 @@ function SettingsForm({
             checked={value.prefill}
             onChange={(e) => set({ prefill: e.target.checked })}
           />
-          Yo relleno los datos iniciales del atleta
+          Yo relleno los datos iniciales del {who.one}
         </label>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="flex flex-col gap-1">
@@ -248,7 +249,7 @@ function SettingsForm({
         </label>
         <p className="coach-description">
           La agenda se fija al crear la invitación. Estos cambios no modifican invitaciones enviadas
-          ni atletas actuales. Podrás ajustar cada agenda en la ficha del atleta.
+          ni {who.many} actuales. Podrás ajustar cada agenda en la ficha del {who.one}.
         </p>
       </fieldset>
 
@@ -259,7 +260,7 @@ function SettingsForm({
         disabled={save.isPending}
       >
         <p className="coach-description">
-          Se aplica a todos los ejercicios que pautes, para no elegirlo en cada uno. Un atleta
+          Se aplica a todos los ejercicios que pautes, para no elegirlo en cada uno. Un {who.one}
           concreto puede tener otro método de esfuerzo desde su ficha.
         </p>
         <div className="grid gap-4 sm:grid-cols-2">

@@ -8,6 +8,7 @@ import {
   isNutritionDraft,
   previewNutrition,
   nutritionDraft,
+  nutritionProblem,
   nutritionRequest,
   type NutritionDraft,
 } from '@/lib/coach/nutritionDraft';
@@ -25,6 +26,7 @@ import { NutritionPlanFields } from './NutritionPlanFields';
 import { NutritionPlanHistory } from './NutritionPlanHistory';
 import { NutritionPlanBrief, NutritionPlanSummary } from './NutritionPlanSummary';
 import { NutritionTemplatePicker } from './NutritionTemplatePicker';
+import { who } from '@/lib/coach/who';
 
 interface ClientDraft {
   baseId: string | null;
@@ -68,7 +70,7 @@ export function NutritionPlanSection({ linkId, canEdit }: { linkId: string; canE
         <NutritionPlanBrief plan={plan.data} />
       ) : (
         <p className="text-sm">
-          Sin pauta de nutrición. Tu atleta no te ha dado permiso para pautarla.
+          Sin pauta de nutrición. Tu {who.one} no te ha dado permiso para pautarla.
         </p>
       )}
       <NutritionPlanHistory key={linkId} linkId={linkId} />
@@ -172,9 +174,11 @@ function PlanForm({
   const busy = save.isPending || end.isPending;
   const stale = draft.value.baseId !== (plan?.id ?? null);
   const knownRecipes = recipes.data ?? [];
+  // Only a recipe that was chosen and no longer exists is "missing"; an empty choice is a step to do.
   const missingRecipe = draft.value.fields.meals.some(
-    (meal) => !knownRecipes.some((r) => r.id === meal.recipeId),
+    (meal) => meal.recipeId !== null && !knownRecipes.some((r) => r.id === meal.recipeId),
   );
+  const problem = nutritionProblem(draft.value.fields);
   const ready = request !== null && !missingRecipe;
 
   const submit = async () => {
@@ -182,7 +186,7 @@ function PlanForm({
     if (
       !(await confirmAction({
         title: 'Publicar pauta nutricional',
-        description: `Entreno ${formatNumber(dayKcal(request.training))} kcal · descanso ${formatNumber(dayKcal(request.rest))} kcal · ${request.meals.length} ${request.meals.length === 1 ? 'plato' : 'platos'}. Se aplicará ahora solo a este atleta y sustituirá la anterior, que se conservará en el historial.`,
+        description: `Entreno ${formatNumber(dayKcal(request.training))} kcal · descanso ${formatNumber(dayKcal(request.rest))} kcal · ${request.meals.length} ${request.meals.length === 1 ? 'plato' : 'platos'}. Se aplicará ahora solo a este ${who.one} y sustituirá la anterior, que se conservará en el historial.`,
         confirmLabel: 'Publicar pauta',
         destructive: false,
       }))
@@ -220,8 +224,7 @@ function PlanForm({
       busy ||
       !(await confirmAction({
         title: 'Retirar pauta nutricional',
-        description:
-          '¿Retirar la pauta activa? El atleta volverá a usar sus propios objetivos. Se conserva el historial y se descarta el borrador local.',
+        description: `¿Retirar la pauta activa? El ${who.one} volverá a usar sus propios objetivos. Se conserva el historial y se descarta el borrador local.`,
         confirmLabel: 'Retirar pauta',
         destructive: true,
       }))
@@ -255,8 +258,8 @@ function PlanForm({
     <div className="flex flex-col gap-3">
       <p className="text-sm">
         {plan
-          ? `Editas la pauta activa desde el ${formatCoachDate(plan.createdAt)}. Tu atleta sigue viendo la publicada hasta que publiques.`
-          : 'Sin pauta: tu atleta usa sus propios objetivos.'}
+          ? `Editas la pauta activa desde el ${formatCoachDate(plan.createdAt)}. Tu ${who.one} sigue viendo la publicada hasta que publiques.`
+          : `Sin pauta: tu ${who.one} usa sus propios objetivos.`}
       </p>
       <NutritionTemplatePicker
         dirty={draft.dirty}
@@ -359,7 +362,12 @@ function PlanForm({
           disabled={busy}
         />
       )}
-      <div className="flex flex-wrap gap-2">
+      {problem && (
+        <p className="plan-edit-problem" role="status">
+          Para publicar: {problem}
+        </p>
+      )}
+      <div className="flex flex-wrap items-start gap-2">
         <button
           type="button"
           className="btn btn-primary"

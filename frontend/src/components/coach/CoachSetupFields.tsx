@@ -1,5 +1,6 @@
 import { SERVICE_LABELS, type CoachSetup } from '../../lib/coach/setup';
 import { Select } from '@/components/ui/select';
+import { who } from '@/lib/coach/who';
 
 /** The whole agreement, or only one half of it where the athlete's settings split it in two. */
 export function CoachSetupFields({
@@ -36,13 +37,13 @@ export function CoachSetupFields({
             </label>
           ))}
           <p className="coach-description">
-            Define vuestro trabajo. El atleta autoriza por separado el acceso a sus datos.
+            Define vuestro trabajo. El {who.one} autoriza por separado el acceso a sus datos.
           </p>
         </fieldset>
       )}
       {goal && (
         <label className="flex flex-col gap-1">
-          <span className="form-label">Qué busca el atleta</span>
+          <span className="form-label">Qué busca el {who.one}</span>
           <Select
             className="form-input"
             value={value.goalFocus ?? ''}
@@ -53,7 +54,7 @@ export function CoachSetupFields({
               })
             }
           >
-            <option value="">Según ajustes actuales del atleta</option>
+            <option value="">Según ajustes actuales del {who.one}</option>
             <option value="GENERAL">Salud y condición física general</option>
             <option value="PERFORMANCE">Rendimiento y fuerza</option>
             <option value="MAINTAIN">Mantenimiento de peso</option>
@@ -92,7 +93,7 @@ export function CoachSetupFields({
             <option value="NONE">Sin objetivo de esfuerzo</option>
           </Select>
           <span className="coach-description">
-            Cámbialo solo si este atleta trabaja distinto al resto.
+            Cámbialo solo si este {who.one} trabaja distinto al resto.
           </span>
         </label>
       )}

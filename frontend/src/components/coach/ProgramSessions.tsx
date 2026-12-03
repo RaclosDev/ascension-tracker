@@ -15,6 +15,7 @@ import {
 } from '@/lib/coach/sessions';
 import { type CompletedWorkout } from '@/lib/workout/types';
 import { Select } from '@/components/ui/select';
+import { who } from '@/lib/coach/who';
 
 const STATUS_COLORS: Record<SessionStatus, string> = {
   DONE: 'var(--color-success)',
@@ -297,7 +298,7 @@ export function CommentBox({
         </details>
       )}
       <label className="flex flex-col gap-1 text-sm">
-        <span style={{ color: 'var(--text-secondary)' }}>Comentario para tu atleta</span>
+        <span style={{ color: 'var(--text-secondary)' }}>Comentario para tu {who.one}</span>
         <textarea
           className="rounded-lg px-3 py-2 bg-black/20 border min-w-0"
           style={{ borderColor: 'var(--border-subtle)' }}
