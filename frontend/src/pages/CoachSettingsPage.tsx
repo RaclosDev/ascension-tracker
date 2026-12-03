@@ -26,7 +26,7 @@ export default function CoachSettingsPage() {
   return (
     <CoachWorkspace>
       <CoachPageHeader
-        title="Ajustes del entrenador"
+        title="Ajustes"
         description={`Cómo te presentas, cómo empiezan tus ${who.many} y cómo pautas.`}
       />
       <div className="athlete-manage">

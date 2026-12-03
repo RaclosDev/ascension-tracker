@@ -85,14 +85,22 @@ export function NutritionDiary({ linkId }: { linkId: string }) {
         ? 'empty'
         : !day?.target
           ? own
-            ? 'own'
+            ? // Before a plan, the athlete's own kcal target is judged with the same margin.
+              Math.abs(kcal - own) <= (own * margin) / 100
+              ? 'on'
+              : date === today
+                ? 'today'
+                : 'off'
             : 'logged'
           : onTarget(day, margin)
             ? 'on'
             : date === today
               ? 'today'
               : 'off';
-    return { date, day, kcal, state, future };
+    const goal = day?.target?.kcal ?? own;
+    // How far from the target, signed, so a bad day reads as too much or too little at a glance.
+    const diff = kcal !== null && goal ? Math.round(((kcal - goal) / goal) * 100) : null;
+    return { date, day, kcal, state, future, diff };
   });
   const onTargetDays = days.filter((item) => item.state === 'on').length;
   const selected = days.find((item) => item.date === picked) ?? days[0];
@@ -178,7 +186,7 @@ export function NutritionDiary({ linkId }: { linkId: string }) {
         )}
       </div>
       <ol className="diary-days">
-        {days.map(({ date, day, kcal, state, future }) => (
+        {days.map(({ date, day, kcal, state, future, diff }) => (
           <li key={date}>
             <button
               type="button"
@@ -212,6 +220,12 @@ export function NutritionDiary({ linkId }: { linkId: string }) {
               )}
               <span className="diary-day-state">
                 {STATES[state]}
+                {diff !== null && state !== 'on' && state !== 'logged' && (
+                  <b className="diary-day-diff">
+                    {diff > 0 ? '+' : diff < 0 ? '−' : ''}
+                    {Math.abs(diff)} %
+                  </b>
+                )}
                 {day?.dayType && (
                   <small> · {day.dayType === 'TRAINING' ? 'Entreno' : 'Descanso'}</small>
                 )}

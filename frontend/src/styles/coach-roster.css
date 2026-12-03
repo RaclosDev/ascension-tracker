@@ -519,7 +519,8 @@
   overflow-wrap: normal;
   min-width: 22ch;
   max-width: 34ch;
-  color: var(--text-secondary);
+  font-size: var(--fs-body);
+  color: var(--text-primary);
 }
 .roster-review-table tr[data-level='RED'] .roster-review-why,
 .roster-review-table tr[data-level='AMBER'] .roster-review-why {
@@ -617,4 +618,20 @@
     flex-basis: 100%;
     margin-left: 0;
   }
+}
+
+.roster-review-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.roster-review-name small {
+  font-size: var(--fs-micro);
+  color: var(--text-secondary);
+}
+.roster-review-write {
+  flex: none;
+  margin-left: auto;
+  min-width: 36px;
+  padding-inline: 8px;
 }

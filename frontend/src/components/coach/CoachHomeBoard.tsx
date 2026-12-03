@@ -1,3 +1,4 @@
+import { useWeekReview } from '@/lib/coach/weekReview';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
@@ -38,6 +39,7 @@ export function CoachHomeBoard({ rows }: { rows: CoachRow[] }) {
 
   return (
     <>
+      <WeekReviewSummary />
       <div className="coach-home-columns" data-columns={showsTraining ? 3 : 2}>
         {showsTraining && (
           <Column
@@ -238,5 +240,27 @@ function KeyLifts({ rows }: { rows: CoachRow[] }) {
         </section>
       )}
     </>
+  );
+}
+
+/** Monday's review in one line on the home page: who needs a message, and the way in. */
+function WeekReviewSummary() {
+  const review = useWeekReview(null);
+  const rows = Array.isArray(review.data?.rows) ? review.data.rows : [];
+  const red = rows.filter((row) => row.level === 'RED').length;
+  const amber = rows.filter((row) => row.level === 'AMBER').length;
+  if (!review.isSuccess || rows.length === 0) return null;
+  return (
+    <Link className="coach-home-review" to="/entrenador/atletas?vista=semana">
+      <strong>Revisión de la semana</strong>
+      <span>
+        {red + amber === 0
+          ? `Todos tus ${who.many} van bien`
+          : [red > 0 && `${red} en rojo`, amber > 0 && `${amber} por vigilar`]
+              .filter(Boolean)
+              .join(' · ')}
+      </span>
+      <ArrowRight size={16} aria-hidden />
+    </Link>
   );
 }

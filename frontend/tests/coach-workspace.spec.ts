@@ -238,7 +238,7 @@ for (const width of [1440, 390]) {
         .getByRole('button', { name: 'Ajustes', exact: true })
         .click();
     }
-    await expect(page.getByRole('heading', { name: 'Ajustes del entrenador' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Ajustes', exact: true })).toBeVisible();
     await page.getByRole('link', { name: 'Preguntas del seguimiento' }).click();
     await page.getByRole('textbox', { name: 'Pregunta 1' }).fill('¿Qué te gustaría revisar?');
     await page.getByRole('button', { name: 'Guardar preguntas' }).click();

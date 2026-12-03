@@ -1,3 +1,4 @@
+import { WriteToClient } from './RosterWeek';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useClientTerm } from '../../lib/coach/terms';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -127,7 +128,7 @@ export function useAthleteViews(link: CoachClient) {
       icon: Dumbbell,
       views: [
         { id: 'semana', label: 'Planificación', visible: training },
-        { id: 'entrenamiento', label: 'Asignar plantilla', visible: training },
+        { id: 'entrenamiento', label: 'Plantillas de entreno', visible: training },
         {
           id: 'powerlifting',
           label: 'Powerlifting',
@@ -258,7 +259,9 @@ export function AthleteShell({
             <ClientAvatar client={link.client} />
             <div className="min-w-0">
               <h1 className="athlete-name">{personName(link.client)}</h1>
-              <p className="athlete-meta">{days}</p>
+              <p className="athlete-meta">
+                {days} <WriteToClient client={link} />
+              </p>
               {review && followup && (
                 <p className="athlete-meta athlete-review" title={review.title}>
                   <CalendarClock size={13} aria-label="Seguimiento" />
