@@ -77,6 +77,26 @@ public class CoachWeekService {
         return publishLocked(client, week, request.expectedVersion());
     }
 
+    /**
+     * The week before, copied into an empty week and published in one go: the coach whose plan does
+     * not change delivers next week without opening the file. A week already started by hand is never
+     * touched.
+     */
+    @Transactional
+    public Saved repeatPrevious(String email, UUID link, LocalDate week) {
+        var client = access.require(email, link, CoachAccessPolicy.Action.ASSIGN_PROGRAM);
+        validateEditableWeek(week);
+        schedule.lock(link);
+        Saved target = current(link, week);
+        if (target.version() != 0)
+            throw new InvalidInputException("Esa semana ya está empezada: ábrela para terminarla.");
+        LocalDate previous = week.minusWeeks(1);
+        Saved source = current(link, previous);
+        if (source.version() == 0) throw new InvalidInputException("No hay semana anterior que repetir.");
+        write(link, week, repeated(source.content().program(), target), previous);
+        return publishLocked(client, week, current(link, week).version());
+    }
+
     /** The weeks from {@code from}, saved or not, with the athlete's block when there is one. */
     @Transactional
     public Block block(String email, UUID link, LocalDate from, int weeks) {

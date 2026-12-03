@@ -315,7 +315,7 @@ export default function CoachPlanningPage() {
         </Link>
       </CoachPageHeader>
       <div className="coach-library-tabs" role="tablist" aria-label="Tipo de recurso">
-        {TABS.map((t) => (
+        {(home === 'nutricion' ? [...TABS.slice(3), ...TABS.slice(0, 3)] : TABS).map((t) => (
           <button
             key={t.id}
             type="button"

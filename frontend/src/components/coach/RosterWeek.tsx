@@ -15,7 +15,6 @@ import {
   type ReviewRow,
 } from '../../lib/coach/weekReview';
 import { formatNumber } from '../../utils/formatNumber';
-import { ClientAvatar } from './ClientAvatar';
 import { useClientTerm } from '../../lib/coach/terms';
 import { QueryErrorNotice } from '../QueryErrorNotice';
 import {
@@ -115,9 +114,6 @@ export function RosterWeek({
                 {shows.training && <th scope="col">Entrenos</th>}
                 {shows.food && <th scope="col">Comidas</th>}
                 <th scope="col">Seguimiento</th>
-                <th scope="col">
-                  <span className="sr-only">Escribir</span>
-                </th>
               </tr>
             </thead>
             <tbody>
@@ -132,10 +128,27 @@ export function RosterWeek({
                           data-level={row.level}
                           title={LEVEL_TEXT[row.level]}
                         />
-                        <ClientAvatar client={client.client} />
-                        <Link className="coach-row-link" to={href(row.linkId)}>
-                          {personName(client.client)}
-                        </Link>
+                        <div className="roster-review-name">
+                          <Link className="coach-row-link" to={href(row.linkId)}>
+                            {personName(client.client)}
+                          </Link>
+                          {row.contactedAt && (
+                            <small>
+                              Escrito el{' '}
+                              {format(parseISO(row.contactedAt), 'd MMM', { locale: es })}
+                            </small>
+                          )}
+                        </div>
+                        {/* Beside the name, so it is in sight at any width. */}
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm roster-review-write"
+                          aria-label={`Escribir a ${personName(client.client)}`}
+                          title="Escribir por WhatsApp"
+                          onClick={() => setWriting({ row, client })}
+                        >
+                          <MessageCircle size={15} aria-hidden />
+                        </button>
                       </div>
                     </td>
                     <td className="roster-review-why">
@@ -155,20 +168,6 @@ export function RosterWeek({
                     )}
                     {shows.food && <td>{foodCell(row, week!.days)}</td>}
                     <td>{row.checkin ? CHECKIN_TEXT[row.checkin] : '—'}</td>
-                    <td className="roster-review-contact">
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-sm"
-                        onClick={() => setWriting({ row, client })}
-                      >
-                        <MessageCircle size={15} aria-hidden /> Escribir
-                      </button>
-                      {row.contactedAt && (
-                        <small>
-                          Escrito el {format(parseISO(row.contactedAt), 'd MMM', { locale: es })}
-                        </small>
-                      )}
-                    </td>
                   </tr>
                 );
               })}
@@ -253,6 +252,38 @@ function foodCell(row: ReviewRow, days: number) {
   if (f.kcal === null) return logged;
   const target = f.kcalTarget ? ` / ${formatNumber(f.kcalTarget)}` : '';
   return `${logged} · ${formatNumber(f.kcal)}${target} kcal`;
+}
+
+/** «Escribir» on the athlete's file: the same message as in the review, from last week's main reason. */
+export function WriteToClient({ client }: { client: CoachClient }) {
+  const [open, setOpen] = useState(false);
+  // Read only when the coach wants to write: opening a file costs no extra request.
+  const review = useWeekReview(null, open);
+  const row: ReviewRow = review.data?.rows?.find((r) => r.linkId === client.linkId) ?? {
+    linkId: client.linkId,
+    level: 'GREY',
+    signals: [],
+    paused: false,
+    starting: false,
+    lastActivity: null,
+    weight: null,
+    steps: null,
+    training: null,
+    food: null,
+    checkin: null,
+    phone: null,
+    contactedAt: null,
+  };
+  return (
+    <>
+      <button type="button" className="athlete-review-toggle" onClick={() => setOpen(true)}>
+        <MessageCircle size={13} aria-hidden /> Escribir
+      </button>
+      {open && !review.isPending && (
+        <WriteDialog row={row} client={client} close={() => setOpen(false)} />
+      )}
+    </>
+  );
 }
 
 /** The message comes from the row's main reason; the coach edits it, and the app notes when they wrote. */

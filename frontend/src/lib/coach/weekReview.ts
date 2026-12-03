@@ -58,8 +58,9 @@ export interface ReviewWeek {
 const key = (start: string | null) => ['coach', 'clients', 'week', start ?? 'last'] as const;
 
 /** The Monday review; without a start, the last full week. */
-export const useWeekReview = (start: string | null) =>
+export const useWeekReview = (start: string | null, enabled = true) =>
   useQuery({
+    enabled,
     queryKey: key(start),
     queryFn: async () =>
       (

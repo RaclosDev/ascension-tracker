@@ -32,7 +32,7 @@ function Dashboard() {
       >
         <div className="coach-inline-actions">
           <Link className="btn btn-secondary" to="/entrenador/guia">
-            Tour del entrenador
+            Tour
           </Link>
           <InviteClientButton />
         </div>

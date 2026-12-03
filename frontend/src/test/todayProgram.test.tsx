@@ -228,7 +228,7 @@ describe('Hoy: programa pautado', () => {
     expect(day.exercises[0].targets![1].label).toContain('top set −10 %');
     useWorkoutStore.getState().startFromProgramDay(day);
     const ex = useWorkoutStore.getState().active!.exercises[0];
-    expect(ex.sets.map((s) => s.weight)).toEqual(['140', '', '']);
+    expect(ex.sets.map((s) => s.weight)).toEqual(['140', '125', '125']);
 
     useWorkoutStore.getState().updateSet(ex.id, ex.sets[0].id, { weight: '150' });
     expect(useWorkoutStore.getState().active!.exercises[0].sets.map((s) => s.weight)).toEqual([

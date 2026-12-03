@@ -7,6 +7,7 @@ import {
   NUTRITION_MACROS,
   MAX_MEALS,
   defaultMealName,
+  nextMealName,
   mealNutrition,
   parseDay,
   parseServings,
@@ -123,6 +124,7 @@ function KcalField({
   onChange: (grams: Grams) => void;
 }) {
   const [text, setText] = useState<string | null>(null);
+  const [moved, setMoved] = useState<string | null>(null);
   const commit = () => {
     if (text === null) return;
     const asked = Number(text.replace(',', '.'));
@@ -143,6 +145,14 @@ function KcalField({
       });
     const best = options.reduce((a, b) => (b.miss < a.miss ? b : a));
     onChange({ protein: String(protein), carbs: String(best.carbs), fat: String(best.fat) });
+    // Say which grams moved, so nothing changes behind the coach's back.
+    setMoved(
+      !known
+        ? 'Reparto 30 % proteína · 40 % hidratos · 30 % grasa'
+        : best.fat !== f
+          ? `Ajustados hidratos (${best.carbs} g) y grasa (${best.fat} g)`
+          : `Ajustados los hidratos (${best.carbs} g)`,
+    );
   };
   return (
     <label
@@ -167,6 +177,11 @@ function KcalField({
         }}
       />
       <span>kcal</span>
+      {moved && (
+        <small role="status" style={{ color: 'var(--text-secondary)' }}>
+          {moved}
+        </small>
+      )}
     </label>
   );
 }
@@ -276,7 +291,8 @@ function DayMeals({
               </option>
               {recipes.map((r) => (
                 <option key={r.id} value={r.id}>
-                  {r.name}
+                  {/* Its kcal and macros per serving, to square the day without guessing. */}
+                  {`${r.name} · ${formatNumber(mealNutrition(r, 1).kcal)} kcal · P ${formatNumber(r.protein)} H ${formatNumber(r.carbs)} G ${formatNumber(r.fat)}`}
                 </option>
               ))}
               {meal.recipeId && !recipe && (
@@ -313,11 +329,23 @@ function DayMeals({
           disabled={meals.length >= MAX_MEALS}
           onClick={() =>
             onChange((all) => [
-              ...all,
+              // Meals left unnamed keep the name they show now, so the new one moves none of them.
+              ...all.map((meal, i, list) =>
+                meal.dayType !== day.type || meal.slotName.trim()
+                  ? meal
+                  : {
+                      ...meal,
+                      slotName: defaultMealName(
+                        list.filter((m) => m.dayType === day.type).indexOf(meal),
+                      ),
+                    },
+              ),
               {
                 id: crypto.randomUUID(),
                 dayType: day.type,
-                slotName: defaultMealName(own.length),
+                slotName: nextMealName(
+                  own.map((meal, i) => meal.slotName.trim() || defaultMealName(i)),
+                ),
                 recipeId: null,
                 deletedName: null,
                 servings: '1',

@@ -279,12 +279,19 @@ export const useWorkoutStore = create<WorkoutState>()(
               ...(target?.effort?.kind === 'RIR' ? { rir: '' } : {}),
             };
           });
+          // A top set that comes with its kilos already gives its back-offs theirs.
+          const topWeight = sets.find((set) => coachSetPlan[set.id]?.top)?.weight ?? '';
           return {
             id,
             exerciseId: exercise.exerciseId,
             variant: exercise.variant,
             notes: '',
-            sets,
+            sets: sets.map((set) => {
+              const share = coachSetPlan[set.id]?.fromTop;
+              return share && !set.weight
+                ? { ...set, weight: backOffKilos(topWeight, share) }
+                : set;
+            }),
           };
         });
         set({

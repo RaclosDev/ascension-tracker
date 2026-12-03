@@ -320,7 +320,7 @@ function Clients() {
                   {count(ALL)}
                 </option>
                 <optgroup label="Por estado">
-                  {STATE_FILTERS.map((f) => (
+                  {STATE_FILTERS.filter((f) => showsTraining || f.value !== 'nextWeek').map((f) => (
                     <option key={f.value} value={f.value} disabled={!ready}>
                       {f.label}
                       {count(f)}
