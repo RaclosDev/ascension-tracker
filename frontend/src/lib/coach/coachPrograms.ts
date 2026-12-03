@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/client';
 import { isAxiosError } from 'axios';
 import { WEEKDAY_LABELS } from './weekdays';
+import { competitionLiftOf } from '../powerlifting';
 
 /** Mirrors the backend ProgramDtos: the builder always saves the whole program at once. */
 export interface ProgramExercise {
@@ -87,15 +88,16 @@ export const emptyProgram = (): Program => ({
   status: 'DRAFT',
 });
 
+// A competition lift starts as strength work (3 × 5, longer rest); anything else as hypertrophy.
 export const newExercise = (exerciseId: string, exerciseName: string): ProgramExercise => ({
   exerciseId,
   exerciseName,
   sets: 3,
-  repsMin: 8,
-  repsMax: 12,
+  repsMin: competitionLiftOf(exerciseId) ? 5 : 8,
+  repsMax: competitionLiftOf(exerciseId) ? 5 : 12,
   targetRpe: null,
   targetRir: null,
-  restSeconds: 120,
+  restSeconds: competitionLiftOf(exerciseId) ? 180 : 120,
   loadHint: null,
   supersetGroup: null,
   notes: null,

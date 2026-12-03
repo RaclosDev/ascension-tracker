@@ -62,6 +62,12 @@ export function CoachHomeBoard({ rows }: { rows: CoachRow[] }) {
                       .map((row) => ({ id: row.link.linkId, name: personName(row.link.client) }))}
                     week={deadline.weekStart}
                   />
+                  <PublishDrafts
+                    people={weeks
+                      .filter((row) => row.status?.nextWeekStatus === 'DRAFT')
+                      .map((row) => ({ id: row.link.linkId, name: personName(row.link.client) }))}
+                    week={deadline.weekStart}
+                  />
                   {weeks.length > SHOWN && (
                     <Link to="/entrenador/atletas?filtro=nextWeek">Ver las {weeks.length}</Link>
                   )}
@@ -318,6 +324,50 @@ function RepeatWeeks({ people, week }: { people: { id: string; name: string }[];
   return (
     <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={run}>
       {busy ? 'Publicando…' : `Repetir esta semana a ${links.length}`}
+    </button>
+  );
+}
+
+/** Drafts already written only need publishing: all of them at once, naming any that is not ready. */
+function PublishDrafts({ people, week }: { people: { id: string; name: string }[]; week: string }) {
+  const [busy, setBusy] = useState(false);
+  const cache = useQueryClient();
+  if (people.length === 0) return null;
+  const run = async () => {
+    if (
+      !(await confirmAction({
+        title: 'Publicar los borradores',
+        description: `Se publica la semana que ya preparaste para ${people.map((person) => person.name).join(', ')}. Si a alguna le falta algo, te decimos cuál.`,
+        confirmLabel: 'Publicar',
+      }))
+    )
+      return;
+    setBusy(true);
+    const results = await Promise.allSettled(
+      people.map(async ({ id }) => {
+        const path = `/coach/clients/${encodeURIComponent(id)}/weeks/${week}`;
+        const saved = (await api.get<{ version: number }>(path)).data;
+        await api.post(`${path}/publish`, { expectedVersion: saved.version });
+      }),
+    );
+    setBusy(false);
+    const missed = people.filter((_, i) => results[i].status === 'rejected');
+    const done = people.length - missed.length;
+    if (done > 0)
+      toast.success(`${done} ${done === 1 ? 'semana publicada' : 'semanas publicadas'}`);
+    if (missed.length > 0)
+      toast.error(
+        `Sin publicar: ${missed.map((person) => person.name).join(', ')}. Ábrela para ver qué falta.`,
+      );
+    void cache.invalidateQueries({ queryKey: ['coach'] });
+  };
+  return (
+    <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={run}>
+      {busy
+        ? 'Publicando…'
+        : people.length === 1
+          ? 'Publicar el borrador'
+          : `Publicar los ${people.length} borradores`}
     </button>
   );
 }

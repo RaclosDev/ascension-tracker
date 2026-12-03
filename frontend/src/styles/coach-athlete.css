@@ -2409,9 +2409,11 @@
   color: var(--text-primary);
   background: var(--bg-secondary);
 }
+/* Top, back-off and warm-up read as clearly as the set number: a tinted tag, not a dim word. */
 .set-number:not([data-kind='WORK']) {
-  color: var(--accent-light, #31859a);
-  font-size: var(--fs-micro);
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--accent-primary) 24%, transparent);
+  font-size: var(--fs-meta);
 }
 .set-number[data-note]::after {
   content: '';
@@ -5573,12 +5575,4 @@
   :is(.athlete-main, .plan-library) .plan-edit-meal:has(> .plan-edit-find) > .ui-select {
     grid-row: 3;
   }
-}
-
-/* «Escribir» in the file header: the icon sits on the same line as the word. */
-.athlete-review-toggle.athlete-write {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  white-space: nowrap;
 }

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { nutritionDraft, nutritionProblem, nutritionRequest } from '../lib/coach/nutritionDraft';
 import { setClientTerm, who } from '../lib/coach/who';
 import { contactMessage } from '../lib/coach/weekReview';
-import { protocolText } from '../lib/coach/prescription';
+import { doseText, protocolText } from '../lib/coach/prescription';
 import type { ProgramExercise } from '../lib/coach/coachPrograms';
 
 describe('the nutrition editor says what is missing', () => {
@@ -104,5 +104,6 @@ describe('a back-off taken from the top set', () => {
     const text = protocolText(exercise);
     expect(text).toContain('top set −10 %');
     expect(text).not.toContain('90 %');
+    expect(doseText(exercise)).toBe('1 × 3 top + 2 × 3 back-off');
   });
 });

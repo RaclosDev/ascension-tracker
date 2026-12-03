@@ -160,6 +160,22 @@ function loadList(sets: SetTarget[], compact: boolean): string {
 /** The week grid's one-glance dose: "4 × 8", "3 × 12/10/8" or "3 series". */
 export function doseText(exercise: ProgramExercise): string {
   const rows = rowsOf(exercise);
+  // A top set with its back-offs reads as such ("1 × 2 top + 2 × 2 back-off"), never as "3 × 2".
+  if (rows.some((row) => row.kind !== rows[0].kind) && rows.every((row) => row.reps != null)) {
+    const runs: SetTarget[][] = [];
+    rows.forEach((row) => {
+      const run = runs[runs.length - 1];
+      if (run && run[0].kind === row.kind) run.push(row);
+      else runs.push([row]);
+    });
+    const tag = { WORK: '', TOP: ' top', BACKOFF: ' back-off', WARMUP: ' cal.' } as const;
+    return runs
+      .map(
+        (run) =>
+          `${run.length} × ${perSet(run.map((row) => repsText(row).replace('-', '–')))}${tag[run[0].kind]}`,
+      )
+      .join(' + ');
+  }
   const reps = rows.every((row) => row.reps != null)
     ? perSet(rows.map((row) => repsText(row).replace('-', '–')))
     : '';

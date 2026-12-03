@@ -151,9 +151,9 @@ export default function ProgramsSection({
                 onClick={async () => {
                   if (
                     !(await confirmAction({
-                      title: 'Terminar bloque',
+                      title: 'Terminar plantilla',
                       description: `¿Terminar «${a.programName}»? Tu ${who.one} conserva su copia.`,
-                      confirmLabel: 'Terminar bloque',
+                      confirmLabel: 'Terminar plantilla',
                       destructive: true,
                     }))
                   )
@@ -180,9 +180,9 @@ export default function ProgramsSection({
     if (
       active &&
       !(await confirmAction({
-        title: 'Sustituir el bloque en curso',
-        description: `«${active.programName}» continuará hasta el ${formatCoachDate(startDate)}. Si ya hay una versión para esa fecha, se sustituirá. Los entrenamientos registrados se conservan. ¿Asignar el nuevo bloque?`,
-        confirmLabel: 'Asignar bloque',
+        title: 'Sustituir la plantilla en curso',
+        description: `«${active.programName}» continuará hasta el ${formatCoachDate(startDate)}. Si ya hay una versión para esa fecha, se sustituirá. Los entrenamientos registrados se conservan. ¿Asignar la nueva plantilla?`,
+        confirmLabel: 'Asignar plantilla',
         destructive: false,
       }))
     )
@@ -197,7 +197,7 @@ export default function ProgramsSection({
         },
         onError: (e) => {
           // Next to the button, not only in a toast that may go unseen.
-          setFailure(apiErrorMessage(e, 'No se pudo asignar el bloque'));
+          setFailure(apiErrorMessage(e, 'No se pudo asignar la plantilla'));
           void selected.refetch();
         },
       },
@@ -211,7 +211,7 @@ export default function ProgramsSection({
       aria-expanded={showHistory}
       onClick={() => setShowHistory(!showHistory)}
     >
-      {showHistory ? 'Ocultar bloques anteriores' : 'Ver bloques anteriores'}
+      {showHistory ? 'Ocultar plantillas anteriores' : 'Ver plantillas anteriores'}
     </button>
   );
   return (
@@ -225,7 +225,7 @@ export default function ProgramsSection({
             {historyToggle}
           </header>
           <p className="pg-hint">
-            Un bloque es la base: cada semana se abre ya rellena en{' '}
+            Una plantilla es la base: cada semana se abre ya rellena en{' '}
             <Link className="pg-link" to={sectionHref('semana')}>
               Planificación
             </Link>
@@ -253,8 +253,8 @@ export default function ProgramsSection({
         </header>
         {!canAssign && (
           <p className="pg-hint">
-            Para asignarle bloques, tu {who.one} tiene que darte el permiso «Pautar entrenamiento»
-            en sus ajustes.
+            Para asignarle plantillas, tu {who.one} tiene que darte el permiso «Pautar
+            entrenamiento» en sus ajustes.
           </p>
         )}
         {canAssign && library.isError && (
@@ -271,7 +271,7 @@ export default function ProgramsSection({
         )}
         {canAssign && library.data && ready.length === 0 && (
           <p className="pg-hint">
-            Prepara un bloque y márcalo como listo en tu{' '}
+            Prepara una plantilla y márcala como lista en tu{' '}
             <Link to="/entrenador/planificacion?pestana=programas">biblioteca</Link> para asignarlo.
           </p>
         )}
@@ -322,7 +322,7 @@ export default function ProgramsSection({
             </button>
             {programId && missingMax.length > 0 && (
               <p role="alert" className="pg-warn">
-                Este bloque pauta en porcentajes y falta su TM (máximo de entrenamiento) de{' '}
+                Esta plantilla pauta en porcentajes y falta su TM (máximo de entrenamiento) de{' '}
                 {missingMax.map((lift) => LIFT_NAMES[lift] ?? lift).join(', ')}. Ponlo en{' '}
                 <Link
                   className="pg-link"
@@ -358,14 +358,14 @@ export default function ProgramsSection({
             {selected.data && (
               <>
                 <p className="pg-hint">
-                  Se publicará una copia de este bloque solo para este {who.one}, con inicio el{' '}
+                  Se publicará una copia de esta plantilla solo para este {who.one}, con inicio el{' '}
                   {formatCoachDate(startDate)}.{' '}
-                  {active && 'El bloque actual continúa hasta esa fecha.'} Los registros anteriores
-                  se conservan. La vista previa está debajo.
+                  {active && 'La plantilla actual continúa hasta esa fecha.'} Los registros
+                  anteriores se conservan. La vista previa está debajo.
                 </p>
                 {selected.data.status === 'DRAFT' && (
                   <p role="alert">
-                    Este bloque ha vuelto a borrador. Márcalo como listo antes de asignarlo.
+                    Esta plantilla ha vuelto a borrador. Márcala como lista antes de asignarlo.
                   </p>
                 )}
               </>

@@ -165,6 +165,48 @@ function InvitationForm({ defaults }: { defaults: ProfessionalSettings }) {
             part="servicio"
             legend
           />
+          {/* What a weight-loss coach agrees on day one, in sight instead of behind «Más opciones». */}
+          {setup.services.progress && (
+            <div className="grid grid-cols-2 gap-3">
+              <label className="flex flex-col gap-1">
+                <span className="form-label">Peso objetivo (kg)</span>
+                <input
+                  className="form-input"
+                  type="number"
+                  inputMode="decimal"
+                  min={20}
+                  max={400}
+                  step={0.1}
+                  value={setup.goalWeight ?? ''}
+                  onChange={(e) =>
+                    setSetup({
+                      ...setup,
+                      goalWeight: e.target.value === '' ? null : Number(e.target.value),
+                    })
+                  }
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="form-label">Pasos al día</span>
+                <input
+                  className="form-input"
+                  type="number"
+                  inputMode="numeric"
+                  min={1000}
+                  max={50000}
+                  step={500}
+                  placeholder="8000"
+                  value={setup.stepGoal ?? ''}
+                  onChange={(e) =>
+                    setSetup({
+                      ...setup,
+                      stepGoal: e.target.value === '' ? null : Math.round(Number(e.target.value)),
+                    })
+                  }
+                />
+              </label>
+            </div>
+          )}
           <details className="invite-more">
             <summary>Más opciones</summary>
             <p className="coach-description">
