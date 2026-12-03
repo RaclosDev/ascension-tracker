@@ -1,24 +1,19 @@
 import { useProfessionalSettings, type ProfessionalSettings } from './professionalSettings';
 
-const WORDS = {
-  ATLETA: ['atleta', 'atletas'],
-  CLIENTE: ['cliente', 'clientes'],
-  PACIENTE: ['paciente', 'pacientes'],
-} as const;
+import { setClientTerm, who, type ClientTerm } from './who';
 
-export type ClientTerm = keyof typeof WORDS;
+export type { ClientTerm };
 export type Specialty = NonNullable<ProfessionalSettings['specialty']>;
 
-const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
-
 /** How the coach calls the people they train («atleta» until they choose). */
-function termWords(term: ClientTerm | null | undefined) {
-  const [one, many] = WORDS[term ?? 'ATLETA'];
-  return { one, many, One: capital(one), Many: capital(many) };
+export function useClientTerm(enabled = true) {
+  setClientTerm(useProfessionalSettings(enabled).data?.clientTerm);
+  return { one: who.one, many: who.many, One: who.One, Many: who.Many };
 }
 
-export function useClientTerm(enabled = true) {
-  return termWords(useProfessionalSettings(enabled).data?.clientTerm);
+/** Weeks of training to deliver mean nothing to a coach who only does nutrition. */
+export function useShowsTraining() {
+  return useProfessionalSettings().data?.specialty !== 'NUTRITION';
 }
 
 /** Strength tools only for coaches who do strength, or who have not said what they do. */

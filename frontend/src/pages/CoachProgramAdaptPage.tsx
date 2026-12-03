@@ -7,6 +7,7 @@ import { apiErrorMessage, personName, useCoachClient } from '../lib/coach/api';
 import { useAdaptProgram, useAssignedProgram, type Program } from '../lib/coach/coachPrograms';
 import { ProgramEditor } from './CoachProgramEditorPage';
 import { DatePicker } from '@/components/ui/date-picker';
+import { who } from '@/lib/coach/who';
 
 const isDate = (value: unknown): value is string =>
   typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
@@ -28,7 +29,7 @@ export default function CoachProgramAdaptPage() {
   if (client.isPending || program.isPending)
     return (
       <p role="status" className="state-loading">
-        Cargando programa del atleta…
+        Cargando programa del {who.one}…
       </p>
     );
   if (client.isError || program.isError || !client.data || !program.data || !allowed) {
@@ -53,7 +54,7 @@ export default function CoachProgramAdaptPage() {
           </button>
         )}
         <Link to={returnTo} className="btn btn-secondary">
-          Volver al atleta
+          Volver al {who.one}
         </Link>
       </section>
     );

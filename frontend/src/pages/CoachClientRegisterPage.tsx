@@ -9,6 +9,7 @@ import { useCoachCalendarWeek } from '../hooks/useCoachCalendarWeek';
 import { useCoachClient } from '../lib/coach/api';
 import { shiftWeek } from '../lib/coach/weeks';
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
+import { who } from '@/lib/coach/who';
 
 export default function CoachClientRegisterPage() {
   const { linkId = '' } = useParams();
@@ -18,7 +19,7 @@ export default function CoachClientRegisterPage() {
     <CoachWorkspace className="coach-student athlete-page coach-workout-calendar-page coach-register-page">
       {client.isPending ? (
         <p role="status" className="state-loading">
-          Cargando atleta…
+          Cargando {who.one}…
         </p>
       ) : client.isError || !client.data ? (
         <QueryErrorNotice retry={client.refetch} pending={client.isFetching} />

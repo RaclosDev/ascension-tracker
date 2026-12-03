@@ -29,6 +29,7 @@ const LIFT_NAMES: Record<string, string> = {
   deadlift: 'peso muerto',
 };
 import '../../styles/coach-programs.css';
+import { who } from '@/lib/coach/who';
 
 const statusText = (a: ProgramAssignment) =>
   a.status === 'SCHEDULED' ? 'Programado' : a.status === 'ENDED' ? 'Terminado' : 'En curso';
@@ -151,7 +152,7 @@ export default function ProgramsSection({
                   if (
                     !(await confirmAction({
                       title: 'Terminar bloque',
-                      description: `¿Terminar «${a.programName}»? Tu atleta conserva su copia.`,
+                      description: `¿Terminar «${a.programName}»? Tu ${who.one} conserva su copia.`,
                       confirmLabel: 'Terminar bloque',
                       destructive: true,
                     }))
@@ -219,7 +220,7 @@ export default function ProgramsSection({
         <section className="card pg-card" aria-labelledby="pg-library-title">
           <header className="pg-head">
             <h2 id="pg-library-title">
-              <Library size={16} aria-hidden /> Bloques de tu biblioteca
+              <Library size={16} aria-hidden /> Plantillas de tu biblioteca
             </h2>
             {historyToggle}
           </header>
@@ -239,8 +240,8 @@ export default function ProgramsSection({
           {assignments.data && fromLibrary.length === 0 && (
             <p className="pg-empty">
               {programs.length === 0
-                ? 'No sigue ningún bloque: sus semanas se pautan una a una en Planificación. Asígnale uno solo si quieres que las próximas se rellenen solas.'
-                : 'Ningún bloque de tu biblioteca en marcha.'}
+                ? 'No sigue ninguna plantilla: sus semanas se pautan una a una en Planificación. Asígnale uno solo si quieres que las próximas se rellenen solas.'
+                : 'Ninguna plantilla de tu biblioteca en marcha.'}
             </p>
           )}
           {fromLibrary.length > 0 && <ul className="pg-list">{fromLibrary.map(row)}</ul>}
@@ -248,12 +249,12 @@ export default function ProgramsSection({
       </div>
       <aside className="card pg-card pg-assign" aria-labelledby="pg-assign-title">
         <header className="pg-head">
-          <h2 id="pg-assign-title">Asignar un bloque de tu biblioteca</h2>
+          <h2 id="pg-assign-title">Asignar una plantilla de tu biblioteca</h2>
         </header>
         {!canAssign && (
           <p className="pg-hint">
-            Para asignarle bloques, tu atleta tiene que darte el permiso «Pautar entrenamiento» en
-            sus ajustes.
+            Para asignarle bloques, tu {who.one} tiene que darte el permiso «Pautar entrenamiento»
+            en sus ajustes.
           </p>
         )}
         {canAssign && library.isError && (
@@ -277,13 +278,13 @@ export default function ProgramsSection({
         {canAssign && ready.length > 0 && (
           <div className="pg-form">
             <label>
-              Bloque
+              Plantilla
               <Select
                 className="form-input min-h-11"
                 value={programId}
                 onChange={(e) => setProgramId(e.target.value)}
               >
-                <option value="">Elige un bloque</option>
+                <option value="">Elige una plantilla</option>
                 {ready.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name}
@@ -321,7 +322,7 @@ export default function ProgramsSection({
             </button>
             {programId && missingMax.length > 0 && (
               <p role="alert" className="pg-warn">
-                Este bloque pauta en porcentajes y falta su training max de{' '}
+                Este bloque pauta en porcentajes y falta su TM (máximo de entrenamiento) de{' '}
                 {missingMax.map((lift) => LIFT_NAMES[lift] ?? lift).join(', ')}. Ponlo en{' '}
                 <Link
                   className="pg-link"
@@ -329,7 +330,7 @@ export default function ProgramsSection({
                 >
                   Powerlifting › Resumen
                 </Link>{' '}
-                (se activa en Ajustes del atleta › Especialidad) y podrás asignarlo.
+                (se activa en Ajustes del {who.one} › Especialidad) y podrás asignarlo.
               </p>
             )}
             {failure && (
@@ -357,7 +358,7 @@ export default function ProgramsSection({
             {selected.data && (
               <>
                 <p className="pg-hint">
-                  Se publicará una copia de este bloque solo para este atleta, con inicio el{' '}
+                  Se publicará una copia de este bloque solo para este {who.one}, con inicio el{' '}
                   {formatCoachDate(startDate)}.{' '}
                   {active && 'El bloque actual continúa hasta esa fecha.'} Los registros anteriores
                   se conservan. La vista previa está debajo.

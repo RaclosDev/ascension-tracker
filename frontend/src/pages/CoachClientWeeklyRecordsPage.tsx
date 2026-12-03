@@ -13,6 +13,7 @@ import { weekDate, shiftWeek } from '../lib/coach/weeks';
 import type { WeekSummary } from '../types/api';
 import { getLocalDateString } from '../utils/dateHelper';
 import { esNumber } from '../utils/formatNumber';
+import { who } from '@/lib/coach/who';
 
 const records = {
   meals: { title: 'Comidas', endpoint: 'nutrition/calories/weekly', unit: 'kcal' },
@@ -56,7 +57,7 @@ function WeeklyRecords({ metric }: { metric: Metric }) {
     <>
       {athlete.isPending ? (
         <p role="status" className="state-loading">
-          Cargando atleta…
+          Cargando {who.one}…
         </p>
       ) : athlete.isError || !link ? (
         <QueryErrorNotice retry={athlete.refetch} pending={athlete.isFetching} />
@@ -67,10 +68,10 @@ function WeeklyRecords({ metric }: { metric: Metric }) {
           back={date ? { to: mealsBack, label: 'Volver a la semana' } : undefined}
         >
           {!canRead ? (
-            <p>No tienes acceso a estos registros del atleta.</p>
+            <p>No tienes acceso a estos registros del {who.one}.</p>
           ) : date ? (
             validDate ? (
-              <section className="coach-weekly-workouts-list" aria-label="Diario del atleta">
+              <section className="coach-weekly-workouts-list" aria-label={`Diario del ${who.one}`}>
                 <h2>{format(parsedDate, "EEEE d 'de' MMMM", { locale: es })}</h2>
                 <ClientFoodDay linkId={linkId} date={date} />
               </section>

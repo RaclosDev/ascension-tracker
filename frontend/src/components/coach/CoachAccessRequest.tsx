@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 import { useAuth } from '../../context/AuthContext';
 import { apiErrorMessage } from '../../lib/coach/api';
 import { useSendContactRequest } from '../../lib/coach/plan';
+import { who } from '@/lib/coach/who';
 
 const sentKey = (account: string) => `ascension:coach-access-requested:${account}`;
 
@@ -39,7 +40,7 @@ export function CoachAccessRequest({ after }: { after?: React.ReactNode }) {
           className="form-input"
           rows={3}
           maxLength={2000}
-          placeholder="Por ejemplo: 12 atletas de fuerza, en persona y online"
+          placeholder={`Por ejemplo: 12 ${who.many} de fuerza, en persona y online`}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
         />

@@ -85,7 +85,7 @@ export default function DashboardPage() {
   });
 
   const {
-    data: settings,
+    data: ownSettings,
     isLoading: loadingSettings,
     isError: errorSettings,
     isFetching: fetchingSettings,
@@ -96,6 +96,10 @@ export default function DashboardPage() {
     staleTime: Infinity,
     placeholderData: keepPreviousData,
   });
+  // The goal weight a coach set wins over the one the user typed at sign-up: it is the one they work to.
+  const coachGoal = coaches.data?.find((coach) => coach.setup?.goalWeight)?.setup?.goalWeight;
+  const settings =
+    ownSettings && coachGoal ? { ...ownSettings, goalWeight: coachGoal } : ownSettings;
 
   const hasError = errorDash || errorWeights || errorWeekly || errorSettings;
   const isFetching = fetchingDash || fetchingWeights || fetchingWeekly || fetchingSettings;

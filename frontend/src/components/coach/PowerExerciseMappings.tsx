@@ -4,6 +4,7 @@ import { POWER_LABELS, POWER_LIFTS, type PowerExerciseMapping } from '@/lib/coac
 import { useExerciseCatalog, BASE_EXERCISES } from '@/lib/workout/exercises';
 import type { CompletedWorkout } from '@/lib/workout/types';
 import { Select } from '@/components/ui/select';
+import { who } from '@/lib/coach/who';
 
 export function PowerExerciseMappings({
   linkId,
@@ -45,7 +46,7 @@ export function PowerExerciseMappings({
         </p>
       )}
       {!query.isPending && !query.isError && !rows.length && (
-        <p>Las variantes aparecerán cuando el atleta registre entrenamientos.</p>
+        <p>Las variantes aparecerán cuando el {who.one} registre entrenamientos.</p>
       )}
       <div className="pw-map-list">
         {rows.map((row) => {

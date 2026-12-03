@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { apiErrorMessage, type CoachClient } from '../../lib/coach/api';
 import { emptySetup, serviceNames, useSaveCoachSetup } from '../../lib/coach/setup';
 import { CoachSetupFields } from './CoachSetupFields';
+import { who } from '@/lib/coach/who';
 
 const PARTS = {
   all: { title: 'Servicio e incorporación', save: 'Guardar servicio', saved: 'Servicio guardado' },
@@ -58,7 +59,7 @@ export function ClientSetupForm({
               checked={value.reviewed}
               onChange={(e) => setValue({ ...value, reviewed: e.target.checked })}
             />
-            He revisado con el atleta su objetivo, disponibilidad y datos iniciales.
+            He revisado con el {who.one} su objetivo, disponibilidad y datos iniciales.
           </label>
         )}
         {!Object.values(value.services).some(Boolean) && (
@@ -97,11 +98,11 @@ export function ClientSetupSummary({ link, href }: { link: CoachClient; href: st
           <p className="coach-description mt-2">
             {setup.reviewed
               ? 'Datos iniciales revisados.'
-              : 'Incorporación pendiente: revisa los datos iniciales con el atleta.'}
+              : `Incorporación pendiente: revisa los datos iniciales con el ${who.one}.`}
           </p>
           {missing.length > 0 && (
             <p className="coach-description mt-2">
-              Falta autorización para {missing.join(' y ')}. El atleta puede concederla desde sus
+              Falta autorización para {missing.join(' y ')}. El {who.one} puede concederla desde sus
               ajustes.
             </p>
           )}

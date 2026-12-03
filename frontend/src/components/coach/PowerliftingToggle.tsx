@@ -2,6 +2,7 @@ import toast from 'react-hot-toast';
 import { apiErrorMessage } from '@/lib/coach/api';
 import { usePowerProfile, useSavePowerProfile } from '@/lib/coach/powerlifting';
 import { useShowsStrength } from '@/lib/coach/terms';
+import { who } from '@/lib/coach/who';
 
 export function PowerliftingToggle({ linkId, canEdit }: { linkId: string; canEdit: boolean }) {
   const profile = usePowerProfile(linkId);
@@ -46,8 +47,8 @@ export function PowerliftingToggle({ linkId, canEdit }: { linkId: string; canEdi
         </label>
       )}
       <p className="coach-description">
-        Activa marcas, referencias de entrenamiento y competiciones para este atleta. Al ocultarlas
-        se conserva el historial.
+        Activa marcas, referencias de entrenamiento y competiciones para este {who.one}. Al
+        ocultarlas se conserva el historial.
       </p>
     </section>
   );

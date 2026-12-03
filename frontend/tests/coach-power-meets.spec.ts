@@ -98,9 +98,9 @@ for (const width of [390, 1440]) {
     await expect(page.getByText('Competición guardada', { exact: true })).toBeVisible();
     expect(saved?.content.attempts).toHaveLength(9);
     expect(saved?.content.blocks).toHaveLength(1);
-    await page.getByLabel('Archivar competición conservando los resultados').check();
-    // On a slow runner the first click can land while the previous save still settles: retry it.
+    // On a slow runner the saved form can still be refreshing and undo the tick: tick and save again.
     await expect(async () => {
+      await page.getByLabel('Archivar competición conservando los resultados').check();
       await page.getByRole('button', { name: 'Guardar competición', exact: true }).click();
       await expect.poll(() => saved?.content.archived, { timeout: 3000 }).toBe(true);
     }).toPass({ timeout: 15000 });

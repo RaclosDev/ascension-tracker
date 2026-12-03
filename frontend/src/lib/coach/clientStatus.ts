@@ -45,7 +45,7 @@ export function signalText({ reason, value }: StatusSignal): string {
     case 'WEIGHT_STALLED':
       return `Pocos cambios de peso en las últimas ${value} semanas`;
     case 'NO_PROGRAM':
-      return 'Sin bloque asignado';
+      return 'Sin plantilla asignada';
     case 'NO_NUTRITION_PLAN':
       return 'Sin pauta de nutrición';
   }

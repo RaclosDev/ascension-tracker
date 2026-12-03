@@ -31,6 +31,7 @@ import { useSessionDraft } from '../../hooks/useSessionDraft';
 import { useClientStatus } from '../../lib/coach/clientStatus';
 import { useQueryClient } from '@tanstack/react-query';
 import { esNumber } from '../../utils/formatNumber';
+import { who } from '@/lib/coach/who';
 
 const kg = esNumber(1);
 const stamp = (iso: string) => format(new Date(iso), 'EEE d MMM, HH:mm', { locale: es });
@@ -48,7 +49,7 @@ const statusText = (checkin: Checkin) =>
   !needsReply(checkin)
     ? 'Respondido'
     : checkin.coachReply
-      ? 'Actualizado por el atleta'
+      ? `Actualizado por el ${who.one}`
       : 'Por responder';
 
 /** With this athlete answered, the next one who waits is one click away, not back through the list. */
@@ -139,7 +140,7 @@ export function CheckinsSection({ link }: { link: CoachClient }) {
           ) : (
             <>
               <p className="checkin-week-empty">
-                Tu atleta aún no ha enviado el seguimiento de esta semana
+                Tu {who.one} aún no ha enviado el seguimiento de esta semana
                 {missing && missing.value > 1 ? ` (lleva ${missing.value} sin enviarlo)` : ''}.
               </p>
               <CheckinWeekDays link={link} week={current} />
@@ -220,7 +221,7 @@ function WeekBody({ link, checkin }: { link: CoachClient; checkin: Checkin }) {
             {thread.map((message, index) => (
               <li key={`${message.createdAt}:${index}`}>
                 <p>
-                  {message.role === 'CLIENT' ? 'Atleta' : 'Respuesta del entrenador'} ·{' '}
+                  {message.role === 'CLIENT' ? `${who.One}` : 'Respuesta del entrenador'} ·{' '}
                   <time dateTime={message.createdAt}>{stamp(message.createdAt)}</time>
                 </p>
                 <p>{message.body}</p>
@@ -265,7 +266,7 @@ function CheckinActions({ link, checkin }: { link: CoachClient; checkin: Checkin
                     : 'Sustituir la nota fijada',
                 description: `${
                   !current
-                    ? 'Se fijará en la cabecera del atleta'
+                    ? `Se fijará en la cabecera del ${who.one}`
                     : fits
                       ? 'Se añadirá a tu nota actual'
                       : `No cabe junto a tu nota actual («${current.slice(0, 80)}»), así que la sustituirá`
@@ -284,7 +285,7 @@ function CheckinActions({ link, checkin }: { link: CoachClient; checkin: Checkin
                 avoidedExercises: link.notes?.avoidedExercises ?? [],
               },
               {
-                onSuccess: () => toast.success('Fijado como nota en la cabecera del atleta'),
+                onSuccess: () => toast.success(`Fijado como nota en la cabecera del ${who.one}`),
                 onError: (e) => toast.error(apiErrorMessage(e, 'No se pudo fijar la nota')),
               },
             );
@@ -369,8 +370,8 @@ function ReplyForm({ linkId, checkin }: { linkId: string; checkin: Checkin }) {
       {changed && (
         <div role="alert">
           <p>
-            El atleta ha cambiado el seguimiento desde que empezaste la respuesta. Revisa los datos
-            actualizados.
+            El {who.one} ha cambiado el seguimiento desde que empezaste la respuesta. Revisa los
+            datos actualizados.
           </p>
           <button
             type="button"

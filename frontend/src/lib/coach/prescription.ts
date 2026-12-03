@@ -124,6 +124,7 @@ function shortLoad(load: PrescribedLoad | null, compact = false): string {
   if (!load) return '';
   const each = eachText(load, compact);
   if (load.mode === 'KG') return `${n(load.amount)} kg${each}`;
+  if (load.mode === 'PERCENT_TOP') return topShareText(load.amount);
   const resolved = load.resolvedKg != null ? ` (${n(load.resolvedKg)} kg${each})` : '';
   if (compact) return `${n(load.amount)} %${resolved}`;
   return `${n(load.amount)} % de ${LIFTS[load.lift ?? 'squat']}${resolved}`;

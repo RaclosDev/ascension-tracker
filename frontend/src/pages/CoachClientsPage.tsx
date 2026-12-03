@@ -1,3 +1,4 @@
+import { useShowsTraining } from '@/lib/coach/terms';
 import { Link } from 'react-router-dom';
 import { useCoachFilters } from '../lib/coach/useCoachFilters';
 import {
@@ -37,6 +38,7 @@ import { useClientTerm } from '../lib/coach/terms';
 import { SegmentedControl } from '../components/ui/segmented-control';
 import '../styles/coach-roster.css';
 import { Select } from '@/components/ui/select';
+import { who } from '@/lib/coach/who';
 
 interface Filter {
   value: string;
@@ -49,7 +51,13 @@ const weekPending = ({ link, status }: CoachRow) =>
   link.setup?.services.training === true &&
   link.permissions.training &&
   (status?.nextWeekStatus === 'MISSING' || status?.nextWeekStatus === 'DRAFT');
-const ALL: Filter = { value: '', label: 'Todos los atletas', matches: () => true };
+const ALL: Filter = {
+  value: '',
+  get label() {
+    return `Todos los ${who.many}`;
+  },
+  matches: () => true,
+};
 const STATE_FILTERS: Filter[] = [
   {
     value: 'tasks',
@@ -64,7 +72,9 @@ const STATE_FILTERS: Filter[] = [
   },
   {
     value: 'waiting',
-    label: 'Esperando al atleta',
+    get label() {
+      return `Esperando al ${who.one}`;
+    },
     matches: (r) => clientTasks(r).some((t) => t.owner === 'client'),
   },
   {
@@ -74,7 +84,7 @@ const STATE_FILTERS: Filter[] = [
   },
   {
     value: 'noProgram',
-    label: 'Sin bloque',
+    label: 'Sin plantilla',
     matches: (r) => !!r.status?.signals.some((s) => s.reason === 'NO_PROGRAM'),
   },
   { value: 'setup', label: 'Incorporación', matches: (r) => !r.link.setup?.reviewed },
@@ -163,7 +173,9 @@ const GLANCE = [
   },
   {
     filter: 'waiting',
-    title: 'Esperando al atleta',
+    get title() {
+      return `Esperando al ${who.one}`;
+    },
     caption: 'les toca a ellos mover ficha',
     icon: Hourglass,
   },
@@ -178,6 +190,7 @@ export default function CoachClientsPage() {
 }
 
 function Clients() {
+  const showsTraining = useShowsTraining();
   const { clients, status, rows, ready } = useCoachRoster();
   const { params, update, clear } = useCoachFilters();
   const filter = FILTERS.find((f) => f.value === params.get('filtro')) ?? ALL;
@@ -240,14 +253,14 @@ function Clients() {
       </CoachPageHeader>
       {clients.isPending ? (
         <p role="status" className="state-loading">
-          Cargando atletas…
+          Cargando {who.many}…
         </p>
       ) : clients.isError ? (
         <QueryErrorNotice retry={() => void clients.refetch()} pending={clients.isFetching} />
       ) : rows.length === 0 ? (
         <section className="card coach-empty-inline">
-          <h2>Aún no tienes atletas</h2>
-          <p>Invita a tu primer atleta para empezar a trabajar juntos.</p>
+          <h2>Aún no tienes {who.many}</h2>
+          <p>Invita a tu primer {who.one} para empezar a trabajar juntos.</p>
         </section>
       ) : weekView ? (
         <RosterWeek clients={rows.map((r) => r.link)} href={(linkId) => href(linkId)} />
@@ -255,36 +268,38 @@ function Clients() {
         <>
           {/* The tiles hold their place while the status loads: the list below does not drop. */}
           {
-            <ul className="roster-glance" aria-label="Resumen de atletas" aria-busy={!ready}>
-              {GLANCE.map(({ filter: value, title, caption, icon: Icon }) => {
-                const f = FILTERS.find((x) => x.value === value) ?? ALL;
-                const n = rows.filter(f.matches).length;
-                const on = filter.value === value;
-                return (
-                  <li key={value}>
-                    <button
-                      type="button"
-                      className="roster-tile"
-                      aria-pressed={on}
-                      data-zero={n === 0 || undefined}
-                      disabled={!ready}
-                      onClick={() => update('filtro', on ? '' : value)}
-                    >
-                      <span className="roster-tile-head">
-                        <Icon size={15} aria-hidden /> {title}
-                      </span>
-                      <strong>{ready ? n : '–'}</strong>
-                      <small>{on ? 'Mostrando solo estos · quitar' : caption}</small>
-                    </button>
-                  </li>
-                );
-              })}
+            <ul className="roster-glance" aria-label={`Resumen de ${who.many}`} aria-busy={!ready}>
+              {GLANCE.filter((g) => showsTraining || g.filter !== 'nextWeek').map(
+                ({ filter: value, title, caption, icon: Icon }) => {
+                  const f = FILTERS.find((x) => x.value === value) ?? ALL;
+                  const n = rows.filter(f.matches).length;
+                  const on = filter.value === value;
+                  return (
+                    <li key={value}>
+                      <button
+                        type="button"
+                        className="roster-tile"
+                        aria-pressed={on}
+                        data-zero={n === 0 || undefined}
+                        disabled={!ready}
+                        onClick={() => update('filtro', on ? '' : value)}
+                      >
+                        <span className="roster-tile-head">
+                          <Icon size={15} aria-hidden /> {title}
+                        </span>
+                        <strong>{ready ? n : '–'}</strong>
+                        <small>{on ? 'Mostrando solo estos · quitar' : caption}</small>
+                      </button>
+                    </li>
+                  );
+                },
+              )}
             </ul>
           }
           <div className="coach-list-controls coach-roster-toolbar">
             <label className="coach-search">
               <Search size={18} aria-hidden />
-              <span className="sr-only">Buscar atleta</span>
+              <span className="sr-only">Buscar {who.one}</span>
               <input
                 type="search"
                 placeholder="Buscar por nombre"
@@ -295,7 +310,8 @@ function Clients() {
             <label className="coach-sort">
               <span>Mostrar</span>
               <select
-                aria-label="Filtrar atletas"
+                aria-label={`Filtrar ${who.many}`}
+                data-tour="roster-filter"
                 value={filter.value}
                 onChange={(e) => update('filtro', e.target.value)}
               >
@@ -339,13 +355,13 @@ function Clients() {
             <p role="status">
               {status.isPending
                 ? 'Cargando seguimiento…'
-                : 'El seguimiento de algunos atletas no está disponible.'}
+                : `El seguimiento de algunos ${who.many} no está disponible.`}
             </p>
           )}
           {filter.value === 'noProgram' && (
             <p className="coach-description">
-              Atletas con servicio de entrenamiento acordado, permiso para pautarlo y sin programa
-              activo.
+              {who.Many} con servicio de entrenamiento acordado, permiso para pautarlo y sin
+              programa activo.
             </p>
           )}
           {!ready && STATE_FILTERS.includes(filter) ? (
@@ -356,13 +372,13 @@ function Clients() {
                 className="coach-text-button"
                 onClick={() => update('filtro', '')}
               >
-                ver todos los atletas
+                ver todos los {who.many}
               </button>
               .
             </p>
           ) : visible.length === 0 ? (
             <div className="card coach-empty-inline">
-              <h2>No hay atletas con estos filtros</h2>
+              <h2>No hay {who.many} con estos filtros</h2>
               <button type="button" className="btn btn-secondary" onClick={clear}>
                 Limpiar filtros
               </button>
@@ -371,16 +387,16 @@ function Clients() {
             <>
               <p className="coach-list-count" role="status">
                 {visible.length === rows.length
-                  ? `${rows.length} atletas`
-                  : `${visible.length} de ${rows.length} atletas`}
+                  ? `${rows.length} ${who.many}`
+                  : `${visible.length} de ${rows.length} ${who.many}`}
               </p>
               <div className="card coach-table-wrap coach-roster-wrap">
                 <table className="coach-table coach-roster-table">
-                  <caption className="sr-only">Seguimiento de atletas</caption>
+                  <caption className="sr-only">Seguimiento de {who.many}</caption>
                   <thead>
                     <tr>
-                      {column('name', 'Atleta')}
-                      {column('week', 'Semana siguiente')}
+                      {column('name', `${who.One}`)}
+                      {showsTraining && column('week', 'Semana siguiente')}
                       {column('activity', 'Último registro')}
                       {column('weight', 'Peso · 3 sem.')}
                       {column('checkin', 'Último seguimiento')}
@@ -398,9 +414,11 @@ function Clients() {
                             </Link>
                           </div>
                         </td>
-                        <td>
-                          <WeekStatus row={row} />
-                        </td>
+                        {showsTraining && (
+                          <td>
+                            <WeekStatus row={row} />
+                          </td>
+                        )}
                         <td>
                           <Link
                             className="roster-register"
@@ -471,7 +489,7 @@ function FormerClients() {
   return (
     <details className="coach-former">
       <summary>
-        Antiguos atletas <span>{former.data.length}</span>
+        Antiguos {who.many} <span>{former.data.length}</span>
       </summary>
       <ul>
         {former.data.map((f) => (

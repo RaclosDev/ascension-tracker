@@ -48,7 +48,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     title: 'Encuentra a quien necesita seguimiento',
     body: 'El filtro y el orden por prioridad te ayudan a revisar tu cartera. Cada fila muestra la semana siguiente, el último registro y el siguiente paso con ese atleta.',
     path: '/entrenador/atletas',
-    target: '[aria-label="Filtrar atletas"]',
+    target: '[data-tour="roster-filter"]',
   },
   {
     id: 'open-client',

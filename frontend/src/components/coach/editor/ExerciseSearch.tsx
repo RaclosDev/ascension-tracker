@@ -1,3 +1,4 @@
+import { competitionLiftOf } from '@/lib/powerlifting';
 import '../../../styles/exercise-search.css';
 import { useContext, useMemo, useRef, useState } from 'react';
 import { Dumbbell, Plus, Search, Star } from 'lucide-react';
@@ -11,6 +12,7 @@ import { defaultItem, useLibraryItems, useSaveLibraryItem } from '@/lib/coach/li
 import { apiErrorMessage } from '@/lib/coach/api';
 import { AthleteAvoided } from './prescribing';
 import { Select } from '@/components/ui/select';
+import { who } from '@/lib/coach/who';
 
 const EQUIPMENT_LABEL: Record<string, string> = { maquina: 'máquina' };
 const equipmentLabel = (value: string) => {
@@ -65,6 +67,10 @@ export function ExerciseSearch({
     .sort(
       (a, b) =>
         Number(!!itemFor(b.id)?.favorite) - Number(!!itemFor(a.id)?.favorite) ||
+        // "sentadilla" means the competition squat before any machine that shares the word.
+        (words.length > 0
+          ? Number(!!competitionLiftOf(b.id)) - Number(!!competitionLiftOf(a.id))
+          : 0) ||
         (itemFor(b.id)?.lastUsed ?? '').localeCompare(itemFor(a.id)?.lastUsed ?? ''),
     )
     .slice(0, limit);
@@ -169,7 +175,7 @@ export function ExerciseSearch({
                   {ex.name}
                   <small id={`exs-meta-${ex.id}`} data-vetoed={vetoed || undefined}>
                     {vetoed
-                      ? 'Vetado para este atleta'
+                      ? `Vetado para este ${who.one}`
                       : `${equipmentLabel(ex.equipment)}${ex.custom ? ' · propio' : ''}`}
                   </small>
                 </span>

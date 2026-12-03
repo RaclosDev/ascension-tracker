@@ -28,6 +28,7 @@ import { confirmAction } from '@/lib/confirmation';
 import { SectionSkeleton } from './SectionSkeleton';
 import { usePrescribing } from './editor/prescribing';
 import '../../styles/coach-block.css';
+import { who } from '@/lib/coach/who';
 
 const day = (iso: string, pattern = 'd MMM') => format(parseISO(iso), pattern, { locale: es });
 const span = (week: string) =>
@@ -54,12 +55,12 @@ const BLOCK_STEPS = (
       repítela en las siguientes para no empezar de cero.
     </li>
     <li>
-      <strong>Publica.</strong> El atleta solo ve las semanas publicadas; desde aquí publicas de una
-      vez todas las que estén completas.
+      <strong>Publica.</strong> El {who.one} solo ve las semanas publicadas; desde aquí publicas de
+      una vez todas las que estén completas.
     </li>
     <li>
       <strong>Cierra.</strong> «Series por músculo» suma las series de cada grupo muscular semana a
-      semana, y en la última el seguimiento del atleta añade dos preguntas de fin de bloque.
+      semana, y en la última el seguimiento del {who.one} añade dos preguntas de fin de bloque.
     </li>
   </ol>
 );
@@ -417,7 +418,7 @@ export function BlockView({ link, lead, onOpenWeek }: Props) {
             saveProgram.mutate(blockProgram(name.trim(), whole.data.weeks), {
               onSuccess: () => {
                 toast.success(
-                  'Guardado en Biblioteca › Bloques. Desde allí puedes aplicarlo a otro atleta.',
+                  `Guardado en Biblioteca › Bloques. Desde allí puedes aplicarlo a otro ${who.one}.`,
                 );
                 setPanel(null);
               },
@@ -449,7 +450,7 @@ export function BlockView({ link, lead, onOpenWeek }: Props) {
                 )}`}
             </strong>
             , como programa, sin notas privadas ni datos de {personName(link.client)}. Lo
-            encontrarás en Biblioteca › Bloques para aplicarlo a otros atletas.
+            encontrarás en Biblioteca › Bloques para aplicarlo a otros {who.many}.
           </p>
           <div className="block-panel-actions">
             <button
@@ -646,7 +647,8 @@ export function BlockView({ link, lead, onOpenWeek }: Props) {
                             {other.publishedVersion != null && count > 0 && (
                               <small>
                                 {' '}
-                                · ya publicada: el atleta no verá el cambio hasta que la publiques
+                                · ya publicada: el {who.one} no verá el cambio hasta que la
+                                publiques
                               </small>
                             )}
                             {other.linkedFrom && (

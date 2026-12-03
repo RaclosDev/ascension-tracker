@@ -25,6 +25,7 @@ import {
   DialogFooter,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { who } from '@/lib/coach/who';
 
 const LEVEL_TEXT = { RED: 'Atención', AMBER: 'Vigilar', GREEN: 'Al día', GREY: 'Sin valorar' };
 const CHECKIN_TEXT = { SENT: 'Por responder', REPLIED: 'Respondido', MISSING: 'Sin enviar' };
@@ -64,12 +65,12 @@ export function RosterWeek({
   };
 
   return (
-    <section className="roster-week" aria-label="Revisión de la semana">
-      <div className="roster-week-bar">
-        <div className="roster-week-nav">
+    <section className="roster-review" aria-label="Revisión de la semana">
+      <div className="roster-review-bar">
+        <div className="roster-review-nav">
           <button
             type="button"
-            className="btn btn-secondary roster-week-step"
+            className="btn btn-secondary roster-review-step"
             aria-label="Semana anterior"
             disabled={!week}
             onClick={() => week && setStart(shiftWeek(week.start, -1))}
@@ -79,7 +80,7 @@ export function RosterWeek({
           <strong>{week ? `Semana del ${range(week.start)}` : 'Semana'}</strong>
           <button
             type="button"
-            className="btn btn-secondary roster-week-step"
+            className="btn btn-secondary roster-review-step"
             aria-label="Semana siguiente"
             disabled={!week || week.start >= current}
             onClick={() => week && setStart(shiftWeek(week.start, 1))}
@@ -103,8 +104,8 @@ export function RosterWeek({
         <QueryErrorNotice retry={() => void review.refetch()} pending={review.isFetching} />
       ) : (
         <div className="card coach-table-wrap">
-          <table className="coach-table roster-week-table">
-            <caption className="sr-only">Semana de cada atleta, de peor a mejor</caption>
+          <table className="coach-table roster-review-table">
+            <caption className="sr-only">Semana de cada {who.one}, de peor a mejor</caption>
             <thead>
               <tr>
                 <th scope="col">{term.One}</th>
@@ -127,7 +128,7 @@ export function RosterWeek({
                     <td>
                       <div className="coach-client-identity">
                         <span
-                          className="roster-week-dot"
+                          className="roster-review-dot"
                           data-level={row.level}
                           title={LEVEL_TEXT[row.level]}
                         />
@@ -137,15 +138,9 @@ export function RosterWeek({
                         </Link>
                       </div>
                     </td>
-                    <td className="roster-week-why">
+                    <td className="roster-review-why">
                       <span className="sr-only">{LEVEL_TEXT[row.level]}: </span>
-                      {row.paused
-                        ? 'En pausa'
-                        : row.starting
-                          ? 'Empieza esta semana'
-                          : row.signals.length === 0
-                            ? 'Todo en orden'
-                            : row.signals.map(reasonText).join(' · ')}
+                      {whyText(row)}
                     </td>
                     {shows.weight && <td>{weightCell(row)}</td>}
                     {shows.steps && <td>{stepsCell(row)}</td>}
@@ -160,7 +155,7 @@ export function RosterWeek({
                     )}
                     {shows.food && <td>{foodCell(row, week!.days)}</td>}
                     <td>{row.checkin ? CHECKIN_TEXT[row.checkin] : '—'}</td>
-                    <td className="roster-week-contact">
+                    <td className="roster-review-contact">
                       <button
                         type="button"
                         className="btn btn-secondary btn-sm"
@@ -181,6 +176,42 @@ export function RosterWeek({
           </table>
         </div>
       )}
+      {!review.isPending && !review.isError && (
+        // Narrow screens: one card per person, the reason under the name and the button beside it.
+        <ul className="card coach-cards roster-review-cards">
+          {rows.map((row) => {
+            const client = byId.get(row.linkId)!;
+            return (
+              <li key={row.linkId} data-level={row.level}>
+                <div className="roster-review-card">
+                  <span
+                    className="roster-review-dot"
+                    data-level={row.level}
+                    title={LEVEL_TEXT[row.level]}
+                  />
+                  <div>
+                    <Link className="coach-row-link" to={href(row.linkId)}>
+                      {personName(client.client)}
+                    </Link>
+                    <p className="roster-review-why">
+                      <span className="sr-only">{LEVEL_TEXT[row.level]}: </span>
+                      {whyText(row)}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    aria-label={`Escribir a ${personName(client.client)}`}
+                    onClick={() => setWriting({ row, client })}
+                  >
+                    <MessageCircle size={15} aria-hidden />
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
       {writing && (
         <WriteDialog
           key={writing.row.linkId}
@@ -191,6 +222,12 @@ export function RosterWeek({
       )}
     </section>
   );
+}
+
+function whyText(row: ReviewRow) {
+  if (row.paused) return 'En pausa';
+  if (row.starting) return 'Empieza esta semana';
+  return row.signals.length === 0 ? 'Todo en orden' : row.signals.map(reasonText).join(' · ');
 }
 
 function weightCell(row: ReviewRow) {
@@ -247,7 +284,7 @@ function WriteDialog({
         <DialogDescription>
           Se abre WhatsApp con este mensaje. Cámbialo a tu manera antes de enviarlo.
         </DialogDescription>
-        <label className="roster-week-field">
+        <label className="roster-review-field">
           <span>Mensaje</span>
           <textarea
             className="form-input"
@@ -256,7 +293,7 @@ function WriteDialog({
             onChange={(e) => setText(e.target.value)}
           />
         </label>
-        <label className="roster-week-field">
+        <label className="roster-review-field">
           <span>Teléfono (opcional)</span>
           <input
             className="form-input"

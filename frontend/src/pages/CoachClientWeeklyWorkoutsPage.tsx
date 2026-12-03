@@ -12,6 +12,7 @@ import { QueryErrorNotice } from '../components/QueryErrorNotice';
 import { useCoachClient } from '../lib/coach/api';
 import { CoachWeekNavigation } from '../components/coach/CoachWeekCalendar';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
+import { who } from '@/lib/coach/who';
 
 const ClientTraining = lazyWithRetry(() => import('../components/coach/ClientTraining'));
 
@@ -40,7 +41,7 @@ function WeeklyWorkoutsPage() {
     <>
       {client.isPending ? (
         <p role="status" className="state-loading">
-          Cargando atleta…
+          Cargando {who.one}…
         </p>
       ) : client.isError || !link ? (
         <QueryErrorNotice retry={() => void client.refetch()} pending={client.isFetching} />
@@ -53,7 +54,7 @@ function WeeklyWorkoutsPage() {
           }
         >
           {!link.permissions.training || link.setup?.services.training === false ? (
-            <p>No tienes acceso a los entrenamientos de este atleta.</p>
+            <p>No tienes acceso a los entrenamientos de este {who.one}.</p>
           ) : workoutId ? (
             <WeeklyWorkoutDetail linkId={linkId} workoutId={workoutId} client={link.client} />
           ) : (

@@ -16,6 +16,7 @@ import {
   type CoachClient,
   type CoachPermissions,
 } from '../../lib/coach/api';
+import { who } from '@/lib/coach/who';
 
 const TABS = [
   ['objetivo', 'Objetivo y servicios'],
@@ -87,10 +88,10 @@ export function ClientManagement({ link }: { link: CoachClient }) {
         )}
         {tab === 'acceso' && (
           <section className="card">
-            <h2>Permisos del atleta</h2>
+            <h2>Permisos del {who.one}</h2>
             <p className="coach-description">
-              El atleta controla estos permisos desde sus ajustes. Indican a qué puedes acceder; no
-              definen los servicios que habéis acordado.
+              El {who.one} controla estos permisos desde sus ajustes. Indican a qué puedes acceder;
+              no definen los servicios que habéis acordado.
             </p>
             <dl className="coach-facts">
               {(Object.keys(PERMISSION_LABELS) as (keyof CoachPermissions)[]).map((scope) => (
@@ -123,7 +124,7 @@ export function ClientManagement({ link }: { link: CoachClient }) {
                   <dd>{link.client.email}</dd>
                 </div>
                 <div>
-                  <dt>Atleta desde</dt>
+                  <dt>{who.One} desde</dt>
                   <dd>{formatCoachDate(link.since)}</dd>
                 </div>
               </dl>
@@ -131,8 +132,8 @@ export function ClientManagement({ link }: { link: CoachClient }) {
             <section className="card coach-end-section">
               <h2>Terminar relación</h2>
               <p className="coach-description">
-                Dejarás de acceder a sus datos. El atleta conserva sus registros y los programas que
-                ya tiene asignados.
+                Dejarás de acceder a sus datos. El {who.one} conserva sus registros y los programas
+                que ya tiene asignados.
               </p>
               <button
                 type="button"
@@ -141,7 +142,7 @@ export function ClientManagement({ link }: { link: CoachClient }) {
                 onClick={async () => {
                   if (
                     !(await confirmAction({
-                      title: 'Terminar relación con el atleta',
+                      title: `Terminar relación con el ${who.one}`,
                       description: `¿Terminar la relación con ${personName(link.client)}? Dejarás de ver sus datos.`,
                       confirmLabel: 'Terminar relación',
                       destructive: true,

@@ -35,6 +35,7 @@ import {
   PROGRAM_DRAG_TYPE,
   ProgramExercisePanel,
 } from '../components/coach/editor/ProgramExercisePanel';
+import { who } from '@/lib/coach/who';
 
 const NEW_ID = 'nuevo';
 
@@ -216,7 +217,7 @@ export function ProgramEditor({
         <div className="flex items-center gap-3 min-w-0">
           <Link
             to={publication?.returnTo ?? library}
-            aria-label={publication ? 'Volver al atleta' : 'Volver a la biblioteca'}
+            aria-label={publication ? `Volver al ${who.one}` : 'Volver a la biblioteca'}
             className="btn btn-secondary"
             onClick={async (e) => {
               if (!dirty) return;
@@ -284,8 +285,8 @@ export function ProgramEditor({
           {initial.status === 'READY'
             ? 'Versión guardada: lista para asignar.'
             : 'Borrador de biblioteca.'}{' '}
-          Guardar aquí no cambia los programas que ya tienen tus atletas. La asignación se publica
-          desde cada ficha.
+          Guardar aquí no cambia los programas que ya tienen tus {who.many}. La asignación se
+          publica desde cada ficha.
         </p>
       )}
       {draft.notice && (
@@ -384,7 +385,7 @@ export function ProgramEditor({
             </label>
             <label className="flex flex-col gap-1 sm:col-span-2">
               <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-                Notas para el atleta
+                Notas para el {who.one}
               </span>
               <textarea
                 className={inputClass}

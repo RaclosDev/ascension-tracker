@@ -83,6 +83,7 @@ public class CoachWeekReviewService {
         List<Row> rows = facts(coachId, monday, lastDay).stream()
                 .map(f -> row(f, from, lastDay, days, today))
                 .sorted(Comparator.comparing((Row r) -> r.level().ordinal()).reversed()
+                        .thenComparing(r -> r.signals().stream().anyMatch(s -> s.reason() == Reason.NOT_LOGGING) ? 0 : 1)
                         .thenComparing(r -> -r.signals().size()))
                 .toList();
         return new Week(monday, days, rows);
@@ -92,7 +93,7 @@ public class CoachWeekReviewService {
         return jdbc.query("""
                 SELECT cc.id, u.email, cc.followup_paused,
                        (GREATEST(cc.created_at, cc.setup_started_at, cc.followup_started_at) AT TIME ZONE cc.review_zone)::date AS since,
-                       cc.can_view_training AS view_training,
+                       cc.can_view_training AND COALESCE(cc.coaching_setup #>> '{services,training}', 'true') <> 'false' AS view_training,
                        cc.can_view_nutrition AND COALESCE(cc.coaching_setup #>> '{services,nutrition}', 'false') = 'true' AS view_nutrition,
                        cc.can_view_body AS view_body,
                        CASE WHEN cc.can_view_body THEN (SELECT AVG(w.weight) FROM weight_entries w
@@ -152,7 +153,8 @@ public class CoachWeekReviewService {
             Double change = f.weight() == null || f.previousWeight() == null ? null : round(f.weight() - f.previousWeight(), 1);
             Double percent = change == null ? null : round((f.weight() - f.previousWeight()) / f.previousWeight() * 100, 2);
             weight = new Weight(round(f.weight(), 1), round(f.previousWeight(), 1), change, percent, f.weightDays());
-            weightSignal(f, percent).ifPresent(signals::add);
+            // Half a week of weigh-ins against a full one is noise: the weight is judged once the week is over.
+            if (days == 7) weightSignal(f, percent).ifPresent(signals::add);
         }
 
         Steps steps = null;
@@ -206,7 +208,9 @@ public class CoachWeekReviewService {
             signals.add(new Signal(Reason.CHECKIN_MISSING, Level.AMBER, 1));
         }
 
-        signals.sort(Comparator.comparing((Signal s) -> s.level().ordinal()).reversed());
+        // Worst first; at the same level, someone who stopped logging comes before any figure.
+        signals.sort(Comparator.comparing((Signal s) -> s.level().ordinal()).reversed()
+                .thenComparing(s -> s.reason() == Reason.NOT_LOGGING ? 0 : 1));
         Level level = f.paused() || starting ? Level.GREY
                 : signals.stream().map(Signal::level).max(Comparator.naturalOrder()).orElse(Level.GREEN);
         return new Row(f.linkId(), level, f.paused() || starting ? List.of() : signals, f.paused(), starting,

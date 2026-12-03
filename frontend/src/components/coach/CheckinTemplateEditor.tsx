@@ -8,6 +8,7 @@ import {
   useResetClientCheckinTemplate,
 } from '../../lib/coach/checkins';
 import { QueryErrorNotice } from '../QueryErrorNotice';
+import { who } from '@/lib/coach/who';
 
 const MAX_QUESTIONS = 10;
 const MAX_LENGTH = 200;
@@ -23,12 +24,12 @@ export function CheckinTemplateEditor({ linkId }: { linkId?: string }) {
       </h2>
       <p className="mb-3" style={{ color: 'var(--text-secondary)' }}>
         {linkId ? (
-          'Personaliza las preguntas para este atleta. Los seguimientos ya enviados conservan sus preguntas originales.'
+          `Personaliza las preguntas para este ${who.one}. Los seguimientos ya enviados conservan sus preguntas originales.`
         ) : (
           <>
-            Sin personalizar, se añaden preguntas según el servicio de cada atleta. Si guardas estas
-            preguntas, serán comunes a todos. Las valoraciones de cumplimiento se piden solo para
-            los servicios acordados; los seguimientos anteriores conservan sus preguntas.
+            Sin personalizar, se añaden preguntas según el servicio de cada {who.one}. Si guardas
+            estas preguntas, serán comunes a todos. Las valoraciones de cumplimiento se piden solo
+            para los servicios acordados; los seguimientos anteriores conservan sus preguntas.
           </>
         )}
       </p>

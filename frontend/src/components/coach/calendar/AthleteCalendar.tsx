@@ -7,6 +7,7 @@ import type { CalendarDay, CalendarWeek } from '@/lib/coach/calendar';
 import { WEEKDAY_LABELS } from '@/lib/coach/coachPrograms';
 import '../../../styles/coach-calendar.css';
 import { esNumber, formatNumber } from '../../../utils/formatNumber';
+import { who } from '@/lib/coach/who';
 
 export interface DropProps {
   'data-drop'?: string;
@@ -76,7 +77,7 @@ export function AthleteCalendar({
   editable?: boolean;
 }) {
   return (
-    <div className="cal" role="group" aria-label="Calendario del atleta" aria-busy={loading}>
+    <div className="cal" role="group" aria-label={`Calendario del ${who.one}`} aria-busy={loading}>
       <div className="cal-head" aria-hidden>
         <span />
         {WEEKDAY_LABELS.map((weekday) => (

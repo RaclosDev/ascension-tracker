@@ -123,10 +123,18 @@ export function contactMessage(name: string, signal: ReviewSignal | undefined): 
       return `${hi}, esta semana vas por debajo del objetivo de pasos. ¿Probamos con un paseo corto después de comer?`;
     case 'CHECKIN_MISSING':
       return `${hi}, me falta tu seguimiento de esta semana. Cuando puedas, rellénalo en la app y lo reviso.`;
+    case 'KCAL_OFF':
+      return signal.value < 0
+        ? `${hi}, esta semana has comido un ${Math.abs(signal.value)} % por debajo de lo pautado. ¿Te cuesta llegar o te sobra comida en algún plato? Lo ajustamos.`
+        : `${hi}, esta semana has comido un ${signal.value} % por encima de lo pautado. ¿Hay algún momento del día que se te hace cuesta arriba? Lo vemos.`;
+    case 'WEIGHT_UP':
+      return `${hi}, esta semana el peso se ha movido en la dirección contraria. Es normal tener semanas así: cuéntame cómo ha ido y ajustamos lo que haga falta.`;
+    case 'WEIGHT_FLAT':
+      return `${hi}, el peso se ha quedado igual esta semana. Antes de cambiar nada, cuéntame cómo has ido con la pauta y los pasos.`;
+    case 'WEIGHT_TOO_FAST':
+      return `${hi}, esta semana el peso ha cambiado más rápido de lo que buscamos. ¿Cómo te encuentras de energía? Puede que toque subir un poco la comida.`;
     case undefined:
       return `${hi}, buena semana. ¡Sigue así!`;
-    default:
-      return `${hi}, he revisado tu semana y quiero comentarte un par de cosas. ¿Tienes un momento?`;
   }
 }
 

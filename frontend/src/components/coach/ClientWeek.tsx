@@ -24,6 +24,7 @@ import { BlockView } from './BlockView';
 import { AthleteAvoided, AthleteEffort, AthleteMaxes } from './editor/prescribing';
 import { usePowerProfile } from '@/lib/coach/powerlifting';
 import { DatePicker } from '@/components/ui/date-picker';
+import { who } from '@/lib/coach/who';
 
 const NONE: AvoidedExercise[] = [];
 const NO_MAXES = {};
@@ -225,7 +226,7 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
       </div>
       {view === 'review' && (
         <Link className="week-toolbar-link" to={recordHref('registro')}>
-          Ver lo que registró el atleta →
+          Ver lo que registró el {who.one} →
         </Link>
       )}
     </div>

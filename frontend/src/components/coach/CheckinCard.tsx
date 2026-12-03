@@ -2,6 +2,7 @@ import { formatCoachDate } from '../../lib/coach/api';
 import { SCORE_KEYS, SCORE_LABELS, type Checkin } from '../../lib/coach/checkins';
 import '../../styles/coach-athlete.css';
 import { esNumber } from '../../utils/formatNumber';
+import { who } from '@/lib/coach/who';
 
 const muted = { color: 'var(--text-secondary)' };
 const kg = esNumber(1);
@@ -96,7 +97,7 @@ export function CheckinCard({ checkin }: { checkin: Checkin }) {
                 .map((update, i) => (
                   <li key={`${update.createdAt}:${i}`} className="checkin-message rounded-lg p-3">
                     <p className="text-xs" style={muted}>
-                      {update.role === 'CLIENT' ? 'Atleta' : 'Entrenador'} ·{' '}
+                      {update.role === 'CLIENT' ? `${who.One}` : 'Entrenador'} ·{' '}
                       <time dateTime={update.createdAt}>
                         {dateTime.format(new Date(update.createdAt))}
                       </time>

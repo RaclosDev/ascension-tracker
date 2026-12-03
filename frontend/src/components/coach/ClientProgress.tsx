@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Apple, Footprints, Scale } from 'lucide-react';
 import { type CoachClient } from '../../lib/coach/api';
 import { CoachTracking } from './CoachTracking';
+import { who } from '@/lib/coach/who';
 
 type Metric = 'peso' | 'pasos' | 'kcal';
 const STORAGE_KEY = 'ascension.coach.trackingMetrics';
@@ -61,7 +62,7 @@ export default function ClientProgress({
       <section className="card">
         <h2>Sin registros compartidos</h2>
         <p className="coach-description">
-          Tu atleta no comparte peso, pasos ni nutrición. Lo demás está en Métricas.
+          Tu {who.one} no comparte peso, pasos ni nutrición. Lo demás está en Métricas.
         </p>
       </section>
     );

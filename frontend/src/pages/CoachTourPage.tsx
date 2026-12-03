@@ -5,6 +5,7 @@ import { CoachPageHeader, CoachWorkspace } from '../components/coach/CoachWorksp
 import { COACH_TOUR_STEPS, TOUR_ROUTES, type TourRoute } from '../components/coach/tour/steps';
 import { readTourProgress, saveTourProgress } from '../components/coach/tour/progress';
 import '../styles/coach-tour.css';
+import { who } from '@/lib/coach/who';
 
 export default function CoachTourPage() {
   const { user } = useAuth();
@@ -27,12 +28,12 @@ export default function CoachTourPage() {
       <section className="card coach-tour-intro">
         <h2>Del feedback a la siguiente semana</h2>
         <p>
-          Abre Atletas, entra en el perfil de Lucía y aprende a revisar su semana, copiar
+          Abre {who.Many}, entra en el perfil de Lucía y aprende a revisar su semana, copiar
           entrenamientos, ajustar la pauta y comprobar cómo la verá.
         </p>
         <p>
-          El recorrido usa datos de ejemplo. Puedes seguirlo aunque todavía no tengas atletas, salir
-          en cualquier momento y retomarlo después.
+          El recorrido usa datos de ejemplo. Puedes seguirlo aunque todavía no tengas {who.many},
+          salir en cualquier momento y retomarlo después.
         </p>
         <div className="coach-tour-actions">
           {progress?.status === 'started' && progress.step > 0 && (

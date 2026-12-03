@@ -27,6 +27,7 @@ import {
 } from '../../lib/coach/api';
 import { Select } from '@/components/ui/select';
 import { useClientTerm } from '@/lib/coach/terms';
+import { who } from '@/lib/coach/who';
 
 export function InviteDialog({
   open,
@@ -42,8 +43,8 @@ export function InviteDialog({
         <DialogHeader>
           <DialogTitle>Invitar {term.one}</DialogTitle>
           <DialogDescription>
-            Cada enlace sirve para un atleta y caduca a los 7 días. Solo se muestra una vez: cópialo
-            o compártelo. Ábrelo con la cuenta de tu atleta, no con la tuya.
+            Cada enlace sirve para un {who.one} y caduca a los 7 días. Solo se muestra una vez:
+            cópialo o compártelo. Ábrelo con la cuenta de tu {who.one}, no con la tuya.
           </DialogDescription>
         </DialogHeader>
         <InvitationDefaults />
@@ -132,7 +133,7 @@ function InvitationForm({ defaults }: { defaults: ProfessionalSettings }) {
       {!link && (
         <form onSubmit={createLink} className="flex flex-col gap-4">
           <label className="flex flex-col gap-1">
-            <span className="form-label">Nombre del atleta (opcional)</span>
+            <span className="form-label">Nombre del {who.one} (opcional)</span>
             <input
               className="form-input"
               maxLength={80}
@@ -167,7 +168,7 @@ function InvitationForm({ defaults }: { defaults: ProfessionalSettings }) {
           <details className="invite-more">
             <summary>Más opciones</summary>
             <p className="coach-description">
-              Nada de esto es obligatorio: podrás rellenarlo después en los ajustes del atleta.
+              Nada de esto es obligatorio: podrás rellenarlo después en los ajustes del {who.one}.
             </p>
             <CoachSetupFields value={setup} onChange={setSetup} part="objetivo" />
             <fieldset className="flex flex-col gap-2">
@@ -185,7 +186,7 @@ function InvitationForm({ defaults }: { defaults: ProfessionalSettings }) {
                 </label>
               ))}
               <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-                Le llegará marcado; tu atleta decide al aceptar.
+                Le llegará marcado; tu {who.one} decide al aceptar.
               </span>
             </fieldset>
             <fieldset className="flex flex-col gap-2">
@@ -197,7 +198,7 @@ function InvitationForm({ defaults }: { defaults: ProfessionalSettings }) {
                   checked={!fillIn}
                   onChange={() => setFillIn(false)}
                 />
-                <span className="text-foreground">Mi atleta, al registrarse</span>
+                <span className="text-foreground">Mi {who.one}, al registrarse</span>
               </label>
               <label className="flex items-center gap-3 cursor-pointer">
                 <input
@@ -231,7 +232,7 @@ function InvitationForm({ defaults }: { defaults: ProfessionalSettings }) {
             <h3>Invitación preparada</h3>
             <p className="coach-description">
               Copia o comparte el enlace antes de cerrar (si lo pierdes, crea uno nuevo desde
-              Invitaciones pendientes). Cuando el atleta lo acepte, aparecerá en tu cartera para
+              Invitaciones pendientes). Cuando el {who.one} lo acepte, aparecerá en tu cartera para
               revisar sus datos y preparar el primer plan.
             </p>
           </div>
@@ -254,7 +255,7 @@ function InvitationForm({ defaults }: { defaults: ProfessionalSettings }) {
           </div>
           <div>
             <button type="button" className="btn btn-secondary" onClick={() => setLink(null)}>
-              Invitar a otro atleta
+              Invitar a otro {who.one}
             </button>
           </div>
         </section>
@@ -303,14 +304,14 @@ export function PendingInvitations() {
               <button
                 type="button"
                 className="coach-pending-revoke"
-                aria-label={`Nuevo enlace para ${inv.clientName ?? 'el atleta sin nombre'}`}
+                aria-label={`Nuevo enlace para ${inv.clientName ?? `el ${who.one} sin nombre`}`}
                 title="El enlace solo se muestra al crearlo: si lo perdiste, crea uno nuevo (el anterior deja de funcionar)"
                 disabled={renew.isPending}
                 onClick={async () => {
                   if (
                     !(await confirmAction({
                       title: 'Nuevo enlace de invitación',
-                      description: `El enlace anterior de ${inv.clientName ?? 'este atleta'} dejará de funcionar y tendrás uno nuevo, válido 7 días, con los mismos datos.`,
+                      description: `El enlace anterior de ${inv.clientName ?? `este ${who.one}`} dejará de funcionar y tendrás uno nuevo, válido 7 días, con los mismos datos.`,
                       confirmLabel: 'Crear enlace nuevo',
                       destructive: false,
                     }))
@@ -331,13 +332,13 @@ export function PendingInvitations() {
               <button
                 type="button"
                 className="coach-pending-revoke"
-                aria-label={`Revocar la invitación de ${inv.clientName ?? 'atleta sin nombre'}`}
+                aria-label={`Revocar la invitación de ${inv.clientName ?? `${who.one} sin nombre`}`}
                 disabled={revoke.isPending}
                 onClick={async () => {
                   if (
                     !(await confirmAction({
                       title: 'Revocar invitación',
-                      description: `El enlace de ${inv.clientName ?? 'este atleta'} dejará de funcionar. Para invitarle de nuevo tendrás que crear otro.`,
+                      description: `El enlace de ${inv.clientName ?? `este ${who.one}`} dejará de funcionar. Para invitarle de nuevo tendrás que crear otro.`,
                       confirmLabel: 'Revocar invitación',
                       destructive: true,
                     }))

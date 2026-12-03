@@ -108,6 +108,25 @@ class CoachWeekReviewIntegrationTest {
     }
 
     @Test
+    void trainingWithoutTheServiceIsNotCountedAndHalfAWeekOfWeighInsIsNotJudged() throws Exception {
+        String coach = coach();
+        String client = user();
+        String linkId = accept(client, invite(coach), "{\"training\":true,\"nutrition\":false,\"body\":true}");
+        startedLongAgo(linkId, "{\"reviewed\":false,\"goalWeight\":60,"
+                + "\"services\":{\"nutrition\":false,\"training\":false,\"progress\":true}}");
+        LocalDate monday = AppClock.today().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        for (int day = 1; day <= 7; day++) {
+            weights.saveEntry(client, WeightEntryDTO.builder().date(monday.minusDays(day)).weight(80.0).build());
+        }
+        weights.saveEntry(client, WeightEntryDTO.builder().date(monday).weight(80.0).build());
+
+        mvc.perform(as(get("/api/coach/clients/week").param("start", monday.toString()), coach))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rows[0].training").doesNotExist())
+                .andExpect(jsonPath("$.rows[0].signals[?(@.reason == 'WEIGHT_FLAT')]").isEmpty());
+    }
+
+    @Test
     void theCoachKeepsAPhoneAndNotesWhenTheyWroteOnlyForTheirOwnClients() throws Exception {
         String coach = coach();
         String other = coach();

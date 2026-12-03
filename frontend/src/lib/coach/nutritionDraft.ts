@@ -103,6 +103,32 @@ export const parseDay = (value: Record<keyof DayGrams, string>): DayGrams | null
   return { protein: values[0], carbs: values[1], fat: values[2] };
 };
 
+/** Names a meal gets by its place in the day, so the coach only types one when it is different. */
+const MEAL_NAMES = ['Desayuno', 'Media mañana', 'Comida', 'Merienda', 'Cena', 'Recena'];
+export const defaultMealName = (index: number) => MEAL_NAMES[index] ?? `Comida ${index + 1}`;
+const mealName = (draft: NutritionDraft, meal: NutritionDraft['meals'][number]) =>
+  meal.slotName.trim() ||
+  defaultMealName(draft.meals.filter((m) => m.dayType === meal.dayType).indexOf(meal));
+
+/** Why the plan cannot be published yet, in the words of the field to fix; null when it can. */
+export function nutritionProblem(draft: NutritionDraft): string | null {
+  for (const [day, label] of [
+    [draft.training, 'el día de entreno'],
+    [draft.rest, 'el día de descanso'],
+  ] as const) {
+    const empty = NUTRITION_MACROS.find(({ key }) => day[key].trim() === '');
+    if (empty) return `Falta ${empty.label.toLowerCase()} en ${label}.`;
+    if (!parseDay(day)) return `Revisa los gramos de ${label}: números enteros entre 0 y 1000.`;
+  }
+  for (const meal of draft.meals) {
+    const day = meal.dayType === 'TRAINING' ? 'entreno' : 'descanso';
+    if (!meal.recipeId) return `Elige la receta de «${mealName(draft, meal)}» (día de ${day}).`;
+    if (parseServings(meal.servings) === null)
+      return `Las raciones de «${mealName(draft, meal)}» van de 0,25 a 10.`;
+  }
+  return null;
+}
+
 export function nutritionRequest(draft: NutritionDraft): NutritionPlanRequest | null {
   const training = parseDay(draft.training);
   const rest = parseDay(draft.rest);
@@ -110,10 +136,10 @@ export function nutritionRequest(draft: NutritionDraft): NutritionPlanRequest | 
   const meals = [];
   for (const meal of draft.meals) {
     const servings = parseServings(meal.servings);
-    if (!meal.recipeId || !meal.slotName.trim() || servings === null) return null;
+    if (!meal.recipeId || servings === null) return null;
     meals.push({
       dayType: meal.dayType,
-      slotName: meal.slotName.trim(),
+      slotName: mealName(draft, meal),
       recipeId: meal.recipeId,
       servings: Math.round(servings * 100) / 100,
     });
