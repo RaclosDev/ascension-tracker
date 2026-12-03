@@ -201,7 +201,6 @@ function SessionDetail({
           contexts={workout.data?.exercises.map((exercise) => ({
             name: exerciseName(exercise.exerciseId),
             sets: exercise.sets.length,
-            videoSeconds: exercise.videoSeconds,
           }))}
         />
       )}
@@ -220,12 +219,11 @@ export function CommentBox({
   assignmentId: string;
   workoutId: string;
   saved: string | null;
-  contexts?: { name: string; sets: number; videoSeconds?: number | null }[];
+  contexts?: { name: string; sets: number }[];
 }) {
   const [text, setText] = useState(saved ?? '');
   const [context, setContext] = useState('');
   const [setNumber, setSetNumber] = useState('');
-  const [videoTime, setVideoTime] = useState('');
   const save = useSaveComment(linkId, assignmentId);
   const trimmed = text.trim();
 
@@ -245,9 +243,7 @@ export function CommentBox({
     <div className="wr-comment md:col-span-2 flex flex-col gap-2">
       {!!contexts.length && (
         <details>
-          <summary className="cursor-pointer text-sm">
-            Referenciar ejercicio, serie o momento del vídeo
-          </summary>
+          <summary className="cursor-pointer text-sm">Referenciar ejercicio o serie</summary>
           <div className="flex flex-wrap gap-2 mt-2">
             <label className="text-xs">
               Ejercicio
@@ -256,9 +252,6 @@ export function CommentBox({
                 onChange={(event) => {
                   setContext(event.target.value);
                   setSetNumber('');
-                  setVideoTime(
-                    contexts[Number(event.target.value)]?.videoSeconds?.toString() ?? '',
-                  );
                 }}
               >
                 <option value="">Seleccionar</option>
@@ -280,24 +273,13 @@ export function CommentBox({
                 onChange={(event) => setSetNumber(event.target.value)}
               />
             </label>
-            <label className="text-xs">
-              Segundo del vídeo
-              <input
-                className="w-24"
-                type="number"
-                min={0}
-                max={7200}
-                value={videoTime}
-                onChange={(event) => setVideoTime(event.target.value)}
-              />
-            </label>
             <button
               type="button"
               className="btn btn-secondary"
               disabled={context === '' || text.length > 800}
               onClick={() =>
                 setText(
-                  `${text}${text ? '\n' : ''}[${contexts[Number(context)].name}${setNumber ? ` · serie ${setNumber}` : ''}${videoTime ? ` · vídeo, segundo ${videoTime}` : ''}] `,
+                  `${text}${text ? '\n' : ''}[${contexts[Number(context)].name}${setNumber ? ` · serie ${setNumber}` : ''}] `,
                 )
               }
             >

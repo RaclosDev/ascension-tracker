@@ -119,7 +119,6 @@ export default function TrainingSection({
                     contexts={workout.exercises.map((exercise) => ({
                       name: exerciseMap.get(exercise.exerciseId)?.name ?? 'Ejercicio',
                       sets: exercise.sets.length,
-                      videoSeconds: exercise.videoSeconds,
                     }))}
                   />
                 </details>
@@ -182,7 +181,7 @@ function HistoryComment({
 }: {
   linkId: string;
   workoutId: string;
-  contexts: { name: string; sets: number; videoSeconds?: number | null }[];
+  contexts: { name: string; sets: number }[];
 }) {
   const comment = useClientData<{ text: string }>(
     linkId,

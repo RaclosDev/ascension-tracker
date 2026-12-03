@@ -1,5 +1,4 @@
 import { ExerciseActionsMenu } from './ExerciseActionsMenu';
-import { TechniqueVideoEditor } from './TechniqueVideo';
 import React, { useState, useRef, useEffect } from 'react';
 import { Check, ChevronDown, Plus, Timer } from 'lucide-react';
 import { getExerciseMap } from '@/lib/workout/exercises';
@@ -389,7 +388,6 @@ export const ExerciseCard = React.memo(function ExerciseCard({
           </div>
 
           {/* Sets */}
-          <TechniqueVideoEditor exercise={row} />
           <div style={{ padding: '0.25rem 0.5rem 0.75rem' }}>
             <div className="set-grid-header" style={{ gridTemplateColumns: cols }}>
               <span>#</span>

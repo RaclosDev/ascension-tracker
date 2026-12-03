@@ -144,10 +144,6 @@ interface WorkoutState {
   addExercises: (selections: (ExerciseSelection | string)[], history: CompletedWorkout[]) => void;
   removeExercise: (id: string) => void;
   setExerciseNotes: (id: string, notes: string) => void;
-  setExerciseVideo: (
-    id: string,
-    video: Pick<WorkoutExercise, 'videoUrl' | 'videoSet' | 'videoSeconds'>,
-  ) => void;
   moveExercise: (id: string, dir: -1 | 1) => void;
 
   addSet: (exerciseRowId: string, history: CompletedWorkout[]) => void;
@@ -440,9 +436,6 @@ export const useWorkoutStore = create<WorkoutState>()(
         set({
           active: patchActive(get().active, id, (ex) => ({ ...ex, notes })),
         });
-      },
-      setExerciseVideo: (id, video) => {
-        set({ active: patchActive(get().active, id, (exercise) => ({ ...exercise, ...video })) });
       },
 
       updateExerciseVariant: (id, variant) => {
