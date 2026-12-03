@@ -62,7 +62,7 @@ describe('a planned meal can be a loose food in grams, or another option', () =>
     // 80 g of rice is 277 kcal against a 2.230 kcal training day; the alternative does not count.
     const value = draft();
     value.meals = value.meals.slice(0, 1);
-    expect(squareNote(value, [])).toBe(' Ojo, los platos no cuadran (entreno: faltan 1953 kcal).');
+    expect(squareNote(value, [])).toBe(' Ojo, los platos no cuadran (entreno: faltan 1.953 kcal).');
   });
 
   it('takes several dishes in one meal, all under its name, and reads them back as such', () => {

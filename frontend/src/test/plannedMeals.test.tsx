@@ -200,9 +200,10 @@ describe('Comidas pautadas', () => {
       name: 'Bowl de pollo registrado',
     })) as HTMLButtonElement;
     expect(done.disabled).toBe(true);
-    expect(
-      (screen.getByRole('button', { name: 'Registrar Tortilla' }) as HTMLButtonElement).disabled,
-    ).toBe(true);
+    // The other option is no longer a button: a quiet note says which one was eaten.
+    expect(screen.queryByRole('button', { name: 'Registrar Tortilla' })).toBeNull();
+    expect(screen.getByText('Elegiste: Bowl de pollo')).toBeTruthy();
+    expect(screen.getByText('Elige una de las opciones')).toBeTruthy();
   });
 
   it('logs every dish of a meal with one tap', async () => {
