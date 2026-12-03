@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gridText } from './prescription';
+import { gridText, withKilos } from './prescription';
 import type { ProgramExercise } from './coachPrograms';
 
 const set = (amount: number, resolvedKg: number | null) => ({
@@ -24,5 +24,24 @@ describe('the week card line', () => {
   it('keeps the percentage alone while there is no TM to work the kilos out', () => {
     const exercise = { exerciseId: 'sq', sets: 1, prescription: { sets: [set(80, null)] } };
     expect(gridText(exercise as unknown as ProgramExercise)).toBe('1 × 3 · 80 % · RPE 8');
+  });
+
+  it('works the kilos out from the TM when the saved week did not bring them', () => {
+    const exercise = { exerciseId: 'sq', sets: 1, prescription: { sets: [set(82.5, null)] } };
+    expect(gridText(withKilos(exercise as unknown as ProgramExercise, { squat: 112.5 }))).toBe(
+      '1 × 3 · 92,5 kg (82,5 %) · RPE 8',
+    );
+  });
+
+  it('keeps a load shared by every set', () => {
+    const load = { mode: 'PERCENT_TM' as const, amount: 80, lift: 'squat' as const };
+    const exercise = {
+      exerciseId: 'sq',
+      sets: 4,
+      prescription: { load, sets: [1, 2, 3, 4].map(() => ({ kind: 'WORK', reps: 4, rpe: 8 })) },
+    };
+    expect(gridText(withKilos(exercise as unknown as ProgramExercise, { squat: 180 }))).toBe(
+      '4 × 4 · 145 kg (80 %) · RPE 8',
+    );
   });
 });

@@ -247,7 +247,13 @@ class CoachNutritionIntegrationTest {
                 .andExpect(jsonPath("$.meals[0].alternative").value(false))
                 .andExpect(jsonPath("$.meals[1].alternative").value(true))
                 .andExpect(jsonPath("$.meals[1].grams").doesNotExist());
+        // A few grams are a real amount: 5 g of oil, 20 g of almonds.
+        mvc.perform(as(put(PATH, linkId), coach).contentType("application/json").content(plan.formatted("5", bowl)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.meals[0].grams").value(5));
         // A food needs its grams, and an alternative needs a meal before it.
+        mvc.perform(as(put(PATH, linkId), coach).contentType("application/json").content(plan.formatted("0", bowl)))
+                .andExpect(status().isBadRequest());
         mvc.perform(as(put(PATH, linkId), coach).contentType("application/json").content(plan.formatted("null", bowl)))
                 .andExpect(status().isBadRequest());
         mvc.perform(as(put(PATH, linkId), coach).contentType("application/json").content("""

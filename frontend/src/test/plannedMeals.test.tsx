@@ -162,7 +162,7 @@ describe('Comidas pautadas', () => {
         date: '2026-11-05',
         mealIndex: 1,
         mealKey: 'lunch',
-        product: 'Bowl de pollo · 1,5 raciones',
+        product: 'Comida: Bowl de pollo · 1,5 raciones',
         quantity: 150,
         kcal: 799,
         protein: 67.5,
@@ -187,7 +187,7 @@ describe('Comidas pautadas', () => {
       {
         date: '2026-11-05',
         mealIndex: 1,
-        product: 'Bowl de pollo · 1,5 raciones',
+        product: 'Comida: Bowl de pollo · 1,5 raciones',
         quantity: 150,
         kcal: 799,
         protein: 67.5,

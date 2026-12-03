@@ -1,9 +1,10 @@
-import { useState, type DragEvent, type ReactNode } from 'react';
+import { useContext, useState, type DragEvent, type ReactNode } from 'react';
 import { format, parseISO } from 'date-fns';
 import { CalendarDays, Check, Plus } from 'lucide-react';
 import type { CalendarWeek } from '@/lib/coach/calendar';
 import { WEEKDAY_LABELS, type ProgramDay } from '@/lib/coach/coachPrograms';
-import { doseText, gridText, protocolText } from '@/lib/coach/prescription';
+import { doseText, gridText, protocolText, withKilos } from '@/lib/coach/prescription';
+import { AthleteMaxes } from '../editor/prescribing';
 import { weekRange, type DropProps } from './AthleteCalendar';
 
 /**
@@ -66,6 +67,8 @@ export function WeekGrid({
   /** The week's load, at the foot of the grid. */
   footer?: ReactNode;
 }) {
+  // The athlete's maxes, so a percentage of the TM reads in barbell kilos on the card too.
+  const maxes = useContext(AthleteMaxes);
   const blank = week.days.every((day) => !sessionOf(day.dayIndex));
   // Dragging one exercise: where it would land, to draw the line there.
   const [target, setTarget] = useState<{ day: number; at: number | null } | null>(null);
@@ -234,7 +237,7 @@ export function WeekGrid({
                           onClick={() => onOpenExercise(day.dayIndex, i)}
                         >
                           <b>{exercise.exerciseName || exercise.exerciseId}</b>
-                          <span>{gridText(exercise)}</span>
+                          <span>{gridText(withKilos(exercise, maxes))}</span>
                         </button>
                       </li>
                     ))}

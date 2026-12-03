@@ -41,6 +41,8 @@ export interface MealDraft {
   grams?: string;
   /** «O bien»: another option for the meal before it. */
   alternative?: boolean;
+  /** «Y»: one more dish of the meal before it (salmon, and rice, and fruit). */
+  part?: boolean;
 }
 
 export interface NutritionDraft {
@@ -66,7 +68,12 @@ export const nutritionDraft = (
     training: grams('training'),
     rest: grams('rest'),
     notes: plan?.notes ?? '',
-    meals: (plan?.meals ?? []).map((meal, index) => {
+    meals: (plan?.meals ?? []).map((meal, index, all) => {
+      // Dishes of one meal come one after another under the same name: the later ones are parts.
+      const previous = all
+        .slice(0, index)
+        .filter((m) => m.dayType === meal.dayType)
+        .at(-1);
       // A food comes back with the macros of its grams; the editor works per 100 g.
       const per100 = (value: number) =>
         meal.grams ? Math.round((value / meal.grams) * 1000) / 10 : value;
@@ -87,6 +94,7 @@ export const nutritionDraft = (
           : null,
         grams: meal.grams ? String(meal.grams) : '',
         alternative: !!meal.alternative,
+        part: !meal.alternative && previous?.slotName === meal.slotName,
       };
     }),
   };
@@ -120,7 +128,7 @@ export const isNutritionDraft = (value: unknown): value is NutritionDraft =>
 
 const parseGrams = (value: string | undefined) => {
   const n = Number((value ?? '').replace(',', '.'));
-  return (value ?? '').trim() !== '' && Number.isInteger(n) && n >= 25 && n <= 1000 ? n : null;
+  return (value ?? '').trim() !== '' && Number.isInteger(n) && n >= 1 && n <= 1000 ? n : null;
 };
 
 /** What one meal adds to the day: a recipe by its servings, a food by its grams. */
@@ -156,9 +164,19 @@ export const defaultMealName = (index: number) => MEAL_NAMES[index] ?? `Comida $
 /** The first usual name the day does not have yet: adding a meal never renames the others. */
 export const nextMealName = (taken: string[]) =>
   MEAL_NAMES.find((name) => !taken.includes(name)) ?? `Comida ${taken.length + 1}`;
-const mealName = (draft: NutritionDraft, meal: NutritionDraft['meals'][number]) =>
-  meal.slotName.trim() ||
-  defaultMealName(draft.meals.filter((m) => m.dayType === meal.dayType).indexOf(meal));
+/** The meal a dish belongs to: a part or an alternative goes under the name of the meal it follows. */
+export function headOf(meals: MealDraft[], meal: MealDraft): MealDraft {
+  const own = meals.filter((m) => m.dayType === meal.dayType);
+  let at = own.indexOf(meal);
+  while (at > 0 && (own[at].part || own[at].alternative)) at--;
+  return own[at] ?? meal;
+}
+
+const mealName = (draft: NutritionDraft, meal: NutritionDraft['meals'][number]) => {
+  const head = headOf(draft.meals, meal);
+  const heads = draft.meals.filter((m) => m.dayType === meal.dayType && !m.part && !m.alternative);
+  return head.slotName.trim() || defaultMealName(heads.indexOf(head));
+};
 
 /** Why the plan cannot be published yet, in the words of the field to fix; null when it can. */
 export function nutritionProblem(draft: NutritionDraft): string | null {
@@ -176,7 +194,7 @@ export function nutritionProblem(draft: NutritionDraft): string | null {
       if (!meal.food.name.trim())
         return `Ponle nombre al alimento de «${mealName(draft, meal)}» (día de ${day}).`;
       if (parseGrams(meal.grams) === null)
-        return `Los gramos de «${meal.food.name}» van de 25 a 1000.`;
+        return `Los gramos de «${meal.food.name}» van de 1 a 1000.`;
       continue;
     }
     if (!meal.recipeId)

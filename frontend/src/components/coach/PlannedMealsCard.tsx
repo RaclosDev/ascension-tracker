@@ -13,10 +13,12 @@ import { formatNumber } from '../../utils/formatNumber';
 const GRAMS_PER_SERVING = 100;
 
 /** The diary line a planned meal becomes: how it is recognised as logged later on. */
+// The planned meal it came from leads the line («Merienda: Almendras»): «Merienda» and «Media
+// mañana» may both land in the diary's «Snacks», and the coach still tells which one was eaten.
 const productOf = (meal: PlannedMeal) =>
-  meal.grams != null ? meal.name : `${meal.name} · ${amountLabel(meal)}`;
-/** Logged before the name stopped carrying the grams. */
-const legacyProductOf = (meal: PlannedMeal) => `${meal.name} · ${amountLabel(meal)}`;
+  `${meal.slotName}: ${meal.grams != null ? meal.name : `${meal.name} · ${amountLabel(meal)}`}`;
+/** How a planned meal was logged before: still recognised as done. */
+const legacyProducts = (meal: PlannedMeal) => [meal.name, `${meal.name} · ${amountLabel(meal)}`];
 
 /** A loose food goes by its grams; a recipe by its servings. */
 const amountLabel = (meal: PlannedMeal) =>
@@ -114,18 +116,23 @@ export default function PlannedMealsCard({
           const isDone = (k: number) =>
             !!logged[`${date}:${k}`] ||
             logs.some(
-              (l) => l.product === productOf(day[k]) || l.product === legacyProductOf(day[k]),
+              (l) => l.product === productOf(day[k]) || legacyProducts(day[k]).includes(l.product),
             );
           const done = isDone(slotIndex);
-          // A meal and its «o bien» options are one choice: the client eats one of them.
+          // One meal is the run of rows under its name: its dishes («y») are eaten together, and
+          // each «o bien» replaces them, so logging one option locks the others.
           let first = slotIndex;
-          while (first > 0 && day[first].alternative) first--;
-          let last = first;
-          while (day[last + 1]?.alternative) last++;
-          const choice = last > first;
+          while (first > 0 && day[first - 1].slotName === planned.slotName) first--;
+          let last = slotIndex;
+          while (day[last + 1]?.slotName === planned.slotName) last++;
+          const run = Array.from({ length: last - first + 1 }, (_, k) => first + k);
+          const choice = run.some((k) => day[k].alternative);
+          const part = slotIndex > first && !planned.alternative;
           const chosenOther =
             !done &&
-            Array.from({ length: last - first + 1 }, (_, k) => first + k).some((k) => isDone(k));
+            run.some(
+              (k) => k !== slotIndex && isDone(k) && (planned.alternative || day[k].alternative),
+            );
           return (
             <li
               key={`${planned.slotName}-${slotIndex}`}
@@ -135,9 +142,11 @@ export default function PlannedMealsCard({
                 <div className="text-xs uppercase" style={{ color: 'var(--text-secondary)' }}>
                   {planned.alternative
                     ? 'o bien'
-                    : choice
-                      ? `${planned.slotName} · elige una`
-                      : planned.slotName}
+                    : part
+                      ? 'y'
+                      : choice
+                        ? `${planned.slotName} · elige una`
+                        : planned.slotName}
                 </div>
                 <div className="font-bold text-white">{planned.name}</div>
                 <div className="text-sm" style={{ color: 'var(--text-secondary)' }}>

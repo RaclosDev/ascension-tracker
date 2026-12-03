@@ -5734,3 +5734,8 @@
   align-items: flex-end;
   gap: 0.75rem;
 }
+.plan-edit-actions .plan-edit-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}

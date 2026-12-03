@@ -185,6 +185,33 @@ export function doseText(exercise: ProgramExercise): string {
 }
 
 /**
+ * The exercise with the kilos of each percentage of the TM worked out from the athlete's maxes and
+ * rounded to its plates, for a week whose loads were never resolved (a draft, or saved before).
+ */
+export function withKilos(
+  exercise: ProgramExercise,
+  maxes: Partial<Record<string, number | null>>,
+): ProgramExercise {
+  const sets = exercise.prescription?.sets;
+  if (!sets?.length) return exercise;
+  const kilos = (load: PrescribedLoad | null | undefined) => {
+    if (!load || load.mode !== 'PERCENT_TM' || load.resolvedKg != null) return load;
+    const max = maxes[load.lift ?? ''];
+    if (!max) return load;
+    const step = load.increment ?? 2.5;
+    return { ...load, resolvedKg: Math.round((max * load.amount) / 100 / step) * step };
+  };
+  return {
+    ...exercise,
+    prescription: {
+      ...exercise.prescription!,
+      load: kilos(exercise.prescription!.load) ?? null,
+      sets: sets.map((set) => ({ ...set, load: kilos(set.load) ?? null })),
+    },
+  };
+}
+
+/**
  * The week grid's line: the dose plus the intensity, so a block reads without opening each exercise
  * ("4 × 4 · 82,5 % · RPE 8", "3 × 10–12 · 60 kg · RIR 2"). Differing sets show their range.
  */
