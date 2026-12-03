@@ -161,6 +161,8 @@ public class CoachService {
                     review_time = p.default_review_time, review_zone = p.default_review_zone
                 FROM coach_profiles p WHERE i.id = ? AND p.user_id = i.coach_user_id
                 """, id);
+        if (request != null && request.reviewDay() != null)
+            jdbcTemplate.update("UPDATE coach_invitations SET review_day = ? WHERE id = ?", request.reviewDay(), id);
         return new CreatedInvitation(id, token, expiresAt);
     }
 

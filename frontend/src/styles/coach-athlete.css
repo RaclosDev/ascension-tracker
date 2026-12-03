@@ -5576,3 +5576,43 @@
     grid-row: 3;
   }
 }
+
+/* Recipe matches under the search box: name and facts, one tap to pick. */
+.plan-edit-results {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.plan-edit-results button {
+  display: flex;
+  width: 100%;
+  min-height: 36px;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.plan-edit-results button:hover,
+.plan-edit-results button:focus-visible {
+  background: var(--bg-glass-strong);
+}
+.plan-edit-results small {
+  flex: none;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 1024px) {
+  :is(.athlete-main, .plan-library) .plan-edit-meal > .plan-edit-results {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+}

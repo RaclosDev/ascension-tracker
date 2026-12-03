@@ -180,16 +180,17 @@ function PowerForm({
       destructive: false,
     });
     if (!asked) return;
-    refresh.mutate(undefined, {
-      onSuccess: () =>
-        toast.success(
-          weeks.length === 1
-            ? '1 semana recalculada y publicada con el TM nuevo'
-            : `${weeks.length} semanas recalculadas y publicadas con el TM nuevo`,
-        ),
-      onError: (cause) =>
-        toast.error(apiErrorMessage(cause, 'No se pudieron recalcular los kilos')),
-    });
+    // Awaited rather than callbacks: the notice shows even if the form re-renders meanwhile.
+    try {
+      await refresh.mutateAsync(undefined);
+      toast.success(
+        weeks.length === 1
+          ? '1 semana recalculada; sigue publicada'
+          : `${weeks.length} semanas recalculadas; siguen publicadas`,
+      );
+    } catch (cause) {
+      toast.error(apiErrorMessage(cause, 'No se pudieron recalcular los kilos'));
+    }
   };
   return (
     <form

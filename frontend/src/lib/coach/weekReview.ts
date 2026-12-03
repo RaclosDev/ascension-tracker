@@ -43,6 +43,8 @@ export interface ReviewRow {
     kcalTarget: number | null;
     protein: number | null;
     proteinTarget: number | null;
+    /** Days judged against the coach's plan: the kcal average is theirs alone. */
+    planDays?: number;
   } | null;
   checkin: 'SENT' | 'REPLIED' | 'MISSING' | null;
   phone: string | null;

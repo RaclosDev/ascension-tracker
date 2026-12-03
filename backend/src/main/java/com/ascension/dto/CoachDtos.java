@@ -68,7 +68,9 @@ public final class CoachDtos {
 
     /** Optional body of a new invitation: who it is for, what the coach asks to see, and known details. */
     public record InvitationRequest(@Size(max = 80) String clientName, Permissions permissions,
-                                    @Valid InvitationProfile profile, @Valid CoachSetupDtos.Setup setup) {
+                                    @Valid InvitationProfile profile, @Valid CoachSetupDtos.Setup setup,
+                                    /** Check-in weekday (1 = Monday) agreed at sign-up; the coach's default otherwise. */
+                                    @jakarta.validation.constraints.Min(1) @jakarta.validation.constraints.Max(7) Integer reviewDay) {
     }
 
     public record PendingInvitation(UUID id, String clientName, Permissions permissions, boolean prefilled,

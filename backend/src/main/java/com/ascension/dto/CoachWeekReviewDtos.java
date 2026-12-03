@@ -37,7 +37,8 @@ public final class CoachWeekReviewDtos {
     }
 
     /** Averages count only the days with food logged; targets are those of the plan in force each day. */
-    public record Food(int days, Integer kcal, Integer kcalTarget, Integer protein, Integer proteinTarget) {
+    public record Food(int days, Integer kcal, Integer kcalTarget, Integer protein, Integer proteinTarget,
+                       int planDays) {
     }
 
     /** {@code checkin}: SENT, REPLIED, MISSING, or null when none was due that week. */

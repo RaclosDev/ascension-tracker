@@ -73,6 +73,7 @@ import { AthleteHistory } from './editor/prescribing';
 import { ProgramPreview } from './ProgramPreview';
 import { Select } from '@/components/ui/select';
 import { who } from '@/lib/coach/who';
+import { competitionLiftOf, LIFT_LABELS } from '@/lib/powerlifting';
 
 const DRAG_TYPE = 'application/x-ascension-week-item';
 const AUTOSAVE_MS = 1500;
@@ -310,10 +311,16 @@ export function WeekEditor({
     const current = findDay(base, 1, dayIndex)?.exercises.length ?? 0;
     if (current + exercises.length > MAX_EXERCISES_PER_DAY) return tooMany(dayIndex);
     editProgram(
-      updateDay(base, 1, dayIndex, (day) => ({
-        ...day,
-        exercises: [...day.exercises, ...structuredClone(exercises)],
-      })),
+      updateDay(base, 1, dayIndex, (day) => {
+        // A day still called «Día N» takes the name of its first competition lift: «Sentadilla».
+        const lift =
+          day.exercises.length === 0 && competitionLiftOf(exercises[0]?.exerciseId ?? '');
+        return {
+          ...day,
+          name: lift && day.name === `Día ${dayIndex}` ? LIFT_LABELS[lift] : day.name,
+          exercises: [...day.exercises, ...structuredClone(exercises)],
+        };
+      }),
     );
     // What was just added is what gets prescribed next.
     if (dayIndex === day) setOpenEx((open) => (open === 'all' ? open : current));

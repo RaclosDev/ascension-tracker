@@ -134,7 +134,8 @@ export const TrackingWeeklyStats: React.FC<TrackingWeeklyStatsProps> = ({
                     / {formatNumber(stepGoal)}
                   </span>
                 ) : null}
-                <span className="hide-on-mobile"> pasos</span>
+                {/* With «/ 8.000» the label already says what the figure is. */}
+                {!stepGoal && <span className="hide-on-mobile"> pasos</span>}
               </>
             ) : (
               ''

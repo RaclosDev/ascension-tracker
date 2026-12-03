@@ -159,7 +159,8 @@ public class CoachWeekService {
             Saved saved = current(link, week);
             LocalDate start = week.isBefore(AppClock.today()) ? AppClock.today() : week;
             var assigned = assignments.publishWeek(client, saved.content().program(), start);
-            jdbc.update("UPDATE coach_week_plans SET assignment_id = ?, updated_at = NOW() WHERE link_id = ? AND week_start = ?",
+            // Publishing again ends the old copy, which clears the week's published state: set it back.
+            jdbc.update("UPDATE coach_week_plans SET assignment_id = ?, published_version = version, updated_at = NOW() WHERE link_id = ? AND week_start = ?",
                     assigned.id(), link, week);
         }
         return weeks;

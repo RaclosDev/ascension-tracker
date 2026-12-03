@@ -190,6 +190,8 @@ class CoachAssignmentIntegrationTest {
         mvc.perform(as(get(plan.formatted(after)), coach))
                 .andExpect(jsonPath("$.days[0].exercises[0].prescription.sets[0].load.resolvedKg").value(95))
                 .andExpect(jsonPath("$.days[0].exercises[0].prescription.sets[0].load.referenceKg").value(120));
+        // Still published after the refresh: the athlete keeps the week and the coach sees it as such.
+        mvc.perform(as(get(week), coach)).andExpect(jsonPath("$.publishedVersion").value(1));
 
         // A week with edits not yet published is not refreshed: publishing it already uses the new maximum.
         mvc.perform(as(put(week), coach).contentType("application/json").content(content.formatted(1, percent.replace("\"rpe\":8", "\"rpe\":7"))))

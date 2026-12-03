@@ -256,18 +256,30 @@ function foodCell(row: ReviewRow, days: number) {
   const logged = `${f.days} de ${days} días`;
   if (f.kcal === null) return logged;
   const target = f.kcalTarget ? ` / ${formatNumber(f.kcalTarget)}` : '';
+  // When only some days had the plan, the kcal line says which ones it speaks for.
+  const planned =
+    f.kcalTarget && f.planDays != null && f.planDays < f.days
+      ? ` · ${f.planDays === 1 ? '1 día' : `${f.planDays} días`} con pauta`
+      : '';
   // Two short lines instead of one long one: the column fits a 1024 px screen.
   return (
     <>
       {logged}
       <br />
-      {`${formatNumber(f.kcal)}${target} kcal`}
+      {`${formatNumber(f.kcal)}${target} kcal${planned}`}
     </>
   );
 }
 
 /** «Escribir» on the athlete's file: the same message as in the review, from last week's main reason. */
-export function WriteToClient({ client }: { client: CoachClient }) {
+export function WriteToClient({
+  client,
+  iconOnly = false,
+}: {
+  client: CoachClient;
+  /** Lists with little room: the icon alone, named for screen readers. */
+  iconOnly?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   // Read only when the coach wants to write: opening a file costs no extra request.
   const review = useWeekReview(null, open);
@@ -288,8 +300,16 @@ export function WriteToClient({ client }: { client: CoachClient }) {
   };
   return (
     <>
-      <button type="button" className="athlete-write" onClick={() => setOpen(true)}>
-        <MessageCircle size={13} aria-hidden /> Escribir
+      <button
+        type="button"
+        className="athlete-write"
+        data-icon={iconOnly || undefined}
+        aria-label={`Escribir a ${personName(client.client)}`}
+        title="Escribir"
+        onClick={() => setOpen(true)}
+      >
+        <MessageCircle size={iconOnly ? 16 : 13} aria-hidden />
+        {!iconOnly && ' Escribir'}
       </button>
       {open && !review.isPending && (
         <WriteDialog row={row} client={client} close={() => setOpen(false)} />

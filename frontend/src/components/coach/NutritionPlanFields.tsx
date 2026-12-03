@@ -211,6 +211,16 @@ function DayMeals({
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .toLowerCase();
+  const matches = (id: string) => {
+    const query = plain(find[id] ?? '').trim();
+    return recipes.filter((r) => plain(r.name).includes(query));
+  };
+  const recipeFacts = (r: CoachRecipe) =>
+    `${formatNumber(mealNutrition(r, 1).kcal)} kcal · P ${formatNumber(r.protein)} H ${formatNumber(r.carbs)} G ${formatNumber(r.fat)}`;
+  const pickRecipe = (id: string, recipeId: string) => {
+    patch(id, { recipeId, deletedName: null });
+    setFind((all) => ({ ...all, [id]: '' }));
+  };
   const patch = (id: string, change: Partial<MealDraft>) =>
     onChange((all) => all.map((meal) => (meal.id === id ? { ...meal, ...change } : meal)));
   const input = 'rounded-lg px-3 py-2 border min-w-0 min-h-11';
@@ -291,39 +301,64 @@ function DayMeals({
                 className={`${input} plan-edit-find`}
                 style={border}
                 aria-label={`Buscar receta para la comida ${i + 1} ${dayLabel}`}
-                placeholder="Buscar receta…"
+                placeholder="Buscar receta… (Intro elige la primera)"
                 value={find[meal.id] ?? ''}
                 onChange={(e) => setFind((all) => ({ ...all, [meal.id]: e.target.value }))}
+                onKeyDown={(e) => {
+                  if (e.key !== 'Enter') return;
+                  e.preventDefault();
+                  const first = matches(meal.id)[0];
+                  if (first) pickRecipe(meal.id, first.id);
+                }}
               />
             )}
-            <Select
-              className={input}
-              style={border}
-              aria-label={`Receta de la comida ${i + 1} ${dayLabel}`}
-              value={meal.recipeId ?? ''}
-              onChange={(e) =>
-                patch(meal.id, { recipeId: e.target.value || null, deletedName: null })
-              }
-            >
-              <option value="">
-                {meal.deletedName ? `${meal.deletedName} (receta borrada)` : 'Elige una receta'}
-              </option>
-              {recipes
-                .filter(
-                  (r) =>
-                    r.id === meal.recipeId ||
-                    plain(r.name).includes(plain(find[meal.id] ?? '').trim()),
-                )
-                .map((r) => (
+            {/* While typing, the matches replace the dropdown: one click, or Enter, picks. */}
+            {searchable && canEdit && !recipe && (find[meal.id] ?? '').trim() ? (
+              <ul
+                className="plan-edit-results"
+                aria-label={`Recetas que coinciden, comida ${i + 1}`}
+              >
+                {matches(meal.id).length === 0 ? (
+                  <li className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+                    Ninguna receta se llama así.
+                  </li>
+                ) : (
+                  matches(meal.id)
+                    .slice(0, 6)
+                    .map((r) => (
+                      <li key={r.id}>
+                        <button type="button" onClick={() => pickRecipe(meal.id, r.id)}>
+                          <strong>{r.name}</strong>
+                          <small>{recipeFacts(r)}</small>
+                        </button>
+                      </li>
+                    ))
+                )}
+              </ul>
+            ) : (
+              <Select
+                className={input}
+                style={border}
+                aria-label={`Receta de la comida ${i + 1} ${dayLabel}`}
+                value={meal.recipeId ?? ''}
+                onChange={(e) =>
+                  patch(meal.id, { recipeId: e.target.value || null, deletedName: null })
+                }
+              >
+                <option value="">
+                  {meal.deletedName ? `${meal.deletedName} (receta borrada)` : 'Elige una receta'}
+                </option>
+                {recipes.map((r) => (
                   <option key={r.id} value={r.id}>
                     {/* Its kcal and macros per serving, to square the day without guessing. */}
-                    {`${r.name} · ${formatNumber(mealNutrition(r, 1).kcal)} kcal · P ${formatNumber(r.protein)} H ${formatNumber(r.carbs)} G ${formatNumber(r.fat)}`}
+                    {`${r.name} · ${recipeFacts(r)}`}
                   </option>
                 ))}
-              {meal.recipeId && !recipe && (
-                <option value={meal.recipeId}>Receta no disponible</option>
-              )}
-            </Select>
+                {meal.recipeId && !recipe && (
+                  <option value={meal.recipeId}>Receta no disponible</option>
+                )}
+              </Select>
+            )}
             <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>
               {meal.deletedName || (meal.recipeId && !recipe)
                 ? 'Receta no disponible: elige otra o quita la comida.'

@@ -49,6 +49,8 @@ export function ExerciseSearch({
     const seen = new Set<string>();
     return [...custom, ...BASE_EXERCISES, ...catalog].filter((ex) => {
       if (seen.has(ex.id)) return false;
+      // The English copy of a competition lift duplicates the Spanish one, which always exists.
+      if (ex.id.startsWith('ex-') && competitionLiftOf(ex.id)) return false;
       seen.add(ex.id);
       return true;
     });

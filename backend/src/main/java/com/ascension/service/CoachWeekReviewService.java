@@ -189,7 +189,9 @@ public class CoachWeekReviewService {
             }
             if (food.kcal() != null && food.kcalTarget() != null && food.kcalTarget() > 0) {
                 int off = (int) Math.round(100.0 * (food.kcal() - food.kcalTarget()) / food.kcalTarget());
-                if (Math.abs(off) > 25) signals.add(new Signal(Reason.KCAL_OFF, Level.RED, off));
+                // One or two days under the plan are too few to call the week red.
+                if (Math.abs(off) > 25 && food.planDays() >= 3) signals.add(new Signal(Reason.KCAL_OFF, Level.RED, off));
+                else if (Math.abs(off) > 25) signals.add(new Signal(Reason.KCAL_OFF, Level.AMBER, off));
                 else if (Math.abs(off) > 10) signals.add(new Signal(Reason.KCAL_OFF, Level.AMBER, off));
             }
         }
@@ -232,7 +234,7 @@ public class CoachWeekReviewService {
 
     /** Averages of the days with food logged, against the plan in force each of those days. */
     private Food food(Facts f, LocalDate monday, LocalDate lastDay) {
-        if (f.foodDays() == 0) return new Food(0, null, null, null, null);
+        if (f.foodDays() == 0) return new Food(0, null, null, null, null, 0);
         List<double[]> logged = jdbc.query("""
                 SELECT log_date, SUM(kcal), SUM(protein) FROM food_logs
                 WHERE user_email = ? AND log_date BETWEEN ? AND ? GROUP BY log_date
@@ -254,9 +256,9 @@ public class CoachWeekReviewService {
             }
         }
         int n = logged.size();
-        if (targets == 0) return new Food(n, (int) Math.round(kcal / n), null, (int) Math.round(protein / n), null);
+        if (targets == 0) return new Food(n, (int) Math.round(kcal / n), null, (int) Math.round(protein / n), null, 0);
         return new Food(n, (int) Math.round(planKcal / targets), (int) Math.round(kcalTarget / targets),
-                (int) Math.round(planProtein / targets), (int) Math.round(proteinTarget / targets));
+                (int) Math.round(planProtein / targets), (int) Math.round(proteinTarget / targets), targets);
     }
 
     /** The client's phone, kept by the coach to open WhatsApp from the review; blank removes it. */
