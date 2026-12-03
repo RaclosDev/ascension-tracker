@@ -91,7 +91,10 @@ export default function PlannedMealsCard({
         fat: planned.fat,
       });
       setLogged((l) => ({ ...l, [`${date}:${slotIndex}`]: true }));
-      toast.success(`${planned.name} registrado en ${meal?.name ?? 'tu diario'}`);
+      toast.success(`${planned.name} registrado en ${meal?.name ?? 'tu diario'}`, {
+        // Below, so it does not cover the next planned meal the athlete is about to log.
+        position: 'bottom-center',
+      });
       void invalidateDiary(queryClient);
     } catch (e) {
       toast.error(apiErrorMessage(e, 'No se pudo registrar la comida'));
@@ -144,11 +147,20 @@ export default function PlannedMealsCard({
           return (
             <Fragment key={`${planned.slotName}-${slotIndex}`}>
               {header && (
-                <li className="planned-meal-head flex items-center justify-between gap-3">
-                  <span className="text-xs uppercase" style={{ color: 'var(--text-secondary)' }}>
-                    {planned.slotName}
-                    {choice ? ' · elige una' : ''} · {formatNumber(mealKcal)} kcal
-                  </span>
+                <li
+                  className={`planned-meal-head flex flex-wrap items-center justify-between gap-x-3 gap-y-1${slotIndex > 0 ? ' border-t pt-3 mt-1' : ''}`}
+                  style={{ borderColor: 'var(--border-subtle)' }}
+                >
+                  {/* The meal's own title: it outweighs its dishes, and a line parts it from the last. */}
+                  <h3 className="text-base font-bold text-white">
+                    {planned.slotName}{' '}
+                    <span
+                      className="text-sm font-normal"
+                      style={{ color: 'var(--text-secondary)' }}
+                    >
+                      {choice ? '· elige una ' : ''}· {formatNumber(mealKcal)} kcal
+                    </span>
+                  </h3>
                   {wholeMeal && (
                     <button
                       type="button"
@@ -163,7 +175,10 @@ export default function PlannedMealsCard({
                   )}
                 </li>
               )}
-              <li className="flex items-center justify-between gap-3">
+              <li
+                className={`flex items-center justify-between gap-3${slotIndex === first && slotIndex > 0 && !header ? ' border-t pt-3 mt-1' : ''}`}
+                style={{ borderColor: 'var(--border-subtle)' }}
+              >
                 <div className="min-w-0 flex-1">
                   {!header && (
                     <div className="text-xs uppercase" style={{ color: 'var(--text-secondary)' }}>
@@ -196,8 +211,12 @@ export default function PlannedMealsCard({
                   disabled={pending !== null || done || chosenOther}
                   onClick={() => log(planned, slotIndex)}
                 >
-                  {done ? <Check size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
-                  {done ? 'Hecho' : 'Registrar'}
+                  {done ? (
+                    <Check size={16} aria-hidden />
+                  ) : chosenOther ? null : (
+                    <Plus size={16} aria-hidden />
+                  )}
+                  {done ? 'Hecho' : chosenOther ? 'Elegiste la otra opción' : 'Registrar'}
                 </button>
               </li>
             </Fragment>
