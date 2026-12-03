@@ -260,3 +260,25 @@ export function previewNutrition(request: NutritionPlanRequest, recipes: CoachRe
     }),
   };
 }
+
+/**
+ * Whether the dishes of each day add up to its kcal (alternatives aside), as a sentence for the
+ * publish dialog: empty when they do, within 10 %.
+ */
+export function squareNote(draft: NutritionDraft, recipes: CoachRecipe[]): string {
+  const parts = (['TRAINING', 'REST'] as const).flatMap((type) => {
+    const day = parseDay(type === 'TRAINING' ? draft.training : draft.rest);
+    const meals = draft.meals.filter((meal) => meal.dayType === type && !meal.alternative);
+    if (!day || meals.length === 0) return [];
+    const goal = dayKcal(day);
+    const sum = meals.reduce(
+      (total, meal) => total + (mealDraftNutrition(meal, recipes)?.kcal ?? 0),
+      0,
+    );
+    const diff = Math.round(sum - goal);
+    if (!goal || Math.abs(diff) / goal <= 0.1) return [];
+    const label = type === 'TRAINING' ? 'entreno' : 'descanso';
+    return [`${label}: ${diff > 0 ? 'sobran' : 'faltan'} ${Math.abs(diff)} kcal`];
+  });
+  return parts.length ? ` Ojo, los platos no cuadran con las kcal (${parts.join('; ')}).` : '';
+}

@@ -56,6 +56,34 @@ afterEach(() => {
 });
 
 describe('Invitación con datos del entrenador', () => {
+  it('ticks Nutrition and asks for the daily kcal right there', async () => {
+    const settings = {
+      displayName: 'Coach',
+      presentation: '',
+      showAccountPhoto: true,
+      services: { training: true, nutrition: false, progress: true },
+      specialty: 'WEIGHT_LOSS',
+      clientTerm: 'CLIENTE',
+      prefill: false,
+      review: defaultSchedule(),
+      version: 0,
+      repeatWeeks: true,
+    };
+    mockedApi.get.mockImplementation(async (url: string) => ({
+      data: url === '/coach/settings' ? settings : url === '/coach/profile' ? { coach: true } : [],
+    }));
+    wrap(<CoachClientsPage />);
+    fireEvent.click(
+      (await screen.findAllByRole('button', { name: /Invitar (atleta|cliente)/ }))[0],
+    );
+    const nutrition = (
+      await screen.findAllByRole('checkbox', { name: 'Nutrición' })
+    )[0] as HTMLInputElement;
+    fireEvent.click(nutrition);
+    await waitFor(() => expect(nutrition.checked).toBe(true));
+    expect(screen.getByLabelText('Kcal al día')).toBeDefined();
+  });
+
   it('lets the coach name the client, say what to ask for and fill in their details', async () => {
     const responses: Record<string, unknown> = {
       '/coach/profile': { coach: true },

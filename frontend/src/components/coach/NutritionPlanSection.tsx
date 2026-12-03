@@ -10,6 +10,7 @@ import {
   nutritionDraft,
   nutritionProblem,
   nutritionRequest,
+  squareNote,
   type NutritionDraft,
 } from '@/lib/coach/nutritionDraft';
 import {
@@ -185,10 +186,12 @@ function PlanForm({
 
   const submit = async () => {
     if (!request || !ready || stale || busy) return;
+    // An «o bien» is another option for a meal, not one more meal.
+    const dishes = request.meals.filter((meal) => !meal.alternative).length;
     if (
       !(await confirmAction({
         title: 'Publicar pauta nutricional',
-        description: `Entreno ${formatNumber(dayKcal(request.training))} kcal · descanso ${formatNumber(dayKcal(request.rest))} kcal · ${request.meals.length} ${request.meals.length === 1 ? 'plato' : 'platos'}. Se aplicará ahora solo a este ${who.one} y sustituirá la anterior, que se conservará en el historial.`,
+        description: `Entreno ${formatNumber(dayKcal(request.training))} kcal · descanso ${formatNumber(dayKcal(request.rest))} kcal · ${dishes} ${dishes === 1 ? 'comida' : 'comidas'}.${squareNote(draft.value.fields, recipes.data ?? [])} Se aplicará ahora solo a este ${who.one} y sustituirá la anterior, que se conservará en el historial.`,
         confirmLabel: 'Publicar pauta',
         destructive: false,
       }))

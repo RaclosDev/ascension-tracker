@@ -13,7 +13,10 @@ import { formatNumber } from '../../utils/formatNumber';
 const GRAMS_PER_SERVING = 100;
 
 /** The diary line a planned meal becomes: how it is recognised as logged later on. */
-const productOf = (meal: PlannedMeal) => `${meal.name} · ${amountLabel(meal)}`;
+const productOf = (meal: PlannedMeal) =>
+  meal.grams != null ? meal.name : `${meal.name} · ${amountLabel(meal)}`;
+/** Logged before the name stopped carrying the grams. */
+const legacyProductOf = (meal: PlannedMeal) => `${meal.name} · ${amountLabel(meal)}`;
 
 /** A loose food goes by its grams; a recipe by its servings. */
 const amountLabel = (meal: PlannedMeal) =>
@@ -109,7 +112,10 @@ export default function PlannedMealsCard({
       <ul className="flex flex-col gap-2">
         {day.map((planned, slotIndex) => {
           const isDone = (k: number) =>
-            !!logged[`${date}:${k}`] || logs.some((l) => l.product === productOf(day[k]));
+            !!logged[`${date}:${k}`] ||
+            logs.some(
+              (l) => l.product === productOf(day[k]) || l.product === legacyProductOf(day[k]),
+            );
           const done = isDone(slotIndex);
           // A meal and its «o bien» options are one choice: the client eats one of them.
           let first = slotIndex;
