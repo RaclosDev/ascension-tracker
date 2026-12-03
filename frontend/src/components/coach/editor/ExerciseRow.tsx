@@ -448,7 +448,25 @@ export function ExerciseRow({
     );
   const addAfter = (i: number, column = 0) => {
     if (rows.length >= MAX_SETS) return;
-    commit([...rows.slice(0, i + 1), { ...rows[i], notes: null }, ...rows.slice(i + 1)]);
+    const base = rows[i];
+    // After a top set the next one is its back-off (top set −10 %); after that, more of the same.
+    const next: SetTarget =
+      base.kind === 'TOP'
+        ? {
+            ...base,
+            kind: 'BACKOFF',
+            notes: null,
+            load: base.load
+              ? {
+                  mode: 'PERCENT_TOP',
+                  amount: 90,
+                  unit: base.load.unit,
+                  increment: base.load.increment,
+                }
+              : null,
+          }
+        : { ...base, notes: null };
+    commit([...rows.slice(0, i + 1), next, ...rows.slice(i + 1)]);
     focus(i + 1, column);
   };
   const keys = (i: number, column: number) => (event: KeyboardEvent<HTMLInputElement>) => {
