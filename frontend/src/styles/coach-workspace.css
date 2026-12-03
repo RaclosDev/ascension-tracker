@@ -1380,3 +1380,29 @@
     transparent
   );
 }
+
+/* Every week published: one thin line above the lists instead of a column with nothing in it. */
+.coach-home-band {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin-bottom: 12px;
+  padding: 10px 16px;
+  border: 1px solid var(--border-medium);
+  border-radius: 6px;
+  background: var(--bg-card);
+}
+.coach-home-band h2 {
+  margin: 0;
+  font-size: var(--fs-body);
+  font-weight: 700;
+}
+.coach-home-band > span {
+  color: var(--text-secondary);
+}
+.coach-home-band .coach-home-repeat {
+  flex-basis: auto;
+  min-height: 0;
+  margin-left: auto;
+}

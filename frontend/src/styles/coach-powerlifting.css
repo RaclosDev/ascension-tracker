@@ -1202,12 +1202,15 @@
 /* Últimas 4 semanas: a small table, figures right-aligned under their heads. */
 .pw-recent-table {
   width: 100%;
+  max-width: 720px;
   border-collapse: collapse;
+  table-layout: fixed;
   font-variant-numeric: tabular-nums;
 }
 .pw-recent-table th,
 .pw-recent-table td {
-  padding: 10px 0;
+  padding: 10px 0 10px 12px;
+  white-space: nowrap;
   text-align: right;
   border-top: 1px solid var(--border-subtle);
 }
@@ -1221,6 +1224,8 @@
   color: var(--text-secondary);
 }
 .pw-recent-table :is(thead th, tbody th):first-child {
+  width: 30%;
+  padding-left: 0;
   text-align: left;
 }
 .pw-recent-table tbody th {
@@ -1229,6 +1234,30 @@
 }
 .pw-recent-table td {
   color: var(--text-primary);
+}
+.pw-recent-table .pw-recent-trend {
+  width: 96px;
+  color: var(--accent-primary);
+}
+.pw-recent-table thead .pw-recent-trend {
+  color: var(--text-secondary);
+}
+.pw-recent-table td.pw-recent-trend svg {
+  display: inline-block;
+  vertical-align: middle;
+}
+/* On a phone the line is a nicety the four columns have no room for. */
+@media (max-width: 480px) {
+  .pw-recent-table .pw-recent-trend {
+    display: none;
+  }
+  .pw-recent-table th,
+  .pw-recent-table td {
+    padding-left: 8px;
+  }
+  .pw-recent-table thead th {
+    white-space: normal;
+  }
 }
 
 /* The athlete file's generic input size must not shrink the TM: these are the page's key figures. */

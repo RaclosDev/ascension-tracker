@@ -49,8 +49,17 @@ export function CoachHomeBoard({ rows }: { rows: CoachRow[] }) {
   return (
     <>
       <WeekReviewSummary />
-      <div className="coach-home-columns" data-columns={showsTraining ? 3 : 2}>
-        {showsTraining && (
+      {/* With every week published there is no list to show: a thin band says so, and the two
+          lists below take the full width instead of sitting beside an empty column. */}
+      {showsTraining && weeks.length === 0 && (
+        <section className="coach-home-band" aria-label="Semanas por entregar">
+          <h2>Semanas por entregar 0</h2>
+          <span>Todas publicadas · semana del {deadline.range}</span>
+          <RepeatAlways />
+        </section>
+      )}
+      <div className="coach-home-columns" data-columns={showsTraining && weeks.length > 0 ? 3 : 2}>
+        {showsTraining && weeks.length > 0 && (
           <Column
             title="Semanas por entregar"
             count={weeks.length}

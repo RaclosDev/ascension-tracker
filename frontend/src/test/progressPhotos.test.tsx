@@ -62,10 +62,11 @@ describe('groupByDay', () => {
 });
 
 describe('Fotos de progreso del atleta', () => {
-  it('says so when the server has no photo storage', async () => {
+  it('shows no card when the server has no photo storage', async () => {
     mockedApi.get.mockResolvedValue({ data: { enabled: false, photos: [] } });
     wrap(<ProgressPhotosSection />);
-    expect(await screen.findByText('Las fotos aún no están disponibles.')).toBeTruthy();
+    await waitFor(() => expect(mockedApi.get).toHaveBeenCalled());
+    await waitFor(() => expect(screen.queryByText('Fotos de progreso')).toBeNull());
     expect(screen.queryByRole('button', { name: 'Añadir foto' })).toBeNull();
   });
 

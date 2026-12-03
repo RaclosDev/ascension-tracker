@@ -219,9 +219,19 @@ export default function PlannedMealsCard({
                   )}
                   <div className="font-bold text-white">{planned.name}</div>
                   <div className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-                    {amountLabel(planned)} · {formatNumber(planned.kcal)} kcal · P{' '}
-                    {formatNumber(planned.protein, 1)} g · H {formatNumber(planned.carbs, 1)} g · G{' '}
-                    {formatNumber(planned.fat, 1)} g
+                    {/* Each figure with its unit is one piece: a line never breaks inside «10 g». */}
+                    {[
+                      amountLabel(planned),
+                      `${formatNumber(planned.kcal)} kcal`,
+                      `P ${formatNumber(planned.protein, 1)} g`,
+                      `H ${formatNumber(planned.carbs, 1)} g`,
+                      `G ${formatNumber(planned.fat, 1)} g`,
+                    ].map((piece, k) => (
+                      <span key={k}>
+                        {k > 0 && ' · '}
+                        <span className="whitespace-nowrap">{piece}</span>
+                      </span>
+                    ))}
                   </div>
                   {chosen !== undefined && (
                     <div className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>

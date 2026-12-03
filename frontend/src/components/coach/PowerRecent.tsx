@@ -10,6 +10,31 @@ import { formatNumber } from '../../utils/formatNumber';
 const DAY = 24 * 60 * 60 * 1000;
 const WEEKS = 4;
 
+/** The best estimated 1RM of each week as a small line: up, flat or down at a glance. */
+function Spark({ values }: { values: (number | null)[] }) {
+  const points = values.filter((value): value is number => value != null);
+  if (points.length < 2) return <span aria-hidden="true">—</span>;
+  const lo = Math.min(...points);
+  const hi = Math.max(...points);
+  const x = (i: number) => 4 + (i * 72) / (points.length - 1);
+  const y = (v: number) => (hi === lo ? 12 : 20 - ((v - lo) / (hi - lo)) * 16);
+  const last = points[points.length - 1];
+  const label = last > points[0] ? 'sube' : last < points[0] ? 'baja' : 'estable';
+  return (
+    <svg width="80" height="24" viewBox="0 0 80 24" role="img" aria-label={`Tendencia: ${label}`}>
+      <polyline
+        points={points.map((v, i) => `${x(i)},${y(v)}`).join(' ')}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+      <circle cx={x(points.length - 1)} cy={y(last)} r="2.5" fill="currentColor" />
+    </svg>
+  );
+}
+
 /**
  * The last four weeks of the three lifts at a glance, next to the TM: how heavy the athlete is
  * moving (best estimated 1RM), how that sits against the TM, and how many series it took.
@@ -46,10 +71,15 @@ export function PowerRecent({
         <table className="pw-recent-table">
           <thead>
             <tr>
-              <th scope="col">Levantamiento</th>
-              <th scope="col">1RM estimado</th>
-              <th scope="col">Sobre el TM</th>
+              <th scope="col">
+                <span className="sr-only">Levantamiento</span>
+              </th>
+              <th scope="col">1RM est. (kg)</th>
+              <th scope="col">% del TM</th>
               <th scope="col">Series</th>
+              <th scope="col" className="pw-recent-trend">
+                Tendencia
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -59,9 +89,12 @@ export function PowerRecent({
               return (
                 <tr key={row.lift}>
                   <th scope="row">{LIFT_LABELS[row.lift]}</th>
-                  <td>{row.e1rm != null ? `${formatNumber(row.e1rm, 1)} kg` : '—'}</td>
+                  <td>{row.e1rm != null ? formatNumber(row.e1rm, 1) : '—'}</td>
                   <td>{share != null ? `${share} %` : '—'}</td>
                   <td>{row.sets || '—'}</td>
+                  <td className="pw-recent-trend">
+                    <Spark values={row.weeks.map((week) => week.e1rm)} />
+                  </td>
                 </tr>
               );
             })}

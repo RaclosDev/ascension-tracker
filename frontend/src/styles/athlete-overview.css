@@ -354,6 +354,11 @@ button.tv-step:focus-visible {
   font-style: normal;
   color: var(--text-muted);
 }
+.tv-step-figs .tv-step-none {
+  font-size: var(--fs-meta);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
 .tv-step-figs small {
   font-size: 0.72rem;
   color: var(--text-secondary);
