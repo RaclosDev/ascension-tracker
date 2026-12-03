@@ -30,7 +30,12 @@ export function usePrescribing() {
   const exercises = useMemo(() => getExerciseMap(custom, catalog), [custom, catalog]);
   const dumbbell: LoadUnit = settings?.dumbbellLoad ?? 'EACH';
   return {
-    effort: athlete ?? settings?.effortMethod ?? ('RIR' as EffortMethod),
+    // Weight loss trains without RPE/RIR unless one athlete has their own method set.
+    effort:
+      athlete ??
+      (settings?.specialty === 'WEIGHT_LOSS'
+        ? ('NONE' as EffortMethod)
+        : (settings?.effortMethod ?? ('RIR' as EffortMethod))),
     unitOf: (exerciseId: string) => unitFor(exercises.get(exerciseId)?.equipment, dumbbell),
     muscleOf: (exerciseId: string) => exercises.get(exerciseId)?.muscle,
     maxOf: (lift: string) => maxes[lift] ?? null,

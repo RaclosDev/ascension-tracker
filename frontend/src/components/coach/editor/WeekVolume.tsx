@@ -3,6 +3,7 @@ import type { Program } from '@/lib/coach/coachPrograms';
 import { weekVolume } from '@/lib/coach/weekBoard';
 import { usePrescribing } from './prescribing';
 import { formatNumber } from '../../../utils/formatNumber';
+import { useShowsStrength } from '@/lib/coach/terms';
 
 const KEY = 'coach-week-volume-open';
 const kg = (value: number) => `${formatNumber(value, 1)} kg`;
@@ -17,6 +18,8 @@ function change(now: number, before: number) {
 export function WeekVolume({ program, last }: { program: Program; last: Program | null }) {
   const { muscleOf, maxOf } = usePrescribing();
   const [open, setOpen] = useState(() => localStorage.getItem(KEY) === '1');
+  // Kilos lifted only mean something to a strength coach.
+  const strength = useShowsStrength();
   const volume = weekVolume(program, last, muscleOf, maxOf);
   if (!volume.groups.length) return null;
   const jumps = volume.groups.filter((group) => group.jump);
@@ -34,8 +37,8 @@ export function WeekVolume({ program, last }: { program: Program; last: Program 
         <span className="sr-only">Carga de la semana: </span>
         <span>
           <strong>{volume.sets} series</strong>
-          {volume.tonnage > 0 && ` · ${kg(volume.tonnage)}`}
-          {volume.tonnage > 0 && !!volume.tonnageBefore && (
+          {strength && volume.tonnage > 0 && ` · ${kg(volume.tonnage)}`}
+          {strength && volume.tonnage > 0 && !!volume.tonnageBefore && (
             <span
               className="week-volume-change"
               title={`Kilos estimados. Semana pasada: ${kg(volume.tonnageBefore)}`}

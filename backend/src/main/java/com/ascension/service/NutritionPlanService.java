@@ -4,7 +4,6 @@ import com.ascension.util.Emails;
 import com.ascension.dto.CoachDtos.Person;
 import com.ascension.dto.NutritionPlanDtos.DayRequest;
 import com.ascension.dto.CoachRecipeDtos;
-import com.ascension.dto.CoachRecipeDtos.Recipe;
 import com.ascension.dto.NutritionPlanDtos.DayTargets;
 import com.ascension.dto.NutritionPlanDtos.MealRequest;
 import com.ascension.dto.NutritionPlanDtos.NutritionPlan;
@@ -76,11 +75,12 @@ public class NutritionPlanService {
         requireCalories(request.rest(), "descanso");
         List<MealRequest> meals = request.meals() == null ? List.of() : request.meals();
         // Copies the coach's own recipes first: another coach's recipe id is a 404, as an unknown one.
-        List<Recipe> recipes = meals.stream().map(m -> recipeService.require(access.coachUserId(), m.recipeId()))
-                .toList();
+        PlannedMealSource.requireAlternativesFollowAMeal(meals);
+        List<PlannedMealSource> sources = meals.stream()
+                .map(m -> PlannedMealSource.of(access.coachUserId(), m, recipeService)).toList();
         for (int i = 0; i < meals.size(); i++) {
             Instant expected = meals.get(i).expectedRecipeUpdatedAt();
-            if (expected != null && !expected.equals(recipes.get(i).updatedAt())) {
+            if (expected != null && !expected.equals(sources.get(i).updatedAt())) {
                 throw new OptimisticLockingFailureException(
                         "Una receta ha cambiado. Actualiza las recetas y revisa la vista previa antes de publicar.");
             }
@@ -97,14 +97,15 @@ public class NutritionPlanService {
         Map<String, Integer> positions = new HashMap<>();
         for (int i = 0; i < meals.size(); i++) {
             MealRequest meal = meals.get(i);
-            Recipe recipe = recipes.get(i);
+            PlannedMealSource source = sources.get(i);
             jdbcTemplate.update("""
                     INSERT INTO nutrition_plan_meals (plan_id, day_type, position, slot_name, recipe_id, recipe_name,
-                        recipe_description, servings, protein, carbs, fat)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        recipe_description, servings, protein, carbs, fat, unit, alternative)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """, planId, meal.dayType(), positions.merge(meal.dayType(), 1, Integer::sum),
-                    meal.slotName().strip(), recipe.id(), recipe.name(), recipe.description(),
-                    Math.round(meal.servings() * 100) / 100.0, recipe.protein(), recipe.carbs(), recipe.fat());
+                    meal.slotName().strip(), source.recipeId(), source.name(), source.description(),
+                    source.servings(), source.protein(), source.carbs(), source.fat(),
+                    source.grams() == null ? "SERVING" : "GRAMS", meal.isAlternative());
         }
         return current(access).orElseThrow();
     }
@@ -264,7 +265,8 @@ public class NutritionPlanService {
     /** Training meals first, each kind of day in the coach's order; macros cover all the servings. */
     private List<PlannedMeal> meals(UUID planId) {
         return jdbcTemplate.query("""
-                SELECT day_type, slot_name, recipe_id, recipe_name, recipe_description, servings, protein, carbs, fat
+                SELECT day_type, slot_name, recipe_id, recipe_name, recipe_description, servings, protein, carbs, fat,
+                       unit, alternative
                 FROM nutrition_plan_meals WHERE plan_id = ? ORDER BY day_type DESC, position
                 """, (rs, n) -> {
             double servings = rs.getDouble("servings");
@@ -274,7 +276,9 @@ public class NutritionPlanService {
             return new PlannedMeal(rs.getString("day_type"), rs.getString("slot_name"),
                     rs.getObject("recipe_id", UUID.class), rs.getString("recipe_name"),
                     rs.getString("recipe_description"), servings, CoachRecipeDtos.kcal(protein, carbs, fat),
-                    protein, carbs, fat);
+                    protein, carbs, fat,
+                    "GRAMS".equals(rs.getString("unit")) ? (Integer) (int) Math.round(servings * 100) : null,
+                    rs.getBoolean("alternative"));
         }, planId);
     }
 

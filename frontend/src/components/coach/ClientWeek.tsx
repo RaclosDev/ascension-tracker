@@ -25,6 +25,7 @@ import { AthleteAvoided, AthleteEffort, AthleteMaxes } from './editor/prescribin
 import { usePowerProfile } from '@/lib/coach/powerlifting';
 import { DatePicker } from '@/components/ui/date-picker';
 import { who } from '@/lib/coach/who';
+import { useShowsStrength } from '@/lib/coach/terms';
 
 const NONE: AvoidedExercise[] = [];
 const NO_MAXES = {};
@@ -67,7 +68,10 @@ function openingDay(week: SavedWeek) {
 export default function ClientWeek({ link }: { link: CoachClient }) {
   const [params, setParams] = useSearchParams();
   const vista = params.get('vista');
-  const view = vista === 'revision' ? 'review' : vista === 'bloque' ? 'block' : 'prepare';
+  // The multi-week block is a strength tool; other coaches plan week by week.
+  const strength = useShowsStrength();
+  const view =
+    vista === 'revision' ? 'review' : vista === 'bloque' && strength ? 'block' : 'prepare';
   const setView = (next: string, replace = true) =>
     setParams(
       (current) => {
@@ -173,7 +177,7 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
         onChange={setView}
         options={[
           { value: 'prepare', label: 'Semana' },
-          { value: 'block', label: 'Bloque' },
+          ...(strength ? [{ value: 'block', label: 'Bloque' }] : []),
           { value: 'review', label: 'Revisar lo hecho' },
         ]}
       />

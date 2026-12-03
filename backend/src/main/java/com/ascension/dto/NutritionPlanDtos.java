@@ -41,7 +41,23 @@ public final class NutritionPlanDtos {
      * servings; {@code recipeId} is null once the coach deletes the recipe.
      */
     public record PlannedMeal(String dayType, String slotName, UUID recipeId, String name, String description,
-                              double servings, int kcal, double protein, double carbs, double fat) {
+                              double servings, int kcal, double protein, double carbs, double fat,
+                              /** Grams of a loose food; null for a recipe in servings. */
+                              Integer grams,
+                              /** «O bien»: another option for the meal before it; it does not add to the day. */
+                              Boolean alternative) {
+    }
+
+    /** A food without a recipe: its name and macros per 100 g, as the food search gives them. */
+    public record FoodRequest(
+            @NotBlank(message = "Ponle nombre al alimento")
+            @Size(max = 120, message = "El nombre del alimento no puede pasar de 120 caracteres") String name,
+            @NotNull @DecimalMin(value = "0", message = "Los gramos no pueden ser negativos")
+            @DecimalMax(value = "100", message = "Máximo 100 g por cada 100 g") Double protein,
+            @NotNull @DecimalMin(value = "0", message = "Los gramos no pueden ser negativos")
+            @DecimalMax(value = "100", message = "Máximo 100 g por cada 100 g") Double carbs,
+            @NotNull @DecimalMin(value = "0", message = "Los gramos no pueden ser negativos")
+            @DecimalMax(value = "100", message = "Máximo 100 g por cada 100 g") Double fat) {
     }
 
     public record MealRequest(
@@ -49,11 +65,17 @@ public final class NutritionPlanDtos {
                     message = "El tipo de día es TRAINING o REST") String dayType,
             @NotBlank(message = "Ponle nombre a la comida")
             @Size(max = 60, message = "El nombre de la comida no puede pasar de 60 caracteres") String slotName,
-            @NotNull(message = "Elige una receta") UUID recipeId,
-            @NotNull(message = "Indica las raciones")
+            /** A recipe in servings, or else {@code food} in {@code grams}. */
+            UUID recipeId,
             @DecimalMin(value = "0.25", message = "Mínimo un cuarto de ración")
             @DecimalMax(value = "10", message = "Máximo 10 raciones") Double servings,
-            Instant expectedRecipeUpdatedAt) {
+            Instant expectedRecipeUpdatedAt,
+            @Valid FoodRequest food,
+            @Min(value = 25, message = "Mínimo 25 g") @Max(value = 1000, message = "Máximo 1000 g") Integer grams,
+            Boolean alternative) {
+        public boolean isAlternative() {
+            return Boolean.TRUE.equals(alternative);
+        }
     }
 
     public record DayRequest(

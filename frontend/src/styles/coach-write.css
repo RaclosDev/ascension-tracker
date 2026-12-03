@@ -40,3 +40,15 @@
   border-radius: 8px;
   text-decoration: none;
 }
+
+/* Seguimientos › Por responder: the check-in's scores under the name, the worrying ones in colour. */
+.coach-action-list small.coach-review-scores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 2px;
+}
+.coach-review-scores [data-low] {
+  color: var(--color-warning);
+  font-weight: 600;
+}

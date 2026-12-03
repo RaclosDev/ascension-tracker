@@ -227,6 +227,35 @@ class CoachNutritionIntegrationTest {
                 .andExpect(jsonPath("$.coaching.nutritionPlans[0].meals.length()").value(3));
     }
 
+    @Test
+    void aMealCanBeALooseFoodInGramsAndHaveAnAlternativeThatDoesNotAddUp() throws Exception {
+        String coach = coach();
+        String client = user();
+        String linkId = accept(client, invite(coach), EDIT_ALL);
+        String bowl = recipe(coach, "Bowl de pollo", "45", "60", "12.5");
+        String plan = """
+                {"training":{"protein":180,"carbs":300,"fat":70},
+                 "rest":{"protein":180,"carbs":150,"fat":80},
+                 "meals":[{"dayType":"TRAINING","slotName":"Comida","food":{"name":"Arroz blanco","protein":7,"carbs":78,"fat":0.6},"grams":%s},
+                          {"dayType":"TRAINING","slotName":"Comida","recipeId":"%s","servings":1,"alternative":true}]}
+                """;
+        mvc.perform(as(put(PATH, linkId), coach).contentType("application/json").content(plan.formatted("80", bowl)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.meals[0].name").value("Arroz blanco"))
+                .andExpect(jsonPath("$.meals[0].grams").value(80))
+                .andExpect(jsonPath("$.meals[0].carbs").value(62.4))
+                .andExpect(jsonPath("$.meals[0].alternative").value(false))
+                .andExpect(jsonPath("$.meals[1].alternative").value(true))
+                .andExpect(jsonPath("$.meals[1].grams").doesNotExist());
+        // A food needs its grams, and an alternative needs a meal before it.
+        mvc.perform(as(put(PATH, linkId), coach).contentType("application/json").content(plan.formatted("null", bowl)))
+                .andExpect(status().isBadRequest());
+        mvc.perform(as(put(PATH, linkId), coach).contentType("application/json").content("""
+                {"training":{"protein":180,"carbs":300,"fat":70},"rest":{"protein":180,"carbs":150,"fat":80},
+                 "meals":[{"dayType":"TRAINING","slotName":"Comida","recipeId":"%s","servings":1,"alternative":true}]}
+                """.formatted(bowl))).andExpect(status().isBadRequest());
+    }
+
     private void backdate(String linkId) {
         jdbc.update("UPDATE nutrition_plans SET created_at = created_at - INTERVAL '14 days' WHERE coach_link_id = ?::uuid", linkId);
     }

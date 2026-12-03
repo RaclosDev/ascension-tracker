@@ -33,10 +33,11 @@ export function NutritionPlanSummary({ plan }: { plan: Plan }) {
                 .map((meal, index) => (
                   <li key={index}>
                     <p className="plan-summary-meal">
-                      {meal.slotName}: {meal.name}
+                      {meal.alternative ? 'o bien' : meal.slotName}: {meal.name}
                     </p>
                     <p>
-                      {servings(meal.servings)} · {formatNumber(meal.kcal)} kcal
+                      {meal.grams != null ? `${dec(meal.grams)} g` : servings(meal.servings)} ·{' '}
+                      {formatNumber(meal.kcal)} kcal
                     </p>
                     <p>
                       P {dec(meal.protein)} g · H {dec(meal.carbs)} g · G {dec(meal.fat)} g
@@ -102,12 +103,14 @@ export function NutritionPlanBrief({ plan }: { plan: Plan }) {
                 <ul id={`plan-brief-${day.key}`} className="plan-brief-meals">
                   {meals.map((meal, index) => (
                     <li key={index}>
-                      <span className="plan-brief-slot">{meal.slotName}</span>
+                      <span className="plan-brief-slot">
+                        {meal.alternative ? 'o bien' : meal.slotName}
+                      </span>
                       <span className="plan-brief-dish">
                         {meal.name}
                         <small>
-                          {servings(meal.servings)} · P {dec(meal.protein)} · H {dec(meal.carbs)} ·
-                          G {dec(meal.fat)} g
+                          {meal.grams != null ? `${dec(meal.grams)} g` : servings(meal.servings)} ·
+                          P {dec(meal.protein)} · H {dec(meal.carbs)} · G {dec(meal.fat)} g
                         </small>
                         {meal.description && <small>{meal.description}</small>}
                       </span>
