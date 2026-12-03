@@ -55,6 +55,15 @@ describe('a planned meal can be a loose food in grams, or another option', () =>
     expect(nutritionProblem(value)).toBe('Los gramos de «Arroz blanco» van de 25 a 1000.');
   });
 
+  it('starts the first plan from the kcal agreed at sign-up', () => {
+    expect(nutritionDraft(null, 1800).training).toEqual({
+      protein: '135',
+      carbs: '180',
+      fat: '60',
+    });
+    expect(nutritionDraft(null).rest).toEqual({ protein: '', carbs: '', fat: '' });
+  });
+
   it('comes back from a published plan per 100 g, ready to edit', () => {
     const plan = nutritionDraft({
       training: { kcal: 2000, protein: 150, carbs: 250, fat: 70 },

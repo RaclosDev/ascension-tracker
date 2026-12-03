@@ -40,6 +40,13 @@ export function NutritionPlanFields({
           return (
             <fieldset key={day.key} className="plan-edit-day min-w-0 flex flex-col gap-2">
               <legend className="font-semibold text-foreground mb-1">{day.label}</legend>
+              {/* The day's kcal first: the figure a coach thinks in; the grams follow below. */}
+              <KcalField
+                label={`Kcal ${day.label.toLowerCase()}`}
+                grams={value[day.key]}
+                kcal={parsed ? dayKcal(parsed) : null}
+                onChange={(grams) => onChange({ ...value, [day.key]: grams })}
+              />
               {NUTRITION_MACROS.map((macro) => (
                 <label
                   key={macro.key}
@@ -64,12 +71,6 @@ export function NutritionPlanFields({
                   />
                 </label>
               ))}
-              <KcalField
-                label={`Kcal ${day.label.toLowerCase()}`}
-                grams={value[day.key]}
-                kcal={parsed ? dayKcal(parsed) : null}
-                onChange={(grams) => onChange({ ...value, [day.key]: grams })}
-              />
               {/* The range only reads as an error once something typed breaks it. */}
               {!parsed && !blank && (
                 <p className="plan-edit-odd" role="alert">

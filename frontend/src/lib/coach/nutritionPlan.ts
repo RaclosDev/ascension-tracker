@@ -166,11 +166,22 @@ export const useNutritionPlanVersion = (linkId: string, planId: string) =>
       ).data,
   });
 
-/** The plan a coach set for the signed-in user, while in force. */
-export const useMyNutritionPlan = () =>
+/**
+ * The plan a coach set for the signed-in user, while in force; with a past {@code date}, the one in
+ * force that day, so a new plan never rewrites what yesterday asked for.
+ */
+export const useMyNutritionPlan = (date?: string) =>
   useQuery({
-    queryKey: myKey,
+    queryKey: date ? [...myKey, date] : myKey,
     retry: false,
     queryFn: async () =>
-      orNull((await api.get<NutritionPlan | ''>('/coaching/nutrition-plan')).data),
+      orNull(
+        (
+          await api.get<NutritionPlan | ''>(
+            date
+              ? `/coaching/nutrition-plan?date=${encodeURIComponent(date)}`
+              : '/coaching/nutrition-plan',
+          )
+        ).data,
+      ),
   });

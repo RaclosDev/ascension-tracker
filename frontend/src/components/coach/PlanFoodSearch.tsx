@@ -139,6 +139,11 @@ export function PlanFoodSearch({
           {field('p', 'Proteína')}
           {field('c', 'Hidratos')}
           {field('f', 'Grasa')}
+          <output className="plan-food-manual-kcal" aria-live="polite">
+            {ready
+              ? `${formatNumber(mealNutrition({ protein: food.protein!, carbs: food.carbs!, fat: food.fat! }, 1).kcal)} kcal/100 g`
+              : '— kcal/100 g'}
+          </output>
         </div>
         <div className="plan-food-search-bar">
           <button

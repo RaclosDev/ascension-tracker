@@ -6,11 +6,14 @@ import { invalidateDiary } from '@/lib/nutrition/invalidateDiary';
 import api from '@/api/client';
 import { apiErrorMessage } from '@/lib/coach/api';
 import { useMyNutritionPlan, type DayType, type PlannedMeal } from '@/lib/coach/nutritionPlan';
-import type { Meal } from '@/types/api';
+import type { FoodLog, Meal } from '@/types/api';
 import { formatNumber } from '../../utils/formatNumber';
 
 /** 100 "g" per serving: editing the quantity in the diary then scales the macros. */
 const GRAMS_PER_SERVING = 100;
+
+/** The diary line a planned meal becomes: how it is recognised as logged later on. */
+const productOf = (meal: PlannedMeal) => `${meal.name} · ${amountLabel(meal)}`;
 
 /** A loose food goes by its grams; a recipe by its servings. */
 const amountLabel = (meal: PlannedMeal) =>
@@ -45,12 +48,16 @@ export default function PlannedMealsCard({
   date,
   dayType,
   meals,
+  logs = [],
 }: {
   date: string;
   dayType?: DayType | null;
   meals: Meal[];
+  /** What the diary already has that day: a planned meal logged before stays done after a reload. */
+  logs?: FoodLog[];
 }) {
-  const plan = useMyNutritionPlan();
+  // The plan in force that day: a plan published today does not rewrite yesterday's.
+  const plan = useMyNutritionPlan(date);
   const queryClient = useQueryClient();
   const [pending, setPending] = useState<number | null>(null);
   // Slots logged in this visit, per date, so a second tap does not log twice by accident.
@@ -71,7 +78,7 @@ export default function PlannedMealsCard({
         date,
         mealIndex: index,
         mealKey: meal?.mealKey,
-        product: `${planned.name} · ${amountLabel(planned)}`,
+        product: productOf(planned),
         quantity: planned.grams ?? Math.round(planned.servings * GRAMS_PER_SERVING),
         kcal: planned.kcal,
         protein: planned.protein,
@@ -101,7 +108,9 @@ export default function PlannedMealsCard({
       {day.length > 0 && <h2 className="card-title mb-2">Comidas pautadas</h2>}
       <ul className="flex flex-col gap-2">
         {day.map((planned, slotIndex) => {
-          const done = logged[`${date}:${slotIndex}`];
+          const isDone = (k: number) =>
+            !!logged[`${date}:${k}`] || logs.some((l) => l.product === productOf(day[k]));
+          const done = isDone(slotIndex);
           // A meal and its «o bien» options are one choice: the client eats one of them.
           let first = slotIndex;
           while (first > 0 && day[first].alternative) first--;
@@ -110,9 +119,7 @@ export default function PlannedMealsCard({
           const choice = last > first;
           const chosenOther =
             !done &&
-            Array.from({ length: last - first + 1 }, (_, k) => first + k).some(
-              (k) => logged[`${date}:${k}`],
-            );
+            Array.from({ length: last - first + 1 }, (_, k) => first + k).some((k) => isDone(k));
           return (
             <li
               key={`${planned.slotName}-${slotIndex}`}

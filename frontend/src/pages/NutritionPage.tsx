@@ -205,7 +205,12 @@ export default function NutritionPage() {
                   both are drawn at once, instead of the meals dropping under the card. */}
               <HoldForPlan wait={!!macros.coachName}>
                 {macros.coachName && (
-                  <PlannedMealsCard date={selectedDate} dayType={macros.dayType} meals={meals} />
+                  <PlannedMealsCard
+                    date={selectedDate}
+                    dayType={macros.dayType}
+                    meals={meals}
+                    logs={foodLogs}
+                  />
                 )}
 
                 <div className="pb-16 min-[1025px]:pb-8">

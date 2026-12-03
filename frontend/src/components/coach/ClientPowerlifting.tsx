@@ -341,6 +341,70 @@ function MarksStrip({ linkId, profile }: { linkId: string; profile: PowerProfile
   );
 }
 
+/** 90 % of a single, rounded to the 2,5 kg the plates allow: a usual training max. */
+const suggestedTm = (kg: number) => Math.round((kg * 0.9) / 2.5) * 2.5;
+
+/**
+ * A record well past the training max means the reference fell behind. One line for every lift,
+ * proposing 90 % of the record, and «No ahora» silences it until a new record comes in.
+ */
+function TmBehind({
+  linkId,
+  profile,
+  set,
+}: {
+  linkId: string;
+  profile: PowerProfile;
+  set: (patch: Partial<PowerProfile>) => void;
+}) {
+  const storeKey = `pw-tm-dismissed:${linkId}`;
+  const [dismissed, setDismissed] = useState(() => localStorage.getItem(storeKey) ?? '');
+  const behind = POWER_LIFTS.flatMap((lift) => {
+    const tm = profile.trainingMax[MAX_KEYS[lift]];
+    const best = bestMark(profile.marks, lift);
+    if (!tm || !best) return [];
+    const to = suggestedTm(best.kg);
+    return to > tm ? [{ lift, tm, best, to }] : [];
+  });
+  // The records it was about: a new one brings the notice back.
+  const signature = behind.map(({ best }) => best.id).join(',');
+  if (behind.length === 0 || signature === dismissed) return null;
+  return (
+    <div className="pw-hint pw-tm-behind" role="status" data-warn>
+      <span>
+        TM por detrás de sus récords:{' '}
+        {behind
+          .map(
+            ({ lift, tm, best, to }) =>
+              `${POWER_LABELS[lift]} ${formatAmount(tm)} → ${formatAmount(to)} kg (90 % de ${formatAmount(best.kg)})`,
+          )
+          .join(' · ')}
+      </span>
+      <button
+        type="button"
+        className="btn btn-secondary"
+        onClick={() => {
+          const trainingMax = { ...profile.trainingMax };
+          behind.forEach(({ lift, to }) => (trainingMax[MAX_KEYS[lift]] = to));
+          set({ trainingMax });
+        }}
+      >
+        {behind.length === 1 ? 'Subirlo' : 'Subirlos'}
+      </button>
+      <button
+        type="button"
+        className="btn btn-secondary"
+        onClick={() => {
+          localStorage.setItem(storeKey, signature);
+          setDismissed(signature);
+        }}
+      >
+        No ahora
+      </button>
+    </div>
+  );
+}
+
 function PowerSummary({
   linkId,
   profile,
@@ -390,27 +454,7 @@ function PowerSummary({
             Hay un TM por encima de 450 kg: revisa que no sobre una cifra antes de guardar.
           </p>
         )}
-        {POWER_LIFTS.map((lift) => {
-          // A lift above its TM means the reference fell behind: offer the mark as the new one.
-          const tm = profile.trainingMax[MAX_KEYS[lift]];
-          const best = bestMark(profile.marks, lift);
-          if (!tm || !best || best.kg <= tm) return null;
-          return (
-            <p key={lift} className="pw-hint pw-tm-behind" role="status" data-warn>
-              {POWER_LABELS[lift]}: su récord ({formatAmount(best.kg)} kg,{' '}
-              {formatShortDate(best.date)}) supera el TM de {formatAmount(tm)} kg.
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() =>
-                  set({ trainingMax: { ...profile.trainingMax, [MAX_KEYS[lift]]: best.kg } })
-                }
-              >
-                Subir el TM a {formatAmount(best.kg)} kg
-              </button>
-            </p>
-          );
-        })}
+        <TmBehind linkId={linkId} profile={profile} set={set} />
       </section>
       <section className="card pw-card" aria-labelledby="pw-best-title">
         <div className="pw-card-head">

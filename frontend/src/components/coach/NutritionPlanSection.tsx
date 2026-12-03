@@ -2,7 +2,7 @@ import { confirmAction } from '../../lib/confirmation';
 import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { useSessionDraft } from '@/hooks/useSessionDraft';
-import { apiErrorMessage, formatCoachDate } from '@/lib/coach/api';
+import { apiErrorMessage, formatCoachDate, useCoachClient } from '@/lib/coach/api';
 import { useCoachRecipes } from '@/lib/coach/coachRecipes';
 import {
   isNutritionDraft,
@@ -155,9 +155,11 @@ function PlanForm({
   plan: NutritionPlan | null;
   reload: () => void;
 }) {
+  // The first plan starts from the kcal agreed at sign-up, if any.
+  const kcalGoal = useCoachClient(linkId).data?.setup?.kcalGoal;
   const draft = useSessionDraft(
     `nutrition:${linkId}`,
-    { baseId: plan?.id ?? null, fields: nutritionDraft(plan) },
+    { baseId: plan?.id ?? null, fields: nutritionDraft(plan, kcalGoal) },
     isClientDraft,
   );
   const recipes = useCoachRecipes();

@@ -145,7 +145,7 @@ describe('Comidas pautadas', () => {
 
   it('logs a prescribed meal into the matching diary meal with one tap', async () => {
     routes({
-      '/coaching/nutrition-plan': plan([
+      '/coaching/nutrition-plan?date=2026-11-05': plan([
         meal({}),
         meal({ dayType: 'REST', slotName: 'Cena', name: 'Tortilla' }),
       ]),
@@ -174,5 +174,34 @@ describe('Comidas pautadas', () => {
       name: 'Bowl de pollo registrado',
     })) as HTMLButtonElement;
     expect(done.disabled).toBe(true);
+  });
+
+  it('remembers from the diary a meal logged before, and locks its other options', async () => {
+    routes({
+      '/coaching/nutrition-plan?date=2026-11-05': plan([
+        meal({}),
+        meal({ name: 'Tortilla', alternative: true }),
+      ]),
+    });
+    const logs = [
+      {
+        date: '2026-11-05',
+        mealIndex: 1,
+        product: 'Bowl de pollo · 1,5 raciones',
+        quantity: 150,
+        kcal: 799,
+        protein: 67.5,
+        carbs: 90,
+        fat: 18.8,
+      },
+    ];
+    wrap(<PlannedMealsCard date="2026-11-05" dayType="TRAINING" meals={diary} logs={logs} />);
+    const done = (await screen.findByRole('button', {
+      name: 'Bowl de pollo registrado',
+    })) as HTMLButtonElement;
+    expect(done.disabled).toBe(true);
+    expect(
+      (screen.getByRole('button', { name: 'Registrar Tortilla' }) as HTMLButtonElement).disabled,
+    ).toBe(true);
   });
 });

@@ -52,11 +52,15 @@ export interface NutritionDraft {
 
 export const nutritionDraft = (
   plan: Pick<NutritionPlan, 'training' | 'rest' | 'notes' | 'meals'> | null,
+  /** With no plan yet, the kcal agreed at sign-up as a 30/40/30 split to start from. */
+  kcalGoal?: number | null,
 ): NutritionDraft => {
+  const split = (share: number, perGram: number) =>
+    kcalGoal ? String(Math.round((kcalGoal * share) / perGram)) : '';
   const grams = (day: 'training' | 'rest') => ({
-    protein: plan ? String(plan[day].protein) : '',
-    carbs: plan ? String(plan[day].carbs) : '',
-    fat: plan ? String(plan[day].fat) : '',
+    protein: plan ? String(plan[day].protein) : split(0.3, 4),
+    carbs: plan ? String(plan[day].carbs) : split(0.4, 4),
+    fat: plan ? String(plan[day].fat) : split(0.3, 9),
   });
   return {
     training: grams('training'),
