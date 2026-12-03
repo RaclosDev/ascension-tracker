@@ -86,10 +86,10 @@ export default function PlannedMealsCard({
   };
 
   return (
-    <section className="card mb-4" aria-label="Pauta de tu entrenador">
+    <section className="card mb-4" aria-label="Tu pauta">
       {notes && (
         <div className={day.length > 0 ? 'mb-3' : undefined}>
-          <h2 className="card-title mb-1">Notas de tu entrenador</h2>
+          <h2 className="card-title mb-1">Notas de tu pauta</h2>
           <p className="text-sm whitespace-pre-line" style={{ color: 'var(--text-secondary)' }}>
             {notes}
           </p>

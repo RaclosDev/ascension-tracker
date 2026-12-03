@@ -101,9 +101,24 @@ function Kilos({ rows, lift, increment }: { rows: SetTarget[]; lift: Lift; incre
   if (percents.length === 0) return null;
   const kilos = (percent: number) =>
     comma(Math.round((max * percent) / 100 / increment) * increment);
+  // A back-off hangs from the top set: its kilos are a share of the top set's percentage.
+  const top = rows.find((row) => row.kind === 'TOP' && row.load?.mode === 'PERCENT_TM')?.load;
+  const shares = top
+    ? [
+        ...new Set(
+          rows.flatMap((row) => (row.load?.mode === 'PERCENT_TOP' ? [row.load.amount] : [])),
+        ),
+      ]
+    : [];
   return (
     <p className="set-kilos">
-      {percents.map((percent) => `${comma(percent)} % = ${kilos(percent)} kg`).join(' · ')}
+      {[
+        ...percents.map((percent) => `${comma(percent)} % = ${kilos(percent)} kg`),
+        ...shares.map(
+          (share) =>
+            `back-off −${comma(100 - share)} % ≈ ${kilos(((top?.amount ?? 0) * share) / 100)} kg`,
+        ),
+      ].join(' · ')}
       <span>
         {' '}
         · TM {comma(max)} kg, redondeo {comma(increment)} kg

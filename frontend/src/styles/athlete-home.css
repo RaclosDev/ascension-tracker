@@ -742,3 +742,10 @@
   font-weight: 500;
   color: var(--text-muted);
 }
+
+/* On a phone the seven days are too narrow for «9.390 pasos»: the ladder row above names the units. */
+@media (max-width: 640px) {
+  .tv-day-value > small {
+    display: none;
+  }
+}

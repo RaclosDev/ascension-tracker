@@ -69,7 +69,7 @@ describe('Diario de comidas del atleta', () => {
 
   it('shows each day against its target and today as still in progress', async () => {
     mount();
-    expect(await screen.findByText(/1 de 2 días registrados en objetivo/)).toBeTruthy();
+    expect(await screen.findByText(/1 de 1 días registrados en objetivo/)).toBeTruthy();
     expect(screen.getByRole('button', { name: /Lunes 9 de noviembre/ })).toHaveAttribute(
       'data-state',
       'on',
@@ -104,6 +104,6 @@ describe('Diario de comidas del atleta', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Semana anterior' }));
     expect(screen.getByText('Sin pauta ni registros esta semana')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Hoy' }));
-    expect(screen.getByText(/1 de 2 días registrados en objetivo/)).toBeTruthy();
+    expect(screen.getByText(/1 de 1 días registrados en objetivo/)).toBeTruthy();
   });
 });

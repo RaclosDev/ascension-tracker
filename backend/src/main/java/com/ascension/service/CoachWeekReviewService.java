@@ -238,21 +238,25 @@ public class CoachWeekReviewService {
                 WHERE user_email = ? AND log_date BETWEEN ? AND ? GROUP BY log_date
                 """, (rs, n) -> new double[]{rs.getObject(1, LocalDate.class).toEpochDay(), rs.getDouble(2), rs.getDouble(3)},
                 f.email(), monday, lastDay);
-        double kcal = 0, protein = 0, kcalTarget = 0, proteinTarget = 0;
+        // Only the days under the coach's own plan are judged: the client's own targets before it are not the coach's.
+        double kcal = 0, protein = 0, planKcal = 0, planProtein = 0, kcalTarget = 0, proteinTarget = 0;
         int targets = 0;
         for (double[] day : logged) {
             kcal += day[1];
             protein += day[2];
             MacrosDTO goal = macros.getMacros(f.email(), LocalDate.ofEpochDay((long) day[0]));
-            if (goal != null && goal.getKcal() != null) {
+            if (goal != null && goal.getKcal() != null && goal.getCoachName() != null) {
+                planKcal += day[1];
+                planProtein += day[2];
                 kcalTarget += goal.getKcal();
                 proteinTarget += goal.getProtein() == null ? 0 : goal.getProtein();
                 targets++;
             }
         }
         int n = logged.size();
-        return new Food(n, (int) Math.round(kcal / n), targets == 0 ? null : (int) Math.round(kcalTarget / targets),
-                (int) Math.round(protein / n), targets == 0 ? null : (int) Math.round(proteinTarget / targets));
+        if (targets == 0) return new Food(n, (int) Math.round(kcal / n), null, (int) Math.round(protein / n), null);
+        return new Food(n, (int) Math.round(planKcal / targets), (int) Math.round(kcalTarget / targets),
+                (int) Math.round(planProtein / targets), (int) Math.round(proteinTarget / targets));
     }
 
     /** The client's phone, kept by the coach to open WhatsApp from the review; blank removes it. */

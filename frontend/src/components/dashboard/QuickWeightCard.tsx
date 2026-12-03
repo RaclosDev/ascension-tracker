@@ -134,7 +134,7 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
       : null;
 
   const DeltaIcon =
-    deltaVsYesterday === null
+    deltaVsYesterday === null || deltaVsYesterday === 0
       ? null
       : deltaVsYesterday < 0
         ? TrendingDown

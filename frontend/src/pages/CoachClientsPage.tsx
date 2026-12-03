@@ -514,6 +514,7 @@ function NextStep({
   row: CoachRow;
   href: (linkId: string, section: string) => string;
 }) {
+  const showsTraining = useShowsTraining();
   const tasks = clientTasks(row);
   const task = tasks.find((t) => t.owner === 'coach');
   if (task)
@@ -536,7 +537,7 @@ function NextStep({
         <ArrowRight size={15} aria-hidden />
       </Link>
     );
-  if (weekPending(row))
+  if (showsTraining && weekPending(row))
     return (
       <Link className="roster-step" data-owner="coach" to={href(row.link.linkId, 'semana')}>
         <span className="roster-step-text">
