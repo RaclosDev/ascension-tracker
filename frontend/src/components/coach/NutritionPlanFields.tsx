@@ -203,6 +203,14 @@ function DayMeals({
 }) {
   const own = meals.filter((meal) => meal.dayType === day.type);
   const dayLabel = day.label.toLowerCase();
+  // With a long recipe book, typing a few letters beats reading the whole list.
+  const [find, setFind] = useState<Record<string, string>>({});
+  const searchable = recipes.length > 5;
+  const plain = (text: string) =>
+    text
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
   const patch = (id: string, change: Partial<MealDraft>) =>
     onChange((all) => all.map((meal) => (meal.id === id ? { ...meal, ...change } : meal)));
   const input = 'rounded-lg px-3 py-2 border min-w-0 min-h-11';
@@ -277,6 +285,17 @@ function DayMeals({
                 </button>
               )}
             </div>
+            {searchable && canEdit && !recipe && (
+              <input
+                type="search"
+                className={`${input} plan-edit-find`}
+                style={border}
+                aria-label={`Buscar receta para la comida ${i + 1} ${dayLabel}`}
+                placeholder="Buscar receta…"
+                value={find[meal.id] ?? ''}
+                onChange={(e) => setFind((all) => ({ ...all, [meal.id]: e.target.value }))}
+              />
+            )}
             <Select
               className={input}
               style={border}
@@ -289,12 +308,18 @@ function DayMeals({
               <option value="">
                 {meal.deletedName ? `${meal.deletedName} (receta borrada)` : 'Elige una receta'}
               </option>
-              {recipes.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {/* Its kcal and macros per serving, to square the day without guessing. */}
-                  {`${r.name} · ${formatNumber(mealNutrition(r, 1).kcal)} kcal · P ${formatNumber(r.protein)} H ${formatNumber(r.carbs)} G ${formatNumber(r.fat)}`}
-                </option>
-              ))}
+              {recipes
+                .filter(
+                  (r) =>
+                    r.id === meal.recipeId ||
+                    plain(r.name).includes(plain(find[meal.id] ?? '').trim()),
+                )
+                .map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {/* Its kcal and macros per serving, to square the day without guessing. */}
+                    {`${r.name} · ${formatNumber(mealNutrition(r, 1).kcal)} kcal · P ${formatNumber(r.protein)} H ${formatNumber(r.carbs)} G ${formatNumber(r.fat)}`}
+                  </option>
+                ))}
               {meal.recipeId && !recipe && (
                 <option value={meal.recipeId}>Receta no disponible</option>
               )}

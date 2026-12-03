@@ -76,7 +76,7 @@ export function PowerMarksEditor({
       ))}
       <p className="pw-hint pw-board-hint">
         Levantamientos de una repetición anotados por ti; no son resultados certificados ni forman
-        un total de competición. Los cambios se guardan con el botón de abajo.
+        un total de competición.
       </p>
     </div>
   );
