@@ -39,7 +39,7 @@ public class CoachSettingsService {
                 rs.getObject("default_review_time", LocalTime.class), rs.getString("default_review_zone"), false),
                 rs.getInt("settings_version"), rs.getString("effort_method"), rs.getString("dumbbell_load"),
                 rs.getString("specialty"), rs.getString("client_term"),
-                rs.getObject("kcal_margin", Integer.class)), Emails.normalizeRequired(email));
+                rs.getObject("kcal_margin", Integer.class), rs.getBoolean("repeat_weeks")), Emails.normalizeRequired(email));
         return rows.isEmpty() ? null : rows.getFirst();
     }
 
@@ -52,13 +52,14 @@ public class CoachSettingsService {
                     default_review_day = ?, default_review_time = ?, default_review_zone = ?,
                     effort_method = COALESCE(?, effort_method), dumbbell_load = COALESCE(?, dumbbell_load),
                     specialty = COALESCE(?, specialty), client_term = COALESCE(?, client_term),
-                    kcal_margin = COALESCE(?, kcal_margin),
+                    kcal_margin = COALESCE(?, kcal_margin), repeat_weeks = COALESCE(?, repeat_weeks),
                     settings_version = settings_version + 1
                 WHERE user_id = ? AND settings_version = ?
                 """, request.displayName().strip(), request.presentation().strip(), request.showAccountPhoto(),
                 request.services().training(), request.services().nutrition(), request.services().progress(),
                 request.prefill(), request.review().day(), request.review().time(), request.review().timeZone(),
                 request.effortMethod(), request.dumbbellLoad(), request.specialty(), request.clientTerm(), request.kcalMargin(),
+                request.repeatWeeks(),
                 owner, request.version());
         if (updated == 0) {
             throw new OptimisticLockingFailureException("Los ajustes han cambiado en otra sesión. Recarga la versión guardada antes de continuar.");

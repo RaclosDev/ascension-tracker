@@ -398,8 +398,12 @@ export function ExerciseRow({
   const rows = rowsOf(exercise);
   // Each exercise keeps its own scale: the main lift in RPE, the accessories in RIR, in one session.
   const [pendingEffort, setPendingEffort] = useState<'RPE' | 'RIR'>();
+  // A coach who does not prescribe effort still sees (and can clear) an effort the sets carry.
+  const carried = rows.some((row) => row.rpe != null || row.rir != null);
   const effort: EffortMethod =
-    prefs.effort === 'NONE' ? 'NONE' : (pendingEffort ?? effortOf(rows, prefs.effort));
+    prefs.effort === 'NONE' && !carried
+      ? 'NONE'
+      : (pendingEffort ?? effortOf(rows, prefs.effort === 'NONE' ? 'RIR' : prefs.effort));
   const setEffort = (to: 'RPE' | 'RIR') => {
     setPendingEffort(to);
     if (to !== effort) commit(convert(rows, to));

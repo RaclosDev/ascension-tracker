@@ -169,8 +169,10 @@ function PowerForm({
       const to = after.profile.trainingMax[MAX_KEYS[lift]];
       if (from === to || from == null || to == null) return [];
       const step = to - from;
+      // An example in barbell kilos, rounded to the 2,5 kg the plates allow: a set at 85 %.
+      const bar = (tm: number) => Math.round((tm * 0.85) / 2.5) * 2.5;
       return [
-        `${POWER_LABELS[lift]}: TM ${formatAmount(from)} → ${formatAmount(to)} kg (${step > 0 ? '+' : '−'}${formatAmount(Math.abs(step))} kg)`,
+        `${POWER_LABELS[lift]}: TM ${formatAmount(from)} → ${formatAmount(to)} kg (${step > 0 ? '+' : '−'}${formatAmount(Math.abs(step))} kg; una serie al 85 % pasa de ${formatAmount(bar(from))} a ${formatAmount(bar(to))} kg)`,
       ];
     });
     const asked = await confirmAction({
@@ -388,6 +390,27 @@ function PowerSummary({
             Hay un TM por encima de 450 kg: revisa que no sobre una cifra antes de guardar.
           </p>
         )}
+        {POWER_LIFTS.map((lift) => {
+          // A lift above its TM means the reference fell behind: offer the mark as the new one.
+          const tm = profile.trainingMax[MAX_KEYS[lift]];
+          const best = bestMark(profile.marks, lift);
+          if (!tm || !best || best.kg <= tm) return null;
+          return (
+            <p key={lift} className="pw-hint pw-tm-behind" role="status" data-warn>
+              {POWER_LABELS[lift]}: su récord ({formatAmount(best.kg)} kg,{' '}
+              {formatShortDate(best.date)}) supera el TM de {formatAmount(tm)} kg.
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() =>
+                  set({ trainingMax: { ...profile.trainingMax, [MAX_KEYS[lift]]: best.kg } })
+                }
+              >
+                Subir el TM a {formatAmount(best.kg)} kg
+              </button>
+            </p>
+          );
+        })}
       </section>
       <section className="card pw-card" aria-labelledby="pw-best-title">
         <div className="pw-card-head">

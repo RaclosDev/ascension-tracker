@@ -15,8 +15,9 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Most weeks do not change. For clients whose coach ticked «repeat every week», an unprepared next
- * week is this week repeated and published, from Friday on, so the coach only opens the weeks that change.
+ * Most weeks do not change. For clients whose coach ticked «repeat every week» (for that client, or
+ * for every client by default), an unprepared next week is this week repeated and published, from
+ * Friday on, so the coach only opens the weeks that change. A client's own choice beats the default.
  */
 @Slf4j
 @Service
@@ -36,8 +37,9 @@ public class WeekAutoRepeat {
     public int repeatFor(LocalDate week) {
         List<Map<String, Object>> due = jdbc.queryForList("""
                 SELECT cc.id, u.email FROM coach_clients cc JOIN users u ON u.id = cc.coach_user_id
+                JOIN coach_profiles cp ON cp.user_id = cc.coach_user_id
                 WHERE cc.status = 'ACTIVE' AND cc.can_edit_training
-                  AND (cc.coaching_setup ->> 'repeatWeeks') = 'true'
+                  AND COALESCE((cc.coaching_setup ->> 'repeatWeeks')::boolean, cp.repeat_weeks)
                   AND NOT EXISTS (SELECT 1 FROM coach_week_plans p WHERE p.link_id = cc.id AND p.week_start = ?)
                   AND EXISTS (SELECT 1 FROM coach_week_plans p WHERE p.link_id = cc.id AND p.week_start = ?)
                 """, week, week.minusWeeks(1));

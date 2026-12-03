@@ -81,12 +81,12 @@ describe('a planned meal can be a loose food in grams, or another option', () =>
     expect(plan.meals[0].deletedName).toBeNull();
   });
 
-  it('finds the food in the food search and hands it over per 100 g', async () => {
+  it('offers generic foods as you type, brands on Enter, and hands the food over per 100 g', async () => {
     vi.mocked(api.get).mockResolvedValue({
       data: {
         products: [
           {
-            product_name: 'Arroz blanco',
+            product_name: 'Arroz SOS largo',
             nutriments: { proteins_100g: 7, carbohydrates_100g: 78, fat_100g: 0.6 },
           },
         ],
@@ -95,8 +95,27 @@ describe('a planned meal can be a loose food in grams, or another option', () =>
     const onPick = vi.fn();
     render(<PlanFoodSearch label="Buscar alimento" onPick={onPick} onCancel={() => {}} />);
     fireEvent.change(screen.getByLabelText('Buscar alimento'), { target: { value: 'arroz' } });
+    // The generic ones answer at once, without the external search.
+    expect(screen.getByRole('button', { name: /Arroz blanco \(crudo\)/ })).toBeTruthy();
+    expect(api.get).not.toHaveBeenCalled();
     fireEvent.keyDown(screen.getByLabelText('Buscar alimento'), { key: 'Enter' });
-    fireEvent.click(await screen.findByRole('button', { name: /Arroz blanco/ }));
-    await waitFor(() => expect(onPick).toHaveBeenCalledWith(rice));
+    fireEvent.click(await screen.findByRole('button', { name: /Arroz SOS largo/ }));
+    await waitFor(() => expect(onPick).toHaveBeenCalledWith({ ...rice, name: 'Arroz SOS largo' }));
+  });
+
+  it('keeps the generic foods when the brand search is down, and takes one written by hand', async () => {
+    vi.mocked(api.get).mockRejectedValue(new Error('503'));
+    const onPick = vi.fn();
+    render(<PlanFoodSearch label="Buscar alimento" onPick={onPick} onCancel={() => {}} />);
+    fireEvent.change(screen.getByLabelText('Buscar alimento'), { target: { value: 'pollo' } });
+    fireEvent.keyDown(screen.getByLabelText('Buscar alimento'), { key: 'Enter' });
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Pechuga de pollo/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Escribirlo a mano' }));
+    fireEvent.change(screen.getByLabelText('Proteína'), { target: { value: '20' } });
+    fireEvent.change(screen.getByLabelText('Hidratos'), { target: { value: '0' } });
+    fireEvent.change(screen.getByLabelText('Grasa'), { target: { value: '2,5' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Usar este alimento' }));
+    expect(onPick).toHaveBeenCalledWith({ name: 'pollo', protein: 20, carbs: 0, fat: 2.5 });
   });
 });

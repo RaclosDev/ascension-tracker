@@ -1132,3 +1132,11 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+
+/* A lift above its TM: the reason and the one-tap fix on the same line. */
+.pw-tm-behind {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}

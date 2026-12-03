@@ -5674,3 +5674,38 @@
     grid-row: 4;
   }
 }
+
+/* Grams carry their unit; a loose food's name is editable; manual entry lines up its macros. */
+.plan-edit-grams {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.plan-edit-food-name {
+  flex: 1 1 14rem;
+  min-width: 0;
+  font-weight: 600;
+}
+.plan-food-tag {
+  color: var(--accent, var(--text-secondary));
+  font-weight: 600;
+}
+.plan-food-manual {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem 0.75rem;
+}
+.plan-food-manual-name {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 1 1 14rem;
+  font-size: 0.8125rem;
+}
+.plan-food-manual-macro {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.8125rem;
+}

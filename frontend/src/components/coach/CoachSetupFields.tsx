@@ -1,6 +1,7 @@
 import { SERVICE_LABELS, type CoachSetup } from '../../lib/coach/setup';
 import { Select } from '@/components/ui/select';
 import { who } from '@/lib/coach/who';
+import { useProfessionalSettings } from '@/lib/coach/professionalSettings';
 
 /** The whole agreement, or only one half of it where the athlete's settings split it in two. */
 export function CoachSetupFields({
@@ -16,6 +17,8 @@ export function CoachSetupFields({
   legend?: boolean;
 }) {
   const services = part !== 'objetivo';
+  // A client with no choice of their own follows the coach's general setting.
+  const repeatDefault = !!useProfessionalSettings().data?.repeatWeeks;
   const goal = part !== 'servicio';
   return (
     <div className="flex flex-col gap-4">
@@ -41,13 +44,14 @@ export function CoachSetupFields({
               <input
                 type="checkbox"
                 className="mt-1"
-                checked={!!value.repeatWeeks}
+                checked={value.repeatWeeks ?? repeatDefault}
                 onChange={(e) => onChange({ ...value, repeatWeeks: e.target.checked })}
               />
               <span>
                 Repetir la semana cada semana
                 <small className="block coach-description">
                   Si el viernes no has preparado la siguiente, se le copia esta y se publica.
+                  {value.repeatWeeks == null && ' Ahora sigue tu ajuste general.'}
                 </small>
               </span>
             </label>
