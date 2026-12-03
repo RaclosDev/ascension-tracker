@@ -1,0 +1,296 @@
+package com.ascension.service;
+
+import com.ascension.dto.CoachWeekReviewDtos.Food;
+import com.ascension.dto.CoachWeekReviewDtos.Level;
+import com.ascension.dto.CoachWeekReviewDtos.Reason;
+import com.ascension.dto.CoachWeekReviewDtos.Row;
+import com.ascension.dto.CoachWeekReviewDtos.Signal;
+import com.ascension.dto.CoachWeekReviewDtos.Steps;
+import com.ascension.dto.CoachWeekReviewDtos.Training;
+import com.ascension.dto.CoachWeekReviewDtos.Week;
+import com.ascension.dto.CoachWeekReviewDtos.Weight;
+import com.ascension.dto.MacrosDTO;
+import com.ascension.util.AppClock;
+import com.ascension.util.Emails;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.sql.Timestamp;
+import java.time.DayOfWeek;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.time.temporal.TemporalAdjusters;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * The coach's Monday review: per client, what they did in one week (Monday to Sunday) and a traffic light
+ * that says why. Only what each client shares with this coach is read, the day in progress never counts as
+ * missed, and a paused client or one who started that week is grey instead of red. Thresholds:
+ * <ul>
+ *   <li>Logging: red after 7 days without logging anything, amber after 3.</li>
+ *   <li>Sessions: green when all or all but one were done, red when none, amber in between.</li>
+ *   <li>Steps against the coach's goal: green from 90 %, amber from 70 %, red under it.</li>
+ *   <li>Days with food logged: green from 70 % of the days gone by, amber from 40 %, red under it.</li>
+ *   <li>Average kcal of the days logged against the plan: green within 10 %, amber within 25 %, red beyond.
+ *       A day without food is a day without data, not a bad day.</li>
+ *   <li>Weight, when there is a goal more than 1 kg away: green when it moves towards it 0.25-1 % of the weight a
+ *       week; amber when flat or faster than 1 %; red when it moves away.</li>
+ *   <li>Check-in due that week and not sent: amber.</li>
+ * </ul>
+ * Like the client list's traffic light, it is a summary and is not written to the access log.
+ */
+@Service
+public class CoachWeekReviewService {
+
+    static final double SLOW_PERCENT = 0.25;
+    static final double FAST_PERCENT = 1.0;
+    static final double NEAR_GOAL_KG = 1.0;
+
+    private final JdbcTemplate jdbc;
+    private final ClientProgramService programs;
+    private final MacroCalculatorService macros;
+
+    public CoachWeekReviewService(JdbcTemplate jdbc, ClientProgramService programs, MacroCalculatorService macros) {
+        this.jdbc = jdbc;
+        this.programs = programs;
+        this.macros = macros;
+    }
+
+    /** What the query reads per link; numbers are null when the client does not share them. */
+    private record Facts(UUID linkId, String email, boolean paused, LocalDate since, boolean viewTraining,
+                         boolean viewNutrition, boolean viewBody, Double weight, Double previousWeight,
+                         int weightDays, Double goalWeight, Integer steps, int stepDays, Integer stepGoal,
+                         int workouts, int foodDays, LocalDate lastActivity, String checkin, boolean checkinDue,
+                         String phone, Instant contactedAt) {
+    }
+
+    /** {@code start} is moved to its Monday; null means the last full week. */
+    @Transactional(readOnly = true)
+    public Week week(String coachEmail, LocalDate start) {
+        LocalDate today = AppClock.today();
+        LocalDate monday = (start == null ? today.minusWeeks(1) : start).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        if (monday.isAfter(today)) monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate sunday = monday.plusDays(6);
+        LocalDate lastDay = sunday.isBefore(today) ? sunday : today.minusDays(1);
+        int days = (int) Math.max(0, ChronoUnit.DAYS.between(monday, lastDay) + 1);
+        UUID coachId = coachId(coachEmail);
+        LocalDate from = monday;
+        List<Row> rows = facts(coachId, monday, lastDay).stream()
+                .map(f -> row(f, from, lastDay, days, today))
+                .sorted(Comparator.comparing((Row r) -> r.level().ordinal()).reversed()
+                        .thenComparing(r -> -r.signals().size()))
+                .toList();
+        return new Week(monday, days, rows);
+    }
+
+    private List<Facts> facts(UUID coachId, LocalDate monday, LocalDate lastDay) {
+        return jdbc.query("""
+                SELECT cc.id, u.email, cc.followup_paused,
+                       (GREATEST(cc.created_at, cc.setup_started_at, cc.followup_started_at) AT TIME ZONE cc.review_zone)::date AS since,
+                       cc.can_view_training AS view_training,
+                       cc.can_view_nutrition AND COALESCE(cc.coaching_setup #>> '{services,nutrition}', 'false') = 'true' AS view_nutrition,
+                       cc.can_view_body AS view_body,
+                       CASE WHEN cc.can_view_body THEN (SELECT AVG(w.weight) FROM weight_entries w
+                           WHERE w.user_email = u.email AND w.date BETWEEN ?::date AND ?::date) END AS weight,
+                       CASE WHEN cc.can_view_body THEN (SELECT AVG(w.weight) FROM weight_entries w
+                           WHERE w.user_email = u.email AND w.date BETWEEN ?::date - 7 AND ?::date - 1) END AS previous_weight,
+                       CASE WHEN cc.can_view_body THEN (SELECT COUNT(*) FROM weight_entries w
+                           WHERE w.user_email = u.email AND w.date BETWEEN ?::date AND ?::date) ELSE 0 END AS weight_days,
+                       CASE WHEN cc.can_view_body THEN COALESCE(CAST(cc.coaching_setup ->> 'goalWeight' AS double precision),
+                           (SELECT s.goal_weight FROM user_settings s WHERE s.user_email = u.email
+                              AND s.weekly_goal <> 0 AND s.goal_weight > 0)) END AS goal_weight,
+                       CASE WHEN cc.can_view_body THEN (SELECT ROUND(AVG(s.steps))::integer FROM steps_entries s
+                           WHERE s.user_email = u.email AND s.date BETWEEN ?::date AND ?::date) END AS steps,
+                       CASE WHEN cc.can_view_body THEN (SELECT COUNT(*) FROM steps_entries s
+                           WHERE s.user_email = u.email AND s.date BETWEEN ?::date AND ?::date) ELSE 0 END AS step_days,
+                       CAST(cc.coaching_setup ->> 'stepGoal' AS integer) AS step_goal,
+                       CASE WHEN cc.can_view_training THEN (SELECT COUNT(*) FROM workouts w WHERE w.user_email = u.email
+                           AND (to_timestamp(CASE WHEN COALESCE(w.finished_at, w.started_at) > 100000000000
+                                THEN COALESCE(w.finished_at, w.started_at) / 1000 ELSE COALESCE(w.finished_at, w.started_at) END)
+                                AT TIME ZONE cc.review_zone)::date BETWEEN ?::date AND ?::date) ELSE 0 END AS workouts,
+                       CASE WHEN cc.can_view_nutrition THEN (SELECT COUNT(DISTINCT f.log_date) FROM food_logs f
+                           WHERE f.user_email = u.email AND f.log_date BETWEEN ?::date AND ?::date) ELSE 0 END AS food_days,
+                       GREATEST(
+                           CASE WHEN cc.can_view_training THEN (SELECT MAX((to_timestamp(CASE WHEN COALESCE(w.finished_at, w.started_at) > 100000000000
+                                THEN COALESCE(w.finished_at, w.started_at) / 1000 ELSE COALESCE(w.finished_at, w.started_at) END)
+                                AT TIME ZONE cc.review_zone)::date) FROM workouts w WHERE w.user_email = u.email) END,
+                           CASE WHEN cc.can_view_nutrition THEN (SELECT MAX(f.log_date) FROM food_logs f WHERE f.user_email = u.email) END,
+                           CASE WHEN cc.can_view_body THEN (SELECT MAX(w.date) FROM weight_entries w WHERE w.user_email = u.email) END,
+                           (SELECT (MAX(c.updated_at) AT TIME ZONE cc.review_zone)::date FROM checkins c WHERE c.link_id = cc.id)
+                       ) AS last_activity,
+                       (SELECT CASE WHEN c.coach_reply IS NOT NULL AND (c.replied_at IS NULL OR c.updated_at <= c.replied_at)
+                                    THEN 'REPLIED' ELSE 'SENT' END
+                          FROM checkins c WHERE c.link_id = cc.id AND c.week_start = ?::date) AS checkin,
+                       COALESCE(cc.coaching_setup ->> 'reviewed', 'false') = 'true' AS checkin_due,
+                       cc.contact_phone, cc.contacted_at
+                FROM coach_clients cc JOIN users u ON u.id = cc.client_user_id
+                WHERE cc.coach_user_id = ? AND cc.status = 'ACTIVE'
+                """, (rs, n) -> new Facts(rs.getObject("id", UUID.class), rs.getString("email"),
+                        rs.getBoolean("followup_paused"), rs.getObject("since", LocalDate.class),
+                        rs.getBoolean("view_training"), rs.getBoolean("view_nutrition"), rs.getBoolean("view_body"),
+                        rs.getObject("weight", Double.class), rs.getObject("previous_weight", Double.class),
+                        rs.getInt("weight_days"), rs.getObject("goal_weight", Double.class),
+                        rs.getObject("steps", Integer.class), rs.getInt("step_days"),
+                        rs.getObject("step_goal", Integer.class), rs.getInt("workouts"), rs.getInt("food_days"),
+                        rs.getObject("last_activity", LocalDate.class), rs.getString("checkin"),
+                        rs.getBoolean("checkin_due"), rs.getString("contact_phone"), instant(rs.getTimestamp("contacted_at"))),
+                monday, lastDay, monday, monday, monday, lastDay, monday, lastDay, monday, lastDay,
+                monday, lastDay, monday, lastDay, monday, coachId);
+    }
+
+    private Row row(Facts f, LocalDate monday, LocalDate lastDay, int days, LocalDate today) {
+        boolean starting = f.since() != null && f.since().isAfter(monday);
+        List<Signal> signals = new ArrayList<>();
+
+        Weight weight = null;
+        if (f.viewBody()) {
+            Double change = f.weight() == null || f.previousWeight() == null ? null : round(f.weight() - f.previousWeight(), 1);
+            Double percent = change == null ? null : round((f.weight() - f.previousWeight()) / f.previousWeight() * 100, 2);
+            weight = new Weight(round(f.weight(), 1), round(f.previousWeight(), 1), change, percent, f.weightDays());
+            weightSignal(f, percent).ifPresent(signals::add);
+        }
+
+        Steps steps = null;
+        if (f.viewBody() && (f.stepGoal() != null || f.stepDays() > 0)) {
+            steps = new Steps(f.steps(), f.stepGoal(), f.stepDays());
+            if (f.stepGoal() != null && f.steps() != null && f.stepGoal() > 0) {
+                int percent = (int) Math.round(100.0 * f.steps() / f.stepGoal());
+                if (percent < 70) signals.add(new Signal(Reason.FEW_STEPS, Level.RED, percent));
+                else if (percent < 90) signals.add(new Signal(Reason.FEW_STEPS, Level.AMBER, percent));
+            }
+        }
+
+        Training training = null;
+        if (f.viewTraining()) {
+            int planned = days == 0 ? 0 : programs.trainingDays(f.email(), monday, lastDay).size();
+            if (planned > 0 || f.workouts() > 0) {
+                training = new Training(f.workouts(), planned);
+                if (planned > 0 && f.workouts() == 0) signals.add(new Signal(Reason.FEW_WORKOUTS, Level.RED, planned));
+                else if (planned > 0 && f.workouts() < planned - 1)
+                    signals.add(new Signal(Reason.FEW_WORKOUTS, Level.AMBER, planned - f.workouts()));
+            }
+        }
+
+        Food food = null;
+        if (f.viewNutrition()) {
+            food = food(f, monday, lastDay);
+            if (days >= 3) {
+                double share = (double) f.foodDays() / days;
+                int missing = days - f.foodDays();
+                if (share < 0.4) signals.add(new Signal(Reason.FEW_FOOD_DAYS, Level.RED, missing));
+                else if (share < 0.7) signals.add(new Signal(Reason.FEW_FOOD_DAYS, Level.AMBER, missing));
+            }
+            if (food.kcal() != null && food.kcalTarget() != null && food.kcalTarget() > 0) {
+                int off = (int) Math.round(100.0 * (food.kcal() - food.kcalTarget()) / food.kcalTarget());
+                if (Math.abs(off) > 25) signals.add(new Signal(Reason.KCAL_OFF, Level.RED, off));
+                else if (Math.abs(off) > 10) signals.add(new Signal(Reason.KCAL_OFF, Level.AMBER, off));
+            }
+        }
+
+        LocalDate reference = f.lastActivity() == null || (f.since() != null && f.lastActivity().isBefore(f.since()))
+                ? f.since() : f.lastActivity();
+        if (reference != null) {
+            int idle = (int) Math.max(0, ChronoUnit.DAYS.between(reference, today.isAfter(lastDay) ? lastDay.plusDays(1) : today));
+            if (idle >= 7) signals.add(new Signal(Reason.NOT_LOGGING, Level.RED, idle));
+            else if (idle >= 3) signals.add(new Signal(Reason.NOT_LOGGING, Level.AMBER, idle));
+        }
+
+        String checkin = f.checkin();
+        if (checkin == null && f.checkinDue() && !f.paused() && !starting && days == 7) {
+            checkin = "MISSING";
+            signals.add(new Signal(Reason.CHECKIN_MISSING, Level.AMBER, 1));
+        }
+
+        signals.sort(Comparator.comparing((Signal s) -> s.level().ordinal()).reversed());
+        Level level = f.paused() || starting ? Level.GREY
+                : signals.stream().map(Signal::level).max(Comparator.naturalOrder()).orElse(Level.GREEN);
+        return new Row(f.linkId(), level, f.paused() || starting ? List.of() : signals, f.paused(), starting,
+                f.lastActivity(), weight, steps, training, food, checkin, f.phone(), f.contactedAt());
+    }
+
+    /** Moving away from the goal is red; flat or too fast is amber. Without a goal over 1 kg away there is nothing to judge. */
+    private static java.util.Optional<Signal> weightSignal(Facts f, Double percent) {
+        if (percent == null || f.goalWeight() == null || Math.abs(f.goalWeight() - f.weight()) <= NEAR_GOAL_KG) {
+            return java.util.Optional.empty();
+        }
+        double towards = percent * Math.signum(f.goalWeight() - f.weight());
+        int shown = (int) Math.round(percent * 10);
+        if (towards < -SLOW_PERCENT) return java.util.Optional.of(new Signal(Reason.WEIGHT_UP, Level.RED, shown));
+        if (towards < SLOW_PERCENT) return java.util.Optional.of(new Signal(Reason.WEIGHT_FLAT, Level.AMBER, shown));
+        if (towards > FAST_PERCENT) return java.util.Optional.of(new Signal(Reason.WEIGHT_TOO_FAST, Level.AMBER, shown));
+        return java.util.Optional.empty();
+    }
+
+    /** Averages of the days with food logged, against the plan in force each of those days. */
+    private Food food(Facts f, LocalDate monday, LocalDate lastDay) {
+        if (f.foodDays() == 0) return new Food(0, null, null, null, null);
+        List<double[]> logged = jdbc.query("""
+                SELECT log_date, SUM(kcal), SUM(protein) FROM food_logs
+                WHERE user_email = ? AND log_date BETWEEN ? AND ? GROUP BY log_date
+                """, (rs, n) -> new double[]{rs.getObject(1, LocalDate.class).toEpochDay(), rs.getDouble(2), rs.getDouble(3)},
+                f.email(), monday, lastDay);
+        double kcal = 0, protein = 0, kcalTarget = 0, proteinTarget = 0;
+        int targets = 0;
+        for (double[] day : logged) {
+            kcal += day[1];
+            protein += day[2];
+            MacrosDTO goal = macros.getMacros(f.email(), LocalDate.ofEpochDay((long) day[0]));
+            if (goal != null && goal.getKcal() != null) {
+                kcalTarget += goal.getKcal();
+                proteinTarget += goal.getProtein() == null ? 0 : goal.getProtein();
+                targets++;
+            }
+        }
+        int n = logged.size();
+        return new Food(n, (int) Math.round(kcal / n), targets == 0 ? null : (int) Math.round(kcalTarget / targets),
+                (int) Math.round(protein / n), targets == 0 ? null : (int) Math.round(proteinTarget / targets));
+    }
+
+    /** The client's phone, kept by the coach to open WhatsApp from the review; blank removes it. */
+    @Transactional
+    public void setPhone(String coachEmail, UUID linkId, String phone) {
+        String digits = phone == null ? "" : phone.replaceAll("[^0-9+]", "");
+        boolean typed = phone != null && !phone.isBlank();
+        if (typed && !digits.matches("[+]?[0-9]{6,15}")) {
+            throw new com.ascension.exception.InvalidInputException("Escribe el teléfono con su prefijo, por ejemplo +34 600 000 000.");
+        }
+        update(coachEmail, linkId, "contact_phone = ?", typed ? digits : null);
+    }
+
+    /** Notes that the coach wrote to the client, so the review shows «escrito el día X». */
+    @Transactional
+    public Instant markContacted(String coachEmail, UUID linkId) {
+        Instant now = Instant.now();
+        update(coachEmail, linkId, "contacted_at = ?", Timestamp.from(now));
+        return now;
+    }
+
+    private void update(String coachEmail, UUID linkId, String assignment, Object value) {
+        int updated = jdbc.update("UPDATE coach_clients SET " + assignment
+                + " WHERE id = ? AND coach_user_id = ? AND status = 'ACTIVE'", value, linkId, coachId(coachEmail));
+        if (updated == 0) throw new com.ascension.exception.EntityNotFoundException("Atleta no encontrado");
+    }
+
+    private UUID coachId(String coachEmail) {
+        List<UUID> ids = jdbc.queryForList("""
+                SELECT cp.user_id FROM coach_profiles cp JOIN users u ON u.id = cp.user_id WHERE u.email = ?
+                """, UUID.class, Emails.normalize(coachEmail));
+        if (ids.isEmpty()) throw new SecurityException("User is not a coach");
+        return ids.getFirst();
+    }
+
+    private static Double round(Double value, int decimals) {
+        if (value == null) return null;
+        double factor = Math.pow(10, decimals);
+        return Math.round(value * factor) / factor;
+    }
+
+    private static Instant instant(Timestamp timestamp) {
+        return timestamp == null ? null : timestamp.toInstant();
+    }
+}

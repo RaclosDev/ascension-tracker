@@ -1,0 +1,140 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import api from '../../api/client';
+import { formatNumber } from '../../utils/formatNumber';
+
+type ReviewLevel = 'GREY' | 'GREEN' | 'AMBER' | 'RED';
+type ReviewReason =
+  | 'NOT_LOGGING'
+  | 'FEW_WORKOUTS'
+  | 'FEW_STEPS'
+  | 'FEW_FOOD_DAYS'
+  | 'KCAL_OFF'
+  | 'WEIGHT_UP'
+  | 'WEIGHT_FLAT'
+  | 'WEIGHT_TOO_FAST'
+  | 'CHECKIN_MISSING';
+
+export interface ReviewSignal {
+  reason: ReviewReason;
+  level: ReviewLevel;
+  /** Days, sessions or percent; for the weight, tenths of a percent. */
+  value: number;
+}
+
+export interface ReviewRow {
+  linkId: string;
+  level: ReviewLevel;
+  signals: ReviewSignal[];
+  paused: boolean;
+  starting: boolean;
+  lastActivity: string | null;
+  weight: {
+    average: number | null;
+    previous: number | null;
+    change: number | null;
+    changePercent: number | null;
+    days: number;
+  } | null;
+  steps: { average: number | null; goal: number | null; days: number } | null;
+  training: { done: number; planned: number } | null;
+  food: {
+    days: number;
+    kcal: number | null;
+    kcalTarget: number | null;
+    protein: number | null;
+    proteinTarget: number | null;
+  } | null;
+  checkin: 'SENT' | 'REPLIED' | 'MISSING' | null;
+  phone: string | null;
+  contactedAt: string | null;
+}
+
+export interface ReviewWeek {
+  start: string;
+  days: number;
+  rows: ReviewRow[];
+}
+
+const key = (start: string | null) => ['coach', 'clients', 'week', start ?? 'last'] as const;
+
+/** The Monday review; without a start, the last full week. */
+export const useWeekReview = (start: string | null) =>
+  useQuery({
+    queryKey: key(start),
+    queryFn: async () =>
+      (
+        await api.get<ReviewWeek>('/coach/clients/week', {
+          params: start ? { start } : undefined,
+        })
+      ).data,
+  });
+
+export function useContactClient() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ linkId, phone }: { linkId: string; phone: string | null }) => {
+      if (phone !== null)
+        await api.put(`/coach/clients/${encodeURIComponent(linkId)}/contact`, { phone });
+      await api.post(`/coach/clients/${encodeURIComponent(linkId)}/contacted`);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['coach', 'clients', 'week'] }),
+  });
+}
+
+const percent = (tenths: number) => `${formatNumber(Math.abs(tenths) / 10, 1)} %`;
+
+/** Why a row is where it is, in a few words a coach reads at a glance. */
+export function reasonText({ reason, level, value }: ReviewSignal): string {
+  switch (reason) {
+    case 'NOT_LOGGING':
+      return `${value} días sin registrar nada`;
+    case 'FEW_WORKOUTS':
+      return level === 'RED'
+        ? `Ningún entreno de ${value}`
+        : `Le ${value === 1 ? 'falta 1 entreno' : `faltan ${value} entrenos`}`;
+    case 'FEW_STEPS':
+      return `Pasos al ${value} % del objetivo`;
+    case 'FEW_FOOD_DAYS':
+      return `${value} ${value === 1 ? 'día' : 'días'} sin apuntar comidas`;
+    case 'KCAL_OFF':
+      return `${value > 0 ? '+' : '−'}${Math.abs(value)} % de kcal`;
+    case 'WEIGHT_UP':
+      return `Se aleja del objetivo (${value > 0 ? '+' : '−'}${percent(value)})`;
+    case 'WEIGHT_FLAT':
+      return 'Peso estancado';
+    case 'WEIGHT_TOO_FAST':
+      return `Cambia demasiado rápido (${value > 0 ? '+' : '−'}${percent(value)})`;
+    case 'CHECKIN_MISSING':
+      return 'Sin seguimiento esta semana';
+  }
+}
+
+/** A first message for WhatsApp after the main reason, for the coach to edit before sending. */
+export function contactMessage(name: string, signal: ReviewSignal | undefined): string {
+  const hi = `Hola ${name}`;
+  switch (signal?.reason) {
+    case 'NOT_LOGGING':
+      return `${hi}, llevas ${signal.value} días sin apuntar nada en la app. ¿Cómo va todo? Cuéntame y lo ajustamos.`;
+    case 'FEW_FOOD_DAYS':
+      return `${hi}, esta semana se han quedado días sin apuntar las comidas. ¿Te está costando algo? Lo vemos juntos.`;
+    case 'FEW_WORKOUTS':
+      return `${hi}, esta semana se han quedado entrenos sin hacer. ¿Qué ha pasado? Si hace falta, adaptamos la semana.`;
+    case 'FEW_STEPS':
+      return `${hi}, esta semana vas por debajo del objetivo de pasos. ¿Probamos con un paseo corto después de comer?`;
+    case 'CHECKIN_MISSING':
+      return `${hi}, me falta tu seguimiento de esta semana. Cuando puedas, rellénalo en la app y lo reviso.`;
+    case undefined:
+      return `${hi}, buena semana. ¡Sigue así!`;
+    default:
+      return `${hi}, he revisado tu semana y quiero comentarte un par de cosas. ¿Tienes un momento?`;
+  }
+}
+
+/** wa.me wants the number with its country code and no «+»; without one, WhatsApp asks whom to send it to. */
+export function whatsappUrl(phone: string | null, text: string) {
+  const digits = (phone ?? '').replace(/\D/g, '');
+  // A Spanish number typed without its prefix (nine digits) gets +34.
+  const number =
+    digits.length === 9 && !(phone ?? '').trim().startsWith('+') ? `34${digits}` : digits;
+  return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
+}

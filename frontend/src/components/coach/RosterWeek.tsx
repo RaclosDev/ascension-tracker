@@ -1,0 +1,280 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { format, parseISO, addDays } from 'date-fns';
+import { es } from 'date-fns/locale';
+import toast from 'react-hot-toast';
+import { ChevronLeft, ChevronRight, MessageCircle } from 'lucide-react';
+import { personName, apiErrorMessage, type CoachClient } from '../../lib/coach/api';
+import { shiftWeek, weekDate } from '../../lib/coach/weeks';
+import {
+  contactMessage,
+  reasonText,
+  useContactClient,
+  useWeekReview,
+  whatsappUrl,
+  type ReviewRow,
+} from '../../lib/coach/weekReview';
+import { formatNumber } from '../../utils/formatNumber';
+import { ClientAvatar } from './ClientAvatar';
+import { QueryErrorNotice } from '../QueryErrorNotice';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogTitle,
+} from '@/components/ui/dialog';
+
+const LEVEL_TEXT = { RED: 'Atención', AMBER: 'Vigilar', GREEN: 'Al día', GREY: 'Sin valorar' };
+const CHECKIN_TEXT = { SENT: 'Por responder', REPLIED: 'Respondido', MISSING: 'Sin enviar' };
+
+const range = (start: string) => {
+  const from = parseISO(start);
+  const to = addDays(from, 6);
+  return from.getMonth() === to.getMonth()
+    ? `${format(from, 'd')} – ${format(to, "d 'de' MMMM", { locale: es })}`
+    : `${format(from, 'd MMM', { locale: es })} – ${format(to, 'd MMM', { locale: es })}`;
+};
+
+/**
+ * The Monday review: one row per athlete with their week and why the row is where it is, worst first. A
+ * column shows only when someone shares it, so a nutrition coach sees no training and a strength coach no food.
+ */
+export function RosterWeek({
+  clients,
+  href,
+}: {
+  clients: CoachClient[];
+  href: (linkId: string) => string;
+}) {
+  const [start, setStart] = useState<string | null>(null);
+  const review = useWeekReview(start);
+  const [writing, setWriting] = useState<{ row: ReviewRow; client: CoachClient } | null>(null);
+  const byId = new Map(clients.map((c) => [c.linkId, c]));
+  const week = review.data;
+  const current = weekDate();
+  const rows = week?.rows.filter((r) => byId.has(r.linkId)) ?? [];
+  const shows = {
+    weight: rows.some((r) => r.weight),
+    steps: rows.some((r) => r.steps),
+    training: rows.some((r) => r.training),
+    food: rows.some((r) => r.food),
+  };
+
+  return (
+    <section className="roster-week" aria-label="Revisión de la semana">
+      <div className="roster-week-bar">
+        <div className="roster-week-nav">
+          <button
+            type="button"
+            className="btn btn-secondary roster-week-step"
+            aria-label="Semana anterior"
+            disabled={!week}
+            onClick={() => week && setStart(shiftWeek(week.start, -1))}
+          >
+            <ChevronLeft size={16} aria-hidden />
+          </button>
+          <strong>{week ? `Semana del ${range(week.start)}` : 'Semana'}</strong>
+          <button
+            type="button"
+            className="btn btn-secondary roster-week-step"
+            aria-label="Semana siguiente"
+            disabled={!week || week.start >= current}
+            onClick={() => week && setStart(shiftWeek(week.start, 1))}
+          >
+            <ChevronRight size={16} aria-hidden />
+          </button>
+        </div>
+        {week && (
+          <p className="coach-description">
+            {week.days === 7
+              ? 'Semana completa. De peor a mejor.'
+              : `${week.days} de 7 días: hoy no cuenta. De peor a mejor.`}
+          </p>
+        )}
+      </div>
+      {review.isPending ? (
+        <p role="status" className="state-loading">
+          Cargando la semana…
+        </p>
+      ) : review.isError ? (
+        <QueryErrorNotice retry={() => void review.refetch()} pending={review.isFetching} />
+      ) : (
+        <div className="card coach-table-wrap">
+          <table className="coach-table roster-week-table">
+            <caption className="sr-only">Semana de cada atleta, de peor a mejor</caption>
+            <thead>
+              <tr>
+                <th scope="col">Atleta</th>
+                <th scope="col">Por qué</th>
+                {shows.weight && <th scope="col">Peso</th>}
+                {shows.steps && <th scope="col">Pasos</th>}
+                {shows.training && <th scope="col">Entrenos</th>}
+                {shows.food && <th scope="col">Comidas</th>}
+                <th scope="col">Seguimiento</th>
+                <th scope="col">
+                  <span className="sr-only">Escribir</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => {
+                const client = byId.get(row.linkId)!;
+                return (
+                  <tr key={row.linkId} data-level={row.level}>
+                    <td>
+                      <div className="coach-client-identity">
+                        <span
+                          className="roster-week-dot"
+                          data-level={row.level}
+                          title={LEVEL_TEXT[row.level]}
+                        />
+                        <ClientAvatar client={client.client} />
+                        <Link className="coach-row-link" to={href(row.linkId)}>
+                          {personName(client.client)}
+                        </Link>
+                      </div>
+                    </td>
+                    <td className="roster-week-why">
+                      <span className="sr-only">{LEVEL_TEXT[row.level]}: </span>
+                      {row.paused
+                        ? 'En pausa'
+                        : row.starting
+                          ? 'Empieza esta semana'
+                          : row.signals.length === 0
+                            ? 'Todo en orden'
+                            : row.signals.map(reasonText).join(' · ')}
+                    </td>
+                    {shows.weight && <td>{weightCell(row)}</td>}
+                    {shows.steps && <td>{stepsCell(row)}</td>}
+                    {shows.training && (
+                      <td>
+                        {row.training
+                          ? row.training.planned > 0
+                            ? `${row.training.done} de ${row.training.planned}`
+                            : `${row.training.done} sin pauta`
+                          : '—'}
+                      </td>
+                    )}
+                    {shows.food && <td>{foodCell(row, week!.days)}</td>}
+                    <td>{row.checkin ? CHECKIN_TEXT[row.checkin] : '—'}</td>
+                    <td className="roster-week-contact">
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => setWriting({ row, client })}
+                      >
+                        <MessageCircle size={15} aria-hidden /> Escribir
+                      </button>
+                      {row.contactedAt && (
+                        <small>
+                          Escrito el {format(parseISO(row.contactedAt), 'd MMM', { locale: es })}
+                        </small>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {writing && (
+        <WriteDialog
+          key={writing.row.linkId}
+          row={writing.row}
+          client={writing.client}
+          close={() => setWriting(null)}
+        />
+      )}
+    </section>
+  );
+}
+
+function weightCell(row: ReviewRow) {
+  const w = row.weight;
+  if (!w || w.average === null) return '—';
+  const change =
+    w.change === null
+      ? ''
+      : ` · ${w.change > 0 ? '+' : w.change < 0 ? '−' : ''}${formatNumber(Math.abs(w.change), 1)}`;
+  return `${formatNumber(w.average, 1)} kg${change}`;
+}
+
+function stepsCell(row: ReviewRow) {
+  const s = row.steps;
+  if (!s || s.average === null) return '—';
+  return s.goal ? `${formatNumber(s.average)} / ${formatNumber(s.goal)}` : formatNumber(s.average);
+}
+
+function foodCell(row: ReviewRow, days: number) {
+  const f = row.food;
+  if (!f) return '—';
+  const logged = `${f.days} de ${days} días`;
+  if (f.kcal === null) return logged;
+  const target = f.kcalTarget ? ` / ${formatNumber(f.kcalTarget)}` : '';
+  return `${logged} · ${formatNumber(f.kcal)}${target} kcal`;
+}
+
+/** The message comes from the row's main reason; the coach edits it, and the app notes when they wrote. */
+function WriteDialog({
+  row,
+  client,
+  close,
+}: {
+  row: ReviewRow;
+  client: CoachClient;
+  close: () => void;
+}) {
+  const name = personName(client.client).split(' ')[0];
+  const [text, setText] = useState(() => contactMessage(name, row.signals[0]));
+  const [phone, setPhone] = useState(row.phone ?? '');
+  const contact = useContactClient();
+  const send = () => {
+    window.open(whatsappUrl(phone.trim() || null, text), '_blank', 'noopener');
+    contact.mutate(
+      { linkId: row.linkId, phone: phone.trim() === (row.phone ?? '') ? null : phone.trim() },
+      { onError: (e) => toast.error(apiErrorMessage(e, 'No se pudo guardar el teléfono.')) },
+    );
+    close();
+  };
+  return (
+    <Dialog open onOpenChange={(open) => !open && close()}>
+      <DialogContent>
+        <DialogTitle>Escribir a {personName(client.client)}</DialogTitle>
+        <DialogDescription>
+          Se abre WhatsApp con este mensaje. Cámbialo a tu manera antes de enviarlo.
+        </DialogDescription>
+        <label className="roster-week-field">
+          <span>Mensaje</span>
+          <textarea
+            className="form-input"
+            rows={4}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          />
+        </label>
+        <label className="roster-week-field">
+          <span>Teléfono (opcional)</span>
+          <input
+            className="form-input"
+            type="tel"
+            inputMode="tel"
+            placeholder="+34 600 000 000"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+          />
+          <small>Sin teléfono, WhatsApp te deja elegir el chat. Solo lo ves tú.</small>
+        </label>
+        <DialogFooter>
+          <button type="button" className="btn btn-secondary" onClick={close}>
+            Cancelar
+          </button>
+          <button type="button" className="btn btn-primary" disabled={!text.trim()} onClick={send}>
+            <MessageCircle size={16} aria-hidden /> Abrir WhatsApp
+          </button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
