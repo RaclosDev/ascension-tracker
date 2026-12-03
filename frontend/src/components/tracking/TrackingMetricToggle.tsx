@@ -7,39 +7,46 @@ const OPTIONS = [
   { value: 'calories', label: 'Kcal', Icon: Apple },
 ] as const;
 
-/** Real tabs: the one picked leads the sheet, its figure big and its bars in the ladder. */
+/**
+ * Switches, not tabs: any mix of weight, steps and kcal can be on at once. The first one on leads
+ * (the big figure and the ladder's bars); the last one left stays on, so the sheet is never empty.
+ */
 export function TrackingMetricToggle({
   value,
-  onChange,
+  onToggle,
 }: {
-  value: TrackingMetric;
-  onChange: (metric: TrackingMetric) => void;
+  value: TrackingMetric[];
+  onToggle: (metric: TrackingMetric) => void;
 }) {
   return (
     <div
       className="segmented"
       style={{ marginBottom: 'var(--space-xl)', overflowX: 'auto' }}
       role="group"
-      aria-label="Métrica principal"
+      aria-label="Métricas mostradas"
     >
-      {OPTIONS.map(({ value: metric, label, Icon }) => (
-        <button
-          key={metric}
-          type="button"
-          className="segmented-option"
-          aria-pressed={value === metric}
-          onClick={() => onChange(metric)}
-          style={{
-            minWidth: '80px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '0.35rem',
-          }}
-        >
-          <Icon className="w-4 h-4 inline-block" aria-hidden="true" /> {label}
-        </button>
-      ))}
+      {OPTIONS.map(({ value: metric, label, Icon }) => {
+        const on = value.includes(metric);
+        return (
+          <button
+            key={metric}
+            type="button"
+            className="segmented-option"
+            aria-pressed={on}
+            title={on && value.length === 1 ? 'Siempre queda al menos una' : undefined}
+            onClick={() => onToggle(metric)}
+            style={{
+              minWidth: '80px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '0.35rem',
+            }}
+          >
+            <Icon className="w-4 h-4 inline-block" aria-hidden="true" /> {label}
+          </button>
+        );
+      })}
     </div>
   );
 }

@@ -21,20 +21,21 @@ const ProgressPhotosSection = lazyWithRetry(
 );
 
 const METRICS: TrackingMetric[] = ['weight', 'steps', 'calories'];
-const LEAD_KEY = 'tracking_lead';
+const SHOWN_KEY = 'tracking_shown';
 
-const initialLead = (): TrackingMetric => {
+const initialShown = (): TrackingMetric[] => {
   try {
-    const saved = localStorage.getItem(LEAD_KEY) as TrackingMetric | null;
-    return saved && METRICS.includes(saved) ? saved : 'weight';
+    const saved: unknown = JSON.parse(localStorage.getItem(SHOWN_KEY) ?? 'null');
+    const picked = METRICS.filter((m) => Array.isArray(saved) && saved.includes(m));
+    return picked.length ? picked : METRICS;
   } catch {
-    return 'weight';
+    return METRICS;
   }
 };
 
-const saveLead = (value: TrackingMetric) => {
+const saveShown = (value: TrackingMetric[]) => {
   try {
-    localStorage.setItem(LEAD_KEY, value);
+    localStorage.setItem(SHOWN_KEY, JSON.stringify(value));
   } catch {
     // Ignore storage errors in restricted contexts
   }
@@ -42,9 +43,17 @@ const saveLead = (value: TrackingMetric) => {
 
 export default function TrackingPage() {
   const queryClient = useQueryClient();
-  // One metric leads (the big figure and the ladder's bars); the other two follow it.
-  const [lead, setLead] = useState<TrackingMetric>(initialLead);
-  useEffect(() => saveLead(lead), [lead]);
+  // Any mix of metrics at once; the first one shown leads (the big figure and the ladder's bars).
+  const [shown, setShown] = useState<TrackingMetric[]>(initialShown);
+  useEffect(() => saveShown(shown), [shown]);
+  const toggleMetric = (metric: TrackingMetric) =>
+    setShown((current) =>
+      current.includes(metric)
+        ? current.length > 1
+          ? current.filter((m) => m !== metric)
+          : current
+        : METRICS.filter((m) => m === metric || current.includes(m)),
+    );
 
   const [modalData, setModalData] = useState<TrackingModalData | null>(null);
   const [modalWeight, setModalWeight] = useState('');
@@ -187,7 +196,7 @@ export default function TrackingPage() {
     }
   };
 
-  const metrics: TrackingMetric[] = [lead, ...METRICS.filter((m) => m !== lead)];
+  const metrics = shown;
 
   if (isLoading && weeks.length === 0) {
     return (
@@ -210,7 +219,7 @@ export default function TrackingPage() {
       {isError && <QueryErrorNotice retry={fetchData} pending={isFetching} />}
       <header className="track-head">
         <h1 className="page-title-desktop">Seguimiento</h1>
-        <TrackingMetricToggle value={lead} onChange={setLead} />
+        <TrackingMetricToggle value={shown} onToggle={toggleMetric} />
       </header>
       {weeks.length === 0 && !isError ? (
         <p className="card chart-empty track-empty">Aún no hay registros.</p>

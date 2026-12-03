@@ -895,6 +895,16 @@ html:not([data-mode='light']) .kpi-card:not(.landing *) {
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
   }
 }
+.settings-nav-logout {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.settings-nav .settings-nav-logout {
+  color: var(--color-danger);
+}
 .settings-nav-chevron {
   margin-left: auto;
   opacity: 0.6;
