@@ -1559,13 +1559,15 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* Dose, load and effort on one line: the row keeps its height; the whole of it is in the tooltip. */
+/* Dose, load and effort in up to two lines, so the kilos are never the part cut off. */
 .wg-line span {
+  display: -webkit-box;
   overflow: hidden;
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 .wg-line:hover,
 .wg-head:hover,

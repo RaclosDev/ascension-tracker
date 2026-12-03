@@ -187,7 +187,10 @@ function PlanForm({
   const submit = async () => {
     if (!request || !ready || stale || busy) return;
     // An «o bien» is another option for a meal, not one more meal.
-    const dishes = request.meals.filter((meal) => !meal.alternative).length;
+    // Nor is one more dish of a meal («y»).
+    const dishes = draft.value.fields.meals.filter(
+      (meal) => !meal.alternative && !meal.part,
+    ).length;
     if (
       !(await confirmAction({
         title: 'Publicar pauta nutricional',

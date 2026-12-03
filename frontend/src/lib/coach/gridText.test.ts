@@ -44,4 +44,23 @@ describe('the week card line', () => {
       '4 × 4 · 145 kg (80 %) · RPE 8',
     );
   });
+
+  it('reads a top set and its back-offs in kilos too', () => {
+    const top = {
+      kind: 'TOP' as const,
+      reps: 3,
+      rpe: 8,
+      load: { mode: 'PERCENT_TM' as const, amount: 87.5, lift: 'squat' as const },
+    };
+    const back = {
+      kind: 'BACKOFF' as const,
+      reps: 3,
+      rpe: 8,
+      load: { mode: 'PERCENT_TOP' as const, amount: 90 },
+    };
+    const exercise = { exerciseId: 'sq', sets: 3, prescription: { sets: [top, back, back] } };
+    expect(gridText(withKilos(exercise as unknown as ProgramExercise, { squat: 180 }))).toBe(
+      '1 × 3 top + 2 × 3 back-off · 157,5 / 142,5 kg · RPE 8',
+    );
+  });
 });

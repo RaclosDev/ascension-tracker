@@ -128,6 +128,14 @@ export default function PlannedMealsCard({
           const run = Array.from({ length: last - first + 1 }, (_, k) => first + k);
           const choice = run.some((k) => day[k].alternative);
           const part = slotIndex > first && !planned.alternative;
+          // The meal's dishes still to log, for one tap on its first dish: the oil is the one forgotten.
+          const pendingDishes = run.filter((k) => !day[k].alternative && !isDone(k));
+          const wholeMeal =
+            slotIndex === first &&
+            !planned.alternative &&
+            run.filter((k) => !day[k].alternative).length > 1 &&
+            pendingDishes.length > 0 &&
+            !run.some((k) => day[k].alternative && isDone(k));
           const chosenOther =
             !done &&
             run.some(
@@ -154,6 +162,18 @@ export default function PlannedMealsCard({
                   {formatNumber(planned.protein, 1)} g · H {formatNumber(planned.carbs, 1)} g · G{' '}
                   {formatNumber(planned.fat, 1)} g
                 </div>
+                {wholeMeal && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm mt-1"
+                    disabled={pending !== null}
+                    onClick={async () => {
+                      for (const k of pendingDishes) await log(day[k], k);
+                    }}
+                  >
+                    Registrar toda la comida ({pendingDishes.length})
+                  </button>
+                )}
                 {planned.description && (
                   <details className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
                     <summary className="cursor-pointer">Preparación</summary>
