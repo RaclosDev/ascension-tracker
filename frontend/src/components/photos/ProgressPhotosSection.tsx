@@ -55,6 +55,8 @@ export default function ProgressPhotosSection() {
   };
 
   const busy = preparing || upload.isPending;
+  // Without photo storage on the server there is nothing to do here: no card promising it.
+  if (photos.data && !photos.data.enabled) return null;
 
   return (
     <section className="card mt-6 p-4" aria-labelledby="progress-photos-title">
@@ -67,9 +69,6 @@ export default function ProgressPhotosSection() {
 
       {photos.isLoading && <p style={{ color: 'var(--text-secondary)' }}>Cargando…</p>}
       {photos.isError && <p role="alert">No se pudieron cargar las fotos.</p>}
-      {photos.data && !photos.data.enabled && (
-        <p style={{ color: 'var(--text-secondary)' }}>Las fotos aún no están disponibles.</p>
-      )}
 
       {photos.data?.enabled && (
         <>

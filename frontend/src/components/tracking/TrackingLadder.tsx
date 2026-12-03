@@ -137,7 +137,8 @@ export function TrackingLadder({ weeks, metrics, onOpenDay, stepGoal }: Props) {
         {lead === 'steps' && stepGoal ? (
           <p className="wk-compare tabular-nums">Objetivo: {count(stepGoal)} pasos al día</p>
         ) : null}
-        {span !== null && (
+        {/* Kcal weeks are often half-logged: a change across them would read as eating less. */}
+        {span !== null && lead !== 'calories' && (
           <p className="wk-compare tabular-nums">
             {signed(lead, span)} {UNIT[lead]} en {weeks.length} semanas
           </p>
@@ -186,10 +187,15 @@ export function TrackingLadder({ weeks, metrics, onOpenDay, stepGoal }: Props) {
                 const d = delta(m, week);
                 return (
                   <span key={m} className="tv-step-figs tabular-nums">
-                    <strong>
-                      {show(m, average(m, week))}
-                      {!single && <em>{UNIT[m]}</em>}
-                    </strong>
+                    {average(m, week) === null ? (
+                      // A week with nothing logged says so, instead of a dash set as a figure.
+                      <span className="tv-step-none">Sin registros</span>
+                    ) : (
+                      <strong>
+                        {show(m, average(m, week))}
+                        {!single && <em>{UNIT[m]}</em>}
+                      </strong>
+                    )}
                     <small>{d !== null && d !== undefined ? signed(m, d) : ' '}</small>
                   </span>
                 );

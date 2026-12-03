@@ -1202,12 +1202,14 @@
 /* Últimas 4 semanas: a small table, figures right-aligned under their heads. */
 .pw-recent-table {
   width: 100%;
+  max-width: 560px;
   border-collapse: collapse;
+  table-layout: fixed;
   font-variant-numeric: tabular-nums;
 }
 .pw-recent-table th,
 .pw-recent-table td {
-  padding: 10px 0;
+  padding: 10px 0 10px 12px;
   text-align: right;
   border-top: 1px solid var(--border-subtle);
 }
@@ -1221,6 +1223,8 @@
   color: var(--text-secondary);
 }
 .pw-recent-table :is(thead th, tbody th):first-child {
+  width: 40%;
+  padding-left: 0;
   text-align: left;
 }
 .pw-recent-table tbody th {

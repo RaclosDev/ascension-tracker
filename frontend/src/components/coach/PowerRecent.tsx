@@ -46,9 +46,11 @@ export function PowerRecent({
         <table className="pw-recent-table">
           <thead>
             <tr>
-              <th scope="col">Levantamiento</th>
-              <th scope="col">1RM estimado</th>
-              <th scope="col">Sobre el TM</th>
+              <th scope="col">
+                <span className="sr-only">Levantamiento</span>
+              </th>
+              <th scope="col">1RM est.</th>
+              <th scope="col">% del TM</th>
               <th scope="col">Series</th>
             </tr>
           </thead>

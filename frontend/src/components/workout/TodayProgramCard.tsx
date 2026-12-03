@@ -83,23 +83,20 @@ function PlanCard({
   return (
     <article className="card flex flex-col gap-3">
       <header className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div
-            className="text-xs font-semibold uppercase"
-            style={{ color: 'var(--text-secondary)' }}
-          >
-            {/* Today's card is titled with its day already: «Hoy» above it would say it twice. */}
-            {plan.phase === 'ACTIVE' ? '' : `${PHASE_LABEL[plan.phase]} · `}
-            {programTitle(plan.programName)}
-            {byCoach}
-          </div>
-          {/* The day leads, weekday and session in one title; the block's facts stay grey above. */}
+        {/* The day leads, weekday and session in one title; the block and its coach follow in grey,
+            in plain case, so the line stays short. «Hoy» would say the title twice. */}
+        <div className="min-w-0 flex flex-col">
           {plan.phase === 'ACTIVE' && plan.day && (
             <h2 className="text-lg font-bold text-white truncate">
               {plan.dayIndex != null && `${WEEKDAY_LABELS[plan.dayIndex - 1]} · `}
               {plan.day.name}
             </h2>
           )}
+          <p className="text-sm m-0" style={{ color: 'var(--text-secondary)' }}>
+            {plan.phase === 'ACTIVE' ? '' : `${PHASE_LABEL[plan.phase]} · `}
+            {programTitle(plan.programName)}
+            {byCoach}
+          </p>
         </div>
         {plan.phase === 'ACTIVE' && plan.week != null && (plan.weeks ?? 1) > 1 && (
           <span className="text-sm whitespace-nowrap" style={{ color: 'var(--text-secondary)' }}>

@@ -360,12 +360,14 @@ function DiaryDay({
                           {(items[0].mealName && log.product.startsWith(`${items[0].mealName}: `)
                             ? log.product.slice(items[0].mealName.length + 2)
                             : log.product
-                          ).replace(/ · [\d.,]+ g$/, '')}{' '}
-                          {/* One format for the amount, «· 250 g» in grey; a recipe from the plan already
-                              says its servings, and its «grams» are not real. */}
-                          {!/\d raci(ón|ones)$/.test(log.product) && (
-                            <small>· {round(log.quantity)} g</small>
-                          )}
+                          ).replace(/ · [\d.,]+ (g|raci(ón|ones))$/, '')}{' '}
+                          {/* One format for the amount, «· 250 g» in grey and never split from its
+                              figure; a recipe from the plan says its servings, its «grams» are not real. */}
+                          <small className="whitespace-nowrap">
+                            ·{' '}
+                            {log.product.match(/ · ([\d.,]+ raci(?:ón|ones))$/)?.[1] ??
+                              `${round(log.quantity)} g`}
+                          </small>
                         </span>
                         <span>{round(log.kcal)} kcal</span>
                       </li>

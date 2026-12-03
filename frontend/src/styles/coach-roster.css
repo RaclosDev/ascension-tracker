@@ -296,6 +296,8 @@
 }
 .coach-roster-cards > li > .roster-step {
   margin: 4px 16px 0;
+  /* Inside the card's margins: full width minus them, never past the edge. */
+  width: calc(100% - 32px);
 }
 /* Four tiles are two rows of two before they are three and an orphan. */
 @media (max-width: 1023px) {
@@ -338,18 +340,24 @@
   .coach-roster-toolbar .coach-search {
     flex-basis: 100%;
   }
-  /* Mostrar y Ordenar comparten fila, con su rótulo encima. */
+  /* Mostrar y Ordenar, una fila cada uno a todo el ancho: el rótulo a la izquierda y el valor
+     entero, con la misma letra en los dos desplegables. */
   .coach-roster-toolbar .coach-sort {
-    flex: 1 1 calc(50% - 8px);
+    flex: 1 1 100%;
     min-width: 0;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 2px;
-    font-size: var(--fs-micro);
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    font-size: var(--fs-meta);
+  }
+  .coach-roster-toolbar .coach-sort > span:first-child {
+    flex: 0 0 4.5rem;
   }
   .coach-roster-toolbar .coach-sort :is(select, .ui-select) {
+    flex: 1 1 auto;
     width: 100%;
     min-width: 0;
+    font-size: var(--fs-body);
   }
 }
 
