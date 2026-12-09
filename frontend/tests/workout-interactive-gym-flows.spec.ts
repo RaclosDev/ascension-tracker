@@ -35,7 +35,7 @@ async function setupWorkoutGymMocks(page: Page) {
       json: [
         {
           id: 'base-pecho-press-de-pecho-plano-barra',
-          name: 'Press de Pecho Plano con Barra',
+          name: 'Press de Banca con Barra',
           muscle: 'pecho',
           equipment: 'barra',
         },
@@ -378,7 +378,7 @@ test.describe('Pruebas E2E de Interacción Real en Gimnasio (Interactive Gym Wor
     await page.goto('/settings');
     const workoutHeader = page
       .getByRole('navigation', { name: 'Secciones de ajustes' })
-      .getByRole('link', { name: 'Entrenamiento' });
+      .getByRole('link', { name: 'Ejercicios' });
     await expect(workoutHeader).toBeVisible({ timeout: 10000 });
     await workoutHeader.click();
 
@@ -394,7 +394,7 @@ test.describe('Pruebas E2E de Interacción Real en Gimnasio (Interactive Gym Wor
     await page.reload();
     const reloadedWorkoutHeader = page
       .getByRole('navigation', { name: 'Secciones de ajustes' })
-      .getByRole('link', { name: 'Entrenamiento' });
+      .getByRole('link', { name: 'Ejercicios' });
     await expect(reloadedWorkoutHeader).toBeVisible({ timeout: 10000 });
     await reloadedWorkoutHeader.click();
     const reloadedMultipowerToggle = page.locator(

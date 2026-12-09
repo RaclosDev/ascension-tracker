@@ -109,7 +109,7 @@ test.describe('Workout Page', () => {
         json: [
           {
             id: 'base-pecho-press-de-pecho-plano-barra',
-            name: 'Press de Pecho Plano con Barra',
+            name: 'Press de Banca con Barra',
             muscle: 'pecho',
             equipment: 'barra',
           },

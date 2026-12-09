@@ -233,7 +233,7 @@ export interface WorkoutPreferences {
   restPreset?: number;
 }
 
-const useWorkoutPreferences = () => {
+export const useWorkoutPreferences = () => {
   return useQuery<WorkoutPreferences, Error>({
     queryKey: ['workoutPreferences'],
     queryFn: async ({ signal }): Promise<WorkoutPreferences> => {

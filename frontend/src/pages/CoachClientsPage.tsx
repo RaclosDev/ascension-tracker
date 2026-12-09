@@ -280,6 +280,7 @@ function Clients() {
                       <button
                         type="button"
                         className="roster-tile"
+                        data-filter={value}
                         aria-pressed={on}
                         data-zero={n === 0 || undefined}
                         disabled={!ready}

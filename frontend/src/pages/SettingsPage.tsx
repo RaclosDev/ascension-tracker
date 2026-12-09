@@ -14,6 +14,7 @@ import { RestoreBackupModal } from '../components/settings/RestoreBackupModal';
 import { SettingsPersonalSection } from '../components/settings/SettingsPersonalSection';
 import { SettingsThemeSection } from '../components/settings/SettingsThemeSection';
 import { SettingsWorkoutSection } from '../components/settings/SettingsWorkoutSection';
+import { SettingsExercisesSection } from '../components/settings/SettingsExercisesSection';
 import { SettingsDataSection } from '../components/settings/SettingsDataSection';
 import { SettingsConsentCard } from '../components/settings/SettingsConsentCard';
 import { PasskeysCard } from '../components/settings/PasskeysCard';
@@ -449,12 +450,17 @@ export default function SettingsPage() {
               }}
               workoutSettings={workoutSettings}
               onWorkoutSettingsChange={setWorkoutSettings}
+              onOpenHevyModal={() => setIsHevyModalOpen(true)}
+            />
+          )}
+
+          {activeSection === 'exercises' && (
+            <SettingsExercisesSection
               hiddenEquipments={hiddenEquipments}
               onToggleHiddenEquipment={(eq) => {
                 toggleHiddenEquipment(eq);
                 togglePrefHiddenEquipment(eq);
               }}
-              onOpenHevyModal={() => setIsHevyModalOpen(true)}
             />
           )}
 

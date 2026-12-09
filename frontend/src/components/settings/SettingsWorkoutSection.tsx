@@ -8,40 +8,14 @@ interface SettingsWorkoutSectionProps {
   onRestPresetChange: (val: number) => void;
   workoutSettings?: { showRpe: boolean };
   onWorkoutSettingsChange: (settings: { showRpe: boolean }) => void;
-  hiddenEquipments: string[];
-  onToggleHiddenEquipment: (eq: string) => void;
   onOpenHevyModal: () => void;
 }
-
-const ALL_EQUIPMENTS = [
-  'barra',
-  'mancuernas',
-  'maquina',
-  'multipower',
-  'polea',
-  'banda',
-  'kettlebell',
-  'peso corporal',
-];
-
-const EQUIPMENT_LABELS: Record<string, string> = {
-  barra: 'Barra',
-  mancuernas: 'Mancuernas',
-  maquina: 'Máquina',
-  multipower: 'Multipower (Smith)',
-  polea: 'Polea',
-  banda: 'Banda elástica',
-  kettlebell: 'Kettlebell',
-  'peso corporal': 'Peso corporal',
-};
 
 export function SettingsWorkoutSection({
   restPreset,
   onRestPresetChange,
   workoutSettings,
   onWorkoutSettingsChange,
-  hiddenEquipments,
-  onToggleHiddenEquipment,
   onOpenHevyModal,
 }: SettingsWorkoutSectionProps) {
   const [localRest, setLocalRest] = React.useState(String(restPreset));
@@ -55,7 +29,7 @@ export function SettingsWorkoutSection({
       <SettingsSectionHeader
         title="Entrenamiento"
         icon={Dumbbell}
-        description="Cómo se comportan tus sesiones y qué material tienes a mano."
+        description="Cómo se comportan tus sesiones."
       />
       <div className="settings-card-body">
         <section className="settings-group" aria-labelledby="settings-workout-session">
@@ -130,44 +104,6 @@ export function SettingsWorkoutSection({
                 />
               </label>
             </div>
-          </div>
-        </section>
-
-        <section className="settings-group" aria-labelledby="settings-workout-equipment">
-          <h3 id="settings-workout-equipment" className="settings-group-title">
-            Ocultar material no disponible
-          </h3>
-          <p className="settings-group-hint" style={{ marginBottom: '0.75rem' }}>
-            Los ejercicios que usen estos materiales no aparecerán en las búsquedas ni en los
-            catálogos.
-          </p>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-            {ALL_EQUIPMENTS.map((eq) => {
-              const isHidden = hiddenEquipments.includes(eq);
-              return (
-                <label
-                  key={eq}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.5rem',
-                    minHeight: '44px',
-                    fontSize: '0.85rem',
-                    color: isHidden ? 'var(--text-muted)' : 'var(--text-primary)',
-                    textDecoration: isHidden ? 'line-through' : 'none',
-                    cursor: 'pointer',
-                  }}
-                >
-                  <input
-                    type="checkbox"
-                    checked={isHidden}
-                    onChange={() => onToggleHiddenEquipment(eq)}
-                    aria-label={`Ocultar material ${eq}`}
-                  />
-                  {EQUIPMENT_LABELS[eq] ?? eq}
-                </label>
-              );
-            })}
           </div>
         </section>
 

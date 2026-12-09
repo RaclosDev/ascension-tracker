@@ -60,6 +60,16 @@ export interface Exercise {
   gifUrl?: string;
   synergists?: Partial<Record<MuscleGroup, number>>;
   tags?: string[];
+  /** Original English name, kept so imports and English searches still match. */
+  nameEn?: string;
+  /** Other names people search for: gym slang, English, typos ("face pull", "banca"). */
+  searchTerms?: string[];
+  /** Rare catalogue entry: left out of lists, only found by searching for it. */
+  hidden?: boolean;
+  /** Same exercise and animation as this basic one; never offered, kept for history. */
+  duplicateOf?: string;
+  /** How usual it is for its muscle: 1 is the first one people look for. */
+  rank?: number;
   options?: {
     grips?: string[];
   };

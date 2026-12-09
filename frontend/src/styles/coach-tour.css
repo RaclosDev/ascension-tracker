@@ -3,6 +3,19 @@
   gap: 1rem;
   max-width: 850px;
 }
+/* Only a phone needs to be told the guide is written for a bigger screen. */
+.coach-tour-phone-note {
+  display: none;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--border-medium);
+  border-radius: 8px;
+  font-size: var(--fs-body);
+}
+@media (max-width: 639px) {
+  .coach-tour-phone-note {
+    display: block;
+  }
+}
 .coach-tour-actions {
   display: flex;
   gap: 0.65rem;
@@ -42,6 +55,12 @@
 .coach-tour-parts span::before {
   content: '· ';
 }
+.coach-tour-chapters button:focus-visible {
+  outline: 2px solid var(--accent-primary, #d9f15c);
+  outline-offset: 3px;
+}
+
+/* ---- The tour itself: the real app in a frame, and the guide on top of it ---- */
 .coach-tour-run {
   position: fixed;
   inset: 0;
@@ -54,94 +73,317 @@
   height: 100%;
   border: 0;
 }
+/* The layer itself lets every click through: only its pieces take the pointer. */
 .coach-tour-overlay {
   position: fixed;
   inset: 0;
   z-index: 1000;
-  isolation: isolate;
+  pointer-events: none;
   color: var(--text-primary);
+  --tour-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-.coach-tour-shield {
-  position: absolute;
-  inset: 0;
-}
-.coach-tour-shield--loading {
-  background: rgb(0 0 0 / 0.72);
-}
-.coach-tour-spotlight {
+.coach-tour-overlay > * {
   position: fixed;
-  padding: 0;
-  border: 2px solid var(--accent-primary, #d9f15c);
-  border-radius: 8px;
+  top: 0;
+  left: 0;
+  pointer-events: auto;
+}
+/* Four panes around what the step points at. They dim lightly, so the rest of the screen stays
+   readable, and keep a stray click from taking the app somewhere the guide is not. */
+.coach-tour-shade {
+  background: rgb(22 24 28 / 0.26);
+  will-change: transform, width, height;
+}
+.coach-tour-cover {
   background: transparent;
-  box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.72);
-  cursor: pointer;
 }
-.coach-tour-popover {
-  position: fixed;
-  width: min(360px, calc(100vw - 24px));
-  max-height: calc(100dvh - 24px);
-  overflow-y: auto;
-  border: 1px solid var(--border-subtle);
+.coach-tour-ring {
+  pointer-events: none !important;
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 2px var(--accent-primary, #0f5f6f),
+    0 0 0 5px rgb(255 255 255 / 0.55);
+  transition: opacity 0.2s;
+}
+/* Between two steps there is nothing to point at yet. */
+.coach-tour-overlay[data-phase='opening'] .coach-tour-ring,
+.coach-tour-overlay[data-phase='error'] .coach-tour-ring {
+  visibility: hidden;
+}
+.coach-tour-ring[data-task]::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
   border-radius: 12px;
-  padding: 20px;
-  background: var(--bg-card, #171a21);
-  box-shadow: 0 12px 48px rgb(0 0 0 / 0.45);
+  border: 2px solid var(--accent-primary, #0f5f6f);
+  animation: coach-tour-pulse 1.6s var(--tour-ease) infinite;
 }
-.coach-tour-popover h1 {
-  font-size: var(--fs-title);
-  line-height: 1.3;
-  margin: 12px 0;
+@keyframes coach-tour-pulse {
+  0% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.06, 1.18);
+  }
 }
-.coach-tour-popover p {
-  line-height: 1.5;
+/* Moving to another step eases; following the page as it scrolls or lays out does not. */
+.coach-tour-overlay[data-moving] .coach-tour-shade,
+.coach-tour-overlay[data-moving] .coach-tour-ring {
+  transition:
+    transform 0.28s var(--tour-ease),
+    width 0.28s var(--tour-ease),
+    height 0.28s var(--tour-ease),
+    opacity 0.2s;
 }
-.coach-tour-popover h1:focus {
-  outline: none;
+.coach-tour-overlay[data-moving] .coach-tour-card {
+  transition: transform 0.28s var(--tour-ease);
+}
+.coach-tour-card {
+  display: flex;
+  flex-direction: column;
+  width: min(356px, calc(100vw - 16px));
+  font-size: 0.92rem;
+  max-height: min(560px, calc(100dvh - 16px));
+  border: 1px solid var(--border-medium);
+  border-radius: 14px;
+  background: var(--bg-card, #fffdf8);
+  box-shadow:
+    0 18px 50px rgb(0 0 0 / 0.28),
+    0 2px 6px rgb(0 0 0 / 0.12);
+  will-change: transform;
+}
+.coach-tour-head {
+  padding: 10px 10px 0 16px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.coach-tour-head:active {
+  cursor: grabbing;
+}
+.coach-tour-progress {
+  display: flex;
+  gap: 3px;
+  margin-right: 6px;
+}
+.coach-tour-progress span {
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--border-subtle);
+}
+.coach-tour-progress i {
+  display: block;
+  height: 100%;
+  background: var(--accent-primary, #0f5f6f);
+  transform-origin: left;
+  transition: transform 0.3s var(--tour-ease);
+}
+.coach-tour-meta {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: 4px;
 }
 .coach-tour-eyebrow {
+  flex: 1;
+  min-width: 0;
   font-size: var(--fs-meta);
   color: var(--text-secondary);
-  padding-right: 24px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.coach-tour-example {
-  font-size: var(--fs-meta);
-  color: var(--text-secondary);
-  margin: 12px 0 16px;
+.coach-tour-eyebrow b {
+  color: var(--text-primary);
+  font-weight: 600;
 }
-.coach-tour-close {
-  position: absolute;
-  right: 8px;
-  top: 8px;
-  width: 40px;
-  height: 40px;
+.coach-tour-icon {
+  flex: none;
+  width: 36px;
+  height: 36px;
   display: grid;
   place-items: center;
   border-radius: 50%;
+  color: var(--text-secondary);
   cursor: pointer;
 }
-.coach-tour-close:hover {
+.coach-tour-icon:hover,
+.coach-tour-icon[aria-expanded='true'] {
   background: var(--bg-secondary);
-}
-.coach-tour-jump {
-  display: grid;
-  gap: 6px;
-  font-size: var(--fs-meta);
-  color: var(--text-secondary);
-  margin-top: 16px;
-}
-.coach-tour-jump .ui-select {
-  width: 100%;
-  min-height: 44px;
-  border: 1px solid var(--border-subtle);
-  border-radius: 6px;
-  padding: 8px;
-  background: var(--bg-primary);
   color: var(--text-primary);
 }
-.coach-tour-popover button:focus-visible,
-.coach-tour-popover .ui-select:focus-visible,
-.coach-tour-chapters button:focus-visible {
-  outline: 2px solid var(--accent-primary, #d9f15c);
-  outline-offset: 3px;
+.coach-tour-content,
+.coach-tour-chapters-menu {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2px 16px 12px;
+}
+.coach-tour-content h1 {
+  font-size: var(--fs-title);
+  line-height: 1.25;
+  margin: 0 0 8px;
+}
+.coach-tour-content h1:focus {
+  outline: none;
+}
+.coach-tour-content p {
+  line-height: 1.5;
+}
+.coach-tour-points {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+  font-size: var(--fs-body);
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+.coach-tour-points li {
+  position: relative;
+  padding-left: 14px;
+}
+.coach-tour-points li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.6em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent-primary, #0f5f6f);
+}
+.coach-tour-task {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--accent-primary, #0f5f6f);
+  background: color-mix(in srgb, var(--accent-primary, #0f5f6f) 9%, transparent);
+  font-weight: 600;
+  line-height: 1.4;
+}
+.coach-tour-task svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--accent-primary, #0f5f6f);
+}
+.coach-tour-task[data-done] {
+  border-color: var(--border-subtle);
+  background: var(--bg-secondary);
+}
+.coach-tour-status {
+  margin-top: 10px;
+  font-size: var(--fs-meta);
+  color: var(--text-secondary);
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.coach-tour-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+.coach-tour-count {
+  flex: 1;
+  text-align: center;
+  font-size: var(--fs-meta);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.coach-tour-back,
+.coach-tour-skip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: var(--fs-body);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.coach-tour-back:hover:not(:disabled),
+.coach-tour-skip:hover {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+.coach-tour-back:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.coach-tour-skip {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.coach-tour-next {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.coach-tour-chapters-menu {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+}
+.coach-tour-chapters-menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 8px;
+  border-radius: 8px;
+  text-align: left;
+  cursor: pointer;
+}
+.coach-tour-chapters-menu button:hover,
+.coach-tour-chapters-menu button[aria-current] {
+  background: var(--bg-secondary);
+}
+.coach-tour-chapters-menu button[aria-current] {
+  font-weight: 600;
+}
+.coach-tour-chapters-menu span {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--border-subtle);
+  font-size: var(--fs-meta);
+}
+.coach-tour-chapters-menu small {
+  margin-left: auto;
+  color: var(--text-secondary);
+}
+.coach-tour-card button:focus-visible {
+  outline: 2px solid var(--accent-primary, #0f5f6f);
+  outline-offset: 2px;
+}
+@media (max-width: 639px) {
+  .coach-tour-card {
+    max-height: 46dvh;
+  }
+  .coach-tour-points {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .coach-tour-overlay *,
+  .coach-tour-overlay *::after {
+    transition: none !important;
+    animation: none !important;
+  }
 }

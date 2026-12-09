@@ -263,7 +263,7 @@ export default function Layout() {
         onClick={closeSidebar}
       />
 
-      <div className={`app-container${isCoachTourFrame() ? '' : ' has-rail'}`}>
+      <div className="app-container has-rail">
         {/* Barra lateral / Cajón deslizable (desktop) */}
         {/* Picking a section shuts the rail at once: it reopens when the pointer comes back. */}
         <aside

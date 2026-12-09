@@ -7,11 +7,13 @@ import { CoachPageHeader, CoachWorkspace } from '../components/coach/CoachWorksp
 import '../styles/coach-athlete.css';
 import { who } from '@/lib/coach/who';
 import { EdgeTabs } from '../components/coach/EdgeTabs';
+import { CoachExercisesSettings } from '../components/coach/CoachExercisesSettings';
 
 const TABS = [
   ['perfil', 'Perfil'],
   ['incorporaciones', 'Incorporaciones'],
   ['pautar', 'Forma de pautar'],
+  ['ejercicios', 'Ejercicios'],
   ['seguimiento', 'Preguntas del seguimiento'],
   ['avisos', 'Avisos'],
   ['cuenta', 'Cuenta'],
@@ -22,7 +24,7 @@ export default function CoachSettingsPage() {
   const [params] = useSearchParams();
   const showsTraining = useShowsTraining();
   // How to write sets and loads is no business of a coach who only does nutrition.
-  const tabs = TABS.filter(([id]) => id !== 'pautar' || showsTraining);
+  const tabs = TABS.filter(([id]) => (id !== 'pautar' && id !== 'ejercicios') || showsTraining);
   const tab = tabs.find(([id]) => id === params.get('apartado'))?.[0] ?? 'perfil';
   return (
     <CoachWorkspace>
@@ -52,6 +54,7 @@ export default function CoachSettingsPage() {
           {(tab === 'perfil' || tab === 'incorporaciones' || tab === 'pautar') && (
             <ProfessionalSettingsEditor section={tab} />
           )}
+          {tab === 'ejercicios' && <CoachExercisesSettings />}
           {tab === 'seguimiento' && <CheckinTemplateEditor />}
           {tab === 'avisos' && (
             <section className="card">

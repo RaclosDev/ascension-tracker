@@ -350,7 +350,10 @@ export function parseHevyCsv(
       return exerciseIdByName.get(normalized)!;
     }
 
-    const catalogMatch = catalog.find((e) => e.name.toLowerCase() === normalized);
+    // Hevy and Strong export English names; the catalogue keeps them in nameEn.
+    const catalogMatch = catalog.find(
+      (e) => e.name.toLowerCase() === normalized || e.nameEn?.toLowerCase() === normalized,
+    );
     if (catalogMatch) {
       exerciseIdByName.set(normalized, catalogMatch.id);
       return catalogMatch.id;

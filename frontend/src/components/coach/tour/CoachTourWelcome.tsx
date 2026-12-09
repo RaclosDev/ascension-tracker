@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '../../ui/dialog';
 import { readTourProgress, saveTourProgress } from './progress';
-import { TOUR_ROUTES, type TourRoute } from './steps';
+import { tourSteps, type TourRoute } from './steps';
 import { SPECIALTIES, type Specialty } from '@/lib/coach/terms';
 import {
   useProfessionalSettings,
@@ -95,7 +95,7 @@ function Welcome({ account }: { account: string }) {
             <DialogDescription>
               {save.isError
                 ? 'No se pudo guardar. Elígelo en Ajustes › Perfil.'
-                : `¿Te enseñamos en ${TOUR_ROUTES[ROUTE_OF[chosen]].ids.length} pasos lo que harás cada semana? Es una demo con datos de ejemplo: no toca los tuyos.`}
+                : `¿Te enseñamos a manejarla en ${tourSteps(ROUTE_OF[chosen]).length} pasos? Lo haces tú sobre una cuenta de ejemplo: no toca la tuya.`}
             </DialogDescription>
             <div className="grid gap-2">
               <button

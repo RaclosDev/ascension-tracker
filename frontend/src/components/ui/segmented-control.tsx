@@ -22,6 +22,7 @@ export function SegmentedControl({ options, value, onChange, className }: Segmen
             key={option.value}
             type="button"
             className="segmented-option"
+            data-value={option.value}
             aria-pressed={isActive}
             onClick={() => onChange(option.value)}
           >
