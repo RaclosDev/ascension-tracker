@@ -22,7 +22,25 @@ export function readSkin(): Skin {
   }
 }
 
+let macStyles: Promise<void> | null = null;
+
+/**
+ * The mac look's sheets live outside the main bundle, so the classic look does not download them.
+ * Never rejects: without them the page still works, dressed in the base styles.
+ */
+export function loadSkinStyles(skin: Skin): Promise<void> {
+  if (skin !== 'mac') return Promise.resolve();
+  macStyles ??= Promise.all([import('../mac.css'), import('../mac-athlete.css')]).then(
+    () => undefined,
+    () => {
+      macStyles = null;
+    },
+  );
+  return macStyles;
+}
+
 export function applySkin(skin: Skin): void {
+  void loadSkinStyles(skin);
   document.documentElement.setAttribute('data-skin', skin);
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }

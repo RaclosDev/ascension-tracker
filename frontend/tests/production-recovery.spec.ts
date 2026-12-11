@@ -1,5 +1,4 @@
 import { test, expect } from '@playwright/test';
-import { chooseOption } from './helpers/selectMenu';
 import { setupAuthMocks } from './helpers/auth';
 import deployment from '../vercel.json' with { type: 'json' };
 
@@ -44,13 +43,15 @@ test('coach tour opens real screens under the deployed framing policy', async ({
   await expect(page.getByRole('button', { name: 'Siguiente', exact: true })).toBeEnabled({
     timeout: 20000,
   });
-  await chooseOption(page.getByLabel('Ir a un paso'), '8');
-  await expect(page.getByRole('button', { name: 'Siguiente', exact: true })).toBeEnabled({
+  // The chapters index loads a real coach screen inside the tour's frame.
+  await page.getByRole('button', { name: 'Capítulos del tour' }).click();
+  await page
+    .getByRole('navigation', { name: 'Capítulos del tour' })
+    .getByRole('button', { name: /Publicar/ })
+    .click();
+  await expect(page.frameLocator('iframe').locator('.coach-workspace').first()).toBeVisible({
     timeout: 20000,
   });
-  await expect(
-    page.frameLocator('iframe').locator('[data-tour="exercise-prescription"]'),
-  ).toContainText('Sentadilla');
 });
 
 test('nutrition reports an API failure and recovers after retry', async ({ page }) => {

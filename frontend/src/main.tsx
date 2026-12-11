@@ -7,10 +7,8 @@ import { isCoachTourFrame } from './components/coach/tour/frame';
 import './index.css';
 import './paper.css';
 import './dark.css';
-import './mac.css';
-import './mac-athlete.css';
 import { applyColorMode, readColorMode } from './utils/colorMode';
-import { applySkin, readSkin } from './utils/skin';
+import { applySkin, loadSkinStyles, readSkin } from './utils/skin';
 import { rememberAndroidApp } from './lib/android/app';
 import { initAndroidGoogleSignIn } from './lib/android/googleSignIn';
 import { captureNativePushLaunch, installNativePushRecheck } from './lib/android/nativePush';
@@ -97,12 +95,16 @@ const renderApp = () =>
     </StrictMode>,
   );
 
+// The look's own sheet arrives before the first paint, so the app never flashes the other one.
+const styled = loadSkinStyles(readSkin());
 if (isCoachTourFrame()) {
-  void import('./components/coach/tour/CoachTourPreview').then(({ installCoachTourPreview }) => {
-    installCoachTourPreview();
-    renderApp();
-  });
-} else renderApp();
+  void Promise.all([import('./components/coach/tour/CoachTourPreview'), styled]).then(
+    ([{ installCoachTourPreview }]) => {
+      installCoachTourPreview();
+      renderApp();
+    },
+  );
+} else void styled.then(renderApp);
 
 import { registerSW } from 'virtual:pwa-register';
 
