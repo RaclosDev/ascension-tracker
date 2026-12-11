@@ -7,7 +7,10 @@ import { isCoachTourFrame } from './components/coach/tour/frame';
 import './index.css';
 import './paper.css';
 import './dark.css';
+import './mac.css';
+import './mac-athlete.css';
 import { applyColorMode, readColorMode } from './utils/colorMode';
+import { applySkin, readSkin } from './utils/skin';
 import { rememberAndroidApp } from './lib/android/app';
 import { initAndroidGoogleSignIn } from './lib/android/googleSignIn';
 import { captureNativePushLaunch, installNativePushRecheck } from './lib/android/nativePush';
@@ -33,6 +36,7 @@ if (!EMBED) {
 const savedTheme = localStorage.getItem('ascension_theme') || 'brutal';
 document.documentElement.setAttribute('data-theme', savedTheme);
 applyColorMode(readColorMode());
+applySkin(readSkin());
 
 const queryClient = new QueryClient({
   defaultOptions: {

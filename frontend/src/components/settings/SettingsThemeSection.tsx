@@ -2,6 +2,7 @@ import { Palette } from 'lucide-react';
 import { SettingsSectionHeader } from './SettingsSectionHeader';
 import { SegmentedControl } from '../ui/segmented-control';
 import { saveColorMode, useColorMode, type ColorMode } from '../../utils/colorMode';
+import { saveSkin, SKIN_LABELS, useSkin, type Skin } from '../../utils/skin';
 
 interface SettingsThemeSectionProps {
   customColor: string;
@@ -17,6 +18,11 @@ const MODE_OPTIONS: { label: string; value: ColorMode }[] = [
   { label: 'Sistema', value: 'system' },
 ];
 
+const SKIN_OPTIONS = (Object.keys(SKIN_LABELS) as Skin[]).map((value) => ({
+  label: SKIN_LABELS[value],
+  value,
+}));
+
 function isColorMode(value: string): value is ColorMode {
   return MODE_OPTIONS.some((option) => option.value === value);
 }
@@ -27,6 +33,7 @@ export function SettingsThemeSection({
   presets = DEFAULT_PRESETS,
 }: SettingsThemeSectionProps) {
   const colorMode = useColorMode();
+  const skin = useSkin();
 
   const handleModeChange = (value: string) => {
     if (!isColorMode(value)) return;
@@ -56,6 +63,27 @@ export function SettingsThemeSection({
           <SegmentedControl options={MODE_OPTIONS} value={colorMode} onChange={handleModeChange} />
           <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '0.5rem' }}>
             «Sistema» sigue el modo claro u oscuro de tu dispositivo.
+          </p>
+        </div>
+        <div
+          className="form-group settings-group"
+          role="group"
+          aria-labelledby="settings-skin-label"
+        >
+          <h3
+            id="settings-skin-label"
+            className="settings-group-title"
+            style={{ marginBottom: '0.75rem' }}
+          >
+            Interfaz
+          </h3>
+          <SegmentedControl
+            options={SKIN_OPTIONS}
+            value={skin}
+            onChange={(value) => saveSkin(value === 'classic' ? 'classic' : 'mac')}
+          />
+          <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '0.5rem' }}>
+            «Nueva» es el aspecto de aplicación de escritorio; «Clásica», el de papel y tinta.
           </p>
         </div>
         <div className="form-group settings-group">
