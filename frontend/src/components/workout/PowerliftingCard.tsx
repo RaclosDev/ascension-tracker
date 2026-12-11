@@ -95,7 +95,7 @@ export function PowerliftingCard() {
             {LIFTS.map((lift) => (
               <div
                 key={lift}
-                className="grid grid-cols-[6.5rem_5.5rem_1fr] items-baseline gap-x-3 sm:flex sm:flex-col"
+                className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-baseline gap-x-3 sm:flex sm:flex-col"
               >
                 <dt style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
                   {LIFT_LABELS[lift]}

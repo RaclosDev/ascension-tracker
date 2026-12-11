@@ -156,10 +156,14 @@ function WeekRow({ weights, todayDateStr, figures }: HomeOverviewProps & { figur
   );
 }
 
-function GoalRule({ start, goal, currentWeight }: HomeOverviewProps) {
+function goalPct({ start, goal, currentWeight }: HomeOverviewProps) {
   const total = goal - start;
-  const pct =
-    total === 0 ? 100 : Math.max(0, Math.min(100, ((currentWeight - start) / total) * 100));
+  return total === 0 ? 100 : Math.max(0, Math.min(100, ((currentWeight - start) / total) * 100));
+}
+
+function GoalRule(p: HomeOverviewProps) {
+  const { start, goal } = p;
+  const pct = goalPct(p);
   return (
     <>
       <div
@@ -175,7 +179,6 @@ function GoalRule({ start, goal, currentWeight }: HomeOverviewProps) {
       </div>
       <div className="goal-track-ends tabular-nums">
         <span>{formatNumber(start, 1)} kg</span>
-        <span>{Math.round(pct)} % hecho</span>
         <span>{formatNumber(goal, 1)} kg</span>
       </div>
     </>
@@ -292,6 +295,7 @@ function GoalStats(p: HomeOverviewProps) {
       `${towardGoal < 0 ? '−' : ''}${kg(Math.abs(moved))}`,
     ],
     ['Faltan', kg(Math.abs(p.goal - p.currentWeight))],
+    ['Hecho', `${Math.round(goalPct(p))} %`],
     ['Llegada', p.arrival ? shortDate(p.arrival) : '—'],
     ['Kg por semana', formatNumber(p.rate, 2)],
     ['Media semanal', p.weeklyAverage ? kg(p.weeklyAverage) : '—'],
@@ -334,7 +338,9 @@ function GoalSentence(p: HomeOverviewProps) {
   if (left < 0.05) return <p className="hv-sentence">Has llegado a tu meta.</p>;
   return (
     <p className="hv-sentence">
-      Te faltan <b className="tabular-nums">{kg(left)}</b>.
+      {/* The share done lives here, not under the bar, where the marker would land on it. */}
+      Llevas el <b className="tabular-nums">{Math.round(goalPct(p))} %</b>. Te faltan{' '}
+      <b className="tabular-nums">{kg(left)}</b>.
       {p.arrival && (
         <>
           {' '}

@@ -94,8 +94,19 @@
   text-align: left;
   cursor: pointer;
 }
-.calc-head:hover {
-  background: var(--bg-glass-strong);
+/* Only with a real pointer: on a phone the tap leaves :hover stuck and the header stays lit. */
+@media (hover: hover) {
+  .calc-head:hover {
+    background: var(--bg-glass-strong);
+  }
+}
+/* The header's fill follows the card's corners, which do not clip it. */
+.calc-head {
+  border-radius: inherit;
+}
+.calc-card[data-open] .calc-head {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
 }
 .calc-head:focus-visible {
   outline: 2px solid var(--accent-primary);

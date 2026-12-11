@@ -2122,3 +2122,17 @@ html[data-skin='mac'] .main-content .settings-title-row {
 html[data-skin='mac'] body:not(:has(.coach-workspace)) .wk-tpl-body {
   padding: 0 0 16px;
 }
+
+/* Recuperación y Músculos van a media tarjeta en el móvil: el título en grande no deja sitio a la
+   etiqueta de la ventana (72 h, 7 días), que baja debajo en las dos para que sigan alineadas. */
+@media (max-width: 600px) {
+  html[data-skin='mac'] body:not(:has(.coach-workspace)) .wk-mini-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  html[data-skin='mac'] body:not(:has(.coach-workspace)) .wk-mini-head > button {
+    margin-block: 0;
+    min-height: 0;
+  }
+}

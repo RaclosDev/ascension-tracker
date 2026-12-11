@@ -109,10 +109,10 @@ export function useAiNutritionChef() {
   useEffect(() => {
     if (summary && chatMessages.length === 0) {
       const rem = summary.remaining || {};
-      const kcalText = rem.kcal !== undefined ? `${rem.kcal} kcal` : 'tus calorías';
-      const pText = rem.protein !== undefined ? `${rem.protein}g proteína` : '';
-      const cText = rem.carbs !== undefined ? `${rem.carbs}g hidratos` : '';
-      const fText = rem.fat !== undefined ? `${rem.fat}g grasas` : '';
+      const kcalText = rem.kcal !== undefined ? `${Math.round(rem.kcal)} kcal` : 'tus calorías';
+      const pText = rem.protein !== undefined ? `${Math.round(rem.protein)}g proteína` : '';
+      const cText = rem.carbs !== undefined ? `${Math.round(rem.carbs)}g hidratos` : '';
+      const fText = rem.fat !== undefined ? `${Math.round(rem.fat)}g grasas` : '';
       const macroDetails = [pText, cText, fText].filter(Boolean).join(', ');
 
       setChatMessages([
