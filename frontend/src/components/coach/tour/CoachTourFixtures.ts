@@ -25,7 +25,7 @@ const dayOf = (week: string, dayIndex: number) =>
   format(addDays(parseISO(week), dayIndex - 1), 'yyyy-MM-dd');
 
 /** Last day Carla logged anything: the coach sees her as inactive since then. */
-export const carlaLastLog = dayOf(tourLastWeek, 2);
+const carlaLastLog = dayOf(tourLastWeek, 2);
 export function carlaIdleDays() {
   return differenceInCalendarDays(parseISO(today), parseISO(carlaLastLog));
 }
@@ -618,8 +618,8 @@ function weekly(
     return summary;
   }).reverse();
 }
-export const tourWeights = weekly(65.2, -0.36, 0.3, 1);
-export const tourSteps = weekly(6900, 100, 1400, 0);
+const tourWeights = weekly(65.2, -0.36, 0.3, 1);
+const tourSteps = weekly(6900, 100, 1400, 0);
 export const tourCalories = weekly(2150, 10, 160, 0);
 
 
