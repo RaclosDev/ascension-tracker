@@ -1645,6 +1645,11 @@ html[data-skin='mac'] .fam.landing :is(.fam-h1, .landing-closing h2)::after {
   color: var(--fam-accent);
 }
 /* Detrás del móvil, un halo del azul de la marca, como el brillo del portfolio. */
+/* En oscuro, la pantalla de la app es tan negra como la página: el marco va en grafito para
+   que se vea dónde acaba el móvil y empieza la pantalla. */
+html[data-skin='mac']:not([data-mode='light']) .fam.landing .landing-phone {
+  background: #26262a;
+}
 html[data-skin='mac'] .fam.landing .fam-hero__demo {
   position: relative;
   isolation: isolate;
