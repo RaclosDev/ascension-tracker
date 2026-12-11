@@ -44,12 +44,12 @@
   color: var(--fam-ink);
 }
 
-/* Phone body, the same as the portfolio's: an 8px near-black bezel with 32px corners (24px on
-   the screen), a faint hairline of light around it and a soft drop shadow. */
+/* Phone body, like the portfolio's but with half its bezel: 4px, near-black, with 28px corners
+   around the screen's 24px, a faint hairline of light and a soft drop shadow. */
 .landing-phone {
-  padding: 8px;
+  padding: 4px;
   background: #0b0c0f;
-  border-radius: 32px;
+  border-radius: 28px;
   box-shadow:
     0 0 0 1px rgb(255 255 255 / 0.14),
     0 28px 60px -24px rgb(0 0 0 / 0.8);
