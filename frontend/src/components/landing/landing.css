@@ -44,15 +44,15 @@
   color: var(--fam-ink);
 }
 
-/* Phone body, the same as the portfolio's: an 8px black bezel, corners in proportion to the
-   screen and a hairline of light around it, with a soft drop shadow. */
+/* Phone body, the same as the portfolio's: an 8px near-black bezel with 32px corners (24px on
+   the screen), a faint hairline of light around it and a soft drop shadow. */
 .landing-phone {
   padding: 8px;
-  background: #101827;
-  border-radius: calc(var(--screen-w) * 874 / 402 * 0.075);
+  background: #0b0c0f;
+  border-radius: 32px;
   box-shadow:
-    0 0 0 1px rgb(242 236 217 / 0.16),
-    0 28px 56px -22px rgb(3 26 33 / 0.75);
+    0 0 0 1px rgb(255 255 255 / 0.14),
+    0 28px 60px -24px rgb(0 0 0 / 0.8);
 }
 
 /* The live demo, with the proportions of an iPhone 17: a 402 x 874 pt screen. The app inside renders
@@ -66,7 +66,7 @@
   overflow: hidden;
   width: var(--screen-w);
   aspect-ratio: 402 / 874;
-  border-radius: calc(var(--screen-w) * 874 / 402 * 0.075 - 8px);
+  border-radius: 24px;
   background: #0b1120;
 }
 .landing-live__poster {
@@ -95,9 +95,10 @@
   gap: 14px;
 }
 @media (min-width: 1024px) {
-  /* On a computer, about the height of the portfolio's phone. */
+  /* On a computer, the size of a real iPhone 17: a 66.6 mm wide screen. These are CSS mm (96 dpi):
+     the browser does not know the monitor's size, so on a denser one it comes out smaller. */
   .landing-live {
-    --screen-w: min(300px, calc((100dvh - 220px) * 402 / 874));
+    --screen-w: 66.6mm;
   }
 }
 
