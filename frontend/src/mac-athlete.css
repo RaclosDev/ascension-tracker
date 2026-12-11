@@ -2136,3 +2136,76 @@ html[data-skin='mac'] body:not(:has(.coach-workspace)) .wk-tpl-body {
     min-height: 0;
   }
 }
+
+/* Meta: el punto se centra en la barra con su propio translate; el top y el margen negativos
+   de antes se sumaban a él y lo dejaban por encima y desplazado a la izquierda. */
+html[data-skin='mac'] .hv-focus .goal-track-now {
+  top: 50%;
+  margin-left: 0;
+  transform: translate(-50%, -50%);
+}
+
+/* Peso de hoy: la semana como una tabla mínima. La cifra manda y la letra la acompaña; sin
+   relleno de botón, porque los días no se pulsan. Solo hoy lleva marca. */
+html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .wk-days-figures {
+  gap: 0;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .wk-days-figures li,
+html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .wk-days-figures li[data-done],
+html[data-skin='mac']
+  body:not(:has(.coach-workspace))
+  .main-content
+  .wk-days-figures
+  li[data-today]:is([data-done], :not([data-done])) {
+  box-shadow: none;
+  gap: 4px;
+  height: auto;
+  padding: 6px 0;
+  border-radius: 10px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .wk-days-figures li small {
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+  opacity: 1;
+}
+html[data-skin='mac']
+  body:not(:has(.coach-workspace))
+  .main-content
+  .wk-days-figures
+  li[data-done]
+  small {
+  color: var(--text-primary);
+}
+html[data-skin='mac']
+  body:not(:has(.coach-workspace))
+  .main-content
+  .wk-days-figures
+  li[data-today]:is([data-done], :not([data-done])) {
+  box-shadow: none;
+  background: color-mix(in srgb, var(--mac-primary) 14%, transparent);
+  color: var(--mac-primary);
+}
+html[data-skin='mac']
+  body:not(:has(.coach-workspace))
+  .main-content
+  .wk-days-figures
+  li[data-today]
+  small {
+  color: var(--mac-primary);
+}
+@media (max-width: 374px) {
+  html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .wk-days-figures li small {
+    font-size: 13px;
+  }
+}

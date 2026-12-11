@@ -134,7 +134,10 @@ function WeekRow({ weights, todayDateStr, figures }: HomeOverviewProps & { figur
   monday.setDate(today.getDate() - ((today.getDay() + 6) % 7));
   const logged = new Map(weights.map((w) => [w.date, w.weight]));
   return (
-    <ol className="wk-days" aria-label="Días con peso registrado esta semana">
+    <ol
+      className={figures ? 'wk-days wk-days-figures' : 'wk-days'}
+      aria-label="Días con peso registrado esta semana"
+    >
       {LETTERS.map((letter, i) => {
         const day = new Date(monday);
         day.setDate(monday.getDate() + i);
@@ -146,8 +149,10 @@ function WeekRow({ weights, todayDateStr, figures }: HomeOverviewProps & { figur
             data-today={iso === todayDateStr || undefined}
           >
             {letter}
-            {figures && logged.has(iso) && (
-              <small className="tabular-nums">{formatNumber(logged.get(iso) ?? 0, 1)}</small>
+            {figures && (
+              <small className="tabular-nums">
+                {logged.has(iso) ? formatNumber(logged.get(iso) ?? 0, 1) : '–'}
+              </small>
             )}
           </li>
         );
