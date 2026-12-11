@@ -511,7 +511,11 @@ function adherence(weeks: number): AdherenceWeek[] {
   });
 }
 
-const coach = { name: 'Laura Díaz', email: 'laura@example.test', picture: null };
+const coach = {
+  name: 'Laura Díaz',
+  email: 'laura@example.test',
+  picture: 'https://randomuser.me/api/portraits/women/26.jpg',
+};
 const meal = (
   dayType: PlannedMeal['dayType'],
   slotName: string,

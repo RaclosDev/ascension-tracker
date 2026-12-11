@@ -15,14 +15,15 @@ import {
   tourSessions,
   tourSettings,
   tourStatuses,
-  tourSteps,
+  tourSeries,
+  carlaIdleDays,
   tourWeek,
-  tourWeights,
   tourWorkouts,
 } from './CoachTourFixtures';
 import type { Program, ProgramAssignment } from '../../../lib/coach/coachPrograms';
 import type { SavedWeek } from '../../../lib/coach/weeks';
 import type { LibraryItem } from '../../../lib/coach/library';
+import type { ReviewRow } from '../../../lib/coach/weekReview';
 import { who } from '@/lib/coach/who';
 import { luciaResponse } from '../../../demo/lucia';
 
@@ -176,36 +177,41 @@ function ownClientRead(world: World, linkId: string, rest: string, params: URLSe
         }
       : null;
   }
+  const series = tourSeries[linkId];
   if (rest === 'weights/dashboard') {
-    const weights = tourWeights.filter((item) => item.average !== null);
-    const current = weights[0]?.average ?? 63.4;
+    const weights = series.weights.filter((item) => item.average !== null);
+    const current = weights[0]?.average ?? 0;
     const first = weights.at(-1)?.average ?? current;
+    const goal = client.setup?.goalWeight ?? null;
+    const weekly = weights.length > 1 ? (current - first) / (weights.length - 1) : 0;
     return {
       currentWeight: current,
       currentWeeklyAverage: current,
       totalLost: Number((current - first).toFixed(1)),
-      remaining: Number((current - 63).toFixed(1)),
-      goalWeight: client.setup?.goalWeight ?? null,
-      progress: 80,
+      remaining: goal === null ? null : Number((current - goal).toFixed(1)),
+      goalWeight: goal,
+      progress: goal === null ? null : 80,
       estimatedDate: tourWeek,
-      avgWeeklyChange: -0.36,
+      avgWeeklyChange: Number(weekly.toFixed(2)),
       weeksActive: weights.length,
-      bestWeekDelta: -0.5,
+      bestWeekDelta: Math.min(...weights.map((item) => item.delta ?? 0)),
       bestWeekDate: tourWeek,
-      streak: 12,
+      streak: weights.length * 7,
     };
   }
   if (rest === 'weights')
-    return tourWeights.flatMap((item) =>
+    return series.weights.flatMap((item) =>
       item.days.flatMap((weight, day) =>
         weight === null
           ? []
           : [{ date: format(addDays(parseISO(item.weekStart), day), 'yyyy-MM-dd'), weight }],
       ),
     );
-  if (rest === 'weights/weekly') return client.permissions.body ? tourWeights : [];
-  if (rest === 'steps/weekly') return client.permissions.body ? tourSteps : [];
-  if (rest === 'nutrition/calories/weekly') return client.permissions.nutrition ? tourCalories : [];
+  if (rest === 'weights/weekly') return client.permissions.body ? series.weights : [];
+  if (rest === 'steps/weekly') return client.permissions.body ? series.steps : [];
+  // Only Lucía logs her meals in the example account, so only she has calories to add up.
+  if (rest === 'nutrition/calories/weekly')
+    return lucia && client.permissions.nutrition ? tourCalories : [];
   if (rest === 'targets')
     return {
       kcal: client.setup?.kcalGoal ?? 2200,
@@ -219,29 +225,77 @@ function ownClientRead(world: World, linkId: string, rest: string, params: URLSe
   return [];
 }
 
-function reviewWeek(world: World) {
-  return {
-    start: tourWeek,
-    days: 7,
-    rows: world.clients.map((client) => {
-      const status = world.statuses.find((item) => item.linkId === client.linkId);
-      return {
-        linkId: client.linkId,
-        level: status?.level ?? 'GREEN',
-        signals: [],
-        paused: false,
-        starting: false,
-        lastActivity: status?.lastActivity ?? null,
-        weight: null,
-        steps: null,
-        training: null,
-        food: null,
-        checkin: status?.pendingReplies ? 'SENT' : null,
-        phone: null,
-        contactedAt: null,
-      };
-    }),
+/** This week's reasons for each example athlete, so every colour comes with its why. */
+function reviewDetails(linkId: string): Partial<ReviewRow> {
+  const series = tourSeries[linkId];
+  const [weight, lastWeight] = series.weights;
+  const [steps] = series.steps;
+  const measured: Partial<ReviewRow> = {
+    weight:
+      weight.average === null
+        ? null
+        : {
+            average: weight.average,
+            previous: lastWeight.average,
+            change: weight.delta,
+            changePercent:
+              weight.delta === null || lastWeight.average === null
+                ? null
+                : Math.round((weight.delta / lastWeight.average) * 1000),
+            days: weight.entries,
+          },
+    steps:
+      steps.average === null ? null : { average: steps.average, goal: null, days: steps.entries },
   };
+  if (linkId === 'tour-carla')
+    return {
+      ...measured,
+      signals: [
+        { reason: 'NOT_LOGGING', level: 'RED', value: carlaIdleDays() },
+        { reason: 'FEW_WORKOUTS', level: 'RED', value: 3 },
+        { reason: 'CHECKIN_MISSING', level: 'AMBER', value: 1 },
+      ],
+      training: { done: 0, planned: 3 },
+      checkin: 'MISSING',
+    };
+  if (linkId === 'tour-lucia') {
+    const goal = 8000;
+    const share = steps.average === null ? 100 : Math.round((steps.average / goal) * 100);
+    return {
+      ...measured,
+      steps: measured.steps && { ...measured.steps, goal },
+      // Amber because her check-in is waiting for an answer; the steps say why if they fall short.
+      signals: share < 100 ? [{ reason: 'FEW_STEPS', level: 'AMBER', value: share }] : [],
+    };
+  }
+  return { ...measured, steps: measured.steps && { ...measured.steps, goal: 7000 } };
+}
+
+const LEVEL_ORDER = { RED: 0, AMBER: 1, GREY: 2, GREEN: 3 } as const;
+
+function reviewWeek(world: World) {
+  const rows: ReviewRow[] = world.clients.map((client) => {
+    const status = world.statuses.find((item) => item.linkId === client.linkId);
+    return {
+      linkId: client.linkId,
+      level: status?.level ?? 'GREEN',
+      signals: [],
+      paused: false,
+      starting: false,
+      lastActivity: status?.lastActivity ?? null,
+      weight: null,
+      steps: null,
+      training: null,
+      food: null,
+      checkin: status?.pendingReplies ? 'SENT' : null,
+      phone: null,
+      contactedAt: null,
+      ...reviewDetails(client.linkId),
+    };
+  });
+  // The review reads from worst to best, as the real one does.
+  rows.sort((a, b) => LEVEL_ORDER[a.level] - LEVEL_ORDER[b.level]);
+  return { start: tourWeek, days: 7, rows };
 }
 
 function tourRead(world: World, path: string, params = new URLSearchParams()): unknown {
