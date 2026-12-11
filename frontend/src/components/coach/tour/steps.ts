@@ -95,7 +95,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     id: 'welcome',
     chapter: 'Empezamos',
     title: 'Vas a manejar la app de verdad',
-    body: 'Esto no es un vídeo: detrás tienes la aplicación real con una cuenta de ejemplo de tres atletas. Cuando la guía te pida algo, lo haces tú en la pantalla, y lo que hagas aquí no toca tu cuenta.',
+    body: 'Esto no es un vídeo: detrás tienes la aplicación real con una cuenta de ejemplo con ocho atletas. Cuando la guía te pida algo, lo haces tú en la pantalla, y lo que hagas aquí no toca tu cuenta.',
     points: [
       'Lo resaltado es lo único que se puede pulsar en cada paso; el resto queda atenuado para que no te pierdas.',
       'Si la tarjeta te tapa algo, arrástrala por la parte de arriba.',
