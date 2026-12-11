@@ -25,6 +25,11 @@
 .landing #entrenadores {
   scroll-margin-top: 88px;
 }
+/* The last section is at least a screen tall below the header, so its link can bring it to the top
+   even when the plans have not loaded. */
+.landing #entrenadores {
+  min-height: calc(100dvh - 88px);
+}
 
 @media (prefers-reduced-motion: reduce) {
   .landing {
