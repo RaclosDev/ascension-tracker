@@ -39,16 +39,24 @@ export default function LandingLiveDemo() {
             <iframe src={START} title="Demo de Ascension" className="landing-live__frame" />
           ) : (
             <>
-              <img
-                src={`${POSTER}-520.webp`}
-                srcSet={`${POSTER}-520.webp 520w, ${POSTER}.webp 860w`}
-                sizes="390px"
-                alt="Panel principal de la demo con el peso de hoy, el total perdido y la fecha estimada"
-                width="860"
-                height="1870"
-                fetchPriority="high"
-                className="landing-live__poster"
-              />
+              {/* The still in the visitor's light or dark, like the demo itself on a computer. */}
+              <picture>
+                <source
+                  media="(prefers-color-scheme: dark)"
+                  srcSet={`${POSTER}-dark-520.webp 520w, ${POSTER}-dark.webp 860w`}
+                  sizes="390px"
+                />
+                <img
+                  src={`${POSTER}-520.webp`}
+                  srcSet={`${POSTER}-520.webp 520w, ${POSTER}.webp 860w`}
+                  sizes="390px"
+                  alt="Panel principal de la demo con el peso de hoy, el total perdido y la fecha estimada"
+                  width="860"
+                  height="1870"
+                  fetchPriority="high"
+                  className="landing-live__poster"
+                />
+              </picture>
               {/* On phones the still itself opens the demo; «Probar la demo» beside it is the accessible way in. */}
               <a href={START} className="absolute inset-0" tabIndex={-1} aria-hidden="true" />
             </>

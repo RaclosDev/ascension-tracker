@@ -1569,13 +1569,15 @@ html[data-skin='mac'] .fam:has(.fam-auth) .landing-rise {
   animation: none;
 }
 
-/* ───────────── Portada: lo mismo que la app, con sus fichas y su letra ───────────── */
+/* ───────────── Portada: la voz de la app (Anton en titulares y cifras), sus tonos y su azul ───────────── */
 html[data-skin='mac'] .fam.landing {
   --landing-bg: var(--fam-wall);
   --landing-ink: var(--fam-ink);
   --landing-muted: var(--fam-muted);
   --landing-blue: var(--fam-accent);
   --landing-steel: var(--fam-rule);
+  --landing-display: 'Anton', 'Arial Narrow', sans-serif;
+  --landing-petrol: #0b5f74;
   height: 100dvh;
   scrollbar-color: color-mix(in srgb, var(--fam-ink) 28%, transparent) transparent;
 }
@@ -1584,9 +1586,13 @@ html[data-skin='mac'] .fam.landing .fam-header::before {
   backdrop-filter: saturate(1.6) blur(14px);
   box-shadow: 0 1px 0 var(--fam-rule);
 }
+/* La marca como en la cabecera de la app: ASCENSION en Anton y el punto en azul. */
 html[data-skin='mac'] .fam.landing .fam-brand span {
-  font-size: var(--mac-t16);
-  font-weight: 700;
+  font-family: var(--landing-display);
+  font-size: 1.5rem;
+  font-weight: 400;
+  text-transform: uppercase !important;
+  letter-spacing: 0.01em !important;
 }
 html[data-skin='mac'] .fam.landing .fam-navlink {
   min-height: 36px;
@@ -1607,27 +1613,116 @@ html[data-skin='mac'] .fam.landing .fam-btn--lg {
 html[data-skin='mac'] .fam.landing .fam-btn:active {
   transform: scale(0.97);
 }
-/* Titulares en la letra de la app: Inter gruesa y apretada, sin mayúsculas. */
-html[data-skin='mac'] .fam.landing :is(.fam-h1, .fam-h2, .landing-statement) {
-  font-family: var(--fam-display);
-  font-weight: 700;
+/* Titulares con la voz de la app: Anton en mayúsculas, como «META», «HOY» o «80,4 KG». */
+html[data-skin='mac']
+  .fam.landing
+  :is(.fam-h1, .fam-h2, .landing-statement, .landing-closing h2)
+  * {
+  text-transform: uppercase !important;
+}
+html[data-skin='mac'] .fam.landing :is(.fam-h1, .fam-h2, .landing-statement, .landing-closing h2) {
+  font-family: var(--landing-display);
+  font-weight: 400;
+  text-transform: uppercase !important;
+  letter-spacing: 0.005em !important;
   color: var(--fam-ink);
 }
 html[data-skin='mac'] .fam.landing .fam-h1 {
-  font-size: clamp(2.5rem, 5vw, 4rem);
-  line-height: 1.04;
-  letter-spacing: -0.035em !important;
+  font-size: clamp(3.25rem, 6.4vw, 5.75rem);
+  line-height: 0.94;
 }
 html[data-skin='mac'] .fam.landing .fam-h2 {
-  font-size: clamp(1.75rem, 3vw, 2.5rem);
-  line-height: 1.1;
-  letter-spacing: -0.03em !important;
+  font-size: clamp(2.25rem, 4vw, 3.5rem);
+  line-height: 0.98;
 }
 html[data-skin='mac'] .fam.landing .landing-statement {
-  font-size: clamp(1.35rem, 2.4vw, 1.9rem);
-  font-weight: 600;
-  line-height: 1.3;
-  letter-spacing: -0.02em !important;
+  font-size: clamp(1.75rem, 3.4vw, 2.75rem);
+  line-height: 1.04;
+}
+/* El punto final de la marca, también en los titulares grandes. */
+html[data-skin='mac'] .fam.landing :is(.fam-h1, .landing-closing h2)::after {
+  content: '.';
+  color: var(--fam-accent);
+}
+/* Detrás del móvil, un halo del azul de la marca, como el brillo del portfolio. */
+html[data-skin='mac'] .fam.landing .fam-hero__demo {
+  position: relative;
+  isolation: isolate;
+}
+html[data-skin='mac'] .fam.landing .fam-hero__demo::before {
+  content: '';
+  position: absolute;
+  inset: -12% -30%;
+  z-index: -1;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--landing-petrol) 55%, transparent),
+    transparent
+  );
+  filter: blur(24px);
+  opacity: 0.75;
+  pointer-events: none;
+}
+html[data-skin='mac'][data-mode='light'] .fam.landing .fam-hero__demo::before {
+  opacity: 0.35;
+}
+/* Cierre: una franja azul que invita a empezar. */
+html[data-skin='mac'] .fam.landing .landing-closing {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  gap: 22px;
+  justify-items: start;
+  margin-top: 96px;
+  padding: clamp(32px, 5vw, 56px);
+  border-radius: 20px;
+  background: var(--landing-petrol);
+  color: #fff;
+}
+/* El icono de la app, grande y algo girado, asoma por la derecha de la franja. */
+html[data-skin='mac'] .fam.landing .landing-closing__icon {
+  position: absolute;
+  top: 50%;
+  right: clamp(24px, 6vw, 88px);
+  width: clamp(140px, 16vw, 220px);
+  height: auto;
+  border-radius: 22%;
+  box-shadow: 0 24px 48px -16px rgb(3 26 33 / 0.6);
+  transform: translateY(-50%) rotate(-6deg);
+}
+@media (max-width: 767px) {
+  html[data-skin='mac'] .fam.landing .landing-closing__icon {
+    display: none;
+  }
+}
+html[data-skin='mac'] .fam.landing .landing-closing h2 {
+  max-width: 16ch;
+  font-size: clamp(2.5rem, 5vw, 4.5rem);
+  line-height: 0.95;
+  color: #fff;
+}
+html[data-skin='mac'] .fam.landing .landing-closing h2::after {
+  color: #fff;
+  opacity: 0.6;
+}
+html[data-skin='mac'] .fam.landing .landing-closing p {
+  max-width: 46ch;
+  color: rgb(255 255 255 / 0.82);
+  font-size: var(--mac-t16);
+}
+html[data-skin='mac'] .fam.landing .landing-closing .fam-cta-row {
+  margin-top: 0;
+}
+html[data-skin='mac'] .fam.landing .landing-closing .fam-btn--ink {
+  background: #fff;
+  color: #0b3a47;
+}
+html[data-skin='mac'] .fam.landing .landing-closing .fam-btn--ink:hover {
+  background: rgb(255 255 255 / 0.9);
+}
+html[data-skin='mac'] .fam.landing .landing-closing .fam-btn:not(.fam-btn--ink) {
+  background: rgb(255 255 255 / 0.14);
+  color: #fff;
 }
 html[data-skin='mac'] .fam.landing .fam-lede {
   font-size: var(--mac-t16);
@@ -1640,9 +1735,11 @@ html[data-skin='mac'] .fam.landing .hero-facts li {
   color: var(--fam-muted);
 }
 html[data-skin='mac'] .fam.landing .hero-facts strong {
-  font-family: var(--fam-display);
-  font-size: var(--mac-t15);
-  font-weight: 600;
+  font-family: var(--landing-display);
+  font-size: 1.35rem;
+  font-weight: 400;
+  text-transform: uppercase !important;
+  letter-spacing: 0.02em !important;
   color: var(--fam-ink);
 }
 /* Funciones: filas separadas por filetes, como las listas de la app; nada de una caja por grupo. */
@@ -1653,10 +1750,14 @@ html[data-skin='mac'] .fam.landing .landing-row {
   padding-block: 22px;
   border-bottom: 1px solid var(--fam-rule);
 }
+/* Títulos de cada grupo en Anton, como los de las tarjetas de la app («META», «HOY»). */
 html[data-skin='mac'] .fam.landing :is(.landing-row, .landing-point, .landing-cta) h3 {
-  font-size: var(--mac-t16);
-  font-weight: 600;
-  line-height: 1.3;
+  font-family: var(--landing-display);
+  font-size: 1.4rem;
+  font-weight: 400;
+  line-height: 1.05;
+  text-transform: uppercase !important;
+  letter-spacing: 0.02em !important;
   color: var(--fam-ink);
 }
 html[data-skin='mac'] .fam.landing :is(.landing-row, .landing-point, .landing-cta) p {
@@ -1704,15 +1805,13 @@ html[data-skin='mac'] .fam.landing .landing-plan .landing-plan-name {
   font-weight: 600;
 }
 html[data-skin='mac'] .fam.landing .landing-plan .landing-plan-price {
+  font-family: var(--landing-display);
   color: var(--fam-ink);
-  font-size: 1.75rem;
-  font-weight: 700;
-  letter-spacing: -0.02em !important;
+  font-size: 2.25rem;
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: 0.01em !important;
   font-variant-numeric: tabular-nums;
-}
-html[data-skin='mac'] .fam.landing .landing-phone {
-  border-color: color-mix(in srgb, var(--fam-ink) 18%, transparent);
-  box-shadow: 0 28px 56px -20px rgba(0, 0, 0, 0.55);
 }
 html[data-skin='mac'] .fam.landing .fam-footer {
   color: var(--fam-muted);

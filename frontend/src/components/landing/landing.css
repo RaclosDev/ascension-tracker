@@ -25,11 +25,6 @@
 .landing #entrenadores {
   scroll-margin-top: 88px;
 }
-/* The last section and the footer under it (about 200px, a little less here for margin) fill at least a screen below the header,
-   so its link can bring it to the top even when the plans have not loaded. */
-.landing #entrenadores {
-  min-height: calc(100dvh - 88px - 190px);
-}
 
 @media (prefers-reduced-motion: reduce) {
   .landing {
@@ -49,56 +44,35 @@
   color: var(--fam-ink);
 }
 
-/* Three real screens, each inside a phone body, fanned with the middle one forward. */
+/* Phone body, the same as the portfolio's: an 8px black bezel, corners in proportion to the
+   screen and a hairline of light around it, with a soft drop shadow. */
 .landing-phone {
-  padding: 7px;
-  background: #0b1120;
-  border: 1px solid rgba(17, 24, 39, 0.5);
-  border-radius: 34px;
-  box-shadow: 0 28px 48px -18px rgba(17, 24, 39, 0.55);
-  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-.landing-phone img {
-  border-radius: 27px;
-}
-.landing-phone:hover {
-  transform: translateY(-8px) rotate(0deg) !important;
-}
-@media (max-width: 639px) {
-  .landing-phone {
-    padding: 4px;
-    border-radius: 22px;
-  }
-  .landing-phone img {
-    border-radius: 18px;
-  }
+  padding: 8px;
+  background: #101827;
+  border-radius: calc(var(--screen-w) * 874 / 402 * 0.075);
+  box-shadow:
+    0 0 0 1px rgb(242 236 217 / 0.16),
+    0 28px 56px -22px rgb(3 26 33 / 0.75);
 }
 
-/* The live demo, with the proportions of an iPhone 17: a 402 x 874 pt screen with corners of about 55 pt. The app
-   inside renders at its real 402 x 874 and is scaled down to fit. */
+/* The live demo, with the proportions of an iPhone 17: a 402 x 874 pt screen. The app inside renders
+   at its real 402 x 874 and is scaled down to fit. */
 .landing-live {
   --screen-w: min(calc(100vw - 48px), 320px);
-  --bezel: 7px;
   width: fit-content;
-  padding: var(--bezel);
-  border-radius: calc(var(--screen-w) * 55 / 402 + var(--bezel));
-}
-.landing-live:hover {
-  transform: none !important;
 }
 .landing-live__screen {
   position: relative;
   overflow: hidden;
   width: var(--screen-w);
   aspect-ratio: 402 / 874;
-  border-radius: calc(var(--screen-w) * 55 / 402);
+  border-radius: calc(var(--screen-w) * 874 / 402 * 0.075 - 8px);
   background: #0b1120;
 }
-.landing-phone .landing-live__poster {
+.landing-live__poster {
   display: block;
   width: 100%;
   height: 100%;
-  border-radius: 0;
   object-fit: cover;
   object-position: top;
 }
@@ -121,11 +95,9 @@
   gap: 14px;
 }
 @media (min-width: 1024px) {
-  /* On a computer, the size of a real iPhone 17: a 66.6 x 144.8 mm screen in a 71.5 mm wide body. These are CSS mm
-     (96 dpi): the browser does not know the monitor's size, so on a denser one it comes out smaller. */
+  /* On a computer, about the height of the portfolio's phone. */
   .landing-live {
-    --screen-w: 66.6mm;
-    --bezel: 2.45mm;
+    --screen-w: min(300px, calc((100dvh - 220px) * 402 / 874));
   }
 }
 
@@ -150,12 +122,6 @@
 @media (prefers-reduced-motion: reduce) {
   .landing-rise {
     animation: none;
-  }
-  .landing-phone {
-    transition: none;
-  }
-  .landing-phone:hover {
-    transform: none !important;
   }
 }
 

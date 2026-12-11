@@ -2,6 +2,7 @@ import LandingNav from '../components/landing/LandingNav';
 import LandingHero from '../components/landing/LandingHero';
 import LandingStatement from '../components/landing/LandingStatement';
 import LandingFeatures from '../components/landing/LandingFeatures';
+import LandingClosing from '../components/landing/LandingClosing';
 import LandingCoaches from '../components/landing/LandingCoaches';
 import LandingFooter from '../components/landing/LandingFooter';
 import '../components/landing/landing.css';
@@ -17,6 +18,7 @@ export default function LandingPage() {
         <LandingStatement />
         <LandingFeatures />
         <LandingCoaches />
+        <LandingClosing />
       </main>
       <LandingFooter />
     </div>
