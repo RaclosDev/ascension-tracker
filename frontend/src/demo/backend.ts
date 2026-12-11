@@ -538,7 +538,7 @@ async function route(
     const { tourResponse } = await import('../components/coach/tour/CoachTourPreview');
     const { luciaResponse } = await import('./lucia');
     try {
-      return luciaResponse(path, query, () => tourResponse(path));
+      return luciaResponse(path, query, () => tourResponse(path, query));
     } catch {
       throw new HttpError(404, 'Sin datos en la demo.');
     }
