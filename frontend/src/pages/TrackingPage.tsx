@@ -196,7 +196,7 @@ export default function TrackingPage() {
     }
   };
 
-  // In the new look the picked figure leads and the other two follow it in every week.
+  // The picked figure leads and the other two follow it in every week.
   const metrics = shown;
 
   if (isLoading && weeks.length === 0) {

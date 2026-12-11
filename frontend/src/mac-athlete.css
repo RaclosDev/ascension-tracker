@@ -46,14 +46,10 @@ html[data-skin='mac']
   .main-content
   :is(
     .weigh-in-input,
-    .goal-track-pct,
-    .home-stat dd,
     .day-totals-kcal,
     .hv-row-figure,
-    .tv-step-figs strong,
     .wk-count,
     .wk-stats dd,
-    .hv-stats dd,
     .hv-tiles dd,
     .te-input,
     .util-result-value,
@@ -134,14 +130,11 @@ html[data-skin='mac'] body:not(:has(.coach-workspace)) .hv-chip[data-tone='warn'
 
 @media (max-width: 1023px) {
   /* Tarjetas */
+  html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content :is(.card, .chart-card),
   html[data-skin='mac']
     body:not(:has(.coach-workspace))
     .main-content
-    :is(.card, .chart-card, .progress-card),
-  html[data-skin='mac']
-    body:not(:has(.coach-workspace))
-    .main-content
-    :is(.card, .chart-card, .progress-card)::before {
+    :is(.card, .chart-card)::before {
     border-radius: 20px;
   }
   html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content-inner {
@@ -855,14 +848,14 @@ html[data-skin='mac']
 /* ───────────── Hojas y diálogos ───────────── */
 html[data-skin='mac']:not([data-mode='light'])
   body:not(:has(.coach-workspace))
-  :is(.workout-sheet, .bottom-sheet, .modal-content, [role='dialog'], [role='alertdialog']) {
+  :is(.workout-sheet, .modal-content, [role='dialog'], [role='alertdialog']) {
   --sheet: #19191c !important;
   --bg-card: #19191c !important;
   --mac-card: #202024;
   background-color: #19191c;
 }
 @media (max-width: 1023px) {
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) :is(.workout-sheet, .bottom-sheet) {
+  html[data-skin='mac'] body:not(:has(.coach-workspace)) :is(.workout-sheet) {
     border-radius: 24px 24px 0 0;
     box-shadow:
       0 0 0 1px var(--mac-ring),
@@ -870,16 +863,15 @@ html[data-skin='mac']:not([data-mode='light'])
   }
   html[data-skin='mac']
     body:not(:has(.coach-workspace))
-    :is(.modal-content, [role='dialog']:not(.workout-sheet, .bottom-sheet), [role='alertdialog']) {
+    :is(.modal-content, [role='dialog']:not(.workout-sheet), [role='alertdialog']) {
     border-radius: 24px;
   }
 }
 html[data-skin='mac']
   body:not(:has(.coach-workspace))
-  :is(.workout-sheet, .bottom-sheet, .modal-content, [role='dialog'], [role='alertdialog'])
+  :is(.workout-sheet, .modal-content, [role='dialog'], [role='alertdialog'])
   :is(
     .bottom-sheet-title,
-    .detail-modal-title,
     .ws-head h2,
     .workout-sheet-header h2,
     .workout-sheet-header h3,
@@ -895,7 +887,7 @@ html[data-skin='mac']
 }
 html[data-skin='mac']
   body:not(:has(.coach-workspace))
-  :is(.workout-sheet, .bottom-sheet, .modal-content, [role='dialog'])
+  :is(.workout-sheet, .modal-content, [role='dialog'])
   .btn {
   min-height: 44px;
   border-radius: 12px;
@@ -903,7 +895,7 @@ html[data-skin='mac']
 }
 html[data-skin='mac']
   body:not(:has(.coach-workspace))
-  :is(.workout-sheet, .bottom-sheet, .modal-content, [role='dialog'])
+  :is(.workout-sheet, .modal-content, [role='dialog'])
   :is(.ws-figure, .hd-stats dd, .te-input) {
   font-family: var(--mac-figure);
   font-weight: 400;
@@ -923,20 +915,14 @@ html[data-skin='mac']
   html[data-skin='mac']
     body:not(:has(.coach-workspace))
     .main-content
-    :is(.card, .chart-card, .progress-card):not(
-      .calc-card,
-      .wk-hero,
-      .quick-add-card,
-      .meal-group,
-      .hv-today
-    ) {
+    :is(.card, .chart-card):not(.calc-card, .wk-hero, .quick-add-card, .meal-group, .hv-today) {
     padding: 16px;
   }
 }
 /* Títulos de sección dentro de fichas y diálogos */
 html[data-skin='mac']
   body:not(:has(.coach-workspace))
-  :is(.workout-sheet, .bottom-sheet, .modal-content, [role='dialog'])
+  :is(.workout-sheet, .modal-content, [role='dialog'])
   .card
   > :is(h3, h4):first-child,
 html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .today-card h2,
@@ -1153,11 +1139,6 @@ html[data-skin='mac'] .main-content .tv-also li {
 html[data-skin='mac'] .main-content .tv-also b {
   color: var(--text-primary);
   font-weight: 600;
-}
-html[data-skin='mac'] .tv-trend-note {
-  margin: 4px 0 0;
-  color: var(--text-muted);
-  font-size: 12px;
 }
 
 /* El chip de hoy es también la acción: registrar, y marcado cuando ya está. */
@@ -1588,16 +1569,6 @@ html[data-skin='mac'] .main-content .workout-coach-plan {
 html[data-skin='mac'] .main-content .wk > section[aria-label='Hoy'] {
   margin-bottom: 0 !important;
 }
-html[data-skin='mac'] .main-content .today-program-next {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  padding-top: 12px;
-  border-top: 1px solid var(--border-subtle);
-  color: var(--text-secondary);
-  font-size: 13px;
-}
 
 /* Nutrición con pauta: el nombre del plato y sus cifras usan todo el ancho; registrar es un botón cuadrado. */
 html[data-skin='mac'] .main-content .planned-card .planned-notes {
@@ -1933,13 +1904,6 @@ html[data-skin='mac'] .main-content .today-program-list > li::before {
 }
 html[data-skin='mac'] .main-content .today-program-name {
   grid-area: name;
-}
-html[data-skin='mac'] .main-content .today-program-load {
-  grid-area: load;
-  color: var(--text-primary);
-  font-size: 15px;
-  font-weight: 600;
-  white-space: nowrap;
 }
 html[data-skin='mac'] .main-content .today-program-dose {
   grid-area: dose;

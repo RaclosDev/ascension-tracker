@@ -4,7 +4,6 @@ import { es } from 'date-fns/locale';
 import { ChevronDown } from 'lucide-react';
 import { DAY_NAMES, formatBodyKg, getMondayStr } from '../../utils/trackingHelpers';
 import type { DayData, WeekData } from '../../types/tracking';
-import { useSkin } from '../../utils/skin';
 import '../../styles/athlete-workout.css';
 import '../../styles/athlete-overview.css';
 
@@ -59,7 +58,6 @@ function calories(w: WeekData) {
 }
 const average = (m: TrackingMetric, w: WeekData) =>
   m === 'weight' ? w.averageWeight : m === 'steps' ? w.averageSteps : calories(w);
-const logged = (w: WeekData) => w.days.filter((day) => day.calories !== null).length;
 const delta = (m: TrackingMetric, w: WeekData) =>
   m === 'weight' ? w.deltaWeight : m === 'steps' ? w.deltaSteps : w.deltaCalories;
 const signed = (m: TrackingMetric, n: number) =>
@@ -233,20 +231,14 @@ export function TrackingLadder({ weeks, metrics, onOpenDay, stepGoal }: Props) {
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
   const currentMonday = getMondayStr();
   const ordered = [...weeks].reverse();
-  const [lead, ...rest] = metrics;
-  const single = metrics.length === 1;
-  const focus = useSkin() === 'mac';
+  const [lead] = metrics;
 
-  const averages = weeks.map((w) => average(lead, w)).filter((v) => v !== null);
-  const max = Math.max(...averages, 1);
-  const min = lead === 'weight' && averages.length ? Math.min(...averages) - 1.5 : 0;
   const latest = ordered.find((w) => average(lead, w) !== null);
   const first = weeks.find((w) => average(lead, w) !== null);
   const span =
     latest && first && latest !== first
       ? (average(lead, latest) as number) - (average(lead, first) as number)
       : null;
-  const thisWeek = ordered.find((w) => w.weekStart === currentMonday) ?? latest;
 
   const toggle = (weekStart: string) =>
     setOpen((prev) => {
@@ -255,237 +247,127 @@ export function TrackingLadder({ weeks, metrics, onOpenDay, stepGoal }: Props) {
       return next;
     });
 
-  if (focus) {
-    const currentWeek = ordered.find((w) => w.weekStart === currentMonday);
-    const past = ordered.filter((w) => w.weekStart !== currentMonday);
-    const leadDeltaNow = latest && lead !== 'calories' ? delta(lead, latest) : null;
-    return (
-      <div className="tv-focus">
-        <section className="card wk-hero hv-stack" aria-label="Medias semanales">
-          <div className="wk-hero-week">
-            <div className="tv-head">
-              <div className="tv-head-main">
-                <h2 className="wk-eyebrow">
-                  {latest?.weekStart === currentMonday || !latest
-                    ? `${LABEL[lead]} de esta semana`
-                    : `${LABEL[lead]} · semana del ${format(new Date(latest.weekStart + 'T00:00:00'), 'd MMM', { locale: es })}`}
-                </h2>
-                <p className="wk-count">
-                  {showAvg(lead, latest ? average(lead, latest) : null)}
-                  <span>{UNIT[lead]}</span>
-                </p>
-              </div>
-              <div className="tv-head-side">
-                {lead === 'steps' && stepGoal ? (
-                  <p className="wk-compare tabular-nums">
-                    Objetivo: {count(stepGoal)} pasos al día
-                  </p>
-                ) : null}
-                {/* Kcal weeks are often half-logged: a change across them would read as eating less. */}
-                {span !== null && lead !== 'calories' ? (
-                  <p className="wk-compare tabular-nums">
-                    <span className="hv-chip">
-                      {signed(lead, span)} {UNIT[lead]}
-                    </span>{' '}
-                    en {weeks.length} sem.
-                  </p>
-                ) : leadDeltaNow != null ? (
-                  <p className="wk-compare tabular-nums">
-                    <span className="hv-chip">{signed(lead, leadDeltaNow)}</span> respecto a la
-                    semana anterior
-                  </p>
-                ) : null}
-              </div>
-            </div>
-            {latest && (
-              <ul className="tv-also tabular-nums">
-                {ALL.filter((m) => m !== lead).map((m) => (
-                  <li key={m} data-metric={m} data-off={!metrics.includes(m) || undefined}>
-                    <i className="metric-dot" aria-hidden="true" />
-                    <b>{showAvg(m, average(m, latest))}</b> {UNIT[m]}
-                  </li>
-                ))}
-              </ul>
-            )}
-            <TrendLine weeks={weeks} metrics={metrics} />
-          </div>
-        </section>
-        {currentWeek && (
-          <section className="card wk-panel tv-now" aria-labelledby="tv-now-title">
-            <header className="wk-panel-head">
-              <h3 id="tv-now-title" className="wk-title">
-                Esta semana
-              </h3>
-              <span className="wk-note">Toca un día para anotar</span>
-            </header>
-            <DayCells week={currentWeek} metrics={metrics} onOpenDay={onOpenDay} />
-          </section>
-        )}
-        {past.length > 0 && (
-          <section className="card wk-panel tv-past" aria-labelledby="tv-past-title">
-            <header className="wk-panel-head">
-              <h3 id="tv-past-title" className="wk-title">
-                Semanas
-              </h3>
-              <span className="wk-note">Media de cada una</span>
-            </header>
-            <ul className="tv-ladder" data-metrics={metrics.length}>
-              {past.map((week) => {
-                const monday = new Date(week.weekStart + 'T00:00:00');
-                const expanded = open.has(week.weekStart);
-                const leadAvg = average(lead, week);
-                const leadDelta = lead === 'calories' ? null : delta(lead, week);
-                const others = ALL.filter((m) => m !== lead);
-                return (
-                  <li key={week.weekStart}>
-                    <button
-                      type="button"
-                      className="tv-step"
-                      aria-expanded={expanded}
-                      onClick={() => toggle(week.weekStart)}
-                    >
-                      <span className="tv-step-when">
-                        {format(monday, 'd MMM', { locale: es })}
-                      </span>
-                      <span className="tv-step-main tabular-nums">
-                        {leadAvg === null ? (
-                          <span className="tv-step-none">Sin registros</span>
-                        ) : (
-                          <strong>
-                            {showAvg(lead, leadAvg)}
-                            <em>{UNIT[lead]}</em>
-                          </strong>
-                        )}
-                        <span className="tv-step-sub">
-                          {others.map((m) => (
-                            <span
-                              key={m}
-                              data-off={
-                                !metrics.includes(m) || average(m, week) === null || undefined
-                              }
-                            >
-                              <b>{showAvg(m, average(m, week))}</b> {UNIT[m]}
-                            </span>
-                          ))}
-                        </span>
-                      </span>
-                      {leadDelta !== null && leadDelta !== undefined && (
-                        <span className="hv-chip">{signed(lead, leadDelta)}</span>
-                      )}
-                      <ChevronDown size={16} aria-hidden="true" className="tv-step-chevron" />
-                    </button>
-                    {expanded && <DayCells week={week} metrics={metrics} onOpenDay={onOpenDay} />}
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        )}
-      </div>
-    );
-  }
-
+  const currentWeek = ordered.find((w) => w.weekStart === currentMonday);
+  const past = ordered.filter((w) => w.weekStart !== currentMonday);
+  const leadDeltaNow = latest && lead !== 'calories' ? delta(lead, latest) : null;
   return (
-    <section className="card wk-hero hv-stack" aria-label="Medias semanales">
-      <div className="wk-hero-week">
-        <h2 className="wk-eyebrow">
-          {latest?.weekStart === currentMonday ? 'Media de esta semana' : 'Última media semanal'}
-        </h2>
-        <p className="wk-count">
-          {showAvg(lead, latest ? average(lead, latest) : null)}
-          <span>{UNIT[lead]}</span>
-        </p>
-        {lead === 'steps' && stepGoal ? (
-          <p className="wk-compare tabular-nums">Objetivo: {count(stepGoal)} pasos al día</p>
-        ) : null}
-        {/* Kcal weeks are often half-logged: a change across them would read as eating less. */}
-        {span !== null && lead !== 'calories' && (
-          <p className="wk-compare tabular-nums">
-            {signed(lead, span)} {UNIT[lead]} en {weeks.length} sem.
-          </p>
-        )}
-      </div>
-      {rest.length > 0 && thisWeek && (
-        <dl className="wk-stats" data-cols={rest.length}>
-          {rest.map((m) => (
-            <div key={m}>
-              <dt>{LABEL[m]}</dt>
-              <dd className="tabular-nums">
-                {showAvg(m, average(m, thisWeek))}
-                {m === 'steps' && stepGoal ? <small> de {count(stepGoal)}</small> : null}
-                {/* Only the days with something logged count: say how many, so a low figure reads right. */}
-                {m === 'calories' && average(m, thisWeek) !== null && (
-                  <small className="wk-stats-note">
-                    media de {logged(thisWeek)}{' '}
-                    {logged(thisWeek) === 1 ? 'día anotado' : 'días anotados'}
-                  </small>
-                )}
-              </dd>
+    <div className="tv-focus">
+      <section className="card wk-hero hv-stack" aria-label="Medias semanales">
+        <div className="wk-hero-week">
+          <div className="tv-head">
+            <div className="tv-head-main">
+              <h2 className="wk-eyebrow">
+                {latest?.weekStart === currentMonday || !latest
+                  ? `${LABEL[lead]} de esta semana`
+                  : `${LABEL[lead]} · semana del ${format(new Date(latest.weekStart + 'T00:00:00'), 'd MMM', { locale: es })}`}
+              </h2>
+              <p className="wk-count">
+                {showAvg(lead, latest ? average(lead, latest) : null)}
+                <span>{UNIT[lead]}</span>
+              </p>
             </div>
-          ))}
-        </dl>
+            <div className="tv-head-side">
+              {lead === 'steps' && stepGoal ? (
+                <p className="wk-compare tabular-nums">Objetivo: {count(stepGoal)} pasos al día</p>
+              ) : null}
+              {/* Kcal weeks are often half-logged: a change across them would read as eating less. */}
+              {span !== null && lead !== 'calories' ? (
+                <p className="wk-compare tabular-nums">
+                  <span className="hv-chip">
+                    {signed(lead, span)} {UNIT[lead]}
+                  </span>{' '}
+                  en {weeks.length} sem.
+                </p>
+              ) : leadDeltaNow != null ? (
+                <p className="wk-compare tabular-nums">
+                  <span className="hv-chip">{signed(lead, leadDeltaNow)}</span> respecto a la semana
+                  anterior
+                </p>
+              ) : null}
+            </div>
+          </div>
+          {latest && (
+            <ul className="tv-also tabular-nums">
+              {ALL.filter((m) => m !== lead).map((m) => (
+                <li key={m} data-metric={m} data-off={!metrics.includes(m) || undefined}>
+                  <i className="metric-dot" aria-hidden="true" />
+                  <b>{showAvg(m, average(m, latest))}</b> {UNIT[m]}
+                </li>
+              ))}
+            </ul>
+          )}
+          <TrendLine weeks={weeks} metrics={metrics} />
+        </div>
+      </section>
+      {currentWeek && (
+        <section className="card wk-panel tv-now" aria-labelledby="tv-now-title">
+          <header className="wk-panel-head">
+            <h3 id="tv-now-title" className="wk-title">
+              Esta semana
+            </h3>
+            <span className="wk-note">Toca un día para anotar</span>
+          </header>
+          <DayCells week={currentWeek} metrics={metrics} onOpenDay={onOpenDay} />
+        </section>
       )}
-      <ul className="tv-ladder" data-metrics={metrics.length}>
-        {ordered.map((week) => {
-          const monday = new Date(week.weekStart + 'T00:00:00');
-          const current = week.weekStart === currentMonday;
-          const expanded = current || open.has(week.weekStart);
-          const leadAvg = average(lead, week);
-          const row = (
-            <>
-              <span className="tv-step-when">
-                {current ? 'Esta' : format(monday, 'd MMM', { locale: es })}
-              </span>
-              {/* With several figures the bar still tells the lead one's trend on a wide screen. */}
-              <span className="tv-step-track" aria-hidden="true">
-                <span
-                  style={{
-                    width: leadAvg === null ? 0 : `${((leadAvg - min) / (max - min)) * 100}%`,
-                  }}
-                />
-              </span>
-              {metrics.map((m) => {
-                const d = delta(m, week);
-                return (
-                  <span key={m} className="tv-step-figs tabular-nums">
-                    {average(m, week) === null ? (
-                      // A week with nothing logged says so, instead of a dash set as a figure.
-                      <span className="tv-step-none">Sin registros</span>
-                    ) : (
-                      <strong>
-                        {showAvg(m, average(m, week))}
-                        {!single && <em>{UNIT[m]}</em>}
-                      </strong>
+      {past.length > 0 && (
+        <section className="card wk-panel tv-past" aria-labelledby="tv-past-title">
+          <header className="wk-panel-head">
+            <h3 id="tv-past-title" className="wk-title">
+              Semanas
+            </h3>
+            <span className="wk-note">Media de cada una</span>
+          </header>
+          <ul className="tv-ladder" data-metrics={metrics.length}>
+            {past.map((week) => {
+              const monday = new Date(week.weekStart + 'T00:00:00');
+              const expanded = open.has(week.weekStart);
+              const leadAvg = average(lead, week);
+              const leadDelta = lead === 'calories' ? null : delta(lead, week);
+              const others = ALL.filter((m) => m !== lead);
+              return (
+                <li key={week.weekStart}>
+                  <button
+                    type="button"
+                    className="tv-step"
+                    aria-expanded={expanded}
+                    onClick={() => toggle(week.weekStart)}
+                  >
+                    <span className="tv-step-when">{format(monday, 'd MMM', { locale: es })}</span>
+                    <span className="tv-step-main tabular-nums">
+                      {leadAvg === null ? (
+                        <span className="tv-step-none">Sin registros</span>
+                      ) : (
+                        <strong>
+                          {showAvg(lead, leadAvg)}
+                          <em>{UNIT[lead]}</em>
+                        </strong>
+                      )}
+                      <span className="tv-step-sub">
+                        {others.map((m) => (
+                          <span
+                            key={m}
+                            data-off={
+                              !metrics.includes(m) || average(m, week) === null || undefined
+                            }
+                          >
+                            <b>{showAvg(m, average(m, week))}</b> {UNIT[m]}
+                          </span>
+                        ))}
+                      </span>
+                    </span>
+                    {leadDelta !== null && leadDelta !== undefined && (
+                      <span className="hv-chip">{signed(lead, leadDelta)}</span>
                     )}
-                    {/* Kcal weeks are often half-logged: their change week to week misleads. */}
-                    <small>
-                      {m !== 'calories' && d !== null && d !== undefined ? signed(m, d) : ' '}
-                    </small>
-                  </span>
-                );
-              })}
-            </>
-          );
-          return (
-            <li key={week.weekStart} data-current={current || undefined}>
-              {current ? (
-                <div className="tv-step">{row}</div>
-              ) : (
-                <button
-                  type="button"
-                  className="tv-step"
-                  aria-expanded={expanded}
-                  onClick={() => toggle(week.weekStart)}
-                >
-                  {row}
-                  <ChevronDown size={16} aria-hidden="true" className="tv-step-chevron" />
-                </button>
-              )}
-              {expanded && <DayCells week={week} metrics={metrics} onOpenDay={onOpenDay} />}
-            </li>
-          );
-        })}
-      </ul>
-    </section>
+                    <ChevronDown size={16} aria-hidden="true" className="tv-step-chevron" />
+                  </button>
+                  {expanded && <DayCells week={week} metrics={metrics} onOpenDay={onOpenDay} />}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+    </div>
   );
 }

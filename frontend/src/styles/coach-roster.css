@@ -587,14 +587,6 @@
 .roster-review-dot[data-level='GREEN'] {
   background: var(--color-success);
 }
-.roster-review-contact {
-  text-align: right;
-}
-.roster-review-contact small {
-  display: block;
-  margin-top: 2px;
-  color: var(--text-secondary);
-}
 .roster-review-field {
   display: flex;
   flex-direction: column;

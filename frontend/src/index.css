@@ -282,15 +282,6 @@ body {
   width: 100%;
   margin: 0 auto;
 }
-.section-title {
-  font-size: 1.75rem;
-  font-weight: 800;
-  background: var(--gradient-primary);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  margin-bottom: var(--space-xs);
-}
 .quick-add-input {
   width: 120px;
   padding: var(--space-sm) var(--space-md);
@@ -312,11 +303,6 @@ body {
 }
 .quick-add-input::placeholder {
   color: var(--text-muted);
-}
-.quick-add-date {
-  color: var(--text-muted);
-  font-size: 0.85rem;
-  margin-left: auto;
 }
 
 /* In the components layer so Tailwind grid utilities on the same element win;
@@ -392,12 +378,6 @@ body {
     border-color: var(--border-medium);
   }
 }
-.kpi-label {
-  font-size: 0.8rem;
-  color: var(--text-muted);
-  margin-bottom: var(--space-sm);
-  font-weight: 600;
-}
 .kpi-value {
   font-size: 1.75rem;
   font-weight: 800;
@@ -422,75 +402,6 @@ body {
   font-size: 0.8rem;
   color: var(--text-muted);
 }
-.kpi-badge.positive {
-  background: var(--accent-glow);
-  color: var(--accent-primary-light);
-}
-.kpi-badge.negative {
-  background: rgba(17, 24, 39, 0.05);
-  color: var(--text-secondary);
-}
-
-.progress-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  padding: var(--space-xl);
-}
-.progress-info {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: var(--space-md);
-}
-.progress-label {
-  font-size: 0.9rem;
-  color: var(--text-secondary);
-  font-weight: 600;
-}
-.progress-pct {
-  font-size: 1.1rem;
-  font-weight: 800;
-  color: var(--accent-primary-light);
-}
-.progress-bar-container {
-  width: 100%;
-  height: 12px;
-  background: var(--bg-glass-strong);
-  border-radius: var(--radius-full);
-  overflow: hidden;
-  margin-bottom: var(--space-sm);
-}
-.progress-bar-fill {
-  height: 100%;
-  background: var(--gradient-primary);
-  border-radius: var(--radius-full);
-  transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
-  position: relative;
-  overflow: hidden;
-}
-.progress-bar-fill::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: linear-gradient(90deg, transparent, rgba(17, 24, 39, 0.15), transparent);
-  transform: translateX(100%);
-  animation: shimmer 1.2s ease-out 1 both;
-}
-@media (prefers-reduced-motion: reduce) {
-  .progress-bar-fill::after {
-    animation: none;
-  }
-}
-.progress-markers {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.75rem;
-  color: var(--text-muted);
-}
 
 .charts-grid {
   display: grid;
@@ -513,24 +424,6 @@ body {
   .chart-card:hover {
     border-color: var(--border-medium);
   }
-}
-.chart-title {
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  margin-bottom: var(--space-lg);
-}
-.chart-wrapper {
-  width: 100%;
-  height: 300px;
-}
-
-.streak-dot.empty {
-  background: var(--bg-glass-strong);
-  border: 1px solid var(--border-subtle);
-}
-.streak-dot.today {
-  border: 2px solid var(--accent-primary-light);
 }
 
 .btn {
@@ -588,37 +481,6 @@ body {
   font-size: 0.8rem;
   border-radius: var(--radius-sm);
 }
-
-.weight-input {
-  width: 65px;
-  padding: 4px 6px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text-primary);
-  font-size: 0.85rem;
-  font-family: var(--font-main);
-  font-weight: 500;
-  text-align: center;
-  transition: var(--transition-fast);
-  transition-property: color, background-color, border-color, box-shadow, opacity, transform, scale;
-  outline: none;
-}
-@media (hover: hover) {
-  .weight-input:hover {
-    border-color: var(--border-medium);
-    background: var(--bg-input);
-  }
-}
-.weight-input:focus {
-  border-color: var(--accent-primary);
-  background: var(--bg-input);
-  box-shadow: 0 0 0 2px var(--accent-glow);
-}
-.weight-input::placeholder {
-  color: var(--text-muted);
-  opacity: 0.5;
-}
 .delta-negative {
   color: var(--accent-primary-light);
   font-weight: 700;
@@ -628,18 +490,6 @@ body {
   font-weight: 700;
 }
 .delta-neutral {
-  color: var(--text-muted);
-}
-.entries-badge.full {
-  background: var(--color-success-bg);
-  color: var(--color-success);
-}
-.entries-badge.partial {
-  background: var(--color-warning-bg);
-  color: var(--color-warning);
-}
-.entries-badge.empty-entries {
-  background: var(--bg-glass);
   color: var(--text-muted);
 }
 .current-week-label {
@@ -660,9 +510,6 @@ body {
   .card:hover {
     border-color: var(--border-medium);
   }
-}
-.card-header {
-  margin-bottom: var(--space-lg);
 }
 .card-title {
   font-size: 1rem;
@@ -826,22 +673,6 @@ input[type='number'] {
   color: var(--text-muted);
   margin-bottom: var(--space-sm);
 }
-/* Desktop: independent scroll per column */
-.macro-dot.protein {
-  background: var(--color-protein);
-}
-.macro-dot.carbs {
-  background: var(--color-carbs);
-}
-.macro-dot.fat {
-  background: var(--color-fat);
-}
-.meals-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: var(--space-md);
-  padding: var(--space-md) 0;
-}
 .mobile-overlay {
   display: none;
   position: fixed;
@@ -888,12 +719,6 @@ input[type='number'] {
   .quick-add-card {
     padding: var(--space-md);
   }
-  .quick-add-header {
-    flex-direction: row;
-    align-items: center;
-    gap: var(--space-xs);
-    flex-wrap: wrap;
-  }
   .mobile-overlay {
     display: block;
   }
@@ -905,7 +730,6 @@ input[type='number'] {
   .kpi-value {
     font-size: 1.2rem !important;
   }
-  .kpi-label,
   .kpi-detail {
     font-size: 0.7rem;
   }
@@ -973,13 +797,6 @@ input[type='number']::-webkit-outer-spin-button {
   flex-direction: column;
   align-items: center;
   text-align: center;
-}
-.sidebar-title-img {
-  width: 100%;
-  max-width: 189px;
-  object-fit: contain;
-  margin-bottom: var(--space-xs);
-  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.5));
 }
 .logo-subtitle {
   font-size: 0.85rem;
@@ -1296,25 +1113,6 @@ textarea,
   -webkit-tap-highlight-color: transparent;
 }
 
-@keyframes shimmer {
-  0% {
-    transform: translateX(-100%);
-  }
-  100% {
-    transform: translateX(100%);
-  }
-}
-@keyframes popIn {
-  0% {
-    transform: scale(0.95);
-    opacity: 0;
-  }
-  100% {
-    transform: scale(1);
-    opacity: 1;
-  }
-}
-
 @keyframes spin {
   to {
     transform: rotate(360deg);
@@ -1421,17 +1219,10 @@ textarea,
 @media (prefers-reduced-motion: reduce) {
   .recording-pulse-btn,
   .recording-dot,
-  .workout-tab .active-pulse-badge,
-  .active-workout-timer-badge .timer-pulse-dot,
   .active-workout-timer-dot,
   .active-workout-dot {
     animation: none !important;
   }
-}
-.macro-remaining-chip .chip-value span.unit {
-  font-size: 0.7rem;
-  font-weight: 500;
-  color: var(--text-secondary);
 }
 .chat-history-scroll {
   max-height: 540px;
@@ -1622,36 +1413,6 @@ textarea,
   border-radius: 6px;
   white-space: nowrap;
 }
-.suggested-meal-box .meal-food-item .food-macros-chips {
-  display: flex;
-  gap: 0.35rem;
-  align-items: center;
-  flex-wrap: wrap;
-}
-@media (max-width: 640px) {
-  .suggested-meal-box .meal-food-item .food-macros-chips {
-    justify-content: space-between;
-  }
-}
-.suggested-meal-box .meal-food-item .food-macros-chips .f-macro {
-  font-size: 0.75rem;
-  font-weight: 600;
-  padding: 0.15rem 0.4rem;
-  border-radius: 6px;
-  background: rgba(17, 24, 39, 0.05);
-}
-.suggested-meal-box .meal-food-item .food-macros-chips .f-macro.kcal {
-  color: var(--color-warning);
-}
-.suggested-meal-box .meal-food-item .food-macros-chips .f-macro.prot {
-  color: var(--color-protein);
-}
-.suggested-meal-box .meal-food-item .food-macros-chips .f-macro.carb {
-  color: var(--color-carbs);
-}
-.suggested-meal-box .meal-food-item .food-macros-chips .f-macro.fat {
-  color: var(--color-fat);
-}
 .suggested-meal-box {
   /* Centered macro summary presentation */
 }
@@ -1665,101 +1426,10 @@ textarea,
   gap: 0.6rem;
   text-align: center;
 }
-.suggested-meal-box .meal-totals-card .totals-card-title {
-  font-size: 0.76rem;
-  font-weight: 700;
-  color: var(--text-secondary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-}
-.suggested-meal-box .meal-totals-card .totals-macro-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 0.5rem;
-}
-@media (max-width: 640px) {
-  .suggested-meal-box .meal-totals-card .totals-macro-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 0.45rem;
-  }
-}
-.suggested-meal-box .meal-totals-card .totals-macro-grid .macro-stat-box {
-  background: rgba(17, 24, 39, 0.05);
-  border: 1px solid var(--border-subtle);
-  border-radius: 10px;
-  padding: 0.55rem 0.4rem;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.2rem;
-  text-align: center;
-}
-.suggested-meal-box .meal-totals-card .totals-macro-grid .macro-stat-box .stat-label {
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: var(--text-secondary);
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-}
-.suggested-meal-box .meal-totals-card .totals-macro-grid .macro-stat-box .stat-value {
-  font-size: 1.15rem;
-  font-weight: 800;
-  display: flex;
-  align-items: baseline;
-  gap: 0.15rem;
-}
-.suggested-meal-box .meal-totals-card .totals-macro-grid .macro-stat-box .stat-value .stat-unit {
-  font-size: 0.72rem;
-  font-weight: 500;
-  color: var(--text-secondary);
-}
-.suggested-meal-box .meal-totals-card .totals-macro-grid .macro-stat-box.calories .stat-value {
-  color: var(--color-warning);
-}
-.suggested-meal-box .meal-totals-card .totals-macro-grid .macro-stat-box.protein .stat-value {
-  color: var(--color-protein);
-}
-.suggested-meal-box .meal-totals-card .totals-macro-grid .macro-stat-box.carbs .stat-value {
-  color: var(--color-carbs);
-}
-.suggested-meal-box .meal-totals-card .totals-macro-grid .macro-stat-box.fat .stat-value {
-  color: var(--color-fat);
-}
 .suggested-meal-box .add-option-btn-container {
   display: flex;
   justifycontent: center;
   margin-top: 0.25rem;
-}
-.suggested-meal-box .add-option-btn-container .add-option-btn {
-  width: 100%;
-  max-width: 420px;
-  border-radius: 24px;
-  padding: 0.6rem 1.25rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  font-size: 0.88rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition-property: color, background-color, border-color, box-shadow, opacity, transform, scale;
-  transition-duration: 0.2s;
-  transition-timing-function: ease;
-  touch-action: manipulation;
-}
-
-.workout-tab.active {
-  background: var(--text-primary);
-  color: var(--bg-primary);
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
-  font-weight: 800;
-}
-.workout-tab:hover:not(.active) {
-  color: var(--text-secondary);
 }
 
 .quick-add-card {
@@ -1772,23 +1442,6 @@ textarea,
   flex-direction: column;
   gap: var(--space-md);
 }
-.quick-add-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.quick-add-title {
-  font-weight: 700;
-  color: var(--text-primary);
-}
-.quick-add-date {
-  font-size: 0.8rem;
-  color: var(--text-muted);
-}
-.quick-add-body {
-  display: flex;
-  gap: var(--space-md);
-}
 .quick-add-input {
   background: var(--bg-surface);
   border: 1px solid var(--border-medium);
@@ -1799,180 +1452,6 @@ textarea,
   padding: var(--space-sm) var(--space-md);
   flex: 1;
   text-align: center;
-}
-.quick-add-body .btn {
-  min-width: 100px;
-}
-.workout-history-empty .empty-title {
-  font-size: 1.15rem;
-  font-weight: 700;
-  color: var(--text-primary);
-}
-.workout-history-empty .empty-desc {
-  font-size: 0.88rem;
-  color: var(--text-muted);
-  max-width: 360px;
-  line-height: 1.5;
-}
-
-.workout-summary-card .workout-action-btn.danger {
-  color: var(--color-danger);
-}
-.workout-summary-card .workout-action-btn.danger:hover {
-  background: var(--color-danger-bg);
-  border-color: rgba(248, 113, 113, 0.4);
-}
-
-.active-workout-metrics-strip .rest-timer-strip-selector .timer-preset-btn.active {
-  background: var(--accent-glow);
-  color: var(--accent-primary-light);
-  border-color: var(--border-accent);
-}
-.active-workout-metrics-strip .rest-timer-strip-selector .timer-preset-btn:hover:not(.active) {
-  background: var(--bg-glass-strong);
-  color: var(--text-primary);
-}
-
-.workout-exercise-card .set-row {
-  display: grid;
-  grid-template-columns: 44px minmax(70px, 1.2fr) 85px 85px 48px 34px;
-  gap: 12px;
-  align-items: center;
-  padding: 0.5rem 1rem;
-  border-radius: 12px;
-  transition: var(--transition-fast);
-  transition-property: color, background-color, border-color, box-shadow, opacity, transform, scale;
-  text-align: center;
-  margin: 2px 0;
-  border: 1px solid transparent;
-}
-@media (max-width: 640px) {
-  .workout-exercise-card .set-row {
-    grid-template-columns: 32px 1fr 60px 60px 38px 24px;
-    gap: 6px;
-    padding: 0.35rem 0.5rem;
-    margin: 1px 0;
-    border-radius: 8px;
-  }
-}
-.workout-exercise-card .set-row:hover {
-  background: rgba(17, 24, 39, 0.03);
-}
-.workout-exercise-card .set-row.set-completed {
-  background: color-mix(in srgb, var(--accent-primary) 5%, transparent);
-  border-color: color-mix(in srgb, var(--accent-primary) 18%, transparent);
-}
-.workout-exercise-card .set-row.set-completed .set-input {
-  background: color-mix(in srgb, var(--accent-primary) 8%, transparent);
-  border-color: color-mix(in srgb, var(--accent-primary) 22%, transparent);
-  color: var(--accent-primary-light, #38bdf8);
-}
-.workout-exercise-card .set-number.warmup {
-  color: #fbbf24;
-  background: rgba(251, 191, 36, 0.15);
-  border-color: rgba(251, 191, 36, 0.4);
-}
-.workout-exercise-card .set-number.drop {
-  color: #38bdf8;
-  background: rgba(56, 189, 248, 0.15);
-  border-color: rgba(56, 189, 248, 0.4);
-}
-.workout-exercise-card .set-number.failure {
-  color: #f87171;
-  background: rgba(248, 113, 113, 0.15);
-  border-color: rgba(248, 113, 113, 0.4);
-}
-.workout-exercise-card .set-input {
-  width: 100%;
-  height: 44px;
-  padding: 0 4px;
-  border: 1px solid var(--border-medium);
-  border-radius: 10px;
-  background: var(--bg-input);
-  color: var(--text-primary);
-  font-size: 1.1rem;
-  font-family: var(--font-main);
-  font-weight: 700;
-  text-align: center;
-  outline: none;
-  transition: var(--transition-fast);
-  transition-property: color, background-color, border-color, box-shadow, opacity, transform, scale;
-}
-@media (max-width: 640px) {
-  .workout-exercise-card .set-input {
-    height: 38px;
-    font-size: 0.95rem;
-    border-radius: 8px;
-    padding: 0 2px;
-  }
-}
-.workout-exercise-card .set-input:focus {
-  border-color: var(--accent-primary);
-  box-shadow: 0 0 0 2px var(--accent-glow);
-  background: rgba(17, 24, 39, 0.05);
-}
-.workout-exercise-card .set-input::placeholder {
-  color: var(--text-muted);
-  opacity: 0.3;
-  font-weight: 500;
-}
-.workout-exercise-card .set-check-btn {
-  width: 42px;
-  height: 42px;
-  border-radius: 10px;
-  border: 1px solid var(--border-medium);
-  background: var(--bg-glass-strong);
-  color: var(--text-muted);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: var(--transition-fast);
-  transition-property: color, background-color, border-color, box-shadow, opacity, transform, scale;
-  font-size: 1.15rem;
-  margin: 0 auto;
-}
-@media (max-width: 640px) {
-  .workout-exercise-card .set-check-btn {
-    width: 38px;
-    height: 38px;
-    border-radius: 8px;
-    font-size: 1rem;
-  }
-}
-.workout-exercise-card .set-check-btn:hover {
-  border-color: rgba(17, 24, 39, 0.3);
-  color: var(--text-primary);
-}
-.workout-exercise-card .set-check-btn.checked {
-  background: var(--accent-primary) !important;
-  border-color: var(--accent-primary) !important;
-  color: var(--accent-text, #ffffff) !important;
-  font-weight: 700;
-}
-.workout-exercise-card .add-set-btn {
-  width: 100%;
-  padding: 0.75rem 1rem;
-  background: rgba(17, 24, 39, 0.02);
-  border: 1px dashed var(--border-medium);
-  border-radius: 12px;
-  color: var(--text-secondary);
-  font-size: 0.88rem;
-  cursor: pointer;
-  transition: var(--transition-fast);
-  transition-property: color, background-color, border-color, box-shadow, opacity, transform, scale;
-  font-family: var(--font-main);
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-}
-.workout-exercise-card .add-set-btn:hover {
-  background: var(--bg-glass-strong);
-  border-color: var(--accent-primary);
-  color: var(--text-primary);
-  transform: translateY(-1px);
 }
 
 /* --- Add Exercise Button (Active Workout) --- */
@@ -2015,103 +1494,6 @@ textarea,
   box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65);
 }
 
-.exercise-picker-search-box .search-icon {
-  position: absolute;
-  left: 1rem;
-  color: var(--text-muted);
-  pointer-events: none;
-}
-.exercise-filter-btn.active {
-  background: var(--accent-glow);
-  color: var(--accent-primary-light);
-  border-color: var(--border-accent);
-}
-.exercise-filter-btn:hover:not(.active) {
-  background: var(--bg-glass-strong);
-  color: var(--text-secondary);
-}
-
-.exercise-picker-item.selected {
-  background: var(--accent-glow);
-  border-color: var(--border-accent);
-}
-.exercise-picker-item.selected .exercise-picker-item-check {
-  background: var(--accent-primary);
-  border-color: var(--accent-primary);
-  color: var(--accent-text, white);
-  font-weight: 900;
-}
-/* Workout Detail Modal */
-
-.workout-detail-modal .detail-modal-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1.5rem;
-}
-.workout-detail-modal .detail-modal-title {
-  font-family: var(--font-display);
-  font-size: 1.4rem;
-  font-weight: 800;
-  color: var(--text-primary);
-}
-.workout-detail-modal .detail-stat-row {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1rem;
-  padding: 1rem;
-  background: var(--bg-glass);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  margin-bottom: 1.75rem;
-}
-@media (max-width: 500px) {
-  .workout-detail-modal .detail-stat-row {
-    grid-template-columns: 1fr;
-    gap: 0.5rem;
-  }
-}
-.workout-detail-modal .detail-exercise-block {
-  margin-bottom: 1.5rem;
-  background: rgba(17, 24, 39, 0.015);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  padding: 1rem 1.25rem;
-}
-.workout-detail-modal .detail-exercise-title {
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  margin-bottom: 0.85rem;
-}
-.workout-detail-modal .detail-set-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.85rem;
-}
-.workout-detail-modal .detail-set-table th {
-  font-size: 0.7rem;
-  font-weight: 700;
-  color: var(--text-muted);
-  padding: 0.4rem 0.5rem;
-  text-align: center;
-  border-bottom: 1px solid var(--border-subtle);
-}
-.workout-detail-modal .detail-set-table td {
-  padding: 0.6rem 0.5rem;
-  text-align: center;
-  color: var(--text-secondary);
-  border-bottom: 1px solid rgba(17, 24, 39, 0.03);
-}
-.workout-detail-modal .detail-set-table td.bold-val {
-  font-family: var(--font-display);
-  font-weight: 700;
-  color: var(--text-primary);
-}
-
 /* Custom Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
@@ -2134,34 +1516,6 @@ textarea,
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--border-medium) var(--bg-primary);
-}
-
-/* Bulk Action Bar Mobile Enhancements */
-.bulk-action-bar {
-  position: sticky;
-  bottom: 1rem;
-  z-index: 100;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
-  transition-property: color, background-color, border-color, box-shadow, opacity, transform, scale;
-  transition-duration: 0.2s;
-  transition-timing-function: ease;
-}
-
-@media (max-width: 768px) {
-  .bulk-action-bar {
-    position: fixed;
-    left: 1rem;
-    right: 1rem;
-    bottom: calc(90px + env(safe-area-inset-bottom));
-  }
-} /* Nutrition Styles */
-/* Summary Card */
-.nutrition-summary-card {
-  padding: 1.25rem;
-  margin-bottom: var(--space-xl);
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
 }
 /* Meal Headers */
 .macro-line {
@@ -2254,21 +1608,8 @@ textarea,
 
 /* Mobile specific overrides */
 @media (max-width: 768px) {
-  .nutrition-summary-card {
-    flex-direction: column;
-    gap: 1rem;
-    padding: 1rem;
-  }
   .nutrition-meals-grid .card {
     padding: 1rem;
-  }
-
-  .mobile-scroll-x {
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none; /* Firefox */
-  }
-  .mobile-scroll-x::-webkit-scrollbar {
-    display: none; /* Safari and Chrome */
   }
 }
 
@@ -2370,14 +1711,6 @@ textarea,
     opacity: 1;
   }
 }
-@keyframes sheetSlideDown {
-  from {
-    transform: translateY(0);
-  }
-  to {
-    transform: translateY(100%);
-  }
-}
 
 /* Desktop: centered dialog style */
 @media (min-width: 641px) {
@@ -2409,12 +1742,6 @@ textarea,
   }
 }
 
-.filter-chip.active {
-  background: var(--accent-glow);
-  border-color: var(--accent-primary);
-  color: var(--accent-primary-light);
-}
-
 /* ---- Exercise Picker Item ---- */
 .picker-exercise-item {
   display: flex;
@@ -2438,11 +1765,6 @@ textarea,
 .picker-exercise-item.disabled {
   opacity: 0.35;
   cursor: default;
-}
-
-.picker-checkbox.checked {
-  background: var(--accent-primary);
-  border-color: var(--accent-primary);
 }
 
 .picker-exercise-thumb {
@@ -2846,10 +2168,6 @@ textarea,
   gap: 2px;
   padding: 0.6rem 1rem;
   border-top: 1px solid var(--border-subtle);
-}
-.workout-coach-plan-label {
-  font-size: 0.75rem;
-  color: var(--text-secondary);
 }
 .workout-coach-plan strong {
   font-size: 0.95rem;
@@ -3286,11 +2604,6 @@ textarea,
   font-weight: 700;
   cursor: pointer;
 }
-/* The switch of look shares the row's shape, not its warning colour. */
-button.more-sheet-logout.more-sheet-skin {
-  color: var(--text-primary);
-  font-weight: 600;
-}
 .more-sheet-logout:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -3708,13 +3021,6 @@ input[type='range']:active::-moz-range-thumb {
 .btn-press:disabled {
   transform: none !important;
   filter: none !important;
-}
-
-/* 3. Opaque panel surfaces (class names kept from the earlier glass style). */
-.glass-panel-elevated {
-  background: var(--bg-card);
-  border: 1px solid rgba(17, 24, 39, 0.1);
-  box-shadow: 0 0 0 1px rgba(17, 24, 39, 0.04) inset;
 }
 
 /* Desktop Set Deletion Support */

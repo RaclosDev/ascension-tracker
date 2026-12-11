@@ -9,9 +9,6 @@
 .pw.athlete-manage {
   grid-template-columns: minmax(0, 1fr);
 }
-.pw .power-areas {
-  margin-bottom: 0;
-}
 .pw-form {
   display: grid;
   gap: 16px;
@@ -124,7 +121,6 @@
   padding: 18px 20px 20px;
 }
 .card.pw-card h3,
-.card.pw-card .pw-marks > h3,
 .pw-mappings summary {
   margin: 0;
   font-size: var(--fs-meta);
@@ -722,9 +718,6 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-}
-.pw-more {
-  justify-self: center;
 }
 
 /* Clasificación de ejercicios: plegada, en dos columnas cuando abre. */

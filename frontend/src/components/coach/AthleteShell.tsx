@@ -48,7 +48,6 @@ import '../../styles/coach-student.css';
 import '../../styles/coach-athlete.css';
 import '../../styles/coach-primitives.css';
 import { who } from '@/lib/coach/who';
-import { useSkin } from '../../utils/skin';
 
 const RECORD_ROUTES = ['registro', 'entrenos', 'comidas', 'pasos', 'peso'];
 /** Pages reached from inside Progreso light up its entry. */
@@ -272,8 +271,7 @@ export function AthleteShell({
   // Desktop rail: goal, equipment and note fold away so the menu sits right under the name.
   const [fileOpen, setFileOpen] = useState(() => localStorage.getItem(FILE_KEY) === '1');
   // The look with a file panel: docked and remembered where there is room, floating and closed elsewhere.
-  const desk = useMedia('(min-width: 1024px)');
-  const panelLook = useSkin() === 'mac' && desk;
+  const panelLook = useMedia('(min-width: 1024px)');
   const roomy = useMedia(ROOMY);
   const [docked, setDocked] = useState(() => localStorage.getItem(PANEL_KEY) !== '0');
   const [floating, setFloating] = useState(false);

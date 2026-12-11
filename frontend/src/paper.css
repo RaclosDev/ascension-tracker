@@ -2,7 +2,7 @@
  * Papel y tinta, la misma familia visual que PorrApp y LoopDeck.
  * La pared es azul oscura; cada bloque de contenido es una hoja suelta,
  * con su propio giro, rayado fino y la hoja de debajo asomando.
- * Permanent Marker para títulos, Anton para pestañas y sellos, Inter para datos.
+ * Anton para pestañas y sellos, Inter para datos.
  */
 
 /* Pared: tokens claros sobre fondo oscuro. Es lo que hereda todo lo que no está en una hoja. */
@@ -37,9 +37,7 @@
     rgba(17, 24, 39, 0.025) 0 1px,
     transparent 1px 3px
   );
-  --marker-ink: #0b5f74;
   --font-display: 'Anton', 'Arial Narrow', sans-serif;
-  --font-marker: 'Permanent Marker', 'Comic Sans MS', cursive;
 
   --bg-main: #0f172a;
   --bg-primary: #0f172a;
@@ -108,14 +106,12 @@ svg.lucide[stroke-width='2'] {
  */
 .card,
 .chart-card,
-.progress-card,
 .modal-content,
 .bottom-sheet-content,
 .workout-sheet,
 .exercise-card-menu-dropdown,
 .food-search-fullscreen,
 .landing,
-.paper-scope,
 .calendar-week,
 .paper-toast,
 [role='dialog'],
@@ -252,14 +248,12 @@ svg.lucide[stroke-width='2'] {
 @supports (color: oklch(from red l c h)) {
   .card,
   .chart-card,
-  .progress-card,
   .modal-content,
   .bottom-sheet-content,
   .workout-sheet,
   .exercise-card-menu-dropdown,
   .food-search-fullscreen,
   .landing,
-  .paper-scope,
   .calendar-week,
   .paper-toast,
   [role='dialog'],
@@ -340,7 +334,6 @@ body,
 }
 .form-input,
 .quick-add-input,
-.weight-input,
 .picker-search-input {
   border: 1px solid color-mix(in srgb, var(--text-primary) 45%, transparent);
   border-radius: 4px;
@@ -348,7 +341,6 @@ body,
 }
 .form-input:focus,
 .quick-add-input:focus,
-.weight-input:focus,
 .picker-search-input:focus {
   border-color: var(--text-primary);
   box-shadow: none;
@@ -399,7 +391,7 @@ body,
 /*
  * Cada tarjeta de primer nivel es una hoja recta. El papel se dibuja en ::before.
  */
-:is(.card, .chart-card, .progress-card):not([role='dialog'], [role='alertdialog']):not(
+:is(.card, .chart-card):not([role='dialog'], [role='alertdialog']):not(
     :is(.card, .chart-card, .modal-content, [role='dialog'], .bottom-sheet-content, .workout-sheet)
       *
   ) {
@@ -411,7 +403,7 @@ body,
   box-shadow: none;
   overflow: visible;
 }
-:is(.card, .chart-card, .progress-card):not([role='dialog'], [role='alertdialog']):not(
+:is(.card, .chart-card):not([role='dialog'], [role='alertdialog']):not(
     :is(.card, .chart-card, .modal-content, [role='dialog'], .bottom-sheet-content, .workout-sheet)
       *
   )::before {
@@ -425,19 +417,12 @@ body,
   pointer-events: none;
 }
 /* Las hojas que recortaban su contenido lo siguen haciendo, pero dejan asomar la sombra del papel. */
-.overflow-hidden:is(.card, .chart-card, .progress-card):not(
-    [role='dialog'],
-    [role='alertdialog']
-  ):not(
+.overflow-hidden:is(.card, .chart-card):not([role='dialog'], [role='alertdialog']):not(
     :is(.card, .chart-card, .modal-content, [role='dialog'], .bottom-sheet-content, .workout-sheet)
       *
   ) {
   overflow: clip;
   overflow-clip-margin: 24px;
-}
-
-.quick-add-title {
-  font-size: 1rem;
 }
 
 /* Dentro de una hoja, las tarjetas son recuadros blancos con canto de tinta, sin giro. */
@@ -455,10 +440,7 @@ body,
   }
 }
 .card-title,
-.chart-title,
-.section-title,
 .subsection-title,
-.quick-add-title,
 .calendar-week-title,
 .workout-sheet-title,
 .bottom-sheet-title {
@@ -468,15 +450,8 @@ body,
   line-height: 1.15;
   text-transform: uppercase;
 }
-.card-title,
-.chart-title {
+.card-title {
   font-size: 1.15rem;
-}
-.section-title {
-  font-size: clamp(1.5rem, 2.4vw, 1.9rem);
-  background: none;
-  -webkit-text-fill-color: currentColor;
-  color: var(--text-primary);
 }
 /* KPIs: la cifra es el titular de su recuadro. */
 .kpi-card,
@@ -491,13 +466,6 @@ body,
 html:not([data-mode='light']) .kpi-card:not(.landing *) {
   --inset-card-bg: rgba(243, 236, 220, 0.04);
   --inset-card-edge: var(--wall-line-soft);
-}
-.kpi-label {
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--text-secondary);
 }
 .kpi-value {
   font-family: var(--font-display);
@@ -981,9 +949,6 @@ html:not([data-mode='light']) .kpi-card:not(.landing *) {
 .settings-fields > .form-group {
   margin-bottom: 0;
 }
-.settings-fields > .is-wide {
-  grid-column: 1 / -1;
-}
 /* En pantallas estrechas una fecha no cabe en media columna. */
 @media (max-width: 419px) {
   .settings-fields > .is-wide-narrow {
@@ -1127,11 +1092,6 @@ html:not([data-mode='light']) .kpi-card:not(.landing *) {
   text-transform: uppercase;
 }
 
-/* El logotipo blanco se imprime en tinta cuando está sobre papel. */
-.on-paper-logo {
-  filter: invert(1) brightness(0.12);
-}
-
 .btn {
   min-height: 44px;
   border-radius: 4px;
@@ -1186,30 +1146,6 @@ html:not([data-mode='light']) .kpi-card:not(.landing *) {
 :is(.card, .modal-content, [role='dialog'], [role='alertdialog'], .landing) .btn-secondary {
   border-color: var(--ink);
   color: var(--ink);
-}
-
-/* ───────────── Detalles de cuaderno ───────────── */
-
-.marker-ink {
-  font-family: var(--font-display);
-  font-weight: 400;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  color: var(--marker-ink);
-}
-
-/* Sello de tinta: borde grueso, mayúsculas y un poco torcido, como en PorrApp. */
-.ink-stamp {
-  display: inline-block;
-  padding: 2px 8px;
-  border: 3px solid currentColor;
-  border-radius: 4px;
-  color: #b91c1c;
-  font-family: var(--font-display);
-  font-weight: 400;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  transform: rotate(-4deg);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1366,7 +1302,6 @@ html:not([data-mode='light'])
   :is(
     .card,
     .chart-card,
-    .progress-card,
     .modal-content,
     .bottom-sheet-content,
     .workout-sheet,
@@ -1513,9 +1448,6 @@ html:not([data-mode='light'])
   border-color: var(--sheet-edge);
   color: var(--text-primary);
 }
-html:not([data-mode='light']) .marker-ink {
-  color: var(--accent-primary);
-}
 
 /* Aviso secundario: una franja sobre la pared, no una hoja que empuje el contenido. */
 .passkey-strip {
@@ -1524,20 +1456,7 @@ html:not([data-mode='light']) .marker-ink {
   border-radius: 4px;
   color: var(--wall-ink);
 }
-
-/* Inicio: en el móvil, peso → hoy → tendencia; en PC, la tendencia a la izquierda y "Hoy" al lado. */
-.dashboard-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: 'weight' 'today' 'stats';
-}
 @media (min-width: 1100px) {
-  .dashboard-grid {
-    grid-template-columns: minmax(0, 1fr) 320px;
-    grid-template-areas: 'weight today' 'stats today';
-    grid-template-rows: auto 1fr;
-    column-gap: 20px;
-  }
   .dashboard-today {
     align-self: start;
     position: sticky;
@@ -1576,39 +1495,6 @@ html:not([data-mode='light']) .marker-ink {
   }
 }
 
-/* Los cuatro indicadores comparten una hoja: celdas separadas por filetes, sin recuadros. */
-.kpi-strip {
-  padding: 0;
-}
-.kpi-strip .kpi-cell {
-  background: none;
-  border: 0;
-  border-radius: 0;
-  padding: 14px 16px;
-  gap: 4px;
-}
-.kpi-strip .kpi-cell + .kpi-cell {
-  border-left: 1px solid var(--border-subtle);
-}
-@media (max-width: 1023px) {
-  .kpi-strip .kpi-cell:nth-child(3) {
-    border-left: 0;
-  }
-  .kpi-strip .kpi-cell:nth-child(n + 3) {
-    border-top: 1px solid var(--border-subtle);
-  }
-}
-.kpi-number {
-  font-family: var(--font-display);
-  font-size: 1.75rem;
-  line-height: 1;
-  color: var(--text-primary);
-}
-.kpi-number-date {
-  font-size: 1.15rem;
-  line-height: 1.5;
-}
-
 /* Lista de "Hoy": una fila por cosa pendiente. */
 .today-row + .today-row {
   border-top: 1px solid var(--border-subtle);
@@ -1634,51 +1520,6 @@ html:not([data-mode='light']) .marker-ink {
 .coach-page {
   display: flex;
   flex-direction: column;
-}
-.coach-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-sm);
-}
-.coach-tabs {
-  width: auto;
-  flex: 1 1 320px;
-  max-width: 460px;
-}
-.coach-toolbar .btn {
-  min-height: 44px;
-}
-.coach-counters {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-sm);
-  margin: 0;
-}
-.coach-counters > div {
-  padding: 0.75rem 0.9rem;
-  border: 2px solid var(--wall-line);
-  border-radius: 4px;
-}
-.coach-counters dt {
-  color: var(--text-secondary);
-  font-size: 0.78rem;
-  font-weight: 600;
-  line-height: 1.25;
-}
-.coach-counters dd {
-  margin: 0.25rem 0 0;
-  color: var(--wall-ink);
-  font-family: var(--font-display);
-  font-size: 2rem;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-.coach-counter-total {
-  font-family: inherit;
-  font-size: 0.95rem;
-  color: var(--text-secondary);
 }
 .coach-chips {
   display: flex;
@@ -1718,22 +1559,6 @@ html:not([data-mode='light']) .marker-ink {
   display: block;
   color: var(--text-secondary);
   font-size: 0.8125rem;
-}
-.coach-status {
-  display: flex;
-  flex-direction: column;
-}
-.coach-status-level {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: 0.875rem;
-  font-weight: 700;
-}
-.coach-dot {
-  width: 0.6rem;
-  height: 0.6rem;
-  border-radius: 999px;
 }
 .coach-pending {
   display: inline-block;
@@ -1775,10 +1600,6 @@ html:not([data-mode='light']) .marker-ink {
 .coach-row-link:hover {
   text-decoration: underline;
 }
-.coach-num {
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
 .coach-cards {
   margin: 0;
   padding: 0;
@@ -1811,60 +1632,6 @@ html:not([data-mode='light']) .marker-ink {
   .coach-cards {
     display: none;
   }
-}
-@media (max-width: 480px) {
-  .coach-counters > div {
-    padding: 0.6rem;
-  }
-  .coach-counters dd {
-    font-size: 1.6rem;
-  }
-  .coach-tabs {
-    flex-basis: 100%;
-    max-width: none;
-  }
-  .coach-toolbar .btn {
-    width: 100%;
-  }
-}
-
-/* Ficha del atleta: nombre, qué comparte y la salida de la relación a mano, sin buscarla. */
-.coach-client-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-md);
-  margin-bottom: var(--space-lg);
-}
-.coach-client-name {
-  margin: 0;
-  color: var(--wall-ink);
-  font-family: var(--font-display);
-  font-size: 2rem;
-  font-weight: 400;
-  line-height: 1.05;
-  text-transform: uppercase;
-  overflow-wrap: anywhere;
-}
-.coach-scopes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  margin: 0.6rem 0 0;
-  padding: 0;
-  list-style: none;
-}
-.coach-scopes li {
-  padding: 0.2rem 0.6rem;
-  border: 1px solid var(--wall-line);
-  border-radius: 999px;
-  color: var(--wall-ink);
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-.coach-end {
-  min-height: 44px;
 }
 
 /* ───────────── Desplegables propios (components/ui/select.tsx) ───────────── */

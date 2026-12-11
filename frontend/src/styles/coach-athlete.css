@@ -427,17 +427,6 @@
   color: var(--text-secondary);
 }
 
-.athlete-section-title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-}
-.coach-workspace .athlete-section-title h2 {
-  margin: 0;
-}
-
 /* Athlete settings: one group at a time, picked from a short list beside it. */
 .athlete-manage,
 .athlete-manage-panel {
@@ -597,9 +586,6 @@
   gap: 20px;
   min-width: 0;
 }
-.athlete-checkins .athlete-section-title p {
-  margin: 0;
-}
 .checkin-week {
   display: grid;
   gap: 16px;
@@ -720,11 +706,6 @@
   border-radius: 11px;
   background: var(--text-primary);
   color: var(--bg-primary);
-}
-.checkin-brief {
-  color: var(--text-secondary);
-  font-size: var(--fs-meta);
-  font-variant-numeric: tabular-nums;
 }
 .checkin-actions {
   display: flex;
@@ -866,8 +847,7 @@
   background: var(--accent-light);
   color: var(--text-primary);
 }
-.checkin-day-add:focus-visible,
-.checkin-past-toggle:focus-visible {
+.checkin-day-add:focus-visible {
   outline: 2px solid var(--accent-primary);
   outline-offset: 2px;
 }
@@ -920,55 +900,6 @@
 .checkin-past li {
   border-top: 1px solid var(--border-subtle);
 }
-.checkin-past-toggle {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  grid-auto-flow: dense;
-  gap: 2px 12px;
-  align-items: center;
-  width: 100%;
-  min-height: 52px;
-  padding: 8px 4px;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  color: var(--text-primary);
-  text-align: left;
-  cursor: pointer;
-}
-.checkin-past-toggle:hover {
-  background: var(--accent-light);
-}
-.checkin-past-toggle b {
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.checkin-past-toggle .checkin-brief {
-  grid-column: 1;
-  grid-row: 2;
-}
-.checkin-past-toggle b {
-  grid-column: 1;
-  grid-row: 1;
-}
-.checkin-past-toggle .checkin-status {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-}
-.checkin-past-toggle svg {
-  grid-column: 3;
-  grid-row: 1 / span 2;
-}
-.checkin-past-toggle svg {
-  color: var(--text-secondary);
-  transition: transform 0.15s ease;
-}
-.checkin-past-toggle[aria-expanded='true'] svg {
-  transform: rotate(180deg);
-}
-.checkin-past-body {
-  padding: 8px 4px 24px;
-}
 @media (pointer: coarse) {
   .checkin-day-add {
     min-height: 44px;
@@ -1015,24 +946,6 @@
   .checkin-day-form {
     grid-column: 2 / -1;
   }
-  .checkin-past-toggle {
-    grid-template-columns: 9rem minmax(0, 1fr) auto auto;
-  }
-  .checkin-past-toggle b {
-    grid-column: 1;
-  }
-  .checkin-past-toggle .checkin-brief {
-    grid-column: 2;
-    grid-row: 1;
-  }
-  .checkin-past-toggle .checkin-status {
-    grid-column: 3;
-    grid-row: 1;
-  }
-  .checkin-past-toggle svg {
-    grid-column: 4;
-    grid-row: 1;
-  }
 }
 @media (min-width: 1100px) {
   .checkin-week-split {
@@ -1044,19 +957,6 @@
     position: sticky;
     top: 16px;
   }
-}
-.athlete-disclosure > :not(summary) {
-  margin-top: 1rem;
-}
-/* The section inside a disclosure is already framed by it: no card within a card. */
-.coach-student .athlete-disclosure > .card {
-  padding: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
-}
-.coach-student .athlete-disclosure > .card > .card-title {
-  display: none;
 }
 
 /* Nutrición: the plan as a summary on top, the food diary by days and meals under it. */
@@ -2073,18 +1973,6 @@
   line-height: 1.4;
   color: var(--text-secondary);
 }
-.power-areas {
-  display: flex;
-  margin-bottom: 20px;
-}
-.power-areas .segmented {
-  width: auto;
-}
-.power-areas .segmented-option {
-  flex: 0 0 auto;
-  padding-inline: 1rem;
-  white-space: nowrap;
-}
 /* A conflict states the problem and the way out; the rest waits behind one disclosure. */
 .week-conflict {
   padding: 12px 14px;
@@ -2299,11 +2187,6 @@
 .week-undo button {
   min-height: 32px;
 }
-.set-send-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
 .set-send .btn {
   flex: 1 1 auto;
   min-height: 36px;
@@ -2321,31 +2204,6 @@
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: end;
   gap: 8px;
-}
-.library-insert-grid {
-  display: grid;
-  gap: 12px;
-  margin-top: 12px;
-}
-.library-pick {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.library-pick legend {
-  padding: 0;
-  font-size: var(--fs-meta);
-  color: var(--text-secondary);
-}
-.library-pick label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 36px;
-  font-size: var(--fs-body);
 }
 .week-reset {
   align-self: flex-start;
@@ -3143,19 +3001,8 @@
     flex: none;
     font-weight: 600;
   }
-  .week-bar .week-bar-meta .coach-week-counts {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    margin: 0;
-    color: var(--text-muted);
-    font-weight: 400;
-  }
   .week-bar > .btn[data-tour='student-preview'] {
     order: 2;
-  }
-  .week-bar > .week-more {
-    order: 3;
   }
   .week-bar > .week-bar-publish {
     order: 4;
@@ -3184,80 +3031,6 @@
 }
 .week-bar .week-toolbar-picker .ui-date .ui-select-value::before {
   content: none;
-}
-
-/* «···»: everything that supports the week without being the week. */
-.week-more {
-  position: relative;
-  flex: none;
-}
-.week-more > summary {
-  list-style: none;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  min-height: 40px;
-  padding: 0;
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
-  color: var(--text-secondary);
-  cursor: pointer;
-}
-.week-more > summary::-webkit-details-marker {
-  display: none;
-}
-.week-more > summary:hover,
-.week-more[open] > summary {
-  background: var(--bg-glass);
-  color: var(--text-primary);
-}
-/* A panel is open from the menu: the dots say so. */
-.week-more[data-active] > summary {
-  color: var(--accent-primary);
-}
-.week-bar .week-more > .week-tools {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  z-index: 20;
-  display: grid;
-  gap: 2px;
-  width: 280px;
-  max-width: calc(100vw - 32px);
-  padding: 6px;
-  border: 1px solid var(--border-medium);
-  border-radius: 6px;
-  background: var(--bg-secondary);
-  box-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
-}
-.week-more .week-tools-group {
-  display: grid;
-  gap: 2px;
-}
-.week-bar .week-more .week-tools .btn,
-.week-bar .week-more .week-tools .btn-secondary:not([aria-pressed='true']) {
-  justify-content: flex-start;
-  width: 100%;
-  min-height: 40px;
-  padding-inline: 10px;
-  border-color: transparent;
-  color: var(--text-primary);
-  font-size: var(--fs-body);
-}
-.week-more .week-menu > summary svg:last-child {
-  margin-left: auto;
-}
-.week-more .week-menu-items {
-  position: static;
-  min-width: 0;
-  margin: 2px 0 4px 10px;
-  padding: 0 0 0 6px;
-  border: 0;
-  border-left: 1px solid var(--border-subtle);
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
 }
 
 /* The week's load closes the grid it describes. */
@@ -3307,11 +3080,6 @@
 .week-bar > .week-bar-publish {
   flex: none;
 }
-/* The menu's rows fill it; the bar's right-aligned tools would bunch them at one side. */
-.week-bar .week-more > .week-tools {
-  justify-content: stretch;
-  justify-items: stretch;
-}
 /* A narrow desktop has no room for the status on the same line: it takes its own, under the views. */
 @media (min-width: 901px) and (max-width: 1439px) {
   .week-bar {
@@ -3327,12 +3095,8 @@
   .week-bar .week-bar-publish .btn {
     padding-inline: 14px;
   }
-  .week-bar > .week-more,
   .week-bar > .btn[data-tour='student-preview'] {
     margin-left: auto;
-  }
-  .week-bar > .btn[data-tour='student-preview'] + .week-more {
-    margin-left: 0;
   }
 }
 
@@ -3409,14 +3173,6 @@
     margin-left: 4px;
     padding-left: 12px;
     border-left: 1px solid var(--border-subtle);
-  }
-  .week-bar > .week-more {
-    order: 0;
-    margin-left: -12px;
-  }
-  .week-bar .week-more > .week-tools {
-    right: auto;
-    left: 0;
   }
 }
 /* Nothing new to publish: the button is plainly off. */
@@ -3508,10 +3264,6 @@
     border-left: 0;
   }
   .week-bar > .week-icons {
-    order: 7;
-    margin-left: 0;
-  }
-  .week-bar > .week-more {
     order: 7;
     margin-left: 0;
   }
@@ -3703,25 +3455,6 @@
   .athlete-main .coach-workout-calendar-name svg {
     color: var(--text-muted);
   }
-  .athlete-main .coach-workout-calendar-meta {
-    color: var(--text-secondary);
-    font-size: var(--fs-meta);
-    font-variant-numeric: tabular-nums;
-  }
-  .athlete-main .coach-workout-calendar-exercises {
-    gap: 1px;
-    margin-top: 6px;
-    padding-top: 6px;
-    border-top: 1px solid var(--border-subtle);
-    font-size: var(--fs-meta);
-  }
-  .athlete-main .coach-workout-calendar-exercises li {
-    overflow: hidden;
-    color: var(--text-secondary);
-    line-height: 1.5;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
 }
 @media (min-width: 1024px) {
   .athlete-main section.ew-week.card:not(.week-editor .card) {
@@ -3759,14 +3492,6 @@
   .athlete-main .coach-workout-calendar-sessions > li {
     margin: 0;
     padding: 0;
-  }
-  .athlete-main details.athlete-disclosure.card:not(.week-editor .card) {
-    padding: 4px 14px;
-  }
-  .athlete-main details.athlete-disclosure > summary {
-    min-height: 36px;
-    color: var(--text-secondary);
-    font-size: var(--fs-body);
   }
 }
 @media (min-width: 1024px) {
@@ -3829,9 +3554,6 @@
 
 /* ---- Seguimientos: same scale; the current week is a thin card, past weeks plain rows. ---- */
 @media (min-width: 1024px) {
-  .athlete-main .athlete-section-title h2 {
-    font-size: var(--fs-title);
-  }
   .athlete-main .checkin-week {
     padding: 14px 16px;
     border-radius: 6px;
@@ -3856,14 +3578,6 @@
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-  }
-  .athlete-main .checkin-past-toggle {
-    min-height: 40px;
-    font-size: var(--fs-body);
-  }
-  .athlete-main .checkin-past-toggle strong,
-  .athlete-main .checkin-past-toggle > :first-child {
-    font-size: var(--fs-body);
   }
 }
 
@@ -4315,19 +4029,6 @@
   }
 }
 @media (min-width: 1024px) {
-  /* The history lives inside the disclosure: one frame, not two. */
-  .athlete-main details.athlete-disclosure > section.card:not(.week-editor .card) {
-    padding: 4px 0 8px;
-    border: 0 !important;
-    background: none !important;
-    box-shadow: none !important;
-  }
-  .athlete-main details.athlete-disclosure > section.card::before {
-    content: none;
-  }
-  .athlete-main details.athlete-disclosure > section.card > h3 {
-    display: none;
-  }
   .athlete-main .tr-history-filters {
     margin-bottom: 10px;
   }

@@ -16,11 +16,6 @@
   box-shadow: none;
   border: 1px solid var(--border-medium);
 }
-.coach-rest-day {
-  padding: 0.5rem 1rem;
-  border-bottom: 1px solid var(--border-subtle);
-  color: var(--text-secondary);
-}
 .coach-student .card h2 {
   font-size: var(--fs-title);
 }
@@ -39,16 +34,6 @@
 .coach-student p,
 .coach-student dd {
   overflow-wrap: anywhere;
-}
-.coach-student .coach-client-context {
-  margin-top: 0.25rem;
-  max-width: 65ch;
-}
-.coach-student .coach-client-context summary,
-.coach-student .coach-week-source,
-.coach-student .coach-prescription-summary {
-  color: var(--text-secondary);
-  font-size: var(--fs-body);
 }
 .coach-student .coach-day {
   padding: 0.75rem 1.25rem;
@@ -90,11 +75,6 @@
 .coach-review-conversation > :not(summary) {
   margin-top: 1rem;
 }
-.coach-week-counts {
-  font-weight: 600;
-  margin-top: 0.75rem;
-}
-.coach-student .coach-week-notes,
 .coach-student .coach-review-conversation {
   border-top: 1px solid var(--border-subtle);
 }

@@ -41,7 +41,6 @@ import { SegmentedControl } from '../components/ui/segmented-control';
 import '../styles/coach-roster.css';
 import { Select } from '@/components/ui/select';
 import { who } from '@/lib/coach/who';
-import { useSkin } from '@/utils/skin';
 import { WriteToClient } from '../components/coach/RosterWeek';
 
 interface Filter {
@@ -233,7 +232,6 @@ function Clients() {
   const navigate = useNavigate();
   // The list that is walked with the keyboard and keeps one row picked is the desktop look's:
   // the paper one stays a plain table, as it always was.
-  const desktopList = useSkin() === 'mac';
   const roomForPanel = useWide();
   const weekView = params.get('vista') === 'semana';
   const [selected, setSelected] = useState<string | null>(null);
@@ -469,7 +467,7 @@ function Clients() {
                     </thead>
                     <tbody>
                       {visible.map((row) => (
-                        <tr key={row.link.linkId} {...(desktopList ? listRow(row) : {})}>
+                        <tr key={row.link.linkId} {...listRow(row)}>
                           <td>
                             <div className="coach-client-identity">
                               <ClientAvatar client={row.link.client} />
@@ -511,7 +509,7 @@ function Clients() {
                     </tbody>
                   </table>
                 </div>
-                {picked && desktopList && roomForPanel && (
+                {picked && roomForPanel && (
                   <RosterInspector key={picked.link.linkId} row={picked} href={href} />
                 )}
               </div>

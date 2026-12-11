@@ -9,7 +9,6 @@
 html[data-skin='mac'] {
   --font-display:
     'Inter', -apple-system, 'Segoe UI Variable Text', 'Segoe UI', sans-serif !important;
-  --font-marker: var(--font-display) !important;
   --mac-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --radius-sm: 5px !important;
   --radius-md: 6px !important;
@@ -341,16 +340,16 @@ html[data-skin='mac'] .main-content-inner {
 }
 
 /* ───────────── Superficies ───────────── */
-html[data-skin='mac'] :is(.card, .chart-card, .progress-card):not(.landing *) {
+html[data-skin='mac'] :is(.card, .chart-card):not(.landing *) {
   border-radius: 10px;
   box-shadow: none;
 }
-html[data-skin='mac'] :is(.card, .chart-card, .progress-card):not(.landing *)::before {
+html[data-skin='mac'] :is(.card, .chart-card):not(.landing *)::before {
   border-radius: 10px;
   box-shadow: none;
   transform: none;
 }
-html[data-skin='mac'] :is(.card, .chart-card, .progress-card):not(.landing *)::after {
+html[data-skin='mac'] :is(.card, .chart-card):not(.landing *)::after {
   display: none;
 }
 html[data-skin='mac']
@@ -499,8 +498,6 @@ html[data-skin='mac'] .segmented-option + .segmented-option {
   font-weight: 500;
   color: var(--text-secondary);
 }
-@media (hover: hover) {
-}
 html[data-skin='mac']
   .segmented-option:is([aria-pressed='true'], [aria-current='page'], [aria-selected='true']) {
   background: var(--mac-segment);
@@ -587,8 +584,6 @@ html[data-skin='mac'] :is(th):not(.landing *) {
 html[data-skin='mac'] .athlete-nav a {
   border-radius: 6px;
 }
-@media (hover: hover) {
-}
 html[data-skin='mac'] .athlete-nav a[aria-current='page'],
 html[data-skin='mac'] .athlete-nav .athlete-group-link[aria-current='page'] {
   box-shadow: none;
@@ -645,8 +640,6 @@ html[data-skin='mac'] .coach-workspace .roster-step[data-owner] {
   color: var(--mac-link);
   font-weight: 500;
 }
-@media (hover: hover) {
-}
 html[data-skin='mac'] .coach-workspace .roster-step[data-owner='none'] {
   color: var(--text-secondary);
 }
@@ -664,8 +657,6 @@ html[data-skin='mac'] .roster-tile {
   border-radius: 8px;
   background: var(--mac-control);
   box-shadow: none;
-}
-@media (hover: hover) {
 }
 html[data-skin='mac'] .roster-tile[aria-pressed='true'] {
   background: color-mix(in srgb, var(--accent-primary) 30%, var(--sheet));
@@ -1356,8 +1347,6 @@ html[data-skin='mac'] .coach-workspace .coach-home-item {
   padding: 6px 12px;
   border-radius: 0;
 }
-@media (hover: hover) {
-}
 html[data-skin='mac'] .coach-home-item strong {
   font-size: var(--mac-t13);
   font-weight: 500;
@@ -1539,8 +1528,6 @@ html[data-skin='mac'] .fam:has(.fam-auth) .fam-btn {
   font-weight: 500;
   transform: none;
   transition: background-color 0.15s cubic-bezier(0.16, 1, 0.3, 1);
-}
-@media (hover: hover) {
 }
 html[data-skin='mac'] .fam:has(.fam-auth) .fam-btn--ink {
   background: var(--fam-accent);
@@ -1761,7 +1748,7 @@ html[data-skin='mac'] .cal-week[data-focus] .cal-week-head {
 html[data-skin='mac'] .cal-state {
   white-space: nowrap;
 }
-html[data-skin='mac'] :is(.pw-seg, .coach-quick-days) button[aria-pressed='true'],
+html[data-skin='mac'] :is(.pw-seg) button[aria-pressed='true'],
 html[data-skin='mac'] :is(.mf-chip, .picker-tab, .metrics-range button)[aria-pressed='true'],
 html[data-skin='mac'] .ex-kind[aria-selected='true'] {
   border-color: transparent;
@@ -2302,20 +2289,6 @@ html[data-skin='mac'] .passkey-strip {
 html[data-skin='mac'] .coach-action-list strong {
   font-size: var(--mac-t14);
   font-weight: 600;
-}
-/* Inicio del atleta: «Hoy» en columnas iguales. */
-@media (min-width: 1024px) {
-  html[data-skin='mac'] .home-today .today-list {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: 0 28px;
-  }
-  html[data-skin='mac'] .home-today .today-row,
-  html[data-skin='mac'] .home-today .today-row:nth-child(n) {
-    grid-column: auto;
-    border: 0;
-    padding-inline: 0;
-  }
 }
 @media (min-width: 1024px) {
   html[data-skin='mac'] .coach-roster-table th:first-child {
@@ -2947,10 +2920,6 @@ html[data-skin='mac'] .set-input::placeholder {
   color: var(--text-muted);
   opacity: 1;
 }
-html[data-skin='mac'] .workout-exercise-card input.form-input[style] {
-  border: 1px solid var(--mac-field-edge) !important;
-  background: var(--bg-input) !important;
-}
 /* Calendario: atajos y flechas responden; el día de hoy elegido no lleva doble borde. */
 html[data-skin='mac'] .ui-date-nav button {
   border-radius: 6px;
@@ -3164,7 +3133,6 @@ html[data-skin='mac'] .coach-review-scores [data-low] {
 }
 
 /* ───────────── Ficha: Tracking menos denso y «Asignar» junto a sus campos ───────────── */
-html[data-skin='mac'] .coach-client-content .calendar-week-summary strong,
 html[data-skin='mac'] .coach-client-content .calendar-week-title ~ * strong {
   font-weight: 600;
 }
@@ -3190,10 +3158,6 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
   html[data-skin='mac'] .wk > section > article.card > .btn {
     align-self: flex-start;
     min-width: 280px;
-  }
-  /* La barra de cada semana llega hasta sus cifras en vez de pararse a 420 px. */
-  html[data-skin='mac'] .tv-ladder .tv-step-track {
-    max-width: none;
   }
 }
 
@@ -6511,7 +6475,7 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
     font-weight: 500;
   }
   /* Tarjetas: fondo apenas levantado y aro fino */
-  html[data-skin='mac'] .main-content :is(.card, .chart-card, .progress-card)::before {
+  html[data-skin='mac'] .main-content :is(.card, .chart-card)::before {
     border-color: var(--mac-ring);
     background: var(--mac-card);
   }
@@ -6727,7 +6691,7 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
   }
   html[data-skin='mac']
     .main-content
-    :is(.quick-add-input, .chat-input, input.min-h-11:not([type='checkbox'], [type='radio'])) {
+    :is(.quick-add-input, input.min-h-11:not([type='checkbox'], [type='radio'])) {
     height: 32px;
     min-height: 32px;
     border: 1px solid var(--mac-field-edge);
@@ -6745,8 +6709,6 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
       .activity-calendar-legend,
       .tv-day-name,
       .tv-day-value small,
-      .tv-step-figs em,
-      .tv-step-figs small,
       .tv-step-when,
       .util-result-label,
       .util-disclaimer,
@@ -6807,14 +6769,10 @@ html[data-skin='mac']
   .main-content
   :is(
     .weigh-in-input,
-    .goal-track-pct,
-    .home-stat dd,
     .day-totals-kcal,
     .hv-row-figure,
-    .tv-step-figs strong,
     .wk-count,
     .wk-stats dd,
-    .hv-stats dd,
     .te-input,
     .util-result-value,
     .hd-stats dd,
@@ -6867,15 +6825,10 @@ html[data-skin='mac'][data-mode='light']
   /* Un solo margen de página y el mismo relleno en todas las tarjetas. */
   html[data-skin='mac']
     .main-content
-    :is(.card, .chart-card, .progress-card):not(
-      .calc-card,
-      .wk-hero,
-      .quick-add-card,
-      .meal-group
-    ) {
+    :is(.card, .chart-card):not(.calc-card, .wk-hero, .quick-add-card, .meal-group) {
     padding: 16px;
   }
-  html[data-skin='mac'] .main-content :is(.card, .chart-card, .progress-card)::before {
+  html[data-skin='mac'] .main-content :is(.card, .chart-card)::before {
     border-color: var(--mac-ring);
     background: var(--mac-card);
   }
