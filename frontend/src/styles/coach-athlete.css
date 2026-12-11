@@ -4985,7 +4985,9 @@
     grid-column: 2;
     grid-row: 1;
   }
-  :is(.athlete-main, .plan-library) .plan-edit-meal-row > input:is([type='number'], [inputmode='decimal']) {
+  :is(.athlete-main, .plan-library)
+    .plan-edit-meal-row
+    > input:is([type='number'], [inputmode='decimal']) {
     grid-column: 3;
     grid-row: 1;
   }
@@ -5105,7 +5107,9 @@
     grid-column: 1 / -1;
     grid-row: 2;
   }
-  :is(.athlete-main, .plan-library) .plan-edit-meal-row > input:is([type='number'], [inputmode='decimal']) {
+  :is(.athlete-main, .plan-library)
+    .plan-edit-meal-row
+    > input:is([type='number'], [inputmode='decimal']) {
     grid-column: 2;
   }
   :is(.athlete-main, .plan-library) .plan-edit-meal > span:last-child {

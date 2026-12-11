@@ -140,10 +140,10 @@ test.describe('Settings Page & User Preferences Flows', () => {
 
     await page.goto('/settings');
 
-    // Open Workout section
+    // Open Exercises section
     const workoutHeader = page
       .getByRole('navigation', { name: 'Secciones de ajustes' })
-      .getByRole('link', { name: 'Entrenamiento' });
+      .getByRole('link', { name: 'Ejercicios' });
     await workoutHeader.click();
 
     // Toggle equipment e.g. "Multipower (Smith)" checkbox

@@ -5,7 +5,7 @@
 .workout-session-summary h3 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.15rem;
+  font-size: var(--fs-title);
   font-weight: 400;
   letter-spacing: 0.04em;
   line-height: 1.3;
@@ -14,7 +14,7 @@
 }
 .workout-session-date {
   margin: 2px 0 0;
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   color: var(--text-muted);
 }
 .workout-session-stats {
@@ -31,12 +31,12 @@
   border-left: 1px solid var(--border-subtle);
 }
 .workout-session-stats dt {
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   color: var(--text-muted);
 }
 .workout-session-stats dd {
   margin: 2px 0 0;
-  font-size: 0.92rem;
+  font-size: var(--fs-strong);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -47,7 +47,7 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
   line-height: 1.5;
 }
@@ -130,13 +130,13 @@
 }
 .wk-tpl-name {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: var(--fs-title);
   line-height: 1.3;
   color: var(--text-primary);
 }
 .wk-tpl-list {
   margin: 10px 0 0;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   line-height: 1.5;
   color: var(--text-secondary);
 }
@@ -158,12 +158,12 @@
   background: var(--bg-card);
 }
 .wk-confirm-title {
-  font-size: 1.15rem;
+  font-size: var(--fs-title);
   color: var(--text-primary);
 }
 .wk-confirm-text {
   margin-top: 0.5rem;
-  font-size: 0.9rem;
+  font-size: var(--fs-strong);
   color: var(--text-secondary);
 }
 .wk-confirm-actions {
@@ -201,7 +201,7 @@
     grid-template-columns: var(--wk-cols);
     column-gap: 1.25rem;
     padding: 0.6rem var(--wk-actions) 0.6rem 1rem;
-    font-size: 0.75rem;
+    font-size: var(--fs-meta);
     font-weight: 600;
     color: var(--text-muted);
     border-bottom: 1px solid var(--border-subtle);

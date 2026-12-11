@@ -2,7 +2,7 @@ import { formatNumber } from '../../utils/formatNumber';
 import { useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Dumbbell, Scale, Utensils } from 'lucide-react';
+import { Check, Dumbbell, Plus, Scale, Utensils } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
 import api from '../../api/client';
@@ -10,6 +10,7 @@ import { parseSafeWeight } from '../../utils/weightHelper';
 import { useTodayPlans } from '../../lib/coach/today';
 import { useMyCoaches } from '../../lib/coach/api';
 import { useLocalToday } from '../../hooks/use-local-today';
+import { useSkin } from '../../utils/skin';
 import type { FoodLog, Macros, WeightEntry } from '../../types/api';
 import '../../styles/athlete-workout.css';
 import '../../styles/athlete-overview.css';
@@ -127,11 +128,11 @@ function vsPrevious({ todayWeight, previousWeight }: HomeOverviewProps) {
 }
 
 /** Monday to Sunday of this week, marking the days with a weigh-in. */
-function WeekRow({ weights, todayDateStr }: HomeOverviewProps) {
+function WeekRow({ weights, todayDateStr, figures }: HomeOverviewProps & { figures?: boolean }) {
   const today = new Date(todayDateStr + 'T00:00:00');
   const monday = new Date(today);
   monday.setDate(today.getDate() - ((today.getDay() + 6) % 7));
-  const logged = new Set(weights.map((w) => w.date));
+  const logged = new Map(weights.map((w) => [w.date, w.weight]));
   return (
     <ol className="wk-days" aria-label="Días con peso registrado esta semana">
       {LETTERS.map((letter, i) => {
@@ -145,6 +146,9 @@ function WeekRow({ weights, todayDateStr }: HomeOverviewProps) {
             data-today={iso === todayDateStr || undefined}
           >
             {letter}
+            {figures && logged.has(iso) && (
+              <small className="tabular-nums">{formatNumber(logged.get(iso) ?? 0, 1)}</small>
+            )}
           </li>
         );
       })}
@@ -324,8 +328,120 @@ function CoachGoal({ own }: { own: number }) {
   );
 }
 
-/** A · Como Entreno: el peso de hoy manda, con la semana y seis cifras de la meta. */
+/** What is left to the goal, said in a sentence. */
+function GoalSentence(p: HomeOverviewProps) {
+  const left = Math.abs(p.goal - p.currentWeight);
+  if (left < 0.05) return <p className="hv-sentence">Has llegado a tu meta.</p>;
+  return (
+    <p className="hv-sentence">
+      Te faltan <b className="tabular-nums">{kg(left)}</b>.
+      {p.arrival && (
+        <>
+          {' '}
+          A este ritmo llegas el <b>{shortDate(p.arrival)}</b>.
+        </>
+      )}
+    </p>
+  );
+}
+
+/** The home of the new look: one figure, one action, the goal in a sentence. */
+function HomeFocus(p: HomeOverviewProps) {
+  const w = useWeighIn(p);
+  const moved = p.currentWeight - p.start;
+  const gaining = p.goal > p.start;
+  return (
+    <div className="wk hv-focus">
+      <section className="card wk-hero hv-today" aria-label="Peso de hoy">
+        <div className="hv-focus-head">
+          <h2 className="wk-eyebrow">Peso de hoy</h2>
+          {p.todayWeight === undefined ? (
+            <button
+              type="button"
+              className="hv-chip hv-chip-action"
+              data-tone="accent"
+              onClick={w.open}
+              disabled={w.editing}
+            >
+              <Plus size={16} aria-hidden="true" />
+              Registrar peso
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="hv-chip hv-chip-action"
+              data-tone="good"
+              aria-label="Pesado hoy, actualizar peso"
+              onClick={w.open}
+              disabled={w.editing}
+            >
+              <Check size={16} aria-hidden="true" />
+              Pesado hoy
+            </button>
+          )}
+        </div>
+        <WeightFigure w={w} value={p.todayWeight ?? p.currentWeight} />
+        <p className="wk-compare">
+          {vsPrevious(p)}
+          {p.weeklyAverage ? (
+            <>
+              . Tu media de la semana es <b className="tabular-nums">{kg(p.weeklyAverage)}</b>.
+            </>
+          ) : null}
+        </p>
+        {w.editing && (
+          <div className="hv-focus-action">
+            <WeighButtons w={w} />
+          </div>
+        )}
+        <WeekRow {...p} figures />
+      </section>
+      <section className="card wk-panel hv-goal" aria-labelledby="hv-goal-a">
+        <header className="wk-panel-head">
+          <h3 id="hv-goal-a" className="wk-title">
+            Meta
+          </h3>
+          <span className="wk-note hv-pace">Proyectado a {p.ratePicker}</span>
+        </header>
+        <GoalRule {...p} />
+        <GoalSentence {...p} />
+        <CoachGoal own={p.goal} />
+      </section>
+      <dl className="hv-tiles">
+        <div>
+          <dt>{gaining ? 'Ganado' : 'Perdido'}</dt>
+          <dd className="tabular-nums">
+            {formatNumber(Math.abs(moved), 1)}
+            <small>kg</small>
+          </dd>
+        </div>
+        <div>
+          <dt>Racha</dt>
+          <dd className="tabular-nums">
+            {p.streak}
+            <small>{p.streak === 1 ? 'día' : 'días'}</small>
+          </dd>
+        </div>
+      </dl>
+      <section className="card wk-panel wk-recent" aria-labelledby="hv-today-a">
+        <header className="wk-panel-head">
+          <h3 id="hv-today-a" className="wk-title">
+            Hoy
+          </h3>
+        </header>
+        <TodayRows p={p} />
+      </section>
+      <ChartPanel p={p} />
+    </div>
+  );
+}
+
 export function HomeOverview(p: HomeOverviewProps) {
+  return useSkin() === 'mac' ? <HomeFocus {...p} /> : <HomeClassic {...p} />;
+}
+
+/** A · Como Entreno: el peso de hoy manda, con la semana y seis cifras de la meta. */
+function HomeClassic(p: HomeOverviewProps) {
   const w = useWeighIn(p);
   return (
     <div className="wk">

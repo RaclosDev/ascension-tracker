@@ -51,7 +51,7 @@
   --accent-primary-dark: #0066cc;
   --accent-glow: rgba(11, 95, 116, 0.15);
   --accent-light: var(--accent-glow);
-  /* The coach's panel sets its text from these seven steps and no others. */
+  /* The app sets its text from these seven steps and no others. */
   --fs-micro: 0.7rem;
   --fs-meta: 0.78rem;
   --fs-body: 0.85rem;
@@ -3260,7 +3260,7 @@ textarea,
   color: var(--bg-card);
 }
 .more-sheet-item.active .more-sheet-label::after {
-  content: ' · aquí';
+  content: '';
   font-weight: 500;
   color: var(--text-muted);
 }
@@ -3279,6 +3279,11 @@ textarea,
   font-size: 0.9rem;
   font-weight: 700;
   cursor: pointer;
+}
+/* The switch of look shares the row's shape, not its warning colour. */
+button.more-sheet-logout.more-sheet-skin {
+  color: var(--text-primary);
+  font-weight: 600;
 }
 .more-sheet-logout:hover {
   text-decoration: underline;

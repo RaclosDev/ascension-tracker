@@ -31,7 +31,7 @@ export function CoachNutritionGate({ children }: { children: ReactNode }) {
   return (
     <div className="flex flex-col gap-4">
       <p className="flex items-center gap-2 text-sm" style={{ color: 'var(--text-primary)' }}>
-        <Lock size={16} aria-hidden />
+        <Lock size={16} className="shrink-0" aria-hidden />
         Pautado por {personName(coach)}. Tus objetivos los fija tu entrenador mientras la pauta esté
         activa.
       </p>

@@ -12,8 +12,7 @@ import {
   History,
   Library,
   Maximize2,
-  NotebookPen,
-  Pencil,
+  SquarePen,
   X,
 } from 'lucide-react';
 import { addDays, format, parseISO } from 'date-fns';
@@ -61,7 +60,6 @@ import {
 import { fetchDone, withDone } from '@/lib/coach/doneWeek';
 import { sendDay, sendExercise, weekText } from '@/lib/coach/weekBoard';
 import { downloadWeekBackup } from '@/lib/coach/weekBackup';
-import { isCoachTourFrame } from './tour/frame';
 import { BulkPrescription } from './editor/BulkPrescription';
 import { LastWeek } from './editor/LastWeek';
 import { LibraryInsert } from './editor/LibraryInsert';
@@ -84,7 +82,7 @@ const HISTORY_WEEKS = 12;
 const PANELS = [
   { id: 'previous', label: 'Semana anterior', short: 'Semana pasada', icon: History },
   { id: 'library', label: 'Biblioteca', short: 'Biblioteca', icon: Library },
-  { id: 'notes', label: 'Notas de la semana', short: 'Notas', icon: NotebookPen },
+  { id: 'notes', label: 'Notas de la semana', short: 'Notas', icon: SquarePen },
 ] as const;
 type Panel = (typeof PANELS)[number]['id'];
 
@@ -279,7 +277,7 @@ export function WeekEditor({
   });
   const waiting = draft.dirty && canEdit && !stale && !saving && !publish.isPending && !failed;
   useEffect(() => {
-    if (!waiting || isCoachTourFrame()) return;
+    if (!waiting) return;
     const timer = window.setTimeout(() => autosave.current(), AUTOSAVE_MS);
     return () => window.clearTimeout(timer);
   }, [waiting, value]);
@@ -517,7 +515,7 @@ export function WeekEditor({
   const leave = useRef<() => void>(() => undefined);
   useEffect(() => {
     leave.current = () => {
-      if (waiting && !inflight.current && !isCoachTourFrame())
+      if (waiting && !inflight.current)
         void save.mutateAsync(latest.current.value).catch(() => undefined);
     };
   });
@@ -554,46 +552,27 @@ export function WeekEditor({
   // Nothing new for the athlete: the button steps back so "publish" is only loud when it does something.
   const upToDate = published && !draft.dirty && !saving;
   const nothingToPublish = program.days.length === 0 && saved.publishedVersion == null;
-  const panelTabs =
-    // Beside the athlete's view the panels have nothing to act on, so they step aside.
-    isCoachTourFrame() ? (
-      !preview && (
-        <div className="week-tools-group" role="group" aria-label="Paneles de apoyo">
-          {PANELS.map((option) => (
-            <button
-              key={option.id}
-              type="button"
-              className="btn btn-secondary"
-              data-week-panel={option.id}
-              aria-pressed={panel === option.id}
-              onClick={() => setPanel(panel === option.id ? null : option.id)}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-      )
-    ) : (
-      // In the bar they are three icons next to the week they support.
-      <div className="week-quick" role="group" aria-label="Paneles de apoyo">
-        {PANELS.map((option) => (
-          <button
-            key={option.id}
-            type="button"
-            data-week-panel={option.id}
-            aria-label={option.label}
-            title={option.label}
-            data-short={option.short}
-            aria-pressed={panel === option.id}
-            // Beside the athlete's view they have nothing to act on, but they keep their place.
-            disabled={preview}
-            onClick={() => setPanel(panel === option.id ? null : option.id)}
-          >
-            <option.icon size={18} aria-hidden />
-          </button>
-        ))}
-      </div>
-    );
+  const panelTabs = (
+    // In the bar they are three icons next to the week they support.
+    <div className="week-quick" role="group" aria-label="Paneles de apoyo">
+      {PANELS.map((option) => (
+        <button
+          key={option.id}
+          type="button"
+          data-week-panel={option.id}
+          aria-label={option.label}
+          title={option.label}
+          data-short={option.short}
+          aria-pressed={panel === option.id}
+          // Beside the athlete's view they have nothing to act on, but they keep their place.
+          disabled={preview}
+          onClick={() => setPanel(panel === option.id ? null : option.id)}
+        >
+          <option.icon size={18} aria-hidden />
+        </button>
+      ))}
+    </div>
+  );
   const panelBodies = (
     <fieldset disabled={locked} className="cal-fieldset" hidden={!panel}>
       <div hidden={panel !== 'previous'} className="week-panel-body">
@@ -721,11 +700,7 @@ export function WeekEditor({
       title={preview ? 'Volver al editor' : `Vista del ${who.one}`}
       onClick={() => setPreview(!preview)}
     >
-      {preview && isCoachTourFrame() ? (
-        <Pencil size={15} aria-hidden />
-      ) : (
-        <Eye size={15} aria-hidden />
-      )}
+      <Eye size={15} aria-hidden />
       <span className="week-tool-label">
         {preview ? 'Volver al editor' : `Vista del ${who.one}`}
       </span>
@@ -733,7 +708,6 @@ export function WeekEditor({
   );
   const tools = (
     <div className="week-tools">
-      {isCoachTourFrame() && panelTabs}
       <div className="week-tools-group">
         <details className="week-menu" data-tour="copy-menu" ref={copyMenu}>
           <summary className="btn btn-secondary" title="Copiar" data-short="Copiar">
@@ -851,14 +825,14 @@ export function WeekEditor({
           </div>
         </details>
         {previewButton}
-        {(focused || !isCoachTourFrame()) && (
+        {
           // A switch like the eye: lit while the month is up, and the way back to the week.
           <button
             type="button"
             className="btn btn-secondary"
             title={focused ? 'Ver el mes' : 'Volver a la semana'}
             data-short={focused ? 'Mes' : 'Semana'}
-            aria-pressed={isCoachTourFrame() ? undefined : !focused && !preview}
+            aria-pressed={!focused && !preview}
             disabled={preview}
             onClick={() => {
               if (focused) return onWide(false);
@@ -870,7 +844,7 @@ export function WeekEditor({
             <CalendarDays size={15} aria-hidden />{' '}
             <span className="week-tool-label">{focused ? 'Ver el mes' : 'Volver a la semana'}</span>
           </button>
-        )}
+        }
       </div>
     </div>
   );
@@ -1019,8 +993,8 @@ export function WeekEditor({
             </button>
           </span>
         )}
-        {!isCoachTourFrame() && panelTabs}
-        {isCoachTourFrame() ? tools : <div className="week-icons">{tools}</div>}
+        {panelTabs}
+        <div className="week-icons">{tools}</div>
       </header>
       {error && <p role="alert">{error}</p>}
       {saved.linkedFrom ? (

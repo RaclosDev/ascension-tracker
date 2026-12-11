@@ -1,3 +1,4 @@
+import { Reveal } from '@/components/ui/Reveal';
 import { formatNumber } from '@/utils/formatNumber';
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -94,12 +95,15 @@ export function PowerliftingCard() {
             {LIFTS.map((lift) => (
               <div
                 key={lift}
-                className="grid grid-cols-[6.5rem_auto_1fr] items-baseline gap-x-3 sm:flex sm:flex-col"
+                className="grid grid-cols-[6.5rem_5.5rem_1fr] items-baseline gap-x-3 sm:flex sm:flex-col"
               >
                 <dt style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
                   {LIFT_LABELS[lift]}
                 </dt>
-                <dd className="font-bold tabular-nums" style={{ color: 'var(--text-primary)' }}>
+                <dd
+                  className="font-bold tabular-nums text-right sm:text-left whitespace-nowrap"
+                  style={{ color: 'var(--text-primary)' }}
+                >
                   {markOf(lift)
                     ? formatKg(markOf(lift)!.kg)
                     : best[lift]
@@ -154,13 +158,16 @@ export function PowerliftingCard() {
               'Registra los tres básicos para comparar sus estimaciones.'
             )}
           </p>
-          <details className="mt-2 text-xs text-[var(--text-secondary)]">
-            <summary className="cursor-pointer w-fit">Cómo se calcula</summary>
+          <Reveal
+            show="Cómo se calcula"
+            hide="Ocultar cálculo"
+            className="mt-2 text-xs text-[var(--text-secondary)]"
+          >
             Últimos 365 días. Epley para series de 2 a 10 repeticiones; una repetición usa la carga
             realizada. La suma combina días distintos y no es un total de competición.
             {dots !== null &&
               ` DOTS usa ${formatKg(bodyweight!)} ${latestWeight ? `del ${new Date(`${latestWeight.date}T12:00:00`).toLocaleDateString('es-ES')}` : 'del peso inicial configurado'}.`}
-          </details>
+          </Reveal>
           {(weights.isError || settings.isError) && (
             <p className="mt-2 text-sm" role="status">
               No se pudieron cargar los datos para DOTS.{' '}

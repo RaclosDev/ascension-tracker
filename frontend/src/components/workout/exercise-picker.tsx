@@ -4,7 +4,7 @@ import { Search, X, Plus, Dumbbell } from 'lucide-react';
 import { ExercisePickerList } from './ExercisePickerList';
 import { EXERCISE_CATALOG, BASE_EXERCISES } from '@/lib/workout/exercises';
 import { useWorkoutStore } from '@/lib/workout/store';
-import { normalizeString } from '@/lib/workout/format';
+import { searchExercises } from '@/lib/workout/exerciseSearch';
 import { MUSCLE_LABEL, type Equipment, type Exercise, type MuscleGroup } from '@/lib/workout/types';
 import { EQUIPMENT_OPTIONS, MUSCLE_OPTIONS } from '@/lib/workout/equipmentOptions';
 import { useExerciseCatalog } from '@/lib/workout/catalog-query';
@@ -148,45 +148,21 @@ export function ExercisePicker() {
   }, [history, alreadyStrs, customExercises, aliases, hiddenEquipments, catalogExercises]);
 
   const groupedList = useMemo(() => {
+    const catalog = catalogExercises ?? EXERCISE_CATALOG;
     const all =
       tab === 'base'
         ? BASE_EXERCISES
         : tab === 'custom'
           ? customExercises
-          : (catalogExercises ?? EXERCISE_CATALOG);
-    const q = normalizeString(query.trim());
-    const filtered = all
-      .filter(
-        (ex: import('@/lib/workout/types').Exercise) => !hiddenEquipments.includes(ex.equipment),
-      )
-      .filter(
-        (ex: import('@/lib/workout/types').Exercise) =>
-          filterMuscle === 'ALL' || ex.muscle === filterMuscle,
-      )
-      .filter(
-        (ex: import('@/lib/workout/types').Exercise) =>
-          filterEquip === 'ALL' || ex.equipment === filterEquip,
-      )
-      .filter((ex: import('@/lib/workout/types').Exercise) => {
-        if (!q) return true;
-        const queryWords = q.split(/\s+/);
-        const targetName = normalizeString(aliases[ex.id] || ex.name);
-        const muscleName = normalizeString(MUSCLE_LABEL[ex.muscle as keyof typeof MUSCLE_LABEL]);
-        const equipName = normalizeString(ex.equipment);
-        const tagsName = normalizeString((ex.tags || []).join(' '));
-        const originalName = normalizeString(ex.name);
+          : [...BASE_EXERCISES, ...catalog];
+    const searching = query.trim().length > 0;
+    const candidates = all
+      .filter((ex) => !hiddenEquipments.includes(ex.equipment))
+      .filter((ex) => filterMuscle === 'ALL' || ex.muscle === filterMuscle)
+      .filter((ex) => filterEquip === 'ALL' || ex.equipment === filterEquip);
+    const filtered = searchExercises(candidates, query, { aliases });
 
-        return queryWords.every(
-          (w: string) =>
-            targetName.includes(w) ||
-            originalName.includes(w) ||
-            muscleName.includes(w) ||
-            equipName.includes(w) ||
-            tagsName.includes(w),
-        );
-      });
-
-    const groups = new Map<string, typeof all>();
+    const groups = new Map<string, Exercise[]>();
     for (const ex of filtered) {
       const dName = aliases[ex.id] || ex.name;
       const baseName = dName
@@ -197,15 +173,11 @@ export function ExercisePicker() {
       groups.get(baseName)!.push(ex);
     }
 
-    return Array.from(groups.values()).sort(
-      (
-        a: import('@/lib/workout/types').Exercise[],
-        b: import('@/lib/workout/types').Exercise[],
-      ) => {
-        const nameA = aliases[a[0].id] || a[0].name;
-        const nameB = aliases[b[0].id] || b[0].name;
-        return nameA.localeCompare(nameB);
-      },
+    const list = Array.from(groups.values());
+    // While searching, the best match goes first; otherwise alphabetical.
+    if (searching) return list;
+    return list.sort((a, b) =>
+      (aliases[a[0].id] || a[0].name).localeCompare(aliases[b[0].id] || b[0].name, 'es'),
     );
   }, [
     tab,

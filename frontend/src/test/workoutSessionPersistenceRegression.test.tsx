@@ -267,8 +267,6 @@ describe('Workout Session & Stepper Anti-Regression Suite', () => {
         restPreset={savedVal}
         onRestPresetChange={handleChange}
         onWorkoutSettingsChange={vi.fn()}
-        hiddenEquipments={[]}
-        onToggleHiddenEquipment={vi.fn()}
         onOpenHevyModal={vi.fn()}
       />,
     );

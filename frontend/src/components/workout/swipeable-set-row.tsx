@@ -12,7 +12,7 @@ import {
   type CompletedWorkout,
 } from '@/lib/workout/types';
 import { useSwipe } from '@/hooks/use-swipe';
-import { Select } from '@/components/ui/select';
+import { formatNumber } from '@/utils/formatNumber';
 
 export interface SwipeableSetRowProps {
   s?: WorkoutSet;
@@ -23,6 +23,8 @@ export interface SwipeableSetRowProps {
   i: number;
   workingIndex: number;
   showRpe: boolean;
+  /** One kind per exercise: the column header says which, so each set is a single box. */
+  effortKind?: 'RPE' | 'RIR';
   isCardio: boolean;
   cols: string;
   recentWorkouts: CompletedWorkout[];
@@ -42,6 +44,7 @@ export const SwipeableSetRow = React.memo(
     i,
     workingIndex,
     showRpe,
+    effortKind = 'RPE',
     isCardio,
     cols,
     recentWorkouts,
@@ -80,7 +83,10 @@ export const SwipeableSetRow = React.memo(
 
     if (!s) return null;
 
-    const prev = coachTarget ? '' : previousSetLabel(exerciseId, variant, i, recentWorkouts);
+    const last = previousSetLabel(exerciseId, variant, i, recentWorkouts);
+    const prev = coachTarget ? '' : last;
+    // With the load left to the athlete, the kilos box suggests what was lifted last time.
+    const lastWeight = last.split('×')[0]?.trim() ?? '';
     const pr = s.completed && isPrSet(exerciseId, variant, s.weight, recentWorkouts);
     const typeLabel = SET_TYPE_LABEL[s.type] || String(workingIndex + 1);
 
@@ -128,18 +134,33 @@ export const SwipeableSetRow = React.memo(
     // when the sets differ or when what was done is not what was prescribed.
     const offPlan =
       !!coachPlan &&
-      (Number(s.weight || 0) !== Number(coachPlan.weight || 0) ||
+      // No kilos prescribed («5 reps a RPE 8»): the load is the athlete's call, never a deviation.
+      ((coachPlan.weight !== '' && Number(s.weight || 0) !== Number(coachPlan.weight || 0)) ||
         Number(s.reps || 0) < Number(coachPlan.reps || 0) ||
         // Sessions started before the plan kept its range cannot tell more reps from a deviation.
         (coachPlan.repsMax !== undefined &&
           Number(s.reps || 0) > Math.max(Number(coachPlan.reps || 0), coachPlan.repsMax ?? 0)));
-    const effortKind = s.rir != null ? 'RIR' : 'RPE';
     const setEffort = (text: string) => {
       const clean = text.replace(',', '.').replace(/[^\d.]/g, '');
       const value = clean !== '' && Number(clean) > 10 ? '10' : clean;
-      updateSet(rowId, s.id, effortKind === 'RIR' ? { rir: value } : { rpe: value });
+      updateSet(
+        rowId,
+        s.id,
+        effortKind === 'RIR' ? { rir: value, rpe: undefined } : { rpe: value, rir: undefined },
+      );
     };
-    const showTarget = !!coachTarget && (!coachPlan || (s.completed ? offPlan : coachPlan.varies));
+    // The kilos, reps and effort are already in the boxes: a set only says what they cannot, its
+    // role (top set, back-off) under its number, and in words only once done differently.
+    const showTarget = !!coachTarget && (!coachPlan || (s.completed && offPlan));
+    const range =
+      coachPlan?.repsMax != null && coachPlan.repsMax > Number(coachPlan.reps || 0)
+        ? `${coachPlan.reps}–${coachPlan.repsMax}`
+        : '';
+    const role = coachPlan?.top
+      ? 'Top'
+      : coachPlan?.fromTop
+        ? `−${formatNumber(100 - coachPlan.fromTop.percent)} %`
+        : range;
 
     return (
       <div className="set-row-wrapper" style={{ position: 'relative' }}>
@@ -187,6 +208,15 @@ export const SwipeableSetRow = React.memo(
               >
                 {typeLabel}
               </button>
+              {role && (
+                <span
+                  className="set-role"
+                  data-range={role === range || undefined}
+                  title={role === range ? 'Repeticiones pautadas' : undefined}
+                >
+                  {role}
+                </span>
+              )}
               {prev !== '' && (
                 <span
                   style={{
@@ -219,7 +249,15 @@ export const SwipeableSetRow = React.memo(
               inputMode="decimal"
               aria-label={`${isCardio ? 'Distancia' : 'Peso'} de la serie ${i + 1}`}
               value={isCardio ? s.distance || '' : s.weight || ''}
-              placeholder={coachTarget ? undefined : prev === '' ? '0' : prev.split('×')[0]?.trim()}
+              placeholder={
+                coachTarget
+                  ? coachPlan && !coachPlan.weight
+                    ? lastWeight || 'kg'
+                    : undefined
+                  : prev === ''
+                    ? '0'
+                    : prev.split('×')[0]?.trim()
+              }
               onFocus={(e) => {
                 if (blurTimeoutRef.current) clearTimeout(blurTimeoutRef.current);
                 if (!s.completed) {
@@ -304,36 +342,17 @@ export const SwipeableSetRow = React.memo(
             />
 
             {showRpe && (
-              <div className="min-w-0">
-                <Select
-                  aria-label={`Método de esfuerzo de la serie ${i + 1}`}
-                  className="w-full text-xs"
-                  value={s.rir != null ? 'RIR' : 'RPE'}
-                  onChange={(e) =>
-                    updateSet(
-                      rowId,
-                      s.id,
-                      e.target.value === 'RIR'
-                        ? { rir: '', rpe: undefined }
-                        : { rpe: '', rir: undefined },
-                    )
-                  }
-                >
-                  <option>RPE</option>
-                  <option>RIR</option>
-                </Select>
-                <input
-                  inputMode="decimal"
-                  aria-label={`${effortKind} de la serie ${i + 1}${effortKind === 'RPE' ? ', del 1 al 10' : ', repeticiones que te quedaban'} (opcional)`}
-                  value={s.rir ?? s.rpe ?? ''}
-                  placeholder={
-                    coachPlan?.effort?.kind === effortKind ? String(coachPlan.effort.value) : ''
-                  }
-                  onFocus={(e) => e.currentTarget.select()}
-                  onChange={(e) => setEffort(e.target.value)}
-                  className={`set-input ${s.completed ? 'completed' : ''}`}
-                />
-              </div>
+              <input
+                inputMode="decimal"
+                aria-label={`${effortKind} de la serie ${i + 1}${effortKind === 'RPE' ? ', del 1 al 10' : ', repeticiones que te quedaban'} (opcional)`}
+                value={(effortKind === 'RIR' ? s.rir : s.rpe) ?? ''}
+                placeholder={
+                  coachPlan?.effort?.kind === effortKind ? String(coachPlan.effort.value) : ''
+                }
+                onFocus={(e) => e.currentTarget.select()}
+                onChange={(e) => setEffort(e.target.value)}
+                className={`set-input ${s.completed ? 'completed' : ''}`}
+              />
             )}
 
             <button
@@ -357,6 +376,10 @@ export const SwipeableSetRow = React.memo(
                 e.stopPropagation();
                 initAudioAndNotifications();
                 setActiveStepper?.(null);
+                // Load left to the athlete and the box untouched: ticking takes the suggested kilos,
+                // as they read in grey, so the set does not count as lifted with nothing.
+                if (!s.completed && coachPlan && !coachPlan.weight && !s.weight && lastWeight)
+                  updateSet(rowId, s.id, { weight: lastWeight.replace(',', '.') });
                 toggleSet(rowId, s.id);
                 if (!s.completed) {
                   haptics.success();

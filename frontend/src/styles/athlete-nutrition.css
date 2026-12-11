@@ -71,7 +71,7 @@
   border-color: transparent;
   background: transparent;
   font-family: var(--font-display);
-  font-size: 1.05rem;
+  font-size: var(--fs-title);
   font-weight: 400;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -93,14 +93,14 @@
   gap: 8px;
 }
 .day-totals-pct {
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   font-weight: 700;
   color: var(--text-secondary);
 }
 .day-totals-coach {
   margin: 4px 0 0;
   text-align: center;
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .day-totals-kcal {
@@ -130,7 +130,7 @@
 }
 .day-totals-left {
   margin: 8px 0 0;
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .day-totals-left[data-over] {
@@ -173,18 +173,18 @@
   align-items: baseline;
 }
 .day-macro dt {
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   font-weight: 700;
   color: var(--text-primary);
 }
 .day-macro dd {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--fs-strong);
   font-weight: 700;
   color: var(--text-primary);
 }
 .day-macro dd span {
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   font-weight: 400;
   color: var(--text-muted);
 }
@@ -228,7 +228,7 @@
   margin: 8px 0 0;
   padding: 0;
   list-style: none;
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .day-split-keys li::before {
@@ -270,11 +270,11 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .day-macro dt {
-    font-size: 0.72rem;
+    font-size: var(--fs-micro);
     color: var(--text-secondary);
   }
   .day-macro dd {
-    font-size: 0.85rem;
+    font-size: var(--fs-body);
   }
   .day-split {
     margin-top: 14px;
@@ -284,7 +284,7 @@
 
 .day-split .panel-note {
   margin: 0;
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   color: var(--text-muted);
 }
 

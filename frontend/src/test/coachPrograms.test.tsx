@@ -37,6 +37,7 @@ vi.mock('../lib/workout/catalog-query', () => ({
   }),
 }));
 vi.mock('../lib/workout/api', () => ({
+  useWorkoutPreferences: () => ({ data: undefined }),
   useCustomExercises: () => ({
     data: [
       {

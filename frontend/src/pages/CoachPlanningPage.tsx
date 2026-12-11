@@ -5,6 +5,7 @@ import { ArrowRight, Copy, Plus, Search, Star, Tag, Trash2, X } from 'lucide-rea
 import toast from 'react-hot-toast';
 import { CoachPageHeader, CoachWorkspace } from '../components/coach/CoachWorkspace';
 import { apiErrorMessage, personName, useCoachClients } from '../lib/coach/api';
+import { ClientAvatar } from '../components/coach/ClientAvatar';
 import {
   useCoachPrograms,
   useDeleteProgram,
@@ -161,7 +162,8 @@ function ApplyDialog({ applying, onClose }: { applying: Applying; onClose: () =>
                   )
                 }
               >
-                {personName(c.client)}
+                <ClientAvatar client={c.client} />
+                <span className="min-w-0 flex-1 text-left">{personName(c.client)}</span>
                 <ArrowRight size={16} aria-hidden />
               </button>
             </li>

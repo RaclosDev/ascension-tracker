@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
-import { normalizeString } from '@/lib/workout/format';
-import { MUSCLE_LABEL, type Exercise, type MuscleGroup, type Equipment } from '@/lib/workout/types';
+import { type Exercise, type MuscleGroup, type Equipment } from '@/lib/workout/types';
+import { searchExercises } from '@/lib/workout/exerciseSearch';
 import { BASE_EXERCISES, EXERCISE_CATALOG } from '@/lib/workout/exercises';
 
 export type ExerciseTabFilter = 'basicos' | 'todos' | 'custom' | 'variantes';
@@ -60,45 +60,20 @@ export function useExerciseFilters({
   const sourceList = useMemo(() => {
     if (filter === 'custom') return customExercises;
     if (filter === 'basicos') return BASE_EXERCISES;
-    return EXERCISE_CATALOG;
+    // "Todos": the basics plus the catalogue (its rare entries stay out until searched).
+    return [...BASE_EXERCISES, ...EXERCISE_CATALOG];
   }, [filter, customExercises]);
 
   // Filtrado compuesto y ordenación por última fecha de uso
   const filteredExercises = useMemo(() => {
-    const normalizedQuery = normalizeString(query.trim());
-    const queryWords = normalizedQuery ? normalizedQuery.split(/\s+/) : [];
-
-    return sourceList
+    const candidates = sourceList
       .filter((ex) => !hiddenEquipments.includes(ex.equipment))
-      .filter((ex) => {
-        if (queryWords.length === 0) return true;
-        const targetName = normalizeString(aliases[ex.id] || ex.name);
-        const originalName = normalizeString(ex.name);
-        const muscleName = normalizeString(
-          MUSCLE_LABEL[ex.muscle as keyof typeof MUSCLE_LABEL] || '',
-        );
-        const equipName = normalizeString(ex.equipment);
-        const tagsName = normalizeString((ex.tags || []).join(' '));
-
-        return queryWords.every(
-          (w) =>
-            targetName.includes(w) ||
-            originalName.includes(w) ||
-            muscleName.includes(w) ||
-            equipName.includes(w) ||
-            tagsName.includes(w),
-        );
-      })
       .filter((ex) => filterMuscle === 'ALL' || ex.muscle === filterMuscle)
-      .filter((ex) => filterEquip === 'ALL' || ex.equipment === filterEquip)
-      .sort((a, b) => {
-        const aTime = lastUsedMap.get(a.id) || 0;
-        const bTime = lastUsedMap.get(b.id) || 0;
-        if (aTime !== bTime) {
-          return bTime - aTime;
-        }
-        return 0;
-      });
+      .filter((ex) => filterEquip === 'ALL' || ex.equipment === filterEquip);
+    return searchExercises(candidates, query, {
+      aliases,
+      tieBreak: (a, b) => (lastUsedMap.get(b.id) || 0) - (lastUsedMap.get(a.id) || 0),
+    });
   }, [sourceList, hiddenEquipments, query, aliases, filterMuscle, filterEquip, lastUsedMap]);
 
   return {

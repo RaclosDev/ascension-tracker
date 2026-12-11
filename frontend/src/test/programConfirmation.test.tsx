@@ -17,7 +17,10 @@ import { chooseOption } from './selectMenu';
 vi.mock('../context/AuthContext', () => ({
   useAuth: () => ({ user: { email: 'coach@confirm.test' } }),
 }));
-vi.mock('../lib/workout/api', () => ({ useCustomExercises: () => ({ data: [] }) }));
+vi.mock('../lib/workout/api', () => ({
+  useCustomExercises: () => ({ data: [] }),
+  useWorkoutPreferences: () => ({ data: undefined }),
+}));
 vi.mock('../lib/workout/catalog-query', () => ({ useExerciseCatalog: () => ({ data: [] }) }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 

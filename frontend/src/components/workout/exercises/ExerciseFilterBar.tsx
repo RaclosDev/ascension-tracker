@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Search } from 'lucide-react';
 import { EQUIPMENT_OPTIONS, MUSCLE_OPTIONS } from '@/lib/workout/equipmentOptions';
 import type { Equipment, MuscleGroup } from '@/lib/workout/types';
@@ -14,6 +15,8 @@ export interface ExerciseFilterBarProps {
   filterEquip: Equipment | 'ALL';
   setFilterEquip: (e: Equipment | 'ALL') => void;
   hiddenEquipments?: string[];
+  /** Shown beside the search box where the tab row has no room for the view's action. */
+  searchAction?: ReactNode;
 }
 
 const TABS: readonly { id: ExerciseTabFilter; label: string }[] = [
@@ -33,6 +36,7 @@ export function ExerciseFilterBar({
   filterEquip,
   setFilterEquip,
   hiddenEquipments = [],
+  searchAction,
 }: ExerciseFilterBarProps) {
   return (
     <div className="ex-filters">
@@ -40,11 +44,7 @@ export function ExerciseFilterBar({
         <label htmlFor="exercise-search-input" className="sr-only">
           Buscar ejercicios
         </label>
-        <Search
-          size={16}
-          className="ex-search-icon"
-          aria-hidden="true"
-        />
+        <Search size={16} className="ex-search-icon" aria-hidden="true" />
         <input
           id="exercise-search-input"
           type="search"
@@ -54,6 +54,7 @@ export function ExerciseFilterBar({
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Buscar ejercicio"
         />
+        {searchAction}
       </div>
 
       <div className="ex-selects">

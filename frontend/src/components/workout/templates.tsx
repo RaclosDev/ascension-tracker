@@ -77,7 +77,18 @@ export default function TemplatesView() {
       ) : templates.length === 0 ? (
         <EmptyCard
           title="Sin plantillas"
-          body="Guarda un entreno como plantilla para reutilizarlo."
+          body="Crea una desde cero o guarda como plantilla un entreno al terminarlo."
+          action={
+            <span className="wk-inline-action">
+              <button
+                type="button"
+                onClick={() => startEmpty('Nueva Plantilla')}
+                className="btn btn-primary"
+              >
+                <Plus size={16} aria-hidden /> Nueva plantilla
+              </button>
+            </span>
+          }
         />
       ) : (
         <ul className="wk-tpl-grid">
@@ -121,6 +132,16 @@ export default function TemplatesView() {
               </li>
             );
           })}
+          {/* On a phone the tab row has no room for the action: it closes the list instead. */}
+          <li className="wk-inline-action">
+            <button
+              type="button"
+              onClick={() => startEmpty('Nueva Plantilla')}
+              className="wk-tpl-new"
+            >
+              <Plus size={16} aria-hidden /> Nueva plantilla
+            </button>
+          </li>
         </ul>
       )}
 

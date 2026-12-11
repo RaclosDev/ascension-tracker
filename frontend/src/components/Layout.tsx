@@ -1,5 +1,8 @@
 import { QueryErrorNotice } from './QueryErrorNotice';
 import { ThemeToggle } from './ThemeToggle';
+import { SkinToggle } from './SkinToggle';
+import { SidebarAttention } from './coach/SidebarAttention';
+import { useSkin } from '../utils/skin';
 import {
   useState,
   useCallback,
@@ -148,6 +151,7 @@ export default function Layout() {
   const needsOnboarding = !loadingConfig && !configError && settings === null;
   const isCoach = useCoachProfile().data?.coach === true;
   const clientTerm = useClientTerm(isCoach);
+  const skin = useSkin();
 
   useEffect(() => {
     if (isCoach && personalPaths.includes(location.pathname)) {
@@ -263,7 +267,7 @@ export default function Layout() {
         onClick={closeSidebar}
       />
 
-      <div className={`app-container${isCoachTourFrame() ? '' : ' has-rail'}`}>
+      <div className="app-container has-rail">
         {/* Barra lateral / Cajón deslizable (desktop) */}
         {/* Picking a section shuts the rail at once: it reopens when the pointer comes back. */}
         <aside
@@ -293,6 +297,7 @@ export default function Layout() {
                   data-tour-nav={item.path}
                   type="button"
                   className={`nav-item ${isActive ? 'active' : ''}`}
+                  title={item.label}
                   aria-current={isActive ? 'page' : undefined}
                   onMouseEnter={() => preloadRoute(item.path)}
                   onTouchStart={() => preloadRoute(item.path)}
@@ -318,6 +323,8 @@ export default function Layout() {
                 </button>
               );
             })}
+            <SkinToggle />
+            {isCoach && skin === 'mac' && <SidebarAttention />}
             <div className="sidebar-account">
               {isCoach && (
                 <button
@@ -577,6 +584,7 @@ export default function Layout() {
               );
             })}
           </ul>
+          <SkinToggle className="more-sheet-logout more-sheet-skin" />
           <button
             type="button"
             className="more-sheet-logout"

@@ -1,5 +1,6 @@
+import { useState, useSyncExternalStore, type HTMLAttributes } from 'react';
 import { useShowsTraining } from '@/lib/coach/terms';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useCoachFilters } from '../lib/coach/useCoachFilters';
 import {
   AlertTriangle,
@@ -34,11 +35,13 @@ import { useFormerClients } from '../lib/coach/api';
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
 import { ClientAvatar } from '../components/coach/ClientAvatar';
 import { RosterWeek } from '../components/coach/RosterWeek';
+import { RosterInspector } from '../components/coach/RosterInspector';
 import { useClientTerm } from '../lib/coach/terms';
 import { SegmentedControl } from '../components/ui/segmented-control';
 import '../styles/coach-roster.css';
 import { Select } from '@/components/ui/select';
 import { who } from '@/lib/coach/who';
+import { useSkin } from '@/utils/skin';
 import { WriteToClient } from '../components/coach/RosterWeek';
 
 interface Filter {
@@ -221,14 +224,58 @@ function Clients() {
             update('sentido', active && !reversed ? 'desc' : '');
           }}
         >
-          {label}
+          <span>{label}</span>
           <Arrow size={12} aria-hidden />
         </button>
       </th>
     );
   };
+  const navigate = useNavigate();
+  // The list that is walked with the keyboard and keeps one row picked is the desktop look's:
+  // the paper one stays a plain table, as it always was.
+  const desktopList = useSkin() === 'mac';
+  const roomForPanel = useWide();
   const weekView = params.get('vista') === 'semana';
+  const [selected, setSelected] = useState<string | null>(null);
+  const picked = visible.find((row) => row.link.linkId === selected) ?? visible[0];
   const term = useClientTerm();
+  /** One row is the list's stop for Tab; the arrows walk the rest and Enter opens the athlete. */
+  const listRow = (row: CoachRow): HTMLAttributes<HTMLTableRowElement> =>
+    ({
+      'data-selected': row === picked || undefined,
+      'aria-current': row === picked ? 'true' : undefined,
+      tabIndex: row === picked ? 0 : -1,
+      onClick: () => setSelected(row.link.linkId),
+      onFocus: (event) => {
+        if (event.target === event.currentTarget) setSelected(row.link.linkId);
+      },
+      onDoubleClick: (event) => {
+        if ((event.target as Element).closest('a, button') || window.getSelection()?.toString())
+          return;
+        navigate(href(row.link.linkId));
+      },
+      onKeyDown: (event) => {
+        if (event.target !== event.currentTarget) return;
+        if (event.key === 'Enter') {
+          navigate(href(row.link.linkId));
+          return;
+        }
+        const rows = event.currentTarget.parentElement?.children;
+        const next =
+          event.key === 'ArrowDown'
+            ? event.currentTarget.nextElementSibling
+            : event.key === 'ArrowUp'
+              ? event.currentTarget.previousElementSibling
+              : event.key === 'Home'
+                ? rows?.[0]
+                : event.key === 'End'
+                  ? rows?.[rows.length - 1]
+                  : null;
+        if (!(next instanceof HTMLElement)) return;
+        event.preventDefault();
+        next.focus();
+      },
+    }) as HTMLAttributes<HTMLTableRowElement>;
   const listQuery = params.toString();
   const href = (linkId: string, section?: string) =>
     `${clientHref(linkId, section)}${section ? '&' : '?'}lista=${encodeURIComponent(listQuery)}`;
@@ -280,8 +327,10 @@ function Clients() {
                       <button
                         type="button"
                         className="roster-tile"
+                        data-filter={value}
                         aria-pressed={on}
                         data-zero={n === 0 || undefined}
+                        title={caption}
                         disabled={!ready}
                         onClick={() => update('filtro', on ? '' : value)}
                       >
@@ -381,15 +430,17 @@ function Clients() {
             </p>
           ) : visible.length === 0 ? (
             // A small sentence that repeats what was looked for, not a headline.
-            <div className="card coach-empty-inline">
-              <p>
-                {search.trim()
-                  ? `Ningún ${who.one} coincide con «${search.trim()}»${filter !== ALL ? ' en este filtro' : ''}.`
-                  : `No hay ${who.many} en este filtro.`}
-              </p>
-              <button type="button" className="btn btn-secondary" onClick={clear}>
-                {search.trim() && filter === ALL ? 'Limpiar búsqueda' : 'Limpiar filtros'}
-              </button>
+            <div className="roster-split">
+              <div className="card coach-empty-inline">
+                <p>
+                  {search.trim()
+                    ? `Ningún ${who.one} coincide con «${search.trim()}»${filter !== ALL ? ' en este filtro' : ''}.`
+                    : `No hay ${who.many} en este filtro.`}
+                </p>
+                <button type="button" className="btn btn-secondary" onClick={clear}>
+                  {search.trim() && filter === ALL ? 'Limpiar búsqueda' : 'Limpiar filtros'}
+                </button>
+              </div>
             </div>
           ) : (
             <>
@@ -402,58 +453,67 @@ function Clients() {
                   ? `${rows.length} ${who.many}`
                   : `${visible.length} de ${rows.length} ${who.many}`}
               </p>
-              <div className="card coach-table-wrap coach-roster-wrap">
-                <table className="coach-table coach-roster-table">
-                  <caption className="sr-only">Seguimiento de {who.many}</caption>
-                  <thead>
-                    <tr>
-                      {column('name', `${who.One}`)}
-                      {showsTraining && column('week', 'Semana siguiente')}
-                      {column('activity', 'Último registro')}
-                      {column('weight', 'Peso · 3 sem.')}
-                      {column('checkin', 'Último seguimiento')}
-                      {column('priority', 'Siguiente paso')}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {visible.map((row) => (
-                      <tr key={row.link.linkId}>
-                        <td>
-                          <div className="coach-client-identity">
-                            <ClientAvatar client={row.link.client} />
-                            <Link className="coach-row-link" to={href(row.link.linkId)}>
-                              {personName(row.link.client)}
-                            </Link>
-                            <WriteToClient client={row.link} iconOnly />
-                          </div>
-                        </td>
-                        {showsTraining && (
-                          <td>
-                            <WeekStatus row={row} />
-                          </td>
-                        )}
-                        <td>
-                          <Link
-                            className="roster-register"
-                            to={registerHref(row.link.linkId)}
-                            aria-label={`Registro de ${personName(row.link.client)}: ${activityText(row.status?.lastActivity)}`}
-                          >
-                            {activityText(row.status?.lastActivity)}
-                          </Link>
-                        </td>
-                        <td>
-                          <WeightChange row={row} />
-                        </td>
-                        <td>
-                          <Checkin row={row} />
-                        </td>
-                        <td>
-                          <NextStep row={row} href={href} />
-                        </td>
+              <div className="roster-split">
+                <div className="card coach-table-wrap coach-roster-wrap">
+                  <table className="coach-table coach-roster-table">
+                    <caption className="sr-only">Seguimiento de {who.many}</caption>
+                    <thead>
+                      <tr>
+                        {column('name', `${who.One}`)}
+                        {showsTraining && column('week', 'Semana siguiente')}
+                        {column('activity', 'Último registro')}
+                        {column('weight', 'Peso · 3 sem.')}
+                        {column('checkin', 'Último seguimiento')}
+                        {column('priority', 'Siguiente paso')}
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {visible.map((row) => (
+                        <tr key={row.link.linkId} {...(desktopList ? listRow(row) : {})}>
+                          <td>
+                            <div className="coach-client-identity">
+                              <ClientAvatar client={row.link.client} />
+                              <Link
+                                className="coach-row-link"
+                                to={href(row.link.linkId)}
+                                title={personName(row.link.client)}
+                              >
+                                {personName(row.link.client)}
+                              </Link>
+                              <WriteToClient client={row.link} iconOnly />
+                            </div>
+                          </td>
+                          {showsTraining && (
+                            <td>
+                              <WeekStatus row={row} />
+                            </td>
+                          )}
+                          <td>
+                            <Link
+                              className="roster-register"
+                              to={registerHref(row.link.linkId)}
+                              aria-label={`Registro de ${personName(row.link.client)}: ${activityText(row.status?.lastActivity)}`}
+                            >
+                              {activityText(row.status?.lastActivity)}
+                            </Link>
+                          </td>
+                          <td>
+                            <WeightChange row={row} />
+                          </td>
+                          <td>
+                            <Checkin row={row} />
+                          </td>
+                          <td>
+                            <NextStep row={row} href={href} />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {picked && desktopList && roomForPanel && (
+                  <RosterInspector key={picked.link.linkId} row={picked} href={href} />
+                )}
               </div>
               <ul className="card coach-cards coach-roster-cards">
                 {visible.map((row) => (
@@ -487,6 +547,20 @@ function Clients() {
   );
 }
 
+const WIDE = '(min-width: 1500px)';
+/** Whether the window has room for the panel beside the list. */
+function useWide() {
+  return useSyncExternalStore(
+    (onChange) => {
+      const query = window.matchMedia?.(WIDE);
+      query?.addEventListener('change', onChange);
+      return () => query?.removeEventListener('change', onChange);
+    },
+    () => window.matchMedia?.(WIDE).matches ?? false,
+    () => false,
+  );
+}
+
 /** Who the coach worked with before: folded to one line, so the roster keeps its rows. */
 function FormerClients() {
   const former = useFormerClients();
@@ -507,6 +581,7 @@ function FormerClients() {
       <ul>
         {former.data.map((f) => (
           <li key={f.linkId}>
+            <ClientAvatar client={f.client} />
             <strong>{f.client.name || f.client.email}</strong>
             <span>
               {day(f.since)} – {day(f.endedAt)}

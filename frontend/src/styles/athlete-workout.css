@@ -23,7 +23,7 @@
   gap: 6px;
   min-height: 44px;
   padding: 0 14px;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   white-space: nowrap;
 }
 @media (min-width: 1025px) {
@@ -52,7 +52,7 @@
     min-width: 0;
     padding-inline: 4px;
     /* Four labels and the square in a phone's width: a touch tighter so none meets its border. */
-    font-size: 0.85rem;
+    font-size: var(--fs-body);
     letter-spacing: 0.02em;
   }
   .workout-tab-action .tab-action-label {
@@ -85,7 +85,7 @@
 }
 .wk-eyebrow {
   margin: 0;
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -101,14 +101,14 @@
 }
 .wk-count span {
   margin-left: 8px;
-  font-size: 1.2rem;
+  font-size: var(--fs-title);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--text-secondary);
 }
 .wk-compare {
   margin: 8px 0 0;
-  font-size: 0.82rem;
+  font-size: var(--fs-body);
   color: var(--text-secondary);
 }
 .wk-days {
@@ -125,7 +125,7 @@
   aspect-ratio: 1;
   border: 1px solid var(--border-subtle);
   border-radius: 8px;
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   font-weight: 700;
   color: var(--text-muted);
 }
@@ -175,7 +175,7 @@
   border-left: 1px solid var(--border-subtle);
 }
 .wk-stats dt {
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   color: var(--text-muted);
 }
 .wk-stats dd {
@@ -286,14 +286,14 @@
 .wk-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.05rem;
+  font-size: var(--fs-title);
   font-weight: 400;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--text-primary);
 }
 .wk-note {
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   color: var(--text-muted);
 }
 .wk-link {
@@ -306,7 +306,7 @@
   border: 0;
   border-radius: 6px;
   background: none;
-  font-size: 0.82rem;
+  font-size: var(--fs-body);
   font-weight: 700;
   color: var(--accent-primary);
   cursor: pointer;
@@ -317,7 +317,7 @@
 .wk-empty {
   margin: 0;
   padding: 24px 0;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   text-align: center;
   color: var(--text-secondary);
 }
@@ -357,7 +357,7 @@
   outline-offset: -2px;
 }
 .wk-recent-when {
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   font-weight: 700;
   color: var(--text-muted);
 }
@@ -369,14 +369,14 @@
 }
 .wk-recent-name strong,
 .wk-recent-figs strong {
-  font-size: 0.9rem;
+  font-size: var(--fs-strong);
   font-weight: 700;
   color: var(--text-primary);
 }
 .wk-recent-name small,
 .wk-recent-figs small {
   overflow: hidden;
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   white-space: nowrap;
   text-overflow: ellipsis;
   color: var(--text-secondary);
@@ -414,7 +414,7 @@
     border-left: 0;
   }
   .wk-stats dt {
-    font-size: 0.8rem;
+    font-size: var(--fs-meta);
   }
   .wk-stats dd {
     font-size: 1.9rem;
@@ -462,7 +462,7 @@
 }
 .wk-main .card h3 {
   font-family: var(--font-display);
-  font-size: 1.05rem;
+  font-size: var(--fs-title);
   font-weight: 400;
   letter-spacing: 0.04em;
   text-transform: uppercase;

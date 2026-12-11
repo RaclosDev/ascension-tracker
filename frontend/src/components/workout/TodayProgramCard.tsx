@@ -1,17 +1,183 @@
 import { programTitle } from '../../lib/coach/programTitle';
 import { confirmAction } from '../../lib/confirmation';
 import toast from 'react-hot-toast';
-import { CalendarCheck, Check, Play } from 'lucide-react';
+import { Fragment, useState } from 'react';
+import { createPortal } from 'react-dom';
+import '@/styles/workout-sheets.css';
+import { Check, ChevronRight, Play, X } from 'lucide-react';
 import { apiErrorMessage, formatCoachDate } from '@/lib/coach/api';
 import { WEEKDAY_LABELS } from '@/lib/coach/weekdays';
 import { toPrescribedDay, useLeaveProgram, useTodayPlans, type TodayPlan } from '@/lib/coach/today';
 import { useWorkoutStore } from '@/lib/workout/store';
-import { PrescriptionSummary } from '../coach/PrescriptionSummary';
+import { rowsOf } from '@/lib/coach/prescription';
+import { formatNumber } from '@/utils/formatNumber';
+import type { ProgramExercise } from '@/lib/coach/coachPrograms';
+
+const SHOWN = 4;
+
+/** The kilos of each working set: a back-off is its share of the top set, rounded like the session. */
+function workingSets(exercise: ProgramExercise) {
+  const rows = rowsOf(exercise).filter((row) => row.kind !== 'WARMUP');
+  const kilos = (row: (typeof rows)[number]): number | null => {
+    const load = row.load;
+    if (!load) return null;
+    if (load.mode === 'KG') return load.amount;
+    if (load.mode === 'PERCENT_TOP') {
+      const top = rows.find((other) => other.kind === 'TOP');
+      const topKg = top ? kilos(top) : null;
+      const step = load.increment ?? 2.5;
+      return topKg == null ? null : Math.round((topKg * load.amount) / 100 / step) * step;
+    }
+    return load.resolvedKg ?? null;
+  };
+  return rows.map((row) => ({ ...row, kg: kilos(row) }));
+}
+
+const n = (value: number) => formatNumber(value, 2);
+
+/**
+ * An exercise as a lifter writes it, in two short lines: the work, then what changes in it.
+ *   «Top 97,5 kg × 3 @8» · «+ 3 series de 5 con 85 kg · pausa 1 s»
+ *   «4 series de 4 · 100 kg @7–7,5» · «La última sube a 105 kg @8»
+ *   «3 series de 8–10 · hasta 77,5 kg · RIR 1–2» · «Y una última de 12–15 con 60 kg · RIR 1»
+ *   «3 series de 10–12 @8–9» · «Carga a tu elección»
+ * RPE goes as «@8», the lifter's notation; RIR as itself.
+ */
+function dose(exercise: ProgramExercise): { main: string; extra: string } {
+  const sets = workingSets(exercise);
+  type Set = (typeof sets)[number];
+  const repsOf = (set: Set) =>
+    set.reps == null
+      ? ''
+      : `${set.reps}${set.repsMax && set.repsMax > set.reps ? `–${set.repsMax}` : ''}`;
+  const span = (values: number[], digits = 1) =>
+    Math.min(...values) === Math.max(...values)
+      ? formatNumber(values[0], digits)
+      : `${formatNumber(Math.min(...values), digits)}–${formatNumber(Math.max(...values), digits)}`;
+  const series = (count: number, reps: string) =>
+    `${count} ${count === 1 ? 'serie' : 'series'}${reps ? ` de ${reps}` : ''}`;
+  const effort = (group: Set[]) => {
+    const rpe = group.flatMap((set) => (set.rpe == null ? [] : [set.rpe]));
+    const rir = group.flatMap((set) => (set.rir == null ? [] : [set.rir]));
+    return rpe.length ? ` @${span(rpe)}` : rir.length ? ` · RIR ${span(rir)}` : '';
+  };
+  const loadsOf = (group: Set[]) => group.flatMap((set) => (set.kg == null ? [] : [set.kg]));
+  // A pause the coach wrote in the notes changes the weight a lifter moves: it shows here too.
+  const pause = exercise.notes?.match(/pausa de (\d+(?:[,.]\d+)?) ?s/i);
+  // It goes with the work, not the back-offs: the coach asks for it on every set.
+  const result = (main: string, extra = '') => ({
+    main: pause ? `${main} · pausa ${pause[1]} s` : main,
+    extra,
+  });
+
+  // A top set and its back-offs: the heavy one leads with its kilos and effort.
+  const top = sets.find((set) => set.kind === 'TOP');
+  const back = sets.filter((set) => set.kind === 'BACKOFF');
+  if (top && back.length) {
+    const backLoads = loadsOf(back);
+    return result(
+      `Top ${top.kg != null ? `${n(top.kg)} kg × ` : '× '}${repsOf(top)}${top.rpe != null ? ` @${formatNumber(top.rpe, 1)}` : ''}`,
+      `+ ${series(back.length, repsOf(back[0]))}${backLoads.length ? ` con ${span(backLoads, 2)} kg` : ''}`,
+    );
+  }
+
+  // The last set apart: heavier or lighter on the same reps, or a different set to finish.
+  if (sets.length >= 3) {
+    const others = sets.slice(0, -1);
+    const last = sets[sets.length - 1];
+    const otherReps = spanReps(others);
+    const otherLoads = loadsOf(others);
+    const sameReps = new Set(others.map(repsOf)).size === 1 && repsOf(last) === repsOf(others[0]);
+    const evenLoad = otherLoads.length === others.length && new Set(otherLoads).size === 1;
+    if (sameReps && evenLoad && last.kg != null && last.kg !== otherLoads[0])
+      return result(
+        `${series(sets.length, otherReps)} · ${n(otherLoads[0])} kg${effort(others)}`,
+        `La última ${last.kg > otherLoads[0] ? 'sube' : 'baja'} a ${n(last.kg)} kg${effort([last])}`,
+      );
+    const lastLow = last.reps ?? 0;
+    const [low, high] = otherReps.split('–').map(Number);
+    const outside =
+      last.reps != null && (lastLow > (high || low) || (last.repsMax ?? lastLow) < low);
+    if (outside && otherReps)
+      return result(
+        `${series(others.length, otherReps)}${loadLine(otherLoads)}${effort(others)}`,
+        `Y una última de ${repsOf(last)}${last.kg != null ? ` con ${n(last.kg)} kg` : ''}${effort([last])}`,
+      );
+  }
+
+  const loads = loadsOf(sets);
+  const reps = new Set(sets.map(repsOf)).size === 1 ? repsOf(sets[0]) : spanReps(sets);
+  if (!loads.length)
+    return result(`${series(sets.length, reps)}${effort(sets)}`, 'Carga a tu elección');
+  return result(`${series(sets.length, reps)}${loadLine(loads)}${effort(sets)}`);
+}
+
+/** « · 85 kg» when every set weighs the same, « · hasta 77,5 kg» when they climb. */
+function loadLine(loads: number[]) {
+  if (!loads.length) return '';
+  return new Set(loads).size === 1
+    ? ` · ${n(loads[0])} kg`
+    : ` · hasta ${n(Math.max(...loads))} kg`;
+}
+
+/**
+ * A line breaks only between its pieces: «RIR 1–2» never lands alone on a narrow phone, and the
+ * «·» travels with the piece that follows it.
+ */
+function Pieces({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(' · ').map((piece, i) => (
+        <Fragment key={i}>
+          {i > 0 && ' '}
+          <span className="whitespace-nowrap">
+            {i > 0 && '· '}
+            {piece}
+          </span>
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
+/** «8–15» from sets of 10, 8–10 and 12–15. */
+function spanReps(sets: { reps: number | null; repsMax?: number | null }[]) {
+  const low = Math.min(...sets.flatMap((set) => (set.reps == null ? [] : [set.reps])));
+  const high = Math.max(
+    ...sets.flatMap((set) => (set.reps == null ? [] : [set.repsMax ?? set.reps])),
+  );
+  return Number.isFinite(low) ? (low === high ? String(low) : `${low}–${high}`) : '';
+}
+
+/** «5 ejercicios · 17 series · unos 80 min»: the size of the day before opening it. */
+function dayStats(exercises: ProgramExercise[]) {
+  let sets = 0;
+  let seconds = 0;
+  for (const exercise of exercises) {
+    const rows = rowsOf(exercise);
+    sets += rows.filter((row) => row.kind !== 'WARMUP').length;
+    // About 40 s under the bar per set, plus the rest the coach set (90 s when none).
+    seconds += rows.length * (40 + (exercise.restSeconds ?? 90));
+  }
+  const minutes = Math.max(5, Math.round(seconds / 300) * 5);
+  return [
+    `${exercises.length} ${exercises.length === 1 ? 'ejercicio' : 'ejercicios'}`,
+    `${sets} ${sets === 1 ? 'serie' : 'series'}`,
+    `unos ${minutes} min`,
+  ].join(' · ');
+}
 
 const PHASE_ORDER = { ACTIVE: 0, UPCOMING: 1, FINISHED: 2 };
 const PHASE_LABEL = { ACTIVE: 'Hoy', UPCOMING: 'Próximamente', FINISHED: 'Completado' };
 
-export function TodayProgramCard({ exerciseName }: { exerciseName: (id: string) => string }) {
+export function TodayProgramCard({
+  exerciseName,
+  showStart = true,
+}: {
+  exerciseName: (id: string) => string;
+  /** Off when the screen already has the start button elsewhere (the week's summary above). */
+  showStart?: boolean;
+}) {
   const plans = useTodayPlans();
   if (!plans.data?.length) return null;
   // Nearest first; of the weeks still to come only the next one gets a card, the rest a count.
@@ -20,16 +186,19 @@ export function TodayProgramCard({ exerciseName }: { exerciseName: (id: string) 
   );
   const upcoming = sorted.filter((plan) => plan.phase === 'UPCOMING');
   const later = upcoming.length - 1;
+  // With a week running, the next one waits its turn: it gets its card only when nothing is on.
+  const lead = sorted.find((plan) => plan.phase === 'ACTIVE');
   return (
     <section aria-label="Hoy" className="flex flex-col gap-3" style={{ marginBottom: '1.5rem' }}>
       {sorted
-        .filter((plan) => plan.phase !== 'UPCOMING' || plan === upcoming[0])
+        .filter((plan) => plan.phase !== 'UPCOMING' || (!lead && plan === upcoming[0]))
         .map((plan) => (
           <PlanCard
             key={plan.assignmentId}
             plan={plan}
-            running={sorted.some((other) => other.phase === 'ACTIVE')}
+            running={!!lead}
             more={plan === upcoming[0] ? later : 0}
+            showStart={showStart}
             exerciseName={exerciseName}
           />
         ))}
@@ -41,6 +210,7 @@ function PlanCard({
   plan,
   running,
   more,
+  showStart,
   exerciseName,
 }: {
   plan: TodayPlan;
@@ -48,9 +218,12 @@ function PlanCard({
   running: boolean;
   /** Weeks prepared after this one: said at the foot of the card, not loose under it. */
   more: number;
+  showStart: boolean;
   exerciseName: (id: string) => string;
 }) {
   const startFromProgramDay = useWorkoutStore((s) => s.startFromProgramDay);
+  const [otherOpen, setOtherOpen] = useState(false);
+  const [allShown, setAllShown] = useState(false);
   const leave = useLeaveProgram();
   const byCoach = plan.coachName ? ` · de ${plan.coachName}` : '';
 
@@ -79,7 +252,7 @@ function PlanCard({
   );
 
   return (
-    <article className="card flex flex-col gap-3">
+    <article className="card today-program flex flex-col gap-3">
       <header className="flex items-start justify-between gap-3">
         {/* The day leads, weekday and session in one title; the block and its coach follow in grey,
             in plain case, so the line stays short. «Hoy» would say the title twice. */}
@@ -92,10 +265,15 @@ function PlanCard({
             </h2>
           )}
           {plan.phase === 'ACTIVE' && plan.day && (
-            <h2 className="text-lg font-bold text-white truncate">
-              {plan.dayIndex != null && `${WEEKDAY_LABELS[plan.dayIndex - 1]} · `}
-              {plan.day.name}
-            </h2>
+            <>
+              <p className="today-program-eyebrow">
+                Hoy
+                {plan.dayIndex != null && ` · ${WEEKDAY_LABELS[plan.dayIndex - 1].toLowerCase()}`}
+              </p>
+              <h2 className="today-program-title text-lg font-bold text-white truncate">
+                {plan.day.name}
+              </h2>
+            </>
           )}
           <p className="text-sm m-0" style={{ color: 'var(--text-secondary)' }}>
             {/* Today and the next week are titled already; only a finished block needs saying so. */}
@@ -139,21 +317,36 @@ function PlanCard({
 
       {plan.phase === 'ACTIVE' && plan.day && (
         <>
-          {plan.day.notes && <p className="text-sm text-white">{plan.day.notes}</p>}
-          <ol className="flex flex-col gap-1">
-            {plan.day.exercises.map((e, i) => {
-              return (
-                <li key={i} className="text-sm">
-                  <span className="text-white font-semibold">
-                    {e.exerciseName ?? exerciseName(e.exerciseId)}
-                  </span>{' '}
-                  <div style={{ color: 'var(--text-secondary)' }}>
-                    <PrescriptionSummary exercise={e} />
-                  </div>
-                </li>
-              );
-            })}
+          <p className="today-program-stats tabular-nums">{dayStats(plan.day.exercises)}</p>
+          {plan.day.notes && <p className="today-program-note">{plan.day.notes}</p>}
+          {/* One line per exercise, its name and how many sets: the full dose is in the session. */}
+          <ol className="today-program-list flex flex-col gap-1">
+            {plan.day.exercises.slice(0, allShown ? undefined : SHOWN).map((e, i) => (
+              <li key={i} className="text-sm">
+                <span className="today-program-name">
+                  {e.exerciseName ?? exerciseName(e.exerciseId)}
+                </span>
+                <span className="today-program-dose tabular-nums">
+                  <Pieces text={dose(e).main} />
+                </span>
+                {dose(e).extra && (
+                  <span className="today-program-extra tabular-nums">
+                    <Pieces text={dose(e).extra} />
+                  </span>
+                )}
+              </li>
+            ))}
           </ol>
+          {plan.day.exercises.length > SHOWN && (
+            <button
+              type="button"
+              className="today-program-more"
+              aria-expanded={allShown}
+              onClick={() => setAllShown((v) => !v)}
+            >
+              {allShown ? 'Ver menos' : `Ver los ${plan.day.exercises.length}`}
+            </button>
+          )}
           {plan.completedWorkoutId ? (
             <p
               className="flex items-center gap-2 text-sm"
@@ -162,48 +355,102 @@ function PlanCard({
               <Check size={16} aria-hidden /> Ya has registrado el entreno de hoy.
             </p>
           ) : (
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => startFromProgramDay(toPrescribedDay(plan.day!))}
-            >
-              <Play size={16} aria-hidden /> Empezar entreno pautado
-            </button>
+            showStart && (
+              <button
+                type="button"
+                className="btn btn-primary today-program-start"
+                onClick={() => startFromProgramDay(toPrescribedDay(plan.day!))}
+              >
+                <Play size={16} aria-hidden /> Empezar entreno pautado
+              </button>
+            )
           )}
         </>
       )}
 
       {plan.phase === 'ACTIVE' && plan.otherDays.length > 0 && (
-        <details>
-          <summary className="text-sm cursor-pointer" style={{ color: 'var(--text-secondary)' }}>
-            Hacer otro día de esta semana
-          </summary>
-          <ul className="flex flex-col gap-2 mt-2">
-            {plan.otherDays.map((day) => {
-              const label = `${day.name} (${WEEKDAY_LABELS[day.dayIndex - 1].toLowerCase()})`;
-              return (
-                <li key={day.id}>
-                  <button
-                    type="button"
-                    className="btn btn-secondary w-full justify-start"
-                    aria-label={`Empezar ${label}`}
-                    onClick={() => startFromProgramDay(toPrescribedDay(day))}
-                  >
-                    <Play size={16} aria-hidden /> {label}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </details>
+        <button type="button" className="today-program-row" onClick={() => setOtherOpen(true)}>
+          <span>Hacer otro día de esta semana</span>
+          <ChevronRight size={18} aria-hidden />
+        </button>
       )}
-
-      {plan.phase === 'ACTIVE' && plan.day && (
-        <div className="flex items-center gap-2 text-xs" style={{ color: 'var(--text-secondary)' }}>
-          <CalendarCheck size={14} aria-hidden />
-          <span>Si cambias ejercicios o series, quedará como «pautado modificado».</span>
-        </div>
-      )}
+      {otherOpen &&
+        createPortal(
+          <>
+            <div
+              className="workout-sheet-overlay"
+              aria-hidden="true"
+              onClick={() => setOtherOpen(false)}
+            />
+            <div
+              className="workout-sheet ws"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby={`other-${plan.assignmentId}`}
+              onKeyDown={(e) => e.key === 'Escape' && setOtherOpen(false)}
+            >
+              <div className="workout-sheet-handle" />
+              <header className="workout-sheet-header ws-head">
+                <div>
+                  <p className="ws-eyebrow">{programTitle(plan.programName)}</p>
+                  <h2 id={`other-${plan.assignmentId}`} className="workout-sheet-title">
+                    Otro día de esta semana
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  className="workout-sheet-close"
+                  onClick={() => setOtherOpen(false)}
+                  aria-label="Cerrar"
+                  autoFocus
+                >
+                  <X size={20} />
+                </button>
+              </header>
+              <div className="workout-sheet-body">
+                <ul className="ws-list">
+                  {plan.otherDays.map((day) => {
+                    const weekday = WEEKDAY_LABELS[day.dayIndex - 1];
+                    const label = `${day.name} (${weekday.toLowerCase()})`;
+                    return (
+                      <li key={day.id}>
+                        <button
+                          type="button"
+                          className="ws-row"
+                          aria-label={`Empezar ${label}`}
+                          onClick={() => {
+                            setOtherOpen(false);
+                            startFromProgramDay(toPrescribedDay(day));
+                          }}
+                        >
+                          <span className="ws-when">{weekday.slice(0, 3)}</span>
+                          <span className="ws-main">
+                            <span className="ws-name">{day.name}</span>
+                            <span className="ws-detail">
+                              {day.exercises
+                                .slice(0, 3)
+                                .map((e) => e.exerciseName ?? exerciseName(e.exerciseId))
+                                .join(' · ')}
+                              {day.exercises.length > 3 ? ` +${day.exercises.length - 3}` : ''}
+                            </span>
+                          </span>
+                          <span className="ws-aside">
+                            <span className="ws-figure">{day.exercises.length}</span>
+                            <span className="ws-note">
+                              {day.exercises.length === 1 ? 'ejercicio' : 'ejercicios'}
+                            </span>
+                          </span>
+                          <Play size={16} className="ws-go" aria-hidden />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            </div>
+          </>,
+          document.body,
+        )}
     </article>
   );
 }

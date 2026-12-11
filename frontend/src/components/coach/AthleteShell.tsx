@@ -1,19 +1,30 @@
 import { WriteToClient } from './RosterWeek';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import { useClientTerm, useShowsTraining } from '../../lib/coach/terms';
 import { useScrollEdges } from '../../hooks/use-scroll-edges';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
+  ChevronLeft,
   CalendarClock,
   ChevronRight,
   Dumbbell,
   MessageSquareText,
+  PanelRight,
   Pause,
+  Pin,
   Play,
   Settings,
   TrendingUp,
   Utensils,
+  X,
 } from 'lucide-react';
 import { personName, type CoachClient } from '../../lib/coach/api';
 import { useClientStatus } from '../../lib/coach/clientStatus';
@@ -37,6 +48,7 @@ import '../../styles/coach-student.css';
 import '../../styles/coach-athlete.css';
 import '../../styles/coach-primitives.css';
 import { who } from '@/lib/coach/who';
+import { useSkin } from '../../utils/skin';
 
 const RECORD_ROUTES = ['registro', 'entrenos', 'comidas', 'pasos', 'peso'];
 /** Pages reached from inside Progreso light up its entry. */
@@ -44,6 +56,22 @@ const PROGRESS_VIEWS = ['registro', 'peso', 'pasos'];
 
 /** Links between the athlete's views. Only the roster filters and the origin travel with them. */
 const FILE_KEY = 'ascension_athlete_file';
+/** Whether the file panel stays open beside the work, on windows with room for it. */
+const PANEL_KEY = 'ascension_athlete_panel';
+const ROOMY = '(min-width: 1720px)';
+
+/** Whether the window is at least as wide as a media query asks. */
+function useMedia(query: string) {
+  return useSyncExternalStore(
+    (onChange) => {
+      const list = window.matchMedia?.(query);
+      list?.addEventListener('change', onChange);
+      return () => list?.removeEventListener('change', onChange);
+    },
+    () => window.matchMedia?.(query).matches ?? false,
+    () => false,
+  );
+}
 
 export function useAthleteLinks(linkId: string) {
   const [params] = useSearchParams();
@@ -82,7 +110,16 @@ export function useAthleteLinks(linkId: string) {
  * Pausing follow-ups was five clicks deep in the athlete's settings: here it is one, beside the date,
  * with what it does said in the confirmation.
  */
-function PauseToggle({ linkId, schedule }: { linkId: string; schedule: ReviewSchedule }) {
+function PauseToggle({
+  linkId,
+  schedule,
+  short,
+}: {
+  linkId: string;
+  schedule: ReviewSchedule;
+  /** Where the heading above already says it is the follow-up. */
+  short?: boolean;
+}) {
   const save = useSaveSchedule(linkId);
   const paused = schedule.paused;
   return (
@@ -112,7 +149,7 @@ function PauseToggle({ linkId, schedule }: { linkId: string; schedule: ReviewSch
       }}
     >
       {paused ? <Play size={12} aria-hidden /> : <Pause size={12} aria-hidden />}
-      {paused ? 'Reanudar' : 'Pausar seguimiento'}
+      {paused ? 'Reanudar' : short ? 'Pausar' : 'Pausar seguimiento'}
     </button>
   );
 }
@@ -226,12 +263,35 @@ export function AthleteShell({
     title: followup.schedule.paused
       ? undefined
       : `Próximo seguimiento: ${nextReviewLabel(followup)}`,
+    day: REVIEW_DAYS[followup.schedule.day - 1].replace(/o$/, 'os'),
+    next: followup.schedule.paused ? 'En pausa' : `El próximo, ${nextReviewCountdown(followup)}`,
   };
   const goBack = back ?? links.back;
   const details = useAthleteDetails();
   const hasContext = !!(setup?.goal || (trains && setup?.equipment));
   // Desktop rail: goal, equipment and note fold away so the menu sits right under the name.
   const [fileOpen, setFileOpen] = useState(() => localStorage.getItem(FILE_KEY) === '1');
+  // The look with a file panel: docked and remembered where there is room, floating and closed elsewhere.
+  const desk = useMedia('(min-width: 1024px)');
+  const panelLook = useSkin() === 'mac' && desk;
+  const roomy = useMedia(ROOMY);
+  const [docked, setDocked] = useState(() => localStorage.getItem(PANEL_KEY) !== '0');
+  const [floating, setFloating] = useState(false);
+  const panelOpen = roomy ? docked : floating;
+  const panelToggle = useRef<HTMLButtonElement>(null);
+  const setPanel = (open: boolean) => {
+    if (roomy) {
+      localStorage.setItem(PANEL_KEY, open ? '1' : '0');
+      setDocked(open);
+    } else setFloating(open);
+    if (!open) panelToggle.current?.focus();
+  };
+  const panelClose = useRef<HTMLButtonElement>(null);
+  // A floating panel covers the work, so the keyboard moves into it and Escape closes it.
+  useEffect(() => {
+    if (floating && !roomy) panelClose.current?.focus();
+  }, [floating, roomy]);
+  const pinnedNote = link.notes?.pinnedNote ?? '';
 
   // Fetch the other athlete pages ahead of time so switching tabs never blanks the header.
   useEffect(() => {
@@ -260,86 +320,121 @@ export function AthleteShell({
   return (
     <div className="athlete-frame">
       <aside className="athlete-rail" aria-label={`Ficha del ${who.one}`}>
-        <Link to={goBack.to} className="athlete-back">
-          <ArrowLeft size={16} aria-hidden />
-          {goBack.label}
-        </Link>
-        <header className="athlete-header" data-folded={fileOpen ? undefined : ''}>
-          <div className="athlete-identity">
-            <ClientAvatar client={link.client} />
-            <div className="min-w-0">
-              <h1 className="athlete-name">{personName(link.client)}</h1>
-              <p className="athlete-meta">
-                {days} <WriteToClient client={link} />
-              </p>
-              {review && followup && (
-                <p className="athlete-meta athlete-review" title={review.title}>
-                  <CalendarClock size={13} aria-label="Seguimiento" />
-                  <span className="athlete-review-text">{review.text}</span>
-                  <PauseToggle linkId={link.linkId} schedule={followup.schedule} />
-                </p>
-              )}
-            </div>
-          </div>
-          <button
-            type="button"
-            className="athlete-file-toggle"
-            aria-expanded={fileOpen}
-            onClick={() => {
-              localStorage.setItem(FILE_KEY, fileOpen ? '0' : '1');
-              setFileOpen(!fileOpen);
-            }}
-          >
-            <ChevronRight size={14} aria-hidden />
-            Ficha
-            <small>{trains ? 'objetivo, material y nota' : 'objetivo y nota'}</small>
-          </button>
-          <div className="athlete-context-wrap">
-            <dl className="athlete-context">
-              <div>
-                <dt>Objetivo</dt>
-                <dd title={setup?.goal || undefined}>
-                  {setup?.goal || <Link to={links.sectionHref('gestion')}>Añadir objetivo</Link>}
-                </dd>
+        {panelLook ? (
+          <Link to={goBack.to} className="athlete-back" aria-label={goBack.label}>
+            <ChevronLeft size={16} aria-hidden />
+            {goBack.label.replace(/^Volver a (.)/, (_, first: string) => first.toUpperCase())}
+          </Link>
+        ) : (
+          <Link to={goBack.to} className="athlete-back">
+            <ArrowLeft size={16} aria-hidden />
+            {goBack.label}
+          </Link>
+        )}
+        {panelLook ? (
+          <header className="athlete-header athlete-header-slim">
+            <div className="athlete-identity">
+              <ClientAvatar client={link.client} />
+              <div className="min-w-0">
+                <h1 className="athlete-name">{personName(link.client)}</h1>
+                {days && <p className="athlete-meta">{days}</p>}
               </div>
-              {trains && (
+            </div>
+            <div className="athlete-actions">
+              <WriteToClient client={link} />
+            </div>
+            {pending > 0 && active !== 'revisiones' && (
+              <Link
+                to={links.sectionHref('revisiones')}
+                className="btn btn-primary athlete-followup"
+              >
+                <MessageSquareText size={16} aria-hidden />
+                Responder {pending}
+                <span>{pending === 1 ? ' seguimiento' : ' seguimientos'}</span>
+              </Link>
+            )}
+          </header>
+        ) : (
+          <header className="athlete-header" data-folded={fileOpen ? undefined : ''}>
+            <div className="athlete-identity">
+              <ClientAvatar client={link.client} />
+              <div className="min-w-0">
+                <h1 className="athlete-name">{personName(link.client)}</h1>
+                <p className="athlete-meta">
+                  {days} <WriteToClient client={link} />
+                </p>
+                {review && followup && (
+                  <p className="athlete-meta athlete-review" title={review.title}>
+                    <CalendarClock size={13} aria-label="Seguimiento" />
+                    <span className="athlete-review-text">{review.text}</span>
+                    <PauseToggle linkId={link.linkId} schedule={followup.schedule} />
+                  </p>
+                )}
+              </div>
+            </div>
+            <button
+              type="button"
+              className="athlete-file-toggle"
+              aria-expanded={fileOpen}
+              onClick={() => {
+                localStorage.setItem(FILE_KEY, fileOpen ? '0' : '1');
+                setFileOpen(!fileOpen);
+              }}
+            >
+              <ChevronRight size={14} aria-hidden />
+              Ficha
+              <small>{trains ? 'objetivo, material y nota' : 'objetivo y nota'}</small>
+            </button>
+            <div className="athlete-context-wrap">
+              <dl className="athlete-context">
                 <div>
-                  <dt>Material</dt>
-                  <dd title={setup?.equipment || undefined}>
-                    {setup?.equipment || (
-                      <Link to={links.sectionHref('gestion')}>Añadir material</Link>
-                    )}
+                  <dt>Objetivo</dt>
+                  <dd title={setup?.goal || undefined}>
+                    {setup?.goal || <Link to={links.sectionHref('gestion')}>Añadir objetivo</Link>}
                   </dd>
                 </div>
+                {trains && (
+                  <div>
+                    <dt>Material</dt>
+                    <dd title={setup?.equipment || undefined}>
+                      {setup?.equipment || (
+                        <Link to={links.sectionHref('gestion')}>Añadir material</Link>
+                      )}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+              {hasContext && (
+                <button
+                  type="button"
+                  className="athlete-context-toggle"
+                  aria-haspopup="dialog"
+                  aria-expanded={details.open}
+                  aria-controls={details.open ? 'athlete-details' : undefined}
+                  aria-label="Ver objetivo, material y nota completos"
+                  title="Ver todo"
+                  onClick={(e) => details.toggle(e.currentTarget)}
+                >
+                  <ChevronRight size={14} aria-hidden />
+                </button>
               )}
-            </dl>
-            {hasContext && (
-              <button
-                type="button"
-                className="athlete-context-toggle"
-                aria-haspopup="dialog"
-                aria-expanded={details.open}
-                aria-controls={details.open ? 'athlete-details' : undefined}
-                aria-label="Ver objetivo, material y nota completos"
-                title="Ver todo"
-                onClick={(e) => details.toggle(e.currentTarget)}
+            </div>
+            {pending > 0 && active !== 'revisiones' && (
+              <Link
+                to={links.sectionHref('revisiones')}
+                className="btn btn-primary athlete-followup"
               >
-                <ChevronRight size={14} aria-hidden />
-              </button>
+                <MessageSquareText size={16} aria-hidden />
+                Responder {pending}
+                <span>{pending === 1 ? ' seguimiento' : ' seguimientos'}</span>
+              </Link>
             )}
-          </div>
-          {pending > 0 && active !== 'revisiones' && (
-            <Link to={links.sectionHref('revisiones')} className="btn btn-primary athlete-followup">
-              <MessageSquareText size={16} aria-hidden />
-              Responder {pending}
-              <span>{pending === 1 ? ' seguimiento' : ' seguimientos'}</span>
-            </Link>
-          )}
-          <AthleteNote key={link.linkId} link={link} onShow={details.toggle} />
-          {details.anchor && (
-            <AthleteDetails link={link} anchor={details.anchor} onClose={details.close} />
-          )}
-        </header>
+            <AthleteNote key={link.linkId} link={link} onShow={details.toggle} />
+            {details.anchor && (
+              <AthleteDetails link={link} anchor={details.anchor} onClose={details.close} />
+            )}
+          </header>
+        )}
         <nav className="coach-client-nav athlete-nav" aria-label={`Secciones del ${who.one}`}>
           <div className="athlete-tabs" ref={tabs}>
             {groups.map((group) => {
@@ -384,8 +479,104 @@ export function AthleteShell({
             })}
           </div>
         </nav>
+        {panelLook && !panelOpen && pinnedNote && (
+          <button type="button" className="athlete-pinned" onClick={() => setPanel(true)}>
+            <span>
+              <Pin size={14} aria-hidden />
+              Nota fijada
+              <em>Ficha</em>
+            </span>
+            <p>{pinnedNote}</p>
+          </button>
+        )}
       </aside>
-      <div className="athlete-main">{children}</div>
+      {panelLook && (
+        <button
+          type="button"
+          ref={panelToggle}
+          className="athlete-file-toggle athlete-file-button"
+          aria-expanded={panelOpen}
+          aria-controls="athlete-file"
+          onClick={() => setPanel(!panelOpen)}
+        >
+          <PanelRight size={16} aria-hidden />
+          <span>Ficha</span>
+        </button>
+      )}
+      {/* The name of the view, for the look that puts it on the window's bar. */}
+      <div
+        className="athlete-main"
+        style={{ '--view-title': JSON.stringify(viewLabel ?? '') } as CSSProperties}
+      >
+        {viewLabel && <h2 className="athlete-titlebar">{viewLabel}</h2>}
+        {children}
+      </div>
+      {panelLook && panelOpen && (
+        <aside
+          id="athlete-file"
+          className="athlete-file"
+          aria-label={`Ficha de ${personName(link.client)}`}
+          data-docked={roomy || undefined}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && !roomy) setPanel(false);
+          }}
+        >
+          <header>
+            <h2>Ficha</h2>
+            <button
+              type="button"
+              ref={panelClose}
+              className="athlete-file-close"
+              aria-label="Cerrar la ficha"
+              title="Cerrar"
+              onClick={() => setPanel(false)}
+            >
+              <X size={16} aria-hidden />
+            </button>
+          </header>
+          <div className="athlete-file-body">
+            <section className="athlete-file-note">
+              <h3>
+                <Pin size={14} aria-hidden />
+                Nota fijada
+              </h3>
+              <AthleteNote key={link.linkId} link={link} />
+            </section>
+            <div className="athlete-context-wrap">
+              <div className="athlete-context">
+                <section>
+                  <h3>Objetivo</h3>
+                  <p>
+                    {setup?.goal || <Link to={links.sectionHref('gestion')}>Añadir objetivo</Link>}
+                  </p>
+                </section>
+                {trains && (
+                  <section>
+                    <h3>Material</h3>
+                    <p>
+                      {setup?.equipment || (
+                        <Link to={links.sectionHref('gestion')}>Añadir material</Link>
+                      )}
+                    </p>
+                  </section>
+                )}
+              </div>
+            </div>
+            {review && followup && (
+              <section>
+                <h3>Seguimiento semanal</h3>
+                <div className="athlete-file-review" title={review.title}>
+                  <p>
+                    {review.day}
+                    <small>{review.next}</small>
+                  </p>
+                  <PauseToggle linkId={link.linkId} schedule={followup.schedule} short />
+                </div>
+              </section>
+            )}
+          </div>
+        </aside>
+      )}
       <AthleteWarmup link={link} />
     </div>
   );

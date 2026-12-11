@@ -14,6 +14,7 @@ import { RestoreBackupModal } from '../components/settings/RestoreBackupModal';
 import { SettingsPersonalSection } from '../components/settings/SettingsPersonalSection';
 import { SettingsThemeSection } from '../components/settings/SettingsThemeSection';
 import { SettingsWorkoutSection } from '../components/settings/SettingsWorkoutSection';
+import { SettingsExercisesSection } from '../components/settings/SettingsExercisesSection';
 import { SettingsDataSection } from '../components/settings/SettingsDataSection';
 import { SettingsConsentCard } from '../components/settings/SettingsConsentCard';
 import { PasskeysCard } from '../components/settings/PasskeysCard';
@@ -31,7 +32,7 @@ const CoachNutritionGate = lazy(() =>
 );
 import { applyThemeColor, readThemeColor } from '../utils/colorHelper';
 import { Skeleton } from '../components/ui/skeleton';
-import { Scale, Activity, ChevronLeft } from 'lucide-react';
+import { Scale, Activity, ChevronLeft, LogOut } from 'lucide-react';
 import { SettingsSectionHeader } from '../components/settings/SettingsSectionHeader';
 import {
   SETTINGS_SECTIONS,
@@ -343,7 +344,21 @@ export default function SettingsPage() {
       className={`settings-page ${hasExplicitSection ? 'has-section' : 'is-index'} fade-in max-w-5xl mx-auto`}
       style={{ paddingBottom: 'calc(110px + env(safe-area-inset-bottom, 24px))' }}
     >
-      <h1 className="settings-title">Ajustes</h1>
+      {/* Signing out sits where the eye starts, not at the foot of the list. */}
+      <div className="settings-title-row">
+        <h1 className="settings-title">Ajustes</h1>
+        <button
+          type="button"
+          className="btn btn-secondary settings-logout"
+          onClick={() => {
+            logout();
+            toast.success('Sesión cerrada');
+          }}
+        >
+          <LogOut size={16} aria-hidden="true" />
+          Cerrar sesión
+        </button>
+      </div>
       <Link to={{ search: '' }} className="settings-back">
         <ChevronLeft size={18} aria-hidden="true" /> Ajustes
       </Link>
@@ -449,12 +464,17 @@ export default function SettingsPage() {
               }}
               workoutSettings={workoutSettings}
               onWorkoutSettingsChange={setWorkoutSettings}
+              onOpenHevyModal={() => setIsHevyModalOpen(true)}
+            />
+          )}
+
+          {activeSection === 'exercises' && (
+            <SettingsExercisesSection
               hiddenEquipments={hiddenEquipments}
               onToggleHiddenEquipment={(eq) => {
                 toggleHiddenEquipment(eq);
                 togglePrefHiddenEquipment(eq);
               }}
-              onOpenHevyModal={() => setIsHevyModalOpen(true)}
             />
           )}
 

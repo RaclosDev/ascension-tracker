@@ -97,7 +97,7 @@ export function FoodSearchResultsList({
                 return (
                   <div
                     key={log.id}
-                    className="card"
+                    className="card food-pick"
                     style={{
                       padding: '0.5rem 0.75rem',
                       cursor: 'pointer',
@@ -136,7 +136,7 @@ export function FoodSearchResultsList({
               {filteredSaved.map((food: SavedFoodExtended) => (
                 <div
                   key={food.id}
-                  className="card"
+                  className="card food-pick"
                   style={{
                     padding: '0.5rem 0.75rem',
                     cursor: 'pointer',
@@ -191,7 +191,7 @@ export function FoodSearchResultsList({
               {filteredGeneric.map((food: SavedFoodExtended & { image?: string }) => (
                 <div
                   key={food.id}
-                  className="card"
+                  className="card food-pick"
                   style={{
                     padding: '0.5rem 0.75rem',
                     cursor: 'pointer',
@@ -259,7 +259,7 @@ export function FoodSearchResultsList({
               return (
                 <div
                   key={(p.code as string) || idx}
-                  className="card"
+                  className="card food-pick"
                   style={{
                     padding: '0.65rem 0.85rem',
                     cursor: 'pointer',

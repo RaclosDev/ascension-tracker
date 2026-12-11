@@ -1,25 +1,11 @@
 [
   {
     "id": "base-pecho-press-de-pecho-plano-barra",
-    "name": "Press de Pecho Plano con Barra",
+    "name": "Press de Banca con Barra",
     "muscle": "pecho",
     "equipment": "barra",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0025-EIeI8Vf.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0025",
-      "ex-1254",
-      "ex-0045",
-      "ex-0052",
-      "ex-0122",
-      "ex-1258",
-      "ex-0151",
-      "ex-0289",
-      "ex-0352",
-      "ex-1624",
-      "ex-1743",
-      "ex-0450"
-    ],
     "tags": [
       "press de pecho plano"
     ],
@@ -27,18 +13,26 @@
       "pecho": 10,
       "triceps": 7,
       "hombros": 6
-    }
+    },
+    "searchTerms": [
+      "press banca",
+      "press de banca",
+      "banca",
+      "bench press",
+      "bench",
+      "banca plana",
+      "press de pecho plano",
+      "barbell bench press"
+    ],
+    "rank": 1
   },
   {
     "id": "base-pecho-press-de-pecho-plano-mancuernas",
-    "name": "Press de Pecho Plano con Mancuernas",
+    "name": "Press de Banca con Mancuernas",
     "muscle": "pecho",
     "equipment": "mancuernas",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0289-SpYC0Kp.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0289"
-    ],
     "tags": [
       "press de pecho plano"
     ],
@@ -46,18 +40,22 @@
       "pecho": 9,
       "hombros": 6,
       "triceps": 6
-    }
+    },
+    "searchTerms": [
+      "press banca con mancuernas",
+      "dumbbell bench press",
+      "banca mancuernas",
+      "press de pecho plano con mancuernas"
+    ],
+    "rank": 2
   },
   {
     "id": "base-pecho-press-de-pecho-plano-multipower",
-    "name": "Press de Pecho Plano en Multipower",
+    "name": "Press de Banca en Multipower",
     "muscle": "pecho",
     "equipment": "multipower",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0748-trqKQv2.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0748"
-    ],
     "tags": [
       "press de pecho plano"
     ],
@@ -65,19 +63,21 @@
       "pecho": 10,
       "triceps": 7,
       "hombros": 7
-    }
+    },
+    "searchTerms": [
+      "press banca multipower",
+      "smith bench press",
+      "press banca smith",
+      "press de pecho plano en multipower"
+    ]
   },
   {
     "id": "base-pecho-press-de-pecho-plano-maquina",
-    "name": "Press de Pecho Plano en Máquina",
+    "name": "Press de Pecho en Máquina",
     "muscle": "pecho",
     "equipment": "maquina",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0577-T0yTjgW.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0577",
-      "ex-0576"
-    ],
     "tags": [
       "press de pecho plano"
     ],
@@ -85,7 +85,15 @@
       "pecho": 9,
       "hombros": 6,
       "triceps": 6
-    }
+    },
+    "searchTerms": [
+      "chest press",
+      "press de pecho maquina",
+      "press banca maquina",
+      "press de pecho plano en maquina",
+      "lever chest press"
+    ],
+    "rank": 8
   },
   {
     "id": "base-pecho-press-inclinado-barra",
@@ -94,18 +102,6 @@
     "equipment": "barra",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0047-3TZduzM.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0047",
-      "ex-1719",
-      "ex-0048",
-      "ex-0049",
-      "ex-0050",
-      "ex-1257",
-      "ex-0169",
-      "ex-0314",
-      "ex-1623",
-      "ex-0449"
-    ],
     "tags": [
       "press inclinado"
     ],
@@ -113,7 +109,18 @@
       "pecho": 9,
       "hombros": 8,
       "triceps": 7
-    }
+    },
+    "searchTerms": [
+      "press banca inclinado",
+      "incline bench press",
+      "banca inclinada",
+      "pectoral superior",
+      "pecho superior",
+      "upper chest",
+      "pecho alto",
+      "barbell incline bench press"
+    ],
+    "rank": 3
   },
   {
     "id": "base-pecho-press-inclinado-mancuernas",
@@ -122,10 +129,6 @@
     "equipment": "mancuernas",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0314-ns0SIbU.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0314",
-      "ex-1283"
-    ],
     "tags": [
       "press inclinado"
     ],
@@ -133,7 +136,16 @@
       "pecho": 9,
       "hombros": 6,
       "triceps": 6
-    }
+    },
+    "searchTerms": [
+      "incline dumbbell press",
+      "banca inclinada mancuernas",
+      "pectoral superior",
+      "pecho superior",
+      "upper chest",
+      "dumbbell incline bench press"
+    ],
+    "rank": 4
   },
   {
     "id": "base-pecho-press-inclinado-multipower",
@@ -142,11 +154,6 @@
     "equipment": "multipower",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0757-5v7KYld.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0757",
-      "ex-0758",
-      "ex-0759"
-    ],
     "tags": [
       "press inclinado"
     ],
@@ -154,7 +161,12 @@
       "pecho": 10,
       "hombros": 8,
       "triceps": 7
-    }
+    },
+    "searchTerms": [
+      "smith incline press",
+      "press inclinado smith",
+      "smith incline bench press"
+    ]
   },
   {
     "id": "base-pecho-press-inclinado-maquina",
@@ -163,11 +175,6 @@
     "equipment": "maquina",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/1299-jHAnWmT.gif",
     "options": {},
-    "mappedIds": [
-      "ex-1299",
-      "ex-1479",
-      "ex-1752"
-    ],
     "tags": [
       "press inclinado"
     ],
@@ -175,7 +182,11 @@
       "pecho": 9,
       "hombros": 7,
       "triceps": 6
-    }
+    },
+    "searchTerms": [
+      "incline chest press machine",
+      "lever incline chest press"
+    ]
   },
   {
     "id": "base-pecho-press-declinado-barra",
@@ -184,10 +195,6 @@
     "equipment": "barra",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0033-GrO65fd.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0033",
-      "ex-1256"
-    ],
     "tags": [
       "press declinado"
     ],
@@ -195,7 +202,16 @@
       "pecho": 10,
       "triceps": 7,
       "hombros": 5
-    }
+    },
+    "searchTerms": [
+      "decline bench press",
+      "banca declinada",
+      "pectoral inferior",
+      "pecho inferior",
+      "lower chest",
+      "pecho bajo",
+      "barbell decline bench press"
+    ]
   },
   {
     "id": "base-pecho-press-declinado-mancuernas",
@@ -204,9 +220,6 @@
     "equipment": "mancuernas",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0301-DwhEmmE.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0301"
-    ],
     "tags": [
       "press declinado"
     ],
@@ -214,7 +227,13 @@
       "pecho": 9,
       "triceps": 6,
       "hombros": 5
-    }
+    },
+    "searchTerms": [
+      "decline dumbbell press",
+      "pectoral inferior",
+      "pecho inferior",
+      "dumbbell decline bench press"
+    ]
   },
   {
     "id": "base-pecho-aperturas-mancuernas",
@@ -223,18 +242,19 @@
     "equipment": "mancuernas",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0308-yz9nUhF.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0308",
-      "ex-1277",
-      "ex-3234"
-    ],
     "tags": [
       "aperturas"
     ],
     "synergists": {
       "pecho": 9,
       "hombros": 5
-    }
+    },
+    "searchTerms": [
+      "dumbbell fly",
+      "flyes",
+      "aperturas planas"
+    ],
+    "rank": 7
   },
   {
     "id": "base-pecho-aperturas-inclinadas-mancuernas",
@@ -243,17 +263,17 @@
     "equipment": "mancuernas",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0319-ESOd5Pl.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0319",
-      "ex-1278"
-    ],
     "tags": [
       "aperturas inclinadas"
     ],
     "synergists": {
       "pecho": 9,
       "hombros": 5
-    }
+    },
+    "searchTerms": [
+      "incline dumbbell fly",
+      "dumbbell incline fly"
+    ]
   },
   {
     "id": "base-pecho-cruces-en-polea-polea",
@@ -262,14 +282,6 @@
     "equipment": "polea",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0155-0CXGHya.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0155",
-      "ex-0153",
-      "ex-0154",
-      "ex-0158",
-      "ex-0171",
-      "ex-0170"
-    ],
     "tags": [
       "cruces en polea"
     ],
@@ -277,7 +289,20 @@
       "pecho": 9,
       "hombros": 6,
       "triceps": 3
-    }
+    },
+    "searchTerms": [
+      "cable crossover",
+      "crossover",
+      "cable fly",
+      "aperturas en polea",
+      "cruces",
+      "crucifijo en polea",
+      "cruces de polea alta",
+      "cruces polea alta",
+      "cruces altos",
+      "cable cross-over variation"
+    ],
+    "rank": 5
   },
   {
     "id": "base-pecho-pec-deck-maquina",
@@ -286,19 +311,23 @@
     "equipment": "maquina",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0596-v3xmPAR.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0596",
-      "ex-1494",
-      "ex-0602",
-      "ex-0601"
-    ],
     "tags": [
       "pec deck"
     ],
     "synergists": {
       "pecho": 10,
       "hombros": 4
-    }
+    },
+    "searchTerms": [
+      "pec deck",
+      "contractor",
+      "butterfly",
+      "mariposa",
+      "chest fly machine",
+      "aperturas en maquina",
+      "lever seated fly"
+    ],
+    "rank": 6
   },
   {
     "id": "base-pecho-flexiones-peso-corporal",
@@ -307,51 +336,6 @@
     "equipment": "peso corporal",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0662-I4hDWkc.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0662",
-      "ex-3294",
-      "ex-3216",
-      "ex-1273",
-      "ex-0258",
-      "ex-0279",
-      "ex-1274",
-      "ex-1275",
-      "ex-1772",
-      "ex-3327",
-      "ex-0492",
-      "ex-0493",
-      "ex-3785",
-      "ex-0494",
-      "ex-3011",
-      "ex-0545",
-      "ex-3211",
-      "ex-3217",
-      "ex-1421",
-      "ex-2328",
-      "ex-0642",
-      "ex-1306",
-      "ex-1307",
-      "ex-0653",
-      "ex-0655",
-      "ex-0656",
-      "ex-0659",
-      "ex-0658",
-      "ex-0661",
-      "ex-0663",
-      "ex-1467",
-      "ex-3145",
-      "ex-0664",
-      "ex-0666",
-      "ex-3021",
-      "ex-0699",
-      "ex-0717",
-      "ex-0725",
-      "ex-0778",
-      "ex-0803",
-      "ex-0806",
-      "ex-1310",
-      "ex-1311"
-    ],
     "tags": [
       "flexiones"
     ],
@@ -360,7 +344,14 @@
       "triceps": 7,
       "hombros": 6,
       "abdominales": 4
-    }
+    },
+    "searchTerms": [
+      "push up",
+      "pushup",
+      "push-up",
+      "lagartijas"
+    ],
+    "rank": 10
   },
   {
     "id": "base-pecho-fondos-en-paralelas-peso-corporal",
@@ -369,14 +360,6 @@
     "equipment": "peso corporal",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0251-9WTm7dq.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0251",
-      "ex-0009",
-      "ex-2364",
-      "ex-1430",
-      "ex-2462",
-      "ex-2363"
-    ],
     "tags": [
       "fondos en paralelas"
     ],
@@ -384,7 +367,14 @@
       "pecho": 9,
       "triceps": 8,
       "hombros": 7
-    }
+    },
+    "searchTerms": [
+      "dips",
+      "chest dips",
+      "fondos",
+      "chest dip"
+    ],
+    "rank": 9
   },
   {
     "id": "base-pecho-pullover-mancuernas",
@@ -393,11 +383,6 @@
     "equipment": "mancuernas",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0375-9XjtHvS.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0375",
-      "ex-1294",
-      "ex-1295"
-    ],
     "tags": [
       "pullover"
     ],
@@ -406,7 +391,11 @@
       "dorsales": 8,
       "triceps": 5,
       "abdominales": 3
-    }
+    },
+    "searchTerms": [
+      "pullover",
+      "dumbbell pullover"
+    ]
   },
   {
     "id": "base-dorsales-dominadas-peso-corporal",
@@ -415,31 +404,6 @@
     "equipment": "peso corporal",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0652-lBDjFxJ.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0652",
-      "ex-3293",
-      "ex-3019",
-      "ex-0139",
-      "ex-0140",
-      "ex-1430",
-      "ex-1326",
-      "ex-0253",
-      "ex-1327",
-      "ex-3418",
-      "ex-0627",
-      "ex-0638",
-      "ex-0651",
-      "ex-0670",
-      "ex-0674",
-      "ex-0678",
-      "ex-0688",
-      "ex-1763",
-      "ex-2987",
-      "ex-3290",
-      "ex-0841",
-      "ex-1429",
-      "ex-1367"
-    ],
     "tags": [
       "dominadas"
     ],
@@ -449,7 +413,20 @@
       "biceps": 6,
       "antebrazos": 5,
       "trapecios": 4
-    }
+    },
+    "searchTerms": [
+      "pull up",
+      "pullup",
+      "pull-up",
+      "dominadas pronas",
+      "pull up bar",
+      "pullup bar",
+      "barra de dominadas",
+      "pull ups",
+      "pullups",
+      "dominada"
+    ],
+    "rank": 1
   },
   {
     "id": "base-dorsales-dominadas-asistidas-maquina",
@@ -458,11 +435,6 @@
     "equipment": "maquina",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0017-kiJ4Z2K.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0017",
-      "ex-0970",
-      "ex-0572"
-    ],
     "tags": [
       "dominadas asistidas"
     ],
@@ -471,7 +443,12 @@
       "espalda_alta": 6,
       "biceps": 6,
       "antebrazos": 4
-    }
+    },
+    "searchTerms": [
+      "assisted pull up",
+      "gravitron",
+      "assisted pull-up"
+    ]
   },
   {
     "id": "base-dorsales-jalon-al-pecho-polea",
@@ -480,28 +457,6 @@
     "equipment": "polea",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0198-RVwzP10.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0007",
-      "ex-0150",
-      "ex-0153",
-      "ex-2330",
-      "ex-0177",
-      "ex-2616",
-      "ex-3563",
-      "ex-0198",
-      "ex-0197",
-      "ex-1638",
-      "ex-0205",
-      "ex-0232",
-      "ex-0245",
-      "ex-1325",
-      "ex-0579",
-      "ex-1347",
-      "ex-2736",
-      "ex-0673",
-      "ex-0678",
-      "ex-0818"
-    ],
     "tags": [
       "jalón al pecho"
     ],
@@ -511,7 +466,19 @@
       "biceps": 6,
       "antebrazos": 4,
       "hombros": 3
-    }
+    },
+    "searchTerms": [
+      "lat pulldown",
+      "pulldown",
+      "jalon",
+      "polea al pecho",
+      "jalon dorsal",
+      "wide grip pulldown",
+      "jalon agarre ancho",
+      "jalon abierto",
+      "cable pulldown"
+    ],
+    "rank": 2
   },
   {
     "id": "base-dorsales-pulldown-brazo-recto-polea",
@@ -520,10 +487,6 @@
     "equipment": "polea",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0238-x69MAlq.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0238",
-      "ex-0237"
-    ],
     "tags": [
       "pulldown brazo recto"
     ],
@@ -533,7 +496,15 @@
       "triceps": 5,
       "pecho": 4,
       "abdominales": 4
-    }
+    },
+    "searchTerms": [
+      "straight arm pulldown",
+      "pullover en polea",
+      "jalon brazos rectos",
+      "pullover polea",
+      "cable straight arm pulldown"
+    ],
+    "rank": 4
   },
   {
     "id": "base-espalda_alta-remo-con-barra-barra",
@@ -542,13 +513,6 @@
     "equipment": "barra",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0027-eZyBC3j.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0027",
-      "ex-0063",
-      "ex-0064",
-      "ex-0118",
-      "ex-1317"
-    ],
     "tags": [
       "remo con barra"
     ],
@@ -559,7 +523,14 @@
       "lumbares": 6,
       "trapecios": 5,
       "antebrazos": 4
-    }
+    },
+    "searchTerms": [
+      "barbell row",
+      "bent over row",
+      "remo inclinado con barra",
+      "barbell bent over row"
+    ],
+    "rank": 1
   },
   {
     "id": "base-dorsales-remo-con-mancuerna-mancuernas",
@@ -568,15 +539,6 @@
     "equipment": "mancuernas",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0293-BJ0Hz5L.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0293",
-      "ex-0327",
-      "ex-0292",
-      "ex-1329",
-      "ex-1330",
-      "ex-1331",
-      "ex-2327"
-    ],
     "tags": [
       "remo con mancuerna"
     ],
@@ -585,7 +547,13 @@
       "dorsales": 8,
       "biceps": 6,
       "lumbares": 5
-    }
+    },
+    "searchTerms": [
+      "dumbbell row",
+      "remo con mancuernas",
+      "dumbbell bent over row"
+    ],
+    "rank": 3
   },
   {
     "id": "base-espalda_alta-remo-pendlay-barra",
@@ -594,9 +562,6 @@
     "equipment": "barra",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/3017-r0z6xzQ.gif",
     "options": {},
-    "mappedIds": [
-      "ex-3017"
-    ],
     "tags": [
       "remo pendlay"
     ],
@@ -607,7 +572,11 @@
       "biceps": 6,
       "lumbares": 6,
       "antebrazos": 5
-    }
+    },
+    "searchTerms": [
+      "pendlay row",
+      "barbell pendlay row"
+    ]
   },
   {
     "id": "base-espalda_alta-remo-t-barra",
@@ -616,10 +585,6 @@
     "equipment": "barra",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/1349-BgljGjd.gif",
     "options": {},
-    "mappedIds": [
-      "ex-1349",
-      "ex-0606"
-    ],
     "tags": [
       "remo t"
     ],
@@ -628,7 +593,14 @@
       "dorsales": 8,
       "hombros": 6,
       "biceps": 5
-    }
+    },
+    "searchTerms": [
+      "t bar row",
+      "remo en t",
+      "t-bar",
+      "lever reverse t-bar row"
+    ],
+    "rank": 4
   },
   {
     "id": "base-espalda_alta-remo-en-polea-polea",
@@ -637,26 +609,6 @@
     "equipment": "polea",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0861-fUBheHs.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0861",
-      "ex-0167",
-      "ex-0159",
-      "ex-0160",
-      "ex-1318",
-      "ex-0180",
-      "ex-0189",
-      "ex-1319",
-      "ex-1320",
-      "ex-1321",
-      "ex-1322",
-      "ex-1323",
-      "ex-0214",
-      "ex-0218",
-      "ex-0234",
-      "ex-0236",
-      "ex-0239",
-      "ex-2464"
-    ],
     "tags": [
       "remo en polea"
     ],
@@ -665,7 +617,19 @@
       "dorsales": 8,
       "biceps": 6,
       "antebrazos": 4
-    }
+    },
+    "searchTerms": [
+      "seated cable row",
+      "remo sentado",
+      "remo bajo",
+      "remo gironda",
+      "remo agarre neutro",
+      "remo con agarre neutro",
+      "remo con triangulo",
+      "remo en polea baja",
+      "cable seated row"
+    ],
+    "rank": 2
   },
   {
     "id": "base-espalda_alta-remo-en-maquina-maquina",
@@ -674,16 +638,6 @@
     "equipment": "maquina",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/1350-7I6LNUG.gif",
     "options": {},
-    "mappedIds": [
-      "ex-1350",
-      "ex-0571",
-      "ex-0574",
-      "ex-3200",
-      "ex-0588",
-      "ex-0589",
-      "ex-1348",
-      "ex-1351"
-    ],
     "tags": [
       "remo en máquina"
     ],
@@ -691,18 +645,21 @@
       "espalda_alta": 9,
       "dorsales": 9,
       "biceps": 6
-    }
+    },
+    "searchTerms": [
+      "machine row",
+      "seated row machine",
+      "lever seated row"
+    ],
+    "rank": 3
   },
   {
     "id": "base-hombros-press-militar-barra",
-    "name": "Press Militar con Barra",
+    "name": "Press Militar Sentado con Barra",
     "muscle": "hombros",
     "equipment": "barra",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0091-kTbSH9h.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0091"
-    ],
     "tags": [
       "press militar"
     ],
@@ -711,7 +668,16 @@
       "triceps": 7,
       "trapecios": 6,
       "pecho": 4
-    }
+    },
+    "searchTerms": [
+      "overhead press",
+      "ohp",
+      "military press",
+      "press militar sentado",
+      "seated barbell press",
+      "barbell seated overhead press"
+    ],
+    "rank": 1
   },
   {
     "id": "base-hombros-press-de-hombros-mancuernas",
@@ -720,10 +686,6 @@
     "equipment": "mancuernas",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0405-znQUdHY.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0405",
-      "ex-0404"
-    ],
     "tags": [
       "press de hombros"
     ],
@@ -731,7 +693,14 @@
       "hombros": 9,
       "triceps": 7,
       "trapecios": 5
-    }
+    },
+    "searchTerms": [
+      "dumbbell shoulder press",
+      "press hombro",
+      "press militar con mancuernas",
+      "dumbbell seated shoulder press"
+    ],
+    "rank": 3
   },
   {
     "id": "base-hombros-press-de-hombros-multipower",
@@ -740,10 +709,6 @@
     "equipment": "multipower",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0765-xUwnBMT.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0765",
-      "ex-0766"
-    ],
     "tags": [
       "press de hombros"
     ],
@@ -752,7 +717,12 @@
       "triceps": 7,
       "trapecios": 5,
       "pecho": 4
-    }
+    },
+    "searchTerms": [
+      "smith shoulder press",
+      "press militar multipower",
+      "smith seated shoulder press"
+    ]
   },
   {
     "id": "base-hombros-press-de-hombros-maquina",
@@ -761,11 +731,6 @@
     "equipment": "maquina",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0603-67n3r98.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0603",
-      "ex-0869",
-      "ex-2318"
-    ],
     "tags": [
       "press de hombros"
     ],
@@ -773,7 +738,12 @@
       "hombros": 10,
       "triceps": 6,
       "trapecios": 4
-    }
+    },
+    "searchTerms": [
+      "shoulder press machine",
+      "press militar maquina",
+      "lever shoulder press"
+    ]
   },
   {
     "id": "base-hombros-elevaciones-laterales-mancuernas",
@@ -782,9 +752,6 @@
     "equipment": "mancuernas",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0334-DsgkuIt.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0334"
-    ],
     "tags": [
       "elevaciones laterales"
     ],
@@ -792,7 +759,21 @@
       "hombros": 10,
       "trapecios": 4,
       "antebrazos": 2
-    }
+    },
+    "searchTerms": [
+      "lateral raise",
+      "laterales",
+      "vuelos laterales",
+      "elevacion lateral",
+      "deltoides lateral",
+      "hombro lateral",
+      "deltoides medio",
+      "side delts",
+      "side delt",
+      "lateral delts",
+      "dumbbell lateral raise"
+    ],
+    "rank": 2
   },
   {
     "id": "base-hombros-elevaciones-laterales-polea",
@@ -801,12 +782,6 @@
     "equipment": "polea",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0178-goJ6ezq.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0178",
-      "ex-0191",
-      "ex-0192",
-      "ex-0215"
-    ],
     "tags": [
       "elevaciones laterales"
     ],
@@ -814,7 +789,11 @@
       "hombros": 9,
       "trapecios": 4,
       "antebrazos": 2
-    }
+    },
+    "searchTerms": [
+      "cable lateral raise"
+    ],
+    "rank": 5
   },
   {
     "id": "base-hombros-elevaciones-laterales-maquina",
@@ -823,16 +802,17 @@
     "equipment": "maquina",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0584-dRTfGZT.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0584"
-    ],
     "tags": [
       "elevaciones laterales"
     ],
     "synergists": {
       "hombros": 10,
       "trapecios": 4
-    }
+    },
+    "searchTerms": [
+      "machine lateral raise",
+      "lever lateral raise"
+    ]
   },
   {
     "id": "base-hombros-elevaciones-frontales-mancuernas",
@@ -841,10 +821,6 @@
     "equipment": "mancuernas",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0310-3eGE2JC.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0310",
-      "ex-0309"
-    ],
     "tags": [
       "elevaciones frontales"
     ],
@@ -852,7 +828,17 @@
       "hombros": 9,
       "pecho": 4,
       "trapecios": 3
-    }
+    },
+    "searchTerms": [
+      "front raise",
+      "frontales",
+      "deltoides frontal",
+      "deltoides anterior",
+      "front delts",
+      "front delt",
+      "hombro frontal",
+      "dumbbell front raise"
+    ]
   },
   {
     "id": "base-hombros-elevaciones-frontales-polea",
@@ -861,18 +847,16 @@
     "equipment": "polea",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0162-u2X71Np.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0162",
-      "ex-0164",
-      "ex-0161"
-    ],
     "tags": [
       "elevaciones frontales"
     ],
     "synergists": {
       "hombros": 9,
       "pecho": 4
-    }
+    },
+    "searchTerms": [
+      "cable front raise"
+    ]
   },
   {
     "id": "base-hombros-pajaros-deltoides-posterior-mancuernas",
@@ -881,10 +865,6 @@
     "equipment": "mancuernas",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/2292-mu5Guxt.gif",
     "options": {},
-    "mappedIds": [
-      "ex-2292",
-      "ex-0377"
-    ],
     "tags": [
       "pájaros (deltoides posterior)"
     ],
@@ -892,7 +872,19 @@
       "hombros": 10,
       "espalda_alta": 6,
       "trapecios": 5
-    }
+    },
+    "searchTerms": [
+      "rear delt fly",
+      "reverse fly",
+      "pajaros",
+      "deltoides posterior",
+      "vuelos posteriores",
+      "hombro posterior",
+      "apertura inversa",
+      "aperturas inversas",
+      "dumbbell rear delt raise"
+    ],
+    "rank": 4
   },
   {
     "id": "base-hombros-pajaros-en-polea-polea",
@@ -901,10 +893,6 @@
     "equipment": "polea",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0202-yUdIGNs.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0202",
-      "ex-0203"
-    ],
     "tags": [
       "pájaros en polea"
     ],
@@ -913,7 +901,12 @@
       "espalda_alta": 7,
       "trapecios": 5,
       "biceps": 4
-    }
+    },
+    "searchTerms": [
+      "cable rear delt fly",
+      "cable reverse fly",
+      "cable rear delt row (stirrups)"
+    ]
   },
   {
     "id": "base-trapecios-encogimientos-shrugs-barra",
@@ -922,9 +915,6 @@
     "equipment": "barra",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0095-dG7tG5y.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0095"
-    ],
     "tags": [
       "encogimientos (shrugs)"
     ],
@@ -932,7 +922,15 @@
       "trapecios": 10,
       "antebrazos": 6,
       "espalda_alta": 5
-    }
+    },
+    "searchTerms": [
+      "shrug",
+      "shrugs",
+      "encogimientos",
+      "trapecio",
+      "barbell shrug"
+    ],
+    "rank": 1
   },
   {
     "id": "base-trapecios-encogimientos-shrugs-mancuernas",
@@ -941,9 +939,6 @@
     "equipment": "mancuernas",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0406-NJzBsGJ.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0406"
-    ],
     "tags": [
       "encogimientos (shrugs)"
     ],
@@ -951,7 +946,11 @@
       "trapecios": 10,
       "antebrazos": 5,
       "espalda_alta": 4
-    }
+    },
+    "searchTerms": [
+      "dumbbell shrug"
+    ],
+    "rank": 2
   },
   {
     "id": "base-hombros-remo-al-cuello-barra",
@@ -960,16 +959,6 @@
     "equipment": "barra",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0120-UDlhcO8.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0120",
-      "ex-0119",
-      "ex-0121",
-      "ex-0123",
-      "ex-0363",
-      "ex-0437",
-      "ex-1765",
-      "ex-0775"
-    ],
     "tags": [
       "remo al cuello"
     ],
@@ -979,7 +968,12 @@
       "biceps": 6,
       "antebrazos": 5,
       "espalda_alta": 5
-    }
+    },
+    "searchTerms": [
+      "upright row",
+      "remo al menton",
+      "barbell upright row"
+    ]
   },
   {
     "id": "base-hombros-remo-al-cuello-polea",
@@ -988,9 +982,6 @@
     "equipment": "polea",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0246-cALKspW.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0246"
-    ],
     "tags": [
       "remo al cuello"
     ],
@@ -999,7 +990,10 @@
       "trapecios": 8,
       "biceps": 5,
       "antebrazos": 4
-    }
+    },
+    "searchTerms": [
+      "cable upright row"
+    ]
   },
   {
     "id": "base-cuadriceps-sentadilla-libre-barra",
@@ -1008,13 +1002,6 @@
     "equipment": "barra",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0043-qXTaZnJ.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0043",
-      "ex-1461",
-      "ex-1462",
-      "ex-0102",
-      "ex-2798"
-    ],
     "tags": [
       "sentadilla libre"
     ],
@@ -1024,7 +1011,15 @@
       "aductores": 6,
       "femorales": 5,
       "lumbares": 5
-    }
+    },
+    "searchTerms": [
+      "squat",
+      "back squat",
+      "sentadilla trasera",
+      "sentadilla con barra",
+      "barbell full squat"
+    ],
+    "rank": 1
   },
   {
     "id": "base-cuadriceps-sentadilla-frontal-barra",
@@ -1033,9 +1028,6 @@
     "equipment": "barra",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0042-zG0zs85.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0042"
-    ],
     "tags": [
       "sentadilla frontal"
     ],
@@ -1045,7 +1037,12 @@
       "abdominales": 6,
       "aductores": 5,
       "lumbares": 5
-    }
+    },
+    "searchTerms": [
+      "front squat",
+      "barbell front squat"
+    ],
+    "rank": 7
   },
   {
     "id": "base-cuadriceps-sentadilla-multipower",
@@ -1054,9 +1051,6 @@
     "equipment": "multipower",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0770-jFtipLl.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0770"
-    ],
     "tags": [
       "sentadilla"
     ],
@@ -1065,7 +1059,11 @@
       "cuadriceps": 9,
       "femorales": 6,
       "lumbares": 4
-    }
+    },
+    "searchTerms": [
+      "smith squat",
+      "sentadilla smith"
+    ]
   },
   {
     "id": "base-cuadriceps-sentadilla-hack-maquina",
@@ -1074,11 +1072,6 @@
     "equipment": "maquina",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0741-gf3ZjB9.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0741",
-      "ex-0743",
-      "ex-0755"
-    ],
     "tags": [
       "sentadilla hack"
     ],
@@ -1087,7 +1080,14 @@
       "cuadriceps": 9,
       "femorales": 6,
       "gemelos": 4
-    }
+    },
+    "searchTerms": [
+      "hack squat",
+      "sentadilla jaca",
+      "hack",
+      "sled closer hack squat"
+    ],
+    "rank": 4
   },
   {
     "id": "base-cuadriceps-sentadilla-copa-goblet-mancuernas",
@@ -1096,10 +1096,6 @@
     "equipment": "mancuernas",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/1760-yn8yg1r.gif",
     "options": {},
-    "mappedIds": [
-      "ex-1760",
-      "ex-0534"
-    ],
     "tags": [
       "sentadilla copa (goblet)"
     ],
@@ -1108,27 +1104,24 @@
       "gluteos": 7,
       "aductores": 4,
       "abdominales": 4
-    }
+    },
+    "searchTerms": [
+      "goblet squat",
+      "sentadilla goblet",
+      "sentadilla copa",
+      "goblet con disco",
+      "copa con disco",
+      "sentadilla con disco",
+      "dumbbell goblet squat"
+    ]
   },
   {
     "id": "base-cuadriceps-prensa-de-piernas-maquina",
     "name": "Prensa de Piernas en Máquina",
     "muscle": "cuadriceps",
     "equipment": "maquina",
-    "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/2287-V07qpXy.gif",
+    "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0739-10Z2DXU.gif",
     "options": {},
-    "mappedIds": [
-      "ex-2287",
-      "ex-2611",
-      "ex-1385",
-      "ex-1425",
-      "ex-0739",
-      "ex-1464",
-      "ex-1463",
-      "ex-1391",
-      "ex-1392",
-      "ex-0760"
-    ],
     "tags": [
       "prensa de piernas"
     ],
@@ -1136,7 +1129,17 @@
       "cuadriceps": 9,
       "gluteos": 7,
       "femorales": 5
-    }
+    },
+    "searchTerms": [
+      "leg press",
+      "prensa",
+      "prensa 45",
+      "prensa inclinada",
+      "prensa horizontal",
+      "prensa sentado",
+      "sled 45° leg press"
+    ],
+    "rank": 2
   },
   {
     "id": "base-cuadriceps-zancadas-mancuernas",
@@ -1145,11 +1148,6 @@
     "equipment": "mancuernas",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0336-RRWFUcw.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0336",
-      "ex-1658",
-      "ex-1460"
-    ],
     "tags": [
       "zancadas"
     ],
@@ -1160,7 +1158,16 @@
       "aductores": 4,
       "gemelos": 3,
       "antebrazos": 3
-    }
+    },
+    "searchTerms": [
+      "lunge",
+      "lunges",
+      "estocadas",
+      "desplantes",
+      "zancada",
+      "dumbbell lunge"
+    ],
+    "rank": 6
   },
   {
     "id": "base-cuadriceps-zancadas-barra",
@@ -1169,9 +1176,6 @@
     "equipment": "barra",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0054-t8iSghb.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0054"
-    ],
     "tags": [
       "zancadas"
     ],
@@ -1180,7 +1184,10 @@
       "gluteos": 8,
       "aductores": 5,
       "femorales": 5
-    }
+    },
+    "searchTerms": [
+      "barbell lunge"
+    ]
   },
   {
     "id": "base-cuadriceps-extensiones-de-cuadriceps-maquina",
@@ -1189,16 +1196,20 @@
     "equipment": "maquina",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0585-my33uHU.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0585",
-      "ex-3007"
-    ],
     "tags": [
       "extensiones de cuádriceps"
     ],
     "synergists": {
       "cuadriceps": 10
-    }
+    },
+    "searchTerms": [
+      "leg extension",
+      "extension de cuadriceps",
+      "sillon de cuadriceps",
+      "extensiones",
+      "lever leg extension"
+    ],
+    "rank": 3
   },
   {
     "id": "base-lumbares-peso-muerto-tradicional-barra",
@@ -1207,9 +1218,6 @@
     "equipment": "barra",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0032-ila4NZS.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0032"
-    ],
     "tags": [
       "peso muerto tradicional"
     ],
@@ -1221,7 +1229,15 @@
       "trapecios": 7,
       "cuadriceps": 7,
       "antebrazos": 7
-    }
+    },
+    "searchTerms": [
+      "deadlift",
+      "peso muerto convencional",
+      "muerto",
+      "dead",
+      "barbell deadlift"
+    ],
+    "rank": 2
   },
   {
     "id": "base-femorales-peso-muerto-rumano-barra",
@@ -1230,13 +1246,6 @@
     "equipment": "barra",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0085-wQ2c4XD.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0085",
-      "ex-1009",
-      "ex-1023",
-      "ex-1459",
-      "ex-0432"
-    ],
     "tags": [
       "peso muerto rumano"
     ],
@@ -1244,7 +1253,14 @@
       "femorales": 10,
       "gluteos": 8,
       "lumbares": 6
-    }
+    },
+    "searchTerms": [
+      "rdl",
+      "romanian deadlift",
+      "rumano",
+      "barbell romanian deadlift"
+    ],
+    "rank": 1
   },
   {
     "id": "base-femorales-peso-muerto-rumano-mancuernas",
@@ -1253,11 +1269,6 @@
     "equipment": "mancuernas",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/1459-rR0LJzx.gif",
     "options": {},
-    "mappedIds": [
-      "ex-1459",
-      "ex-0432",
-      "ex-0434"
-    ],
     "tags": [
       "peso muerto rumano"
     ],
@@ -1266,7 +1277,13 @@
       "gluteos": 9,
       "lumbares": 6,
       "antebrazos": 4
-    }
+    },
+    "searchTerms": [
+      "dumbbell rdl",
+      "rumano con mancuernas",
+      "dumbbell romanian deadlift"
+    ],
+    "rank": 4
   },
   {
     "id": "base-femorales-curl-femoral-tumbado-maquina",
@@ -1275,9 +1292,6 @@
     "equipment": "maquina",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0586-17lJ1kr.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0586"
-    ],
     "tags": [
       "curl femoral tumbado"
     ],
@@ -1285,7 +1299,14 @@
       "femorales": 10,
       "gemelos": 3,
       "gluteos": 2
-    }
+    },
+    "searchTerms": [
+      "lying leg curl",
+      "leg curl",
+      "femoral tumbado",
+      "lever lying leg curl"
+    ],
+    "rank": 2
   },
   {
     "id": "base-femorales-curl-femoral-sentado-maquina",
@@ -1294,16 +1315,19 @@
     "equipment": "maquina",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0599-Zg3XY7P.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0599"
-    ],
     "tags": [
       "curl femoral sentado"
     ],
     "synergists": {
       "femorales": 10,
       "gemelos": 3
-    }
+    },
+    "searchTerms": [
+      "seated leg curl",
+      "femoral sentado",
+      "lever seated leg curl"
+    ],
+    "rank": 3
   },
   {
     "id": "base-gemelos-elevacion-de-gemelos-de-pie-maquina",
@@ -1312,20 +1336,20 @@
     "equipment": "maquina",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0605-ykUOVze.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0605",
-      "ex-1372",
-      "ex-1373",
-      "ex-1375",
-      "ex-0417",
-      "ex-1490"
-    ],
     "tags": [
       "elevación de gemelos de pie"
     ],
     "synergists": {
       "gemelos": 10
-    }
+    },
+    "searchTerms": [
+      "standing calf raise",
+      "gemelos",
+      "pantorrillas",
+      "calf raise",
+      "lever standing calf raise"
+    ],
+    "rank": 1
   },
   {
     "id": "base-gemelos-elevacion-de-gemelos-sentado-maquina",
@@ -1334,18 +1358,18 @@
     "equipment": "maquina",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0594-bOOdeyc.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0594",
-      "ex-0088",
-      "ex-1371",
-      "ex-1379"
-    ],
     "tags": [
       "elevación de gemelos sentado"
     ],
     "synergists": {
       "gemelos": 10
-    }
+    },
+    "searchTerms": [
+      "seated calf raise",
+      "soleo",
+      "lever seated calf raise"
+    ],
+    "rank": 2
   },
   {
     "id": "base-biceps-curl-de-biceps-barra",
@@ -1354,10 +1378,6 @@
     "equipment": "barra",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0031-25GPyDY.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0031",
-      "ex-0447"
-    ],
     "tags": [
       "curl de bíceps"
     ],
@@ -1365,64 +1385,39 @@
       "biceps": 10,
       "antebrazos": 6,
       "hombros": 3
-    }
+    },
+    "searchTerms": [
+      "barbell curl",
+      "curl con barra",
+      "curl biceps"
+    ],
+    "rank": 1
   },
   {
     "id": "base-biceps-curl-de-biceps-mancuernas",
     "name": "Curl de Bíceps con Mancuernas",
     "muscle": "biceps",
     "equipment": "mancuernas",
-    "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0297-gvsWLQw.gif",
+    "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0294-NbVPDMW.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0297",
-      "ex-0318",
-      "ex-0317",
-      "ex-0285",
-      "ex-2403",
-      "ex-1650",
-      "ex-1651",
-      "ex-1653",
-      "ex-0294",
-      "ex-2401",
-      "ex-1654",
-      "ex-1656",
-      "ex-1437",
-      "ex-1664",
-      "ex-0315",
-      "ex-0322",
-      "ex-1660",
-      "ex-1661",
-      "ex-0350",
-      "ex-1662",
-      "ex-1665",
-      "ex-1667",
-      "ex-1668",
-      "ex-1670",
-      "ex-0374",
-      "ex-0382",
-      "ex-1675",
-      "ex-1677",
-      "ex-0390",
-      "ex-3547",
-      "ex-0391",
-      "ex-0393",
-      "ex-0416",
-      "ex-2321",
-      "ex-0422",
-      "ex-1680",
-      "ex-0425",
-      "ex-0429",
-      "ex-1684",
-      "ex-5201"
-    ],
     "tags": [
       "curl de bíceps"
     ],
     "synergists": {
       "biceps": 10,
       "antebrazos": 4
-    }
+    },
+    "searchTerms": [
+      "dumbbell curl",
+      "bicep curl",
+      "curl con mancuernas",
+      "curl sentado",
+      "curl con mancuernas sentado",
+      "seated dumbbell curl",
+      "curl sentado con mancuernas",
+      "dumbbell biceps curl"
+    ],
+    "rank": 2
   },
   {
     "id": "base-biceps-curl-de-biceps-polea",
@@ -1431,32 +1426,18 @@
     "equipment": "polea",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0868-G08RZcQ.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0868",
-      "ex-3235",
-      "ex-1630",
-      "ex-1632",
-      "ex-1634",
-      "ex-0182",
-      "ex-0190",
-      "ex-1636",
-      "ex-1637",
-      "ex-0206",
-      "ex-1413",
-      "ex-1641",
-      "ex-1643",
-      "ex-1644",
-      "ex-0229",
-      "ex-1645",
-      "ex-2400"
-    ],
     "tags": [
       "curl de bíceps"
     ],
     "synergists": {
       "biceps": 9,
       "antebrazos": 5
-    }
+    },
+    "searchTerms": [
+      "cable curl",
+      "curl en polea"
+    ],
+    "rank": 4
   },
   {
     "id": "base-biceps-curl-martillo-mancuernas",
@@ -1465,19 +1446,23 @@
     "equipment": "mancuernas",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0313-slDvUAU.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0313",
-      "ex-1659",
-      "ex-0312",
-      "ex-2402"
-    ],
     "tags": [
       "curl martillo"
     ],
     "synergists": {
       "biceps": 9,
       "antebrazos": 7
-    }
+    },
+    "searchTerms": [
+      "hammer curl",
+      "martillo",
+      "braquial",
+      "braquiorradial",
+      "biceps braquial",
+      "brachialis",
+      "dumbbell hammer curl"
+    ],
+    "rank": 3
   },
   {
     "id": "base-biceps-curl-martillo-polea",
@@ -1486,16 +1471,20 @@
     "equipment": "polea",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0165-HPlPoQA.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0165"
-    ],
     "tags": [
       "curl martillo"
     ],
     "synergists": {
       "biceps": 8,
       "antebrazos": 8
-    }
+    },
+    "searchTerms": [
+      "rope hammer curl",
+      "martillo en polea",
+      "curl martillo cuerda",
+      "martillo con cuerda",
+      "cable hammer curl (with rope)"
+    ]
   },
   {
     "id": "base-biceps-curl-predicador-barra",
@@ -1504,16 +1493,20 @@
     "equipment": "barra",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0070-qOgPVf6.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0070"
-    ],
     "tags": [
       "curl predicador"
     ],
     "synergists": {
       "biceps": 10,
       "antebrazos": 6
-    }
+    },
+    "searchTerms": [
+      "preacher curl",
+      "curl scott",
+      "banco scott",
+      "barbell preacher curl"
+    ],
+    "rank": 5
   },
   {
     "id": "base-biceps-curl-predicador-maquina",
@@ -1522,43 +1515,41 @@
     "equipment": "maquina",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0592-b6hQYMb.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0592",
-      "ex-1614"
-    ],
     "tags": [
       "curl predicador"
     ],
     "synergists": {
       "biceps": 10,
       "antebrazos": 4
-    }
+    },
+    "searchTerms": [
+      "machine preacher curl",
+      "lever preacher curl"
+    ]
   },
   {
     "id": "base-triceps-extension-de-triceps-polea",
-    "name": "Extensión de Tríceps en Polea",
+    "name": "Extensión de Tríceps en Polea con Barra",
     "muscle": "triceps",
     "equipment": "polea",
-    "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/1723-qRZ5S1N.gif",
+    "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0201-3ZflifB.gif",
     "options": {},
-    "mappedIds": [
-      "ex-1723",
-      "ex-2406",
-      "ex-0241",
-      "ex-2405",
-      "ex-0149",
-      "ex-0173",
-      "ex-0176",
-      "ex-0186",
-      "ex-0231"
-    ],
     "tags": [
       "extensión de tríceps"
     ],
     "synergists": {
       "triceps": 9,
       "antebrazos": 2
-    }
+    },
+    "searchTerms": [
+      "triceps pushdown",
+      "pushdown",
+      "jalon de triceps",
+      "extension de triceps",
+      "press de triceps en polea",
+      "cable pushdown"
+    ],
+    "rank": 1
   },
   {
     "id": "base-triceps-extension-tras-nuca-polea",
@@ -1567,18 +1558,18 @@
     "equipment": "polea",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/1722-1xHyxys.gif",
     "options": {},
-    "mappedIds": [
-      "ex-1722",
-      "ex-0194",
-      "ex-1724"
-    ],
     "tags": [
       "extensión tras nuca"
     ],
     "synergists": {
       "triceps": 9,
       "abdominales": 4
-    }
+    },
+    "searchTerms": [
+      "overhead cable extension",
+      "cable high pulley overhead tricep extension"
+    ],
+    "rank": 4
   },
   {
     "id": "base-triceps-extension-tras-nuca-mancuernas",
@@ -1587,10 +1578,6 @@
     "equipment": "mancuernas",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/2188-kont8Ut.gif",
     "options": {},
-    "mappedIds": [
-      "ex-2188",
-      "ex-0430"
-    ],
     "tags": [
       "extensión tras nuca"
     ],
@@ -1598,7 +1585,13 @@
       "triceps": 9,
       "hombros": 3,
       "antebrazos": 3
-    }
+    },
+    "searchTerms": [
+      "overhead dumbbell extension",
+      "copa de triceps",
+      "triceps copa",
+      "dumbbell seated triceps extension"
+    ]
   },
   {
     "id": "base-triceps-press-frances-barra",
@@ -1607,19 +1600,20 @@
     "equipment": "barra",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0061-iZop9xO.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0061",
-      "ex-0060",
-      "ex-1721",
-      "ex-1748"
-    ],
     "tags": [
       "press francés"
     ],
     "synergists": {
       "triceps": 10,
       "antebrazos": 4
-    }
+    },
+    "searchTerms": [
+      "press frances",
+      "french press",
+      "lying triceps extension",
+      "barbell lying triceps extension"
+    ],
+    "rank": 3
   },
   {
     "id": "base-triceps-press-frances-mancuernas",
@@ -1628,9 +1622,6 @@
     "equipment": "mancuernas",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0351-mpKZGWz.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0351"
-    ],
     "tags": [
       "press francés"
     ],
@@ -1638,7 +1629,12 @@
       "triceps": 9,
       "hombros": 3,
       "antebrazos": 3
-    }
+    },
+    "searchTerms": [
+      "dumbbell skull crusher",
+      "press frances mancuernas",
+      "dumbbell lying triceps extension"
+    ]
   },
   {
     "id": "base-triceps-fondos-de-triceps-peso-corporal",
@@ -1647,22 +1643,6 @@
     "equipment": "peso corporal",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0814-X6C6i5Y.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0814",
-      "ex-0019",
-      "ex-0975",
-      "ex-0129",
-      "ex-1399",
-      "ex-0259",
-      "ex-2398",
-      "ex-0283",
-      "ex-0490",
-      "ex-0591",
-      "ex-1753",
-      "ex-0812",
-      "ex-0813",
-      "ex-0815"
-    ],
     "tags": [
       "fondos de tríceps"
     ],
@@ -1670,7 +1650,13 @@
       "triceps": 10,
       "pecho": 6,
       "hombros": 6
-    }
+    },
+    "searchTerms": [
+      "triceps dips",
+      "fondos triceps",
+      "triceps dip"
+    ],
+    "rank": 5
   },
   {
     "id": "base-triceps-patada-de-triceps-mancuernas",
@@ -1679,25 +1665,19 @@
     "equipment": "mancuernas",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0333-W6PxUkg.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0333",
-      "ex-1728",
-      "ex-1734",
-      "ex-1739",
-      "ex-1742",
-      "ex-0354",
-      "ex-1730",
-      "ex-0394",
-      "ex-0398",
-      "ex-0420"
-    ],
     "tags": [
       "patada de tríceps"
     ],
     "synergists": {
       "triceps": 10,
       "hombros": 2
-    }
+    },
+    "searchTerms": [
+      "kickback",
+      "patada de triceps",
+      "patada",
+      "dumbbell kickback"
+    ]
   },
   {
     "id": "base-abdominales-crunch-abdominal-peso-corporal",
@@ -1706,42 +1686,21 @@
     "equipment": "peso corporal",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0274-TFqbd8t.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0274",
-      "ex-0972",
-      "ex-0985",
-      "ex-1005",
-      "ex-1007",
-      "ex-0262",
-      "ex-0267",
-      "ex-0271",
-      "ex-0272",
-      "ex-0277",
-      "ex-2429",
-      "ex-0469",
-      "ex-3640",
-      "ex-1452",
-      "ex-0595",
-      "ex-3760",
-      "ex-0600",
-      "ex-0634",
-      "ex-1495",
-      "ex-0635",
-      "ex-0872",
-      "ex-2206",
-      "ex-0691",
-      "ex-2297",
-      "ex-0807",
-      "ex-0871",
-      "ex-0832",
-      "ex-0840"
-    ],
     "tags": [
       "crunch abdominal"
     ],
     "synergists": {
       "abdominales": 10
-    }
+    },
+    "searchTerms": [
+      "crunch",
+      "abdominales",
+      "encogimiento abdominal",
+      "recto abdominal",
+      "rectus abdominis",
+      "crunch floor"
+    ],
+    "rank": 1
   },
   {
     "id": "base-abdominales-elevacion-de-piernas-colgado-peso-corporal",
@@ -1750,16 +1709,22 @@
     "equipment": "peso corporal",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0472-I3tsCnC.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0472"
-    ],
     "tags": [
       "elevación de piernas colgado"
     ],
     "synergists": {
       "abdominales": 10,
       "antebrazos": 4
-    }
+    },
+    "searchTerms": [
+      "hanging leg raise",
+      "elevacion de piernas colgado",
+      "elevacion de rodillas colgado",
+      "hanging knee raise",
+      "rodillas colgado",
+      "elevaciones de piernas colgado"
+    ],
+    "rank": 3
   },
   {
     "id": "base-abdominales-elevacion-de-piernas-tumbado-peso-corporal",
@@ -1768,31 +1733,20 @@
     "equipment": "peso corporal",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0620-WhuFnR7.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0620",
-      "ex-0012",
-      "ex-0013",
-      "ex-1002",
-      "ex-2799",
-      "ex-2800",
-      "ex-2963",
-      "ex-1649",
-      "ex-1652",
-      "ex-1679",
-      "ex-1343",
-      "ex-0600",
-      "ex-0689",
-      "ex-2802",
-      "ex-2801",
-      "ex-0826"
-    ],
     "tags": [
       "elevación de piernas tumbado"
     ],
     "synergists": {
       "abdominales": 9,
       "cuadriceps": 4
-    }
+    },
+    "searchTerms": [
+      "lying leg raise",
+      "elevacion de piernas",
+      "elevaciones de pierna",
+      "elevaciones de piernas",
+      "lying leg raise flat bench"
+    ]
   },
   {
     "id": "base-abdominales-rueda-abdominal-peso-corporal",
@@ -1801,10 +1755,6 @@
     "equipment": "peso corporal",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0857-NAgVB3t.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0857",
-      "ex-0103"
-    ],
     "tags": [
       "rueda abdominal"
     ],
@@ -1813,26 +1763,29 @@
       "dorsales": 5,
       "hombros": 4,
       "lumbares": 3
-    }
+    },
+    "searchTerms": [
+      "ab wheel",
+      "ab roller",
+      "rueda",
+      "abs wheel",
+      "ab rollout",
+      "rollout",
+      "rueda de abdominales",
+      "rodillo abdominal",
+      "rodillo abdominal de rodillas",
+      "rueda de rodillas",
+      "wheel rollerout"
+    ],
+    "rank": 4
   },
   {
     "id": "base-abdominales-plancha-peso-corporal",
     "name": "Plancha",
     "muscle": "abdominales",
     "equipment": "peso corporal",
-    "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/3544-5VXmnV5.gif",
+    "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/2135-VBAWRPG.gif",
     "options": {},
-    "mappedIds": [
-      "ex-3544",
-      "ex-3664",
-      "ex-0464",
-      "ex-3239",
-      "ex-3665",
-      "ex-0664",
-      "ex-3663",
-      "ex-1775",
-      "ex-2135"
-    ],
     "tags": [
       "plancha"
     ],
@@ -1840,7 +1793,18 @@
       "abdominales": 9,
       "hombros": 5,
       "gluteos": 4
-    }
+    },
+    "searchTerms": [
+      "plank",
+      "plancha frontal",
+      "plancha abdominal",
+      "isometrico",
+      "transverso",
+      "transverso abdominal",
+      "core profundo",
+      "weighted front plank"
+    ],
+    "rank": 2
   },
   {
     "id": "base-espalda_alta-remo-alto-maquina",
@@ -1849,10 +1813,6 @@
     "equipment": "maquina",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0581-nZZZy9m.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0581",
-      "ex-1356"
-    ],
     "tags": [
       "remo alto"
     ],
@@ -1861,7 +1821,12 @@
       "trapecios": 8,
       "hombros": 7,
       "biceps": 6
-    }
+    },
+    "searchTerms": [
+      "high row machine",
+      "remo alto",
+      "lever high row"
+    ]
   },
   {
     "id": "base-espalda_alta-remo-alto-polea",
@@ -1870,12 +1835,6 @@
     "equipment": "polea",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0193-WrYPP2g.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0193",
-      "ex-0208",
-      "ex-0213",
-      "ex-1324"
-    ],
     "tags": [
       "remo alto"
     ],
@@ -1884,7 +1843,11 @@
       "dorsales": 7,
       "trapecios": 5,
       "biceps": 4
-    }
+    },
+    "searchTerms": [
+      "high cable row",
+      "cable one arm straight back high row (kneeling)"
+    ]
   },
   {
     "id": "base-espalda_alta-remo-multipower",
@@ -1893,13 +1856,6 @@
     "equipment": "multipower",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/1359-ZX9UZmj.gif",
     "options": {},
-    "mappedIds": [
-      "ex-1359",
-      "ex-0761",
-      "ex-1360",
-      "ex-0762",
-      "ex-1361"
-    ],
     "tags": [
       "remo"
     ],
@@ -1910,49 +1866,42 @@
       "hombros": 5,
       "lumbar": 4,
       "antebrazos": 4
-    }
+    },
+    "searchTerms": [
+      "smith row",
+      "remo smith",
+      "smith bent over row"
+    ]
   },
   {
     "id": "base-triceps-extension-polea",
-    "name": "Extensión de Tríceps en Polea",
+    "name": "Extensión de Tríceps en Polea con Cuerda",
     "muscle": "triceps",
     "equipment": "polea",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0200-dU605di.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0200",
-      "ex-0172",
-      "ex-0201",
-      "ex-0207"
-    ],
     "tags": [
       "extensión de tríceps en polea"
     ],
     "synergists": {
       "triceps": 10,
       "antebrazos": 3
-    }
+    },
+    "searchTerms": [
+      "rope pushdown",
+      "extension con cuerda",
+      "jalon de triceps con cuerda",
+      "cable pushdown (with rope attachment)"
+    ],
+    "rank": 2
   },
   {
     "id": "base-pecho-cruces-polea",
-    "name": "Cruces en Polea",
+    "name": "Cruces en Polea Baja",
     "muscle": "pecho",
     "equipment": "polea",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0179-FVmZVhk.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0179",
-      "ex-0185",
-      "ex-0188",
-      "ex-1262",
-      "ex-1263",
-      "ex-1264",
-      "ex-0225",
-      "ex-0227",
-      "ex-0240",
-      "ex-1269",
-      "ex-1270"
-    ],
     "tags": [
       "cruces en polea"
     ],
@@ -1960,7 +1909,12 @@
       "pecho": 9,
       "hombros": 6,
       "biceps": 3
-    }
+    },
+    "searchTerms": [
+      "low cable fly",
+      "cruces de abajo arriba",
+      "cable low fly"
+    ]
   },
   {
     "id": "base-hombros-press-arnold-mancuernas",
@@ -1969,11 +1923,6 @@
     "equipment": "mancuernas",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/2137-Xy4jlWA.gif",
     "options": {},
-    "mappedIds": [
-      "ex-2137",
-      "ex-0287",
-      "ex-0523"
-    ],
     "tags": [
       "press arnold con mancuernas"
     ],
@@ -1981,7 +1930,11 @@
       "hombros": 9,
       "triceps": 6,
       "pecho": 4
-    }
+    },
+    "searchTerms": [
+      "arnold press",
+      "dumbbell arnold press"
+    ]
   },
   {
     "id": "base-hombros-push-press-mancuernas",
@@ -1990,9 +1943,6 @@
     "equipment": "mancuernas",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/1700-FS63wTN.gif",
     "options": {},
-    "mappedIds": [
-      "ex-1700"
-    ],
     "tags": [
       "push press con mancuernas"
     ],
@@ -2001,21 +1951,19 @@
       "triceps": 7,
       "cuadriceps": 6,
       "gluteos": 5
-    }
+    },
+    "searchTerms": [
+      "push press",
+      "dumbbell push press"
+    ]
   },
   {
     "id": "base-biceps-curl-concentrado-mancuernas",
     "name": "Curl Concentrado con Mancuernas",
     "muscle": "biceps",
     "equipment": "mancuernas",
-    "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0353-k5IpyHg.gif",
+    "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0297-gvsWLQw.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0353",
-      "ex-0403",
-      "ex-0418",
-      "ex-0421"
-    ],
     "tags": [
       "curl concentrado con mancuernas"
     ],
@@ -2023,7 +1971,12 @@
       "biceps": 9,
       "antebrazos": 4,
       "abdominales": 4
-    }
+    },
+    "searchTerms": [
+      "concentration curl",
+      "curl concentrado",
+      "dumbbell concentration curl"
+    ]
   },
   {
     "id": "base-biceps-curl-concentrado-polea",
@@ -2032,39 +1985,37 @@
     "equipment": "polea",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/1631-NvfE43H.gif",
     "options": {},
-    "mappedIds": [
-      "ex-1631",
-      "ex-1642"
-    ],
     "tags": [
       "curl concentrado en polea"
     ],
     "synergists": {
       "biceps": 9,
       "antebrazos": 5
-    }
+    },
+    "searchTerms": [
+      "cable concentration curl"
+    ]
   },
   {
     "id": "base-antebrazos-curl-antebrazo-barra",
     "name": "Curl de Antebrazo con Barra",
     "muscle": "antebrazos",
     "equipment": "barra",
-    "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/1411-yzYH9pI.gif",
+    "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0126-82LxxkW.gif",
     "options": {},
-    "mappedIds": [
-      "ex-1411",
-      "ex-1412",
-      "ex-0079",
-      "ex-0104",
-      "ex-0126",
-      "ex-0125"
-    ],
     "tags": [
       "curl de antebrazo con barra"
     ],
     "synergists": {
       "antebrazos": 10
-    }
+    },
+    "searchTerms": [
+      "wrist curl",
+      "curl de muneca",
+      "antebrazo",
+      "barbell wrist curl"
+    ],
+    "rank": 1
   },
   {
     "id": "base-antebrazos-curl-antebrazo-mancuernas",
@@ -2073,42 +2024,35 @@
     "equipment": "mancuernas",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/1415-YtaCTYl.gif",
     "options": {},
-    "mappedIds": [
-      "ex-1415",
-      "ex-0364",
-      "ex-0365",
-      "ex-0366",
-      "ex-0367",
-      "ex-0368",
-      "ex-0369",
-      "ex-0397",
-      "ex-0401"
-    ],
     "tags": [
       "curl de antebrazo con mancuernas"
     ],
     "synergists": {
       "antebrazos": 9,
       "biceps": 3
-    }
+    },
+    "searchTerms": [
+      "dumbbell wrist curl",
+      "curl de muneca con mancuerna",
+      "dumbbell one arm seated neutral wrist curl"
+    ]
   },
   {
     "id": "base-antebrazos-curl-antebrazo-polea",
     "name": "Curl de Antebrazo en Polea",
     "muscle": "antebrazos",
     "equipment": "polea",
-    "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0224-VhX2JdE.gif",
+    "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0247-LrV4s90.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0224",
-      "ex-0247"
-    ],
     "tags": [
       "curl de antebrazo en polea"
     ],
     "synergists": {
       "antebrazos": 10
-    }
+    },
+    "searchTerms": [
+      "cable wrist curl"
+    ]
   },
   {
     "id": "base-antebrazos-extension-antebrazo-barra",
@@ -2117,15 +2061,18 @@
     "equipment": "barra",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0082-LsZkfU6.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0082"
-    ],
     "tags": [
       "extensión de antebrazo con barra"
     ],
     "synergists": {
       "antebrazos": 10
-    }
+    },
+    "searchTerms": [
+      "reverse wrist curl",
+      "extension de muneca",
+      "barbell reverse wrist curl"
+    ],
+    "rank": 2
   },
   {
     "id": "base-antebrazos-extension-antebrazo-mancuernas",
@@ -2134,18 +2081,17 @@
     "equipment": "mancuernas",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0358-BwSNDGt.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0358",
-      "ex-1441",
-      "ex-0385"
-    ],
     "tags": [
       "extensión de antebrazo con mancuernas"
     ],
     "synergists": {
       "antebrazos": 10,
       "biceps": 2
-    }
+    },
+    "searchTerms": [
+      "dumbbell reverse wrist curl",
+      "dumbbell one arm reverse wrist curl"
+    ]
   },
   {
     "id": "base-gluteos-pull-through-polea",
@@ -2154,9 +2100,6 @@
     "equipment": "polea",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0196-OM46QHm.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0196"
-    ],
     "tags": [
       "pull through en polea"
     ],
@@ -2164,7 +2107,12 @@
       "gluteos": 9,
       "femorales": 7,
       "lumbares": 5
-    }
+    },
+    "searchTerms": [
+      "pull through",
+      "cable pull through",
+      "cable pull through (with rope)"
+    ]
   },
   {
     "id": "base-piernas-aductores-maquina",
@@ -2173,16 +2121,19 @@
     "equipment": "maquina",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0598-oHsrypV.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0598"
-    ],
     "tags": [
       "aductores en máquina"
     ],
     "synergists": {
       "aductores": 10,
       "gluteos": 1
-    }
+    },
+    "searchTerms": [
+      "adductor machine",
+      "aductores",
+      "aduccion",
+      "lever seated hip adduction"
+    ]
   },
   {
     "id": "base-piernas-abductores-maquina",
@@ -2191,32 +2142,28 @@
     "equipment": "maquina",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0597-CHpahtl.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0597"
-    ],
     "tags": [
       "abductores en máquina"
     ],
     "synergists": {
       "abductores": 10,
       "gluteos": 4
-    }
+    },
+    "searchTerms": [
+      "abductor machine",
+      "abductores",
+      "abduccion",
+      "gluteo medio",
+      "lever seated hip abduction"
+    ]
   },
   {
     "id": "base-cuadriceps-sentadilla-mancuernas",
     "name": "Sentadilla con Mancuernas",
     "muscle": "cuadriceps",
     "equipment": "mancuernas",
-    "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0291-mnzcrIB.gif",
+    "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0413-HsvHqgf.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0291",
-      "ex-1655",
-      "ex-0371",
-      "ex-0411",
-      "ex-0413",
-      "ex-2803"
-    ],
     "tags": [
       "sentadilla con mancuernas"
     ],
@@ -2224,7 +2171,10 @@
       "cuadriceps": 9,
       "gluteos": 8,
       "femorales": 5
-    }
+    },
+    "searchTerms": [
+      "dumbbell squat"
+    ]
   },
   {
     "id": "base-lumbares-buenos-dias-barra",
@@ -2233,11 +2183,6 @@
     "equipment": "barra",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0044-XlZ4lAC.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0044",
-      "ex-0090",
-      "ex-0115"
-    ],
     "tags": [
       "buenos días con barra"
     ],
@@ -2246,7 +2191,13 @@
       "gluteos": 8,
       "lumbares": 8,
       "espalda_alta": 5
-    }
+    },
+    "searchTerms": [
+      "good morning",
+      "buenos dias",
+      "barbell good morning"
+    ],
+    "rank": 4
   },
   {
     "id": "base-lumbares-buenos-dias-multipower",
@@ -2255,9 +2206,6 @@
     "equipment": "multipower",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0749-1bQkKZK.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0749"
-    ],
     "tags": [
       "buenos días en multipower"
     ],
@@ -2266,7 +2214,11 @@
       "femorales": 8,
       "lumbar": 8,
       "abdominales": 4
-    }
+    },
+    "searchTerms": [
+      "smith good morning",
+      "smith bent knee good morning"
+    ]
   },
   {
     "id": "base-biceps-curl-biceps-maquina",
@@ -2275,37 +2227,39 @@
     "equipment": "maquina",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0575-q6y3OhV.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0575",
-      "ex-1683"
-    ],
     "tags": [
       "curl de bíceps en máquina"
     ],
     "synergists": {
       "biceps": 9,
       "antebrazos": 6
-    }
+    },
+    "searchTerms": [
+      "machine curl",
+      "curl en maquina",
+      "lever bicep curl"
+    ]
   },
   {
     "id": "base-gemelos-elevacion-gemelos-prensa",
     "name": "Elevación de Gemelos en Prensa",
     "muscle": "gemelos",
     "equipment": "maquina",
-    "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0742-XDOiFns.gif",
+    "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/1391-ykHcWme.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0742",
-      "ex-2289",
-      "ex-2335"
-    ],
     "tags": [
       "elevación de gemelos en prensa"
     ],
     "synergists": {
       "gemelos": 10,
       "cuadriceps": 2
-    }
+    },
+    "searchTerms": [
+      "calf press",
+      "gemelos en prensa",
+      "elevacion de gemelos en prensa"
+    ],
+    "rank": 3
   },
   {
     "id": "base-biceps-curl-zottman-mancuernas",
@@ -2314,9 +2268,6 @@
     "equipment": "mancuernas",
     "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0439-kXaIn5A.gif",
     "options": {},
-    "mappedIds": [
-      "ex-0439"
-    ],
     "tags": [
       "curl zottman con mancuernas"
     ],
@@ -2324,6 +2275,2810 @@
       "biceps": 8,
       "antebrazos": 8,
       "hombros": 3
-    }
+    },
+    "searchTerms": [
+      "zottman curl",
+      "dumbbell zottman curl"
+    ]
+  },
+  {
+    "id": "base-pecho-press-de-banca-con-pausa",
+    "name": "Press de Banca con Pausa",
+    "muscle": "pecho",
+    "equipment": "barra",
+    "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0025-EIeI8Vf.gif",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "pecho": 10,
+      "triceps": 7,
+      "hombros": 6
+    },
+    "searchTerms": [
+      "press banca pausa",
+      "pausa en el pecho",
+      "paused bench press",
+      "banca con pausa"
+    ]
+  },
+  {
+    "id": "base-pecho-spoto-press",
+    "name": "Spoto Press",
+    "muscle": "pecho",
+    "equipment": "barra",
+    "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0025-EIeI8Vf.gif",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "pecho": 10,
+      "triceps": 7,
+      "hombros": 6
+    },
+    "searchTerms": [
+      "spoto press",
+      "press spoto",
+      "pausa sin tocar el pecho",
+      "banca spoto"
+    ]
+  },
+  {
+    "id": "base-pecho-larsen-press",
+    "name": "Larsen Press",
+    "muscle": "pecho",
+    "equipment": "barra",
+    "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0025-EIeI8Vf.gif",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "pecho": 10,
+      "triceps": 7,
+      "hombros": 6
+    },
+    "searchTerms": [
+      "larsen press",
+      "press larsen",
+      "banca sin piernas"
+    ]
+  },
+  {
+    "id": "base-pecho-press-con-tabla",
+    "name": "Press con Tabla",
+    "muscle": "triceps",
+    "equipment": "barra",
+    "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0025-EIeI8Vf.gif",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "pecho": 10,
+      "triceps": 7,
+      "hombros": 6
+    },
+    "searchTerms": [
+      "board press",
+      "press con tablas",
+      "press banca tabla"
+    ]
+  },
+  {
+    "id": "base-pecho-floor-press-barra",
+    "name": "Floor Press con Barra",
+    "muscle": "triceps",
+    "equipment": "barra",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "triceps": 9
+    },
+    "searchTerms": [
+      "floor press",
+      "press en suelo",
+      "press desde el suelo"
+    ]
+  },
+  {
+    "id": "base-cuadriceps-sentadilla-con-pausa",
+    "name": "Sentadilla con Pausa",
+    "muscle": "cuadriceps",
+    "equipment": "barra",
+    "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0043-qXTaZnJ.gif",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cuadriceps": 10,
+      "gluteos": 8,
+      "aductores": 6,
+      "femorales": 5,
+      "lumbares": 5
+    },
+    "searchTerms": [
+      "paused squat",
+      "sentadilla pausa",
+      "pausa abajo"
+    ]
+  },
+  {
+    "id": "base-cuadriceps-sentadilla-safety-bar",
+    "name": "Sentadilla con Safety Bar",
+    "muscle": "cuadriceps",
+    "equipment": "barra",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cuadriceps": 9
+    },
+    "searchTerms": [
+      "safety bar squat",
+      "ssb",
+      "barra safety",
+      "sentadilla safety"
+    ]
+  },
+  {
+    "id": "base-lumbares-peso-muerto-en-deficit",
+    "name": "Peso Muerto en Déficit",
+    "muscle": "lumbares",
+    "equipment": "barra",
+    "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0032-ila4NZS.gif",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "gluteos": 9,
+      "femorales": 9,
+      "lumbares": 9,
+      "espalda_alta": 8,
+      "trapecios": 7,
+      "cuadriceps": 7,
+      "antebrazos": 7
+    },
+    "searchTerms": [
+      "deficit deadlift",
+      "peso muerto deficit",
+      "desde plataforma"
+    ]
+  },
+  {
+    "id": "base-gluteos-peso-muerto-kettlebell",
+    "name": "Peso Muerto con Kettlebell",
+    "muscle": "gluteos",
+    "equipment": "kettlebell",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "gluteos": 9
+    },
+    "searchTerms": [
+      "kettlebell deadlift",
+      "peso muerto kettlebell",
+      "peso muerto con pesa rusa"
+    ]
+  },
+  {
+    "id": "base-gluteos-hip-thrust-maquina",
+    "name": "Hip Thrust en Máquina",
+    "muscle": "gluteos",
+    "equipment": "maquina",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "gluteos": 9
+    },
+    "searchTerms": [
+      "hip thrust machine",
+      "maquina de hip thrust",
+      "glute drive",
+      "gluteo maquina",
+      "gluteo en maquina"
+    ],
+    "rank": 2
+  },
+  {
+    "id": "base-hombros-flexiones-pike",
+    "name": "Flexiones Pike",
+    "muscle": "hombros",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "hombros": 9
+    },
+    "searchTerms": [
+      "pike push up",
+      "flexiones pica"
+    ]
+  },
+  {
+    "id": "base-abdominales-hollow-hold",
+    "name": "Hollow Hold",
+    "muscle": "abdominales",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "abdominales": 9
+    },
+    "searchTerms": [
+      "hollow",
+      "hollow body",
+      "hollow hold",
+      "posicion hueca",
+      "banana"
+    ]
+  },
+  {
+    "id": "base-lumbares-bird-dog",
+    "name": "Bird Dog",
+    "muscle": "lumbares",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "lumbares": 9
+    },
+    "searchTerms": [
+      "bird dog",
+      "bird-dog",
+      "perro pajaro",
+      "cuadrupedia"
+    ]
+  },
+  {
+    "id": "base-abdominales-dragon-flag",
+    "name": "Dragon Flag",
+    "muscle": "abdominales",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "abdominales": 9
+    },
+    "searchTerms": [
+      "dragon flag",
+      "bandera del dragon"
+    ]
+  },
+  {
+    "id": "base-lumbares-superman",
+    "name": "Superman",
+    "muscle": "lumbares",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "lumbares": 9
+    },
+    "searchTerms": [
+      "superman",
+      "extension lumbar en suelo"
+    ]
+  },
+  {
+    "id": "base-abdominales-toes-to-bar",
+    "name": "Toes to Bar",
+    "muscle": "abdominales",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "abdominales": 9
+    },
+    "searchTerms": [
+      "toes to bar",
+      "t2b",
+      "pies a la barra"
+    ]
+  },
+  {
+    "id": "base-cuadriceps-salto-al-cajon",
+    "name": "Salto al Cajón",
+    "muscle": "cuadriceps",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cuadriceps": 9
+    },
+    "searchTerms": [
+      "box jump",
+      "box jumps",
+      "saltos al cajon",
+      "salto a cajon",
+      "hiit",
+      "salto a la caja",
+      "saltos a la caja"
+    ]
+  },
+  {
+    "id": "base-cuadriceps-wall-ball",
+    "name": "Wall Ball",
+    "muscle": "cuadriceps",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cuadriceps": 9
+    },
+    "searchTerms": [
+      "wall ball",
+      "wallball",
+      "wall balls",
+      "lanzamiento a la pared",
+      "balon medicinal a la pared"
+    ]
+  },
+  {
+    "id": "base-cuadriceps-empuje-de-trineo",
+    "name": "Empuje de Trineo",
+    "muscle": "cuadriceps",
+    "equipment": "maquina",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cuadriceps": 9
+    },
+    "searchTerms": [
+      "sled push",
+      "trineo",
+      "prowler",
+      "empujar trineo",
+      "sled"
+    ]
+  },
+  {
+    "id": "base-cardio-remo-ergometro",
+    "name": "Remo Ergómetro",
+    "muscle": "cardio",
+    "equipment": "maquina",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cardio": 9
+    },
+    "searchTerms": [
+      "rowing machine",
+      "rower",
+      "remoergometro",
+      "concept2",
+      "ergometro",
+      "ergo",
+      "remo indoor",
+      "remo de cardio"
+    ],
+    "rank": 2
+  },
+  {
+    "id": "base-cardio-jumping-jacks",
+    "name": "Jumping Jacks",
+    "muscle": "cardio",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cardio": 9
+    },
+    "searchTerms": [
+      "jumping jack",
+      "jumping jacks",
+      "saltos de tijera",
+      "tijeras",
+      "hiit",
+      "calentamiento"
+    ]
+  },
+  {
+    "id": "base-cardio-skipping",
+    "name": "Skipping",
+    "muscle": "cardio",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cardio": 9
+    },
+    "searchTerms": [
+      "skipping",
+      "rodillas arriba",
+      "high knees",
+      "calentamiento",
+      "hiit"
+    ]
+  },
+  {
+    "id": "base-cardio-sprint",
+    "name": "Sprint",
+    "muscle": "cardio",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cardio": 9
+    },
+    "searchTerms": [
+      "sprint",
+      "sprints",
+      "carrera rapida",
+      "series de velocidad",
+      "hiit"
+    ],
+    "rank": 3
+  },
+  {
+    "id": "base-cardio-correr-en-cinta",
+    "name": "Correr en Cinta",
+    "muscle": "cardio",
+    "equipment": "maquina",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cardio": 9
+    },
+    "searchTerms": [
+      "treadmill run",
+      "cinta de correr",
+      "correr cinta",
+      "running cinta"
+    ],
+    "rank": 1
+  },
+  {
+    "id": "base-hombros-press-landmine",
+    "name": "Press Landmine",
+    "muscle": "hombros",
+    "equipment": "barra",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "hombros": 9
+    },
+    "searchTerms": [
+      "landmine press",
+      "press landmine",
+      "press con mina",
+      "press en mina"
+    ]
+  },
+  {
+    "id": "base-lumbares-peso-muerto-con-pausa",
+    "name": "Peso Muerto con Pausa",
+    "muscle": "lumbares",
+    "equipment": "barra",
+    "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0032-ila4NZS.gif",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "gluteos": 9,
+      "femorales": 9,
+      "lumbares": 9,
+      "espalda_alta": 8,
+      "trapecios": 7,
+      "cuadriceps": 7,
+      "antebrazos": 7
+    },
+    "searchTerms": [
+      "paused deadlift",
+      "peso muerto pausa",
+      "pausa bajo la rodilla"
+    ]
+  },
+  {
+    "id": "base-hombros-push-press-barra",
+    "name": "Push Press con Barra",
+    "muscle": "hombros",
+    "equipment": "barra",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "hombros": 9
+    },
+    "searchTerms": [
+      "push press",
+      "push press con barra",
+      "barbell push press",
+      "press con impulso"
+    ]
+  },
+  {
+    "id": "base-hombros-press-z",
+    "name": "Press Z",
+    "muscle": "hombros",
+    "equipment": "barra",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "hombros": 9
+    },
+    "searchTerms": [
+      "z press",
+      "press z",
+      "press sentado en el suelo"
+    ]
+  },
+  {
+    "id": "base-espalda_alta-remo-meadows",
+    "name": "Remo Meadows",
+    "muscle": "espalda_alta",
+    "equipment": "barra",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "espalda_alta": 9
+    },
+    "searchTerms": [
+      "meadows row",
+      "remo meadows",
+      "remo landmine a una mano"
+    ]
+  },
+  {
+    "id": "base-pecho-press-de-banca-con-cadenas",
+    "name": "Press de Banca con Cadenas",
+    "muscle": "pecho",
+    "equipment": "barra",
+    "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0025-EIeI8Vf.gif",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "pecho": 10,
+      "triceps": 7,
+      "hombros": 6
+    },
+    "searchTerms": [
+      "chain bench press",
+      "banca con cadenas",
+      "cadenas",
+      "resistencia acomodada"
+    ]
+  },
+  {
+    "id": "base-pecho-press-de-banca-con-bandas",
+    "name": "Press de Banca con Bandas",
+    "muscle": "pecho",
+    "equipment": "barra",
+    "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0025-EIeI8Vf.gif",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "pecho": 10,
+      "triceps": 7,
+      "hombros": 6
+    },
+    "searchTerms": [
+      "banded bench press",
+      "banca con bandas",
+      "banca con gomas",
+      "resistencia acomodada"
+    ]
+  },
+  {
+    "id": "base-cuadriceps-sentadilla-con-cadenas",
+    "name": "Sentadilla con Cadenas",
+    "muscle": "cuadriceps",
+    "equipment": "barra",
+    "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0043-qXTaZnJ.gif",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cuadriceps": 10,
+      "gluteos": 8,
+      "aductores": 6,
+      "femorales": 5,
+      "lumbares": 5
+    },
+    "searchTerms": [
+      "chain squat",
+      "sentadilla cadenas",
+      "cadenas"
+    ]
+  },
+  {
+    "id": "base-cuadriceps-sentadilla-con-bandas",
+    "name": "Sentadilla con Bandas",
+    "muscle": "cuadriceps",
+    "equipment": "barra",
+    "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0043-qXTaZnJ.gif",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cuadriceps": 10,
+      "gluteos": 8,
+      "aductores": 6,
+      "femorales": 5,
+      "lumbares": 5
+    },
+    "searchTerms": [
+      "banded squat",
+      "sentadilla con gomas"
+    ]
+  },
+  {
+    "id": "base-lumbares-peso-muerto-con-bandas",
+    "name": "Peso Muerto con Bandas",
+    "muscle": "lumbares",
+    "equipment": "barra",
+    "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0032-ila4NZS.gif",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "gluteos": 9,
+      "femorales": 9,
+      "lumbares": 9,
+      "espalda_alta": 8,
+      "trapecios": 7,
+      "cuadriceps": 7,
+      "antebrazos": 7
+    },
+    "searchTerms": [
+      "banded deadlift",
+      "peso muerto con gomas"
+    ]
+  },
+  {
+    "id": "base-cuadriceps-cargada-colgada",
+    "name": "Cargada Colgada (Hang Clean)",
+    "muscle": "cuadriceps",
+    "equipment": "barra",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cuadriceps": 9
+    },
+    "searchTerms": [
+      "hang clean",
+      "hang power clean",
+      "cargada colgante",
+      "cargada desde colgado"
+    ]
+  },
+  {
+    "id": "base-biceps-curl-21",
+    "name": "Curl 21",
+    "muscle": "biceps",
+    "equipment": "barra",
+    "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0031-25GPyDY.gif",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "biceps": 10,
+      "antebrazos": 6,
+      "hombros": 3
+    },
+    "searchTerms": [
+      "21s",
+      "curl 21",
+      "21 curls",
+      "veintiunos",
+      "curl de 21",
+      "curl 7 7 7"
+    ]
+  },
+  {
+    "id": "base-triceps-press-frances-polea",
+    "name": "Press Francés en Polea",
+    "muscle": "triceps",
+    "equipment": "polea",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "triceps": 9
+    },
+    "searchTerms": [
+      "cable french press",
+      "press frances polea",
+      "press frances en polea",
+      "extension de triceps tumbado en polea",
+      "skull crusher polea"
+    ]
+  },
+  {
+    "id": "base-gluteos-abduccion-de-cadera-polea",
+    "name": "Abducción de Cadera en Polea",
+    "muscle": "gluteos",
+    "equipment": "polea",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "gluteos": 9
+    },
+    "searchTerms": [
+      "cable hip abduction",
+      "abduccion en polea",
+      "abduccion polea",
+      "abductor en polea",
+      "gluteo medio"
+    ]
+  },
+  {
+    "id": "base-cuadriceps-sentadilla-bulgara-sin-peso",
+    "name": "Sentadilla Búlgara sin Peso",
+    "muscle": "cuadriceps",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cuadriceps": 9
+    },
+    "searchTerms": [
+      "bulgara sin peso",
+      "bulgara peso corporal",
+      "bodyweight bulgarian split squat",
+      "bulgara en casa"
+    ]
+  },
+  {
+    "id": "base-cuadriceps-zancada-con-salto",
+    "name": "Zancada con Salto",
+    "muscle": "cuadriceps",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cuadriceps": 9
+    },
+    "searchTerms": [
+      "jumping lunge",
+      "jump lunge",
+      "split jump",
+      "zancadas con salto",
+      "zancadas pliometricas",
+      "zancada saltando"
+    ]
+  },
+  {
+    "id": "base-cuadriceps-sentadilla-sin-peso",
+    "name": "Sentadilla sin Peso",
+    "muscle": "cuadriceps",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cuadriceps": 9
+    },
+    "searchTerms": [
+      "air squat",
+      "bodyweight squat",
+      "sentadilla al aire",
+      "sentadilla peso corporal",
+      "sentadillas",
+      "sentadilla en casa"
+    ]
+  },
+  {
+    "id": "base-cuadriceps-sentadilla-profunda",
+    "name": "Sentadilla Profunda (Movilidad)",
+    "muscle": "cuadriceps",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cuadriceps": 9
+    },
+    "searchTerms": [
+      "deep squat",
+      "deep squat hold",
+      "sentadilla profunda",
+      "sentadilla asiatica",
+      "sentadilla turca"
+    ]
+  },
+  {
+    "id": "base-dorsales-dominadas-negativas",
+    "name": "Dominadas Negativas",
+    "muscle": "dorsales",
+    "equipment": "peso corporal",
+    "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0652-lBDjFxJ.gif",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "dorsales": 10,
+      "espalda_alta": 7,
+      "biceps": 6,
+      "antebrazos": 5,
+      "trapecios": 4
+    },
+    "searchTerms": [
+      "negative pull up",
+      "dominadas excentricas",
+      "negativas de dominadas",
+      "negativas"
+    ]
+  },
+  {
+    "id": "base-hombros-halo-kettlebell",
+    "name": "Halo con Kettlebell",
+    "muscle": "hombros",
+    "equipment": "kettlebell",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "hombros": 9
+    },
+    "searchTerms": [
+      "kettlebell halo",
+      "halo",
+      "halo con pesa rusa"
+    ]
+  },
+  {
+    "id": "base-cardio-natacion",
+    "name": "Natación",
+    "muscle": "cardio",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cardio": 9
+    },
+    "searchTerms": [
+      "swimming",
+      "nadar",
+      "piscina",
+      "natacion",
+      "nado"
+    ]
+  },
+  {
+    "id": "base-lumbares-gato-vaca",
+    "name": "Gato-Vaca",
+    "muscle": "lumbares",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "lumbares": 9
+    },
+    "searchTerms": [
+      "cat cow",
+      "cat-cow",
+      "gato vaca",
+      "gato camello",
+      "movilidad columna",
+      "yoga",
+      "calentamiento"
+    ]
+  },
+  {
+    "id": "base-lumbares-postura-del-nino",
+    "name": "Postura del Niño",
+    "muscle": "lumbares",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "lumbares": 9
+    },
+    "searchTerms": [
+      "child pose",
+      "childs pose",
+      "balasana",
+      "postura del nino",
+      "estiramiento del nino",
+      "yoga"
+    ]
+  },
+  {
+    "id": "base-hombros-postura-del-cuervo",
+    "name": "Postura del Cuervo",
+    "muscle": "hombros",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "hombros": 9
+    },
+    "searchTerms": [
+      "crow pose",
+      "bakasana",
+      "cuervo",
+      "crow",
+      "yoga"
+    ]
+  },
+  {
+    "id": "base-cuadriceps-salto-vertical",
+    "name": "Salto Vertical",
+    "muscle": "cuadriceps",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cuadriceps": 9
+    },
+    "searchTerms": [
+      "vertical jump",
+      "saltos verticales",
+      "countermovement jump",
+      "cmj",
+      "salto en el sitio"
+    ]
+  },
+  {
+    "id": "base-gluteos-hip-thrust-una-pierna",
+    "name": "Hip Thrust a Una Pierna",
+    "muscle": "gluteos",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "gluteos": 9
+    },
+    "searchTerms": [
+      "single leg hip thrust",
+      "hip thrust unilateral",
+      "hip thrust una pierna"
+    ]
+  },
+  {
+    "id": "base-lumbares-peso-muerto-con-cadenas",
+    "name": "Peso Muerto con Cadenas",
+    "muscle": "lumbares",
+    "equipment": "barra",
+    "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0032-ila4NZS.gif",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "gluteos": 9,
+      "femorales": 9,
+      "lumbares": 9,
+      "espalda_alta": 8,
+      "trapecios": 7,
+      "cuadriceps": 7,
+      "antebrazos": 7
+    },
+    "searchTerms": [
+      "chain deadlift",
+      "peso muerto cadenas",
+      "cadenas"
+    ]
+  },
+  {
+    "id": "base-lumbares-peso-muerto-sumo-en-deficit",
+    "name": "Peso Muerto Sumo en Déficit",
+    "muscle": "lumbares",
+    "equipment": "barra",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "lumbares": 9
+    },
+    "searchTerms": [
+      "deficit sumo deadlift",
+      "sumo deficit",
+      "peso muerto sumo deficit"
+    ]
+  },
+  {
+    "id": "base-cuadriceps-sentadilla-tempo",
+    "name": "Sentadilla Tempo",
+    "muscle": "cuadriceps",
+    "equipment": "barra",
+    "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0043-qXTaZnJ.gif",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cuadriceps": 10,
+      "gluteos": 8,
+      "aductores": 6,
+      "femorales": 5,
+      "lumbares": 5
+    },
+    "searchTerms": [
+      "tempo squat",
+      "sentadilla con tempo",
+      "sentadilla lenta",
+      "excentrica lenta"
+    ]
+  },
+  {
+    "id": "base-cuadriceps-cargada-y-envion",
+    "name": "Cargada y Envión (Clean and Jerk)",
+    "muscle": "cuadriceps",
+    "equipment": "barra",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cuadriceps": 9
+    },
+    "searchTerms": [
+      "clean and jerk",
+      "clean & jerk",
+      "envion",
+      "dos tiempos",
+      "cargada y envion"
+    ]
+  },
+  {
+    "id": "base-cuadriceps-arrancada-con-barra",
+    "name": "Arrancada con Barra (Snatch)",
+    "muscle": "cuadriceps",
+    "equipment": "barra",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cuadriceps": 9
+    },
+    "searchTerms": [
+      "snatch",
+      "arrancada",
+      "power snatch",
+      "arrancada de potencia"
+    ]
+  },
+  {
+    "id": "base-hombros-viking-press",
+    "name": "Viking Press",
+    "muscle": "hombros",
+    "equipment": "maquina",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "hombros": 9
+    },
+    "searchTerms": [
+      "viking press",
+      "press vikingo",
+      "strongman"
+    ]
+  },
+  {
+    "id": "base-lumbares-piedra-de-atlas",
+    "name": "Piedra de Atlas",
+    "muscle": "lumbares",
+    "equipment": "maquina",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "lumbares": 9
+    },
+    "searchTerms": [
+      "atlas stone",
+      "atlas stones",
+      "piedras",
+      "strongman"
+    ]
+  },
+  {
+    "id": "base-cuadriceps-yoke-walk",
+    "name": "Yoke Walk",
+    "muscle": "cuadriceps",
+    "equipment": "maquina",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cuadriceps": 9
+    },
+    "searchTerms": [
+      "yoke",
+      "yoke walk",
+      "yugo",
+      "paseo con yugo",
+      "strongman"
+    ]
+  },
+  {
+    "id": "base-cuadriceps-sentadilla-con-cinturon",
+    "name": "Sentadilla con Cinturón (Belt Squat)",
+    "muscle": "cuadriceps",
+    "equipment": "maquina",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cuadriceps": 9
+    },
+    "searchTerms": [
+      "belt squat",
+      "sentadilla con cinturon",
+      "sentadilla belt"
+    ]
+  },
+  {
+    "id": "base-cuadriceps-sentadilla-pendulo",
+    "name": "Sentadilla Péndulo",
+    "muscle": "cuadriceps",
+    "equipment": "maquina",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cuadriceps": 9
+    },
+    "searchTerms": [
+      "pendulum squat",
+      "sentadilla pendulo",
+      "pendulo"
+    ]
+  },
+  {
+    "id": "base-trapecios-cuello-con-arnes",
+    "name": "Cuello con Arnés",
+    "muscle": "trapecios",
+    "equipment": "maquina",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "trapecios": 9
+    },
+    "searchTerms": [
+      "neck harness",
+      "neck extension",
+      "cuello",
+      "extension de cuello",
+      "arnes de cuello"
+    ]
+  },
+  {
+    "id": "base-gemelos-elevacion-de-tibial",
+    "name": "Elevación de Tibial",
+    "muscle": "gemelos",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "gemelos": 9
+    },
+    "searchTerms": [
+      "tibialis raise",
+      "tibial raise",
+      "tibial",
+      "tibial anterior",
+      "tib raise"
+    ]
+  },
+  {
+    "id": "base-hombros-devil-press",
+    "name": "Devil Press",
+    "muscle": "hombros",
+    "equipment": "mancuernas",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "hombros": 9
+    },
+    "searchTerms": [
+      "devil press",
+      "devils press",
+      "press del diablo"
+    ]
+  },
+  {
+    "id": "base-cuadriceps-man-maker",
+    "name": "Man Maker",
+    "muscle": "cuadriceps",
+    "equipment": "mancuernas",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cuadriceps": 9
+    },
+    "searchTerms": [
+      "man maker",
+      "man makers",
+      "manmaker"
+    ]
+  },
+  {
+    "id": "base-cuadriceps-thruster-mancuernas",
+    "name": "Thruster con Mancuernas",
+    "muscle": "cuadriceps",
+    "equipment": "mancuernas",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cuadriceps": 9
+    },
+    "searchTerms": [
+      "dumbbell thruster",
+      "thruster mancuernas",
+      "thrusters con mancuernas"
+    ]
+  },
+  {
+    "id": "base-cuadriceps-sentadilla-isometrica-pared",
+    "name": "Sentadilla Isométrica en Pared",
+    "muscle": "cuadriceps",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cuadriceps": 9
+    },
+    "searchTerms": [
+      "wall sit",
+      "silla de pared",
+      "sentadilla isometrica",
+      "silla",
+      "sentadilla en pared"
+    ]
+  },
+  {
+    "id": "base-abdominales-plancha-elevacion-pierna",
+    "name": "Plancha con Elevación de Pierna",
+    "muscle": "abdominales",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "abdominales": 9
+    },
+    "searchTerms": [
+      "plank leg lift",
+      "plancha pierna elevada",
+      "plancha con pierna",
+      "plancha con elevacion de pierna"
+    ]
+  },
+  {
+    "id": "base-lumbares-perro-boca-abajo",
+    "name": "Perro Boca Abajo",
+    "muscle": "lumbares",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "lumbares": 9
+    },
+    "searchTerms": [
+      "downward dog",
+      "down dog",
+      "perro boca abajo",
+      "adho mukha",
+      "yoga"
+    ]
+  },
+  {
+    "id": "base-lumbares-cobra",
+    "name": "Cobra",
+    "muscle": "lumbares",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "lumbares": 9
+    },
+    "searchTerms": [
+      "cobra",
+      "cobra pose",
+      "postura de la cobra",
+      "yoga"
+    ]
+  },
+  {
+    "id": "base-cardio-caminata-del-cangrejo",
+    "name": "Caminata del Cangrejo",
+    "muscle": "cardio",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cardio": 9
+    },
+    "searchTerms": [
+      "crab walk",
+      "cangrejo",
+      "paso del cangrejo",
+      "caminata cangrejo"
+    ]
+  },
+  {
+    "id": "base-abdominales-rodillas-al-pecho",
+    "name": "Rodillas al Pecho",
+    "muscle": "abdominales",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "abdominales": 9
+    },
+    "searchTerms": [
+      "knee tucks",
+      "knees to chest",
+      "rodillas al pecho",
+      "encogimiento de rodillas",
+      "tuck"
+    ]
+  },
+  {
+    "id": "base-lumbares-buenos-dias-banda",
+    "name": "Buenos Días con Banda",
+    "muscle": "lumbares",
+    "equipment": "banda",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "lumbares": 9
+    },
+    "searchTerms": [
+      "band good morning",
+      "buenos dias con banda",
+      "buenos dias goma"
+    ]
+  },
+  {
+    "id": "base-gluteos-patada-de-burro",
+    "name": "Patada de Burro",
+    "muscle": "gluteos",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "gluteos": 9
+    },
+    "searchTerms": [
+      "donkey kick",
+      "donkey kicks",
+      "patada de gluteo en cuadrupedia",
+      "patada gluteo suelo"
+    ],
+    "rank": 5
+  },
+  {
+    "id": "base-gluteos-fire-hydrant",
+    "name": "Fire Hydrant",
+    "muscle": "gluteos",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "gluteos": 9
+    },
+    "searchTerms": [
+      "fire hydrant",
+      "hidrante",
+      "abduccion en cuadrupedia",
+      "perro meando",
+      "gluteo medio"
+    ]
+  },
+  {
+    "id": "base-gluteos-almeja",
+    "name": "Almeja (Clamshell)",
+    "muscle": "gluteos",
+    "equipment": "banda",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "gluteos": 9
+    },
+    "searchTerms": [
+      "clamshell",
+      "clamshells",
+      "clam",
+      "almeja",
+      "almejas",
+      "gluteo medio"
+    ]
+  },
+  {
+    "id": "base-gluteos-sentadilla-banda-rodillas",
+    "name": "Sentadilla con Banda en Rodillas",
+    "muscle": "gluteos",
+    "equipment": "banda",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "gluteos": 9
+    },
+    "searchTerms": [
+      "mini band squat",
+      "banded squat knees",
+      "sentadilla con mini banda",
+      "sentadilla con banda en las rodillas"
+    ]
+  },
+  {
+    "id": "base-abdominales-plancha-de-rodillas",
+    "name": "Plancha de Rodillas",
+    "muscle": "abdominales",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "abdominales": 9
+    },
+    "searchTerms": [
+      "kneeling plank",
+      "plancha con rodillas",
+      "plancha facil",
+      "plancha apoyando rodillas"
+    ]
+  },
+  {
+    "id": "base-cuadriceps-subida-al-cajon-sin-peso",
+    "name": "Subida al Cajón sin Peso",
+    "muscle": "cuadriceps",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cuadriceps": 9
+    },
+    "searchTerms": [
+      "step up",
+      "step ups",
+      "step up en banco",
+      "subida al banco",
+      "step up sin peso"
+    ]
+  },
+  {
+    "id": "base-cuadriceps-salto-de-rana",
+    "name": "Salto de Rana",
+    "muscle": "cuadriceps",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cuadriceps": 9
+    },
+    "searchTerms": [
+      "frog jump",
+      "frog jumps",
+      "saltos de rana"
+    ]
+  },
+  {
+    "id": "base-cuadriceps-salto-de-longitud",
+    "name": "Salto de Longitud",
+    "muscle": "cuadriceps",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cuadriceps": 9
+    },
+    "searchTerms": [
+      "broad jump",
+      "standing long jump",
+      "salto horizontal",
+      "salto a pies juntos"
+    ]
+  },
+  {
+    "id": "base-cardio-escalera-de-agilidad",
+    "name": "Escalera de Agilidad",
+    "muscle": "cardio",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cardio": 9
+    },
+    "searchTerms": [
+      "agility ladder",
+      "escalera de coordinacion",
+      "ladder drills",
+      "escalera"
+    ]
+  },
+  {
+    "id": "base-cardio-dobles-en-comba",
+    "name": "Dobles en Comba",
+    "muscle": "cardio",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cardio": 9
+    },
+    "searchTerms": [
+      "double under",
+      "double unders",
+      "dobles",
+      "dobles saltos comba"
+    ]
+  },
+  {
+    "id": "base-cardio-boxeo-de-sombra",
+    "name": "Boxeo de Sombra",
+    "muscle": "cardio",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cardio": 9
+    },
+    "searchTerms": [
+      "shadow boxing",
+      "shadowboxing",
+      "sombra",
+      "boxeo"
+    ]
+  },
+  {
+    "id": "base-abdominales-hollow-rock",
+    "name": "Hollow Rock",
+    "muscle": "abdominales",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "abdominales": 9
+    },
+    "searchTerms": [
+      "hollow rock",
+      "hollow rocks",
+      "balanceo hueco"
+    ]
+  },
+  {
+    "id": "base-abdominales-plancha-dinamica",
+    "name": "Plancha Dinámica (Codos a Manos)",
+    "muscle": "abdominales",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "abdominales": 9
+    },
+    "searchTerms": [
+      "plank up down",
+      "up down plank",
+      "plancha arriba abajo",
+      "plancha dinamica",
+      "plancha de codos a manos"
+    ]
+  },
+  {
+    "id": "base-gluteos-postura-de-la-paloma",
+    "name": "Postura de la Paloma",
+    "muscle": "gluteos",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "gluteos": 9
+    },
+    "searchTerms": [
+      "pigeon pose",
+      "pigeon",
+      "paloma",
+      "estiramiento piriforme",
+      "yoga"
+    ]
+  },
+  {
+    "id": "base-gluteos-swing-una-mano-kettlebell",
+    "name": "Swing a Una Mano con Kettlebell",
+    "muscle": "gluteos",
+    "equipment": "kettlebell",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "gluteos": 9
+    },
+    "searchTerms": [
+      "one arm kettlebell swing",
+      "single arm swing",
+      "kettlebell swing a una mano",
+      "swing unilateral"
+    ]
+  },
+  {
+    "id": "base-pecho-flexiones-con-lastre",
+    "name": "Flexiones con Lastre",
+    "muscle": "pecho",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "pecho": 9
+    },
+    "searchTerms": [
+      "weighted push up",
+      "flexiones lastradas",
+      "flexiones con peso",
+      "flexiones con disco"
+    ]
+  },
+  {
+    "id": "base-lumbares-peso-muerto-agarre-snatch",
+    "name": "Peso Muerto Agarre de Arrancada",
+    "muscle": "lumbares",
+    "equipment": "barra",
+    "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0032-ila4NZS.gif",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "gluteos": 9,
+      "femorales": 9,
+      "lumbares": 9,
+      "espalda_alta": 8,
+      "trapecios": 7,
+      "cuadriceps": 7,
+      "antebrazos": 7
+    },
+    "searchTerms": [
+      "snatch grip deadlift",
+      "peso muerto agarre snatch",
+      "agarre ancho",
+      "agarre de arrancada"
+    ]
+  },
+  {
+    "id": "base-cuadriceps-nordico-inverso",
+    "name": "Nórdico Inverso",
+    "muscle": "cuadriceps",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cuadriceps": 9
+    },
+    "searchTerms": [
+      "reverse nordic",
+      "reverse nordics",
+      "nordico inverso",
+      "nordico de cuadriceps"
+    ]
+  },
+  {
+    "id": "base-hombros-split-jerk",
+    "name": "Envión en Tijera (Split Jerk)",
+    "muscle": "hombros",
+    "equipment": "barra",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "hombros": 9
+    },
+    "searchTerms": [
+      "split jerk",
+      "jerk",
+      "envion en tijera",
+      "envion"
+    ]
+  },
+  {
+    "id": "base-femorales-peso-muerto-rumano-deficit",
+    "name": "Peso Muerto Rumano en Déficit",
+    "muscle": "femorales",
+    "equipment": "barra",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "femorales": 9
+    },
+    "searchTerms": [
+      "deficit rdl",
+      "deficit romanian deadlift",
+      "rumano en deficit",
+      "rumano deficit"
+    ]
+  },
+  {
+    "id": "base-cuadriceps-extension-cuadriceps-una-pierna",
+    "name": "Extensión de Cuádriceps a Una Pierna",
+    "muscle": "cuadriceps",
+    "equipment": "maquina",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cuadriceps": 9
+    },
+    "searchTerms": [
+      "single leg extension",
+      "extension de cuadriceps una pierna",
+      "extension unilateral"
+    ]
+  },
+  {
+    "id": "base-cuadriceps-sentadilla-desde-pines",
+    "name": "Sentadilla desde Pines (Anderson)",
+    "muscle": "cuadriceps",
+    "equipment": "barra",
+    "gifUrl": "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/0043-qXTaZnJ.gif",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cuadriceps": 10,
+      "gluteos": 8,
+      "aductores": 6,
+      "femorales": 5,
+      "lumbares": 5
+    },
+    "searchTerms": [
+      "pin squat",
+      "anderson squat",
+      "sentadilla anderson",
+      "sentadilla pin",
+      "sentadilla hundida",
+      "sentadilla desde abajo"
+    ]
+  },
+  {
+    "id": "base-lumbares-tiron-con-pausa",
+    "name": "Tirón con Pausa",
+    "muscle": "lumbares",
+    "equipment": "barra",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "lumbares": 9
+    },
+    "searchTerms": [
+      "paused pull",
+      "tiron pausa",
+      "tiron de cargada con pausa",
+      "pausa bajo la rodilla"
+    ]
+  },
+  {
+    "id": "base-lumbares-tiron-de-cargada",
+    "name": "Tirón de Cargada",
+    "muscle": "lumbares",
+    "equipment": "barra",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "lumbares": 9
+    },
+    "searchTerms": [
+      "clean pull",
+      "tiron cargada",
+      "tirones de cargada",
+      "tirones"
+    ]
+  },
+  {
+    "id": "base-dorsales-dominada-pecho-a-barra",
+    "name": "Dominada Pecho a Barra",
+    "muscle": "dorsales",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "dorsales": 9
+    },
+    "searchTerms": [
+      "chest to bar",
+      "chest to bar pull up",
+      "c2b",
+      "dominada pecho a barra"
+    ]
+  },
+  {
+    "id": "base-pecho-press-banca-una-mano",
+    "name": "Press de Banca a Una Mano",
+    "muscle": "pecho",
+    "equipment": "mancuernas",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "pecho": 9
+    },
+    "searchTerms": [
+      "single arm dumbbell bench press",
+      "banca 1 mano",
+      "banca una mano",
+      "press unilateral mancuerna"
+    ]
+  },
+  {
+    "id": "base-espalda_alta-remo-kroc",
+    "name": "Remo Kroc",
+    "muscle": "espalda_alta",
+    "equipment": "mancuernas",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "espalda_alta": 9
+    },
+    "searchTerms": [
+      "kroc row",
+      "remo kroc",
+      "remo pesado a una mano"
+    ]
+  },
+  {
+    "id": "base-espalda_alta-remo-con-pausa",
+    "name": "Remo con Pausa",
+    "muscle": "espalda_alta",
+    "equipment": "barra",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "espalda_alta": 9
+    },
+    "searchTerms": [
+      "paused row",
+      "remo pausa",
+      "remo con barra con pausa"
+    ]
+  },
+  {
+    "id": "base-femorales-curl-femoral-una-pierna",
+    "name": "Curl Femoral a Una Pierna",
+    "muscle": "femorales",
+    "equipment": "maquina",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "femorales": 9
+    },
+    "searchTerms": [
+      "single leg curl",
+      "curl femoral una pierna",
+      "curl femoral unilateral"
+    ]
+  },
+  {
+    "id": "base-pecho-flexiones-en-anillas",
+    "name": "Flexiones en Anillas",
+    "muscle": "pecho",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "pecho": 9
+    },
+    "searchTerms": [
+      "ring push up",
+      "flexion en anillas",
+      "flexiones anillas"
+    ]
+  },
+  {
+    "id": "base-dorsales-dominadas-en-anillas",
+    "name": "Dominadas en Anillas",
+    "muscle": "dorsales",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "dorsales": 9
+    },
+    "searchTerms": [
+      "ring pull up",
+      "dominadas con anillas",
+      "dominadas anillas"
+    ]
+  },
+  {
+    "id": "base-pecho-flexiones-en-trx",
+    "name": "Flexiones en TRX",
+    "muscle": "pecho",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "pecho": 9
+    },
+    "searchTerms": [
+      "trx push up",
+      "flexiones trx",
+      "flexion en trx"
+    ]
+  },
+  {
+    "id": "base-abdominales-plancha-en-trx",
+    "name": "Plancha en TRX",
+    "muscle": "abdominales",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "abdominales": 9
+    },
+    "searchTerms": [
+      "trx plank",
+      "plancha trx",
+      "plancha con pies en trx"
+    ]
+  },
+  {
+    "id": "base-cuadriceps-sentadilla-en-trx",
+    "name": "Sentadilla en TRX",
+    "muscle": "cuadriceps",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cuadriceps": 9
+    },
+    "searchTerms": [
+      "trx squat",
+      "sentadilla trx",
+      "sentadilla asistida trx"
+    ]
+  },
+  {
+    "id": "base-cuadriceps-pistol-asistida-trx",
+    "name": "Pistol Asistida con TRX",
+    "muscle": "cuadriceps",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cuadriceps": 9
+    },
+    "searchTerms": [
+      "trx pistol squat",
+      "pistol asistida",
+      "pistol con trx",
+      "sentadilla a una pierna asistida"
+    ]
+  },
+  {
+    "id": "base-triceps-extension-triceps-trx",
+    "name": "Extensión de Tríceps en TRX",
+    "muscle": "triceps",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "triceps": 9
+    },
+    "searchTerms": [
+      "trx triceps extension",
+      "tricep extension trx",
+      "extension triceps trx",
+      "triceps trx"
+    ]
+  },
+  {
+    "id": "base-pecho-flexiones-con-rotacion",
+    "name": "Flexiones con Rotación (en T)",
+    "muscle": "pecho",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "pecho": 9
+    },
+    "searchTerms": [
+      "t push up",
+      "flexiones en t",
+      "flexiones con giro",
+      "flexiones con rotacion",
+      "rotation push up"
+    ]
+  },
+  {
+    "id": "base-cardio-saltos-del-patinador",
+    "name": "Saltos del Patinador",
+    "muscle": "cardio",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cardio": 9
+    },
+    "searchTerms": [
+      "skater jump",
+      "skater jumps",
+      "skaters",
+      "patinador",
+      "saltos laterales",
+      "salto lateral"
+    ]
+  },
+  {
+    "id": "base-cuadriceps-saltos-a-una-pierna",
+    "name": "Saltos a Una Pierna",
+    "muscle": "cuadriceps",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cuadriceps": 9
+    },
+    "searchTerms": [
+      "single leg hop",
+      "single leg jump",
+      "salto con una pierna",
+      "saltos unipodales",
+      "pata coja"
+    ]
+  },
+  {
+    "id": "base-gluteos-swing-americano",
+    "name": "Swing Americano con Kettlebell",
+    "muscle": "gluteos",
+    "equipment": "kettlebell",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "gluteos": 9
+    },
+    "searchTerms": [
+      "american swing",
+      "american kettlebell swing",
+      "swing americano",
+      "swing por encima de la cabeza"
+    ]
+  },
+  {
+    "id": "base-abdominales-plancha-lateral-elevacion",
+    "name": "Plancha Lateral con Elevación de Pierna",
+    "muscle": "abdominales",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "abdominales": 9
+    },
+    "searchTerms": [
+      "side plank leg raise",
+      "side plank with leg lift",
+      "plancha lateral con elevacion",
+      "plancha lateral pierna arriba"
+    ]
+  },
+  {
+    "id": "base-hombros-rotacion-externa-banda",
+    "name": "Rotación Externa con Banda",
+    "muscle": "hombros",
+    "equipment": "banda",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "hombros": 9
+    },
+    "searchTerms": [
+      "band external rotation",
+      "rotacion externa con banda",
+      "rotacion de hombros con banda",
+      "manguito rotador con banda",
+      "rotadores con banda"
+    ]
+  },
+  {
+    "id": "base-hombros-caminar-en-pino",
+    "name": "Caminar en Pino",
+    "muscle": "hombros",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "hombros": 9
+    },
+    "searchTerms": [
+      "handstand walk",
+      "caminar con las manos",
+      "pino caminando",
+      "pino en paralelas"
+    ]
+  },
+  {
+    "id": "base-abdominales-plancha-del-oso",
+    "name": "Plancha del Oso",
+    "muscle": "abdominales",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "abdominales": 9
+    },
+    "searchTerms": [
+      "bear plank",
+      "bear hold",
+      "plancha oso",
+      "oso estatico"
+    ]
+  },
+  {
+    "id": "base-abdominales-paseo-de-maleta",
+    "name": "Paseo de Maleta (Suitcase Carry)",
+    "muscle": "abdominales",
+    "equipment": "kettlebell",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "abdominales": 9
+    },
+    "searchTerms": [
+      "suitcase carry",
+      "carry de maleta",
+      "carry unilateral",
+      "paseo con una pesa",
+      "farmer a una mano"
+    ]
+  },
+  {
+    "id": "base-espalda_alta-remo-gorila",
+    "name": "Remo Gorila",
+    "muscle": "espalda_alta",
+    "equipment": "kettlebell",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "espalda_alta": 9
+    },
+    "searchTerms": [
+      "gorilla row",
+      "remo gorila",
+      "remo gorila kettlebell"
+    ]
+  },
+  {
+    "id": "base-gluteos-circulos-de-cadera",
+    "name": "Círculos de Cadera",
+    "muscle": "gluteos",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "gluteos": 9
+    },
+    "searchTerms": [
+      "hip circles",
+      "circulos de cadera",
+      "rotaciones de cadera",
+      "movilidad cadera",
+      "calentamiento"
+    ]
+  },
+  {
+    "id": "base-hombros-face-pull-con-banda",
+    "name": "Face Pull con Banda",
+    "muscle": "hombros",
+    "equipment": "banda",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "hombros": 9
+    },
+    "searchTerms": [
+      "band face pull",
+      "face pull banda",
+      "tirones de banda hacia la cara",
+      "tiron a la cara con banda"
+    ]
+  },
+  {
+    "id": "base-hombros-press-serrato",
+    "name": "Protracción Escapular (Serrato)",
+    "muscle": "hombros",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "hombros": 9
+    },
+    "searchTerms": [
+      "serratus punch",
+      "serrato",
+      "protraccion",
+      "press serrato",
+      "serratus press"
+    ]
+  },
+  {
+    "id": "base-gemelos-elevacion-gemelos-sin-peso",
+    "name": "Elevación de Gemelos sin Peso",
+    "muscle": "gemelos",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "gemelos": 9
+    },
+    "searchTerms": [
+      "elevacion de talones",
+      "bodyweight calf raise",
+      "calf raise en casa",
+      "elevacion de talones en casa",
+      "gemelos en escalon"
+    ],
+    "rank": 4
+  },
+  {
+    "id": "base-cuadriceps-sentadilla-salto-giro",
+    "name": "Sentadilla con Salto y Giro",
+    "muscle": "cuadriceps",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cuadriceps": 9
+    },
+    "searchTerms": [
+      "180 jump squat",
+      "sentadilla con salto y giro",
+      "salto con giro"
+    ]
+  },
+  {
+    "id": "base-biceps-curl-con-cuerda",
+    "name": "Curl de Bíceps con Cuerda",
+    "muscle": "biceps",
+    "equipment": "polea",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "biceps": 9
+    },
+    "searchTerms": [
+      "rope curl",
+      "curl con cuerda",
+      "cable rope curl",
+      "curl en polea con cuerda"
+    ]
+  },
+  {
+    "id": "base-abdominales-limpiaparabrisas",
+    "name": "Limpiaparabrisas",
+    "muscle": "abdominales",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "abdominales": 9
+    },
+    "searchTerms": [
+      "windshield wipers",
+      "windshield wiper",
+      "limpiaparabrisas",
+      "oblicuos colgado"
+    ]
+  },
+  {
+    "id": "base-abdominales-tuck-up",
+    "name": "Tuck Up",
+    "muscle": "abdominales",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "abdominales": 9
+    },
+    "searchTerms": [
+      "tuck up",
+      "tuck ups",
+      "encogimiento completo",
+      "navaja con rodillas"
+    ]
+  },
+  {
+    "id": "base-cardio-plank-jack",
+    "name": "Plank Jack (Plancha con Saltos)",
+    "muscle": "cardio",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cardio": 9
+    },
+    "searchTerms": [
+      "plank jack",
+      "plank jacks",
+      "plancha con saltos",
+      "hiit"
+    ]
+  },
+  {
+    "id": "base-cuadriceps-arrastre-de-trineo",
+    "name": "Arrastre de Trineo",
+    "muscle": "cuadriceps",
+    "equipment": "maquina",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cuadriceps": 9
+    },
+    "searchTerms": [
+      "sled pull",
+      "sled drag",
+      "arrastre de trineo",
+      "tirar del trineo",
+      "trineo"
+    ]
+  },
+  {
+    "id": "base-cuadriceps-sentadilla-con-mochila",
+    "name": "Sentadilla con Mochila",
+    "muscle": "cuadriceps",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cuadriceps": 9
+    },
+    "searchTerms": [
+      "backpack squat",
+      "sentadilla con mochila",
+      "sentadilla con peso en casa"
+    ]
+  },
+  {
+    "id": "base-gluteos-sentadilla-sumo-kettlebell",
+    "name": "Sentadilla Sumo con Kettlebell",
+    "muscle": "gluteos",
+    "equipment": "kettlebell",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "gluteos": 9
+    },
+    "searchTerms": [
+      "kettlebell sumo squat",
+      "sentadilla sumo kettlebell",
+      "kettlebell sentadilla sumo",
+      "sumo con pesa rusa"
+    ]
+  },
+  {
+    "id": "base-hombros-log-press",
+    "name": "Log Press",
+    "muscle": "hombros",
+    "equipment": "barra",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "hombros": 9
+    },
+    "searchTerms": [
+      "log press",
+      "press con tronco",
+      "log",
+      "strongman"
+    ]
+  },
+  {
+    "id": "base-lumbares-cargada-de-saco",
+    "name": "Cargada de Saco (Sandbag)",
+    "muscle": "lumbares",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "lumbares": 9
+    },
+    "searchTerms": [
+      "sandbag",
+      "sandbag clean",
+      "saco",
+      "cargada de saco",
+      "sandbag to shoulder",
+      "strongman"
+    ]
+  },
+  {
+    "id": "base-lumbares-carga-de-barril",
+    "name": "Carga de Barril (Keg)",
+    "muscle": "lumbares",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "lumbares": 9
+    },
+    "searchTerms": [
+      "keg",
+      "keg carry",
+      "keg toss",
+      "barril",
+      "strongman"
+    ]
+  },
+  {
+    "id": "base-cuadriceps-salto-desde-rodillas",
+    "name": "Salto desde Rodillas",
+    "muscle": "cuadriceps",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cuadriceps": 9
+    },
+    "searchTerms": [
+      "kneeling jump",
+      "sentadilla con salto de rodillas",
+      "salto de rodillas a pie",
+      "salto desde rodillas"
+    ]
+  },
+  {
+    "id": "base-dorsales-dominada-con-toalla",
+    "name": "Dominada con Toalla",
+    "muscle": "dorsales",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "dorsales": 9
+    },
+    "searchTerms": [
+      "towel pull up",
+      "dominada con toalla",
+      "dominadas con toalla",
+      "agarre con toalla"
+    ]
+  },
+  {
+    "id": "base-biceps-curl-con-toalla",
+    "name": "Curl con Toalla",
+    "muscle": "biceps",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "biceps": 9
+    },
+    "searchTerms": [
+      "towel curl",
+      "curl de biceps con toalla",
+      "curl isometrico con toalla"
+    ]
+  },
+  {
+    "id": "base-lumbares-arch-hold",
+    "name": "Arch Hold (Superman Isométrico)",
+    "muscle": "lumbares",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "lumbares": 9
+    },
+    "searchTerms": [
+      "arch hold",
+      "arch",
+      "superman isometrico",
+      "posicion de arco"
+    ]
+  },
+  {
+    "id": "base-lumbares-superman-banda",
+    "name": "Superman con Banda",
+    "muscle": "lumbares",
+    "equipment": "banda",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "lumbares": 9
+    },
+    "searchTerms": [
+      "band superman",
+      "superman con banda",
+      "superman con goma"
+    ]
+  },
+  {
+    "id": "base-hombros-kettlebell-around-the-world",
+    "name": "Around the World con Kettlebell",
+    "muscle": "hombros",
+    "equipment": "kettlebell",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "hombros": 9
+    },
+    "searchTerms": [
+      "kettlebell around the world",
+      "around the world",
+      "vueltas al cuerpo con kettlebell"
+    ]
+  },
+  {
+    "id": "base-gluteos-peso-muerto-sumo-kettlebell",
+    "name": "Peso Muerto Sumo con Kettlebell",
+    "muscle": "gluteos",
+    "equipment": "kettlebell",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "gluteos": 9
+    },
+    "searchTerms": [
+      "kettlebell sumo deadlift",
+      "peso muerto sumo con kettlebell",
+      "sumo kettlebell"
+    ]
+  },
+  {
+    "id": "base-pecho-aperturas-con-banda",
+    "name": "Aperturas con Banda",
+    "muscle": "pecho",
+    "equipment": "banda",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "pecho": 9
+    },
+    "searchTerms": [
+      "band chest fly",
+      "aperturas con banda",
+      "aperturas de pecho con goma",
+      "cruces con banda"
+    ]
+  },
+  {
+    "id": "base-dorsales-pullover-con-banda",
+    "name": "Pullover con Banda",
+    "muscle": "dorsales",
+    "equipment": "banda",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "dorsales": 9
+    },
+    "searchTerms": [
+      "band pullover",
+      "pullover con banda",
+      "pull over con banda",
+      "pullover con goma"
+    ]
+  },
+  {
+    "id": "base-pecho-flexiones-en-escalera",
+    "name": "Flexiones en Escalera",
+    "muscle": "pecho",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "pecho": 9
+    },
+    "searchTerms": [
+      "ladder push ups",
+      "flexiones en escalera",
+      "escalera de flexiones"
+    ]
+  },
+  {
+    "id": "base-hombros-empuje-de-pared",
+    "name": "Empuje de Pared",
+    "muscle": "hombros",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "hombros": 9
+    },
+    "searchTerms": [
+      "wall push",
+      "empuje de pared",
+      "flexiones en pared",
+      "wall push up"
+    ]
+  },
+  {
+    "id": "base-abdominales-v-up",
+    "name": "V-Up",
+    "muscle": "abdominales",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "abdominales": 9
+    },
+    "searchTerms": [
+      "v up",
+      "v-up",
+      "v ups",
+      "navaja completa"
+    ]
+  },
+  {
+    "id": "base-gluteos-swing-con-mancuerna",
+    "name": "Swing con Mancuerna",
+    "muscle": "gluteos",
+    "equipment": "mancuernas",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "gluteos": 9
+    },
+    "searchTerms": [
+      "dumbbell swing",
+      "swing con mancuerna",
+      "swing mancuerna"
+    ]
+  },
+  {
+    "id": "base-pecho-floor-press-mancuernas",
+    "name": "Floor Press con Mancuernas",
+    "muscle": "pecho",
+    "equipment": "mancuernas",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "pecho": 9
+    },
+    "searchTerms": [
+      "dumbbell floor press",
+      "press de pecho con mancuernas en suelo",
+      "press en suelo con mancuernas",
+      "floor press mancuernas"
+    ]
+  },
+  {
+    "id": "base-abdominales-plancha-inversa",
+    "name": "Plancha Inversa",
+    "muscle": "abdominales",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "abdominales": 9
+    },
+    "searchTerms": [
+      "reverse plank",
+      "plancha inversa",
+      "plancha boca arriba"
+    ]
+  },
+  {
+    "id": "base-abdominales-postura-del-barco",
+    "name": "Postura del Barco",
+    "muscle": "abdominales",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "abdominales": 9
+    },
+    "searchTerms": [
+      "boat pose",
+      "navasana",
+      "barco",
+      "v hold",
+      "yoga"
+    ]
+  },
+  {
+    "id": "base-femorales-bisagra-de-cadera",
+    "name": "Bisagra de Cadera (Hip Hinge)",
+    "muscle": "femorales",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "femorales": 9
+    },
+    "searchTerms": [
+      "hip hinge",
+      "bisagra de cadera",
+      "bisagra con palo",
+      "good morning sin peso"
+    ]
+  },
+  {
+    "id": "base-cuadriceps-zancada-con-rotacion",
+    "name": "Zancada con Rotación",
+    "muscle": "cuadriceps",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cuadriceps": 9
+    },
+    "searchTerms": [
+      "lunge with twist",
+      "zancada con rotacion",
+      "zancada con giro",
+      "estocada con giro"
+    ]
+  },
+  {
+    "id": "base-cuadriceps-sentadilla-con-rotacion",
+    "name": "Sentadilla con Rotación",
+    "muscle": "cuadriceps",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cuadriceps": 9
+    },
+    "searchTerms": [
+      "squat with rotation",
+      "sentadilla con rotacion",
+      "sentadilla con giro"
+    ]
+  },
+  {
+    "id": "base-abdominales-bicho-muerto-banda",
+    "name": "Bicho Muerto con Banda",
+    "muscle": "abdominales",
+    "equipment": "banda",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "abdominales": 9
+    },
+    "searchTerms": [
+      "dead bug con banda",
+      "banded dead bug",
+      "bicho muerto con goma"
+    ]
+  },
+  {
+    "id": "base-cuadriceps-caminata-de-pato",
+    "name": "Caminata de Pato",
+    "muscle": "cuadriceps",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cuadriceps": 9
+    },
+    "searchTerms": [
+      "duck walk",
+      "caminata de pato",
+      "paseo de pato",
+      "andar en cuclillas"
+    ]
+  },
+  {
+    "id": "base-abdominales-plancha-en-anillas",
+    "name": "Plancha en Anillas",
+    "muscle": "abdominales",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "abdominales": 9
+    },
+    "searchTerms": [
+      "ring plank",
+      "plancha en anillas",
+      "plancha anillas"
+    ]
+  },
+  {
+    "id": "base-hombros-kick-up-al-pino",
+    "name": "Kick Up al Pino",
+    "muscle": "hombros",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "hombros": 9
+    },
+    "searchTerms": [
+      "kick up",
+      "handstand kick up",
+      "subir al pino",
+      "patada al pino"
+    ]
+  },
+  {
+    "id": "base-cardio-paseo-del-oso-kettlebell",
+    "name": "Paseo del Oso con Kettlebell",
+    "muscle": "cardio",
+    "equipment": "kettlebell",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "cardio": 9
+    },
+    "searchTerms": [
+      "bear crawl kettlebell",
+      "paseo de oso con kettlebell",
+      "gateo del oso con kettlebell"
+    ]
+  },
+  {
+    "id": "base-lumbares-plancha-del-cangrejo-elevacion",
+    "name": "Cangrejo con Elevación de Pierna",
+    "muscle": "lumbares",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "lumbares": 9
+    },
+    "searchTerms": [
+      "crab reach",
+      "cangrejo con elevacion",
+      "cangrejo con elevacion de pierna",
+      "crab toe touch"
+    ]
+  },
+  {
+    "id": "base-hombros-elevacion-brazos-tumbado",
+    "name": "Elevación de Brazos Tumbado (Y-T-W)",
+    "muscle": "hombros",
+    "equipment": "peso corporal",
+    "options": {},
+    "tags": [],
+    "synergists": {
+      "hombros": 9
+    },
+    "searchTerms": [
+      "prone y raise",
+      "ytw",
+      "y t w",
+      "elevacion de brazos tumbado",
+      "elevaciones y t w"
+    ]
   }
 ]

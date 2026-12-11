@@ -10,7 +10,7 @@
 }
 .util-lede {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--fs-strong);
   color: var(--wall-ink, var(--text-secondary));
   opacity: 0.8;
 }
@@ -21,7 +21,7 @@
   margin: 0 0 0.6rem;
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: 0.95rem;
+  font-size: var(--fs-strong);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--wall-ink, var(--text-muted));
@@ -38,13 +38,13 @@
 }
 .util-note {
   margin-top: 0.5rem;
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   color: var(--text-muted);
 }
 .util-disclaimer {
   max-width: 60ch;
   margin: 2rem 0 0;
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   color: var(--wall-ink, var(--text-muted));
   opacity: 0.7;
 }
@@ -127,7 +127,7 @@
 }
 .calc-sub {
   font-family: var(--font-main);
-  font-size: 0.8rem;
+  font-size: var(--fs-meta);
   font-weight: 400;
   line-height: 1.35;
   color: var(--text-secondary);
@@ -157,7 +157,7 @@
 }
 .calc-intro {
   margin: 0 0 12px;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   line-height: 1.5;
   color: var(--text-secondary);
 }
@@ -197,7 +197,7 @@
   background: var(--bg-glass-strong);
 }
 .util-result-label {
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -211,13 +211,13 @@
 }
 .util-result-value small {
   font-family: var(--font-main);
-  font-size: 0.95rem;
+  font-size: var(--fs-strong);
   font-weight: 500;
   color: var(--text-secondary);
 }
 .util-result-note {
   margin-top: 4px;
-  font-size: 0.82rem;
+  font-size: var(--fs-body);
   color: var(--text-secondary);
 }
 @media (prefers-reduced-motion: reduce) {

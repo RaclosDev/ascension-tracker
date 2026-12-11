@@ -443,15 +443,30 @@ export default function MyFoodsPage() {
                 </div>
                 <div>
                   <dt>Proteína</dt>
-                  <dd className="tabular-nums">{scanner.scannedProduct.protein} g</dd>
+                  <dd className="tabular-nums">
+                    {String(
+                      Math.round((Number(scanner.scannedProduct.protein) || 0) * 10) / 10,
+                    ).replace('.', ',')}{' '}
+                    g
+                  </dd>
                 </div>
                 <div>
                   <dt>Hidratos</dt>
-                  <dd className="tabular-nums">{scanner.scannedProduct.carbs} g</dd>
+                  <dd className="tabular-nums">
+                    {String(
+                      Math.round((Number(scanner.scannedProduct.carbs) || 0) * 10) / 10,
+                    ).replace('.', ',')}{' '}
+                    g
+                  </dd>
                 </div>
                 <div>
                   <dt>Grasa</dt>
-                  <dd className="tabular-nums">{scanner.scannedProduct.fat} g</dd>
+                  <dd className="tabular-nums">
+                    {String(
+                      Math.round((Number(scanner.scannedProduct.fat) || 0) * 10) / 10,
+                    ).replace('.', ',')}{' '}
+                    g
+                  </dd>
                 </div>
               </dl>
 

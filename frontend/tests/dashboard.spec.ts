@@ -23,15 +23,16 @@ test.describe('Dashboard Page & KPI Metrics Suite', () => {
     // Weight card: today's figure and what is left to the goal
     const card = weightCard(page);
     await expect(card).toBeVisible({ timeout: 10000 });
-    await expect(card.getByRole('term').filter({ hasText: 'Faltan' })).toBeVisible();
-    await expect(card.getByRole('definition').filter({ hasText: '3,2 kg' })).toBeVisible();
-    await expect(card.getByRole('term').filter({ hasText: 'Llegada' })).toBeVisible();
-    await expect(card.getByRole('term').filter({ hasText: 'Kg por semana' })).toBeVisible();
+    await expect(
+      card.getByRole('button', { name: /^registrar peso$|actualizar peso$/i }),
+    ).toBeVisible();
 
     // Goal panel: the bar with its start and goal markers
     // SETTINGS_FIXTURE has startWeight: 85.0 and goalWeight: 78.0
     const goal = page.getByRole('region', { name: 'Meta', exact: true });
     await expect(goal.getByRole('progressbar', { name: /progreso hacia la meta/i })).toBeVisible();
+    // What is left to the goal is said in a sentence under the bar
+    await expect(goal.getByText(/Te faltan\s*3,2 kg/)).toBeVisible();
     await expect(goal.getByText('54 % hecho')).toBeVisible();
     await expect(goal.getByText('85 kg')).toBeVisible();
     await expect(goal.getByText('78 kg')).toBeVisible();
@@ -70,7 +71,7 @@ test.describe('Dashboard Page & KPI Metrics Suite', () => {
     await expect(card.getByText('Hoy todavía no te has pesado')).toBeVisible();
 
     // With no entry today the action reads «Registrar» and opens the figure as a field
-    await card.getByRole('button', { name: 'Registrar', exact: true }).click();
+    await card.getByRole('button', { name: 'Registrar peso', exact: true }).click();
     await weightInput(page).fill('80.8');
     await card.getByRole('button', { name: 'Guardar', exact: true }).click();
 
@@ -116,7 +117,7 @@ test.describe('Dashboard Page & KPI Metrics Suite', () => {
 
     // With an entry today the action reads «Actualizar» and the field starts from it
     const card = weightCard(page);
-    await card.getByRole('button', { name: 'Actualizar', exact: true }).click();
+    await card.getByRole('button', { name: 'Pesado hoy, actualizar peso', exact: true }).click();
     await expect(weightInput(page)).toHaveValue('81.2');
 
     // Change weight to 80.9 and submit
@@ -155,7 +156,7 @@ test.describe('Dashboard Page & KPI Metrics Suite', () => {
     await expect(page).toHaveURL(/.*dashboard.*/, { timeout: 15000 });
 
     const card = weightCard(page);
-    await card.getByRole('button', { name: /^(registrar|actualizar)$/i }).click();
+    await card.getByRole('button', { name: /^registrar peso$|actualizar peso$/i }).click();
     const submitButton = card.getByRole('button', { name: 'Guardar', exact: true });
 
     // Test negative weight input

@@ -8,7 +8,7 @@ import {
   type CSSProperties,
   type KeyboardEvent,
 } from 'react';
-import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import './date-picker.css';
 
@@ -283,7 +283,7 @@ export function DatePicker({
           pop.current?.showPopover?.();
         }}
       >
-        <CalendarDays className="ui-date-icon" size={16} aria-hidden="true" />
+        <Calendar className="ui-date-icon" size={16} aria-hidden="true" />
         <span
           id={`${triggerId}-value`}
           className={cn('ui-select-value', !valid && 'ui-date-placeholder')}

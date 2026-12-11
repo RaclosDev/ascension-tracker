@@ -1,6 +1,7 @@
 import { timeZoneLabel } from '@/lib/coach/timeZones';
 import { Link } from 'react-router-dom';
 import { personName } from '../../lib/coach/api';
+import { ClientAvatar } from './ClientAvatar';
 import { nextReviewLabel, REVIEW_DAYS } from '../../lib/coach/coachSchedule';
 import { clientHref, searchName, type CoachRow } from '../../lib/coach/workspace';
 import { who } from '@/lib/coach/who';
@@ -48,6 +49,7 @@ export function CoachReviewAgenda({ rows, search }: { rows: CoachRow[]; search: 
                     <Link
                       to={`${clientHref(link.linkId, 'revisiones')}&origen=revisiones&lista=vista%3Dagenda`}
                     >
+                      <ClientAvatar client={link.client} />
                       <span>
                         <strong>{personName(link.client)}</strong>
                         <small>

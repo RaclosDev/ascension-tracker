@@ -75,7 +75,6 @@ export function LiveSession() {
   const setWorkoutName = useWorkoutStore((s) => s.setWorkoutName);
   const setWorkoutDate = useWorkoutStore((s) => s.setWorkoutDate);
   const isEditing = Boolean(activeWorkout?.editingId);
-  const prescribed = !!activeWorkout?.coachSetPlan && !isEditing;
   const workoutName = activeWorkout?.name?.trim() || 'Entrenamiento';
   const exercises = activeWorkout?.exercises ?? EMPTY_EXERCISES;
 
@@ -143,6 +142,12 @@ export function LiveSession() {
                 En curso
               </span>
             )}
+            {totalSetsCount > 0 && (
+              <span className="live-session-count tabular-nums">
+                · {completedSetsCount}/{totalSetsCount} series
+              </span>
+            )}
+            {!isEditing && <SavedMark />}
           </div>
 
           {isEditingTitle ? (
@@ -196,24 +201,6 @@ export function LiveSession() {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          {!isEditing && <SavedMark />}
-          {totalSetsCount > 0 && (
-            <span
-              style={{
-                fontSize: '0.72rem',
-                fontWeight: 700,
-                padding: '0.35rem 0.65rem',
-                borderRadius: '9999px',
-                background: 'rgba(255, 255, 255, 0.06)',
-                border: '1px solid rgba(255, 255, 255, 0.12)',
-                color: 'var(--text-primary)',
-                fontVariantNumeric: 'tabular-nums',
-              }}
-            >
-              {completedSetsCount}/{totalSetsCount} series
-            </span>
-          )}
-
           <button
             type="button"
             onClick={() => {
@@ -354,12 +341,6 @@ export function LiveSession() {
       )}
 
       {!isEditing && <RestBanner />}
-      {prescribed && exercises.length > 0 && (
-        <p className="workout-plan-hint">
-          Las series traen el peso y las repeticiones mínimas pautadas. Si haces más repeticiones u
-          otro peso, cámbialo antes de marcar la casilla.
-        </p>
-      )}
 
       {exercises.length === 0 ? (
         <EmptyCard

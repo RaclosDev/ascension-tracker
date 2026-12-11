@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown, ChevronUp, MoreVertical, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronUp, MoreVertical, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { haptics } from '@/lib/haptics';
 
 interface Props {
@@ -8,9 +8,19 @@ interface Props {
   total: number;
   onMove: (delta: -1 | 1) => void;
   onRemove: () => void;
+  /** Grip or machine, when the card does not already show its own variant button. */
+  onVariant?: () => void;
+  variantOpen?: boolean;
 }
 
-export function ExerciseActionsMenu({ index, total, onMove, onRemove }: Props) {
+export function ExerciseActionsMenu({
+  index,
+  total,
+  onMove,
+  onRemove,
+  onVariant,
+  variantOpen,
+}: Props) {
   const [rect, setRect] = useState<DOMRect | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -79,8 +89,8 @@ export function ExerciseActionsMenu({ index, total, onMove, onRemove }: Props) {
             style={{
               position: 'fixed',
               top:
-                rect.bottom + 140 > window.innerHeight
-                  ? Math.max(10, rect.top - 130)
+                rect.bottom + 190 > window.innerHeight
+                  ? Math.max(10, rect.top - 180)
                   : rect.bottom + 6,
               right: Math.max(12, window.innerWidth - rect.right),
               zIndex: 9999,
@@ -115,6 +125,19 @@ export function ExerciseActionsMenu({ index, total, onMove, onRemove }: Props) {
               <ChevronDown size={16} />
               <span>Mover abajo</span>
             </button>
+            {onVariant && (
+              <button
+                type="button"
+                className="exercise-card-menu-item"
+                onClick={() => {
+                  close();
+                  onVariant();
+                }}
+              >
+                <SlidersHorizontal size={16} />
+                <span>{variantOpen ? 'Ocultar agarre o máquina' : 'Agarre o máquina'}</span>
+              </button>
+            )}
             <button
               type="button"
               aria-label="Quitar ejercicio"

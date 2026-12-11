@@ -49,8 +49,10 @@ export function WeekVolume({
       <summary>
         <span className="sr-only">Carga de la semana: </span>
         <span>
-          <strong>{volume.sets} series</strong>
-          {strength && volume.tonnage > 0 && ` · ${kg(volume.tonnage)}`}
+          <strong>
+            {volume.sets} series
+            {strength && volume.tonnage > 0 && ` · ${kg(volume.tonnage)}`}
+          </strong>
           {strength && volume.tonnage > 0 && !!volume.tonnageBefore && (
             <span
               className="week-volume-change"

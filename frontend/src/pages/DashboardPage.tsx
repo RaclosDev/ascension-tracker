@@ -19,6 +19,7 @@ import { useMyCoaches } from '../lib/coach/api';
 import '../styles/athlete-home.css';
 import { useLocalToday } from '../hooks/use-local-today';
 import { HomeOverview } from '../components/dashboard/HomeOverview';
+import { Reveal } from '../components/ui/Reveal';
 
 const WeightTrendChart = lazyWithRetry<ComponentProps<typeof Charts.WeightTrendChart>>(() =>
   import('../components/dashboard/WeightCharts').then((m) => ({ default: m.WeightTrendChart })),
@@ -192,12 +193,15 @@ export default function DashboardPage() {
                 <Suspense fallback={<DashboardChartsSkeleton />}>
                   <WeightTrendChart data={weightChartData} height={200} />
                 </Suspense>
-                <details className="home-weight-more">
-                  <summary>Cambio semana a semana</summary>
+                <Reveal
+                  className="home-weight-more"
+                  show="Ver cambio semana a semana"
+                  hide="Ocultar cambio semanal"
+                >
                   <Suspense fallback={<DashboardChartsSkeleton />}>
                     <WeeklyChangeChart data={deltaData} />
                   </Suspense>
-                </details>
+                </Reveal>
               </section>
             )}
           </div>

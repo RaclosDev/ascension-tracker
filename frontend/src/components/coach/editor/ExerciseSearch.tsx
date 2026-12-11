@@ -1,12 +1,12 @@
-import { competitionLiftOf, LIFT_LABELS } from '@/lib/powerlifting';
+import { competitionLiftOf } from '@/lib/powerlifting';
 import '../../../styles/exercise-search.css';
 import { useContext, useMemo, useRef, useState } from 'react';
 import { Dumbbell, Plus, Search, Star } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useExerciseCatalog } from '@/lib/workout/catalog-query';
 import { BASE_EXERCISES } from '@/lib/workout/exercises';
-import { useCustomExercises } from '@/lib/workout/api';
-import { normalizeString } from '@/lib/workout/format';
+import { useCustomExercises, useWorkoutPreferences } from '@/lib/workout/api';
+import { searchExercises } from '@/lib/workout/exerciseSearch';
 import type { Exercise } from '@/lib/workout/types';
 import { defaultItem, useLibraryItems, useSaveLibraryItem } from '@/lib/coach/library';
 import { apiErrorMessage } from '@/lib/coach/api';
@@ -45,6 +45,8 @@ export function ExerciseSearch({
   const [query, setQuery] = useState('');
   const [equipment, setEquipment] = useState('');
   const [favorites, setFavorites] = useState(false);
+  const { data: prefs } = useWorkoutPreferences();
+  const hiddenEquipments = prefs?.hiddenEquipments ?? [];
   const all = useMemo(() => {
     const seen = new Set<string>();
     return [...custom, ...BASE_EXERCISES, ...catalog].filter((ex) => {
@@ -57,33 +59,21 @@ export function ExerciseSearch({
   }, [custom, catalog]);
   const itemFor = (id: string) =>
     items.data?.find((item) => item.type === 'EXERCISE' && item.id === id);
-  // Every word typed has to appear, in any order: "curl bi" finds "Curl de Bíceps".
-  const words = normalizeString(query.trim()).split(/\s+/).filter(Boolean);
-  const results = all
-    .filter((ex) => {
-      if (equipment && ex.equipment !== equipment) return false;
-      if (favorites && !itemFor(ex.id)?.favorite) return false;
-      // A competition lift also answers to its usual name: «banca» finds the flat barbell press.
-      const lift = competitionLiftOf(ex.id);
-      const text = normalizeString(
-        [
-          ex.name,
-          ...(ex.tags ?? []),
-          lift === 'bench' ? 'press de banca' : lift ? LIFT_LABELS[lift] : '',
-        ].join(' '),
-      );
-      return words.every((word) => text.includes(word));
-    })
-    .sort(
-      (a, b) =>
-        Number(!!itemFor(b.id)?.favorite) - Number(!!itemFor(a.id)?.favorite) ||
-        // "sentadilla" means the competition squat before any machine that shares the word.
-        (words.length > 0
-          ? Number(!!competitionLiftOf(b.id)) - Number(!!competitionLiftOf(a.id))
-          : 0) ||
-        (itemFor(b.id)?.lastUsed ?? '').localeCompare(itemFor(a.id)?.lastUsed ?? ''),
-    )
-    .slice(0, limit);
+  const searching = query.trim().length > 0;
+  const candidates = all.filter((ex) => {
+    if (hiddenEquipments.includes(ex.equipment) && !ex.custom) return false;
+    if (equipment && ex.equipment !== equipment) return false;
+    if (favorites && !itemFor(ex.id)?.favorite) return false;
+    return true;
+  });
+  // Best match first ("facepull" finds the face pull, "banca" the competition bench);
+  // equal matches go favourites, competition lifts, then the most recently used.
+  const results = searchExercises(candidates, query, {
+    tieBreak: (a, b) =>
+      Number(!!itemFor(b.id)?.favorite) - Number(!!itemFor(a.id)?.favorite) ||
+      (searching ? Number(!!competitionLiftOf(b.id)) - Number(!!competitionLiftOf(a.id)) : 0) ||
+      (itemFor(b.id)?.lastUsed ?? '').localeCompare(itemFor(a.id)?.lastUsed ?? ''),
+  }).slice(0, limit);
   const pick = (ex: Exercise) => {
     onPick(ex);
     setQuery('');
@@ -122,11 +112,14 @@ export function ExerciseSearch({
           onChange={(e) => setEquipment(e.target.value)}
         >
           <option value="">Todo el material</option>
-          {[...new Set(all.map((ex) => ex.equipment))].sort().map((value) => (
-            <option key={value} value={value}>
-              {equipmentLabel(value)}
-            </option>
-          ))}
+          {[...new Set(all.map((ex) => ex.equipment))]
+            .filter((value) => !hiddenEquipments.includes(value))
+            .sort()
+            .map((value) => (
+              <option key={value} value={value}>
+                {equipmentLabel(value)}
+              </option>
+            ))}
         </Select>
         <button
           type="button"

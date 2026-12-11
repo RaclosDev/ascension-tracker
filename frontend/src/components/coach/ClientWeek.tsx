@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { SegmentedControl } from '../ui/segmented-control';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -190,7 +190,7 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
           aria-label="Semana anterior"
           onClick={() => setWeek(shiftWeek(week, -1))}
         >
-          <ArrowLeft size={16} aria-hidden />
+          <ChevronLeft size={16} aria-hidden />
         </button>
         <label hidden={preparing} className="flex flex-col gap-1 min-w-0">
           Semana que revisas
@@ -222,7 +222,7 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
           disabled={!!max && week >= max}
           onClick={() => setWeek(shiftWeek(week, 1))}
         >
-          <ArrowRight size={16} aria-hidden />
+          <ChevronRight size={16} aria-hidden />
         </button>
         {week !== weekDate() && (
           <button type="button" className="btn btn-secondary" onClick={() => setWeek(weekDate())}>
