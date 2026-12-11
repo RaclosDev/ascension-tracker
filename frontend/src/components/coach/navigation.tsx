@@ -1,18 +1,35 @@
-import {
-  Home,
-  Users,
-  MessageSquareText,
-  ClipboardList,
-  Settings,
-  CreditCard,
-  Wrench,
-  Compass,
-} from 'lucide-react';
+import type React from 'react';
+import { Users, Library, Settings, CreditCard, Wrench, Compass } from 'lucide-react';
+
+/** The menu's own outlines for home and follow-ups: plainer than the stock ones at 20 px. */
+function NavIcon({ children }: { children: React.ReactNode }) {
+  return (
+    <svg
+      className="lucide w-5 h-5"
+      xmlns="http://www.w3.org/2000/svg"
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {children}
+    </svg>
+  );
+}
 
 export const coachNavItems = [
   {
     path: '/entrenador',
-    icon: <Home className="w-5 h-5" />,
+    icon: (
+      <NavIcon>
+        <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />
+      </NavIcon>
+    ),
     label: 'Inicio',
     shortLabel: 'Inicio',
   },
@@ -24,13 +41,18 @@ export const coachNavItems = [
   },
   {
     path: '/entrenador/revisiones',
-    icon: <MessageSquareText className="w-5 h-5" />,
+    icon: (
+      <NavIcon>
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+        <path d="M8 8h8M8 12h5" />
+      </NavIcon>
+    ),
     label: 'Seguimientos',
     shortLabel: 'Seguimientos',
   },
   {
     path: '/entrenador/planificacion',
-    icon: <ClipboardList className="w-5 h-5" />,
+    icon: <Library className="w-5 h-5" />,
     label: 'Biblioteca',
     shortLabel: 'Biblioteca',
   },

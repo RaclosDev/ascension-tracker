@@ -310,7 +310,9 @@ function Trend({
                     ? `${row.low !== row.top ? `${formatAmount(row.low)}–` : ''}${formatAmount(row.top)} kg`
                     : 'Sin carga'}
                 </b>
-                <small>{row.reps} reps</small>
+                <small>
+                  {row.reps} {row.reps === '1' ? 'rep' : 'reps'}
+                </small>
               </button>
             </li>
           ))}
@@ -627,7 +629,7 @@ export function ExerciseRow({
           {gif ? <img src={gif} alt="" loading="lazy" /> : <Dumbbell size={16} />}
         </span>
         <span className="set-card-name">
-          {index + 1}. {name}
+          <span className="set-card-index">{index + 1}.</span> {name}
           {variant && folded && <span className="set-card-variant">{variant}</span>}
           {vetoed && (
             <span className="set-card-vetoed" role="status">

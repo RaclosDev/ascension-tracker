@@ -157,10 +157,12 @@ test('jump to a chapter, let the guide do a step, leave and come back where it w
   const grip = (await head.boundingBox())!;
   await page.mouse.move(grip.x + 60, grip.y + 8);
   await page.mouse.down();
-  await page.mouse.move(grip.x - 240, grip.y + 300, { steps: 6 });
+  // Towards whichever side has room: where the card starts depends on the page behind it.
+  const way = before.x > 400 ? -1 : 1;
+  await page.mouse.move(grip.x + way * 240, grip.y + 300, { steps: 6 });
   await page.mouse.up();
   const after = (await page.locator('.coach-tour-card').boundingBox())!;
-  expect(after.x).toBeLessThan(before.x - 100);
+  expect((after.x - before.x) * way).toBeGreaterThan(100);
   expect(after.y + after.height).toBeLessThanOrEqual(900);
 
   await page.getByRole('button', { name: 'Cerrar tour' }).click();

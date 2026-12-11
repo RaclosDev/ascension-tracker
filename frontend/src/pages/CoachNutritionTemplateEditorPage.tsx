@@ -62,7 +62,7 @@ export default function CoachNutritionTemplateEditorPage() {
           Cargando pauta…
         </p>
       ) : existing && template.isError ? (
-        <div role="alert">
+        <div role="alert" className="query-error">
           No se pudo cargar la pauta.{' '}
           <button className="btn btn-secondary" onClick={() => void template.refetch()}>
             Reintentar pauta
@@ -138,7 +138,7 @@ function TemplateEditor({
         </p>
       )}
       {error && (
-        <div role="alert">
+        <div role="alert" className="query-error">
           <p>{error}</p>
           {template && (
             <button className="btn btn-secondary" onClick={reload}>
@@ -162,7 +162,7 @@ function TemplateEditor({
         ya publicadas conservan su contenido.
       </p>
       {recipes.isError && (
-        <div role="alert">
+        <div role="alert" className="query-error">
           No se pudieron cargar tus recetas.{' '}
           <button className="btn btn-secondary" onClick={() => void recipes.refetch()}>
             Reintentar recetas

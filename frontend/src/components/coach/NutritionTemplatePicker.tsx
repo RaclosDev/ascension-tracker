@@ -52,7 +52,7 @@ export function NutritionTemplatePicker({
               Cargando biblioteca…
             </p>
           ) : list.isError ? (
-            <div role="alert">
+            <div role="alert" className="query-error">
               No se pudo cargar la biblioteca.{' '}
               <button
                 type="button"
@@ -89,7 +89,7 @@ export function NutritionTemplatePicker({
                 Cargando pauta…
               </p>
             ) : selected.isError ? (
-              <div role="alert">
+              <div role="alert" className="query-error">
                 No se pudo cargar esta pauta.{' '}
                 <button
                   type="button"

@@ -162,7 +162,19 @@ function ownClientRead(world: World, linkId: string, rest: string, params: URLSe
   const workout = /^workouts\/([^/]+)(\/prescription)?$/.exec(rest);
   if (workout && workout[1].startsWith('tour-workout-')) {
     const found = tourWorkouts.find((item) => item.id === workout[1]);
-    return workout[2] ? null : found;
+    if (!workout[2]) return found;
+    // What the coach had set for that day, so the review can put it beside what was done.
+    const session = tourSessions.find((item) => item.workoutId === workout[1]);
+    return session
+      ? {
+          id: session.dayId,
+          week: session.week,
+          dayIndex: session.dayIndex,
+          name: session.name,
+          notes: session.notes,
+          exercises: session.exercises,
+        }
+      : null;
   }
   if (rest === 'weights/dashboard') {
     const weights = tourWeights.filter((item) => item.average !== null);

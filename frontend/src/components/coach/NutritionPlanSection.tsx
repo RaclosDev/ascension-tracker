@@ -51,7 +51,7 @@ export function NutritionPlanSection({ linkId, canEdit }: { linkId: string; canE
     );
   if (plan.isError)
     return (
-      <div role="alert">
+      <div role="alert" className="query-error">
         No se pudo cargar la pauta de nutrición.
         <button type="button" className="btn btn-secondary" onClick={() => void plan.refetch()}>
           Reintentar pauta
@@ -324,7 +324,7 @@ function PlanForm({
         </p>
       )}
       {error && (
-        <div role="alert">
+        <div role="alert" className="query-error">
           <p>{error}</p>
           <button
             type="button"
@@ -341,7 +341,7 @@ function PlanForm({
         </div>
       )}
       {recipes.isError && (
-        <div role="alert">
+        <div role="alert" className="query-error">
           No se pudieron cargar tus recetas.{' '}
           <button
             type="button"

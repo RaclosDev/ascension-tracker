@@ -512,7 +512,8 @@ export const tourSettings: ProfessionalSettings = {
 
 /** A day counts as trained once it is behind us: the tour reads the same on any weekday. */
 const trained = (week: string, dayIndex: number) => dayOf(week, dayIndex) < today;
-const kilos = (item: ProgramExercise) => String(item.prescription?.load?.amount ?? '');
+// With no load set by the coach, the athlete still writes down what she moved.
+const kilos = (item: ProgramExercise) => String(item.prescription?.load?.amount ?? 35);
 
 function workoutOf(week: string, day: ProgramDay): CompletedWorkout {
   const finished = parseISO(`${dayOf(week, day.dayIndex)}T19:10:00`).getTime();

@@ -5,6 +5,7 @@ import { es } from 'date-fns/locale';
 import toast from 'react-hot-toast';
 import { ChevronLeft, ChevronRight, MessageCircle } from 'lucide-react';
 import { personName, apiErrorMessage, type CoachClient } from '../../lib/coach/api';
+import { ClientAvatar } from './ClientAvatar';
 import { shiftWeek, weekDate } from '../../lib/coach/weeks';
 import {
   contactMessage,
@@ -131,6 +132,7 @@ export function RosterWeek({
                           data-level={row.level}
                           title={LEVEL_TEXT[row.level]}
                         />
+                        <ClientAvatar client={client.client} />
                         <div className="roster-review-name">
                           <Link className="coach-row-link" to={href(row.linkId)}>
                             {personName(client.client)}
@@ -191,6 +193,7 @@ export function RosterWeek({
                     data-level={row.level}
                     title={LEVEL_TEXT[row.level]}
                   />
+                  <ClientAvatar client={client.client} />
                   <div>
                     <Link className="coach-row-link" to={href(row.linkId)}>
                       {personName(client.client)}
@@ -261,12 +264,11 @@ function foodCell(row: ReviewRow, days: number) {
     f.kcalTarget && f.planDays != null && f.planDays < f.days
       ? ` · ${f.planDays === 1 ? '1 día' : `${f.planDays} días`} con pauta`
       : '';
-  // Two short lines instead of one long one: the column fits a 1024 px screen.
+  // Two short lines instead of one long one: the column fits a 1024 px screen. Wide looks join them.
   return (
     <>
       {logged}
-      <br />
-      {`${formatNumber(f.kcal)}${target} kcal${planned}`}
+      <span className="roster-review-sub">{`${formatNumber(f.kcal)}${target} kcal${planned}`}</span>
     </>
   );
 }

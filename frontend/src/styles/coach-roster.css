@@ -158,7 +158,7 @@
   padding: 0 5px;
   border-radius: 999px;
   background: var(--accent-primary);
-  color: #fff;
+  color: var(--accent-text, #fff);
   font-size: var(--fs-micro);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -386,19 +386,33 @@
 /* A long roster scrolls inside its own frame, under a header that stays: the page itself does not.
    The page takes the height of the screen and the table what the rest leaves it. */
 @media (min-width: 1024px) {
-  .coach-workspace.coach-page:has(> .coach-roster-wrap) {
+  .coach-workspace.coach-page:has(> .roster-split) {
     display: flex;
     flex-direction: column;
     height: calc(100dvh - 50px);
   }
-  .coach-workspace.coach-page:has(> .coach-roster-wrap) > * {
+  .coach-workspace.coach-page:has(> .roster-split) > * {
     flex: none;
   }
-  .coach-workspace.coach-page > .coach-roster-wrap {
+  .coach-workspace.coach-page > .roster-split {
+    display: flex;
     flex: 1 1 0;
     min-height: 260px;
+    min-width: 0;
+  }
+  .coach-workspace.coach-page > .roster-split > .coach-roster-wrap {
+    flex: 1 1 0;
+    min-width: 0;
     overflow: hidden auto;
     scrollbar-width: thin;
+  }
+  /* The frame is the box itself here: drawn as a layer inside, it would scroll away with the rows. */
+  .coach-workspace.coach-page > .roster-split > .card.coach-roster-wrap {
+    border: 1px solid var(--card-edge);
+    background: var(--sheet);
+  }
+  .coach-workspace.coach-page > .roster-split > .card.coach-roster-wrap::before {
+    content: none;
   }
   .coach-workspace.coach-page .coach-roster-table thead th {
     position: sticky;
@@ -682,4 +696,31 @@
 .coach-client-identity > .athlete-write {
   margin-left: auto;
   padding-inline: 8px;
+}
+
+/* The side panel of the picked athlete belongs to the looks that have room for it. */
+.roster-inspector {
+  display: none;
+}
+
+/* A search with no match: the note keeps its own height and the full width of the list. */
+.coach-workspace.coach-page > .roster-split > .coach-empty-inline {
+  flex: 1 1 0;
+  align-self: flex-start;
+}
+.roster-review-sub {
+  display: block;
+}
+.coach-former li {
+  align-items: center;
+}
+.coach-former li strong {
+  flex: 1;
+  min-width: 0;
+}
+.coach-former li .coach-client-avatar,
+.coach-home-setup a .coach-client-avatar {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
 }

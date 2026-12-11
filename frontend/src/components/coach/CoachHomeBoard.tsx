@@ -7,7 +7,8 @@ import { useWeekReview } from '@/lib/coach/weekReview';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
-import { personName } from '../../lib/coach/api';
+import { personName, type CoachPerson } from '../../lib/coach/api';
+import { ClientAvatar } from './ClientAvatar';
 import { activityText, clientHref, type CoachRow } from '../../lib/coach/workspace';
 import { clientTasks } from '../../lib/coach/tasks';
 import { daysUntilText, nextWeekDeadline, shortDate, useCoachHome } from '../../lib/coach/home';
@@ -95,7 +96,7 @@ export function CoachHomeBoard({ rows }: { rows: CoachRow[] }) {
               <Item
                 key={row.link.linkId}
                 to={`${clientHref(row.link.linkId, 'semana')}&semana=${deadline.weekStart}`}
-                name={personName(row.link.client)}
+                client={row.link.client}
                 detail={row.status?.nextWeekStatus === 'DRAFT' ? 'Borrador' : 'Sin preparar'}
                 action={row.status?.nextWeekStatus === 'DRAFT' ? 'Terminar' : 'Preparar'}
               />
@@ -114,9 +115,9 @@ export function CoachHomeBoard({ rows }: { rows: CoachRow[] }) {
             <Item
               key={row.link.linkId}
               to={`/entrenador/atletas/${encodeURIComponent(row.link.linkId)}/registro`}
-              name={personName(row.link.client)}
+              client={row.link.client}
               detail={activityText(row.status?.lastActivity)}
-              warn={row.status?.signals.some((signal) => signal.reason === 'INACTIVE')}
+              warn={row.status?.signals.find((signal) => signal.reason === 'INACTIVE')?.level}
             />
           ))}
         </Column>
@@ -132,7 +133,7 @@ export function CoachHomeBoard({ rows }: { rows: CoachRow[] }) {
               <Item
                 key={row.link.linkId}
                 to={clientHref(row.link.linkId, 'revisiones')}
-                name={personName(row.link.client)}
+                client={row.link.client}
                 detail={
                   row.status?.lastCheckin
                     ? `Enviado el ${shortDate(row.status.lastCheckin)}`
@@ -149,14 +150,14 @@ export function CoachHomeBoard({ rows }: { rows: CoachRow[] }) {
                 <Item
                   key={row.link.linkId}
                   to={clientHref(row.link.linkId, 'revisiones')}
-                  name={personName(row.link.client)}
+                  client={row.link.client}
                   detail={
                     weeksLate === 1
                       ? 'Sin enviar · 1 semana tarde'
                       : `Sin enviar · ${weeksLate} semanas tarde`
                   }
                   action="Ver"
-                  warn
+                  warn="AMBER"
                 />
               );
             }),
@@ -170,6 +171,7 @@ export function CoachHomeBoard({ rows }: { rows: CoachRow[] }) {
             {setup.map(({ link, task }) => (
               <li key={`${link.linkId}:${task.id}`}>
                 <Link to={clientHref(link.linkId, task.section)}>
+                  <ClientAvatar client={link.client} />
                   <strong>{personName(link.client)}</strong>
                   <span>{task.title}</span>
                   <ArrowRight size={15} aria-hidden />
@@ -219,22 +221,25 @@ function Column({
 
 function Item({
   to,
-  name,
+  client,
   detail,
   action,
   warn,
 }: {
   to: string;
-  name: string;
+  /** Whose row it is: their face first, as in every other list of athletes. */
+  client: CoachPerson;
   detail: string;
   action?: string;
-  warn?: boolean;
+  /** How late it is, when it is: the look may tint it by level. */
+  warn?: string;
 }) {
   return (
     <li>
       <Link to={to} className="coach-home-item">
-        <span>
-          <strong>{name}</strong>
+        <ClientAvatar client={client} />
+        <span className="coach-home-text">
+          <strong>{personName(client)}</strong>
           <small data-warn={warn || undefined}>{detail}</small>
         </span>
         {action ? (
@@ -249,8 +254,8 @@ function Item({
 
 function KeyLifts({ rows }: { rows: CoachRow[] }) {
   const home = useCoachHome(true);
-  const names = new Map(rows.map((row) => [row.link.linkId, personName(row.link.client)]));
-  const meets = (home.data?.meets ?? []).filter((meet) => names.has(meet.linkId));
+  const people = new Map(rows.map((row) => [row.link.linkId, row.link.client]));
+  const meets = (home.data?.meets ?? []).filter((meet) => people.has(meet.linkId));
   if (meets.length === 0) return null;
   return (
     <>
@@ -263,10 +268,11 @@ function KeyLifts({ rows }: { rows: CoachRow[] }) {
             {meets.map((meet) => (
               <li key={meet.id}>
                 <Link to={clientHref(meet.linkId, 'powerlifting')} className="coach-home-item">
-                  <span>
+                  <ClientAvatar client={people.get(meet.linkId)!} />
+                  <span className="coach-home-text">
                     <strong>{meet.name}</strong>
                     <small>
-                      {names.get(meet.linkId)} · {shortDate(meet.date)}
+                      {personName(people.get(meet.linkId)!)} · {shortDate(meet.date)}
                     </small>
                   </span>
                   <span className="coach-home-action">{daysUntilText(meet.date)}</span>

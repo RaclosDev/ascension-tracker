@@ -299,8 +299,8 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     id: 'athlete-file',
     chapter: 'La ficha del atleta',
     title: 'La ficha rápida',
-    body: 'Encima del menú tienes a mano cuándo le toca el próximo seguimiento y un botón para escribirle. Y, plegado, lo que conviene recordar antes de tocarle nada.',
-    task: 'Pulsa «Ficha» para desplegarla.',
+    body: 'Junto a su nombre tienes un botón para escribirle y otro, «Ficha», con lo que conviene recordar antes de tocarle nada.',
+    task: 'Pulsa «Ficha» para abrirla.',
     path: WEEK,
     at: onLucia('semana'),
     prepare: [
@@ -316,7 +316,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     id: 'athlete-file-info',
     chapter: 'La ficha del atleta',
     title: 'Objetivo, material y tu nota fijada',
-    body: 'Aquí está lo que acordasteis: su objetivo, su experiencia, el material que tiene y los días que entrena. La nota fijada es solo tuya y te acompaña en todas las pantallas del atleta: una lesión, una preferencia, algo que no quieres olvidar.',
+    body: 'Aquí está lo que acordasteis: su objetivo y el material que tiene, y cuándo le toca el próximo seguimiento. La nota fijada es solo tuya y te acompaña en todas las pantallas del atleta: una lesión, una preferencia, algo que no quieres olvidar.',
     path: WEEK,
     at: onLucia('semana'),
     prepare: [
@@ -337,6 +337,13 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     task: 'Pulsa «Revisar lo hecho».',
     path: WEEK,
     at: onLucia('semana'),
+    // A floating file would cover the toolbar the next steps ask to press.
+    prepare: [
+      {
+        click: '.athlete-file:not([data-docked]) .athlete-file-close',
+        until: '.athlete-file-toggle[aria-expanded="false"]',
+      },
+    ],
     target: '.week-toolbar .segmented-option[data-value="review"]',
     until: '[data-tour="week-review"]',
   },

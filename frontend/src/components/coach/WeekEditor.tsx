@@ -12,7 +12,7 @@ import {
   History,
   Library,
   Maximize2,
-  NotebookPen,
+  SquarePen,
   X,
 } from 'lucide-react';
 import { addDays, format, parseISO } from 'date-fns';
@@ -82,7 +82,7 @@ const HISTORY_WEEKS = 12;
 const PANELS = [
   { id: 'previous', label: 'Semana anterior', short: 'Semana pasada', icon: History },
   { id: 'library', label: 'Biblioteca', short: 'Biblioteca', icon: Library },
-  { id: 'notes', label: 'Notas de la semana', short: 'Notas', icon: NotebookPen },
+  { id: 'notes', label: 'Notas de la semana', short: 'Notas', icon: SquarePen },
 ] as const;
 type Panel = (typeof PANELS)[number]['id'];
 

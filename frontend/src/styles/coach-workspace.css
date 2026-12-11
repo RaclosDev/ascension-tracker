@@ -129,9 +129,15 @@
   padding: 0.45rem 0;
   color: var(--text-primary);
 }
-.coach-home-item > span:first-child {
+.coach-home-item > .coach-home-text {
   display: grid;
+  flex: 1;
   min-width: 0;
+}
+.coach-home-item > .coach-client-avatar {
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
 }
 .coach-home-item strong {
   overflow: hidden;
@@ -765,7 +771,10 @@
 }
 /* Wide screens: who on the left, how the week went in the middle, «Revisar» on the right. */
 @media (min-width: 1024px) {
-  .coach-worklist .coach-action-list a > span:not(.coach-avatar, .coach-client-avatar, .coach-row-action, .coach-row-scores) {
+  .coach-worklist
+    .coach-action-list
+    a
+    > span:not(.coach-avatar, .coach-client-avatar, .coach-row-action, .coach-row-scores) {
     flex: 0 0 260px;
   }
   .coach-worklist .coach-action-list .coach-row-scores {
@@ -1371,7 +1380,12 @@
 :is(.athlete-tabs, .athlete-manage-tabs, .coach-library-tabs, .coach-review-tabs)[data-more-start] {
   mask-image: linear-gradient(to right, transparent, #000 56px);
 }
-:is(.athlete-tabs, .athlete-manage-tabs, .coach-library-tabs, .coach-review-tabs)[data-more-start][data-more-end] {
+:is(
+    .athlete-tabs,
+    .athlete-manage-tabs,
+    .coach-library-tabs,
+    .coach-review-tabs
+  )[data-more-start][data-more-end] {
   mask-image: linear-gradient(
     to right,
     transparent,
