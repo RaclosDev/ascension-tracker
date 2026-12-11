@@ -43,13 +43,10 @@ export default function LandingCoaches() {
         Prueba el plan Pro 14 días gratis, sin tarjeta.
       </p>
 
-      <ul className="mt-10 border-t-2 border-[var(--landing-ink)]">
+      <ul className="landing-list mt-10 md:grid-cols-3">
         {features.map((f) => (
-          <li
-            key={f.title}
-            className="grid gap-2 border-b border-[var(--landing-steel)] py-5 md:grid-cols-[22rem_1fr] md:items-baseline md:gap-6"
-          >
-            <h3 className="landing-display flex items-center gap-3 text-[1.4rem] font-semibold text-white">
+          <li key={f.title} className="landing-card grid content-start gap-2">
+            <h3 className="flex items-center gap-3">
               <f.icon
                 size={22}
                 className="shrink-0 text-[var(--landing-blue)]"
@@ -57,24 +54,20 @@ export default function LandingCoaches() {
               />
               {f.title}
             </h3>
-            <p className="max-w-[60ch] text-[0.95rem] leading-relaxed text-[var(--landing-muted)]">
-              {f.text}
-            </p>
+            <p className="max-w-[60ch] text-[0.95rem] leading-relaxed">{f.text}</p>
           </li>
         ))}
       </ul>
 
       {plans.length > 0 && (
         <ul
-          className="mt-10 grid grid-cols-2 gap-px border border-[var(--landing-steel)] bg-[var(--landing-steel)] lg:grid-cols-4"
+          className="landing-list mt-10 grid-cols-2 lg:grid-cols-4"
           aria-label="Planes para entrenadores"
         >
           {plans.map((p) => (
-            <li key={p.id} className="bg-[var(--landing-bg)] p-5">
-              <p className="landing-display text-[0.8rem] tracking-[0.1em] text-[var(--landing-muted)]">
-                {planName(p.id)}
-              </p>
-              <p className="landing-display mt-2 text-[1.8rem] font-bold text-white">
+            <li key={p.id} className="landing-card">
+              <p className="landing-plan-name">{planName(p.id)}</p>
+              <p className="landing-plan-price mt-1">
                 {p.monthlyPriceEur === 0 ? 'Gratis' : `${p.monthlyPriceEur} €`}
                 {p.monthlyPriceEur > 0 && (
                   <span className="text-[0.9rem] font-normal text-[var(--landing-muted)]">
@@ -96,19 +89,19 @@ export default function LandingCoaches() {
         </p>
       )}
 
-      <div className="mt-8 flex flex-col gap-6 border border-[var(--landing-steel)] p-6 sm:flex-row sm:items-center sm:justify-between">
+      <div className="landing-card mt-8 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h3 className="landing-display text-[1.4rem] font-semibold text-white">
+          <h3>
             {top > 0
               ? `¿Más de ${top} atletas o un plan a medida?`
               : '¿Necesitas un plan a medida?'}
           </h3>
-          <p className="mt-2 max-w-[56ch] text-[0.95rem] text-[var(--landing-muted)]">
+          <p className="mt-2 max-w-[56ch] text-[0.95rem]">
             Gimnasios, equipos de entrenadores o cualquier duda:{' '}
             {email ? (
               <>
                 escríbenos a{' '}
-                <a href={`mailto:${email}`} className="text-white underline underline-offset-4">
+                <a href={`mailto:${email}`} className="underline underline-offset-4">
                   {email}
                 </a>{' '}
                 o, con tu cuenta, desde Modo entrenador › Suscripción.

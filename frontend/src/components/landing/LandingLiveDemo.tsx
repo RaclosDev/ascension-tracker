@@ -45,7 +45,7 @@ export default function LandingLiveDemo() {
                 sizes="390px"
                 alt="Panel principal de la demo con el peso de hoy, el total perdido y la fecha estimada"
                 width="860"
-                height="1864"
+                height="1870"
                 fetchPriority="high"
                 className="landing-live__poster"
               />

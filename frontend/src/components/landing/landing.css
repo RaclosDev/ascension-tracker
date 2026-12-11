@@ -1,7 +1,7 @@
 @import './family.css';
 
-/* Public landing and /login. Paper and ink, like PorrApp and LoopDeck: a poster, the app shots
-   in phone bodies, and the accent ink the app uses. No tape or stickers. */
+/* Public landing and /login: layout and the phone bodies. Colours, type and cards follow the app
+   and live with its look in mac.css («Portada, acceso…»). */
 .landing {
   --landing-bg: var(--paper);
   --landing-ink: var(--ink);
@@ -25,18 +25,16 @@
 .landing #entrenadores {
   scroll-margin-top: 88px;
 }
+/* The last section is at least a screen tall below the header, so its link can bring it to the top
+   even when the plans have not loaded. */
+.landing #entrenadores {
+  min-height: calc(100dvh - 88px);
+}
 
 @media (prefers-reduced-motion: reduce) {
   .landing {
     scroll-behavior: auto;
   }
-}
-
-.landing-display {
-  font-family: var(--font-display);
-  text-transform: uppercase;
-  letter-spacing: -0.01em;
-  line-height: 0.92;
 }
 
 /* The line under the hero: display face, a step below H2, with room between its lines. */
