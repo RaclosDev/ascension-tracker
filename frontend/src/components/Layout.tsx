@@ -337,7 +337,11 @@ export default function Layout() {
                   onClick={() => setAccountOpen(!accountShown)}
                 >
                   <span className="sidebar-account-avatar" aria-hidden="true">
-                    {userInitial}
+                    {user?.picture ? (
+                      <img src={user.picture} alt="" referrerPolicy="no-referrer" />
+                    ) : (
+                      userInitial
+                    )}
                   </span>
                   <span className="sidebar-account-name">
                     <span className="sr-only">Cuenta de </span>

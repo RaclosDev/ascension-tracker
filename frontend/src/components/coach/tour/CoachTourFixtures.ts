@@ -1,4 +1,4 @@
-import { addDays, format, parseISO } from 'date-fns';
+import { addDays, differenceInCalendarDays, format, parseISO } from 'date-fns';
 import type { CoachClient, PendingInvitation } from '../../../lib/coach/api';
 import type {
   Program,
@@ -23,6 +23,12 @@ export const tourNextWeek = shiftWeek(tourWeek, 1);
 const today = format(new Date(), 'yyyy-MM-dd');
 const dayOf = (week: string, dayIndex: number) =>
   format(addDays(parseISO(week), dayIndex - 1), 'yyyy-MM-dd');
+
+/** Last day Carla logged anything: the coach sees her as inactive since then. */
+const carlaLastLog = dayOf(tourLastWeek, 2);
+export function carlaIdleDays() {
+  return differenceInCalendarDays(parseISO(today), parseISO(carlaLastLog));
+}
 
 function exercise(
   exerciseId: string,
@@ -323,10 +329,13 @@ const followup = (day: number) => ({
   nextDueAt: `${dayOf(tourWeek, day)}T17:00:00Z`,
 });
 
+/** Free portraits from randomuser.me (allowed by the CSP), so the roster looks like a real one. */
+const portrait = (id: string) => `https://randomuser.me/api/portraits/${id}.jpg`;
+
 export const tourClients: CoachClient[] = [
   {
     linkId: 'tour-lucia',
-    client: { name: 'Lucía Vega', email: 'lucia@example.test', picture: null },
+    client: { name: 'Lucía Vega', email: 'lucia@example.test', picture: portrait('women/65') },
     since: shiftWeek(tourWeek, -6),
     followup: followup(7),
     permissions: {
@@ -355,7 +364,7 @@ export const tourClients: CoachClient[] = [
   },
   {
     linkId: 'tour-mateo',
-    client: { name: 'Mateo Gil', email: 'mateo@example.test', picture: null },
+    client: { name: 'Mateo Gil', email: 'mateo@example.test', picture: portrait('men/75') },
     since: shiftWeek(tourWeek, -3),
     followup: followup(5),
     permissions: {
@@ -378,7 +387,7 @@ export const tourClients: CoachClient[] = [
   },
   {
     linkId: 'tour-carla',
-    client: { name: 'Carla Soto', email: 'carla@example.test', picture: null },
+    client: { name: 'Carla Soto', email: 'carla@example.test', picture: portrait('women/44') },
     since: shiftWeek(tourWeek, -9),
     followup: followup(1),
     permissions: {
@@ -429,14 +438,14 @@ export const tourStatuses: ClientStatus[] = [
   {
     linkId: 'tour-carla',
     level: 'RED',
-    lastActivity: dayOf(tourLastWeek, 2),
-    lastWorkout: dayOf(tourLastWeek, 2),
+    lastActivity: carlaLastLog,
+    lastWorkout: carlaLastLog,
     lastCheckin: shiftWeek(tourWeek, -2),
     nextWeekStatus: 'DRAFT',
     pendingReplies: 0,
     weightChange: 0.1,
     signals: [
-      { reason: 'INACTIVE', level: 'RED', value: 6 },
+      { reason: 'INACTIVE', level: 'RED', value: carlaIdleDays() },
       { reason: 'CHECKIN_MISSING', level: 'AMBER', value: 1 },
       { reason: 'WEIGHT_STALLED', level: 'AMBER', value: 3 },
     ],
@@ -577,14 +586,20 @@ export const tourSessions: ProgramSession[] = programWeeks.flatMap((week, index)
     }),
 );
 
-/** Six weeks of one daily figure, ending this week; days still to come stay empty. */
-function weekly(base: number, step: number, wobble: number, digits: number): WeekSummary[] {
+/** Six weeks of one daily figure, ending this week; days still to come, or after `until`, stay empty. */
+function weekly(
+  base: number,
+  step: number,
+  wobble: number,
+  digits: number,
+  until = today,
+): WeekSummary[] {
   const round = (value: number) => Number(value.toFixed(digits));
   let previous: number | null = null;
   return Array.from({ length: 6 }, (_, index) => {
     const weekStart = shiftWeek(tourWeek, index - 5);
     const days = Array.from({ length: 7 }, (_, day) =>
-      dayOf(weekStart, day + 1) > today
+      dayOf(weekStart, day + 1) > until
         ? null
         : round(base + step * index + wobble * Math.sin(index * 7 + day * 2.3)),
     );
@@ -603,9 +618,20 @@ function weekly(base: number, step: number, wobble: number, digits: number): Wee
     return summary;
   }).reverse();
 }
-export const tourWeights = weekly(65.2, -0.36, 0.3, 1);
-export const tourSteps = weekly(7600, 180, 1400, 0);
+const tourWeights = weekly(65.2, -0.36, 0.3, 1);
+const tourSteps = weekly(6900, 100, 1400, 0);
 export const tourCalories = weekly(2150, 10, 160, 0);
+
+
+/** Each athlete's own weight and steps, so no two files show the same numbers. */
+export const tourSeries: Record<string, { weights: WeekSummary[]; steps: WeekSummary[] }> = {
+  'tour-lucia': { weights: tourWeights, steps: tourSteps },
+  'tour-mateo': { weights: weekly(77.2, 0.15, 0.3, 1), steps: weekly(6900, 90, 1100, 0) },
+  'tour-carla': {
+    weights: weekly(75.6, -0.2, 0.3, 1, carlaLastLog),
+    steps: weekly(6400, -150, 1500, 0, carlaLastLog),
+  },
+};
 
 export const emptyWeek = (linkId: string, weekStart: string): SavedWeek => ({
   linkId,
