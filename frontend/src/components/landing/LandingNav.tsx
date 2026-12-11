@@ -2,8 +2,8 @@ import { Link } from 'react-router-dom';
 import SiteHeader from './SiteHeader';
 
 const links = [
-  { href: '#funciones', label: 'Funciones' },
   { href: '#pruebalo', label: 'Pruébalo' },
+  { href: '#funciones', label: 'Funciones' },
   { href: '#entrenadores', label: 'Entrenadores' },
   { href: '/demo', label: 'Demo' },
 ];

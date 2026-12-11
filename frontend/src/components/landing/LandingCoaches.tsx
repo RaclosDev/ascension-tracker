@@ -43,9 +43,9 @@ export default function LandingCoaches() {
         Prueba el plan Pro 14 días gratis, sin tarjeta.
       </p>
 
-      <ul className="landing-list mt-10 md:grid-cols-3">
+      <ul className="landing-points mt-10 grid gap-8 md:grid-cols-3">
         {features.map((f) => (
-          <li key={f.title} className="landing-card grid content-start gap-2">
+          <li key={f.title} className="landing-point grid content-start gap-2">
             <h3 className="flex items-center gap-3">
               <f.icon
                 size={22}
@@ -61,14 +61,14 @@ export default function LandingCoaches() {
 
       {plans.length > 0 && (
         <ul
-          className="landing-list mt-10 grid-cols-2 lg:grid-cols-4"
+          className="landing-plans mt-12 grid grid-cols-2 lg:grid-cols-4"
           aria-label="Planes para entrenadores"
         >
           {plans.map((p) => (
-            <li key={p.id} className="landing-card">
+            <li key={p.id} className="landing-plan">
               <p className="landing-plan-name">{planName(p.id)}</p>
               <p className="landing-plan-price mt-1">
-                {p.monthlyPriceEur === 0 ? 'Gratis' : `${p.monthlyPriceEur} €`}
+                {`${p.monthlyPriceEur} €`}
                 {p.monthlyPriceEur > 0 && (
                   <span className="text-[0.9rem] font-normal text-[var(--landing-muted)]">
                     /mes
@@ -89,7 +89,7 @@ export default function LandingCoaches() {
         </p>
       )}
 
-      <div className="landing-card mt-8 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+      <div className="landing-cta mt-10 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h3>
             {top > 0

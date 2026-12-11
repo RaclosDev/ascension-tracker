@@ -49,12 +49,12 @@ export default function LandingFeatures() {
         </div>
       </div>
 
-      <ul className="landing-list lg:col-span-8">
+      <ul className="landing-rows lg:col-span-8">
         {groups.map((g) => (
           <li
             key={g.title}
             id={g.title === 'Tus datos' ? 'datos' : undefined}
-            className="landing-card grid gap-3 sm:grid-cols-[11rem_1fr] sm:items-start sm:gap-6"
+            className="landing-row grid gap-3 sm:grid-cols-[11rem_1fr] sm:items-start sm:gap-6"
           >
             <h3 className="flex items-center gap-3">
               <g.icon

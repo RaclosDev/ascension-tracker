@@ -1456,11 +1456,12 @@ html[data-skin='mac'] .coach-home-column h2 {
 
 /* ───────────── Portada, acceso, registro y recuperación ───────────── */
 html[data-skin='mac'] :is(.fam.landing, .fam:has(.fam-auth)) {
-  --fam-wall: #1c1c1e;
-  --fam-sheet: #2a2a2d;
-  --fam-ink: #f2f2f4;
-  --fam-ink-soft: #b9b9c0;
-  --fam-muted: #96969f;
+  /* The same wall, cards and inks as the athlete's app in dark. */
+  --fam-wall: #0b0b0c;
+  --fam-sheet: #151517;
+  --fam-ink: #f5f5f7;
+  --fam-ink-soft: #b4b4bc;
+  --fam-muted: #8e8e98;
   --fam-rule: rgba(255, 255, 255, 0.1);
   --fam-display: 'Inter', -apple-system, 'Segoe UI', sans-serif;
   --fam-accent: color-mix(in oklab, #0b5f74 52%, white);
@@ -1575,8 +1576,8 @@ html[data-skin='mac'] .fam.landing {
   --landing-muted: var(--fam-muted);
   --landing-blue: var(--fam-accent);
   --landing-steel: var(--fam-rule);
-  --landing-card: var(--fam-sheet);
   height: 100dvh;
+  scrollbar-color: color-mix(in srgb, var(--fam-ink) 28%, transparent) transparent;
 }
 html[data-skin='mac'] .fam.landing .fam-header::before {
   background: color-mix(in srgb, var(--fam-wall) 88%, transparent);
@@ -1644,24 +1645,50 @@ html[data-skin='mac'] .fam.landing .hero-facts strong {
   font-weight: 600;
   color: var(--fam-ink);
 }
-/* Listas de funciones: una ficha por grupo, como las tarjetas de la app. */
-html[data-skin='mac'] .fam.landing .landing-list {
-  display: grid;
-  gap: 10px;
+/* Funciones: filas separadas por filetes, como las listas de la app; nada de una caja por grupo. */
+html[data-skin='mac'] .fam.landing .landing-rows {
+  border-top: 1px solid var(--fam-rule);
 }
-html[data-skin='mac'] .fam.landing .landing-card {
-  padding: 20px;
+html[data-skin='mac'] .fam.landing .landing-row {
+  padding-block: 22px;
+  border-bottom: 1px solid var(--fam-rule);
+}
+html[data-skin='mac'] .fam.landing :is(.landing-row, .landing-point, .landing-cta) h3 {
+  font-size: var(--mac-t16);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--fam-ink);
+}
+html[data-skin='mac'] .fam.landing :is(.landing-row, .landing-point, .landing-cta) p {
+  color: var(--fam-muted);
+}
+html[data-skin='mac'] .fam.landing :is(.landing-row, .landing-point) svg {
+  color: var(--fam-accent);
+}
+/* Ventajas para entrenadores: tres columnas con un filete encima, como las cifras del héroe. */
+html[data-skin='mac'] .fam.landing .landing-point {
+  padding-top: 16px;
+  border-top: 1px solid var(--fam-rule);
+}
+/* Planes: una sola ficha partida en cuatro, como las tiras de cifras de la app. */
+html[data-skin='mac'] .fam.landing .landing-plans {
+  overflow: hidden;
   border-radius: 12px;
   background: var(--fam-sheet);
   box-shadow: 0 0 0 1px var(--fam-rule);
 }
-html[data-skin='mac'] .fam.landing .landing-card h3 {
-  font-size: var(--mac-t16);
-  font-weight: 600;
-  color: var(--fam-ink);
+html[data-skin='mac'] .fam.landing .landing-plan {
+  padding: 20px 22px;
+  box-shadow:
+    -1px 0 0 var(--fam-rule),
+    0 -1px 0 var(--fam-rule);
 }
-html[data-skin='mac'] .fam.landing .landing-card p {
-  color: var(--fam-muted);
+html[data-skin='mac'] .fam.landing .landing-cta {
+  padding-top: 24px;
+  border-top: 1px solid var(--fam-rule);
+}
+html[data-skin='mac'] .fam.landing .landing-cta a:not(.fam-btn) {
+  color: var(--fam-accent);
 }
 html[data-skin='mac'] .fam.landing .landing-tag {
   padding: 3px 9px;
@@ -1671,20 +1698,17 @@ html[data-skin='mac'] .fam.landing .landing-tag {
   font-size: var(--mac-t12);
   font-weight: 500;
 }
-html[data-skin='mac'] .fam.landing .landing-card .landing-plan-name {
+html[data-skin='mac'] .fam.landing .landing-plan .landing-plan-name {
   color: var(--fam-muted);
   font-size: var(--mac-t12);
   font-weight: 600;
 }
-html[data-skin='mac'] .fam.landing .landing-card .landing-plan-price {
+html[data-skin='mac'] .fam.landing .landing-plan .landing-plan-price {
   color: var(--fam-ink);
   font-size: 1.75rem;
   font-weight: 700;
   letter-spacing: -0.02em !important;
   font-variant-numeric: tabular-nums;
-}
-html[data-skin='mac'] .fam.landing .landing-card a:not(.fam-btn) {
-  color: var(--fam-accent);
 }
 html[data-skin='mac'] .fam.landing .landing-phone {
   border-color: color-mix(in srgb, var(--fam-ink) 18%, transparent);
