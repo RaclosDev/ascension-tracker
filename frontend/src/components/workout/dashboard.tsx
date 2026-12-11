@@ -1,5 +1,5 @@
-import { useTodayPlans } from '@/lib/coach/today';
-import { useMemo, useState } from 'react';
+import { toPrescribedDay, useTodayPlans } from '@/lib/coach/today';
+import { useMemo, useState, type ReactNode } from 'react';
 import { addDays, format, isToday, isYesterday, startOfWeek } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { ArrowRight, Play, Repeat2, X } from 'lucide-react';
@@ -22,9 +22,15 @@ import '@/styles/workout-sheets.css';
 const loadTodayProgramCard = () =>
   import('@/components/workout/TodayProgramCard').then((m) => m.TodayProgramCard);
 
-function TodayProgramSlot({ exerciseName }: { exerciseName: (id: string) => string }) {
+function TodayProgramSlot({
+  exerciseName,
+  showStart,
+}: {
+  exerciseName: (id: string) => string;
+  showStart: boolean;
+}) {
   const Card = useRetryingImport(loadTodayProgramCard);
-  return Card ? <Card exerciseName={exerciseName} /> : null;
+  return Card ? <Card exerciseName={exerciseName} showStart={showStart} /> : null;
 }
 
 const DAY_LETTERS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
@@ -143,9 +149,11 @@ function Dashboard() {
   const [startModalOpen, setStartModalOpen] = useState(false);
   // With the coach's session waiting today, that is the button that leads; this one starts a free one.
   const todayPlans = useTodayPlans().data;
-  const coachSessionToday =
-    Array.isArray(todayPlans) &&
-    todayPlans.some((plan) => plan.phase === 'ACTIVE' && !!plan.day && !plan.completedWorkoutId);
+  const coachDay = Array.isArray(todayPlans)
+    ? todayPlans.find((plan) => plan.phase === 'ACTIVE' && !!plan.day && !plan.completedWorkoutId)
+        ?.day
+    : undefined;
+  const startFromProgramDay = useWorkoutStore((s) => s.startFromProgramDay);
   const [repeatOpen, setRepeatOpen] = useState(false);
 
   if (isLoadingHistory) {
@@ -190,20 +198,36 @@ function Dashboard() {
                   <Repeat2 size={18} aria-hidden />
                 </button>
               )}
+              {coachDay && !active && (
+                <button
+                  type="button"
+                  className="btn btn-secondary wk-quick-free"
+                  onClick={() => setStartModalOpen(true)}
+                  aria-label="Empezar un entreno libre"
+                >
+                  Libre
+                </button>
+              )}
               <button
                 type="button"
-                className={`btn ${coachSessionToday && !active ? 'btn-secondary' : 'btn-primary'} wk-quick-start`}
-                onClick={() => (active ? setTab('train') : setStartModalOpen(true))}
+                className="btn btn-primary wk-quick-start"
+                onClick={() =>
+                  active
+                    ? setTab('train')
+                    : coachDay
+                      ? startFromProgramDay(toPrescribedDay(coachDay))
+                      : setStartModalOpen(true)
+                }
                 aria-label={
                   active
                     ? 'Continuar entreno'
-                    : coachSessionToday
-                      ? 'Empezar un entreno libre'
+                    : coachDay
+                      ? 'Empezar entreno pautado'
                       : 'Empezar entrenamiento'
                 }
               >
                 <Play size={16} fill="currentColor" aria-hidden />
-                {active ? 'Continuar' : coachSessionToday ? 'Entreno libre' : 'Empezar'}
+                {active ? 'Continuar' : coachDay ? 'Entreno pautado' : 'Empezar'}
               </button>
             </div>
           </div>
@@ -272,10 +296,24 @@ function Dashboard() {
               <button
                 type="button"
                 className="btn btn-primary wk-start"
-                onClick={() => setStartModalOpen(true)}
+                onClick={() =>
+                  coachDay
+                    ? startFromProgramDay(toPrescribedDay(coachDay))
+                    : setStartModalOpen(true)
+                }
               >
-                <Play size={18} fill="currentColor" aria-hidden /> Empezar entrenamiento
+                <Play size={18} fill="currentColor" aria-hidden />{' '}
+                {coachDay ? 'Empezar entreno pautado' : 'Empezar entrenamiento'}
               </button>
+              {coachDay && (
+                <button
+                  type="button"
+                  className="btn btn-secondary wk-repeat"
+                  onClick={() => setStartModalOpen(true)}
+                >
+                  <span className="wk-repeat-label">Entreno libre</span>
+                </button>
+              )}
               {history.length > 0 && (
                 <button
                   type="button"
@@ -291,7 +329,13 @@ function Dashboard() {
         </div>
       </section>
 
-      {!active && <TodayProgramSlot exerciseName={(id) => catalog.get(id)?.name ?? id} />}
+      {/* The day the coach set, summed up under the week: its start button is the week's own. */}
+      {!active && (
+        <TodayProgramSlot
+          exerciseName={(id) => catalog.get(id)?.name ?? id}
+          showStart={!coachDay}
+        />
+      )}
 
       {repeatOpen && (
         <>
@@ -447,14 +491,16 @@ function Dashboard() {
 
           {showPowerlifting && <PowerliftingCard />}
 
-          {/* Two months of calendar is reference, not today's business: one click away. */}
-          <details className="card wk-panel wk-activity">
-            <summary>
-              <span className="wk-title">Actividad</span>
+          {/* Two months of calendar, always in view: it sits below today's business anyway. */}
+          <section className="card wk-panel wk-activity" aria-labelledby="wk-activity-title">
+            <header className="wk-panel-head">
+              <h3 id="wk-activity-title" className="wk-title">
+                Actividad
+              </h3>
               <span className="wk-note">Volumen por día, dos meses</span>
-            </summary>
+            </header>
             <ActivityHeatmap history={history} />
-          </details>
+          </section>
         </div>
 
         <aside className="card wk-panel wk-recent" aria-labelledby="wk-recent-title">
@@ -508,7 +554,15 @@ function Dashboard() {
   );
 }
 
-export function EmptyCard({ title, body }: { title: string; body: string }) {
+export function EmptyCard({
+  title,
+  body,
+  action,
+}: {
+  title: string;
+  body: string;
+  action?: ReactNode;
+}) {
   return (
     <div className="card" style={{ padding: '3rem 1.5rem', textAlign: 'center' }}>
       <p style={{ fontSize: '1.2rem', fontWeight: 600, color: 'var(--text-primary)' }}>{title}</p>
@@ -523,6 +577,7 @@ export function EmptyCard({ title, body }: { title: string; body: string }) {
       >
         {body}
       </p>
+      {action && <div className="empty-card-action">{action}</div>}
     </div>
   );
 }

@@ -33,6 +33,18 @@ export interface ExerciseCardProps {
   total: number;
 }
 
+/** «2 de calentamiento · 4 efectivas»: what a set-by-set prescription asks for, at a glance. */
+function setCount(row: WorkoutExercise, planned: number) {
+  const warm = row.sets.slice(0, planned).filter((set) => set.type === 'warmup').length;
+  const work = planned - warm;
+  return [
+    warm > 0 && `${warm} de calentamiento`,
+    `${work} ${work === 1 ? 'serie efectiva' : 'series efectivas'}`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
 export const ExerciseCard = React.memo(function ExerciseCard({
   rowId,
   row: propRow,
@@ -140,6 +152,35 @@ export const ExerciseCard = React.memo(function ExerciseCard({
     prescribedEffort ||
     !!row?.sets.some((set) => set.rir || set.rpe);
   const isCardio = meta?.muscle === 'cardio';
+  const coachEffortKind = useWorkoutStore((state) =>
+    row?.sets.map((set) => state.active?.coachSetPlan?.[set.id]?.effort?.kind).find(Boolean),
+  );
+  const effortKind: 'RPE' | 'RIR' =
+    coachEffortKind === 'RIR' || coachEffortKind === 'RPE'
+      ? coachEffortKind
+      : row?.sets.some((set) => set.rir != null)
+        ? 'RIR'
+        : 'RPE';
+  const updateSet = useWorkoutStore((s) => s.updateSet);
+  const switchEffort = () => {
+    if (!row) return;
+    haptics.light();
+    for (const set of row.sets)
+      updateSet(
+        row.id,
+        set.id,
+        effortKind === 'RPE' ? { rir: '', rpe: undefined } : { rpe: '', rir: undefined },
+      );
+  };
+  const [noteOpen, setNoteOpen] = useState(false);
+  // Sets that differ (warm-ups, a top set and its back-offs) are read in the rows themselves: the
+  // protocol then says only how many of each, not a paragraph of every load.
+  const plannedSets = useWorkoutStore(
+    (state) => row?.sets.filter((set) => state.active?.coachSetPlan?.[set.id]).length ?? 0,
+  );
+  const varies = useWorkoutStore(
+    (state) => !!row?.sets.some((set) => state.active?.coachSetPlan?.[set.id]?.varies),
+  );
 
   // Compact columns: set#(with prev below), kg, reps, [rpe], check
   const cols = showRpe
@@ -160,6 +201,7 @@ export const ExerciseCard = React.memo(function ExerciseCard({
   }, [allDone]);
 
   if (!row) return null;
+  const hasVariant = !!(row.variant && (row.variant.grip || row.variant.machine));
 
   const handleAddGrip = (val: string) => {
     addGripOption(row.exerciseId, val);
@@ -194,18 +236,18 @@ export const ExerciseCard = React.memo(function ExerciseCard({
               <span className="exercise-card-name-text" title={meta?.name}>
                 {meta?.name ?? 'Ejercicio'}
               </span>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setEditingVariant(!editingVariant);
-                }}
-                className="exercise-card-variant-badge"
-              >
-                {row.variant && (row.variant.grip || row.variant.machine)
-                  ? formatVariant(row.variant)
-                  : '+ Variante'}
-              </button>
+              {(!prescribed || hasVariant) && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setEditingVariant(!editingVariant);
+                  }}
+                  className="exercise-card-variant-badge"
+                >
+                  {hasVariant && row.variant ? formatVariant(row.variant) : '+ Variante'}
+                </button>
+              )}
             </h3>
             <div className="exercise-card-meta">
               <span>{meta ? MUSCLE_LABEL[meta.muscle] : ''}</span>
@@ -255,6 +297,10 @@ export const ExerciseCard = React.memo(function ExerciseCard({
             index={index}
             total={total}
             onMove={(delta) => moveExercise(row.id, delta)}
+            variantOpen={editingVariant}
+            onVariant={
+              prescribed && !hasVariant ? () => setEditingVariant((open) => !open) : undefined
+            }
             onRemove={() => {
               if (row.sets.some((set) => set.completed)) setConfirmRemoveOpen(true);
               else {
@@ -350,42 +396,54 @@ export const ExerciseCard = React.memo(function ExerciseCard({
                   onAddOption={handleAddMachine}
                 />
               </div>
+              <button
+                type="button"
+                className="btn btn-secondary exercise-card-variant-done"
+                onClick={() => setEditingVariant(false)}
+              >
+                Listo
+              </button>
             </div>
           )}
 
           {(coachProtocol || coachNotes) && (
             <div className="workout-coach-plan">
-              <span className="workout-coach-plan-label">Pauta de tu entrenador</span>
-              {coachProtocol && <strong>{coachProtocol}</strong>}
+              {coachProtocol && (
+                <strong>{varies ? setCount(row, plannedSets) : coachProtocol}</strong>
+              )}
               {coachNotes && <p>{coachNotes}</p>}
             </div>
           )}
 
-          {/* Notes */}
-          <div style={{ borderTop: '1px solid var(--border-subtle)', padding: '0.4rem 1rem' }}>
-            <input
-              value={row.notes}
-              onChange={(e) => setExerciseNotes(row.id, e.target.value)}
-              placeholder={
-                coachProtocol || coachNotes
-                  ? 'Nota para tu entrenador (opcional)'
-                  : 'Notas del ejercicio (opcional)'
-              }
-              aria-label={
-                coachProtocol || coachNotes
-                  ? 'Nota para tu entrenador sobre este ejercicio'
-                  : 'Notas de este ejercicio'
-              }
-              className="form-input"
-              style={{
-                width: '100%',
-                padding: '0.35rem 0.5rem',
-                fontSize: '0.8rem',
-                background: 'rgba(0,0,0,0.2)',
-                border: 'none',
-              }}
-            />
-          </div>
+          {/* Notes: folded behind one line until there is something to say. */}
+          {row.notes || noteOpen ? (
+            <div className="exercise-card-note">
+              <input
+                value={row.notes}
+                onChange={(e) => setExerciseNotes(row.id, e.target.value)}
+                onBlur={() => setNoteOpen(false)}
+                autoFocus={noteOpen && !row.notes}
+                placeholder={
+                  coachProtocol || coachNotes ? 'Nota para tu entrenador' : 'Notas del ejercicio'
+                }
+                aria-label={
+                  coachProtocol || coachNotes
+                    ? 'Nota para tu entrenador sobre este ejercicio'
+                    : 'Notas de este ejercicio'
+                }
+                className="form-input"
+              />
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="exercise-card-note-add"
+              onClick={() => setNoteOpen(true)}
+            >
+              <Plus size={14} aria-hidden="true" />
+              {coachProtocol || coachNotes ? 'Nota para tu entrenador' : 'Añadir nota'}
+            </button>
+          )}
 
           {/* Sets */}
           <div style={{ padding: '0.25rem 0.5rem 0.75rem' }}>
@@ -393,7 +451,20 @@ export const ExerciseCard = React.memo(function ExerciseCard({
               <span>#</span>
               <span>{isCardio ? 'Km' : 'Kg'}</span>
               <span>{isCardio ? 'Tpo' : 'Reps'}</span>
-              {showRpe && <span>Esfuerzo</span>}
+              {showRpe &&
+                (coachEffortKind ? (
+                  <span>{effortKind}</span>
+                ) : (
+                  <button
+                    type="button"
+                    className="set-grid-effort"
+                    onClick={switchEffort}
+                    aria-label={`Esfuerzo en ${effortKind}; cambiar a ${effortKind === 'RPE' ? 'RIR' : 'RPE'}`}
+                  >
+                    {effortKind}
+                    <ChevronDown size={12} aria-hidden="true" />
+                  </button>
+                ))}
               <span />
             </div>
 
@@ -414,6 +485,7 @@ export const ExerciseCard = React.memo(function ExerciseCard({
                     i={i}
                     workingIndex={normalCount}
                     showRpe={showRpe}
+                    effortKind={effortKind}
                     isCardio={isCardio}
                     cols={cols}
                     recentWorkouts={recentWorkouts}

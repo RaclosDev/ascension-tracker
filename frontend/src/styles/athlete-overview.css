@@ -49,7 +49,7 @@
 .hv-weigh .btn {
   min-height: 36px;
   padding: 0 14px;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
 }
 .wk-hero.hv-today .hv-stats {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -153,7 +153,7 @@
   min-width: 0;
 }
 .hv-row-label {
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   color: var(--text-muted);
 }
 .hv-row-figure {
@@ -168,11 +168,11 @@
 .hv-row-figure small {
   margin-left: 6px;
   font-family: var(--font-body, inherit);
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
 .hv-row-note {
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   line-height: 1.35;
   color: var(--text-secondary);
 }
@@ -235,7 +235,7 @@
 }
 .tv-day-name {
   margin-bottom: 2px;
-  font-size: 0.7rem;
+  font-size: var(--fs-micro);
   font-weight: 700;
   color: var(--text-muted);
 }
@@ -309,7 +309,7 @@ button.tv-step:focus-visible {
   outline-offset: -2px;
 }
 .tv-step-when {
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   font-weight: 700;
   color: var(--text-muted);
 }
@@ -350,7 +350,7 @@ button.tv-step:focus-visible {
 .tv-step-figs em {
   margin-left: 3px;
   font-family: var(--font-body, inherit);
-  font-size: 0.7rem;
+  font-size: var(--fs-micro);
   font-style: normal;
   color: var(--text-muted);
 }
@@ -360,7 +360,7 @@ button.tv-step:focus-visible {
   white-space: nowrap;
 }
 .tv-step-figs small {
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   color: var(--text-secondary);
 }
 .tv-step-chevron {
@@ -386,12 +386,12 @@ button.tv-step:focus-visible {
 @media (max-width: 480px) {
   /* Three columns on a phone: «Sin registros» breaks in two lines instead of touching the arrow. */
   .tv-ladder[data-metrics='3'] .tv-step-none {
-    font-size: 0.72rem;
+    font-size: var(--fs-micro);
     line-height: 1.2;
     white-space: normal;
   }
   .tv-ladder[data-metrics='3'] .tv-step-figs strong {
-    font-size: 1.05rem;
+    font-size: var(--fs-title);
   }
   .tv-ladder[data-metrics='3'] .tv-step-figs em {
     display: block;
@@ -436,7 +436,7 @@ button.tv-step:focus-visible {
 }
 .hv-grid .wk-title {
   font-family: var(--font-display);
-  font-size: 1.05rem;
+  font-size: var(--fs-title);
   font-weight: 400;
   letter-spacing: 0.04em;
   text-transform: uppercase;

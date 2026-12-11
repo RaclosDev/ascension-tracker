@@ -117,9 +117,8 @@ export function toPrescribedDay(day: TodayDay): PrescribedDay {
       }),
       protocol: protocolText(e),
       restSeconds: e.restSeconds,
-      notes: [e.restSeconds != null && `Descanso ${restLabel(e.restSeconds)}`, e.notes]
-        .filter(Boolean)
-        .join(' · '),
+      // The rest has its own control in the session; the note is only what the coach wrote.
+      notes: e.notes ?? '',
     })),
   };
 }

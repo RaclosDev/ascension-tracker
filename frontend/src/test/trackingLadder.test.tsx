@@ -22,7 +22,7 @@ describe('TrackingLadder', () => {
     render(<TrackingLadder weeks={weeks} metrics={['weight']} onOpenDay={vi.fn()} />);
 
     expect(screen.queryByRole('button', { name: /lunes 5 de enero/ })).toBeNull();
-    expect(screen.getAllByRole('button', { name: /sin dato|kg/ }).length).toBe(7);
+    expect(screen.getAllByRole('button', { name: /: (sin dato|[\d.,]+ kg)/ }).length).toBe(7);
 
     fireEvent.click(screen.getByRole('button', { expanded: false }));
     expect(screen.getByRole('button', { name: /lunes 5 de enero: 81.25 kg/ })).toBeTruthy();

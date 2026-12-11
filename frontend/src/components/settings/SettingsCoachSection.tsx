@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { confirmAction } from '../../lib/confirmation';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -49,16 +50,21 @@ function AccessLog({ entries }: { entries: AccessLogEntry[] }) {
     </li>
   );
   const older = days.slice(RECENT_DAYS);
+  const [allDays, setAllDays] = useState(false);
   return (
     <>
-      <ul className="access-log">{days.slice(0, RECENT_DAYS).map(row)}</ul>
+      <ul className="access-log">{(allDays ? days : days.slice(0, RECENT_DAYS)).map(row)}</ul>
       {older.length > 0 && (
-        <details className="access-older">
-          <summary>
-            Ver {older.length} {older.length === 1 ? 'día anterior' : 'días anteriores'}
-          </summary>
-          <ul className="access-log">{older.map(row)}</ul>
-        </details>
+        <button
+          type="button"
+          className="reveal-link access-older"
+          aria-expanded={allDays}
+          onClick={() => setAllDays((v) => !v)}
+        >
+          {allDays
+            ? 'Ver menos'
+            : `Ver ${older.length} ${older.length === 1 ? 'día anterior' : 'días anteriores'}`}
+        </button>
       )}
     </>
   );
@@ -154,16 +160,20 @@ function CoachLink({ link }: { link: MyCoach }) {
       <fieldset className="flex flex-col gap-2 mb-3">
         <legend className="sr-only">Qué compartes con {name}</legend>
         {SCOPES.map((scope) => (
-          <label key={scope} className="flex items-center gap-2 cursor-pointer">
+          <label key={scope} className="flex items-start gap-3 cursor-pointer">
             <input
               type="checkbox"
+              className="mt-1 shrink-0"
               checked={link.permissions[scope]}
               disabled={update.isPending || scopeDisabled(link.permissions, scope)}
               onChange={(e) => toggle(scope, e.target.checked)}
             />
-            <span>{PERMISSION_LABELS[scope].title}</span>
-            <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-              {PERMISSION_LABELS[scope].detail}
+            {/* Title over its explanation: side by side, both columns wrapped into a staircase. */}
+            <span className="flex min-w-0 flex-col">
+              <span>{PERMISSION_LABELS[scope].title}</span>
+              <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+                {PERMISSION_LABELS[scope].detail}
+              </span>
             </span>
           </label>
         ))}

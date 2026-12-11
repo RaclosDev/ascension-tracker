@@ -58,7 +58,7 @@
   border: 1px solid var(--border-subtle);
   border-radius: 999px;
   background: transparent;
-  font-size: 0.82rem;
+  font-size: var(--fs-body);
   font-weight: 600;
   color: var(--text-secondary);
   cursor: pointer;
@@ -85,14 +85,14 @@
   outline-offset: 2px;
 }
 .mf-chip-count {
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   font-weight: 700;
   opacity: 0.7;
 }
 .mf-chip-sm {
   min-height: 32px;
   padding: 0 10px;
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
 }
 .mf-refine {
   display: flex;
@@ -104,7 +104,7 @@
 .mf-refine-label {
   flex: none;
   margin-right: 2px;
-  font-size: 0.72rem;
+  font-size: var(--fs-micro);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -120,7 +120,7 @@
   width: auto;
   height: 36px;
   padding: 0 32px 0 12px;
-  font-size: 0.82rem;
+  font-size: var(--fs-body);
 }
 .mf-view-toggle {
   display: none;
@@ -131,7 +131,7 @@
   justify-content: space-between;
   gap: 12px;
   margin: 0;
-  font-size: 0.82rem;
+  font-size: var(--fs-body);
   color: var(--text-secondary);
 }
 
@@ -228,7 +228,7 @@ button.mf-item-main:hover {
 }
 .mf-item-name {
   overflow: hidden;
-  font-size: 0.92rem;
+  font-size: var(--fs-strong);
   font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -236,7 +236,7 @@ button.mf-item-main:hover {
 }
 .mf-item-meta {
   overflow: hidden;
-  font-size: 0.76rem;
+  font-size: var(--fs-meta);
   white-space: nowrap;
   text-overflow: ellipsis;
   color: var(--text-muted);
@@ -268,7 +268,7 @@ button.mf-item-main:hover {
   align-items: center;
   gap: 4px;
   padding: 0 8px;
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -290,7 +290,7 @@ button.mf-item-main:hover {
   background: var(--bg-card, var(--bg-secondary));
 }
 .mf-bulk-count {
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   font-weight: 700;
 }
 .mf-bulk-actions {
@@ -306,7 +306,7 @@ button.mf-item-main:hover {
   min-height: 36px;
   padding: 0 12px;
   font-family: inherit;
-  font-size: 0.82rem;
+  font-size: var(--fs-body);
   font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
@@ -364,12 +364,12 @@ button.mf-item-main:hover {
 }
 .mf-create-option strong {
   display: block;
-  font-size: 0.92rem;
+  font-size: var(--fs-strong);
   font-weight: 600;
 }
 .mf-create-option small {
   display: block;
-  font-size: 0.78rem;
+  font-size: var(--fs-meta);
   color: var(--text-muted);
 }
 
@@ -380,14 +380,14 @@ button.mf-item-main:hover {
 }
 .mf-scan-name {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: var(--fs-title);
   font-weight: 700;
   color: var(--text-primary);
 }
 .mf-scan-brand,
 .mf-scan-wait {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   color: var(--text-secondary);
 }
 .mf-scan-facts {
@@ -399,7 +399,7 @@ button.mf-item-main:hover {
   padding: 10px 8px;
 }
 .mf-scan-facts dd {
-  font-size: 1.15rem;
+  font-size: var(--fs-title);
 }
 .mf-scan-error {
   margin-bottom: 14px;
@@ -407,7 +407,7 @@ button.mf-item-main:hover {
   border: 1px solid var(--color-danger);
   border-radius: 10px;
   background: var(--color-danger-bg);
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   color: var(--color-danger);
 }
 

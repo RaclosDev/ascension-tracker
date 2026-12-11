@@ -43,7 +43,7 @@
   flex-wrap: wrap;
   gap: 4px 16px;
   margin: 4px 0 0;
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
 }
 
 .workout-exercise-detail-variant div {
@@ -70,6 +70,6 @@
   border-radius: 4px;
   background: rgba(168, 85, 247, 0.15);
   color: #c084fc;
-  font-size: 0.65rem;
+  font-size: var(--fs-micro);
   font-weight: 700;
 }

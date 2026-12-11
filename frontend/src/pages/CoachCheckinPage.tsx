@@ -1,5 +1,5 @@
 import '../styles/athlete-home.css';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { ArrowLeft } from 'lucide-react';
@@ -17,7 +17,7 @@ import {
 import { CheckinCard } from '../components/coach/CheckinCard';
 import { CheckinUpdateForm } from '../components/coach/CheckinUpdateForm';
 import { PushToggle } from '../components/coach/PushToggle';
-import { nextReviewLabel, scheduleLabel } from '../lib/coach/coachSchedule';
+import { nextReviewLabel } from '../lib/coach/coachSchedule';
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
 import { useSessionDraft } from '../hooks/useSessionDraft';
 import { isAxiosError } from 'axios';
@@ -28,6 +28,8 @@ const muted = { color: 'var(--text-secondary)' };
 /** The client's weekly seguimiento for one coach, plus what was sent before. */
 export default function CoachCheckinPage() {
   const { linkId = '' } = useParams();
+  const location = useLocation();
+  const navigate = useNavigate();
   const current = useMyCheckin(linkId);
   const history = useMyCheckinHistory(linkId);
   const dayComments = useMyDayComments(linkId, current.data?.weekStart);
@@ -38,15 +40,41 @@ export default function CoachCheckinPage() {
       className="fade-in checkin-page mx-auto px-4 pt-2 sm:pt-4"
       data-history={past.length > 0 ? '' : undefined}
     >
-      <Link to="/settings" className="inline-flex items-center gap-1 mb-3" style={muted}>
-        <ArrowLeft size={16} aria-hidden /> Ajustes
-      </Link>
-      <header className="mb-6 pb-2 border-b border-white/5">
+      {/* Back to wherever it was opened from: Inicio's «Rellenar» or the coach section of Ajustes. */}
+      {location.key !== 'default' ? (
+        <button
+          type="button"
+          className="checkin-back inline-flex items-center gap-1 mb-3"
+          style={muted}
+          onClick={() => navigate(-1)}
+        >
+          <ArrowLeft size={16} aria-hidden /> Volver
+        </button>
+      ) : (
+        <Link
+          to="/dashboard"
+          className="checkin-back inline-flex items-center gap-1 mb-3"
+          style={muted}
+        >
+          <ArrowLeft size={16} aria-hidden /> Inicio
+        </Link>
+      )}
+      <header className="checkin-head mb-4">
         <h1 className="text-2xl font-black text-white tracking-tight">Seguimiento semanal</h1>
         {current.data && (
           <p className="text-sm" style={muted}>
             Para {personName(current.data.coach)} · semana del{' '}
             {formatCoachDate(current.data.weekStart)}
+          </p>
+        )}
+        {/* When it is due, in one line: the schedule card took half the screen to say this. */}
+        {current.data?.followup && (
+          <p className="checkin-due text-sm">
+            {current.data.followup.schedule.paused
+              ? 'Seguimiento en pausa: puedes enviarlo, pero no recibirás recordatorios.'
+              : current.data.followup.nextDueAt
+                ? `Envíalo antes del ${nextReviewLabel(current.data.followup)}`
+                : 'Tu entrenador aún no ha fijado el día del seguimiento.'}
           </p>
         )}
       </header>
@@ -61,39 +89,6 @@ export default function CoachCheckinPage() {
             ) : (
               <QueryErrorNotice retry={() => void current.refetch()} pending={current.isFetching} />
             ))}
-          {current.data && (
-            <>
-              {current.data.followup && (
-                <section className="card">
-                  <h2>Tu horario de seguimiento</h2>
-                  <p>{scheduleLabel(current.data.followup.schedule)}</p>
-                  <p className="coach-description">
-                    {current.data.followup.schedule.paused
-                      ? 'El seguimiento está en pausa. Puedes enviar un seguimiento, pero no recibirás recordatorios.'
-                      : current.data.followup.nextDueAt
-                        ? `Próxima fecha: ${nextReviewLabel(current.data.followup)}. Puedes enviarlo antes.`
-                        : 'Tu entrenador está preparando el seguimiento. Aún no hay una fecha de seguimiento confirmada.'}
-                  </p>
-                </section>
-              )}
-              <PushToggle text="Activa los avisos para recibir el recordatorio en el horario acordado y saber cuándo te responde tu entrenador." />
-            </>
-          )}
-          {dayComments.data && dayComments.data.length > 0 && (
-            <section className="card flex flex-col gap-3">
-              <h2 className="card-title">Comentarios de tu entrenador esta semana</h2>
-              <ul className="flex flex-col gap-3">
-                {dayComments.data.map((comment) => (
-                  <li key={comment.date}>
-                    <p className="text-sm" style={muted}>
-                      {formatCoachDate(comment.date)}
-                    </p>
-                    <p className="whitespace-pre-wrap break-words">{comment.text}</p>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
           {current.data &&
             (current.data.current?.coachReply ? (
               <section className="card">
@@ -108,6 +103,27 @@ export default function CoachCheckinPage() {
                 data={current.data}
               />
             ))}
+          {dayComments.data && dayComments.data.length > 0 && (
+            <section className="card flex flex-col gap-3">
+              <h2 className="card-title">Lo que te dijo tu entrenador esta semana</h2>
+              <ul className="flex flex-col gap-3">
+                {dayComments.data.map((comment) => (
+                  <li key={comment.date}>
+                    <p className="text-sm" style={muted}>
+                      {formatCoachDate(comment.date)}
+                    </p>
+                    <p className="whitespace-pre-wrap break-words">{comment.text}</p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {current.data && (
+            <section className="card checkin-push">
+              <h2 className="card-title">Recordatorios</h2>
+              <PushToggle text="Recibe el aviso en el horario acordado y cuando te responda tu entrenador." />
+            </section>
+          )}
           {history.isError && (
             <QueryErrorNotice retry={() => void history.refetch()} pending={history.isFetching} />
           )}
@@ -211,16 +227,9 @@ function CheckinForm({ linkId, data }: { linkId: string; data: ClientCheckin }) 
       <h2 className="card-title">
         {sent ? 'Tu seguimiento de esta semana' : '¿Qué tal la semana?'}
       </h2>
-      <label>
-        Tipo de envío
-        <Select
-          value={submissionStatus}
-          onChange={(event) => setSubmissionStatus(event.target.value as 'PARTIAL' | 'FINAL')}
-        >
-          <option value="FINAL">Seguimiento final de la semana</option>
-          <option value="PARTIAL">Avance parcial; quedan sesiones o datos</option>
-        </Select>
-      </label>
+      <p className="checkin-scale-legend text-sm" style={muted}>
+        Puntúa del 1 (muy mal) al 5 (muy bien).
+      </p>
       {sent && (
         <p className="text-sm" style={muted}>
           Puedes cambiarlo hasta que tu entrenador responda.
@@ -234,7 +243,7 @@ function CheckinForm({ linkId, data }: { linkId: string; data: ClientCheckin }) 
       {scoreKeys.map((key) => (
         <fieldset key={key} className="flex min-w-0 flex-col gap-1" disabled={send.isPending}>
           <legend className="text-sm mb-1" style={muted}>
-            {SCORE_LABELS[key]} (1 = muy mal, 5 = muy bien)
+            {SCORE_LABELS[key]}
           </legend>
           <div className="grid grid-cols-5 gap-2 max-w-sm">
             {[1, 2, 3, 4, 5].map((value) => (
@@ -296,6 +305,18 @@ function CheckinForm({ linkId, data }: { linkId: string; data: ClientCheckin }) 
           onChange={(e) => draft.setValue({ ...draft.value, notes: e.target.value })}
         />
       </label>
+      <label className="flex flex-col gap-1">
+        <span className="text-sm" style={muted}>
+          Tipo de envío
+        </span>
+        <Select
+          value={submissionStatus}
+          onChange={(event) => setSubmissionStatus(event.target.value as 'PARTIAL' | 'FINAL')}
+        >
+          <option value="FINAL">Seguimiento final de la semana</option>
+          <option value="PARTIAL">Avance parcial; quedan sesiones o datos</option>
+        </Select>
+      </label>
       {draft.dirty && (
         <button
           type="button"
@@ -306,9 +327,15 @@ function CheckinForm({ linkId, data }: { linkId: string; data: ClientCheckin }) 
           Descartar borrador
         </button>
       )}
+      {!complete && (
+        <p className="text-sm" style={muted}>
+          Puntúa {scoreKeys.length === 1 ? 'la escala' : `las ${scoreKeys.length} escalas`} para
+          enviarlo.
+        </p>
+      )}
       <button
         type="submit"
-        className="btn btn-primary self-start"
+        className="btn btn-primary checkin-send"
         disabled={!complete || send.isPending}
       >
         {sent ? 'Guardar cambios' : 'Enviar seguimiento'}

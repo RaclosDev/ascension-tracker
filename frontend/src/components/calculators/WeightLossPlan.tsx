@@ -47,7 +47,7 @@ export default function WeightLossPlan({
 }: WeightLossPlanProps) {
   const [savedPlan] = useState(readWeightPlan);
 
-  const [goalWeight, setGoalWeight] = useState<string>(savedPlan.goalWeight ?? initialGoalWeight);
+  const [goalWeight, setGoalWeight] = useState<string>(savedPlan.goalWeight || initialGoalWeight);
   const [weeks, setWeeks] = useState<string>(savedPlan.weeks ?? '16');
   const [stepsPct, setStepsPct] = useState<number>(savedPlan.stepsPct ?? 50); // % of deficit from steps
 
@@ -214,6 +214,15 @@ export default function WeightLossPlan({
           </div>
         )}
       </div>
+
+      {/* Without a goal or a deadline the section was two empty boxes and nothing else. */}
+      {!plan && !altPlan && (
+        <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+          {pGoal
+            ? 'Revisa el plazo y tus datos personales (edad, altura y actividad) para calcularlo.'
+            : 'Escribe tu peso objetivo y el plazo para ver cuántas calorías tomar al día.'}
+        </p>
+      )}
 
       {altPlan && (
         <div>

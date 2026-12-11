@@ -171,8 +171,8 @@ test.describe('Nutrition Diary & Barcode Scanner Flows', () => {
     await expect(page.getByText('Avena Integral Suave')).toBeVisible({ timeout: 10000 });
     await expect(page.getByText('Hacendado')).toBeVisible();
     await expect(page.getByText('375')).toBeVisible();
-    await expect(page.getByText('13.5 g')).toBeVisible();
-    await expect(page.getByText('58.7 g')).toBeVisible();
+    await expect(page.getByText('13,5 g')).toBeVisible();
+    await expect(page.getByText('58,7 g')).toBeVisible();
     await expect(page.getByText('7 g', { exact: true })).toBeVisible();
 
     // Action buttons "Guardar" and "Editar" must be visible

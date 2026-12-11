@@ -26,7 +26,7 @@ import {
   type TodayPlan,
 } from '../lib/coach/today';
 import { backOffKilos, programOrigin, useWorkoutStore } from '../lib/workout/store';
-import type { ProgramExercise } from '../lib/coach/coachPrograms';
+import type { ProgramExercise, SetTarget } from '../lib/coach/coachPrograms';
 
 const mockedApi = vi.mocked(api);
 
@@ -60,6 +60,10 @@ const plan = (overrides: Partial<TodayPlan> = {}): TodayPlan => ({
   ...overrides,
 });
 
+/** A summary line, whole: it is drawn in pieces so a narrow phone only breaks it between them. */
+const line = (text: string) => (_: string, element: Element | null) =>
+  !!element?.className.toString().startsWith('today-program-') && element.textContent === text;
+
 function renderCard() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
@@ -87,13 +91,16 @@ describe('Hoy: programa pautado', () => {
     mockedApi.get.mockResolvedValue({ data: [plan()] });
     renderCard();
 
-    expect(await screen.findByRole('heading', { name: 'Jueves · Torso' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Torso' })).toBeTruthy();
+    expect(screen.getByText('Hoy · jueves')).toBeTruthy();
     expect(mockedApi.get).toHaveBeenCalledWith('/coaching/today', {
       params: { date: localIsoDate() },
     });
     expect(screen.getByText(/de Laura/)).toBeTruthy();
     expect(screen.getByText('Semana 1 de 4')).toBeTruthy();
-    expect(screen.getByText('2 × 6–8 · RPE 8 · descanso 2:00')).toBeTruthy();
+    // The card sums each exercise up; the full dose waits in the session.
+    expect(screen.getByText(line('2 series de 6–8 @8'))).toBeTruthy();
+    expect(screen.getByText(line('Carga a tu elección'))).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: /Empezar entreno pautado/ }));
     const active = useWorkoutStore.getState().active!;
@@ -103,7 +110,7 @@ describe('Hoy: programa pautado', () => {
     expect(active.exercises[0].sets).toHaveLength(2);
     expect(active.exercises[0].sets[0].reps).toBe('6');
     expect(active.exercises[0].notes).toBe('');
-    expect(active.coachExerciseNotes?.[active.exercises[0].id]).toBe('Descanso 2:00');
+    expect(active.coachExerciseNotes?.[active.exercises[0].id]).toBeUndefined();
     expect(active.coachExerciseProtocols?.[active.exercises[0].id]).toBe('2 × 6–8 · RPE 8');
     expect(active.coachRest?.[active.exercises[0].id]).toBe(120);
     expect(active.coachSetPlan?.[active.exercises[0].sets[0].id]).toEqual({
@@ -115,7 +122,7 @@ describe('Hoy: programa pautado', () => {
     });
   });
 
-  it('shows a done day, a rest day and an upcoming program without a start button', async () => {
+  it('shows a done day and a rest day, and keeps next week out while one is running', async () => {
     mockedApi.get.mockResolvedValue({
       data: [
         plan({ completedWorkoutId: 'w1' }),
@@ -127,11 +134,11 @@ describe('Hoy: programa pautado', () => {
 
     expect(await screen.findByText(/Ya has registrado el entreno de hoy/)).toBeTruthy();
     expect(screen.getByText('Hoy es día de descanso.')).toBeTruthy();
-    expect(screen.getByText(/^Empieza el/)).toBeTruthy();
+    expect(screen.queryByText(/Empieza el/)).toBeNull();
     expect(screen.queryByRole('button', { name: /Empezar entreno pautado/ })).toBeNull();
   });
 
-  it('keeps the active prescription first and labels future plans separately', async () => {
+  it('shows only the running week, not the one after it', async () => {
     mockedApi.get.mockResolvedValue({
       data: [
         plan({
@@ -144,13 +151,11 @@ describe('Hoy: programa pautado', () => {
       ],
     });
     renderCard();
-    await screen.findByText(/Empieza el/);
+    await screen.findByText(/Semana actual/);
     const cards = screen.getAllByRole('article');
-    expect(cards[0].textContent).toContain('Semana actual');
-    expect(cards[0].textContent).not.toContain('Próximamente');
-    expect(cards[1].textContent).toContain('Semana próxima');
-    expect(cards[1].textContent).toContain('Empieza el');
-    expect(cards[1].textContent).not.toContain('Hoy ·');
+    expect(cards).toHaveLength(1);
+    expect(cards[0].textContent).not.toContain('Semana próxima');
+    expect(screen.queryByText(/Empieza el/)).toBeNull();
   });
 
   it('lets the client move another day of the week to today', async () => {
@@ -171,6 +176,73 @@ describe('Hoy: programa pautado', () => {
     const active = useWorkoutStore.getState().active!;
     expect(active.name).toBe('Pierna');
     expect(active.programDayId).toBe('d2');
+  });
+
+  it('sums each exercise up as a lifter writes it', async () => {
+    const kg = (amount: number) => ({
+      lift: null,
+      mode: 'KG' as const,
+      unit: 'TOTAL' as const,
+      amount,
+      increment: null,
+      resolvedKg: null,
+      referenceKg: null,
+      referenceDate: null,
+    });
+    const set = (reps: number, amount: number, extra: Partial<SetTarget> = {}): SetTarget => ({
+      kind: 'WORK',
+      reps,
+      rpe: null,
+      rir: null,
+      load: kg(amount),
+      ...extra,
+    });
+    const exercise = (name: string, sets: SetTarget[], notes: string | null = null) => ({
+      ...bench,
+      exerciseId: name,
+      exerciseName: name,
+      sets: sets.length,
+      notes,
+      prescription: { load: null, sets },
+    });
+    mockedApi.get.mockResolvedValue({
+      data: [
+        plan({
+          day: {
+            ...plan().day!,
+            exercises: [
+              exercise(
+                'Banca',
+                [
+                  set(3, 97.5, { kind: 'TOP', rpe: 8 }),
+                  set(5, 85, { kind: 'BACKOFF' }),
+                  set(5, 85, { kind: 'BACKOFF' }),
+                ],
+                'Pausa de 1 s en el pecho.',
+              ),
+              exercise('Frontal', [
+                set(4, 100, { rpe: 7 }),
+                set(4, 100, { rpe: 7 }),
+                set(4, 105, { rpe: 8 }),
+              ]),
+              exercise('Remo', [
+                set(8, 77.5, { repsMax: 10, rir: 2 }),
+                set(8, 77.5, { repsMax: 10, rir: 1 }),
+                set(12, 60, { repsMax: 15, rir: 1 }),
+              ]),
+            ],
+          },
+        }),
+      ],
+    });
+    renderCard();
+
+    expect(await screen.findByText(line('Top 97,5 kg × 3 @8 · pausa 1 s'))).toBeTruthy();
+    expect(screen.getByText(line('+ 2 series de 5 con 85 kg'))).toBeTruthy();
+    expect(screen.getByText(line('3 series de 4 · 100 kg @7'))).toBeTruthy();
+    expect(screen.getByText(line('La última sube a 105 kg @8'))).toBeTruthy();
+    expect(screen.getByText(line('2 series de 8–10 · 77,5 kg · RIR 1–2'))).toBeTruthy();
+    expect(screen.getByText(line('Y una última de 12–15 con 60 kg · RIR 1'))).toBeTruthy();
   });
 
   it('renders nothing without assigned programs', async () => {

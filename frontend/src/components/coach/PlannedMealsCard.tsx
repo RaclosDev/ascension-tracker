@@ -1,3 +1,4 @@
+import { Reveal } from '@/components/ui/Reveal';
 import { Fragment, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useQueryClient } from '@tanstack/react-query';
@@ -105,15 +106,9 @@ export default function PlannedMealsCard({
 
   return (
     <section className="card planned-card mb-4" aria-label="Tu pauta">
-      {notes && (
-        <div className={day.length > 0 ? 'mb-3' : undefined}>
-          <h2 className="card-title mb-1">Notas de tu pauta</h2>
-          <p className="text-sm whitespace-pre-line" style={{ color: 'var(--text-secondary)' }}>
-            {notes}
-          </p>
-        </div>
-      )}
-      {day.length > 0 && <h2 className="card-title mb-2">Comidas pautadas</h2>}
+      {/* One title for the whole plan; the coach's words read as its lead paragraph. */}
+      <h2 className="card-title mb-1">{day.length > 0 ? 'Tu pauta de hoy' : 'Tu pauta'}</h2>
+      {notes && <p className="planned-notes text-sm whitespace-pre-line">{notes}</p>}
       <ul className="flex flex-col gap-2">
         {day.map((planned, slotIndex) => {
           const isDone = (k: number) =>
@@ -217,45 +212,72 @@ export default function PlannedMealsCard({
                             : planned.slotName}
                     </div>
                   )}
-                  <div className="font-bold text-white">{planned.name}</div>
-                  <div className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-                    {/* Each figure with its unit is one piece: a line never breaks inside «10 g». */}
-                    {[
-                      amountLabel(planned),
-                      `${formatNumber(planned.kcal)} kcal`,
-                      `P ${formatNumber(planned.protein, 1)} g`,
-                      `H ${formatNumber(planned.carbs, 1)} g`,
-                      `G ${formatNumber(planned.fat, 1)} g`,
-                    ].map((piece, k) => (
-                      <span key={k}>
-                        {k > 0 && ' · '}
-                        <span className="whitespace-nowrap">{piece}</span>
-                      </span>
-                    ))}
+                  <div className="planned-name font-bold text-white" data-done={done || undefined}>
+                    {planned.name}
                   </div>
-                  {chosen !== undefined && (
-                    <div className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
-                      Elegiste: {day[chosen].name}
-                    </div>
-                  )}
-                  {planned.description && (
-                    <details className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
-                      <summary className="cursor-pointer">Preparación</summary>
-                      <p className="whitespace-pre-line mt-1">{planned.description}</p>
-                    </details>
+                  {/* Logged already: one quiet line, so the plan shows what is still to eat. */}
+                  {done ? (
+                    <div className="planned-done text-sm">Registrado en tu diario</div>
+                  ) : (
+                    <>
+                      <div
+                        className="planned-figures text-sm"
+                        style={{ color: 'var(--text-secondary)' }}
+                      >
+                        {/* Each figure with its unit is one piece: a line never breaks inside «10 g». */}
+                        {[
+                          amountLabel(planned),
+                          // A meal of one dish already says its kcal in its title.
+                          !(header && dishes.length === 1 && !choice) &&
+                            `${formatNumber(planned.kcal)} kcal`,
+                          `P ${formatNumber(planned.protein, 1)} g`,
+                          `H ${formatNumber(planned.carbs, 1)} g`,
+                          `G ${formatNumber(planned.fat, 1)} g`,
+                        ]
+                          .filter((piece): piece is string => !!piece)
+                          .map((piece, k) => (
+                            <span key={k}>
+                              {k > 0 && ' · '}
+                              <span className="whitespace-nowrap">{piece}</span>
+                            </span>
+                          ))}
+                      </div>
+                      {chosen !== undefined && (
+                        <div className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
+                          Elegiste: {day[chosen].name}
+                        </div>
+                      )}
+                      {/* The recipe is its list of amounts («150 g de salmón, 200 g de boniato»): in
+                      sight, not behind a tap. Only a long method folds away. */}
+                      {planned.description &&
+                        (planned.description.length <= 160 ? (
+                          <p className="planned-recipe text-sm whitespace-pre-line">
+                            {/* The recipe is written for one serving; the plan may ask for 1,5. */}
+                            {planned.servings !== 1 && planned.grams == null && (
+                              <strong>Cada ración: </strong>
+                            )}
+                            {planned.description}
+                          </p>
+                        ) : (
+                          <Reveal show="Ver receta" hide="Ocultar receta" className="text-sm mt-1">
+                            <p className="whitespace-pre-line mt-1">{planned.description}</p>
+                          </Reveal>
+                        ))}
+                    </>
                   )}
                 </div>
                 {!chosenOther && (
                   <button
                     type="button"
-                    className="btn btn-secondary"
+                    className="btn btn-secondary planned-log"
                     data-meal-actions
+                    data-done={done || undefined}
                     aria-label={done ? `${planned.name} registrado` : `Registrar ${planned.name}`}
+                    title={done ? 'Registrado' : 'Registrar en tu diario'}
                     disabled={pending !== null || done}
                     onClick={() => log(planned, slotIndex)}
                   >
-                    {done ? <Check size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
-                    {done ? 'Hecho' : 'Registrar'}
+                    {done ? <Check size={18} aria-hidden /> : <Plus size={18} aria-hidden />}
                   </button>
                 )}
               </li>

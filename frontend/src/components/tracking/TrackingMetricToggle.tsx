@@ -20,7 +20,7 @@ export function TrackingMetricToggle({
 }) {
   return (
     <div
-      className="segmented"
+      className="segmented metric-toggle"
       style={{ marginBottom: 'var(--space-xl)', overflowX: 'auto' }}
       role="group"
       aria-label="Métricas mostradas"
@@ -33,6 +33,7 @@ export function TrackingMetricToggle({
             type="button"
             className="segmented-option"
             aria-pressed={on}
+            data-metric={metric}
             title={on && value.length === 1 ? 'Siempre queda al menos una' : undefined}
             onClick={() => onToggle(metric)}
             style={{
@@ -43,6 +44,7 @@ export function TrackingMetricToggle({
               gap: '0.35rem',
             }}
           >
+            <i className="metric-dot" aria-hidden="true" />
             <Icon className="w-4 h-4 inline-block" aria-hidden="true" /> {label}
           </button>
         );

@@ -47,7 +47,7 @@
 }
 .hd-date {
   margin: 6px 0 0;
-  font-size: 0.82rem;
+  font-size: var(--fs-body);
   color: var(--text-secondary);
 }
 
@@ -116,7 +116,7 @@
   border-left: 0;
 }
 .hd-stats dt {
-  font-size: 0.68rem;
+  font-size: var(--fs-micro);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -161,7 +161,7 @@
   padding: 1px 6px;
   border-radius: 4px;
   background: var(--bg-secondary);
-  font-size: 0.68rem;
+  font-size: var(--fs-micro);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -172,7 +172,7 @@
   padding: 2px 8px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--accent-primary) 18%, transparent);
-  font-size: 0.7rem;
+  font-size: var(--fs-micro);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -192,7 +192,7 @@
 }
 .hd-sets .hd-pr {
   padding: 1px 6px;
-  font-size: 0.65rem;
+  font-size: var(--fs-micro);
 }
 .hd-sets tbody tr:first-child th,
 .hd-sets tbody tr:first-child td {
@@ -235,7 +235,7 @@
     font-size: 2.1rem;
   }
   .hd-date {
-    font-size: 0.88rem;
+    font-size: var(--fs-body);
   }
   .hd-actions {
     align-self: start;
@@ -289,6 +289,6 @@
     letter-spacing: 0.04em;
   }
   .hd-stats dd {
-    font-size: 1.1rem;
+    font-size: var(--fs-title);
   }
 }

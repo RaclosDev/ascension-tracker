@@ -100,23 +100,35 @@ export default function ExercisesView() {
 
   if (isLoading) return <ExercisesLoadingSkeleton />;
 
+  const startCreating = () => {
+    setInitialVariantName(undefined);
+    setCreating(true);
+  };
+
   return (
     <div className="flex flex-col gap-4">
       <TabAction>
-        <button
-          type="button"
-          onClick={() => {
-            setInitialVariantName(undefined);
-            setCreating(true);
-          }}
-          className="btn btn-primary tab-action-btn"
-        >
+        <button type="button" onClick={startCreating} className="btn btn-primary tab-action-btn">
           <Plus size={16} aria-hidden /> <span className="tab-action-label">Crear ejercicio</span>
         </button>
       </TabAction>
 
       <section className="card ex-panel">
-        <ExerciseFilterBar {...filterState} hiddenEquipments={hiddenEquipments} />
+        <ExerciseFilterBar
+          {...filterState}
+          hiddenEquipments={hiddenEquipments}
+          searchAction={
+            <button
+              type="button"
+              onClick={startCreating}
+              className="btn btn-secondary wk-inline-action ex-search-add"
+              aria-label="Crear ejercicio"
+              title="Crear ejercicio"
+            >
+              <Plus size={18} aria-hidden />
+            </button>
+          }
+        />
 
         {filter === 'variantes' ? (
           <ExerciseVariantsTab
