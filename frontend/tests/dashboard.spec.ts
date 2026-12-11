@@ -33,7 +33,7 @@ test.describe('Dashboard Page & KPI Metrics Suite', () => {
     await expect(goal.getByRole('progressbar', { name: /progreso hacia la meta/i })).toBeVisible();
     // What is left to the goal is said in a sentence under the bar
     await expect(goal.getByText(/Te faltan\s*3,2 kg/)).toBeVisible();
-    await expect(goal.getByText('54 % hecho')).toBeVisible();
+    await expect(goal.getByText(/Llevas el\s*54 %/)).toBeVisible();
     await expect(goal.getByText('85 kg')).toBeVisible();
     await expect(goal.getByText('78 kg')).toBeVisible();
   });

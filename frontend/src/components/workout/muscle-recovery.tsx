@@ -95,7 +95,7 @@ export function MuscleRecovery({
     <>
       <div className="card flex flex-col justify-between h-full min-h-[190px] p-3 sm:p-4">
         <div className="flex flex-1 flex-col">
-          <div className="flex items-center justify-between mb-2.5">
+          <div className="wk-mini-head flex items-center justify-between mb-2.5">
             <button
               type="button"
               onClick={() => setModalOpen(true)}

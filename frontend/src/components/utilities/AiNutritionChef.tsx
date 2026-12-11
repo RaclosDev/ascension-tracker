@@ -34,7 +34,14 @@ export default function AiNutritionChef() {
     handleApplyOption,
   } = useAiNutritionChef();
 
-  const remaining = summary?.remaining || { kcal: 0, protein: 0, carbs: 0, fat: 0 };
+  const left = summary?.remaining || { kcal: 0, protein: 0, carbs: 0, fat: 0 };
+  // Whole grams: «117.5g» reads as a measurement nobody can hit with a kitchen scale.
+  const remaining = {
+    kcal: Math.round(left.kcal ?? 0),
+    protein: Math.round(left.protein ?? 0),
+    carbs: Math.round(left.carbs ?? 0),
+    fat: Math.round(left.fat ?? 0),
+  };
 
   const renderMarkdown = (text: string) => {
     if (!text) return null;
