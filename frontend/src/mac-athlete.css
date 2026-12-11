@@ -2249,3 +2249,59 @@ html[data-skin='mac']
     font-size: 13px !important;
   }
 }
+
+/* Inicio en escritorio: el peso de hoy junto a la meta y las cifras, que acaban a su misma
+   altura; debajo, «Hoy» con comidas y entreno lado a lado, y la gráfica a todo el ancho. Antes el
+   peso ocupaba todo el ancho con los días desperdigados y las dos cifras dejaban un hueco al lado
+   de «Hoy». */
+@media (min-width: 1024px) {
+  html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .hv-focus {
+    grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr);
+    grid-template-areas:
+      'today goal'
+      'today tiles'
+      'rows rows'
+      'chart chart';
+    align-items: stretch;
+  }
+  html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .hv-focus > .hv-today {
+    grid-area: today;
+  }
+  html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .hv-focus > .hv-goal {
+    grid-area: goal;
+  }
+  html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .hv-focus > .hv-tiles {
+    grid-area: tiles;
+  }
+  html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .hv-focus > .wk-recent {
+    grid-area: rows;
+  }
+  html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .hv-focus > .hv-chart {
+    grid-area: chart;
+  }
+}
+@media (min-width: 1024px) {
+  html[data-skin='mac']
+    body:not(:has(.coach-workspace))
+    .main-content
+    .hv-focus
+    > .wk-recent
+    .hv-rows {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    grid-auto-flow: column;
+    column-gap: 24px;
+  }
+  html[data-skin='mac']
+    body:not(:has(.coach-workspace))
+    .main-content
+    .hv-focus
+    > .wk-recent
+    .hv-rows
+    li
+    + li {
+    padding-left: 24px;
+    border-top: 0;
+    border-left: 1px solid var(--mac-ring);
+  }
+}
