@@ -227,7 +227,6 @@ export default function DashboardPage() {
       : formatEstimate(
           calcEstimatedDate(dashboard.currentWeight, settings.goalWeight, effectiveRate),
         );
-  const change = dashboard.totalLost;
 
   const props = {
     todayDateStr,
@@ -238,7 +237,6 @@ export default function DashboardPage() {
     start: settings.startWeight,
     goal: settings.goalWeight,
     arrival,
-    rate: effectiveRate,
     ratePicker: (
       <RatePicker
         rate={effectiveRate}
@@ -248,7 +246,6 @@ export default function DashboardPage() {
       />
     ),
     weeklyAverage: dashboard.currentWeeklyAverage || undefined,
-    change,
     streak: dashboard.streak,
     showNutrition,
     chart: (

@@ -148,9 +148,6 @@
 .landing-rise-2 {
   animation-delay: 120ms;
 }
-.landing-rise-3 {
-  animation-delay: 240ms;
-}
 
 @media (prefers-reduced-motion: reduce) {
   .landing-rise {

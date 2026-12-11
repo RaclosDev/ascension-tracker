@@ -1266,47 +1266,6 @@
   align-content: start;
   min-width: 0;
 }
-.week-support-tabs {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 2px;
-  padding: 3px;
-  border-radius: 10px;
-  background: var(--bg-secondary);
-}
-.week-support-tabs button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  min-width: 0;
-  min-height: 52px;
-  padding: 6px 4px;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  color: var(--text-secondary);
-  font-size: var(--fs-micro);
-  font-weight: 600;
-  line-height: 1.15;
-  text-align: center;
-  cursor: pointer;
-}
-.week-support-tabs button:hover {
-  color: var(--text-primary);
-}
-.week-support-tabs button[aria-pressed='true'] {
-  background: var(--bg-card);
-  color: var(--text-primary);
-  box-shadow:
-    0 1px 2px rgb(0 0 0 / 0.25),
-    inset 0 -2px 0 var(--accent-primary);
-}
-.week-support-tabs button:focus-visible {
-  outline: 2px solid var(--accent-primary);
-  outline-offset: 1px;
-}
 .week-support .ex-panel {
   position: static;
   max-height: none;
@@ -2392,30 +2351,6 @@
   .week-editor .cal-body[data-panel='wide'] .week-panel[data-support='previous'] .week-last > li {
     border-radius: 6px;
     background: transparent;
-  }
-  /* Library: filters on one line, the template picker taking what is left. */
-  .week-editor
-    .cal-body[data-panel='wide']
-    .week-panel[data-support='library']
-    .library-insert-grid {
-    display: grid;
-    grid-template-columns: max-content minmax(200px, 1fr) max-content minmax(240px, 1.4fr);
-    align-items: end;
-    gap: 12px 16px;
-  }
-  .week-editor
-    .cal-body[data-panel='wide']
-    .week-panel[data-support='library']
-    .library-insert-grid
-    > label:first-child {
-    min-height: 44px;
-  }
-  .week-editor
-    .cal-body[data-panel='wide']
-    .week-panel[data-support='library']
-    .library-insert-grid
-    > :nth-child(n + 5) {
-    grid-column: 1 / -1;
   }
   .week-editor
     .cal-body[data-panel='wide']

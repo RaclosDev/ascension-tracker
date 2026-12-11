@@ -1,8 +1,6 @@
 import { QueryErrorNotice } from './QueryErrorNotice';
 import { ThemeToggle } from './ThemeToggle';
-import { SkinToggle } from './SkinToggle';
 import { SidebarAttention } from './coach/SidebarAttention';
-import { useSkin } from '../utils/skin';
 import {
   useState,
   useCallback,
@@ -151,7 +149,6 @@ export default function Layout() {
   const needsOnboarding = !loadingConfig && !configError && settings === null;
   const isCoach = useCoachProfile().data?.coach === true;
   const clientTerm = useClientTerm(isCoach);
-  const skin = useSkin();
 
   useEffect(() => {
     if (isCoach && personalPaths.includes(location.pathname)) {
@@ -323,8 +320,7 @@ export default function Layout() {
                 </button>
               );
             })}
-            <SkinToggle />
-            {isCoach && skin === 'mac' && <SidebarAttention />}
+            {isCoach && <SidebarAttention />}
             <div className="sidebar-account">
               {isCoach && (
                 <button
@@ -588,7 +584,6 @@ export default function Layout() {
               );
             })}
           </ul>
-          <SkinToggle className="more-sheet-logout more-sheet-skin" />
           <button
             type="button"
             className="more-sheet-logout"

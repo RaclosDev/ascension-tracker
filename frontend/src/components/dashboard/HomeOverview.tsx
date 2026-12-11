@@ -10,7 +10,6 @@ import { parseSafeWeight } from '../../utils/weightHelper';
 import { useTodayPlans } from '../../lib/coach/today';
 import { useMyCoaches } from '../../lib/coach/api';
 import { useLocalToday } from '../../hooks/use-local-today';
-import { useSkin } from '../../utils/skin';
 import type { FoodLog, Macros, WeightEntry } from '../../types/api';
 import '../../styles/athlete-workout.css';
 import '../../styles/athlete-overview.css';
@@ -24,10 +23,8 @@ export interface HomeOverviewProps {
   start: number;
   goal: number;
   arrival: string;
-  rate: number;
   ratePicker: ReactNode;
   weeklyAverage?: number;
-  change: number;
   streak: number;
   showNutrition: boolean;
   chart: ReactNode;
@@ -98,7 +95,7 @@ function WeightFigure({ w, value }: { w: WeighIn; value: number }) {
   );
 }
 
-function WeighButtons({ w, secondary = false }: { w: WeighIn; secondary?: boolean }) {
+function WeighButtons({ w }: { w: WeighIn }) {
   return w.editing ? (
     <>
       <button type="button" className="btn btn-secondary" onClick={w.cancel} disabled={w.pending}>
@@ -109,11 +106,7 @@ function WeighButtons({ w, secondary = false }: { w: WeighIn; secondary?: boolea
       </button>
     </>
   ) : (
-    <button
-      type="button"
-      className={`btn ${secondary ? 'btn-secondary' : 'btn-primary'}`}
-      onClick={w.open}
-    >
+    <button type="button" className="btn btn-primary" onClick={w.open}>
       {w.label}
     </button>
   );
@@ -128,16 +121,13 @@ function vsPrevious({ todayWeight, previousWeight }: HomeOverviewProps) {
 }
 
 /** Monday to Sunday of this week, marking the days with a weigh-in. */
-function WeekRow({ weights, todayDateStr, figures }: HomeOverviewProps & { figures?: boolean }) {
+function WeekRow({ weights, todayDateStr }: HomeOverviewProps) {
   const today = new Date(todayDateStr + 'T00:00:00');
   const monday = new Date(today);
   monday.setDate(today.getDate() - ((today.getDay() + 6) % 7));
   const logged = new Map(weights.map((w) => [w.date, w.weight]));
   return (
-    <ol
-      className={figures ? 'wk-days wk-days-figures' : 'wk-days'}
-      aria-label="Días con peso registrado esta semana"
-    >
+    <ol className="wk-days wk-days-figures" aria-label="Días con peso registrado esta semana">
       {LETTERS.map((letter, i) => {
         const day = new Date(monday);
         day.setDate(monday.getDate() + i);
@@ -149,11 +139,9 @@ function WeekRow({ weights, todayDateStr, figures }: HomeOverviewProps & { figur
             data-today={iso === todayDateStr || undefined}
           >
             {letter}
-            {figures && (
-              <small className="tabular-nums">
-                {logged.has(iso) ? formatNumber(logged.get(iso) ?? 0, 1) : '–'}
-              </small>
-            )}
+            <small className="tabular-nums">
+              {logged.has(iso) ? formatNumber(logged.get(iso) ?? 0, 1) : '–'}
+            </small>
           </li>
         );
       })}
@@ -289,38 +277,6 @@ function ChartPanel({ p }: { p: HomeOverviewProps }) {
 const shortDate = (arrival: string) => arrival.replace(/ \d{4}$/, '');
 const kg = (v: number) => `${formatNumber(v, 1)} kg`;
 
-/** Las cifras de la meta, en dos columnas junto al peso de hoy. */
-function GoalStats(p: HomeOverviewProps) {
-  const moved = p.currentWeight - p.start;
-  const gaining = p.goal > p.start;
-  const towardGoal = gaining ? moved : -moved;
-  const stats: [string, string][] = [
-    [
-      gaining ? 'Total ganado' : 'Total perdido',
-      `${towardGoal < 0 ? '−' : ''}${kg(Math.abs(moved))}`,
-    ],
-    ['Faltan', kg(Math.abs(p.goal - p.currentWeight))],
-    ['Hecho', `${Math.round(goalPct(p))} %`],
-    ['Llegada', p.arrival ? shortDate(p.arrival) : '—'],
-    ['Kg por semana', formatNumber(p.rate, 2)],
-    ['Media semanal', p.weeklyAverage ? kg(p.weeklyAverage) : '—'],
-    ['Racha', `${p.streak} ${p.streak === 1 ? 'día' : 'días'}`],
-  ];
-  return (
-    <>
-      <dl className="wk-stats hv-stats">
-        {stats.map(([label, value]) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd className="tabular-nums">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <CoachGoal own={p.goal} />
-    </>
-  );
-}
-
 /** The goal weight the coach agreed, when it is not the one the athlete set for themselves. */
 function CoachGoal({ own }: { own: number }) {
   const coaches = useMyCoaches().data;
@@ -356,8 +312,8 @@ function GoalSentence(p: HomeOverviewProps) {
   );
 }
 
-/** The home of the new look: one figure, one action, the goal in a sentence. */
-function HomeFocus(p: HomeOverviewProps) {
+/** Home: one figure, one action, the goal in a sentence. */
+export function HomeOverview(p: HomeOverviewProps) {
   const w = useWeighIn(p);
   const moved = p.currentWeight - p.start;
   const gaining = p.goal > p.start;
@@ -405,7 +361,7 @@ function HomeFocus(p: HomeOverviewProps) {
             <WeighButtons w={w} />
           </div>
         )}
-        <WeekRow {...p} figures />
+        <WeekRow {...p} />
       </section>
       <section className="card wk-panel hv-goal" aria-labelledby="hv-goal-a">
         <header className="wk-panel-head">
@@ -443,55 +399,6 @@ function HomeFocus(p: HomeOverviewProps) {
         <TodayRows p={p} />
       </section>
       <ChartPanel p={p} />
-    </div>
-  );
-}
-
-export function HomeOverview(p: HomeOverviewProps) {
-  return useSkin() === 'mac' ? <HomeFocus {...p} /> : <HomeClassic {...p} />;
-}
-
-/** A · Como Entreno: el peso de hoy manda, con la semana y seis cifras de la meta. */
-function HomeClassic(p: HomeOverviewProps) {
-  const w = useWeighIn(p);
-  return (
-    <div className="wk">
-      <section className="card wk-hero hv-today" aria-label="Peso de hoy">
-        <div className="wk-hero-week">
-          <div className="wk-week-head">
-            <div>
-              <h2 className="wk-eyebrow">Peso de hoy</h2>
-              <WeightFigure w={w} value={p.todayWeight ?? p.currentWeight} />
-              <p className="wk-compare">{vsPrevious(p)}</p>
-            </div>
-            <div className="hv-weigh">
-              <WeighButtons w={w} secondary />
-            </div>
-          </div>
-          <WeekRow {...p} />
-        </div>
-        <GoalStats {...p} />
-      </section>
-      <div className="wk-grid hv-grid">
-        <section className="card wk-panel" aria-labelledby="hv-goal-a">
-          <header className="wk-panel-head">
-            <h3 id="hv-goal-a" className="wk-title">
-              Meta
-            </h3>
-            <span className="wk-note hv-pace">Proyectado a {p.ratePicker}</span>
-          </header>
-          <GoalRule {...p} />
-        </section>
-        <section className="card wk-panel wk-recent" aria-labelledby="hv-today-a">
-          <header className="wk-panel-head">
-            <h3 id="hv-today-a" className="wk-title">
-              Hoy
-            </h3>
-          </header>
-          <TodayRows p={p} />
-        </section>
-        <ChartPanel p={p} />
-      </div>
     </div>
   );
 }
