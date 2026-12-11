@@ -49,14 +49,14 @@ export default function LandingFeatures() {
         </div>
       </div>
 
-      <ul className="border-t-2 border-[var(--landing-ink)] lg:col-span-8">
+      <ul className="landing-list lg:col-span-8">
         {groups.map((g) => (
           <li
             key={g.title}
             id={g.title === 'Tus datos' ? 'datos' : undefined}
-            className="grid gap-3 border-b border-[var(--landing-steel)] py-6 sm:grid-cols-[11rem_1fr] sm:items-start sm:gap-6"
+            className="landing-card grid gap-3 sm:grid-cols-[11rem_1fr] sm:items-start sm:gap-6"
           >
-            <h3 className="landing-display flex items-center gap-3 text-[1.5rem] font-semibold text-white">
+            <h3 className="flex items-center gap-3">
               <g.icon
                 size={22}
                 className="shrink-0 text-[var(--landing-blue)]"
@@ -65,15 +65,10 @@ export default function LandingFeatures() {
               {g.title}
             </h3>
             <div>
-              <p className="max-w-[60ch] text-[0.95rem] leading-relaxed text-[var(--landing-muted)]">
-                {g.text}
-              </p>
+              <p className="max-w-[60ch] text-[0.95rem] leading-relaxed">{g.text}</p>
               <ul className="mt-3 flex flex-wrap gap-2" aria-label={`Puntos clave de ${g.title}`}>
                 {g.tags.map((t) => (
-                  <li
-                    key={t}
-                    className="landing-display border border-[var(--landing-steel)] px-2 py-1 text-[0.7rem] tracking-[0.08em] text-[var(--landing-ink)]"
-                  >
+                  <li key={t} className="landing-tag">
                     {t}
                   </li>
                 ))}

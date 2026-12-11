@@ -206,7 +206,8 @@ section[id] {
 
 /* Type scale. The marked word only changes colour. */
 .fam-h1,
-.fam-h2 {
+.fam-h2,
+.fam-h3 {
   font-family: var(--fam-display);
   font-weight: 400;
   text-transform: uppercase;
@@ -223,6 +224,11 @@ section[id] {
   font-size: clamp(2.25rem, 4.2vw, 3.5rem);
   line-height: 1;
   letter-spacing: 0.01em;
+}
+.fam-h3 {
+  font-size: 1.6rem;
+  line-height: 1.05;
+  letter-spacing: 0.02em;
 }
 .fam-mark {
   color: var(--fam-accent);
@@ -355,6 +361,12 @@ section[id] {
   text-transform: uppercase;
   margin: 0 0 24px;
 }
+.fam-card__sub {
+  margin: -16px 0 20px;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: var(--fam-muted);
+}
 .fam-divider {
   display: flex;
   align-items: center;
@@ -419,6 +431,12 @@ section[id] {
 .fam-textlink:focus-visible {
   outline: 3px solid var(--fam-accent);
   outline-offset: 2px;
+}
+.fam-field-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
 }
 .fam-textlink--sm {
   min-height: 0;

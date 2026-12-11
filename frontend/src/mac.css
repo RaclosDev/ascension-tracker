@@ -1454,8 +1454,8 @@ html[data-skin='mac'] .coach-home-column h2 {
   white-space: nowrap;
 }
 
-/* ───────────── Acceso, registro y recuperación ───────────── */
-html[data-skin='mac'] .fam:has(.fam-auth) {
+/* ───────────── Portada, acceso, registro y recuperación ───────────── */
+html[data-skin='mac'] :is(.fam.landing, .fam:has(.fam-auth)) {
   --fam-wall: #1c1c1e;
   --fam-sheet: #2a2a2d;
   --fam-ink: #f2f2f4;
@@ -1469,7 +1469,7 @@ html[data-skin='mac'] .fam:has(.fam-auth) {
   background-image: none !important;
   color: var(--fam-ink);
 }
-html[data-skin='mac'][data-mode='light'] .fam:has(.fam-auth) {
+html[data-skin='mac'][data-mode='light'] :is(.fam.landing, .fam:has(.fam-auth)) {
   --fam-wall: #f5f5f7;
   --fam-sheet: #fff;
   --fam-ink: #1d1d1f;
@@ -1478,7 +1478,7 @@ html[data-skin='mac'][data-mode='light'] .fam:has(.fam-auth) {
   --fam-rule: rgba(0, 0, 0, 0.12);
   --fam-accent: var(--accent-primary, #0b5f74);
 }
-html[data-skin='mac'] .fam:has(.fam-auth) * {
+html[data-skin='mac'] :is(.fam.landing, .fam:has(.fam-auth)) * {
   text-transform: none !important;
   letter-spacing: normal !important;
 }
@@ -1487,13 +1487,14 @@ html[data-skin='mac'] .fam:has(.fam-auth) .fam-header {
   box-shadow: none;
   border-bottom: 1px solid var(--fam-rule);
 }
-html[data-skin='mac'] .fam:has(.fam-auth) :is(.fam-brand, .app-wordmark) {
+html[data-skin='mac'] :is(.fam.landing, .fam:has(.fam-auth)) :is(.fam-brand, .app-wordmark),
+html[data-skin='mac'] :is(.fam.landing, .fam:has(.fam-auth)) .fam-brand span {
   font-family: var(--fam-display);
   font-size: var(--mac-t15);
   font-weight: 600;
   color: var(--fam-ink);
 }
-html[data-skin='mac'] .fam:has(.fam-auth) .fam-navlink {
+html[data-skin='mac'] :is(.fam.landing, .fam:has(.fam-auth)) .fam-navlink {
   font-size: var(--mac-t13);
   font-weight: 500;
 }
@@ -1516,7 +1517,7 @@ html[data-skin='mac'] .fam-auth .fam-card__title {
   line-height: 1.2;
   letter-spacing: -0.02em !important;
 }
-html[data-skin='mac'] .fam:has(.fam-auth) .fam-btn {
+html[data-skin='mac'] :is(.fam.landing, .fam:has(.fam-auth)) .fam-btn {
   min-height: 36px;
   padding: 0 14px;
   border: 0;
@@ -1529,15 +1530,15 @@ html[data-skin='mac'] .fam:has(.fam-auth) .fam-btn {
   transform: none;
   transition: background-color 0.15s cubic-bezier(0.16, 1, 0.3, 1);
 }
-html[data-skin='mac'] .fam:has(.fam-auth) .fam-btn--ink {
+html[data-skin='mac'] :is(.fam.landing, .fam:has(.fam-auth)) .fam-btn--ink {
   background: var(--fam-accent);
   color: #0d1113;
   font-weight: 600;
 }
-html[data-skin='mac'][data-mode='light'] .fam:has(.fam-auth) .fam-btn--ink {
+html[data-skin='mac'][data-mode='light'] :is(.fam.landing, .fam:has(.fam-auth)) .fam-btn--ink {
   color: #fff;
 }
-html[data-skin='mac'] .fam:has(.fam-auth) .fam-btn--ink:hover {
+html[data-skin='mac'] :is(.fam.landing, .fam:has(.fam-auth)) .fam-btn--ink:hover {
   background: color-mix(in oklab, var(--fam-accent) 88%, white);
 }
 html[data-skin='mac'] .fam:has(.fam-auth) .fam-input {
@@ -1564,6 +1565,132 @@ html[data-skin='mac'] .fam:has(.fam-auth) a.fam-btn {
 }
 html[data-skin='mac'] .fam:has(.fam-auth) .landing-rise {
   animation: none;
+}
+
+/* ───────────── Portada: lo mismo que la app, con sus fichas y su letra ───────────── */
+html[data-skin='mac'] .fam.landing {
+  --landing-bg: var(--fam-wall);
+  --landing-ink: var(--fam-ink);
+  --landing-muted: var(--fam-muted);
+  --landing-blue: var(--fam-accent);
+  --landing-steel: var(--fam-rule);
+  --landing-card: var(--fam-sheet);
+  height: 100dvh;
+}
+html[data-skin='mac'] .fam.landing .fam-header::before {
+  background: color-mix(in srgb, var(--fam-wall) 88%, transparent);
+  backdrop-filter: saturate(1.6) blur(14px);
+  box-shadow: 0 1px 0 var(--fam-rule);
+}
+html[data-skin='mac'] .fam.landing .fam-brand span {
+  font-size: var(--mac-t16);
+  font-weight: 700;
+}
+html[data-skin='mac'] .fam.landing .fam-navlink {
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 6px;
+  color: var(--fam-ink-soft);
+}
+html[data-skin='mac'] .fam.landing .fam-navlink:hover {
+  background: color-mix(in srgb, var(--fam-ink) 8%, transparent);
+  color: var(--fam-ink);
+}
+html[data-skin='mac'] .fam.landing .fam-btn--lg {
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 8px;
+  font-size: var(--mac-t15);
+}
+html[data-skin='mac'] .fam.landing .fam-btn:active {
+  transform: scale(0.97);
+}
+/* Titulares en la letra de la app: Inter gruesa y apretada, sin mayúsculas. */
+html[data-skin='mac'] .fam.landing :is(.fam-h1, .fam-h2, .landing-statement) {
+  font-family: var(--fam-display);
+  font-weight: 700;
+  color: var(--fam-ink);
+}
+html[data-skin='mac'] .fam.landing .fam-h1 {
+  font-size: clamp(2.5rem, 5vw, 4rem);
+  line-height: 1.04;
+  letter-spacing: -0.035em !important;
+}
+html[data-skin='mac'] .fam.landing .fam-h2 {
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  line-height: 1.1;
+  letter-spacing: -0.03em !important;
+}
+html[data-skin='mac'] .fam.landing .landing-statement {
+  font-size: clamp(1.35rem, 2.4vw, 1.9rem);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.02em !important;
+}
+html[data-skin='mac'] .fam.landing .fam-lede {
+  font-size: var(--mac-t16);
+  color: var(--fam-ink-soft);
+}
+html[data-skin='mac'] .fam.landing .hero-facts li {
+  padding-top: 12px;
+  border-top: 1px solid var(--fam-rule);
+  font-size: var(--mac-t14);
+  color: var(--fam-muted);
+}
+html[data-skin='mac'] .fam.landing .hero-facts strong {
+  font-family: var(--fam-display);
+  font-size: var(--mac-t15);
+  font-weight: 600;
+  color: var(--fam-ink);
+}
+/* Listas de funciones: una ficha por grupo, como las tarjetas de la app. */
+html[data-skin='mac'] .fam.landing .landing-list {
+  display: grid;
+  gap: 10px;
+}
+html[data-skin='mac'] .fam.landing .landing-card {
+  padding: 20px;
+  border-radius: 12px;
+  background: var(--fam-sheet);
+  box-shadow: 0 0 0 1px var(--fam-rule);
+}
+html[data-skin='mac'] .fam.landing .landing-card h3 {
+  font-size: var(--mac-t16);
+  font-weight: 600;
+  color: var(--fam-ink);
+}
+html[data-skin='mac'] .fam.landing .landing-card p {
+  color: var(--fam-muted);
+}
+html[data-skin='mac'] .fam.landing .landing-tag {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fam-ink) 8%, transparent);
+  color: var(--fam-ink-soft);
+  font-size: var(--mac-t12);
+  font-weight: 500;
+}
+html[data-skin='mac'] .fam.landing .landing-card .landing-plan-name {
+  color: var(--fam-muted);
+  font-size: var(--mac-t12);
+  font-weight: 600;
+}
+html[data-skin='mac'] .fam.landing .landing-card .landing-plan-price {
+  color: var(--fam-ink);
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.02em !important;
+  font-variant-numeric: tabular-nums;
+}
+html[data-skin='mac'] .fam.landing .landing-card a:not(.fam-btn) {
+  color: var(--fam-accent);
+}
+html[data-skin='mac'] .fam.landing .landing-phone {
+  border-color: color-mix(in srgb, var(--fam-ink) 18%, transparent);
+  box-shadow: 0 28px 56px -20px rgba(0, 0, 0, 0.55);
+}
+html[data-skin='mac'] .fam.landing .fam-footer {
+  color: var(--fam-muted);
 }
 
 /* ───────────── Barra en las páginas del atleta y barras de varias líneas ───────────── */
@@ -2633,9 +2760,9 @@ html[data-skin='mac'] .passkey-strip button:not(.btn-primary, .bg-primary) {
   color: var(--text-secondary);
 }
 
-/* Acceso: el botón principal se ve activo y los campos miden igual. */
+/* Portada y acceso: el botón principal se ve activo y los campos miden igual. */
 @supports (color: oklch(from red l c h)) {
-  html[data-skin='mac']:not([data-mode='light']) .fam:has(.fam-auth) {
+  html[data-skin='mac']:not([data-mode='light']) :is(.fam.landing, .fam:has(.fam-auth)) {
     --fam-accent: oklch(from var(--accent-primary, #0b5f74) 0.76 calc(min(c * 1.3, 0.13)) h);
   }
 }
