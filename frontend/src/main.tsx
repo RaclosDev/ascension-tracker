@@ -14,6 +14,10 @@ import { initAndroidGoogleSignIn } from './lib/android/googleSignIn';
 import { captureNativePushLaunch, installNativePushRecheck } from './lib/android/nativePush';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { preventIOSFocusZoom } from './lib/iosNoFocusZoom';
+
+// Al tocar un campo en el iPhone sale el teclado y ya está: sin el zoom de Safari.
+preventIOSFocusZoom();
 
 if (import.meta.env.DEV) {
   import('@axe-core/react').then((axe) => {
@@ -106,7 +110,6 @@ if (isCoachTourFrame()) {
 } else void styled.then(renderApp);
 
 import { registerSW } from 'virtual:pwa-register';
-
 if (
   !EMBED &&
   'serviceWorker' in navigator &&
