@@ -1,0 +1,36 @@
+{
+  "athlete": {
+    "path": "/",
+    "pageTitle": "Entreno, comidas y peso",
+    "title": ["Deja de adivinar.", "Empieza a progresar."],
+    "lede": "Entreno, comidas, peso y pasos en una sola app. Ves tu peso medio junto a lo que comes y entrenas. Gratis y en español.",
+    "meta": "Ascension: tu entreno, tus comidas, tu peso y tus pasos en una app. Gratis y en español.",
+    "note": [],
+    "primary": "Crear mi cuenta gratis",
+    "secondary": {
+      "label": "Probar la demo",
+      "href": "/demo"
+    },
+    "foot": "Una semana de ejemplo de una atleta",
+    "close": ["Lo que apuntas hoy,", "lo notas en un mes."],
+    "closeText": "Crea tu cuenta gratis y apunta hoy tu primer entreno, o prueba antes la demo sin registrarte.",
+    "closeCta": "Crear mi cuenta gratis"
+  },
+  "coach": {
+    "path": "/entrenadores",
+    "pageTitle": "Para entrenadores",
+    "title": ["Deja de perseguir.", "Empieza a dirigir."],
+    "lede": "En un panel ves quién ha entrenado, quién lleva días sin apuntar nada y quién espera tu respuesta. Programas, recetas y seguimientos, en el mismo sitio que tus atletas.",
+    "meta": "Ascension para entrenadores: un panel con tus atletas, sus avisos, programas, pautas y seguimientos. Prueba el plan Pro 14 días gratis, sin tarjeta.",
+    "note": ["14 días del plan Pro, sin tarjeta", "Tus atletas usan la app gratis"],
+    "primary": "Probar Pro 14 días gratis",
+    "secondary": {
+      "label": "Ver la demo del entrenador",
+      "href": "/demo/entrenador"
+    },
+    "foot": "Atletas y avisos de ejemplo",
+    "close": ["Menos mensajes.", "Mejores semanas."],
+    "closeText": "Pruébalo con tus atletas de verdad: 14 días de Pro, sin tarjeta.",
+    "closeCta": "Probar Pro 14 días gratis"
+  }
+}

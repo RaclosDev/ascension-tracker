@@ -1,5 +1,5 @@
-/* The access (/login and /registro): the window over the landing and, on its own page, the pitch
-   beside the card on wide screens. */
+/* The access (/login and /registro): the window over the landing. Its look, and the page of its
+   own, live in portada/acceso.css. */
 .auth-dialog {
   width: 100%;
   max-width: none;
@@ -70,43 +70,6 @@ html[data-mode='dark'] .auth-dialog::backdrop {
   }
 }
 
-/* /login opened directly: on wide screens, the pitch beside the card. */
-.auth-split {
-  display: grid;
-  gap: 32px;
-  justify-items: center;
-}
-.auth-split__pitch {
-  display: none;
-}
-.auth-split__points {
-  display: grid;
-  gap: 10px;
-  margin: 24px 0 32px;
-  padding: 0;
-  list-style: none;
-  font-size: 1.05rem;
-  color: var(--fam-ink-soft);
-}
-.auth-split__points li::before {
-  content: '— ';
-  color: var(--fam-accent);
-}
-@media (min-width: 1024px) {
-  .auth-split {
-    grid-template-columns: minmax(0, 1fr) 420px;
-    align-items: center;
-    justify-items: stretch;
-    gap: clamp(48px, 6vw, 96px);
-    min-height: calc(100dvh - 72px - 120px);
-  }
-  .auth-split__pitch {
-    display: block;
-  }
-  .auth-split .fam-auth__demo {
-    display: none;
-  }
-}
 .fam-card .fam-legal {
   white-space: normal;
 }

@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import LandingNav from './LandingNav';
@@ -38,7 +38,7 @@ const renderNav = () =>
 
 const ceremony = { requestId: 'r', options: { publicKey: {} } };
 
-describe('«Iniciar sesión» on the landing', () => {
+describe('«Entrar» on the landing', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     seen = null;
@@ -52,7 +52,7 @@ describe('«Iniciar sesión» on the landing', () => {
 
   it('opens the access on top of the landing on a device without passkey', () => {
     renderNav();
-    fireEvent.click(screen.getByRole('link', { name: 'Iniciar sesión' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Entrar' }));
     expect(mocks.prepare).not.toHaveBeenCalled();
     expect(seen?.pathname).toBe('/login');
     expect(seen?.state).toMatchObject({ background: { pathname: '/' } });
@@ -65,7 +65,7 @@ describe('«Iniciar sesión» on the landing', () => {
     const { unmount } = renderNav();
     await waitFor(() => expect(mocks.prepare).toHaveBeenCalled());
 
-    fireEvent.click(screen.getByRole('link', { name: 'Iniciar sesión' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Entrar' }));
     expect(mocks.passkeySignIn).toHaveBeenCalledWith(mocks.login, {
       automatic: true,
       ceremony,
@@ -83,7 +83,7 @@ describe('«Iniciar sesión» on the landing', () => {
     renderNav();
     await waitFor(() => expect(mocks.prepare).toHaveBeenCalled());
 
-    fireEvent.click(screen.getByRole('link', { name: 'Iniciar sesión' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Entrar' }));
     await waitFor(() => expect(seen?.pathname).toBe('/login'));
     expect(seen?.state).toMatchObject({
       [PASSKEY_TRIED_STATE]: true,
@@ -96,18 +96,45 @@ describe('«Iniciar sesión» on the landing', () => {
     mocks.take.mockReturnValue(undefined);
     renderNav();
     await waitFor(() => expect(mocks.prepare).toHaveBeenCalled());
-    fireEvent.click(screen.getByRole('link', { name: 'Iniciar sesión' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Entrar' }));
     expect(mocks.passkeySignIn).not.toHaveBeenCalled();
     expect(seen?.pathname).toBe('/login');
   });
 
-  it('leaves the coaches out of the menu when asked', () => {
+  it('links the athletes and the coaches landings', () => {
+    render(
+      <MemoryRouter>
+        <LandingNav audience="athlete" />
+      </MemoryRouter>,
+    );
+    const who = screen.getByRole('navigation', { name: 'Para quién' });
+    expect(within(who).getByRole('link', { name: 'Atletas' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(within(who).getByRole('link', { name: 'Entrenadores' })).toHaveAttribute(
+      'href',
+      '/entrenadores',
+    );
+  });
+
+  it('has a single way in, for signing in and signing up alike', () => {
+    render(
+      <MemoryRouter>
+        <LandingNav audience="coach" />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('link', { name: 'Entrar' })).toHaveAttribute('href', '/login');
+    expect(screen.queryByRole('link', { name: /Iniciar sesión|Crear cuenta|Probar/ })).toBeNull();
+  });
+
+  it('leaves the coaches out when asked', () => {
     render(
       <MemoryRouter>
         <LandingNav showCoaches={false} />
       </MemoryRouter>,
     );
     expect(screen.queryByRole('link', { name: 'Entrenadores' })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Funciones' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Entrar' })).toBeInTheDocument();
   });
 });

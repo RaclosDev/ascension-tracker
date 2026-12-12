@@ -6,7 +6,7 @@ import { useLocation, type Location } from 'react-router-dom';
  * «atrás» closes it) but the page below stays mounted and does not reload. Whoever opens /login
  * directly sees the access page on its own.
  */
-export const AUTH_PATHS = new Set(['/login', '/registro']);
+const AUTH_PATHS = new Set(['/login', '/registro']);
 
 interface OverlayState {
   background?: Location;

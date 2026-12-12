@@ -13,14 +13,12 @@ async function signedOut(page: Page) {
 
 test.beforeEach(async ({ page }) => signedOut(page));
 
-test('«Iniciar sesión» opens the access over the landing, and Esc closes it back', async ({
-  page,
-}) => {
+test('«Entrar» opens the access over the landing, and Esc closes it back', async ({ page }) => {
   await page.goto('/');
   const landingTitle = page.getByRole('heading', { level: 1 });
   await expect(landingTitle).toBeVisible({ timeout: 15000 });
 
-  await page.getByRole('link', { name: 'Iniciar sesión' }).click();
+  await page.getByRole('link', { name: 'Entrar', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Entra en Ascension' });
   await expect(dialog).toBeVisible();
   await expect(page).toHaveURL(/\/login$/);
@@ -75,5 +73,7 @@ test('«Continuar» starts the account when the email and password are not recog
 test('signed out, any app address goes to the landing', async ({ page }) => {
   await page.goto('/nutrition');
   await expect(page).toHaveURL(/:\d+\/$/);
-  await expect(page.getByRole('link', { name: 'Iniciar sesión' })).toBeVisible({ timeout: 15000 });
+  await expect(page.getByRole('link', { name: 'Entrar', exact: true })).toBeVisible({
+    timeout: 15000,
+  });
 });
