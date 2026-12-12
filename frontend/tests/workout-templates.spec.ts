@@ -257,7 +257,7 @@ test.describe('Workout Templates & Routines Flows', () => {
 
     // Peso y repeticiones sugeridos a partir del historial reciente
     const weightInput = page.locator('.set-input').first();
-    await expect(weightInput).toHaveValue('85.5', { timeout: 5000 });
+    await expect(weightInput).toHaveValue('85,5', { timeout: 5000 });
   });
 
   test('4. Eliminar plantilla dispara DELETE /api/workouts/templates/{id}, toast de éxito y remueve la tarjeta', async ({

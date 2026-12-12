@@ -1,5 +1,6 @@
 import React from 'react';
 import { X, Trash2 } from 'lucide-react';
+import { readDecimal, showDecimal } from '../../utils/decimalText';
 
 interface FoodForm {
   name: string;
@@ -123,12 +124,13 @@ export default function FoodFormModal({
               </label>
               <input
                 id="food-form-modal-prot-100g"
-                type="number"
                 inputMode="decimal"
-                step="0.1"
                 className="form-input"
-                value={foodForm.protein}
-                onChange={(e) => updateFoodForm('protein', e.target.value)}
+                value={showDecimal(foodForm.protein)}
+                onChange={(e) => {
+                  const value = readDecimal(e.target.value);
+                  if (value !== null) updateFoodForm('protein', value);
+                }}
               />
             </div>
             <div>
@@ -137,12 +139,13 @@ export default function FoodFormModal({
               </label>
               <input
                 id="food-form-modal-carb-100g"
-                type="number"
                 inputMode="decimal"
-                step="0.1"
                 className="form-input"
-                value={foodForm.carbs}
-                onChange={(e) => updateFoodForm('carbs', e.target.value)}
+                value={showDecimal(foodForm.carbs)}
+                onChange={(e) => {
+                  const value = readDecimal(e.target.value);
+                  if (value !== null) updateFoodForm('carbs', value);
+                }}
               />
             </div>
             <div>
@@ -151,12 +154,13 @@ export default function FoodFormModal({
               </label>
               <input
                 id="food-form-modal-grasa-100g"
-                type="number"
                 inputMode="decimal"
-                step="0.1"
                 className="form-input"
-                value={foodForm.fat}
-                onChange={(e) => updateFoodForm('fat', e.target.value)}
+                value={showDecimal(foodForm.fat)}
+                onChange={(e) => {
+                  const value = readDecimal(e.target.value);
+                  if (value !== null) updateFoodForm('fat', value);
+                }}
               />
             </div>
             <div>
@@ -165,12 +169,13 @@ export default function FoodFormModal({
               </label>
               <input
                 id="food-form-modal-kcal-100g"
-                type="number"
                 inputMode="decimal"
-                step="0.1"
                 className="form-input"
-                value={foodForm.kcal}
-                onChange={(e) => updateFoodForm('kcal', e.target.value)}
+                value={showDecimal(foodForm.kcal)}
+                onChange={(e) => {
+                  const value = readDecimal(e.target.value);
+                  if (value !== null) updateFoodForm('kcal', value);
+                }}
               />
             </div>
           </div>
@@ -182,13 +187,14 @@ export default function FoodFormModal({
               </label>
               <input
                 id="food-form-modal-racion-g"
-                type="number"
                 inputMode="decimal"
-                step="0.1"
                 className="form-input"
                 placeholder="Ej: 30"
-                value={foodForm.servingSize}
-                onChange={(e) => updateFoodForm('servingSize', e.target.value)}
+                value={showDecimal(foodForm.servingSize)}
+                onChange={(e) => {
+                  const value = readDecimal(e.target.value);
+                  if (value !== null) updateFoodForm('servingSize', value);
+                }}
               />
             </div>
             <div>

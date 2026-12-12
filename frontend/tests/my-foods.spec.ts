@@ -405,7 +405,7 @@ test.describe('Mis Alimentos & Recetas (MyFoodsPage)', () => {
     await protInput.fill('24');
 
     // Recálculo automático: 24*4 + 0*4 + 1.5*9 = 96 + 13.5 = 109.5 kcal
-    await expect(kcalInput).toHaveValue('109.5');
+    await expect(kcalInput).toHaveValue('109,5');
 
     const updateButton = modal.getByRole('button', { name: /^Actualizar$/i });
     await updateButton.click();

@@ -127,7 +127,7 @@ for (const width of [390, 1440]) {
     await page.getByLabel('Notas para tu atleta').fill('Versión preparada para Ana');
     await page.reload();
     await expect(page.getByLabel('Proteína día de entreno', { exact: true })).toHaveValue('200');
-    await expect(page.getByLabel('Raciones de la comida 1 día de entreno')).toHaveValue('1.5');
+    await expect(page.getByLabel('Raciones de la comida 1 día de entreno')).toHaveValue('1,5');
     await expect(page.getByText('799 kcal', { exact: true })).toBeVisible();
     await page
       .getByLabel('Raciones de la comida 1 día de entreno')

@@ -103,26 +103,26 @@ test.describe('Pruebas E2E de Interacción Real en Gimnasio (Interactive Gym Wor
 
     // 1.1 Enfocar input de peso -> debe abrir la barra del stepper de peso
     await weightInput.click();
-    const plus125Btn = page.getByRole('button', { name: '+1.25', exact: true });
+    const plus125Btn = page.getByRole('button', { name: '+1,25', exact: true });
     await expect(plus125Btn).toBeVisible({ timeout: 5000 });
 
     // Pulsar exactamente una vez el botón +1.25
     await plus125Btn.click();
 
     // Verificar que el peso aumentó exactamente a 1.25 (NO 2.5)
-    await expect(weightInput).toHaveValue('1.25');
+    await expect(weightInput).toHaveValue('1,25');
 
     // Pulsar +2.5 una sola vez -> 1.25 + 2.5 = 3.75 (NO 6.25)
-    const plus25Btn = page.getByRole('button', { name: '+2.5', exact: true });
+    const plus25Btn = page.getByRole('button', { name: '+2,5', exact: true });
     await expect(plus25Btn).toBeVisible();
     await plus25Btn.click();
-    await expect(weightInput).toHaveValue('3.75');
+    await expect(weightInput).toHaveValue('3,75');
 
     // Pulsar -1.25 una sola vez -> 3.75 - 1.25 = 2.5
-    const minus125Btn = page.getByRole('button', { name: '-1.25', exact: true });
+    const minus125Btn = page.getByRole('button', { name: '-1,25', exact: true });
     await expect(minus125Btn).toBeVisible();
     await minus125Btn.click();
-    await expect(weightInput).toHaveValue('2.5');
+    await expect(weightInput).toHaveValue('2,5');
 
     // 1.2 Enfocar input de repeticiones -> debe cambiar al stepper de repeticiones
     await repsInput.click();
@@ -153,7 +153,7 @@ test.describe('Pruebas E2E de Interacción Real en Gimnasio (Interactive Gym Wor
 
     // 2.1 Abrir stepper en Serie 1
     await firstWeightInput.click();
-    await expect(page.getByRole('button', { name: '+1.25', exact: true })).toBeVisible({
+    await expect(page.getByRole('button', { name: '+1,25', exact: true })).toBeVisible({
       timeout: 5000,
     });
 
@@ -187,7 +187,7 @@ test.describe('Pruebas E2E de Interacción Real en Gimnasio (Interactive Gym Wor
 
     // Abrir el stepper
     await weightInput.click();
-    await expect(page.getByRole('button', { name: '+1.25', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: '+1,25', exact: true })).toBeVisible();
 
     // El botón de eliminar serie tiene aria-label="Eliminar serie 1"
     const deleteBtn = page.locator('button[aria-label="Eliminar serie 1"]');
@@ -275,7 +275,7 @@ test.describe('Pruebas E2E de Interacción Real en Gimnasio (Interactive Gym Wor
 
     // Escribir nuevo valor decimal con punto: 92.5
     await page.keyboard.type('92.5');
-    await expect(workoutWeightInput).toHaveValue('92.5');
+    await expect(workoutWeightInput).toHaveValue('92,5');
   });
 
   test('5. Resiliencia de Sesión: Caída de red / 401 NO borra el entrenamiento activo ni las series', async ({
