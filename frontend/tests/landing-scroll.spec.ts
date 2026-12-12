@@ -44,7 +44,10 @@ test('the athletes landing opens the live demo in a phone on demand', async ({ p
   const demo = page.locator('#pruebalo');
   await demo.scrollIntoViewIfNeeded();
   await expect(demo.locator('.landing-live__frame')).toHaveCount(0);
-  await demo.getByRole('button', { name: 'Usar la demo aquí' }).click();
+  const start = demo.getByRole('button', { name: 'Usar la demo aquí' });
+  // Centred, away from the floating arrow in the bottom corner.
+  await start.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await start.click();
   await expect(demo.locator('.landing-live__frame')).toBeVisible();
 });
 

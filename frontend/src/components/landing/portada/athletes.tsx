@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { Reveal, useInView } from './reveal';
 import LandingLiveDemo from '../LandingLiveDemo';
 
@@ -167,9 +167,18 @@ function ExerciseShowcase() {
   );
 }
 
+const WIDE = '(min-width: 761px)';
+const onWidthChange = (change: () => void) => {
+  const query = window.matchMedia(WIDE);
+  query.addEventListener('change', change);
+  return () => query.removeEventListener('change', change);
+};
+const isWide = () => window.matchMedia(WIDE).matches;
+
 function TryDemo() {
-  // Below 760 px the phone is left out: the button opens the demo at full screen.
-  const [wide] = useState(() => window.matchMedia('(min-width: 761px)').matches);
+  // Below 760 px the phone is left out: the button opens the demo at full screen. It follows the
+  // window if it is widened or narrowed.
+  const wide = useSyncExternalStore(onWidthChange, isWide);
   return (
     <section id="pruebalo" className="p-sec p-wrap p-try" aria-labelledby="p-try-title">
       <div>

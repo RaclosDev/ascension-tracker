@@ -2,21 +2,16 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import GoogleSignInButton from '../components/GoogleSignInButton';
 import EmailAccess from '../components/landing/EmailAccess';
 import AuthDialog from '../components/landing/AuthDialog';
-import LandingFooter from '../components/landing/LandingFooter';
 import SiteHeader from '../components/landing/SiteHeader';
+import Wall from '../components/landing/portada/wall';
 import { useAuth } from '../context/AuthContext';
 import { usePasskeyAutoSignIn } from '../hooks/usePasskeySignIn';
 import api from '../api/client';
 import { PASSKEY_TRIED_STATE } from '../utils/passkeyDevice';
 import '../components/landing/landing.css';
 import '../components/landing/access.css';
-
-/** The pitch beside the card when /login is opened on its own (wide screens only). */
-const PITCH_POINTS = [
-  'Gratis y en español, también sin conexión.',
-  'Series, comidas y peso en el mismo sitio.',
-  'Con tu entrenador, si tienes uno.',
-];
+import '../components/landing/portada/portada.css';
+import '../components/landing/portada/acceso.css';
 
 /**
  * /login and /registro: the same door to sign in or create the account (Google, email with
@@ -76,38 +71,26 @@ export default function LoginPage({ overlay = false }: { overlay?: boolean }) {
     );
   }
 
+  // Opened on its own: the landing's header and its wall of cards behind the card, as in PorrApp.
   return (
-    <div className="landing fam">
+    <div className="landing portada p-acceso-page">
       <SiteHeader>
-        <Link to="/" className="fam-navlink">
-          ← Volver
-        </Link>
+        <div className="p-nav__end">
+          <Link to="/" className="p-nav__link">
+            ← Volver
+          </Link>
+        </div>
       </SiteHeader>
-      <main className="fam-container">
-        <div className="auth-split">
-          <div className="auth-split__pitch landing-rise">
-            <p className="fam-h1">
-              Tu entreno y tu dieta, <span className="fam-mark">en una app</span>
-            </p>
-            <ul className="auth-split__points">
-              {PITCH_POINTS.map((point) => (
-                <li key={point}>{point}</li>
-              ))}
-            </ul>
-            <a href="/demo" className="fam-btn fam-btn--lg">
-              Probar la demo sin registrarte
-            </a>
-          </div>
-          <div className="fam-auth">
-            {card}
-            {/* The demo hides the plans' prices inside the Google Play app (CoachPlanPage). */}
-            <a href="/demo" className="fam-btn fam-auth__demo">
-              Probar la demo sin registrarte
-            </a>
-          </div>
+      <main className="p-acceso">
+        <Wall audience="athlete" />
+        <div className="p-acceso__card fam portada">
+          {card}
+          {/* The demo hides the plans' prices inside the Google Play app (CoachPlanPage). */}
+          <a href="/demo" className="fam-btn fam-auth__demo">
+            Probar la demo sin registrarte
+          </a>
         </div>
       </main>
-      <LandingFooter />
     </div>
   );
 }
