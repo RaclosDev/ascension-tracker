@@ -101,13 +101,41 @@ describe('«Iniciar sesión» on the landing', () => {
     expect(seen?.pathname).toBe('/login');
   });
 
-  it('leaves the coaches out of the menu when asked', () => {
+  it('switches between the athletes and the coaches', () => {
+    const onAudience = vi.fn();
+    render(
+      <MemoryRouter>
+        <LandingNav audience="athlete" onAudience={onAudience} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('button', { name: 'Atletas' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('link', { name: 'Crear mi cuenta' })).toHaveAttribute(
+      'href',
+      '/registro',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Entrenadores' }));
+    expect(onAudience).toHaveBeenCalledWith('coach');
+  });
+
+  it('offers the trial to coaches', () => {
+    render(
+      <MemoryRouter>
+        <LandingNav audience="coach" />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('link', { name: 'Probar 14 días' })).toHaveAttribute(
+      'href',
+      '/registro',
+    );
+  });
+
+  it('leaves the coaches out when asked', () => {
     render(
       <MemoryRouter>
         <LandingNav showCoaches={false} />
       </MemoryRouter>,
     );
-    expect(screen.queryByRole('link', { name: 'Entrenadores' })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Funciones' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Entrenadores' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Iniciar sesión' })).toBeInTheDocument();
   });
 });

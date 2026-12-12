@@ -1,19 +1,31 @@
 import { useEffect, useRef, type MouseEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import SiteHeader from './SiteHeader';
-import { SIGN_IN } from './routes';
+import { SIGN_IN, SIGN_UP } from './routes';
+import type { Audience } from './portada/audience';
 import { useAuthLinkState } from './authOverlay';
 import { useAuth } from '../../context/AuthContext';
 import { PASSKEY_TRIED_STATE, quickPasskeyWanted } from '../../utils/passkeyDevice';
 
-const links = [
-  { href: '#funciones', label: 'Funciones' },
-  { href: '#pruebalo', label: 'Pruébalo' },
-  { href: '#entrenadores', label: 'Entrenadores' },
-  { href: '/demo', label: 'Demo' },
+type Props = {
+  audience?: Audience;
+  onAudience?: (next: Audience) => void;
+  /** Off inside the Google Play app: the coaches' landing shows the plans' prices. */
+  showCoaches?: boolean;
+};
+
+const AUDIENCES: { id: Audience; label: string }[] = [
+  { id: 'athlete', label: 'Atletas' },
+  { id: 'coach', label: 'Entrenadores' },
 ];
 
-export default function LandingNav({ showCoaches = true }: { showCoaches?: boolean }) {
+// Brand on the left, who the landing talks to in the middle (athletes or coaches) and the way in
+// on the right. The access opens on top of the landing.
+export default function LandingNav({
+  audience = 'athlete',
+  onAudience,
+  showCoaches = true,
+}: Props) {
   const navigate = useNavigate();
   const { login } = useAuth();
   const authState = useAuthLinkState();
@@ -50,18 +62,28 @@ export default function LandingNav({ showCoaches = true }: { showCoaches?: boole
 
   return (
     <SiteHeader>
-      <nav aria-label="Secciones" className="fam-nav">
-        {links
-          .filter((l) => showCoaches || l.href !== '#entrenadores')
-          .map((l) => (
-            <a key={l.href} href={l.href} className="fam-navlink">
-              {l.label}
-            </a>
+      {showCoaches && (
+        <div className="p-seg" role="group" aria-label="Para quién">
+          {AUDIENCES.map((a) => (
+            <button
+              key={a.id}
+              type="button"
+              aria-pressed={audience === a.id}
+              onClick={() => onAudience?.(a.id)}
+            >
+              {a.label}
+            </button>
           ))}
-      </nav>
-      <Link to={SIGN_IN} state={authState} className="fam-btn fam-btn--ink" onClick={passkeyOnTap}>
-        Iniciar sesión
-      </Link>
+        </div>
+      )}
+      <div className="p-nav__end">
+        <Link to={SIGN_IN} state={authState} className="p-btn" onClick={passkeyOnTap}>
+          Iniciar sesión
+        </Link>
+        <Link to={SIGN_UP} state={authState} className="p-btn p-btn--ink">
+          {audience === 'coach' ? 'Probar 14 días' : 'Crear mi cuenta'}
+        </Link>
+      </div>
     </SiteHeader>
   );
 }

@@ -20,41 +20,26 @@ test('landing scrolls on a phone', async ({ page }) => {
   await expect.poll(() => landing.evaluate((el) => el.scrollTop)).toBeGreaterThan(500);
 });
 
-test('the features link scrolls to the features section', async ({ page }) => {
-  // The section nav only shows on wide screens.
+test('the switch shows the coaches landing and keeps it in the address', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Empieza a progresar');
   await page
-    .getByRole('navigation', { name: 'Secciones' })
-    .getByRole('link', { name: 'Funciones' })
+    .getByRole('group', { name: 'Para quién' })
+    .getByRole('button', { name: 'Entrenadores' })
     .click();
-  await expect(page.getByRole('heading', { name: /Lo que apuntas cada día/i })).toBeInViewport();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Empieza a dirigir');
+  await expect(page).toHaveURL(/para=entrenadores/);
+  await expect(page.getByRole('heading', { name: /Tu semana/i })).toBeVisible();
+  await page
+    .getByRole('group', { name: 'Para quién' })
+    .getByRole('button', { name: 'Atletas' })
+    .click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Empieza a progresar');
+  await expect(page).not.toHaveURL(/para=entrenadores/);
 });
 
-test('section links leave space above their targets', async ({ page }) => {
+test('the athletes landing keeps the live demo in a phone', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  const landing = page.locator('.landing');
-
-  for (const [label, id] of [
-    ['Funciones', 'funciones'],
-    ['Pruébalo', 'pruebalo'],
-    ['Entrenadores', 'entrenadores'],
-  ]) {
-    await page
-      .getByRole('navigation', { name: 'Secciones' })
-      .getByRole('link', { name: label })
-      .click();
-    await expect
-      .poll(async () => {
-        const target = await page.locator(`#${id}`).boundingBox();
-        const container = await landing.boundingBox();
-        return Math.abs(target!.y - container!.y - 88);
-      })
-      .toBeLessThan(5);
-    // The sticky header (72px) must not cover the start of the section.
-    const header = await page.locator('.fam-header').boundingBox();
-    const target = await page.locator(`#${id}`).boundingBox();
-    expect(target!.y).toBeGreaterThanOrEqual(header!.y + header!.height);
-  }
-
+  await page.locator('#pruebalo').scrollIntoViewIfNeeded();
   await expect(page.locator('#pruebalo .landing-live__frame')).toBeVisible();
 });
