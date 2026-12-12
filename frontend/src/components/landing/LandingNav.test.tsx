@@ -38,7 +38,7 @@ const renderNav = () =>
 
 const ceremony = { requestId: 'r', options: { publicKey: {} } };
 
-describe('«Iniciar sesión» on the landing', () => {
+describe('«Entrar» on the landing', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     seen = null;
@@ -52,7 +52,7 @@ describe('«Iniciar sesión» on the landing', () => {
 
   it('opens the access on top of the landing on a device without passkey', () => {
     renderNav();
-    fireEvent.click(screen.getByRole('link', { name: 'Iniciar sesión' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Entrar' }));
     expect(mocks.prepare).not.toHaveBeenCalled();
     expect(seen?.pathname).toBe('/login');
     expect(seen?.state).toMatchObject({ background: { pathname: '/' } });
@@ -65,7 +65,7 @@ describe('«Iniciar sesión» on the landing', () => {
     const { unmount } = renderNav();
     await waitFor(() => expect(mocks.prepare).toHaveBeenCalled());
 
-    fireEvent.click(screen.getByRole('link', { name: 'Iniciar sesión' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Entrar' }));
     expect(mocks.passkeySignIn).toHaveBeenCalledWith(mocks.login, {
       automatic: true,
       ceremony,
@@ -83,7 +83,7 @@ describe('«Iniciar sesión» on the landing', () => {
     renderNav();
     await waitFor(() => expect(mocks.prepare).toHaveBeenCalled());
 
-    fireEvent.click(screen.getByRole('link', { name: 'Iniciar sesión' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Entrar' }));
     await waitFor(() => expect(seen?.pathname).toBe('/login'));
     expect(seen?.state).toMatchObject({
       [PASSKEY_TRIED_STATE]: true,
@@ -96,7 +96,7 @@ describe('«Iniciar sesión» on the landing', () => {
     mocks.take.mockReturnValue(undefined);
     renderNav();
     await waitFor(() => expect(mocks.prepare).toHaveBeenCalled());
-    fireEvent.click(screen.getByRole('link', { name: 'Iniciar sesión' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Entrar' }));
     expect(mocks.passkeySignIn).not.toHaveBeenCalled();
     expect(seen?.pathname).toBe('/login');
   });
@@ -116,22 +116,16 @@ describe('«Iniciar sesión» on the landing', () => {
       'href',
       '/entrenadores',
     );
-    expect(screen.getByRole('link', { name: 'Crear cuenta gratis' })).toHaveAttribute(
-      'href',
-      '/registro',
-    );
   });
 
-  it('offers the trial to coaches', () => {
+  it('has a single way in, for signing in and signing up alike', () => {
     render(
       <MemoryRouter>
         <LandingNav audience="coach" />
       </MemoryRouter>,
     );
-    expect(screen.getByRole('link', { name: 'Probar 14 días gratis' })).toHaveAttribute(
-      'href',
-      '/registro',
-    );
+    expect(screen.getByRole('link', { name: 'Entrar' })).toHaveAttribute('href', '/login');
+    expect(screen.queryByRole('link', { name: /Iniciar sesión|Crear cuenta|Probar/ })).toBeNull();
   });
 
   it('leaves the coaches out when asked', () => {
@@ -141,6 +135,6 @@ describe('«Iniciar sesión» on the landing', () => {
       </MemoryRouter>,
     );
     expect(screen.queryByRole('link', { name: 'Entrenadores' })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Iniciar sesión' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Entrar' })).toBeInTheDocument();
   });
 });

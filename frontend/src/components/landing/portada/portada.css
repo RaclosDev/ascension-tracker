@@ -401,12 +401,15 @@ html[data-mode='dark'] .portada {
   color: var(--p-ink);
   border-color: color-mix(in srgb, var(--p-ink) 40%, transparent);
 }
-.p-down[data-off] {
-  visibility: hidden;
+.p-down.is-up svg {
+  transform: rotate(180deg);
 }
 .p-down--fixed {
   position: fixed;
   z-index: 31;
+  left: auto;
+  right: 24px;
+  transform: none;
   bottom: calc(24px + env(safe-area-inset-bottom));
   background: color-mix(in srgb, var(--p-bg) 88%, transparent);
   backdrop-filter: blur(10px);
@@ -416,6 +419,7 @@ html[data-mode='dark'] .portada {
 .p-down svg {
   width: 16px;
   height: 16px;
+  transition: transform 200ms var(--p-ease);
 }
 .p-hero__foot {
   position: absolute;
@@ -1880,6 +1884,9 @@ html[data-mode='dark'] .portada {
   .portada {
     --p-head: 130px;
   }
+  .p-down--fixed {
+    right: 16px;
+  }
   .p-down--fixed.is-raised {
     bottom: calc(88px + env(safe-area-inset-bottom));
   }
@@ -1896,9 +1903,6 @@ html[data-mode='dark'] .portada {
     justify-self: center;
   }
   /* En el móvil, la cabecera deja el acceso; el registro está en el titular */
-  .p-nav__end .p-btn--ink {
-    display: none;
-  }
   .p-hero h1 {
     font-size: clamp(2.2rem, 9.6vw, 3.5rem);
   }

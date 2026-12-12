@@ -1,7 +1,7 @@
 import { useEffect, useRef, type MouseEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import SiteHeader from './SiteHeader';
-import { SIGN_IN, SIGN_UP } from './routes';
+import { SIGN_IN } from './routes';
 import { audiencePath, type Audience } from './portada/audience';
 import { useAuthLinkState } from './authOverlay';
 import { useAuth } from '../../context/AuthContext';
@@ -18,13 +18,13 @@ const AUDIENCES: { id: Audience; label: string }[] = [
   { id: 'coach', label: 'Entrenadores' },
 ];
 
-// Brand on the left, who the landing talks to in the middle (athletes or coaches) and the way in
-// on the right. The access opens on top of the landing.
+// Brand on the left, who the landing talks to in the middle (athletes or coaches) and the one way
+// in on the right. The access opens on top of the landing.
 export default function LandingNav({ audience = 'athlete', showCoaches = true }: Props) {
   const navigate = useNavigate();
   const { login } = useAuth();
   const authState = useAuthLinkState();
-  // With a passkey on this device, «Iniciar sesión» opens Face ID or the fingerprint on the same
+  // With a passkey on this device, «Entrar» opens Face ID or the fingerprint on the same
   // tap (with the challenge already asked for: Safari does not open it after waiting for the
   // server). Its code loads apart and only on those devices.
   const passkeyTap = useRef<typeof import('../../utils/passkeyOnTap') | null>(null);
@@ -76,11 +76,9 @@ export default function LandingNav({ audience = 'athlete', showCoaches = true }:
             Precios
           </a>
         )}
-        <Link to={SIGN_IN} state={authState} className="p-btn" onClick={passkeyOnTap}>
-          Iniciar sesión
-        </Link>
-        <Link to={SIGN_UP} state={authState} className="p-btn p-btn--ink">
-          {audience === 'coach' ? 'Probar 14 días gratis' : 'Crear cuenta gratis'}
+        {/* One way in: signing in and signing up are the same door. */}
+        <Link to={SIGN_IN} state={authState} className="p-btn p-btn--ink" onClick={passkeyOnTap}>
+          Entrar
         </Link>
       </div>
     </SiteHeader>

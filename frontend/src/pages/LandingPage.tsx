@@ -64,42 +64,55 @@ export default function LandingPage() {
     return () => io.disconnect();
   }, []);
 
-  // The arrow walks the page a section at a time. Once used it stays at the bottom until the
-  // last section; scrolling by hand puts it away.
+  // One arrow. In the hero it points down. Once used it stays at the bottom and walks the page a
+  // section at a time; at the end, or when the page is scrolled by hand, it turns round and takes
+  // you back to the top.
   const [stepping, setStepping] = useState(false);
   const [atEnd, setAtEnd] = useState(false);
-  const stepDown = useCallback(() => {
-    const target = nextStop();
-    if (!target) return;
-    const quiet = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    setAtEnd(false);
-    target.box.scrollBy({ top: target.by, behavior: quiet ? 'auto' : 'smooth' });
-    setStepping(true);
-  }, []);
-  useEffect(() => {
-    if (!stepping) return;
+  const floating = stepping || heroGone;
+  const goesDown = !floating || (stepping && !atEnd);
+  const onArrow = useCallback(() => {
     const box = document.querySelector<HTMLElement>('.landing');
     if (!box) return;
-    const stop = () => setStepping(false);
+    const behavior = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      ? 'auto'
+      : 'smooth';
+    if (!goesDown) {
+      setStepping(false);
+      box.scrollTo({ top: 0, behavior });
+      return;
+    }
+    const by = nextStop(box);
+    if (by === null) return;
+    setAtEnd(false);
+    setStepping(true);
+    box.scrollBy({ top: by, behavior });
+  }, [goesDown]);
+  useEffect(() => {
+    const box = document.querySelector<HTMLElement>('.landing');
+    if (!box) return;
+    const byHand = () => setStepping(false);
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as Element | null)?.classList?.contains('p-down')) return;
       if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(e.key))
-        stop();
+        byHand();
     };
-    const onScroll = () => {
-      setAtEnd(!nextStop() || box.scrollTop + box.clientHeight >= box.scrollHeight - 2);
-    };
-    box.addEventListener('wheel', stop, { passive: true });
-    box.addEventListener('touchmove', stop, { passive: true });
+    const onScroll = () => setAtEnd(nextStop(box) === null);
+    box.addEventListener('wheel', byHand, { passive: true });
+    box.addEventListener('touchmove', byHand, { passive: true });
     box.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('keydown', onKey);
     return () => {
-      box.removeEventListener('wheel', stop);
-      box.removeEventListener('touchmove', stop);
+      box.removeEventListener('wheel', byHand);
+      box.removeEventListener('touchmove', byHand);
       box.removeEventListener('scroll', onScroll);
       window.removeEventListener('keydown', onKey);
     };
-  }, [stepping]);
+  }, []);
+  // Back at the top, the arrow goes back to the hero.
+  useEffect(() => {
+    if (!heroGone) setStepping(false);
+  }, [heroGone]);
 
   // Switching fades the page out, swaps it and brings it back from the top.
   useEffect(() => {
@@ -160,10 +173,9 @@ export default function LandingPage() {
           <p className="p-hero__foot">{copy.foot}</p>
           <button
             type="button"
-            className={`p-down${stepping ? ' p-down--fixed' : ''}${stepping && heroGone ? ' is-raised' : ''}`}
-            aria-label={stepping ? 'Siguiente sección' : 'Ver más'}
-            data-off={stepping && atEnd ? '' : undefined}
-            onClick={stepDown}
+            className={`p-down${floating ? ' p-down--fixed' : ''}${heroGone ? ' is-raised' : ''}${goesDown ? '' : ' is-up'}`}
+            aria-label={goesDown ? (floating ? 'Siguiente sección' : 'Ver más') : 'Volver arriba'}
+            onClick={onArrow}
           >
             <DownIcon />
           </button>
@@ -229,20 +241,16 @@ function DownIcon() {
   );
 }
 
-/** Where the arrow goes next: the top of the next section, just under the header. */
-function nextStop() {
-  const box = document.querySelector<HTMLElement>('.landing');
-  if (!box) return null;
+/** How far down the next section starts (just under the header), or null at the end. */
+function nextStop(box: HTMLElement): number | null {
   const head = document.querySelector('.landing header')?.getBoundingClientRect().bottom ?? 0;
   const gap = 40;
   // Where each section's content starts (its top padding), not its first child: that one may
   // still be sliding in.
-  const starts = [
-    ...document.querySelectorAll<HTMLElement>('.landing main > section:not(.p-wall)'),
-  ].map((sec) => sec.getBoundingClientRect().top + parseFloat(getComputedStyle(sec).paddingTop));
-  const next = starts.find((top) => top > head + gap + 8);
-  if (next === undefined) return null;
-  const by = next - head - gap;
+  const next = [...box.querySelectorAll<HTMLElement>('main > section:not(.p-wall)')]
+    .map((sec) => sec.getBoundingClientRect().top + parseFloat(getComputedStyle(sec).paddingTop))
+    .find((top) => top > head + gap + 8);
   const room = box.scrollHeight - box.clientHeight - box.scrollTop;
-  return room > 2 ? { box, by: Math.min(by, room) } : null;
+  if (next === undefined || room <= 2) return null;
+  return Math.min(next - head - gap, room);
 }

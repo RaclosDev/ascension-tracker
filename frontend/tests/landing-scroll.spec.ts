@@ -48,22 +48,34 @@ test('the athletes landing opens the live demo in a phone on demand', async ({ p
   await expect(demo.locator('.landing-live__frame')).toBeVisible();
 });
 
-test('the arrow walks the page a section at a time and stays until the end', async ({ page }) => {
+test('the arrow walks the page a section at a time and then takes you back up', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const landing = page.locator('.landing');
   const arrow = page.locator('.p-down');
+  await expect(arrow).toHaveAttribute('aria-label', 'Ver más');
   await arrow.click();
   await expect.poll(() => landing.evaluate((el) => el.scrollTop)).toBeGreaterThan(600);
-  await expect(arrow).toBeVisible();
   await expect(arrow).toHaveClass(/p-down--fixed/);
-  for (let i = 0; i < 12 && (await arrow.isVisible()); i++) {
+  for (let i = 0; i < 12 && (await arrow.getAttribute('aria-label')) !== 'Volver arriba'; i++) {
     await arrow.click();
     await page.waitForTimeout(900);
   }
-  await expect(arrow).toBeHidden();
+  await expect(arrow).toHaveAttribute('aria-label', 'Volver arriba');
   const { top, max } = await landing.evaluate((el) => ({
     top: el.scrollTop,
     max: el.scrollHeight - el.clientHeight,
   }));
   expect(max - top).toBeLessThan(4);
+  await arrow.click();
+  await expect.poll(() => landing.evaluate((el) => el.scrollTop)).toBe(0);
+  await expect(arrow).toHaveAttribute('aria-label', 'Ver más');
+});
+
+test('scrolling down by hand turns the arrow into a way back up', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.mouse.move(720, 500);
+  await page.mouse.wheel(0, 2400);
+  await expect(page.locator('.p-down')).toHaveAttribute('aria-label', 'Volver arriba');
 });

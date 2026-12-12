@@ -47,7 +47,7 @@ function page(c) {
     `</div></section></main>` +
     `<footer class="p-pie"><div class="p-wrap p-pie__row"><nav aria-label="Enlaces del pie">` +
     `<a href="/">Para atletas</a><a href="/entrenadores">Para entrenadores</a>` +
-    `<a href="/demo">Demo</a><a href="/login">Iniciar sesión</a>` +
+    `<a href="/demo">Demo</a><a href="/login">Entrar</a>` +
     `<a href="/privacidad">Privacidad</a><a href="/terminos">Términos</a>` +
     `</nav></div></footer></div>`;
   if (!html.includes('<div id="root"></div>')) throw new Error('index.html has no empty #root');
