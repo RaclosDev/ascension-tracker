@@ -44,5 +44,5 @@ test('public headline keeps readable brand colour after a dark personal theme', 
   await page.evaluate(() =>
     document.documentElement.style.setProperty('--accent-primary', '#033d74'),
   );
-  await expect(page.locator('h1 .fam-mark')).toHaveCSS('color', 'rgb(11, 95, 116)');
+  await expect(page.locator('h1 em')).toHaveCSS('color', 'rgb(11, 95, 116)');
 });

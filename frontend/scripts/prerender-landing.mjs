@@ -3,6 +3,8 @@
 // description, Open Graph tags, canonical and the headline already inside #root. Link previews,
 // search engines and crawlers that do not run JavaScript see the page; React replaces it on mount
 // (createRoot, no hydration). Signed-in visitors never see it: prerender-guard.js hides it first.
+import console from 'node:console';
+import { URL } from 'node:url';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
