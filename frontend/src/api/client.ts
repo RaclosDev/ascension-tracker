@@ -255,7 +255,8 @@ api.interceptors.response.use(
       // A wrong password or passkey is an answer, not an expired session.
       originalRequest.url?.startsWith('/auth/password/') ||
       originalRequest.url?.startsWith('/auth/passkeys/') ||
-      window.location.pathname === '/login'
+      window.location.pathname === '/login' ||
+      window.location.pathname === '/registro'
     ) {
       settleIdempotency(originalRequest, error.response?.status);
       return Promise.reject(error);

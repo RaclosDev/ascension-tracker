@@ -5,13 +5,20 @@
  */
 import api from '../api/client';
 import type { Reauth } from './reauth';
-import { createPasskey, deviceName, getPasskey, type BrowserOptions } from '../utils/webauthn';
+import {
+  createPasskey,
+  deviceName,
+  getPasskey,
+  type BrowserOptions,
+  type GetPasskeyOptions,
+} from '../utils/webauthn';
+import { markDeviceHasPasskey } from '../utils/passkeyDevice';
 
 interface SessionResponse {
   token?: string;
 }
 
-interface Ceremony {
+export interface Ceremony {
   requestId: string;
   options: BrowserOptions;
 }
@@ -78,12 +85,27 @@ export async function resetPassword(token: string, password: string) {
   return sessionToken(data);
 }
 
+/** Asks the server for a sign-in challenge (valid for 5 minutes). */
+export async function startPasskeyLogin(): Promise<Ceremony> {
+  const { data } = await api.post<Ceremony>('/auth/passkeys/login/options');
+  return data;
+}
+
+export interface PasskeyLoginOptions extends GetPasskeyOptions {
+  /**
+   * Challenge asked for beforehand: then Face ID opens on the same tap (Safari does not open it if
+   * it first has to wait for the server).
+   */
+  ceremony?: Ceremony;
+}
+
 /** Opens the device's passkey chooser and signs in with the one picked. */
-export async function signInWithPasskey() {
-  const { data: ceremony } = await api.post<Ceremony>('/auth/passkeys/login/options');
-  const credential = await getPasskey(ceremony.options);
+export async function signInWithPasskey({ ceremony, ...options }: PasskeyLoginOptions = {}) {
+  const { requestId, options: browserOptions } = ceremony ?? (await startPasskeyLogin());
+  if (options.signal?.aborted) throw new DOMException('Cancelada', 'AbortError');
+  const credential = await getPasskey(browserOptions, options);
   const { data } = await api.post<SessionResponse>('/auth/passkeys/login', {
-    requestId: ceremony.requestId,
+    requestId,
     credential,
   });
   return sessionToken(data);
@@ -113,5 +135,6 @@ export async function addPasskeyOnThisDevice(proof: Reauth) {
     credential,
     name: deviceName(),
   });
+  markDeviceHasPasskey();
   return data;
 }

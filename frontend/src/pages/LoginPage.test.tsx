@@ -1,13 +1,24 @@
 import '@testing-library/jest-dom/vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CredentialResponse } from '@react-oauth/google';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import LoginPage from './LoginPage';
+import { authBackground } from '../components/landing/authOverlay';
+import { PASSKEY_TRIED_STATE } from '../utils/passkeyDevice';
 
-const { post, login } = vi.hoisted(() => ({ post: vi.fn(), login: vi.fn() }));
+const { post, login, autoSignIn } = vi.hoisted(() => ({
+  post: vi.fn(),
+  login: vi.fn(),
+  autoSignIn: vi.fn(),
+}));
 vi.mock('../api/client', () => ({ default: { post } }));
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ login }) }));
+vi.mock('../hooks/usePasskeySignIn', () => ({
+  usePasskeyAutoSignIn: autoSignIn,
+  useConditionalPasskey: () => () => {},
+  usePasskeyButton: () => ({ busy: false, signIn: vi.fn() }),
+}));
 vi.mock('@react-oauth/google', () => ({
   useGoogleOAuth: () => ({ clientId: 'test-client', scriptLoadedSuccessfully: false }),
   GoogleLogin: ({ onSuccess }: { onSuccess: (response: CredentialResponse) => void }) => (
@@ -15,9 +26,16 @@ vi.mock('@react-oauth/google', () => ({
   ),
 }));
 
-function renderLogin(path = '/login') {
+beforeAll(() => {
+  // jsdom has no modal dialogs.
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    this.setAttribute('open', '');
+  };
+});
+
+function renderLogin(path = '/login', state?: unknown) {
   return render(
-    <MemoryRouter initialEntries={[path]}>
+    <MemoryRouter initialEntries={[{ pathname: path, state }]}>
       <LoginPage />
     </MemoryRouter>,
   );
@@ -41,13 +59,78 @@ describe('Google authentication contract', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('No se ha podido iniciar sesión');
     expect(login).not.toHaveBeenCalled();
   });
+});
 
-  it('opens on "Crear cuenta" when it comes from a sign-up call to action', () => {
-    renderLogin('/login?modo=registro');
+describe('one door for signing in and signing up', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it.each(['/login', '/registro'])('%s shows the same card', (path) => {
+    renderLogin(path);
     expect(
-      screen.getByRole('heading', { name: 'Crea tu cuenta' }),
+      screen.getByRole('heading', { level: 1, name: 'Entra en Ascension' }),
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Inicia sesión' }));
-    expect(screen.getByRole('heading', { name: 'Inicia sesión' })).toBeInTheDocument();
+    expect(screen.getByText('Si es tu primera vez, se crea tu cuenta.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Continuar' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Crea una gratis' })).not.toBeInTheDocument();
+    expect(
+      screen.getAllByRole('link', { name: 'Probar la demo sin registrarte' }),
+    ).not.toHaveLength(0);
+  });
+
+  it('opens the passkey on its own, unless it was already asked for on «Iniciar sesión»', () => {
+    const { unmount } = renderLogin();
+    expect(autoSignIn).toHaveBeenLastCalledWith(true);
+    unmount();
+    renderLogin('/login', { [PASSKEY_TRIED_STATE]: true });
+    expect(autoSignIn).toHaveBeenLastCalledWith(false);
+  });
+});
+
+function Shell() {
+  const location = useLocation();
+  const background = authBackground(location);
+  return (
+    <>
+      <Routes location={background ?? location}>
+        <Route path="/" element={<p>portada</p>} />
+        <Route path="/login" element={<LoginPage />} />
+      </Routes>
+      {background && <LoginPage overlay />}
+      <p data-testid="path">{location.pathname}</p>
+    </>
+  );
+}
+
+describe('access on top of the landing', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('keeps the landing mounted under the window and closes back to it', async () => {
+    const landing = { pathname: '/', search: '', hash: '', state: null, key: 'home' };
+    render(
+      <MemoryRouter
+        initialEntries={[landing, { pathname: '/login', state: { background: landing } }]}
+      >
+        <Shell />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText('portada')).toBeInTheDocument();
+    const dialog = screen.getByRole('dialog', { name: 'Entra en Ascension' });
+    expect(dialog).toHaveAttribute('open');
+    expect(screen.getByTestId('path')).toHaveTextContent('/login');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+    await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent(/^\/$/));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('shows the page on its own when /login is opened directly', () => {
+    render(
+      <MemoryRouter initialEntries={['/login']}>
+        <Shell />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByText('portada')).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Entra en Ascension' })).toBeInTheDocument();
   });
 });

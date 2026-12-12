@@ -1,6 +1,7 @@
 const CoachClientRegisterPage = lazyWithRetry(() => import('./pages/CoachClientRegisterPage'));
 import React, { Component, useEffect, useState, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { authBackground } from './components/landing/authOverlay';
 import { ConfirmationDialog } from './components/ui/ConfirmationDialog';
 import { Toaster } from 'react-hot-toast';
 import { GoogleOAuthProvider } from '@react-oauth/google';
@@ -51,7 +52,6 @@ const InvitationPage = lazyWithRetry(() => import('./pages/InvitationPage'));
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
 import { DEMO } from './demo/mode';
-import { isAndroidApp } from './lib/android/app';
 import { HomeRedirect, RememberInvitation } from './components/coach/InvitationRedirects';
 
 import { PageLoader } from './components/PageLoader';
@@ -73,6 +73,45 @@ function LegacyCoachClientsRedirect() {
   const { pathname, search, hash } = useLocation();
   const athletePath = pathname.replace(/^\/entrenador\/alumnos(?=\/|$)/i, '/entrenador/atletas');
   return <Navigate to={{ pathname: athletePath, search, hash }} replace />;
+}
+
+/**
+ * Signed out, the landing is the entry everywhere (website, installed app and the Google Play app).
+ * /login and /registro are the same door; from the landing they open on top of it (authOverlay.ts),
+ * opened directly they are a page of their own.
+ */
+function SignedOutRoutes({ legalRoutes }: { legalRoutes: React.ReactNode }) {
+  const location = useLocation();
+  const background = authBackground(location);
+  return (
+    <ErrorBoundary>
+      <Routes location={background ?? location}>
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/registro" element={<LoginPage />} />
+        <Route path="/invitacion/:token" element={<RememberInvitation />} />
+        <Route
+          path="/restablecer-contrasena"
+          element={
+            <Suspense fallback={<PageLoader />}>
+              <ResetPasswordPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/verificar-email"
+          element={
+            <Suspense fallback={<PageLoader />}>
+              <VerifyEmailPage />
+            </Suspense>
+          }
+        />
+        {legalRoutes}
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+      {background && <LoginPage overlay />}
+    </ErrorBoundary>
+  );
 }
 
 function AppContent() {
@@ -148,36 +187,7 @@ function AppContent() {
   }
 
   if (!token) {
-    return (
-      <ErrorBoundary>
-        <Routes>
-          <Route
-            path="/"
-            element={isAndroidApp() ? <Navigate to="/login" replace /> : <LandingPage />}
-          />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/invitacion/:token" element={<RememberInvitation />} />
-          <Route
-            path="/restablecer-contrasena"
-            element={
-              <Suspense fallback={<PageLoader />}>
-                <ResetPasswordPage />
-              </Suspense>
-            }
-          />
-          <Route
-            path="/verificar-email"
-            element={
-              <Suspense fallback={<PageLoader />}>
-                <VerifyEmailPage />
-              </Suspense>
-            }
-          />
-          {legalRoutes}
-          <Route path="*" element={<Navigate to="/login" replace />} />
-        </Routes>
-      </ErrorBoundary>
-    );
+    return <SignedOutRoutes legalRoutes={legalRoutes} />;
   }
 
   return (
@@ -261,6 +271,7 @@ function AppContent() {
             <Route path="/restablecer-contrasena" element={<ResetPasswordPage />} />
             <Route path="/verificar-email" element={<VerifyEmailPage />} />
             <Route path="/login" element={<HomeRedirect />} />
+            <Route path="/registro" element={<HomeRedirect />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>

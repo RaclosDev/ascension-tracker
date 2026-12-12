@@ -1,9 +1,9 @@
-import { Link } from 'react-router-dom';
 import { SIGN_UP } from './routes';
 import LandingLiveDemo from './LandingLiveDemo';
+import InkButton from './InkButton';
 
 // The poster at the top of the landing: what the app is and the way in on the left, the real demo
-// in a phone on the right (same layout as the other landings of the family). Signing in has its own page.
+// in a phone on the right (same layout as the other landings of the family). The access opens on top.
 export default function LandingHero() {
   return (
     <div className="fam-container">
@@ -19,9 +19,9 @@ export default function LandingHero() {
             tu objetivo. Gratis, en español y también sin conexión.
           </p>
           <div className="fam-cta-row">
-            <Link to={SIGN_UP} className="fam-btn fam-btn--ink fam-btn--lg">
+            <InkButton to={SIGN_UP} className="fam-btn--lg">
               Crear mi cuenta
-            </Link>
+            </InkButton>
             <a href="/demo" className="fam-btn fam-btn--lg">
               Probar la demo
             </a>

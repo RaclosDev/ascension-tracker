@@ -224,7 +224,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           // A 4xx (expired or revoked session) is the server's final answer: retrying it only kept the
           // landing blank for 7 s. Only network errors, 5xx, 408 and 429 are worth another try.
           const status = (err as { response?: { status?: number } })?.response?.status;
-          const definitive = !!status && status >= 400 && status < 500 && status !== 408 && status !== 429;
+          const definitive =
+            !!status && status >= 400 && status < 500 && status !== 408 && status !== 429;
           if (attempt === maxRetries || definitive) {
             if (!cancelled) {
               const cachedUser = getCachedUser();
@@ -449,7 +450,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryClient.clear();
     await beginSessionCleanup(serverLogout);
 
-    window.location.href = '/login';
+    // Back to the landing, the entry for whoever has no session.
+    window.location.href = '/';
   };
 
   return (
