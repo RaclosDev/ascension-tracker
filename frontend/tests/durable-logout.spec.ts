@@ -26,8 +26,8 @@ test('failed server logout survives reload and cannot be undone by a peer token 
     .getByRole('navigation', { name: 'Secciones de ajustes' })
     .getByRole('button', { name: 'Cerrar sesión', exact: true })
     .click();
-  await expect(page).toHaveURL(/\/login$/);
-  await expect(peer).toHaveURL(/\/login$/);
+  await expect(page).toHaveURL(/:\d+\/$/);
+  await expect(peer).toHaveURL(/:\d+\/$/);
   const callsAfterLogout = refreshCalls;
   await page.reload();
   await peer.reload();
@@ -37,8 +37,8 @@ test('failed server logout survives reload and cannot be undone by a peer token 
     channel.close();
     window.dispatchEvent(new Event('online'));
   }, FAKE_JWT);
-  await expect(page).toHaveURL(/\/login$/);
-  await expect(peer).toHaveURL(/\/login$/);
+  await expect(page).toHaveURL(/:\d+\/$/);
+  await expect(peer).toHaveURL(/:\d+\/$/);
   expect(refreshCalls).toBe(callsAfterLogout);
   expect(await page.evaluate(() => localStorage.getItem('other_app_preference'))).toBe('preserved');
   expect(await page.evaluate(() => localStorage.getItem('ascension_logout_pending'))).toBe('1');

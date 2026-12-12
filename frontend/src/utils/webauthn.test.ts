@@ -2,11 +2,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   base64UrlToBuffer,
   bufferToBase64Url,
+  cancelPendingPasskey,
+  conditionalPasskeysAvailable,
   createPasskey,
   deviceName,
   getPasskey,
   isDuplicatePasskey,
   isPasskeyCancel,
+  passkeyButtonLabel,
+  passkeysNeedTap,
   passkeysSupported,
   platformPasskeyAvailable,
 } from './webauthn';
@@ -19,6 +23,7 @@ function stubCredentials(credentials: Partial<CredentialsContainer>) {
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   localStorage.clear();
 });
@@ -127,6 +132,93 @@ describe('webauthn bridge', () => {
 
     credential.isUserVerifyingPlatformAuthenticatorAvailable.mockRejectedValue(new Error('x'));
     expect(await platformPasskeyAvailable()).toBe(false);
+  });
+});
+
+const IPHONE =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+const IPHONE_CHROME =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0 Mobile/15E148 Safari/604.1';
+const MAC_SAFARI =
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15';
+const MAC_CHROME =
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
+const ANDROID =
+  'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36';
+const WINDOWS =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 Edg/131.0';
+
+/** A `navigator.credentials.get` that waits until its signal aborts, like a dialog left open. */
+function pendingGet() {
+  return vi.fn(
+    (options?: CredentialRequestOptions) =>
+      new Promise<Credential | null>((_, reject) => {
+        options?.signal?.addEventListener('abort', () => reject(options.signal?.reason));
+      }),
+  );
+}
+
+describe('passkey requests on iPhone and Safari', () => {
+  it('asks for a tap on Safari and every iPhone browser, not elsewhere', () => {
+    expect(passkeysNeedTap(IPHONE)).toBe(true);
+    expect(passkeysNeedTap(IPHONE_CHROME)).toBe(true);
+    expect(passkeysNeedTap(MAC_SAFARI)).toBe(true);
+    expect(passkeysNeedTap(MAC_CHROME)).toBe(false);
+    expect(passkeysNeedTap(ANDROID)).toBe(false);
+    expect(passkeysNeedTap(WINDOWS)).toBe(false);
+  });
+
+  it('names the button after what the device asks for', () => {
+    expect(passkeyButtonLabel(IPHONE)).toBe('Entrar con Face ID o Touch ID');
+    expect(passkeyButtonLabel(ANDROID)).toBe('Entrar con huella o llave de acceso');
+    expect(passkeyButtonLabel(MAC_SAFARI)).toBe('Entrar con Touch ID o llave de acceso');
+    expect(passkeyButtonLabel(WINDOWS)).toBe('Entrar con Windows Hello o llave de acceso');
+    expect(passkeyButtonLabel('curl/8')).toBe('Entrar con huella o llave de acceso');
+  });
+
+  it('cancels the request in flight before starting another', async () => {
+    const get = pendingGet();
+    stubCredentials({ get });
+    const first = getPasskey({ publicKey: { challenge: 'AQ' } }, { conditional: true });
+    expect(get.mock.calls[0][0]?.mediation).toBe('conditional');
+
+    const second = getPasskey({ publicKey: { challenge: 'AQ' } });
+    await expect(first).rejects.toSatisfy(isPasskeyCancel);
+    expect(get.mock.calls[1][0]?.mediation).toBeUndefined();
+
+    cancelPendingPasskey();
+    await expect(second).rejects.toSatisfy(isPasskeyCancel);
+  });
+
+  it('gives up on a dialog that never answers after two minutes', async () => {
+    vi.useFakeTimers();
+    stubCredentials({ get: pendingGet() });
+    const request = getPasskey({ publicKey: { challenge: 'AQ' } });
+    const settled = expect(request).rejects.toSatisfy(isPasskeyCancel);
+    await vi.advanceTimersByTimeAsync(2 * 60_000);
+    await settled;
+  });
+
+  it('follows the signal of whoever asked', async () => {
+    stubCredentials({ get: pendingGet() });
+    const controller = new AbortController();
+    const request = getPasskey({ publicKey: { challenge: 'AQ' } }, { signal: controller.signal });
+    controller.abort(new DOMException('Cancelada', 'AbortError'));
+    await expect(request).rejects.toSatisfy(isPasskeyCancel);
+  });
+
+  it('knows whether the email autofill can offer passkeys', async () => {
+    vi.stubGlobal('PublicKeyCredential', undefined);
+    expect(await conditionalPasskeysAvailable()).toBe(false);
+
+    const credential = Object.assign(function PublicKeyCredential() {}, {
+      isConditionalMediationAvailable: vi.fn().mockResolvedValue(true),
+    });
+    vi.stubGlobal('PublicKeyCredential', credential);
+    stubCredentials({ get: vi.fn() });
+    expect(await conditionalPasskeysAvailable()).toBe(true);
+    credential.isConditionalMediationAvailable.mockRejectedValue(new Error('x'));
+    expect(await conditionalPasskeysAvailable()).toBe(false);
   });
 });
 

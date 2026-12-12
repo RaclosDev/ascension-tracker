@@ -1,2 +1,3 @@
-// Sign-up calls to action open /login already on "Crear cuenta".
-export const SIGN_UP = '/login?modo=registro';
+// Signing in and signing up are the same door; the sign-up calls to action open it as /registro.
+export const SIGN_IN = '/login';
+export const SIGN_UP = '/registro';

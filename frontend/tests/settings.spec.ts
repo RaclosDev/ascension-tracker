@@ -182,7 +182,7 @@ test.describe('Settings Page & User Preferences Flows', () => {
     await expect(page.getByText(/El color acento que elegiste es el #E11D48/i)).toBeVisible();
   });
 
-  test('logout button triggers session cleanup and redirects to login', async ({ page }) => {
+  test('logout button triggers session cleanup and returns to the landing', async ({ page }) => {
     await setupAuthMocks(page);
 
     let logoutCalled = false;
@@ -208,8 +208,8 @@ test.describe('Settings Page & User Preferences Flows', () => {
     // Verify logout call
     await expect.poll(() => logoutCalled, { timeout: 5000 }).toBeTruthy();
 
-    // Verify redirect to /login
-    await expect(page).toHaveURL(/\/login/);
+    // Verify redirect to the landing, the entry without a session
+    await expect(page).toHaveURL(/:\d+\/$/);
   });
 
   test('deletes the account only after typed confirmation, then signs out', async ({ page }) => {
@@ -242,7 +242,7 @@ test.describe('Settings Page & User Preferences Flows', () => {
     await expect(confirm).toBeEnabled();
     await confirm.click();
 
-    await expect(page).toHaveURL(/\/login/);
+    await expect(page).toHaveURL(/:\d+\/$/);
     expect(calls).toEqual(['DELETE', 'logout']);
   });
 });

@@ -34,7 +34,7 @@ describe('Landing para entrenadores', () => {
     );
     expect(screen.getByRole('link', { name: /Probar 14 días gratis/ })).toHaveAttribute(
       'href',
-      '/login?modo=registro',
+      '/registro',
     );
   });
 
