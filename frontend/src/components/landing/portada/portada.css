@@ -239,8 +239,8 @@ html[data-mode='dark'] .portada {
 
 /* ---- Muro: piezas de la app pasando detrás del titular ---- */
 .p-wall {
+  /* Sin isolation: la flecha, que pasa a fija al usarse, tiene que quedar por encima del resto. */
   position: relative;
-  isolation: isolate;
   display: grid;
   place-items: center;
   /* La portada llena la pantalla bajo la cabecera; la flecha de abajo dice que sigue. */
@@ -253,7 +253,7 @@ html[data-mode='dark'] .portada {
 .p-rows {
   position: absolute;
   inset: 0;
-  z-index: -1;
+  z-index: 0;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
@@ -304,6 +304,7 @@ html[data-mode='dark'] .portada {
 }
 .p-hero {
   position: relative;
+  z-index: 1;
   max-width: 980px;
 }
 .p-hero h1 {
@@ -379,6 +380,7 @@ html[data-mode='dark'] .portada {
 }
 .p-down {
   position: absolute;
+  z-index: 2;
   left: 50%;
   bottom: 24px;
   display: grid;
@@ -399,12 +401,25 @@ html[data-mode='dark'] .portada {
   color: var(--p-ink);
   border-color: color-mix(in srgb, var(--p-ink) 40%, transparent);
 }
+.p-down[data-off] {
+  visibility: hidden;
+}
+.p-down--fixed {
+  position: fixed;
+  z-index: 31;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--p-bg) 88%, transparent);
+  backdrop-filter: blur(10px);
+  transition-property: color, border-color, bottom;
+  transition-duration: 150ms, 150ms, 320ms;
+}
 .p-down svg {
   width: 16px;
   height: 16px;
 }
 .p-hero__foot {
   position: absolute;
+  z-index: 1;
   left: 50%;
   bottom: 80px;
   width: max-content;
@@ -1864,6 +1879,9 @@ html[data-mode='dark'] .portada {
 @media (max-width: 760px) {
   .portada {
     --p-head: 130px;
+  }
+  .p-down--fixed.is-raised {
+    bottom: calc(88px + env(safe-area-inset-bottom));
   }
   .p-wrap {
     width: min(1240px, 100% - 40px);
