@@ -206,13 +206,6 @@ html[data-mode='dark'] .auth-dialog.portada::backdrop {
     padding-top: 24px;
   }
 }
-/* Sin el interruptor de la portada, la cabecera es de una sola fila también en el móvil. */
-.portada.p-acceso-page {
-  --p-head: 76px;
-}
-.p-nav__end {
-  grid-column: -2;
-}
 /* Los botones secundarios de la tarjeta caben en una línea («Entrar con Windows Hello o llave de
    acceso» es el más largo). */
 .portada .fam-card .fam-btn--block:not(.fam-btn--ink) {

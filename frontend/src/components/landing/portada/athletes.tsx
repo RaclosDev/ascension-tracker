@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties 
 import { Reveal, useInView } from './reveal';
 import LandingLiveDemo from '../LandingLiveDemo';
 
-// The athletes' landing: the exercise card as the app shows it, the real demo in a phone, the
-// weight with its weekly average and the three daily gestures. Numbers come from the demo account.
+// The athletes' landing: the three daily gestures, the real demo in a phone, the exercise card as
+// the app shows it and the weight with its weekly average. Numbers come from the demo account.
 
 const quiet = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
@@ -299,7 +299,7 @@ const WEEK_WEIGHTS = [
 
 function WeightShowcase() {
   return (
-    <section className="p-sec p-wrap" aria-labelledby="p-weight-title">
+    <section id="progreso" className="p-sec p-wrap" aria-labelledby="p-weight-title">
       <Reveal as="p" className="p-eyebrow">
         Peso
       </Reveal>
@@ -400,7 +400,7 @@ const WEIGHED = new Set([1, 2, 3, 5, 7, 8, 9, 10, 11, 12]);
 
 function ThreeGestures() {
   return (
-    <section className="p-sec p-wrap" aria-labelledby="p-steps-title">
+    <section id="como-funciona" className="p-sec p-wrap" aria-labelledby="p-steps-title">
       <Reveal as="p" className="p-eyebrow">
         Tu día
       </Reveal>
@@ -563,9 +563,9 @@ export default function AthleteSections() {
   return (
     <>
       <ThreeGestures />
+      <TryDemo />
       <ExerciseShowcase />
       <WeightShowcase />
-      <TryDemo />
     </>
   );
 }

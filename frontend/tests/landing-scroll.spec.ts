@@ -62,7 +62,7 @@ test('the arrow walks the page a section at a time and then takes you back up', 
   await expect(arrow).toHaveAttribute('aria-label', 'Ver más');
   await arrow.click();
   await expect.poll(() => landing.evaluate((el) => el.scrollTop)).toBeGreaterThan(600);
-  await expect(arrow).toHaveClass(/p-down--fixed/);
+  await expect(arrow).toHaveAttribute('aria-label', 'Siguiente sección');
   for (let i = 0; i < 12 && (await arrow.getAttribute('aria-label')) !== 'Volver arriba'; i++) {
     await arrow.click();
     await page.waitForTimeout(900);

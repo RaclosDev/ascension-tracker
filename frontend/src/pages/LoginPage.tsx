@@ -75,11 +75,9 @@ export default function LoginPage({ overlay = false }: { overlay?: boolean }) {
   return (
     <div className="landing portada p-acceso-page">
       <SiteHeader>
-        <div className="p-nav__end">
-          <Link to="/" className="p-nav__link">
-            ← Volver
-          </Link>
-        </div>
+        <Link to="/" className="fam-navlink">
+          ← Volver
+        </Link>
       </SiteHeader>
       <main className="p-acceso">
         <Wall audience="athlete" />
