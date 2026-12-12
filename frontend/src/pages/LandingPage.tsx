@@ -121,6 +121,28 @@ export default function LandingPage() {
             )}
           </div>
           <p className="p-hero__foot">{copy.foot}</p>
+          <button
+            type="button"
+            className="p-down"
+            aria-label="Ver más"
+            onClick={() =>
+              (heroRef.current?.nextElementSibling as HTMLElement | null)?.scrollIntoView({
+                behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+                  ? 'auto'
+                  : 'smooth',
+              })
+            }
+          >
+            <svg
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              aria-hidden="true"
+            >
+              <path d="M3 6l5 5 5-5" />
+            </svg>
+          </button>
         </section>
 
         <Suspense fallback={null}>
