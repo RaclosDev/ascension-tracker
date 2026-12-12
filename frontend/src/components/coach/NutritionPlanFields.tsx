@@ -21,6 +21,7 @@ import {
 } from '@/lib/coach/nutritionDraft';
 import { Select } from '@/components/ui/select';
 import { formatNumber } from '../../utils/formatNumber';
+import { readDecimal, showDecimal } from '../../utils/decimalText';
 import { PlanFoodSearch } from './PlanFoodSearch';
 import { who } from '@/lib/coach/who';
 
@@ -359,8 +360,11 @@ function DayMeals({
                   style={border}
                   aria-label={`Raciones de la comida ${i + 1} ${dayLabel}`}
                   title="Raciones"
-                  value={meal.servings}
-                  onChange={(e) => patch(meal.id, { servings: e.target.value })}
+                  value={showDecimal(meal.servings)}
+                  onChange={(e) => {
+                    const servings = readDecimal(e.target.value);
+                    if (servings !== null) patch(meal.id, { servings });
+                  }}
                 />
               )}
               {canEdit && (

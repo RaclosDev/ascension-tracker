@@ -348,14 +348,14 @@ describe('Workout Session & Stepper Anti-Regression Suite', () => {
 
     // 1. Focus Set 1 weight input -> weight stepper appears
     fireEvent.focus(weightInputs[0]);
-    expect(screen.getByText('+1.25')).toBeDefined();
+    expect(screen.getByText('+1,25')).toBeDefined();
 
     // Verify delete button is strictly inside row container (not spanning outside)
     const deleteBtns = screen.getAllByLabelText(/Eliminar serie/i);
     expect(deleteBtns.length).toBe(2);
 
     // 2. Click stepper increment button (+1.25) -> pointerDown + click does not fire twice
-    const plusBtn = screen.getByText('+1.25');
+    const plusBtn = screen.getByText('+1,25');
     fireEvent.pointerDown(plusBtn);
     fireEvent.click(plusBtn);
 
@@ -366,7 +366,7 @@ describe('Workout Session & Stepper Anti-Regression Suite', () => {
     // 3. Mark set 1 as completed -> stepper immediately disappears
     const checkBtns = screen.getAllByLabelText(/Completar serie/i);
     fireEvent.click(checkBtns[0]);
-    expect(screen.queryByText('+1.25')).toBeNull();
+    expect(screen.queryByText('+1,25')).toBeNull();
   });
 
   it('preserves exercise variants (grip and machine) when starting workout from history', () => {

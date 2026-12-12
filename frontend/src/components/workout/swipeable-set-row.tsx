@@ -4,6 +4,7 @@ import { Check, Trash2 } from 'lucide-react';
 import { isPrSet, previousSetLabel, matchVariant } from '@/lib/workout/format';
 import { initAudioAndNotifications } from '@/lib/workout/notifications';
 import { haptics } from '@/lib/haptics';
+import { showDecimal } from '@/utils/decimalText';
 import { useWorkoutStore } from '@/lib/workout/store';
 import {
   SET_TYPE_LABEL,
@@ -248,15 +249,15 @@ export const SwipeableSetRow = React.memo(
             <input
               inputMode="decimal"
               aria-label={`${isCardio ? 'Distancia' : 'Peso'} de la serie ${i + 1}`}
-              value={isCardio ? s.distance || '' : s.weight || ''}
+              value={showDecimal(isCardio ? s.distance : s.weight)}
               placeholder={
                 coachTarget
                   ? coachPlan && !coachPlan.weight
-                    ? lastWeight || 'kg'
+                    ? showDecimal(lastWeight) || 'kg'
                     : undefined
                   : prev === ''
                     ? '0'
-                    : prev.split('×')[0]?.trim()
+                    : showDecimal(prev.split('×')[0]?.trim())
               }
               onFocus={(e) => {
                 if (blurTimeoutRef.current) clearTimeout(blurTimeoutRef.current);
@@ -345,7 +346,7 @@ export const SwipeableSetRow = React.memo(
               <input
                 inputMode="decimal"
                 aria-label={`${effortKind} de la serie ${i + 1}${effortKind === 'RPE' ? ', del 1 al 10' : ', repeticiones que te quedaban'} (opcional)`}
-                value={(effortKind === 'RIR' ? s.rir : s.rpe) ?? ''}
+                value={showDecimal(effortKind === 'RIR' ? s.rir : s.rpe)}
                 placeholder={
                   coachPlan?.effort?.kind === effortKind ? String(coachPlan.effort.value) : ''
                 }
