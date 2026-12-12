@@ -52,6 +52,8 @@ test('the arrow walks the page a section at a time and then takes you back up', 
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
+  // The sections below the hero load apart.
+  await expect(page.locator('#pruebalo')).toBeAttached();
   const landing = page.locator('.landing');
   const arrow = page.locator('.p-down');
   await expect(arrow).toHaveAttribute('aria-label', 'Ver más');
@@ -75,7 +77,12 @@ test('the arrow walks the page a section at a time and then takes you back up', 
 
 test('scrolling down by hand turns the arrow into a way back up', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
+  // The sections below the hero load apart.
+  await expect(page.locator('#pruebalo')).toBeAttached();
   await page.mouse.move(720, 500);
   await page.mouse.wheel(0, 2400);
+  await expect
+    .poll(() => page.locator('.landing').evaluate((el) => el.scrollTop))
+    .toBeGreaterThan(1000);
   await expect(page.locator('.p-down')).toHaveAttribute('aria-label', 'Volver arriba');
 });

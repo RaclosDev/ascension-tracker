@@ -98,6 +98,10 @@ export default function LandingPage() {
         byHand();
     };
     const onScroll = () => setAtEnd(nextStop(box) === null);
+    // The sections below the hero arrive late: when the page grows, the end moves.
+    const grows = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(onScroll);
+    const main = box.querySelector('main');
+    if (grows && main) grows.observe(main);
     box.addEventListener('wheel', byHand, { passive: true });
     box.addEventListener('touchmove', byHand, { passive: true });
     box.addEventListener('scroll', onScroll, { passive: true });
@@ -107,6 +111,7 @@ export default function LandingPage() {
       box.removeEventListener('touchmove', byHand);
       box.removeEventListener('scroll', onScroll);
       window.removeEventListener('keydown', onKey);
+      grows?.disconnect();
     };
   }, []);
   // Back at the top, the arrow goes back to the hero.
