@@ -9,7 +9,7 @@ export default function LandingFooter() {
     if (!el || !box) return;
     const fit = () => {
       el.style.fontSize = '100px';
-      el.style.fontSize = `${(100 * box.clientWidth * 0.98) / el.scrollWidth}px`;
+      el.style.fontSize = `${(100 * box.clientWidth * 0.94) / el.scrollWidth}px`;
     };
     fit();
     // Only the width matters: a ResizeObserver on the box would see its own height change.
@@ -20,9 +20,10 @@ export default function LandingFooter() {
   return (
     <footer className="p-pie">
       <div className="p-wrap p-pie__row">
-        <span>Ascension · Entreno y dieta en una app. Código abierto, licencia MIT.</span>
+        <span>Ascension · Entreno, comidas, peso y pasos en una app. Gratis para atletas.</span>
         <nav aria-label="Enlaces del pie">
           <a href="/demo">Demo</a>
+          <a href="/entrenadores">Para entrenadores</a>
           <a href="/privacidad">Privacidad</a>
           <a href="/terminos">Términos</a>
           <a href="https://github.com/RaclosDev/ascension-tracker">Ver el código en GitHub</a>

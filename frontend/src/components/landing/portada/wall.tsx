@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Audience } from './audience';
 
 // The wall behind the headline: small cards like the app's, sliding slowly. For athletes they
@@ -59,10 +59,12 @@ const ATHLETE: Card[][] = [
     stat('Peso de hoy', '80,4', 'KG', '0,1 kg menos que ayer', {
       pill: { text: '✓ Pesado hoy', tone: 'ok' },
     }),
-    stat('Desayuno', '577', 'kcal', 'P 22,2 · H 97,4 · G 11,1'),
+    stat('Récord', '82,5', 'KG', 'Press de banca · 8 reps', {
+      pill: { text: 'Nuevo', tone: 'acc' },
+    }),
     stat('Pasos', '11.240', undefined, 'Objetivo 10.000', { bar: 100 }),
-    stat('Racha', '11', 'DÍAS', 'Sin saltarte un registro'),
-    stat('Meta', '60', '%', 'Llegas el 28 ene', { bar: 60 }),
+    stat('Hoy toca', 'Empuje', undefined, 'Tu rutina de 4 días'),
+    stat('Meta', '60', '%', 'Llegas el 26 ene', { bar: 60 }),
     stat('Esta semana', '3', 'ENTRENOS', undefined, { days: true }),
   ],
   [
@@ -73,28 +75,26 @@ const ATHLETE: Card[][] = [
       pill: { text: 'En marcha', tone: 'acc' },
     }),
     { kind: 'set', exercise: 'Elevaciones Laterales', n: 3, kg: '12', reps: '12', done: false },
-    stat('Récord', '82,5', 'KG', 'Press de banca · 8 reps', {
-      pill: { text: 'Nuevo', tone: 'acc' },
-    }),
-    stat('Volumen', '24.462', 'KG', 'Esta semana · 39 series'),
+    stat('Desayuno', '577', 'kcal', '22 g de proteína'),
+    stat('Entreno terminado', '52', 'MIN', 'Torso · 12 series'),
   ],
   [
     stat('Total del día', '1.301', '/ 2.300', 'Quedan 999 kcal', { bar: 57 }),
-    stat('Comida', '724', 'kcal', 'P 61,4 · H 85,4 · G 14,1'),
+    stat('Comida', '724', 'kcal', '61 g de proteína'),
     stat('Proteínas', '84', '/ 165 g', 'Te faltan 81 g', { bar: 51 }),
     stat('Foto al plato', '642', 'kcal', 'Pollo con arroz · revisado'),
-    stat('Hidratos', '183', '/ 250 g', 'El 57 % de las kcal', { bar: 73 }),
+    stat('Hidratos', '183', '/ 250 g', 'Te faltan 67 g', { bar: 73 }),
     stat('Código de barras', '142', 'kcal', 'Yogur griego natural'),
   ],
   [
+    stat('Pasos de la semana', '68.900', undefined, 'Media de 11.483 al día', { bar: 98 }),
+    stat('Media semanal', '80,6', 'KG', 'Bajando 0,37 kg por semana'),
     stat('Perdido', '3,6', 'KG', 'Desde el 3 de noviembre'),
-    stat('Recuperación', '44', '%', 'Cuádriceps · 72 h', { bar: 44 }),
-    stat('Media semanal', '80,6', 'KG', 'Bajando 0,35 kg por semana'),
     stat('Seguimiento', '4', 'preguntas', 'Tu entrenador ha respondido', {
       pill: { text: 'Respondido', tone: 'ok' },
     }),
     stat('Sin conexión', '5', 'series', 'Se guardan y se envían al volver'),
-    stat('1RM estimado', '123,5', 'KG', 'Sentadilla · 4 dic'),
+    stat('Copia de seguridad', 'JSON', undefined, 'Tus datos, cuando quieras'),
   ],
 ];
 
@@ -204,7 +204,7 @@ function WallCard({ card }: { card: Card }): ReactNode {
           {WEEK.map((d, i) => (
             <span
               key={d}
-              className={[i === 0 || i === 2 || i === 4 ? 'is-on' : '', i === 4 ? 'is-today' : '']
+              className={[i === 0 || i === 2 || i === 4 ? 'is-on' : '', i === 5 ? 'is-today' : '']
                 .join(' ')
                 .trim()}
             >
@@ -222,12 +222,27 @@ function WallCard({ card }: { card: Card }): ReactNode {
   );
 }
 
-const SPEEDS = ['120s', '96s', '140s', '84s'];
+const SPEEDS = ['90s', '72s', '105s', '63s'];
 
-export default function Wall({ audience }: { audience: Audience }) {
+export default function Wall({ audience, paused }: { audience: Audience; paused: boolean }) {
   const rows = audience === 'coach' ? COACH : ATHLETE;
+  const [offscreen, setOffscreen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  // Out of view it stops: nobody sees it and the rows are wide layers to paint.
+  useEffect(() => {
+    const el = box.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(([entry]) => setOffscreen(!entry.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   return (
-    <div className="p-rows" aria-hidden="true">
+    <div
+      ref={box}
+      className="p-rows"
+      data-paused={paused || offscreen ? '' : undefined}
+      aria-hidden="true"
+    >
       {rows.map((row, r) => (
         <div
           key={`${audience}-${r}`}
@@ -235,8 +250,8 @@ export default function Wall({ audience }: { audience: Audience }) {
           data-dir={r % 2 ? 'r' : undefined}
           style={{ '--t': SPEEDS[r] } as CSSProperties}
         >
-          {/* Four copies: the loop runs over half of the row. */}
-          {[0, 1, 2, 3].flatMap((copy) =>
+          {/* Three copies: the loop runs over a third of the row. */}
+          {[0, 1, 2].flatMap((copy) =>
             row.map((card, i) => <WallCard key={`${copy}-${i}`} card={card} />),
           )}
         </div>

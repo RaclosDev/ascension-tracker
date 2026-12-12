@@ -22,9 +22,12 @@ describe('Landing para entrenadores', () => {
     const plans = within(await screen.findByRole('list', { name: 'Planes para entrenadores' }));
     expect(plans.getAllByRole('listitem')).toHaveLength(4);
     expect(plans.getByText('Élite')).toBeInTheDocument();
-    expect(plans.getByText('Hasta 50 atletas')).toBeInTheDocument();
-    expect(screen.getByText('Pagando el año entero, 2 meses gratis.')).toBeInTheDocument();
+    expect(
+      plans.getByText((_, el) => el?.tagName === 'P' && el.textContent === 'Hasta 50 atletas'),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Pagando el año entero,\s+2 meses gratis\./)).toBeInTheDocument();
     expect(screen.getByText(/14 días gratis, sin tarjeta/)).toBeInTheDocument();
+    expect(screen.getByText(/Tus atletas usan\s+la app gratis: solo pagas tú/)).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { name: '¿Más de 50 atletas o un plan a medida?' }),
     ).toBeInTheDocument();
@@ -32,9 +35,10 @@ describe('Landing para entrenadores', () => {
       'href',
       'mailto:hola@ascension.test',
     );
-    expect(screen.getByRole('link', { name: /Probar 14 días gratis/ })).toHaveAttribute(
+    expect(plans.getByText('En la prueba')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Escríbenos' })).toHaveAttribute(
       'href',
-      '/registro',
+      'mailto:hola@ascension.test',
     );
   });
 
@@ -47,5 +51,9 @@ describe('Landing para entrenadores', () => {
     expect(
       screen.getByRole('heading', { name: '¿Necesitas un plan a medida?' }),
     ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Crear cuenta y escribirnos' })).toHaveAttribute(
+      'href',
+      '/registro',
+    );
   });
 });

@@ -20,26 +20,30 @@ test('landing scrolls on a phone', async ({ page }) => {
   await expect.poll(() => landing.evaluate((el) => el.scrollTop)).toBeGreaterThan(500);
 });
 
-test('the switch shows the coaches landing and keeps it in the address', async ({ page }) => {
+test('the switch links the coaches landing and back', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Empieza a progresar');
-  await page
-    .getByRole('group', { name: 'Para quién' })
-    .getByRole('button', { name: 'Entrenadores' })
-    .click();
+  const forWhom = page.getByRole('navigation', { name: 'Para quién' });
+  await forWhom.getByRole('link', { name: 'Entrenadores' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Empieza a dirigir');
-  await expect(page).toHaveURL(/para=entrenadores/);
+  await expect(page).toHaveURL(/\/entrenadores$/);
   await expect(page.getByRole('heading', { name: /Tu semana/i })).toBeVisible();
-  await page
-    .getByRole('group', { name: 'Para quién' })
-    .getByRole('button', { name: 'Atletas' })
-    .click();
+  await forWhom.getByRole('link', { name: 'Atletas' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Empieza a progresar');
-  await expect(page).not.toHaveURL(/para=entrenadores/);
+  await expect(page).not.toHaveURL(/entrenadores/);
 });
 
-test('the athletes landing keeps the live demo in a phone', async ({ page }) => {
+test('the old ?para=entrenadores address still opens the coaches landing', async ({ page }) => {
+  await page.goto('/?para=entrenadores');
+  await expect(page).toHaveURL(/\/entrenadores$/);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Empieza a dirigir');
+});
+
+test('the athletes landing opens the live demo in a phone on demand', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.locator('#pruebalo').scrollIntoViewIfNeeded();
-  await expect(page.locator('#pruebalo .landing-live__frame')).toBeVisible();
+  const demo = page.locator('#pruebalo');
+  await demo.scrollIntoViewIfNeeded();
+  await expect(demo.locator('.landing-live__frame')).toHaveCount(0);
+  await demo.getByRole('button', { name: 'Usar la demo aquí' }).click();
+  await expect(demo.locator('.landing-live__frame')).toBeVisible();
 });

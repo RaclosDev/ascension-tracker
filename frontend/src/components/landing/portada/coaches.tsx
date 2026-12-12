@@ -128,12 +128,18 @@ function Column({
 }) {
   return (
     <div className="p-col">
-      <h4>
+      <h3>
         {title}
-        {count !== undefined && <small>{count}</small>}
-      </h4>
+        {count !== undefined && <small> {count}</small>}
+      </h3>
       <p>{note}</p>
-      <div className="p-list">
+      <div
+        className="p-list"
+        role="img"
+        aria-label={rows
+          .map((r) => `${r.name}: ${r.sub}${r.action ? `, ${r.action.toLowerCase()}` : ''}`)
+          .join('. ')}
+      >
         {rows.map((r, i) => (
           <Person key={r.name} row={r} k={start + i} />
         ))}
@@ -181,20 +187,25 @@ function WeekPanel() {
 
 const BOARD = [
   [
-    'Invitación',
-    'Les mandas un enlace y cada atleta elige qué te comparte: entrenos, comidas, peso o pasos.',
+    'Lo repetitivo, solo',
+    'La semana puede repetirse sola cada viernes, y los borradores se publican de una vez.',
   ],
   [
     'Avisos',
     'Rojo si alguien lleva días sin registrar; naranja si algo se tuerce, como un peso estancado.',
   ],
   [
-    'Programas',
-    'Montas semanas y días, los asignas y pautas comidas con tus recetas y sus macros.',
+    'Fuerza',
+    'Programas por semanas y bloques, RPE en cada serie y competiciones con sus nueve intentos.',
   ],
+  ['Nutrición', 'Pautas con versiones, tus recetas y sus macros, adaptadas a cada atleta.'],
   [
     'Seguimiento',
     'Tus preguntas cada semana, con fotos de progreso y un aviso cuando te responden.',
+  ],
+  [
+    'Invitación',
+    'Les mandas un enlace y cada atleta elige qué te comparte: entrenos, comidas, peso o pasos.',
   ],
 ];
 
@@ -211,7 +222,12 @@ function WeeklyReview() {
         <em>atender primero.</em>
       </Reveal>
       <div className="p-semaf">
-        <div ref={ref} className={`p-side${inView ? ' is-in' : ''}`}>
+        <div
+          ref={ref}
+          className={`p-side${inView ? ' is-in' : ''}`}
+          role="img"
+          aria-label={`Revisión de la semana, ${REVIEW.length} atletas: ${REVIEW.map((r) => `${r.name}, ${r.sub}${r.tone === 'bad' ? ' (urgente)' : r.tone === 'warn' ? ' (aviso)' : ''}`).join('; ')}`}
+        >
           <p className="p-side__h">
             <span>Revisión de la semana</span>
             <span>{REVIEW.length}</span>
@@ -253,9 +269,82 @@ function AthletesList({ dark }: { dark: boolean }) {
           src={`/landing/coach-atletas-${dark ? 'dark' : 'light'}.webp`}
           alt="Lista de atletas del panel del entrenador, con su semana, su último registro, su peso y el siguiente paso"
           width="1440"
-          height="900"
+          height="640"
           loading="lazy"
         />
+      </Reveal>
+    </section>
+  );
+}
+
+// The demo coach's strength program, week 1, day 3 (CoachTourFixtures: «Fuerza · base»).
+const PROGRAM: [string, string, string, string | null][] = [
+  [
+    'Press de Banca con Barra',
+    '4 × 5 @8 · 50 kg',
+    '4 series de 5, a RPE 8, con 50 kg',
+    'Pausa de un segundo en el pecho.',
+  ],
+  ['Remo con Barra', '4 × 8–10 @7 · 45 kg', '4 series de 8 a 10, a RPE 7, con 45 kg', null],
+  [
+    'Press Militar Sentado con Barra',
+    '3 × 8–10 @7 · 30 kg',
+    '3 series de 8 a 10, a RPE 7, con 30 kg',
+    null,
+  ],
+];
+
+function TheirApp() {
+  return (
+    <section className="p-sec p-wrap p-their" aria-labelledby="p-their-title">
+      <div>
+        <Reveal as="p" className="p-eyebrow">
+          Lo que usan tus atletas
+        </Reveal>
+        <Reveal as="h2" id="p-their-title" className="p-display p-h2" delay={80}>
+          Ellos apuntan.
+          <br />
+          <em>Tú lo ves.</em>
+        </Reveal>
+        <Reveal as="p" className="p-lead" delay={140}>
+          Les preparas la sesión y la abren en su móvil con sus series y sus cargas. Ellos apuntan
+          lo que hacen, sus comidas y su peso, y lo que eligen compartir te llega al panel.
+        </Reveal>
+        <Reveal className="p-prog" delay={180}>
+          <p className="p-lbl">Fuerza · base · Semana 1 · Día 3</p>
+          <h3 className="p-ttl">Press de banca y tirón</h3>
+          <ol>
+            {PROGRAM.map(([name, dose, spoken, note]) => (
+              <li key={name}>
+                <b>{name}</b>
+                <span aria-hidden="true">{dose}</span>
+                <span className="sr-only">{spoken}</span>
+                {note && <small>{note}</small>}
+              </li>
+            ))}
+          </ol>
+        </Reveal>
+        <p className="p-ejemplo p-ejemplo--start">
+          Programa «Fuerza · base» de la demo del entrenador, para otro de sus atletas
+        </p>
+        <Reveal className="p-cta p-cta--start" delay={200}>
+          <a href="/demo" className="p-btn p-btn--lg">
+            Ver la demo del atleta
+          </a>
+        </Reveal>
+      </div>
+      <Reveal delay={120} from={32} className="p-their__phone">
+        <div className="landing-phone">
+          <img
+            src="/landing/entreno-520.webp"
+            srcSet="/landing/entreno-520.webp 520w, /landing/entreno.webp 860w"
+            sizes="300px"
+            alt="Entreno en curso en la app del atleta, con cada serie y lo que levantó la vez anterior"
+            width="860"
+            height="1272"
+            loading="lazy"
+          />
+        </div>
       </Reveal>
     </section>
   );
@@ -267,6 +356,7 @@ export default function CoachSections({ dark }: { dark: boolean }) {
       <WeekPanel />
       <WeeklyReview />
       <AthletesList dark={dark} />
+      <TheirApp />
       <LandingCoaches />
     </>
   );

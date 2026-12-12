@@ -1,43 +1,37 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import LandingNav from '../components/landing/LandingNav';
 import LandingFooter from '../components/landing/LandingFooter';
 import Wall from '../components/landing/portada/wall';
-import AthleteSections from '../components/landing/portada/athletes';
-import CoachSections from '../components/landing/portada/coaches';
+// Lo de debajo del hero va en su propio trozo: el primer pintado solo carga el hero.
+const AthleteSections = lazy(() => import('../components/landing/portada/athletes'));
+const CoachSections = lazy(() => import('../components/landing/portada/coaches'));
 import { Reveal } from '../components/landing/portada/reveal';
 import { useAudience, type Audience } from '../components/landing/portada/audience';
 import { SIGN_UP } from '../components/landing/routes';
 import { useAuthLinkState } from '../components/landing/authOverlay';
 import { isAndroidApp } from '../lib/android/app';
 import { useResolvedColorMode } from '../utils/colorMode';
+import { usePageTitle } from '../hooks/usePageTitle';
+import copyJson from '../components/landing/portada/copy.json';
 import '../components/landing/landing.css';
 import '../components/landing/portada/portada.css';
 
-const COPY = {
-  athlete: {
-    title: ['Deja de adivinar.', 'Empieza a progresar.'],
-    lede: 'Tus series, tus comidas y tu peso en la misma app, para ver de un vistazo si vas hacia tu objetivo. Gratis, en español y también sin conexión.',
-    primary: 'Crear mi cuenta gratis',
-    secondary: { label: 'Probar la demo', href: '/demo' },
-    foot: 'Una semana de ejemplo de una atleta',
-    close: ['Lo que apuntas hoy,', 'lo notas en un mes.'],
-    closeText:
-      'Crea tu cuenta gratis y registra tu primer entreno, o prueba la demo sin registrarte.',
-    closeCta: 'Crear mi cuenta',
-  },
-  coach: {
-    title: ['Deja de perseguir.', 'Empieza a dirigir.'],
-    lede: 'En un panel ves quién ha entrenado, quién lleva días sin apuntar nada y quién espera tu respuesta. Programas, recetas y seguimientos, en el mismo sitio que tus atletas.',
-    primary: 'Probar 14 días gratis',
-    secondary: { label: 'Ver la demo del entrenador', href: '/demo/entrenador' },
-    foot: 'Atletas y avisos de ejemplo',
-    close: ['Menos mensajes.', 'Mejores semanas.'],
-    closeText:
-      'Invita a tus atletas con un enlace y prueba el plan Pro 14 días gratis, sin tarjeta.',
-    closeCta: 'Probar 14 días gratis',
-  },
-} satisfies Record<Audience, unknown>;
+// The words of each landing; scripts/prerender-landing.mjs writes them into the static HTML too.
+const COPY = copyJson satisfies Record<Audience, unknown>;
+
+const DEFAULT_META = COPY.athlete.meta;
+
+/** Each landing describes itself to search engines and link previews. */
+function useMetaDescription(text: string) {
+  useEffect(() => {
+    const tags = document.querySelectorAll<HTMLMetaElement>(
+      'meta[name="description"], meta[property="og:description"]',
+    );
+    tags.forEach((tag) => tag.setAttribute('content', text));
+    return () => tags.forEach((tag) => tag.setAttribute('content', DEFAULT_META));
+  }, [text]);
+}
 
 // The entry for signed-out visitors everywhere (website, installed app and the Google Play app):
 // two landings in one, for athletes and for coaches, over a wall of cards like the app's. Signing
@@ -45,11 +39,31 @@ const COPY = {
 // plans' prices.
 export default function LandingPage() {
   const [androidApp] = useState(isAndroidApp);
-  const [audience, setAudience] = useAudience(!androidApp);
+  const audience = useAudience(!androidApp);
   const [shown, setShown] = useState(audience);
   const [leaving, setLeaving] = useState(false);
+  const [wallPaused, setWallPaused] = useState(false);
+  // The wall is decoration: it mounts once the headline has painted, off the first render's work.
+  const [wallReady, setWallReady] = useState(false);
+  useEffect(() => {
+    const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1));
+    const cancel = window.cancelIdleCallback ?? window.clearTimeout;
+    const id = idle(() => setWallReady(true));
+    return () => cancel(id);
+  }, []);
   const dark = useResolvedColorMode() === 'dark';
   const authState = useAuthLinkState();
+  // On phones the header keeps only the way in; once the headline is gone, the sign-up waits at
+  // the bottom.
+  const heroRef = useRef<HTMLElement>(null);
+  const [heroGone, setHeroGone] = useState(false);
+  useEffect(() => {
+    const el = heroRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(([e]) => setHeroGone(!e.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   // Switching fades the page out, swaps it and brings it back from the top.
   useEffect(() => {
@@ -67,13 +81,23 @@ export default function LandingPage() {
     return () => window.clearTimeout(t);
   }, [audience, shown]);
 
+  usePageTitle(COPY[shown].pageTitle);
+  useMetaDescription(COPY[shown].meta);
+
   const copy = COPY[shown];
   return (
     <div className="landing portada">
-      <LandingNav audience={audience} onAudience={setAudience} showCoaches={!androidApp} />
+      <LandingNav audience={audience} showCoaches={!androidApp} />
+      <p className="sr-only" role="status">
+        {shown === audience
+          ? shown === 'coach'
+            ? 'Portada para entrenadores'
+            : 'Portada para atletas'
+          : ''}
+      </p>
       <main className={`p-modo${leaving ? ' is-leaving' : ''}`}>
-        <section className="p-wall" aria-labelledby="p-title">
-          <Wall audience={shown} />
+        <section ref={heroRef} className="p-wall" aria-labelledby="p-title">
+          {wallReady && <Wall audience={shown} paused={wallPaused} />}
           <div className="p-hero">
             <h1 id="p-title" className="p-display">
               {copy.title[0]} <em>{copy.title[1]}</em>
@@ -87,11 +111,26 @@ export default function LandingPage() {
                 {copy.secondary.label}
               </a>
             </div>
+            {copy.note.length > 0 && (
+              <ul className="p-trust" aria-label="Lo que conviene saber">
+                {copy.note.map((n) => (
+                  <li key={n}>
+                    <a href="#precios">{n}</a>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
           <p className="p-hero__foot">{copy.foot}</p>
+          <button type="button" className="p-wall__pause" onClick={() => setWallPaused((p) => !p)}>
+            {wallPaused ? 'Mover el fondo' : 'Parar el fondo'}
+          </button>
         </section>
 
-        {shown === 'coach' ? <CoachSections dark={dark} /> : <AthleteSections />}
+        <Suspense fallback={null}>
+          {shown === 'coach' ? <CoachSections dark={dark} /> : <AthleteSections />}
+          <HashOnLoad />
+        </Suspense>
 
         <section className="p-cierre" aria-labelledby="p-close-title">
           <div>
@@ -110,13 +149,32 @@ export default function LandingPage() {
                 {copy.closeCta}
               </Link>
               <a href={copy.secondary.href} className="p-btn p-btn--lg">
-                Probar la demo
+                {copy.secondary.label}
               </a>
             </Reveal>
           </div>
         </section>
       </main>
+      <div className={`p-stick${heroGone ? ' is-on' : ''}`} aria-hidden={!heroGone}>
+        <Link
+          to={SIGN_UP}
+          state={authState}
+          className="p-btn p-btn--ink p-btn--lg"
+          tabIndex={heroGone ? undefined : -1}
+        >
+          {copy.primary}
+        </Link>
+      </div>
       <LandingFooter />
     </div>
   );
+}
+
+/** Si se entra con un ancla (/entrenadores#precios), la sección llega en diferido: se baja a ella al montarse. */
+function HashOnLoad() {
+  useEffect(() => {
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    if (id) document.getElementById(id)?.scrollIntoView();
+  }, []);
+  return null;
 }

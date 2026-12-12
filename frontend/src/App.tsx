@@ -49,6 +49,7 @@ const LegalPage = lazyWithRetry(() => import('./pages/LegalPage'));
 const AdminPlansPage = lazyWithRetry(() => import('./pages/AdminPlansPage'));
 const CoachCheckinPage = lazyWithRetry(() => import('./pages/CoachCheckinPage'));
 const InvitationPage = lazyWithRetry(() => import('./pages/InvitationPage'));
+import { PRERENDERED } from './utils/prerendered';
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
 import { DEMO } from './demo/mode';
@@ -87,6 +88,7 @@ function SignedOutRoutes({ legalRoutes }: { legalRoutes: React.ReactNode }) {
     <ErrorBoundary>
       <Routes location={background ?? location}>
         <Route path="/" element={<LandingPage />} />
+        <Route path="/entrenadores" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/registro" element={<LoginPage />} />
         <Route path="/invitacion/:token" element={<RememberInvitation />} />
@@ -443,7 +445,10 @@ export default function App() {
   }
 
   if (!googleClientId) {
-    return null;
+    // Until the config arrives, the prerendered landing (if this page has one) stays on screen.
+    return PRERENDERED ? (
+      <div style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: PRERENDERED }} />
+    ) : null;
   }
 
   return (

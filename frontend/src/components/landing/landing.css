@@ -113,6 +113,9 @@
   transform: scale(var(--live-scale, 1));
   transform-origin: 0 0;
 }
+.landing-live__frame.is-loading {
+  opacity: 0;
+}
 .landing-live-wrap {
   margin: 0;
   display: flex;

@@ -1,25 +1,22 @@
-import { useSearchParams } from 'react-router-dom';
+import { useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 
-/** Who the landing is talking to: the athlete (default) or the coach (`?para=entrenadores`). */
+/** Who the landing is talking to: the athlete (`/`) or the coach (`/entrenadores`). */
 export type Audience = 'athlete' | 'coach';
 
-const PARAM = 'para';
-const COACH_VALUE = 'entrenadores';
+const COACH_PATH = '/entrenadores';
+export const audiencePath = (audience: Audience) => (audience === 'coach' ? COACH_PATH : '/');
 
-/** The audience lives in the address, so the coaches' landing can be shared as a link. */
-export function useAudience(coachesAllowed: boolean) {
-  const [params, setParams] = useSearchParams();
-  const audience: Audience =
-    coachesAllowed && params.get(PARAM) === COACH_VALUE ? 'coach' : 'athlete';
-  const setAudience = (next: Audience) =>
-    setParams(
-      (current) => {
-        const copy = new URLSearchParams(current);
-        if (next === 'coach') copy.set(PARAM, COACH_VALUE);
-        else copy.delete(PARAM);
-        return copy;
-      },
-      { replace: true },
-    );
-  return [audience, setAudience] as const;
+/**
+ * The audience lives in the address, so each landing has its own page to share and to index.
+ * Old links with `?para=entrenadores` move to /entrenadores.
+ */
+export function useAudience(coachesAllowed: boolean): Audience {
+  const { pathname, search, hash } = useLocation();
+  const navigate = useNavigate();
+  const legacy = new URLSearchParams(search).get('para') === 'entrenadores';
+  useEffect(() => {
+    if (legacy && coachesAllowed) navigate({ pathname: COACH_PATH, hash }, { replace: true });
+  }, [legacy, coachesAllowed, navigate, hash]);
+  return coachesAllowed && (pathname === COACH_PATH || legacy) ? 'coach' : 'athlete';
 }

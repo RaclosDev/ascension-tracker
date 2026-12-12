@@ -2,14 +2,13 @@ import { useEffect, useRef, type MouseEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import SiteHeader from './SiteHeader';
 import { SIGN_IN, SIGN_UP } from './routes';
-import type { Audience } from './portada/audience';
+import { audiencePath, type Audience } from './portada/audience';
 import { useAuthLinkState } from './authOverlay';
 import { useAuth } from '../../context/AuthContext';
 import { PASSKEY_TRIED_STATE, quickPasskeyWanted } from '../../utils/passkeyDevice';
 
 type Props = {
   audience?: Audience;
-  onAudience?: (next: Audience) => void;
   /** Off inside the Google Play app: the coaches' landing shows the plans' prices. */
   showCoaches?: boolean;
 };
@@ -21,11 +20,7 @@ const AUDIENCES: { id: Audience; label: string }[] = [
 
 // Brand on the left, who the landing talks to in the middle (athletes or coaches) and the way in
 // on the right. The access opens on top of the landing.
-export default function LandingNav({
-  audience = 'athlete',
-  onAudience,
-  showCoaches = true,
-}: Props) {
+export default function LandingNav({ audience = 'athlete', showCoaches = true }: Props) {
   const navigate = useNavigate();
   const { login } = useAuth();
   const authState = useAuthLinkState();
@@ -63,25 +58,29 @@ export default function LandingNav({
   return (
     <SiteHeader>
       {showCoaches && (
-        <div className="p-seg" role="group" aria-label="Para quién">
+        <nav className="p-seg" aria-label="Para quién">
           {AUDIENCES.map((a) => (
-            <button
+            <Link
               key={a.id}
-              type="button"
-              aria-pressed={audience === a.id}
-              onClick={() => onAudience?.(a.id)}
+              to={audiencePath(a.id)}
+              aria-current={audience === a.id ? 'page' : undefined}
             >
               {a.label}
-            </button>
+            </Link>
           ))}
-        </div>
+        </nav>
       )}
       <div className="p-nav__end">
+        {audience === 'coach' && (
+          <a href="#precios" className="p-nav__link">
+            Precios
+          </a>
+        )}
         <Link to={SIGN_IN} state={authState} className="p-btn" onClick={passkeyOnTap}>
           Iniciar sesión
         </Link>
         <Link to={SIGN_UP} state={authState} className="p-btn p-btn--ink">
-          {audience === 'coach' ? 'Probar 14 días' : 'Crear mi cuenta'}
+          {audience === 'coach' ? 'Probar 14 días gratis' : 'Crear cuenta gratis'}
         </Link>
       </div>
     </SiteHeader>

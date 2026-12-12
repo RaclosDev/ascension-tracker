@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import LandingNav from './LandingNav';
@@ -101,20 +101,25 @@ describe('«Iniciar sesión» on the landing', () => {
     expect(seen?.pathname).toBe('/login');
   });
 
-  it('switches between the athletes and the coaches', () => {
-    const onAudience = vi.fn();
+  it('links the athletes and the coaches landings', () => {
     render(
       <MemoryRouter>
-        <LandingNav audience="athlete" onAudience={onAudience} />
+        <LandingNav audience="athlete" />
       </MemoryRouter>,
     );
-    expect(screen.getByRole('button', { name: 'Atletas' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('link', { name: 'Crear mi cuenta' })).toHaveAttribute(
+    const who = screen.getByRole('navigation', { name: 'Para quién' });
+    expect(within(who).getByRole('link', { name: 'Atletas' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(within(who).getByRole('link', { name: 'Entrenadores' })).toHaveAttribute(
+      'href',
+      '/entrenadores',
+    );
+    expect(screen.getByRole('link', { name: 'Crear cuenta gratis' })).toHaveAttribute(
       'href',
       '/registro',
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Entrenadores' }));
-    expect(onAudience).toHaveBeenCalledWith('coach');
   });
 
   it('offers the trial to coaches', () => {
@@ -123,7 +128,7 @@ describe('«Iniciar sesión» on the landing', () => {
         <LandingNav audience="coach" />
       </MemoryRouter>,
     );
-    expect(screen.getByRole('link', { name: 'Probar 14 días' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Probar 14 días gratis' })).toHaveAttribute(
       'href',
       '/registro',
     );
@@ -135,7 +140,7 @@ describe('«Iniciar sesión» on the landing', () => {
         <LandingNav showCoaches={false} />
       </MemoryRouter>,
     );
-    expect(screen.queryByRole('button', { name: 'Entrenadores' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Entrenadores' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Iniciar sesión' })).toBeInTheDocument();
   });
 });
