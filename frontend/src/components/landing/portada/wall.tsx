@@ -82,7 +82,7 @@ const ATHLETE: Card[][] = [
     stat('Total del día', '1.301', '/ 2.300', 'Quedan 999 kcal', { bar: 57 }),
     stat('Comida', '724', 'kcal', '61 g de proteína'),
     stat('Proteínas', '84', '/ 165 g', 'Te faltan 81 g', { bar: 51 }),
-    stat('Foto al plato', '642', 'kcal', 'Pollo con arroz · revisado'),
+    stat('Foto al plato', '642', 'kcal', 'Pollo con arroz'),
     stat('Hidratos', '183', '/ 250 g', 'Te faltan 67 g', { bar: 73 }),
     stat('Código de barras', '142', 'kcal', 'Yogur griego natural'),
   ],
@@ -94,7 +94,7 @@ const ATHLETE: Card[][] = [
       pill: { text: 'Respondido', tone: 'ok' },
     }),
     stat('Sin conexión', '5', 'series', 'Se guardan y se envían al volver'),
-    stat('Copia de seguridad', 'JSON', undefined, 'Tus datos, cuando quieras'),
+    stat('Proteína', '128', '/ 150 g', 'Te faltan 22 g', { bar: 85 }),
   ],
 ];
 
@@ -224,7 +224,7 @@ function WallCard({ card }: { card: Card }): ReactNode {
 
 const SPEEDS = ['90s', '72s', '105s', '63s'];
 
-export default function Wall({ audience, paused }: { audience: Audience; paused: boolean }) {
+export default function Wall({ audience }: { audience: Audience }) {
   const rows = audience === 'coach' ? COACH : ATHLETE;
   const [offscreen, setOffscreen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -237,12 +237,7 @@ export default function Wall({ audience, paused }: { audience: Audience; paused:
     return () => io.disconnect();
   }, []);
   return (
-    <div
-      ref={box}
-      className="p-rows"
-      data-paused={paused || offscreen ? '' : undefined}
-      aria-hidden="true"
-    >
+    <div ref={box} className="p-rows" data-paused={offscreen ? '' : undefined} aria-hidden="true">
       {rows.map((row, r) => (
         <div
           key={`${audience}-${r}`}

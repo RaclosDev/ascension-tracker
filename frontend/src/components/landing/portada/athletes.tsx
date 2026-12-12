@@ -161,9 +161,7 @@ function ExerciseShowcase() {
           ))}
           <div className="p-ex__add">+ Añadir serie</div>
         </article>
-        <p className="p-ejemplo">
-          Entreno de ejemplo de la demo · 1RM estimado de banca con este 82,5 × 8: unos 104 kg
-        </p>
+        <p className="p-ejemplo">Entreno de ejemplo de la demo</p>
       </Reveal>
     </section>
   );
@@ -194,7 +192,7 @@ function TryDemo() {
         >
           {wide ? (
             <a href="/demo" className="p-textlink">
-              O ábrela a pantalla completa
+              Abrirla a pantalla completa
             </a>
           ) : (
             <a href="/demo" className="p-btn p-btn--lg">
@@ -302,8 +300,8 @@ function WeightShowcase() {
         <em>La semana no miente.</em>
       </Reveal>
       <Reveal as="p" className="p-lead" delay={140}>
-        Pésate cuando te venga bien, mejor al levantarte, y olvídate del número suelto: la app saca
-        tu media semanal y te dice a qué ritmo vas y cuándo llegas.
+        Olvídate del número suelto: la app saca tu media semanal y te dice a qué ritmo vas y cuándo
+        llegas.
       </Reveal>
       <div className="p-weight">
         <Reveal className="p-card p-chart" threshold={0.35}>
@@ -494,7 +492,7 @@ function ThreeGestures() {
               <li>
                 <span>Foto al plato</span>
                 <b>Pollo con arroz</b>
-                <em>642 kcal · revisado</em>
+                <em>642 kcal</em>
               </li>
               <li>
                 <span>Código de barras</span>
@@ -552,71 +550,12 @@ function ThreeGestures() {
   );
 }
 
-// What a sceptic asks before moving over: every line is something the app does today.
-const FACTS: [string, string][] = [
-  ['Sin anuncios', 'No vendemos tus datos ni los usamos para publicidad.'],
-  [
-    'Código abierto',
-    'El código está publicado en GitHub. Si el proyecto se parase, tu copia y el código siguen siendo tuyos.',
-  ],
-  ['¿De qué vive?', 'Los entrenadores tienen planes de pago. La app del atleta es gratis.'],
-  [
-    'Te los llevas',
-    'Descargas una copia de todo y la restauras cuando quieras, o borras tu cuenta con todos tus datos.',
-  ],
-  [
-    '¿Vienes de Hevy?',
-    'Si entrenabas con Hevy, otra app de entreno, te traes tus sesiones y no empiezas de cero.',
-  ],
-  [
-    'Sin cobertura',
-    'El entreno en curso se guarda en el móvil y se sube cuando vuelve la conexión.',
-  ],
-  ['La foto, revisada', 'La app estima el plato y tú lo corriges antes de guardar.'],
-  [
-    'Con tu entrenador',
-    'Si tienes uno, le compartes solo lo que elijas: entrenos, comidas, peso o pasos.',
-  ],
-];
-
-function YourData() {
-  return (
-    <section id="sin-trampa" className="p-sec p-wrap" aria-labelledby="p-data-title">
-      <Reveal as="p" className="p-eyebrow">
-        Sin trampa
-      </Reveal>
-      <Reveal as="h2" id="p-data-title" className="p-display p-h2" delay={80}>
-        Tus datos son tuyos.
-        <br />
-        <em>Y te los llevas.</em>
-      </Reveal>
-      <Reveal as="ul" className="p-facts" delay={140}>
-        {FACTS.map(([title, text]) => (
-          <li key={title}>
-            <h3>{title}</h3>
-            <p>{text}</p>
-          </li>
-        ))}
-      </Reveal>
-      <div className="p-cta p-cta--start">
-        <a href="https://github.com/RaclosDev/ascension-tracker" className="p-btn p-btn--lg">
-          Ver el código en GitHub
-        </a>
-        <a href="/privacidad" className="p-btn p-btn--lg">
-          Leer la privacidad
-        </a>
-      </div>
-    </section>
-  );
-}
-
 export default function AthleteSections() {
   return (
     <>
       <ThreeGestures />
       <ExerciseShowcase />
       <WeightShowcase />
-      <YourData />
       <TryDemo />
     </>
   );

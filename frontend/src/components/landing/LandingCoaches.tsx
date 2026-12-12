@@ -51,13 +51,12 @@ export default function LandingCoaches() {
         </Reveal>
       )}
       <p className="p-plans-note">
-        Prueba el plan Pro 14 días gratis, sin tarjeta. Al acabar pasas al plan Gratis: tus atletas
-        y sus datos siguen ahí, pero no puedes invitar a más hasta elegir plan.
+        14 días de Pro gratis, sin tarjeta. Al acabar sigues en el plan Gratis sin perder a ningún
+        atleta.
         {plans.length > 0 && freeMonths > 0 && (
           <span>
             {' '}
-            Pagando el año entero,{' '}
-            {freeMonths === 1 ? 'un mes gratis' : `${freeMonths} meses gratis`}.
+            Pagando el año, {freeMonths === 1 ? 'un mes gratis' : `${freeMonths} meses gratis`}.
           </span>
         )}
       </p>

@@ -42,7 +42,6 @@ export default function LandingPage() {
   const audience = useAudience(!androidApp);
   const [shown, setShown] = useState(audience);
   const [leaving, setLeaving] = useState(false);
-  const [wallPaused, setWallPaused] = useState(false);
   // The wall is decoration: it mounts once the headline has painted, off the first render's work.
   const [wallReady, setWallReady] = useState(false);
   useEffect(() => {
@@ -97,7 +96,7 @@ export default function LandingPage() {
       </p>
       <main className={`p-modo${leaving ? ' is-leaving' : ''}`}>
         <section ref={heroRef} className="p-wall" aria-labelledby="p-title">
-          {wallReady && <Wall audience={shown} paused={wallPaused} />}
+          {wallReady && <Wall audience={shown} />}
           <div className="p-hero">
             <h1 id="p-title" className="p-display">
               {copy.title[0]} <em>{copy.title[1]}</em>
@@ -122,9 +121,6 @@ export default function LandingPage() {
             )}
           </div>
           <p className="p-hero__foot">{copy.foot}</p>
-          <button type="button" className="p-wall__pause" onClick={() => setWallPaused((p) => !p)}>
-            {wallPaused ? 'Mover el fondo' : 'Parar el fondo'}
-          </button>
         </section>
 
         <Suspense fallback={null}>

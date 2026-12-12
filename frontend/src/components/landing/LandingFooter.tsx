@@ -26,7 +26,6 @@ export default function LandingFooter() {
           <a href="/entrenadores">Para entrenadores</a>
           <a href="/privacidad">Privacidad</a>
           <a href="/terminos">Términos</a>
-          <a href="https://github.com/RaclosDev/ascension-tracker">Ver el código en GitHub</a>
         </nav>
       </div>
       <p className="p-gigante" aria-hidden="true">

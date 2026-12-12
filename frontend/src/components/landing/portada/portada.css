@@ -298,23 +298,6 @@ html[data-mode='dark'] .portada {
 .p-rows[data-paused] .p-row {
   animation-play-state: running, paused;
 }
-.p-wall__pause {
-  position: absolute;
-  right: max(24px, (100% - 1240px) / 2);
-  bottom: 18px;
-  min-height: 44px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--p-muted);
-  font: 500 0.82rem var(--p-text);
-  cursor: pointer;
-}
-.p-wall__pause:hover {
-  color: var(--p-ink);
-  background: var(--p-fill);
-}
 .p-hero {
   position: relative;
   max-width: 980px;
@@ -1660,37 +1643,6 @@ html[data-mode='dark'] .portada {
 }
 
 /* Sin trampa: lo que conviene saber antes de cambiarse */
-.p-facts {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 0;
-  margin: 48px 0 0;
-  padding: 0;
-  border-top: 1px solid var(--p-ink);
-  list-style: none;
-}
-.p-facts li {
-  padding: 22px 24px 26px 0;
-  border-bottom: 1px solid var(--p-rule);
-}
-.p-facts h3 {
-  font-family: var(--p-display);
-  font-size: 1.45rem;
-  font-weight: 400;
-  line-height: 1.05;
-  text-transform: uppercase;
-}
-.p-facts li:nth-child(n + 5) h3 {
-  font-size: 1.15rem;
-}
-.p-facts li:nth-child(n + 5) p {
-  font-size: 0.92rem;
-}
-.p-facts p {
-  max-width: 30ch;
-  margin-top: 8px !important;
-  color: var(--p-soft);
-}
 
 /* ---- Cierre y pie ---- */
 .p-cierre {
@@ -1873,9 +1825,6 @@ html[data-mode='dark'] .portada {
     grid-template-columns: 1fr;
   }
   .p-plans,
-  .p-facts {
-    grid-template-columns: repeat(2, 1fr);
-  }
   .p-cierre > div {
     grid-template-columns: 1fr;
   }
@@ -1979,10 +1928,6 @@ html[data-mode='dark'] .portada {
   .p-pie {
     padding-bottom: 88px;
   }
-  .p-wall__pause {
-    right: 8px;
-    bottom: 0;
-  }
   .p-hero__foot {
     bottom: 10px;
   }
@@ -2026,9 +1971,6 @@ html[data-mode='dark'] .portada {
   }
 }
 @media (max-width: 480px) {
-  .p-facts {
-    grid-template-columns: 1fr;
-  }
   .p-plans li {
     padding: 18px 16px;
   }
@@ -2051,9 +1993,6 @@ html[data-mode='dark'] .portada {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .p-wall__pause {
-    display: none;
-  }
   .p-row,
   .p-hero h1 {
     animation: none;

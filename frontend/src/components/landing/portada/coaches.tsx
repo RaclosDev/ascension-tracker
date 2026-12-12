@@ -324,9 +324,7 @@ function TheirApp() {
             ))}
           </ol>
         </Reveal>
-        <p className="p-ejemplo p-ejemplo--start">
-          Programa «Fuerza · base» de la demo del entrenador, para otro de sus atletas
-        </p>
+        <p className="p-ejemplo p-ejemplo--start">Programa de ejemplo de la demo</p>
         <Reveal className="p-cta p-cta--start" delay={200}>
           <a href="/demo" className="p-btn p-btn--lg">
             Ver la demo del atleta

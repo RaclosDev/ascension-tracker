@@ -25,8 +25,8 @@ describe('Landing para entrenadores', () => {
     expect(
       plans.getByText((_, el) => el?.tagName === 'P' && el.textContent === 'Hasta 50 atletas'),
     ).toBeInTheDocument();
-    expect(screen.getByText(/Pagando el año entero,\s+2 meses gratis\./)).toBeInTheDocument();
-    expect(screen.getByText(/14 días gratis, sin tarjeta/)).toBeInTheDocument();
+    expect(screen.getByText(/Pagando el año,\s+2 meses gratis\./)).toBeInTheDocument();
+    expect(screen.getByText(/14 días de Pro gratis, sin tarjeta/)).toBeInTheDocument();
     expect(screen.getByText(/Tus atletas usan\s+la app gratis: solo pagas tú/)).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { name: '¿Más de 50 atletas o un plan a medida?' }),
