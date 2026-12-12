@@ -35,7 +35,7 @@
   --p-fat: color-mix(in srgb, var(--p-accent) 34%, var(--p-sheet));
   --p-lift: 0 1px 2px rgb(29 29 31 / 0.04), 0 18px 40px -26px rgb(29 29 31 / 0.35);
   --p-display: 'Anton', 'Anton Fallback', sans-serif;
-  --p-head: 76px;
+  --p-head: 72px;
   --p-text: 'Inter', system-ui, sans-serif;
   --p-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --p-snap: cubic-bezier(0.32, 0.72, 0, 1);
@@ -48,7 +48,7 @@
   --fam-accent: var(--p-accent);
   --fam-rule: var(--p-rule);
   --fam-display: var(--p-display);
-  --fam-content: 1240px;
+  --fam-content: 1120px;
   --fam-gutter: clamp(20px, 4vw, 40px);
   --fam-ease: var(--p-ease);
   background: var(--p-bg) !important;
@@ -102,7 +102,7 @@ html[data-mode='dark'] .portada {
   line-height: 0.98;
 }
 .p-wrap {
-  width: min(1240px, 100% - 64px);
+  width: min(1120px, 100% - 64px);
   margin-inline: auto;
 }
 
@@ -158,42 +158,16 @@ html[data-mode='dark'] .portada {
   font-size: 1.1rem;
 }
 
-/* ---- Cabecera: marca, interruptor en medio y acceso ---- */
-.portada .fam-header {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  min-height: 76px;
-}
+/* ---- Cabecera: la de LoopDeck y PorrApp (marca; secciones, demo y «Entrar») ---- */
 .portada .fam-header::before {
   background: color-mix(in srgb, var(--p-bg) 88%, transparent);
   backdrop-filter: saturate(1.6) blur(14px);
   box-shadow: 0 1px 0 var(--p-rule);
 }
-.portada .fam-brand {
-  justify-self: start;
-  font-family: var(--p-display);
-  font-size: 1.7rem;
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
-  text-decoration: none;
-  color: var(--p-ink);
-}
-.portada .fam-brand span::after {
-  content: '.';
-  color: var(--p-accent);
-}
-.portada .fam-header__end {
-  display: contents;
-}
-.p-nav__end {
-  display: flex;
-  gap: 12px;
-  justify-self: end;
-}
-
-/* Interruptor con el aspecto de las pestañas de la app */
+/* Interruptor con el aspecto de las pestañas de la app, encima del titular */
 .p-seg {
   display: inline-flex;
+  margin-bottom: 28px;
   gap: 2px;
   padding: 4px;
   border-radius: 12px;
@@ -243,10 +217,10 @@ html[data-mode='dark'] .portada {
   position: relative;
   display: grid;
   place-items: center;
-  /* La portada llena la pantalla bajo la cabecera; la flecha de abajo dice que sigue. */
+  /* La portada llena la pantalla bajo la cabecera, con el mismo muro que LoopDeck y PorrApp. */
   box-sizing: border-box;
-  min-height: calc(100svh - var(--p-head));
-  padding: 96px 24px 190px;
+  min-height: max(640px, calc(100svh - var(--p-head)));
+  padding: 48px 24px 72px;
   overflow: hidden;
   text-align: center;
 }
@@ -256,23 +230,28 @@ html[data-mode='dark'] .portada {
   z-index: 0;
   display: flex;
   flex-direction: column;
-  justify-content: flex-start;
-  padding-block: 28px 0;
+  justify-content: center;
   gap: 18px;
   contain: layout paint;
-  mask-image: linear-gradient(to bottom, transparent, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 8%, #000 86%, transparent);
 }
 .p-rows::after {
   content: '';
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(
-      ellipse 880px 340px at 50% 50%,
-      color-mix(in srgb, var(--p-bg) 96%, transparent) 66%,
-      transparent 100%
-    ),
-    color-mix(in srgb, var(--p-bg) 30%, transparent);
+  background: color-mix(in srgb, var(--p-bg) 50%, transparent);
+}
+/* Halo detrás del texto: una mancha del color de la pared, desenfocada. Sin degradado radial, que
+   en pantalla se ve a escalones (anillos); el desenfoque cae liso y se ciñe al texto. */
+.p-hero::before {
+  content: '';
+  position: absolute;
+  inset: -8px -40px;
+  z-index: -1;
+  border-radius: 50%;
+  background: var(--p-bg);
+  filter: blur(44px);
+  pointer-events: none;
 }
 .p-row {
   display: flex;
@@ -379,10 +358,11 @@ html[data-mode='dark'] .portada {
   background: var(--p-accent);
 }
 .p-down {
-  position: absolute;
-  z-index: 2;
-  left: 50%;
-  bottom: 24px;
+  /* Siempre en la misma esquina, como en LoopDeck y PorrApp: no salta al usarla. */
+  position: fixed;
+  z-index: 31;
+  right: 24px;
+  bottom: calc(24px + env(safe-area-inset-bottom));
   display: grid;
   place-items: center;
   width: 44px;
@@ -390,12 +370,12 @@ html[data-mode='dark'] .portada {
   padding: 0;
   border: 1px solid var(--p-rule);
   border-radius: 50%;
-  background: color-mix(in srgb, var(--p-bg) 70%, transparent);
+  background: color-mix(in srgb, var(--p-bg) 88%, transparent);
+  backdrop-filter: blur(10px);
   color: var(--p-muted);
-  transform: translateX(-50%);
   cursor: pointer;
-  transition-property: color, border-color;
-  transition-duration: 150ms;
+  transition-property: color, border-color, bottom;
+  transition-duration: 150ms, 150ms, 320ms;
 }
 .p-down:hover {
   color: var(--p-ink);
@@ -403,18 +383,6 @@ html[data-mode='dark'] .portada {
 }
 .p-down.is-up svg {
   transform: rotate(180deg);
-}
-.p-down--fixed {
-  position: fixed;
-  z-index: 31;
-  left: auto;
-  right: 24px;
-  transform: none;
-  bottom: calc(24px + env(safe-area-inset-bottom));
-  background: color-mix(in srgb, var(--p-bg) 88%, transparent);
-  backdrop-filter: blur(10px);
-  transition-property: color, border-color, bottom;
-  transition-duration: 150ms, 150ms, 320ms;
 }
 .p-down svg {
   width: 16px;
@@ -425,7 +393,7 @@ html[data-mode='dark'] .portada {
   position: absolute;
   z-index: 1;
   left: 50%;
-  bottom: 80px;
+  bottom: 20px;
   width: max-content;
   transform: translateX(-50%);
   padding: 4px 10px;
@@ -441,7 +409,7 @@ html[data-mode='dark'] .portada {
   flex-direction: column;
   gap: 6px;
   width: 250px;
-  min-height: 118px;
+  min-height: 140px;
   padding: 14px 16px;
   border: 1px solid var(--p-line);
   border-radius: 20px;
@@ -1382,18 +1350,6 @@ html[data-mode='dark'] .portada {
   color: var(--p-soft);
   font-variant-numeric: tabular-nums;
 }
-.p-nav__link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 8px;
-  color: var(--p-soft);
-  font-weight: 600;
-  text-decoration: none;
-}
-.p-nav__link:hover {
-  color: var(--p-ink);
-}
 .p-cal-head,
 .p-cal {
   display: grid;
@@ -1881,30 +1837,18 @@ html[data-mode='dark'] .portada {
   }
 }
 @media (max-width: 760px) {
-  .portada {
-    --p-head: 130px;
-  }
-  .p-down--fixed {
+  .p-down {
     right: 16px;
   }
-  .p-down--fixed.is-raised {
+  .p-down.is-raised {
     bottom: calc(88px + env(safe-area-inset-bottom));
   }
   .p-wrap {
-    width: min(1240px, 100% - 40px);
-  }
-  .portada .fam-header {
-    grid-template-columns: 1fr auto;
-    row-gap: 10px;
-  }
-  .portada .p-seg {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    justify-self: center;
+    width: min(1120px, 100% - 40px);
   }
   /* En el móvil, la cabecera deja el acceso; el registro está en el titular */
   .p-hero h1 {
-    font-size: clamp(2.2rem, 9.6vw, 3.5rem);
+    font-size: clamp(2.4rem, 12vw, 3.2rem);
   }
   .p-lede {
     font-size: 1.02rem;
@@ -1915,19 +1859,14 @@ html[data-mode='dark'] .portada {
   .p-sec {
     padding-top: 96px;
   }
-  /* En el móvil el fondo se queda arriba y abajo, lejos del texto */
+  /* En el móvil, como en LoopDeck y PorrApp: el muro entero pasa por detrás del titular. */
   .p-rows {
-    justify-content: space-between;
-    padding-block: 8px 64px;
+    inset: 0 0 52px;
+    gap: 12px;
+    justify-content: space-evenly;
   }
-  .p-row:nth-child(n + 2) {
-    display: none;
-  }
-  .p-rows {
-    mask-image: linear-gradient(to bottom, #000 70%, transparent);
-  }
-  .p-nav__link {
-    padding: 0 4px;
+  .p-row {
+    gap: 12px;
   }
   .p-try .landing-live-wrap {
     display: none;
@@ -1956,7 +1895,15 @@ html[data-mode='dark'] .portada {
     width: 240px;
   }
   .p-wall {
-    padding-block: 120px 150px;
+    min-height: max(660px, calc(100svh - var(--p-head)));
+    padding: 24px 0 56px;
+  }
+  .p-hero {
+    padding: 0 20px;
+  }
+  .p-hero__foot {
+    bottom: 16px;
+    font-size: 0.72rem;
   }
   .p-trust {
     flex-direction: column;

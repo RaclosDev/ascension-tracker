@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import LandingNav from '../components/landing/LandingNav';
+import LandingNav, { AudienceSwitch } from '../components/landing/LandingNav';
 import LandingFooter from '../components/landing/LandingFooter';
 import Wall from '../components/landing/portada/wall';
 // Lo de debajo del hero va en su propio trozo: el primer pintado solo carga el hero.
@@ -141,7 +141,7 @@ export default function LandingPage() {
   const copy = COPY[shown];
   return (
     <div className="landing portada">
-      <LandingNav audience={audience} showCoaches={!androidApp} />
+      <LandingNav audience={audience} />
       <p className="sr-only" role="status">
         {shown === audience
           ? shown === 'coach'
@@ -153,6 +153,7 @@ export default function LandingPage() {
         <section ref={heroRef} className="p-wall" aria-labelledby="p-title">
           {wallReady && <Wall audience={shown} />}
           <div className="p-hero">
+            {!androidApp && <AudienceSwitch audience={audience} />}
             <h1 id="p-title" className="p-display">
               {copy.title[0]} <em>{copy.title[1]}</em>
             </h1>
@@ -178,7 +179,7 @@ export default function LandingPage() {
           <p className="p-hero__foot">{copy.foot}</p>
           <button
             type="button"
-            className={`p-down${floating ? ' p-down--fixed' : ''}${heroGone ? ' is-raised' : ''}${goesDown ? '' : ' is-up'}`}
+            className={`p-down${heroGone ? ' is-raised' : ''}${goesDown ? '' : ' is-up'}`}
             aria-label={goesDown ? (floating ? 'Siguiente sección' : 'Ver más') : 'Volver arriba'}
             onClick={onArrow}
           >

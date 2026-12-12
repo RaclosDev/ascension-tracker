@@ -2,7 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
-import LandingNav from './LandingNav';
+import LandingNav, { AudienceSwitch } from './LandingNav';
 import { markDeviceHasPasskey, PASSKEY_TRIED_STATE } from '../../utils/passkeyDevice';
 
 const mocks = vi.hoisted(() => ({
@@ -104,7 +104,7 @@ describe('«Entrar» on the landing', () => {
   it('links the athletes and the coaches landings', () => {
     render(
       <MemoryRouter>
-        <LandingNav audience="athlete" />
+        <AudienceSwitch audience="athlete" />
       </MemoryRouter>,
     );
     const who = screen.getByRole('navigation', { name: 'Para quién' });
@@ -128,13 +128,33 @@ describe('«Entrar» on the landing', () => {
     expect(screen.queryByRole('link', { name: /Iniciar sesión|Crear cuenta|Probar/ })).toBeNull();
   });
 
-  it('leaves the coaches out when asked', () => {
-    render(
+  it('lists the sections of each landing in order, then the demo', () => {
+    const { unmount } = render(
       <MemoryRouter>
-        <LandingNav showCoaches={false} />
+        <LandingNav audience="athlete" />
       </MemoryRouter>,
     );
-    expect(screen.queryByRole('link', { name: 'Entrenadores' })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Entrar' })).toBeInTheDocument();
+    const names = () =>
+      within(screen.getByRole('navigation', { name: 'Secciones' }))
+        .getAllByRole('link')
+        .map((link) => [link.textContent, link.getAttribute('href')]);
+    expect(names()).toEqual([
+      ['Cómo funciona', '#como-funciona'],
+      ['Pruébalo', '#pruebalo'],
+      ['Progreso', '#progreso'],
+      ['Demo', '/demo'],
+    ]);
+    unmount();
+    render(
+      <MemoryRouter>
+        <LandingNav audience="coach" />
+      </MemoryRouter>,
+    );
+    expect(names()).toEqual([
+      ['Cómo funciona', '#como-funciona'],
+      ['Revisión', '#revision'],
+      ['Precios', '#precios'],
+      ['Demo', '/demo/entrenador'],
+    ]);
   });
 });

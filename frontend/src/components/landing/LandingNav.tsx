@@ -7,20 +7,48 @@ import { useAuthLinkState } from './authOverlay';
 import { useAuth } from '../../context/AuthContext';
 import { PASSKEY_TRIED_STATE, quickPasskeyWanted } from '../../utils/passkeyDevice';
 
-type Props = {
-  audience?: Audience;
-  /** Off inside the Google Play app: the coaches' landing shows the plans' prices. */
-  showCoaches?: boolean;
-};
-
 const AUDIENCES: { id: Audience; label: string }[] = [
   { id: 'athlete', label: 'Atletas' },
   { id: 'coach', label: 'Entrenadores' },
 ];
 
-// Brand on the left, who the landing talks to in the middle (athletes or coaches) and the one way
-// in on the right. The access opens on top of the landing.
-export default function LandingNav({ audience = 'athlete', showCoaches = true }: Props) {
+// Sections in the order they appear on each landing, then the full demo: the same pattern as
+// LoopDeck and PorrApp.
+const SECTIONS: Record<Audience, { href: string; label: string }[]> = {
+  athlete: [
+    { href: '#como-funciona', label: 'Cómo funciona' },
+    { href: '#pruebalo', label: 'Pruébalo' },
+    { href: '#progreso', label: 'Progreso' },
+    { href: '/demo', label: 'Demo' },
+  ],
+  coach: [
+    { href: '#como-funciona', label: 'Cómo funciona' },
+    { href: '#revision', label: 'Revisión' },
+    { href: '#precios', label: 'Precios' },
+    { href: '/demo/entrenador', label: 'Demo' },
+  ],
+};
+
+/** Who the landing talks to: athletes or coaches. It sits above the headline. */
+export function AudienceSwitch({ audience }: { audience: Audience }) {
+  return (
+    <nav className="p-seg" aria-label="Para quién">
+      {AUDIENCES.map((a) => (
+        <Link
+          key={a.id}
+          to={audiencePath(a.id)}
+          aria-current={audience === a.id ? 'page' : undefined}
+        >
+          {a.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+// The same header as LoopDeck and PorrApp: brand on the left; the sections, the demo and the one
+// way in on the right. The access opens on top of the landing.
+export default function LandingNav({ audience = 'athlete' }: { audience?: Audience }) {
   const navigate = useNavigate();
   const { login } = useAuth();
   const authState = useAuthLinkState();
@@ -57,30 +85,17 @@ export default function LandingNav({ audience = 'athlete', showCoaches = true }:
 
   return (
     <SiteHeader>
-      {showCoaches && (
-        <nav className="p-seg" aria-label="Para quién">
-          {AUDIENCES.map((a) => (
-            <Link
-              key={a.id}
-              to={audiencePath(a.id)}
-              aria-current={audience === a.id ? 'page' : undefined}
-            >
-              {a.label}
-            </Link>
-          ))}
-        </nav>
-      )}
-      <div className="p-nav__end">
-        {audience === 'coach' && (
-          <a href="#precios" className="p-nav__link">
-            Precios
+      <nav className="fam-nav" aria-label="Secciones">
+        {SECTIONS[audience].map((section) => (
+          <a key={section.href} className="fam-navlink" href={section.href}>
+            {section.label}
           </a>
-        )}
-        {/* One way in: signing in and signing up are the same door. */}
-        <Link to={SIGN_IN} state={authState} className="p-btn p-btn--ink" onClick={passkeyOnTap}>
-          Entrar
-        </Link>
-      </div>
+        ))}
+      </nav>
+      {/* One way in: signing in and signing up are the same door. */}
+      <Link to={SIGN_IN} state={authState} className="p-btn p-btn--ink" onClick={passkeyOnTap}>
+        Entrar
+      </Link>
     </SiteHeader>
   );
 }

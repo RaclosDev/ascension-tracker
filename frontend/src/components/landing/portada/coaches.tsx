@@ -151,7 +151,7 @@ function Column({
 function WeekPanel() {
   const [ref, inView] = useInView<HTMLDivElement>(0.3);
   return (
-    <section className="p-sec p-wrap" aria-labelledby="p-week-title">
+    <section id="como-funciona" className="p-sec p-wrap" aria-labelledby="p-week-title">
       <Reveal as="p" className="p-eyebrow">
         El lunes por la mañana
       </Reveal>
@@ -212,7 +212,7 @@ const BOARD = [
 function WeeklyReview() {
   const [ref, inView] = useInView<HTMLDivElement>(0.3);
   return (
-    <section className="p-sec p-wrap" aria-labelledby="p-review-title">
+    <section id="revision" className="p-sec p-wrap" aria-labelledby="p-review-title">
       <Reveal as="p" className="p-eyebrow">
         Revisión de la semana
       </Reveal>
