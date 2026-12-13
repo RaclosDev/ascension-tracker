@@ -6742,7 +6742,7 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
     .main-content
     :is(
       .activity-calendar-weekday,
-      .activity-calendar-months h5,
+      .activity-calendar-month,
       .activity-calendar-day,
       .activity-calendar-legend,
       .tv-day-name,
@@ -6878,22 +6878,54 @@ html[data-skin='mac'][data-mode='light']
       .day-nav-btn,
       .info-tip-btn,
       .passkey-strip button,
-      .segmented-sm .segmented-option,
-      .wk-days button
+      .segmented-option,
+      .wk-days button,
+      .hv-chip,
+      .rate-trigger,
+      .reveal-link,
+      .wk-mini-head > button
     ) {
     position: relative;
   }
-  html[data-skin='mac']
-    .main-content
-    :is(.btn-sm, .day-nav-btn, .passkey-strip button, .wk-days button)::after {
+  /* Segmentos de 38-40 px dentro de su carril de 3 px: el toque llega a los 44 sin pisar al vecino. */
+  html[data-skin='mac'] .main-content .segmented:not(.segmented-sm) .segmented-option::after {
+    content: '';
+    position: absolute;
+    inset: -3px 0;
+  }
+  html[data-skin='mac'] .main-content :is(.hv-chip, .rate-trigger, .reveal-link)::after {
+    content: '';
+    position: absolute;
+    inset: -6px 0;
+  }
+  html[data-skin='mac'] .main-content .wk-mini-head > button::after {
+    content: '';
+    position: absolute;
+    inset: -10px 0;
+  }
+  /* Por debajo de 16 px el iPhone amplía la página al enfocar el campo. */
+  html[data-skin='mac'] .ui-date-type input {
+    font-size: 16px;
+  }
+  html[data-skin='mac'] .main-content :is(.btn-sm, .day-nav-btn, .passkey-strip button)::after {
     content: '';
     position: absolute;
     inset: -4px 0;
   }
-  html[data-skin='mac'] .main-content :is(.info-tip-btn, .segmented-sm .segmented-option)::after {
+  html[data-skin='mac'] .main-content .wk-days button::after {
+    content: '';
+    position: absolute;
+    inset: -13px 0;
+  }
+  html[data-skin='mac'] .main-content .segmented-sm .segmented-option::after {
     content: '';
     position: absolute;
     inset: -8px -4px;
+  }
+  html[data-skin='mac'] .main-content .info-tip-btn::after {
+    content: '';
+    position: absolute;
+    inset: -8px;
   }
   html[data-skin='mac'] .main-content details > summary {
     padding-block: 12px;

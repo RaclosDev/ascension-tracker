@@ -47,7 +47,7 @@ export function ActivityCalendar({
         >
           <ChevronLeft size={20} aria-hidden="true" />
         </button>
-        <h4 aria-live="polite">
+        <p className="activity-calendar-range" aria-live="polite">
           {showPrevious && (
             <>
               {capitalizeFirst(format(previousMonth, 'MMM yyyy', { locale: es }))}
@@ -55,7 +55,7 @@ export function ActivityCalendar({
             </>
           )}
           {capitalizeFirst(format(month, 'MMM yyyy', { locale: es }))}
-        </h4>
+        </p>
         <button
           type="button"
           aria-label="Mes siguiente"
@@ -71,7 +71,9 @@ export function ActivityCalendar({
       >
         {months.map((start) => (
           <div key={getLocalDateString(start)}>
-            <h5>{capitalizeFirst(format(start, 'MMMM yyyy', { locale: es }))}</h5>
+            <p className="activity-calendar-month">
+              {capitalizeFirst(format(start, 'MMMM yyyy', { locale: es }))}
+            </p>
             <div className="activity-calendar-days">
               {['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((day) => (
                 <span key={day} className="activity-calendar-weekday" aria-hidden="true">

@@ -3075,8 +3075,15 @@ input[type='range']:active::-moz-range-thumb {
   text-align: center;
 }
 .demo-banner a {
+  position: relative;
   color: inherit;
   text-decoration: underline;
+}
+/* Los enlaces del aviso miden 15 px de alto: el toque baja y sube sin cambiar el dibujo. */
+.demo-banner a::after {
+  content: '';
+  position: absolute;
+  inset: -15px -6px;
 }
 
 /* En el móvil el aviso cabe en una línea: fuera el detalle, enlaces cortos. */

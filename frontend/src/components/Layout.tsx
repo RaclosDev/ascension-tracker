@@ -269,6 +269,7 @@ export default function Layout() {
         {/* Picking a section shuts the rail at once: it reopens when the pointer comes back. */}
         <aside
           ref={railRef}
+          aria-label="Menú"
           className={`sidebar ${sidebarOpen ? 'open' : ''}`}
           onMouseLeave={(event) => event.currentTarget.removeAttribute('data-shut')}
         >
