@@ -169,6 +169,7 @@ html[data-mode='dark'] .portada {
   background: var(--p-fill);
 }
 .p-seg a {
+  position: relative;
   min-height: 40px;
   padding: 0 18px;
   border: 0;
@@ -184,6 +185,12 @@ html[data-mode='dark'] .portada {
     background-color 240ms var(--p-snap),
     color 240ms var(--p-snap),
     box-shadow 240ms var(--p-snap);
+}
+/* El carril de 4 px completa los 44 px de toque sin cambiar el dibujo. */
+.p-seg a::after {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
 }
 .p-seg a[aria-current='page'] {
   background: var(--p-sheet);

@@ -311,7 +311,7 @@
   border-bottom: 1px solid var(--border-subtle);
 }
 .evo-tabs button {
-  min-height: 40px;
+  min-height: 44px;
   margin-bottom: -1px;
   padding: 0 2px;
   border: 0;

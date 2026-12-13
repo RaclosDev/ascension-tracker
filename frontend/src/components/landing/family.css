@@ -503,7 +503,6 @@ section[id] {
   opacity: 0.01;
 }
 
-
 /* ==========================================================================
    Acceso único: la misma tarjeta en las cuatro apps (Ascension, LoopDeck, PorrApp y Portfolio
    Tracker). Solo cambian los colores, que llegan por los --fam-*. Medidas fijas: no se tocan en
@@ -673,7 +672,7 @@ section[id] {
 }
 .fam-access .fam-access__forgot {
   align-self: flex-end;
-  min-height: 32px;
+  min-height: 44px;
   margin: -6px 0 0;
   padding: 0;
   background: none;
