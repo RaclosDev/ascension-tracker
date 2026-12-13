@@ -35,7 +35,7 @@ export default function TrackingMetricPage({ metric }: { metric: Metric }) {
       {query.isError && <QueryErrorNotice retry={query.refetch} pending={query.isFetching} />}
       {query.isLoading && <Skeleton className="h-80 w-full" />}
       {query.data && (
-        <div className="grid gap-4">
+        <div className="grid gap-4 track-metric-grid">
           <section className="card">
             <h2 className="mb-3 font-semibold">Calendario</h2>
             <ActivityCalendar

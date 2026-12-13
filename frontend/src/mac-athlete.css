@@ -1343,10 +1343,30 @@ html[data-skin='mac'] body:not(:has(.coach-workspace)) .hv-chip[data-tone='accen
   }
 }
 
-/* Seguimiento en escritorio: la gráfica y el selector no se estiran a todo el ancho. */
+/* Seguimiento en escritorio: cifras a la izquierda y la gráfica a la derecha, a tamaño de lectura. */
 @media (min-width: 1024px) {
+  html[data-skin='mac'] .tv-focus .wk-hero-week {
+    display: grid;
+    grid-template-columns: minmax(260px, 1fr) minmax(0, 560px);
+    grid-template-rows: auto 1fr;
+    column-gap: 48px;
+    align-items: start;
+  }
+  html[data-skin='mac'] .tv-focus .wk-hero-week > :not(.tv-trend) {
+    grid-column: 1;
+  }
   html[data-skin='mac'] .tv-focus .tv-trend {
-    max-width: 480px;
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+    margin-top: 0;
+  }
+  /* El SVG se dibuja a 326 de ancho: al ampliarlo, la línea y las fechas guardan su tamaño. */
+  html[data-skin='mac'] .tv-focus .tv-trend :is(.tv-trend-line, .tv-trend-grid) {
+    vector-effect: non-scaling-stroke;
+  }
+  html[data-skin='mac'] .tv-focus .tv-trend .tv-trend-label {
+    font-size: 7px;
   }
   html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .segmented.metric-toggle {
     justify-content: flex-start;
@@ -2267,5 +2287,54 @@ html[data-skin='mac']
     padding-left: 24px;
     border-top: 0;
     border-left: 1px solid var(--mac-ring);
+  }
+}
+
+/* ───────────── Escritorio: misma cabecera que el entrenador y ancho de lectura ───────────── */
+@media (min-width: 1024px) {
+  /* En el móvil el título va grande y en mayúsculas; en la barra del PC, como en el resto de la app. */
+  html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content h1.page-title-desktop {
+    font-family: var(--font-main);
+    font-size: var(--mac-t15);
+    font-weight: 600 !important;
+    letter-spacing: -0.01em !important;
+    text-transform: none !important;
+  }
+  /* Ajustes lleva la misma barra de título que las demás pantallas, alineada a la izquierda. */
+  html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .settings-page {
+    margin-inline: 0;
+  }
+  html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .settings-title-row {
+    height: 52px;
+    margin: 0 0 16px;
+    border-image: linear-gradient(
+        to bottom,
+        var(--mac-bar) calc(100% - 1px),
+        var(--border-subtle) calc(100% - 1px)
+      )
+      fill 0 / 0 / 0 100vmax;
+  }
+  html[data-skin='mac']
+    body:not(:has(.coach-workspace))
+    .main-content
+    .settings-title-row
+    .settings-title {
+    margin: 0;
+    font-family: var(--font-main);
+    font-size: var(--mac-t15);
+    font-weight: 600 !important;
+    letter-spacing: -0.01em !important;
+    line-height: 1.2;
+    text-transform: none !important;
+  }
+  /* Pasos y peso: el calendario a la izquierda y el día elegido a su lado. */
+  html[data-skin='mac'] .main-content .track-metric-grid {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    align-items: start;
+  }
+  /* En ventanas muy anchas las tarjetas no se estiran hasta quedarse vacías. */
+  html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .main-content-inner {
+    max-width: 1240px !important;
+    margin-inline: auto;
   }
 }
