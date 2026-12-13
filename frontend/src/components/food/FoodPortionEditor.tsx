@@ -268,7 +268,7 @@ export function FoodPortionEditor({
         }}
       >
         <div>
-          <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Total Calculado</div>
+          <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Total calculado</div>
           <div style={{ fontSize: '1.2rem', fontWeight: 700 }}>{calculatedKcal} kcal</div>
         </div>
         <div style={{ display: 'flex', gap: '1rem', fontSize: '0.9rem' }}>

@@ -3065,9 +3065,25 @@ input[type='range']:active::-moz-range-thumb {
 }
 
 /* Aviso fijo del modo demo (/demo). */
+/* Alto útil de las pantallas que se ajustan a la ventana. En la demo, el aviso de arriba ocupa
+   su franja dentro de la zona principal: sin descontarla, cada pantalla se pasaba eso de alto. */
+:root {
+  --view-h: 100dvh;
+  --demo-bar-h: 36px;
+}
+html:has(.demo-banner) {
+  --view-h: calc(100dvh - var(--demo-bar-h));
+}
 .demo-banner {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  height: var(--demo-bar-h);
   margin: 0;
-  padding: 0.5rem 1rem;
+  padding: 0 1rem;
+  white-space: nowrap;
   background: #facc15;
   color: #111;
   font-size: 0.875rem;
@@ -3091,12 +3107,15 @@ input[type='range']:active::-moz-range-thumb {
   display: none;
 }
 @media (max-width: 640px) {
+  :root {
+    --demo-bar-h: 32px;
+  }
   .demo-banner {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
-    padding: 0.3rem 0.75rem;
+    padding: 0 0.75rem;
     font-size: 0.8125rem;
     white-space: nowrap;
   }

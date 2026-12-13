@@ -492,7 +492,7 @@ export default function OnboardingScreen({
                   <option value="1.375">Ligero</option>
                   <option value="1.55">Moderado</option>
                   <option value="1.725">Alto</option>
-                  <option value="1.9">Muy Alto</option>
+                  <option value="1.9">Muy alto</option>
                 </Select>
               </div>
 
@@ -689,7 +689,7 @@ export default function OnboardingScreen({
                   style={{ flex: 2, padding: '0.875rem' }}
                   disabled={loading}
                 >
-                  {loading ? 'Guardando...' : 'Finalizar y Empezar'}
+                  {loading ? 'Guardando…' : 'Finalizar y empezar'}
                 </button>
               </div>
             </form>
@@ -779,7 +779,7 @@ function PrefilledStart({
           disabled={loading}
           style={{ flex: 2, padding: '0.875rem' }}
         >
-          {loading ? 'Guardando...' : 'Empezar'}
+          {loading ? 'Guardando…' : 'Empezar'}
         </button>
       </div>
     </form>

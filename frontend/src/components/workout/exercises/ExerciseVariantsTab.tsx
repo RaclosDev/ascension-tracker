@@ -91,7 +91,7 @@ export function ExerciseVariantsTab({
           <input
             value={newGrip}
             onChange={(e) => setNewGrip(e.target.value)}
-            placeholder="Añadir agarre..."
+            placeholder="Añadir agarre…"
             className="form-input"
             style={{
               flex: 1,
@@ -178,7 +178,7 @@ export function ExerciseVariantsTab({
           <input
             value={newMachine}
             onChange={(e) => setNewMachine(e.target.value)}
-            placeholder="Añadir máquina..."
+            placeholder="Añadir máquina…"
             className="form-input"
             style={{
               flex: 1,

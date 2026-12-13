@@ -8,7 +8,7 @@ export function DashboardChartsSkeleton() {
       aria-busy="true"
       aria-label="Cargando gráficos de evolución"
     >
-      <span className="sr-only">Cargando gráficos de evolución...</span>
+      <span className="sr-only">Cargando gráficos de evolución…</span>
       {/* Weight Evolution Chart Skeleton */}
       <div className="chart-card full-width">
         <Skeleton className="h-5 w-40 mb-4" />

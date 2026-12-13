@@ -479,10 +479,10 @@ export function RestoreBackupModal({ isOpen, onClose }: RestoreBackupModalProps)
               {isLoading ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Restaurando datos...</span>
+                  <span>Restaurando datos…</span>
                 </>
               ) : (
-                <span>Confirmar Restauración</span>
+                <span>Confirmar restauración</span>
               )}
             </button>
           )}

@@ -172,7 +172,7 @@ export default function NutritionPage() {
 
       {activeTab === 'foods' ? (
         <Suspense
-          fallback={<div className="p-4 text-center text-gray-400">Cargando alimentos...</div>}
+          fallback={<div className="p-4 text-center text-gray-400">Cargando alimentos…</div>}
         >
           <MyFoodsPage />
         </Suspense>

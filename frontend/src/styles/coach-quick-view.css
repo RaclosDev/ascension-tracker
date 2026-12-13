@@ -420,6 +420,36 @@ a.coach-workout-calendar-session:focus-visible {
   border-top: 1px solid var(--border-subtle);
   padding: 12px;
 }
+/* En escritorio caben las dos semanas sin scroll a 1440×900: mismos datos, rellenos más justos. */
+@media (min-width: 1024px) {
+  /* Peso y pasos: el título de la semana y su resumen van juntos; caben las cuatro semanas. */
+  .coach-workout-calendar-page:not(.coach-register-page) .coach-weekly-workouts-list {
+    gap: 8px;
+  }
+  .coach-workout-calendar-page:not(.coach-register-page)
+    .coach-weekly-workouts-list
+    > .coach-muted {
+    margin: 0;
+  }
+  .coach-register-page .coach-weekly-workouts-list {
+    gap: 10px;
+    margin-top: 8px;
+  }
+  .coach-register-page .coach-workout-calendar-day h2 {
+    padding: 8px 12px;
+  }
+  .coach-register-page .coach-register-training {
+    min-height: 62px;
+    padding: 9px 12px;
+    gap: 4px;
+  }
+  .coach-register-page .coach-register-metric {
+    padding: 5px 12px;
+  }
+  .coach-register-page .coach-food-summary {
+    padding: 9px 12px;
+  }
+}
 @container (max-width: 540px) {
   .coach-register-page .coach-workout-calendar {
     grid-template-columns: minmax(0, 1fr);

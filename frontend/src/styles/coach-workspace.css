@@ -1121,7 +1121,7 @@
   .coach-workspace.coach-page:has(> .coach-review-bar) {
     display: flex;
     flex-direction: column;
-    height: calc(100dvh - 50px);
+    height: calc(var(--view-h) - 50px);
   }
   .coach-workspace.coach-page:has(> .coach-review-bar) > * {
     flex: none;

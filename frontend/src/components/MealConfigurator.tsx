@@ -349,7 +349,7 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
         onClick={handleSaveAll}
         disabled={saving || loading || meals.length === 0}
       >
-        {saving ? 'Guardando...' : 'Guardar comidas y macros'}
+        {saving ? 'Guardando…' : 'Guardar comidas y macros'}
       </button>
     </div>
   );

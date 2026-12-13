@@ -444,7 +444,7 @@ export function WorkoutCelebrationModal({
                 {isSaving ? (
                   <>
                     <Loader2 size={18} className="animate-spin" />
-                    <span>Guardando...</span>
+                    <span>Guardando…</span>
                   </>
                 ) : (
                   <>

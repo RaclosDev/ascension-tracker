@@ -172,7 +172,7 @@ test.describe('Backup, Restore & Hevy Import Flows', () => {
     await expect(page.getByRole('dialog').getByText('Comidas', { exact: true })).toBeVisible();
 
     // Default mode is OVERWRITE. Confirm button must be disabled until safety checkbox is checked
-    const confirmBtn = page.getByRole('button', { name: 'Confirmar Restauración' });
+    const confirmBtn = page.getByRole('button', { name: 'Confirmar restauración' });
     await expect(confirmBtn).toBeDisabled();
 
     // Switch to MERGE mode

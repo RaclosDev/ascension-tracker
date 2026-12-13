@@ -75,7 +75,7 @@ export function SettingsDataSection({
                 isExportingJson ? 'Exportando datos en curso' : 'Exportar copia de seguridad (JSON)'
               }
             >
-              {isExportingJson ? 'Exportando datos...' : 'Exportar copia de seguridad (JSON)'}
+              {isExportingJson ? 'Exportando datos…' : 'Exportar copia de seguridad (JSON)'}
             </button>
             <button
               className="btn btn-secondary"

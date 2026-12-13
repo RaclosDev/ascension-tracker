@@ -86,7 +86,7 @@ export default function MealSelectorModal({
       </div>
 
       {isError && <QueryErrorNotice retry={refetch} pending={isFetching} />}
-      {isLoading && <p role="status">Cargando comidas...</p>}
+      {isLoading && <p role="status">Cargando comidas…</p>}
       {!isLoading && !isError && userMeals.length === 0 && (
         <p>No hay comidas configuradas. Crea una en Ajustes para continuar.</p>
       )}

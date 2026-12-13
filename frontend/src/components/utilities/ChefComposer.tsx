@@ -36,7 +36,7 @@ export function ChefComposer({
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-red-500" />
             <span>
-              <strong>Escuchando...</strong> Habla a tu ritmo. Pulsa Listo cuando termines.
+              <strong>Escuchando…</strong> Habla a tu ritmo. Pulsa Listo cuando termines.
             </span>
           </div>
           <button
@@ -118,7 +118,7 @@ export function ChefComposer({
           type="text"
           aria-label="Mensaje o petición para el chef nutricional IA"
           className="flex-1 min-w-0 min-h-11 px-3.5 rounded-xl bg-[var(--bg-input)] border border-white/10 text-white text-base placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary,#0b5f74)]"
-          placeholder="Pide una receta o sugerencia..."
+          placeholder="Pide una receta o sugerencia…"
           value={userInput}
           onChange={(e) => setUserInput(e.target.value)}
           disabled={sending}

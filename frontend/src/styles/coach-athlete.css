@@ -48,7 +48,7 @@
     position: sticky;
     top: 12px;
     gap: 16px;
-    max-height: calc(100dvh - 24px);
+    max-height: calc(var(--view-h) - 24px);
     padding: 4px 16px 16px 0;
     overflow-y: auto;
     border-right: 1px solid var(--border-medium);
@@ -2737,7 +2737,7 @@
 .athlete-details {
   position: fixed;
   z-index: 60;
-  max-height: calc(100vh - 16px);
+  max-height: calc(var(--view-h) - 16px);
   overflow: auto;
   padding: 14px 36px 14px 16px;
   border: 1px solid var(--border-medium);
@@ -3115,8 +3115,8 @@
   .athlete-rail {
     top: 0;
     gap: 12px;
-    min-height: 100dvh;
-    max-height: 100dvh;
+    min-height: var(--view-h);
+    max-height: var(--view-h);
     padding: 18px 16px 16px;
   }
   .athlete-main {
@@ -5282,7 +5282,7 @@
 /* A long follow-up scrolls inside its own two columns: the page and the week tabs stay put. */
 @media (min-width: 1024px) {
   .athlete-main .checkin-week-body > :is(.checkin-week-main, .checkin-week-side) {
-    max-height: calc(100dvh - 196px);
+    max-height: calc(var(--view-h) - 196px);
     overflow-y: auto;
     scrollbar-width: thin;
   }

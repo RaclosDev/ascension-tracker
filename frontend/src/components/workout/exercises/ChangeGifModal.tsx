@@ -66,7 +66,7 @@ export function ChangeGifModal({ isOpen, onClose, exerciseId, onSelectGif }: Cha
               id="search-gif-exercise-input"
               type="search"
               aria-label="Buscar ejercicio para asociar GIF"
-              placeholder="Buscar ejercicio..."
+              placeholder="Buscar ejercicio…"
               className="search-input"
               value={query}
               onChange={(e) => setQuery(e.target.value)}

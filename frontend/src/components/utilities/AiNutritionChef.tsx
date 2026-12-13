@@ -97,7 +97,7 @@ export default function AiNutritionChef() {
             Tus macros restantes de hoy
           </span>
           {loadingSummary && (
-            <span className="text-[11px] text-gray-400">Actualizando diario...</span>
+            <span className="text-[11px] text-gray-400">Actualizando diario…</span>
           )}
         </div>
         <div className="grid grid-cols-4 gap-2 text-center">
@@ -135,7 +135,7 @@ export default function AiNutritionChef() {
           <div className="w-10 h-10 rounded-full bg-[var(--accent-glow,#0b5f741A)] border border-[var(--accent-primary,#0b5f74)]/30 flex items-center justify-center mx-auto mb-2 text-[var(--accent-primary,#0b5f74)]">
             <ChefHat size={20} />
           </div>
-          <div className="text-sm font-semibold text-white mb-1">Chef Nutricional</div>
+          <div className="text-sm font-semibold text-white mb-1">Chef nutricional</div>
           <p className="text-xs text-[var(--text-secondary)] mb-4 max-w-xs mx-auto">
             Pídeme que diseñe un plato o sugerencias adaptadas a tus macros restantes de hoy.
           </p>
@@ -373,7 +373,7 @@ export default function AiNutritionChef() {
                                   Añadido a tu diario
                                 </>
                               ) : applyingOptionKey === activeOptionKey ? (
-                                <>Añadiendo...</>
+                                <>Añadiendo…</>
                               ) : (
                                 <>
                                   <Plus size={14} className="inline mr-1" />
@@ -422,7 +422,7 @@ export default function AiNutritionChef() {
               </div>
               <div className="chat-bubble ai-bubble flex items-center gap-2 text-gray-400 text-xs">
                 <span className="spinner w-4 h-4 border-2" />
-                <span>Analizando macros y generando opciones estratégicas...</span>
+                <span>Analizando macros y generando opciones estratégicas…</span>
               </div>
             </div>
           )}
