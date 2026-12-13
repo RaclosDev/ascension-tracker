@@ -1,3 +1,4 @@
+import { releasePushDeviceOnLogout } from '@/lib/workout/notifications';
 import {
   createContext,
   useContext,
@@ -429,6 +430,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       window.location.assign('/');
       return;
     }
+    // Antes de cerrar la sesión (luego ya no hay token): este dispositivo deja de recibir los avisos
+    // de la cuenta. Con un tope, para que salir no se quede colgado sin red.
+    await Promise.race([
+      releasePushDeviceOnLogout().catch(() => undefined),
+      new Promise((resolve) => setTimeout(resolve, 2500)),
+    ]);
     activationRevision.current++;
     setIsReady(false);
     markSessionLogoutPending();

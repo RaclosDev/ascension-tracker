@@ -224,6 +224,22 @@ async function enableNativePush(): Promise<boolean> {
   }
 }
 
+/**
+ * Al cerrar sesión: este dispositivo deja de recibir los avisos de la cuenta. No los marca como
+ * pausados ni borra la suscripción del navegador, así que al volver a entrar se registran solos, sin
+ * pedir permiso. Tiene que terminar antes de cerrar la sesión: la petición necesita el token.
+ */
+export async function releasePushDeviceOnLogout(): Promise<void> {
+  if (await nativePushUsable()) {
+    await unregisterNativeDevice();
+  } else {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    const subscription = await reg?.pushManager?.getSubscription();
+    if (subscription) await api.post('/push/unsubscribe', { endpoint: subscription.endpoint });
+  }
+  subscribedRevision = null;
+}
+
 export async function disablePushNotifications(): Promise<void> {
   if (await nativePushUsable()) {
     const revision = getWorkoutAccountRevision();
