@@ -181,7 +181,7 @@
 .wk-stats dd {
   margin: 4px 0 0;
   font-family: var(--font-display);
-  font-size: 1.6rem;
+  font-size: 1.5rem;
   line-height: 1;
   white-space: nowrap;
   color: var(--text-primary);
@@ -417,7 +417,7 @@
     font-size: var(--fs-meta);
   }
   .wk-stats dd {
-    font-size: 1.9rem;
+    font-size: 2rem;
   }
   .wk-actions {
     justify-content: center;
@@ -447,7 +447,7 @@
     padding: 12px;
   }
   .wk-stats dd {
-    font-size: 1.3rem;
+    font-size: 1.25rem;
   }
   .wk-recent-item {
     grid-template-columns: 36px minmax(0, 1fr) auto;

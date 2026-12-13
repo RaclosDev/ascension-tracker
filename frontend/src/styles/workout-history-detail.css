@@ -38,7 +38,7 @@
 .hd .hd-name {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.6rem;
+  font-size: 1.5rem;
   font-weight: 400;
   line-height: 1.05;
   letter-spacing: 0.02em;
@@ -125,7 +125,7 @@
 .hd-stats dd {
   margin: 4px 0 0;
   font-family: var(--font-display);
-  font-size: 1.35rem;
+  font-size: 1.5rem;
   line-height: 1;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -232,7 +232,7 @@
     padding: 28px 0 0 32px;
   }
   .hd .hd-name {
-    font-size: 2.1rem;
+    font-size: 2rem;
   }
   .hd-date {
     font-size: var(--fs-body);
@@ -261,7 +261,7 @@
     padding: 0 32px;
   }
   .hd-stats dd {
-    font-size: 1.9rem;
+    font-size: 2rem;
   }
   .hd-body {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -285,7 +285,7 @@
     padding: 0 8px;
   }
   .hd-stats dt {
-    font-size: 0.62rem;
+    font-size: 0.625rem;
     letter-spacing: 0.04em;
   }
   .hd-stats dd {

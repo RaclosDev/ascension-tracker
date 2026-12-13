@@ -306,7 +306,7 @@
     padding: 4px 10px;
   }
   .pw-tm-input input {
-    font-size: 1.35rem;
+    font-size: 1.5rem;
   }
 }
 
@@ -1261,6 +1261,6 @@
 }
 @media (max-width: 480px) {
   .athlete-main .athlete-manage .card .pw-tm-field .pw-tm-input input {
-    font-size: 1.35rem;
+    font-size: 1.5rem;
   }
 }

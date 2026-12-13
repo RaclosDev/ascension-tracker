@@ -1654,7 +1654,7 @@
   /* The body face at a small size: condensed figures in cells this narrow run into each other. */
   .coach-workspace.coach-page .diary-day .diary-day-kcal {
     font-family: var(--font-main);
-    font-size: 0.8rem;
+    font-size: 0.8125rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
