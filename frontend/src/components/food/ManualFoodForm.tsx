@@ -152,7 +152,7 @@ export default function ManualFoodForm({
           id="food-name"
           type="text"
           className="form-input"
-          placeholder="Ej. Pechuga de pollo, Manzana..."
+          placeholder="Ej. Pechuga de pollo, Manzana…"
           value={manualForm.name}
           onChange={(e) => updateManualForm('name', e.target.value)}
           autoFocus

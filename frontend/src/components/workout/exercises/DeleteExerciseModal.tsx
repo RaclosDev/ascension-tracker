@@ -89,7 +89,7 @@ export function DeleteExerciseModal({
             className="btn btn-danger"
             disabled={isDeleting}
           >
-            {isDeleting ? 'Eliminando...' : 'Eliminar'}
+            {isDeleting ? 'Eliminando…' : 'Eliminar'}
           </button>
         </div>
       </DialogContent>

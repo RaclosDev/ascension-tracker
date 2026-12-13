@@ -551,8 +551,8 @@ html[data-skin='mac'] :is(th):not(.landing *) {
   }
   html[data-skin='mac'] .athlete-rail {
     top: 0;
-    height: 100dvh;
-    max-height: 100dvh;
+    height: var(--view-h);
+    max-height: var(--view-h);
     padding: 12px 10px 16px;
     gap: 12px;
     background: var(--mac-side);
@@ -806,6 +806,8 @@ html[data-skin='mac'] .coach-roster-table :is(.roster-weight, .roster-register) 
   }
   html[data-skin='mac'] .main-content:has(.athlete-frame) {
     padding-left: 0 !important;
+    /* La ficha ya ocupa el alto útil: el relleno de abajo solo añadía 24 px de scroll. */
+    padding-bottom: 0 !important;
   }
   html[data-skin='mac'] .main-content-inner {
     max-width: none;
@@ -915,7 +917,7 @@ html[data-skin='mac'] .coach-roster-table :is(.roster-weight, .roster-register) 
     white-space: nowrap;
   }
   html[data-skin='mac'] .coach-workspace.coach-page:has(> .roster-split) {
-    height: calc(100dvh - 24px);
+    height: calc(var(--view-h) - 24px);
   }
 }
 
@@ -1256,9 +1258,16 @@ html[data-skin='mac'] .roster-inspector h3 {
 }
 @media (min-width: 1024px) {
   html[data-skin='mac'] .coach-workspace .coach-roster-table .roster-register {
+    position: relative;
     min-height: 0;
     padding-block: 0;
     line-height: 1.3;
+  }
+  /* El enlace mide 18 px: el clic llega a 26 sin cambiar la altura de la fila. */
+  html[data-skin='mac'] .coach-workspace .coach-roster-table .roster-register::after {
+    content: '';
+    position: absolute;
+    inset: -4px -2px;
   }
   html[data-skin='mac'] .coach-roster-table td {
     padding-block: 0;
@@ -3202,7 +3211,7 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
 /* ───────────── Atletas: los mismos márgenes y tarjetas que el resto de pantallas ───────────── */
 @media (min-width: 1024px) {
   html[data-skin='mac'] .coach-workspace.coach-page:has(> .roster-split) {
-    height: calc(100dvh - 24px);
+    height: calc(var(--view-h) - 24px);
     margin-bottom: 0;
   }
   html[data-skin='mac'] .coach-workspace > .roster-glance {
@@ -4776,7 +4785,7 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
 @media (min-width: 1100px) {
   /* La tarjeta del día llega hasta abajo; un día largo sigue desplazando la página. */
   html[data-skin='mac'] .athlete-main .week-editor:has(> .cal-body[data-panel='wide']) {
-    min-height: calc(100dvh - 16px);
+    min-height: calc(var(--view-h) - 16px);
   }
   html[data-skin='mac'] .athlete-main .week-editor > .cal-body[data-panel='wide'] {
     flex: 1 1 auto;

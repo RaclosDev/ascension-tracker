@@ -372,7 +372,7 @@ export default function FoodSearchModal({
               fallback={
                 <Skeleton className="w-full h-64 rounded-lg flex flex-col items-center justify-center border border-border">
                   <div className="w-12 h-12 border-4 border-muted-foreground/30 rounded-full border-t-muted-foreground animate-spin mb-4"></div>
-                  <span className="text-muted-foreground text-sm">Iniciando cámara...</span>
+                  <span className="text-muted-foreground text-sm">Iniciando cámara…</span>
                 </Skeleton>
               }
             >
@@ -445,7 +445,7 @@ export default function FoodSearchModal({
                 autoCapitalize="none"
                 autoCorrect="off"
                 className="form-input"
-                placeholder="Busca comida, marca..."
+                placeholder="Busca comida, marca…"
                 value={query}
                 onChange={(e) => handleQueryChange(e.target.value)}
                 style={{

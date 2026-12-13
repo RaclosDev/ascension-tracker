@@ -128,7 +128,7 @@ export function MergeExerciseModal({
     if (!sourceExercise || !confirmTargetId || isMerging) return;
 
     setIsMerging(true);
-    const toastId = toast.loading('Fusionando ejercicios...');
+    const toastId = toast.loading('Fusionando ejercicios…');
 
     try {
       await mergeExerciseReferences(sourceExercise.id, confirmTargetId);
@@ -208,7 +208,7 @@ export function MergeExerciseModal({
                   className="form-input"
                   value={targetQuery}
                   onChange={(e) => setTargetQuery(e.target.value)}
-                  placeholder="Buscar ejercicio de destino..."
+                  placeholder="Buscar ejercicio de destino…"
                   style={{ width: '100%', padding: '0.5rem 0.5rem 0.5rem 2.25rem' }}
                   autoFocus
                 />
@@ -468,7 +468,7 @@ export function MergeExerciseModal({
                 className="btn btn-danger"
                 disabled={isMerging}
               >
-                {isMerging ? 'Fusionando...' : 'Fusionar Definitivamente'}
+                {isMerging ? 'Fusionando…' : 'Fusionar Definitivamente'}
               </button>
             </div>
           </div>

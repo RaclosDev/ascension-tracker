@@ -389,7 +389,7 @@
   .coach-workspace.coach-page:has(> .roster-split) {
     display: flex;
     flex-direction: column;
-    height: calc(100dvh - 50px);
+    height: calc(var(--view-h) - 50px);
   }
   .coach-workspace.coach-page:has(> .roster-split) > * {
     flex: none;

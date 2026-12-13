@@ -129,7 +129,7 @@ export function FooterActions() {
           style={{ background: 'var(--accent-primary, #0284c7)' }}
         >
           <Save size={18} />
-          {saveWorkoutMutation.isPending ? 'Guardando cambios...' : 'Guardar Cambios'}
+          {saveWorkoutMutation.isPending ? 'Guardando cambios…' : 'Guardar Cambios'}
         </button>
         {saveWorkoutMutation.isPaused && <p className="workout-plan-hint">{OFFLINE_NOTICE}</p>}
 

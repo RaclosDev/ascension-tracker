@@ -96,7 +96,7 @@ export default function AiFoodModal({
             <textarea
               className="form-input"
               rows={4}
-              placeholder="Ej: 2 huevos fritos con bacon..."
+              placeholder="Ej: 2 huevos fritos con bacon…"
               value={aiQuery}
               onChange={(e) => setAiQuery(e.target.value)}
               style={{

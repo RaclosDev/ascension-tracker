@@ -129,7 +129,7 @@ function HistoryView() {
               onClick={() => fetchNextPage()}
               disabled={isFetchingNextPage}
             >
-              {isFetchingNextPage ? 'Cargando...' : 'Cargar más entrenamientos'}
+              {isFetchingNextPage ? 'Cargando…' : 'Cargar más entrenamientos'}
             </button>
           )}
         </ul>

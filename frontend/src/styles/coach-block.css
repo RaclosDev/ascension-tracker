@@ -873,7 +873,7 @@ html[data-mode='light'] .block-days li:not([data-empty]) {
    and its actions stay where they are. ---- */
 @media (min-width: 1024px) {
   .block-view > ol.block-weeks {
-    max-height: calc(100dvh - var(--block-chrome, 128px));
+    max-height: calc(var(--view-h) - var(--block-chrome, 128px));
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;

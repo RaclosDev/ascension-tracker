@@ -93,7 +93,7 @@ export function SettingsPersonalSection({
                 <option value="1.375">Ligero</option>
                 <option value="1.55">Moderado</option>
                 <option value="1.725">Alto</option>
-                <option value="1.9">Muy Alto</option>
+                <option value="1.9">Muy alto</option>
               </Select>
             </div>
           </div>
@@ -178,7 +178,7 @@ export function SettingsPersonalSection({
           onClick={onSave}
           disabled={isSaving}
         >
-          {isSaving ? 'Guardando...' : 'Guardar cambios'}
+          {isSaving ? 'Guardando…' : 'Guardar cambios'}
         </button>
       </div>
     </div>

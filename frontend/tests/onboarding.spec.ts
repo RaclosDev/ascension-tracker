@@ -127,10 +127,10 @@ test.describe('Onboarding Flow', () => {
 
     // --- PASO 4: Estrategia de Macros ---
     await expect(page.getByText('Estrategia de Macros')).toBeVisible({ timeout: 10000 });
-    const finishBtn = page.getByRole('button', { name: 'Finalizar y Empezar' });
+    const finishBtn = page.getByRole('button', { name: 'Finalizar y empezar' });
     await expect(finishBtn).toBeVisible({ timeout: 10000 });
 
-    // Click "Finalizar y Empezar"
+    // Click "Finalizar y empezar"
     await finishBtn.click();
 
     // Verify PUT /api/settings was invoked with weeklyGoal and startDate

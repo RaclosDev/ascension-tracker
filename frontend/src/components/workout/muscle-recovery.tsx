@@ -196,7 +196,7 @@ export function MuscleRecovery({
         <DialogContent className="max-w-md p-5 bg-[var(--bg-card)] border border-[var(--border-medium)] rounded-2xl">
           <DialogHeader className="mb-2">
             <DialogTitle className="text-base font-bold flex items-center gap-2 text-[var(--text-primary)]">
-              <span>Recuperación Muscular</span>
+              <span>Recuperación muscular</span>
               <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-[var(--bg-elevated)] text-[var(--text-secondary)]">
                 Ventana 72h
               </span>

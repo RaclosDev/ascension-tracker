@@ -167,7 +167,7 @@ export const AiFoodAssistantView: React.FC<AiFoodAssistantViewProps> = ({
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             <span className="recording-dot" />
             <span>
-              <strong>Escuchando...</strong> Habla con calma a tu ritmo.
+              <strong>Escuchando…</strong> Habla con calma a tu ritmo.
             </span>
           </div>
           <button
