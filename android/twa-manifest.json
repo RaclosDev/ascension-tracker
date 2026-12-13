@@ -12,7 +12,7 @@
   "navigationDividerColorDark": "#0A0A0A",
   "backgroundColor": "#FFFFFF",
   "enableNotifications": true,
-  "startUrl": "/?app=android&login=nativo&version=3",
+  "startUrl": "/?app=android&login=nativo&version=4",
   "iconUrl": "https://ascension.raclos.es/icon-512.png",
   "maskableIconUrl": "https://ascension.raclos.es/icon-maskable-512.png",
   "monochromeIconUrl": "https://ascension.raclos.es/icon-192.png",
@@ -22,7 +22,7 @@
     "alias": "ascension-upload"
   },
   "appVersionName": "1.0.2",
-  "appVersionCode": 3,
+  "appVersionCode": 4,
   "shortcuts": [],
   "generatorApp": "bubblewrap-cli",
   "webManifestUrl": "https://ascension.raclos.es/manifest.json",
@@ -41,5 +41,5 @@
   "additionalTrustedOrigins": [],
   "retainedBundles": [],
   "displayOverride": [],
-  "appVersion": "1.0.1"
+  "appVersion": "1.0.2"
 }
