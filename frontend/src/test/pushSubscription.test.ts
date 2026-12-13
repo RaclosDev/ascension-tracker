@@ -5,6 +5,7 @@ import {
   disablePushNotifications,
   enablePushNotifications,
   pushNotificationsPaused,
+  releasePushDeviceOnLogout,
 } from '../lib/workout/notifications';
 
 vi.mock('../api/client', () => ({ default: { get: vi.fn(), post: vi.fn() } }));
@@ -96,4 +97,16 @@ it('reports permission errors as failed activation', async () => {
   });
   expect(await enablePushNotifications()).toBe(false);
   expect(api.post).not.toHaveBeenCalled();
+});
+
+it('al cerrar sesión da de baja este dispositivo sin pausar los avisos, y al volver a entrar se registra solo', async () => {
+  expect(await enablePushNotifications()).toBe(true);
+  await releasePushDeviceOnLogout();
+  expect(api.post).toHaveBeenLastCalledWith('/push/unsubscribe', { endpoint });
+  expect(pushNotificationsPaused()).toBe(false);
+  expect(await enablePushNotifications()).toBe(true);
+  expect(api.post).toHaveBeenLastCalledWith('/push/subscribe', {
+    endpoint,
+    keys: { p256dh: 'key', auth: 'auth' },
+  });
 });
