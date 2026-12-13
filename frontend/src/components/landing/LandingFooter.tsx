@@ -1,36 +1,27 @@
-import { useEffect, useRef } from 'react';
+import Wordmark from './Wordmark';
 
-// The foot of the landing: the project's links and the name across the whole width.
+// The foot of the landing, the same as in the other three apps: brand on the left, links on the right.
 export default function LandingFooter() {
-  const giant = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    const el = giant.current;
-    const box = el?.parentElement;
-    if (!el || !box) return;
-    const fit = () => {
-      el.style.fontSize = '100px';
-      el.style.fontSize = `${(100 * box.clientWidth * 0.94) / el.scrollWidth}px`;
-    };
-    fit();
-    // Only the width matters: a ResizeObserver on the box would see its own height change.
-    window.addEventListener('resize', fit);
-    void document.fonts?.ready.then(fit);
-    return () => window.removeEventListener('resize', fit);
-  }, []);
   return (
-    <footer className="p-pie">
-      <div className="p-wrap p-pie__row">
-        <span>Ascension · Entreno, comidas, peso y pasos en una app. Gratis para atletas.</span>
-        <nav aria-label="Enlaces del pie">
-          <a href="/demo">Demo</a>
-          <a href="/entrenadores">Para entrenadores</a>
-          <a href="/privacidad">Privacidad</a>
-          <a href="/terminos">Términos</a>
-        </nav>
-      </div>
-      <p className="p-gigante" aria-hidden="true">
-        <span ref={giant}>Ascension</span>
-      </p>
+    <footer className="fam-container fam-footer p-pie">
+      <span className="fam-brand">
+        <Wordmark />
+      </span>
+      <nav className="fam-footer__links" aria-label="Enlaces del pie">
+        <span>Entreno, comidas, peso y pasos. Gratis para atletas.</span>
+        <a className="fam-link" href="/demo">
+          Demo
+        </a>
+        <a className="fam-link" href="/entrenadores">
+          Para entrenadores
+        </a>
+        <a className="fam-link" href="/privacidad">
+          Privacidad
+        </a>
+        <a className="fam-link" href="/terminos">
+          Términos
+        </a>
+      </nav>
     </footer>
   );
 }
