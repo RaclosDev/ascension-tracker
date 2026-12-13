@@ -20,8 +20,8 @@ MARK = HERE / 'marca.png'
 OUT = HERE / 'res'
 BADGE = ROOT / 'frontend' / 'public' / 'notification-badge.png'
 
-INK = (15, 23, 42)        # #0f172a, la tinta de la marca en claro
-PAPER = (243, 236, 220)   # #f3ecdc, el papel de la marca en oscuro
+INK = (0, 0, 0)        # negro del icono
+PAPER = (255, 255, 255)   # blanco del icono
 
 SPLASH = {'mdpi': 300, 'hdpi': 450, 'xhdpi': 600, 'xxhdpi': 900, 'xxxhdpi': 1200}
 # La capa monocroma va en un lienzo de 108 dp y debe caber en el círculo central de 66 dp.
