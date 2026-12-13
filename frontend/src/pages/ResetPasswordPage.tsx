@@ -59,7 +59,7 @@ export default function ResetPasswordPage() {
           </p>
         ) : (
           <form onSubmit={submit} className="flex flex-col gap-3" noValidate>
-            <p className="text-[0.95rem] text-[var(--landing-muted)]">
+            <p className="text-[0.9375rem] text-[var(--landing-muted)]">
               Al cambiarla se cierran las demás sesiones y se borran tus llaves de acceso.
             </p>
             <label htmlFor={`${ids}-new`} className="text-sm font-bold">
@@ -99,7 +99,7 @@ export default function ResetPasswordPage() {
             >
               {busy ? 'Guardando…' : 'Guardar y entrar'}
             </button>
-            <Link to="/login" className="min-h-11 text-center text-[0.85rem] font-bold underline">
+            <Link to="/login" className="min-h-11 text-center text-[0.875rem] font-bold underline">
               Volver
             </Link>
           </form>

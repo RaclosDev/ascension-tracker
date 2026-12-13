@@ -202,7 +202,7 @@ export function WorkoutCelebrationModal({
               >
                 Finalizar Sesión
               </h2>
-              <p className="text-[0.7rem] text-zinc-400">{capitalizeFirst(dateLabel)}</p>
+              <p className="text-[0.6875rem] text-zinc-400">{capitalizeFirst(dateLabel)}</p>
             </div>
           </div>
 
@@ -322,7 +322,7 @@ export function WorkoutCelebrationModal({
                   ¡{totalPrsCount}{' '}
                   {totalPrsCount === 1 ? 'nuevo récord personal' : 'nuevos récords personales'}!
                 </span>
-                <p className="text-[0.7rem] text-zinc-300">
+                <p className="text-[0.6875rem] text-zinc-300">
                   Has superado marcas históricas en esta sesión.
                 </p>
               </div>
@@ -364,12 +364,12 @@ export function WorkoutCelebrationModal({
                             {item.name}
                           </span>
                           {item.hasPr && (
-                            <span className="px-1.5 py-0.5 rounded-full bg-[var(--accent-glow)] border border-[var(--accent-primary)]/30 text-[0.6rem] font-bold text-[var(--accent-primary-light)]">
+                            <span className="px-1.5 py-0.5 rounded-full bg-[var(--accent-glow)] border border-[var(--accent-primary)]/30 text-[0.625rem] font-bold text-[var(--accent-primary-light)]">
                               PR
                             </span>
                           )}
                         </div>
-                        <div className="flex items-center gap-2 text-[0.7rem] text-zinc-400 mt-0.5">
+                        <div className="flex items-center gap-2 text-[0.6875rem] text-zinc-400 mt-0.5">
                           <span>
                             {item.completedSetsCount}{' '}
                             {item.completedSetsCount === 1 ? 'serie' : 'series'}

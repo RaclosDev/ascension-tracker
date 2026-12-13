@@ -449,7 +449,7 @@ body,
   text-transform: uppercase;
 }
 .card-title {
-  font-size: 1.15rem;
+  font-size: 1.125rem;
 }
 /* KPIs: la cifra es el titular de su recuadro. */
 .kpi-card,
@@ -556,7 +556,7 @@ html:not([data-mode='light']) .kpi-card:not(.landing *) {
   font-size: 2rem;
 }
 .mobile-top-bar .app-wordmark {
-  font-size: 1.6rem;
+  font-size: 1.5rem;
 }
 .sidebar-brand-container {
   align-items: flex-start;
@@ -564,7 +564,7 @@ html:not([data-mode='light']) .kpi-card:not(.landing *) {
   gap: 6px;
 }
 .logo-subtitle {
-  font-size: 0.78rem;
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 .mobile-top-actions {
@@ -601,7 +601,7 @@ html:not([data-mode='light']) .kpi-card:not(.landing *) {
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font-display);
-  font-size: 1.1rem;
+  font-size: 1.125rem;
   cursor: pointer;
 }
 .mobile-avatar-btn img {
@@ -677,7 +677,7 @@ html:not([data-mode='light']) .kpi-card:not(.landing *) {
   background: transparent;
   color: var(--text-secondary);
   font-family: var(--font-display);
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   font-weight: 400;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -717,7 +717,7 @@ html:not([data-mode='light']) .kpi-card:not(.landing *) {
 .settings-title {
   margin: 0 0 var(--space-md);
   font-family: var(--font-display);
-  font-size: 1.6rem;
+  font-size: 1.5rem;
   letter-spacing: 0.02em;
   color: var(--text-primary);
 }
@@ -750,7 +750,7 @@ html:not([data-mode='light']) .kpi-card:not(.landing *) {
   margin: 0 0 6px;
   padding: 0 4px;
   font-family: var(--font-display);
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 400;
   letter-spacing: 0.1em;
   line-height: 1.2;
@@ -777,7 +777,7 @@ html:not([data-mode='light']) .kpi-card:not(.landing *) {
   border-radius: 3px;
   color: var(--text-secondary);
   font-family: var(--font-display);
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   text-decoration: none;
@@ -798,7 +798,7 @@ html:not([data-mode='light']) .kpi-card:not(.landing *) {
 /* La pista explica la sección en texto corriente, no en rótulo. */
 .settings-nav-hint {
   font-family: var(--font-main);
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 400;
   letter-spacing: 0;
   line-height: 1.35;
@@ -924,7 +924,7 @@ html:not([data-mode='light']) .kpi-card:not(.landing *) {
 .settings-group-hint {
   max-width: 62ch;
   margin: 4px 0 0;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   line-height: 1.45;
   color: var(--text-secondary);
 }
@@ -1069,7 +1069,7 @@ html:not([data-mode='light']) .kpi-card:not(.landing *) {
 .settings-choice-desc {
   display: block;
   margin-top: 2px;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   line-height: 1.4;
   color: var(--text-secondary);
 }
@@ -1649,7 +1649,7 @@ html:not([data-mode='light'])
   border-radius: 8px;
   background: var(--bg-card);
   color: var(--text-primary);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
 }
 :where(.ui-select:not(.form-input, .bg-transparent)):hover:not(:disabled) {
   border-color: var(--text-secondary);
@@ -1730,7 +1730,7 @@ html:not([data-mode='light'])
   border-radius: 4px;
   box-shadow: 3px 4px 0 var(--menu-shadow, rgba(17, 24, 39, 0.3));
   font-family: var(--font-main);
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   text-transform: none;
   letter-spacing: normal;
   opacity: 1;

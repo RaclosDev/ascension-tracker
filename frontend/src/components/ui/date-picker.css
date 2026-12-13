@@ -81,7 +81,7 @@
 }
 .ui-date-head strong {
   font-family: var(--font-display);
-  font-size: 1.1rem;
+  font-size: 1.125rem;
   font-weight: 400;
   line-height: 1;
   letter-spacing: 0.03em;
@@ -118,7 +118,7 @@
 }
 .ui-date-wd {
   padding: 2px 0 6px;
-  font-size: 0.7rem;
+  font-size: 0.6875rem;
   font-weight: 700;
   text-align: center;
   opacity: 0.7;
@@ -203,7 +203,7 @@
   border: 1px solid color-mix(in srgb, var(--sheet-ink) 35%, transparent);
   border-radius: 3px;
   background: none;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 .ui-date-quick button:hover {

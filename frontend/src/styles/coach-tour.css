@@ -145,7 +145,7 @@
   display: flex;
   flex-direction: column;
   width: min(356px, calc(100vw - 16px));
-  font-size: 0.92rem;
+  font-size: 0.9375rem;
   max-height: min(560px, calc(100dvh - 16px));
   border: 1px solid var(--border-medium);
   border-radius: 14px;

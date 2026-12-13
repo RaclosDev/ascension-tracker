@@ -245,7 +245,7 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
             </span>
           </div>
           <div
-            className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[0.72rem]"
+            className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[0.75rem]"
             style={{ color: 'var(--text-secondary)' }}
           >
             {yesterdayWeight !== undefined && (
