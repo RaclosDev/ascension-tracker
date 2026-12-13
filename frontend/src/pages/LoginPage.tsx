@@ -9,9 +9,8 @@ import { usePasskeyAutoSignIn } from '../hooks/usePasskeySignIn';
 import api from '../api/client';
 import { PASSKEY_TRIED_STATE } from '../utils/passkeyDevice';
 import '../components/landing/landing.css';
-import '../components/landing/access.css';
 import '../components/landing/portada/portada.css';
-import '../components/landing/portada/acceso.css';
+import '../components/landing/access.css';
 
 /**
  * /login and /registro: the same door to sign in or create the account (Google, email with
@@ -30,12 +29,13 @@ export default function LoginPage({ overlay = false }: { overlay?: boolean }) {
 
   // Over the landing its own H1 stays the only one of the page.
   const Title = overlay ? 'h2' : 'h1';
+  // The shared access card (family.css, «Acceso único»), the same in the four apps.
   const card = (
-    <section className="fam-card landing-rise" aria-labelledby="entrar-title">
-      <Title id="entrar-title" className="fam-card__title">
+    <div className="fam-access">
+      <Title id="entrar-title" className="fam-access__title">
         Entra en Ascension
       </Title>
-      <p className="fam-card__sub">Si es tu primera vez, se crea tu cuenta.</p>
+      <p className="fam-access__sub">Si es tu primera vez, se crea tu cuenta.</p>
       <EmailAccess
         alternatives={
           <GoogleSignInButton
@@ -49,11 +49,11 @@ export default function LoginPage({ overlay = false }: { overlay?: boolean }) {
           />
         }
       />
-      <p className="fam-legal">
-        Al continuar aceptas los <a href="/terminos">términos</a> y la{' '}
+      <p className="fam-access__legal">
+        Al continuar aceptas las <a href="/terminos">condiciones de uso</a> y la{' '}
         <a href="/privacidad">privacidad</a>.
       </p>
-    </section>
+    </div>
   );
 
   if (overlay) {
@@ -81,10 +81,11 @@ export default function LoginPage({ overlay = false }: { overlay?: boolean }) {
       </SiteHeader>
       <main className="p-acceso">
         <Wall audience="athlete" />
+        {/* .fam for the family pieces inside (Google's button); .portada keeps its colours. */}
         <div className="p-acceso__card fam portada">
           {card}
           {/* The demo hides the plans' prices inside the Google Play app (CoachPlanPage). */}
-          <a href="/demo" className="fam-btn fam-auth__demo">
+          <a href="/demo" className="fam-access__btn fam-access-demo">
             Probar la demo sin registrarte
           </a>
         </div>

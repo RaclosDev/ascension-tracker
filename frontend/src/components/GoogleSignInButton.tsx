@@ -85,7 +85,7 @@ function NativeGoogleSignInButton({
     <div className="flex w-full flex-col items-center gap-2" aria-busy={pending}>
       <button
         type="button"
-        className="fam-btn fam-btn--block"
+        className="fam-access__btn"
         disabled={pending}
         onClick={() => startNativeGoogleSignIn()}
       >
@@ -98,7 +98,7 @@ function NativeGoogleSignInButton({
         </p>
       )}
       {error && (
-        <p role="alert" className="text-sm text-[#b91c1c]">
+        <p role="alert" className="fam-access__error">
           {error}
         </p>
       )}
@@ -169,9 +169,9 @@ function WebGoogleSignInButton({
   return (
     <div ref={rowRef} className="flex w-full flex-col items-center gap-2" aria-busy={pending}>
       <div className="fam-google">
-        {/* Nuestra cara (borde negro y sombra, como los demás botones); el botón de Google va encima,
-            casi transparente, y es el que recibe el clic. */}
-        <span className="fam-btn fam-btn--block fam-google__face" aria-hidden="true">
+        {/* Nuestra cara (la de los demás botones del acceso); el botón de Google va encima, casi
+            transparente, y es el que recibe el clic. */}
+        <span className="fam-access__btn fam-google__face" aria-hidden="true">
           <GoogleLogo />
           Continuar con Google
         </span>
@@ -202,7 +202,7 @@ function WebGoogleSignInButton({
         </p>
       )}
       {(error || redirectFailed) && (
-        <p role="alert" className="text-sm text-[#b91c1c]">
+        <p role="alert" className="fam-access__error">
           {error || 'No se ha podido iniciar sesión con Google. Vuelve a intentarlo.'}
         </p>
       )}

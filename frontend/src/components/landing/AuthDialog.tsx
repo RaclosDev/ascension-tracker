@@ -31,7 +31,7 @@ export default function AuthDialog({ children, onClose, labelledBy }: AuthDialog
     // the close button.
     <dialog
       ref={ref}
-      className="landing portada auth-dialog"
+      className="landing portada fam-access-dialog"
       aria-labelledby={labelledBy}
       onCancel={(event) => {
         event.preventDefault();
@@ -42,11 +42,15 @@ export default function AuthDialog({ children, onClose, labelledBy }: AuthDialog
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div className="auth-dialog__body fam portada">
-        <button type="button" className="auth-dialog__close" aria-label="Cerrar" onClick={onClose}>
+      {/* The shared window (family.css, «Acceso único»): close button, card and, under it, the demo. */}
+      <div className="fam-access-dialog__body fam portada">
+        <button type="button" className="fam-access__close" aria-label="Cerrar" onClick={onClose}>
           <X size={20} aria-hidden="true" />
         </button>
         {children}
+        <a href="/demo" className="fam-access__btn fam-access-demo">
+          Probar la demo sin registrarte
+        </a>
       </div>
     </dialog>
   );

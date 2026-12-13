@@ -93,7 +93,12 @@ export default function LandingNav({ audience = 'athlete' }: { audience?: Audien
         ))}
       </nav>
       {/* One way in: signing in and signing up are the same door. */}
-      <Link to={SIGN_IN} state={authState} className="p-btn p-btn--ink" onClick={passkeyOnTap}>
+      <Link
+        to={SIGN_IN}
+        state={authState}
+        className="p-btn p-btn--ink fam-entrar"
+        onClick={passkeyOnTap}
+      >
         Entrar
       </Link>
     </SiteHeader>

@@ -77,6 +77,15 @@ describe('one door for signing in and signing up', () => {
     ).not.toHaveLength(0);
   });
 
+  it('links the terms of use and the privacy page', () => {
+    renderLogin();
+    expect(screen.getByRole('link', { name: 'condiciones de uso' })).toHaveAttribute(
+      'href',
+      '/terminos',
+    );
+    expect(screen.getByRole('link', { name: 'privacidad' })).toHaveAttribute('href', '/privacidad');
+  });
+
   it('opens the passkey on its own, unless it was already asked for on «Iniciar sesión»', () => {
     const { unmount } = renderLogin();
     expect(autoSignIn).toHaveBeenLastCalledWith(true);

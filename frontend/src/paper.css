@@ -113,7 +113,6 @@ svg.lucide[stroke-width='2'] {
 .food-search-fullscreen,
 .landing,
 .calendar-week,
-.paper-toast,
 [role='dialog'],
 [role='alertdialog'],
 [role='menu'],
@@ -255,7 +254,6 @@ svg.lucide[stroke-width='2'] {
   .food-search-fullscreen,
   .landing,
   .calendar-week,
-  .paper-toast,
   [role='dialog'],
   [role='alertdialog'],
   [role='menu'],
@@ -520,15 +518,6 @@ html:not([data-mode='light']) .kpi-card:not(.landing *) {
   border: 1px solid var(--sheet-edge);
   border-radius: 4px;
   box-shadow: 3px 4px 0 var(--menu-shadow, rgba(17, 24, 39, 0.3));
-}
-.paper-toast {
-  position: relative;
-  overflow: visible !important;
-  background: var(--sheet) !important;
-  color: var(--sheet-ink) !important;
-  border: 2px solid var(--sheet-edge) !important;
-  border-radius: 4px !important;
-  box-shadow: 4px 5px 0 var(--sheet-shadow) !important;
 }
 /* ───────────── Pared: navegación, pestañas y botones ───────────── */
 
@@ -1308,7 +1297,6 @@ html:not([data-mode='light'])
     .exercise-card-menu-dropdown,
     .food-search-fullscreen,
     .calendar-week,
-    .paper-toast,
     [role='dialog'],
     [role='alertdialog'],
     [role='menu'],
