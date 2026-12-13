@@ -1,0 +1,56 @@
+/* Avisos flotantes (AppToaster): los mismos que en las otras apps de la familia, con los colores
+   de la interfaz (claro u oscuro). */
+:root {
+  --toast-bg: #ffffff;
+  --toast-ink: #1d1d1f;
+  --toast-rule: rgba(0, 0, 0, 0.12);
+  --toast-muted: #62626a;
+  --toast-ok: #15803d;
+  --toast-err: #b91c1c;
+  --toast-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 12px 32px -12px rgb(0 0 0 / 0.22);
+}
+html:not([data-mode='light']) {
+  --toast-bg: #2a2a2d;
+  --toast-ink: #f2f2f4;
+  --toast-rule: rgba(255, 255, 255, 0.14);
+  --toast-muted: #96969f;
+  --toast-ok: #4ade80;
+  --toast-err: #f87171;
+  --toast-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 32px -12px rgb(0 0 0 / 0.6);
+}
+
+.app-toast > [role='status'] {
+  justify-content: flex-start;
+  margin: 0 0 0 10px;
+  text-wrap: pretty;
+}
+
+/* El icono, sin círculo de fondo: solo el color del tipo. */
+.app-toast-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  color: var(--toast-muted);
+  font-size: 16px;
+}
+.app-toast-icon.is-success {
+  color: var(--toast-ok);
+}
+.app-toast-icon.is-error {
+  color: var(--toast-err);
+}
+.app-toast-icon.is-loading svg {
+  animation: app-toast-spin 0.9s linear infinite;
+}
+@keyframes app-toast-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-toast-icon.is-loading svg {
+    animation: none;
+  }
+}

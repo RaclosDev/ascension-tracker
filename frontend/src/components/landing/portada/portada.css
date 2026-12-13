@@ -159,11 +159,6 @@ html[data-mode='dark'] .portada {
 }
 
 /* ---- Cabecera: la de LoopDeck y PorrApp (marca; secciones, demo y «Entrar») ---- */
-.portada .fam-header::before {
-  background: color-mix(in srgb, var(--p-bg) 88%, transparent);
-  backdrop-filter: saturate(1.6) blur(14px);
-  box-shadow: 0 1px 0 var(--p-rule);
-}
 /* Interruptor con el aspecto de las pestañas de la app, encima del titular */
 .p-seg {
   display: inline-flex;

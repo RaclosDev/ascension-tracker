@@ -3,7 +3,7 @@ import React, { Component, useEffect, useState, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { authBackground } from './components/landing/authOverlay';
 import { ConfirmationDialog } from './components/ui/ConfirmationDialog';
-import { Toaster } from 'react-hot-toast';
+import AppToaster from './components/AppToaster';
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import Layout from './components/Layout';
@@ -456,18 +456,7 @@ export default function App() {
       <BrowserRouter basename={DEMO ? '/demo' : undefined}>
         <GoogleOAuthProvider clientId={googleClientId}>
           <AuthProvider>
-            <Toaster
-              position="top-center"
-              containerStyle={{
-                top: 70,
-                left: 20,
-                right: 20,
-              }}
-              toastOptions={{
-                duration: 3000,
-                className: 'paper-toast',
-              }}
-            />
+            <AppToaster />
             <AppContent />
             <AppConfirmations />
           </AuthProvider>

@@ -1483,11 +1483,6 @@ html[data-skin='mac'] :is(.fam.landing, .fam:has(.fam-auth)) * {
   text-transform: none !important;
   letter-spacing: normal !important;
 }
-html[data-skin='mac'] .fam:has(.fam-auth) .fam-header {
-  background: none;
-  box-shadow: none;
-  border-bottom: 1px solid var(--fam-rule);
-}
 html[data-skin='mac'] :is(.fam.landing, .fam:has(.fam-auth)) :is(.fam-brand, .app-wordmark),
 html[data-skin='mac'] :is(.fam.landing, .fam:has(.fam-auth)) .fam-brand span {
   font-family: var(--fam-display);
@@ -1498,25 +1493,6 @@ html[data-skin='mac'] :is(.fam.landing, .fam:has(.fam-auth)) .fam-brand span {
 html[data-skin='mac'] :is(.fam.landing, .fam:has(.fam-auth)) .fam-navlink {
   font-size: var(--mac-t13);
   font-weight: 500;
-}
-html[data-skin='mac'] .fam-auth {
-  padding-top: clamp(24px, 8vh, 72px);
-}
-html[data-skin='mac'] .fam-auth .fam-card {
-  max-width: 380px;
-  padding: 28px;
-  border: 0;
-  border-radius: 12px;
-  box-shadow:
-    0 0 0 1px var(--fam-rule),
-    0 12px 32px rgba(0, 0, 0, 0.22);
-}
-html[data-skin='mac'] .fam-auth .fam-card__title {
-  margin-bottom: 20px;
-  font-size: var(--mac-t20);
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.02em !important;
 }
 html[data-skin='mac'] :is(.fam.landing, .fam:has(.fam-auth)) .fam-btn {
   min-height: 36px;
@@ -1541,31 +1517,6 @@ html[data-skin='mac'][data-mode='light'] :is(.fam.landing, .fam:has(.fam-auth)) 
 }
 html[data-skin='mac'] :is(.fam.landing, .fam:has(.fam-auth)) .fam-btn--ink:hover {
   background: color-mix(in oklab, var(--fam-accent) 88%, white);
-}
-html[data-skin='mac'] .fam:has(.fam-auth) .fam-input {
-  min-height: 36px;
-  border: 1px solid color-mix(in srgb, var(--fam-ink) 22%, transparent);
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--fam-ink) 6%, var(--fam-sheet));
-  font-size: var(--mac-t14);
-}
-html[data-skin='mac'] .fam:has(.fam-auth) .fam-input:focus-visible {
-  border-color: var(--fam-accent);
-  outline: 3px solid color-mix(in srgb, var(--fam-accent) 35%, transparent);
-  outline-offset: 0;
-}
-html[data-skin='mac'] .fam:has(.fam-auth) .fam-label {
-  font-size: var(--mac-t12);
-  font-weight: 500;
-}
-html[data-skin='mac'] .fam:has(.fam-auth) :is(a, .fam-link) {
-  color: var(--fam-accent);
-}
-html[data-skin='mac'] .fam:has(.fam-auth) a.fam-btn {
-  color: var(--fam-ink);
-}
-html[data-skin='mac'] .fam:has(.fam-auth) .landing-rise {
-  animation: none;
 }
 
 /* ───────────── Portada: lo mismo que la app, con sus fichas y su letra ───────────── */
@@ -2520,18 +2471,6 @@ html[data-skin='mac']
   color: var(--text-muted);
 }
 
-/* Avisos emergentes con la elevación de la app. */
-html[data-skin='mac'] .paper-toast {
-  padding: 8px 12px;
-  border: 0 !important;
-  border-radius: 10px !important;
-  box-shadow:
-    0 0 0 1px var(--border-medium),
-    0 2px 4px rgba(0, 0, 0, 0.12),
-    0 12px 32px rgba(0, 0, 0, 0.32) !important;
-  font-size: var(--mac-t13);
-}
-
 /* Fondo de los diálogos: atenúa, no apaga. */
 html[data-skin='mac']
   :is(.modal-backdrop, .bg-overlay, .workout-sheet-overlay, .bottom-sheet-overlay) {
@@ -2767,12 +2706,6 @@ html[data-skin='mac'] .passkey-strip button:not(.btn-primary, .bg-primary) {
     --fam-accent: oklch(from #0b5f74 0.76 calc(min(c * 1.3, 0.13)) h);
   }
 }
-html[data-skin='mac'] .fam:has(.fam-auth) .fam-input {
-  height: 36px;
-}
-html[data-skin='mac'] .fam:has(.fam-auth) .fam-header {
-  border-image: none;
-}
 
 /* Atletas: lo elegido solo se marca donde hay panel; la tabla aguanta en ventanas estrechas. */
 @media (min-width: 1024px) and (max-width: 1499px) {
@@ -2864,23 +2797,6 @@ html[data-skin='mac'] .fam:has(.fam-auth) .fam-header {
   }
 }
 /* Acceso: «Mostrar» y los enlaces hablan como el resto de la tarjeta. */
-html[data-skin='mac'] .fam:has(.fam-auth) button[aria-label$='contraseña'] {
-  min-height: 36px;
-  height: 36px;
-  border: 0;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--fam-ink) 10%, transparent);
-  box-shadow: none;
-  color: var(--fam-ink);
-  font-size: var(--mac-t12);
-  font-weight: 500;
-}
-html[data-skin='mac'] .fam:has(.fam-auth) .fam-card a:not(.fam-btn) {
-  border-bottom: 0;
-  color: var(--fam-accent);
-  font-weight: 500;
-  text-decoration: none;
-}
 
 /* ═════════════ Tercera ronda de revisión ═════════════ */
 html[data-skin='mac'] .passkey-strip button.bg-primary {
@@ -2930,12 +2846,6 @@ html[data-skin='mac'] .set-type-btn {
   }
 }
 /* Acceso: los enlaces que son botones hablan como los demás. */
-html[data-skin='mac'] .fam:has(.fam-auth) .fam-card .fam-textlink {
-  border-bottom: 0;
-  color: var(--fam-accent);
-  font-weight: 500;
-  text-decoration: none;
-}
 /* Buscador de alimentos: un radio. */
 html[data-skin='mac'] .food-search-fullscreen :is(input.form-input, .ui-select) {
   border-radius: 6px;

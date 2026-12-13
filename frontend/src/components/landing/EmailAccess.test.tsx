@@ -163,7 +163,22 @@ describe('EmailAccess: one door to sign in or sign up', () => {
     render(<EmailAccess alternatives={<button type="button">Continuar con Google</button>} />);
     const buttons = screen.getAllByRole('button');
     expect(buttons[0]).toHaveAccessibleName('Entrar con Face ID o Touch ID');
-    expect(buttons[0]).toHaveClass('fam-btn--ink');
+    // Same look as in its usual place: only the order changes.
+    expect(buttons[0]).toHaveClass('fam-access__btn');
+    expect(buttons[0]).not.toHaveClass('fam-access__btn--primary');
+  });
+
+  it('shows the password on demand and gives no fixed length hint', () => {
+    render(<EmailAccess />);
+    const field = screen.getByLabelText('Contraseña');
+    expect(field).toHaveAttribute('type', 'password');
+    expect(screen.queryByText(/mínimo/i)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mostrar contraseña' }));
+    expect(field).toHaveAttribute('type', 'text');
+    const toggle = screen.getByRole('button', { name: 'Ocultar contraseña' });
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    expect(toggle).toHaveTextContent('Ocultar');
   });
 
   it('leaves the passkey after the form otherwise, and hides it where unsupported', () => {

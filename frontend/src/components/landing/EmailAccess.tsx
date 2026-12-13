@@ -1,5 +1,5 @@
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
-import { KeyRound } from 'lucide-react';
+import { Eye, EyeOff, KeyRound } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { apiErrorMessage } from '../../lib/coach/api';
 import { requestPasswordReset, signInWithPassword, startSignUp } from '../../auth/accountAccess';
@@ -12,10 +12,11 @@ type Step = 'form' | 'forgot' | 'forgot-sent' | 'check-email';
 const MIN_PASSWORD_LENGTH = 8;
 const EMAIL_SHAPE = /^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$/;
 
-const field = 'fam-input';
-const primary = 'fam-btn fam-btn--ink fam-btn--block';
-const secondary = 'fam-btn fam-btn--block';
-const linkButton = 'fam-textlink self-start text-[0.85rem]';
+// The shared access card (family.css, «Acceso único»): the same pieces in the four apps.
+const input = 'fam-access__input';
+const button = 'fam-access__btn';
+const primary = 'fam-access__btn fam-access__btn--primary';
+const textButton = 'fam-access__forgot';
 
 /** A message written here for the person, shown as it is. */
 class AccessError extends Error {}
@@ -144,20 +145,20 @@ export default function EmailAccess({
   };
 
   const alert = error && (
-    <p role="alert" className="text-sm text-[#b91c1c]">
+    <p role="alert" className="fam-access__error">
       {error}
     </p>
   );
 
   if (step === 'check-email') {
     return (
-      <div className="flex w-full flex-col gap-3">
-        <div role="status" className="flex flex-col gap-2 text-[0.95rem]">
+      <>
+        <div role="status" className="flex flex-col gap-2">
           <p>
             <strong>Revisa tu correo.</strong> Si es tu primera vez, te hemos mandado un enlace a{' '}
             <strong>{email.trim()}</strong> para confirmarlo; después ya puedes entrar.
           </p>
-          <p className="text-[0.85rem] text-[var(--fam-muted)]">
+          <p className="fam-access__hint">
             Si ya tenías cuenta con este email, la contraseña no era esa: te llega un aviso para
             entrar. Mira también en spam.
           </p>
@@ -165,55 +166,53 @@ export default function EmailAccess({
         <button type="button" className={primary} onClick={() => goTo('form')}>
           Volver
         </button>
-        <button type="button" className={linkButton} onClick={() => goTo('forgot')}>
+        <button type="button" className={textButton} onClick={() => goTo('forgot')}>
           ¿Has olvidado tu contraseña?
         </button>
-      </div>
+      </>
     );
   }
 
   if (step === 'forgot' || step === 'forgot-sent') {
     return (
-      <form onSubmit={forgot} className="flex w-full flex-col gap-3" noValidate>
+      <form onSubmit={forgot} className="fam-access__form" noValidate>
         {step === 'forgot-sent' ? (
-          <p role="status" className="text-[0.95rem]">
+          <p role="status">
             Si hay una cuenta con ese email, te hemos enviado un enlace para elegir otra contraseña.
             Caduca en 30 minutos.
           </p>
         ) : (
           <>
-            <p className="text-[0.95rem]">
-              Escribe tu email y te mandaremos un enlace para elegir una contraseña nueva.
-            </p>
-            <label htmlFor={`${ids}-forgot`} className="fam-label">
+            <p>Escribe tu email y te mandaremos un enlace para elegir una contraseña nueva.</p>
+            <label className="fam-access__field">
               Email
+              <input
+                className={input}
+                type="email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
             </label>
-            <input
-              id={`${ids}-forgot`}
-              className={field}
-              type="email"
-              autoComplete="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
             {alert}
             <button type="submit" className={primary} disabled={busy || !email.trim()}>
               {busy ? 'Enviando…' : 'Enviar enlace'}
             </button>
           </>
         )}
-        <button type="button" className={linkButton} onClick={() => goTo('form')}>
+        <button type="button" className={button} onClick={() => goTo('form')}>
           Volver
         </button>
       </form>
     );
   }
 
+  // Same look first or last: only its place changes when this device already has a passkey.
   const passkeyButton = withPasskeys && (
     <button
       type="button"
-      className={passkeyFirst ? primary : secondary}
+      className={button}
       aria-busy={passkey.busy}
       disabled={busy}
       onClick={signInWithPasskey}
@@ -224,75 +223,71 @@ export default function EmailAccess({
   );
 
   return (
-    <div className="flex w-full flex-col gap-3">
+    <>
       {passkeyFirst && passkeyButton}
       {alternatives}
-      {(alternatives || passkeyFirst) && <p className="fam-divider">o con tu email</p>}
+      {(alternatives || passkeyFirst) && <p className="fam-access__divider">o con tu email</p>}
       <form
         onSubmit={submit}
-        className="flex flex-col gap-3"
+        className="fam-access__form"
         aria-label="Entrar o crear cuenta con email"
         noValidate
       >
-        <label htmlFor={`${ids}-email`} className="fam-label">
+        <label className="fam-access__field">
           Email
-        </label>
-        <input
-          id={`${ids}-email`}
-          className={field}
-          type="email"
-          inputMode="email"
-          autoComplete={withPasskeys ? 'username webauthn' : 'username'}
-          autoCapitalize="none"
-          spellCheck={false}
-          required
-          maxLength={254}
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-        <label htmlFor={`${ids}-password`} className="fam-label">
-          Contraseña
-        </label>
-        <div className="fam-password">
           <input
-            id={`${ids}-password`}
-            className={field}
-            type={showPassword ? 'text' : 'password'}
-            autoComplete="current-password"
+            className={input}
+            type="email"
+            inputMode="email"
+            autoComplete={withPasskeys ? 'username webauthn' : 'username'}
+            autoCapitalize="none"
+            spellCheck={false}
             required
-            maxLength={128}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            aria-describedby={`${ids}-hint`}
+            maxLength={254}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
           />
-          <button
-            type="button"
-            className="fam-password__toggle"
-            aria-pressed={showPassword}
-            aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-            onClick={() => setShowPassword((shown) => !shown)}
-          >
-            {showPassword ? 'Ocultar' : 'Mostrar'}
-          </button>
-        </div>
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-          <p id={`${ids}-hint`} className="text-[0.8rem] text-[var(--fam-muted)]">
-            Si es nueva, mínimo {MIN_PASSWORD_LENGTH} caracteres.
-          </p>
-          <button
-            type="button"
-            className="fam-textlink fam-textlink--sm"
-            onClick={() => goTo('forgot')}
-          >
-            ¿Has olvidado tu contraseña?
-          </button>
-        </div>
+        </label>
+        {/* The field is named by its own word only: the «Mostrar» button inside the label is not
+            part of its name. */}
+        <label className="fam-access__field">
+          <span id={`${ids}-password-label`}>Contraseña</span>
+          <span className="fam-access__password">
+            <input
+              className={input}
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="current-password"
+              required
+              maxLength={128}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              aria-labelledby={`${ids}-password-label`}
+            />
+            <button
+              type="button"
+              className="fam-access__btn fam-access__toggle"
+              aria-pressed={showPassword}
+              aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+              onClick={() => setShowPassword((shown) => !shown)}
+            >
+              {showPassword ? (
+                <EyeOff size={16} aria-hidden="true" />
+              ) : (
+                <Eye size={16} aria-hidden="true" />
+              )}
+              {showPassword ? 'Ocultar' : 'Mostrar'}
+            </button>
+          </span>
+        </label>
+        <button type="button" className={textButton} onClick={() => goTo('forgot')}>
+          ¿Has olvidado tu contraseña?
+        </button>
         {alert}
-        <button type="submit" className={`${primary} fam-btn--lg mt-1`} disabled={busy}>
+        <button type="submit" className={primary} disabled={busy}>
           {busy ? 'Un momento…' : 'Continuar'}
         </button>
       </form>
       {!passkeyFirst && passkeyButton}
-    </div>
+    </>
   );
 }
