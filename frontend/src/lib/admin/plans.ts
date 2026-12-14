@@ -25,6 +25,8 @@ export interface AdminCoach {
 export interface CoachPlans {
   plans: PlanInfo[];
   coaches: AdminCoach[];
+  /** The server sends the first 500 coaches by email; true when there are more. */
+  truncated?: boolean;
 }
 
 /** {@code paidUntil} is the last paid day (yyyy-mm-dd); left out for the free plan. */

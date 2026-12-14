@@ -130,14 +130,18 @@ public class CoachSubscriptionService implements AiDailyLimitResolver {
         return value == null || value.isBlank() ? null : value.trim();
     }
 
-    /** Every coach with their plan, for the back office. */
+    /** Most coaches the back-office list carries; anyone can turn coach mode on, so the table has no cap. */
+    static final int ADMIN_LIST_LIMIT = 500;
+
+    /** Coaches with their plan, for the back office: the first {@link #ADMIN_LIST_LIMIT} by email. */
     public CoachPlans adminOverview() {
         List<PlanInfo> plans = properties.getPlans().entrySet().stream()
                 .map(e -> new PlanInfo(e.getKey(), e.getValue().getMaxClients(), e.getValue().getAiDailyLimit()))
                 .toList();
-        List<AdminCoach> coaches = jdbcTemplate.query(ADMIN_SELECT + " ORDER BY u.email",
-                (rs, n) -> adminCoach(rs));
-        return new CoachPlans(plans, coaches);
+        List<AdminCoach> coaches = jdbcTemplate.query(ADMIN_SELECT + " ORDER BY u.email LIMIT ?",
+                (rs, n) -> adminCoach(rs), ADMIN_LIST_LIMIT + 1);
+        boolean truncated = coaches.size() > ADMIN_LIST_LIMIT;
+        return new CoachPlans(plans, truncated ? coaches.subList(0, ADMIN_LIST_LIMIT) : coaches, truncated);
     }
 
     /**

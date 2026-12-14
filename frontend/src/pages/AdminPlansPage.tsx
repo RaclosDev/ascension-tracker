@@ -83,6 +83,11 @@ export default function AdminPlansPage() {
           <CoachRow key={coach.coachId} coach={coach} plans={overview.data.plans} />
         ))}
       </ul>
+      {overview.data?.truncated && (
+        <p style={{ color: 'var(--text-secondary)' }}>
+          Se muestran los primeros {overview.data.coaches.length} entrenadores por correo.
+        </p>
+      )}
       {isAdmin.data === true && <ContactRequests />}
     </div>
   );

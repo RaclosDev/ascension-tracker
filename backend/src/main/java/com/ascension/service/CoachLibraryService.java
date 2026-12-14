@@ -15,6 +15,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class CoachLibraryService {
     private static final JsonMapper JSON = JsonMapper.builder().build();
+    /** Most resources one coach can save. */
+    static final int MAX_ITEMS = 1000;
     private final JdbcTemplate jdbc;
     private final CoachService coaches;
     private final ProgramService programs;
@@ -31,12 +33,13 @@ public class CoachLibraryService {
     }
 
     private List<Item> list(UUID coach) {
-        return jdbc.query("SELECT * FROM coach_library_items WHERE coach_user_id = ? ORDER BY last_used DESC NULLS LAST", (rs,n) -> {
+        // Saving refuses item MAX_ITEMS + 1, so the limit only guards the response, never trims a real list.
+        return jdbc.query("SELECT * FROM coach_library_items WHERE coach_user_id = ? ORDER BY last_used DESC NULLS LAST LIMIT ?", (rs,n) -> {
             Timestamp used = rs.getTimestamp("last_used");
             return new Item(rs.getString("item_type"), rs.getString("item_id"), rs.getBoolean("favorite"),
                     rs.getString("category"), JSON.readValue(rs.getString("tags"),new TypeReference<List<String>>() {}),
                     rs.getObject("minutes",Integer.class), rs.getString("equipment"),used == null ? null : used.toInstant(),false);
-        },coach);
+        },coach,MAX_ITEMS);
     }
 
     @Transactional
@@ -48,7 +51,7 @@ public class CoachLibraryService {
             catch (IllegalArgumentException exception) {throw new InvalidInputException("Identificador de plantilla no válido.");}
         }
         if (jdbc.queryForObject("SELECT COUNT(*) FROM coach_library_items WHERE coach_user_id = ? AND NOT (item_type = ? AND item_id = ?)",
-                Integer.class,coach,item.type(),item.id()) >= 1000) throw new InvalidInputException("Has alcanzado el límite de recursos guardados.");
+                Integer.class,coach,item.type(),item.id()) >= MAX_ITEMS) throw new InvalidInputException("Has alcanzado el límite de recursos guardados.");
         jdbc.update("""
                 INSERT INTO coach_library_items (coach_user_id,item_type,item_id,favorite,category,tags,minutes,equipment,last_used)
                 VALUES (?,?,?,?,?,CAST(? AS jsonb),?,?,CASE WHEN ? THEN NOW() END)
