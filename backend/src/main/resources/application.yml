@@ -97,6 +97,7 @@ app:
     coach-limit: ${RATE_LIMIT_COACH:300}
     photo-limit: ${RATE_LIMIT_PHOTOS:60}
     public-limit: ${RATE_LIMIT_PUBLIC:30}
+    vitals-limit: ${RATE_LIMIT_VITALS:12}
     max-requests-per-minute: ${RATE_LIMIT_GENERAL:20}
     proxy-hop-multiplier: ${RATE_LIMIT_PROXY_HOP_MULTIPLIER:20}
   admin:

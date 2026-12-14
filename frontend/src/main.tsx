@@ -15,6 +15,7 @@ import { captureNativePushLaunch, installNativePushRecheck } from './lib/android
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { preventIOSFocusZoom } from './lib/iosNoFocusZoom';
+import { sampleRate, shouldSample } from './lib/vitals/sampling';
 
 // Al tocar un campo en el iPhone sale el teclado y ya está: sin el zoom de Safari.
 preventIOSFocusZoom();
@@ -108,6 +109,18 @@ if (isCoachTourFrame()) {
     },
   );
 } else void styled.then(renderApp);
+
+// Web Vitals de visitas reales (src/lib/vitals): build de producción, una muestra de visitas y fuera
+// del visor de la demo y del recorrido guiado. La librería va en su propio trozo y solo la baja quien
+// entra en la muestra.
+if (
+  import.meta.env.PROD &&
+  !EMBED &&
+  !isCoachTourFrame() &&
+  shouldSample(sampleRate(import.meta.env.VITE_VITALS_SAMPLE_RATE))
+) {
+  void import('./lib/vitals/vitals').then(({ startVitals }) => startVitals());
+}
 
 import { registerSW } from 'virtual:pwa-register';
 if (
