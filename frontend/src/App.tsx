@@ -50,8 +50,12 @@ const AdminPlansPage = lazyWithRetry(() => import('./pages/AdminPlansPage'));
 const CoachCheckinPage = lazyWithRetry(() => import('./pages/CoachCheckinPage'));
 const InvitationPage = lazyWithRetry(() => import('./pages/InvitationPage'));
 import { PRERENDERED } from './utils/prerendered';
-import LandingPage from './pages/LandingPage';
-import LoginPage from './pages/LoginPage';
+// Signed-in people never see it: the landing is its own chunk. Its HTML (prerendered) stays on
+// screen until the chunk arrives.
+const LandingPage = lazyWithRetry(() => import('./pages/LandingPage'));
+// The way in (and Google's button) is only for signed-out visitors: its own chunk too.
+const loadLoginPage = () => import('./pages/LoginPage');
+const LoginPage = lazyWithRetry(loadLoginPage);
 import { DEMO } from './demo/mode';
 import { HomeRedirect, RememberInvitation } from './components/coach/InvitationRedirects';
 
@@ -81,16 +85,47 @@ function LegacyCoachClientsRedirect() {
  * /login and /registro are the same door; from the landing they open on top of it (authOverlay.ts),
  * opened directly they are a page of their own.
  */
+function SignIn() {
+  return (
+    <Suspense fallback={<PageLoader />}>
+      <LoginPage />
+    </Suspense>
+  );
+}
+
+function Landing() {
+  // From the landing the next step is signing in: its chunk is fetched once the page is idle.
+  useEffect(() => {
+    const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1500));
+    const cancel = window.cancelIdleCallback ?? window.clearTimeout;
+    const id = idle(() => void loadLoginPage().catch(() => {}));
+    return () => cancel(id);
+  }, []);
+  return (
+    <Suspense
+      fallback={
+        PRERENDERED ? (
+          <div style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: PRERENDERED }} />
+        ) : (
+          <PageLoader />
+        )
+      }
+    >
+      <LandingPage />
+    </Suspense>
+  );
+}
+
 function SignedOutRoutes({ legalRoutes }: { legalRoutes: React.ReactNode }) {
   const location = useLocation();
   const background = authBackground(location);
   return (
     <ErrorBoundary>
       <Routes location={background ?? location}>
-        <Route path="/" element={<LandingPage />} />
-        <Route path="/entrenadores" element={<LandingPage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/registro" element={<LoginPage />} />
+        <Route path="/" element={<Landing />} />
+        <Route path="/entrenadores" element={<Landing />} />
+        <Route path="/login" element={<SignIn />} />
+        <Route path="/registro" element={<SignIn />} />
         <Route path="/invitacion/:token" element={<RememberInvitation />} />
         <Route
           path="/restablecer-contrasena"
@@ -111,7 +146,11 @@ function SignedOutRoutes({ legalRoutes }: { legalRoutes: React.ReactNode }) {
         {legalRoutes}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-      {background && <LoginPage overlay />}
+      {background && (
+        <Suspense fallback={null}>
+          <LoginPage overlay />
+        </Suspense>
+      )}
     </ErrorBoundary>
   );
 }

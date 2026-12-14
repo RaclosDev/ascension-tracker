@@ -56,7 +56,7 @@
       ]
     },
     {
-      "source": "/(index.html|sw.js|sw.mjs|manifest.webmanifest|manifest.json)",
+      "source": "/(index.html|app.html|entrenadores.html|sw.js|sw.mjs|manifest.webmanifest|manifest.json)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -79,11 +79,13 @@
       "source": "/api/:match*",
       "destination": "https://ascension-backend-7dd8e6190a75.herokuapp.com/api/:match*"
     },
-    { "source": "/", "destination": "/landing.html" },
-    { "source": "/entrenadores", "destination": "/entrenadores.html" },
+    {
+      "source": "/entrenadores",
+      "destination": "/entrenadores.html"
+    },
     {
       "source": "/((?!assets/|sw\\.js|manifest\\.).*)",
-      "destination": "/index.html"
+      "destination": "/app.html"
     }
   ]
 }

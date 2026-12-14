@@ -5,6 +5,9 @@
   var lockKey = 'ascension_pwa_recovery_lock';
 
   function triggerRecovery(msg) {
+    // Offline a missing chunk is a download that failed, not a stale deploy: wiping the caches
+    // here would delete the only copy of the app this device has.
+    if (navigator.onLine === false) return;
     var isChunkError =
       /importing.*module.*script|dynamically imported module|failed to fetch.*module|loading chunk|load chunk|mime type|_result\.default|reading 'default'|missing default export/i.test(
         msg,

@@ -33,23 +33,27 @@ export const preloadRoute = (path: string): Promise<unknown> => {
   return loader.catch(() => {});
 };
 
+const ROUTES_BY_ROLE = {
+  athlete: ['/settings', '/utilities', '/nutrition', '/workout', '/tracking'],
+  coach: ['/entrenador/atletas', '/entrenador/revisiones', '/entrenador/planificacion'],
+} as const;
+
+let sessionReady = false;
+const preloaded = new Set<keyof typeof ROUTES_BY_ROLE>();
+
+/**
+ * The session is ready: the screens of its role will be fetched in the background once Layout
+ * knows the role (preloadRoutesFor). An athlete never downloads coach screens, nor a coach the
+ * athlete's, which only compete with the screen they opened.
+ */
 export const preloadAllRoutes = (): void => {
-  if (typeof window === 'undefined') return;
+  sessionReady = true;
+};
 
-  const runPreload = () => {
-    // Silently prefetch remaining non-critical chunks during browser idle time
-    import('../pages/SettingsPage').catch(() => {});
-    import('../pages/UtilitiesPage').catch(() => {});
-    import('../pages/NutritionPage').catch(() => {});
-    import('../pages/WorkoutPage').catch(() => {});
-    import('../pages/TrackingPage').catch(() => {});
-  };
-
-  if ('requestIdleCallback' in window) {
-    (window as unknown as { requestIdleCallback: (cb: () => void) => number }).requestIdleCallback(
-      runPreload,
-    );
-  } else {
-    setTimeout(runPreload, 1000);
-  }
+export const preloadRoutesFor = (role: keyof typeof ROUTES_BY_ROLE): void => {
+  if (typeof window === 'undefined' || !sessionReady || preloaded.has(role)) return;
+  preloaded.add(role);
+  const run = () => ROUTES_BY_ROLE[role].forEach((path) => void preloadRoute(path));
+  if ('requestIdleCallback' in window) window.requestIdleCallback(run);
+  else setTimeout(run, 1000);
 };

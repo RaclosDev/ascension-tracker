@@ -20,12 +20,15 @@ import '../styles/sidebar-rail.css';
 import { useWorkoutStore } from '@/lib/workout/store';
 import { useQuery } from '@tanstack/react-query';
 import { WorkoutElapsedTimer } from './workout/WorkoutElapsedTimer';
-import OnboardingScreen from './OnboardingScreen';
+import { lazyWithRetry } from '../utils/lazyWithRetry';
+import { PageLoader } from './PageLoader';
+// Only a new account sees it, once: it (and its calculators) stays out of everyone's first load.
+const OnboardingScreen = lazyWithRetry(() => import('./OnboardingScreen'));
 import { PasskeyPrompt } from './PasskeyPrompt';
 import { EmailVerificationNotice } from './EmailVerificationNotice';
 import { AndroidUpdatePrompt } from './android/AndroidUpdatePrompt';
 import { reportAndroidAppVersion } from '../lib/android/app';
-import { preloadRoute } from '../utils/routePreload';
+import { preloadRoute, preloadRoutesFor } from '../utils/routePreload';
 
 import { Skeleton } from './ui/skeleton';
 import {
@@ -156,6 +159,12 @@ export default function Layout() {
     }
   }, [isCoach, location.pathname, navigate]);
 
+  // Once the role is known, its other screens are fetched in the background.
+  const roleKnown = useCoachProfile().isSuccess;
+  useEffect(() => {
+    if (roleKnown) preloadRoutesFor(isCoach ? 'coach' : 'athlete');
+  }, [roleKnown, isCoach]);
+
   // Cerrar el menú automáticamente al cambiar de página y resetear scroll
   useEffect(() => {
     setSidebarOpen(false);
@@ -246,9 +255,11 @@ export default function Layout() {
     : bottomItems.findIndex((i) => isItemActive(i.path, location.pathname));
   if (needsOnboarding && !loadingConfig) {
     return (
-      <OnboardingScreen
-        onComplete={(path) => (path ? window.location.assign(path) : window.location.reload())}
-      />
+      <Suspense fallback={<PageLoader />}>
+        <OnboardingScreen
+          onComplete={(path) => (path ? window.location.assign(path) : window.location.reload())}
+        />
+      </Suspense>
     );
   }
 

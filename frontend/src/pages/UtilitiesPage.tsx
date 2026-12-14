@@ -6,7 +6,7 @@ import CalculatorCard from '../components/calculators/CalculatorCard';
 import NutritionCalculators from '../components/calculators/NutritionCalculators';
 import AiNutritionChef from '../components/utilities/AiNutritionChef';
 import { useCoachProfile } from '../lib/coach/api';
-import { CoachPageHeader } from '../components/coach/CoachWorkspace';
+import { CoachPageHeader } from '../components/coach/CoachPageHeader';
 import { calculateWeyandSteps, calculateWeyandMetabolic } from '../utils/fitnessCalculators';
 import '../styles/utilities.css';
 
