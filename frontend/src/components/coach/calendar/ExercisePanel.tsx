@@ -9,6 +9,7 @@ import { getExerciseMap, useExerciseCatalog } from '@/lib/workout/exercises';
 import type { Exercise, RecentWorkout } from '@/lib/workout/types';
 import { ExerciseSearch } from '../editor/ExerciseSearch';
 import { AthleteHistory } from '../editor/prescribing';
+import { exerciseThumb } from '@/lib/workout/exerciseThumb';
 
 const SHOWN = 8;
 
@@ -81,7 +82,7 @@ export function ExercisePanel({
                 >
                   <span className="exs-thumb" aria-hidden="true">
                     {info?.gifUrl ? (
-                      <img src={info.gifUrl} alt="" loading="lazy" />
+                      <img src={exerciseThumb(info.gifUrl)} alt="" loading="lazy" />
                     ) : (
                       <Dumbbell size={15} />
                     )}
