@@ -562,8 +562,10 @@ export async function demoAdapter(config: InternalAxiosRequestConfig): Promise<A
     if (value !== undefined && value !== null) url.searchParams.set(key, String(value));
   }
   const method = (config.method ?? 'get').toLowerCase();
-  // Un respiro mínimo para que los estados de carga se vean como en la app real.
-  await new Promise((resolve) => setTimeout(resolve, 80));
+  // Un respiro mínimo para que los estados de carga se vean como en la app real. Las pruebas lo
+  // alargan (tests/screen-sweep.spec.ts) para pulsar cada sección mientras sus datos aún llegan.
+  const latency = (globalThis as { __ascensionDemoLatency?: number }).__ascensionDemoLatency ?? 80;
+  await new Promise((resolve) => setTimeout(resolve, latency));
   try {
     const data = await route(method, url.pathname, url.searchParams, parseBody(config.data));
     return {
