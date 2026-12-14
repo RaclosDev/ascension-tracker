@@ -9,7 +9,7 @@ import lombok.Builder;
 
 @Entity
 @Table(name = "saved_foods", indexes = {
-    @Index(name = "idx_saved_foods_user_email", columnList = "user_email")
+    @Index(name = "idx_saved_foods_user_name", columnList = "user_email, name")
 })
 @Getter
 @Setter
