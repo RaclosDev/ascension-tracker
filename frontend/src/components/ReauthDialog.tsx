@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { GoogleLogin } from '@react-oauth/google';
+import { GoogleAuth } from './GoogleAuth';
 import type { Reauth } from '../auth/reauth';
 import { Button } from './ui/button';
 import {
@@ -104,18 +105,21 @@ export default function ReauthDialog({
           <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
             ¿Tu cuenta entra solo con Google? Confírmalo con tu cuenta de Google.
           </p>
-          <GoogleLogin
-            onSuccess={({ credential }) => {
-              if (credential) void submit({ googleCredential: credential });
-              else setError('Google no ha devuelto ninguna credencial.');
-            }}
-            onError={() => setError('Confirmación con Google cancelada o fallida.')}
-            theme="outline"
-            size="large"
-            shape="rectangular"
-            text="continue_with"
-            width="280"
-          />
+          {/* Google's button is 40 px tall: its place is kept while the script arrives. */}
+          <GoogleAuth placeholder={<div style={{ height: 40 }} aria-hidden="true" />}>
+            <GoogleLogin
+              onSuccess={({ credential }) => {
+                if (credential) void submit({ googleCredential: credential });
+                else setError('Google no ha devuelto ninguna credencial.');
+              }}
+              onError={() => setError('Confirmación con Google cancelada o fallida.')}
+              theme="outline"
+              size="large"
+              shape="rectangular"
+              text="continue_with"
+              width="280"
+            />
+          </GoogleAuth>
         </div>
       </DialogContent>
     </Dialog>

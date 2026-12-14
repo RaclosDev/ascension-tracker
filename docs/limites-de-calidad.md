@@ -19,9 +19,11 @@ La CI los comprueba tras el build con [`frontend/scripts/check-build-budgets.mjs
 | :--- | :---: | :--- |
 | JS principal (`index-*.js`) | 180 KB | gzip |
 | CSS principal (`index-*.css`) | 40 KB | gzip |
-| Precache inicial del service worker | 1,5 MB | sin comprimir |
+| Precache del service worker | 3 MB | sin comprimir; debe incluir `app.html`, todo lo que enlaza y cada trozo que importe un trozo precacheado |
 
 Las unidades son decimales: 1 KB = 1.000 bytes y 1 MB = 1.000.000 bytes.
+
+En diciembre de 2026 el precache ocupa 2,7 MB sin comprimir y 0,75 MB en brotli. Se descarga una sola vez, en segundo plano, tras la primera visita. `npm run test:e2e` no lo cubre; lo prueba `tests/production-offline.spec.ts` contra el build de producción: la app abre sin red tras una primera visita.
 
 Los objetivos de experiencia son un LCP de 2,5 s, un CLS de 0,1 y un INP de 200 ms como máximo. No hay medición de campo, así que son objetivos de diseño y no cifras de producción.
 

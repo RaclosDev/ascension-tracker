@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { GoogleLogin, type CredentialResponse } from '@react-oauth/google';
 import { setRedirectSignInStarted } from '../auth/sessionBoundary';
+import { GoogleAuth } from './GoogleAuth';
 import {
   nativeGoogleSignInAvailable,
   onNativeGoogleResult,
@@ -168,29 +169,34 @@ function WebGoogleSignInButton({
 
   return (
     <div ref={rowRef} className="flex w-full flex-col items-center gap-2" aria-busy={pending}>
-      <div className="fam-google">
-        {/* Nuestra cara (la de los demás botones del acceso); el botón de Google va encima, casi
-            transparente, y es el que recibe el clic. */}
-        <span className="fam-access__btn fam-google__face" aria-hidden="true">
-          <GoogleLogo />
-          Continuar con Google
-        </span>
-        <div className="fam-google__hit">
-          <GoogleLogin
-            ux_mode={standalone ? 'redirect' : 'popup'}
-            login_uri={loginUri}
-            onSuccess={handleSuccess}
-            onError={() =>
-              setError('Inicio de sesión cancelado o fallido. Puedes volver a intentarlo.')
-            }
-            theme="outline"
-            size="large"
-            shape="rectangular"
-            text="continue_with"
-            width={googleWidth > 0 ? String(googleWidth) : undefined}
-          />
+      <GoogleAuth
+        placeholder={
+          <div className="fam-google">
+            <GoogleFace />
+          </div>
+        }
+      >
+        <div className="fam-google">
+          {/* Nuestra cara (la de los demás botones del acceso); el botón de Google va encima, casi
+              transparente, y es el que recibe el clic. */}
+          <GoogleFace />
+          <div className="fam-google__hit">
+            <GoogleLogin
+              ux_mode={standalone ? 'redirect' : 'popup'}
+              login_uri={loginUri}
+              onSuccess={handleSuccess}
+              onError={() =>
+                setError('Inicio de sesión cancelado o fallido. Puedes volver a intentarlo.')
+              }
+              theme="outline"
+              size="large"
+              shape="rectangular"
+              text="continue_with"
+              width={googleWidth > 0 ? String(googleWidth) : undefined}
+            />
+          </div>
         </div>
-      </div>
+      </GoogleAuth>
       {pending && (
         <p role="status" className="text-sm">
           Iniciando sesión…
@@ -207,6 +213,15 @@ function WebGoogleSignInButton({
         </p>
       )}
     </div>
+  );
+}
+
+function GoogleFace() {
+  return (
+    <span className="fam-access__btn fam-google__face" aria-hidden="true">
+      <GoogleLogo />
+      Continuar con Google
+    </span>
   );
 }
 

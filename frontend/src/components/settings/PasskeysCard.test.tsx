@@ -1,3 +1,4 @@
+import type React from 'react';
 import '@testing-library/jest-dom/vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -16,6 +17,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('react-hot-toast', () => ({ default: mocks.toast }));
 vi.mock('@react-oauth/google', () => ({
+  GoogleOAuthProvider: ({ children }: { children: React.ReactNode }) => children,
   GoogleLogin: ({ onSuccess }: { onSuccess: (response: { credential?: string }) => void }) => (
     <button type="button" onClick={() => onSuccess({ credential: 'google-credential' })}>
       Continuar con Google
@@ -35,6 +37,8 @@ vi.mock('../../utils/webauthn', () => ({
   isDuplicatePasskey: (error: unknown) =>
     error instanceof DOMException && error.name === 'InvalidStateError',
 }));
+// The Google client id comes from the build here (no /api/auth/config request).
+vi.stubEnv('VITE_GOOGLE_CLIENT_ID', 'test-client');
 
 const confirmWithPassword = (password = 'una-clave') => {
   fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: password } });

@@ -7,6 +7,32 @@
 @source "./lib";
 @source "../index.html";
 
+/* Self-hosted fonts (no third party blocking the first paint). Latin subset, as Google Fonts served
+   it. Inter is the variable font cut to 400-700, the weights the app uses (800 renders as 700).
+   Anton downloads only where a title or a figure uses it. Licences: assets/fonts/LICENSE-*.txt
+   Not preloaded: on a slow phone a preload competes with the app's JS and delays the first screen
+   (measured, December 2026); with swap the text shows at once in the fallback font. */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('./assets/fonts/inter-latin-400-700.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Anton';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./assets/fonts/anton-latin-400.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 @theme {
   --font-display: 'Anton', 'Arial Narrow', sans-serif;
   --font-main: 'Inter', sans-serif;

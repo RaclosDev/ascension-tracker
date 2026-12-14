@@ -1,10 +1,9 @@
 const CoachClientRegisterPage = lazyWithRetry(() => import('./pages/CoachClientRegisterPage'));
-import React, { Component, useEffect, useState, Suspense } from 'react';
+import React, { Component, useEffect, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { authBackground } from './components/landing/authOverlay';
 import { ConfirmationDialog } from './components/ui/ConfirmationDialog';
 import AppToaster from './components/AppToaster';
-import { GoogleOAuthProvider } from '@react-oauth/google';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import Layout from './components/Layout';
 import { isCoachTourFrame } from './components/coach/tour/frame';
@@ -415,91 +414,14 @@ export default function App() {
     };
   }, []);
 
-  const [googleClientId, setGoogleClientId] = useState(
-    DEMO ? 'demo' : import.meta.env.VITE_GOOGLE_CLIENT_ID || null,
-  );
-  const [authError, setAuthError] = useState(false);
-  useEffect(() => {
-    if (!googleClientId) {
-      const baseUrl = import.meta.env.VITE_API_URL || '';
-      const controller = new AbortController();
-      let disposed = false;
-      const timeoutId = setTimeout(() => {
-        controller.abort();
-      }, 5000);
-
-      fetch(baseUrl + '/api/auth/config', { signal: controller.signal })
-        .then((res) => {
-          if (!res.ok) throw new Error('Failed config fetch');
-          return res.json();
-        })
-        .then((data: { googleClientId?: string }) => {
-          clearTimeout(timeoutId);
-          if (disposed) return;
-          if (data.googleClientId && data.googleClientId !== 'CHANGE_ME') {
-            setGoogleClientId(data.googleClientId);
-          } else {
-            setAuthError(true);
-          }
-        })
-        .catch((err: Error) => {
-          clearTimeout(timeoutId);
-          if (disposed) return;
-          console.error('Error al cargar la config de auth:', err);
-          setAuthError(true);
-        });
-      return () => {
-        disposed = true;
-        controller.abort();
-        clearTimeout(timeoutId);
-      };
-    }
-  }, [googleClientId]);
-
-  if (authError && !googleClientId) {
-    return (
-      <main
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          height: '100vh',
-          justifyContent: 'center',
-          alignItems: 'center',
-          color: 'var(--ink)',
-          background: 'var(--paper)',
-          padding: '20px',
-          textAlign: 'center',
-        }}
-      >
-        <h1 style={{ marginBottom: '10px', fontSize: '1.5rem' }}>Error de conexión</h1>
-        <p style={{ color: '#3f4652', marginBottom: '20px' }}>
-          No se pudo cargar la configuración segura. Comprueba tu conexión y que el servidor está
-          online.
-        </p>
-        <button className="btn btn-primary" onClick={() => window.location.reload()}>
-          Reintentar
-        </button>
-      </main>
-    );
-  }
-
-  if (!googleClientId) {
-    // Until the config arrives, the prerendered landing (if this page has one) stays on screen.
-    return PRERENDERED ? (
-      <div style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: PRERENDERED }} />
-    ) : null;
-  }
-
   return (
     <GlobalErrorBoundary>
       <BrowserRouter basename={DEMO ? '/demo' : undefined}>
-        <GoogleOAuthProvider clientId={googleClientId}>
-          <AuthProvider>
-            <AppToaster />
-            <AppContent />
-            <AppConfirmations />
-          </AuthProvider>
-        </GoogleOAuthProvider>
+        <AuthProvider>
+          <AppToaster />
+          <AppContent />
+          <AppConfirmations />
+        </AuthProvider>
       </BrowserRouter>
     </GlobalErrorBoundary>
   );

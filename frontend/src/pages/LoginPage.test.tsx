@@ -1,3 +1,4 @@
+import type React from 'react';
 import '@testing-library/jest-dom/vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -20,11 +21,14 @@ vi.mock('../hooks/usePasskeySignIn', () => ({
   usePasskeyButton: () => ({ busy: false, signIn: vi.fn() }),
 }));
 vi.mock('@react-oauth/google', () => ({
+  GoogleOAuthProvider: ({ children }: { children: React.ReactNode }) => children,
   useGoogleOAuth: () => ({ clientId: 'test-client', scriptLoadedSuccessfully: false }),
   GoogleLogin: ({ onSuccess }: { onSuccess: (response: CredentialResponse) => void }) => (
     <button onClick={() => onSuccess({ credential: 'google-id-credential' })}>Elegir cuenta</button>
   ),
 }));
+// The Google client id comes from the build here (no /api/auth/config request).
+vi.stubEnv('VITE_GOOGLE_CLIENT_ID', 'test-client');
 
 beforeAll(() => {
   // jsdom has no modal dialogs.
