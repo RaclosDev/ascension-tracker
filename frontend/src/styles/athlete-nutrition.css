@@ -324,3 +324,20 @@
     display: none;
   }
 }
+
+/* Cambio de día: mientras llega, la página se queda (sin esqueleto) y lo del día se atenúa. La
+   fecha sigue a mano para seguir pasando días. */
+.nutri-main,
+.day-totals > :not(.day-nav) {
+  transition: opacity 150ms ease-out;
+}
+.nutri-main[aria-busy='true'],
+.day-totals[aria-busy='true'] > :not(.day-nav) {
+  opacity: 0.45;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nutri-main,
+  .day-totals > :not(.day-nav) {
+    transition: none;
+  }
+}

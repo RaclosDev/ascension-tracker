@@ -2,7 +2,8 @@ import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { MailWarning } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
-import { dismissEmailNotice, getEmailStatus, resendVerificationEmail } from '../auth/accountAccess';
+import { dismissEmailNotice, resendVerificationEmail } from '../auth/accountAccess';
+import { accountEmailQuery } from '../lib/queries';
 import { apiErrorMessage } from '../lib/coach/api';
 import { DEMO } from '../demo/mode';
 import { Button } from './ui/button';
@@ -12,13 +13,7 @@ import { Button } from './ui/button';
  * until then) and, once, when the real owner of the address took the account over.
  */
 export function EmailVerificationNotice() {
-  const { data } = useQuery({
-    queryKey: ['account', 'email'],
-    queryFn: getEmailStatus,
-    enabled: !DEMO,
-    retry: false,
-    staleTime: 60_000,
-  });
+  const { data } = useQuery({ ...accountEmailQuery, enabled: !DEMO });
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [dismissed, setDismissed] = useState(false);

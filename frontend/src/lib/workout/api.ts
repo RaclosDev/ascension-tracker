@@ -6,6 +6,9 @@ import {
   useInfiniteQuery,
   useIsMutating,
   useMutationState,
+  type InfiniteData,
+  type QueryClient,
+  type QueryKey,
 } from '@tanstack/react-query';
 import api from '@/api/client';
 import { CompletedWorkout, RecentWorkout, Template, Exercise } from './types';
@@ -52,6 +55,11 @@ export const useRecentWorkouts = (days: number = 60) => {
 };
 
 const SAVE_WORKOUT_KEY = ['saveWorkout'];
+const DELETE_WORKOUT_KEY = ['deleteWorkout'];
+const TEMPLATES_KEY = ['workoutTemplates'];
+const CUSTOM_EXERCISES_KEY = ['customExercises'];
+const DELETE_TEMPLATE_KEY = ['deleteTemplate'];
+const DELETE_EXERCISE_KEY = ['deleteCustomExercise'];
 
 /**
  * Saving lives here, not in the screen that asked for it: offline the request waits paused, and the user
@@ -88,7 +96,6 @@ export const useSaveWorkout = () => {
       }
       queryClient.invalidateQueries({ queryKey: ['workoutHistory'] });
       queryClient.invalidateQueries({ queryKey: ['recentWorkouts'] });
-      queryClient.invalidateQueries({ queryKey: ['workouts'] });
       // Home offers the prescribed session until this refresh says it is done.
       queryClient.invalidateQueries({ queryKey: ['coaching', 'today'] });
       toast.success('Entrenamiento guardado');
@@ -106,25 +113,77 @@ export const useSaveWorkout = () => {
   return { ...mutation, isPending: mutation.isPending || saving, isPaused: waitingForNetwork };
 };
 
+type HistoryPage = { content: CompletedWorkout[]; number: number; totalPages: number };
+
+/**
+ * Borrar es optimista: el entreno sale del historial y de los recientes al momento. Si el servidor
+ * falla, vuelve donde estaba y se avisa. Un segundo borrado del mismo entreno no sale mientras tanto.
+ */
 export const useDeleteWorkout = () => {
   const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (id: string) => {
+  const mutation = useMutation<
+    void,
+    Error,
+    string,
+    {
+      history?: InfiniteData<HistoryPage>;
+      recent?: CompletedWorkout[];
+    }
+  >({
+    mutationKey: DELETE_WORKOUT_KEY,
+    mutationFn: async (id) => {
       await api.delete(`/workouts/${id}`);
     },
+    onMutate: async (id) => {
+      await Promise.all([
+        queryClient.cancelQueries({ queryKey: ['workoutHistory'] }),
+        queryClient.cancelQueries({ queryKey: ['recentWorkouts'] }),
+      ]);
+      const history = queryClient.getQueryData<InfiniteData<HistoryPage>>(['workoutHistory']);
+      const recent = queryClient.getQueryData<CompletedWorkout[]>(['recentWorkouts']);
+      if (history)
+        queryClient.setQueryData<InfiniteData<HistoryPage>>(['workoutHistory'], {
+          ...history,
+          pages: history.pages.map((page) => ({
+            ...page,
+            content: page.content.filter((w) => w.id !== id),
+          })),
+        });
+      if (recent)
+        queryClient.setQueryData<CompletedWorkout[]>(
+          ['recentWorkouts'],
+          recent.filter((w) => w.id !== id),
+        );
+      return { history, recent };
+    },
+    onError: (_error, _id, context) => {
+      if (context?.history) queryClient.setQueryData(['workoutHistory'], context.history);
+      if (context?.recent) queryClient.setQueryData(['recentWorkouts'], context.recent);
+      toast.error('No se pudo borrar el entrenamiento. Sigue en tu historial.');
+    },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['workoutHistory'] });
-      queryClient.invalidateQueries({ queryKey: ['recentWorkouts'] });
-      queryClient.invalidateQueries({ queryKey: ['workouts'] });
-      queryClient.invalidateQueries({ queryKey: ['workoutStats'] });
       toast.success('Entrenamiento eliminado');
     },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['workoutHistory'] });
+      queryClient.invalidateQueries({ queryKey: ['recentWorkouts'] });
+      queryClient.invalidateQueries({ queryKey: ['coaching', 'today'] });
+    },
   });
+  const pendingIds = useMutationState({
+    filters: { mutationKey: DELETE_WORKOUT_KEY, status: 'pending' },
+    select: (item) => item.state.variables as string | undefined,
+  });
+  const mutate = (id: string) => {
+    if (pendingIds.includes(id)) return;
+    mutation.mutate(id);
+  };
+  return { ...mutation, mutate };
 };
 
 export const useWorkoutTemplates = () => {
   return useQuery<Template[], Error>({
-    queryKey: ['workoutTemplates'],
+    queryKey: TEMPLATES_KEY,
     queryFn: async ({ signal }): Promise<Template[]> => {
       const { data } = await api.get('/workouts/templates', { signal });
       return data.map(
@@ -144,6 +203,47 @@ export const useWorkoutTemplates = () => {
   });
 };
 
+/**
+ * Cambio optimista sobre una lista en caché: se ve al momento, vuelve atrás con aviso si el servidor
+ * falla y al final se confirma con el servidor.
+ */
+function optimisticList<T, V>(
+  queryClient: QueryClient,
+  queryKey: QueryKey,
+  apply: (list: T[], vars: V) => T[],
+  failMessage: string,
+) {
+  return {
+    onMutate: async (vars: V) => {
+      await queryClient.cancelQueries({ queryKey });
+      const previous = queryClient.getQueryData<T[]>(queryKey);
+      if (previous) queryClient.setQueryData<T[]>(queryKey, apply(previous, vars));
+      return { previous };
+    },
+    onError: (_error: Error, _vars: V, context: { previous?: T[] } | undefined) => {
+      if (context?.previous) queryClient.setQueryData(queryKey, context.previous);
+      toast.error(failMessage);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey }),
+  };
+}
+
+const upsert = <T extends { id?: string }>(list: T[], item: T) =>
+  list.some((x) => x.id === item.id)
+    ? list.map((x) => (x.id === item.id ? item : x))
+    : [...list, item];
+
+/** Un borrado por elemento: el segundo toque sobre el mismo, mientras el primero va, no sale. */
+function useDeleteOnce(mutationKey: QueryKey, mutation: { mutate: (id: string) => void }) {
+  const pending = useMutationState({
+    filters: { mutationKey, status: 'pending' },
+    select: (item) => item.state.variables as string | undefined,
+  });
+  return (id: string) => {
+    if (!pending.includes(id)) mutation.mutate(id);
+  };
+}
+
 export const useSaveTemplate = () => {
   const queryClient = useQueryClient();
   return useMutation({
@@ -151,8 +251,13 @@ export const useSaveTemplate = () => {
       const { data } = await api.post('/workouts/templates', template);
       return data;
     },
+    ...optimisticList<Template, Template>(
+      queryClient,
+      TEMPLATES_KEY,
+      upsert,
+      'No se pudo guardar la plantilla. Inténtalo de nuevo.',
+    ),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['workoutTemplates'] });
       toast.success('Plantilla guardada');
     },
   });
@@ -160,20 +265,27 @@ export const useSaveTemplate = () => {
 
 export const useDeleteTemplate = () => {
   const queryClient = useQueryClient();
-  return useMutation({
+  const mutation = useMutation({
+    mutationKey: DELETE_TEMPLATE_KEY,
     mutationFn: async (id: string) => {
       await api.delete(`/workouts/templates/${id}`);
     },
+    ...optimisticList<Template, string>(
+      queryClient,
+      TEMPLATES_KEY,
+      (list, id) => list.filter((t) => t.id !== id),
+      'No se pudo eliminar la plantilla. Sigue en tu lista.',
+    ),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['workoutTemplates'] });
       toast.success('Plantilla eliminada');
     },
   });
+  return { ...mutation, mutate: useDeleteOnce(DELETE_TEMPLATE_KEY, mutation) };
 };
 
 export const useCustomExercises = () => {
   return useQuery<Exercise[], Error>({
-    queryKey: ['customExercises'],
+    queryKey: CUSTOM_EXERCISES_KEY,
     queryFn: async ({ signal }): Promise<Exercise[]> => {
       const { data } = await api.get('/workouts/custom-exercises', { signal });
       return data.map((ex: Exercise) => ({ ...ex, custom: true }));
@@ -188,8 +300,13 @@ export const useSaveCustomExercise = () => {
       const { data } = await api.post('/workouts/custom-exercises', exercise);
       return data;
     },
+    ...optimisticList<Exercise, Exercise>(
+      queryClient,
+      CUSTOM_EXERCISES_KEY,
+      (list, exercise) => upsert(list, { ...exercise, custom: true }),
+      'No se pudo guardar el ejercicio. Inténtalo de nuevo.',
+    ),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['customExercises'] });
       toast.success('Ejercicio guardado');
     },
   });
@@ -202,8 +319,13 @@ export const useUpdateCustomExercise = () => {
       const { data } = await api.put(`/workouts/custom-exercises/${exercise.id}`, exercise);
       return data;
     },
+    ...optimisticList<Exercise, Exercise>(
+      queryClient,
+      CUSTOM_EXERCISES_KEY,
+      (list, exercise) => upsert(list, { ...exercise, custom: true }),
+      'No se pudo actualizar el ejercicio. Se queda como estaba.',
+    ),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['customExercises'] });
       toast.success('Ejercicio actualizado');
     },
   });
@@ -211,15 +333,22 @@ export const useUpdateCustomExercise = () => {
 
 export const useDeleteCustomExercise = () => {
   const queryClient = useQueryClient();
-  return useMutation({
+  const mutation = useMutation({
+    mutationKey: DELETE_EXERCISE_KEY,
     mutationFn: async (id: string) => {
       await api.delete(`/workouts/custom-exercises/${id}`);
     },
+    ...optimisticList<Exercise, string>(
+      queryClient,
+      CUSTOM_EXERCISES_KEY,
+      (list, id) => list.filter((e) => e.id !== id),
+      'No se pudo eliminar el ejercicio. Sigue en tu lista.',
+    ),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['customExercises'] });
       toast.success('Ejercicio eliminado');
     },
   });
+  return { ...mutation, mutate: useDeleteOnce(DELETE_EXERCISE_KEY, mutation) };
 };
 
 export interface WorkoutPreferences {
@@ -438,9 +567,7 @@ export const useImportWorkouts = () => {
     }) => {
       queryClient.invalidateQueries({ queryKey: ['recentWorkouts'] });
       queryClient.invalidateQueries({ queryKey: ['workoutHistory'] });
-      queryClient.invalidateQueries({ queryKey: ['workouts'] });
       queryClient.invalidateQueries({ queryKey: ['customExercises'] });
-      queryClient.invalidateQueries({ queryKey: ['workoutStats'] });
       toast.success(
         `Importados con éxito ${data.importedWorkouts} entrenamientos (${data.totalSets} series).`,
       );

@@ -69,6 +69,8 @@ export default function NutritionPage() {
     handleEditLog,
     handleEditQuantityChange,
     handleUpdateLog,
+    updatingLog,
+    dayLoading,
     setEditingLog,
   } = useNutritionDiary();
 
@@ -199,12 +201,19 @@ export default function NutritionPage() {
               <MacroSummaryHeader
                 date={selectedDate}
                 onDateChange={setSelectedDate}
+                loadingDay={dayLoading}
                 consumed={consumed}
                 macros={macros}
                 onAdd={openAdd}
               />
             </aside>
-            <div className="nutri-main" ref={mealsGridRef}>
+            {/* Al cambiar de día, las comidas esperan atenuadas y sin tocar hasta que llega el nuevo. */}
+            <div
+              className="nutri-main"
+              ref={mealsGridRef}
+              aria-busy={dayLoading || undefined}
+              inert={dayLoading}
+            >
               {/* With a coach the planned meals arrive a moment later: the day waits for them and
                   both are drawn at once, instead of the meals dropping under the card. */}
               <HoldForPlan wait={!!macros.coachName}>
@@ -256,6 +265,7 @@ export default function NutritionPage() {
                           onEditInputModeChange={setEditInputMode}
                           onEditQuantityChange={handleEditQuantityChange}
                           onUpdateLog={handleUpdateLog}
+                          updatingLog={updatingLog}
                           onCancelEdit={() => setEditingLog(null)}
                         />
                       );
@@ -284,6 +294,7 @@ export default function NutritionPage() {
                         onEditInputModeChange={setEditInputMode}
                         onEditQuantityChange={handleEditQuantityChange}
                         onUpdateLog={handleUpdateLog}
+                        updatingLog={updatingLog}
                         onCancelEdit={() => setEditingLog(null)}
                       />
                     ))}

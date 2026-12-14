@@ -266,7 +266,38 @@ class AuthControllerTest {
     @Test
     void refresh_WhenTokenMissing_ReturnsUnauthorized() throws Exception {
         mockMvc.perform(post("/api/auth/refresh").with(csrf()).header("Origin", "http://localhost:5173"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized())
+                // A stale session signal goes too, so the public pages stop asking for a refresh.
+                .andExpect(header().stringValues("Set-Cookie", org.hamcrest.Matchers.hasItem(
+                        org.hamcrest.Matchers.allOf(containsString("ascension_session="),
+                                containsString("Max-Age=0")))));
+    }
+
+    @Test
+    void refresh_WhenSuccessful_SetsReadableSessionSignalWithoutToken() throws Exception {
+        com.ascension.model.RefreshToken validToken = new com.ascension.model.RefreshToken();
+        validToken.setEmail("test@example.com");
+        validToken.setPlainToken("valid_plain_token");
+        when(refreshTokenService.rotateRefreshToken(anyString())).thenReturn(validToken);
+
+        mockMvc.perform(post("/api/auth/refresh")
+                .with(csrf())
+                .header("Origin", "http://localhost:5173")
+                .cookie(new jakarta.servlet.http.Cookie("refreshToken", "sample_token")))
+                .andExpect(status().isOk())
+                .andExpect(cookie().value("ascension_session", "1"))
+                .andExpect(cookie().httpOnly("ascension_session", false))
+                .andExpect(cookie().path("ascension_session", "/"))
+                .andExpect(cookie().maxAge("ascension_session", 30 * 24 * 60 * 60));
+    }
+
+    @Test
+    void logout_ClearsSessionSignal() throws Exception {
+        mockMvc.perform(post("/api/auth/logout")
+                .with(csrf())
+                .header("Origin", "http://localhost:5173"))
+                .andExpect(status().isOk())
+                .andExpect(cookie().maxAge("ascension_session", 0));
     }
 
     @Test

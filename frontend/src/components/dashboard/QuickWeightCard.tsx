@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { Scale, Check, Loader2, TrendingDown, TrendingUp, Minus } from 'lucide-react';
 import api from '../../api/client';
 import { haptics } from '../../lib/haptics';
+import { invalidateBodyViews } from '../../lib/queries';
 import { parseSafeWeight } from '../../utils/weightHelper';
 
 interface QuickWeightCardProps {
@@ -45,10 +46,9 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
     setQuickWeight((current) => (current === '' ? initial.toString().replace('.', ',') : current));
   }, [todayWeight, recentWeight]);
 
+  // También el calendario de peso y Seguimiento (`trackingWeeks`), que antes se quedaban 5 min atrás.
   const invalidateQueries = useCallback(() => {
-    queryClient.invalidateQueries({ queryKey: ['weights'] });
-    queryClient.invalidateQueries({ queryKey: ['dashboard'] });
-    queryClient.invalidateQueries({ queryKey: ['weekSummaries'] });
+    void invalidateBodyViews(queryClient);
   }, [queryClient]);
 
   /** Puts the day back as it was before the save: no weight at all, or the one it had. */

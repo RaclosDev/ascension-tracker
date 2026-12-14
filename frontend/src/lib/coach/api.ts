@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/client';
 import type { Exercise } from '../workout/types';
 import type { CoachNotes, CoachSetup } from './setup';
@@ -197,12 +197,13 @@ export interface CoachProfileStatus {
   access?: boolean;
 }
 
-export const useCoachProfile = (enabled = true) =>
-  useQuery({
-    queryKey: keys.profile,
-    queryFn: async () => (await api.get<CoachProfileStatus>('/coach/profile')).data,
-    enabled,
-  });
+/** Exportada para que el arranque la pida junto a los ajustes, sin esperar a montar el menú. */
+export const coachProfileQuery = queryOptions({
+  queryKey: keys.profile,
+  queryFn: async () => (await api.get<CoachProfileStatus>('/coach/profile')).data,
+});
+
+export const useCoachProfile = (enabled = true) => useQuery({ ...coachProfileQuery, enabled });
 
 export function useActivateCoach() {
   const queryClient = useQueryClient();
@@ -274,8 +275,8 @@ export const useCoachClients = (enabled: boolean) =>
 export const isGone = (error: unknown) =>
   [403, 404].includes((error as { response?: { status?: number } })?.response?.status ?? 0);
 
-export const useCoachClient = (linkId: string) =>
-  useQuery({
+export const coachClientQuery = (linkId: string) =>
+  queryOptions({
     queryKey: ['coach', 'clients', linkId] as const,
     enabled: !!linkId,
     retry: (failures, error) => !isGone(error) && failures < 2,
@@ -284,6 +285,8 @@ export const useCoachClient = (linkId: string) =>
     queryFn: async () =>
       (await api.get<CoachClient>(`/coach/clients/${encodeURIComponent(linkId)}`)).data,
   });
+
+export const useCoachClient = (linkId: string) => useQuery(coachClientQuery(linkId));
 
 export function useEndClient() {
   const queryClient = useQueryClient();
@@ -344,11 +347,12 @@ export function useAcceptInvitation(token: string) {
   });
 }
 
-export const useMyCoaches = () =>
-  useQuery({
-    queryKey: keys.myCoaches,
-    queryFn: async () => (await api.get<MyCoach[]>('/coaching/coaches')).data,
-  });
+export const myCoachesQuery = queryOptions({
+  queryKey: keys.myCoaches,
+  queryFn: async () => (await api.get<MyCoach[]>('/coaching/coaches')).data,
+});
+
+export const useMyCoaches = () => useQuery(myCoachesQuery);
 
 export function useUpdateCoachPermissions() {
   const queryClient = useQueryClient();

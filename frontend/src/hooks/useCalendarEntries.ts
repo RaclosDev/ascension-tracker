@@ -1,26 +1,35 @@
 import { useQuery } from '@tanstack/react-query';
-import api from '../api/client';
-import type { WeeklyMetricResponse } from '../types/tracking';
+import type { WeekSummary } from '../types/api';
 import { addDaysToDateString } from '../utils/dateHelper';
+import { weeklyMetricQuery, type WeeklyMetric } from '../lib/queries';
 
-const endpoints = {
-  weight: '/weights/weekly',
-  steps: '/steps/weekly',
-  meals: '/nutrition/calories/weekly',
+const toEntries = (weeks: WeekSummary[]) => {
+  const entries = new Map<string, number>();
+  for (const week of weeks) {
+    week.days.forEach((value, index) => {
+      if (value !== null) entries.set(addDaysToDateString(week.weekStart, index), value);
+    });
+  }
+  return entries;
 };
 
-export function useCalendarEntries(metric: keyof typeof endpoints) {
-  return useQuery({
-    queryKey: ['trackingWeeks', metric],
-    queryFn: async ({ signal }) => {
-      const { data } = await api.get<WeeklyMetricResponse[]>(endpoints[metric], { signal });
-      const entries = new Map<string, number>();
-      for (const week of data) {
-        week.days.forEach((value, index) => {
-          if (value !== null) entries.set(addDaysToDateString(week.weekStart, index), value);
-        });
-      }
-      return entries;
-    },
+/** Los valores por día de una métrica. Comparte caché con Seguimiento y con el Inicio. */
+export function useCalendarEntries(metric: WeeklyMetric) {
+  return useQuery({ ...weeklyMetricQuery(metric), select: toEntries });
+}
+
+/** Pone (o quita, con null) el valor de un día en las semanas guardadas en caché. */
+export function withDayValue(
+  weeks: WeekSummary[] | undefined,
+  date: string,
+  value: number | null,
+): WeekSummary[] | undefined {
+  if (!weeks) return weeks;
+  return weeks.map((week) => {
+    const index = week.days.findIndex((_, i) => addDaysToDateString(week.weekStart, i) === date);
+    if (index < 0) return week;
+    const days = [...week.days];
+    days[index] = value;
+    return { ...week, days };
   });
 }

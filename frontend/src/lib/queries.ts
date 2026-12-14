@@ -1,0 +1,107 @@
+import { queryOptions, type QueryClient } from '@tanstack/react-query';
+import api from '../api/client';
+import { getEmailStatus } from '../auth/accountAccess';
+import type {
+  DashboardData,
+  FoodLog,
+  Macros,
+  Meal,
+  UserSettings,
+  WeekSummary,
+  WeightEntry,
+} from '../types/api';
+
+/**
+ * Lecturas que piden varias pantallas. Cada endpoint vive bajo una sola clave y una sola función,
+ * así la caché lo comparte y el arranque puede pedirlo antes de que se monte la pantalla.
+ */
+
+/** Ajustes del usuario. El servidor contesta 204 (null) a quien aún no ha hecho la bienvenida. */
+export const settingsQuery = queryOptions({
+  queryKey: ['settings'] as const,
+  queryFn: async ({ signal }) => {
+    const res = await api.get<UserSettings | null>('/settings', { signal });
+    return res.status === 204 || !res.data ? null : res.data;
+  },
+});
+
+/** Resumen del peso para el Inicio, Ajustes y Utilidades. */
+export const weightDashboardQuery = queryOptions({
+  queryKey: ['dashboard'] as const,
+  queryFn: async ({ signal }) =>
+    (await api.get<DashboardData>('/weights/dashboard', { signal })).data,
+});
+
+/** Todas las pesadas. */
+export const weightsQuery = queryOptions({
+  queryKey: ['weights'] as const,
+  queryFn: async ({ signal }) => (await api.get<WeightEntry[]>('/weights', { signal })).data,
+});
+
+const WEEKLY_ENDPOINTS = {
+  weight: '/weights/weekly',
+  steps: '/steps/weekly',
+  meals: '/nutrition/calories/weekly',
+} as const;
+
+export type WeeklyMetric = keyof typeof WEEKLY_ENDPOINTS;
+
+/** Semanas de peso, pasos o calorías tal cual las da el servidor. Todo `['trackingWeeks']` las refresca. */
+export const weeklyMetricQuery = (metric: WeeklyMetric) =>
+  queryOptions({
+    queryKey: ['trackingWeeks', metric] as const,
+    queryFn: async ({ signal }) =>
+      (await api.get<WeekSummary[]>(WEEKLY_ENDPOINTS[metric], { signal })).data,
+  });
+
+export interface DiaryDay {
+  foodLogs: FoodLog[];
+  macros: Macros;
+  meals: Meal[];
+}
+
+/** El diario de un día. Los ajustes no van aquí: los da `settingsQuery`. */
+export const nutritionDayQuery = (date: string) =>
+  queryOptions({
+    queryKey: ['nutritionData', date] as const,
+    queryFn: async ({ signal }): Promise<DiaryDay> => {
+      const [macros, meals, logs] = await Promise.all([
+        api.get<Macros>(`/nutrition/macros?date=${date}`, { signal }),
+        api.get<Meal[]>('/nutrition/meals', { signal }),
+        api.get<FoodLog[]>(`/nutrition/logs?date=${date}`, { signal }),
+      ]);
+      return { foodLogs: logs.data, macros: macros.data, meals: meals.data };
+    },
+  });
+
+/** Lo comido hoy frente al objetivo, para el Inicio. */
+export const todayNutritionQuery = (date: string) =>
+  queryOptions({
+    queryKey: ['nutrition', 'today-summary', date] as const,
+    queryFn: async ({ signal }) => {
+      const [macros, logs] = await Promise.all([
+        api.get<Macros>(`/nutrition/macros?date=${date}`, { signal }),
+        api.get<FoodLog[]>(`/nutrition/logs?date=${date}`, { signal }),
+      ]);
+      const eaten = logs.data.reduce((sum, log) => sum + log.kcal, 0);
+      return { eaten: Math.round(eaten), target: Math.round(macros.data.kcal) };
+    },
+    staleTime: 60 * 1000,
+  });
+
+/** Estado del correo de la cuenta (verificado o aviso de cambio de dueño). */
+export const accountEmailQuery = queryOptions({
+  queryKey: ['account', 'email'] as const,
+  queryFn: getEmailStatus,
+  retry: false,
+  staleTime: 60_000,
+});
+
+/** Todo lo que enseña el peso o los pasos de un día: tras guardarlos o borrarlos. */
+export function invalidateBodyViews(queryClient: QueryClient) {
+  return Promise.all(
+    [['weights'], ['dashboard'], ['trackingWeeks']].map((queryKey) =>
+      queryClient.invalidateQueries({ queryKey }),
+    ),
+  );
+}
