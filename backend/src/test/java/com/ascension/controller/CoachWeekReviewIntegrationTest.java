@@ -96,8 +96,16 @@ class CoachWeekReviewIntegrationTest {
         String client = user();
         weights.saveEntry(client, WeightEntryDTO.builder().date(AppClock.today().minusDays(3)).weight(70.0).build());
         String linkId = accept(client, invite(coach), TRAINING_ONLY);
+        // Started on the Wednesday of the week reviewed. Reviewing the week in progress would not do: on a Monday
+        // the link starts the same day as the week and is not «new».
+        LocalDate monday = AppClock.today().minusWeeks(1).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        jdbc.update("""
+                UPDATE coach_clients SET created_at = ?, setup_started_at = ?, followup_started_at = ? WHERE id = ?::uuid
+                """, java.sql.Timestamp.valueOf(monday.plusDays(2).atTime(12, 0)),
+                java.sql.Timestamp.valueOf(monday.plusDays(2).atTime(12, 0)),
+                java.sql.Timestamp.valueOf(monday.plusDays(2).atTime(12, 0)), linkId);
 
-        mvc.perform(as(get("/api/coach/clients/week").param("start", AppClock.today().toString()), coach))
+        mvc.perform(as(get("/api/coach/clients/week").param("start", monday.toString()), coach))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.rows[0].linkId").value(linkId))
                 .andExpect(jsonPath("$.rows[0].weight").doesNotExist())

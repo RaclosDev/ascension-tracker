@@ -14,7 +14,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -49,17 +53,7 @@ public class MacroCalculatorService {
                 ? nutritionPlanService.inForce(userEmail)
                 : nutritionPlanService.inForceOn(userEmail, date);
         if (plan.isPresent()) {
-            boolean training = clientProgramService.isTrainingDay(userEmail, date);
-            var targets = training ? plan.get().training() : plan.get().rest();
-            var coach = plan.get().coach();
-            return MacrosDTO.builder()
-                    .kcal(targets.kcal())
-                    .protein((double) targets.protein())
-                    .carbs((double) targets.carbs())
-                    .fat((double) targets.fat())
-                    .coachName(coach.name() != null && !coach.name().isBlank() ? coach.name() : coach.email())
-                    .dayType(training ? NutritionPlanDtos.TRAINING : NutritionPlanDtos.REST)
-                    .build();
+            return fromPlan(plan.get(), clientProgramService.isTrainingDay(userEmail, date));
         }
         UserSettingsDTO settings = settingsService.getSettings(userEmail);
         if (settings == null) {
@@ -107,6 +101,39 @@ public class MacroCalculatorService {
                 .protein(round2(protein))
                 .carbs(round2(Math.max(0, carbs)))
                 .fat(round2(fat))
+                .build();
+    }
+
+    /**
+     * The coach's targets of each past day of {@code from..to} for several users, as {@link #getMacros(String, LocalDate)}
+     * gives them when a coach's plan was in force that day, in one query whatever the number of users and days.
+     * {@code trainingDays} are the days with a prescribed session per user, from
+     * {@link ClientProgramService#trainingDays(java.util.Collection, LocalDate, LocalDate)}. Days without a plan,
+     * and today or later (which follow the plan as it stands now), are left out.
+     */
+    public Map<String, Map<LocalDate, MacrosDTO>> coachTargets(Collection<String> emails, LocalDate from, LocalDate to,
+                                                                Map<String, Set<LocalDate>> trainingDays) {
+        LocalDate yesterday = AppClock.today().minusDays(1);
+        LocalDate last = to.isAfter(yesterday) ? yesterday : to;
+        Map<String, Map<LocalDate, MacrosDTO>> result = new HashMap<>();
+        nutritionPlanService.inForceOnDays(emails, from, last).forEach((email, days) -> {
+            Set<LocalDate> sessions = trainingDays.getOrDefault(email, Set.of());
+            days.forEach((day, plan) -> result.computeIfAbsent(email, k -> new HashMap<>())
+                    .put(day, fromPlan(plan, sessions.contains(day))));
+        });
+        return result;
+    }
+
+    private static MacrosDTO fromPlan(NutritionPlanDtos.NutritionPlan plan, boolean training) {
+        var targets = training ? plan.training() : plan.rest();
+        var coach = plan.coach();
+        return MacrosDTO.builder()
+                .kcal(targets.kcal())
+                .protein((double) targets.protein())
+                .carbs((double) targets.carbs())
+                .fat((double) targets.fat())
+                .coachName(coach.name() != null && !coach.name().isBlank() ? coach.name() : coach.email())
+                .dayType(training ? NutritionPlanDtos.TRAINING : NutritionPlanDtos.REST)
                 .build();
     }
 
