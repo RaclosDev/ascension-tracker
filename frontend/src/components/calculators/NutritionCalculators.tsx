@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Flame, Percent } from 'lucide-react';
-import api from '../../api/client';
+import { settingsQuery, weightDashboardQuery } from '../../lib/queries';
 import CalculatorCard from './CalculatorCard';
 import {
   parseNumber,
@@ -24,9 +24,6 @@ export default function NutritionCalculators() {
   const [neckCm, setNeckCm] = useState<string>('');
   const [hipCm, setHipCm] = useState<string>('');
 
-  interface DashboardData {
-    currentWeight?: number;
-  }
   interface SettingsData {
     age?: number;
     heightCm?: number;
@@ -34,14 +31,9 @@ export default function NutritionCalculators() {
     activityFactor?: number;
   }
 
-  const { data: dashboardData } = useQuery<DashboardData>({
-    queryKey: ['dashboard'],
-    queryFn: () => api.get('/weights/dashboard').then((res) => res.data),
-  });
-  const { data: settingsData } = useQuery<SettingsData>({
-    queryKey: ['settings'],
-    queryFn: () => api.get('/settings').then((res) => res.data),
-  });
+  const { data: dashboardData } = useQuery(weightDashboardQuery);
+  const { data: ownSettings } = useQuery(settingsQuery);
+  const settingsData = ownSettings as SettingsData | null | undefined;
 
   useEffect(() => {
     if (dashboardData?.currentWeight) {

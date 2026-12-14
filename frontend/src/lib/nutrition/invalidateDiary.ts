@@ -7,8 +7,10 @@ const DIARY_KEYS: string[][] = [
   ['nutrition'],
   ['coaching', 'today'],
   ['dashboard'],
-  ['weekSummaries'],
   ['trackingWeeks'],
+  // Los «recientes» y «Mis alimentos» del buscador: añadir comida o crear un alimento los cambia.
+  ['foodLists'],
+  ['myFoodsData'],
 ];
 
 /** One place to refresh every view that depends on the food diary after logging, editing or deleting food. */

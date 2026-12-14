@@ -1,6 +1,6 @@
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
 import { Suspense, useState, useEffect, useMemo, useRef } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueries, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import api from '../api/client';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
@@ -8,6 +8,8 @@ import { es } from 'date-fns/locale';
 import { applyTrackingChanges, parseTrackingInputs } from '../utils/trackingMutations';
 import { Skeleton } from '../components/ui/skeleton';
 import { DayData, WeekData, TrackingModalData, WeeklyMetricResponse } from '../types/tracking';
+import type { WeekSummary } from '../types/api';
+import { invalidateBodyViews, weeklyMetricQuery } from '../lib/queries';
 import { WEIGHT_DELTAS, STEPS_DELTAS, mergeWeeksData } from '../utils/trackingHelpers';
 import { TrackingMetricToggle } from '../components/tracking/TrackingMetricToggle';
 import { TrackingEntryModal } from '../components/tracking/TrackingEntryModal';
@@ -41,6 +43,25 @@ const saveShown = (value: TrackingMetric[]) => {
   }
 };
 
+const asMetric = (weeks: WeekSummary[] | undefined) =>
+  weeks as unknown as WeeklyMetricResponse[] | undefined;
+
+/** Fuera del componente: `combine` estable para que TanStack no recalcule en cada render. */
+function combineWeeks(results: UseQueryResult<WeekSummary[]>[]) {
+  const [weight, steps, meals] = results;
+  const ready = results.every((r) => r.data !== undefined);
+  const weeks: WeekData[] = ready
+    ? mergeWeeksData(asMetric(weight.data), asMetric(steps.data), asMetric(meals.data))
+    : [];
+  return {
+    data: weeks,
+    isLoading: results.some((r) => r.isLoading),
+    isError: results.some((r) => r.isError),
+    isFetching: results.some((r) => r.isFetching),
+    refetch: () => Promise.all(results.map((r) => r.refetch())),
+  };
+}
+
 export default function TrackingPage() {
   const queryClient = useQueryClient();
   // Any mix of metrics at once; the first one shown leads (the big figure and the ladder's bars).
@@ -67,22 +88,16 @@ export default function TrackingPage() {
     ? { steps: coachWithGoal.setup.stepGoal, coach: coachWithGoal.coach.name || 'tu entrenador' }
     : null;
 
+  // Las mismas claves que el calendario de cada métrica y el Inicio: una sola descarga por endpoint.
   const {
-    data: weeks = [],
+    data: weeks,
     isLoading,
     isError,
     isFetching,
     refetch: fetchData,
-  } = useQuery<WeekData[]>({
-    queryKey: ['trackingWeeks'],
-    queryFn: async () => {
-      const [weightsRes, stepsRes, caloriesRes] = await Promise.all([
-        api.get<WeeklyMetricResponse[]>('/weights/weekly'),
-        api.get<WeeklyMetricResponse[]>('/steps/weekly'),
-        api.get<WeeklyMetricResponse[]>('/nutrition/calories/weekly'),
-      ]);
-      return mergeWeeksData(weightsRes.data, stepsRes.data, caloriesRes.data);
-    },
+  } = useQueries({
+    queries: (['weight', 'steps', 'meals'] as const).map((metric) => weeklyMetricQuery(metric)),
+    combine: combineWeeks,
   });
 
   const handleOpenDayModal = ({
@@ -145,11 +160,7 @@ export default function TrackingPage() {
       );
     } finally {
       if (changed) {
-        await Promise.all(
-          ['trackingWeeks', 'dashboard', 'weekSummaries', 'weights'].map((key) =>
-            queryClient.invalidateQueries({ queryKey: [key] }),
-          ),
-        );
+        await invalidateBodyViews(queryClient);
       }
       savingRef.current = false;
       setIsSaving(false);
