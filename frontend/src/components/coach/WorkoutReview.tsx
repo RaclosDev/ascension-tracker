@@ -9,6 +9,7 @@ import { PrescriptionSummary } from './PrescriptionSummary';
 import '../../styles/workout-review.css';
 import { formatAmount } from '../../utils/formatNumber';
 import { who } from '@/lib/coach/who';
+import { exerciseThumb } from '@/lib/workout/exerciseThumb';
 
 const TAGS: Partial<Record<WorkoutSet['type'], { tag: string; label: string }>> = {
   warmup: { tag: 'C', label: 'calentamiento' },
@@ -161,7 +162,11 @@ export function WorkoutReview({
             <li key={exercise.id} className="wr-card" hidden={paged && index !== shown}>
               <header className="wr-head">
                 <span className="wr-media" aria-hidden="true">
-                  {gif ? <img src={gif} alt="" loading="lazy" /> : <Dumbbell size={16} />}
+                  {gif ? (
+                    <img src={exerciseThumb(gif)} alt="" loading="lazy" />
+                  ) : (
+                    <Dumbbell size={16} />
+                  )}
                 </span>
                 <span className="wr-name">
                   <strong>
@@ -308,7 +313,7 @@ function PlannedCard({
     <li className="wr-card" data-skipped={badge ? '' : undefined} hidden={hidden}>
       <header className="wr-head">
         <span className="wr-media" aria-hidden="true">
-          {gif ? <img src={gif} alt="" loading="lazy" /> : <Dumbbell size={16} />}
+          {gif ? <img src={exerciseThumb(gif)} alt="" loading="lazy" /> : <Dumbbell size={16} />}
         </span>
         <span className="wr-name">
           <strong>
