@@ -145,7 +145,8 @@ public class CoachWeekReviewService {
     }
 
     private Row row(Facts f, LocalDate monday, LocalDate lastDay, int days, LocalDate today) {
-        boolean starting = f.since() != null && f.since().isAfter(monday);
+        // Linked on the week's Monday or later: it is their first week, so it is not judged yet.
+        boolean starting = f.since() != null && !f.since().isBefore(monday);
         List<Signal> signals = new ArrayList<>();
 
         Weight weight = null;

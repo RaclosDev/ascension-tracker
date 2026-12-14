@@ -775,8 +775,11 @@ export const tourSettings: ProfessionalSettings = {
   clientTerm: 'ATLETA',
 };
 
-/** A day counts as trained once it is behind us: the tour reads the same on any weekday. */
-const trained = (week: string, dayIndex: number) => dayOf(week, dayIndex) < today;
+/**
+ * A day counts as trained once it has started: the tour reads the same on any weekday, Mondays
+ * included (with "< today" the current week was empty on Mondays and there was no session to open).
+ */
+const trained = (week: string, dayIndex: number) => dayOf(week, dayIndex) <= today;
 // With no load set by the coach, the athlete still writes down what she moved.
 const kilos = (item: ProgramExercise) => String(item.prescription?.load?.amount ?? 35);
 
@@ -784,12 +787,18 @@ const kilos = (item: ProgramExercise) => String(item.prescription?.load?.amount 
 const keyOf = (linkId: string) => (linkId === 'tour-lucia' ? '' : `${linkId.slice(5)}-`);
 
 function workoutOf(week: string, day: ProgramDay, linkId = 'tour-lucia'): CompletedWorkout {
-  const finished = parseISO(`${dayOf(week, day.dayIndex)}T19:10:00`).getTime();
+  const date = dayOf(week, day.dayIndex);
+  const dayStart = parseISO(`${date}T00:00:00`).getTime();
+  // Today's session is already over, never in the future, and stays inside its own day.
+  const finished = Math.min(
+    parseISO(`${date}T19:10:00`).getTime(),
+    Math.max(dayStart + 60000, Date.now() - 5 * 60000),
+  );
   const key = keyOf(linkId);
   return {
     id: `tour-workout-${key}${week}-${day.dayIndex}`,
     name: day.name,
-    startedAt: finished - 62 * 60000,
+    startedAt: Math.max(dayStart, finished - 62 * 60000),
     finishedAt: finished,
     notes: day.dayIndex === 1 ? 'Última serie muy justa.' : '',
     programDayId: `tour-day-${key}${week}-${day.dayIndex}`,
