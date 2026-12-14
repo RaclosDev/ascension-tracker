@@ -180,7 +180,8 @@ jobs:
           npm run build
           node scripts/check-build-budgets.mjs
 
-  # Los E2E se reparten en tres runners; el cuarto compila y prueba la build de produccion.
+  # Los E2E se reparten en tres runners; el cuarto compila y prueba la build de produccion y el quinto
+  # mide la carga en un movil lento.
   frontend-e2e:
     name: Frontend E2E (${{ matrix.name }})
     needs: changes
@@ -198,6 +199,11 @@ jobs:
             run: npx playwright test --shard=3/3
           - name: production build
             run: npm run build && npx playwright test --config playwright.production.config.ts
+          # Movil lento (CPU x4, 1,6 Mbps y 150 ms) sobre el build de produccion: falla si el LCP de / y
+          # /login o su JS pasan del presupuesto (tests/mobile-slow.spec.ts). Con toda la medicion de
+          # Web Vitals activa, para contarla y comprobar que llega.
+          - name: mobile lento
+            run: export VITE_VITALS_SAMPLE_RATE=1 && npm run build && npx playwright test --config playwright.mobile-slow.config.ts
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 

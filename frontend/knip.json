@@ -4,6 +4,7 @@
     "src/main.tsx!",
     "src/sw.ts!",
     "playwright.production.config.ts",
+    "playwright.mobile-slow.config.ts",
     "tests/perf/*.ts",
     "scripts/*.mjs"
   ],

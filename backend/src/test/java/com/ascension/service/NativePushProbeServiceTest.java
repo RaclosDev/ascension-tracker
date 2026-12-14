@@ -31,7 +31,14 @@ class NativePushProbeServiceTest {
     private final PushSubscriptionRepository subscriptions = mock(PushSubscriptionRepository.class);
     private final FcmSender fcm = mock(FcmSender.class);
     private final MutableClock clock = new MutableClock();
-    private final NativePushProbeService service = new NativePushProbeService(subscriptions, fcm, clock);
+    private final java.util.List<Runnable> queued = new java.util.ArrayList<>();
+    private final NativePushProbeService service = new NativePushProbeService(subscriptions, fcm, clock, queued::add);
+
+    /** Runs what start() left for the push executor. */
+    private void deliver() {
+        queued.forEach(Runnable::run);
+        queued.clear();
+    }
 
     private void registered() {
         when(fcm.isEnabled()).thenReturn(true);
@@ -45,6 +52,7 @@ class NativePushProbeServiceTest {
     void answerReachesOwner() {
         registered();
         UUID probe = service.start(OWNER, TOKEN);
+        deliver();
         verify(fcm).sendData(ENDPOINT, Map.of("estado", probe.toString()), 60);
         assertThat(service.result(OWNER, probe)).isNull();
 
@@ -78,7 +86,28 @@ class NativePushProbeServiceTest {
         registered();
         when(fcm.sendData(eq(ENDPOINT), any(), anyInt())).thenReturn(FcmSender.Result.GONE);
         service.start(OWNER, TOKEN);
+        deliver();
         verify(subscriptions).deleteByEndpointAndUserEmail(ENDPOINT, OWNER);
+    }
+
+    @Test
+    @DisplayName("La petición no espera a FCM: el envío queda en el ejecutor de avisos")
+    void startDoesNotWaitForFcm() {
+        registered();
+        UUID probe = service.start(OWNER, TOKEN);
+        assertThat(probe).isNotNull();
+        verify(fcm, never()).sendData(any(), any(), anyInt());
+        assertThat(queued).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Con el ejecutor lleno se pide reintentar y no queda una consulta huérfana")
+    void busyExecutor() {
+        registered();
+        var busy = new NativePushProbeService(subscriptions, fcm, clock, task -> {
+            throw new java.util.concurrent.RejectedExecutionException("full");
+        });
+        assertThatThrownBy(() -> busy.start(OWNER, TOKEN)).isInstanceOf(ResponseStatusException.class);
     }
 
     private static final class MutableClock extends Clock {
