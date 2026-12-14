@@ -129,6 +129,42 @@ class CoachProgramIntegrationTest {
     }
 
     @Test
+    void theEditorGetsTheExercisesTheCoachUsesMostInOneRequest() throws Exception {
+        String coach = coach();
+        String otherCoach = coach();
+        String first = create(coach, PROGRAM);
+        String second = create(coach, """
+                {"name":"Pierna","weeks":1,"days":[
+                  {"week":1,"dayIndex":2,"name":"Pierna A","exercises":[
+                    {"exerciseId":"squat","exerciseName":"Sentadilla","sets":4,"repsMin":3,"repsMax":5}]},
+                  {"week":1,"dayIndex":5,"name":"Pierna B","exercises":[
+                    {"exerciseId":"squat","exerciseName":"Sentadilla","sets":3,"repsMin":8}]}]}
+                """);
+        jdbc.update("UPDATE programs SET updated_at = now() - interval '1 day' WHERE id = ?::uuid", first);
+
+        // Most used first; the prescription shown is the newest program's first one.
+        mvc.perform(as(get("/api/coach/programs/exercise-usage"), coach))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(3))
+                .andExpect(jsonPath("$[0].exerciseId").value("squat"))
+                .andExpect(jsonPath("$[0].times").value(3))
+                .andExpect(jsonPath("$[0].exerciseName").value("Sentadilla"))
+                .andExpect(jsonPath("$[0].sets").value(4))
+                .andExpect(jsonPath("$[0].repsMin").value(3))
+                .andExpect(jsonPath("$[0].repsMax").value(5))
+                .andExpect(jsonPath("$[1].times").value(1));
+        // The program open in the editor counts from what is on screen, not from what was saved.
+        mvc.perform(as(get("/api/coach/programs/exercise-usage").param("exclude", second), coach))
+                .andExpect(jsonPath("$.length()").value(3))
+                .andExpect(jsonPath("$[?(@.exerciseId == 'squat')].times").value(1))
+                .andExpect(jsonPath("$[?(@.exerciseId == 'squat')].sets").value(5));
+        mvc.perform(as(get("/api/coach/programs/exercise-usage"), otherCoach))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(as(get("/api/coach/programs/exercise-usage"), user())).andExpect(status().isForbidden());
+    }
+
+    @Test
     void programsAreInvisibleToOtherAccountsAndNonCoaches() throws Exception {
         String coach = coach();
         String otherCoach = coach();

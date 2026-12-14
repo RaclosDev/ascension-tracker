@@ -14,8 +14,11 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -40,7 +43,7 @@ public class ClientProgramService {
     }
 
     /** {@code endedOn} is the day the assignment was closed, or null while it is still open. */
-    private record Active(UUID assignmentId, UUID programId, UUID linkId, String programName, String coachName,
+    private record Active(String email, UUID assignmentId, UUID programId, UUID linkId, String programName, String coachName,
                           LocalDate startDate, LocalDate effectiveUntil, LocalDate endedOn, Instant createdAt,
                           int weeks, String notes) {
 
@@ -67,25 +70,35 @@ public class ClientProgramService {
 
     /** The assignments that may apply on some day of {@code from..to}, newest first. */
     private List<Active> assignments(String email, LocalDate from, LocalDate to) {
+        return assignments(List.of(Emails.normalize(email)), from, to);
+    }
+
+    /** The same for several users in one query; each row says whose it is, newest first per user. */
+    private List<Active> assignments(Collection<String> emails, LocalDate from, LocalDate to) {
+        if (emails.isEmpty()) return List.of();
+        String marks = String.join(",", java.util.Collections.nCopies(emails.size(), "?"));
+        List<Object> args = new ArrayList<>(emails);
+        args.addAll(List.of(from, from, to));
         return jdbcTemplate.query("""
-                SELECT a.id, a.program_id, a.coach_link_id, p.name, p.weeks, p.notes, a.start_date, a.effective_until,
-                       a.created_at, CASE WHEN a.status = 'ENDED' THEN CAST(a.ended_at AS date) END AS ended_on,
+                SELECT u.email, a.id, a.program_id, a.coach_link_id, p.name, p.weeks, p.notes, a.start_date,
+                       a.effective_until, a.created_at,
+                       CASE WHEN a.status = 'ENDED' THEN CAST(a.ended_at AS date) END AS ended_on,
                        c.name AS coach_name
                 FROM program_assignments a
                 JOIN programs p ON p.id = a.program_id
                 JOIN users u ON u.id = a.client_user_id
                 LEFT JOIN coach_public_profiles c ON c.id = a.coach_user_id
-                WHERE u.email = ? AND p.owner_user_id = u.id
+                WHERE u.email IN (%s) AND p.owner_user_id = u.id
                   AND (a.effective_until IS NULL OR a.effective_until > ?)
                   AND (a.status = 'ACTIVE' OR (CAST(a.ended_at AS date) > ? AND a.start_date <= ?))
                 ORDER BY a.start_date DESC, a.created_at DESC
-                """,
-                (rs, n) -> new Active(rs.getObject("id", UUID.class), rs.getObject("program_id", UUID.class),
+                """.formatted(marks),
+                (rs, n) -> new Active(rs.getString("email"), rs.getObject("id", UUID.class), rs.getObject("program_id", UUID.class),
                         rs.getObject("coach_link_id", UUID.class), rs.getString("name"), rs.getString("coach_name"),
                         rs.getObject("start_date", LocalDate.class), rs.getObject("effective_until", LocalDate.class),
                         rs.getObject("ended_on", LocalDate.class), rs.getTimestamp("created_at").toInstant(),
                         rs.getInt("weeks"), rs.getString("notes")),
-                Emails.normalize(email), from, from, to);
+                args.toArray());
     }
 
     @Transactional(readOnly = true)
@@ -106,28 +119,44 @@ public class ClientProgramService {
      */
     @Transactional(readOnly = true)
     public Set<LocalDate> trainingDays(String email, LocalDate from, LocalDate to) {
-        List<Active> all = assignments(email, from, to);
-        Set<LocalDate> result = new HashSet<>();
-        if (all.isEmpty()) return result;
+        String normalized = Emails.normalize(email);
+        return trainingDays(List.of(normalized), from, to).getOrDefault(normalized, Set.of());
+    }
+
+    /**
+     * {@link #trainingDays(String, LocalDate, LocalDate)} for several users at once, in two queries whatever
+     * their number. The keys are the emails as stored (normalised); users without a session are left out.
+     */
+    @Transactional(readOnly = true)
+    public Map<String, Set<LocalDate>> trainingDays(Collection<String> emails, LocalDate from, LocalDate to) {
+        List<Active> found = assignments(emails.stream().map(Emails::normalize).distinct().toList(), from, to);
+        Map<String, Set<LocalDate>> result = new HashMap<>();
+        if (found.isEmpty()) return result;
         Map<UUID, Set<Integer>> slots = new HashMap<>();
-        String marks = String.join(",", java.util.Collections.nCopies(all.size(), "?"));
+        List<UUID> programIds = found.stream().map(Active::programId).distinct().toList();
+        String marks = String.join(",", java.util.Collections.nCopies(programIds.size(), "?"));
         jdbcTemplate.query("SELECT program_id, week, day_index FROM program_days WHERE program_id IN (" + marks + ")",
                 rs -> {
                     slots.computeIfAbsent(rs.getObject("program_id", UUID.class), k -> new HashSet<>())
                             .add(rs.getInt("week") * 10 + rs.getInt("day_index"));
-                }, all.stream().map(Active::programId).toArray());
-        for (LocalDate date = from; !date.isAfter(to); date = date.plusDays(1)) {
-            LocalDate day = date;
-            for (Active a : all) {
-                if (day.isBefore(a.startDate()) || !a.inForceOn(day, all)) continue;
-                LocalDate firstMonday = a.startDate().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-                int week = (int) (ChronoUnit.DAYS.between(firstMonday, day) / 7) + 1;
-                if (week <= a.weeks() && slots.getOrDefault(a.programId(), Set.of())
-                        .contains(week * 10 + day.getDayOfWeek().getValue())) {
-                    result.add(day);
+                }, programIds.toArray());
+        // Newest first within each user, as the single-user query returns them.
+        Map<String, List<Active>> byUser = new LinkedHashMap<>();
+        for (Active a : found) byUser.computeIfAbsent(a.email(), k -> new ArrayList<>()).add(a);
+        byUser.forEach((user, all) -> {
+            for (LocalDate date = from; !date.isAfter(to); date = date.plusDays(1)) {
+                LocalDate day = date;
+                for (Active a : all) {
+                    if (day.isBefore(a.startDate()) || !a.inForceOn(day, all)) continue;
+                    LocalDate firstMonday = a.startDate().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+                    int week = (int) (ChronoUnit.DAYS.between(firstMonday, day) / 7) + 1;
+                    if (week <= a.weeks() && slots.getOrDefault(a.programId(), Set.of())
+                            .contains(week * 10 + day.getDayOfWeek().getValue())) {
+                        result.computeIfAbsent(user, k -> new HashSet<>()).add(day);
+                    }
                 }
             }
-        }
+        });
         return result;
     }
 

@@ -41,6 +41,13 @@ public final class CheckinDtos {
     public record Update(String role, String body, Instant createdAt) { }
     public record UpdateRequest(@NotBlank @Size(max = 2000) String body, @NotNull Instant expectedUpdatedAt, boolean finalReview) { }
 
+    /**
+     * The newest check-in of one client still waiting for the coach's reply, with only what the review list shows
+     * before opening it: energy, sleep and the answers (to spot pain).
+     */
+    public record PendingCheckin(UUID linkId, UUID id, LocalDate weekStart, int energy, int sleep, List<Answer> answers) {
+    }
+
     /** {@code weightAvg} is the week's average weight, only while the client shares body data. */
     public record Checkin(UUID id, UUID linkId, LocalDate weekStart, Double weightAvg, int energy, int sleep,
                           Integer trainingAdherence, Integer dietAdherence, List<Answer> answers, String notes,

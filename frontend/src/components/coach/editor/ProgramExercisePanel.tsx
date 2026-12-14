@@ -1,10 +1,9 @@
 import '../../../styles/coach-calendar.css';
 import { useMemo } from 'react';
-import { useQueries } from '@tanstack/react-query';
 import { Check, Dumbbell, Plus } from 'lucide-react';
-import api from '@/api/client';
 import {
-  useCoachPrograms,
+  useExerciseUsage,
+  type ExerciseUse,
   type Program,
   type ProgramDay,
   type ProgramExercise,
@@ -16,8 +15,6 @@ import { Select } from '@/components/ui/select';
 import { ExerciseSearch } from './ExerciseSearch';
 import { exerciseThumb } from '@/lib/workout/exerciseThumb';
 
-/** Library programs read to rank exercises; the most recently edited are the coach's current habits. */
-const SOURCES = 30;
 const SHOWN = 10;
 
 export const PROGRAM_DRAG_TYPE = 'application/x-ascension-program-exercise';
@@ -28,10 +25,10 @@ interface Use {
   /** Times prescribed across the programs read. */
   times: number;
   /** The most recent prescription, to show what it usually looks like. */
-  sample: ProgramExercise;
+  sample: Pick<ProgramExercise, 'sets' | 'repsMin' | 'repsMax'>;
 }
 
-const prescription = (e: ProgramExercise) => {
+const prescription = (e: Use['sample']) => {
   const reps =
     e.repsMin == null
       ? ''
@@ -41,47 +38,45 @@ const prescription = (e: ProgramExercise) => {
   return reps ? `${e.sets}×${reps}` : `${e.sets} series`;
 };
 
-/** Counts every exercise prescribed in these programs, most used first. */
-function ranking(programs: Program[]): Use[] {
+/**
+ * Counts every exercise prescribed in the program open, as it is on screen, and adds the server's count of
+ * the coach's other recent programs; most used first.
+ */
+function ranking(current: Program, library: ExerciseUse[]): Use[] {
   const uses = new Map<string, Use>();
-  for (const program of programs)
-    for (const day of program.days)
-      for (const exercise of day.exercises) {
-        const use = uses.get(exercise.exerciseId);
-        if (use) use.times += 1;
-        else
-          uses.set(exercise.exerciseId, {
-            id: exercise.exerciseId,
-            name: exercise.exerciseName ?? exercise.exerciseId,
-            times: 1,
-            sample: exercise,
-          });
-      }
+  for (const day of current.days)
+    for (const exercise of day.exercises) {
+      const use = uses.get(exercise.exerciseId);
+      if (use) use.times += 1;
+      else
+        uses.set(exercise.exerciseId, {
+          id: exercise.exerciseId,
+          name: exercise.exerciseName ?? exercise.exerciseId,
+          times: 1,
+          sample: exercise,
+        });
+    }
+  for (const item of library) {
+    const use = uses.get(item.exerciseId);
+    if (use) use.times += item.times;
+    else
+      uses.set(item.exerciseId, {
+        id: item.exerciseId,
+        name: item.exerciseName ?? item.exerciseId,
+        times: item.times,
+        sample: item,
+      });
+  }
   return [...uses.values()].sort((a, b) => b.times - a.times || a.name.localeCompare(b.name, 'es'));
 }
 
-/** The exercises this coach prescribes most in the library, ranked from their programs. */
+/**
+ * The exercises this coach prescribes most in the library. The server ranks their most recently edited
+ * programs in one request; the program open is counted here, so unsaved edits count too.
+ */
 function useCoachExerciseRanking(current: Program) {
-  const { data: summaries } = useCoachPrograms();
-  const ids = useMemo(
-    () =>
-      (Array.isArray(summaries) ? [...summaries] : [])
-        .filter((p) => p.id !== current.id)
-        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-        .slice(0, SOURCES)
-        .map((p) => p.id),
-    [summaries, current.id],
-  );
-  const programs = useQueries({
-    queries: ids.map((id) => ({
-      queryKey: ['coach', 'programs', id],
-      staleTime: 5 * 60_000,
-      queryFn: async () =>
-        (await api.get<Program>(`/coach/programs/${encodeURIComponent(id)}`)).data,
-    })),
-    combine: (results) => results.flatMap((r) => (r.data ? [r.data] : [])),
-  });
-  return useMemo(() => ranking([current, ...programs]), [current, programs]);
+  const { data: library } = useExerciseUsage(current.id);
+  return useMemo(() => ranking(current, Array.isArray(library) ? library : []), [current, library]);
 }
 
 export interface PanelTarget {

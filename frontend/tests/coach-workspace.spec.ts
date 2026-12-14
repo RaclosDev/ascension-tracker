@@ -118,6 +118,8 @@ async function setupCoach(page: Page, empty = false) {
       return route.fulfill({ json: checkin() });
     }
     if (path === 'clients/l0/checkins') return route.fulfill({ json: [checkin()] });
+    if (path === 'checkins/pending')
+      return route.fulfill({ json: reply ? [] : [{ ...checkin(), linkId: 'l0' }] });
     if (/clients\/l\d\/programs\/a1\/plan$/.test(path))
       return route.fulfill({
         json: { id: 'a1', name: 'Fuerza · bloque inicial', notes: null, weeks: 4, days: [] },

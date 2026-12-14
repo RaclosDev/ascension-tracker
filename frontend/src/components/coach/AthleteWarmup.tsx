@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useClientCustomExercises, type CoachClient } from '../../lib/coach/api';
-import { useClientCheckins } from '../../lib/coach/checkins';
+import { usePrefetchClientCheckins } from '../../lib/coach/checkins';
 import { useClientAssignments, useCoachPrograms } from '../../lib/coach/coachPrograms';
 import { useLibraryItems } from '../../lib/coach/library';
 import { useCoachNutritionPlan } from '../../lib/coach/nutritionPlan';
@@ -21,7 +21,7 @@ function WarmNutrition({ linkId }: { linkId: string }) {
 }
 
 function WarmCheckins({ linkId }: { linkId: string }) {
-  useClientCheckins(linkId);
+  usePrefetchClientCheckins(linkId);
   return null;
 }
 

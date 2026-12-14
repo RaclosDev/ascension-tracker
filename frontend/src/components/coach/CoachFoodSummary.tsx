@@ -6,6 +6,30 @@ import { getLocalDateString } from '../../utils/dateHelper';
 import { useNutritionAdherence } from '../../lib/coach/nutritionAdherence';
 import { ClientFoodDay } from './ClientFoodDay';
 import { QueryErrorNotice } from '../QueryErrorNotice';
+import { Skeleton } from '../ui/skeleton';
+
+const LABELS = { kcal: 'kcal', protein: 'Proteínas', carbs: 'Hidratos', fat: 'Grasas' };
+
+/** The day's food while it loads: the same summary and rows, with the figures still to come. */
+export function FoodSummarySkeleton() {
+  return (
+    <div className="coach-food-summary" role="status" aria-label="Cargando comidas…">
+      <div className="coach-food-summary-skeleton">
+        <strong>Comidas</strong>
+        <dl aria-hidden="true">
+          {Object.values(LABELS).map((label) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>
+                <Skeleton className="inline-block h-3.5 w-14 align-middle" />
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </div>
+  );
+}
 
 export function CoachFoodSummary({ linkId, date }: { linkId: string; date: string }) {
   const [open, setOpen] = useState(false);
@@ -29,22 +53,12 @@ export function CoachFoodSummary({ linkId, date }: { linkId: string; date: strin
           { kcal: 0, protein: 0, carbs: 0, fat: 0 },
         )
       : null);
-  if (query.isPending)
-    return (
-      <p role="status" className="state-loading">
-        Cargando comidas…
-      </p>
-    );
+  if (query.isPending) return <FoodSummarySkeleton />;
   if (query.isError) return <QueryErrorNotice retry={query.refetch} pending={query.isFetching} />;
-  if (older.isFetching && !day && !older.data)
-    return (
-      <p role="status" className="state-loading">
-        Cargando comidas…
-      </p>
-    );
+  if (older.isFetching && !day && !older.data) return <FoodSummarySkeleton />;
   if (older.isError) return <QueryErrorNotice retry={older.refetch} pending={older.isFetching} />;
   const future = date > format(new Date(), 'yyyy-MM-dd');
-  const labels = { kcal: 'kcal', protein: 'Proteínas', carbs: 'Hidratos', fat: 'Grasas' };
+  const labels = LABELS;
   return (
     <details className="coach-food-summary" onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary>

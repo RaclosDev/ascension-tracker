@@ -6,6 +6,7 @@ import com.ascension.dto.CheckinDtos.Checkin;
 import com.ascension.dto.CheckinDtos.CheckinExport;
 import com.ascension.dto.CheckinDtos.CheckinRequest;
 import com.ascension.dto.CheckinDtos.ClientCheckin;
+import com.ascension.dto.CheckinDtos.PendingCheckin;
 import com.ascension.dto.CheckinDtos.Template;
 import com.ascension.dto.CheckinDtos.TemplateRequest;
 import com.ascension.dto.CheckinDtos.Update;
@@ -111,6 +112,39 @@ public class CheckinService {
         return jdbcTemplate.query("""
                 SELECT %s FROM checkins c WHERE c.link_id = ? ORDER BY c.week_start DESC LIMIT ?
                 """.formatted(COLUMNS), checkin(access.body()), access.linkId(), HISTORY_WEEKS);
+    }
+
+    /**
+     * For each active client of this coach, the newest check-in without a reply among the
+     * {@value #HISTORY_WEEKS} newest (the ones {@link #forCoach} lists), in one query for the whole review list.
+     * Reading them is logged per client, as opening each client's check-ins is.
+     */
+    @Transactional
+    public List<PendingCheckin> pendingForCoach(String coachEmail) {
+        UUID coachId = requireCoachId(coachEmail);
+        List<PendingCheckin> pending = jdbcTemplate.query("""
+                SELECT DISTINCT ON (c.link_id) c.link_id, c.id, c.week_start, c.energy, c.sleep, c.answers::text AS answers
+                FROM (SELECT c.*, ROW_NUMBER() OVER (PARTITION BY c.link_id ORDER BY c.week_start DESC) AS position
+                      FROM checkins c JOIN coach_clients cc ON cc.id = c.link_id
+                      WHERE cc.coach_user_id = ? AND cc.status = 'ACTIVE') c
+                WHERE c.position <= ? AND c.coach_reply IS NULL
+                ORDER BY c.link_id, c.week_start DESC
+                """, (rs, n) -> new PendingCheckin(rs.getObject("link_id", UUID.class), rs.getObject("id", UUID.class),
+                        rs.getObject("week_start", LocalDate.class), rs.getInt("energy"), rs.getInt("sleep"),
+                        JSON.readValue(rs.getString("answers"), ANSWERS)),
+                coachId, HISTORY_WEEKS);
+        if (!pending.isEmpty()) {
+            jdbcTemplate.update("""
+                    INSERT INTO coach_access_log (coach_user_id, client_user_id, action, access_date)
+                    SELECT cc.coach_user_id, cc.client_user_id, ?, CURRENT_DATE FROM coach_clients cc
+                    WHERE cc.coach_user_id = ? AND cc.id IN (%s)
+                    ON CONFLICT (client_user_id, coach_user_id, action, access_date)
+                    DO UPDATE SET hits = coach_access_log.hits + 1, last_at = NOW()
+                    """.formatted(String.join(",", java.util.Collections.nCopies(pending.size(), "?"))),
+                    java.util.stream.Stream.concat(java.util.stream.Stream.of(CoachAccessPolicy.Action.VIEW_CHECKINS.name(), coachId),
+                            pending.stream().map(PendingCheckin::linkId)).toArray());
+        }
+        return pending;
     }
 
     @Transactional

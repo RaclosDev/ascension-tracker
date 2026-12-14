@@ -427,6 +427,13 @@ describe('CoachClientPage', () => {
     );
     // The list of sessions and the totals are modes of the same screen.
     fireEvent.click(await screen.findByRole('button', { name: 'Historial' }));
+    // A session's detail loads when it is opened.
+    await waitFor(() => expect(document.querySelector('.tr-history details')).not.toBeNull(), {
+      timeout: 10000,
+    });
+    const session = document.querySelector<HTMLDetailsElement>('.tr-history details')!;
+    session.open = true;
+    fireEvent(session, new Event('toggle'));
     expect(
       await screen.findByText('1. Press inclinado en polea', {}, { timeout: 10000 }),
     ).toBeDefined();

@@ -40,6 +40,7 @@ import { useClientTerm } from '../lib/coach/terms';
 import { SegmentedControl } from '../components/ui/segmented-control';
 import '../styles/coach-roster.css';
 import { Select } from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
 import { who } from '@/lib/coach/who';
 import { WriteToClient } from '../components/coach/RosterWeek';
 
@@ -298,9 +299,7 @@ function Clients() {
         <InviteClientButton />
       </CoachPageHeader>
       {clients.isPending ? (
-        <p role="status" className="state-loading">
-          Cargando {who.many}…
-        </p>
+        <RosterSkeleton showsTraining={showsTraining} />
       ) : clients.isError ? (
         <QueryErrorNotice retry={() => void clients.refetch()} pending={clients.isFetching} />
       ) : rows.length === 0 ? (
@@ -401,12 +400,14 @@ function Clients() {
           {status.isError && (
             <QueryErrorNotice retry={() => void status.refetch()} pending={status.isFetching} />
           )}
-          {!ready && !status.isError && (
-            <p role="status">
-              {status.isPending
-                ? 'Cargando seguimiento…'
-                : `El seguimiento de algunos ${who.many} no está disponible.`}
+          {/* Loading is announced, not drawn: a line here pushed the table down when it went away. */}
+          {!ready && !status.isError && status.isPending && (
+            <p role="status" className="sr-only">
+              Cargando seguimiento…
             </p>
+          )}
+          {!ready && !status.isError && !status.isPending && (
+            <p role="status">El seguimiento de algunos {who.many} no está disponible.</p>
           )}
           {filter.value === 'noProgram' && (
             <p className="coach-description">
@@ -466,46 +467,52 @@ function Clients() {
                       </tr>
                     </thead>
                     <tbody>
-                      {visible.map((row) => (
-                        <tr key={row.link.linkId} {...listRow(row)}>
-                          <td>
-                            <div className="coach-client-identity">
-                              <ClientAvatar client={row.link.client} />
-                              <Link
-                                className="coach-row-link"
-                                to={href(row.link.linkId)}
-                                title={personName(row.link.client)}
-                              >
-                                {personName(row.link.client)}
-                              </Link>
-                              <WriteToClient client={row.link} iconOnly />
-                            </div>
-                          </td>
-                          {showsTraining && (
+                      {/* Until the status arrives the order by priority is unknown: placeholder rows
+                          instead of names that would reorder under the cursor. */}
+                      {!ready && status.isPending && (
+                        <RosterSkeletonRows count={visible.length} showsTraining={showsTraining} />
+                      )}
+                      {(ready || !status.isPending) &&
+                        visible.map((row) => (
+                          <tr key={row.link.linkId} {...listRow(row)}>
                             <td>
-                              <WeekStatus row={row} />
+                              <div className="coach-client-identity">
+                                <ClientAvatar client={row.link.client} />
+                                <Link
+                                  className="coach-row-link"
+                                  to={href(row.link.linkId)}
+                                  title={personName(row.link.client)}
+                                >
+                                  {personName(row.link.client)}
+                                </Link>
+                                <WriteToClient client={row.link} iconOnly />
+                              </div>
                             </td>
-                          )}
-                          <td>
-                            <Link
-                              className="roster-register"
-                              to={registerHref(row.link.linkId)}
-                              aria-label={`Registro de ${personName(row.link.client)}: ${activityText(row.status?.lastActivity)}`}
-                            >
-                              {activityText(row.status?.lastActivity)}
-                            </Link>
-                          </td>
-                          <td>
-                            <WeightChange row={row} />
-                          </td>
-                          <td>
-                            <Checkin row={row} />
-                          </td>
-                          <td>
-                            <NextStep row={row} href={href} />
-                          </td>
-                        </tr>
-                      ))}
+                            {showsTraining && (
+                              <td>
+                                <WeekStatus row={row} />
+                              </td>
+                            )}
+                            <td>
+                              <Link
+                                className="roster-register"
+                                to={registerHref(row.link.linkId)}
+                                aria-label={`Registro de ${personName(row.link.client)}: ${activityText(row.status?.lastActivity)}`}
+                              >
+                                {activityText(row.status?.lastActivity)}
+                              </Link>
+                            </td>
+                            <td>
+                              <WeightChange row={row} />
+                            </td>
+                            <td>
+                              <Checkin row={row} />
+                            </td>
+                            <td>
+                              <NextStep row={row} href={href} />
+                            </td>
+                          </tr>
+                        ))}
                     </tbody>
                   </table>
                 </div>
@@ -542,6 +549,82 @@ function Clients() {
       <PendingInvitations />
       <FormerClients />
     </>
+  );
+}
+
+/** Rows of the roster table while it loads: the same cells, with placeholders for what they hold. */
+function RosterSkeletonRows({ count, showsTraining }: { count: number; showsTraining: boolean }) {
+  const cell = (width: string) => (
+    <td>
+      <Skeleton className={`h-4 ${width}`} />
+    </td>
+  );
+  return (
+    <>
+      {Array.from({ length: count }, (_, i) => (
+        <tr key={i} aria-hidden="true">
+          <td>
+            <div className="coach-client-identity">
+              <span className="coach-client-avatar animate-pulse" />
+              <Skeleton className="h-4 w-28" />
+            </div>
+          </td>
+          {showsTraining && cell('w-20')}
+          {cell('w-12')}
+          {cell('w-14')}
+          {cell('w-24')}
+          {cell('w-36')}
+        </tr>
+      ))}
+    </>
+  );
+}
+
+/** The roster while the athletes load: tiles, controls and table in their places. */
+function RosterSkeleton({ showsTraining }: { showsTraining: boolean }) {
+  const labels = [
+    `${who.One}`,
+    ...(showsTraining ? ['Semana siguiente'] : []),
+    'Último registro',
+    'Peso · 3 sem.',
+    'Último seguimiento',
+    'Siguiente paso',
+  ];
+  return (
+    <div role="status" aria-label={`Cargando ${who.many}…`} className="contents">
+      <ul className="roster-glance" aria-hidden="true">
+        {Array.from({ length: showsTraining ? 4 : 3 }, (_, i) => (
+          <li key={i}>
+            <span className="roster-tile">
+              <Skeleton className="h-4 w-28" />
+            </span>
+          </li>
+        ))}
+      </ul>
+      <div className="coach-list-controls coach-roster-toolbar" aria-hidden="true">
+        <Skeleton className="h-8 w-64" />
+        <Skeleton className="h-8 w-80" />
+        <Skeleton className="h-8 w-52" />
+      </div>
+      <div className="roster-split" aria-hidden="true">
+        <div className="card coach-table-wrap coach-roster-wrap">
+          <table className="coach-table coach-roster-table">
+            <thead>
+              <tr>
+                {labels.map((label) => (
+                  <th key={label} scope="col">
+                    <span className="roster-sort">{label}</span>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              <RosterSkeletonRows count={13} showsTraining={showsTraining} />
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
   );
 }
 

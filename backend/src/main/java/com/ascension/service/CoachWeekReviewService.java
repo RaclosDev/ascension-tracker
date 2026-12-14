@@ -23,9 +23,14 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 /**
  * The coach's Monday review: per client, what they did in one week (Monday to Sunday) and a traffic light
@@ -80,8 +85,10 @@ public class CoachWeekReviewService {
         int days = (int) Math.max(0, ChronoUnit.DAYS.between(monday, lastDay) + 1);
         UUID coachId = coachId(coachEmail);
         LocalDate from = monday;
-        List<Row> rows = facts(coachId, monday, lastDay).stream()
-                .map(f -> row(f, from, lastDay, days, today))
+        List<Facts> facts = facts(coachId, monday, lastDay);
+        Batch batch = batch(facts, monday, lastDay, days);
+        List<Row> rows = facts.stream()
+                .map(f -> row(f, batch, from, lastDay, days, today))
                 .sorted(Comparator.comparing((Row r) -> r.level().ordinal()).reversed()
                         .thenComparing(r -> r.signals().stream().anyMatch(s -> s.reason() == Reason.NOT_LOGGING) ? 0 : 1)
                         .thenComparing(r -> -r.signals().size()))
@@ -144,7 +151,36 @@ public class CoachWeekReviewService {
                 monday, lastDay, monday, lastDay, monday, coachId);
     }
 
-    private Row row(Facts f, LocalDate monday, LocalDate lastDay, int days, LocalDate today) {
+    /**
+     * What the rows need beyond {@link Facts}, read for all the clients at once so the number of queries does not
+     * grow with them: the days each program prescribes a session, the food of each day and the coach's targets.
+     */
+    private record Batch(Map<String, Set<LocalDate>> trainingDays, Map<String, List<double[]>> food,
+                         Map<String, Map<LocalDate, MacrosDTO>> targets) {
+    }
+
+    private Batch batch(List<Facts> facts, LocalDate monday, LocalDate lastDay, int days) {
+        if (days == 0) return new Batch(Map.of(), Map.of(), Map.of());
+        List<String> eaters = facts.stream().filter(f -> f.viewNutrition() && f.foodDays() > 0).map(Facts::email).toList();
+        // The targets of a day depend on whether it is a training day, whatever the client shares with this coach.
+        List<String> programmed = facts.stream().filter(f -> f.viewTraining() || eaters.contains(f.email()))
+                .map(Facts::email).toList();
+        Map<String, Set<LocalDate>> trainingDays = programmed.isEmpty() ? Map.of()
+                : programs.trainingDays(programmed, monday, lastDay);
+        if (eaters.isEmpty()) return new Batch(trainingDays, Map.of(), Map.of());
+        Map<String, List<double[]>> food = new HashMap<>();
+        jdbc.query("""
+                SELECT user_email, log_date, SUM(kcal), SUM(protein) FROM food_logs
+                WHERE user_email IN (%s) AND log_date BETWEEN ? AND ? GROUP BY user_email, log_date
+                """.formatted(String.join(",", Collections.nCopies(eaters.size(), "?"))),
+                rs -> {
+                    food.computeIfAbsent(rs.getString(1), k -> new ArrayList<>()).add(new double[]{
+                            rs.getObject(2, LocalDate.class).toEpochDay(), rs.getDouble(3), rs.getDouble(4)});
+                }, Stream.concat(eaters.stream(), Stream.of(monday, lastDay)).toArray());
+        return new Batch(trainingDays, food, macros.coachTargets(eaters, monday, lastDay, trainingDays));
+    }
+
+    private Row row(Facts f, Batch batch, LocalDate monday, LocalDate lastDay, int days, LocalDate today) {
         // Linked on the week's Monday or later: it is their first week, so it is not judged yet.
         boolean starting = f.since() != null && !f.since().isBefore(monday);
         List<Signal> signals = new ArrayList<>();
@@ -170,7 +206,7 @@ public class CoachWeekReviewService {
 
         Training training = null;
         if (f.viewTraining()) {
-            int planned = days == 0 ? 0 : programs.trainingDays(f.email(), monday, lastDay).size();
+            int planned = days == 0 ? 0 : batch.trainingDays().getOrDefault(f.email(), Set.of()).size();
             if (planned > 0 || f.workouts() > 0) {
                 training = new Training(f.workouts(), planned);
                 if (planned > 0 && f.workouts() == 0) signals.add(new Signal(Reason.FEW_WORKOUTS, Level.RED, planned));
@@ -181,7 +217,7 @@ public class CoachWeekReviewService {
 
         Food food = null;
         if (f.viewNutrition()) {
-            food = food(f, monday, lastDay);
+            food = food(f, batch);
             if (days >= 3) {
                 double share = (double) f.foodDays() / days;
                 int missing = days - f.foodDays();
@@ -234,20 +270,17 @@ public class CoachWeekReviewService {
     }
 
     /** Averages of the days with food logged, against the plan in force each of those days. */
-    private Food food(Facts f, LocalDate monday, LocalDate lastDay) {
-        if (f.foodDays() == 0) return new Food(0, null, null, null, null, 0);
-        List<double[]> logged = jdbc.query("""
-                SELECT log_date, SUM(kcal), SUM(protein) FROM food_logs
-                WHERE user_email = ? AND log_date BETWEEN ? AND ? GROUP BY log_date
-                """, (rs, n) -> new double[]{rs.getObject(1, LocalDate.class).toEpochDay(), rs.getDouble(2), rs.getDouble(3)},
-                f.email(), monday, lastDay);
+    private Food food(Facts f, Batch batch) {
+        List<double[]> logged = batch.food().getOrDefault(f.email(), List.of());
+        if (f.foodDays() == 0 || logged.isEmpty()) return new Food(0, null, null, null, null, 0);
+        Map<LocalDate, MacrosDTO> goals = batch.targets().getOrDefault(f.email(), Map.of());
         // Only the days under the coach's own plan are judged: the client's own targets before it are not the coach's.
         double kcal = 0, protein = 0, planKcal = 0, planProtein = 0, kcalTarget = 0, proteinTarget = 0;
         int targets = 0;
         for (double[] day : logged) {
             kcal += day[1];
             protein += day[2];
-            MacrosDTO goal = macros.getMacros(f.email(), LocalDate.ofEpochDay((long) day[0]));
+            MacrosDTO goal = goals.get(LocalDate.ofEpochDay((long) day[0]));
             if (goal != null && goal.getKcal() != null && goal.getCoachName() != null) {
                 planKcal += day[1];
                 planProtein += day[2];

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useClientData } from '../../lib/coach/api';
+import { daysAgo, useClientData } from '../../lib/coach/api';
 import { powerProgress } from '../../lib/coach/powerProgress';
 import type { PowerProfile } from '../../lib/coach/powerlifting';
 import { LIFT_LABELS } from '../../lib/powerlifting';
@@ -61,7 +61,12 @@ export function PowerRecent({
 }) {
   const [now] = useState(Date.now);
   const since = now - WEEKS * 7 * DAY;
-  const query = useClientData<RecentWorkout[]>(linkId, `workouts/recent?since=${since}`, true);
+  // Rounded to the day, so coming back to the summary reuses the cached answer instead of a new key.
+  const query = useClientData<RecentWorkout[]>(
+    linkId,
+    `workouts/recent?since=${daysAgo(WEEKS * 7, now)}`,
+    true,
+  );
   const rows = useMemo(
     () => powerProgress(query.data ?? [], since, now, profile.exerciseMappings ?? []),
     [query.data, since, now, profile.exerciseMappings],

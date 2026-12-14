@@ -1,8 +1,9 @@
-import { CoachFoodSummary } from '../components/coach/CoachFoodSummary';
+import { CoachFoodSummary, FoodSummarySkeleton } from '../components/coach/CoachFoodSummary';
+import { Skeleton } from '../components/ui/skeleton';
 import { format, isValid, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useParams } from 'react-router-dom';
-import { AthleteShell } from '../components/coach/AthleteShell';
+import { AthleteShell, AthleteShellSkeleton } from '../components/coach/AthleteShell';
 import { ClientFoodDay } from '../components/coach/ClientFoodDay';
 import { CoachWorkspace } from '../components/coach/CoachWorkspace';
 import { CoachWeekGrid, CoachWeekNavigation } from '../components/coach/CoachWeekCalendar';
@@ -56,9 +57,7 @@ function WeeklyRecords({ metric }: { metric: Metric }) {
   return (
     <>
       {athlete.isPending ? (
-        <p role="status" className="state-loading">
-          Cargando {who.one}…
-        </p>
+        <AthleteShellSkeleton linkId={linkId} />
       ) : athlete.isError || !link ? (
         <QueryErrorNotice retry={athlete.refetch} pending={athlete.isFetching} />
       ) : (
@@ -116,10 +115,27 @@ function WeeklyRecordGrid({
   const { endpoint, unit } = records[metric];
   const query = useClientData<WeekSummary[]>(linkId, endpoint, true);
   if (query.isPending)
+    // The summary line and the week with a placeholder per day: the figures land in place.
     return (
-      <p role="status" className="state-loading">
-        Cargando registros…
-      </p>
+      <div role="status" aria-label="Cargando registros…" className="contents">
+        <p className="coach-muted" aria-hidden="true">
+          <span className="inline-block h-3.5 w-48 animate-pulse rounded-md bg-muted/60 align-middle" />
+        </p>
+        <CoachWeekGrid
+          week={week}
+          renderDay={() =>
+            metric === 'meals' ? (
+              <FoodSummarySkeleton />
+            ) : (
+              <div className="coach-workout-calendar-sessions" aria-hidden="true">
+                <div className="coach-workout-calendar-session coach-record-value">
+                  <Skeleton className="h-4 w-16" />
+                </div>
+              </div>
+            )
+          }
+        />
+      </div>
     );
   if (query.isError) return <QueryErrorNotice retry={query.refetch} pending={query.isFetching} />;
 

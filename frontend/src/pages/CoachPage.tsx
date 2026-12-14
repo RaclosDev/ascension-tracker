@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Suspense } from 'react';
 import { useCoachRoster } from '../lib/coach/workspace';
-import { CoachHomeBoard } from '../components/coach/CoachHomeBoard';
+import { CoachHomeBoard, CoachHomeSkeleton } from '../components/coach/CoachHomeBoard';
 import {
   CoachPageHeader,
   CoachWorkspace,
@@ -41,9 +41,7 @@ function Dashboard() {
         <CoachTourWelcome />
       </Suspense>
       {clients.isPending ? (
-        <p role="status" className="state-loading">
-          Cargando {who.many}…
-        </p>
+        <CoachHomeSkeleton />
       ) : clients.isError ? (
         <QueryErrorNotice retry={() => void clients.refetch()} pending={clients.isFetching} />
       ) : rows.length === 0 ? (
@@ -66,11 +64,10 @@ function Dashboard() {
           {status.isError && (
             <QueryErrorNotice retry={() => void status.refetch()} pending={status.isFetching} />
           )}
-          {!ready && !status.isError && (
+          {!ready && !status.isError && status.isPending && <CoachHomeSkeleton />}
+          {!ready && !status.isError && !status.isPending && (
             <p role="status" className="coach-description">
-              {status.isPending
-                ? 'Actualizando el seguimiento…'
-                : `Falta información de seguimiento de algún ${who.one}.`}
+              Falta información de seguimiento de algún {who.one}.
             </p>
           )}
           {ready && <CoachHomeBoard rows={rows} />}

@@ -63,9 +63,10 @@ export function useAthleteCalendar(
     id,
     `workouts/recent?since=${since}&until=${until}`,
     training,
+    { reuseRecent: true },
   );
-  const weights = useClientData<WeekSummary[]>(id, 'weights/weekly', body);
-  const steps = useClientData<WeekSummary[]>(id, 'steps/weekly', body);
+  const weights = useClientData<WeekSummary[]>(id, 'weights/weekly', body, { reuseRecent: true });
+  const steps = useClientData<WeekSummary[]>(id, 'steps/weekly', body, { reuseRecent: true });
   const current = weekDate();
   const back = differenceInCalendarWeeks(parseISO(current), parseISO(from), { weekStartsOn: 1 });
   const adherence = useNutritionAdherence(
@@ -74,11 +75,12 @@ export function useAthleteCalendar(
     nutrition && back >= 0,
   );
   const plan = useCoachNutritionPlan(id, nutrition);
-  const checkins = useClientCheckins(id);
+  const checkins = useClientCheckins(id, { reuseRecent: true });
   const comments = useClientData<DayComment[]>(
     id,
     `day-comments?from=${from}&to=${format(addDays(parseISO(from), count * 7 - 1), 'yyyy-MM-dd')}`,
     true,
+    { reuseRecent: true },
   );
 
   const weeks = useMemo<CalendarWeek[]>(() => {

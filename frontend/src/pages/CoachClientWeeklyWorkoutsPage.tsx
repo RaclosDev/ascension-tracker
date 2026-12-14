@@ -4,7 +4,7 @@ import { SegmentedControl } from '../components/ui/segmented-control';
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useParams } from 'react-router-dom';
-import { AthleteShell } from '../components/coach/AthleteShell';
+import { AthleteShell, AthleteShellSkeleton } from '../components/coach/AthleteShell';
 import { CoachWorkspace } from '../components/coach/CoachWorkspace';
 import { WeeklyWorkoutDetail, WeeklyWorkoutList } from '../components/coach/WeeklyWorkoutList';
 import { useCoachCalendarWeek } from '../hooks/useCoachCalendarWeek';
@@ -40,9 +40,7 @@ function WeeklyWorkoutsPage() {
   return (
     <>
       {client.isPending ? (
-        <p role="status" className="state-loading">
-          Cargando {who.one}…
-        </p>
+        <AthleteShellSkeleton linkId={linkId} />
       ) : client.isError || !link ? (
         <QueryErrorNotice retry={() => void client.refetch()} pending={client.isFetching} />
       ) : (
