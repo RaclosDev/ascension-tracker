@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useDeferredValue } from 'react';
 import { Search, AlertTriangle, Plus, Image as ImageIcon } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
@@ -16,6 +16,7 @@ import { MUSCLE_LABEL, type Equipment, type Exercise, type MuscleGroup } from '@
 import { calculateMergeMatchScore } from '@/utils/stringMetrics';
 import { Select } from '@/components/ui/select';
 import { exerciseThumb } from '@/lib/workout/exerciseThumb';
+import { useProgressiveList } from '@/hooks/useProgressiveList';
 
 export interface MergeExerciseModalProps {
   isOpen: boolean;
@@ -44,6 +45,8 @@ export function MergeExerciseModal({
   const [filterEquip, setFilterEquip] = useState<Equipment | 'ALL'>('ALL');
   const [confirmTargetId, setConfirmTargetId] = useState<string | null>(null);
   const [isMerging, setIsMerging] = useState(false);
+  // The list follows the box in a render React can drop for the next key.
+  const deferredQuery = useDeferredValue(targetQuery);
 
   useEffect(() => {
     if (!isOpen) {
@@ -72,7 +75,7 @@ export function MergeExerciseModal({
       .filter((w: string) => w.length > 2 && !ignoreWords.has(w));
 
     const isSearchingOrFiltering =
-      Boolean(targetQuery.trim()) || filterMuscle !== 'ALL' || filterEquip !== 'ALL';
+      Boolean(deferredQuery.trim()) || filterMuscle !== 'ALL' || filterEquip !== 'ALL';
 
     return allExercises
       .filter((ex) => !hiddenEquipments.includes(ex.equipment))
@@ -80,7 +83,7 @@ export function MergeExerciseModal({
       .filter((ex) => filterMuscle === 'ALL' || ex.muscle === filterMuscle)
       .filter((ex) => filterEquip === 'ALL' || ex.equipment === filterEquip)
       .filter((ex) => {
-        const q = normalizeString(targetQuery.trim());
+        const q = normalizeString(deferredQuery.trim());
         if (!q) return true;
         const queryWords = q.split(/\s+/);
         const targetName = normalizeString(aliases[ex.id] || ex.name);
@@ -119,11 +122,14 @@ export function MergeExerciseModal({
     sourceExercise,
     allExercises,
     hiddenEquipments,
-    targetQuery,
+    deferredQuery,
     filterMuscle,
     filterEquip,
     aliases,
   ]);
+
+  // Filtering can leave the whole catalogue (~1,600): painted in batches as the list scrolls.
+  const { visible, hasMore, sentinelRef } = useProgressiveList(targetList);
 
   async function handleConfirmMerge() {
     if (!sourceExercise || !confirmTargetId || isMerging) return;
@@ -281,7 +287,7 @@ export function MergeExerciseModal({
                     overflowY: 'auto',
                   }}
                 >
-                  {targetList.map((ex) => (
+                  {visible.map((ex) => (
                     <li key={ex.id}>
                       <button
                         type="button"
@@ -366,6 +372,7 @@ export function MergeExerciseModal({
                       </button>
                     </li>
                   ))}
+                  {hasMore && <li ref={sentinelRef} aria-hidden="true" style={{ minHeight: 1 }} />}
                 </ul>
               </>
             ) : (

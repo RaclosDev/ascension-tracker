@@ -1,5 +1,5 @@
 import '@/styles/exercise-library.css';
-import { useState, useMemo } from 'react';
+import { useCallback, useState, useMemo } from 'react';
 import { Plus } from 'lucide-react';
 import { BASE_EXERCISES, EXERCISE_CATALOG } from '@/lib/workout/exercises';
 import type { Equipment, Exercise, MuscleGroup } from '@/lib/workout/types';
@@ -14,6 +14,7 @@ import {
 } from '@/lib/workout/api';
 
 import { useExerciseFilters } from '@/hooks/workout/useExerciseFilters';
+import { useProgressiveList } from '@/hooks/useProgressiveList';
 import { ExerciseCardItem } from './exercises/ExerciseCardItem';
 import { ExerciseFilterBar } from './exercises/ExerciseFilterBar';
 import { CreateExerciseModal } from './exercises/CreateExerciseModal';
@@ -37,8 +38,9 @@ export default function ExercisesView() {
     useWorkoutPreferencesActions();
   const { mutate: updatePrefs } = useUpdateWorkoutPreferences();
 
-  const hiddenEquipments = prefs?.hiddenEquipments || [];
-  const aliases = prefs?.exerciseAliases || {};
+  // Memoised: a new {} or [] each render would refilter the whole catalogue on every keystroke.
+  const hiddenEquipments = useMemo(() => prefs?.hiddenEquipments || [], [prefs?.hiddenEquipments]);
+  const aliases = useMemo(() => prefs?.exerciseAliases || {}, [prefs?.exerciseAliases]);
   const customGifs = prefs?.exerciseGifs || {};
   const globalMachines = prefs?.globalMachines || [];
   const globalGrips = prefs?.globalGrips || [];
@@ -60,6 +62,23 @@ export default function ExercisesView() {
   const [renameTargetId, setRenameTargetId] = useState<string | null>(null);
   const [selectedExercise, setSelectedExercise] = useState<Exercise | null>(null);
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
+  // Up to ~1,600 rows with «Todos»: painted in batches as the list scrolls.
+  const { visible, hasMore, sentinelRef } = useProgressiveList(filteredExercises);
+
+  // Stable handlers, so the memoised rows do not all repaint on every keystroke.
+  const toggleMenu = useCallback(
+    (id: string) => setMenuOpenId((open) => (open === id ? null : id)),
+    [],
+  );
+  const renameExercise = useCallback((e: Exercise) => setRenameTargetId(e.id), []);
+  const changeGif = useCallback((e: Exercise) => setChangeGifId(e.id), []);
+  const addVariant = useCallback(
+    (e: Exercise) => {
+      setInitialVariantName(`${aliases[e.id] || e.name} ()`);
+      setCreating(true);
+    },
+    [aliases],
+  );
 
   const allExercises = useMemo(
     () => [...BASE_EXERCISES, ...customExercises, ...EXERCISE_CATALOG],
@@ -153,7 +172,7 @@ export default function ExercisesView() {
           <p className="wk-empty">Ningún ejercicio coincide con la búsqueda.</p>
         ) : (
           <ul className="ex-list">
-            {filteredExercises.map((ex) => (
+            {visible.map((ex) => (
               <ExerciseCardItem
                 key={ex.id}
                 exercise={ex}
@@ -162,19 +181,17 @@ export default function ExercisesView() {
                 lastUsedTimestamp={lastUsedMap.get(ex.id)}
                 usageCount={usageCountMap.get(ex.id)}
                 isMenuOpen={menuOpenId === ex.id}
-                onToggleMenu={() => setMenuOpenId(menuOpenId === ex.id ? null : ex.id)}
+                onToggleMenu={toggleMenu}
                 onSelect={setSelectedExercise}
                 onEdit={setEditingExercise}
-                onRename={(e) => setRenameTargetId(e.id)}
-                onAddVariant={(e) => {
-                  setInitialVariantName(`${aliases[e.id] || e.name} ()`);
-                  setCreating(true);
-                }}
-                onChangeGif={(e) => setChangeGifId(e.id)}
+                onRename={renameExercise}
+                onAddVariant={addVariant}
+                onChangeGif={changeGif}
                 onMerge={setMergingExercise}
                 onDelete={setDeletingExercise}
               />
             ))}
+            {hasMore && <li ref={sentinelRef} aria-hidden="true" style={{ minHeight: 1 }} />}
           </ul>
         )}
       </section>

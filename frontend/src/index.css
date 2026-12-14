@@ -2465,8 +2465,9 @@ textarea,
 }
 
 @media (max-width: 768px) {
-  /* Hide bottom nav when keyboard is open (input is focused) */
-  body:has(input:focus, textarea:focus) .mobile-bottom-nav {
+  /* Hide bottom nav when keyboard is open (input is focused). The class comes from App.tsx's
+     focusin/focusout: a body:has(input:focus) rule restyled the whole page on every focus. */
+  body.keyboard-open .mobile-bottom-nav {
     display: none !important;
   }
 }

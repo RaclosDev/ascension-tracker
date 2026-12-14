@@ -2,6 +2,7 @@ import { Dumbbell, ChevronUp, ChevronDown } from 'lucide-react';
 import { VariantSelector } from './variant-selector';
 import { MUSCLE_LABEL, type Exercise, type ActiveWorkout } from '@/lib/workout/types';
 import { exerciseThumb } from '@/lib/workout/exerciseThumb';
+import { useProgressiveList } from '@/hooks/useProgressiveList';
 
 interface Props {
   groupedList: Exercise[][];
@@ -42,6 +43,8 @@ export function ExercisePickerList({
   handleAddMachine,
   handleAddVariant,
 }: Props) {
+  // «Todos» has ~1,600 exercises: painted in batches as the sheet scrolls.
+  const { visible, hasMore, sentinelRef } = useProgressiveList(groupedList, 30);
   return (
     <>
       {groupedList.length === 0 ? (
@@ -64,7 +67,7 @@ export function ExercisePickerList({
             paddingBottom: '0.5rem',
           }}
         >
-          {groupedList.map((group) => {
+          {visible.map((group) => {
             const isGroup = group.length > 1;
             const baseName = isGroup
               ? (aliases[group[0].id] || group[0].name).replace(/\s*\(.*$/, '').trim()
@@ -212,6 +215,7 @@ export function ExercisePickerList({
               </div>
             );
           })}
+          {hasMore && <div ref={sentinelRef} aria-hidden="true" style={{ minHeight: 1 }} />}
         </div>
       )}
     </>
