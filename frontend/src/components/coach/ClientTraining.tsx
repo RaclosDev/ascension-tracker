@@ -1,7 +1,8 @@
 import { WorkoutReview } from './WorkoutReview';
 import { CommentBox } from './ProgramSessions';
-import { useMemo, useState, useDeferredValue } from 'react';
-import { useClientData, useClientCustomExercises } from '../../lib/coach/api';
+import { useMemo, useState } from 'react';
+import { YEAR_DAYS, daysAgo, useClientData, useClientCustomExercises } from '../../lib/coach/api';
+import { useDebouncedValue } from '../../hooks/use-debounced-value';
 import { useExerciseCatalog, getExerciseMap } from '../../lib/workout/exercises';
 import { ActivityHeatmap } from '../workout/heatmap';
 import { BodyHeatmap } from '../workout/body-heatmap';
@@ -9,7 +10,6 @@ import { completedSets, formatDay, formatKg, sessionVolume } from '../../lib/wor
 import type { CompletedWorkout } from '../../lib/workout/types';
 import { Stat, QueryState, num } from './ClientSection';
 import { Select } from '@/components/ui/select';
-const YEAR_MS = 365 * 24 * 60 * 60 * 1000;
 
 interface WorkoutPage {
   content: CompletedWorkout[];
@@ -35,15 +35,22 @@ export default function TrainingSection({
   const [page, setPage] = useState(0);
   const [origin, setOrigin] = useState('ALL');
   const [search, setSearch] = useState('');
-  const deferredSearch = useDeferredValue(search);
+  // One request when the typing pauses, not one per letter; the list stays while the next page loads.
+  const query = useDebouncedValue(search.trim(), 300);
   const history = useClientData<WorkoutPage>(
     linkId,
-    `workouts?page=${page}&size=10&origin=${origin}&search=${encodeURIComponent(deferredSearch)}`,
-    true,
+    `workouts?page=${page}&size=10&origin=${origin}&search=${encodeURIComponent(query)}`,
+    view === 'history',
+    { keepPrevious: true },
   );
-  const stats = useClientData<WorkoutStats>(linkId, 'workouts/stats', true);
-  const [since] = useState(() => Date.now() - YEAR_MS);
-  const recent = useClientData<CompletedWorkout[]>(linkId, `workouts/recent?since=${since}`, true);
+  const stats = useClientData<WorkoutStats>(linkId, 'workouts/stats', view === 'stats');
+  // Rounded to the day: the same key as the powerlifting charts, and the same all day.
+  const [since] = useState(() => daysAgo(YEAR_DAYS));
+  const recent = useClientData<CompletedWorkout[]>(
+    linkId,
+    `workouts/recent?since=${since}`,
+    view === 'stats',
+  );
   const custom = useClientCustomExercises(linkId);
   const catalog = useExerciseCatalog();
   const exerciseMap = useMemo(
@@ -90,7 +97,7 @@ export default function TrainingSection({
           {history.data?.content.length === 0 && (
             <p style={{ color: 'var(--text-secondary)' }}>Aún no ha registrado entrenamientos.</p>
           )}
-          <ul className="tr-history">
+          <ul className="tr-history" aria-busy={history.isPlaceholderData || undefined}>
             {history.data?.content.map((workout) => (
               <li key={workout.id}>
                 <details>

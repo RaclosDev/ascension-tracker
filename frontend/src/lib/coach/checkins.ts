@@ -138,7 +138,8 @@ export function useAddCheckinUpdate(linkId: string) {
 export const useClientCheckins = (linkId: string) =>
   useQuery({
     queryKey: keys.client(linkId),
-    staleTime: 0,
+    // Several parts of the athlete page read them at once: one request, not one per part.
+    staleTime: 30_000,
     refetchOnWindowFocus: true,
     retry: false,
     queryFn: async () => (await api.get<Checkin[]>(`/coach/clients/${enc(linkId)}/checkins`)).data,

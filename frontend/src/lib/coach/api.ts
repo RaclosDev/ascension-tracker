@@ -1,4 +1,4 @@
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/client';
 import type { Exercise } from '../workout/types';
 import type { CoachNotes, CoachSetup } from './setup';
@@ -286,7 +286,15 @@ export const coachClientQuery = (linkId: string) =>
       (await api.get<CoachClient>(`/coach/clients/${encodeURIComponent(linkId)}`)).data,
   });
 
-export const useCoachClient = (linkId: string) => useQuery(coachClientQuery(linkId));
+export function useCoachClient(linkId: string) {
+  const queryClient = useQueryClient();
+  return useQuery({
+    ...coachClientQuery(linkId),
+    // Coming from the roster, the athlete is already known: the file paints at once while it refreshes.
+    placeholderData: () =>
+      queryClient.getQueryData<CoachClient[]>(keys.clients)?.find((c) => c.linkId === linkId),
+  });
+}
 
 export function useEndClient() {
   const queryClient = useQueryClient();
@@ -298,16 +306,42 @@ export function useEndClient() {
   });
 }
 
-/** One read-only area of a client's data, fetched only when the client shared it. */
-export function useClientData<T>(linkId: string, path: string, enabled: boolean) {
+/**
+ * One read-only area of a client's data, fetched only when the client shared it. A request whose path
+ * changed before it answered is cancelled; with {@code keepPrevious} the last answer stays on screen while
+ * the next one loads (search, pages), instead of going back to the loading state.
+ */
+export function useClientData<T>(
+  linkId: string,
+  path: string,
+  enabled: boolean,
+  options: { keepPrevious?: boolean } = {},
+) {
   return useQuery({
     queryKey: keys.client(linkId, path),
     enabled,
     retry: false,
-    queryFn: async () =>
-      (await api.get<T>(`/coach/clients/${encodeURIComponent(linkId)}/${path}`)).data,
+    placeholderData: options.keepPrevious ? keepPreviousData : undefined,
+    queryFn: async ({ signal }) =>
+      (await api.get<T>(`/coach/clients/${encodeURIComponent(linkId)}/${path}`, { signal })).data,
   });
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * The start of the local day {@code days} days ago, in ms. Reads that go back a fixed time («the last
+ * year») use it instead of {@code Date.now()} so their key is the same all day and every screen shares
+ * one cached answer.
+ */
+export function daysAgo(days: number, now = Date.now()) {
+  const start = new Date(now - days * DAY_MS);
+  start.setHours(0, 0, 0, 0);
+  return start.getTime();
+}
+
+/** One year of sessions, the window of the heatmaps and the powerlifting charts. */
+export const YEAR_DAYS = 364;
 
 /** The client's own exercises, so their names show instead of a generic label. */
 export const useClientCustomExercises = (linkId: string) =>
