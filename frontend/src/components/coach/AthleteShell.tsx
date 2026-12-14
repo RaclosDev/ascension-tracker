@@ -256,6 +256,11 @@ export function AthleteShellSkeleton({
               <Skeleton className="h-3.5 w-24" />
             </div>
           </div>
+          {panelLook && (
+            <div className="athlete-actions">
+              <Skeleton className="h-9 w-full" />
+            </div>
+          )}
         </div>
         <div className="coach-client-nav athlete-nav">
           <div className="athlete-tabs">

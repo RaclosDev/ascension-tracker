@@ -110,7 +110,7 @@ describe('Pautado frente a hecho', () => {
     expect(screen.getByText('3 × 6–8')).toBeTruthy();
     expect((await screen.findAllByText('60 kg')).length).toBe(2);
     expect(screen.getByText('8')).toBeTruthy();
-    expect(mockedApi.get).toHaveBeenCalledWith('/coach/clients/l1/workouts/w1');
+    expect(mockedApi.get).toHaveBeenCalledWith('/coach/clients/l1/workouts/w1', expect.anything());
 
     fireEvent.change(screen.getByLabelText('Comentario para tu atleta'), {
       target: { value: '  Sube peso  ' },

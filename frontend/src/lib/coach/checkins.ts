@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/client';
 import type { CoachPerson } from './api';
@@ -135,15 +136,25 @@ export function useAddCheckinUpdate(linkId: string) {
   });
 }
 
+const clientCheckins = (linkId: string) => ({
+  queryKey: keys.client(linkId),
+  retry: false,
+  queryFn: async () => (await api.get<Checkin[]>(`/coach/clients/${enc(linkId)}/checkins`)).data,
+});
+
 export const useClientCheckins = (linkId: string) =>
-  useQuery({
-    queryKey: keys.client(linkId),
-    // Several parts of the athlete page read them at once: one request, not one per part.
-    staleTime: 30_000,
-    refetchOnWindowFocus: true,
-    retry: false,
-    queryFn: async () => (await api.get<Checkin[]>(`/coach/clients/${enc(linkId)}/checkins`)).data,
-  });
+  useQuery({ ...clientCheckins(linkId), staleTime: 0, refetchOnWindowFocus: true });
+
+/**
+ * Warms the athlete's check-ins without a request of its own when the page already read them a moment
+ * ago: a warm-up that mounted a query of its own asked for them a second time.
+ */
+export function usePrefetchClientCheckins(linkId: string) {
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    void queryClient.prefetchQuery({ ...clientCheckins(linkId), staleTime: 30_000 });
+  }, [queryClient, linkId]);
+}
 
 /** The newest check-in of a client still waiting for the coach's reply, as the review list shows it. */
 export interface PendingCheckin {

@@ -75,7 +75,7 @@ export function WeeklyWorkoutList({
               <div key={label}>
                 <dt>{label}</dt>
                 <dd>
-                  <Skeleton className="h-5 w-10" />
+                  <span className="inline-block h-4 w-10 animate-pulse rounded-md bg-muted/60 align-middle" />
                 </dd>
               </div>
             ))}

@@ -113,6 +113,31 @@ const bottomNavPaths = ['/dashboard', '/tracking', '/nutrition', '/workout'];
 
 const personalPaths = ['/dashboard', '/tracking', '/nutrition', '/workout'];
 
+/**
+ * What shows while a page's code loads. A coach screen already wears the coach page's frame, and an
+ * athlete's file an empty file frame (which folds the app's menu into icons): the page lands without the
+ * menu or the margins changing under it.
+ */
+function PageFallback({ pathname }: { pathname: string }) {
+  const blocks = (
+    <div className="flex flex-col gap-4 py-4">
+      <Skeleton className="h-40 w-full rounded-2xl" />
+      <Skeleton className="h-60 w-full rounded-2xl" />
+      <Skeleton className="h-36 w-full rounded-2xl" />
+    </div>
+  );
+  // Empty on purpose: the file's own styles come with its code, and blocks drawn before them would move.
+  if (/^\/entrenador\/atletas\/[^/]+/.test(pathname))
+    return (
+      <div className="coach-page coach-workspace coach-student athlete-page" aria-busy="true">
+        <div className="athlete-frame" />
+      </div>
+    );
+  if (pathname.startsWith('/entrenador'))
+    return <div className="coach-page coach-workspace">{blocks}</div>;
+  return blocks;
+}
+
 export default function Layout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
@@ -440,15 +465,7 @@ export default function Layout() {
           </header>
           <div id="contenido" ref={contentRef} tabIndex={-1} className="main-content-inner">
             {configError && <QueryErrorNotice retry={retryConfig} pending={fetchingConfig} />}
-            <Suspense
-              fallback={
-                <div className="flex flex-col gap-4 py-4">
-                  <Skeleton className="h-40 w-full rounded-2xl" />
-                  <Skeleton className="h-60 w-full rounded-2xl" />
-                  <Skeleton className="h-36 w-full rounded-2xl" />
-                </div>
-              }
-            >
+            <Suspense fallback={<PageFallback pathname={location.pathname} />}>
               {user?.email && !isCoachTourFrame() && <EmailVerificationNotice />}
               {!isCoachTourFrame() && <AndroidUpdatePrompt />}
               <div key={location.pathname} className="route-fade">
