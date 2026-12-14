@@ -10,7 +10,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import toast from 'react-hot-toast';
 import { EmptyCard } from '@/components/workout/dashboard';
 import { getExerciseMap } from '@/lib/workout/exercises';
 import { useWorkoutStore } from '@/lib/workout/store';
@@ -189,7 +188,6 @@ function HistoryView() {
                     setDetailId(null);
                   }
                   setDeletingId(null);
-                  toast.success('Entrenamiento eliminado');
                 }
               }}
             >

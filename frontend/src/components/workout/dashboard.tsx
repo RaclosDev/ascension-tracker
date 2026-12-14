@@ -8,7 +8,7 @@ import { MuscleRecovery } from '@/components/workout/muscle-recovery';
 import { BodyHeatmap } from '@/components/workout/body-heatmap';
 import { getExerciseMap } from '@/lib/workout/exercises';
 import { completedSets, formatSessionLength, formatKg, sessionVolume } from '@/lib/workout/format';
-import type { Template, CompletedWorkout } from '@/lib/workout/types';
+import type { Template, RecentWorkout } from '@/lib/workout/types';
 import { useWorkoutStore } from '@/lib/workout/store';
 import { useRecentWorkouts, useWorkoutTemplates, useCustomExercises } from '@/lib/workout/api';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -86,7 +86,7 @@ function SessionRow({
 }
 
 /** Lo hecho esta semana (de lunes a hoy) frente a la anterior. */
-function useWeek(history: CompletedWorkout[]) {
+function useWeek(history: RecentWorkout[]) {
   return useMemo(() => {
     const start = startOfWeek(new Date(), { weekStartsOn: 1 }).getTime();
     const prevStart = addDays(start, -7).getTime();
@@ -364,7 +364,7 @@ function Dashboard() {
             </header>
             <div className="workout-sheet-body">
               <ul className="ws-list">
-                {history.slice(0, 10).map((w: CompletedWorkout) => (
+                {history.slice(0, 10).map((w: RecentWorkout) => (
                   <li key={w.id}>
                     <SessionRow
                       when={whenLabel(w.finishedAt)}
@@ -459,7 +459,7 @@ function Dashboard() {
                     Repetir uno reciente
                   </h3>
                   <ul className="ws-list">
-                    {history.slice(0, 3).map((w: CompletedWorkout) => (
+                    {history.slice(0, 3).map((w: RecentWorkout) => (
                       <li key={w.id}>
                         <SessionRow
                           when={whenLabel(w.finishedAt)}
@@ -518,7 +518,7 @@ function Dashboard() {
             </p>
           ) : (
             <ul className="wk-recent-list">
-              {history.slice(0, 6).map((w: CompletedWorkout) => (
+              {history.slice(0, 6).map((w: RecentWorkout) => (
                 <li key={w.id}>
                   <button
                     type="button"

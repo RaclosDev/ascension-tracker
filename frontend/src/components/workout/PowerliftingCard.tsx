@@ -4,7 +4,8 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Trophy } from 'lucide-react';
 import api from '@/api/client';
-import type { UserSettings, WeightEntry } from '@/types/api';
+import type { WeightEntry } from '@/types/api';
+import { settingsQuery, weightsQuery } from '@/lib/queries';
 import { useRecentWorkouts } from '@/lib/workout/api';
 import { bestLifts, dotsScore, LIFT_LABELS, type Lift } from '@/lib/powerlifting';
 import { QueryErrorNotice } from '../QueryErrorNotice';
@@ -24,16 +25,8 @@ const formatKg = (kg: number) => `${formatNumber(kg, 1)} kg`;
 
 export function PowerliftingCard() {
   const history = useRecentWorkouts(365);
-  const settings = useQuery<UserSettings | null>({
-    queryKey: ['settings'],
-    queryFn: () => api.get<UserSettings | null>('/settings').then((r) => r.data || null),
-    staleTime: Infinity,
-  });
-  const weights = useQuery<WeightEntry[]>({
-    queryKey: ['weights'],
-    queryFn: () => api.get<WeightEntry[]>('/weights').then((r) => r.data),
-    staleTime: 5 * 60 * 1000,
-  });
+  const settings = useQuery(settingsQuery);
+  const weights = useQuery(weightsQuery);
 
   // The record the coach keeps leads: the athlete and the coach read the same figure.
   const marks = useQuery<OwnMark[]>({

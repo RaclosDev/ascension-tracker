@@ -13,21 +13,30 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock('../api/client', () => ({ default: { post: mocks.post, delete: mocks.delete } }));
 vi.mock('react-hot-toast', () => ({ default: { error: mocks.error, success: vi.fn() } }));
-vi.mock('@tanstack/react-query', () => ({
-  useQueryClient: () => ({ invalidateQueries: mocks.invalidate }),
-  useQuery: () => ({
-    data: [
-      {
-        weekStart: '2026-10-26',
-        averageWeight: 80,
-        averageSteps: 100,
-        averageCalories: null,
-        days: [{ weight: 80, steps: 100, calories: null }],
-      },
-    ],
-    isLoading: false,
-  }),
-}));
+vi.mock('@tanstack/react-query', () => {
+  const weeks = [
+    {
+      weekStart: '2026-10-26',
+      averageWeight: 80,
+      averageSteps: 100,
+      averageCalories: null,
+      days: [{ weight: 80, steps: 100, calories: null }],
+    },
+  ];
+  return {
+    queryOptions: (options: unknown) => options,
+    useQueryClient: () => ({ invalidateQueries: mocks.invalidate }),
+    useQuery: () => ({ data: [], isLoading: false }),
+    // TrackingPage junta peso, pasos y calorías con `combine`: aquí llega ya junto.
+    useQueries: () => ({
+      data: weeks,
+      isLoading: false,
+      isError: false,
+      isFetching: false,
+      refetch: vi.fn(),
+    }),
+  };
+});
 vi.mock('../components/photos/ProgressPhotosSection', () => ({ default: () => null }));
 vi.mock('../components/tracking/TrackingEntryModal', () => ({
   TrackingEntryModal: (props: ComponentProps<typeof TrackingEntryModal>) =>

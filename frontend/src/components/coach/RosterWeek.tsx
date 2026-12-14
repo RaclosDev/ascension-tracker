@@ -334,13 +334,18 @@ function WriteDialog({
   const [text, setText] = useState(() => contactMessage(name, row.signals[0]));
   const [phone, setPhone] = useState(row.phone ?? '');
   const contact = useContactClient();
+  // WhatsApp se abre en el mismo toque (si no, el navegador lo bloquea). El diálogo espera a que se
+  // guarde que se ha escrito: si falla, sigue abierto con el aviso y se puede reintentar.
   const send = () => {
+    if (contact.isPending) return;
     window.open(whatsappUrl(phone.trim() || null, text), '_blank', 'noopener');
     contact.mutate(
       { linkId: row.linkId, phone: phone.trim() === (row.phone ?? '') ? null : phone.trim() },
-      { onError: (e) => toast.error(apiErrorMessage(e, 'No se pudo guardar el teléfono.')) },
+      {
+        onSuccess: close,
+        onError: (e) => toast.error(apiErrorMessage(e, 'No se pudo guardar el teléfono.')),
+      },
     );
-    close();
   };
   return (
     <Dialog open onOpenChange={(open) => !open && close()}>
@@ -374,8 +379,15 @@ function WriteDialog({
           <button type="button" className="btn btn-secondary" onClick={close}>
             Cancelar
           </button>
-          <button type="button" className="btn btn-primary" disabled={!text.trim()} onClick={send}>
-            <MessageCircle size={16} aria-hidden /> Abrir WhatsApp
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={!text.trim() || contact.isPending}
+            aria-busy={contact.isPending || undefined}
+            onClick={send}
+          >
+            <MessageCircle size={16} aria-hidden />{' '}
+            {contact.isPending ? 'Guardando…' : 'Abrir WhatsApp'}
           </button>
         </DialogFooter>
       </DialogContent>

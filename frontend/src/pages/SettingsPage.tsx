@@ -23,6 +23,7 @@ import { macroPercentagesError } from '../utils/macroPercentages';
 import { SettingsCoachSection } from '../components/settings/SettingsCoachSection';
 import { SettingsModulesSection } from '../components/settings/SettingsModulesSection';
 import { useAuth } from '../context/AuthContext';
+import { settingsQuery, weightDashboardQuery } from '../lib/queries';
 
 /** A coach's plan in force locks the macro editor; if its chunk fails, the editor shows as usual. */
 const CoachNutritionGate = lazy(() =>
@@ -94,9 +95,9 @@ export default function SettingsPage() {
     isLoading: loading,
     isError,
     refetch: refetchSettings,
-  } = useQuery<Partial<SettingsForm>, Error>({
-    queryKey: ['settings'],
-    queryFn: () => api.get('/settings').then((res) => res.data),
+  } = useQuery({
+    ...settingsQuery,
+    select: (data) => (data ?? undefined) as Partial<SettingsForm> | undefined,
   });
 
   const effectiveSettings =
@@ -141,10 +142,7 @@ export default function SettingsPage() {
   const [isRestoreModalOpen, setIsRestoreModalOpen] = useState(false);
   const { data: customExercises = [] } = useCustomExercises();
   const { logout } = useAuth();
-  const { data: dashboard } = useQuery<{ currentWeight?: number }, Error>({
-    queryKey: ['dashboard'],
-    queryFn: () => api.get('/weights/dashboard').then((res) => res.data),
-  });
+  const { data: dashboard } = useQuery(weightDashboardQuery);
 
   const handleExportData = async () => {
     try {

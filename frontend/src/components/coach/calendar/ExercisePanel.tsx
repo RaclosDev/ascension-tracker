@@ -6,7 +6,7 @@ import { useClientCustomExercises } from '@/lib/coach/api';
 import { bestSet, companions, setText, type ExerciseUse } from '@/lib/coach/exerciseHistory';
 import { useCustomExercises } from '@/lib/workout/api';
 import { getExerciseMap, useExerciseCatalog } from '@/lib/workout/exercises';
-import type { CompletedWorkout, Exercise } from '@/lib/workout/types';
+import type { Exercise, RecentWorkout } from '@/lib/workout/types';
 import { ExerciseSearch } from '../editor/ExerciseSearch';
 import { AthleteHistory } from '../editor/prescribing';
 
@@ -27,7 +27,7 @@ export function ExercisePanel({
   /** First name, for the headings. */
   athlete: string;
   /** The athlete's recent sessions, newest first. */
-  workouts: CompletedWorkout[];
+  workouts: RecentWorkout[];
   /** Exercises already in the session. */
   current: string[];
   disabled: boolean;

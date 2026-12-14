@@ -1,11 +1,11 @@
 import { isPrSet } from '../lib/workout/format';
 import type { getExerciseMap } from '../lib/workout/exercises';
-import type { WorkoutExercise, WorkoutSet, CompletedWorkout } from '../lib/workout/types';
+import type { WorkoutExercise, WorkoutSet, RecentWorkout } from '../lib/workout/types';
 
 export function summarizeWorkoutExercises(
   exercises: WorkoutExercise[],
   catalog: ReturnType<typeof getExerciseMap>,
-  recentWorkouts: CompletedWorkout[],
+  recentWorkouts: RecentWorkout[],
 ) {
   // Filter completed sets and exercises
   return exercises

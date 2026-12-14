@@ -211,7 +211,10 @@ public class AuthController {
 
         if (requestCookieRefreshToken == null || requestCookieRefreshToken.isBlank()) {
             log.warn("Refresh token missing from cookie");
-            return ResponseEntity.status(401).body(Map.of("error", "Refresh token is missing"));
+            // Drops a stale session signal too, so the public pages stop asking.
+            return ResponseEntity.status(401)
+                    .header(HttpHeaders.SET_COOKIE, refreshCookies.clear(request))
+                    .body(Map.of("error", "Refresh token is missing"));
         }
 
         try {

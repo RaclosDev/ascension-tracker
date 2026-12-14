@@ -1,9 +1,9 @@
 import { format } from 'date-fns';
 import { ActivityCalendar } from '@/components/ui/ActivityCalendar';
 import { useMounted } from '@/hooks/use-mounted';
-import type { CompletedWorkout } from '@/lib/workout/types';
+import type { RecentWorkout } from '@/lib/workout/types';
 
-export function ActivityHeatmap({ history }: { history: CompletedWorkout[] }) {
+export function ActivityHeatmap({ history }: { history: RecentWorkout[] }) {
   const mounted = useMounted();
   if (!mounted) return <div className="h-[200px]" />;
 

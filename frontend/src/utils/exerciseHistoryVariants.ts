@@ -1,6 +1,6 @@
-import type { CompletedWorkout } from '../lib/workout/types';
+import type { RecentWorkout } from '../lib/workout/types';
 
-export function collectExerciseVariants(history: CompletedWorkout[], exerciseId?: string | null) {
+export function collectExerciseVariants(history: RecentWorkout[], exerciseId?: string | null) {
   const grips = new Set<string>();
   const machines = new Set<string>();
   for (const session of history) {

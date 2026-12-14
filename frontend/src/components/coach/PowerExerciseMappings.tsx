@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useClientData, useClientCustomExercises } from '@/lib/coach/api';
 import { POWER_LABELS, POWER_LIFTS, type PowerExerciseMapping } from '@/lib/coach/powerlifting';
 import { useExerciseCatalog, BASE_EXERCISES } from '@/lib/workout/exercises';
-import type { CompletedWorkout } from '@/lib/workout/types';
+import type { RecentWorkout } from '@/lib/workout/types';
 import { Select } from '@/components/ui/select';
 import { who } from '@/lib/coach/who';
 
@@ -16,7 +16,7 @@ export function PowerExerciseMappings({
   onChange: (value: PowerExerciseMapping[]) => void;
 }) {
   const [since] = useState(() => Date.now() - 364 * 86400000);
-  const query = useClientData<CompletedWorkout[]>(linkId, `workouts/recent?since=${since}`, true);
+  const query = useClientData<RecentWorkout[]>(linkId, `workouts/recent?since=${since}`, true);
   const catalog = useExerciseCatalog();
   const custom = useClientCustomExercises(linkId);
   const rows = [

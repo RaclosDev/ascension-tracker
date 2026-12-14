@@ -10,6 +10,9 @@ import { Meal } from '../types/api';
 
 import { Trash2 } from 'lucide-react';
 
+/** Same limit as NutritionService.MAX_MEALS in the server. */
+const MAX_MEALS = 20;
+
 export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) {
   const queryClient = useQueryClient();
   const [loadError, setLoadError] = useState(false);
@@ -329,7 +332,8 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
           className="btn btn-secondary"
           style={{ flex: 1, borderStyle: 'dashed' }}
           onClick={handleAddMeal}
-          disabled={saving}
+          disabled={saving || meals.length >= MAX_MEALS}
+          title={meals.length >= MAX_MEALS ? `Máximo ${MAX_MEALS} comidas` : undefined}
         >
           Añadir comida
         </button>

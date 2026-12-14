@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/client';
 import type { ProgramExercise } from './coachPrograms';
 import type { PrescribedDay } from '../workout/store';
@@ -41,13 +41,15 @@ export function localIsoDate(date = new Date()): string {
 
 const todayKey = (date: string) => ['coaching', 'today', date] as const;
 
-export function useTodayPlans() {
-  const date = useLocalToday();
-  return useQuery({
+export const todayPlansQuery = (date: string) =>
+  queryOptions({
     queryKey: todayKey(date),
     queryFn: async () => (await api.get<TodayPlan[]>('/coaching/today', { params: { date } })).data,
     staleTime: 5 * 60 * 1000,
   });
+
+export function useTodayPlans() {
+  return useQuery(todayPlansQuery(useLocalToday()));
 }
 
 export function useLeaveProgram() {

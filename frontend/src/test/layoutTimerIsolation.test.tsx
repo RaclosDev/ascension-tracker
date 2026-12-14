@@ -12,7 +12,10 @@ const { querySpy } = vi.hoisted(() => ({
     refetch: vi.fn(),
   })),
 }));
-vi.mock('@tanstack/react-query', () => ({ useQuery: querySpy }));
+vi.mock('@tanstack/react-query', () => ({
+  useQuery: querySpy,
+  queryOptions: (options: unknown) => options,
+}));
 vi.mock('../components/workout/ActiveWorkoutBanner', () => ({ ActiveWorkoutBanner: () => null }));
 vi.mock('../lib/workout/store', () => ({
   useWorkoutStore: (select: (state: { active: { startedAt: number } }) => unknown) =>
