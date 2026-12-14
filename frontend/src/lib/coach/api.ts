@@ -309,19 +309,26 @@ export function useEndClient() {
 /**
  * One read-only area of a client's data, fetched only when the client shared it. A request whose path
  * changed before it answered is cancelled; with {@code keepPrevious} the last answer stays on screen while
- * the next one loads (search, pages), instead of going back to the loading state.
+ * the next one loads (search, pages), instead of going back to the loading state; with {@code reuseRecent}
+ * an answer of the last 5 s is not asked for again when the part mounts once more.
  */
 export function useClientData<T>(
   linkId: string,
   path: string,
   enabled: boolean,
-  options: { keepPrevious?: boolean } = {},
+  options: { keepPrevious?: boolean; reuseRecent?: boolean } = {},
 ) {
-  return useQuery({
+  return useQuery<T>({
     queryKey: keys.client(linkId, path),
     enabled,
     retry: false,
     placeholderData: options.keepPrevious ? keepPreviousData : undefined,
+    // A part that mounts twice in a row (the calendar while the planning loads) reuses an answer of a
+    // few seconds ago instead of asking again.
+    refetchOnMount: options.reuseRecent
+      ? (query: { state: { dataUpdatedAt: number } }) =>
+          Date.now() - query.state.dataUpdatedAt > 5_000
+      : true,
     queryFn: async ({ signal }) =>
       (await api.get<T>(`/coach/clients/${encodeURIComponent(linkId)}/${path}`, { signal })).data,
   });

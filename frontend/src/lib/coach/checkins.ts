@@ -142,8 +142,20 @@ const clientCheckins = (linkId: string) => ({
   queryFn: async () => (await api.get<Checkin[]>(`/coach/clients/${enc(linkId)}/checkins`)).data,
 });
 
-export const useClientCheckins = (linkId: string) =>
-  useQuery({ ...clientCheckins(linkId), staleTime: 0, refetchOnWindowFocus: true });
+/**
+ * The athlete's check-ins, read again on every visit. With {@code reuseRecent} an answer of a few seconds
+ * ago is kept instead: the calendar mounts twice while the planning loads and asked twice.
+ */
+export const useClientCheckins = (linkId: string, { reuseRecent = false } = {}) =>
+  useQuery({
+    ...clientCheckins(linkId),
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+    refetchOnMount: reuseRecent
+      ? (query: { state: { dataUpdatedAt: number } }) =>
+          Date.now() - query.state.dataUpdatedAt > 5_000
+      : true,
+  });
 
 /**
  * Warms the athlete's check-ins without a request of its own when the page already read them a moment
