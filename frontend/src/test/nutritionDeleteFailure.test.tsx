@@ -25,5 +25,9 @@ it('reports a failed deletion even when the log is absent from the current list'
   act(() => {
     result.current.handleDeleteLog('not-loaded');
   });
-  await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Error al eliminar alimento'));
+  await waitFor(() =>
+    expect(toast.error).toHaveBeenCalledWith(
+      'No se pudo eliminar el alimento. Sigue en tu diario.',
+    ),
+  );
 });

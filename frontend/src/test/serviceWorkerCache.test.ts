@@ -36,8 +36,9 @@ describe('Service Worker & CacheStorage purging (Audit #4)', () => {
     await purgeAllCaches();
 
     expect(window.caches.keys).toHaveBeenCalled();
-    expect(window.caches.delete).toHaveBeenCalledTimes(2);
-    expect(deletedCaches).toEqual(['api-cache', 'food-search-cache']);
+    // 'api-cache' no la crea sw.ts: solo se borra la de búsquedas de comida, la que guarda datos.
+    expect(window.caches.delete).toHaveBeenCalledTimes(1);
+    expect(deletedCaches).toEqual(['food-search-cache']);
     expect(deletedCaches).not.toContain('workbox-precache-v2');
   });
 

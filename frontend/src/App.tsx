@@ -1,9 +1,10 @@
 const CoachClientRegisterPage = lazyWithRetry(() => import('./pages/CoachClientRegisterPage'));
-import React, { Component, useEffect, Suspense } from 'react';
+import React, { Component, useEffect, useRef, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { authBackground } from './components/landing/authOverlay';
 import { ConfirmationDialog } from './components/ui/ConfirmationDialog';
 import AppToaster from './components/AppToaster';
+import { useQueryClient } from '@tanstack/react-query';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import Layout from './components/Layout';
 import { isCoachTourFrame } from './components/coach/tour/frame';
@@ -63,9 +64,14 @@ import { LEGAL_DOCS } from './lib/legal/docs';
 import ErrorBoundary from './components/ErrorBoundary';
 import { ConsentGate } from './components/consent/ConsentGate';
 import { preloadAllRoutes } from './utils/routePreload';
+import { prefetchEntryData, preloadEntryChunk } from './lib/bootPrefetch';
+import { hasSessionSignal, isPublicEntry } from './auth/sessionSignal';
 import { useWorkoutStore } from './lib/workout/store';
 
 let currentAppVersion: string | null = null;
+let lastVersionCheck = 0;
+/** Volver a la pestaña mira si hay versión nueva como mucho una vez cada 10 minutos. */
+const VERSION_CHECK_INTERVAL_MS = 10 * 60 * 1000;
 
 function AppConfirmations() {
   const { token, user } = useAuth();
@@ -155,11 +161,31 @@ function SignedOutRoutes({ legalRoutes }: { legalRoutes: React.ReactNode }) {
 }
 
 function AppContent() {
-  const { token, isReady } = useAuth();
+  const { token, isReady, user } = useAuth();
+  const queryClient = useQueryClient();
+  const { pathname } = useLocation();
+
+  // Arranque en paralelo (lib/bootPrefetch.ts): el JS de la pantalla de entrada sale ya, mientras
+  // se recupera la sesión; los datos, en cuanto hay token, a la vez que los consentimientos.
+  const entryPath = useRef(pathname);
+  useEffect(() => {
+    if (hasSessionSignal() && !isPublicEntry(entryPath.current))
+      preloadEntryChunk(entryPath.current);
+  }, []);
+  const prefetchedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!isReady || !token || token === 'offline-session' || !user?.email) return;
+    if (prefetchedFor.current === user.email) return;
+    prefetchedFor.current = user.email;
+    prefetchEntryData(queryClient, pathname);
+    // Solo al entrar con esta cuenta: cambiar de pantalla no vuelve a pasar por aquí.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isReady, token, user?.email, queryClient]);
 
   useEffect(() => {
     if (token) {
       preloadAllRoutes();
+      lastVersionCheck = Date.now();
       api
         .get('/version')
         .then((res) => {
@@ -174,6 +200,8 @@ function AppContent() {
 
       const handleVisibilityChange = () => {
         if (document.visibilityState === 'visible') {
+          if (Date.now() - lastVersionCheck < VERSION_CHECK_INTERVAL_MS) return;
+          lastVersionCheck = Date.now();
           // Do not interrupt an active workout with a version reload
           try {
             const active = useWorkoutStore.getState().active;
@@ -215,12 +243,13 @@ function AppContent() {
   ));
 
   // Wait for auth to finish (proactive refresh if JWT was expired); the legal pages need no session.
+  // Inside the app the logo shows meanwhile, the same one ConsentGate shows next: no blank screen.
   if (!isReady) {
     return (
       <ErrorBoundary>
         <Routes>
           {legalRoutes}
-          <Route path="*" element={null} />
+          <Route path="*" element={isPublicEntry(pathname) ? null : <PageLoader />} />
         </Routes>
       </ErrorBoundary>
     );

@@ -99,7 +99,7 @@ class WorkoutPerformanceIntegrationTest {
 
     @Test
     @Transactional
-    @DisplayName("getWorkoutStats aggregates in SQL directly across workouts and numeric sets")
+    @DisplayName("getWorkoutStats aggregates in one SQL statement across workouts and numeric sets")
     void statsAggregatesInSqlDirectly() {
         String email = "stats-athlete@example.com";
         userService.ensureUserExists(email, "Stats Athlete", null);
@@ -138,7 +138,13 @@ class WorkoutPerformanceIntegrationTest {
         workoutService.saveWorkout(email, workout1);
         workoutService.saveWorkout(email, workout2);
 
+        entityManager.flush();
+        var statistics = entityManager.getEntityManagerFactory()
+                .unwrap(org.hibernate.SessionFactory.class).getStatistics();
+        statistics.clear();
         WorkoutStatsDTO stats = workoutService.getStats(email);
+        // One pass that starts from this user's workouts.
+        assertThat(statistics.getPrepareStatementCount()).isEqualTo(1);
 
         assertThat(stats.getTotalWorkouts()).isEqualTo(2);
         assertThat(stats.getTotalDurationSeconds()).isEqualTo(5400); // 3600 + 1800

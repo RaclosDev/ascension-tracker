@@ -30,6 +30,10 @@ export async function setupAuthMocks(
   };
   page.on('domcontentloaded', centre);
   page.on('load', centre);
+  // What the server leaves next to the refresh cookie: with it, the public pages restore the session.
+  await page
+    .context()
+    .addCookies([{ name: 'ascension_session', value: '1', domain: 'localhost', path: '/' }]);
   if (!options.showCoachTour) {
     await page.addInitScript(() => {
       localStorage.setItem(

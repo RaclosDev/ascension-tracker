@@ -1,5 +1,6 @@
 package com.ascension.service;
 
+import com.ascension.exception.UserDataQuotaExceededException;
 import com.ascension.exception.InvalidInputException;
 import com.ascension.dto.*;
 import com.ascension.model.*;
@@ -435,6 +436,13 @@ public class UserDataRestoreService {
                 // Keep existing user meals in merge mode
                 return 0;
             }
+        }
+
+        long distinctMeals = dtos.stream().filter(d -> d.getName() != null && !d.getName().trim().isEmpty())
+                .map(d -> nameKey(d.getName())).distinct().count();
+        if (distinctMeals > NutritionService.MAX_MEALS) {
+            throw new UserDataQuotaExceededException(String.format(
+                    "La copia de seguridad supera el máximo de comidas (%d/%d).", distinctMeals, NutritionService.MAX_MEALS));
         }
 
         Set<String> processedNames = new HashSet<>();

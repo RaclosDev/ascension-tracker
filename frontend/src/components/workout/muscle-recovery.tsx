@@ -7,7 +7,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@/components/ui/dialog';
-import { type CompletedWorkout, type Exercise } from '@/lib/workout/types';
+import { type Exercise, type RecentWorkout } from '@/lib/workout/types';
 import { getExerciseMap } from '@/lib/workout/exercises';
 
 const INDIVIDUAL_MUSCLES: Record<string, { label: string }> = {
@@ -35,7 +35,7 @@ export function MuscleRecovery({
   history,
   customExercises = [],
 }: {
-  history: CompletedWorkout[];
+  history: RecentWorkout[];
   customExercises?: Exercise[];
 }) {
   const [modalOpen, setModalOpen] = useState(false);

@@ -22,13 +22,18 @@ public class PowerMeetService {
     private static final RowMapper<Saved> MAPPER = (rs, n) -> new Saved(rs.getObject("id", UUID.class),
             rs.getObject("link_id", UUID.class), JSON.readValue(rs.getString("content"), Content.class),
             rs.getInt("version"), rs.getTimestamp("updated_at").toInstant());
+    /** Most meets one athlete's sheet can hold, archived ones included. */
+    static final int MAX_MEETS = 100;
+
     private final JdbcTemplate jdbc;
     private final CoachAccessPolicy access;
 
     @Transactional
     public List<Saved> list(String email, UUID linkId) {
         access.require(email, linkId, CoachAccessPolicy.Action.VIEW_POWERLIFTING);
-        return jdbc.query("SELECT * FROM coach_powerlifting_meets WHERE link_id = ? ORDER BY content->>'date', id", MAPPER, linkId);
+        // Saving refuses meet MAX_MEETS + 1, so the limit only guards the response, never trims a real list.
+        return jdbc.query("SELECT * FROM coach_powerlifting_meets WHERE link_id = ? ORDER BY content->>'date', id LIMIT ?",
+                MAPPER, linkId, MAX_MEETS);
     }
 
     @Transactional
@@ -51,7 +56,7 @@ public class PowerMeetService {
         if (id == null) {
             if (request.expectedVersion() != 0) throw new InvalidInputException("Una competición nueva debe empezar sin versión previa.");
             Integer count = jdbc.queryForObject("SELECT COUNT(*) FROM coach_powerlifting_meets WHERE link_id = ?", Integer.class, linkId);
-            if (count != null && count >= 100) throw new InvalidInputException("La ficha admite hasta 100 competiciones.");
+            if (count != null && count >= MAX_MEETS) throw new InvalidInputException("La ficha admite hasta " + MAX_MEETS + " competiciones.");
             id = jdbc.queryForObject("INSERT INTO coach_powerlifting_meets (link_id, content) VALUES (?, CAST(? AS jsonb)) RETURNING id",
                     UUID.class, linkId, JSON.writeValueAsString(request.content()));
         } else {

@@ -6,7 +6,7 @@ import { MessageSquarePlus } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { apiErrorMessage, useClientData, type CoachClient } from '../../lib/coach/api';
 import { useSaveComment, useSaveDayComment, type DayComment } from '../../lib/coach/sessions';
-import type { CompletedWorkout } from '../../lib/workout/types';
+import type { RecentWorkout } from '../../lib/workout/types';
 import type { WeekSummary } from '../../types/api';
 import { esNumber, formatNumber } from '../../utils/formatNumber';
 
@@ -23,9 +23,9 @@ export function CheckinWeekDays({ link, week }: { link: CoachClient; week: strin
   const training = link.permissions.training && link.setup?.services.training !== false;
   const nutrition = link.permissions.nutrition && link.setup?.services.nutrition !== false;
   const body = link.permissions.body && link.setup?.services.progress !== false;
-  const workouts = useClientData<CompletedWorkout[]>(
+  const workouts = useClientData<RecentWorkout[]>(
     linkId,
-    `workouts/recent?since=${parseISO(week).getTime()}`,
+    `workouts/recent?since=${parseISO(week).getTime()}&until=${addDays(parseISO(week), 7).getTime()}`,
     training,
   );
   const kcal = useClientData<WeekSummary[]>(linkId, 'nutrition/calories/weekly', nutrition);

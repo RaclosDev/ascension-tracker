@@ -4,7 +4,7 @@ import { useClientData } from '../../lib/coach/api';
 import { powerProgress } from '../../lib/coach/powerProgress';
 import type { PowerProfile } from '../../lib/coach/powerlifting';
 import { LIFT_LABELS } from '../../lib/powerlifting';
-import type { CompletedWorkout } from '../../lib/workout/types';
+import type { RecentWorkout } from '../../lib/workout/types';
 import { formatNumber } from '../../utils/formatNumber';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -61,7 +61,7 @@ export function PowerRecent({
 }) {
   const [now] = useState(Date.now);
   const since = now - WEEKS * 7 * DAY;
-  const query = useClientData<CompletedWorkout[]>(linkId, `workouts/recent?since=${since}`, true);
+  const query = useClientData<RecentWorkout[]>(linkId, `workouts/recent?since=${since}`, true);
   const rows = useMemo(
     () => powerProgress(query.data ?? [], since, now, profile.exerciseMappings ?? []),
     [query.data, since, now, profile.exerciseMappings],

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ChefHat, Footprints, Activity } from 'lucide-react';
-import api from '../api/client';
+import { settingsQuery, weightDashboardQuery } from '../lib/queries';
 import CalculatorCard from '../components/calculators/CalculatorCard';
 import NutritionCalculators from '../components/calculators/NutritionCalculators';
 import AiNutritionChef from '../components/utilities/AiNutritionChef';
@@ -9,14 +9,6 @@ import { useCoachProfile } from '../lib/coach/api';
 import { CoachPageHeader } from '../components/coach/CoachPageHeader';
 import { calculateWeyandSteps, calculateWeyandMetabolic } from '../utils/fitnessCalculators';
 import '../styles/utilities.css';
-
-interface DashboardData {
-  currentWeight?: number;
-}
-
-interface SettingsData {
-  heightCm?: number;
-}
 
 const kcalFmt = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 });
 const vo2Fmt = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
@@ -33,17 +25,8 @@ export default function UtilitiesPage() {
 
   // A coach works out figures for an athlete, so nothing is filled in from the coach's own data.
   const coach = useCoachProfile().data?.coach === true;
-  const { data: dashboardData } = useQuery<DashboardData>({
-    enabled: !coach,
-    queryKey: ['dashboard'],
-    queryFn: () => api.get('/weights/dashboard').then((res) => res.data),
-  });
-
-  const { data: settingsData } = useQuery<SettingsData>({
-    enabled: !coach,
-    queryKey: ['settings'],
-    queryFn: () => api.get('/settings').then((res) => res.data),
-  });
+  const { data: dashboardData } = useQuery({ ...weightDashboardQuery, enabled: !coach });
+  const { data: settingsData } = useQuery({ ...settingsQuery, enabled: !coach });
 
   useEffect(() => {
     if (dashboardData?.currentWeight) {

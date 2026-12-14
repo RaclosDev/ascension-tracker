@@ -941,8 +941,8 @@ input[type='number']::-webkit-outer-spin-button {
   display: none;
   position: fixed;
   bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);
-  left: 20px;
-  right: 20px;
+  left: 16px;
+  right: 16px;
   max-width: 440px;
   height: 56px;
   margin-inline: auto;
@@ -1023,8 +1023,12 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 @media (max-width: 768px) {
+  /* La raya de la cabecera va de borde a borde, como la barra de una app nativa; el logo y el
+     avatar se quedan a 16 px, en la línea de las tarjetas. */
   .mobile-top-bar {
     display: flex;
+    margin-inline: -0.5rem;
+    padding-inline: 1rem;
   }
   .mobile-bottom-nav {
     display: flex;

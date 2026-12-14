@@ -38,13 +38,15 @@ public class WorkoutController {
         return ResponseEntity.ok(workoutService.getWorkoutHistory(userEmail, page, size));
     }
 
+    /** Workouts started in [since, until), at most a year, with only what calendars and charts read. */
     @GetMapping("/recent")
-    public ResponseEntity<List<WorkoutDTO>> getRecent(
+    public ResponseEntity<List<RecentWorkoutDTO>> getRecent(
             @AuthenticationPrincipal Jwt jwt,
-            @RequestParam @Min(value = 0, message = "El parámetro 'since' no puede ser negativo") Long since) {
+            @RequestParam @Min(value = 0, message = "El parámetro 'since' no puede ser negativo") Long since,
+            @RequestParam(required = false) @Min(value = 0, message = "El parámetro 'until' no puede ser negativo") Long until) {
         String userEmail = SecurityUtils.extractEmail(jwt);
         if (userEmail == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        return ResponseEntity.ok(workoutService.getRecentWorkouts(userEmail, since));
+        return ResponseEntity.ok(workoutService.getRecentWorkouts(userEmail, since, until, false));
     }
 
     @GetMapping("/{id}")

@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
 
@@ -27,47 +28,56 @@ public class CoachHomeService {
         return new Home(lifts(coachId, now), meets(coachId, now));
     }
 
+    /**
+     * Each active client's most trained lift of the last 42 days. Times stay as epoch numbers (ms, or s in
+     * old rows) until the last step: the date filter then uses the index on
+     * (user_email, COALESCE(finished_at, started_at)), and only the 50 chosen rows pay for a time zone.
+     */
     private List<KeyLift> lifts(UUID coachId, Instant now) {
-        Timestamp at = Timestamp.from(now);
+        long fromMs = now.minus(42, ChronoUnit.DAYS).toEpochMilli();
+        long toMs = now.toEpochMilli();
+        long lateMs = now.minus(21, ChronoUnit.DAYS).toEpochMilli();
         return jdbc.query("""
                 WITH recent AS (
-                    SELECT cc.id AS link_id, u.email, w.id AS workout_id, we.exercise_id, ws.weight, ws.reps,
-                           (clock.done AT TIME ZONE cc.review_zone)::date AS day, clock.done,
+                    SELECT cc.id AS link_id, cc.review_zone, u.email, w.id AS workout_id, we.exercise_id, ws.weight, ws.reps,
+                           CASE WHEN w.finished_at > 100000000000 THEN w.finished_at ELSE w.finished_at * 1000 END AS done_ms,
                            CASE WHEN ws.reps = 1 THEN ws.weight ELSE ws.weight * (1 + ws.reps / 30.0) END AS e1rm
                     FROM coach_clients cc
                     JOIN users u ON u.id = cc.client_user_id
                     JOIN workouts w ON w.user_email = u.email AND w.finished_at IS NOT NULL
-                    CROSS JOIN LATERAL (SELECT to_timestamp(CASE WHEN w.finished_at > 100000000000
-                        THEN w.finished_at / 1000.0 ELSE w.finished_at END) AS done) clock
+                        -- finished in (now - 42 days, now], in ms or in s
+                        AND ((COALESCE(w.finished_at, w.started_at) > ? AND COALESCE(w.finished_at, w.started_at) <= ?)
+                          OR (COALESCE(w.finished_at, w.started_at) > ? AND COALESCE(w.finished_at, w.started_at) <= ?))
                     JOIN workout_exercises we ON we.workout_id = w.id AND we.exercise_id IS NOT NULL
                     JOIN workout_sets ws ON ws.workout_exercise_id = we.id
                     WHERE cc.coach_user_id = ? AND cc.status = 'ACTIVE' AND cc.can_view_training
                       AND ws.completed AND COALESCE(ws.type, '') <> 'warmup'
                       AND ws.weight > 0 AND ws.reps BETWEEN 1 AND 10
-                      AND clock.done > ?::timestamptz - INTERVAL '42 days' AND clock.done <= ?::timestamptz
                 ), favourite AS (
+                    -- Sessions counted from one row per workout, so both steps can hash instead of sorting text.
                     SELECT DISTINCT ON (link_id) link_id, exercise_id
-                    FROM (SELECT link_id, exercise_id, COUNT(DISTINCT workout_id) AS sessions, MAX(e1rm) AS best
-                          FROM recent GROUP BY link_id, exercise_id) counted
+                    FROM (SELECT link_id, exercise_id, COUNT(*) AS sessions, MAX(best) AS best
+                          FROM (SELECT link_id, exercise_id, workout_id, MAX(e1rm) AS best
+                                FROM recent GROUP BY link_id, exercise_id, workout_id) per_session
+                          GROUP BY link_id, exercise_id) counted
                     ORDER BY link_id, sessions DESC, best DESC, exercise_id
                 ), ranked AS (
                     SELECT r.*,
-                           MAX(r.e1rm) FILTER (WHERE r.done > ?::timestamptz - INTERVAL '21 days')
-                               OVER (PARTITION BY r.link_id) AS late,
-                           MAX(r.e1rm) FILTER (WHERE r.done <= ?::timestamptz - INTERVAL '21 days')
-                               OVER (PARTITION BY r.link_id) AS early
+                           MAX(r.e1rm) FILTER (WHERE r.done_ms > ?) OVER (PARTITION BY r.link_id) AS late,
+                           MAX(r.e1rm) FILTER (WHERE r.done_ms <= ?) OVER (PARTITION BY r.link_id) AS early
                     FROM recent r JOIN favourite f ON f.link_id = r.link_id AND f.exercise_id = r.exercise_id
                 )
                 SELECT DISTINCT ON (r.link_id) r.link_id, r.exercise_id, ce.name AS custom_name, r.workout_id,
-                       r.day, r.weight, r.reps, ROUND(r.e1rm, 1) AS e1rm, ROUND(r.late - r.early, 1) AS trend
+                       (to_timestamp(r.done_ms / 1000.0) AT TIME ZONE r.review_zone)::date AS day,
+                       r.weight, r.reps, ROUND(r.e1rm, 1) AS e1rm, ROUND(r.late - r.early, 1) AS trend
                 FROM ranked r
                 LEFT JOIN custom_exercises ce ON ce.id = r.exercise_id AND ce.user_email = r.email
-                ORDER BY r.link_id, r.e1rm DESC, r.done DESC, r.workout_id
+                ORDER BY r.link_id, r.e1rm DESC, r.done_ms DESC, r.workout_id
                 """,
                 (rs, n) -> new KeyLift(rs.getObject("link_id", UUID.class), rs.getString("exercise_id"),
                         rs.getString("custom_name"), rs.getString("workout_id"), rs.getDate("day").toLocalDate(), rs.getBigDecimal("weight"),
                         rs.getBigDecimal("reps"), rs.getBigDecimal("e1rm"), rs.getBigDecimal("trend")),
-                coachId, at, at, at, at);
+                fromMs, toMs, Math.floorDiv(fromMs, 1000), Math.floorDiv(toMs, 1000), coachId, lateMs, lateMs);
     }
 
     private List<Meet> meets(UUID coachId, Instant now) {

@@ -1,5 +1,6 @@
 package com.ascension.service;
 
+import com.ascension.exception.UserDataQuotaExceededException;
 import com.ascension.dto.MealDTO;
 import com.ascension.model.Meal;
 import com.ascension.repository.MealRepository;
@@ -56,10 +57,18 @@ public class NutritionService {
         return getMeals(userEmail);
     }
 
+    /** Most meals a user can have: the diary shows them all at once, so the list is never paged. */
+    public static final int MAX_MEALS = 20;
+
     @Transactional
     public MealDTO addMeal(MealDTO dto, String userEmail) {
         userDataQuotaService.acquireUserQuotaLock(userEmail);
-        Integer maxOrder = mealRepository.findAllByUserEmailOrderBySortOrderAsc(userEmail).stream()
+        List<Meal> current = mealRepository.findAllByUserEmailOrderBySortOrderAsc(userEmail);
+        if (current.size() >= MAX_MEALS) {
+            throw new UserDataQuotaExceededException(
+                    String.format("Límite de comidas alcanzado (%d/%d). Borra alguna para añadir otra.", current.size(), MAX_MEALS));
+        }
+        Integer maxOrder = current.stream()
                 .map(Meal::getSortOrder)
                 .max(Integer::compareTo)
                 .orElse(-1);

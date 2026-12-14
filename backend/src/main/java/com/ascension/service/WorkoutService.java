@@ -42,11 +42,23 @@ public class WorkoutService {
         return w.map(this::toFullDTO);
     }
 
+    /** Longest span one "recent" request returns: the screens ask for a year at most. */
+    static final long RECENT_MAX_SPAN_MS = 366L * 24 * 60 * 60 * 1000;
+
+    /**
+     * Workouts started in [since, until), newest first, trimmed to what the recent lists read. Without
+     * {@code until} there is no upper bound. The span is capped at {@link #RECENT_MAX_SPAN_MS} before
+     * {@code until} (or now): an older {@code since}, like the 0 old clients sent, gets the last 366 days.
+     */
     @Transactional(readOnly = true)
-    public List<WorkoutDTO> getRecentWorkouts(String userEmail, Long since) {
-        Long boundedSince = (since != null && since >= 0) ? since : 0L;
-        List<Workout> w = workoutRepository.findByUserEmailAndStartedAtGreaterThanEqualOrderByStartedAtDesc(userEmail, boundedSince);
-        return w.stream().map(this::toFullDTO).collect(Collectors.toList());
+    public List<RecentWorkoutDTO> getRecentWorkouts(String userEmail, Long since, Long until, boolean forCoach) {
+        long end = until != null ? until : Long.MAX_VALUE;
+        long reference = until != null ? until : System.currentTimeMillis();
+        long start = Math.max(since != null ? since : 0L, reference - RECENT_MAX_SPAN_MS);
+        if (start >= end) return List.of();
+        return workoutRepository
+                .findByUserEmailAndStartedAtGreaterThanEqualAndStartedAtLessThanOrderByStartedAtDesc(userEmail, start, end)
+                .stream().map(w -> RecentWorkoutDTO.of(toFullDTO(w), forCoach)).toList();
     }
 
     @Transactional(readOnly = true)
@@ -129,9 +141,13 @@ public class WorkoutService {
                 .build();
     }
 
+    /** Most appearances one exercise-history response returns, newest first. */
+    static final int EXERCISE_HISTORY_LIMIT = 100;
+
     @Transactional(readOnly = true)
     public List<WorkoutExerciseDTO> getExerciseHistory(String userEmail, String exerciseId) {
-        return workoutExerciseRepository.findByUserEmailAndExerciseIdOrderByDateDesc(userEmail, exerciseId)
+        return workoutExerciseRepository
+                .findLatestByUserEmailAndExerciseId(userEmail, exerciseId, PageRequest.of(0, EXERCISE_HISTORY_LIMIT))
                 .stream().map(this::toWorkoutExerciseDTO).collect(Collectors.toList());
     }
 

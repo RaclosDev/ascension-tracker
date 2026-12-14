@@ -10,7 +10,7 @@ import {
   startTransition,
   CSSProperties,
 } from 'react';
-import { UserSettings } from '../types/api';
+import { settingsQuery } from '../lib/queries';
 import { DEMO, DEMO_COACH, EMBED } from '../demo/mode';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import api from '../api/client';
@@ -141,14 +141,7 @@ export default function Layout() {
     isError: configError,
     isFetching: fetchingConfig,
     refetch: retryConfig,
-  } = useQuery<UserSettings | null>({
-    queryKey: ['settings'],
-    queryFn: () =>
-      api.get<UserSettings | null>('/settings').then((res) => {
-        if (res.status === 204 || !res.data) return null;
-        return res.data;
-      }),
-  });
+  } = useQuery(settingsQuery);
   const needsOnboarding = !loadingConfig && !configError && settings === null;
   const isCoach = useCoachProfile().data?.coach === true;
   const clientTerm = useClientTerm(isCoach);

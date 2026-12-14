@@ -75,6 +75,21 @@ class NutritionServiceTest {
     }
 
     @Test
+    void addMeal_refusesTheMealAfterTheLimit() {
+        List<Meal> full = new ArrayList<>();
+        for (int i = 0; i < NutritionService.MAX_MEALS; i++) {
+            full.add(Meal.builder().id((long) i).userEmail(USER_EMAIL).name("Comida " + i).sortOrder(i).build());
+        }
+        when(mealRepository.findAllByUserEmailOrderBySortOrderAsc(USER_EMAIL)).thenReturn(full);
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                        () -> nutritionService.addMeal(MealDTO.builder().name("Otra").build(), USER_EMAIL))
+                .isInstanceOf(com.ascension.exception.UserDataQuotaExceededException.class)
+                .hasMessageContaining("20/20");
+        verify(mealRepository, never()).save(any(Meal.class));
+    }
+
+    @Test
     void addMeal_appendsMealWithIncrementedSortOrder() {
         Meal existing = Meal.builder().id(1L).userEmail(USER_EMAIL).name("Cena").sortOrder(2).build();
         when(mealRepository.findAllByUserEmailOrderBySortOrderAsc(USER_EMAIL))

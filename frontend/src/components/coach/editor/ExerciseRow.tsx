@@ -22,7 +22,7 @@ import {
   withRows,
 } from '@/lib/coach/prescription';
 import { restLabel } from '@/lib/coach/today';
-import type { WorkoutSet } from '@/lib/workout/types';
+import type { RecentSet } from '@/lib/workout/types';
 import type { ExerciseUse } from '@/lib/coach/exerciseHistory';
 
 type ExerciseUseRecent = ExerciseUse['recent'];
@@ -223,15 +223,7 @@ function Cell<T>({
 const comma = (value: string | number) => String(value).replace('.', ',');
 
 /** What the athlete did in one set, laid out in the same cells as the prescription beside it. */
-function PastSet({
-  set,
-  effort,
-  index,
-}: {
-  set?: WorkoutSet;
-  effort: EffortMethod;
-  index: number;
-}) {
+function PastSet({ set, effort, index }: { set?: RecentSet; effort: EffortMethod; index: number }) {
   const other = effort === 'RPE' ? set?.rir && `RIR ${set.rir}` : set?.rpe && `RPE ${set.rpe}`;
   const effortValue = effort === 'RPE' ? set?.rpe || other : set?.rir || other;
   const cells = [set?.reps, ...(effort === 'NONE' ? [] : [effortValue]), set?.weight];

@@ -3,7 +3,7 @@ import { useClientData } from '../../lib/coach/api';
 import { powerProgress } from '../../lib/coach/powerProgress';
 import type { PowerProfile } from '../../lib/coach/powerlifting';
 import { LIFT_LABELS, type Lift } from '../../lib/powerlifting';
-import type { CompletedWorkout } from '../../lib/workout/types';
+import type { RecentWorkout } from '../../lib/workout/types';
 import { QueryErrorNotice } from '../QueryErrorNotice';
 import { Select } from '@/components/ui/select';
 import { InfoTip } from '@/components/ui/InfoTip';
@@ -37,7 +37,7 @@ export function PowerProgress({ linkId, profile }: { linkId: string; profile: Po
   const [weeks, setWeeks] = useState(12);
   const [lift, setLift] = useState<Lift>('squat');
   const [includeVariations, setIncludeVariations] = useState(false);
-  const query = useClientData<CompletedWorkout[]>(
+  const query = useClientData<RecentWorkout[]>(
     linkId,
     `workouts/recent?since=${now - 364 * DAY}`,
     true,
