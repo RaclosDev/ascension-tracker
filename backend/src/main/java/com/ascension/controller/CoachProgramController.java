@@ -1,5 +1,6 @@
 package com.ascension.controller;
 
+import com.ascension.dto.ProgramDtos.ExerciseUse;
 import com.ascension.dto.ProgramDtos.Program;
 import com.ascension.dto.ProgramDtos.ProgramSummary;
 import com.ascension.service.ProgramService;
@@ -35,6 +36,15 @@ public class CoachProgramController {
         String email = SecurityUtils.extractEmail(jwt);
         if (email == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         return ResponseEntity.status(HttpStatus.CREATED).body(programService.createLibraryProgram(email, program));
+    }
+
+    /** The exercises the coach prescribes most, for the editor's side panel; {@code exclude} is the program open. */
+    @GetMapping("/exercise-usage")
+    public ResponseEntity<List<ExerciseUse>> exerciseUsage(@RequestParam(required = false) UUID exclude,
+                                                           @AuthenticationPrincipal Jwt jwt) {
+        String email = SecurityUtils.extractEmail(jwt);
+        if (email == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        return ResponseEntity.ok(programService.exerciseUsage(email, exclude));
     }
 
     @GetMapping("/{id}")

@@ -3,6 +3,7 @@ package com.ascension.service;
 import com.ascension.util.Emails;
 import com.ascension.dto.ProgramDtos.Day;
 import com.ascension.dto.ProgramDtos.Exercise;
+import com.ascension.dto.ProgramDtos.ExerciseUse;
 import com.ascension.dto.ProgramDtos.Program;
 import com.ascension.dto.ProgramDtos.ProgramSummary;
 import com.ascension.exception.EntityNotFoundException;
@@ -54,6 +55,40 @@ public class ProgramService {
                         rs.getInt("weeks"), rs.getInt("day_count"), rs.getTimestamp("updated_at").toInstant(),
                         rs.getString("library_status")),
                 coachId);
+    }
+
+    /** Library programs read to rank exercises: the most recently edited are the coach's current habits. */
+    static final int USAGE_SOURCES = 30;
+
+    /**
+     * Every exercise prescribed in the coach's {@value #USAGE_SOURCES} most recently edited library programs
+     * (leaving out {@code exclude}, the one being edited), with the times it appears and its most recent
+     * prescription, most used first. One query instead of reading each program.
+     */
+    @Transactional(readOnly = true)
+    public List<ExerciseUse> exerciseUsage(String coachEmail, UUID exclude) {
+        UUID coachId = coachService.requireCoachId(coachEmail);
+        return jdbcTemplate.query("""
+                WITH recent AS (
+                    SELECT id, updated_at FROM programs
+                    WHERE owner_user_id = ? AND is_library AND id IS DISTINCT FROM ?
+                    ORDER BY updated_at DESC LIMIT ?
+                ), uses AS (
+                    SELECT e.exercise_id, e.exercise_name, e.sets, e.reps_min, e.reps_max,
+                           ROW_NUMBER() OVER (PARTITION BY e.exercise_id
+                                              ORDER BY r.updated_at DESC, r.id, d.week, d.day_index, e.order_index) AS n,
+                           COUNT(*) OVER (PARTITION BY e.exercise_id) AS times
+                    FROM recent r
+                    JOIN program_days d ON d.program_id = r.id
+                    JOIN program_exercises e ON e.program_day_id = d.id
+                )
+                SELECT exercise_id, exercise_name, sets, reps_min, reps_max, times FROM uses
+                WHERE n = 1 ORDER BY times DESC, exercise_name, exercise_id
+                """,
+                (rs, n) -> new ExerciseUse(rs.getString("exercise_id"), rs.getString("exercise_name"),
+                        rs.getInt("times"), rs.getInt("sets"), rs.getObject("reps_min", Integer.class),
+                        rs.getObject("reps_max", Integer.class)),
+                coachId, exclude, USAGE_SOURCES);
     }
 
     @Transactional(readOnly = true)

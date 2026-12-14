@@ -269,6 +269,7 @@ export function isProgramDraft(value: unknown): value is Program {
 const keys = {
   list: ['coach', 'programs'] as const,
   one: (id: string) => ['coach', 'programs', id] as const,
+  usage: ['coach', 'programs', 'exercise-usage'] as const,
 };
 
 const programPath = (id: string) => `/coach/programs/${encodeURIComponent(id)}`;
@@ -287,6 +288,29 @@ export const useCoachProgram = (id: string | null) =>
     queryFn: async () => (await api.get<Program>(programPath(id as string))).data,
   });
 
+/** How the server sums up one exercise across the coach's most recently edited library programs. */
+export interface ExerciseUse {
+  exerciseId: string;
+  exerciseName: string | null;
+  times: number;
+  sets: number;
+  repsMin: number | null;
+  repsMax: number | null;
+}
+
+/** The exercises the coach prescribes most, leaving out the program open ({@code exclude}), in one request. */
+export const useExerciseUsage = (exclude: string | null) =>
+  useQuery({
+    queryKey: [...keys.usage, exclude],
+    staleTime: 5 * 60_000,
+    queryFn: async () =>
+      (
+        await api.get<ExerciseUse[]>('/coach/programs/exercise-usage', {
+          params: exclude ? { exclude } : undefined,
+        })
+      ).data,
+  });
+
 export function useSaveProgram() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -298,6 +322,7 @@ export function useSaveProgram() {
     },
     onSuccess: (saved) => {
       if (saved.id) queryClient.setQueryData(keys.one(saved.id), saved);
+      void queryClient.invalidateQueries({ queryKey: keys.usage });
       return queryClient.invalidateQueries({ queryKey: keys.list, exact: true });
     },
     onError: (error, program) => {
@@ -312,7 +337,10 @@ export function useDuplicateProgram() {
   return useMutation({
     mutationFn: async (id: string) =>
       (await api.post<Program>(`${programPath(id)}/duplicate`)).data,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.list, exact: true }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: keys.usage });
+      return queryClient.invalidateQueries({ queryKey: keys.list, exact: true });
+    },
   });
 }
 
@@ -324,6 +352,7 @@ export function useDeleteProgram() {
     },
     onSuccess: (_data, id) => {
       queryClient.removeQueries({ queryKey: keys.one(id) });
+      void queryClient.invalidateQueries({ queryKey: keys.usage });
       return queryClient.invalidateQueries({ queryKey: keys.list, exact: true });
     },
   });

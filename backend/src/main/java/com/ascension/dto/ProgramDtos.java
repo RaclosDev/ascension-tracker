@@ -26,6 +26,14 @@ public final class ProgramDtos {
                                  String status) {
     }
 
+    /**
+     * How often the coach prescribes one exercise across their most recently edited library programs, and its
+     * most recent prescription, so the editor can offer the usual ones without reading every program.
+     */
+    public record ExerciseUse(String exerciseId, String exerciseName, int times, int sets, Integer repsMin,
+                              Integer repsMax) {
+    }
+
     /** Request and response body: the builder always saves the whole program at once. */
     public record Program(
             UUID id,
