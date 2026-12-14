@@ -15,6 +15,7 @@ import { normalizeString } from '@/lib/workout/format';
 import { MUSCLE_LABEL, type Equipment, type Exercise, type MuscleGroup } from '@/lib/workout/types';
 import { calculateMergeMatchScore } from '@/utils/stringMetrics';
 import { Select } from '@/components/ui/select';
+import { exerciseThumb } from '@/lib/workout/exerciseThumb';
 
 export interface MergeExerciseModalProps {
   isOpen: boolean;
@@ -301,8 +302,10 @@ export function MergeExerciseModal({
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                           {customGifs[ex.id] !== 'none' && (customGifs[ex.id] || ex.gifUrl) ? (
                             <img
-                              src={customGifs[ex.id] || ex.gifUrl}
+                              src={exerciseThumb(customGifs[ex.id] || ex.gifUrl)}
                               alt={ex.name}
+                              loading="lazy"
+                              decoding="async"
                               style={{
                                 width: '40px',
                                 height: '40px',

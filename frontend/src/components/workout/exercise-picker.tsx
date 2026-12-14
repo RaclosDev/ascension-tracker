@@ -16,6 +16,7 @@ import {
 } from '@/lib/workout/api';
 import { Select } from '@/components/ui/select';
 import '@/styles/workout-sheets.css';
+import { exerciseThumb } from '@/lib/workout/exerciseThumb';
 
 export function ExercisePicker() {
   const { data: catalogExercises } = useExerciseCatalog();
@@ -324,7 +325,7 @@ export function ExercisePicker() {
                       >
                         {thumb ? (
                           <img
-                            src={thumb}
+                            src={exerciseThumb(thumb)}
                             alt=""
                             loading="lazy"
                             className="picker-exercise-thumb"

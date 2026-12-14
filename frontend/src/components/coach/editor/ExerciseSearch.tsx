@@ -13,6 +13,7 @@ import { apiErrorMessage } from '@/lib/coach/api';
 import { AthleteAvoided } from './prescribing';
 import { Select } from '@/components/ui/select';
 import { who } from '@/lib/coach/who';
+import { exerciseThumb } from '@/lib/workout/exerciseThumb';
 
 const EQUIPMENT_LABEL: Record<string, string> = { maquina: 'máquina' };
 const equipmentLabel = (value: string) => {
@@ -169,7 +170,7 @@ export function ExerciseSearch({
               >
                 <span className="exs-thumb" aria-hidden="true">
                   {ex.gifUrl ? (
-                    <img src={ex.gifUrl} alt="" loading="lazy" />
+                    <img src={exerciseThumb(ex.gifUrl)} alt="" loading="lazy" />
                   ) : (
                     <Dumbbell size={15} />
                   )}

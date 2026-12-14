@@ -112,6 +112,8 @@ export function ExerciseDetailsModal({ exercise, onClose }: Props) {
             <img
               src={customGifs[exercise.id] || exercise.gifUrl}
               alt={exercise.name}
+              loading="lazy"
+              decoding="async"
               style={{
                 width: '64px',
                 height: '64px',

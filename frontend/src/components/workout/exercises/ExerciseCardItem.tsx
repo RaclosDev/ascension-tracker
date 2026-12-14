@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { MUSCLE_LABEL, type Exercise } from '@/lib/workout/types';
 import { EQUIPMENT_OPTIONS } from '@/lib/workout/equipmentOptions';
+import { exerciseThumb } from '@/lib/workout/exerciseThumb';
 
 export interface ExerciseCardItemProps {
   exercise: Exercise;
@@ -83,7 +84,11 @@ export const ExerciseCardItem = React.memo(function ExerciseCardItem({
     <li className="ex-row">
       <button type="button" onClick={() => onSelect(exercise)} className="ex-row-main">
         <span className="ex-thumb" aria-hidden="true">
-          {displayGif ? <img src={displayGif} alt="" loading="lazy" /> : <Dumbbell size={18} />}
+          {displayGif ? (
+            <img src={exerciseThumb(displayGif)} alt="" loading="lazy" decoding="async" />
+          ) : (
+            <Dumbbell size={18} />
+          )}
         </span>
         <span className="ex-text">
           <span className="ex-name">
@@ -118,10 +123,7 @@ export const ExerciseCardItem = React.memo(function ExerciseCardItem({
         </button>
 
         {isMenuOpen && (
-          <div
-            role="menu"
-            className="ex-menu"
-          >
+          <div role="menu" className="ex-menu">
             <button
               type="button"
               role="menuitem"

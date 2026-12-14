@@ -27,6 +27,7 @@ import { useCustomExercises, useRecentWorkouts } from '@/lib/workout/api';
 import { getExerciseMap } from '@/lib/workout/exercises';
 import type { CompletedWorkout, ActiveWorkout, WorkoutExercise } from '@/lib/workout/types';
 import { NumberInput } from '@/components/ui/number-input';
+import { exerciseThumb } from '@/lib/workout/exerciseThumb';
 
 interface Props {
   open: boolean;
@@ -349,8 +350,10 @@ export function WorkoutCelebrationModal({
                     <div className="flex items-center gap-3 min-w-0 flex-1">
                       {item.gifUrl ? (
                         <img
-                          src={item.gifUrl}
+                          src={exerciseThumb(item.gifUrl)}
                           alt=""
+                          loading="lazy"
+                          decoding="async"
                           className="w-10 h-10 rounded-xl object-cover bg-[var(--bg-secondary)] border border-white/10 shrink-0"
                         />
                       ) : (

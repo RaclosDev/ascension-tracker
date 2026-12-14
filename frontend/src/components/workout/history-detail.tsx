@@ -26,6 +26,7 @@ import { useWorkoutComments } from '@/lib/coach/comments';
 import { personName } from '@/lib/coach/api';
 import '../../styles/workout-review.css';
 import '../../styles/workout-history-detail.css';
+import { exerciseThumb } from '@/lib/workout/exerciseThumb';
 
 type Props = {
   detail: CompletedWorkout | null;
@@ -195,7 +196,11 @@ function ExerciseCard({
     <li className="wr-card hd-card">
       <header className="wr-head">
         <span className="wr-media" aria-hidden="true">
-          {meta?.gifUrl ? <img src={meta.gifUrl} alt="" loading="lazy" /> : <Dumbbell size={16} />}
+          {meta?.gifUrl ? (
+            <img src={exerciseThumb(meta.gifUrl)} alt="" loading="lazy" decoding="async" />
+          ) : (
+            <Dumbbell size={16} />
+          )}
         </span>
         <span className="wr-name">
           <strong>

@@ -17,7 +17,14 @@ vi.mock('../lib/progressPhotos', async (importOriginal) => ({
 import api from '../api/client';
 import ProgressPhotosSection from '../components/photos/ProgressPhotosSection';
 import { PhotoGallery } from '../components/photos/PhotoGallery';
-import { fitWithin, groupByDay, type ProgressPhoto } from '../lib/progressPhotos';
+import {
+  fitWithin,
+  forgetPhotoUrl,
+  groupByDay,
+  signedUrlExpiry,
+  stablePhotoUrl,
+  type ProgressPhoto,
+} from '../lib/progressPhotos';
 
 const mockedApi = vi.mocked(api);
 
@@ -112,5 +119,35 @@ describe('PhotoGallery', () => {
     render(<PhotoGallery photos={[photo()]} />);
     expect(screen.getByRole('img', { name: /Frente, 2 de noviembre 2026/ })).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull();
+  });
+});
+
+describe('signed photo addresses', () => {
+  const signed = (date: string, id = 's1') =>
+    `https://r2.test/${id}.webp?X-Amz-Date=${date}&X-Amz-Expires=900&X-Amz-Signature=${date}`;
+  const at = (iso: string) => Date.parse(iso);
+
+  it('reads when a signature expires', () => {
+    expect(signedUrlExpiry(signed('20261214T100000Z'))).toBe(at('2026-12-14T10:15:00Z'));
+    expect(signedUrlExpiry('https://photos.test/p1.webp')).toBeNull();
+    expect(signedUrlExpiry('not a url')).toBeNull();
+  });
+
+  it('keeps painting the address in use while its signature lasts', () => {
+    const first = signed('20261214T100000Z');
+    expect(stablePhotoUrl({ id: 's1', url: first }, at('2026-12-14T10:00:05Z'))).toBe(first);
+    // The list was refetched 12 minutes later with a new signature: same photo, same address.
+    const second = signed('20261214T101200Z');
+    expect(stablePhotoUrl({ id: 's1', url: second }, at('2026-12-14T10:12:00Z'))).toBe(first);
+    // With less than a minute left, the new one takes over.
+    expect(stablePhotoUrl({ id: 's1', url: second }, at('2026-12-14T10:14:30Z'))).toBe(second);
+  });
+
+  it('takes the fresh address once the kept one is forgotten', () => {
+    const first = signed('20261214T100000Z', 's2');
+    const second = signed('20261214T100500Z', 's2');
+    stablePhotoUrl({ id: 's2', url: first }, at('2026-12-14T10:00:00Z'));
+    forgetPhotoUrl('s2');
+    expect(stablePhotoUrl({ id: 's2', url: second }, at('2026-12-14T10:05:00Z'))).toBe(second);
   });
 });

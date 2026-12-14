@@ -8,6 +8,7 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog';
 import { EXERCISE_CATALOG } from '@/lib/workout/exercises';
+import { exerciseThumb } from '@/lib/workout/exerciseThumb';
 
 export interface ChangeGifModalProps {
   isOpen: boolean;
@@ -97,8 +98,10 @@ export function ChangeGifModal({ isOpen, onClose, exerciseId, onSelectGif }: Cha
               }}
             >
               <img
-                src={ex.gifUrl}
+                src={exerciseThumb(ex.gifUrl)}
                 alt=""
+                loading="lazy"
+                decoding="async"
                 style={{
                   width: '40px',
                   height: '40px',

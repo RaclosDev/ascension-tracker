@@ -25,6 +25,7 @@ import { MUSCLE_LABEL, type WorkoutExercise } from '@/lib/workout/types';
 
 import { SwipeableSetRow } from './swipeable-set-row';
 import { Select } from '@/components/ui/select';
+import { exerciseThumb } from '@/lib/workout/exerciseThumb';
 
 export interface ExerciseCardProps {
   rowId?: string;
@@ -222,7 +223,7 @@ export const ExerciseCard = React.memo(function ExerciseCard({
             customGifs[meta.id] !== 'none' &&
             ((meta && customGifs[meta.id]) || meta?.gifUrl) && (
               <img
-                src={meta ? customGifs[meta.id] || meta.gifUrl : undefined}
+                src={exerciseThumb(meta ? customGifs[meta.id] || meta.gifUrl : undefined)}
                 alt=""
                 className="exercise-card-thumb"
                 loading="lazy"
