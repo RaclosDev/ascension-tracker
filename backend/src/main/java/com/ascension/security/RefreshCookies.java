@@ -5,11 +5,20 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Component;
 
-/** Builds the httpOnly refresh-token cookie and the cookies that clear it. */
+/**
+ * Builds the httpOnly refresh-token cookie and the cookies that clear it.
+ *
+ * <p>Next to it goes {@code ascension_session=1}: readable by the page, it holds no token or
+ * personal data and opens nothing. It only tells the front end that a session may exist, so the
+ * public pages skip {@code /api/auth/refresh} for visitors who never signed in. It lives and dies
+ * with the refresh cookie.
+ */
 @Component
 public class RefreshCookies {
 
     private static final String NAME = "refreshToken";
+    static final String SIGNAL_NAME = "ascension_session";
+    private static final String SIGNAL_PATH = "/";
     private static final String PATH = "/api/auth";
     // Cookies issued before the path was narrowed live at "/". They are expired on every response
     // that sets or clears the token, so the browser never sends a stale one next to the current one.
@@ -31,12 +40,27 @@ public class RefreshCookies {
                 .maxAge(MAX_AGE_SECONDS)
                 .sameSite(sameSite())
                 .build();
-        return new String[]{cookie.toString(), expired(LEGACY_PATH, request).toString()};
+        ResponseCookie signal = ResponseCookie.from(SIGNAL_NAME, "1")
+                .httpOnly(false)
+                .secure(isSecure(request))
+                .path(SIGNAL_PATH)
+                .maxAge(MAX_AGE_SECONDS)
+                .sameSite(sameSite())
+                .build();
+        return new String[]{cookie.toString(), expired(LEGACY_PATH, request).toString(), signal.toString()};
     }
 
     /** Set-Cookie values that remove the refresh token. */
     public String[] clear(HttpServletRequest request) {
-        return new String[]{expired(PATH, request).toString(), expired(LEGACY_PATH, request).toString()};
+        ResponseCookie signal = ResponseCookie.from(SIGNAL_NAME, "")
+                .httpOnly(false)
+                .secure(isSecure(request))
+                .path(SIGNAL_PATH)
+                .maxAge(0)
+                .sameSite(sameSite())
+                .build();
+        return new String[]{
+                expired(PATH, request).toString(), expired(LEGACY_PATH, request).toString(), signal.toString()};
     }
 
     private ResponseCookie expired(String path, HttpServletRequest request) {

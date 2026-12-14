@@ -29,6 +29,7 @@ import {
 } from '@/auth/sessionBoundary';
 import { clearIdempotencyIntents } from '@/api/idempotency';
 import { clearSessionDrafts } from '@/lib/sessionDrafts';
+import { clearSessionSignal, hasSessionSignal, isPublicEntry } from '@/auth/sessionSignal';
 
 export interface User {
   email: string;
@@ -51,10 +52,9 @@ export const purgeAllCaches = async () => {
   if (typeof window !== 'undefined' && 'caches' in window && window.caches) {
     try {
       const cacheNames = await window.caches.keys();
-      // Preserve workbox precache to keep PWA offline app shell intact
-      const runtimeCaches = cacheNames.filter((name) =>
-        ['api-cache', 'food-search-cache'].includes(name),
-      );
+      // Preserve workbox precache to keep PWA offline app shell intact. The only runtime cache with
+      // account data is the food search one (sw.ts); there is no 'api-cache'.
+      const runtimeCaches = cacheNames.filter((name) => name === 'food-search-cache');
       await Promise.all(runtimeCaches.map((name) => window.caches.delete(name)));
     } catch {
       // ignore
@@ -65,6 +65,7 @@ export const purgeAllCaches = async () => {
 const CACHED_USER_KEY = 'ascension_cached_user';
 
 const clearLocalSessionData = async () => {
+  clearSessionSignal();
   clearSessionDrafts();
   clearIdempotencyIntents();
   await switchWorkoutAccount(null);
@@ -189,6 +190,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           // ignore
         }
       }
+      // A public page opened by someone with no session here: nothing to refresh. The landing shows
+      // at once and the server is not asked for a cookie that does not exist. A peer tab that does
+      // have a session still answers REQUEST_SESSION above.
+      if (!hasSessionSignal() && isPublicEntry(window.location.pathname)) {
+        if (!cancelled && !isSessionLogoutPending()) setIsReady(true);
+        return;
+      }
 
       const maxRetries = 3;
 
@@ -269,6 +277,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     initAuth();
 
     const handleOnline = async () => {
+      if (!hasSessionSignal()) return;
       try {
         const freshToken = await refreshAccessToken();
         if (freshToken && !cancelled) {
@@ -347,6 +356,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
     const handleAuthFailed = (event: Event) => {
       activationRevision.current++;
+      clearSessionSignal();
       setToken(null);
       invalidateAuthSession();
       delete api.defaults.headers.common['Authorization'];
