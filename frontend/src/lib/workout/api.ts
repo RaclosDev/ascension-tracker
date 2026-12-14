@@ -8,7 +8,7 @@ import {
   useMutationState,
 } from '@tanstack/react-query';
 import api from '@/api/client';
-import { CompletedWorkout, Template, Exercise } from './types';
+import { CompletedWorkout, RecentWorkout, Template, Exercise } from './types';
 import { useWorkoutStore } from './store';
 import { getWorkoutAccountRevision } from './accountIdentity';
 import toast from 'react-hot-toast';
@@ -31,11 +31,11 @@ export const useWorkoutHistory = () => {
 };
 
 export const useRecentWorkouts = (days: number = 60) => {
-  const q = useQuery<CompletedWorkout[], Error>({
+  const q = useQuery<RecentWorkout[], Error>({
     queryKey: ['recentWorkouts'],
-    queryFn: async ({ signal }): Promise<CompletedWorkout[]> => {
-      const since = Date.now() - 365 * 24 * 60 * 60 * 1000;
-      const { data } = await api.get<CompletedWorkout[]>(`/workouts/recent?since=${since}`, {
+    queryFn: async ({ signal }): Promise<RecentWorkout[]> => {
+      const since = Date.now() - 365 * 24 * 60 * 60 * 1000; // the longest any screen shows; the server caps it
+      const { data } = await api.get<RecentWorkout[]>(`/workouts/recent?since=${since}`, {
         signal,
       });
       return data;
@@ -45,7 +45,7 @@ export const useRecentWorkouts = (days: number = 60) => {
   const data = useMemo(() => {
     if (!q.data) return undefined;
     const since = Date.now() - days * 24 * 60 * 60 * 1000;
-    return q.data.filter((w: CompletedWorkout) => (w.startedAt ?? 0) >= since);
+    return q.data.filter((w: RecentWorkout) => (w.startedAt ?? 0) >= since);
   }, [q.data, days]);
 
   return { ...q, data };

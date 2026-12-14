@@ -9,7 +9,7 @@ import {
   type CoachPerson,
 } from '../../lib/coach/api';
 import { useExerciseCatalog, getExerciseMap } from '../../lib/workout/exercises';
-import type { CompletedWorkout } from '../../lib/workout/types';
+import type { CompletedWorkout, RecentWorkout } from '../../lib/workout/types';
 import { WorkoutReview } from './WorkoutReview';
 import type { TodayDay } from '../../lib/coach/today';
 import { QueryErrorNotice } from '../QueryErrorNotice';
@@ -39,9 +39,9 @@ export function WeeklyWorkoutList({
   workoutHref: (workoutId: string) => string;
 }) {
   const monday = parseISO(week);
-  const query = useClientData<CompletedWorkout[]>(
+  const query = useClientData<RecentWorkout[]>(
     linkId,
-    `workouts/recent?since=${monday.getTime()}`,
+    `workouts/recent?since=${monday.getTime()}&until=${addDays(monday, 7).getTime()}`,
     true,
   );
   const custom = useClientCustomExercises(linkId);

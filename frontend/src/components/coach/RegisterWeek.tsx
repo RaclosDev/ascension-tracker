@@ -1,7 +1,7 @@
-import { format, parseISO } from 'date-fns';
+import { addDays, format, parseISO } from 'date-fns';
 import { Link } from 'react-router-dom';
 import { useClientData, type CoachClient } from '../../lib/coach/api';
-import type { CompletedWorkout } from '../../lib/workout/types';
+import type { RecentWorkout } from '../../lib/workout/types';
 import type { WeekSummary } from '../../types/api';
 import { formatNumber } from '../../utils/formatNumber';
 import { formatBodyKg } from '../../utils/trackingHelpers';
@@ -24,9 +24,9 @@ export function RegisterWeek({
   const nutrition = client.permissions.nutrition && client.setup?.services.nutrition !== false;
   const weights = useClientData<WeekSummary[]>(client.linkId, 'weights/weekly', body);
   const steps = useClientData<WeekSummary[]>(client.linkId, 'steps/weekly', body);
-  const workouts = useClientData<CompletedWorkout[]>(
+  const workouts = useClientData<RecentWorkout[]>(
     client.linkId,
-    `workouts/recent?since=${parseISO(week).getTime()}`,
+    `workouts/recent?since=${parseISO(week).getTime()}&until=${addDays(parseISO(week), 7).getTime()}`,
     training,
   );
   const queries = [...(body ? [weights, steps] : []), ...(training ? [workouts] : [])];

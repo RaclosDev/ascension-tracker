@@ -903,7 +903,11 @@ export function luciaResponse(path: string, query: URLSearchParams, tour: () => 
       if (b === 'custom-exercises') return [];
       if (b === 'stats') return workoutStats();
       if (b === 'recent')
-        return workouts.filter((workout) => workout.startedAt >= Number(query.get('since') ?? 0));
+        return workouts.filter(
+          (workout) =>
+            workout.startedAt >= Number(query.get('since') ?? 0) &&
+            workout.startedAt < Number(query.get('until') ?? Infinity),
+        );
       if (c === 'comment') return comments.has(b) ? { text: comments.get(b) } : '';
       if (c === 'prescription') return '';
       if (!c) return workouts.find((workout) => workout.id === b) ?? tour();

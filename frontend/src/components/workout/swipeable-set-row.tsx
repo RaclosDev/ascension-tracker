@@ -10,7 +10,7 @@ import {
   SET_TYPE_LABEL,
   type WorkoutExercise,
   type WorkoutSet,
-  type CompletedWorkout,
+  type RecentWorkout,
 } from '@/lib/workout/types';
 import { useSwipe } from '@/hooks/use-swipe';
 import { formatNumber } from '@/utils/formatNumber';
@@ -28,7 +28,7 @@ export interface SwipeableSetRowProps {
   effortKind?: 'RPE' | 'RIR';
   isCardio: boolean;
   cols: string;
-  recentWorkouts: CompletedWorkout[];
+  recentWorkouts: RecentWorkout[];
   activeStepper?: { setId: string; field: 'weight' | 'reps' } | null;
   setActiveStepper?: React.Dispatch<
     React.SetStateAction<{ setId: string; field: 'weight' | 'reps' } | null>
