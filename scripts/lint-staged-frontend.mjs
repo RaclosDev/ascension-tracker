@@ -10,6 +10,8 @@ const result = spawnSync(
   [
     resolve(frontend, "node_modules/eslint/bin/eslint.js"),
     "--report-unused-disable-directives",
+    // public/*.js and other ignored files may be staged: skipping them is not a warning.
+    "--no-warn-ignored",
     "--max-warnings",
     "0",
     ...files.map((file) => resolve(file)),

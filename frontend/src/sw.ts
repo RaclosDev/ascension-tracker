@@ -1,5 +1,10 @@
 /// <reference lib="webworker" />
-import { precacheAndRoute, matchPrecache, PrecacheEntry } from 'workbox-precaching';
+import {
+  cleanupOutdatedCaches,
+  precacheAndRoute,
+  matchPrecache,
+  PrecacheEntry,
+} from 'workbox-precaching';
 declare let self: ServiceWorkerGlobalScope & { __WB_MANIFEST: (PrecacheEntry | string)[] };
 
 import { NavigationRoute, registerRoute } from 'workbox-routing';
@@ -12,17 +17,24 @@ import {
   type ClientsApi,
 } from './lib/workout/notificationClick';
 
-// Precache versioned static assets. Workbox manages old precache revisions.
+// Precache the app shell (app.html) with the JS and CSS it loads. Workbox swaps the whole set at
+// once when a new worker activates, so the shell and its chunks always come from the same build.
+cleanupOutdatedCaches();
 precacheAndRoute(self.__WB_MANIFEST);
 
-// Navigations always hit the network: a stale cached shell points at deleted Vite chunks
-// ("Module script failed"). Fall back to the precached shell only when the network fails.
+// The app shell every address falls back to (scripts/prerender-landing.mjs writes it).
+const APP_SHELL = '/app.html';
+// A gym with one bar of signal: past this, open what is saved instead of waiting for the browser.
+const NAVIGATION_TIMEOUT_SECONDS = 3;
+
+// Navigations go to the network first, so an online visit always gets the latest HTML. The only
+// fallback is the precached shell: never a runtime copy of the HTML, which could point at chunks
+// a later deploy deleted ("Module script failed").
 const navigationStrategy = new NetworkOnly({
+  networkTimeoutSeconds: NAVIGATION_TIMEOUT_SECONDS,
   plugins: [
     {
-      handlerDidError: async () => {
-        return (await matchPrecache('/index.html')) || Response.error();
-      },
+      handlerDidError: async () => (await matchPrecache(APP_SHELL)) || Response.error(),
     },
   ],
 });

@@ -1,19 +1,55 @@
-// After `vite build`: gives each landing (/ and /entrenadores) its own HTML (landing.html and
-// entrenadores.html, served by nginx and Vercel for those two addresses), with its title,
+// After `vite build`: gives each landing (/ and /entrenadores) its own HTML, with its title,
 // description, Open Graph tags, canonical and the headline already inside #root. Link previews,
 // search engines and crawlers that do not run JavaScript see the page; React replaces it on mount
 // (createRoot, no hydration). Signed-in visitors never see it: prerender-guard.js hides it first.
+//
+//   index.html         the athletes' landing. Hosts serve it for "/" before any rewrite.
+//   entrenadores.html  the coaches' landing (/entrenadores).
+//   app.html           the empty app shell: every other address, and the service worker's
+//                      offline fallback.
 import console from 'node:console';
+import process from 'node:process';
 import { URL } from 'node:url';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const ORIGIN = 'https://ascension.raclos.es';
-const dist = fileURLToPath(new URL('../dist/', import.meta.url));
+// The output folder comes from vite.config.ts (prerenderLandings); dist by default.
+const dist = process.argv[2]
+  ? `${process.argv[2].replace(/[\\/]$/, '')}/`
+  : fileURLToPath(new URL('../dist/', import.meta.url));
 const copy = JSON.parse(
   readFileSync(new URL('../src/components/landing/portada/copy.json', import.meta.url), 'utf8'),
 );
 const template = readFileSync(`${dist}index.html`, 'utf8');
+if (!template.includes('<div id="root"></div>')) {
+  throw new Error('dist/index.html is not the empty app shell: run `vite build` first');
+}
+
+// The landing is a lazy chunk: its CSS goes in the head (the prerendered headline is styled before
+// any JS runs) and its JS is fetched alongside the entry instead of after it.
+const manifestPath = `${dist}.vite/manifest.json`;
+const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+const landing = manifest['src/pages/LandingPage.tsx'];
+if (!landing?.isDynamicEntry) throw new Error('LandingPage.tsx must stay a lazy chunk');
+const landingCss = [];
+const landingJs = [landing.file];
+const seen = new Set();
+(function collect(entry) {
+  for (const css of entry.css ?? []) {
+    if (!landingCss.includes(css) && !template.includes(css)) landingCss.push(css);
+  }
+  for (const key of entry.imports ?? []) {
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (!template.includes(manifest[key].file)) landingJs.push(manifest[key].file);
+    collect(manifest[key]);
+  }
+})(landing);
+const landingHead =
+  // crossorigin like Vite's own links: otherwise the browser downloads them a second time.
+  landingCss.map((css) => `  <link rel="stylesheet" crossorigin href="/${css}">\n`).join('') +
+  landingJs.map((js) => `  <link rel="modulepreload" crossorigin href="/${js}">\n`).join('');
 
 const esc = (text) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -28,6 +64,11 @@ function page(c) {
   const url = `${ORIGIN}${c.path}`;
   const title = `${c.pageTitle} · Ascension`;
   let html = template.replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`);
+  // The guard blocks the first paint until it runs: right after theme-boot.js, so the browser asks
+  // for it first instead of behind the app's chunks (first paint 1.4 s → 1.05 s on a slow phone).
+  const boot = '<script src="/theme-boot.js"></script>';
+  if (!html.includes(boot)) throw new Error('index.html has no theme-boot.js script');
+  html = html.replace(boot, `${boot}\n  <script src="/prerender-guard.js"></script>`);
   html = setMeta(html, 'name', 'description', c.meta);
   html = setMeta(html, 'property', 'og:description', c.meta);
   html = setMeta(html, 'property', 'og:url', url);
@@ -36,7 +77,8 @@ function page(c) {
     '</head>',
     `  <link rel="canonical" href="${url}">\n` +
       '  <style>.has-session [data-prerender]{display:none}</style>\n' +
-      '  <script src="/prerender-guard.js"></script>\n</head>',
+      landingHead +
+      '</head>',
   );
   const links = c.note.map((n) => `<li>${esc(n)}</li>`).join('');
   const body =
@@ -56,7 +98,9 @@ function page(c) {
   return html.replace('<div id="root"></div>', `<div id="root">${body}</div>`);
 }
 
-// index.html stays empty: it is also the fallback of every other route (the demo, the access…).
-writeFileSync(`${dist}landing.html`, page(copy.athlete));
+// The empty shell keeps its own file: it is the fallback of every other route (the demo, the
+// access…) and what the service worker opens offline.
+writeFileSync(`${dist}app.html`, template);
+writeFileSync(`${dist}index.html`, page(copy.athlete));
 writeFileSync(`${dist}entrenadores.html`, page(copy.coach));
-console.log('prerender: / y /entrenadores');
+console.log('prerender: / (index.html), /entrenadores y app.html');

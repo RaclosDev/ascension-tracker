@@ -36,12 +36,39 @@ function visit(node) {
 }
 visit(source);
 if (manifests.length !== 1) throw new Error(`Expected one precache manifest, found ${manifests.length}`);
+const precached = new Set(manifests[0]);
 let total = 0;
-for (const url of new Set(manifests[0])) {
+for (const url of precached) {
   const file = resolve(dist, url);
   const path = relative(dist, file);
   if (path.startsWith('..') || isAbsolute(path)) throw new Error(`Precache path outside dist: ${url}`);
   total += (await stat(file)).size;
 }
-check('Precache (uncompressed)', total, 1_500_000);
+// What the installed app downloads once, in the background, to open offline: the shell and the
+// athlete's screens (about 2.7 MB raw, 0.75 MB in brotli, in December 2026). Coach screens, the
+// barcode scanner and a new account's first steps stay out (vite.config.ts, globIgnores).
+check('Precache (uncompressed)', total, 3_000_000);
+
+// Offline the app opens from the precache alone: the shell, what it links and, for every precached
+// chunk, the chunks it imports. A chunk left out of it breaks every screen that imports it.
+function fail(message) {
+  console.error(`Precache: ${message}`);
+  failed = true;
+}
+const shell = await readFile(resolve(dist, 'app.html'), 'utf8').catch(() => '');
+if (!shell) fail('the build has no app shell (dist/app.html)');
+if (!precached.has('app.html')) fail('missing the app shell (app.html)');
+const linked = [...shell.matchAll(/<(?:script|link)\b[^>]*?(?:src|href)="\/(assets\/[^"]+\.(?:js|css))"/g)].map(match => match[1]);
+if (!linked.some(url => url.endsWith('.js'))) fail('app.html links no JS');
+for (const url of linked) if (!precached.has(url)) fail(`missing ${url}, linked by app.html`);
+let chunks = 0;
+for (const url of precached) {
+  if (!/^assets\/.+\.js$/.test(url)) continue;
+  chunks++;
+  const code = await readFile(resolve(dist, url), 'utf8');
+  for (const [, name] of code.matchAll(/(?:\bfrom|\bimport)\s*["']\.\/([^"']+\.js)["']/g)) {
+    if (!precached.has(`assets/${name}`)) fail(`${url} imports assets/${name}, which is not precached`);
+  }
+}
+console.log(`Precache: app.html, ${linked.length} linked assets and ${chunks} chunks checked`);
 if (failed) process.exitCode = 1;

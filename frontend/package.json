@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build && node scripts/prerender-landing.mjs",
+    "build": "tsc -b && vite build",
     "preview": "vite preview",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
@@ -76,8 +76,6 @@
     "workbox-window": "^7.4.1"
   },
   "overrides": {
-    "glob": {
-      "minimatch": "^11.0.9"
-    }
+    "glob": "^15.0.3"
   }
 }

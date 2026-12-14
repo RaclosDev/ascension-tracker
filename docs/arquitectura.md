@@ -40,7 +40,9 @@ Google acredita la identidad; el backend emite JWT de acceso y refresh tokens ro
 
 El entrenamiento activo usa claves IndexedDB por cuenta. Al cambiar de usuario se reinicia el estado visible antes de hidratar la cuenta de destino. Las respuestas tardías y los reintentos HTTP comprueban la identidad vigente. Si un entrenamiento legacy no tiene propietario identificable, se ofrece como copia recuperable en vez de asignarlo automáticamente.
 
-El service worker permite instalar la aplicación y conservar recursos locales. La persistencia tolera errores y avisa cuando no puede guardar. No hay sincronización general de conflictos entre ediciones offline de varios dispositivos.
+El service worker permite instalar la aplicación y abrirla sin conexión. Precachea el shell (`app.html`), el JS y el CSS que enlaza y las pantallas del atleta con los trozos que importan. Quedan fuera las pantallas del entrenador, el escáner de códigos y el alta de una cuenta nueva, que necesitan red. Las navegaciones van siempre a la red primero. Si la red falla o tarda más de 3 s, se sirve el shell precacheado, que se renueva entero con cada versión junto a sus trozos. Nunca se guarda una copia del HTML en tiempo de ejecución, porque podría apuntar a trozos de un despliegue anterior. La persistencia tolera errores y avisa cuando no puede guardar.
+
+`/` y `/entrenadores` se entregan con el HTML de la portada ya escrito (`index.html` y `entrenadores.html`, de `frontend/scripts/prerender-landing.mjs`), así que buscadores y vistas previas los leen sin JavaScript. Las demás direcciones reciben el shell vacío (`app.html`): lo hacen Vercel (`frontend/vercel.json`), nginx (`frontend/nginx.conf`) y `vite preview`. Las fuentes (Inter, de 400 a 700, y Anton) están alojadas en la propia app. El script de Google solo se carga en las pantallas con su botón: el acceso y la confirmación de identidad. No hay sincronización general de conflictos entre ediciones offline de varios dispositivos.
 
 ## Concurrencia y servicios externos
 

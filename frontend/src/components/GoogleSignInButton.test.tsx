@@ -1,3 +1,4 @@
+import type React from 'react';
 import '@testing-library/jest-dom/vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -7,6 +8,7 @@ import GoogleSignInButton from './GoogleSignInButton';
 const { googleProps } = vi.hoisted(() => ({ googleProps: vi.fn() }));
 
 vi.mock('@react-oauth/google', () => ({
+  GoogleOAuthProvider: ({ children }: { children: React.ReactNode }) => children,
   GoogleLogin: (props: { onSuccess: (response: CredentialResponse) => void }) => {
     googleProps(props);
     const { onSuccess } = props;
@@ -20,6 +22,8 @@ vi.mock('@react-oauth/google', () => ({
     );
   },
 }));
+// The Google client id comes from the build here (no /api/auth/config request).
+vi.stubEnv('VITE_GOOGLE_CLIENT_ID', 'test-client');
 
 describe('Google sign-in parity with PorrApp', () => {
   afterEach(() => {

@@ -1,10 +1,9 @@
 const CoachClientRegisterPage = lazyWithRetry(() => import('./pages/CoachClientRegisterPage'));
-import React, { Component, useEffect, useRef, useState, Suspense } from 'react';
+import React, { Component, useEffect, useRef, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { authBackground } from './components/landing/authOverlay';
 import { ConfirmationDialog } from './components/ui/ConfirmationDialog';
 import AppToaster from './components/AppToaster';
-import { GoogleOAuthProvider } from '@react-oauth/google';
 import { useQueryClient } from '@tanstack/react-query';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import Layout from './components/Layout';
@@ -51,8 +50,12 @@ const AdminPlansPage = lazyWithRetry(() => import('./pages/AdminPlansPage'));
 const CoachCheckinPage = lazyWithRetry(() => import('./pages/CoachCheckinPage'));
 const InvitationPage = lazyWithRetry(() => import('./pages/InvitationPage'));
 import { PRERENDERED } from './utils/prerendered';
-import LandingPage from './pages/LandingPage';
-import LoginPage from './pages/LoginPage';
+// Signed-in people never see it: the landing is its own chunk. Its HTML (prerendered) stays on
+// screen until the chunk arrives.
+const LandingPage = lazyWithRetry(() => import('./pages/LandingPage'));
+// The way in (and Google's button) is only for signed-out visitors: its own chunk too.
+const loadLoginPage = () => import('./pages/LoginPage');
+const LoginPage = lazyWithRetry(loadLoginPage);
 import { DEMO } from './demo/mode';
 import { HomeRedirect, RememberInvitation } from './components/coach/InvitationRedirects';
 
@@ -87,16 +90,47 @@ function LegacyCoachClientsRedirect() {
  * /login and /registro are the same door; from the landing they open on top of it (authOverlay.ts),
  * opened directly they are a page of their own.
  */
+function SignIn() {
+  return (
+    <Suspense fallback={<PageLoader />}>
+      <LoginPage />
+    </Suspense>
+  );
+}
+
+function Landing() {
+  // From the landing the next step is signing in: its chunk is fetched once the page is idle.
+  useEffect(() => {
+    const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1500));
+    const cancel = window.cancelIdleCallback ?? window.clearTimeout;
+    const id = idle(() => void loadLoginPage().catch(() => {}));
+    return () => cancel(id);
+  }, []);
+  return (
+    <Suspense
+      fallback={
+        PRERENDERED ? (
+          <div style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: PRERENDERED }} />
+        ) : (
+          <PageLoader />
+        )
+      }
+    >
+      <LandingPage />
+    </Suspense>
+  );
+}
+
 function SignedOutRoutes({ legalRoutes }: { legalRoutes: React.ReactNode }) {
   const location = useLocation();
   const background = authBackground(location);
   return (
     <ErrorBoundary>
       <Routes location={background ?? location}>
-        <Route path="/" element={<LandingPage />} />
-        <Route path="/entrenadores" element={<LandingPage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/registro" element={<LoginPage />} />
+        <Route path="/" element={<Landing />} />
+        <Route path="/entrenadores" element={<Landing />} />
+        <Route path="/login" element={<SignIn />} />
+        <Route path="/registro" element={<SignIn />} />
         <Route path="/invitacion/:token" element={<RememberInvitation />} />
         <Route
           path="/restablecer-contrasena"
@@ -117,7 +151,11 @@ function SignedOutRoutes({ legalRoutes }: { legalRoutes: React.ReactNode }) {
         {legalRoutes}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-      {background && <LoginPage overlay />}
+      {background && (
+        <Suspense fallback={null}>
+          <LoginPage overlay />
+        </Suspense>
+      )}
     </ErrorBoundary>
   );
 }
@@ -405,91 +443,14 @@ export default function App() {
     };
   }, []);
 
-  const [googleClientId, setGoogleClientId] = useState(
-    DEMO ? 'demo' : import.meta.env.VITE_GOOGLE_CLIENT_ID || null,
-  );
-  const [authError, setAuthError] = useState(false);
-  useEffect(() => {
-    if (!googleClientId) {
-      const baseUrl = import.meta.env.VITE_API_URL || '';
-      const controller = new AbortController();
-      let disposed = false;
-      const timeoutId = setTimeout(() => {
-        controller.abort();
-      }, 5000);
-
-      fetch(baseUrl + '/api/auth/config', { signal: controller.signal })
-        .then((res) => {
-          if (!res.ok) throw new Error('Failed config fetch');
-          return res.json();
-        })
-        .then((data: { googleClientId?: string }) => {
-          clearTimeout(timeoutId);
-          if (disposed) return;
-          if (data.googleClientId && data.googleClientId !== 'CHANGE_ME') {
-            setGoogleClientId(data.googleClientId);
-          } else {
-            setAuthError(true);
-          }
-        })
-        .catch((err: Error) => {
-          clearTimeout(timeoutId);
-          if (disposed) return;
-          console.error('Error al cargar la config de auth:', err);
-          setAuthError(true);
-        });
-      return () => {
-        disposed = true;
-        controller.abort();
-        clearTimeout(timeoutId);
-      };
-    }
-  }, [googleClientId]);
-
-  if (authError && !googleClientId) {
-    return (
-      <main
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          height: '100vh',
-          justifyContent: 'center',
-          alignItems: 'center',
-          color: 'var(--ink)',
-          background: 'var(--paper)',
-          padding: '20px',
-          textAlign: 'center',
-        }}
-      >
-        <h1 style={{ marginBottom: '10px', fontSize: '1.5rem' }}>Error de conexión</h1>
-        <p style={{ color: '#3f4652', marginBottom: '20px' }}>
-          No se pudo cargar la configuración segura. Comprueba tu conexión y que el servidor está
-          online.
-        </p>
-        <button className="btn btn-primary" onClick={() => window.location.reload()}>
-          Reintentar
-        </button>
-      </main>
-    );
-  }
-
-  if (!googleClientId) {
-    // Until the config arrives, the prerendered landing (if this page has one) stays on screen.
-    return PRERENDERED ? (
-      <div style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: PRERENDERED }} />
-    ) : null;
-  }
-
   return (
     <GlobalErrorBoundary>
       <BrowserRouter basename={DEMO ? '/demo' : undefined}>
-        <GoogleOAuthProvider clientId={googleClientId}>
-          <AuthProvider>
-            <AppToaster />
-            <AppContent />
-            <AppConfirmations />
-          </AuthProvider>
-        </GoogleOAuthProvider>
+        <AuthProvider>
+          <AppToaster />
+          <AppContent />
+          <AppConfirmations />
+        </AuthProvider>
       </BrowserRouter>
     </GlobalErrorBoundary>
   );
