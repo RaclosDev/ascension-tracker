@@ -11,7 +11,7 @@ import { QueryErrorNotice } from '../components/QueryErrorNotice';
 import { CoachReviewAgenda } from '../components/coach/CoachReviewAgenda';
 import { who } from '@/lib/coach/who';
 import { WriteToClient } from '../components/coach/RosterWeek';
-import { useClientCheckins } from '../lib/coach/checkins';
+import { usePendingCheckins, type PendingCheckin } from '../lib/coach/checkins';
 import { useScrollEdges } from '../hooks/use-scroll-edges';
 
 export default function CoachReviewsPage() {
@@ -36,6 +36,8 @@ function Reviews() {
     searchName(personName(r.link.client)).includes(searchName(search.trim())),
   );
   const count = pending.reduce((n, row) => n + (row.status?.pendingReplies ?? 0), 0);
+  // One request for the scores of every row, instead of each client's whole check-in history.
+  const scores = usePendingCheckins(ready && !waiting && !agenda && pending.length > 0);
   return (
     <>
       <CoachPageHeader title="Seguimientos">
@@ -150,7 +152,7 @@ function Reviews() {
                           {/* Energy, sleep and pain in the middle of the row, between who and «Revisar». */}
                           {!waiting && (
                             <span className="coach-row-scores">
-                              <PendingScores linkId={link.linkId} />
+                              <PendingScores pending={scores.data?.get(link.linkId)} />
                             </span>
                           )}
                           <span className="coach-row-action">
@@ -177,10 +179,7 @@ function Reviews() {
  * How the unanswered check-in went, before opening it: energy and sleep, the low ones marked, and
  * whether something hurts.
  */
-function PendingScores({ linkId }: { linkId: string }) {
-  const checkins = useClientCheckins(linkId);
-  const list = Array.isArray(checkins.data) ? checkins.data : [];
-  const pending = list.find((checkin) => !checkin.coachReply);
+function PendingScores({ pending }: { pending: PendingCheckin | undefined }) {
   if (!pending) return null;
   const pain = pending.answers.find(
     (answer) =>

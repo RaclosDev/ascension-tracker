@@ -69,6 +69,7 @@ const enc = encodeURIComponent;
 const keys = {
   template: ['coach', 'checkin-template'] as const,
   client: (linkId: string) => ['coach', 'client', linkId, 'checkins'] as const,
+  pending: ['coach', 'checkins', 'pending'] as const,
   mine: (linkId: string) => ['coaching', 'checkin', linkId] as const,
   history: (linkId: string) => ['coaching', 'checkins', linkId] as const,
 };
@@ -143,6 +144,27 @@ export const useClientCheckins = (linkId: string) =>
     queryFn: async () => (await api.get<Checkin[]>(`/coach/clients/${enc(linkId)}/checkins`)).data,
   });
 
+/** The newest check-in of a client still waiting for the coach's reply, as the review list shows it. */
+export interface PendingCheckin {
+  linkId: string;
+  id: string;
+  weekStart: string;
+  energy: number;
+  sleep: number;
+  answers: CheckinAnswer[];
+}
+
+/** Every client's pending check-in in one request, keyed by link, for the review list. */
+export const usePendingCheckins = (enabled = true) =>
+  useQuery({
+    queryKey: keys.pending,
+    enabled,
+    staleTime: 30_000,
+    refetchOnWindowFocus: true,
+    queryFn: async () => (await api.get<PendingCheckin[]>('/coach/checkins/pending')).data,
+    select: (list) => new Map(list.map((checkin) => [checkin.linkId, checkin])),
+  });
+
 export function useReplyCheckin(linkId: string) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -166,8 +188,9 @@ export function useReplyCheckin(linkId: string) {
         previous?.map((item) => (item.id === data.id ? data : item)),
       );
       queryClient.invalidateQueries({ queryKey: keys.client(linkId) });
-      // The pending replies count on the client list.
+      // The pending replies count on the client list, and the review list.
       queryClient.invalidateQueries({ queryKey: ['coach', 'clients', 'status'] });
+      queryClient.invalidateQueries({ queryKey: keys.pending });
     },
   });
 }
