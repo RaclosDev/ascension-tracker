@@ -11,7 +11,7 @@ import { completedSets, formatSessionLength, formatKg, sessionVolume } from '@/l
 import type { Template, CompletedWorkout } from '@/lib/workout/types';
 import { useWorkoutStore } from '@/lib/workout/store';
 import { useRecentWorkouts, useWorkoutTemplates, useCustomExercises } from '@/lib/workout/api';
-import { Skeleton } from '@/components/ui/skeleton';
+import { WorkoutHomeSkeleton } from '@/components/workout/skeletons/WorkoutPageSkeleton';
 import { PowerliftingCard } from '@/components/workout/PowerliftingCard';
 import { useMyCoaches } from '@/lib/coach/api';
 import { useRetryingImport } from '@/hooks/use-retrying-import';
@@ -169,20 +169,7 @@ function Dashboard() {
   );
   const activity = useMemo(() => <ActivityHeatmap history={history} />, [history]);
 
-  if (isLoadingHistory) {
-    return (
-      <div className="wk" aria-busy="true">
-        <Skeleton className="h-[190px] w-full rounded-xl" />
-        <div className="wk-grid">
-          <div className="wk-main">
-            <Skeleton className="h-[260px] w-full rounded-xl" />
-            <Skeleton className="h-[220px] w-full rounded-xl" />
-          </div>
-          <Skeleton className="h-[320px] w-full rounded-xl" />
-        </div>
-      </div>
-    );
-  }
+  if (isLoadingHistory) return <WorkoutHomeSkeleton />;
 
   return (
     <div className="wk">

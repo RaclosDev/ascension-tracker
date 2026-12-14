@@ -31,7 +31,7 @@ const CoachNutritionGate = lazy(() =>
     .catch(() => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> })),
 );
 import { applyThemeColor, readThemeColor } from '../utils/colorHelper';
-import { Skeleton } from '../components/ui/skeleton';
+import { LoadingRegion, Skeleton, SkeletonText } from '../components/ui/skeleton';
 import { Scale, Activity, ChevronLeft, LogOut } from 'lucide-react';
 import { SettingsSectionHeader } from '../components/settings/SettingsSectionHeader';
 import {
@@ -317,29 +317,13 @@ export default function SettingsPage() {
     );
   }
 
-  if (loading && !effectiveSettings) {
-    return (
-      <div className="fade-in max-w-5xl mx-auto">
-        <div className="settings-layout">
-          <div className="flex lg:flex-col gap-2 overflow-hidden">
-            {[1, 2, 3, 4].map((i) => (
-              <Skeleton key={i} className="h-11 w-32 lg:w-full shrink-0" />
-            ))}
-          </div>
-          <div className="card px-5 py-4">
-            <div className="flex items-center gap-2">
-              <Skeleton className="h-5 w-5 rounded-full" />
-              <Skeleton className="h-5 w-32" />
-            </div>
-            <Skeleton className="h-40 w-full mt-5" />
-          </div>
-        </div>
-      </div>
-    );
-  }
-  if (!effectiveSettings) return null;
-
-  return (
+  const signOut = () => {
+    logout();
+    toast.success('Sesión cerrada');
+  };
+  // The title, the way back and the list of sections need no data: they are the same while it
+  // loads, and only the open section waits (on a phone's index, nothing does).
+  const shell = (panel: ReactNode, after?: ReactNode) => (
     <div
       className={`settings-page ${hasExplicitSection ? 'has-section' : 'is-index'} fade-in max-w-5xl mx-auto`}
       style={{ paddingBottom: 'calc(110px + env(safe-area-inset-bottom, 24px))' }}
@@ -347,14 +331,7 @@ export default function SettingsPage() {
       {/* Signing out sits where the eye starts, not at the foot of the list. */}
       <div className="settings-title-row">
         <h1 className="settings-title">Ajustes</h1>
-        <button
-          type="button"
-          className="btn btn-secondary settings-logout"
-          onClick={() => {
-            logout();
-            toast.success('Sesión cerrada');
-          }}
-        >
+        <button type="button" className="btn btn-secondary settings-logout" onClick={signOut}>
           <LogOut size={16} aria-hidden="true" />
           Cerrar sesión
         </button>
@@ -367,10 +344,7 @@ export default function SettingsPage() {
         <SettingsSectionNav
           active={activeSection}
           only={isCoach ? COACH_SETTINGS_SECTIONS : undefined}
-          onLogout={() => {
-            logout();
-            toast.success('Sesión cerrada');
-          }}
+          onLogout={signOut}
         />
 
         <section
@@ -378,131 +352,158 @@ export default function SettingsPage() {
           className="settings-section-panel fade-in"
           aria-label={activeSectionLabel}
         >
-          {activeSection === 'personal' && (
-            <SettingsPersonalSection
-              form={form}
-              setForm={setForm}
-              onSave={handleSavePersonal}
-              isSaving={isSavingPersonal}
-            />
-          )}
-
-          {activeSection === 'modules' && <SettingsModulesSection />}
-
-          {activeSection === 'plan' && (
-            <div className="card p-4 sm:p-6">
-              <SettingsSectionHeader
-                title="Plan de peso"
-                icon={Activity}
-                description="Calcula las calorías diarias que necesitas para llegar a tu peso objetivo en el plazo que elijas."
-              />
-              <div className="settings-card-body">
-                <WeightLossPlan
-                  initialWeightKg={String(
-                    dashboard?.currentWeight ||
-                      effectiveSettings?.currentWeight ||
-                      effectiveSettings?.startWeight ||
-                      '',
-                  )}
-                  initialGoalWeight={String(form.goalWeight || '')}
-                  age={String(form.age)}
-                  heightCm={String(form.heightCm)}
-                  sex={form.sex as 'M' | 'F'}
-                  activityFactor={form.activityFactor}
-                  onSave={(kcal) => {
-                    setForm({ ...form, kcal });
-                    goToSection('macros');
-                    toast.success(
-                      `Calorías aplicadas (${kcal} kcal). Recuerda pulsar «Guardar macros» para confirmar los cambios.`,
-                      { duration: 4500 },
-                    );
-                  }}
-                  saveButtonText="Aplicar Calorías a Macros"
-                />
-              </div>
-            </div>
-          )}
-
-          {activeSection === 'macros' && (
-            <div className="card p-4 sm:p-6">
-              <SettingsSectionHeader
-                title="Estrategia de Macros"
-                icon={Scale}
-                description="Tus calorías diarias y cómo se reparten entre proteína, grasa e hidratos."
-              />
-              <div className="settings-card-body">
-                <MacroEditorGate>
-                  <MacroConfigurator
-                    form={form}
-                    setForm={setForm as unknown as React.Dispatch<React.SetStateAction<MacroForm>>}
-                    initialStartWeight={dashboard?.currentWeight || effectiveSettings?.startWeight}
-                  />
-                  <button
-                    className="btn btn-primary settings-save min-h-11"
-                    style={{ width: '100%', marginTop: '0.5rem' }}
-                    onClick={handleSaveMacros}
-                  >
-                    Guardar macros
-                  </button>
-                </MacroEditorGate>
-              </div>
-            </div>
-          )}
-
-          {activeSection === 'meals' && <SettingsMealsSection onSaved={refetchSettings} />}
-
-          {activeSection === 'theme' && (
-            <SettingsThemeSection customColor={customColor} onColorChange={handleColorChange} />
-          )}
-
-          {activeSection === 'workout' && (
-            <SettingsWorkoutSection
-              restPreset={restPreset}
-              onRestPresetChange={(val) => {
-                setRestPreset(val);
-                setRestPresetPref(val);
-              }}
-              workoutSettings={workoutSettings}
-              onWorkoutSettingsChange={setWorkoutSettings}
-              onOpenHevyModal={() => setIsHevyModalOpen(true)}
-            />
-          )}
-
-          {activeSection === 'exercises' && (
-            <SettingsExercisesSection
-              hiddenEquipments={hiddenEquipments}
-              onToggleHiddenEquipment={(eq) => {
-                toggleHiddenEquipment(eq);
-                togglePrefHiddenEquipment(eq);
-              }}
-            />
-          )}
-
-          {activeSection === 'coach' && <SettingsCoachSection />}
-
-          {activeSection === 'data' && <PasskeysCard />}
-          {activeSection === 'data' && <SettingsConsentCard />}
-          {activeSection === 'data' && (
-            <SettingsDataSection
-              isExportingJson={isExportingJson}
-              onExportJson={handleExportJson}
-              onOpenRestoreModal={() => setIsRestoreModalOpen(true)}
-              onExportCsv={handleExportData}
-              onLogout={() => {
-                logout();
-                toast.success('Sesión cerrada');
-              }}
-              onDeleteAccount={async () => {
-                await api.delete('/auth/account');
-                toast.success('Cuenta borrada');
-                // The server already revoked every session; this clears this device and leaves.
-                await logout();
-              }}
-            />
-          )}
+          {panel}
         </section>
       </div>
+      {after}
+    </div>
+  );
 
+  if (loading && !effectiveSettings) {
+    return shell(
+      <LoadingRegion label="Cargando tus ajustes" className="card p-4 sm:p-6">
+        <div className="flex items-center gap-2">
+          <Skeleton className="h-5 w-5 rounded-full" />
+          <SkeletonText className="text-lg font-semibold">
+            {activeSectionLabel ?? 'Ajustes'}
+          </SkeletonText>
+        </div>
+        <SkeletonText as="p" className="mt-2 text-sm">
+          Una frase que explica para qué sirve esta sección de los ajustes.
+        </SkeletonText>
+        <div className="mt-5 grid gap-4">
+          {[1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-11 w-full" />
+          ))}
+        </div>
+      </LoadingRegion>,
+    );
+  }
+  if (!effectiveSettings) return null;
+
+  return shell(
+    <>
+      {activeSection === 'personal' && (
+        <SettingsPersonalSection
+          form={form}
+          setForm={setForm}
+          onSave={handleSavePersonal}
+          isSaving={isSavingPersonal}
+        />
+      )}
+
+      {activeSection === 'modules' && <SettingsModulesSection />}
+
+      {activeSection === 'plan' && (
+        <div className="card p-4 sm:p-6">
+          <SettingsSectionHeader
+            title="Plan de peso"
+            icon={Activity}
+            description="Calcula las calorías diarias que necesitas para llegar a tu peso objetivo en el plazo que elijas."
+          />
+          <div className="settings-card-body">
+            <WeightLossPlan
+              initialWeightKg={String(
+                dashboard?.currentWeight ||
+                  effectiveSettings?.currentWeight ||
+                  effectiveSettings?.startWeight ||
+                  '',
+              )}
+              initialGoalWeight={String(form.goalWeight || '')}
+              age={String(form.age)}
+              heightCm={String(form.heightCm)}
+              sex={form.sex as 'M' | 'F'}
+              activityFactor={form.activityFactor}
+              onSave={(kcal) => {
+                setForm({ ...form, kcal });
+                goToSection('macros');
+                toast.success(
+                  `Calorías aplicadas (${kcal} kcal). Recuerda pulsar «Guardar macros» para confirmar los cambios.`,
+                  { duration: 4500 },
+                );
+              }}
+              saveButtonText="Aplicar Calorías a Macros"
+            />
+          </div>
+        </div>
+      )}
+
+      {activeSection === 'macros' && (
+        <div className="card p-4 sm:p-6">
+          <SettingsSectionHeader
+            title="Estrategia de Macros"
+            icon={Scale}
+            description="Tus calorías diarias y cómo se reparten entre proteína, grasa e hidratos."
+          />
+          <div className="settings-card-body">
+            <MacroEditorGate>
+              <MacroConfigurator
+                form={form}
+                setForm={setForm as unknown as React.Dispatch<React.SetStateAction<MacroForm>>}
+                initialStartWeight={dashboard?.currentWeight || effectiveSettings?.startWeight}
+              />
+              <button
+                className="btn btn-primary settings-save min-h-11"
+                style={{ width: '100%', marginTop: '0.5rem' }}
+                onClick={handleSaveMacros}
+              >
+                Guardar macros
+              </button>
+            </MacroEditorGate>
+          </div>
+        </div>
+      )}
+
+      {activeSection === 'meals' && <SettingsMealsSection onSaved={refetchSettings} />}
+
+      {activeSection === 'theme' && (
+        <SettingsThemeSection customColor={customColor} onColorChange={handleColorChange} />
+      )}
+
+      {activeSection === 'workout' && (
+        <SettingsWorkoutSection
+          restPreset={restPreset}
+          onRestPresetChange={(val) => {
+            setRestPreset(val);
+            setRestPresetPref(val);
+          }}
+          workoutSettings={workoutSettings}
+          onWorkoutSettingsChange={setWorkoutSettings}
+          onOpenHevyModal={() => setIsHevyModalOpen(true)}
+        />
+      )}
+
+      {activeSection === 'exercises' && (
+        <SettingsExercisesSection
+          hiddenEquipments={hiddenEquipments}
+          onToggleHiddenEquipment={(eq) => {
+            toggleHiddenEquipment(eq);
+            togglePrefHiddenEquipment(eq);
+          }}
+        />
+      )}
+
+      {activeSection === 'coach' && <SettingsCoachSection />}
+
+      {activeSection === 'data' && <PasskeysCard />}
+      {activeSection === 'data' && <SettingsConsentCard />}
+      {activeSection === 'data' && (
+        <SettingsDataSection
+          isExportingJson={isExportingJson}
+          onExportJson={handleExportJson}
+          onOpenRestoreModal={() => setIsRestoreModalOpen(true)}
+          onExportCsv={handleExportData}
+          onLogout={signOut}
+          onDeleteAccount={async () => {
+            await api.delete('/auth/account');
+            toast.success('Cuenta borrada');
+            // The server already revoked every session; this clears this device and leaves.
+            await logout();
+          }}
+        />
+      )}
+    </>,
+    <>
       <HevyImportModal
         isOpen={isHevyModalOpen}
         onClose={() => setIsHevyModalOpen(false)}
@@ -512,7 +513,7 @@ export default function SettingsPage() {
         isOpen={isRestoreModalOpen}
         onClose={() => setIsRestoreModalOpen(false)}
       />
-    </div>
+    </>,
   );
 }
 
