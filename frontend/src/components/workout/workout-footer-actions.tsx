@@ -86,6 +86,7 @@ export function FooterActions() {
 
   function doSaveTemplate() {
     haptics.light();
+    if (saveTemplateMutation.isPending) return;
     const tpl = saveAsTemplate();
     if (tpl) saveTemplateMutation.mutate(tpl);
   }
@@ -228,7 +229,7 @@ export function FooterActions() {
       <button
         className="workout-secondary-btn btn-press"
         onClick={doSaveTemplate}
-        disabled={!hasExercises}
+        disabled={!hasExercises || saveTemplateMutation.isPending}
       >
         <Bookmark size={16} />
         Guardar como plantilla

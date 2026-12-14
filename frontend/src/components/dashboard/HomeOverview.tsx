@@ -10,7 +10,8 @@ import { parseSafeWeight } from '../../utils/weightHelper';
 import { useTodayPlans } from '../../lib/coach/today';
 import { useMyCoaches } from '../../lib/coach/api';
 import { useLocalToday } from '../../hooks/use-local-today';
-import type { FoodLog, Macros, WeightEntry } from '../../types/api';
+import type { WeightEntry } from '../../types/api';
+import { invalidateBodyViews, todayNutritionQuery } from '../../lib/queries';
 import '../../styles/athlete-workout.css';
 import '../../styles/athlete-overview.css';
 
@@ -40,9 +41,7 @@ function useWeighIn({ todayDateStr, todayWeight, currentWeight }: HomeOverviewPr
     onSuccess: (_, val) => {
       toast.success(`Peso guardado: ${val} kg`);
       setDraft(null);
-      ['weights', 'dashboard', 'weekSummaries', 'trackingWeeks'].forEach((key) =>
-        queryClient.invalidateQueries({ queryKey: [key] }),
-      );
+      void invalidateBodyViews(queryClient);
     },
     onError: () => toast.error('No se pudo guardar el peso'),
   });
@@ -181,19 +180,7 @@ function GoalRule(p: HomeOverviewProps) {
 function useToday(showNutrition: boolean) {
   const { data: plans } = useTodayPlans();
   const date = useLocalToday();
-  const { data: food } = useQuery({
-    queryKey: ['nutrition', 'today-summary', date],
-    enabled: showNutrition,
-    queryFn: async () => {
-      const [macros, logs] = await Promise.all([
-        api.get<Macros>(`/nutrition/macros?date=${date}`),
-        api.get<FoodLog[]>(`/nutrition/logs?date=${date}`),
-      ]);
-      const eaten = logs.data.reduce((sum, log) => sum + log.kcal, 0);
-      return { eaten: Math.round(eaten), target: Math.round(macros.data.kcal) };
-    },
-    staleTime: 60 * 1000,
-  });
+  const { data: food } = useQuery({ ...todayNutritionQuery(date), enabled: showNutrition });
   const active = plans?.find((p) => p.phase === 'ACTIVE' && p.day);
   const workout = active?.completedWorkoutId
     ? { title: 'Hecho', detail: active.day?.name ?? '', action: 'Ver' }

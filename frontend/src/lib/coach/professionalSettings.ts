@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/client';
 import type { CoachSetup } from './setup';
 import type { ReviewSchedule } from './coachSchedule';
@@ -55,17 +55,18 @@ export function isProfessionalSettings(value: unknown): value is ProfessionalSet
 }
 
 const key = ['coach', 'professional-settings'] as const;
+export const professionalSettingsQuery = queryOptions({
+  queryKey: key,
+  retry: false,
+  queryFn: async () => {
+    const { data } = await api.get<unknown>('/coach/settings');
+    if (!isProfessionalSettings(data)) throw new Error('No se pudieron cargar los ajustes');
+    return data;
+  },
+});
+
 export function useProfessionalSettings(enabled = true) {
-  return useQuery({
-    queryKey: key,
-    retry: false,
-    enabled,
-    queryFn: async () => {
-      const { data } = await api.get<unknown>('/coach/settings');
-      if (!isProfessionalSettings(data)) throw new Error('No se pudieron cargar los ajustes');
-      return data;
-    },
-  });
+  return useQuery({ ...professionalSettingsQuery, enabled });
 }
 
 export function useSaveProfessionalSettings() {

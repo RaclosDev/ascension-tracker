@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { addDays, differenceInCalendarWeeks, format, parseISO } from 'date-fns';
 import type { WeekSummary } from '@/types/api';
-import type { CompletedWorkout } from '@/lib/workout/types';
+import type { RecentWorkout } from '@/lib/workout/types';
 import { useClientData, type CoachClient } from './api';
 import { useCoachBlock, weekState, type WeekState } from './blocks';
 import { useClientCheckins, type Checkin } from './checkins';
@@ -22,7 +22,7 @@ export interface CalendarDay {
   /** What the coach planned for the day. */
   session: ProgramDay | null;
   /** What the athlete logged that day. */
-  workouts: CompletedWorkout[];
+  workouts: RecentWorkout[];
   target: DayTargets | null;
   intake: AdherenceDay['intake'];
   onTarget: boolean;
@@ -58,9 +58,10 @@ export function useAthleteCalendar(
   const block = useCoachBlock(id, from, count);
   const { find: programWeek } = useProgramWeeks(id, training);
   const since = parseISO(from).getTime();
-  const workouts = useClientData<CompletedWorkout[]>(
+  const until = addDays(parseISO(from), count * 7).getTime();
+  const workouts = useClientData<RecentWorkout[]>(
     id,
-    `workouts/recent?since=${since}`,
+    `workouts/recent?since=${since}&until=${until}`,
     training,
   );
   const weights = useClientData<WeekSummary[]>(id, 'weights/weekly', body);
@@ -85,7 +86,7 @@ export function useAthleteCalendar(
     const eaten = new Map(
       (adherence.data ?? []).flatMap((week) => week.days).map((day) => [day.date, day]),
     );
-    const done = new Map<string, CompletedWorkout[]>();
+    const done = new Map<string, RecentWorkout[]>();
     for (const workout of workouts.data ?? []) {
       const date = format(new Date(workout.startedAt), 'yyyy-MM-dd');
       done.set(date, [...(done.get(date) ?? []), workout]);

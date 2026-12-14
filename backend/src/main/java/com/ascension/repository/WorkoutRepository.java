@@ -27,7 +27,8 @@ public interface WorkoutRepository extends JpaRepository<Workout, String> {
     Page<Workout> searchCoachHistory(String email, String origin, String search, Pageable pageable);
     
     @EntityGraph(attributePaths = {"exercises", "exercises.sets"})
-    List<Workout> findByUserEmailAndStartedAtGreaterThanEqualOrderByStartedAtDesc(String userEmail, Long startedAt);
+    List<Workout> findByUserEmailAndStartedAtGreaterThanEqualAndStartedAtLessThanOrderByStartedAtDesc(
+            String userEmail, Long since, Long until);
     
     @EntityGraph(attributePaths = {"exercises", "exercises.sets"})
     Optional<Workout> findByIdAndUserEmail(String id, String userEmail);
@@ -39,9 +40,19 @@ public interface WorkoutRepository extends JpaRepository<Workout, String> {
     @Query("SELECT w.startedAt FROM Workout w WHERE w.userEmail = :userEmail AND w.startedAt IS NOT NULL")
     List<Long> findStartedAtByUserEmail(@Param("userEmail") String userEmail);
 
+    /**
+     * Totals for one user, starting from that user's workouts: their exercise ids and then their sets are
+     * read through the indexes in one array lookup each, so the cost follows this user's history, not
+     * everyone's (the old form scanned every user's exercises and sets).
+     */
     @Query(value = """
+        WITH mine AS MATERIALIZED (
+            SELECT id, started_at, finished_at FROM workouts WHERE user_email = :userEmail
+        ), exercises AS MATERIALIZED (
+            SELECT id FROM workout_exercises WHERE workout_id = ANY (ARRAY(SELECT id FROM mine))
+        )
         SELECT
-            (SELECT COUNT(*) FROM workouts WHERE user_email = :userEmail) AS totalWorkouts,
+            (SELECT COUNT(*) FROM mine) AS totalWorkouts,
             (SELECT COALESCE(SUM(
                 CASE
                     WHEN started_at IS NOT NULL AND finished_at IS NOT NULL AND finished_at > started_at THEN
@@ -51,22 +62,11 @@ public interface WorkoutRepository extends JpaRepository<Workout, String> {
                         END
                     ELSE 0
                 END
-            ), 0) FROM workouts WHERE user_email = :userEmail) AS totalDurationSeconds,
-            (SELECT COUNT(s.id)
-             FROM workout_sets s
-             JOIN workout_exercises e ON s.workout_exercise_id = e.id
-             JOIN workouts w ON e.workout_id = w.id
-             WHERE w.user_email = :userEmail AND s.completed = true) AS totalSets,
-            (SELECT COALESCE(SUM(
-                CASE
-                    WHEN s.weight > 0 AND s.reps > 0 THEN s.weight * s.reps
-                    ELSE 0
-                END
-            ), 0)
-             FROM workout_sets s
-             JOIN workout_exercises e ON s.workout_exercise_id = e.id
-             JOIN workouts w ON e.workout_id = w.id
-             WHERE w.user_email = :userEmail AND s.completed = true) AS totalVolume
+            ), 0) FROM mine) AS totalDurationSeconds,
+            COUNT(*) AS totalSets,
+            COALESCE(SUM(CASE WHEN s.weight > 0 AND s.reps > 0 THEN s.weight * s.reps ELSE 0 END), 0) AS totalVolume
+        FROM workout_sets s
+        WHERE s.workout_exercise_id = ANY (ARRAY(SELECT id FROM exercises)) AND s.completed = true
         """, nativeQuery = true)
     WorkoutStatsProjection getWorkoutStats(@Param("userEmail") String userEmail);
 }

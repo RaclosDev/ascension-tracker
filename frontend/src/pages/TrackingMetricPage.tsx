@@ -9,7 +9,8 @@ import api from '../api/client';
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
 import { TrackingNavigation } from '../components/tracking/TrackingNavigation';
 import { ActivityCalendar } from '../components/ui/ActivityCalendar';
-import { useCalendarEntries } from '../hooks/useCalendarEntries';
+import { useCalendarEntries, withDayValue } from '../hooks/useCalendarEntries';
+import { invalidateBodyViews, weeklyMetricQuery } from '../lib/queries';
 import { confirmAction } from '../lib/confirmation';
 import { capitalizeFirst, getLocalDateString } from '../utils/dateHelper';
 import { applyTrackingChanges, parseTrackingInputs } from '../utils/trackingMutations';
@@ -96,20 +97,13 @@ function MetricEntry({
         ? { weight: null, steps: null }
         : parseTrackingInputs(isWeight ? input : '', isWeight ? '' : input);
       return applyTrackingChanges(api, date, current, next, (_, savedValue) => {
-        queryClient.setQueryData<Map<string, number>>(['trackingWeeks', metric], (entries) => {
-          const updated = new Map(entries);
-          if (savedValue === null) updated.delete(date);
-          else updated.set(date, savedValue);
-          return updated;
-        });
+        queryClient.setQueryData(weeklyMetricQuery(metric).queryKey, (weeks) =>
+          withDayValue(weeks, date, savedValue),
+        );
       });
     },
     onSuccess: async (_, deleting) => {
-      await Promise.all(
-        ['trackingWeeks', 'dashboard', 'weekSummaries', 'weights'].map((key) =>
-          queryClient.invalidateQueries({ queryKey: [key] }),
-        ),
-      );
+      await invalidateBodyViews(queryClient);
       setDraft(null);
       toast.success(deleting ? 'Registro eliminado' : 'Registro guardado');
     },

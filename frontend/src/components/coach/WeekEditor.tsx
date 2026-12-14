@@ -26,7 +26,7 @@ import {
 } from '@/lib/coach/api';
 import { DELOAD_RULE, deloadProgram } from '@/lib/coach/deload';
 import { exerciseUse } from '@/lib/coach/exerciseHistory';
-import type { CompletedWorkout } from '@/lib/workout/types';
+import type { RecentWorkout } from '@/lib/workout/types';
 import { useAthleteCalendar } from '@/lib/coach/calendar';
 import { confirmAction } from '@/lib/confirmation';
 import {
@@ -481,7 +481,7 @@ export function WeekEditor({
   const calendar = useAthleteCalendar(link, from, 4, { weekStart: saved.weekStart, program });
   const session = day ? findDay(program, 1, day) : undefined;
   const since = parseISO(shiftWeek(weekDate(), -HISTORY_WEEKS)).getTime();
-  const recent = useClientData<CompletedWorkout[]>(
+  const recent = useClientData<RecentWorkout[]>(
     link.linkId,
     `workouts/recent?since=${since}`,
     link.permissions.training,

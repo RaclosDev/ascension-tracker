@@ -1,4 +1,4 @@
-import type { CompletedWorkout } from './workout/types';
+import type { RecentWorkout } from './workout/types';
 
 export type Lift = 'squat' | 'bench' | 'deadlift';
 
@@ -54,7 +54,7 @@ function recordedNumber(value: unknown): number {
 }
 
 export function recordedPowerSets(
-  history: CompletedWorkout[],
+  history: RecentWorkout[],
   mappings: import('./coach/powerlifting').PowerExerciseMapping[] = [],
   includeVariations = false,
 ) {
@@ -101,7 +101,7 @@ export function recordedPowerSets(
   });
 }
 
-export function bestLifts(history: CompletedWorkout[]): Partial<Record<Lift, LiftBest>> {
+export function bestLifts(history: RecentWorkout[]): Partial<Record<Lift, LiftBest>> {
   const best: Partial<Record<Lift, LiftBest>> = {};
   for (const set of recordedPowerSets(history)) {
     const { weight, reps, lift } = set;

@@ -4,9 +4,14 @@ import { useMemo, Suspense, type ComponentProps } from 'react';
 import type * as Charts from '../components/dashboard/WeightCharts';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import { toWeeklyDeltaData, toWeightChartData } from '../lib/weightCharts';
-import { DashboardData, WeightEntry, WeekSummary, UserSettings } from '../types/api';
-import { useQuery, keepPreviousData } from '@tanstack/react-query';
-import api from '../api/client';
+import type { WeightEntry } from '../types/api';
+import { useQuery } from '@tanstack/react-query';
+import {
+  settingsQuery,
+  weeklyMetricQuery,
+  weightDashboardQuery,
+  weightsQuery,
+} from '../lib/queries';
 import { Skeleton } from '../components/ui/skeleton';
 import { DashboardChartsSkeleton } from '../components/workout/skeletons/DashboardChartsSkeleton';
 import { QuickWeightCard } from '../components/dashboard/QuickWeightCard';
@@ -51,12 +56,7 @@ export default function DashboardPage() {
     isError: errorDash,
     isFetching: fetchingDash,
     refetch: refetchDash,
-  } = useQuery<DashboardData>({
-    queryKey: ['dashboard'],
-    queryFn: () => api.get<DashboardData>('/weights/dashboard').then((res) => res.data),
-    staleTime: 1000 * 60 * 5,
-    placeholderData: keepPreviousData,
-  });
+  } = useQuery(weightDashboardQuery);
 
   const {
     data: weights = [],
@@ -64,12 +64,7 @@ export default function DashboardPage() {
     isError: errorWeights,
     isFetching: fetchingWeights,
     refetch: refetchWeights,
-  } = useQuery<WeightEntry[]>({
-    queryKey: ['weights'],
-    queryFn: () => api.get<WeightEntry[]>('/weights').then((res) => res.data),
-    staleTime: 1000 * 60 * 5,
-    placeholderData: keepPreviousData,
-  });
+  } = useQuery(weightsQuery);
 
   const {
     data: weekSummaries = [],
@@ -77,12 +72,7 @@ export default function DashboardPage() {
     isError: errorWeekly,
     isFetching: fetchingWeekly,
     refetch: refetchWeekly,
-  } = useQuery<WeekSummary[]>({
-    queryKey: ['weekSummaries'],
-    queryFn: () => api.get<WeekSummary[]>('/weights/weekly').then((res) => res.data),
-    staleTime: 1000 * 60 * 5,
-    placeholderData: keepPreviousData,
-  });
+  } = useQuery(weeklyMetricQuery('weight'));
 
   const {
     data: ownSettings,
@@ -90,12 +80,7 @@ export default function DashboardPage() {
     isError: errorSettings,
     isFetching: fetchingSettings,
     refetch: refetchSettings,
-  } = useQuery<UserSettings>({
-    queryKey: ['settings'],
-    queryFn: () => api.get<UserSettings>('/settings').then((res) => res.data),
-    staleTime: Infinity,
-    placeholderData: keepPreviousData,
-  });
+  } = useQuery(settingsQuery);
   // The goal weight a coach set wins over the one the user typed at sign-up: it is the one they work to.
   const coachGoal = coaches.data?.find((coach) => coach.setup?.goalWeight)?.setup?.goalWeight;
   const settings =

@@ -3,12 +3,11 @@ import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Dumbbell, Footprints, MessageSquare, Scale, Utensils } from 'lucide-react';
-import api from '../../api/client';
 import { useTodayPlans } from '../../lib/coach/today';
 import { useLocalToday } from '../../hooks/use-local-today';
 import { personName, useMyCoaches, type MyCoach } from '../../lib/coach/api';
 import { useMyCheckin } from '../../lib/coach/checkins';
-import type { FoodLog, Macros } from '../../types/api';
+import { todayNutritionQuery } from '../../lib/queries';
 import { useCalendarEntries } from '../../hooks/useCalendarEntries';
 
 interface Props {
@@ -105,18 +104,7 @@ function WorkoutRow() {
 
 function NutritionRow() {
   const date = useLocalToday();
-  const { data } = useQuery({
-    queryKey: ['nutrition', 'today-summary', date],
-    queryFn: async () => {
-      const [macros, logs] = await Promise.all([
-        api.get<Macros>(`/nutrition/macros?date=${date}`),
-        api.get<FoodLog[]>(`/nutrition/logs?date=${date}`),
-      ]);
-      const eaten = logs.data.reduce((sum, log) => sum + log.kcal, 0);
-      return { eaten: Math.round(eaten), target: Math.round(macros.data.kcal) };
-    },
-    staleTime: 60 * 1000,
-  });
+  const { data } = useQuery(todayNutritionQuery(date));
   const detail = data
     ? data.target > 0
       ? `${formatNumber(data.eaten)} de ${formatNumber(data.target)} kcal`

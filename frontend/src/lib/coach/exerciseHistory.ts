@@ -1,11 +1,11 @@
-import type { CompletedWorkout, WorkoutSet } from '@/lib/workout/types';
+import type { RecentSet, RecentWorkout } from '@/lib/workout/types';
 
 interface LastDone {
   /** When the session started, in ms. */
   date: number;
   variant?: { grip?: string; machine?: string };
   /** Working sets the athlete completed, in order. */
-  sets: WorkoutSet[];
+  sets: RecentSet[];
 }
 
 export interface ExerciseUse {
@@ -19,13 +19,13 @@ export interface ExerciseUse {
 
 const RECENT = 5;
 
-const worked = (set: WorkoutSet) =>
+const worked = (set: RecentSet) =>
   set.completed && set.type !== 'warmup' && !!(set.weight || set.reps);
 
-const kilos = (weight: WorkoutSet['weight']) => String(weight).replace('.', ',');
+const kilos = (weight: RecentSet['weight']) => String(weight).replace('.', ',');
 
 /** "80 kg × 6", or only the part the athlete logged. */
-export const setText = (set: WorkoutSet) =>
+export const setText = (set: RecentSet) =>
   set.weight && set.reps
     ? `${kilos(set.weight)} kg × ${set.reps}`
     : set.weight
@@ -33,7 +33,7 @@ export const setText = (set: WorkoutSet) =>
       : `${set.reps} reps`;
 
 /** What was done in an exercise on one line: "3 × 5 · 102,5 kg", "3 × 12/10/8 · 50–54 kg". */
-export function doneText(all: WorkoutSet[]) {
+export function doneText(all: RecentSet[]) {
   const sets = all.filter(worked);
   if (!sets.length) return '';
   const reps = sets.map((set) => set.reps || '–');
@@ -46,15 +46,15 @@ export function doneText(all: WorkoutSet[]) {
 }
 
 /** The heaviest set of a session: what a coach looks at before writing the next load. */
-export function bestSet(sets: WorkoutSet[]) {
-  return sets.reduce<WorkoutSet | null>(
+export function bestSet<T extends RecentSet>(sets: T[]) {
+  return sets.reduce<T | null>(
     (best, set) => (!best || Number(set.weight) > Number(best.weight) ? set : best),
     null,
   );
 }
 
 /** Every exercise the athlete has logged, most trained first. `history` is newest first. */
-export function exerciseUse(history: CompletedWorkout[]): ExerciseUse[] {
+export function exerciseUse(history: RecentWorkout[]): ExerciseUse[] {
   const uses = new Map<string, ExerciseUse>();
   for (const workout of history)
     for (const exercise of workout.exercises) {
@@ -77,7 +77,7 @@ export function exerciseUse(history: CompletedWorkout[]): ExerciseUse[] {
 }
 
 /** Exercises the athlete usually trains in the same session as the given ones, closest first. */
-export function companions(history: CompletedWorkout[], ids: string[]): string[] {
+export function companions(history: RecentWorkout[], ids: string[]): string[] {
   const together = new Map<string, number>();
   for (const workout of history) {
     const logged = workout.exercises.map((exercise) => exercise.exerciseId);

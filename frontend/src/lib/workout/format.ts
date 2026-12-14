@@ -1,6 +1,6 @@
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import type { CompletedWorkout, WorkoutExercise } from './types';
+import type { RecentExercise, RecentWorkout } from './types';
 
 // es-ES only groups from five digits by default; "always" keeps 6.295 kg consistent with 13.300 kg.
 const kgFmt = new Intl.NumberFormat('es-ES', {
@@ -58,7 +58,7 @@ export function formatDayLong(ts: number) {
   return format(ts, "EEEE d 'de' MMMM", { locale: es });
 }
 
-export function sessionVolume(exercises: WorkoutExercise[]) {
+export function sessionVolume(exercises: RecentExercise[]) {
   let total = 0;
   for (const ex of exercises) {
     for (const set of ex.sets) {
@@ -71,7 +71,7 @@ export function sessionVolume(exercises: WorkoutExercise[]) {
   return total;
 }
 
-export function completedSets(exercises: WorkoutExercise[]) {
+export function completedSets(exercises: RecentExercise[]) {
   return exercises.reduce((n, ex) => n + ex.sets.filter((s) => s.completed).length, 0);
 }
 
@@ -90,7 +90,7 @@ export function isPrSet(
   exerciseId: string,
   variant: { grip?: string | null; machine?: string | null } | undefined,
   weight: string,
-  history: CompletedWorkout[],
+  history: RecentWorkout[],
   excludeWorkoutId?: string,
 ) {
   const w = Number.parseFloat(weight);
@@ -115,7 +115,7 @@ export function previousSetLabel(
   exerciseId: string,
   variant: { grip?: string | null; machine?: string | null } | undefined,
   setIndex: number,
-  history: CompletedWorkout[],
+  history: RecentWorkout[],
 ) {
   for (const session of history) {
     const ex = session.exercises.find(
@@ -134,7 +134,7 @@ export function previousFill(
   exerciseId: string,
   variant: { grip?: string | null; machine?: string | null } | undefined,
   setIndex: number,
-  history: CompletedWorkout[],
+  history: RecentWorkout[],
 ) {
   for (const session of history) {
     const ex = session.exercises.find(

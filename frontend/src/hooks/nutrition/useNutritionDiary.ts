@@ -1,12 +1,15 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
-import { FoodLog, Macros, Meal, UserSettings } from '../../types/api';
+import { FoodLog, Macros } from '../../types/api';
 import { EditingLog } from '../../types/nutrition';
 import { getLocalDateString, addDaysToDateString } from '../../utils/dateHelper';
 import { belongsToMeal } from '../../utils/mealGroups';
 import { invalidateDiary } from '../../lib/nutrition/invalidateDiary';
+import { nutritionDayQuery, settingsQuery, type DiaryDay } from '../../lib/queries';
+
+type DiaryKey = ReturnType<typeof nutritionDayQuery>['queryKey'];
 
 export function useNutritionDiary() {
   const queryClient = useQueryClient();
@@ -23,32 +26,28 @@ export function useNutritionDiary() {
   const [dragOverMealIndex, setDragOverMealIndex] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState<'diary' | 'foods'>('diary');
 
+  // Al cambiar de día la página no vuelve al esqueleto: se quedan la fecha, las comidas y el
+  // objetivo, atenuados, mientras llega el día nuevo. Lo comido del día anterior NO se enseña (se
+  // podría tocar creyendo que es de la fecha elegida). Los ajustes son los de toda la app: no se
+  // piden otra vez por cada día.
+  const diaryQuery = nutritionDayQuery(selectedDate);
   const {
     data,
-    isLoading: loading,
-    refetch: fetchData,
-    isError,
-    isFetching,
-  } = useQuery<{ foodLogs: FoodLog[]; macros: Macros; meals: Meal[]; settings: UserSettings }>({
-    queryKey: ['nutritionData', selectedDate],
-    queryFn: async ({ signal }) => {
-      const [macrosRes, mealsRes, settingsRes, logsRes] = await Promise.all([
-        api.get<Macros>(`/nutrition/macros?date=${selectedDate}`, { signal }),
-        api.get<Meal[]>('/nutrition/meals', { signal }),
-        api.get<UserSettings>('/settings', { signal }),
-        api.get<FoodLog[]>(`/nutrition/logs?date=${selectedDate}`, { signal }),
-      ]);
+    isLoading: loadingDay,
+    refetch: refetchDay,
+    isError: dayError,
+    isFetching: fetchingDay,
+    isPlaceholderData: dayLoading,
+  } = useQuery({ ...diaryQuery, placeholderData: keepPreviousData });
+  const settingsResult = useQuery(settingsQuery);
+  const loading = loadingDay || settingsResult.isLoading;
+  const isError = dayError || settingsResult.isError;
+  const isFetching = fetchingDay || settingsResult.isFetching;
+  const fetchData = () => Promise.all([refetchDay(), settingsResult.refetch()]);
 
-      return {
-        foodLogs: logsRes.data,
-        macros: macrosRes.data,
-        meals: mealsRes.data,
-        settings: settingsRes.data,
-      };
-    },
-  });
-
-  const { foodLogs = [], macros = null, meals = [], settings = null } = data || {};
+  const { macros = null, meals = [] } = data || {};
+  const foodLogs = useMemo(() => (dayLoading ? [] : (data?.foodLogs ?? [])), [dayLoading, data]);
+  const settings = settingsResult.data ?? null;
 
   const mealCount = meals.length;
   useEffect(() => {
@@ -257,11 +256,31 @@ export function useNutritionDiary() {
     }
   };
 
-  // Delete Log Mutation with Undo support
-  const deleteLogMutation = useMutation<unknown, Error, { id: number | string; log?: FoodLog }>({
+  // Borrar es optimista: la fila desaparece al momento y vuelve, con aviso, si el servidor falla.
+  // Un segundo toque sobre la misma fila mientras tanto no manda otro DELETE.
+  const deletingIds = useRef(new Set<string>());
+  const deleteLogMutation = useMutation<
+    unknown,
+    Error,
+    { id: number | string; log?: FoodLog },
+    { key: DiaryKey; previous: DiaryDay | undefined }
+  >({
     mutationFn: ({ id }) => api.delete(`/nutrition/logs/${id}`),
-    onSuccess: (_, { log }) => {
+    onMutate: async ({ id, log }) => {
+      const key = nutritionDayQuery(log?.date ?? selectedDate).queryKey;
+      await queryClient.cancelQueries({ queryKey: key });
+      const previous = queryClient.getQueryData(key);
+      queryClient.setQueryData(
+        key,
+        (day) => day && { ...day, foodLogs: day.foodLogs.filter((l) => l.id !== id) },
+      );
+      return { key, previous };
+    },
+    onSettled: (_data, _error, { id }) => {
+      deletingIds.current.delete(String(id));
       void invalidateDiary(queryClient);
+    },
+    onSuccess: (_, { log }) => {
       if (!log) {
         toast.success('Alimento eliminado');
         return;
@@ -308,12 +327,15 @@ export function useNutritionDiary() {
         { duration: 5000 },
       );
     },
-    onError: () => {
-      toast.error('Error al eliminar alimento');
+    onError: (_error, _vars, context) => {
+      if (context?.previous) queryClient.setQueryData(context.key, context.previous);
+      toast.error('No se pudo eliminar el alimento. Sigue en tu diario.');
     },
   });
 
   const handleDeleteLog = (id: number | string) => {
+    if (deletingIds.current.has(String(id))) return;
+    deletingIds.current.add(String(id));
     const logToDelete = foodLogs.find((l: FoodLog) => l.id === id);
     deleteLogMutation.mutate({ id, log: logToDelete });
   };
@@ -381,7 +403,8 @@ export function useNutritionDiary() {
   });
 
   const handleUpdateLog = () => {
-    if (!editingLog) return;
+    // Mientras se guarda, otro toque en «Guardar» no manda un segundo PUT.
+    if (!editingLog || updateLogMutation.isPending) return;
     // A blank or zero amount would save 0 g and wipe the macros of the entry.
     if (!(Number(editingLog.quantity) > 0)) {
       toast.error('Indica una cantidad mayor que 0');
@@ -450,6 +473,8 @@ export function useNutritionDiary() {
     handleEditLog,
     handleEditQuantityChange,
     handleUpdateLog,
+    updatingLog: updateLogMutation.isPending,
+    dayLoading,
     setEditingLog,
   };
 }

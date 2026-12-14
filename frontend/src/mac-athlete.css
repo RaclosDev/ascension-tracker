@@ -140,6 +140,13 @@ html[data-skin='mac'] body:not([data-workspace='coach']) .hv-chip[data-tone='war
   html[data-skin='mac'] body:not([data-workspace='coach']) .main-content-inner {
     padding-inline: 16px;
   }
+  /* En el móvil el margen de página es uno solo, 16 px: los 8 de .main-content más estos 8.
+     Tarjetas, logo, avatar y barra inferior quedan en la misma línea. */
+  @media (max-width: 768px) {
+    html[data-skin='mac'] body:not([data-workspace='coach']) .main-content-inner {
+      padding-inline: 8px;
+    }
+  }
   /* Botones */
   html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .btn:not(.btn-sm) {
     gap: 8px;

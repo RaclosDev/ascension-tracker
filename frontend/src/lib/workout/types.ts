@@ -154,6 +154,29 @@ export interface CompletedWorkout {
   programOrigin?: ProgramOrigin | null;
 }
 
+/**
+ * A set, exercise and workout as `/workouts/recent` sends them (RecentWorkoutDTO in the server): what
+ * calendars, charts, previous-set hints and records read. No notes, videos or set ids; the exercise id,
+ * the workout notes, RPE and RIR only come in the coach's version. The full workout is in the history.
+ */
+export type RecentSet = Pick<WorkoutSet, 'type' | 'weight' | 'reps' | 'completed' | 'rpe' | 'rir'>;
+
+export interface RecentExercise {
+  id?: string;
+  exerciseId: string;
+  variant?: WorkoutExercise['variant'];
+  sets: RecentSet[];
+}
+
+export interface RecentWorkout {
+  id: string;
+  name: string;
+  startedAt: number;
+  finishedAt: number;
+  notes?: string;
+  exercises: RecentExercise[];
+}
+
 export interface Template {
   id: string;
   name: string;
