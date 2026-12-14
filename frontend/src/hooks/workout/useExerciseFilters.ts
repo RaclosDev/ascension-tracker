@@ -27,11 +27,16 @@ export interface UseExerciseFiltersReturn {
   totalResults: number;
 }
 
+// Defaults kept stable: a new [] or {} each render would refilter the whole catalogue every time.
+const NO_EQUIPMENT: NonNullable<UseExerciseFiltersParams['hiddenEquipments']> = [];
+const NO_ALIASES: NonNullable<UseExerciseFiltersParams['aliases']> = {};
+const NO_WORKOUTS: NonNullable<UseExerciseFiltersParams['recentWorkouts']> = [];
+
 export function useExerciseFilters({
   customExercises,
-  hiddenEquipments = [],
-  aliases = {},
-  recentWorkouts = [],
+  hiddenEquipments = NO_EQUIPMENT,
+  aliases = NO_ALIASES,
+  recentWorkouts = NO_WORKOUTS,
 }: UseExerciseFiltersParams): UseExerciseFiltersReturn {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<ExerciseTabFilter>('basicos');

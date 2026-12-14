@@ -53,6 +53,31 @@ describe('useProgressiveList', () => {
     expect(container.querySelectorAll('li:not([data-testid])')).toHaveLength(40);
   });
 
+  // Production crash (React #301): a caller that builds the array again on every render, as a list
+  // filtered from `data = []` does while its query is loading, sent the hook into a render loop.
+  it('survives a list rebuilt on every render and still grows', () => {
+    function Rebuilt() {
+      const { visible, hasMore, sentinelRef } = useProgressiveList(
+        items.map((n) => n),
+        40,
+      );
+      return (
+        <ul>
+          {visible.map((n) => (
+            <li key={n}>{n}</li>
+          ))}
+          {hasMore && <li ref={sentinelRef} data-testid="more" />}
+        </ul>
+      );
+    }
+    const { container, rerender } = render(<Rebuilt />);
+    expect(container.querySelectorAll('li:not([data-testid])')).toHaveLength(40);
+    act(() => fire?.([{ isIntersecting: true }]));
+    expect(container.querySelectorAll('li:not([data-testid])')).toHaveLength(80);
+    rerender(<Rebuilt />);
+    expect(container.querySelectorAll('li:not([data-testid])')).toHaveLength(80);
+  });
+
   it('returns a short list whole', () => {
     const short = [1, 2, 3];
     const { result } = renderHook(() => useProgressiveList(short, 40));

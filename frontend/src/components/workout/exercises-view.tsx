@@ -27,9 +27,13 @@ import { ExercisesLoadingSkeleton } from './exercises/ExercisesLoadingSkeleton';
 import { ExerciseDetailsModal } from './exercise-details-modal';
 import { TabAction } from './tab-action';
 
+const NO_EXERCISES: Exercise[] = [];
+const NO_WORKOUTS: NonNullable<ReturnType<typeof useRecentWorkouts>['data']> = [];
+
 export default function ExercisesView() {
-  const { data: customExercises = [], isLoading } = useCustomExercises();
-  const { data: recentWorkouts = [] } = useRecentWorkouts(180);
+  // Empty lists kept stable while the queries load: `data = []` is a new array every render.
+  const { data: customExercises = NO_EXERCISES, isLoading } = useCustomExercises();
+  const { data: recentWorkouts = NO_WORKOUTS } = useRecentWorkouts(180);
   const saveExerciseMutation = useSaveCustomExercise();
   const updateExerciseMutation = useUpdateCustomExercise();
   const deleteExerciseMutation = useDeleteCustomExercise();
