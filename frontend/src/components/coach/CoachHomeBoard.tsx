@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Skeleton } from '../ui/skeleton';
 import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import api from '../../api/client';
@@ -287,11 +288,62 @@ function KeyLifts({ rows }: { rows: CoachRow[] }) {
 }
 
 /** Monday's review in one line on the home page: who needs a message, and the way in. */
+function ReviewSummarySkeleton() {
+  return (
+    <div className="coach-home-review" aria-hidden="true">
+      <strong>Revisión de la semana</strong>
+      <Skeleton className="h-4 w-24" />
+    </div>
+  );
+}
+
+/** The home board while the athletes load: the summary, the band and two columns of rows. */
+export function CoachHomeSkeleton() {
+  const column = (title: string) => (
+    <section className="coach-home-column" aria-hidden="true">
+      <header>
+        <h2>{title}</h2>
+        <p>
+          <span className="inline-block h-3.5 w-40 animate-pulse rounded-md bg-muted/60 align-middle" />
+        </p>
+      </header>
+      <ul>
+        {Array.from({ length: SHOWN }, (_, i) => (
+          <li key={i}>
+            <div className="coach-home-item">
+              <span className="coach-client-avatar animate-pulse" />
+              <span className="coach-home-text flex flex-col gap-1.5">
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="h-3 w-16" />
+              </span>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+  return (
+    <div role="status" aria-label={`Cargando ${who.many}…`} className="contents">
+      <ReviewSummarySkeleton />
+      <div className="coach-home-band" aria-hidden="true">
+        <Skeleton className="h-5 w-48" />
+        <Skeleton className="h-4 w-56" />
+      </div>
+      <div className="coach-home-columns" data-columns={2}>
+        {column('Registro al día')}
+        {column('Seguimientos')}
+      </div>
+    </div>
+  );
+}
+
 function WeekReviewSummary() {
   const review = useWeekReview(null);
   const rows = Array.isArray(review.data?.rows) ? review.data.rows : [];
   const red = rows.filter((row) => row.level === 'RED').length;
   const amber = rows.filter((row) => row.level === 'AMBER').length;
+  // Its place is kept while it loads, so the board under it does not drop when it arrives.
+  if (review.isPending) return <ReviewSummarySkeleton />;
   if (!review.isSuccess || rows.length === 0) return null;
   return (
     <Link className="coach-home-review" to="/entrenador/atletas?vista=semana">

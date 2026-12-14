@@ -10,6 +10,7 @@ import { completedSets, formatDay, formatKg, sessionVolume } from '../../lib/wor
 import type { CompletedWorkout } from '../../lib/workout/types';
 import { Stat, QueryState, num } from './ClientSection';
 import { Select } from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
 
 interface WorkoutPage {
   content: CompletedWorkout[];
@@ -93,43 +94,32 @@ export default function TrainingSection({
               </Select>
             </label>
           </div>
-          <QueryState isLoading={history.isLoading} isError={history.isError} />
+          <QueryState isLoading={false} isError={history.isError} />
+          {history.isLoading && (
+            <ul className="tr-history" role="status" aria-label="Cargando entrenamientos…">
+              {Array.from({ length: 10 }, (_, i) => (
+                <li key={i} aria-hidden="true">
+                  <div className="tr-history-row">
+                    <Skeleton className="h-4 w-20" />
+                    <Skeleton className="h-4 w-40" />
+                    <Skeleton className="h-4 w-24" />
+                    <Skeleton className="h-4 w-14" />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
           {history.data?.content.length === 0 && (
             <p style={{ color: 'var(--text-secondary)' }}>Aún no ha registrado entrenamientos.</p>
           )}
           <ul className="tr-history" aria-busy={history.isPlaceholderData || undefined}>
             {history.data?.content.map((workout) => (
-              <li key={workout.id}>
-                <details>
-                  <summary className="tr-history-row">
-                    <time>{formatDay(workout.startedAt)}</time>
-                    <strong>{workout.name || 'Entrenamiento'}</strong>
-                    <span>
-                      {completedSets(workout.exercises)} series
-                      {sessionVolume(workout.exercises) > 0 &&
-                        ` · ${formatKg(sessionVolume(workout.exercises))}`}
-                    </span>
-                    <span
-                      className="tr-history-origin"
-                      data-free={workout.programDayId ? undefined : ''}
-                    >
-                      {workout.programDayId ? 'Pautado' : 'Libre'}
-                    </span>
-                  </summary>
-                  <WorkoutReview
-                    workout={workout}
-                    exerciseName={(id) => exerciseMap.get(id)?.name ?? 'Ejercicio'}
-                  />
-                  <HistoryComment
-                    linkId={linkId}
-                    workoutId={workout.id}
-                    contexts={workout.exercises.map((exercise) => ({
-                      name: exerciseMap.get(exercise.exerciseId)?.name ?? 'Ejercicio',
-                      sets: exercise.sets.length,
-                    }))}
-                  />
-                </details>
-              </li>
+              <HistoryRow
+                key={workout.id}
+                linkId={linkId}
+                workout={workout}
+                exerciseName={(id) => exerciseMap.get(id)?.name ?? 'Ejercicio'}
+              />
             ))}
           </ul>
           {history.data && history.data.totalPages > 1 && (
@@ -178,6 +168,53 @@ export default function TrainingSection({
         </div>
       )}
     </section>
+  );
+}
+
+/**
+ * One session of the history. Its detail and the coach's comment load when it is opened: a page of ten
+ * used to ask for ten comments nobody had looked at.
+ */
+function HistoryRow({
+  linkId,
+  workout,
+  exerciseName,
+}: {
+  linkId: string;
+  workout: CompletedWorkout;
+  exerciseName: (id: string) => string;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <li>
+      <details onToggle={(event) => setOpen(event.currentTarget.open)}>
+        <summary className="tr-history-row">
+          <time>{formatDay(workout.startedAt)}</time>
+          <strong>{workout.name || 'Entrenamiento'}</strong>
+          <span>
+            {completedSets(workout.exercises)} series
+            {sessionVolume(workout.exercises) > 0 &&
+              ` · ${formatKg(sessionVolume(workout.exercises))}`}
+          </span>
+          <span className="tr-history-origin" data-free={workout.programDayId ? undefined : ''}>
+            {workout.programDayId ? 'Pautado' : 'Libre'}
+          </span>
+        </summary>
+        {open && (
+          <>
+            <WorkoutReview workout={workout} exerciseName={exerciseName} />
+            <HistoryComment
+              linkId={linkId}
+              workoutId={workout.id}
+              contexts={workout.exercises.map((exercise) => ({
+                name: exerciseName(exercise.exerciseId),
+                sets: exercise.sets.length,
+              }))}
+            />
+          </>
+        )}
+      </details>
+    </li>
   );
 }
 

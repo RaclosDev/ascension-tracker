@@ -322,6 +322,11 @@ a.coach-workout-calendar-session:focus-visible {
   display: grid;
   gap: 8px;
 }
+/* The summary while it loads lays out like the closed <summary>. */
+.coach-food-summary-skeleton {
+  display: grid;
+  gap: 8px;
+}
 .coach-food-summary dl {
   display: grid;
   gap: 6px;

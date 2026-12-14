@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { Skeleton } from '../ui/skeleton';
 import { addDays, format, parseISO } from 'date-fns';
 import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -64,12 +65,40 @@ export function WeeklyWorkoutList({
     </h2>
   );
   if (query.isPending)
+    // The week's totals and a few session cards, in place: what arrives fills them instead of pushing.
     return (
       <>
-        <header className="ew-head">{heading}</header>
-        <p role="status" className="state-loading">
-          Cargando entrenos…
-        </p>
+        <header className="ew-head">
+          {heading}
+          <dl className="ew-sum" aria-hidden="true">
+            {['Entrenos', 'Series', 'Volumen', 'Tiempo'].map((label) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>
+                  <Skeleton className="h-5 w-10" />
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </header>
+        <ol className="ew-sessions" role="status" aria-label="Cargando entrenos…">
+          {Array.from({ length: 3 }, (_, i) => (
+            <li key={i} aria-hidden="true">
+              <div className="ew-session">
+                <span className="ew-session-head">
+                  <Skeleton className="h-3.5 w-12" />
+                  <Skeleton className="h-4 w-40" />
+                </span>
+                <Skeleton className="h-3.5 w-32" />
+                <span className="ew-session-list">
+                  {Array.from({ length: 4 }, (_, j) => (
+                    <Skeleton key={j} className="h-4" />
+                  ))}
+                </span>
+              </div>
+            </li>
+          ))}
+        </ol>
       </>
     );
   if (query.isError)

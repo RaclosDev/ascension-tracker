@@ -6,7 +6,12 @@ import { ArrowRight, Search } from 'lucide-react';
 import { personName } from '../lib/coach/api';
 import { signalText } from '../lib/coach/clientStatus';
 import { clientHref, searchName, useCoachRoster } from '../lib/coach/workspace';
-import { CoachPageHeader, CoachWorkspace } from '../components/coach/CoachWorkspace';
+import {
+  CoachPageHeader,
+  CoachWorkspace,
+  WorklistSkeleton,
+} from '../components/coach/CoachWorkspace';
+import { SectionSkeleton } from '../components/coach/SectionSkeleton';
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
 import { CoachReviewAgenda } from '../components/coach/CoachReviewAgenda';
 import { who } from '@/lib/coach/who';
@@ -93,12 +98,14 @@ function Reviews() {
         <QueryErrorNotice retry={() => void clients.refetch()} pending={clients.isFetching} />
       ) : status.isError ? (
         <QueryErrorNotice retry={() => void status.refetch()} pending={status.isFetching} />
+      ) : !ready && (clients.isPending || status.isPending) ? (
+        agenda ? (
+          <SectionSkeleton label="Cargando seguimientos…" />
+        ) : (
+          <WorklistSkeleton label="Cargando seguimientos…" />
+        )
       ) : !ready ? (
-        <p role="status">
-          {clients.isPending || status.isPending
-            ? 'Cargando seguimientos…'
-            : 'Falta información de seguimiento. Vuelve a cargar los datos.'}
-        </p>
+        <p role="status">Falta información de seguimiento. Vuelve a cargar los datos.</p>
       ) : (
         <>
           {waiting && (

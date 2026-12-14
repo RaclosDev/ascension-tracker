@@ -42,6 +42,8 @@ import { AthleteDetails, useAthleteDetails } from './AthleteDetails';
 import { AthleteNote } from './AthleteNote';
 import { AthleteWarmup } from './AthleteWarmup';
 import { ClientAvatar } from './ClientAvatar';
+import { SectionSkeleton } from './SectionSkeleton';
+import { Skeleton } from '../ui/skeleton';
 import { usePageTitle } from '../../hooks/usePageTitle';
 import '../../styles/coach-workspace.css';
 import '../../styles/coach-student.css';
@@ -222,6 +224,61 @@ export function useAthleteViews(link: CoachClient) {
     locked: (view: string) =>
       (view === 'nutricion' || view === 'pauta') && nutritionService && !nutrition,
   };
+}
+
+/**
+ * The athlete's file while the athlete loads: the same frame, rail and menu rows as {@link AthleteShell},
+ * with placeholders where the name and the sections go, so nothing moves when they arrive.
+ */
+export function AthleteShellSkeleton({
+  linkId,
+  children,
+}: {
+  linkId: string;
+  children?: ReactNode;
+}) {
+  const links = useAthleteLinks(linkId);
+  const panelLook = useMedia('(min-width: 1024px)');
+  return (
+    <div className="athlete-frame" role="status" aria-label={`Cargando ficha del ${who.one}…`}>
+      <aside className="athlete-rail" aria-hidden="true">
+        <span className="athlete-back">
+          {panelLook ? <ChevronLeft size={16} aria-hidden /> : <ArrowLeft size={16} aria-hidden />}
+          {panelLook
+            ? links.back.label.replace(/^Volver a (.)/, (_, first: string) => first.toUpperCase())
+            : links.back.label}
+        </span>
+        <div className={`athlete-header${panelLook ? ' athlete-header-slim' : ''}`}>
+          <div className="athlete-identity">
+            <span className="coach-client-avatar animate-pulse" />
+            <div className="min-w-0 flex flex-col gap-1">
+              <Skeleton className="h-5 w-32" />
+              <Skeleton className="h-3.5 w-24" />
+            </div>
+          </div>
+        </div>
+        <div className="coach-client-nav athlete-nav">
+          <div className="athlete-tabs">
+            {Array.from({ length: 6 }, (_, i) => (
+              <div key={i} className="athlete-group">
+                <span className="athlete-group-link">
+                  <Skeleton className="h-4 w-4" />
+                  <Skeleton className="h-4 w-24" />
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </aside>
+      {panelLook && (
+        <span className="athlete-file-toggle athlete-file-button" aria-hidden="true">
+          <PanelRight size={16} aria-hidden />
+          <span>Ficha</span>
+        </span>
+      )}
+      <div className="athlete-main">{children ?? <SectionSkeleton />}</div>
+    </div>
+  );
 }
 
 export function AthleteShell({
