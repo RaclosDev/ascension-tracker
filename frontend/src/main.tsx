@@ -16,9 +16,13 @@ import { captureNativePushLaunch, installNativePushRecheck } from './lib/android
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { preventIOSFocusZoom } from './lib/iosNoFocusZoom';
 import { sampleRate, shouldSample } from './lib/vitals/sampling';
+import { watchCoachWorkspace } from './utils/coachWorkspaceMark';
 
 // Al tocar un campo en el iPhone sale el teclado y ya está: sin el zoom de Safari.
 preventIOSFocusZoom();
+
+// mac-athlete.css tells the coach's pages apart by this mark (see coachWorkspaceMark.ts).
+watchCoachWorkspace();
 
 if (import.meta.env.DEV) {
   import('@axe-core/react').then((axe) => {

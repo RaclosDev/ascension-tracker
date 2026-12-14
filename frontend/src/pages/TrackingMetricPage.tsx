@@ -9,7 +9,6 @@ import api from '../api/client';
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
 import { TrackingNavigation } from '../components/tracking/TrackingNavigation';
 import { ActivityCalendar } from '../components/ui/ActivityCalendar';
-import { Skeleton } from '../components/ui/skeleton';
 import { useCalendarEntries, withDayValue } from '../hooks/useCalendarEntries';
 import { invalidateBodyViews, weeklyMetricQuery } from '../lib/queries';
 import { confirmAction } from '../lib/confirmation';
@@ -18,6 +17,7 @@ import { applyTrackingChanges, parseTrackingInputs } from '../utils/trackingMuta
 
 type Metric = 'weight' | 'steps';
 const numberFormat = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 });
+const NO_VALUES: ReadonlyMap<string, number> = new Map();
 
 export default function TrackingMetricPage({ metric }: { metric: Metric }) {
   const [date, setDate] = useState(getLocalDateString);
@@ -34,13 +34,17 @@ export default function TrackingMetricPage({ metric }: { metric: Metric }) {
       <h1 className="page-title-desktop">{title}</h1>
       <TrackingNavigation />
       {query.isError && <QueryErrorNotice retry={query.refetch} pending={query.isFetching} />}
-      {query.isLoading && <Skeleton className="h-80 w-full" />}
-      {query.data && (
-        <div className="grid gap-4 track-metric-grid">
-          <section className="card">
+      {/* While it loads, the same calendar and day card, empty and still: nothing moves after. */}
+      {(query.data || query.isLoading) && (
+        <div
+          className="grid gap-4 track-metric-grid"
+          aria-busy={query.isLoading || undefined}
+          inert={query.isLoading || undefined}
+        >
+          <section className={query.isLoading ? 'card animate-pulse' : 'card'}>
             <h2 className="mb-3 font-semibold">Calendario</h2>
             <ActivityCalendar
-              values={query.data}
+              values={query.data ?? NO_VALUES}
               formatValue={formatValue}
               showIntensity={!isWeight}
               selectedDate={date}
@@ -55,7 +59,7 @@ export default function TrackingMetricPage({ metric }: { metric: Metric }) {
               key={date}
               date={date}
               metric={metric}
-              value={query.data.get(date) ?? null}
+              value={query.data?.get(date) ?? null}
               label={title}
               icon={<Icon size={18} aria-hidden="true" />}
             />

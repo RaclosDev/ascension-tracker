@@ -24,6 +24,7 @@ import { useMyCoaches } from '../lib/coach/api';
 import '../styles/athlete-home.css';
 import { useLocalToday } from '../hooks/use-local-today';
 import { HomeOverview } from '../components/dashboard/HomeOverview';
+import { HomeOverviewSkeleton } from '../components/dashboard/HomeOverviewSkeleton';
 import { Reveal } from '../components/ui/Reveal';
 
 const WeightTrendChart = lazyWithRetry<ComponentProps<typeof Charts.WeightTrendChart>>(() =>
@@ -106,20 +107,11 @@ export default function DashboardPage() {
   const deltaData = useMemo(() => toWeeklyDeltaData(weekSummaries), [weekSummaries]);
 
   if (isLoading) {
+    // The same cards the home will have, so nothing moves when the figures arrive.
     return (
       <div className="fade-in home">
         <h1 className="page-title-desktop">Inicio</h1>
-        <div className="card home-hero">
-          <div className="home-hero-side">
-            <Skeleton className="h-4 w-28 mb-4" />
-            <Skeleton className="h-14 w-full mb-6" />
-            <Skeleton className="h-3 w-full mb-2" />
-            <Skeleton className="h-3 w-2/3" />
-          </div>
-          <div className="home-hero-chart">
-            <Skeleton className="h-[300px] w-full" />
-          </div>
-        </div>
+        <HomeOverviewSkeleton />
       </div>
     );
   }

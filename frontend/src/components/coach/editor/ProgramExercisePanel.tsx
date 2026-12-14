@@ -14,6 +14,7 @@ import { getExerciseMap, useExerciseCatalog } from '@/lib/workout/exercises';
 import type { Exercise } from '@/lib/workout/types';
 import { Select } from '@/components/ui/select';
 import { ExerciseSearch } from './ExerciseSearch';
+import { exerciseThumb } from '@/lib/workout/exerciseThumb';
 
 /** Library programs read to rank exercises; the most recently edited are the coach's current habits. */
 const SOURCES = 30;
@@ -172,7 +173,7 @@ export function ProgramExercisePanel({
                   >
                     <span className="exs-thumb" aria-hidden="true">
                       {info?.gifUrl ? (
-                        <img src={info.gifUrl} alt="" loading="lazy" />
+                        <img src={exerciseThumb(info.gifUrl)} alt="" loading="lazy" />
                       ) : (
                         <Dumbbell size={15} />
                       )}

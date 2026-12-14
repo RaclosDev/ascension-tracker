@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import {
   Dumbbell,
   MoreVertical,
@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { MUSCLE_LABEL, type Exercise } from '@/lib/workout/types';
 import { EQUIPMENT_OPTIONS } from '@/lib/workout/equipmentOptions';
+import { exerciseThumb } from '@/lib/workout/exerciseThumb';
 
 export interface ExerciseCardItemProps {
   exercise: Exercise;
@@ -18,7 +19,8 @@ export interface ExerciseCardItemProps {
   lastUsedTimestamp?: number;
   usageCount?: number;
   isMenuOpen: boolean;
-  onToggleMenu: () => void;
+  /** Opens or closes this row's menu; gets the exercise id so one handler serves every row. */
+  onToggleMenu: (id: string) => void;
   onSelect: (exercise: Exercise) => void;
   onEdit: (exercise: Exercise) => void;
   onRename: (exercise: Exercise) => void;
@@ -45,13 +47,14 @@ export const ExerciseCardItem = React.memo(function ExerciseCardItem({
   onDelete,
 }: ExerciseCardItemProps) {
   const menuRef = useRef<HTMLDivElement>(null);
+  const toggleMenu = useCallback(() => onToggleMenu(exercise.id), [onToggleMenu, exercise.id]);
 
   useEffect(() => {
     if (!isMenuOpen) return;
 
     function handleClickOutside(event: MouseEvent) {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        onToggleMenu();
+        toggleMenu();
       }
     }
 
@@ -59,7 +62,7 @@ export const ExerciseCardItem = React.memo(function ExerciseCardItem({
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
-  }, [isMenuOpen, onToggleMenu]);
+  }, [isMenuOpen, toggleMenu]);
 
   const displayGif = customGif !== 'none' && (customGif || exercise.gifUrl);
   const displayName = alias || exercise.name;
@@ -83,7 +86,11 @@ export const ExerciseCardItem = React.memo(function ExerciseCardItem({
     <li className="ex-row">
       <button type="button" onClick={() => onSelect(exercise)} className="ex-row-main">
         <span className="ex-thumb" aria-hidden="true">
-          {displayGif ? <img src={displayGif} alt="" loading="lazy" /> : <Dumbbell size={18} />}
+          {displayGif ? (
+            <img src={exerciseThumb(displayGif)} alt="" loading="lazy" decoding="async" />
+          ) : (
+            <Dumbbell size={18} />
+          )}
         </span>
         <span className="ex-text">
           <span className="ex-name">
@@ -107,7 +114,7 @@ export const ExerciseCardItem = React.memo(function ExerciseCardItem({
           type="button"
           onClick={(e) => {
             e.stopPropagation();
-            onToggleMenu();
+            toggleMenu();
           }}
           className="icon-btn ex-menu-btn"
           aria-label={`Opciones de ${displayName}`}
@@ -118,15 +125,12 @@ export const ExerciseCardItem = React.memo(function ExerciseCardItem({
         </button>
 
         {isMenuOpen && (
-          <div
-            role="menu"
-            className="ex-menu"
-          >
+          <div role="menu" className="ex-menu">
             <button
               type="button"
               role="menuitem"
               onClick={() => {
-                onToggleMenu();
+                toggleMenu();
                 if (exercise.custom) {
                   onEdit(exercise);
                 } else {
@@ -143,7 +147,7 @@ export const ExerciseCardItem = React.memo(function ExerciseCardItem({
               type="button"
               role="menuitem"
               onClick={() => {
-                onToggleMenu();
+                toggleMenu();
                 onAddVariant(exercise);
               }}
               className="ex-menu-item"
@@ -156,7 +160,7 @@ export const ExerciseCardItem = React.memo(function ExerciseCardItem({
               type="button"
               role="menuitem"
               onClick={() => {
-                onToggleMenu();
+                toggleMenu();
                 onChangeGif(exercise);
               }}
               className="ex-menu-item"
@@ -171,7 +175,7 @@ export const ExerciseCardItem = React.memo(function ExerciseCardItem({
                   type="button"
                   role="menuitem"
                   onClick={() => {
-                    onToggleMenu();
+                    toggleMenu();
                     onMerge(exercise);
                   }}
                   className="ex-menu-item"
@@ -184,7 +188,7 @@ export const ExerciseCardItem = React.memo(function ExerciseCardItem({
                   type="button"
                   role="menuitem"
                   onClick={() => {
-                    onToggleMenu();
+                    toggleMenu();
                     onDelete(exercise);
                   }}
                   className="ex-menu-item ex-menu-danger"

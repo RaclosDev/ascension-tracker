@@ -1,0 +1,12 @@
+/* SkeletonText: the sample text keeps its size and line; only the bar shows. */
+.skeleton-text {
+  border-radius: 0.375rem;
+  background-color: color-mix(in srgb, var(--color-muted) 60%, transparent) !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent;
+  font-style: normal;
+  text-decoration: none;
+  user-select: none;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}

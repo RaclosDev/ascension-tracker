@@ -116,3 +116,45 @@ export function groupByDay(photos: ProgressPhoto[]) {
   }
   return days;
 }
+
+/** When a signed address stops working (X-Amz-Date + X-Amz-Expires), or null if it does not say. */
+export function signedUrlExpiry(url: string): number | null {
+  try {
+    const params = new URL(url).searchParams;
+    const date = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/.exec(
+      params.get('X-Amz-Date') ?? '',
+    );
+    const seconds = Number(params.get('X-Amz-Expires'));
+    if (!date || !Number.isFinite(seconds) || seconds <= 0) return null;
+    const [, y, mo, d, h, mi, s] = date.map(Number);
+    return Date.UTC(y, mo - 1, d, h, mi, s) + seconds * 1000;
+  } catch {
+    return null;
+  }
+}
+
+// Whatever lasts less than this is not reused: an image that has not loaded yet still needs time.
+const REUSE_MARGIN_MS = 60 * 1000;
+// Without an expiry in the address, the 15 minutes the server signs for.
+const DEFAULT_TTL_MS = 15 * 60 * 1000;
+const shown = new Map<string, { url: string; expires: number }>();
+
+/**
+ * The address to paint a photo with. Every refetch of the list signs new addresses, and a new
+ * address is a new download of the same photo; so the one already in use stays while its
+ * signature lasts. The gallery falls back to the fresh one if it fails ({@link forgetPhotoUrl}).
+ */
+export function stablePhotoUrl(photo: Pick<ProgressPhoto, 'id' | 'url'>, now = Date.now()) {
+  const kept = shown.get(photo.id);
+  if (kept && kept.expires - now > REUSE_MARGIN_MS) return kept.url;
+  shown.set(photo.id, {
+    url: photo.url,
+    expires: signedUrlExpiry(photo.url) ?? now + DEFAULT_TTL_MS,
+  });
+  return photo.url;
+}
+
+/** Drops the kept address of a photo, so the next paint uses the freshly signed one. */
+export function forgetPhotoUrl(id: string) {
+  shown.delete(id);
+}

@@ -4,6 +4,7 @@ import { es } from 'date-fns/locale';
 import { ChevronDown } from 'lucide-react';
 import { DAY_NAMES, formatBodyKg, getMondayStr } from '../../utils/trackingHelpers';
 import type { DayData, WeekData } from '../../types/tracking';
+import { LoadingRegion, SkeletonText } from '../ui/skeleton';
 import '../../styles/athlete-workout.css';
 import '../../styles/athlete-overview.css';
 
@@ -369,5 +370,75 @@ export function TrackingLadder({ weeks, metrics, onOpenDay, stepGoal }: Props) {
         </section>
       )}
     </div>
+  );
+}
+
+/** TrackingLadder while the weeks load: the week card, this week's days and a few past weeks. */
+export function TrackingLadderSkeleton({ metrics }: { metrics: TrackingMetric[] }) {
+  const [lead] = metrics;
+  return (
+    <LoadingRegion label="Cargando el seguimiento" className="tv-focus">
+      <section className="card wk-hero hv-stack">
+        <div className="wk-hero-week">
+          <div className="tv-head">
+            <div className="tv-head-main">
+              <h2 className="wk-eyebrow">{LABEL[lead]} de esta semana</h2>
+              <p className="wk-count">
+                <SkeletonText>{lead === 'weight' ? '00,0' : '0.000'}</SkeletonText>
+                <span>{UNIT[lead]}</span>
+              </p>
+            </div>
+            <div className="tv-head-side">
+              <p className="wk-compare tabular-nums">
+                <SkeletonText>−0,00 respecto a la semana anterior</SkeletonText>
+              </p>
+            </div>
+          </div>
+          <ul className="tv-also tabular-nums">
+            {ALL.filter((m) => m !== lead).map((m) => (
+              <li key={m} data-metric={m} data-off={!metrics.includes(m) || undefined}>
+                <i className="metric-dot" aria-hidden="true" />
+                <SkeletonText as="b">0.000</SkeletonText> {UNIT[m]}
+              </li>
+            ))}
+          </ul>
+          <TrendLine weeks={[]} metrics={metrics} />
+        </div>
+      </section>
+      <section className="card wk-panel tv-now">
+        <header className="wk-panel-head">
+          <h3 className="wk-title">Esta semana</h3>
+          <span className="wk-note">Toca un día para anotar</span>
+        </header>
+        <div className="tv-days">
+          {LETTERS.map((letter) => (
+            <button key={letter} type="button" className="tv-day" data-empty disabled>
+              <span className="tv-day-name">{letter}</span>
+              <span className="tv-day-value" />
+            </button>
+          ))}
+        </div>
+      </section>
+      <section className="card wk-panel tv-past">
+        <header className="wk-panel-head">
+          <h3 className="wk-title">Semanas</h3>
+          <span className="wk-note">Media de cada una</span>
+        </header>
+        <ul className="tv-ladder" data-metrics={metrics.length}>
+          {[1, 2, 3, 4].map((i) => (
+            <li key={i}>
+              <button type="button" className="tv-step" disabled>
+                <SkeletonText as="span" className="tv-step-when">
+                  00 mes
+                </SkeletonText>
+                <span className="tv-step-main tabular-nums">
+                  <SkeletonText as="strong">00,0</SkeletonText>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </LoadingRegion>
   );
 }

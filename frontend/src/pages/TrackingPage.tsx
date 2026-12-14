@@ -6,7 +6,6 @@ import toast from 'react-hot-toast';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { applyTrackingChanges, parseTrackingInputs } from '../utils/trackingMutations';
-import { Skeleton } from '../components/ui/skeleton';
 import { DayData, WeekData, TrackingModalData, WeeklyMetricResponse } from '../types/tracking';
 import type { WeekSummary } from '../types/api';
 import { invalidateBodyViews, weeklyMetricQuery } from '../lib/queries';
@@ -16,7 +15,11 @@ import { TrackingEntryModal } from '../components/tracking/TrackingEntryModal';
 import { useMyCoaches } from '../lib/coach/api';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import '../styles/athlete-tracking.css';
-import { TrackingLadder, type TrackingMetric } from '../components/tracking/TrackingLadder';
+import {
+  TrackingLadder,
+  TrackingLadderSkeleton,
+  type TrackingMetric,
+} from '../components/tracking/TrackingLadder';
 
 const ProgressPhotosSection = lazyWithRetry(
   () => import('../components/photos/ProgressPhotosSection'),
@@ -211,17 +214,14 @@ export default function TrackingPage() {
   const metrics = shown;
 
   if (isLoading && weeks.length === 0) {
+    // The page as it will be: its header and toggle are real, the weeks are bars.
     return (
       <div className="fade-in track">
-        <h1 className="page-title-desktop">Seguimiento</h1>
-        <Skeleton className="h-10 w-72 rounded-md" />
-        <div className="card" aria-hidden>
-          <Skeleton className="h-4 w-40 mb-4" />
-          <Skeleton className="h-16 w-48 mb-6" />
-          {[1, 2, 3, 4, 5].map((i) => (
-            <Skeleton key={i} className="h-10 w-full mb-3" />
-          ))}
-        </div>
+        <header className="track-head">
+          <h1 className="page-title-desktop">Seguimiento</h1>
+          <TrackingMetricToggle value={shown} onToggle={toggleMetric} />
+        </header>
+        <TrackingLadderSkeleton metrics={shown} />
       </div>
     );
   }

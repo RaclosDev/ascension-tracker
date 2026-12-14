@@ -33,6 +33,7 @@ import { GRIPS, MACHINES, VariantChip } from './VariantChip';
 import { BASE_EXERCISES, useExerciseCatalog } from '@/lib/workout/exercises';
 import { formatAmount } from '../../../utils/formatNumber';
 import { who } from '@/lib/coach/who';
+import { exerciseThumb } from '@/lib/workout/exerciseThumb';
 
 const MAX_SETS = 20;
 const KINDS: { value: SetTarget['kind']; label: string; tag: string }[] = [
@@ -618,7 +619,7 @@ export function ExerciseRow({
           <GripVertical size={16} aria-hidden />
         </span>
         <span className="set-card-media" aria-hidden="true">
-          {gif ? <img src={gif} alt="" loading="lazy" /> : <Dumbbell size={16} />}
+          {gif ? <img src={exerciseThumb(gif)} alt="" loading="lazy" /> : <Dumbbell size={16} />}
         </span>
         <span className="set-card-name">
           <span className="set-card-index">{index + 1}.</span> {name}
