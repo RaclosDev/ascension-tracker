@@ -175,6 +175,9 @@ app:
     fcm-service-account: ${FCM_SERVICE_ACCOUNT:}
     http-timeout-sec: ${PUSH_HTTP_TIMEOUT_SEC:10}
     timer-poll-delay-ms: ${PUSH_TIMER_POLL_DELAY_MS:1000}
+  trace:
+    # Requests slower than this leave one log line (method, route template, status, duration).
+    slow-request-ms: ${SLOW_REQUEST_MS:500}
   external-api:
     fatsecret:
       max-attempts: ${FATSECRET_MAX_ATTEMPTS:3}
@@ -196,8 +199,8 @@ app:
 google:
   client-id: ${GOOGLE_CLIENT_ID}
 
-
-
-
-
-
+logging:
+  pattern:
+    # Every line written during a request carries its id (RequestTraceFilter): Heroku's X-Request-Id,
+    # also returned in the response header and in the trace_id of error bodies.
+    correlation: "[%X{trace_id:-}] "
