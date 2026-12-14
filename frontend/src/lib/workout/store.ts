@@ -12,6 +12,7 @@ import {
 import type {
   ActiveWorkout,
   CompletedWorkout,
+  RecentWorkout,
   ProgramOrigin,
   ProgramPlanItem,
   SetType,
@@ -99,7 +100,7 @@ export type ExerciseSelection = {
 
 function exercisesFromIds(
   selections: (ExerciseSelection | string)[],
-  history: CompletedWorkout[],
+  history: RecentWorkout[],
 ): WorkoutExercise[] {
   return selections.map((sel) => {
     const obj = typeof sel === 'string' ? { exerciseId: sel, variant: undefined } : sel;
@@ -132,21 +133,21 @@ interface WorkoutState {
   setSettings: (settings: { showRpe: boolean }) => void;
 
   startEmpty: (name?: string) => void;
-  startFromTemplate: (tpl: Template, history: CompletedWorkout[]) => void;
+  startFromTemplate: (tpl: Template, history: RecentWorkout[]) => void;
   startFromProgramDay: (day: PrescribedDay) => void;
-  startFromHistory: (w: CompletedWorkout) => void;
+  startFromHistory: (w: RecentWorkout) => void;
   editWorkout: (w: CompletedWorkout) => void;
 
   setWorkoutName: (name: string) => void;
   setRestPreset: (s: number) => void;
   setExerciseRestTimer: (exerciseId: string, seconds: number) => void;
 
-  addExercises: (selections: (ExerciseSelection | string)[], history: CompletedWorkout[]) => void;
+  addExercises: (selections: (ExerciseSelection | string)[], history: RecentWorkout[]) => void;
   removeExercise: (id: string) => void;
   setExerciseNotes: (id: string, notes: string) => void;
   moveExercise: (id: string, dir: -1 | 1) => void;
 
-  addSet: (exerciseRowId: string, history: CompletedWorkout[]) => void;
+  addSet: (exerciseRowId: string, history: RecentWorkout[]) => void;
   removeSet: (exerciseRowId: string, setId: string) => void;
   updateSet: (exerciseRowId: string, setId: string, patch: Partial<WorkoutSet>) => void;
   cycleSetType: (exerciseRowId: string, setId: string) => void;
@@ -331,18 +332,18 @@ export const useWorkoutStore = create<WorkoutState>()(
         });
       },
 
-      startFromHistory: (w: import('./types').CompletedWorkout) => {
+      startFromHistory: (w: import('./types').RecentWorkout) => {
         if (!w) return;
         set({
           active: {
             name: w.name,
             startedAt: Date.now(),
-            exercises: w.exercises.map((ex: import('./types').WorkoutExercise) => ({
+            exercises: w.exercises.map((ex: import('./types').RecentExercise) => ({
               id: uid(),
               exerciseId: ex.exerciseId,
               variant: ex.variant,
               notes: '',
-              sets: ex.sets.map((s: import('./types').WorkoutSet) =>
+              sets: ex.sets.map((s: import('./types').RecentSet) =>
                 blankSet({
                   weight: s.weight ?? '',
                   reps: s.reps ?? '',

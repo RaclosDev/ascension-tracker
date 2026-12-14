@@ -275,7 +275,10 @@ function ownClientRead(world: World, linkId: string, rest: string, params: URLSe
   }
   if (rest === 'workouts/recent') {
     const since = Number(params.get('since') ?? 0);
-    return training.workouts.filter((item) => item.finishedAt >= since);
+    const until = params.get('until');
+    return training.workouts.filter(
+      (item) => item.finishedAt >= since && (until === null || item.startedAt < Number(until)),
+    );
   }
   const workout = /^workouts\/([^/]+)(\/prescription)?$/.exec(rest);
   if (workout && workout[1].startsWith('tour-workout-')) {

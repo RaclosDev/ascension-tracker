@@ -5,7 +5,7 @@ import lombok.*;
 
 @Entity
 @Table(name = "meals", indexes = {
-    @Index(name = "idx_meals_user_email", columnList = "user_email")
+    @Index(name = "uq_meals_user_key", columnList = "user_email, meal_key", unique = true)
 })
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
 public class Meal {

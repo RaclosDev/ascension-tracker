@@ -76,11 +76,13 @@ public class ClientStatusService {
                        cc.coaching_setup IS NOT NULL AS configured,
                        COALESCE((cc.coaching_setup ->> 'reviewed')::boolean, false) AS reviewed,
                        cc.can_view_nutrition AND cc.coaching_setup #>> '{services,nutrition}' = 'true' AS can_view_nutrition,
-                       CASE WHEN cc.can_view_training THEN (
-                           SELECT MAX((to_timestamp(CASE WHEN t > 100000000000 THEN t / 1000 ELSE t END)
-                               AT TIME ZONE cc.review_zone)::date)
-                           FROM (SELECT COALESCE(w.finished_at, w.started_at) AS t FROM workouts w
-                                 WHERE w.user_email = u.email) x) END AS last_workout,
+                       -- Newest workout, stored in ms or, in old rows, in s: one index probe for each unit.
+                       CASE WHEN cc.can_view_training THEN (to_timestamp(GREATEST(
+                           (SELECT MAX(COALESCE(w.finished_at, w.started_at)) / 1000 FROM workouts w
+                            WHERE w.user_email = u.email AND COALESCE(w.finished_at, w.started_at) > 100000000000),
+                           (SELECT MAX(COALESCE(w.finished_at, w.started_at)) FROM workouts w
+                            WHERE w.user_email = u.email AND COALESCE(w.finished_at, w.started_at) <= 100000000000)))
+                           AT TIME ZONE cc.review_zone)::date END AS last_workout,
                        CASE WHEN cc.can_view_nutrition THEN (
                            SELECT MAX(f.log_date) FROM food_logs f WHERE f.user_email = u.email) END AS last_food,
                        CASE WHEN cc.can_view_body THEN (

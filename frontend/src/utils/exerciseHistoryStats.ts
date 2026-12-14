@@ -1,9 +1,9 @@
-import type { Exercise, CompletedWorkout } from '../lib/workout/types';
+import type { Exercise, RecentWorkout } from '../lib/workout/types';
 import { formatVariant } from '../lib/workout/format';
 
 export function exerciseHistoryStats(
   exercise: Exercise | null,
-  history: CompletedWorkout[],
+  history: RecentWorkout[],
   filterGrip: string,
   filterMachine: string,
 ) {
@@ -24,7 +24,7 @@ export function exerciseHistoryStats(
   }> = [];
 
   for (const session of history) {
-    const exDatas = session.exercises.filter((e: import('@/lib/workout/types').WorkoutExercise) => {
+    const exDatas = session.exercises.filter((e: import('@/lib/workout/types').RecentExercise) => {
       if (e.exerciseId !== exercise.id) return false;
       if (filterGrip !== 'ALL' && e.variant?.grip !== filterGrip) return false;
       if (filterMachine !== 'ALL' && e.variant?.machine !== filterMachine) return false;
@@ -33,7 +33,7 @@ export function exerciseHistoryStats(
 
     for (const exData of exDatas) {
       const validSets = exData.sets.filter(
-        (s: import('@/lib/workout/types').WorkoutSet) => s.completed,
+        (s: import('@/lib/workout/types').RecentSet) => s.completed,
       );
       if (validSets.length === 0) continue;
 

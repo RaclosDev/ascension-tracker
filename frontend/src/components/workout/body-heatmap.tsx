@@ -1,6 +1,6 @@
 import { useMemo, useState, useEffect } from 'react';
 import Model, { IExerciseData, Muscle } from 'react-body-highlighter';
-import type { CompletedWorkout, Exercise } from '../../lib/workout/types';
+import type { Exercise, RecentWorkout } from '../../lib/workout/types';
 import { getExerciseMap } from '../../lib/workout/exercises';
 
 const MUSCLE_MAP: Record<string, Muscle[]> = {
@@ -24,7 +24,7 @@ const MUSCLE_MAP: Record<string, Muscle[]> = {
 };
 
 interface BodyHeatmapProps {
-  history: CompletedWorkout[];
+  history: RecentWorkout[];
   customExercises?: Exercise[];
   hideTitle?: boolean;
 }
@@ -43,7 +43,7 @@ export function BodyHeatmap({
     const recentWorkouts =
       history.length === 1
         ? history
-        : history.filter((w: CompletedWorkout) => now - w.finishedAt <= oneWeekMs);
+        : history.filter((w: RecentWorkout) => now - w.finishedAt <= oneWeekMs);
 
     const data: IExerciseData[] = [];
 

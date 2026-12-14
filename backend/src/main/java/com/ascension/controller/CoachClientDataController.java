@@ -8,6 +8,7 @@ import com.ascension.dto.DashboardDTO;
 import com.ascension.dto.FoodLogDTO;
 import com.ascension.dto.ProgressPhotoDtos.PhotoList;
 import com.ascension.dto.ProgramDtos.TodayDay;
+import com.ascension.dto.RecentWorkoutDTO;
 import com.ascension.dto.UserSettingsDTO;
 import com.ascension.dto.WeekSummaryDTO;
 import com.ascension.dto.WeightEntryDTO;
@@ -111,12 +112,14 @@ public class CoachClientDataController {
         return read(jwt, linkId, Action.VIEW_WORKOUTS, workoutService::getStats);
     }
 
+    /** Workouts started in [since, until), at most a year, with only what the coach's screens read. */
     @GetMapping("/workouts/recent")
-    public ResponseEntity<List<WorkoutDTO>> recentWorkouts(
+    public ResponseEntity<List<RecentWorkoutDTO>> recentWorkouts(
             @PathVariable UUID linkId,
             @RequestParam @Min(value = 0, message = "El parámetro 'since' no puede ser negativo") Long since,
+            @RequestParam(required = false) @Min(value = 0, message = "El parámetro 'until' no puede ser negativo") Long until,
             @AuthenticationPrincipal Jwt jwt) {
-        return read(jwt, linkId, Action.VIEW_WORKOUTS, email -> workoutService.getRecentWorkouts(email, since));
+        return read(jwt, linkId, Action.VIEW_WORKOUTS, email -> workoutService.getRecentWorkouts(email, since, until, true));
     }
 
     /** The client's own exercises, so the coach sees their names in workouts and charts. */

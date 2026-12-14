@@ -1,8 +1,8 @@
 import { estimateOneRepMax, recordedPowerSets, type Lift } from '../powerlifting';
-import type { CompletedWorkout } from '../workout/types';
+import type { RecentWorkout } from '../workout/types';
 
 export function powerProgress(
-  history: CompletedWorkout[],
+  history: RecentWorkout[],
   since: number,
   until: number,
   mappings: import('./powerlifting').PowerExerciseMapping[] = [],

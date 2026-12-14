@@ -31,7 +31,8 @@ public final class AdminDtos {
                              Instant trialEndsAt, Instant currentPeriodEnd) {
     }
 
-    public record CoachPlans(List<PlanInfo> plans, List<AdminCoach> coaches) {
+    /** {@code truncated}: there are more coaches than the list carries (see CoachSubscriptionService). */
+    public record CoachPlans(List<PlanInfo> plans, List<AdminCoach> coaches, boolean truncated) {
     }
 
     /**
