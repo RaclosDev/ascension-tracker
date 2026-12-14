@@ -1,7 +1,13 @@
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Trash2 } from 'lucide-react';
-import { groupByDay, POSE_LABELS, type ProgressPhoto } from '../../lib/progressPhotos';
+import {
+  forgetPhotoUrl,
+  groupByDay,
+  POSE_LABELS,
+  stablePhotoUrl,
+  type ProgressPhoto,
+} from '../../lib/progressPhotos';
 
 const dayLabel = (iso: string) => format(parseISO(iso), "d 'de' MMMM yyyy", { locale: es });
 
@@ -29,7 +35,13 @@ export function PhotoGallery({
                 <li key={photo.id} className="relative min-w-0">
                   <a href={photo.url} target="_blank" rel="noreferrer noopener" className="block">
                     <img
-                      src={photo.url}
+                      src={stablePhotoUrl(photo)}
+                      onError={(e) => {
+                        // The kept address expired before it loaded: the list brings a fresh one.
+                        if (e.currentTarget.src === photo.url) return;
+                        forgetPhotoUrl(photo.id);
+                        e.currentTarget.src = photo.url;
+                      }}
                       alt={label}
                       loading="lazy"
                       decoding="async"

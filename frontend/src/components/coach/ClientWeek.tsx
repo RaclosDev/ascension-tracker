@@ -91,6 +91,10 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
     requested && /^\d{4}-\d{2}-\d{2}$/.test(requested) && !Number.isNaN(Date.parse(requested))
       ? weekDate(new Date(`${requested}T12:00:00`))
       : null;
+  // The review mounts the first time it is opened, and then stays to keep its place: hidden from the
+  // start, it read its own week of calendar, comments and sessions on every visit to the planning.
+  const [reviewOpened, setReviewOpened] = useState(view === 'review');
+  if (view === 'review' && !reviewOpened) setReviewOpened(true);
   const [reviewWeek, setReviewWeek] = useState(() =>
     selected ? shiftWeek(selected, -1) : weekDate(),
   );
@@ -268,9 +272,11 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
         </p>
       ) : (
         <div className="min-w-0">
-          <div hidden={view !== 'review'}>
-            <WeekReview link={link} week={reviewWeek} assignments={assignments.data} />
-          </div>
+          {reviewOpened && (
+            <div hidden={view !== 'review'}>
+              <WeekReview link={link} week={reviewWeek} assignments={assignments.data} />
+            </div>
+          )}
           <div hidden={view !== 'prepare'}>
             <AthleteEffort.Provider value={link.setup?.effortMethod ?? null}>
               <AthleteMaxes.Provider value={maxes}>

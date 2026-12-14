@@ -64,4 +64,16 @@ class FoodExternalServiceTest {
         when(fatSecret.searchFatSecret("rice")).thenThrow(new IllegalStateException("unavailable"));
         assertThrows(ExternalApiException.class, () -> service.searchOpenFoodFacts("rice"));
     }
+
+    @Test
+    void barcodeRunsOnTheFoodPoolWithATotalDeadline() {
+        var thread = new java.util.concurrent.atomic.AtomicReference<String>();
+        when(off.searchBarcode("8410000000000")).thenAnswer(call -> {
+            thread.set(Thread.currentThread().getName());
+            return "{\"product\":{}}";
+        });
+        assertEquals("{\"product\":{}}", service.searchBarcode("8410000000000"));
+        assertTrue(thread.get().startsWith("food-api-"), thread.get());
+        assertTrue(FoodExternalService.BARCODE_DEADLINE_MS <= 8000);
+    }
 }

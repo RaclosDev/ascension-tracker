@@ -102,6 +102,7 @@ public class RateLimitInterceptor implements HandlerInterceptor {
             case "coach" -> properties.getCoachLimit();
             case "photos" -> properties.getPhotoLimit();
             case "public" -> properties.getPublicLimit();
+            case "vitals" -> properties.getVitalsLimit();
             default -> properties.getMaxRequestsPerMinute();
         };
     }
@@ -158,12 +159,16 @@ public class RateLimitInterceptor implements HandlerInterceptor {
         if (path.startsWith("/api/public")) {
             return "public";
         }
+        if (path.equals("/api/vitals")) {
+            return "vitals";
+        }
         return null;
     }
 
     private static String clientId(String group, HttpServletRequest request) {
         // IP-keyed groups: login, refresh, auth
-        if ("auth".equals(group) || "login".equals(group) || "refresh".equals(group) || "public".equals(group)) {
+        if ("auth".equals(group) || "login".equals(group) || "refresh".equals(group) || "public".equals(group)
+                || "vitals".equals(group)) {
             return "ip:" + clientIp(request);
         }
 

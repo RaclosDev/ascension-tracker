@@ -26,6 +26,11 @@ public class IdempotencyFilter extends OncePerRequestFilter {
             "/api/nutrition/logs", "/api/nutrition/ai/assistant-apply", "/api/user/restore",
             "/api/nutrition/meals", "/api/nutrition/recipes", "/api/nutrition/my-foods",
             "/api/nutrition/ai/log", "/api/nutrition/ai/food", "/api/workouts/import");
+    /**
+     * Routes that wait on Gemini. Their claim is committed before the call and the response stored after
+     * it, so no pooled connection is held while the AI answers (see IdempotencyService#executeOutsideTransaction).
+     */
+    static final Set<String> EXTERNAL_PATHS = Set.of("/api/nutrition/ai/log", "/api/nutrition/ai/food");
     private final org.springframework.beans.factory.ObjectProvider<IdempotencyService> service;
     private final org.springframework.beans.factory.ObjectProvider<com.ascension.interceptor.RateLimitInterceptor> rateLimit;
     public IdempotencyFilter(org.springframework.beans.factory.ObjectProvider<IdempotencyService> service,
@@ -64,7 +69,9 @@ public class IdempotencyFilter extends OncePerRequestFilter {
         String hash = requestHash(request.getRequestURI() + "?" + request.getQueryString() + "\n", body);
         var buffered = new ContentCachingResponseWrapper(response);
         try {
-            var result = service.getObject().execute(SecurityUtils.extractEmail(jwt), key, hash, () -> {
+            IdempotencyService idempotency = service.getObject();
+            String email = SecurityUtils.extractEmail(jwt);
+            java.util.function.Supplier<IdempotencyService.Result> operation = () -> {
                 try {
                     chain.doFilter(withBody(request, body), buffered);
                     return new IdempotencyService.Result(buffered.getStatus(), buffered.getContentType(), buffered.getContentAsByteArray());
@@ -73,7 +80,10 @@ public class IdempotencyFilter extends OncePerRequestFilter {
                 } catch (ServletException e) {
                     throw new IllegalStateException(e);
                 }
-            });
+            };
+            var result = EXTERNAL_PATHS.contains(request.getRequestURI())
+                    ? idempotency.executeOutsideTransaction(email, key, hash, operation)
+                    : idempotency.execute(email, key, hash, operation);
             response.setStatus(result.status());
             if (result.contentType() != null) response.setContentType(result.contentType());
             response.setContentLength(result.body().length);

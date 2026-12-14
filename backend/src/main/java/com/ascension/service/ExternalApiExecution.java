@@ -37,24 +37,37 @@ public class ExternalApiExecution {
     }
 
     public <T> T generate(Callable<T> task, long timeoutMs) {
+        return bounded(gemini, "Gemini", task, timeoutMs);
+    }
+
+    /**
+     * A single food lookup (barcode) with a total deadline. It runs on the food pool instead of the
+     * request thread, so a silent provider frees the Tomcat thread when the deadline passes instead of
+     * holding it for connect plus read timeouts (up to 20 s).
+     */
+    public <T> T lookup(String provider, Callable<T> task, long timeoutMs) {
+        return bounded(food, provider, task, timeoutMs);
+    }
+
+    private <T> T bounded(ExecutorService pool, String provider, Callable<T> task, long timeoutMs) {
         Future<T> future;
         try {
-            future = gemini.submit(task);
+            future = pool.submit(task);
         } catch (RejectedExecutionException ex) {
-            throw unavailable("Gemini", ex);
+            throw unavailable(provider, ex);
         }
         try {
             return future.get(timeoutMs, TimeUnit.MILLISECONDS);
         } catch (TimeoutException ex) {
-            throw new ExternalApiException("Gemini", HttpStatus.GATEWAY_TIMEOUT,
-                    "Se ha agotado el plazo de respuesta de Gemini", ex);
+            throw new ExternalApiException(provider, HttpStatus.GATEWAY_TIMEOUT,
+                    "Se ha agotado el plazo de respuesta de " + provider, ex);
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
-            throw unavailable("Gemini", ex);
+            throw unavailable(provider, ex);
         } catch (ExecutionException ex) {
             if (ex.getCause() instanceof RuntimeException runtime) throw runtime;
-            throw new ExternalApiException("Gemini", HttpStatus.BAD_GATEWAY,
-                    "Fallo de comunicación con Gemini", ex.getCause());
+            throw new ExternalApiException(provider, HttpStatus.BAD_GATEWAY,
+                    "Fallo de comunicación con " + provider, ex.getCause());
         } finally {
             if (!future.isDone()) future.cancel(true);
         }

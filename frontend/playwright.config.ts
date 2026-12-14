@@ -2,7 +2,8 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: './tests',
-  testIgnore: ['production-recovery.spec.ts', 'production-offline.spec.ts'],
+  // Estas van contra el build de producción, cada una con su propia configuración.
+  testIgnore: ['production-recovery.spec.ts', 'production-offline.spec.ts', 'mobile-slow.spec.ts'],
   /* Run tests in files in parallel */
   fullyParallel: true,
   /* Fail the build on CI if you accidentally left test.only in the source code. */

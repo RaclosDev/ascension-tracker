@@ -5,6 +5,7 @@ import { useClientTerm } from '../../lib/coach/terms';
 import { ActivateCoach } from './ActivateCoach';
 import { InviteDialog } from './CoachInvitations';
 import { QueryErrorNotice } from '../QueryErrorNotice';
+import { Skeleton } from '../ui/skeleton';
 import '../../styles/coach-workspace.css';
 import '../../styles/coach-primitives.css';
 
@@ -19,16 +20,42 @@ export function CoachWorkspace({
   className?: string;
 }) {
   const profile = useCoachProfile();
-  if (profile.isPending)
-    return (
-      <p role="status" className="state-loading">
-        Cargando tu espacio de entrenador…
-      </p>
-    );
+  // Fading in only makes sense for a page that paints whole at once, not for one still loading.
+  const [ready] = useState(profile.isSuccess);
   if (profile.isError)
     return <QueryErrorNotice retry={() => void profile.refetch()} pending={profile.isFetching} />;
-  if (!profile.data?.coach) return <ActivateCoach />;
-  return <div className={`fade-in coach-page coach-workspace ${className}`}>{children}</div>;
+  if (profile.isSuccess && !profile.data?.coach) return <ActivateCoach />;
+  // The page mounts while the profile loads: its own placeholders have the final shape and its data is
+  // requested at the same time, instead of a generic message first and the page's requests after it.
+  return (
+    <div
+      className={`coach-page coach-workspace ${ready ? 'fade-in' : ''} ${className}`}
+      aria-busy={profile.isPending || undefined}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** A list of people to act on while it loads: the same card and rows, so the real ones land in place. */
+export function WorklistSkeleton({ label, rows = 6 }: { label: string; rows?: number }) {
+  return (
+    <section className="card coach-worklist" role="status" aria-label={label}>
+      <ul className="coach-action-list" aria-hidden="true">
+        {Array.from({ length: rows }, (_, i) => (
+          <li key={i}>
+            <div className="coach-row-skeleton">
+              <span className="coach-client-avatar animate-pulse" />
+              <span className="flex flex-col gap-1.5">
+                <Skeleton className="h-4 w-36" />
+                <Skeleton className="h-3 w-24" />
+              </span>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
 }
 
 export function InviteClientButton() {

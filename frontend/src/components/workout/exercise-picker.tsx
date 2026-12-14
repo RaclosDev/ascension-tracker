@@ -1,5 +1,5 @@
 import { collectExerciseVariants } from '../../utils/exerciseHistoryVariants';
-import { useMemo, useState } from 'react';
+import { useDeferredValue, useMemo, useState } from 'react';
 import { Search, X, Plus, Dumbbell } from 'lucide-react';
 import { ExercisePickerList } from './ExercisePickerList';
 import { EXERCISE_CATALOG, BASE_EXERCISES } from '@/lib/workout/exercises';
@@ -16,6 +16,7 @@ import {
 } from '@/lib/workout/api';
 import { Select } from '@/components/ui/select';
 import '@/styles/workout-sheets.css';
+import { exerciseThumb } from '@/lib/workout/exerciseThumb';
 
 export function ExercisePicker() {
   const { data: catalogExercises } = useExerciseCatalog();
@@ -39,6 +40,8 @@ export function ExercisePicker() {
 
   const [tab, setTab] = useState<'base' | 'all' | 'custom'>('base');
   const [query, setQuery] = useState('');
+  // The box answers each key at once; the list follows in a render React can drop for the next key.
+  const deferredQuery = useDeferredValue(query);
   const [filterMuscle, setFilterMuscle] = useState<MuscleGroup | 'ALL'>('ALL');
   const [filterEquip, setFilterEquip] = useState<Equipment | 'ALL'>('ALL');
 
@@ -155,12 +158,12 @@ export function ExercisePicker() {
         : tab === 'custom'
           ? customExercises
           : [...BASE_EXERCISES, ...catalog];
-    const searching = query.trim().length > 0;
+    const searching = deferredQuery.trim().length > 0;
     const candidates = all
       .filter((ex) => !hiddenEquipments.includes(ex.equipment))
       .filter((ex) => filterMuscle === 'ALL' || ex.muscle === filterMuscle)
       .filter((ex) => filterEquip === 'ALL' || ex.equipment === filterEquip);
-    const filtered = searchExercises(candidates, query, { aliases });
+    const filtered = searchExercises(candidates, deferredQuery, { aliases });
 
     const groups = new Map<string, Exercise[]>();
     for (const ex of filtered) {
@@ -184,7 +187,7 @@ export function ExercisePicker() {
     customExercises,
     filterMuscle,
     filterEquip,
-    query,
+    deferredQuery,
     aliases,
     hiddenEquipments,
     catalogExercises,
@@ -324,7 +327,7 @@ export function ExercisePicker() {
                       >
                         {thumb ? (
                           <img
-                            src={thumb}
+                            src={exerciseThumb(thumb)}
                             alt=""
                             loading="lazy"
                             className="picker-exercise-thumb"

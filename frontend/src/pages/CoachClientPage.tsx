@@ -10,12 +10,16 @@ import {
   useCoachClient,
   type CoachClient,
 } from '../lib/coach/api';
-import { AthleteShell, useAthleteLinks, useAthleteViews } from '../components/coach/AthleteShell';
+import {
+  AthleteShell,
+  AthleteShellSkeleton,
+  useAthleteLinks,
+  useAthleteViews,
+} from '../components/coach/AthleteShell';
 import { ClientManagement } from '../components/coach/ClientManagement';
 import { CheckinsSection } from '../components/coach/CheckinsSection';
 import { SectionSkeleton } from '../components/coach/SectionSkeleton';
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
-import { Skeleton } from '../components/ui/skeleton';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import '../styles/coach-workspace.css';
 import '../styles/coach-primitives.css';
@@ -42,20 +46,7 @@ export default function CoachClientPage() {
       ) : clients.isPending ? (
         // The file's own frame while it loads: rail on the left, section on the right, so
         // nothing jumps sideways when the athlete arrives.
-        <div className="athlete-frame" role="status" aria-label="Cargando ficha…">
-          <aside className="athlete-rail" aria-hidden="true">
-            <Skeleton className="h-6 w-32" />
-            <Skeleton className="h-10" />
-            <Skeleton className="h-40" />
-            <Skeleton className="h-24" />
-          </aside>
-          <div className="athlete-main">
-            <div className="flex flex-col gap-3 pt-2">
-              <Skeleton className="h-10" />
-              <Skeleton className="h-64" />
-            </div>
-          </div>
-        </div>
+        <AthleteShellSkeleton linkId={linkId} />
       ) : (
         <>
           <Link to={back.to} className="coach-back-link">

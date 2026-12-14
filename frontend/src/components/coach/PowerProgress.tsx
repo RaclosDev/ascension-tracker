@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useClientData } from '../../lib/coach/api';
+import { YEAR_DAYS, daysAgo, useClientData } from '../../lib/coach/api';
 import { powerProgress } from '../../lib/coach/powerProgress';
 import type { PowerProfile } from '../../lib/coach/powerlifting';
 import { LIFT_LABELS, type Lift } from '../../lib/powerlifting';
@@ -37,9 +37,10 @@ export function PowerProgress({ linkId, profile }: { linkId: string; profile: Po
   const [weeks, setWeeks] = useState(12);
   const [lift, setLift] = useState<Lift>('squat');
   const [includeVariations, setIncludeVariations] = useState(false);
+  // Rounded to the day so the key is the same all day and shared with the other year-long reads.
   const query = useClientData<RecentWorkout[]>(
     linkId,
-    `workouts/recent?since=${now - 364 * DAY}`,
+    `workouts/recent?since=${daysAgo(YEAR_DAYS, now)}`,
     true,
   );
   const since = now - weeks * 7 * DAY;

@@ -11,7 +11,7 @@ import { completedSets, formatSessionLength, formatKg, sessionVolume } from '@/l
 import type { Template, RecentWorkout } from '@/lib/workout/types';
 import { useWorkoutStore } from '@/lib/workout/store';
 import { useRecentWorkouts, useWorkoutTemplates, useCustomExercises } from '@/lib/workout/api';
-import { Skeleton } from '@/components/ui/skeleton';
+import { WorkoutHomeSkeleton } from '@/components/workout/skeletons/WorkoutPageSkeleton';
 import { PowerliftingCard } from '@/components/workout/PowerliftingCard';
 import { useMyCoaches } from '@/lib/coach/api';
 import { useRetryingImport } from '@/hooks/use-retrying-import';
@@ -134,7 +134,8 @@ function Dashboard() {
       coaches.data.some((coach) => coach.powerliftingEnabled && coach.permissions.training));
   const { data: history = [], isLoading: isLoadingHistory } = useRecentWorkouts(60);
   const { data: templates = [] } = useWorkoutTemplates();
-  const { data: customExercises = [] } = useCustomExercises();
+  const { data: customData } = useCustomExercises();
+  const customExercises = useMemo(() => customData ?? [], [customData]);
 
   const startEmpty = useWorkoutStore((s) => s.startEmpty);
   const startFromTemplate = useWorkoutStore((s) => s.startFromTemplate);
@@ -142,7 +143,7 @@ function Dashboard() {
   const setTab = useWorkoutStore((s) => s.setTab);
   const setDetailId = useWorkoutStore((s) => s.setDetailId);
   const active = useWorkoutStore((s) => s.active);
-  const catalog = getExerciseMap(customExercises);
+  const catalog = useMemo(() => getExerciseMap(customExercises), [customExercises]);
   const exerciseName = (id: string) => catalog.get(id)?.name;
   const week = useWeek(history);
 
@@ -155,21 +156,20 @@ function Dashboard() {
     : undefined;
   const startFromProgramDay = useWorkoutStore((s) => s.startFromProgramDay);
   const [repeatOpen, setRepeatOpen] = useState(false);
+  // The body charts and the calendar redo their sums over a year of sessions: opening a sheet
+  // («Empezar», «Repetir») must not repaint them.
+  const bodyCharts = useMemo(
+    () => (
+      <section className="wk-body" aria-label="Recuperación y músculos trabajados">
+        <MuscleRecovery history={history} customExercises={customExercises} />
+        <BodyHeatmap history={history} customExercises={customExercises} />
+      </section>
+    ),
+    [history, customExercises],
+  );
+  const activity = useMemo(() => <ActivityHeatmap history={history} />, [history]);
 
-  if (isLoadingHistory) {
-    return (
-      <div className="wk" aria-busy="true">
-        <Skeleton className="h-[190px] w-full rounded-xl" />
-        <div className="wk-grid">
-          <div className="wk-main">
-            <Skeleton className="h-[260px] w-full rounded-xl" />
-            <Skeleton className="h-[220px] w-full rounded-xl" />
-          </div>
-          <Skeleton className="h-[320px] w-full rounded-xl" />
-        </div>
-      </div>
-    );
-  }
+  if (isLoadingHistory) return <WorkoutHomeSkeleton />;
 
   return (
     <div className="wk">
@@ -484,10 +484,7 @@ function Dashboard() {
 
       <div className="wk-grid">
         <div className="wk-main">
-          <section className="wk-body" aria-label="Recuperación y músculos trabajados">
-            <MuscleRecovery history={history} customExercises={customExercises} />
-            <BodyHeatmap history={history} customExercises={customExercises} />
-          </section>
+          {bodyCharts}
 
           {showPowerlifting && <PowerliftingCard />}
 
@@ -499,7 +496,7 @@ function Dashboard() {
               </h3>
               <span className="wk-note">Volumen por día, dos meses</span>
             </header>
-            <ActivityHeatmap history={history} />
+            {activity}
           </section>
         </div>
 

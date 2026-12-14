@@ -25,6 +25,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.hamcrest.Matchers.contains;
+import static org.assertj.core.api.Assertions.assertThat;
 
 /** Weekly check-ins: the coach's questions, the client's answers and the coach's reply. */
 @SpringBootTest
@@ -268,6 +269,46 @@ class CoachCheckinIntegrationTest {
         mvc.perform(as(put(CLIENT_PATH, link), client).contentType("application/json").content(CHECKIN))
                 .andExpect(status().isBadRequest());
         mvc.perform(as(get(COACH_PATH, link), coach)).andExpect(jsonPath("$[0].notes").value("Mejor esta semana"));
+    }
+
+    @Test
+    void theReviewListGetsEachClientsPendingCheckinInOneRequestAndOnlyFromItsOwnClients() throws Exception {
+        String coach = coach();
+        String other = coach();
+        String waiting = user();
+        String answered = user();
+        String waitingLink = accept(waiting, invite(coach), WITHOUT_BODY);
+        String answeredLink = accept(answered, invite(coach), WITH_BODY);
+        mvc.perform(as(put(CLIENT_PATH, waitingLink), waiting).contentType("application/json")
+                .content(CHECKIN.replace("\"energy\":4", "\"energy\":2"))).andExpect(status().isOk());
+        var sent = json.readTree(mvc.perform(as(put(CLIENT_PATH, answeredLink), answered)
+                .contentType("application/json").content(CHECKIN)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString());
+        mvc.perform(as(put(COACH_PATH + "/{id}/reply", answeredLink, sent.get("id").asString()), coach)
+                        .contentType("application/json").content(json.writeValueAsString(
+                                Map.of("reply", "Bien", "expectedUpdatedAt", sent.get("updatedAt").asString()))))
+                .andExpect(status().isOk());
+
+        mvc.perform(as(get("/api/coach/checkins/pending"), coach))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].linkId").value(waitingLink))
+                .andExpect(jsonPath("$[0].weekStart").value(monday.toString()))
+                .andExpect(jsonPath("$[0].energy").value(2))
+                .andExpect(jsonPath("$[0].sleep").value(3))
+                .andExpect(jsonPath("$[0].answers[1].answer").value("Nada"))
+                .andExpect(jsonPath("$[0].weightAvg").doesNotExist())
+                .andExpect(jsonPath("$[0].notes").doesNotExist());
+        // Reading it counts as opening that client's check-ins.
+        assertThat(jdbc.queryForObject("""
+                SELECT SUM(l.hits) FROM coach_access_log l JOIN users u ON u.id = l.client_user_id
+                WHERE u.email = ? AND l.action = 'VIEW_CHECKINS'
+                """, Integer.class, waiting)).isEqualTo(1);
+
+        mvc.perform(as(get("/api/coach/checkins/pending"), other))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(as(get("/api/coach/checkins/pending"), waiting)).andExpect(status().isForbidden());
     }
 
     @Test

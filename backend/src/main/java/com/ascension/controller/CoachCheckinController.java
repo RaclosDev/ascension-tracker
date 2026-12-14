@@ -1,6 +1,7 @@
 package com.ascension.controller;
 
 import com.ascension.dto.CheckinDtos.Checkin;
+import com.ascension.dto.CheckinDtos.PendingCheckin;
 import com.ascension.dto.CheckinDtos.ReplyRequest;
 import com.ascension.dto.CheckinDtos.Template;
 import com.ascension.dto.CheckinDtos.TemplateRequest;
@@ -43,6 +44,14 @@ public class CoachCheckinController {
         String email = SecurityUtils.extractEmail(jwt);
         if (email == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         return ResponseEntity.ok(checkinService.saveTemplate(email, request));
+    }
+
+    /** The check-in waiting for a reply of every client, for the review list, in one request. */
+    @GetMapping("/checkins/pending")
+    public ResponseEntity<List<PendingCheckin>> pending(@AuthenticationPrincipal Jwt jwt) {
+        String email = SecurityUtils.extractEmail(jwt);
+        if (email == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        return ResponseEntity.ok(checkinService.pendingForCoach(email));
     }
 
     @GetMapping("/clients/{linkId}/checkins")

@@ -2,9 +2,9 @@
    una cifra y una acción por pantalla. El panel del entrenador no pasa por aquí. */
 
 /* ───────────── Color ───────────── */
-html[data-skin='mac']:not([data-mode='light']) body:not(:has(.coach-workspace)),
+html[data-skin='mac']:not([data-mode='light']) body:not([data-workspace='coach']),
 html[data-skin='mac']:not([data-mode='light'])
-  body:not(:has(.coach-workspace))
+  body:not([data-workspace='coach'])
   *:not(.landing, .landing *) {
   --wall: #0b0b0c !important;
   --bg-main: #0b0b0c !important;
@@ -27,22 +27,22 @@ html[data-skin='mac']:not([data-mode='light'])
   --mac-control: rgba(255, 255, 255, 0.08);
   --mac-raised: #1d1d20;
 }
-html[data-skin='mac'][data-mode='light'] body:not(:has(.coach-workspace)) {
+html[data-skin='mac'][data-mode='light'] body:not([data-workspace='coach']) {
   --mac-raised: rgba(0, 0, 0, 0.05);
 }
-html[data-skin='mac'] body:not(:has(.coach-workspace)) {
+html[data-skin='mac'] body:not([data-workspace='coach']) {
   --mac-figure: 'Anton', 'Arial Narrow', sans-serif;
   --mac-good: #57d98a;
   --mac-warn: #f0b955;
 }
-html[data-skin='mac'][data-mode='light'] body:not(:has(.coach-workspace)) {
+html[data-skin='mac'][data-mode='light'] body:not([data-workspace='coach']) {
   --mac-good: #1f8f4e;
   --mac-warn: #a86a00;
 }
 
 /* ───────────── Letra: cifras y títulos ───────────── */
 html[data-skin='mac']
-  body:not(:has(.coach-workspace))
+  body:not([data-workspace='coach'])
   .main-content
   :is(
     .weigh-in-input,
@@ -62,7 +62,7 @@ html[data-skin='mac']
   letter-spacing: 0.01em;
 }
 html[data-skin='mac']
-  body:not(:has(.coach-workspace))
+  body:not([data-workspace='coach'])
   .main-content
   :is(
     .panel-title,
@@ -80,17 +80,17 @@ html[data-skin='mac']
   letter-spacing: 0.02em !important;
   text-transform: uppercase !important;
 }
-html[data-skin='mac'] body:not(:has(.coach-workspace)) .mobile-top-bar .app-wordmark {
+html[data-skin='mac'] body:not([data-workspace='coach']) .mobile-top-bar .app-wordmark {
   font-family: var(--mac-figure);
   font-size: 22px;
   font-weight: 400;
   letter-spacing: 0.02em !important;
   text-transform: uppercase !important;
 }
-html[data-skin='mac'] body:not(:has(.coach-workspace)) .mobile-top-bar .app-wordmark-dot {
+html[data-skin='mac'] body:not([data-workspace='coach']) .mobile-top-bar .app-wordmark-dot {
   color: var(--mac-primary);
 }
-html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .wk-eyebrow {
+html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .wk-eyebrow {
   color: var(--text-muted);
   font-size: 12px;
   font-weight: 600;
@@ -99,13 +99,13 @@ html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .wk-eyebrow
 }
 
 /* ───────────── Barra inferior: igual, con el color en lo elegido ───────────── */
-html[data-skin='mac'] body:not(:has(.coach-workspace)) .mobile-bottom-item.active,
-html[data-skin='mac'] body:not(:has(.coach-workspace)) .mobile-bottom-item.active svg {
+html[data-skin='mac'] body:not([data-workspace='coach']) .mobile-bottom-item.active,
+html[data-skin='mac'] body:not([data-workspace='coach']) .mobile-bottom-item.active svg {
   color: var(--mac-primary) !important;
 }
 
 /* ───────────── Piezas comunes ───────────── */
-html[data-skin='mac'] body:not(:has(.coach-workspace)) .hv-chip {
+html[data-skin='mac'] body:not([data-workspace='coach']) .hv-chip {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -119,36 +119,36 @@ html[data-skin='mac'] body:not(:has(.coach-workspace)) .hv-chip {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-html[data-skin='mac'] body:not(:has(.coach-workspace)) .hv-chip[data-tone='good'] {
+html[data-skin='mac'] body:not([data-workspace='coach']) .hv-chip[data-tone='good'] {
   background: color-mix(in srgb, var(--mac-good) 14%, transparent);
   color: var(--mac-good);
 }
-html[data-skin='mac'] body:not(:has(.coach-workspace)) .hv-chip[data-tone='warn'] {
+html[data-skin='mac'] body:not([data-workspace='coach']) .hv-chip[data-tone='warn'] {
   background: color-mix(in srgb, var(--mac-warn) 14%, transparent);
   color: var(--mac-warn);
 }
 
 @media (max-width: 1023px) {
   /* Tarjetas */
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content :is(.card, .chart-card),
+  html[data-skin='mac'] body:not([data-workspace='coach']) .main-content :is(.card, .chart-card),
   html[data-skin='mac']
-    body:not(:has(.coach-workspace))
+    body:not([data-workspace='coach'])
     .main-content
     :is(.card, .chart-card)::before {
     border-radius: 20px;
   }
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content-inner {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .main-content-inner {
     padding-inline: 16px;
   }
   /* En el móvil el margen de página es uno solo, 16 px: los 8 de .main-content más estos 8.
      Tarjetas, logo, avatar y barra inferior quedan en la misma línea. */
   @media (max-width: 768px) {
-    html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content-inner {
+    html[data-skin='mac'] body:not([data-workspace='coach']) .main-content-inner {
       padding-inline: 8px;
     }
   }
   /* Botones */
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .btn:not(.btn-sm) {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .btn:not(.btn-sm) {
     gap: 8px;
     min-height: 44px;
     padding: 0 16px;
@@ -156,7 +156,7 @@ html[data-skin='mac'] body:not(:has(.coach-workspace)) .hv-chip[data-tone='warn'
     font-size: 15px;
     font-weight: 600;
   }
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .btn-sm {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .btn-sm {
     min-height: 36px;
     padding: 0 12px;
     border-radius: 10px;
@@ -164,14 +164,14 @@ html[data-skin='mac'] body:not(:has(.coach-workspace)) .hv-chip[data-tone='warn'
     font-weight: 600;
   }
   /* Segmentados */
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .segmented {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .segmented {
     gap: 0;
     padding: 3px;
     border-radius: 12px;
   }
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .segmented-option,
+  html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .segmented-option,
   html[data-skin='mac']
-    body:not(:has(.coach-workspace))
+    body:not([data-workspace='coach'])
     .main-content
     .segmented-option
     + .segmented-option {
@@ -185,7 +185,7 @@ html[data-skin='mac'] body:not(:has(.coach-workspace)) .hv-chip[data-tone='warn'
     font-weight: 600;
   }
   html[data-skin='mac']
-    body:not(:has(.coach-workspace))
+    body:not([data-workspace='coach'])
     .main-content
     .segmented-sm
     .segmented-option {
@@ -195,7 +195,7 @@ html[data-skin='mac'] body:not(:has(.coach-workspace)) .hv-chip[data-tone='warn'
 }
 
 /* ───────────── Tarjeta principal ───────────── */
-html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .wk-count {
+html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .wk-count {
   display: flex;
   align-items: baseline;
   gap: 8px;
@@ -204,7 +204,7 @@ html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .wk-count {
   line-height: 0.95;
   letter-spacing: 0.005em;
 }
-html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .wk-count span {
+html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .wk-count span {
   margin: 0;
   color: var(--text-muted);
   font-size: 24px;
@@ -212,7 +212,7 @@ html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .wk-count s
   line-height: 1;
   letter-spacing: 0.01em;
 }
-html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .wk-count input {
+html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .wk-count input {
   width: 3.2ch;
   min-width: 0;
   padding: 0;
@@ -223,14 +223,14 @@ html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .wk-count i
   color: inherit;
   font: inherit;
 }
-html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .wk-compare {
+html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .wk-compare {
   margin: 8px 0 0;
   color: var(--text-secondary);
   font-size: 13px;
   line-height: 18px;
 }
 html[data-skin='mac']
-  body:not(:has(.coach-workspace))
+  body:not([data-workspace='coach'])
   .main-content
   :is(.wk-compare, .hv-sentence)
   b {
@@ -238,12 +238,12 @@ html[data-skin='mac']
   font-weight: 600;
 }
 /* Días de la semana */
-html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .wk-days {
+html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .wk-days {
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 6px;
   margin-top: 16px;
 }
-html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .wk-days li {
+html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .wk-days li {
   display: grid;
   place-items: center;
   align-content: center;
@@ -257,17 +257,17 @@ html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .wk-days li
   font-size: 12px;
   font-weight: 600;
 }
-html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .wk-days li small {
+html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .wk-days li small {
   font-size: 11px;
   font-weight: 500;
   opacity: 0.85;
 }
-html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .wk-days li[data-done] {
+html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .wk-days li[data-done] {
   background: color-mix(in srgb, var(--mac-primary) 16%, transparent);
   color: var(--mac-primary);
 }
 html[data-skin='mac']
-  body:not(:has(.coach-workspace))
+  body:not([data-workspace='coach'])
   .main-content
   .wk-days
   li[data-today]:not([data-done]) {
@@ -276,7 +276,7 @@ html[data-skin='mac']
   color: var(--text-primary);
 }
 html[data-skin='mac']
-  body:not(:has(.coach-workspace))
+  body:not([data-workspace='coach'])
   .main-content
   .wk-days
   li[data-today][data-done] {
@@ -705,14 +705,14 @@ html[data-skin='mac'] .main-content .wk-recent-figs strong {
 }
 @media (max-width: 1023px) {
   html[data-skin='mac']
-    body:not(:has(.coach-workspace))
+    body:not([data-workspace='coach'])
     .main-content
     .segmented:not(.segmented-sm) {
     display: flex;
     width: 100%;
   }
   html[data-skin='mac']
-    body:not(:has(.coach-workspace))
+    body:not([data-workspace='coach'])
     .main-content
     .segmented:not(.segmented-sm)
     > .segmented-option {
@@ -726,7 +726,7 @@ html[data-skin='mac'] .main-content .wk-recent-figs strong {
 
 /* ───────────── Resto de pantallas: mismos títulos ───────────── */
 html[data-skin='mac']
-  body:not(:has(.coach-workspace))
+  body:not([data-workspace='coach'])
   .main-content
   :is(
     .card > :is(h2, h3),
@@ -741,7 +741,7 @@ html[data-skin='mac']
   letter-spacing: 0.02em !important;
   text-transform: uppercase !important;
 }
-html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content h1:not(.sr-only) {
+html[data-skin='mac'] body:not([data-workspace='coach']) .main-content h1:not(.sr-only) {
   font-family: var(--mac-figure);
   font-weight: 400 !important;
   letter-spacing: 0.02em !important;
@@ -854,7 +854,7 @@ html[data-skin='mac']
 
 /* ───────────── Hojas y diálogos ───────────── */
 html[data-skin='mac']:not([data-mode='light'])
-  body:not(:has(.coach-workspace))
+  body:not([data-workspace='coach'])
   :is(.workout-sheet, .modal-content, [role='dialog'], [role='alertdialog']) {
   --sheet: #19191c !important;
   --bg-card: #19191c !important;
@@ -862,20 +862,20 @@ html[data-skin='mac']:not([data-mode='light'])
   background-color: #19191c;
 }
 @media (max-width: 1023px) {
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) :is(.workout-sheet) {
+  html[data-skin='mac'] body:not([data-workspace='coach']) :is(.workout-sheet) {
     border-radius: 24px 24px 0 0;
     box-shadow:
       0 0 0 1px var(--mac-ring),
       0 -12px 40px rgba(0, 0, 0, 0.5);
   }
   html[data-skin='mac']
-    body:not(:has(.coach-workspace))
+    body:not([data-workspace='coach'])
     :is(.modal-content, [role='dialog']:not(.workout-sheet), [role='alertdialog']) {
     border-radius: 24px;
   }
 }
 html[data-skin='mac']
-  body:not(:has(.coach-workspace))
+  body:not([data-workspace='coach'])
   :is(.workout-sheet, .modal-content, [role='dialog'], [role='alertdialog'])
   :is(
     .bottom-sheet-title,
@@ -893,7 +893,7 @@ html[data-skin='mac']
   text-transform: uppercase !important;
 }
 html[data-skin='mac']
-  body:not(:has(.coach-workspace))
+  body:not([data-workspace='coach'])
   :is(.workout-sheet, .modal-content, [role='dialog'])
   .btn {
   min-height: 44px;
@@ -901,7 +901,7 @@ html[data-skin='mac']
   font-weight: 600;
 }
 html[data-skin='mac']
-  body:not(:has(.coach-workspace))
+  body:not([data-workspace='coach'])
   :is(.workout-sheet, .modal-content, [role='dialog'])
   :is(.ws-figure, .hd-stats dd, .te-input) {
   font-family: var(--mac-figure);
@@ -911,7 +911,7 @@ html[data-skin='mac']
 
 /* ───────────── Remates ───────────── */
 html[data-skin='mac']
-  body:not(:has(.coach-workspace))
+  body:not([data-workspace='coach'])
   .main-content
   .wk-count
   input:is(:focus, :focus-visible) {
@@ -920,7 +920,7 @@ html[data-skin='mac']
 }
 @media (max-width: 1023px) {
   html[data-skin='mac']
-    body:not(:has(.coach-workspace))
+    body:not([data-workspace='coach'])
     .main-content
     :is(.card, .chart-card):not(.calc-card, .wk-hero, .quick-add-card, .meal-group, .hv-today) {
     padding: 16px;
@@ -928,12 +928,12 @@ html[data-skin='mac']
 }
 /* Títulos de sección dentro de fichas y diálogos */
 html[data-skin='mac']
-  body:not(:has(.coach-workspace))
+  body:not([data-workspace='coach'])
   :is(.workout-sheet, .modal-content, [role='dialog'])
   .card
   > :is(h3, h4):first-child,
-html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .today-card h2,
-html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .card header :is(h2, h3) {
+html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .today-card h2,
+html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .card header :is(h2, h3) {
   font-family: var(--mac-figure);
   font-size: 20px;
   font-weight: 400 !important;
@@ -944,7 +944,7 @@ html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .card heade
 
 /* ───────────── Controles sin gris pesado ───────────── */
 /* Qué cifras ver: son interruptores sueltos, no un segmentado con todo encendido. */
-html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .segmented.metric-toggle {
+html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .segmented.metric-toggle {
   display: flex;
   gap: 8px;
   width: 100%;
@@ -954,12 +954,12 @@ html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .segmented.
   box-shadow: none;
 }
 html[data-skin='mac']
-  body:not(:has(.coach-workspace))
+  body:not([data-workspace='coach'])
   .main-content
   .metric-toggle
   > .segmented-option,
 html[data-skin='mac']
-  body:not(:has(.coach-workspace))
+  body:not([data-workspace='coach'])
   .main-content
   .metric-toggle
   > .segmented-option
@@ -974,7 +974,7 @@ html[data-skin='mac']
   font-weight: 600;
 }
 html[data-skin='mac']
-  body:not(:has(.coach-workspace))
+  body:not([data-workspace='coach'])
   .main-content
   .metric-toggle
   > .segmented-option[aria-pressed='true'] {
@@ -983,12 +983,12 @@ html[data-skin='mac']
   color: var(--mac-primary);
 }
 /* Nutrición: el día se elige con un control discreto y deja aire a la cifra. */
-html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .day-nav {
+html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .day-nav {
   grid-template-columns: 44px minmax(0, 1fr) 44px;
   gap: 4px;
   margin: 0 0 16px;
 }
-html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .day-nav-btn {
+html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .day-nav-btn {
   width: 44px;
   height: 44px;
   border: 0;
@@ -996,7 +996,7 @@ html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .day-nav-bt
   background: transparent;
   color: var(--text-secondary);
 }
-html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .ui-date.day-nav-date {
+html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .ui-date.day-nav-date {
   height: 44px !important;
   min-height: 44px !important;
   border: 0;
@@ -1009,12 +1009,12 @@ html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .ui-date.da
   justify-content: center;
 }
 html[data-skin='mac']
-  body:not(:has(.coach-workspace))
+  body:not([data-workspace='coach'])
   .main-content
   :is(.day-nav-btn, .ui-date.day-nav-date):active {
   background: var(--mac-control);
 }
-html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .day-totals-kcal {
+html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .day-totals-kcal {
   margin-top: 0;
   line-height: 1.05;
 }
@@ -1096,7 +1096,7 @@ html[data-skin='mac'] .metric-dot {
   background: var(--tv-c, currentColor);
 }
 html[data-skin='mac']
-  body:not(:has(.coach-workspace))
+  body:not([data-workspace='coach'])
   .main-content
   .metric-toggle
   > .segmented-option[aria-pressed='false']
@@ -1105,7 +1105,7 @@ html[data-skin='mac']
   box-shadow: inset 0 0 0 1.5px var(--text-muted);
 }
 html[data-skin='mac']
-  body:not(:has(.coach-workspace))
+  body:not([data-workspace='coach'])
   .main-content
   .metric-toggle
   > .segmented-option[aria-pressed='true'] {
@@ -1149,7 +1149,7 @@ html[data-skin='mac'] .main-content .tv-also b {
 }
 
 /* El chip de hoy es también la acción: registrar, y marcado cuando ya está. */
-html[data-skin='mac'] body:not(:has(.coach-workspace)) .hv-chip-action {
+html[data-skin='mac'] body:not([data-workspace='coach']) .hv-chip-action {
   position: relative;
   height: 36px;
   padding: 0 12px 0 10px;
@@ -1160,23 +1160,23 @@ html[data-skin='mac'] body:not(:has(.coach-workspace)) .hv-chip-action {
   transition-property: scale, background-color;
   transition-duration: 150ms;
 }
-html[data-skin='mac'] body:not(:has(.coach-workspace)) .hv-chip-action::after {
+html[data-skin='mac'] body:not([data-workspace='coach']) .hv-chip-action::after {
   content: '';
   position: absolute;
   inset: -4px;
 }
-html[data-skin='mac'] body:not(:has(.coach-workspace)) .hv-chip-action:active {
+html[data-skin='mac'] body:not([data-workspace='coach']) .hv-chip-action:active {
   scale: 0.96;
 }
-html[data-skin='mac'] body:not(:has(.coach-workspace)) .hv-chip-action:disabled {
+html[data-skin='mac'] body:not([data-workspace='coach']) .hv-chip-action:disabled {
   opacity: 0.5;
   cursor: default;
 }
-html[data-skin='mac'] body:not(:has(.coach-workspace)) .hv-chip-action svg {
+html[data-skin='mac'] body:not([data-workspace='coach']) .hv-chip-action svg {
   flex: none;
 }
 
-html[data-skin='mac'] body:not(:has(.coach-workspace)) .hv-chip[data-tone='accent'] {
+html[data-skin='mac'] body:not([data-workspace='coach']) .hv-chip[data-tone='accent'] {
   background: color-mix(in srgb, var(--mac-primary) 16%, transparent);
   color: var(--mac-primary);
 }
@@ -1185,13 +1185,13 @@ html[data-skin='mac'] body:not(:has(.coach-workspace)) .hv-chip[data-tone='accen
 @media (max-width: 1023px) {
   /* Campos: el mismo radio que los botones. */
   html[data-skin='mac']
-    body:not(:has(.coach-workspace))
+    body:not([data-workspace='coach'])
     :is(.form-input, .ui-select, textarea.form-input, .rate-trigger) {
     border-radius: 12px;
   }
   /* Botones de la librería de componentes, que no pasan por .btn. */
   html[data-skin='mac']
-    body:not(:has(.coach-workspace))
+    body:not([data-workspace='coach'])
     :is(.main-content, [role='dialog'])
     button.inline-flex.items-center.justify-center:not(.icon-btn) {
     border-radius: 12px;
@@ -1199,7 +1199,7 @@ html[data-skin='mac'] body:not(:has(.coach-workspace)) .hv-chip[data-tone='accen
   }
 
   /* Ajustes: cada grupo es una tarjeta como las demás. */
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .settings-nav-heading {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .settings-nav-heading {
     margin: 0 0 8px 4px;
     color: var(--text-secondary);
     font-size: 12px;
@@ -1207,29 +1207,29 @@ html[data-skin='mac'] body:not(:has(.coach-workspace)) .hv-chip[data-tone='accen
     letter-spacing: 0.06em;
     text-transform: uppercase;
   }
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .settings-nav-list {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .settings-nav-list {
     overflow: hidden;
     border: 0;
     border-radius: 20px;
     background: var(--bg-card);
     box-shadow: 0 0 0 1px var(--mac-ring);
   }
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .settings-nav-item {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .settings-nav-item {
     min-height: 64px;
     padding-inline: 16px;
     border-radius: 0;
   }
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .settings-nav-item.is-active {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .settings-nav-item.is-active {
     background: transparent;
   }
   html[data-skin='mac']
-    body:not(:has(.coach-workspace))
+    body:not([data-workspace='coach'])
     :is(.settings-choice, .kpi-card, .meal-row) {
     border-radius: 14px;
   }
 
   /* Avisos de una línea (huella, actualización, verificar el correo). */
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .passkey-strip {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .passkey-strip {
     padding: 16px;
     border: 0;
     border-radius: 20px;
@@ -1238,10 +1238,10 @@ html[data-skin='mac'] body:not(:has(.coach-workspace)) .hv-chip[data-tone='accen
   }
 
   /* Buscar alimento: herramientas y resultados con las mismas esquinas, sin tinte. */
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .food-search-tool-btn {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .food-search-tool-btn {
     border-radius: 14px;
   }
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .card.food-pick {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .card.food-pick {
     min-height: 52px;
     padding: 10px 14px !important;
     border: 0 !important;
@@ -1251,31 +1251,31 @@ html[data-skin='mac'] body:not(:has(.coach-workspace)) .hv-chip[data-tone='accen
   }
 
   /* Calendario de peso y pasos. */
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .activity-calendar-day {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .activity-calendar-day {
     border-radius: 10px;
   }
 
   /* Entreno: las cuatro pestañas ocupan el ancho y respiran. */
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .workout-tabs-row .segmented {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .workout-tabs-row .segmented {
     display: grid;
     flex: 1;
     grid-auto-columns: minmax(0, 1fr);
     grid-auto-flow: column;
     min-width: 0;
   }
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .workout-tabs-row .segmented-option {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .workout-tabs-row .segmented-option {
     min-width: 0;
     padding-inline: 4px;
   }
   /* Historial: la figura no pisa las cifras. */
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .wk-session-map {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .wk-session-map {
     width: 76px;
     padding-right: 12px;
   }
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .wk-session-main {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .wk-session-main {
     padding-right: 8px;
   }
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) #power-title {
+  html[data-skin='mac'] body:not([data-workspace='coach']) #power-title {
     font-family: var(--mac-figure);
     font-size: 20px;
     font-weight: 400;
@@ -1284,7 +1284,7 @@ html[data-skin='mac'] body:not(:has(.coach-workspace)) .hv-chip[data-tone='accen
 }
 @media (max-width: 1023px) {
   html[data-skin='mac']
-    body:not(:has(.coach-workspace))
+    body:not([data-workspace='coach'])
     .main-content
     .settings-nav
     .settings-nav-heading {
@@ -1293,14 +1293,14 @@ html[data-skin='mac'] body:not(:has(.coach-workspace)) .hv-chip[data-tone='accen
     letter-spacing: 0.06em !important;
   }
   html[data-skin='mac']
-    body:not(:has(.coach-workspace))
+    body:not([data-workspace='coach'])
     .settings-page.is-index
     .settings-nav-item.is-active {
     background: transparent !important;
     box-shadow: none !important;
   }
   html[data-skin='mac']
-    body:not(:has(.coach-workspace))
+    body:not([data-workspace='coach'])
     .main-content
     .workout-tabs-row
     .segmented {
@@ -1309,43 +1309,43 @@ html[data-skin='mac'] body:not(:has(.coach-workspace)) .hv-chip[data-tone='accen
     width: auto !important;
   }
   html[data-skin='mac']
-    body:not(:has(.coach-workspace))
+    body:not([data-workspace='coach'])
     .main-content
     .workout-tabs-row
     .segmented-option {
     padding-inline: 4px !important;
   }
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .wk-session-map {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .wk-session-map {
     width: 60px;
     padding-right: 0;
   }
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .wk-session .workout-session-stats {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .wk-session .workout-session-stats {
     gap: 12px;
   }
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .wk-session .workout-session-stats dd {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .wk-session .workout-session-stats dd {
     font-size: 15px;
   }
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) #power-title {
+  html[data-skin='mac'] body:not([data-workspace='coach']) #power-title {
     font-size: 20px !important;
     font-weight: 400 !important;
   }
 }
 @media (max-width: 1023px) {
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .workout-tab-action:empty {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .workout-tab-action:empty {
     display: none;
   }
   html[data-skin='mac']
-    body:not(:has(.coach-workspace))
+    body:not([data-workspace='coach'])
     .main-content
     .workout-tabs-row
     .segmented {
     grid-auto-columns: minmax(0, 1fr) !important;
   }
   /* La tarjeta ya trae su margen interior: el botón no lo repite. */
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .wk-session .wk-session-main {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .wk-session .wk-session-main {
     padding: 0 8px 12px 0;
   }
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .wk-session .wk-session-actions {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .wk-session .wk-session-actions {
     padding-inline: 0;
   }
 }
@@ -1375,11 +1375,11 @@ html[data-skin='mac'] body:not(:has(.coach-workspace)) .hv-chip[data-tone='accen
   html[data-skin='mac'] .tv-focus .tv-trend .tv-trend-label {
     font-size: 7px;
   }
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .segmented.metric-toggle {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .segmented.metric-toggle {
     justify-content: flex-start;
   }
   html[data-skin='mac']
-    body:not(:has(.coach-workspace))
+    body:not([data-workspace='coach'])
     .main-content
     .metric-toggle
     > .segmented-option {
@@ -1390,7 +1390,7 @@ html[data-skin='mac'] body:not(:has(.coach-workspace)) .hv-chip[data-tone='accen
 }
 @media (min-width: 1024px) {
   html[data-skin='mac']
-    body:not(:has(.coach-workspace))
+    body:not([data-workspace='coach'])
     .main-content
     .metric-toggle
     > .segmented-option
@@ -1400,7 +1400,7 @@ html[data-skin='mac'] body:not(:has(.coach-workspace)) .hv-chip[data-tone='accen
     min-height: 32px;
   }
   html[data-skin='mac']
-    body:not(:has(.coach-workspace))
+    body:not([data-workspace='coach'])
     .main-content
     .metric-toggle
     > .segmented-option:first-child {
@@ -1435,7 +1435,7 @@ html[data-skin='mac'] .main-content .tv-focus .tv-head-side .tv-also {
   align-items: flex-end;
   gap: 4px;
 }
-html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .tv-focus .wk-count {
+html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .tv-focus .wk-count {
   font-size: 60px;
   line-height: 0.95;
 }
@@ -1656,7 +1656,7 @@ html[data-skin='mac'] .main-content .exercise-card-variant-done {
 }
 
 /* ───────────── Desplegables: un chevron a la derecha del texto en vez del triángulo del sistema ───────────── */
-html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content details > summary {
+html[data-skin='mac'] body:not([data-workspace='coach']) .main-content details > summary {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -1664,13 +1664,13 @@ html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content details > s
   cursor: pointer;
 }
 html[data-skin='mac']
-  body:not(:has(.coach-workspace))
+  body:not([data-workspace='coach'])
   .main-content
   details
   > summary::-webkit-details-marker {
   display: none;
 }
-html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content details > summary::after {
+html[data-skin='mac'] body:not([data-workspace='coach']) .main-content details > summary::after {
   content: '';
   flex: none;
   width: 16px;
@@ -1684,14 +1684,14 @@ html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content details > s
   transition: rotate 200ms ease-out;
 }
 html[data-skin='mac']
-  body:not(:has(.coach-workspace))
+  body:not([data-workspace='coach'])
   .main-content
   details[open]
   > summary::after {
   rotate: 180deg;
 }
 html[data-skin='mac']
-  body:not(:has(.coach-workspace))
+  body:not([data-workspace='coach'])
   .main-content
   .wk-activity
   > summary
@@ -1734,11 +1734,11 @@ html[data-skin='mac'] .main-content .today-program-more {
   html[data-skin='mac'] .main-content .wk-hero:not(.hv-today, .hv-stack) .wk-hero-week {
     padding: 16px 16px 12px;
   }
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .wk > .wk-hero .wk-count {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .wk > .wk-hero .wk-count {
     font-size: 56px;
   }
   html[data-skin='mac']
-    body:not(:has(.coach-workspace))
+    body:not([data-workspace='coach'])
     .main-content
     .wk
     > .wk-hero
@@ -1746,13 +1746,13 @@ html[data-skin='mac'] .main-content .today-program-more {
     span {
     font-size: 20px;
   }
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .wk > .wk-hero .wk-compare {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .wk > .wk-hero .wk-compare {
     margin-top: 4px;
   }
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .wk > .wk-hero .wk-days {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .wk > .wk-hero .wk-days {
     margin-top: 12px;
   }
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .wk > .wk-hero .wk-days li {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .wk > .wk-hero .wk-days li {
     height: 36px;
   }
   html[data-skin='mac'] .main-content .wk-stats > div {
@@ -1897,7 +1897,7 @@ html[data-skin='mac'] .main-content .today-program-list > li {
     font-size: 14px;
   }
   html[data-skin='mac']
-    body:not(:has(.coach-workspace))
+    body:not([data-workspace='coach'])
     .main-content
     .wk
     > .wk-hero
@@ -2067,21 +2067,21 @@ html[data-skin='mac'] .main-content .settings-title-row {
   margin-top: 1.25rem;
 }
 @media (max-width: 600px) {
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .workout-tab-action {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .workout-tab-action {
     display: none !important;
   }
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .wk-inline-action {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .wk-inline-action {
     display: flex;
   }
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .ex-search {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .ex-search {
     display: flex;
     gap: 8px;
   }
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .ex-search .form-input {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .ex-search .form-input {
     flex: 1;
     min-width: 0;
   }
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .ex-search-add {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .ex-search-add {
     flex: none;
     align-items: center;
     justify-content: center;
@@ -2089,7 +2089,7 @@ html[data-skin='mac'] .main-content .settings-title-row {
     height: 44px;
     padding: 0;
   }
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .wk-tpl-new {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .wk-tpl-new {
     display: flex;
     flex: 1;
     align-items: center;
@@ -2103,26 +2103,26 @@ html[data-skin='mac'] .main-content .settings-title-row {
   }
 }
 @media (max-width: 600px) {
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .ex-search-add svg {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .ex-search-add svg {
     width: 20px;
     height: 20px;
     flex-shrink: 0;
   }
 }
 /* Plantilla: el título arranca en la misma línea que «Empezar»; la tarjeta ya trae su margen. */
-html[data-skin='mac'] body:not(:has(.coach-workspace)) .wk-tpl-body {
+html[data-skin='mac'] body:not([data-workspace='coach']) .wk-tpl-body {
   padding: 0 0 16px;
 }
 
 /* Recuperación y Músculos van a media tarjeta en el móvil: el título en grande no deja sitio a la
    etiqueta de la ventana (72 h, 7 días), que baja debajo en las dos para que sigan alineadas. */
 @media (max-width: 600px) {
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .wk-mini-head {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .wk-mini-head {
     flex-direction: column;
     align-items: flex-start;
     gap: 6px;
   }
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .wk-mini-head > button {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .wk-mini-head > button {
     margin-block: 0;
     min-height: 0;
   }
@@ -2138,13 +2138,13 @@ html[data-skin='mac'] .hv-focus .goal-track-now {
 
 /* Peso de hoy: la semana como una tabla mínima. La cifra manda y la letra la acompaña; sin
    relleno de botón, porque los días no se pulsan. Solo hoy lleva marca. */
-html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .wk-days-figures {
+html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .wk-days-figures {
   gap: 0;
   margin-top: 14px;
   padding-top: 12px;
   border-top: 1px solid var(--border-subtle);
 }
-html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .wk-days-figures li {
+html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .wk-days-figures li {
   gap: 4px;
   border-radius: 0;
   font-size: 11px;
@@ -2152,7 +2152,7 @@ html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .wk-days-fi
   letter-spacing: 0.04em;
 }
 @media (max-width: 374px) {
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .wk-days-figures li small {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .wk-days-figures li small {
     font-size: 13px;
   }
 }
@@ -2160,7 +2160,7 @@ html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .wk-days-fi
 /* Peso de hoy: todas las casillas con su altura real. La tarjeta principal fijaba 36 px a cada
    día; el contenido (letra y cifra) no cabía, se salía hacia arriba en los días normales y solo
    hoy, que escapaba a esa regla, quedaba en su sitio: de ahí el desnivel. */
-html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .wk-days-figures > li {
+html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .wk-days-figures > li {
   height: auto !important;
   padding: 4px 0 8px !important;
   background: transparent !important;
@@ -2168,7 +2168,7 @@ html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .wk-days-fi
 }
 /* Hoy se marca sin caja: letra y cifra en el color de acento y una raya corta debajo. */
 html[data-skin='mac']
-  body:not(:has(.coach-workspace))
+  body:not([data-workspace='coach'])
   .main-content
   .wk-days-figures
   > li[data-today] {
@@ -2176,7 +2176,7 @@ html[data-skin='mac']
   color: var(--mac-primary);
 }
 html[data-skin='mac']
-  body:not(:has(.coach-workspace))
+  body:not([data-workspace='coach'])
   .main-content
   .wk-days-figures
   > li[data-today]
@@ -2184,7 +2184,7 @@ html[data-skin='mac']
   color: var(--mac-primary);
 }
 html[data-skin='mac']
-  body:not(:has(.coach-workspace))
+  body:not([data-workspace='coach'])
   .main-content
   .wk-days-figures
   > li[data-today]::after {
@@ -2200,17 +2200,17 @@ html[data-skin='mac']
 }
 /* La tarjeta principal colorea de acento los días pesados y encoge la cifra; en la tabla la cifra
    va en blanco a 14 px y solo hoy lleva acento. */
-html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .wk-days-figures > li {
+html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .wk-days-figures > li {
   color: var(--text-muted) !important;
 }
-html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .wk-days-figures > li > small {
+html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .wk-days-figures > li > small {
   color: var(--text-muted) !important;
   font-size: 14px !important;
   font-weight: 600 !important;
   opacity: 1 !important;
 }
 html[data-skin='mac']
-  body:not(:has(.coach-workspace))
+  body:not([data-workspace='coach'])
   .main-content
   .wk-days-figures
   > li[data-done]
@@ -2218,12 +2218,12 @@ html[data-skin='mac']
   color: var(--text-primary) !important;
 }
 html[data-skin='mac']
-  body:not(:has(.coach-workspace))
+  body:not([data-workspace='coach'])
   .main-content
   .wk-days-figures
   > li[data-today],
 html[data-skin='mac']
-  body:not(:has(.coach-workspace))
+  body:not([data-workspace='coach'])
   .main-content
   .wk-days-figures
   > li[data-today]
@@ -2232,7 +2232,7 @@ html[data-skin='mac']
 }
 @media (max-width: 374px) {
   html[data-skin='mac']
-    body:not(:has(.coach-workspace))
+    body:not([data-workspace='coach'])
     .main-content
     .wk-days-figures
     > li
@@ -2246,7 +2246,7 @@ html[data-skin='mac']
    peso ocupaba todo el ancho con los días desperdigados y las dos cifras dejaban un hueco al lado
    de «Hoy». */
 @media (min-width: 1024px) {
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .hv-focus {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .hv-focus {
     grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr);
     grid-template-areas:
       'today goal'
@@ -2255,25 +2255,25 @@ html[data-skin='mac']
       'chart chart';
     align-items: stretch;
   }
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .hv-focus > .hv-today {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .hv-focus > .hv-today {
     grid-area: today;
   }
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .hv-focus > .hv-goal {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .hv-focus > .hv-goal {
     grid-area: goal;
   }
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .hv-focus > .hv-tiles {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .hv-focus > .hv-tiles {
     grid-area: tiles;
   }
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .hv-focus > .wk-recent {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .hv-focus > .wk-recent {
     grid-area: rows;
   }
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .hv-focus > .hv-chart {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .hv-focus > .hv-chart {
     grid-area: chart;
   }
 }
 @media (min-width: 1024px) {
   html[data-skin='mac']
-    body:not(:has(.coach-workspace))
+    body:not([data-workspace='coach'])
     .main-content
     .hv-focus
     > .wk-recent
@@ -2284,7 +2284,7 @@ html[data-skin='mac']
     column-gap: 24px;
   }
   html[data-skin='mac']
-    body:not(:has(.coach-workspace))
+    body:not([data-workspace='coach'])
     .main-content
     .hv-focus
     > .wk-recent
@@ -2300,7 +2300,7 @@ html[data-skin='mac']
 /* ───────────── Escritorio: misma cabecera que el entrenador y ancho de lectura ───────────── */
 @media (min-width: 1024px) {
   /* En el móvil el título va grande y en mayúsculas; en la barra del PC, como en el resto de la app. */
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content h1.page-title-desktop {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .main-content h1.page-title-desktop {
     font-family: var(--font-main);
     font-size: var(--mac-t15);
     font-weight: 600 !important;
@@ -2308,10 +2308,10 @@ html[data-skin='mac']
     text-transform: none !important;
   }
   /* Ajustes lleva la misma barra de título que las demás pantallas, alineada a la izquierda. */
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .settings-page {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .settings-page {
     margin-inline: 0;
   }
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .settings-title-row {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .settings-title-row {
     height: 52px;
     margin: 0 0 16px;
     border-image: linear-gradient(
@@ -2322,7 +2322,7 @@ html[data-skin='mac']
       fill 0 / 0 / 0 100vmax;
   }
   html[data-skin='mac']
-    body:not(:has(.coach-workspace))
+    body:not([data-workspace='coach'])
     .main-content
     .settings-title-row
     .settings-title {
@@ -2340,7 +2340,7 @@ html[data-skin='mac']
     align-items: start;
   }
   /* En ventanas muy anchas las tarjetas no se estiran hasta quedarse vacías. */
-  html[data-skin='mac'] body:not(:has(.coach-workspace)) .main-content .main-content-inner {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .main-content-inner {
     max-width: 1240px !important;
     margin-inline: auto;
   }

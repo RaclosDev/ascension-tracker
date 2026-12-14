@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import api from '../../api/client';
 import type { PlannedFood } from '../../lib/coach/nutritionPlan';
 import { basicFoods } from '../../lib/coach/basicFoods';
@@ -73,12 +73,21 @@ export function PlanFoodSearch({
     null,
   );
   const basics = basicFoods(query);
+  // Only the last search may answer: a second Enter cancels the first, and so does closing the search.
+  const pending = useRef<AbortController | null>(null);
+  useEffect(() => () => pending.current?.abort(), []);
   const search = async () => {
     const q = query.trim();
     if (!q) return;
+    pending.current?.abort();
+    const controller = new AbortController();
+    pending.current = controller;
     setState('loading');
     try {
-      const { data } = await api.get<Product>(`/food-external/search?q=${encodeURIComponent(q)}`);
+      const { data } = await api.get<Product>(`/food-external/search?q=${encodeURIComponent(q)}`, {
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted) return;
       const products = (data.products ?? (data.product ? [data.product] : [])) as Product[];
       const seen = new Set(basics.map((food) => food.name.toLowerCase()));
       setBrands(
@@ -93,7 +102,10 @@ export function PlanFoodSearch({
       );
       setState('idle');
     } catch {
+      if (controller.signal.aborted) return;
       setState('error');
+    } finally {
+      if (pending.current === controller) pending.current = null;
     }
   };
 

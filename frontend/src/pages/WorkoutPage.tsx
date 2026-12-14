@@ -7,7 +7,10 @@ import { Loader2 } from 'lucide-react';
 import ErrorBoundary from '../components/ErrorBoundary';
 import { useExerciseCatalog } from '../lib/workout/exercises';
 import { TabActionSlot } from '../components/workout/tab-action';
-import { WorkoutPageSkeleton } from '../components/workout/skeletons/WorkoutPageSkeleton';
+import {
+  WorkoutHomeSkeleton,
+  WorkoutPageSkeleton,
+} from '../components/workout/skeletons/WorkoutPageSkeleton';
 import '../styles/athlete-workout.css';
 
 const Dashboard = lazyWithRetry(() => import('../components/workout/dashboard'));
@@ -119,9 +122,13 @@ export default function WorkoutPage() {
           <TabActionSlot.Provider value={tab === 'train' ? undefined : actionSlot}>
             <Suspense
               fallback={
-                <div style={{ display: 'flex', justifyContent: 'center', padding: '2rem' }}>
-                  <Loader2 className="w-8 h-8 animate-spin text-gray-500" />
-                </div>
+                tab === 'home' ? (
+                  <WorkoutHomeSkeleton />
+                ) : (
+                  <div style={{ display: 'flex', justifyContent: 'center', padding: '2rem' }}>
+                    <Loader2 className="w-8 h-8 animate-spin text-gray-500" />
+                  </div>
+                )
               }
             >
               {tab === 'train' ? (

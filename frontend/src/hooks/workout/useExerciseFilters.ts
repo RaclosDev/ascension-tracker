@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useDeferredValue, useState, useMemo } from 'react';
 import { type Exercise, type MuscleGroup, type Equipment } from '@/lib/workout/types';
 import { searchExercises } from '@/lib/workout/exerciseSearch';
 import { BASE_EXERCISES, EXERCISE_CATALOG } from '@/lib/workout/exercises';
@@ -37,6 +37,8 @@ export function useExerciseFilters({
   const [filter, setFilter] = useState<ExerciseTabFilter>('basicos');
   const [filterMuscle, setFilterMuscle] = useState<MuscleGroup | 'ALL'>('ALL');
   const [filterEquip, setFilterEquip] = useState<Equipment | 'ALL'>('ALL');
+  // The box shows each key at once; the list follows in a render React can drop for the next key.
+  const deferredQuery = useDeferredValue(query);
 
   // Memorización de uso y última fecha
   const { lastUsedMap, usageCountMap } = useMemo(() => {
@@ -70,11 +72,19 @@ export function useExerciseFilters({
       .filter((ex) => !hiddenEquipments.includes(ex.equipment))
       .filter((ex) => filterMuscle === 'ALL' || ex.muscle === filterMuscle)
       .filter((ex) => filterEquip === 'ALL' || ex.equipment === filterEquip);
-    return searchExercises(candidates, query, {
+    return searchExercises(candidates, deferredQuery, {
       aliases,
       tieBreak: (a, b) => (lastUsedMap.get(b.id) || 0) - (lastUsedMap.get(a.id) || 0),
     });
-  }, [sourceList, hiddenEquipments, query, aliases, filterMuscle, filterEquip, lastUsedMap]);
+  }, [
+    sourceList,
+    hiddenEquipments,
+    deferredQuery,
+    aliases,
+    filterMuscle,
+    filterEquip,
+    lastUsedMap,
+  ]);
 
   return {
     query,

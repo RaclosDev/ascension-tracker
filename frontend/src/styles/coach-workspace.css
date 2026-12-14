@@ -622,6 +622,15 @@
 .coach-worklist .coach-action-list li > a {
   flex: 1;
 }
+/* The rows while the list loads: the height and spacing of a real one. */
+.coach-worklist .coach-row-skeleton {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.85rem;
+  min-height: 64px;
+  padding-block: 0.75rem;
+}
 /* Wide screens: who on the left, how the week went in the middle, «Revisar» on the right. */
 @media (min-width: 1024px) {
   .coach-worklist

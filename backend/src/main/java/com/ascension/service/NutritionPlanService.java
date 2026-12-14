@@ -27,6 +27,9 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -233,6 +236,41 @@ public class NutritionPlanService {
                   AND (p.ended_at IS NOT NULL OR cc.can_edit_nutrition)
                 ORDER BY p.created_at DESC LIMIT 1
                 """.formatted(COLUMNS), PLAN, Emails.normalize(email), date, date).stream().findFirst().map(this::withMeals);
+    }
+
+    /**
+     * {@link #inForceOn(String, LocalDate)} for several users and every day of {@code from..to}, in one query.
+     * Plans come without their meals. Keys are the emails as stored; days without a plan are left out.
+     */
+    @Transactional(readOnly = true)
+    public Map<String, Map<LocalDate, NutritionPlan>> inForceOnDays(Collection<String> emails, LocalDate from, LocalDate to) {
+        Map<String, Map<LocalDate, NutritionPlan>> result = new HashMap<>();
+        if (emails.isEmpty() || from.isAfter(to)) return result;
+        List<String> normalized = emails.stream().map(Emails::normalize).distinct().toList();
+        String marks = String.join(",", Collections.nCopies(normalized.size(), "?"));
+        List<Object> args = new ArrayList<>(List.of(from, to));
+        args.addAll(normalized);
+        jdbcTemplate.query("""
+                SELECT cu.email AS client_email, d.day, x.*
+                FROM users cu
+                CROSS JOIN (SELECT CAST(g AS date) AS day
+                            FROM generate_series(CAST(? AS date), CAST(? AS date), interval '1 day') g) d
+                JOIN LATERAL (
+                    SELECT %s, co.name, co.email, co.picture FROM nutrition_plans p
+                    JOIN coach_clients cc ON cc.id = p.coach_link_id
+                    JOIN coach_public_profiles co ON co.id = cc.coach_user_id
+                    WHERE p.client_user_id = cu.id AND cc.status = 'ACTIVE' AND cc.can_view_nutrition
+                      AND CAST(p.created_at AS date) <= d.day
+                      AND (p.ended_at IS NULL OR CAST(p.ended_at AS date) >= d.day)
+                      AND (p.ended_at IS NOT NULL OR cc.can_edit_nutrition)
+                    ORDER BY p.created_at DESC LIMIT 1
+                ) x ON true
+                WHERE cu.email IN (%s)
+                """.formatted(COLUMNS, marks), rs -> {
+            result.computeIfAbsent(rs.getString("client_email"), k -> new HashMap<>())
+                    .put(rs.getObject("day", LocalDate.class), PLAN.mapRow(rs, 0));
+        }, args.toArray());
+        return result;
     }
 
     @Transactional(readOnly = true)
