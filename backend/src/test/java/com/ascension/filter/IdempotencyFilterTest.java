@@ -39,8 +39,9 @@ class IdempotencyFilterTest {
         Jwt jwt = Jwt.withTokenValue("t").header("alg", "none").subject("a@test.dev").claim("email", "a@test.dev").build();
         SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt));
         when(serviceProvider.getObject()).thenReturn(service);
-        when(service.execute(any(), any(), any(), any()))
-                .thenReturn(new IdempotencyService.Result(200, "application/json", "{}".getBytes(StandardCharsets.UTF_8)));
+        var ok = new IdempotencyService.Result(200, "application/json", "{}".getBytes(StandardCharsets.UTF_8));
+        when(service.execute(any(), any(), any(), any())).thenReturn(ok);
+        when(service.executeOutsideTransaction(any(), any(), any(), any())).thenReturn(ok);
     }
 
     private MockHttpServletRequest post(String uri) {
@@ -51,11 +52,21 @@ class IdempotencyFilterTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/api/nutrition/ai/log", "/api/nutrition/ai/food", "/api/workouts/import"})
-    void writesThatSpendQuotaOrCreateRowsAreIdempotent(String uri) throws Exception {
+    @ValueSource(strings = {"/api/workouts/import", "/api/nutrition/logs", "/api/nutrition/ai/assistant-apply"})
+    void writesThatCreateRowsAreIdempotentInOneTransaction(String uri) throws Exception {
         authenticate();
         filter.doFilter(post(uri), new MockHttpServletResponse(), new MockFilterChain());
         verify(service).execute(eq("a@test.dev"), eq("intent-1"), any(), any());
+        verify(service, never()).executeOutsideTransaction(any(), any(), any(), any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/nutrition/ai/log", "/api/nutrition/ai/food"})
+    void aiWritesAreIdempotentWithoutHoldingAConnectionDuringTheCall(String uri) throws Exception {
+        authenticate();
+        filter.doFilter(post(uri), new MockHttpServletResponse(), new MockFilterChain());
+        verify(service).executeOutsideTransaction(eq("a@test.dev"), eq("intent-1"), any(), any());
+        verify(service, never()).execute(any(), any(), any(), any());
     }
 
     @Test
@@ -63,5 +74,6 @@ class IdempotencyFilterTest {
         authenticate();
         filter.doFilter(post("/api/nutrition/ai/assistant-chat"), new MockHttpServletResponse(), new MockFilterChain());
         verify(service, never()).execute(any(), any(), any(), any());
+        verify(service, never()).executeOutsideTransaction(any(), any(), any(), any());
     }
 }

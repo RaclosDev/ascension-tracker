@@ -100,8 +100,14 @@ public class FoodExternalService {
         }
     }
 
+    /**
+     * Total deadline for a barcode lookup. Open Food Facts answers a product in about a second; without
+     * it a silent server held the request thread for connect plus read timeouts (5 + 15 s).
+     */
+    static final long BARCODE_DEADLINE_MS = 6000;
+
     @Cacheable(value = "foodSearch", key = "'b:' + #barcode", unless = "#result == null or #result.contains('error')")
     public String searchBarcode(String barcode) {
-        return offClient.searchBarcode(barcode);
+        return execution.lookup("OpenFoodFacts", () -> offClient.searchBarcode(barcode), BARCODE_DEADLINE_MS);
     }
 }

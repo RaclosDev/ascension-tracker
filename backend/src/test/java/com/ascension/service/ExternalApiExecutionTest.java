@@ -78,4 +78,21 @@ class ExternalApiExecutionTest {
             assertTrue(interrupted.await(2, TimeUnit.SECONDS));
         } finally { executor.close(); }
     }
+
+    @Test
+    void barcodeLookupGivesUpAtItsDeadlineAndFreesTheCallingThread() throws Exception {
+        var executor = new ExternalApiExecution();
+        var interrupted = new CountDownLatch(1);
+        try {
+            long started = System.nanoTime();
+            var error = assertThrows(ExternalApiException.class, () -> executor.lookup("OpenFoodFacts", () -> {
+                try { new CountDownLatch(1).await(); }
+                catch (InterruptedException ex) { interrupted.countDown(); throw ex; }
+                return "unexpected";
+            }, 200));
+            assertEquals(HttpStatus.GATEWAY_TIMEOUT, error.getStatus());
+            assertTrue(TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started) < 2000);
+            assertTrue(interrupted.await(2, TimeUnit.SECONDS));
+        } finally { executor.close(); }
+    }
 }

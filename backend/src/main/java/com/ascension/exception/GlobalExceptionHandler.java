@@ -23,7 +23,7 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.Objects;
-import java.util.UUID;
+import com.ascension.filter.RequestTraceFilter;
 
 @ControllerAdvice
 public class GlobalExceptionHandler {
@@ -32,12 +32,12 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(NoResourceFoundException.class)
     public ResponseEntity<ApiErrorResponse> handleNoResourceFound(NoResourceFoundException ex) {
-        return buildErrorResponse("Recurso no encontrado", HttpStatus.NOT_FOUND, UUID.randomUUID().toString());
+        return buildErrorResponse("Recurso no encontrado", HttpStatus.NOT_FOUND, RequestTraceFilter.currentId());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiErrorResponse> handleValidationExceptions(MethodArgumentNotValidException ex) {
-        String traceId = UUID.randomUUID().toString();
+        String traceId = RequestTraceFilter.currentId();
         String errorMessage = ex.getBindingResult().getFieldErrors().stream()
                 .map(error -> error.getDefaultMessage())
                 .findFirst()
@@ -48,7 +48,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(ConstraintViolationException.class)
     public ResponseEntity<ApiErrorResponse> handleConstraintViolationException(ConstraintViolationException ex) {
-        String traceId = UUID.randomUUID().toString();
+        String traceId = RequestTraceFilter.currentId();
         String errorMessage = ex.getConstraintViolations().stream()
                 .map(ConstraintViolation::getMessage)
                 .findFirst()
@@ -59,7 +59,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(HandlerMethodValidationException.class)
     public ResponseEntity<ApiErrorResponse> handleHandlerMethodValidationException(HandlerMethodValidationException ex) {
-        String traceId = UUID.randomUUID().toString();
+        String traceId = RequestTraceFilter.currentId();
         String errorMessage = ex.getParameterValidationResults().stream()
                 .flatMap(r -> r.getResolvableErrors().stream())
                 .map(MessageSourceResolvable::getDefaultMessage)
@@ -72,21 +72,21 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(SecurityException.class)
     public ResponseEntity<ApiErrorResponse> handleSecurityException(SecurityException ex) {
-        String traceId = UUID.randomUUID().toString();
+        String traceId = RequestTraceFilter.currentId();
         log.warn("Security exception: {} [trace_id: {}]", ex.getMessage(), traceId);
         return buildErrorResponse("Acceso denegado", HttpStatus.FORBIDDEN, traceId);
     }
 
     @ExceptionHandler(TokenRefreshException.class)
     public ResponseEntity<ApiErrorResponse> handleTokenRefreshException(TokenRefreshException ex) {
-        String traceId = UUID.randomUUID().toString();
+        String traceId = RequestTraceFilter.currentId();
         log.warn("Refresh token error: {} [trace_id: {}]", ex.getMessage(), traceId);
         return buildErrorResponse("Error de autenticacion", HttpStatus.UNAUTHORIZED, traceId);
     }
 
     @ExceptionHandler(InvalidInputException.class)
     public ResponseEntity<ApiErrorResponse> handleInvalidInputException(InvalidInputException ex) {
-        String traceId = UUID.randomUUID().toString();
+        String traceId = RequestTraceFilter.currentId();
         log.warn("Invalid input: {} [trace_id: {}]", ex.getMessage(), traceId);
         String msg = (ex.getMessage() != null && !ex.getMessage().isBlank()) ? ex.getMessage() : "Entrada invalida";
         return buildErrorResponse(msg, HttpStatus.BAD_REQUEST, traceId);
@@ -94,7 +94,7 @@ public class GlobalExceptionHandler {
     
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ApiErrorResponse> handleIllegalArgumentException(IllegalArgumentException ex) {
-        String traceId = UUID.randomUUID().toString();
+        String traceId = RequestTraceFilter.currentId();
         log.warn("Illegal argument: {} [trace_id: {}]", ex.getMessage(), traceId);
         // Its message may come from a library and name internal details; user-facing ones use InvalidInputException.
         return buildErrorResponse("Entrada no válida.", HttpStatus.BAD_REQUEST, traceId);
@@ -102,7 +102,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ApiErrorResponse> handleHttpMessageNotReadable(HttpMessageNotReadableException ex) {
-        String traceId = UUID.randomUUID().toString();
+        String traceId = RequestTraceFilter.currentId();
         log.warn("Message not readable: {} [trace_id: {}]", ex.getMessage(), traceId);
         Throwable rootCause = ex.getMostSpecificCause();
         if (rootCause != null && rootCause.getMessage() != null && rootCause.getMessage().contains("JSON payload exceeded maximum size limit")) {
@@ -113,49 +113,49 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(DateTimeParseException.class)
     public ResponseEntity<ApiErrorResponse> handleDateTimeParseException(DateTimeParseException ex) {
-        String traceId = UUID.randomUUID().toString();
+        String traceId = RequestTraceFilter.currentId();
         log.warn("Date parse error: {} [trace_id: {}]", ex.getMessage(), traceId);
         return buildErrorResponse("Formato de fecha invalido (esperado YYYY-MM-DD)", HttpStatus.BAD_REQUEST, traceId);
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ApiErrorResponse> handleMethodArgumentTypeMismatch(MethodArgumentTypeMismatchException ex) {
-        String traceId = UUID.randomUUID().toString();
+        String traceId = RequestTraceFilter.currentId();
         log.warn("Type mismatch error for param {}: {} [trace_id: {}]", ex.getName(), ex.getMessage(), traceId);
         return buildErrorResponse("Parametro '" + ex.getName() + "' invalido", HttpStatus.BAD_REQUEST, traceId);
     }
 
     @ExceptionHandler(MissingServletRequestParameterException.class)
     public ResponseEntity<ApiErrorResponse> handleMissingServletRequestParameter(MissingServletRequestParameterException ex) {
-        String traceId = UUID.randomUUID().toString();
+        String traceId = RequestTraceFilter.currentId();
         log.warn("Missing required parameter {}: {} [trace_id: {}]", ex.getParameterName(), ex.getMessage(), traceId);
         return buildErrorResponse("El parametro '" + ex.getParameterName() + "' es obligatorio", HttpStatus.BAD_REQUEST, traceId);
     }
 
     @ExceptionHandler(AiQuotaExceededException.class)
     public ResponseEntity<ApiErrorResponse> handleAiQuotaExceededException(AiQuotaExceededException ex) {
-        String traceId = UUID.randomUUID().toString();
+        String traceId = RequestTraceFilter.currentId();
         log.warn("AI quota / circuit breaker exceeded: {} [trace_id: {}]", ex.getMessage(), traceId);
         return buildErrorResponse(ex.getMessage(), HttpStatus.TOO_MANY_REQUESTS, traceId);
     }
 
     @ExceptionHandler(UserDataQuotaExceededException.class)
     public ResponseEntity<ApiErrorResponse> handleUserDataQuotaExceededException(UserDataQuotaExceededException ex) {
-        String traceId = UUID.randomUUID().toString();
+        String traceId = RequestTraceFilter.currentId();
         log.warn("User data quota exceeded: {} [trace_id: {}]", ex.getMessage(), traceId);
         return buildErrorResponse(ex.getMessage(), HttpStatus.TOO_MANY_REQUESTS, traceId);
     }
 
     @ExceptionHandler(AiProcessingException.class)
     public ResponseEntity<ApiErrorResponse> handleAiProcessingException(AiProcessingException ex) {
-        String traceId = UUID.randomUUID().toString();
+        String traceId = RequestTraceFilter.currentId();
         log.error("AI processing error: {} [trace_id: {}]", ex.getMessage(), traceId, ex);
         return buildErrorResponse("No se pudo procesar la solicitud con el servicio de IA.", HttpStatus.BAD_GATEWAY, traceId);
     }
 
     @ExceptionHandler(ExternalApiException.class)
     public ResponseEntity<ApiErrorResponse> handleExternalApiException(ExternalApiException ex) {
-        String traceId = UUID.randomUUID().toString();
+        String traceId = RequestTraceFilter.currentId();
         log.error("External API error in {}: {} (status: {}) [trace_id: {}]",
                 ex.getServiceName(), ex.getMessage(), ex.getStatus(), traceId, ex);
         String clientMsg;
@@ -173,21 +173,21 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(EntityNotFoundException.class)
     public ResponseEntity<ApiErrorResponse> handleEntityNotFoundException(EntityNotFoundException ex) {
-        String traceId = UUID.randomUUID().toString();
+        String traceId = RequestTraceFilter.currentId();
         log.warn("Entity not found: {} [trace_id: {}]", ex.getMessage(), traceId);
         return buildErrorResponse(ex.getMessage(), HttpStatus.NOT_FOUND, traceId);
     }
 
     @ExceptionHandler(OptimisticLockingFailureException.class)
     public ResponseEntity<ApiErrorResponse> handleOptimisticLockingFailureException(OptimisticLockingFailureException ex) {
-        String traceId = UUID.randomUUID().toString();
+        String traceId = RequestTraceFilter.currentId();
         log.warn("Optimistic locking conflict [trace_id: {}]: {}", traceId, ex.getMessage());
         return buildErrorResponse("Conflicto de concurrencia: el recurso fue modificado por otra solicitud. Intentalo de nuevo.", HttpStatus.CONFLICT, traceId);
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ApiErrorResponse> handleDataIntegrityViolationException(DataIntegrityViolationException ex) {
-        String traceId = UUID.randomUUID().toString();
+        String traceId = RequestTraceFilter.currentId();
         log.warn("Data integrity violation [trace_id: {}]: {}", traceId, ex.getMessage());
         return buildErrorResponse("Error de integridad de datos: el registro ya existe o viola una restriccion del sistema.", HttpStatus.BAD_REQUEST, traceId);
     }
@@ -195,7 +195,7 @@ public class GlobalExceptionHandler {
     /** Errors raised on purpose with a status and a message for the user (sign-in, passkeys). */
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<ApiErrorResponse> handleResponseStatusException(ResponseStatusException ex) {
-        String traceId = UUID.randomUUID().toString();
+        String traceId = RequestTraceFilter.currentId();
         HttpStatus status = HttpStatus.resolve(ex.getStatusCode().value());
         if (status == null) {
             status = HttpStatus.INTERNAL_SERVER_ERROR;
@@ -207,14 +207,14 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiErrorResponse> handleGlobalException(Exception ex) {
-        String traceId = UUID.randomUUID().toString();
+        String traceId = RequestTraceFilter.currentId();
         log.error("Unhandled exception occurred [trace_id: {}]", traceId, ex);
         return buildErrorResponse("Internal server error", HttpStatus.INTERNAL_SERVER_ERROR, traceId);
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<ApiErrorResponse> handleMaxUploadSizeExceededException(MaxUploadSizeExceededException ex) {
-        String traceId = UUID.randomUUID().toString();
+        String traceId = RequestTraceFilter.currentId();
         log.warn("Max upload size exceeded: {} [trace_id: {}]", ex.getMessage(), traceId);
         return buildErrorResponse("El archivo supera el tamaño máximo permitido.", HttpStatus.CONTENT_TOO_LARGE, traceId);
     }
