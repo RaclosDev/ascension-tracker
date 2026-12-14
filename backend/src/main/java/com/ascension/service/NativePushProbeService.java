@@ -2,7 +2,9 @@ package com.ascension.service;
 
 import com.ascension.model.PushSubscription;
 import com.ascension.repository.PushSubscriptionRepository;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -13,6 +15,8 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executor;
+import java.util.concurrent.RejectedExecutionException;
 
 /**
  * Pregunta a la app de Android si tiene los avisos activados.
@@ -25,7 +29,12 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * <p>Las consultas viven en memoria un par de minutos: si se pierden (un reinicio), la web se queda
  * como estaba.
+ *
+ * <p>El mensaje a FCM sale en el ejecutor de avisos, no en el hilo de la petición: la web ya espera la
+ * respuesta preguntando por la consulta, así que no gana nada esperando a FCM (hasta 10 s de conexión
+ * y 15 s de respuesta) con un hilo de Tomcat ocupado.
  */
+@Slf4j
 @Service
 public class NativePushProbeService {
 
@@ -35,17 +44,20 @@ public class NativePushProbeService {
     private final PushSubscriptionRepository subscriptions;
     private final FcmSender fcm;
     private final Clock clock;
+    private final Executor sender;
     private final Map<UUID, Probe> probes = new ConcurrentHashMap<>();
 
     @Autowired
-    public NativePushProbeService(PushSubscriptionRepository subscriptions, FcmSender fcm) {
-        this(subscriptions, fcm, Clock.systemUTC());
+    public NativePushProbeService(PushSubscriptionRepository subscriptions, FcmSender fcm,
+                                  @Qualifier("pushNotificationExecutor") Executor sender) {
+        this(subscriptions, fcm, Clock.systemUTC(), sender);
     }
 
-    NativePushProbeService(PushSubscriptionRepository subscriptions, FcmSender fcm, Clock clock) {
+    NativePushProbeService(PushSubscriptionRepository subscriptions, FcmSender fcm, Clock clock, Executor sender) {
         this.subscriptions = subscriptions;
         this.fcm = fcm;
         this.clock = clock;
+        this.sender = sender;
     }
 
     private static final class Probe {
@@ -74,11 +86,23 @@ public class NativePushProbeService {
         }
         UUID id = UUID.randomUUID();
         probes.put(id, new Probe(userEmail, clock.instant()));
-        FcmSender.Result result = fcm.sendData(device.getEndpoint(), Map.of("estado", id.toString()), 60);
-        if (result == FcmSender.Result.GONE) {
-            subscriptions.deleteByEndpointAndUserEmail(device.getEndpoint(), userEmail);
+        String endpoint = device.getEndpoint();
+        try {
+            sender.execute(() -> send(endpoint, userEmail, id));
+        } catch (RejectedExecutionException busy) {
+            probes.remove(id);
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Inténtalo de nuevo en un momento");
         }
         return id;
+    }
+
+    private void send(String endpoint, String userEmail, UUID id) {
+        FcmSender.Result result = fcm.sendData(endpoint, Map.of("estado", id.toString()), 60);
+        if (result == FcmSender.Result.GONE) {
+            subscriptions.deleteByEndpointAndUserEmail(endpoint, userEmail);
+        } else if (result == FcmSender.Result.FAILED) {
+            log.warn("No se pudo mandar la consulta de estado al móvil");
+        }
     }
 
     /** La respuesta de la app. El identificador aleatorio de la consulta es lo que la autoriza. */

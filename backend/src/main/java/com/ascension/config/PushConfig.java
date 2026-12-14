@@ -48,7 +48,8 @@ public class PushConfig {
             throw new IllegalStateException("Both VAPID keys must be configured to enable push notifications");
         }
         try {
-            return new PushService(vapidPublicKey, vapidPrivateKey, vapidSubject);
+            // One shared HTTP client with explicit timeouts instead of a new one per notification.
+            return new PooledPushService(vapidPublicKey, vapidPrivateKey, vapidSubject);
         } catch (Exception exception) {
             throw new IllegalStateException("Invalid VAPID configuration", exception);
         }

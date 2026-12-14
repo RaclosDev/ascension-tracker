@@ -158,6 +158,13 @@
                 </exclusion>
             </exclusions>
         </dependency>
+        <!-- PooledPushService keeps one Apache async client with explicit timeouts (the library builds a new
+             one per notification); web-push 5.1.2 only ships it at runtime scope. Same version it brings. -->
+        <dependency>
+            <groupId>org.apache.httpcomponents</groupId>
+            <artifactId>httpasyncclient</artifactId>
+            <version>4.1.5</version>
+        </dependency>
         <!-- PushService.send declares JoseException; web-push 5.1.2 only ships jose4j at runtime scope. -->
         <dependency>
             <groupId>org.bitbucket.b_c</groupId>
