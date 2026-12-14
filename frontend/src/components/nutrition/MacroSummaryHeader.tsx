@@ -9,6 +9,8 @@ import { addDaysToDateString, isTodayLocal } from '../../utils/dateHelper';
 interface MacroSummaryHeaderProps {
   date: string;
   onDateChange: (date: string) => void;
+  /** Mientras llega el día elegido: las cifras se atenúan; la fecha sigue a mano. */
+  loadingDay?: boolean;
   consumed: {
     kcal: number;
     protein: number;
@@ -49,6 +51,7 @@ const dayTitle = (iso: string) => {
 export default function MacroSummaryHeader({
   date,
   onDateChange,
+  loadingDay = false,
   consumed,
   macros,
   onAdd,
@@ -67,6 +70,7 @@ export default function MacroSummaryHeader({
     <section
       className="card day-totals"
       aria-label="Total del día"
+      aria-busy={loadingDay || undefined}
       onTouchStart={(e) => {
         touchX.current = e.targetTouches[0].clientX;
       }}

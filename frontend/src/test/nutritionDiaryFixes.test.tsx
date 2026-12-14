@@ -68,9 +68,38 @@ it('does not show the previous day logs while a new date loads', async () => {
   const firstDay = result.current.selectedDate;
   act(() => result.current.setSelectedDate('2020-01-01'));
   expect(result.current.foodLogs.some((l: FoodLog) => l.product.includes(firstDay))).toBe(false);
-  expect(result.current.loading).toBe(true);
-  await waitFor(() => expect(result.current.loading).toBe(false));
+  // The page keeps its frame (no skeleton): only the day is loading.
+  expect(result.current.loading).toBe(false);
+  expect(result.current.dayLoading).toBe(true);
+  expect(result.current.meals).toBeDefined();
+  await waitFor(() => expect(result.current.dayLoading).toBe(false));
   expect(result.current.foodLogs[0].product).toContain('2020-01-01');
+});
+
+it('asks for the settings once, not again with every day', async () => {
+  const { result } = setup();
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  act(() => result.current.setSelectedDate('2020-01-01'));
+  await waitFor(() => expect(result.current.dayLoading).toBe(false));
+  act(() => result.current.setSelectedDate('2020-01-02'));
+  await waitFor(() => expect(result.current.dayLoading).toBe(false));
+  const settingsCalls = mockedApi.get.mock.calls.filter(([url]) => url === '/settings');
+  expect(settingsCalls).toHaveLength(1);
+});
+
+it('blocks a second save of the same edit while the first is on its way', async () => {
+  let finish: (value: unknown) => void = () => {};
+  mockedApi.put.mockImplementation(() => new Promise((resolve) => (finish = resolve)));
+  const { result } = setup();
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  act(() => result.current.handleEditLog(result.current.foodLogs[0]));
+  act(() => result.current.handleEditQuantityChange('150'));
+  act(() => result.current.handleUpdateLog());
+  await waitFor(() => expect(result.current.updatingLog).toBe(true));
+  act(() => result.current.handleUpdateLog());
+  expect(mockedApi.put).toHaveBeenCalledTimes(1);
+  await act(async () => finish({ data: {} }));
+  await waitFor(() => expect(result.current.updatingLog).toBe(false));
 });
 
 it('invalidateDiary refreshes every query that depends on the diary', async () => {
@@ -83,8 +112,9 @@ it('invalidateDiary refreshes every query that depends on the diary', async () =
       'nutritionData',
       'nutrition',
       'dashboard',
-      'weekSummaries',
       'trackingWeeks',
+      'foodLists',
+      'myFoodsData',
     ]),
   );
 });
