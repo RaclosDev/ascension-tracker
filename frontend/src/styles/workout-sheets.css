@@ -232,9 +232,23 @@
   }
 }
 @media (max-width: 640px) {
+  /* Buscador con lista larga: ocupa la pantalla entera, como al buscar en cualquier app.
+     Al 92 % asomaba detrás un trozo de la cabecera (logo, cronómetro y tema) cortado. */
   .workout-sheet.picker-sheet {
-    height: 92dvh;
+    top: 0;
+    height: 100dvh;
+    max-height: none;
+    padding-top: env(safe-area-inset-top);
+    border-radius: 0 !important;
+    border-top: 0;
   }
+  .workout-sheet.picker-sheet .workout-sheet-handle {
+    display: none;
+  }
+}
+/* Las fotos de los ejercicios vienen sobre blanco: en oscuro se atenúan para no deslumbrar. */
+html[data-mode='dark'] .picker-exercise-thumb {
+  filter: brightness(0.82);
 }
 .picker-tabs {
   display: flex;
@@ -244,6 +258,10 @@
   border: 1.5px solid var(--text-primary);
   border-radius: 4px;
   flex-shrink: 0;
+}
+/* Usa el control segmentado de la app; el ancho lo marcan sus márgenes, no el 100 % de la página. */
+.picker-tabs.segmented {
+  width: auto !important;
 }
 .picker-tab {
   flex: 1;
