@@ -11,7 +11,7 @@
    it. Inter is the variable font cut to 400-700, the weights the app uses (800 renders as 700).
    Anton downloads only where a title or a figure uses it. Licences: assets/fonts/LICENSE-*.txt
    Not preloaded: on a slow phone a preload competes with the app's JS and delays the first screen
-   (measured, December 2026); with swap the text shows at once in the fallback font. */
+   (measured, December 2026). Inter swaps (text shows at once); Anton blocks (see below). */
 @font-face {
   font-family: 'Inter';
   font-style: normal;
@@ -26,7 +26,9 @@
   font-family: 'Anton';
   font-style: normal;
   font-weight: 400;
-  font-display: swap;
+  /* Letra de titular y del logo: su reserva no se parece en nada, y con swap se veía el logo
+     cambiar de letra al volver a la app. Va en la caché del service worker: la espera es mínima. */
+  font-display: block;
   src: url('./assets/fonts/anton-latin-400.woff2') format('woff2');
   unicode-range:
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,

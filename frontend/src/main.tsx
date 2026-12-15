@@ -125,12 +125,21 @@ if (
 }
 
 import { registerSW } from 'virtual:pwa-register';
+import { createDeferredReload } from './lib/swReload';
 if (
   !EMBED &&
   'serviceWorker' in navigator &&
   (window.location.protocol === 'https:' || window.location.hostname === 'localhost')
 ) {
-  // autoUpdate already coordinates activation/reload. A second manual reload races
-  // the controller change and can reload under the previous worker.
-  registerSW({ immediate: true });
+  // autoUpdate activates the new worker; the reload waits until the app is in the background
+  // and no workout is running (see lib/swReload). A second manual reload would race it.
+  registerSW({
+    immediate: true,
+    onNeedReload: createDeferredReload({
+      isBusy: () =>
+        import('./lib/workout/store').then(
+          ({ useWorkoutStore }) => useWorkoutStore.getState().active != null,
+        ),
+    }),
+  });
 }

@@ -26,6 +26,7 @@ import { MUSCLE_LABEL, type WorkoutExercise } from '@/lib/workout/types';
 import { SwipeableSetRow } from './swipeable-set-row';
 import { Select } from '@/components/ui/select';
 import { exerciseThumb } from '@/lib/workout/exerciseThumb';
+import { readCollapsed, writeCollapsed } from '@/lib/workout/collapsed';
 
 export interface ExerciseCardProps {
   rowId?: string;
@@ -188,18 +189,27 @@ export const ExerciseCard = React.memo(function ExerciseCard({
     ? '50px minmax(0,1fr) minmax(0,1fr) minmax(0,0.8fr) 44px'
     : '50px minmax(0,1fr) minmax(0,1fr) 44px';
 
-  const [collapsed, setCollapsed] = useState(false);
   const allDone = Boolean(row && row.sets.length > 0 && row.sets.every((s) => s.completed));
   const doneCount = row ? row.sets.filter((s) => s.completed).length : 0;
+  // Folding survives a reload of the app; an exercise already finished starts folded.
+  const startedAt = useWorkoutStore((state) => state.active?.startedAt);
+  const [collapsed, setCollapsedState] = useState(
+    () => (row && readCollapsed(startedAt, row.id)) ?? allDone,
+  );
+  const setCollapsed = (value: boolean) => {
+    setCollapsedState(value);
+    if (row) writeCollapsed(startedAt, row.id, value);
+  };
 
   // Auto-collapse when all sets completed
   const prevAllDone = useRef(allDone);
   useEffect(() => {
     if (allDone && !prevAllDone.current) {
-      setCollapsed(true);
+      setCollapsedState(true);
+      if (row) writeCollapsed(startedAt, row.id, true);
     }
     prevAllDone.current = allDone;
-  }, [allDone]);
+  }, [allDone, row, startedAt]);
 
   if (!row) return null;
   const hasVariant = !!(row.variant && (row.variant.grip || row.variant.machine));
