@@ -235,18 +235,18 @@ export function ExercisePicker() {
       <div className="workout-sheet picker-sheet" role="dialog" aria-label="Añadir ejercicios">
         <div className="workout-sheet-handle" />
         <div className="workout-sheet-header">
-          <span className="workout-sheet-title">Añadir ejercicios</span>
+          <h2 className="workout-sheet-title">Añadir ejercicios</h2>
           <button className="workout-sheet-close" onClick={close} aria-label="Cerrar">
             <X size={22} />
           </button>
         </div>
 
-        <div className="picker-tabs" role="group" aria-label="Catálogo">
+        <div className="picker-tabs segmented" role="group" aria-label="Catálogo">
           {(['base', 'all', 'custom'] as const).map((t) => (
             <button
               key={t}
               type="button"
-              className="picker-tab"
+              className="picker-tab segmented-option"
               aria-pressed={tab === t}
               onClick={() => {
                 setTab(t);
