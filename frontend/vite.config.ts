@@ -110,6 +110,9 @@ export default defineConfig({
     dropViteManifest(),
     VitePWA({
       strategies: 'injectManifest',
+      // The app ships its own public/manifest.json (linked in index.html); without this the plugin
+      // adds a default manifest.webmanifest and a second <link rel="manifest">.
+      manifest: false,
       srcDir: 'src',
       filename: 'sw.ts',
       registerType: 'autoUpdate',
