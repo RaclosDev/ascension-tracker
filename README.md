@@ -8,7 +8,7 @@
 
 Aplicación full-stack con Java y React: desde el registro de una serie en el gimnasio hasta el seguimiento semanal de un atleta.
 
-[![Abrir la app](https://img.shields.io/badge/Abrir_la_app-ascension.raclos.es-f2c94c?style=for-the-badge&logo=googlechrome&logoColor=black)](https://ascension.raclos.es)
+[![Abrir la app](https://img.shields.io/badge/Abrir_la_app-ascension.raclos.es-8bc7d8?style=for-the-badge&logo=googlechrome&logoColor=white&labelColor=101827)](https://ascension.raclos.es)
 
 **Demo sin registro:** [ascension.raclos.es/demo](https://ascension.raclos.es/demo) (atleta) y [/demo/entrenador](https://ascension.raclos.es/demo/entrenador) (panel de entrenador), con datos ficticios.
 
