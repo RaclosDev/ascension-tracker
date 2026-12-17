@@ -31,23 +31,23 @@ Aplicación full-stack con Java y React: desde el registro de una serie en el gi
 
 <table>
   <tr>
-    <td align="center" width="33%"><img src="docs/screenshots/dashboard.png" alt="Inicio con el peso de hoy, la meta y las comidas y el entreno del día" width="240"><br><sub><b>Tu día</b> · peso, meta y comidas</sub></td>
-    <td align="center" width="33%"><img src="docs/screenshots/workout.png" alt="Entreno de empuje en curso con las series completadas y la demostración de cada ejercicio" width="240"><br><sub><b>Entreno en curso</b> · series, descansos y técnica</sub></td>
-    <td align="center" width="33%"><img src="docs/screenshots/nutrition.png" alt="Diario de nutrición con las calorías y los macronutrientes de desayuno y comida" width="240"><br><sub><b>Nutrición</b> · calorías y macros del día</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/dashboard.png" alt="Inicio con el peso de hoy y los de la semana, la meta, lo perdido, la racha y las comidas y el entreno del día" width="240"><br><sub><b>Tu día</b> · peso, meta y racha</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/workout.png" alt="Entreno de empuje en curso con el cronómetro, las series completadas y la miniatura de cada ejercicio" width="240"><br><sub><b>Entreno en curso</b> · series, cargas y descansos</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/nutrition.png" alt="Diario de nutrición con las calorías del día, los macronutrientes, su reparto y las comidas" width="240"><br><sub><b>Nutrición</b> · calorías y macros del día</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/training.png" alt="Resumen de entreno con la semana, la recuperación por músculo y el 1RM estimado de los tres básicos" width="240"><br><sub><b>Entreno</b> · recuperación y 1RM estimado</sub></td>
-    <td align="center"><img src="docs/screenshots/tracking.png" alt="Seguimiento semanal de peso, pasos y calorías" width="240"><br><sub><b>Seguimiento</b> · peso, pasos y calorías por semana</sub></td>
-    <td align="center"><img src="docs/screenshots/coach.png" alt="Inicio del entrenador con las semanas por entregar y el último registro de cada atleta" width="240"><br><sub><b>Entrenador</b> · qué vence esta semana</sub></td>
+    <td align="center"><img src="docs/screenshots/training.png" alt="Resumen de entreno con los entrenos, el volumen y el tiempo de la semana, la recuperación por músculo y el mapa de músculos trabajados" width="240"><br><sub><b>Entreno</b> · semana, recuperación y músculos</sub></td>
+    <td align="center"><img src="docs/screenshots/tracking.png" alt="Seguimiento con el peso medio de la semana, la gráfica de peso, pasos y calorías y los registros de cada día" width="240"><br><sub><b>Seguimiento</b> · peso medio, pasos y calorías</sub></td>
+    <td align="center"><img src="docs/screenshots/coach.png" alt="Inicio del entrenador con la revisión de la semana y las semanas por entregar de cada atleta, con su foto" width="240"><br><sub><b>Entrenador</b> · qué vence esta semana</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/coach-clients.png" alt="Lista de atletas con foto, último registro y seguimientos por responder" width="240"><br><sub><b>Atletas</b> · prioridad y seguimientos</sub></td>
-    <td align="center"><img src="docs/screenshots/coach-review.png" alt="Seguimiento semanal de una atleta con sus valoraciones, respuestas y comentarios día a día" width="240"><br><sub><b>Seguimiento semanal</b> · respuestas y día a día</sub></td>
-    <td align="center"><img src="docs/screenshots/coach-nutrition.png" alt="Pauta de nutrición de una atleta con calorías y macros para días de entreno y de descanso" width="240"><br><sub><b>Pauta de nutrición</b> · entreno y descanso</sub></td>
+    <td align="center"><img src="docs/screenshots/coach-clients.png" alt="Lista de atletas con foto, último registro, estado de la semana siguiente y seguimientos por responder" width="240"><br><sub><b>Atletas</b> · prioridad y seguimientos</sub></td>
+    <td align="center"><img src="docs/screenshots/coach-review.png" alt="Ficha de una atleta con su seguimiento semanal por responder: energía, sueño, cumplimiento, peso medio y respuestas" width="240"><br><sub><b>Seguimiento semanal</b> · valoraciones y respuestas</sub></td>
+    <td align="center"><img src="docs/screenshots/coach-nutrition.png" alt="Pauta de nutrición de una atleta con las calorías, los macros y las comidas pautadas del día de entreno" width="240"><br><sub><b>Pauta de nutrición</b> · kcal, macros y comidas</sub></td>
   </tr>
 </table>
 
-<sub>Interfaz React real con la sesión iniciada, capturada en noviembre de 2026 con datos ficticios, API simulada y fotos de stock de randomuser.me. [Más pantallas y cómo reproducirlas](docs/screenshots/README.md).</sub>
+<sub>Capturas de la [demo pública](https://ascension.raclos.es/demo) en modo oscuro, de diciembre de 2026: la app real con sus datos ficticios y fotos de stock de randomuser.me. [Más pantallas y cómo reproducirlas](docs/screenshots/README.md).</sub>
 
 ## Qué hace
 
