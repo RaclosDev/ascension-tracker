@@ -101,11 +101,11 @@ cerrada antes de pedir el acceso a producción (respuestas preparadas en `store/
 ## Rehacer los gráficos de la ficha
 
 ```powershell
-# Con el frontend en marcha (npm --prefix frontend run dev -- --port 5173):
-$env:CAPTURE_PLAY = '1'; node docs/screenshots/capture.mjs http://localhost:5173 dashboard workout nutrition training tracking coach coach-clients coach-review
+# Con las dependencias de frontend/ instaladas; captura de la demo pública:
+$env:CAPTURE_PLAY = '1'; node docs/screenshots/capture.mjs
 node android/store/make-graphics.mjs
 ```
 
-`capture.mjs` con `CAPTURE_PLAY=1` hace las capturas a 1080 × 1920 con la web en modo app (sin
-precios) en `android/store/screenshots/`; se renombran a `01-inicio.png`… según el orden de
-`ficha.md`. `make-graphics.mjs` genera `icon-512.png` y `feature-graphic.png`.
+`capture.mjs` con `CAPTURE_PLAY=1` hace las capturas a 1080 × 1920 de la demo pública
+(https://ascension.raclos.es/demo) en `android/store/screenshots/`, ya con los nombres
+`01-inicio.png`… en el orden de `ficha.md`. `make-graphics.mjs` genera `icon-512.png` y `feature-graphic.png`.
