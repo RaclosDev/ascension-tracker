@@ -226,8 +226,13 @@ export function ExercisePicker() {
 
   if (!open) return null;
 
+  // En «Personalizados» solo salen los propios: el recién creado tiene que verse el primero.
   const showRecents =
-    recentExercises.length > 0 && !query && filterMuscle === 'ALL' && filterEquip === 'ALL';
+    tab !== 'custom' &&
+    recentExercises.length > 0 &&
+    !query &&
+    filterMuscle === 'ALL' &&
+    filterEquip === 'ALL';
 
   return (
     <>

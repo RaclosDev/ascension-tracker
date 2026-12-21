@@ -2363,11 +2363,12 @@ html[data-skin='mac']
 /* La X de hojas y diálogos: 44 px para el dedo, sin mover el dibujo ni agrandar la cabecera. */
 @media (max-width: 1023px) {
   html[data-skin='mac']
-    :is(.close-btn, .workout-sheet-close, .food-search-fullscreen .food-search-header .icon-btn) {
+    :is(
+      .close-btn,
+      .workout-sheet-close,
+      .food-search-fullscreen .food-search-header .icon-btn
+    ):not(.absolute) {
     position: relative;
-  }
-  html[data-skin='mac'] .close-btn.absolute {
-    position: absolute;
   }
   html[data-skin='mac']
     :is(

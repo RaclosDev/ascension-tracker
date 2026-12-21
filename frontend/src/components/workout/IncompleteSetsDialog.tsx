@@ -48,7 +48,10 @@ export function IncompleteSetsDialog({ workout, onClose, onReturn, onSave }: Pro
         </DialogHeader>
         <div className="min-h-0 overflow-y-auto flex flex-col gap-4">
           {pending.map(({ row, rowIndex, sets }) => (
-            <fieldset key={row.id} className="min-w-0 border rounded-lg p-3">
+            <fieldset
+              key={row.id}
+              className="min-w-0 border border-[var(--border-subtle)] rounded-lg p-3"
+            >
               <legend className="px-1 font-semibold">
                 {exercises.get(row.exerciseId)?.name ?? `Ejercicio ${rowIndex + 1}`}
               </legend>
