@@ -2396,7 +2396,7 @@ html[data-skin='mac'] .coach-action-list strong {
   }
 }
 @media (min-width: 1100px) {
-  html[data-skin='mac'] .fade-in > .dashboard-focus .today-list {
+  html[data-skin='mac'] .home-focus > .dashboard-focus .today-list {
     grid-template-columns: repeat(auto-fit, minmax(264px, 1fr));
   }
 }

@@ -5,8 +5,8 @@
 //
 //   index.html         the athletes' landing. Hosts serve it for "/" before any rewrite.
 //   entrenadores.html  the coaches' landing (/entrenadores).
-//   app.html           the empty app shell: every other address, and the service worker's
-//                      offline fallback.
+//   app.html           the app shell (the start-up logo, no landing): every other address, and
+//                      the service worker's offline fallback.
 import console from 'node:console';
 import process from 'node:process';
 import { URL } from 'node:url';
@@ -98,9 +98,37 @@ function page(c) {
   return html.replace('<div id="root"></div>', `<div id="root">${body}</div>`);
 }
 
-// The empty shell keeps its own file: it is the fallback of every other route (the demo, the
-// access…) and what the service worker opens offline.
-writeFileSync(`${dist}app.html`, template);
+// The shell shows the start-up logo from its first paint, before any JS: the same markup as
+// PageLoader.tsx, so React takes over without a flicker. The logo's font, the body font and the look's
+// own sheets (utils/appStyles.ts) are asked for at once instead of after the JS.
+function shell() {
+  const asset = (source, pick) => {
+    const file = pick(manifest[source] ?? {});
+    if (!file) throw new Error(`the build manifest has no ${source}`);
+    return file;
+  };
+  const fonts = ['anton-latin-400', 'inter-latin-400-700'].map((name) =>
+    asset(`src/assets/fonts/${name}.woff2`, (entry) => entry.file),
+  );
+  const sheets = ['mac', 'mac-athlete'].map((name) =>
+    asset(`src/${name}.css`, (entry) => entry.file),
+  );
+  const head =
+    fonts
+      .map((f) => `  <link rel="preload" as="font" type="font/woff2" crossorigin href="/${f}">\n`)
+      .join('') +
+    sheets.map((f) => `  <link rel="preload" as="style" crossorigin href="/${f}">\n`).join('');
+  const logo =
+    '<div class="page-loader"><span class="app-wordmark">Ascension' +
+    '<span class="app-wordmark-dot">.</span></span></div>';
+  return template
+    .replace('</head>', `${head}</head>`)
+    .replace('<div id="root"></div>', `<div id="root">${logo}</div>`);
+}
+
+// The shell keeps its own file: it is the fallback of every other route (the demo, the access…) and
+// what the service worker opens offline.
+writeFileSync(`${dist}app.html`, shell());
 writeFileSync(`${dist}index.html`, page(copy.athlete));
 writeFileSync(`${dist}entrenadores.html`, page(copy.coach));
 console.log('prerender: / (index.html), /entrenadores y app.html');

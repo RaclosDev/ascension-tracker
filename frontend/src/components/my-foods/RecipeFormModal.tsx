@@ -1,6 +1,8 @@
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useRef, useState, useMemo } from 'react';
 import FoodSearchModal from '../FoodSearchModal';
 import { Plus, Trash2 } from 'lucide-react';
+import { formatNumber } from '../../utils/formatNumber';
+import { readDecimal, showDecimal } from '../../utils/decimalText';
 
 export interface RecipeForm {
   name: string;
@@ -44,6 +46,15 @@ export default function RecipeFormModal({
   handleDeleteRecipe,
 }: RecipeFormModalProps) {
   const [searchOpen, setSearchOpen] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  // El formulario va debajo de las listas: al pulsar «Editar» en una receta hay que traerlo a la vista.
+  useEffect(() => {
+    if (isOpen && editingRecipeId) formRef.current?.scrollIntoView({ block: 'center' });
+  }, [isOpen, editingRecipeId]);
+  const typeAmount = (field: 'protein' | 'carbs' | 'fat' | 'kcal', text: string) => {
+    const value = readDecimal(text);
+    if (value !== null) updateRecipeForm(field, value);
+  };
   const ingredients = useMemo<RecipeIngredient[]>(() => {
     try {
       const parsed: unknown = JSON.parse(recipeForm.description);
@@ -93,228 +104,228 @@ export default function RecipeFormModal({
   };
 
   return (
-    <form
-      onSubmit={handleAddRecipe}
-      style={{
-        marginBottom: '0.75rem',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '0.5rem',
-        padding: '0.6rem',
-        background: 'var(--bg-secondary)',
-        borderRadius: '10px',
-        border: '1px solid var(--border-subtle)',
-      }}
-    >
-      <div
+    <>
+      <form
+        ref={formRef}
+        onSubmit={handleAddRecipe}
         style={{
+          marginBottom: '0.75rem',
           display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          cursor: 'pointer',
+          flexDirection: 'column',
+          gap: '0.5rem',
+          padding: '0.6rem',
+          background: 'var(--bg-secondary)',
+          borderRadius: '10px',
+          border: '1px solid var(--border-subtle)',
         }}
-        onClick={onToggle}
       >
-        <h3 style={{ fontSize: '0.85rem', margin: 0, color: 'var(--text-secondary)' }}>
-          {editingRecipeId ? ' Editar Receta' : ' Crear Receta con Ingredientes'}
-        </h3>
-        <span style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
-          {isOpen ? '' : '+'}
-        </span>
-      </div>
-      {isOpen && (
         <div
-          style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', marginTop: '0.4rem' }}
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            cursor: 'pointer',
+          }}
+          onClick={onToggle}
         >
-          <input
-            className="form-input"
-            placeholder="Nombre de receta"
-            required
-            value={recipeForm.name}
-            onChange={(e) => updateRecipeForm('name', e.target.value)}
-            style={{ padding: '0.4rem 0.6rem', fontSize: '0.9rem', fontWeight: 600 }}
-          />
-
-          <div style={{ background: 'rgba(0,0,0,0.2)', padding: '0.5rem', borderRadius: '8px' }}>
-            <h4
-              style={{ margin: '0 0 0.5rem 0', fontSize: '0.8rem', color: 'var(--text-secondary)' }}
-            >
-              Ingredientes
-            </h4>
-
-            {ingredients.length > 0 ? (
-              <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '0.4rem',
-                  marginBottom: '0.5rem',
-                }}
-              >
-                {ingredients.map((ing, idx) => (
-                  <div
-                    key={idx}
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      fontSize: '0.8rem',
-                      background: 'var(--bg-card)',
-                      padding: '0.4rem',
-                      borderRadius: '6px',
-                    }}
-                  >
-                    <div style={{ display: 'flex', flexDirection: 'column' }}>
-                      <span style={{ fontWeight: 500 }}>{ing.product}</span>
-                      <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>
-                        {ing.quantity}g • {ing.kcal} kcal
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => removeIngredient(idx)}
-                      aria-label={`Eliminar ingrediente ${ing.product}`}
-                      style={{
-                        background: 'none',
-                        border: 'none',
-                        color: 'var(--color-danger)',
-                        cursor: 'pointer',
-                        padding: '0.2rem',
-                      }}
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p
-                style={{
-                  fontSize: '0.8rem',
-                  color: 'var(--text-muted)',
-                  fontStyle: 'italic',
-                  margin: '0 0 0.5rem 0',
-                }}
-              >
-                No hay ingredientes. ¡Añade algunos!
-              </p>
-            )}
-
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => setSearchOpen(true)}
-              style={{
-                width: '100%',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '0.3rem',
-                fontSize: '0.8rem',
-              }}
-            >
-              <Plus size={14} /> Añadir ingrediente
-            </button>
-          </div>
-
+          <h3 style={{ fontSize: '0.85rem', margin: 0, color: 'var(--text-secondary)' }}>
+            {editingRecipeId ? 'Editar receta' : 'Crear receta con ingredientes'}
+          </h3>
+          <span style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
+            {isOpen ? '' : '+'}
+          </span>
+        </div>
+        {isOpen && (
           <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: '1fr 1fr',
-              gap: '0.3rem',
-              opacity: ingredients.length > 0 ? 0.7 : 1,
-              pointerEvents: ingredients.length > 0 ? 'none' : 'auto',
-            }}
+            style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', marginTop: '0.4rem' }}
           >
             <input
-              type="number"
-              inputMode="decimal"
-              step="0.1"
               className="form-input"
-              placeholder="Prot total"
-              value={recipeForm.protein}
-              onChange={(e) => updateRecipeForm('protein', e.target.value)}
-              style={{ padding: '0.35rem 0.5rem', fontSize: '0.85rem' }}
+              placeholder="Nombre de receta"
+              required
+              value={recipeForm.name}
+              onChange={(e) => updateRecipeForm('name', e.target.value)}
+              style={{ padding: '0.4rem 0.6rem', fontSize: '0.9rem', fontWeight: 600 }}
             />
-            <input
-              type="number"
-              inputMode="decimal"
-              step="0.1"
-              className="form-input"
-              placeholder="Carb total"
-              value={recipeForm.carbs}
-              onChange={(e) => updateRecipeForm('carbs', e.target.value)}
-              style={{ padding: '0.35rem 0.5rem', fontSize: '0.85rem' }}
-            />
-            <input
-              type="number"
-              inputMode="decimal"
-              step="0.1"
-              className="form-input"
-              placeholder="Grasa total"
-              value={recipeForm.fat}
-              onChange={(e) => updateRecipeForm('fat', e.target.value)}
-              style={{ padding: '0.35rem 0.5rem', fontSize: '0.85rem' }}
-            />
-            <input
-              type="number"
-              inputMode="decimal"
-              step="0.1"
-              className="form-input"
-              placeholder="Kcal total"
-              value={recipeForm.kcal}
-              onChange={(e) => updateRecipeForm('kcal', e.target.value)}
-              style={{ padding: '0.35rem 0.5rem', fontSize: '0.85rem' }}
-            />
-          </div>
 
-          <div style={{ display: 'flex', gap: '0.3rem' }}>
-            {editingRecipeId && (
-              <>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  style={{ padding: '0.4rem', flex: 1, fontSize: '0.85rem' }}
-                  onClick={onCancelEdit}
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="button"
+            <div style={{ background: 'rgba(0,0,0,0.2)', padding: '0.5rem', borderRadius: '8px' }}>
+              <h4
+                style={{
+                  margin: '0 0 0.5rem 0',
+                  fontSize: '0.8rem',
+                  color: 'var(--text-secondary)',
+                }}
+              >
+                Ingredientes
+              </h4>
+
+              {ingredients.length > 0 ? (
+                <div
                   style={{
-                    padding: '0.4rem 0.6rem',
-                    fontSize: '0.85rem',
-                    background: 'rgba(239,68,68,0.1)',
-                    border: '1px solid rgba(239,68,68,0.3)',
-                    color: 'var(--color-danger)',
-                    borderRadius: '8px',
-                    cursor: 'pointer',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.4rem',
+                    marginBottom: '0.5rem',
                   }}
-                  onClick={() => handleDeleteRecipe(editingRecipeId)}
-                  aria-label="Eliminar receta"
-                  title="Eliminar receta"
                 >
-                  <Trash2 size={16} />
-                </button>
-              </>
-            )}
-            <button
-              type="submit"
-              disabled={saving}
-              aria-busy={saving}
-              className="btn btn-primary"
-              style={{ padding: '0.4rem', flex: 2, fontSize: '0.85rem', fontWeight: 600 }}
+                  {ingredients.map((ing, idx) => (
+                    <div
+                      key={idx}
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        fontSize: '0.8rem',
+                        background: 'var(--bg-card)',
+                        padding: '0.4rem',
+                        borderRadius: '6px',
+                      }}
+                    >
+                      <div style={{ display: 'flex', flexDirection: 'column' }}>
+                        <span style={{ fontWeight: 500 }}>{ing.product}</span>
+                        <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>
+                          {formatNumber(ing.quantity, 1)} g · {formatNumber(ing.kcal)} kcal
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => removeIngredient(idx)}
+                        aria-label={`Eliminar ingrediente ${ing.product}`}
+                        style={{
+                          background: 'none',
+                          border: 'none',
+                          color: 'var(--color-danger)',
+                          cursor: 'pointer',
+                          padding: '0.2rem',
+                        }}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p
+                  style={{
+                    fontSize: '0.8rem',
+                    color: 'var(--text-muted)',
+                    fontStyle: 'italic',
+                    margin: '0 0 0.5rem 0',
+                  }}
+                >
+                  No hay ingredientes. ¡Añade algunos!
+                </p>
+              )}
+
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => setSearchOpen(true)}
+                style={{
+                  width: '100%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.3rem',
+                  fontSize: '0.8rem',
+                }}
+              >
+                <Plus size={14} /> Añadir ingrediente
+              </button>
+            </div>
+
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '1fr 1fr',
+                gap: '0.3rem',
+                opacity: ingredients.length > 0 ? 0.7 : 1,
+                pointerEvents: ingredients.length > 0 ? 'none' : 'auto',
+              }}
             >
-              {editingRecipeId ? 'Actualizar Receta' : 'Guardar Receta'}
-            </button>
+              <input
+                inputMode="decimal"
+                className="form-input"
+                placeholder="Prot total"
+                value={showDecimal(recipeForm.protein)}
+                onChange={(e) => typeAmount('protein', e.target.value)}
+                style={{ padding: '0.35rem 0.5rem', fontSize: '0.85rem' }}
+              />
+              <input
+                inputMode="decimal"
+                className="form-input"
+                placeholder="Carb total"
+                value={showDecimal(recipeForm.carbs)}
+                onChange={(e) => typeAmount('carbs', e.target.value)}
+                style={{ padding: '0.35rem 0.5rem', fontSize: '0.85rem' }}
+              />
+              <input
+                inputMode="decimal"
+                className="form-input"
+                placeholder="Grasa total"
+                value={showDecimal(recipeForm.fat)}
+                onChange={(e) => typeAmount('fat', e.target.value)}
+                style={{ padding: '0.35rem 0.5rem', fontSize: '0.85rem' }}
+              />
+              <input
+                inputMode="decimal"
+                className="form-input"
+                placeholder="Kcal total"
+                value={showDecimal(recipeForm.kcal)}
+                onChange={(e) => typeAmount('kcal', e.target.value)}
+                style={{ padding: '0.35rem 0.5rem', fontSize: '0.85rem' }}
+              />
+            </div>
+
+            <div style={{ display: 'flex', gap: '0.3rem' }}>
+              {editingRecipeId && (
+                <>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    style={{ padding: '0.4rem', flex: 1, fontSize: '0.85rem' }}
+                    onClick={onCancelEdit}
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    style={{
+                      padding: '0.4rem 0.6rem',
+                      fontSize: '0.85rem',
+                      background: 'rgba(239,68,68,0.1)',
+                      border: '1px solid rgba(239,68,68,0.3)',
+                      color: 'var(--color-danger)',
+                      borderRadius: '8px',
+                      cursor: 'pointer',
+                    }}
+                    onClick={() => handleDeleteRecipe(editingRecipeId)}
+                    aria-label="Eliminar receta"
+                    title="Eliminar receta"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </>
+              )}
+              <button
+                type="submit"
+                disabled={saving}
+                aria-busy={saving}
+                className="btn btn-primary"
+                style={{ padding: '0.4rem', flex: 2, fontSize: '0.85rem', fontWeight: 600 }}
+              >
+                {editingRecipeId ? 'Actualizar receta' : 'Guardar receta'}
+              </button>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </form>
+      {/* Fuera del formulario: el «Buscar» o «Guardar» de dentro burbujea por React y enviaba la receta. */}
       <FoodSearchModal
         isOpen={searchOpen}
         onClose={() => setSearchOpen(false)}
         onCustomAdd={addIngredient}
       />
-    </form>
+    </>
   );
 }

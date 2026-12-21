@@ -60,7 +60,7 @@ export function SettingsThemeSection({
         </div>
         <div className="form-group settings-group">
           <h3 className="settings-group-title" style={{ marginBottom: '0.75rem' }}>
-            Color Principal
+            Color principal
           </h3>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <input
@@ -112,7 +112,7 @@ export function SettingsThemeSection({
               marginTop: '0.75rem',
             }}
           >
-            El color acento que elegiste es el {customColor}. Se aplica al momento en toda la app.
+            El color se aplica al momento en toda la app.
           </p>
         </div>
       </div>

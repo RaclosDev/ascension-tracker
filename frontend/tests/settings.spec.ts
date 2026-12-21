@@ -16,14 +16,14 @@ test.describe('Settings Page & User Preferences Flows', () => {
     // Personal data is the default section, shown without any extra click
     await expect(page.locator('.form-group .ui-select').first()).toBeVisible();
     await expect(page.locator('.form-group input[type="number"]').first()).toBeVisible();
-    await expect(page.getByRole('button', { name: /Guardar Cambios/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Guardar cambios/i })).toBeVisible();
 
     // Only one section is shown at a time and the active one lives in the URL
     await nav.getByRole('link', { name: 'Datos y cuenta' }).click();
     await expect(page).toHaveURL(/\/settings\?section=data$/);
     await expect(page.getByText('Copia de Seguridad y Privacidad')).toBeVisible();
     await expect(page.getByText('Cuenta', { exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Guardar Cambios/i })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Guardar cambios/i })).toHaveCount(0);
 
     // Deep links open the requested section directly
     await page.goto('/settings?section=theme');
@@ -72,8 +72,8 @@ test.describe('Settings Page & User Preferences Flows', () => {
       .locator('input');
     await heightInput.fill('185');
 
-    // Click "Guardar Cambios"
-    const saveBtn = page.getByRole('button', { name: /Guardar Cambios/i });
+    // Click "Guardar cambios"
+    const saveBtn = page.getByRole('button', { name: /Guardar cambios/i });
     await saveBtn.click();
 
     // Verify PUT /api/settings was called with updated biometrics
@@ -179,7 +179,7 @@ test.describe('Settings Page & User Preferences Flows', () => {
     expect(storedColor).toBe('#E11D48');
 
     // Check explanatory text
-    await expect(page.getByText(/El color acento que elegiste es el #E11D48/i)).toBeVisible();
+    await expect(page.getByLabel('Selector de color personalizado')).toHaveValue('#e11d48');
   });
 
   test('logout button triggers session cleanup and returns to the landing', async ({ page }) => {

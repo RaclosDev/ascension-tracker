@@ -66,7 +66,7 @@ describe('saving a workout without a connection', () => {
 
   it('is sent once when the network returns, even if the screen was left, and closes the session', async () => {
     const first = screenWith(client);
-    fireEvent.click(screen.getByRole('button', { name: 'Terminar Entrenamiento' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Terminar entrenamiento' }));
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
 
     expect(await screen.findByText(/Sin conexión: se enviará al volver/)).toBeInTheDocument();
@@ -76,7 +76,7 @@ describe('saving a workout without a connection', () => {
     first.unmount();
     screenWith(client);
     expect(await screen.findByText(/Sin conexión: se enviará al volver/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Terminar Entrenamiento' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Terminar entrenamiento' })).toBeInTheDocument();
 
     await act(async () => {
       onlineManager.setOnline(true);
@@ -89,7 +89,7 @@ describe('saving a workout without a connection', () => {
 
   it('does not close a different session that was started while the save was waiting', async () => {
     screenWith(client);
-    fireEvent.click(screen.getByRole('button', { name: 'Terminar Entrenamiento' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Terminar entrenamiento' }));
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
     await screen.findByText(/Sin conexión: se enviará al volver/);
 

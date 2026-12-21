@@ -138,7 +138,7 @@ export function CreateExerciseModal({
       >
         <DialogHeader>
           <DialogTitle style={{ fontSize: '1.25rem', fontWeight: 700 }}>
-            {isEditMode ? 'Editar Ejercicio Personalizado' : 'Crear Ejercicio / Variante'}
+            {isEditMode ? 'Editar ejercicio personalizado' : 'Crear ejercicio o variante'}
           </DialogTitle>
           <DialogDescription style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
             {isEditMode
@@ -232,7 +232,7 @@ export function CreateExerciseModal({
               htmlFor="create-exercise-photo"
               style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-secondary)' }}
             >
-              Foto de la Máquina (Opcional)
+              Foto de la máquina (opcional)
             </label>
             <div
               style={{

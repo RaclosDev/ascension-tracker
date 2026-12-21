@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { DecimalTextInput } from '../ui/decimal-input';
 import { useQuery } from '@tanstack/react-query';
 import { Flame, Percent } from 'lucide-react';
 import { settingsQuery, weightDashboardQuery } from '../../lib/queries';
@@ -108,13 +109,11 @@ export default function NutritionCalculators() {
             <label className="form-label" htmlFor="calc-bf-waist">
               Cintura (cm)
             </label>
-            <input
+            <DecimalTextInput
               id="calc-bf-waist"
-              type="number"
-              inputMode="decimal"
               className="form-input"
               value={waistCm}
-              onChange={(e) => setWaistCm(e.target.value)}
+              onChange={setWaistCm}
               placeholder="A la altura del ombligo"
             />
           </div>
@@ -122,13 +121,11 @@ export default function NutritionCalculators() {
             <label className="form-label" htmlFor="calc-bf-neck">
               Cuello (cm)
             </label>
-            <input
+            <DecimalTextInput
               id="calc-bf-neck"
-              type="number"
-              inputMode="decimal"
               className="form-input"
               value={neckCm}
-              onChange={(e) => setNeckCm(e.target.value)}
+              onChange={setNeckCm}
               placeholder="Por debajo de la nuez"
             />
           </div>
@@ -137,13 +134,11 @@ export default function NutritionCalculators() {
               <label className="form-label" htmlFor="calc-bf-hip">
                 Cadera (cm)
               </label>
-              <input
+              <DecimalTextInput
                 id="calc-bf-hip"
-                type="number"
-                inputMode="decimal"
                 className="form-input"
                 value={hipCm}
-                onChange={(e) => setHipCm(e.target.value)}
+                onChange={setHipCm}
                 placeholder="Parte más ancha"
               />
             </div>

@@ -4,8 +4,9 @@ import { useQueries, useQueryClient, type UseQueryResult } from '@tanstack/react
 import api from '../api/client';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
+import { showDecimal } from '../utils/decimalText';
 import { es } from 'date-fns/locale';
-import { applyTrackingChanges, parseTrackingInputs } from '../utils/trackingMutations';
+import { applyTrackingChanges, parseTrackingInputs, readSteps } from '../utils/trackingMutations';
 import { DayData, WeekData, TrackingModalData, WeeklyMetricResponse } from '../types/tracking';
 import type { WeekSummary } from '../types/api';
 import { invalidateBodyViews, weeklyMetricQuery } from '../lib/queries';
@@ -119,7 +120,7 @@ export default function TrackingPage() {
       dayData,
       fullLabel: format(dateObj, "EEEE d 'de' MMMM", { locale: es }),
     });
-    setModalWeight(dayData.weight !== null ? dayData.weight.toString() : '');
+    setModalWeight(showDecimal(dayData.weight));
     setModalSteps(dayData.steps !== null ? dayData.steps.toString() : '');
   };
 
@@ -202,9 +203,9 @@ export default function TrackingPage() {
       let current = parseFloat(normalized);
       if (isNaN(current)) current = mostRecentWeight ?? 70;
       const nextWeight = Math.max(0, Math.round((current + delta) * 100) / 100);
-      setModalWeight(nextWeight.toFixed(2));
+      setModalWeight(showDecimal(nextWeight));
     } else if (metric === 'steps') {
-      let current = parseInt(modalSteps, 10);
+      let current = parseInt(readSteps(modalSteps), 10);
       if (isNaN(current)) current = mostRecentSteps ?? 5000;
       setModalSteps(Math.max(0, Math.round(current + delta)).toString());
     }
@@ -216,7 +217,7 @@ export default function TrackingPage() {
   if (isLoading && weeks.length === 0) {
     // The page as it will be: its header and toggle are real, the weeks are bars.
     return (
-      <div className="fade-in track">
+      <div className="track">
         <header className="track-head">
           <h1 className="page-title-desktop">Seguimiento</h1>
           <TrackingMetricToggle value={shown} onToggle={toggleMetric} />
@@ -227,7 +228,7 @@ export default function TrackingPage() {
   }
 
   return (
-    <div className="fade-in track">
+    <div className="track">
       {isError && <QueryErrorNotice retry={fetchData} pending={isFetching} />}
       <header className="track-head">
         <h1 className="page-title-desktop">Seguimiento</h1>

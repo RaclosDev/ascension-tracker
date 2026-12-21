@@ -14,6 +14,7 @@ const { querySpy } = vi.hoisted(() => ({
 }));
 vi.mock('@tanstack/react-query', () => ({
   useQuery: querySpy,
+  useQueryClient: () => ({ invalidateQueries: vi.fn() }),
   queryOptions: (options: unknown) => options,
 }));
 vi.mock('../components/workout/ActiveWorkoutBanner', () => ({ ActiveWorkoutBanner: () => null }));

@@ -299,6 +299,19 @@
   }
 }
 
+/* Un registro: lo que se comió y, en la misma línea si cabe, sus macros. */
+.food-log-figures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+}
+.food-log-amount {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
 /* The log under a coach's plan gets a heading, so it does not read as the plan again. */
 .nutri-log-title {
   display: grid;
@@ -320,7 +333,7 @@
 
 /* On a phone with a coach's plan the plan is what to see next: the kcal split gives way to it. */
 @media (max-width: 639px) {
-  body:has(.planned-card) .day-split {
+  .day-totals[data-coach] .day-split {
     display: none;
   }
 }

@@ -1,5 +1,65 @@
 import { BasePortion, Portion } from '../types/nutrition';
 import { normalizeString } from '../lib/workout/format';
+import { formatNumber } from './formatNumber';
+
+/** «1 ud», «1 cazo» o el antiguo «1 ud (125g)»: solo el nombre de la ración, sin cifras repetidas. */
+export const portionName = (label: string) =>
+  label.replace(/^1\s+/, '').replace(/\s*\([\d.,]+\s*g\)$/i, '');
+
+/** «50 g» o «200 ml» son cantidades, no raciones con nombre: esas se cuentan en gramos. */
+export const isPlainAmount = (label: string) => /^[\d.,]+\s*(g|ml)$/i.test(label.trim());
+
+export const roundAmount = (value: number) => Math.round(value * 100) / 100;
+
+/** 100 «g» por ración: así se apunta una receta, y al cambiar la cantidad cambian sus macros. */
+const GRAMS_PER_SERVING = 100;
+
+/**
+ * A logged line as the food it was: a planned meal is logged as «Merienda: Nueces» or
+ * «Comida: Lentejas · 1 ración», and the app shows «Nueces» and the kcal of one serving.
+ */
+export function recentFood(product: string): { name: string; servings: number | null } {
+  const portion = product.match(/\s·\s([\d.,]+)\s(?:ración|raciones)$/);
+  const name = product
+    .replace(/^[^:·]{1,30}:\s+/, '')
+    .replace(/\s·\s[\d.,]+\s(?:ración|raciones)$/, '');
+  const servings = portion ? Number(portion[1].replace(',', '.')) : null;
+  return { name, servings: servings && servings > 0 ? servings : null };
+}
+
+/** El nombre de un registro dentro de su comida: «Desayuno: Avena» en Desayuno es «Avena». */
+export function logName(product: string, mealName: string): string {
+  const { name, servings } = recentFood(product);
+  const prefix = /^([^:·]{1,30}):\s+/.exec(product)?.[1];
+  if (prefix && normalizeString(prefix).trim() === normalizeString(mealName).trim()) return name;
+  return servings ? product.replace(/\s·\s[^·]+$/, '') : product;
+}
+
+/** La ración con la que se cuenta un registro, si tiene: la del alimento o la de la receta pautada. */
+export function logPortion(log: {
+  product: string;
+  portionsJson?: string | null;
+}): BasePortion | null {
+  return (
+    getBasePortion(log.portionsJson ?? null) ??
+    (recentFood(log.product).servings ? { label: 'ración', amount: GRAMS_PER_SERVING } : null)
+  );
+}
+
+/** Una receta se guarda como 100 g por ración: esos gramos no son de verdad y no se enseñan. */
+export const isServing = (portion: BasePortion | null | undefined) =>
+  portion?.amount === GRAMS_PER_SERVING &&
+  normalizeString(portion.label).replace(/^1\s+/, '') === 'racion';
+
+/** «1,5 raciones», «2 × ud (125 g)» o «150 g». */
+export function amountText(quantity: number, portion: BasePortion | null): string {
+  const grams = `${formatNumber(quantity, 1)} g`;
+  if (!portion) return grams;
+  const count = quantity / portion.amount;
+  const times = formatNumber(count, 2);
+  if (isServing(portion)) return `${times} ${roundAmount(count) === 1 ? 'ración' : 'raciones'}`;
+  return `${times} × ${portion.label} (${grams})`;
+}
 
 export const getBasePortion = (portionsJson: string | null): BasePortion | null => {
   if (!portionsJson) return null;
@@ -14,14 +74,16 @@ export const getBasePortion = (portionsJson: string | null): BasePortion | null 
         'amount' in value &&
         typeof value.label === 'string' &&
         value.label.trim().length > 0 &&
+        !isPlainAmount(value.label) &&
+        !value.label.startsWith('Envase') &&
         typeof value.amount === 'number' &&
         Number.isFinite(value.amount) &&
         value.amount > 0,
     );
     const base = portions.find((portion) => portion.label.startsWith('1 '));
-    if (base) return { label: base.label.replace(/^1\s+/, ''), amount: base.amount };
+    if (base) return { label: portionName(base.label), amount: base.amount };
     const first = portions[0];
-    if (first) return { label: first.label, amount: first.amount };
+    if (first) return { label: portionName(first.label), amount: first.amount };
     return null;
   } catch {
     return null;

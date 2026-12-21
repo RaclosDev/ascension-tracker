@@ -1,4 +1,5 @@
 import { useState, type InputHTMLAttributes } from 'react';
+import { readDecimal, showDecimal } from '../../utils/decimalText';
 
 const show = (value: number | null | undefined) =>
   value == null || Number.isNaN(value) ? '' : String(value).replace('.', ',');
@@ -40,6 +41,30 @@ export function DecimalInput({ value, onChange, onBlur, ...rest }: Props) {
       onBlur={(event) => {
         setTyping(null);
         onBlur?.(event);
+      }}
+    />
+  );
+}
+
+/** Lo mismo para los formularios que guardan la cifra como texto con punto. */
+export function DecimalTextInput({
+  value,
+  onChange,
+  ...rest
+}: Omit<Props, 'value' | 'onChange'> & {
+  value: string | number | null | undefined;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <input
+      {...rest}
+      type="text"
+      inputMode="decimal"
+      autoComplete="off"
+      value={showDecimal(value)}
+      onChange={(event) => {
+        const next = readDecimal(event.target.value);
+        if (next !== null) onChange(next);
       }}
     />
   );

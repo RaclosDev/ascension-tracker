@@ -1,5 +1,5 @@
 const CoachClientRegisterPage = lazyWithRetry(() => import('./pages/CoachClientRegisterPage'));
-import React, { Component, useEffect, useRef, Suspense } from 'react';
+import React, { Component, useEffect, useRef, useState, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { authBackground } from './components/landing/authOverlay';
 import { ConfirmationDialog } from './components/ui/ConfirmationDialog';
@@ -14,23 +14,24 @@ import api from './api/client';
 import { applyThemeColor, readThemeColor } from './utils/colorHelper';
 import { applyColorMode, readColorMode, watchSystemColorMode } from './utils/colorMode';
 import { lazyWithRetry, isChunkLoadError } from './utils/lazyWithRetry';
+import { preloadAllRoutes, screens } from './utils/routePreload';
 
-const DashboardPage = lazyWithRetry(() => import('./pages/DashboardPage'));
+const DashboardPage = lazyWithRetry(screens['/dashboard']);
 const NotFoundPage = lazyWithRetry(() => import('./pages/NotFoundPage'));
-const TrackingPage = lazyWithRetry(() => import('./pages/TrackingPage'));
+const TrackingPage = lazyWithRetry(screens['/tracking']);
 const TrackingMetricPage = lazyWithRetry(() => import('./pages/TrackingMetricPage'));
-const NutritionPage = lazyWithRetry(() => import('./pages/NutritionPage'));
-const SettingsPage = lazyWithRetry(() => import('./pages/SettingsPage'));
+const NutritionPage = lazyWithRetry(screens['/nutrition']);
+const SettingsPage = lazyWithRetry(screens['/settings']);
 const ResetPasswordPage = lazyWithRetry(() => import('./pages/ResetPasswordPage'));
 const VerifyEmailPage = lazyWithRetry(() => import('./pages/VerifyEmailPage'));
-const WorkoutPage = lazyWithRetry(() => import('./pages/WorkoutPage'));
-const UtilitiesPage = lazyWithRetry(() => import('./pages/UtilitiesPage'));
-const CoachPage = lazyWithRetry(() => import('./pages/CoachPage'));
+const WorkoutPage = lazyWithRetry(screens['/workout']);
+const UtilitiesPage = lazyWithRetry(screens['/utilities']);
+const CoachPage = lazyWithRetry(screens['/entrenador']);
 const CoachTourPage = lazyWithRetry(() => import('./pages/CoachTourPage'));
-const CoachClientsPage = lazyWithRetry(() => import('./pages/CoachClientsPage'));
-const CoachReviewsPage = lazyWithRetry(() => import('./pages/CoachReviewsPage'));
-const CoachPlanningPage = lazyWithRetry(() => import('./pages/CoachPlanningPage'));
-const CoachSettingsPage = lazyWithRetry(() => import('./pages/CoachSettingsPage'));
+const CoachClientsPage = lazyWithRetry(screens['/entrenador/atletas']);
+const CoachReviewsPage = lazyWithRetry(screens['/entrenador/revisiones']);
+const CoachPlanningPage = lazyWithRetry(screens['/entrenador/planificacion']);
+const CoachSettingsPage = lazyWithRetry(screens['/entrenador/ajustes']);
 const CoachClientPage = lazyWithRetry(() => import('./pages/CoachClientPage'));
 const CoachClientWeeklyWorkoutsPage = lazyWithRetry(
   () => import('./pages/CoachClientWeeklyWorkoutsPage'),
@@ -63,15 +64,26 @@ import { PageLoader } from './components/PageLoader';
 import { LEGAL_DOCS } from './lib/legal/docs';
 import ErrorBoundary from './components/ErrorBoundary';
 import { ConsentGate } from './components/consent/ConsentGate';
-import { preloadAllRoutes } from './utils/routePreload';
-import { prefetchEntryData, preloadEntryChunk } from './lib/bootPrefetch';
-import { hasSessionSignal, isPublicEntry } from './auth/sessionSignal';
+import { entryScreen, prefetchEntryData, preloadEntryChunk } from './lib/bootPrefetch';
+import { hasSessionSignal } from './auth/sessionSignal';
 import { useWorkoutStore } from './lib/workout/store';
 
 let currentAppVersion: string | null = null;
 let lastVersionCheck = 0;
 /** Volver a la pestaña mira si hay versión nueva como mucho una vez cada 10 minutos. */
 const VERSION_CHECK_INTERVAL_MS = 10 * 60 * 1000;
+/** Lo más que el logo de arranque espera al código de la pantalla de entrada. */
+const ENTRY_CHUNK_MAX_WAIT_MS = 6000;
+
+/**
+ * Hay versión nueva: que el service worker la baje. La recarga la hace lib/swReload.ts cuando la app
+ * queda en segundo plano, no delante de quien acaba de volver a ella.
+ */
+async function applyNewVersion() {
+  const registration = await navigator.serviceWorker?.getRegistration().catch(() => undefined);
+  if (registration) await registration.update().catch(() => undefined);
+  else window.location.reload();
+}
 
 function AppConfirmations() {
   const { token, user } = useAuth();
@@ -167,17 +179,23 @@ function AppContent() {
 
   // Arranque en paralelo (lib/bootPrefetch.ts): el JS de la pantalla de entrada sale ya, mientras
   // se recupera la sesión; los datos, en cuanto hay token, a la vez que los consentimientos.
-  const entryPath = useRef(pathname);
+  // El logo de arranque se queda hasta que ese JS está: se pasa de él a la pantalla, sin los bloques
+  // grises de en medio. Con un tope, por si la red se atasca.
+  const entryPath = useRef(entryScreen(pathname));
+  const [entryLoaded, setEntryLoaded] = useState(() => !hasSessionSignal());
   useEffect(() => {
-    if (hasSessionSignal() && !isPublicEntry(entryPath.current))
-      preloadEntryChunk(entryPath.current);
-  }, []);
+    if (entryLoaded) return;
+    const done = () => setEntryLoaded(true);
+    const timer = window.setTimeout(done, ENTRY_CHUNK_MAX_WAIT_MS);
+    void preloadEntryChunk(entryPath.current).then(done);
+    return () => window.clearTimeout(timer);
+  }, [entryLoaded]);
   const prefetchedFor = useRef<string | null>(null);
   useEffect(() => {
     if (!isReady || !token || token === 'offline-session' || !user?.email) return;
     if (prefetchedFor.current === user.email) return;
     prefetchedFor.current = user.email;
-    prefetchEntryData(queryClient, pathname);
+    prefetchEntryData(queryClient, entryScreen(pathname));
     // Solo al entrar con esta cuenta: cambiar de pantalla no vuelve a pasar por aquí.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isReady, token, user?.email, queryClient]);
@@ -189,7 +207,8 @@ function AppContent() {
       api
         .get('/version')
         .then((res) => {
-          currentAppVersion = res.data.version;
+          // Solo la primera: el token se renueva cada poco y no puede tapar una versión publicada.
+          currentAppVersion ??= res.data.version;
         })
         .catch((err: unknown) =>
           console.error(
@@ -214,7 +233,7 @@ function AppContent() {
             .get('/version')
             .then((res) => {
               if (currentAppVersion && res.data.version !== currentAppVersion) {
-                window.location.reload();
+                void applyNewVersion();
               }
             })
             .catch(() => {
@@ -244,12 +263,14 @@ function AppContent() {
 
   // Wait for auth to finish (proactive refresh if JWT was expired); the legal pages need no session.
   // Inside the app the logo shows meanwhile, the same one ConsentGate shows next: no blank screen.
-  if (!isReady) {
+  // The landing without a session draws itself at once instead.
+  const landing = pathname === '/' || pathname === '/entrenadores';
+  if (!isReady || (token && !entryLoaded)) {
     return (
       <ErrorBoundary>
         <Routes>
           {legalRoutes}
-          <Route path="*" element={isPublicEntry(pathname) ? null : <PageLoader />} />
+          <Route path="*" element={landing && !hasSessionSignal() ? null : <PageLoader />} />
         </Routes>
       </ErrorBoundary>
     );

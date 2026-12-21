@@ -7,9 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { useExerciseCatalog } from '@/lib/workout/catalog-query';
-import { useCustomExercises } from '@/lib/workout/api';
-import { getExerciseMap } from '@/lib/workout/exercises';
+import { useExerciseMap } from '@/lib/workout/use-exercise-map';
 import { useWorkoutStore } from '@/lib/workout/store';
 import type { ActiveWorkout } from '@/lib/workout/types';
 
@@ -21,9 +19,7 @@ interface Props {
 }
 
 export function IncompleteSetsDialog({ workout, onClose, onReturn, onSave }: Props) {
-  const { data: catalog } = useExerciseCatalog();
-  const { data: custom = [] } = useCustomExercises();
-  const exercises = getExerciseMap(custom, catalog);
+  const exercises = useExerciseMap();
   const [reasons, setReasons] = useState<Record<string, string>>({});
   const pending = workout.exercises
     .map((row, rowIndex) => ({

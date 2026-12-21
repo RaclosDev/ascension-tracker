@@ -64,7 +64,7 @@ describe('saving a workout', () => {
   it('sends empty notes when the user cleared them', async () => {
     useWorkoutStore.setState({ active: session({ notes: 'notas viejas' }), restUntil: null });
     mount(client);
-    fireEvent.click(screen.getByRole('button', { name: 'Terminar Entrenamiento' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Terminar entrenamiento' }));
     const notes = document.getElementById('finish-workout-notes') as HTMLTextAreaElement;
     expect(notes.value).toBe('notas viejas');
     fireEvent.change(notes, { target: { value: '' } });
@@ -77,7 +77,7 @@ describe('saving a workout', () => {
     useWorkoutStore.setState({ active: session(), restUntil: null });
     const spy = vi.spyOn(client, 'invalidateQueries');
     mount(client);
-    fireEvent.click(screen.getByRole('button', { name: 'Terminar Entrenamiento' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Terminar entrenamiento' }));
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
     await waitFor(() => expect(spy).toHaveBeenCalledWith({ queryKey: ['coaching', 'today'] }));
   });
@@ -89,7 +89,7 @@ describe('saving a workout', () => {
     });
     vi.mocked(api.put).mockRejectedValue(new Error('boom'));
     mount(client);
-    fireEvent.click(screen.getByRole('button', { name: /Guardar Cambios/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Guardar cambios/ }));
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
     await new Promise((r) => setTimeout(r, 20));
     expect(toast.error).toHaveBeenCalledTimes(1);

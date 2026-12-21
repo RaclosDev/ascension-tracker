@@ -15,7 +15,8 @@ vi.mock('../context/AuthContext', () => ({
 
 import api from '../api/client';
 import { NutritionPlanSection } from '../components/coach/NutritionPlanSection';
-import PlannedMealsCard, { targetMeal } from '../components/coach/PlannedMealsCard';
+import PlannedMealsCard from '../components/coach/PlannedMealsCard';
+import { targetMeal } from '../lib/nutrition/mealMoments';
 import type { CoachRecipe } from '../lib/coach/coachRecipes';
 import type { NutritionPlan, PlannedMeal } from '../lib/coach/nutritionPlan';
 import type { Meal } from '../types/api';

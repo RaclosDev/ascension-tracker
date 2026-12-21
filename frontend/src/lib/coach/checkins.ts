@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/client';
 import type { CoachPerson } from './api';
 import type { CoachFollowup } from './coachSchedule';
@@ -56,6 +56,26 @@ export interface CheckinRequest extends Scores {
 
 export const needsReply = (checkin: Checkin) =>
   !checkin.coachReply || (!!checkin.repliedAt && checkin.updatedAt > checkin.repliedAt);
+
+const readKey = (linkId: string) => `ascension_checkin_read:${linkId}`;
+const replyMark = (checkin: Checkin) => `${checkin.id}:${checkin.repliedAt ?? checkin.updatedAt}`;
+
+/** Si ya se abrió esta respuesta del entrenador en este dispositivo. */
+export function isReplyRead(linkId: string, checkin: Checkin): boolean {
+  try {
+    return localStorage.getItem(readKey(linkId)) === replyMark(checkin);
+  } catch {
+    return false;
+  }
+}
+
+export function markReplyRead(linkId: string, checkin: Checkin): void {
+  try {
+    localStorage.setItem(readKey(linkId), replyMark(checkin));
+  } catch {
+    // Sin almacenamiento, el aviso sigue en el Inicio.
+  }
+}
 
 export const SCORE_LABELS: Record<keyof Scores, string> = {
   energy: 'Energía',
@@ -221,8 +241,8 @@ export function useReplyCheckin(linkId: string) {
 
 // ---- Client side ----
 
-export const useMyCheckin = (linkId: string) =>
-  useQuery({
+export const myCheckinQuery = (linkId: string) =>
+  queryOptions({
     queryKey: keys.mine(linkId),
     staleTime: 0,
     refetchOnWindowFocus: true,
@@ -230,6 +250,8 @@ export const useMyCheckin = (linkId: string) =>
     queryFn: async () =>
       (await api.get<ClientCheckin>(`/coaching/coaches/${enc(linkId)}/checkin`)).data,
   });
+
+export const useMyCheckin = (linkId: string) => useQuery(myCheckinQuery(linkId));
 
 export const useMyCheckinHistory = (linkId: string) =>
   useQuery({

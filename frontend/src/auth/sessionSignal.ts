@@ -12,13 +12,8 @@ import { LEGAL_DOCS } from '../lib/legal/docs';
 const SIGNAL = 'ascension_session';
 const CACHED_USER_KEY = 'ascension_cached_user';
 
-const PUBLIC_ENTRIES = new Set([
-  '/',
-  '/entrenadores',
-  '/login',
-  '/registro',
-  ...LEGAL_DOCS.map((doc) => `/${doc}`),
-]);
+const LEGAL_ENTRIES = new Set(LEGAL_DOCS.map((doc) => `/${doc}`));
+const PUBLIC_ENTRIES = new Set(['/', '/entrenadores', '/login', '/registro', ...LEGAL_ENTRIES]);
 
 // Vuelta de entrar con Google por redirección: la sesión acaba de crearse aunque aún no haya señal
 // (por ejemplo, si el servidor todavía no la emite). Se lee al cargar, antes de que
@@ -46,10 +41,15 @@ export function clearSessionSignal(): void {
   document.cookie = `${SIGNAL}=; Path=/; Max-Age=0; SameSite=Lax`;
 }
 
+const trimSlash = (pathname: string) =>
+  pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+
+/** Los textos legales: se ven igual con sesión y sin ella. */
+export const isLegalEntry = (pathname: string): boolean => LEGAL_ENTRIES.has(trimSlash(pathname));
+
 /** Páginas que se pueden ver sin sesión: en ellas, sin señal, no se intenta recuperar ninguna. */
 export function isPublicEntry(pathname: string): boolean {
   // La demo entra sola con su sesión de ejemplo: ahí no se ahorra nada.
   if (DEMO) return false;
-  const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
-  return PUBLIC_ENTRIES.has(path);
+  return PUBLIC_ENTRIES.has(trimSlash(pathname));
 }

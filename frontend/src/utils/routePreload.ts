@@ -1,36 +1,29 @@
+import { remembered, type Loader } from './lazyWithRetry';
+
 /** Preloads lazy route chunks so navigation does not flash the Suspense fallback. */
 
-export const preloadRoute = (path: string): Promise<unknown> => {
-  const loader = (() => {
-    switch (path) {
-      case '/entrenador':
-        return import('../pages/CoachPage');
-      case '/entrenador/atletas':
-        return import('../pages/CoachClientsPage');
-      case '/entrenador/revisiones':
-        return import('../pages/CoachReviewsPage');
-      case '/entrenador/planificacion':
-        return import('../pages/CoachPlanningPage');
-      case '/entrenador/ajustes':
-        return import('../pages/CoachSettingsPage');
-      case '/settings':
-        return import('../pages/SettingsPage');
-      case '/utilities':
-        return import('../pages/UtilitiesPage');
-      case '/workout':
-        return import('../pages/WorkoutPage');
-      case '/nutrition':
-        return import('../pages/NutritionPage');
-      case '/tracking':
-        return import('../pages/TrackingPage');
-      case '/dashboard':
-        return import('../pages/DashboardPage');
-      default:
-        return Promise.resolve();
-    }
-  })();
+/** El código de cada pantalla. App.tsx las monta con estos mismos cargadores: ya bajadas, salen al instante. */
+export const screens = {
+  '/entrenador': remembered(() => import('../pages/CoachPage')),
+  '/entrenador/atletas': remembered(() => import('../pages/CoachClientsPage')),
+  '/entrenador/revisiones': remembered(() => import('../pages/CoachReviewsPage')),
+  '/entrenador/planificacion': remembered(() => import('../pages/CoachPlanningPage')),
+  '/entrenador/ajustes': remembered(() => import('../pages/CoachSettingsPage')),
+  '/settings': remembered(() => import('../pages/SettingsPage')),
+  '/utilities': remembered(() => import('../pages/UtilitiesPage')),
+  '/workout': remembered(() => import('../pages/WorkoutPage')),
+  '/nutrition': remembered(() => import('../pages/NutritionPage')),
+  '/tracking': remembered(() => import('../pages/TrackingPage')),
+  '/dashboard': remembered(() => import('../pages/DashboardPage')),
+};
 
-  return loader.catch(() => {});
+/** Entreno es una cáscara con pestañas: su Resumen va en otro trozo. */
+export const workoutHome = remembered(() => import('../components/workout/dashboard'));
+
+export const preloadRoute = (path: string): Promise<unknown> => {
+  const loader = (screens as Record<string, Loader<unknown> | undefined>)[path];
+  if (path === '/workout') return Promise.all([screens[path](), workoutHome()]).catch(() => {});
+  return loader ? loader().catch(() => {}) : Promise.resolve();
 };
 
 const ROUTES_BY_ROLE = {

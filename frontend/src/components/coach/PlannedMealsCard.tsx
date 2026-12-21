@@ -9,6 +9,9 @@ import { apiErrorMessage } from '@/lib/coach/api';
 import { useMyNutritionPlan, type DayType, type PlannedMeal } from '@/lib/coach/nutritionPlan';
 import type { FoodLog, Meal } from '@/types/api';
 import { formatNumber } from '../../utils/formatNumber';
+import { targetMeal } from '@/lib/nutrition/mealMoments';
+import { belongsToMeal } from '@/utils/mealGroups';
+import { isTodayLocal } from '@/utils/dateHelper';
 
 /** 100 "g" per serving: editing the quantity in the diary then scales the macros. */
 const GRAMS_PER_SERVING = 100;
@@ -27,28 +30,6 @@ const amountLabel = (meal: PlannedMeal) =>
     ? `${formatNumber(meal.grams)} g`
     : `${formatNumber(meal.servings, 2)} ${meal.servings === 1 ? 'ración' : 'raciones'}`;
 
-const plain = (text: string) => text.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-
-/** What a coach calls each moment of the day, so «Merienda» finds «Snacks» instead of dinner. */
-const MOMENTS = [
-  /desayun/,
-  /media manana|almuerzo|tentempie|merienda|snack|picoteo|pre.?entreno|post.?entreno/,
-  /comida|mediodia/,
-  /cena|noche/,
-];
-
-/** The diary meal a prescribed slot goes to: same name, else the same moment, else the same position. */
-export function targetMeal(slotName: string, slotIndex: number, meals: Meal[]) {
-  const slot = plain(slotName);
-  let index = meals.findIndex((meal) => plain(meal.name) === slot);
-  if (index < 0) {
-    const moment = MOMENTS.find((pattern) => pattern.test(slot));
-    if (moment) index = meals.findIndex((meal) => moment.test(plain(meal.name)));
-  }
-  if (index < 0) index = Math.min(slotIndex, meals.length - 1);
-  return { index, meal: meals[index] };
-}
-
 /** The meals the coach prescribed for the day, each logged into the diary with one tap. */
 export default function PlannedMealsCard({
   date,
@@ -66,7 +47,8 @@ export default function PlannedMealsCard({
   const plan = useMyNutritionPlan(date);
   const queryClient = useQueryClient();
   const [pending, setPending] = useState<number | null>(null);
-  // Slots logged in this visit, per date, so a second tap does not log twice by accident.
+  // Slots just logged, until the diary brings them: from then on the diary has the last word, so a
+  // meal deleted there can be logged again.
   const [logged, setLogged] = useState<Record<string, true>>({});
 
   // A day without a type is one the plan did not cover yet: it keeps the athlete's own targets.
@@ -75,6 +57,25 @@ export default function PlannedMealsCard({
   const day = all.filter((meal) => meal.dayType === dayType);
   const notes = plan.data?.notes?.trim();
   if ((day.length === 0 && !notes) || meals.length === 0) return null;
+
+  /** Una comida suelta del mismo nombre cuenta solo si está en su comida: nueces en la cena no son la merienda. */
+  const inDiary = (k: number) => {
+    const { index, meal } = targetMeal(day[k].slotName, k, meals);
+    return logs.some(
+      (l) =>
+        l.product === productOf(day[k]) ||
+        (legacyProducts(day[k]).includes(l.product) && belongsToMeal(l, meal, index)),
+    );
+  };
+  const arrived = day.map((_, k) => k).filter((k) => logged[`${date}:${k}`] && inDiary(k));
+  if (arrived.length > 0) {
+    setLogged((l) => {
+      const rest = { ...l };
+      for (const k of arrived) delete rest[`${date}:${k}`];
+      return rest;
+    });
+  }
+  const isDone = (k: number) => !!logged[`${date}:${k}`] || inDiary(k);
 
   const log = async (planned: PlannedMeal, slotIndex: number) => {
     const { index, meal } = targetMeal(planned.slotName, slotIndex, meals);
@@ -107,15 +108,12 @@ export default function PlannedMealsCard({
   return (
     <section className="card planned-card mb-4" aria-label="Tu pauta">
       {/* One title for the whole plan; the coach's words read as its lead paragraph. */}
-      <h2 className="card-title mb-1">{day.length > 0 ? 'Tu pauta de hoy' : 'Tu pauta'}</h2>
+      <h2 className="card-title mb-1">
+        {day.length > 0 && isTodayLocal(date) ? 'Tu pauta de hoy' : 'Tu pauta'}
+      </h2>
       {notes && <p className="planned-notes text-sm whitespace-pre-line">{notes}</p>}
       <ul className="flex flex-col gap-2">
         {day.map((planned, slotIndex) => {
-          const isDone = (k: number) =>
-            !!logged[`${date}:${k}`] ||
-            logs.some(
-              (l) => l.product === productOf(day[k]) || legacyProducts(day[k]).includes(l.product),
-            );
           const done = isDone(slotIndex);
           // One meal is the run of rows under its name: its dishes («y») are eaten together, and
           // each «o bien» replaces them, so logging one option locks the others.

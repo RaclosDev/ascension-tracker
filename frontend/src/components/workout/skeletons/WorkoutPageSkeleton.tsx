@@ -99,17 +99,15 @@ export function WorkoutHomeSkeleton() {
 /** The whole Entreno page before its catalogue and local session are ready: tabs and summary. */
 export function WorkoutPageSkeleton() {
   return (
-    <div className="fade-in">
-      <div className="workout-page-wrapper">
-        <div className="workout-tabs-row">
-          {/* The real tabs, inert until the page is ready. */}
-          <div inert style={{ display: 'contents' }}>
-            <SegmentedControl options={TABS} value="0" onChange={() => {}} />
-          </div>
-          <div className="workout-tab-action" />
+    <div className="workout-page-wrapper">
+      <div className="workout-tabs-row">
+        {/* The real tabs, inert until the page is ready. */}
+        <div inert style={{ display: 'contents' }}>
+          <SegmentedControl options={TABS} value="0" onChange={() => {}} />
         </div>
-        <WorkoutHomeSkeleton />
+        <div className="workout-tab-action" />
       </div>
+      <WorkoutHomeSkeleton />
     </div>
   );
 }

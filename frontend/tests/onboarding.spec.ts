@@ -94,10 +94,10 @@ test.describe('Onboarding Flow', () => {
     await expect(page.getByRole('heading', { name: 'Sobre ti' })).toBeVisible({ timeout: 10000 });
 
     // Fill Step 1 inputs
-    const ageInput = page.locator('input[type="number"]').nth(0);
-    const heightInput = page.locator('input[type="number"]').nth(1);
-    const startWeightInput = page.locator('input[type="number"]').nth(2);
-    const goalWeightInput = page.locator('input[type="number"]').nth(3);
+    const ageInput = page.getByLabel('Edad');
+    const heightInput = page.getByLabel('Altura (cm)');
+    const startWeightInput = page.getByLabel('Peso inicial (kg)');
+    const goalWeightInput = page.getByLabel('Peso objetivo (kg)');
 
     await ageInput.fill('28');
     await heightInput.fill('178');
@@ -168,14 +168,14 @@ test.describe('Onboarding Flow', () => {
     await page.getByRole('button', { name: 'Continuar' }).click();
     await expect(page.getByRole('heading', { name: 'Sobre ti' })).toBeVisible({ timeout: 10000 });
 
-    const ageInput = page.locator('input[type="number"]').nth(0);
-    const heightInput = page.locator('input[type="number"]').nth(1);
-    const startWeightInput = page.locator('input[type="number"]').nth(2);
-    const goalWeightInput = page.locator('input[type="number"]').nth(3);
+    const ageInput = page.getByLabel('Edad');
+    const heightInput = page.getByLabel('Altura (cm)');
+    const startWeightInput = page.getByLabel('Peso inicial (kg)');
+    const goalWeightInput = page.getByLabel('Peso objetivo (kg)');
 
     await ageInput.fill('32');
     await heightInput.fill('180');
-    await startWeightInput.fill('85.0');
+    await startWeightInput.fill('85,0');
     await goalWeightInput.fill('80.0');
 
     // Go to step 2
@@ -190,8 +190,8 @@ test.describe('Onboarding Flow', () => {
     await expect(page.getByRole('heading', { name: 'Sobre ti' })).toBeVisible({ timeout: 10000 });
     await expect(ageInput).toHaveValue('32');
     await expect(heightInput).toHaveValue('180');
-    await expect(startWeightInput).toHaveValue('85.0');
-    await expect(goalWeightInput).toHaveValue('80.0');
+    await expect(startWeightInput).toHaveValue('85,0');
+    await expect(goalWeightInput).toHaveValue('80,0');
   });
 
   test('a coach skips the personal steps and lands on the coach page', async ({ page }) => {

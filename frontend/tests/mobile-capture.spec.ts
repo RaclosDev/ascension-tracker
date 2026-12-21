@@ -188,7 +188,7 @@ test.describe('Visual Screenshots Capture Suite', () => {
         });
       }
 
-      // Click "Terminar Entrenamiento" to open the new Post-Workout Summary
+      // Click "Terminar entrenamiento" to open the new Post-Workout Summary
       const finishBtn = page.getByRole('button', { name: /terminar entrenamiento/i });
       await expect(finishBtn).toBeVisible({ timeout: 5000 });
       await finishBtn.click();

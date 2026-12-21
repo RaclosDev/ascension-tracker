@@ -3,7 +3,11 @@ import { User } from 'lucide-react';
 import { SettingsSectionHeader } from './SettingsSectionHeader';
 import { SettingsForm } from '../../pages/SettingsPage';
 import { Select } from '@/components/ui/select';
+import { DecimalInput } from '@/components/ui/decimal-input';
 import { DatePicker } from '@/components/ui/date-picker';
+
+const toFigure = (value: string | number | undefined) =>
+  value === undefined || value === '' ? null : Number(value);
 
 interface SettingsPersonalSectionProps {
   form: SettingsForm;
@@ -26,7 +30,7 @@ export function SettingsPersonalSection({
   return (
     <div className="card p-4 sm:p-6">
       <SettingsSectionHeader
-        title="Datos Personales"
+        title="Datos personales"
         icon={User}
         description="Con estos datos se calculan tu gasto diario, tus calorías y la fecha en que llegarías a tu meta."
       />
@@ -59,6 +63,7 @@ export function SettingsPersonalSection({
               <input
                 id="settings-personal-section-edad"
                 type="number"
+                inputMode="numeric"
                 className="form-input"
                 value={form.age || ''}
                 onChange={(e) => setForm({ ...form, age: e.target.value })}
@@ -72,6 +77,7 @@ export function SettingsPersonalSection({
               <input
                 id="settings-personal-section-altura-cm"
                 type="number"
+                inputMode="numeric"
                 className="form-input"
                 value={form.heightCm || ''}
                 onChange={(e) => setForm({ ...form, heightCm: e.target.value })}
@@ -111,14 +117,11 @@ export function SettingsPersonalSection({
               <label htmlFor="settings-personal-section-peso-inicial-kg" className="form-label">
                 Peso inicial (kg)
               </label>
-              <input
+              <DecimalInput
                 id="settings-personal-section-peso-inicial-kg"
-                type="number"
-                inputMode="decimal"
                 className="form-input"
-                step="0.1"
-                value={form.startWeight || ''}
-                onChange={(e) => setForm({ ...form, startWeight: e.target.value })}
+                value={toFigure(form.startWeight)}
+                onChange={(value) => setForm({ ...form, startWeight: value ?? '' })}
                 aria-label="Peso inicial en kg"
               />
             </div>
@@ -126,14 +129,11 @@ export function SettingsPersonalSection({
               <label htmlFor="settings-personal-section-peso-deseado-kg" className="form-label">
                 Peso meta (kg)
               </label>
-              <input
+              <DecimalInput
                 id="settings-personal-section-peso-deseado-kg"
-                type="number"
-                inputMode="decimal"
                 className="form-input"
-                step="0.1"
-                value={form.goalWeight || ''}
-                onChange={(e) => setForm({ ...form, goalWeight: e.target.value })}
+                value={toFigure(form.goalWeight)}
+                onChange={(value) => setForm({ ...form, goalWeight: value ?? '' })}
                 aria-label="Peso objetivo en kg"
               />
             </div>
@@ -141,16 +141,11 @@ export function SettingsPersonalSection({
               <label htmlFor="settings-personal-section-ritmo" className="form-label">
                 {isGaining ? 'Ganancia (kg/sem)' : 'Pérdida (kg/sem)'}
               </label>
-              <input
+              <DecimalInput
                 id="settings-personal-section-ritmo"
-                type="number"
-                inputMode="decimal"
                 className="form-input"
-                step="0.1"
-                min="0.1"
-                max="2"
-                value={form.weeklyGoal || ''}
-                onChange={(e) => setForm({ ...form, weeklyGoal: e.target.value })}
+                value={toFigure(form.weeklyGoal)}
+                onChange={(value) => setForm({ ...form, weeklyGoal: value ?? '' })}
                 aria-label={
                   isGaining
                     ? 'Objetivo semanal de ganancia en kg'

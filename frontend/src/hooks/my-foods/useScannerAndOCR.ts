@@ -2,7 +2,8 @@ import { useState, useRef, useEffect } from 'react';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 import { shrinkAiImage } from '../../utils/aiImage';
-import { getSanitizedKcal, extractPortions } from '../../utils/portionHelper';
+import { isPlainAmount } from '../../utils/nutritionHelpers';
+import { getSanitizedKcal, extractPortions, unitPortion } from '../../utils/portionHelper';
 import type { FoodLog } from '../../types/api';
 import type { DragFoodData } from '../../components/my-foods/FoodCard';
 
@@ -50,10 +51,20 @@ export function useScannerAndOCR(
     [],
   );
 
-  const [isScannerOpen, setIsScannerOpen] = useState(false);
+  const [isScannerOpen, setScannerOpen] = useState(false);
   const [isLookingUpCode, setIsLookingUpCode] = useState(false);
   const [scannedProduct, setScannedProduct] = useState<ScannedProductType | null>(null);
   const [lookupError, setLookupError] = useState<string | null>(null);
+
+  /** Al cerrar se suelta el producto y el aviso: la próxima vez se abre la cámara. */
+  const setIsScannerOpen = (open: boolean) => {
+    setScannerOpen(open);
+    if (open) return;
+    barcodeRequest.current?.abort();
+    setIsLookingUpCode(false);
+    setScannedProduct(null);
+    setLookupError(null);
+  };
 
   const [dragOverTarget, setDragOverTarget] = useState<string | null>(null);
 
@@ -68,7 +79,7 @@ export function useScannerAndOCR(
     e.target.value = '';
     setIsActionMenuOpen(false);
 
-    const loadingToast = toast.loading('Analizando etiqueta nutricional con IA...', {
+    const loadingToast = toast.loading('Analizando etiqueta nutricional con IA…', {
       duration: 15000,
     });
 
@@ -167,8 +178,9 @@ export function useScannerAndOCR(
           const name = p.product_name || p.product_name_es || 'Alimento';
           const brand = p.brands ? p.brands.split(',')[0].trim() : '';
           const nut = p.nutriments || {};
-          const portions = extractPortions(p);
-          const firstPortion = portions.length > 0 ? portions[0] : null;
+          // Solo una unidad («4 x 125 g») es una ración: el envase entero no.
+          const unit = unitPortion(extractPortions(p));
+          const servingName = String(p.serving_size || '');
 
           setScannedProduct({
             name,
@@ -177,12 +189,12 @@ export function useScannerAndOCR(
             protein: Number(nut['proteins_100g'] ?? nut['proteins'] ?? 0) || 0,
             carbs: Number(nut['carbohydrates_100g'] ?? nut['carbohydrates'] ?? 0) || 0,
             fat: Number(nut['fat_100g'] ?? nut['fat'] ?? 0) || 0,
-            servingSize: firstPortion
-              ? firstPortion.amount
+            servingSize: unit
+              ? unit.amount
               : p.serving_quantity
                 ? Number(p.serving_quantity)
                 : undefined,
-            servingLabel: firstPortion ? firstPortion.label : p.serving_size || null,
+            servingLabel: unit ? 'ud' : isPlainAmount(servingName) ? 'ración' : servingName || null,
             imageUrl: p.image_front_small_url || p.image_url || null,
             barcode: code,
           });
@@ -215,10 +227,8 @@ export function useScannerAndOCR(
 
     try {
       await api.post('/nutrition/my-foods', dto);
-      toast.success(`"${scannedProduct.name}" añadido a Mis Alimentos`);
+      toast.success(`"${scannedProduct.name}" añadido a Mis alimentos`);
       setIsScannerOpen(false);
-      setScannedProduct(null);
-      setLookupError(null);
       fetchData();
     } catch {
       toast.error('Error al guardar el alimento escaneado');
@@ -240,8 +250,6 @@ export function useScannerAndOCR(
     setEditingFoodId(null);
     setIsFoodFormOpen(true);
     setIsScannerOpen(false);
-    setScannedProduct(null);
-    setLookupError(null);
   };
 
   const handleDragStart = (e: React.DragEvent, foodData: DragFoodData) => {
@@ -270,7 +278,7 @@ export function useScannerAndOCR(
         carbsPer100g: data.carbs,
         fatPer100g: data.fat,
       });
-      toast.success(`"${data.name}" → Mis Alimentos`);
+      toast.success(`"${data.name}" añadido a Mis alimentos`);
       fetchData();
     } catch {
       toast.error('Error al añadir');
@@ -290,7 +298,7 @@ export function useScannerAndOCR(
         totalCarbs: data.carbs,
         totalFat: data.fat,
       });
-      toast.success(`"${data.name}" → Mis Recetas`);
+      toast.success(`"${data.name}" añadido a Mis recetas`);
       fetchData();
     } catch {
       toast.error('Error al añadir a recetas');
@@ -311,10 +319,10 @@ export function useScannerAndOCR(
         carbsPer100g: Math.round(((f.carbs || 0) / q) * 100 * 10) / 10,
         fatPer100g: Math.round(((f.fat || 0) / q) * 100 * 10) / 10,
       });
-      toast.success(`"${f.product}" → Mis Alimentos`);
+      toast.success(`"${name}" añadido a Mis alimentos`);
       fetchData();
     } catch {
-      toast.error('Error');
+      toast.error('No se ha podido guardar el alimento');
     }
   };
 

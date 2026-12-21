@@ -1,10 +1,11 @@
 import '../styles/athlete-home.css';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { ArrowLeft } from 'lucide-react';
 import { apiErrorMessage, formatCoachDate, personName } from '../lib/coach/api';
 import {
+  markReplyRead,
   SCORE_KEYS,
   SCORE_LABELS,
   useMyCheckin,
@@ -31,13 +32,17 @@ export default function CoachCheckinPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const current = useMyCheckin(linkId);
+  const answered = current.data?.current;
+  useEffect(() => {
+    if (answered?.coachReply) markReplyRead(linkId, answered);
+  }, [linkId, answered]);
   const history = useMyCheckinHistory(linkId);
   const dayComments = useMyDayComments(linkId, current.data?.weekStart);
   const past = (history.data ?? []).filter((c) => c.id !== current.data?.current?.id);
 
   return (
     <div
-      className="fade-in checkin-page mx-auto px-4 pt-2 sm:pt-4"
+      className="checkin-page mx-auto px-4 pt-2 sm:pt-4"
       data-history={past.length > 0 ? '' : undefined}
     >
       {/* Back to wherever it was opened from: Inicio's «Rellenar» or the coach section of Ajustes. */}

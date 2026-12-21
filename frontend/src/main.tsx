@@ -13,7 +13,7 @@ import { rememberAndroidApp } from './lib/android/app';
 import { initAndroidGoogleSignIn } from './lib/android/googleSignIn';
 import { captureNativePushLaunch, installNativePushRecheck } from './lib/android/nativePush';
 
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { preventIOSFocusZoom } from './lib/iosNoFocusZoom';
 import { sampleRate, shouldSample } from './lib/vitals/sampling';
 import { watchCoachWorkspace } from './utils/coachWorkspaceMark';
@@ -43,6 +43,10 @@ if (!EMBED) {
 const savedTheme = localStorage.getItem('ascension_theme') || 'brutal';
 document.documentElement.setAttribute('data-theme', savedTheme);
 applyColorMode(readColorMode());
+
+// TanStack da por hecho que hay red al arrancar: abierta ya sin cobertura, el aviso de vuelta de la red
+// no le cambiaba nada y las pantallas no se rellenaban solas.
+onlineManager.setOnline(navigator.onLine !== false);
 
 const queryClient = new QueryClient({
   defaultOptions: {

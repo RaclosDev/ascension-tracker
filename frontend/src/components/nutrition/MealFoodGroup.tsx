@@ -1,11 +1,18 @@
-import { formatNumber } from '../../utils/formatNumber';
+import { MacroLine } from './MacroLine';
 import { MealSubtotal } from './MealSubtotal';
 import React, { useMemo } from 'react';
 import { ChevronDown, Copy, Plus } from 'lucide-react';
 import { MealIcon } from '../MealIcon';
 import { FoodLog, Macros, Meal } from '../../types/api';
 import { EditingLog } from '../../types/nutrition';
-import { getBasePortion } from '../../utils/nutritionHelpers';
+import {
+  amountText,
+  isServing,
+  logName,
+  logPortion,
+  roundAmount,
+} from '../../utils/nutritionHelpers';
+import { QuantityInput } from '../food/QuantityInput';
 import { SegmentedControl } from '../ui/segmented-control';
 import { SwipeableRow } from '../SwipeableRow';
 
@@ -226,18 +233,19 @@ export const MealFoodGroup: React.FC<MealFoodGroupProps> = ({
                         alignItems: 'center',
                       }}
                     >
-                      <span>{editingLog.product}</span>
+                      <span>{logName(editingLog.product, meal.name)}</span>
                     </div>
                     {(() => {
-                      const basePortion = getBasePortion(editingLog.portionsJson || null);
-                      const hasPortions = !!basePortion && basePortion.amount > 0;
+                      const basePortion = logPortion(editingLog);
+                      const hasPortions = basePortion !== null;
+                      // Una receta solo se cuenta en raciones: sus gramos no son de verdad.
+                      const serving = isServing(basePortion);
                       const multiplier =
                         hasPortions && editingLog.quantity
                           ? Number((editingLog.quantity / basePortion.amount).toFixed(2))
                           : 0;
-                      const portionLabel = basePortion
-                        ? basePortion.label.replace(/^1\s*/, '')
-                        : 'ud';
+                      const setMultiplier = (count: number) =>
+                        onEditQuantityChange(roundAmount(count * (basePortion?.amount ?? 1)));
 
                       return (
                         <div
@@ -248,7 +256,7 @@ export const MealFoodGroup: React.FC<MealFoodGroupProps> = ({
                             marginBottom: '0.25rem',
                           }}
                         >
-                          {hasPortions && (
+                          {hasPortions && !serving && (
                             <div style={{ width: '100%' }}>
                               <SegmentedControl
                                 options={[
@@ -263,7 +271,7 @@ export const MealFoodGroup: React.FC<MealFoodGroupProps> = ({
                             </div>
                           )}
 
-                          {editInputMode === 'grams' || !hasPortions ? (
+                          {!hasPortions || (editInputMode === 'grams' && !serving) ? (
                             <div
                               style={{
                                 display: 'flex',
@@ -280,9 +288,7 @@ export const MealFoodGroup: React.FC<MealFoodGroupProps> = ({
                                   justifyContent: 'center',
                                 }}
                               >
-                                <input
-                                  type="number"
-                                  inputMode="decimal"
+                                <QuantityInput
                                   className="form-input"
                                   style={{
                                     fontSize: '1.2rem',
@@ -292,8 +298,8 @@ export const MealFoodGroup: React.FC<MealFoodGroupProps> = ({
                                     textAlign: 'center',
                                   }}
                                   aria-label="Cantidad en gramos"
-                                  value={editingLog.quantity === 0 ? '' : editingLog.quantity}
-                                  onChange={(e) => onEditQuantityChange(e.target.value)}
+                                  value={editingLog.quantity}
+                                  onValueChange={onEditQuantityChange}
                                   autoFocus
                                 />
                                 <span
@@ -325,7 +331,7 @@ export const MealFoodGroup: React.FC<MealFoodGroupProps> = ({
                                       onEditQuantityChange(next);
                                     }}
                                   >
-                                    {delta > 0 ? `+${delta}g` : `${delta}g`}
+                                    {delta > 0 ? `+${delta} g` : `${delta} g`}
                                   </button>
                                 ))}
                               </div>
@@ -343,11 +349,7 @@ export const MealFoodGroup: React.FC<MealFoodGroupProps> = ({
                                 type="button"
                                 className="btn btn-secondary"
                                 aria-label="Restar una porción"
-                                onClick={() =>
-                                  onEditQuantityChange(
-                                    Math.max(0, (multiplier - 1) * basePortion.amount),
-                                  )
-                                }
+                                onClick={() => setMultiplier(Math.max(0, multiplier - 1))}
                                 style={{
                                   width: '44px',
                                   height: '44px',
@@ -360,9 +362,7 @@ export const MealFoodGroup: React.FC<MealFoodGroupProps> = ({
                               >
                                 -
                               </button>
-                              <input
-                                type="number"
-                                inputMode="decimal"
+                              <QuantityInput
                                 className="form-input"
                                 style={{
                                   fontSize: '1.2rem',
@@ -372,19 +372,15 @@ export const MealFoodGroup: React.FC<MealFoodGroupProps> = ({
                                   textAlign: 'center',
                                 }}
                                 aria-label="Número de porciones"
-                                value={multiplier === 0 ? '' : multiplier}
-                                onChange={(e) =>
-                                  onEditQuantityChange(Number(e.target.value) * basePortion.amount)
-                                }
+                                value={multiplier}
+                                onValueChange={setMultiplier}
                                 autoFocus
                               />
                               <button
                                 type="button"
                                 className="btn btn-secondary"
                                 aria-label="Sumar una porción"
-                                onClick={() =>
-                                  onEditQuantityChange((multiplier + 1) * basePortion.amount)
-                                }
+                                onClick={() => setMultiplier(multiplier + 1)}
                                 style={{
                                   width: '44px',
                                   height: '44px',
@@ -403,18 +399,19 @@ export const MealFoodGroup: React.FC<MealFoodGroupProps> = ({
                                   color: 'var(--text-secondary)',
                                 }}
                               >
-                                x {portionLabel}
+                                × {basePortion.label}
                               </span>
                             </div>
                           )}
                         </div>
                       );
                     })()}
-                    <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-                      {Math.round(editingLog.kcal)} kcal | P: {formatNumber(editingLog.protein, 1)}g
-                      | H: {formatNumber(editingLog.carbs, 1)}g | G:{' '}
-                      {formatNumber(editingLog.fat, 1)}g
-                    </div>
+                    <MacroLine
+                      kcal={editingLog.kcal}
+                      protein={editingLog.protein}
+                      carbs={editingLog.carbs}
+                      fat={editingLog.fat}
+                    />
                     <div
                       style={{
                         display: 'flex',
@@ -457,36 +454,18 @@ export const MealFoodGroup: React.FC<MealFoodGroupProps> = ({
                     >
                       <div>
                         <div style={{ fontWeight: 500, marginBottom: '0.15rem' }}>
-                          {log.product}
+                          {logName(log.product, meal.name)}
                         </div>
-                        <div
-                          style={{
-                            fontSize: '0.8rem',
-                            color: 'var(--text-secondary)',
-                          }}
-                        >
-                          <span
-                            style={{
-                              fontWeight: 500,
-                              color: 'var(--text-primary)',
-                            }}
-                          >
-                            {(() => {
-                              const basePortion = getBasePortion(log.portionsJson || null);
-                              if (basePortion && basePortion.amount > 0) {
-                                const count = Number(
-                                  (log.quantity / basePortion.amount).toFixed(1),
-                                );
-                                return `${count}x ${basePortion.label} (${log.quantity}g)`;
-                              }
-                              return `${log.quantity}g`;
-                            })()}
+                        <div className="food-log-figures">
+                          <span className="food-log-amount tabular-nums">
+                            {amountText(log.quantity, logPortion(log))}
                           </span>
-                          {' • '}
-                          {Math.round(Number(log.kcal) || 0)} kcal | P:{' '}
-                          {formatNumber(Number(log.protein) || 0, 1)}g | H:{' '}
-                          {formatNumber(Number(log.carbs) || 0, 1)}g | G:{' '}
-                          {formatNumber(Number(log.fat) || 0, 1)}g
+                          <MacroLine
+                            kcal={log.kcal}
+                            protein={log.protein}
+                            carbs={log.carbs}
+                            fat={log.fat}
+                          />
                         </div>
                       </div>
                     </div>

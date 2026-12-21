@@ -67,14 +67,16 @@ export function useMyFoodsData() {
         destructive: true,
       }))
     )
-      return;
+      return false;
     try {
       await api.delete(`/nutrition/recipes/${id}`);
       toast.success('Eliminada');
       fetchData();
+      return true;
     } catch (err) {
       toast.error('Error al eliminar');
       console.error('Error al eliminar receta:', err instanceof Error ? err.message : String(err));
+      return false;
     }
   };
 

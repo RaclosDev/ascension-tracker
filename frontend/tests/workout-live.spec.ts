@@ -137,16 +137,16 @@ test.describe('Sesión de Entrenamiento en Vivo (Workout Live)', () => {
     await addSetBtn.click();
     await expect(page.locator('.set-row')).toHaveCount(initialCount + 1);
 
-    // B) Ciclar tipo de serie: normal -> calentamiento [W] -> drop set [D] -> fallo [F] -> normal
+    // B) Ciclar tipo de serie: normal -> calentamiento [C] -> drop set [D] -> fallo [F] -> normal
     const firstSet = page.locator('.set-row').first();
     const typeBtn = firstSet.locator('.set-type-btn');
     await expect(typeBtn).toBeVisible({ timeout: 5000 });
 
-    // Normal inicial -> Calentamiento (W)
+    // Normal inicial -> Calentamiento (C)
     await typeBtn.click();
-    await expect(typeBtn).toHaveText('W');
+    await expect(typeBtn).toHaveText('C');
 
-    // Calentamiento (W) -> Drop set (D)
+    // Calentamiento (C) -> Drop set (D)
     await typeBtn.click();
     await expect(typeBtn).toHaveText('D');
 
@@ -311,7 +311,7 @@ test.describe('Sesión de Entrenamiento en Vivo (Workout Live)', () => {
       await expect(page.getByText('¿No vas a completar esta serie?')).toHaveCount(0);
       await expect(page.getByText('Quedan series sin completar')).toHaveCount(0);
 
-      // Pulsar "Terminar Entrenamiento"
+      // Pulsar "Terminar entrenamiento"
       const finishBtn = page.getByRole('button', { name: /terminar entrenamiento/i });
       await expect(finishBtn).toBeVisible({ timeout: 5000 });
       await finishBtn.click();

@@ -12,7 +12,8 @@ import { ActivityCalendar } from '../components/ui/ActivityCalendar';
 import { useCalendarEntries, withDayValue } from '../hooks/useCalendarEntries';
 import { invalidateBodyViews, weeklyMetricQuery } from '../lib/queries';
 import { confirmAction } from '../lib/confirmation';
-import { capitalizeFirst, getLocalDateString } from '../utils/dateHelper';
+import { capitalizeFirst } from '../utils/dateHelper';
+import { useLocalToday } from '../hooks/use-local-today';
 import { applyTrackingChanges, parseTrackingInputs } from '../utils/trackingMutations';
 
 type Metric = 'weight' | 'steps';
@@ -20,7 +21,10 @@ const numberFormat = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 }
 const NO_VALUES: ReadonlyMap<string, number> = new Map();
 
 export default function TrackingMetricPage({ metric }: { metric: Metric }) {
-  const [date, setDate] = useState(getLocalDateString);
+  const today = useLocalToday();
+  const [picked, setDate] = useState<string | null>(null);
+  // Sin elegir otro día es siempre hoy, aunque la pantalla se quedara abierta desde ayer.
+  const date = picked ?? today;
   const entryRef = useRef<HTMLDivElement>(null);
   const query = useCalendarEntries(metric);
   const isWeight = metric === 'weight';
@@ -30,7 +34,7 @@ export default function TrackingMetricPage({ metric }: { metric: Metric }) {
     `${numberFormat.format(value)} ${isWeight ? 'kg' : 'pasos'}`;
 
   return (
-    <div className="fade-in">
+    <div>
       <h1 className="page-title-desktop">{title}</h1>
       <TrackingNavigation />
       {query.isError && <QueryErrorNotice retry={query.refetch} pending={query.isFetching} />}
@@ -49,7 +53,7 @@ export default function TrackingMetricPage({ metric }: { metric: Metric }) {
               showIntensity={!isWeight}
               selectedDate={date}
               onSelect={(selectedDate) => {
-                setDate(selectedDate);
+                setDate(selectedDate === today ? null : selectedDate);
                 entryRef.current?.focus();
               }}
             />
@@ -91,6 +95,7 @@ function MetricEntry({
     format(new Date(`${date}T00:00:00`), "EEEE d 'de' MMMM", { locale: es }),
   );
   const update = useMutation({
+    networkMode: 'always',
     mutationFn: (deleting: boolean) => {
       const current = { weight: null, steps: null, [metric]: value };
       const next = deleting

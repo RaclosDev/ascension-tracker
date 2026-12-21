@@ -1,16 +1,24 @@
 import { toPrescribedDay, useTodayPlans } from '@/lib/coach/today';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useBackCloses } from '@/hooks/use-back-closes';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { addDays, format, isToday, isYesterday, startOfWeek } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { ArrowRight, Play, Repeat2, X } from 'lucide-react';
 import { ActivityHeatmap } from '@/components/workout/heatmap';
 import { MuscleRecovery } from '@/components/workout/muscle-recovery';
 import { BodyHeatmap } from '@/components/workout/body-heatmap';
-import { getExerciseMap } from '@/lib/workout/exercises';
+import { useExerciseMap } from '@/lib/workout/use-exercise-map';
+import { useLocalToday } from '@/hooks/use-local-today';
+import { QueryErrorNotice } from '@/components/QueryErrorNotice';
 import { completedSets, formatSessionLength, formatKg, sessionVolume } from '@/lib/workout/format';
 import type { Template, RecentWorkout } from '@/lib/workout/types';
 import { useWorkoutStore } from '@/lib/workout/store';
-import { useRecentWorkouts, useWorkoutTemplates, useCustomExercises } from '@/lib/workout/api';
+import {
+  isUnavailable,
+  useRecentWorkouts,
+  useWorkoutTemplates,
+  useCustomExercises,
+} from '@/lib/workout/api';
 import { WorkoutHomeSkeleton } from '@/components/workout/skeletons/WorkoutPageSkeleton';
 import { PowerliftingCard } from '@/components/workout/PowerliftingCard';
 import { useMyCoaches } from '@/lib/coach/api';
@@ -34,6 +42,8 @@ function TodayProgramSlot({
 }
 
 const DAY_LETTERS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+
+const exerciseCount = (n: number) => `${n} ${n === 1 ? 'ejercicio' : 'ejercicios'}`;
 
 /** «Hoy», «Ayer» o «Lun 17»: lo justo para situar una sesión reciente. */
 function whenLabel(ts: number) {
@@ -87,8 +97,10 @@ function SessionRow({
 
 /** Lo hecho esta semana (de lunes a hoy) frente a la anterior. */
 function useWeek(history: RecentWorkout[]) {
+  // The app left open from Sunday to Monday starts the new week by itself.
+  const today = useLocalToday();
   return useMemo(() => {
-    const start = startOfWeek(new Date(), { weekStartsOn: 1 }).getTime();
+    const start = startOfWeek(new Date(`${today}T12:00:00`), { weekStartsOn: 1 }).getTime();
     const prevStart = addDays(start, -7).getTime();
     const week = history.filter((w) => w.finishedAt >= start);
     const prev = history.filter((w) => w.finishedAt >= prevStart && w.finishedAt < start);
@@ -112,7 +124,7 @@ function useWeek(history: RecentWorkout[]) {
       sets: week.reduce((n, w) => n + completedSets(w.exercises), 0),
       days,
     };
-  }, [history]);
+  }, [history, today]);
 }
 
 function compareLabel(count: number, prev: number) {
@@ -126,13 +138,18 @@ function compareLabel(count: number, prev: number) {
   return `${diff} más que la semana pasada (${prev})`;
 }
 
+const NO_WORKOUTS: RecentWorkout[] = [];
+
 function Dashboard() {
   const coaches = useMyCoaches();
   const showPowerlifting =
     coaches.data != null &&
     (coaches.data.length === 0 ||
       coaches.data.some((coach) => coach.powerliftingEnabled && coach.permissions.training));
-  const { data: history = [], isLoading: isLoadingHistory } = useRecentWorkouts(60);
+  const recent = useRecentWorkouts(60);
+  const history = recent.data ?? NO_WORKOUTS;
+  // Without an answer there are no figures: zeros would say the athlete has not trained.
+  const unavailable = isUnavailable(recent);
   const { data: templates = [] } = useWorkoutTemplates();
   const { data: customData } = useCustomExercises();
   const customExercises = useMemo(() => customData ?? [], [customData]);
@@ -143,7 +160,7 @@ function Dashboard() {
   const setTab = useWorkoutStore((s) => s.setTab);
   const setDetailId = useWorkoutStore((s) => s.setDetailId);
   const active = useWorkoutStore((s) => s.active);
-  const catalog = useMemo(() => getExerciseMap(customExercises), [customExercises]);
+  const catalog = useExerciseMap();
   const exerciseName = (id: string) => catalog.get(id)?.name;
   const week = useWeek(history);
 
@@ -156,6 +173,17 @@ function Dashboard() {
     : undefined;
   const startFromProgramDay = useWorkoutStore((s) => s.startFromProgramDay);
   const [repeatOpen, setRepeatOpen] = useState(false);
+  useBackCloses(startModalOpen || repeatOpen);
+  useEffect(() => {
+    if (!startModalOpen && !repeatOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setStartModalOpen(false);
+      setRepeatOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [startModalOpen, repeatOpen]);
   // The body charts and the calendar redo their sums over a year of sessions: opening a sheet
   // («Empezar», «Repetir») must not repaint them.
   const bodyCharts = useMemo(
@@ -169,7 +197,7 @@ function Dashboard() {
   );
   const activity = useMemo(() => <ActivityHeatmap history={history} />, [history]);
 
-  if (isLoadingHistory) return <WorkoutHomeSkeleton />;
+  if (recent.isLoading) return <WorkoutHomeSkeleton />;
 
   return (
     <div className="wk">
@@ -181,10 +209,12 @@ function Dashboard() {
                 Esta semana
               </h2>
               <p className="wk-count">
-                {week.count}
+                {unavailable ? '—' : week.count}
                 <span>{week.count === 1 ? 'entreno' : 'entrenos'}</span>
               </p>
-              <p className="wk-compare">{compareLabel(week.count, week.prevCount)}</p>
+              {!unavailable && (
+                <p className="wk-compare">{compareLabel(week.count, week.prevCount)}</p>
+              )}
             </div>
             <div className="wk-quick">
               {history.length > 0 && !active && (
@@ -270,7 +300,7 @@ function Dashboard() {
         <dl className="wk-stats">
           <div>
             <dt>Volumen</dt>
-            <dd className="tabular-nums">{formatKg(week.volume)}</dd>
+            <dd className="tabular-nums">{unavailable ? '—' : formatKg(week.volume)}</dd>
           </div>
           <div>
             <dt>Tiempo</dt>
@@ -278,7 +308,7 @@ function Dashboard() {
           </div>
           <div>
             <dt>Series</dt>
-            <dd className="tabular-nums">{week.sets}</dd>
+            <dd className="tabular-nums">{unavailable ? '—' : week.sets}</dd>
           </div>
         </dl>
 
@@ -329,6 +359,10 @@ function Dashboard() {
         </div>
       </section>
 
+      {unavailable && (
+        <QueryErrorNotice pending={recent.isFetching} retry={() => void recent.refetch()} />
+      )}
+
       {/* The day the coach set, summed up under the week: its start button is the week's own. */}
       {!active && (
         <TodayProgramSlot
@@ -371,7 +405,7 @@ function Dashboard() {
                       name={w.name}
                       detail={exerciseLine(w.exercises, exerciseName)}
                       figure={formatKg(sessionVolume(w.exercises))}
-                      note={`${w.exercises?.length || 0} ejercicios`}
+                      note={exerciseCount(w.exercises?.length || 0)}
                       onClick={() => {
                         startFromHistory(w);
                         setRepeatOpen(false);
@@ -441,7 +475,7 @@ function Dashboard() {
                           name={t.name}
                           detail={exerciseLine(t.exercises, exerciseName)}
                           figure={`${t.exercises?.length || 0}`}
-                          note="ejercicios"
+                          note={t.exercises?.length === 1 ? 'ejercicio' : 'ejercicios'}
                           onClick={() => {
                             startFromTemplate(t, history);
                             setStartModalOpen(false);
@@ -466,7 +500,7 @@ function Dashboard() {
                           name={w.name}
                           detail={exerciseLine(w.exercises, exerciseName)}
                           figure={formatSessionLength(w.finishedAt - w.startedAt)}
-                          note={`${w.exercises?.length || 0} ejercicios`}
+                          note={exerciseCount(w.exercises?.length || 0)}
                           onClick={() => {
                             startFromHistory(w);
                             setStartModalOpen(false);
@@ -482,71 +516,73 @@ function Dashboard() {
         </>
       )}
 
-      <div className="wk-grid">
-        <div className="wk-main">
-          {bodyCharts}
+      {!unavailable && (
+        <div className="wk-grid">
+          <div className="wk-main">
+            {bodyCharts}
 
-          {showPowerlifting && <PowerliftingCard />}
+            {showPowerlifting && <PowerliftingCard />}
 
-          {/* Two months of calendar, always in view: it sits below today's business anyway. */}
-          <section className="card wk-panel wk-activity" aria-labelledby="wk-activity-title">
+            {/* Two months of calendar, always in view: it sits below today's business anyway. */}
+            <section className="card wk-panel wk-activity" aria-labelledby="wk-activity-title">
+              <header className="wk-panel-head">
+                <h3 id="wk-activity-title" className="wk-title">
+                  Actividad
+                </h3>
+                <span className="wk-note">Volumen por día, dos meses</span>
+              </header>
+              {activity}
+            </section>
+          </div>
+
+          <aside className="card wk-panel wk-recent" aria-labelledby="wk-recent-title">
             <header className="wk-panel-head">
-              <h3 id="wk-activity-title" className="wk-title">
-                Actividad
+              <h3 id="wk-recent-title" className="wk-title">
+                Recientes
               </h3>
-              <span className="wk-note">Volumen por día, dos meses</span>
+              <button type="button" className="wk-link" onClick={() => setTab('history')}>
+                Ver todo <ArrowRight size={14} aria-hidden />
+              </button>
             </header>
-            {activity}
-          </section>
+            {history.length === 0 ? (
+              <p className="wk-empty">
+                Todavía no hay sesiones. Empieza un entrenamiento vacío o usa una plantilla.
+              </p>
+            ) : (
+              <ul className="wk-recent-list">
+                {history.slice(0, 6).map((w: RecentWorkout) => (
+                  <li key={w.id}>
+                    <button
+                      type="button"
+                      className="wk-recent-item"
+                      onClick={() => {
+                        setDetailId(w.id);
+                        setTab('history');
+                      }}
+                    >
+                      <span className="wk-recent-when">{whenLabel(w.finishedAt)}</span>
+                      <span className="wk-recent-name">
+                        <strong>{w.name}</strong>
+                        <small>
+                          {w.exercises
+                            .slice(0, 3)
+                            .map((e) => catalog.get(e.exerciseId)?.name ?? 'Ejercicio')
+                            .join(' · ')}
+                          {w.exercises.length > 3 ? ` · +${w.exercises.length - 3}` : ''}
+                        </small>
+                      </span>
+                      <span className="wk-recent-figs tabular-nums">
+                        <strong>{formatKg(sessionVolume(w.exercises))}</strong>
+                        <small>{formatSessionLength(w.finishedAt - w.startedAt)}</small>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </aside>
         </div>
-
-        <aside className="card wk-panel wk-recent" aria-labelledby="wk-recent-title">
-          <header className="wk-panel-head">
-            <h3 id="wk-recent-title" className="wk-title">
-              Recientes
-            </h3>
-            <button type="button" className="wk-link" onClick={() => setTab('history')}>
-              Ver todo <ArrowRight size={14} aria-hidden />
-            </button>
-          </header>
-          {history.length === 0 ? (
-            <p className="wk-empty">
-              Todavía no hay sesiones. Empieza un entrenamiento vacío o usa una plantilla.
-            </p>
-          ) : (
-            <ul className="wk-recent-list">
-              {history.slice(0, 6).map((w: RecentWorkout) => (
-                <li key={w.id}>
-                  <button
-                    type="button"
-                    className="wk-recent-item"
-                    onClick={() => {
-                      setDetailId(w.id);
-                      setTab('history');
-                    }}
-                  >
-                    <span className="wk-recent-when">{whenLabel(w.finishedAt)}</span>
-                    <span className="wk-recent-name">
-                      <strong>{w.name}</strong>
-                      <small>
-                        {w.exercises
-                          .slice(0, 3)
-                          .map((e) => catalog.get(e.exerciseId)?.name ?? 'Ejercicio')
-                          .join(' · ')}
-                        {w.exercises.length > 3 ? ` · +${w.exercises.length - 3}` : ''}
-                      </small>
-                    </span>
-                    <span className="wk-recent-figs tabular-nums">
-                      <strong>{formatKg(sessionVolume(w.exercises))}</strong>
-                      <small>{formatSessionLength(w.finishedAt - w.startedAt)}</small>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </aside>
-      </div>
+      )}
     </div>
   );
 }

@@ -329,7 +329,7 @@ test.describe('Nutrition Diary E2E Suite', () => {
 
     // Form closed and updated quantity shown in view mode
     await expect(qtyInput).not.toBeVisible();
-    await expect(page.getByText(/250g/i)).toBeVisible();
+    await expect(page.getByText('250 g', { exact: true })).toBeVisible();
 
     // --- Sub-test B: DELETE LOG (DELETE /api/nutrition/logs/901) ---
     await page.getByText('Yogur Griego Natural').hover();

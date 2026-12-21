@@ -64,15 +64,7 @@ html[data-skin='mac']
 html[data-skin='mac']
   body:not([data-workspace='coach'])
   .main-content
-  :is(
-    .panel-title,
-    .wk-title,
-    .wk-main .card h3,
-    .util-section-title,
-    .te-title,
-    .hd .hd-name,
-    .card-title
-  ) {
+  :is(.panel-title, .wk-title, .wk-main .card h3, .te-title, .hd .hd-name, .card-title) {
   font-family: var(--mac-figure);
   font-size: 20px;
   font-weight: 400 !important;
@@ -668,6 +660,9 @@ html[data-skin='mac'] .main-content .today-program-start {
   font-size: 16px;
 }
 /* Entrenos recientes: la fecha en su insignia */
+html[data-skin='mac'] .main-content .wk-recent-list {
+  margin: 0;
+}
 html[data-skin='mac'] .main-content .wk-recent-item {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) auto;
@@ -1017,6 +1012,9 @@ html[data-skin='mac']
 html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .day-totals-kcal {
   margin-top: 0;
   line-height: 1.05;
+}
+html[data-skin='mac'] .main-content .day-totals[data-coach] .day-totals-kcal {
+  margin-top: 10px;
 }
 
 /* ───────────── Seguimiento: una cifra, su gráfica y las semanas ───────────── */
@@ -1746,13 +1744,24 @@ html[data-skin='mac'] .main-content .today-program-more {
     span {
     font-size: 20px;
   }
-  html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .wk > .wk-hero .wk-compare {
+  html[data-skin='mac']
+    body:not([data-workspace='coach'])
+    .main-content
+    .wk
+    > .wk-hero
+    .wk-compare {
     margin-top: 4px;
   }
   html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .wk > .wk-hero .wk-days {
     margin-top: 12px;
   }
-  html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .wk > .wk-hero .wk-days li {
+  html[data-skin='mac']
+    body:not([data-workspace='coach'])
+    .main-content
+    .wk
+    > .wk-hero
+    .wk-days
+    li {
     height: 36px;
   }
   html[data-skin='mac'] .main-content .wk-stats > div {
@@ -2038,7 +2047,7 @@ html[data-skin='mac'] .main-content .settings-page.has-section .settings-logout 
   display: none;
 }
 @media (max-width: 1023px) {
-  html[data-skin='mac'] .main-content .settings-nav-logout {
+  html[data-skin='mac'] .main-content .settings-nav-exit {
     display: none;
   }
 }
@@ -2203,7 +2212,12 @@ html[data-skin='mac']
 html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .wk-days-figures > li {
   color: var(--text-muted) !important;
 }
-html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .wk-days-figures > li > small {
+html[data-skin='mac']
+  body:not([data-workspace='coach'])
+  .main-content
+  .wk-days-figures
+  > li
+  > small {
   color: var(--text-muted) !important;
   font-size: 14px !important;
   font-weight: 600 !important;
@@ -2343,5 +2357,89 @@ html[data-skin='mac']
   html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .main-content-inner {
     max-width: 1240px !important;
     margin-inline: auto;
+  }
+}
+
+/* La X de hojas y diálogos: 44 px para el dedo, sin mover el dibujo ni agrandar la cabecera. */
+@media (max-width: 1023px) {
+  html[data-skin='mac']
+    :is(.close-btn, .workout-sheet-close, .food-search-fullscreen .food-search-header .icon-btn) {
+    position: relative;
+  }
+  html[data-skin='mac'] .close-btn.absolute {
+    position: absolute;
+  }
+  html[data-skin='mac']
+    :is(
+      .close-btn,
+      .workout-sheet-close,
+      .food-search-fullscreen .food-search-header .icon-btn
+    )::after {
+    content: '';
+    position: absolute;
+    inset: -8px;
+  }
+}
+
+/* Utilidades: los apartados son rótulos pequeños, como en Ajustes, por debajo del título. */
+html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .util-section-title {
+  color: var(--text-muted);
+  font-family: var(--font-main);
+  font-size: 12px;
+  font-weight: 600 !important;
+  line-height: 18px;
+  letter-spacing: 0.06em !important;
+}
+html[data-skin='mac'] .main-content .mf-section-head .mf-section-note {
+  font-family: var(--font-main);
+  font-size: 12px;
+  font-weight: 400;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+}
+html[data-skin='mac'] .main-content .home-weight .trend-panel {
+  margin-top: 8px;
+}
+/* Chips de afinar: 32 px a la vista, 44 para el dedo. */
+.mf-chip-sm {
+  position: relative;
+}
+.mf-chip-sm::after {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
+}
+/* Variante, descanso, nota y «Reanudar»: se acierta con el dedo en pleno entreno. */
+@media (max-width: 1023px) {
+  html[data-skin='mac'] .main-content .exercise-card-variant-badge {
+    position: relative;
+    min-height: 28px;
+  }
+  html[data-skin='mac'] .main-content .exercise-card-rest-pill {
+    padding-block: 0;
+  }
+  html[data-skin='mac'] .main-content .ui-select.exercise-card-rest-select {
+    position: relative;
+    min-height: 28px;
+  }
+  html[data-skin='mac'] .main-content .exercise-card-meta {
+    row-gap: 8px;
+  }
+  .exercise-card-variant-badge::after,
+  .exercise-card-rest-select::after {
+    content: '';
+    position: absolute;
+    inset: -4px -8px;
+  }
+  .active-workout-resume-btn {
+    position: relative;
+  }
+  .active-workout-resume-btn::after {
+    content: '';
+    position: absolute;
+    inset: -6px 0;
+  }
+  html[data-skin='mac'] .main-content .exercise-card-note-add {
+    min-height: 40px;
   }
 }

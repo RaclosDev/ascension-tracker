@@ -165,7 +165,7 @@ export function SettingsSectionNav({ active, only, onLogout }: SettingsSectionNa
         </div>
       ))}
       {onLogout && (
-        <ul className="settings-nav-list">
+        <ul className="settings-nav-list settings-nav-exit">
           <li>
             <button
               type="button"

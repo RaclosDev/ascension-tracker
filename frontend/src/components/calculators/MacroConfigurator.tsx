@@ -1,4 +1,7 @@
 import React from 'react';
+import { showDecimal } from '../../utils/decimalText';
+import { formatNumber } from '../../utils/formatNumber';
+import { DecimalTextInput } from '../ui/decimal-input';
 import toast from 'react-hot-toast';
 import { Select } from '@/components/ui/select';
 
@@ -101,15 +104,11 @@ export default function MacroConfigurator({
                 {' '}
                 Proteínas (g)
               </label>
-              <input
+              <DecimalTextInput
                 id="macro-configurator-proteinas-g"
-                type="number"
-                inputMode="decimal"
                 className="form-input"
-                value={form.customProteinGrams ?? ''}
-                onChange={(e) => setForm({ ...form, customProteinGrams: e.target.value })}
-                min="0"
-                step="1"
+                value={form.customProteinGrams}
+                onChange={(next) => setForm({ ...form, customProteinGrams: next })}
               />
             </div>
             <div className="form-group" style={{ marginBottom: 0 }}>
@@ -121,15 +120,11 @@ export default function MacroConfigurator({
                 {' '}
                 Grasas (g)
               </label>
-              <input
+              <DecimalTextInput
                 id="macro-configurator-grasas-g"
-                type="number"
-                inputMode="decimal"
                 className="form-input"
-                value={form.customFatGrams ?? ''}
-                onChange={(e) => setForm({ ...form, customFatGrams: e.target.value })}
-                min="0"
-                step="1"
+                value={form.customFatGrams}
+                onChange={(next) => setForm({ ...form, customFatGrams: next })}
               />
             </div>
             <div className="form-group" style={{ marginBottom: 0 }}>
@@ -141,15 +136,11 @@ export default function MacroConfigurator({
                 {' '}
                 Hidratos (g)
               </label>
-              <input
+              <DecimalTextInput
                 id="macro-configurator-hidratos-g"
-                type="number"
-                inputMode="decimal"
                 className="form-input"
-                value={form.customCarbsGrams ?? ''}
-                onChange={(e) => setForm({ ...form, customCarbsGrams: e.target.value })}
-                min="0"
-                step="1"
+                value={form.customCarbsGrams}
+                onChange={(next) => setForm({ ...form, customCarbsGrams: next })}
               />
             </div>
           </div>
@@ -175,7 +166,7 @@ export default function MacroConfigurator({
                 Calorías calculadas:
               </span>
               <span style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--accent-color)' }}>
-                {customGramsData.totalK} kcal
+                {formatNumber(customGramsData.totalK)} kcal
               </span>
             </div>
             <div
@@ -187,15 +178,15 @@ export default function MacroConfigurator({
               }}
             >
               <span style={{ color: 'var(--color-protein-light, #a78bfa)' }}>
-                P: {customGramsData.p}g ({customGramsData.pP}%)
+                P: {customGramsData.p} g ({customGramsData.pP} %)
               </span>
               <span></span>
               <span style={{ color: 'var(--color-fat)' }}>
-                G: {customGramsData.f}g ({customGramsData.fP}%)
+                G: {customGramsData.f} g ({customGramsData.fP} %)
               </span>
               <span></span>
               <span style={{ color: 'var(--color-warning)' }}>
-                H: {customGramsData.c}g ({customGramsData.cP}%)
+                H: {customGramsData.c} g ({customGramsData.cP} %)
               </span>
             </div>
           </div>
@@ -218,16 +209,13 @@ export default function MacroConfigurator({
                 >
                   ¿Objetivo específico de kcal?
                 </label>
-                <input
+                <DecimalTextInput
                   id="macro-configurator-objetivo-especifico-de-kcal"
-                  type="number"
-                  inputMode="decimal"
                   className="form-input"
                   style={{ height: '44px', fontSize: '1rem' }}
-                  value={form.kcal || ''}
-                  placeholder="Ej: 2000"
-                  onChange={(e) => setForm({ ...form, kcal: e.target.value })}
-                  step="50"
+                  value={form.kcal}
+                  placeholder="2.000"
+                  onChange={(next) => setForm({ ...form, kcal: next })}
                 />
               </div>
               <button
@@ -250,7 +238,7 @@ export default function MacroConfigurator({
                   }
                   const needed = Math.round(rem / 4);
                   setForm((prev) => ({ ...prev, customCarbsGrams: needed }));
-                  toast.success(`Hidratos ajustados a ${needed}g`);
+                  toast.success(`Hidratos ajustados a ${needed} g`);
                 }}
               >
                 Cuadrar hidratos
@@ -267,14 +255,11 @@ export default function MacroConfigurator({
               {' '}
               Calorías totales objetivo
             </label>
-            <input
+            <DecimalTextInput
               id="macro-configurator-calorias-totales-objetivo"
-              type="number"
-              inputMode="decimal"
               className="form-input"
-              value={form.kcal || ''}
-              onChange={(e) => setForm({ ...form, kcal: e.target.value })}
-              step="50"
+              value={form.kcal}
+              onChange={(next) => setForm({ ...form, kcal: next })}
             />
           </div>
 
@@ -295,17 +280,15 @@ export default function MacroConfigurator({
                 >
                   % Proteínas
                 </label>
-                <input
+                <DecimalTextInput
                   id="macro-configurator-proteinas"
-                  type="number"
-                  inputMode="decimal"
                   className="form-input"
-                  value={form.customProteinPct ?? ''}
-                  onChange={(e) => setForm({ ...form, customProteinPct: e.target.value })}
+                  value={form.customProteinPct}
+                  onChange={(next) => setForm({ ...form, customProteinPct: next })}
                 />
                 <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
                   {' '}
-                  {Math.round((customPctData.currentKcal * (customPctData.pP / 100)) / 4)}g
+                  {Math.round((customPctData.currentKcal * (customPctData.pP / 100)) / 4)} g
                 </span>
               </div>
               <div className="form-group" style={{ marginBottom: 0 }}>
@@ -316,17 +299,15 @@ export default function MacroConfigurator({
                 >
                   % Grasas
                 </label>
-                <input
+                <DecimalTextInput
                   id="macro-configurator-grasas"
-                  type="number"
-                  inputMode="decimal"
                   className="form-input"
-                  value={form.customFatPct ?? ''}
-                  onChange={(e) => setForm({ ...form, customFatPct: e.target.value })}
+                  value={form.customFatPct}
+                  onChange={(next) => setForm({ ...form, customFatPct: next })}
                 />
                 <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
                   {' '}
-                  {Math.round((customPctData.currentKcal * (customPctData.fP / 100)) / 9)}g
+                  {Math.round((customPctData.currentKcal * (customPctData.fP / 100)) / 9)} g
                 </span>
               </div>
               <div className="form-group" style={{ marginBottom: 0 }}>
@@ -337,17 +318,15 @@ export default function MacroConfigurator({
                 >
                   % Hidratos
                 </label>
-                <input
+                <DecimalTextInput
                   id="macro-configurator-hidratos"
-                  type="number"
-                  inputMode="decimal"
                   className="form-input"
-                  value={form.customCarbsPct ?? ''}
-                  onChange={(e) => setForm({ ...form, customCarbsPct: e.target.value })}
+                  value={form.customCarbsPct}
+                  onChange={(next) => setForm({ ...form, customCarbsPct: next })}
                 />
                 <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
                   {' '}
-                  {Math.round((customPctData.currentKcal * (customPctData.cP / 100)) / 4)}g
+                  {Math.round((customPctData.currentKcal * (customPctData.cP / 100)) / 4)} g
                 </span>
               </div>
             </>
@@ -375,8 +354,8 @@ export default function MacroConfigurator({
               }}
             >
               {customPctData.isExact
-                ? ' Suma: 100%'
-                : ` Suma: ${customPctData.totalPct}% (Falta/Sobra: ${(100 - customPctData.totalPct).toFixed(1)}%)`}
+                ? 'Suma: 100 %'
+                : `Suma: ${showDecimal(customPctData.totalPct)} % (${customPctData.totalPct < 100 ? 'faltan' : 'sobran'} ${showDecimal(Math.abs(Math.round((100 - customPctData.totalPct) * 10) / 10))} %)`}
             </span>
             {!customPctData.isExact && (
               <button
@@ -386,10 +365,10 @@ export default function MacroConfigurator({
                 onClick={() => {
                   const rem = Math.max(0, 100 - customPctData.pP - customPctData.fP);
                   setForm((prev) => ({ ...prev, customCarbsPct: rem }));
-                  toast.success(`Hidratos fijados a ${rem}%`);
+                  toast.success(`Hidratos fijados a ${showDecimal(rem)} %`);
                 }}
               >
-                Ajustar a 100%
+                Ajustar a 100 %
               </button>
             )}
           </div>
@@ -403,14 +382,11 @@ export default function MacroConfigurator({
               {' '}
               Calorías totales objetivo
             </label>
-            <input
+            <DecimalTextInput
               id="macro-configurator-calorias-totales-objetivo-2"
-              type="number"
-              inputMode="decimal"
               className="form-input"
-              value={form.kcal || ''}
-              onChange={(e) => setForm({ ...form, kcal: e.target.value })}
-              step="50"
+              value={form.kcal}
+              onChange={(next) => setForm({ ...form, kcal: next })}
             />
           </div>
 

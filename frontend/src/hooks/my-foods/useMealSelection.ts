@@ -35,12 +35,18 @@ export function useMealSelection(savedFoods: SavedFood[]) {
 
   const handleBulkAddToMeal = async (mealIndex: number, mealKey?: string) => {
     if (selectedFoods.size === 0 || addingRef.current) return;
+    const foodsToAdd = savedFoods.filter((f) => f.id !== undefined && selectedFoods.has(f.id));
+    const quantityOf = (id: number) => bulkQuantities[id] ?? 100;
+    const blank = foodsToAdd.find((food) => !(quantityOf(food.id!) > 0));
+    if (blank) {
+      toast.error(`Indica cuántos gramos de ${blank.name}`);
+      return;
+    }
     addingRef.current = true;
     setIsAddingToMeal(true);
     try {
-      const foodsToAdd = savedFoods.filter((f) => f.id !== undefined && selectedFoods.has(f.id));
       const promises = foodsToAdd.map((food) => {
-        const qty = bulkQuantities[food.id!] || 100;
+        const qty = quantityOf(food.id!);
         const factor = qty / 100.0;
         return api.post('/nutrition/logs', {
           date: mealSelectorDate,

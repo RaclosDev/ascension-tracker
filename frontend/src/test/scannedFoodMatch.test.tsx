@@ -52,7 +52,7 @@ describe('scanning a barcode', () => {
 
     const name = await screen.findByLabelText(/nombre/i);
     expect(name).toHaveValue('');
-    expect(screen.getByRole('button', { name: 'Guardar Alimento' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Guardar alimento' })).toBeInTheDocument();
     expect(screen.getByDisplayValue('20')).toBeInTheDocument();
     // Neither of the two saved foods was selected.
     expect(screen.queryByText(/Arroz integral/)).not.toBeInTheDocument();

@@ -1,5 +1,6 @@
 import '../styles/athlete-home.css';
 import { confirmAction } from '../lib/confirmation';
+import { DecimalInput } from './ui/decimal-input';
 import { useQueryClient } from '@tanstack/react-query';
 import { QueryErrorNotice } from './QueryErrorNotice';
 import { useState, useEffect, useEffectEvent } from 'react';
@@ -90,7 +91,7 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
   const handleAddMeal = async () => {
     setSaving(true);
     try {
-      await api.post('/nutrition/meals', { name: 'Nueva Comida', icon: '' });
+      await api.post('/nutrition/meals', { name: 'Nueva comida', icon: '' });
       await fetchMeals();
       notifySaved();
     } catch {
@@ -235,19 +236,10 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
                           >
                             Proteínas (g)
                           </span>
-                          <input
-                            type="number"
+                          <DecimalInput
                             className="form-input"
-                            inputMode="decimal"
-                            value={meal.fixedProtein ?? ''}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              updateMeal(
-                                index,
-                                'fixedProtein',
-                                val === '' ? null : parseFloat(val),
-                              );
-                            }}
+                            value={meal.fixedProtein}
+                            onChange={(value) => updateMeal(index, 'fixedProtein', value)}
                             placeholder="Auto"
                           />
                         </label>
@@ -261,15 +253,10 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
                           >
                             Hidratos (g)
                           </span>
-                          <input
-                            type="number"
+                          <DecimalInput
                             className="form-input"
-                            inputMode="decimal"
-                            value={meal.fixedCarbs ?? ''}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              updateMeal(index, 'fixedCarbs', val === '' ? null : parseFloat(val));
-                            }}
+                            value={meal.fixedCarbs}
+                            onChange={(value) => updateMeal(index, 'fixedCarbs', value)}
                             placeholder="Auto"
                           />
                         </label>
@@ -283,15 +270,10 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
                           >
                             Grasas (g)
                           </span>
-                          <input
-                            type="number"
+                          <DecimalInput
                             className="form-input"
-                            inputMode="decimal"
-                            value={meal.fixedFat ?? ''}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              updateMeal(index, 'fixedFat', val === '' ? null : parseFloat(val));
-                            }}
+                            value={meal.fixedFat}
+                            onChange={(value) => updateMeal(index, 'fixedFat', value)}
                             placeholder="Auto"
                           />
                         </label>

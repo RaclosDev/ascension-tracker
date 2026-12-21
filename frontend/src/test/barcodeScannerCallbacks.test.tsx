@@ -56,19 +56,19 @@ it.each(['resume', 'switch'])(
     const latest = vi.fn();
     const { rerender } = render(<BarcodeScanner onScanSuccess={first} />);
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Pausar Cámara' })).toBeEnabled(),
+      expect(screen.getByRole('button', { name: 'Pausar cámara' })).toBeEnabled(),
     );
     if (action === 'resume') {
       await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: 'Pausar Cámara' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Pausar cámara' }));
       });
       expect(scanner.stop).toHaveBeenCalledTimes(1);
       await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: 'Iniciar Cámara' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Iniciar cámara' }));
       });
     } else {
       await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: 'Cambiar Cámara' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Cambiar de cámara' }));
       });
     }
     expect(scanner.start).toHaveBeenCalledTimes(2);

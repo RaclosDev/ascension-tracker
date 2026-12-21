@@ -14,6 +14,9 @@ const form: RecipeForm = {
   fat: '3',
 };
 
+// jsdom no lo trae: el formulario se lleva a la vista al editar.
+Element.prototype.scrollIntoView = vi.fn();
+
 describe('recipe ingredients', () => {
   it('clears persisted ingredients and totals when removing the last ingredient of an existing recipe', () => {
     const update = vi.fn();

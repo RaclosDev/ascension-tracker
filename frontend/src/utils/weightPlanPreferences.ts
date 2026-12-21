@@ -1,6 +1,5 @@
 const STORAGE_KEY = 'ascension_weight_loss_plan';
 interface Preferences {
-  goalWeight?: string;
   weeks?: string;
   stepsPct?: number;
 }
@@ -11,7 +10,6 @@ export function readWeightPlan(): Preferences {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
     const data = value as Record<string, unknown>;
     return {
-      goalWeight: typeof data.goalWeight === 'string' ? data.goalWeight : undefined,
       weeks: typeof data.weeks === 'string' ? data.weeks : undefined,
       stepsPct:
         typeof data.stepsPct === 'number' &&

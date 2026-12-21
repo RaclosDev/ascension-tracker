@@ -3,6 +3,7 @@ import { Edit3 } from 'lucide-react';
 import { Recipe } from '../../types/api';
 import { DragFoodData } from './FoodCard';
 import { MacroLine } from '../nutrition/MacroLine';
+import { formatNumber } from '../../utils/formatNumber';
 
 interface RecipeCardProps {
   recipe: Recipe;
@@ -17,7 +18,9 @@ function ingredientsText(description?: string | null) {
     if (description.startsWith('[')) {
       const parsed = JSON.parse(description);
       if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed.map((ing) => `${ing.quantity} g ${ing.product}`).join(', ');
+        return parsed
+          .map((ing) => `${formatNumber(Number(ing.quantity) || 0, 1)} g ${ing.product}`)
+          .join(', ');
       }
     }
   } catch {

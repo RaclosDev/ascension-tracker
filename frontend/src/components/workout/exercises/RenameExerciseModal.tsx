@@ -50,7 +50,7 @@ export function RenameExerciseModal({
       >
         <DialogHeader>
           <DialogTitle style={{ fontSize: '1.25rem', fontWeight: 700 }}>
-            Renombrar Ejercicio
+            Renombrar ejercicio
           </DialogTitle>
           <DialogDescription style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
             Este nombre se mostrará en lugar del original.
@@ -67,7 +67,7 @@ export function RenameExerciseModal({
             className="form-input"
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
-            placeholder="Ej: Press Pecho Multipower"
+            placeholder="Ej.: Press de pecho en multipower"
             style={{ width: '100%', padding: '0.75rem' }}
             autoFocus
           />

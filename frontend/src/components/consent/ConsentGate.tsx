@@ -2,7 +2,12 @@ import { useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ShieldCheck } from 'lucide-react';
-import { needsConsentScreen, useConsents, useSaveConsents } from '../../lib/consents';
+import {
+  needsConsentScreen,
+  savedConsents,
+  useConsents,
+  useSaveConsents,
+} from '../../lib/consents';
 import { apiErrorMessage } from '../../lib/coach/api';
 import { LEGAL_DOCS } from '../../lib/legal/docs';
 import { PageLoader } from '../PageLoader';
@@ -16,18 +21,23 @@ export function ConsentGate({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const isLegalPage = LEGAL_DOCS.some((doc) => pathname === `/${doc}`);
   const consents = useConsents(!isLegalPage);
+  const [saved] = useState(savedConsents);
+  // Un refresco fallido no borra lo que ya se sabía: la app no se tapa por un corte de red.
+  const status = consents.data ?? saved;
 
   if (isLegalPage) return <>{children}</>;
-  if (consents.isPending) return <PageLoader />;
-  if (consents.isError) {
+  if (!status && consents.isPending) return <PageLoader />;
+  if (!status) {
     return (
       <main className="p-6">
         <QueryErrorNotice retry={consents.refetch} pending={consents.isFetching} />
       </main>
     );
   }
-  if (needsConsentScreen(consents.data)) {
-    return <ConsentScreen updated={Object.keys(consents.data.consents).length > 0} />;
+  if (needsConsentScreen(status)) {
+    // Con lo guardado no se pregunta nada: puede que ya haya contestado en otro dispositivo.
+    if (consents.isPending) return <PageLoader />;
+    return <ConsentScreen updated={Object.keys(status.consents).length > 0} />;
   }
   return <>{children}</>;
 }

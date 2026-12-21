@@ -52,7 +52,7 @@ export const AiFoodAssistantView: React.FC<AiFoodAssistantViewProps> = ({
             <div style={{ position: 'relative', display: 'inline-block' }}>
               <img
                 src={selectedImage as string}
-                alt="Preview"
+                alt="Foto elegida"
                 style={{
                   height: '40px',
                   borderRadius: '6px',
@@ -238,7 +238,7 @@ export const AiFoodAssistantView: React.FC<AiFoodAssistantViewProps> = ({
             </div>
             {aiElapsedSeconds >= 6 && (
               <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
-                Analizando ingredientes complejos y calculando macros con IA...
+                Analizando ingredientes complejos y calculando macros con IA…
               </span>
             )}
           </div>
@@ -262,10 +262,10 @@ export const AiFoodAssistantView: React.FC<AiFoodAssistantViewProps> = ({
             {aiSubmitting ? (
               <>
                 <Loader2 size={16} className="animate-spin" />
-                <span>Analizando ({aiElapsedSeconds}s)...</span>
+                <span>Analizando ({aiElapsedSeconds}s)…</span>
               </>
             ) : (
-              'Analizar y Añadir'
+              'Analizar y añadir'
             )}
           </button>
         </div>

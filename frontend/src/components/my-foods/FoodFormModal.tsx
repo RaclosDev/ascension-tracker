@@ -82,7 +82,7 @@ export default function FoodFormModal({
               gap: '0.5rem',
             }}
           >
-            {editingFoodId ? ' Editar Alimento' : ' Crear Alimento'}
+            {editingFoodId ? 'Editar alimento' : 'Crear alimento'}
           </h3>
           <button onClick={onClose} className="close-btn" aria-label="Cerrar">
             <X size={20} />
@@ -120,7 +120,7 @@ export default function FoodFormModal({
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.8rem' }}>
             <div>
               <label htmlFor="food-form-modal-prot-100g" className="form-label">
-                Prot / 100g
+                Prot / 100 g
               </label>
               <input
                 id="food-form-modal-prot-100g"
@@ -135,7 +135,7 @@ export default function FoodFormModal({
             </div>
             <div>
               <label htmlFor="food-form-modal-carb-100g" className="form-label">
-                Carb / 100g
+                Carb / 100 g
               </label>
               <input
                 id="food-form-modal-carb-100g"
@@ -150,7 +150,7 @@ export default function FoodFormModal({
             </div>
             <div>
               <label htmlFor="food-form-modal-grasa-100g" className="form-label">
-                Grasa / 100g
+                Grasa / 100 g
               </label>
               <input
                 id="food-form-modal-grasa-100g"
@@ -165,7 +165,7 @@ export default function FoodFormModal({
             </div>
             <div>
               <label htmlFor="food-form-modal-kcal-100g" className="form-label">
-                Kcal / 100g
+                Kcal / 100 g
               </label>
               <input
                 id="food-form-modal-kcal-100g"

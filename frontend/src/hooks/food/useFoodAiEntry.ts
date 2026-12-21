@@ -32,15 +32,17 @@ export function useFoodAiEntry({
   const handleImageChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    // Quitar la foto y elegir la misma también es un cambio.
+    e.target.value = '';
     const image = await readAiImage(file);
     if (image) setSelectedImage(image);
   };
 
   const getAiStatusText = (seconds: number) => {
-    if (seconds < 3) return 'Interpretando alimentos y raciones...';
-    if (seconds < 8) return 'Calculando macronutrientes con IA...';
-    if (seconds < 15) return 'Estructurando desglose nutricional...';
-    return 'Finalizando registro de comidas...';
+    if (seconds < 3) return 'Interpretando alimentos y raciones…';
+    if (seconds < 8) return 'Calculando macronutrientes con IA…';
+    if (seconds < 15) return 'Estructurando desglose nutricional…';
+    return 'Finalizando registro de comidas…';
   };
 
   const submitAiPrompt = async () => {
@@ -53,12 +55,12 @@ export function useFoodAiEntry({
     setAiSubmitting(true);
     setAiElapsedSeconds(0);
     const startTime = Date.now();
-    const loadingToast = toast.loading('Procesando con IA...');
+    const loadingToast = toast.loading('Procesando con IA…');
     const timer = setInterval(() => {
       const elapsed = Math.floor((Date.now() - startTime) / 1000);
       setAiElapsedSeconds(elapsed);
       if (elapsed >= 3) {
-        toast.loading(`Procesando con IA (${elapsed}s)...`, { id: loadingToast });
+        toast.loading(`Procesando con IA (${elapsed} s)…`, { id: loadingToast });
       }
     }, 1000);
 

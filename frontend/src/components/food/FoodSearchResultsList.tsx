@@ -2,19 +2,13 @@ import { normalizeString } from '../../lib/workout/format';
 import { GENERIC_FOODS } from '../../lib/nutrition/generic-foods';
 import { getSanitizedKcal } from '../../utils/portionHelper';
 import { FoodLog } from '../../types/api';
+import { formatNumber } from '../../utils/formatNumber';
+import { isServing, logPortion, recentFood } from '../../utils/nutritionHelpers';
+import { Skeleton } from '../ui/skeleton';
 
-/**
- * A logged line as the food it was: a planned meal is logged as «Merienda: Nueces» or
- * «Comida: Lentejas · 1 ración», and the list shows «Nueces» and the kcal of one serving.
- */
-function recentName(product: string): { name: string; servings: number | null } {
-  const portion = product.match(/\s·\s([\d.,]+)\s(?:ración|raciones)$/);
-  const name = product
-    .replace(/^[^:·]{1,30}:\s+/, '')
-    .replace(/\s·\s[\d.,]+\s(?:ración|raciones)$/, '');
-  const servings = portion ? Number(portion[1].replace(',', '.')) : null;
-  return { name, servings: servings && servings > 0 ? servings : null };
-}
+/** «360 kcal · P 7 g · H 79 g · G 0,6 g», como en el resto de la app. */
+const macroText = (kcal = 0, protein = 0, carbs = 0, fat = 0) =>
+  `${formatNumber(kcal)} kcal · P ${formatNumber(protein, 1)} g · H ${formatNumber(carbs, 1)} g · G ${formatNumber(fat, 1)} g`;
 
 export type SavedFoodExtended = {
   id?: number | string;
@@ -42,6 +36,8 @@ interface FoodSearchResultsListProps {
   onSelectSaved: (food: SavedFoodExtended) => void;
   onSelectOff: (product: Record<string, unknown>) => void;
   onOpenManual: () => void;
+  /** Mientras llegan los productos de fuera: su sitio, con barras. */
+  searching?: boolean;
 }
 
 export function FoodSearchResultsList({
@@ -53,6 +49,7 @@ export function FoodSearchResultsList({
   onSelectSaved,
   onSelectOff,
   onOpenManual,
+  searching = false,
 }: FoodSearchResultsListProps) {
   const qLower = normalizeString(query.trim());
 
@@ -78,7 +75,7 @@ export function FoodSearchResultsList({
     <div style={{ overflowY: 'auto', flex: 1, paddingBottom: '2rem' }}>
       <div style={{ marginTop: 0 }}>
         {filteredRecent.length > 0 && (
-          <div>
+          <div style={{ marginBottom: '1.5rem' }}>
             <div
               style={{
                 fontSize: '0.85rem',
@@ -91,7 +88,7 @@ export function FoodSearchResultsList({
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
               {filteredRecent.map((log: FoodLog) => {
-                const { name, servings } = recentName(log.product);
+                const { name } = recentFood(log.product);
                 const q = Number(log.quantity) || 100;
                 const kcal = Number(log.kcal) || 0;
                 return (
@@ -107,11 +104,18 @@ export function FoodSearchResultsList({
                     }}
                     onClick={() => onSelectRecent(log)}
                   >
-                    <div style={{ fontWeight: 500, fontSize: '0.95rem' }}>{name}</div>
-                    <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-                      {servings
-                        ? `${Math.round(kcal / servings)} kcal / ración`
-                        : `${Math.round(kcal * (100 / q))} kcal / 100 g`}
+                    <div style={{ minWidth: 0, fontWeight: 500, fontSize: '0.95rem' }}>{name}</div>
+                    <div
+                      style={{
+                        flexShrink: 0,
+                        marginLeft: '0.75rem',
+                        fontSize: '0.8rem',
+                        whiteSpace: 'nowrap',
+                        color: 'var(--text-secondary)',
+                      }}
+                    >
+                      {formatNumber(kcal * (100 / q))} kcal /{' '}
+                      {isServing(logPortion(log)) ? 'ración' : '100 g'}
                     </div>
                   </div>
                 );
@@ -156,15 +160,16 @@ export function FoodSearchResultsList({
                       )}
                     </div>
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-                      {food.kcalPer100g ?? food.kcal ?? 0} kcal / 100g
-                      {food.servingSize && food.servingSize > 0 && (
+                      {formatNumber(food.kcalPer100g ?? food.kcal ?? 0, 1)} kcal /{' '}
+                      {food.isRecipe ? 'ración' : '100 g'}
+                      {!food.isRecipe && !!food.servingSize && food.servingSize > 0 && (
                         <span
                           style={{
                             marginLeft: '0.5rem',
                             color: 'var(--color-success)',
                           }}
                         >
-                          [{food.servingSize}g / {food.servingLabel || 'ud'}]
+                          {formatNumber(food.servingSize, 2)} g / {food.servingLabel || 'ud'}
                         </span>
                       )}
                     </div>
@@ -185,7 +190,7 @@ export function FoodSearchResultsList({
                 marginBottom: '0.5rem',
               }}
             >
-              Alimentos Básicos
+              Alimentos básicos
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
               {filteredGeneric.map((food: SavedFoodExtended & { image?: string }) => (
@@ -213,11 +218,8 @@ export function FoodSearchResultsList({
                           color: 'var(--text-secondary)',
                         }}
                       >
-                        {food.kcal} kcal | P: {food.protein}g | H: {food.carbs}g | G: {food.fat}g
-                        <span style={{ marginLeft: '0.5rem', opacity: 0.7 }}>
-                          [{food.servingSize}
-                          {food.servingLabel}]
-                        </span>
+                        {macroText(food.kcal, food.protein, food.carbs, food.fat)} ·{' '}
+                        {food.servingSize} {food.servingLabel}
                       </div>
                     </div>
                   </div>
@@ -229,8 +231,8 @@ export function FoodSearchResultsList({
       </div>
 
       {/* External API search results */}
-      {offResults.length > 0 && (
-        <div>
+      {(searching || offResults.length > 0) && (
+        <div aria-busy={searching || undefined}>
           <div
             style={{
               fontSize: '0.85rem',
@@ -240,21 +242,21 @@ export function FoodSearchResultsList({
               marginTop: '1.5rem',
             }}
           >
-            Resultados de Búsqueda
+            Resultados de búsqueda
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+            {searching &&
+              offResults.length === 0 &&
+              [1, 2, 3].map((n) => <Skeleton key={n} className="h-14 w-full rounded-lg" />)}
             {offResults.map((p, idx) => {
               const name = (p.product_name || p.product_name_es || 'Producto') as string;
               const brand = (p.brands || '') as string;
               const rawNut = (p.nutriments || {}) as Record<string, unknown>;
               const kcal = getSanitizedKcal(rawNut);
-              const prot = (
-                Number(rawNut['proteins_100g'] ?? rawNut['proteins'] ?? 0) || 0
-              ).toFixed(1);
-              const carb = (
-                Number(rawNut['carbohydrates_100g'] ?? rawNut['carbohydrates'] ?? 0) || 0
-              ).toFixed(1);
-              const fat = (Number(rawNut['fat_100g'] ?? rawNut['fat'] ?? 0) || 0).toFixed(1);
+              const prot = Number(rawNut['proteins_100g'] ?? rawNut['proteins'] ?? 0) || 0;
+              const carb =
+                Number(rawNut['carbohydrates_100g'] ?? rawNut['carbohydrates'] ?? 0) || 0;
+              const fat = Number(rawNut['fat_100g'] ?? rawNut['fat'] ?? 0) || 0;
 
               return (
                 <div
@@ -280,7 +282,7 @@ export function FoodSearchResultsList({
                       )}
                     </div>
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-                      100g: <strong>{kcal} kcal</strong> | P: {prot}g | H: {carb}g | G: {fat}g
+                      {macroText(kcal, prot, carb, fat)} · 100 g
                     </div>
                   </div>
                 </div>

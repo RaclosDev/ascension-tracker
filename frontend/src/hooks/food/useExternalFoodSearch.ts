@@ -1,4 +1,11 @@
-import { useRef, useEffect, type FormEvent, type Dispatch, type SetStateAction } from 'react';
+import {
+  useRef,
+  useEffect,
+  useState,
+  type FormEvent,
+  type Dispatch,
+  type SetStateAction,
+} from 'react';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 import {
@@ -12,6 +19,7 @@ export function useExternalFoodSearch(
 ) {
   const searchRequestId = useRef(0);
   const controllerRef = useRef<AbortController | null>(null);
+  const [searching, setSearching] = useState(false);
   useEffect(
     () => () => {
       searchRequestId.current++;
@@ -19,7 +27,13 @@ export function useExternalFoodSearch(
     },
     [],
   );
-  const handleSearch = async (e?: FormEvent) => {
+  /** La consulta ha cambiado: lo que venía de la anterior ya no vale. */
+  const cancel = () => {
+    searchRequestId.current++;
+    controllerRef.current?.abort();
+    setSearching(false);
+  };
+  const search = async (e?: FormEvent) => {
     if (e) e.preventDefault();
     const q = query.trim();
     if (!q) return;
@@ -29,6 +43,7 @@ export function useExternalFoodSearch(
     controllerRef.current = controller;
     searchRequestId.current += 1;
     const currentRequestId = searchRequestId.current;
+    setSearching(true);
 
     const queriesToTry = getSmartFallbackQueries(q);
     let allCleanProducts: Array<Record<string, unknown>> = [];
@@ -90,9 +105,11 @@ export function useExternalFoodSearch(
         'Error al consultar base de datos de alimentos:',
         err instanceof Error ? err.message : String(err),
       );
-      toast.error('Error al consultar base de datos');
+      toast.error('No se ha podido buscar. Comprueba tu conexión y vuelve a intentarlo.');
+    } finally {
+      if (currentRequestId === searchRequestId.current) setSearching(false);
     }
   };
 
-  return handleSearch;
+  return { search, searching, cancel };
 }

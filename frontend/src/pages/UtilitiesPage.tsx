@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ChefHat, Footprints, Activity } from 'lucide-react';
 import { settingsQuery, weightDashboardQuery } from '../lib/queries';
+import { DecimalTextInput } from '../components/ui/decimal-input';
 import CalculatorCard from '../components/calculators/CalculatorCard';
 import NutritionCalculators from '../components/calculators/NutritionCalculators';
 import AiNutritionChef from '../components/utilities/AiNutritionChef';
@@ -62,11 +63,7 @@ export default function UtilitiesPage() {
   });
 
   return (
-    <div
-      className={
-        coach ? 'fade-in coach-page coach-workspace coach-utilities util-page' : 'fade-in util-page'
-      }
-    >
+    <div className={coach ? 'coach-page coach-workspace coach-utilities util-page' : 'util-page'}>
       {coach ? (
         <CoachPageHeader
           title="Utilidades"
@@ -113,15 +110,12 @@ export default function UtilitiesPage() {
                 <label className="form-label" htmlFor="calc-weight-steps">
                   Peso corporal (kg)
                 </label>
-                <input
+                <DecimalTextInput
                   id="calc-weight-steps"
-                  type="number"
-                  inputMode="decimal"
                   className="form-input"
                   value={weight1}
-                  onChange={(e) => setWeight1(e.target.value)}
+                  onChange={setWeight1}
                   placeholder="80,5"
-                  step="0.1"
                 />
               </div>
 
@@ -132,7 +126,7 @@ export default function UtilitiesPage() {
                 <input
                   id="calc-steps-total"
                   type="number"
-                  inputMode="decimal"
+                  inputMode="numeric"
                   className="form-input"
                   value={steps}
                   onChange={(e) => setSteps(e.target.value)}
@@ -166,30 +160,24 @@ export default function UtilitiesPage() {
                 <label className="form-label" htmlFor="calc-metabolic-weight">
                   Peso (kg)
                 </label>
-                <input
+                <DecimalTextInput
                   id="calc-metabolic-weight"
-                  type="number"
-                  inputMode="decimal"
                   className="form-input"
                   value={weight2}
-                  onChange={(e) => setWeight2(e.target.value)}
+                  onChange={setWeight2}
                   placeholder="80,5"
-                  step="0.1"
                 />
               </div>
               <div className="form-group">
                 <label className="form-label" htmlFor="calc-metabolic-height">
                   Altura (m)
                 </label>
-                <input
+                <DecimalTextInput
                   id="calc-metabolic-height"
-                  type="number"
-                  inputMode="decimal"
                   className="form-input"
                   value={height}
-                  onChange={(e) => setHeight(e.target.value)}
+                  onChange={setHeight}
                   placeholder="1,73"
-                  step="0.01"
                 />
               </div>
             </div>
@@ -198,13 +186,11 @@ export default function UtilitiesPage() {
               <label className="form-label" htmlFor="calc-metabolic-distance">
                 Distancia (metros)
               </label>
-              <input
+              <DecimalTextInput
                 id="calc-metabolic-distance"
-                type="number"
-                inputMode="decimal"
                 className="form-input"
                 value={distance}
-                onChange={(e) => setDistance(e.target.value)}
+                onChange={setDistance}
                 placeholder="400"
               />
             </div>
@@ -217,7 +203,7 @@ export default function UtilitiesPage() {
                 <input
                   id="calc-metabolic-minutes"
                   type="number"
-                  inputMode="decimal"
+                  inputMode="numeric"
                   className="form-input"
                   value={minutes}
                   onChange={(e) => setMinutes(e.target.value)}
@@ -231,7 +217,7 @@ export default function UtilitiesPage() {
                 <input
                   id="calc-metabolic-seconds"
                   type="number"
-                  inputMode="decimal"
+                  inputMode="numeric"
                   className="form-input"
                   value={seconds}
                   onChange={(e) => setSeconds(e.target.value)}

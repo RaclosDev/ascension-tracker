@@ -65,7 +65,7 @@ function ActiveWorkout() {
             }}
           >
             <Bookmark size={18} style={{ marginRight: '0.5rem', color: 'var(--text-secondary)' }} />
-            Mis Plantillas
+            Mis plantillas
           </button>
         </div>
       </div>

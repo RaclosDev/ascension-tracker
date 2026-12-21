@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import api from '../../api/client';
 import { Meal, SavedFood } from '../../types/api';
 import { DatePicker } from '@/components/ui/date-picker';
-import { NumberInput } from '@/components/ui/number-input';
+import { QuantityInput } from '../food/QuantityInput';
 
 interface MealSelectorModalProps {
   isOpen: boolean;
@@ -56,7 +56,7 @@ export default function MealSelectorModal({
     <ModalFrame
       open={isOpen}
       onClose={onClose}
-      title="Añadir al Diario"
+      title="Añadir al diario"
       pending={isAddingToMeal}
       className="card"
       style={{
@@ -78,7 +78,7 @@ export default function MealSelectorModal({
           style={{ fontSize: '1.1rem', margin: 0, color: 'var(--text-primary)' }}
         >
           {' '}
-          Añadir al Diario
+          Añadir al diario
         </h3>
         <button onClick={onClose} className="close-btn" aria-label="Cerrar">
           <X size={20} />
@@ -147,8 +147,7 @@ export default function MealSelectorModal({
                 {food.name}
               </span>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                <NumberInput
-                  inputMode="decimal"
+                <QuantityInput
                   className="form-input"
                   aria-label={`Cantidad en gramos para ${food.name}`}
                   style={{
@@ -157,9 +156,8 @@ export default function MealSelectorModal({
                     textAlign: 'right',
                     fontSize: '0.85rem',
                   }}
-                  value={bulkQuantities[id] === undefined ? 100 : bulkQuantities[id]}
+                  value={bulkQuantities[id] ?? 100}
                   onValueChange={(n) => setBulkQuantities((prev) => ({ ...prev, [id]: n }))}
-                  emptyValue={0}
                 />
                 <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>g</span>
               </div>

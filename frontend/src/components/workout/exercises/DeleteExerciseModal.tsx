@@ -42,7 +42,7 @@ export function DeleteExerciseModal({
           <div className="flex items-center gap-2.5">
             <AlertTriangle className="text-red-500 shrink-0" size={22} />
             <DialogTitle style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0 }}>
-              Eliminar Ejercicio
+              Eliminar ejercicio
             </DialogTitle>
           </div>
           <DialogDescription

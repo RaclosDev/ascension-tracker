@@ -26,7 +26,7 @@ export function useFoodSearchLists(isOpen: boolean | undefined) {
     brand: 'Receta',
     kcalPer100g: r.totalKcal, // Recipes use 100 units for one serving.
     servingSize: 100,
-    servingLabel: 'racion',
+    servingLabel: 'ración',
     kcal: r.totalKcal,
     protein: r.totalProtein,
     carbs: r.totalCarbs,
