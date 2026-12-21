@@ -1,3 +1,4 @@
+import { showDecimal } from '../../utils/decimalText';
 import { formatNumber } from '../../utils/formatNumber';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -36,11 +37,11 @@ interface Props {
 export function RatePicker({ rate, pref, onChange, weeklyGoal }: Props) {
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
-  const [customInput, setCustomInput] = useState(pref.customRate.toFixed(2));
+  const [customInput, setCustomInput] = useState(() => showDecimal(pref.customRate));
   const popoverRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => setCustomInput(pref.customRate.toFixed(2)), [pref.customRate]);
+  useEffect(() => setCustomInput(showDecimal(pref.customRate)), [pref.customRate]);
 
   useEffect(() => {
     if (!open) return;
@@ -165,7 +166,7 @@ export function RatePicker({ rate, pref, onChange, weeklyGoal }: Props) {
                     value={customInput}
                     onChange={(e) => setCustomInput(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && saveCustom()}
-                    placeholder="0.50"
+                    placeholder="0,5"
                     autoFocus
                   />
                   <span className="rate-custom-unit">kg/sem</span>

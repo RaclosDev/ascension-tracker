@@ -1,5 +1,7 @@
 import { formatNumber } from '../../utils/formatNumber';
 import { ChefComposer } from './ChefComposer';
+import { MacroLine } from '../nutrition/MacroLine';
+import { SkeletonText } from '../ui/skeleton';
 import { ChefHat, User, Utensils, Check, Plus } from 'lucide-react';
 import {
   useAiNutritionChef,
@@ -34,14 +36,14 @@ export default function AiNutritionChef() {
     handleApplyOption,
   } = useAiNutritionChef();
 
-  const left = summary?.remaining || { kcal: 0, protein: 0, carbs: 0, fat: 0 };
-  // Whole grams: «117.5g» reads as a measurement nobody can hit with a kitchen scale.
-  const remaining = {
-    kcal: Math.round(left.kcal ?? 0),
-    protein: Math.round(left.protein ?? 0),
-    carbs: Math.round(left.carbs ?? 0),
-    fat: Math.round(left.fat ?? 0),
-  };
+  // Whole grams: «117,5 g» reads as a measurement nobody can hit with a kitchen scale.
+  const left = summary?.remaining;
+  const remaining = [
+    { label: 'Kcal', value: left?.kcal, unit: '' },
+    { label: 'Proteína', value: left?.protein, unit: ' g' },
+    { label: 'Hidratos', value: left?.carbs, unit: ' g' },
+    { label: 'Grasa', value: left?.fat, unit: ' g' },
+  ];
 
   const renderMarkdown = (text: string) => {
     if (!text) return null;
@@ -101,24 +103,20 @@ export default function AiNutritionChef() {
           )}
         </div>
         <div className="grid grid-cols-4 gap-2 text-center">
-          <div className="bg-white/5 p-2 rounded-lg border border-white/5">
-            <div className="text-base sm:text-lg font-black text-white">{remaining.kcal}</div>
-            <div className="text-[11px] text-gray-400 font-semibold">Kcal</div>
-          </div>
-          <div className="bg-white/5 p-2 rounded-lg border border-white/5">
-            <div className="text-base sm:text-lg font-black text-[var(--accent-primary-light,#339cff)]">
-              {remaining.protein}g
+          {remaining.map(({ label, value, unit }) => (
+            <div key={label} className="bg-white/5 p-2 rounded-lg border border-white/5">
+              <div className="text-base sm:text-lg font-black text-white tabular-nums whitespace-nowrap">
+                {value !== undefined ? (
+                  `${formatNumber(value)}${unit}`
+                ) : loadingSummary ? (
+                  <SkeletonText>123 g</SkeletonText>
+                ) : (
+                  '—'
+                )}
+              </div>
+              <div className="text-[11px] text-gray-400 font-semibold">{label}</div>
             </div>
-            <div className="text-[11px] text-gray-400 font-semibold">Proteína</div>
-          </div>
-          <div className="bg-white/5 p-2 rounded-lg border border-white/5">
-            <div className="text-base sm:text-lg font-black text-gray-200">{remaining.carbs}g</div>
-            <div className="text-[11px] text-gray-400 font-semibold">Hidratos</div>
-          </div>
-          <div className="bg-white/5 p-2 rounded-lg border border-white/5">
-            <div className="text-base sm:text-lg font-black text-gray-300">{remaining.fat}g</div>
-            <div className="text-[11px] text-gray-400 font-semibold">Grasa</div>
-          </div>
+          ))}
         </div>
       </div>
 
@@ -257,31 +255,15 @@ export default function AiNutritionChef() {
                                   <div className="food-info-header">
                                     <span className="food-name">{food.product}</span>
                                     <span className="food-quantity-badge">
-                                      {Math.round(food.quantity || 0)}g
+                                      {formatNumber(food.quantity || 0)} g
                                     </span>
                                   </div>
-                                  <div
-                                    style={{
-                                      display: 'flex',
-                                      gap: '0.5rem',
-                                      fontSize: '0.75rem',
-                                      color: 'var(--text-secondary)',
-                                      flexWrap: 'wrap',
-                                    }}
-                                  >
-                                    <span>
-                                      <strong style={{ color: 'var(--text-primary)' }}>
-                                        {Math.round(food.kcal || 0)}
-                                      </strong>{' '}
-                                      kcal
-                                    </span>
-                                    <span>•</span>
-                                    <span>{formatNumber(food.protein ?? 0, 1)}g P</span>
-                                    <span>•</span>
-                                    <span>{formatNumber(food.carbs ?? 0, 1)}g C</span>
-                                    <span>•</span>
-                                    <span>{formatNumber(food.fat ?? 0, 1)}g G</span>
-                                  </div>
+                                  <MacroLine
+                                    kcal={food.kcal ?? 0}
+                                    protein={food.protein ?? 0}
+                                    carbs={food.carbs ?? 0}
+                                    fat={food.fat ?? 0}
+                                  />
                                 </div>
                               ),
                             )}
@@ -305,44 +287,14 @@ export default function AiNutritionChef() {
                                   marginBottom: '0.4rem',
                                 }}
                               >
-                                Resumen de Opción
+                                Resumen de la opción
                               </div>
-                              <div
-                                style={{
-                                  display: 'flex',
-                                  justifyContent: 'space-between',
-                                  fontSize: '0.75rem',
-                                  color: 'var(--text-secondary)',
-                                }}
-                              >
-                                <span>
-                                  <strong style={{ color: 'var(--text-primary)' }}>
-                                    {activeOption.totalMacros.kcal}
-                                  </strong>{' '}
-                                  kcal
-                                </span>
-                                <span>•</span>
-                                <span>
-                                  <strong style={{ color: 'var(--text-primary)' }}>
-                                    {activeOption.totalMacros.protein}g
-                                  </strong>{' '}
-                                  P
-                                </span>
-                                <span>•</span>
-                                <span>
-                                  <strong style={{ color: 'var(--text-primary)' }}>
-                                    {activeOption.totalMacros.carbs}g
-                                  </strong>{' '}
-                                  C
-                                </span>
-                                <span>•</span>
-                                <span>
-                                  <strong style={{ color: 'var(--text-primary)' }}>
-                                    {activeOption.totalMacros.fat}g
-                                  </strong>{' '}
-                                  G
-                                </span>
-                              </div>
+                              <MacroLine
+                                kcal={activeOption.totalMacros.kcal ?? 0}
+                                protein={activeOption.totalMacros.protein ?? 0}
+                                carbs={activeOption.totalMacros.carbs ?? 0}
+                                fat={activeOption.totalMacros.fat ?? 0}
+                              />
                             </div>
                           )}
 

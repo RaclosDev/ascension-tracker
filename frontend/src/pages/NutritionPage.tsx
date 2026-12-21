@@ -9,26 +9,36 @@ import '../styles/athlete-nutrition.css';
 import { SegmentedControl } from '../components/ui/segmented-control';
 import { Skeleton } from '../components/ui/skeleton';
 import { useMyNutritionPlan } from '../lib/coach/nutritionPlan';
-import MacroSummaryHeader from '../components/nutrition/MacroSummaryHeader';
+import MacroSummaryHeader, { DayNav } from '../components/nutrition/MacroSummaryHeader';
+import { NutritionDaySkeleton } from '../components/nutrition/NutritionDaySkeleton';
 import { MealFoodGroup } from '../components/nutrition/MealFoodGroup';
 import { useNutritionDiary } from '../hooks/nutrition/useNutritionDiary';
 import { useAnyInView } from '../hooks/use-any-in-view';
 import { invalidateDiary } from '../lib/nutrition/invalidateDiary';
+import { mealIndexAt } from '../lib/nutrition/mealMoments';
 
 const MyFoodsPage = lazyWithRetry(() => import('./MyFoodsPage'));
 const FoodSearchModal = lazyWithRetry(() => import('../components/FoodSearchModal'));
 const PlannedMealsCard = lazyWithRetry(() => import('../components/coach/PlannedMealsCard'));
 
 const dayPlaceholder = <Skeleton className="h-[320px] w-full rounded-xl" />;
-function AfterPlan({ children }: { children: ReactNode }) {
-  return useMyNutritionPlan().isPending ? dayPlaceholder : <>{children}</>;
+function AfterPlan({ date, children }: { date: string; children: ReactNode }) {
+  return useMyNutritionPlan(date).isPending ? dayPlaceholder : <>{children}</>;
 }
 /** Holds the day back until the coach's plan (and the card's code) are in, when there is one. */
-function HoldForPlan({ wait, children }: { wait: boolean; children: ReactNode }) {
+function HoldForPlan({
+  wait,
+  date,
+  children,
+}: {
+  wait: boolean;
+  date: string;
+  children: ReactNode;
+}) {
   if (!wait) return <>{children}</>;
   return (
     <Suspense fallback={dayPlaceholder}>
-      <AfterPlan>{children}</AfterPlan>
+      <AfterPlan date={date}>{children}</AfterPlan>
     </Suspense>
   );
 }
@@ -87,13 +97,7 @@ export default function NutritionPage() {
 
   // The food search, opened on the meal of the hour: from the floating «+» or the day's card.
   const openAdd = () => {
-    const hour = new Date().getHours();
-    let defaultIdx = 0;
-    if (hour >= 12 && hour < 17) defaultIdx = 1;
-    else if (hour >= 17 && hour < 20) defaultIdx = 2;
-    else if (hour >= 20 || hour < 6)
-      defaultIdx = meals.length > 3 ? 3 : Math.max(0, meals.length - 1);
-    setSelectedMealIndex(Math.min(defaultIdx, Math.max(0, meals.length - 1)));
+    setSelectedMealIndex(mealIndexAt(meals));
     setSearchModalOpen(true);
   };
 
@@ -113,68 +117,36 @@ export default function NutritionPage() {
 
   if (activeTab === 'diary' && loading) {
     return (
-      <div className="fade-in">
+      <div>
         <h1 className="page-title-desktop">Nutrición</h1>
         {tabs}
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-            gap: '1rem',
-            marginBottom: 'var(--space-lg)',
-          }}
-        >
-          <Skeleton className="h-10 w-10 rounded-full" />
-          <Skeleton className="h-6 w-32" />
-          <Skeleton className="h-10 w-10 rounded-full" />
-        </div>
-
-        <div className="kpi-grid mb-6">
-          {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="kpi-card" style={{ padding: '0.75rem 1rem' }}>
-              <Skeleton className="h-3 w-16 mb-2" />
-              <Skeleton className="h-6 w-20 mb-1" />
-              <Skeleton className="h-2 w-full" />
-            </div>
-          ))}
-        </div>
-
-        <div
-          style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginBottom: '2rem' }}
-        >
-          {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="card" style={{ padding: '1.25rem' }}>
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  marginBottom: '1rem',
-                }}
-              >
-                <Skeleton className="h-6 w-32" />
-                <Skeleton className="h-6 w-16" />
-              </div>
-              <Skeleton className="h-8 w-full rounded-md opacity-50" />
-            </div>
-          ))}
-        </div>
+        <NutritionDaySkeleton date={selectedDate} onDateChange={setSelectedDate} />
       </div>
     );
   }
 
   return (
-    <div className="fade-in">
+    <div>
       <h1 className="page-title-desktop">Nutrición</h1>
       {tabs}
+      {/* Sin el día no hay tarjeta que lleve la fecha: se deja sola, para poder ir a otro. */}
+      {activeTab === 'diary' && isError && !(macros && settings) && (
+        <div className="card day-totals mb-4">
+          <DayNav date={selectedDate} onDateChange={setSelectedDate} />
+        </div>
+      )}
       {activeTab === 'diary' && isError && (
         <QueryErrorNotice retry={fetchData} pending={isFetching} />
       )}
 
       {activeTab === 'foods' ? (
         <Suspense
-          fallback={<div className="p-4 text-center text-gray-400">Cargando alimentos…</div>}
+          fallback={
+            <div className="mf-page">
+              <Skeleton className="h-11 w-full mb-5" />
+              <Skeleton className="h-[320px] w-full rounded-xl" />
+            </div>
+          }
         >
           <MyFoodsPage />
         </Suspense>
@@ -216,7 +188,7 @@ export default function NutritionPage() {
             >
               {/* With a coach the planned meals arrive a moment later: the day waits for them and
                   both are drawn at once, instead of the meals dropping under the card. */}
-              <HoldForPlan wait={!!macros.coachName}>
+              <HoldForPlan wait={!!macros.coachName} date={selectedDate}>
                 {macros.coachName && (
                   <PlannedMealsCard
                     date={selectedDate}

@@ -1,7 +1,13 @@
 import { SetAdjustmentBar } from './SetAdjustmentBar';
 import React, { useState, useRef, useEffect } from 'react';
 import { Check, Trash2 } from 'lucide-react';
-import { isPrSet, previousSetLabel, matchVariant } from '@/lib/workout/format';
+import {
+  cleanDecimal,
+  cleanEffort,
+  isPrSet,
+  previousSetLabel,
+  matchVariant,
+} from '@/lib/workout/format';
 import { initAudioAndNotifications } from '@/lib/workout/notifications';
 import { haptics } from '@/lib/haptics';
 import { showDecimal } from '@/utils/decimalText';
@@ -23,6 +29,10 @@ export interface SwipeableSetRowProps {
   variant?: WorkoutExercise['variant'];
   i: number;
   workingIndex: number;
+  /** Its place among the sets of its kind (warm-up or working), to find the same one last time. */
+  previousIndex: number;
+  /** The exercise's only set cannot be deleted: the exercise is removed instead. */
+  only: boolean;
   showRpe: boolean;
   /** One kind per exercise: the column header says which, so each set is a single box. */
   effortKind?: 'RPE' | 'RIR';
@@ -44,6 +54,8 @@ export const SwipeableSetRow = React.memo(
     variant: propVariant,
     i,
     workingIndex,
+    previousIndex,
+    only,
     showRpe,
     effortKind = 'RPE',
     isCardio,
@@ -84,7 +96,13 @@ export const SwipeableSetRow = React.memo(
 
     if (!s) return null;
 
-    const last = previousSetLabel(exerciseId, variant, i, recentWorkouts);
+    const last = previousSetLabel(
+      exerciseId,
+      variant,
+      previousIndex,
+      recentWorkouts,
+      s.type === 'warmup',
+    );
     const prev = coachTarget ? '' : last;
     // With the load left to the athlete, the kilos box suggests what was lifted last time.
     const lastWeight = last.split('×')[0]?.trim() ?? '';
@@ -174,7 +192,7 @@ export const SwipeableSetRow = React.memo(
         {/* Swipeable row; the trash button stays within the row height */}
         <div style={{ position: 'relative', overflow: 'hidden', borderRadius: '8px' }}>
           <div
-            {...touchHandlers}
+            {...(only ? {} : touchHandlers)}
             onClick={swiped ? closeSwipe : undefined}
             className={`set-row ${s.completed ? 'completed' : ''}`}
             style={{
@@ -284,20 +302,10 @@ export const SwipeableSetRow = React.memo(
                 blurTimeoutRef.current = setTimeout(() => {
                   setActiveStepper?.((curr) => (curr?.setId === effectiveSetId ? null : curr));
                 }, 300);
-                const val = e.target.value.replace(',', '.').trim();
-                if (val) {
-                  const num = parseFloat(val);
-                  if (!Number.isNaN(num) && Number.isFinite(num)) {
-                    const rounded = (Math.round(num * 100) / 100).toString();
-                    if (rounded !== val) {
-                      if (isCardio) {
-                        updateSet(rowId, s.id, { distance: rounded });
-                      } else {
-                        updateSet(rowId, s.id, { weight: rounded });
-                      }
-                    }
-                  }
-                }
+                const val = e.target.value.replace(',', '.');
+                const clean = cleanDecimal(val);
+                if (clean !== val)
+                  updateSet(rowId, s.id, isCardio ? { distance: clean } : { weight: clean });
               }}
               className={`set-input ${s.completed ? 'completed' : ''}`}
             />
@@ -348,28 +356,35 @@ export const SwipeableSetRow = React.memo(
                 aria-label={`${effortKind} de la serie ${i + 1}${effortKind === 'RPE' ? ', del 1 al 10' : ', repeticiones que te quedaban'} (opcional)`}
                 value={showDecimal(effortKind === 'RIR' ? s.rir : s.rpe)}
                 placeholder={
-                  coachPlan?.effort?.kind === effortKind ? String(coachPlan.effort.value) : ''
+                  coachPlan?.effort?.kind === effortKind ? showDecimal(coachPlan.effort.value) : ''
                 }
                 onFocus={(e) => e.currentTarget.select()}
                 onChange={(e) => setEffort(e.target.value)}
+                onBlur={(e) => {
+                  const val = e.target.value.replace(',', '.');
+                  const clean = cleanEffort(effortKind, val);
+                  if (clean !== val) setEffort(clean);
+                }}
                 className={`set-input ${s.completed ? 'completed' : ''}`}
               />
             )}
 
-            <button
-              type="button"
-              className="desktop-row-delete-btn"
-              title="Eliminar serie"
-              aria-label={`Borrar serie ${i + 1}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                haptics.warning();
-                setActiveStepper?.(null);
-                removeSet(rowId, s.id);
-              }}
-            >
-              <Trash2 size={15} />
-            </button>
+            {!only && (
+              <button
+                type="button"
+                className="desktop-row-delete-btn"
+                title="Eliminar serie"
+                aria-label={`Borrar serie ${i + 1}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  haptics.warning();
+                  setActiveStepper?.(null);
+                  removeSet(rowId, s.id);
+                }}
+              >
+                <Trash2 size={15} />
+              </button>
+            )}
 
             <button
               type="button"
@@ -377,10 +392,16 @@ export const SwipeableSetRow = React.memo(
                 e.stopPropagation();
                 initAudioAndNotifications();
                 setActiveStepper?.(null);
-                // Load left to the athlete and the box untouched: ticking takes the suggested kilos,
-                // as they read in grey, so the set does not count as lifted with nothing.
-                if (!s.completed && coachPlan && !coachPlan.weight && !s.weight && lastWeight)
-                  updateSet(rowId, s.id, { weight: lastWeight.replace(',', '.') });
+                // Boxes left untouched: ticking takes what they suggest in grey, so the set does not
+                // count as done with nothing. With a coach only the load they left open is suggested.
+                if (!s.completed && !isCardio) {
+                  const suggestsWeight = coachTarget ? coachPlan && !coachPlan.weight : prev !== '';
+                  const patch: Partial<WorkoutSet> = {};
+                  if (!s.weight && suggestsWeight && lastWeight)
+                    patch.weight = lastWeight.replace(',', '.');
+                  if (!s.reps && prev !== '') patch.reps = prev.split('×')[1]?.trim() ?? '';
+                  if (patch.weight || patch.reps) updateSet(rowId, s.id, patch);
+                }
                 toggleSet(rowId, s.id);
                 if (!s.completed) {
                   haptics.success();
@@ -405,40 +426,42 @@ export const SwipeableSetRow = React.memo(
           </div>
 
           {/* Accessible delete button, pinned to the row height */}
-          <button
-            type="button"
-            aria-label={`Eliminar serie ${i + 1}`}
-            onFocus={() => setDeleteFocused(true)}
-            onBlur={() => setDeleteFocused(false)}
-            onClick={(e) => {
-              e.stopPropagation();
-              haptics.warning();
-              setActiveStepper?.(null);
-              removeSet(rowId, s.id);
-            }}
-            style={{
-              position: 'absolute',
-              top: 0,
-              right: 0,
-              bottom: 0,
-              width: '72px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              background: 'var(--color-danger)',
-              border: 'none',
-              borderRadius: '0 8px 8px 0',
-              cursor: 'pointer',
-              opacity: offsetX <= -40 || deleteFocused ? 1 : 0,
-              pointerEvents: offsetX <= -40 || deleteFocused ? 'auto' : 'none',
-              zIndex: deleteFocused ? 10 : 0,
-              transition: 'opacity 0.15s ease',
-              outline: deleteFocused ? '2px solid var(--accent-primary, #ffffff)' : 'none',
-              outlineOffset: '-2px',
-            }}
-          >
-            <Trash2 size={18} color="var(--danger-text)" />
-          </button>
+          {!only && (
+            <button
+              type="button"
+              aria-label={`Eliminar serie ${i + 1}`}
+              onFocus={() => setDeleteFocused(true)}
+              onBlur={() => setDeleteFocused(false)}
+              onClick={(e) => {
+                e.stopPropagation();
+                haptics.warning();
+                setActiveStepper?.(null);
+                removeSet(rowId, s.id);
+              }}
+              style={{
+                position: 'absolute',
+                top: 0,
+                right: 0,
+                bottom: 0,
+                width: '72px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                background: 'var(--color-danger)',
+                border: 'none',
+                borderRadius: '0 8px 8px 0',
+                cursor: 'pointer',
+                opacity: offsetX <= -40 || deleteFocused ? 1 : 0,
+                pointerEvents: offsetX <= -40 || deleteFocused ? 'auto' : 'none',
+                zIndex: deleteFocused ? 10 : 0,
+                transition: 'opacity 0.15s ease',
+                outline: deleteFocused ? '2px solid var(--accent-primary, #ffffff)' : 'none',
+                outlineOffset: '-2px',
+              }}
+            >
+              <Trash2 size={18} color="var(--danger-text)" />
+            </button>
+          )}
         </div>
 
         {isWeightStepperOpen && (
@@ -482,6 +505,8 @@ export const SwipeableSetRow = React.memo(
       prev.rowId === next.rowId &&
       prev.i === next.i &&
       prev.workingIndex === next.workingIndex &&
+      prev.previousIndex === next.previousIndex &&
+      prev.only === next.only &&
       prev.showRpe === next.showRpe &&
       prev.isCardio === next.isCardio &&
       prev.cols === next.cols &&

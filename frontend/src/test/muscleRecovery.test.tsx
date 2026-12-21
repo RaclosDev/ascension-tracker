@@ -28,12 +28,12 @@ describe('MuscleRecovery Component', () => {
     { id: 'calf_raise', name: 'Elevación de Gemelos', muscle: 'gemelos', equipment: 'maquina' },
   ];
 
-  it('renders 100% Listo when history has no fatigue within 72h', () => {
+  it('renders 100 % recuperado when history has no fatigue within 72h', () => {
     render(<MuscleRecovery history={[]} customExercises={customExercises} />);
 
     expect(screen.getByText('Recuperación')).toBeDefined();
-    expect(screen.getByText('100% Listo')).toBeDefined();
-    expect(screen.getByText('Músculos recuperados')).toBeDefined();
+    expect(screen.getByText('100 % recuperado')).toBeDefined();
+    expect(screen.getByText('Todos los músculos listos')).toBeDefined();
   });
 
   it('renders fatigued muscles in a clean column and displays up to 5 muscles', () => {

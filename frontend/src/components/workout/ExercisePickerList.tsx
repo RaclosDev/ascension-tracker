@@ -1,3 +1,4 @@
+import { equipmentLabel } from '@/lib/workout/equipmentOptions';
 import { Dumbbell, ChevronUp, ChevronDown } from 'lucide-react';
 import { VariantSelector } from './variant-selector';
 import { MUSCLE_LABEL, type Exercise, type ActiveWorkout } from '@/lib/workout/types';
@@ -120,7 +121,7 @@ export function ExercisePickerList({
                             </div>
                             <div className="picker-exercise-meta">
                               {MUSCLE_LABEL[ex.muscle as keyof typeof MUSCLE_LABEL]} ·{' '}
-                              {ex.equipment}
+                              {equipmentLabel(ex.equipment)}
                             </div>
                           </div>
                           <div

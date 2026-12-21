@@ -6,7 +6,7 @@ import { EXERCISE_CATALOG, BASE_EXERCISES } from '@/lib/workout/exercises';
 import { useWorkoutStore } from '@/lib/workout/store';
 import { searchExercises } from '@/lib/workout/exerciseSearch';
 import { MUSCLE_LABEL, type Equipment, type Exercise, type MuscleGroup } from '@/lib/workout/types';
-import { EQUIPMENT_OPTIONS, MUSCLE_OPTIONS } from '@/lib/workout/equipmentOptions';
+import { equipmentLabel, EQUIPMENT_OPTIONS, MUSCLE_OPTIONS } from '@/lib/workout/equipmentOptions';
 import { useExerciseCatalog } from '@/lib/workout/catalog-query';
 import {
   useRecentWorkouts,
@@ -157,7 +157,7 @@ export function ExercisePicker() {
         ? BASE_EXERCISES
         : tab === 'custom'
           ? customExercises
-          : [...BASE_EXERCISES, ...catalog];
+          : [...customExercises, ...BASE_EXERCISES, ...catalog];
     const searching = deferredQuery.trim().length > 0;
     const candidates = all
       .filter((ex) => !hiddenEquipments.includes(ex.equipment))
@@ -226,8 +226,13 @@ export function ExercisePicker() {
 
   if (!open) return null;
 
+  // En «Personalizados» solo salen los propios: el recién creado tiene que verse el primero.
   const showRecents =
-    recentExercises.length > 0 && !query && filterMuscle === 'ALL' && filterEquip === 'ALL';
+    tab !== 'custom' &&
+    recentExercises.length > 0 &&
+    !query &&
+    filterMuscle === 'ALL' &&
+    filterEquip === 'ALL';
 
   return (
     <>
@@ -344,7 +349,7 @@ export function ExercisePicker() {
                           </div>
                           <div className="picker-exercise-meta">
                             {MUSCLE_LABEL[r.ex.muscle as keyof typeof MUSCLE_LABEL]} ·{' '}
-                            {r.ex.equipment}
+                            {equipmentLabel(r.ex.equipment)}
                           </div>
                         </div>
                         <span className="picker-recent-add" aria-hidden="true">

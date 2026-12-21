@@ -241,6 +241,9 @@ export function TrackingLadder({ weeks, metrics, onOpenDay, stepGoal }: Props) {
       ? (average(lead, latest) as number) - (average(lead, first) as number)
       : null;
 
+  // De la primera a la última semana con esa métrica, no todas las que haya apuntadas.
+  const spanWeeks = latest && first ? weeks.indexOf(latest) - weeks.indexOf(first) : 0;
+
   const toggle = (weekStart: string) =>
     setOpen((prev) => {
       const next = new Set(prev);
@@ -277,7 +280,7 @@ export function TrackingLadder({ weeks, metrics, onOpenDay, stepGoal }: Props) {
                   <span className="hv-chip">
                     {signed(lead, span)} {UNIT[lead]}
                   </span>{' '}
-                  en {weeks.length} sem.
+                  en {spanWeeks} sem.
                 </p>
               ) : leadDeltaNow != null ? (
                 <p className="wk-compare tabular-nums">

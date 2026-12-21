@@ -5,6 +5,11 @@ import { hasNutrition } from './appModules';
 import { coachClientQuery, coachProfileQuery, myCoachesQuery } from './coach/api';
 import { professionalSettingsQuery } from './coach/professionalSettings';
 import { localIsoDate, todayPlansQuery } from './coach/today';
+import { myCheckinQuery } from './coach/checkins';
+import { myNutritionPlanQuery } from './coach/nutritionPlan';
+import { recentWorkoutsQuery } from './workout/api';
+import { exerciseCatalogQuery } from './workout/catalog-query';
+import { isLegalEntry, isPublicEntry } from '../auth/sessionSignal';
 import {
   accountEmailQuery,
   nutritionDayQuery,
@@ -29,13 +34,18 @@ import {
 const COACH_CLIENT = /^\/entrenador\/atletas\/([^/]+)\/?$/;
 
 /** El JS de la pantalla de entrada. No necesita sesión, así que sale mientras se recupera. */
-export function preloadEntryChunk(pathname: string): void {
+export function preloadEntryChunk(pathname: string): Promise<unknown> {
   if (COACH_CLIENT.test(pathname)) {
-    void import('../pages/CoachClientPage').catch(() => {});
-    return;
+    return import('../pages/CoachClientPage').catch(() => {});
   }
-  void preloadRoute(pathname);
+  if (pathname === '/nutrition')
+    void import('../components/coach/PlannedMealsCard').catch(() => {});
+  return preloadRoute(pathname);
 }
+
+/** La pantalla a la que lleva de verdad la dirección de entrada: con sesión, la portada es el Inicio. */
+export const entryScreen = (pathname: string): string =>
+  isPublicEntry(pathname) && !isLegalEntry(pathname) ? '/dashboard' : pathname;
 
 export function prefetchEntryData(queryClient: QueryClient, pathname: string): void {
   // Lo que pide el menú (Layout) en todas las pantallas con sesión.
@@ -53,7 +63,17 @@ export function prefetchEntryData(queryClient: QueryClient, pathname: string): v
 
   switch (pathname) {
     case '/dashboard': {
-      void queryClient.prefetchQuery(myCoachesQuery);
+      // La tarjeta «Hoy» enseña el seguimiento de cada entrenador: se pide en cuanto se sabe cuáles son.
+      void queryClient
+        .fetchQuery(myCoachesQuery)
+        .then((coaches) => {
+          coaches.forEach((coach) => {
+            void queryClient.prefetchQuery(myCheckinQuery(coach.linkId));
+          });
+          if (coaches.some((coach) => coach.powerliftingEnabled && coach.permissions.training))
+            void queryClient.prefetchQuery(recentWorkoutsQuery);
+        })
+        .catch(() => {});
       void queryClient.prefetchQuery(weightDashboardQuery);
       void queryClient.prefetchQuery(weightsQuery);
       void queryClient.prefetchQuery(weeklyMetricQuery('weight'));
@@ -69,8 +89,17 @@ export function prefetchEntryData(queryClient: QueryClient, pathname: string): v
         .catch(() => {});
       return;
     }
-    case '/nutrition':
-      void queryClient.prefetchQuery(nutritionDayQuery(getLocalDateString()));
+    case '/nutrition': {
+      const today = getLocalDateString();
+      void queryClient.prefetchQuery(nutritionDayQuery(today));
+      void queryClient.prefetchQuery(myNutritionPlanQuery(today));
+      return;
+    }
+    case '/workout':
+      void queryClient.prefetchQuery(exerciseCatalogQuery);
+      void queryClient.prefetchQuery(recentWorkoutsQuery);
+      void queryClient.prefetchQuery(myCoachesQuery);
+      void queryClient.prefetchQuery(todayPlansQuery(localIsoDate()));
       return;
     case '/tracking':
       void queryClient.prefetchQuery(myCoachesQuery);

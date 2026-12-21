@@ -69,7 +69,9 @@ describe('useExerciseFilters hook', () => {
       result.current.setFilter('todos');
     });
     expect(result.current.filter).toBe('todos');
-    expect(result.current.filteredExercises.length).toBe(EXERCISE_CATALOG.length);
+    expect(result.current.filteredExercises.length).toBe(
+      customExercises.length + EXERCISE_CATALOG.length,
+    );
   });
 
   it('filters by multi-word normalized search query and aliases', () => {

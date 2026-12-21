@@ -1,3 +1,4 @@
+import { equipmentLabel } from '@/lib/workout/equipmentOptions';
 import { ModalFrame } from '../ui/ModalFrame';
 import { useFileTextReader } from '../ui/useFileTextReader';
 import React, { useState, useRef, useEffect } from 'react';
@@ -386,7 +387,7 @@ export function HevyImportModal({ isOpen, onClose, customExercises = [] }: HevyI
                       color: 'var(--text-main, #f4f4f5)',
                     }}
                   >
-                    {ex.name} ({ex.muscle} · {ex.equipment})
+                    {ex.name} ({ex.muscle} · {equipmentLabel(ex.equipment)})
                   </span>
                 ))}
               </div>

@@ -1,3 +1,4 @@
+import { BackCloses } from '@/hooks/use-back-closes';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import React, { useState, useEffect, useRef, ReactNode } from 'react';
 import { haptics } from '@/lib/haptics';
@@ -93,6 +94,7 @@ export default function BottomSheet({
               transition: isDragging ? 'none' : 'transform 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
             }}
           >
+            <BackCloses />
             {!menu && <div className="bottom-sheet-drag-handle" />}
             <DialogPrimitive.Title className={title ? 'bottom-sheet-title' : 'sr-only'}>
               {title || 'Panel de opciones'}

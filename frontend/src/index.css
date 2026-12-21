@@ -765,6 +765,28 @@ input[type='number'] {
 .fade-in {
   animation: fadeInUp 0.4s ease-out;
 }
+/* Logo de arranque: PageLoader.tsx y el mismo marcado escrito en app.html. */
+.page-loader {
+  display: grid;
+  place-items: center;
+  height: 100vh;
+  height: 100dvh;
+  background: var(--bg-primary);
+}
+/* Igual antes y después de que llegue el aspecto (mac.css): la letra del logo no cambia a media carga. */
+#root .page-loader .app-wordmark {
+  font-family: 'Anton', 'Arial Narrow', sans-serif !important;
+  font-size: 3rem !important;
+  font-weight: 400 !important;
+  letter-spacing: 0.01em !important;
+  line-height: 1 !important;
+  text-transform: uppercase !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fade-in {
+    animation: none;
+  }
+}
 
 input[type='number']::-webkit-inner-spin-button,
 input[type='number']::-webkit-outer-spin-button {
@@ -1203,6 +1225,65 @@ textarea,
   max-height: 320px;
   object-fit: cover;
   border-radius: 12px;
+}
+
+/* El encuadre del escáner: cuatro esquinas y una línea que lo recorre. */
+.scanner-reticle-corner,
+.scanner-laser {
+  position: absolute;
+  z-index: 10;
+  pointer-events: none;
+}
+.scanner-reticle-corner {
+  width: 28px;
+  height: 28px;
+  border: 0 solid #fff;
+}
+.scanner-reticle-corner.tl {
+  top: 22%;
+  left: 12%;
+  border-width: 3px 0 0 3px;
+  border-top-left-radius: 8px;
+}
+.scanner-reticle-corner.tr {
+  top: 22%;
+  right: 12%;
+  border-width: 3px 3px 0 0;
+  border-top-right-radius: 8px;
+}
+.scanner-reticle-corner.bl {
+  bottom: 22%;
+  left: 12%;
+  border-width: 0 0 3px 3px;
+  border-bottom-left-radius: 8px;
+}
+.scanner-reticle-corner.br {
+  right: 12%;
+  bottom: 22%;
+  border-width: 0 3px 3px 0;
+  border-bottom-right-radius: 8px;
+}
+.scanner-laser {
+  top: 50%;
+  right: 14%;
+  left: 14%;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--accent-primary);
+  animation: scanner-sweep 2.4s ease-in-out infinite alternate;
+}
+@keyframes scanner-sweep {
+  from {
+    transform: translateY(-56px);
+  }
+  to {
+    transform: translateY(56px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scanner-laser {
+    animation: none;
+  }
 }
 
 .scanner-controls {
@@ -2749,14 +2830,27 @@ textarea,
   animation: sheetFadeIn 0.2s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
+/* «Volver» a la izquierda (si hay a dónde), el título y la X a la derecha, como el resto de hojas. */
 .food-search-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   padding: calc(1rem + env(safe-area-inset-top)) 1.25rem 0.75rem;
   flex-shrink: 0;
   background: rgba(18, 18, 26, 0.5);
   border-bottom: 1px solid rgba(17, 24, 39, 0.05);
 }
+.food-search-title {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
 
-/* 44px hit area around a 36px visual chip drawn by ::before */
 .food-search-tools {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

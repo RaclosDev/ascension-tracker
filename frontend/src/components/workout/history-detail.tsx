@@ -1,4 +1,5 @@
 import { formatAmount } from '@/utils/formatNumber';
+import { BackCloses } from '@/hooks/use-back-closes';
 import { useMemo } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { format } from 'date-fns';
@@ -20,7 +21,13 @@ import {
   formatKg,
   sessionVolume,
 } from '@/lib/workout/format';
-import type { CompletedWorkout, Exercise, WorkoutExercise, WorkoutSet } from '@/lib/workout/types';
+import type {
+  CompletedWorkout,
+  Exercise,
+  RecentWorkout,
+  WorkoutExercise,
+  WorkoutSet,
+} from '@/lib/workout/types';
 import { capitalizeFirst } from '@/utils/dateHelper';
 import { useWorkoutComments } from '@/lib/coach/comments';
 import { personName } from '@/lib/coach/api';
@@ -30,7 +37,8 @@ import { exerciseThumb } from '@/lib/workout/exerciseThumb';
 
 type Props = {
   detail: CompletedWorkout | null;
-  history: CompletedWorkout[];
+  /** The last year of workouts, which the records compare against. */
+  history: RecentWorkout[];
   catalog: Map<string, Exercise>;
   showRpe: boolean;
   setDetailId: (id: string | null) => void;
@@ -70,7 +78,11 @@ export function WorkoutHistoryDetail({
   startFromHistory,
 }: Props) {
   const records = useMemo(
-    () => (detail ? buildWorkoutRecords(history, detail.id) : new Map<string, number>()),
+    () =>
+      detail
+        ? // Only weights and variants are read, which the short version has too.
+          buildWorkoutRecords(history as CompletedWorkout[], detail.id)
+        : new Map<string, number>(),
     [history, detail],
   );
 
@@ -87,6 +99,7 @@ export function WorkoutHistoryDetail({
         <DialogPortal>
           <DialogOverlay />
           <DialogPrimitive.Content className="hd" aria-describedby={undefined}>
+            <BackCloses />
             <header className="hd-head">
               <DialogTitle className="hd-name">{detail.name}</DialogTitle>
               <p className="hd-date">
@@ -135,7 +148,7 @@ export function WorkoutHistoryDetail({
               </div>
               {prs > 0 && (
                 <div data-pr="">
-                  <dt>Récords</dt>
+                  <dt title="Mejor peso de los últimos 12 meses">Récords</dt>
                   <dd>{prs}</dd>
                 </div>
               )}
@@ -253,7 +266,11 @@ function ExerciseCard({
                 <td>{(isCardio ? s.duration : s.reps) || '—'}</td>
                 {showRpe && (
                   <td className="hd-effort">
-                    {s.rir != null && s.rir !== '' ? `RIR ${s.rir}` : s.rpe ? `RPE ${s.rpe}` : '—'}
+                    {s.rir != null && s.rir !== ''
+                      ? `RIR ${formatAmount(s.rir)}`
+                      : s.rpe
+                        ? `RPE ${formatAmount(s.rpe)}`
+                        : '—'}
                   </td>
                 )}
                 <td className="hd-pr-cell">{isPr && <span className="hd-pr">PR</span>}</td>

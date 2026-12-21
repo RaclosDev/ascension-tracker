@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { DecimalTextInput } from './ui/decimal-input';
 import { useAuth } from '../context/AuthContext';
 import api from '../api/client';
 import toast from 'react-hot-toast';
@@ -111,8 +112,8 @@ export default function OnboardingScreen({
     setStep(step - 1);
   };
 
-  const handleSavePlan = (kcal: number) => {
-    setForm({ ...form, kcal });
+  const handleSavePlan = (kcal: number, goalWeight: string) => {
+    setForm({ ...form, kcal, goalWeight });
     setStep(4);
   };
 
@@ -413,6 +414,7 @@ export default function OnboardingScreen({
                   <input
                     id="onboarding-screen-edad"
                     type="number"
+                    inputMode="numeric"
                     required
                     className="form-input"
                     value={form.age}
@@ -426,13 +428,12 @@ export default function OnboardingScreen({
                   <label htmlFor="onboarding-screen-altura-cm" className="form-label">
                     Altura (cm)
                   </label>
-                  <input
+                  <DecimalTextInput
                     id="onboarding-screen-altura-cm"
-                    type="number"
                     required
                     className="form-input"
                     value={form.heightCm}
-                    onChange={(e) => setForm({ ...form, heightCm: e.target.value })}
+                    onChange={(next) => setForm({ ...form, heightCm: next })}
                   />
                 </div>
               </div>
@@ -446,30 +447,24 @@ export default function OnboardingScreen({
                   >
                     <Scale size={14} /> Peso inicial (kg)
                   </label>
-                  <input
+                  <DecimalTextInput
                     id="onboarding-screen-peso-inicial-kg"
-                    type="number"
-                    inputMode="decimal"
-                    step="0.1"
                     required
                     className="form-input"
                     value={form.startWeight}
-                    onChange={(e) => setForm({ ...form, startWeight: e.target.value })}
+                    onChange={(next) => setForm({ ...form, startWeight: next })}
                   />
                 </div>
                 <div className="form-group" style={{ flex: 1, marginBottom: 0 }}>
                   <label htmlFor="onboarding-screen-peso-objetivo-kg" className="form-label">
-                    Peso Objetivo (kg)
+                    Peso objetivo (kg)
                   </label>
-                  <input
+                  <DecimalTextInput
                     id="onboarding-screen-peso-objetivo-kg"
-                    type="number"
-                    inputMode="decimal"
-                    step="0.1"
                     required
                     className="form-input"
                     value={form.goalWeight}
-                    onChange={(e) => setForm({ ...form, goalWeight: e.target.value })}
+                    onChange={(next) => setForm({ ...form, goalWeight: next })}
                   />
                 </div>
               </div>
@@ -640,7 +635,7 @@ export default function OnboardingScreen({
               sex={form.sex as 'M' | 'F'}
               activityFactor={form.activityFactor}
               onSave={handleSavePlan}
-              saveButtonText="Guardar y Continuar"
+              saveButtonText="Guardar y continuar"
             />
 
             <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1rem' }}>
@@ -658,7 +653,7 @@ export default function OnboardingScreen({
           <>
             <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
               <h2 style={{ fontSize: '1.5rem', fontWeight: 700, margin: '0 0 0.5rem 0' }}>
-                Estrategia de Macros
+                Estrategia de macros
               </h2>
               <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', margin: 0 }}>
                 Elige cómo quieres repartir tus {Math.round(Number(form.kcal))} kcal.

@@ -81,7 +81,7 @@ it('undoing a correction posts the previous weight again', async () => {
     expect(post).toHaveBeenLastCalledWith('/weights', { date: '2026-11-27', weight: 80.2 }),
   );
   expect(del).not.toHaveBeenCalled();
-  expect(toastSuccess).toHaveBeenLastCalledWith('Peso restaurado: 80.2 kg');
+  expect(toastSuccess).toHaveBeenLastCalledWith('Peso restaurado: 80,2 kg');
 });
 
 it('says so when the undo fails', async () => {

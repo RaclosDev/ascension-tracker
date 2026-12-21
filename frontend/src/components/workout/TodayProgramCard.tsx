@@ -1,8 +1,9 @@
 import { programTitle } from '../../lib/coach/programTitle';
 import { confirmAction } from '../../lib/confirmation';
 import toast from 'react-hot-toast';
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useBackCloses } from '@/hooks/use-back-closes';
 import '@/styles/workout-sheets.css';
 import { Check, ChevronRight, Play, X } from 'lucide-react';
 import { apiErrorMessage, formatCoachDate } from '@/lib/coach/api';
@@ -223,6 +224,13 @@ function PlanCard({
 }) {
   const startFromProgramDay = useWorkoutStore((s) => s.startFromProgramDay);
   const [otherOpen, setOtherOpen] = useState(false);
+  useBackCloses(otherOpen);
+  useEffect(() => {
+    if (!otherOpen) return;
+    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && setOtherOpen(false);
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [otherOpen]);
   const [allShown, setAllShown] = useState(false);
   const leave = useLeaveProgram();
   const byCoach = plan.coachName ? ` · de ${plan.coachName}` : '';
@@ -387,7 +395,6 @@ function PlanCard({
               role="dialog"
               aria-modal="true"
               aria-labelledby={`other-${plan.assignmentId}`}
-              onKeyDown={(e) => e.key === 'Escape' && setOtherOpen(false)}
             >
               <div className="workout-sheet-handle" />
               <header className="workout-sheet-header ws-head">

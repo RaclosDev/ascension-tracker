@@ -63,6 +63,7 @@ export const purgeAllCaches = async () => {
 };
 
 const CACHED_USER_KEY = 'ascension_cached_user';
+const OFFLINE_RETRY_MS = 15_000;
 
 const clearLocalSessionData = async () => {
   clearSessionSignal();
@@ -235,7 +236,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const status = (err as { response?: { status?: number } })?.response?.status;
           const definitive =
             !!status && status >= 400 && status < 500 && status !== 408 && status !== 429;
-          if (attempt === maxRetries || definitive) {
+          // Sin red no hay nada que reintentar: se entra ya con lo guardado en el dispositivo.
+          const offlineNow = navigator.onLine === false && getCachedUser() !== null;
+          if (attempt === maxRetries || definitive || offlineNow) {
             if (!cancelled) {
               const cachedUser = getCachedUser();
               const axiosErr = err as { response?: { status?: number } };
@@ -257,6 +260,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                   return;
                 setToken('offline-session');
                 setUser(cachedUser);
+                scheduleRecovery();
               } else if (!initialSession.user) {
                 setMemoryToken(null);
                 delete api.defaults.headers.common['Authorization'];
@@ -274,10 +278,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!cancelled && !isSessionLogoutPending()) setIsReady(true);
     }
 
-    initAuth();
+    // En modo sin conexión se vuelve a probar cada poco: con mala cobertura el navegador no siempre
+    // avisa (`online`) y la app se quedaba sin datos hasta cerrarla.
+    let recovery: number | undefined;
+    const scheduleRecovery = () => {
+      window.clearTimeout(recovery);
+      recovery = window.setTimeout(() => {
+        void handleOnline().then((recovered) => {
+          if (!recovered && !cancelled) scheduleRecovery();
+        });
+      }, OFFLINE_RETRY_MS);
+    };
 
-    const handleOnline = async () => {
-      if (!hasSessionSignal()) return;
+    const handleOnline = async (): Promise<boolean> => {
+      if (!hasSessionSignal()) return true;
       try {
         const freshToken = await refreshAccessToken();
         if (freshToken && !cancelled) {
@@ -289,20 +303,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
           await switchWorkoutAccount(payload.email);
           if (cancelled || revision !== activationRevision.current || isSessionLogoutPending())
-            return;
+            return true;
+          window.clearTimeout(recovery);
           setToken(freshToken);
           setIsReady(true);
         }
-      } catch {
-        // Still recovering network
+        return true;
+      } catch (error) {
+        // Still recovering network; a 4xx is the server's final answer.
+        const status = (error as { response?: { status?: number } })?.response?.status;
+        return !!status && status >= 400 && status < 500 && status !== 408 && status !== 429;
       }
     };
 
-    window.addEventListener('online', handleOnline);
+    void initAuth();
+
+    const onOnline = () => void handleOnline();
+    window.addEventListener('online', onOnline);
 
     return () => {
       cancelled = true;
-      window.removeEventListener('online', handleOnline);
+      window.clearTimeout(recovery);
+      window.removeEventListener('online', onOnline);
     };
   }, [initialSession.user, queryClient, beginSessionCleanup]);
 

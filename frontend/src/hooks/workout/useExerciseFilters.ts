@@ -67,8 +67,8 @@ export function useExerciseFilters({
   const sourceList = useMemo(() => {
     if (filter === 'custom') return customExercises;
     if (filter === 'basicos') return BASE_EXERCISES;
-    // "Todos": the basics plus the catalogue (its rare entries stay out until searched).
-    return [...BASE_EXERCISES, ...EXERCISE_CATALOG];
+    // "Todos": their own, the basics and the catalogue (its rare entries stay out until searched).
+    return [...customExercises, ...BASE_EXERCISES, ...EXERCISE_CATALOG];
   }, [filter, customExercises]);
 
   // Filtrado compuesto y ordenación por última fecha de uso

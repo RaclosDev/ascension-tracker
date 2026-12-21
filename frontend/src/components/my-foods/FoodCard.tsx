@@ -2,6 +2,8 @@ import React from 'react';
 import { CheckCircle2, Circle, Edit3, Trash2 } from 'lucide-react';
 import { SavedFood } from '../../types/api';
 import { MacroLine } from '../nutrition/MacroLine';
+import { formatNumber } from '../../utils/formatNumber';
+import { portionName } from '../../utils/nutritionHelpers';
 
 export interface DragFoodData {
   name: string;
@@ -42,7 +44,7 @@ export default function FoodCard({
   };
   const serving =
     food.servingSize && food.servingSize > 0
-      ? `${food.servingSize} g por ${food.servingLabel || 'unidad'}`
+      ? `${formatNumber(food.servingSize, 1)} g por ${portionName(food.servingLabel || 'unidad')}`
       : null;
   const meta = [food.brand, serving].filter(Boolean).join(' · ');
 

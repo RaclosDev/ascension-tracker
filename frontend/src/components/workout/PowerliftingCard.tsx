@@ -6,9 +6,11 @@ import { Trophy } from 'lucide-react';
 import api from '@/api/client';
 import type { WeightEntry } from '@/types/api';
 import { settingsQuery, weightsQuery } from '@/lib/queries';
-import { useRecentWorkouts } from '@/lib/workout/api';
+import { isUnavailable, useRecentWorkouts } from '@/lib/workout/api';
 import { bestLifts, dotsScore, LIFT_LABELS, type Lift } from '@/lib/powerlifting';
 import { QueryErrorNotice } from '../QueryErrorNotice';
+import { LoadingRegion, SkeletonText } from '../ui/skeleton';
+import '@/styles/athlete-workout.css';
 
 const LIFTS: Lift[] = ['squat', 'bench', 'deadlift'];
 const MARK_LIFT = { squat: 'SQUAT', bench: 'BENCH', deadlift: 'DEADLIFT' } as const;
@@ -19,6 +21,47 @@ interface OwnMark {
   kg: number;
   date: string;
   context: 'TRAINING' | 'COMPETITION';
+}
+
+// One grid for the three lifts, so on a phone their figures share a column; from tablet up, a column each.
+const LIFT_GRID =
+  'grid grid-cols-[minmax(0,1fr)_auto_auto] items-baseline gap-x-3 gap-y-2 sm:grid-cols-3 sm:items-start';
+const LIFT_ROW = 'contents sm:flex sm:flex-col';
+const FIGURE = 'font-bold tabular-nums text-right sm:text-left whitespace-nowrap';
+const NOTE = 'text-xs text-[var(--text-secondary)]';
+
+/** The card at its final height: three lifts of two lines, the total and the link. */
+function PowerliftingSkeleton() {
+  return (
+    <LoadingRegion label="Cargando registros de fuerza">
+      <div className={LIFT_GRID}>
+        {LIFTS.map((lift) => (
+          <div key={lift} className={LIFT_ROW}>
+            <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+              {LIFT_LABELS[lift]}
+            </span>
+            <span className={FIGURE}>
+              <SkeletonText>182,5 kg</SkeletonText>
+            </span>
+            <span className={NOTE}>
+              <SkeletonText>Entreno · 12 oct</SkeletonText>
+              <span className="block whitespace-nowrap">
+                <SkeletonText>Estimado: 182,5 kg</SkeletonText>
+              </span>
+            </span>
+          </div>
+        ))}
+      </div>
+      <p className="mt-3" style={{ fontSize: '0.9rem' }}>
+        <SkeletonText>Total de récords 547,5 kg · DOTS 350,5</SkeletonText>
+      </p>
+      <div inert className="mt-2 text-xs text-[var(--text-secondary)]">
+        <button type="button" className="reveal-link">
+          Cómo se calcula
+        </button>
+      </div>
+    </LoadingRegion>
+  );
 }
 
 const formatKg = (kg: number) => `${formatNumber(kg, 1)} kg`;
@@ -56,25 +99,23 @@ export function PowerliftingCard() {
     (allMarks || hasAll) && weights.isSuccess && settings.isSuccess
       ? dotsScore(total, bodyweight, settings.data?.sex)
       : null;
+  // All at once: the coach's marks or the DOTS arriving later would move what is below.
+  const loading = [history, marks, weights, settings].some((query) => query.isLoading);
   const anyLift = anyMark || LIFTS.some((l) => best[l]);
 
   return (
     <section className="card mb-6" aria-labelledby="power-title">
-      <div className="flex items-baseline justify-between mb-3">
-        <h3
-          id="power-title"
-          className="flex items-center gap-2"
-          style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text-primary)' }}
-        >
+      <header className="wk-panel-head">
+        <h3 id="power-title" className="wk-title flex items-center gap-2">
           <Trophy className="size-4" aria-hidden /> Powerlifting
         </h3>
         <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-          {anyMark ? 'Récords' : '1RM estimado'}
+          {loading ? <SkeletonText>Récords</SkeletonText> : anyMark ? 'Récords' : '1RM estimado'}
         </span>
-      </div>
-      {history.isPending ? (
-        <p role="status">Cargando registros de fuerza…</p>
-      ) : history.isError ? (
+      </header>
+      {loading ? (
+        <PowerliftingSkeleton />
+      ) : isUnavailable(history) ? (
         <QueryErrorNotice pending={history.isFetching} retry={() => void history.refetch()} />
       ) : !anyLift ? (
         <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
@@ -83,28 +124,22 @@ export function PowerliftingCard() {
         </p>
       ) : (
         <>
-          {/* One row per lift on a phone, three columns from tablet up. */}
-          <dl className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <dl className={LIFT_GRID}>
             {LIFTS.map((lift) => (
-              <div
-                key={lift}
-                className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-baseline gap-x-3 sm:flex sm:flex-col"
-              >
+              <div key={lift} className={LIFT_ROW}>
                 <dt style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
                   {LIFT_LABELS[lift]}
                 </dt>
-                <dd
-                  className="font-bold tabular-nums text-right sm:text-left whitespace-nowrap"
-                  style={{ color: 'var(--text-primary)' }}
-                >
+                <dd className={FIGURE} style={{ color: 'var(--text-primary)' }}>
                   {markOf(lift)
                     ? formatKg(markOf(lift)!.kg)
                     : best[lift]
                       ? formatKg(best[lift].e1rm)
                       : '—'}
                 </dd>
-                {anyMark && (
-                  <dd className="text-xs text-[var(--text-secondary)]">
+                {/* Always there, even empty: it holds the third column of the shared grid. */}
+                {anyMark ? (
+                  <dd className={NOTE}>
                     {markOf(lift)
                       ? `${markOf(lift)!.context === 'COMPETITION' ? 'Competición' : 'Entreno'} · ${new Date(`${markOf(lift)!.date}T12:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}`
                       : 'Sin récord'}
@@ -114,14 +149,14 @@ export function PowerliftingCard() {
                       </span>
                     )}
                   </dd>
-                )}
-                {!anyMark && best[lift] && (
-                  <dd className="text-xs text-[var(--text-secondary)]">
-                    {new Date(best[lift].date).toLocaleDateString('es-ES', {
-                      day: 'numeric',
-                      month: 'short',
-                    })}
-                    {best[lift].actual !== null && (
+                ) : (
+                  <dd className={NOTE}>
+                    {best[lift] &&
+                      new Date(best[lift].date).toLocaleDateString('es-ES', {
+                        day: 'numeric',
+                        month: 'short',
+                      })}
+                    {best[lift] && best[lift].actual !== null && (
                       <span className="block">Mejor single: {formatKg(best[lift].actual)}</span>
                     )}
                   </dd>

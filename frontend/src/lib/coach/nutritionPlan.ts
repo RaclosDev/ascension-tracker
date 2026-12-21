@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/client';
 import type { CoachPerson } from './api';
 
@@ -170,8 +170,8 @@ export const useNutritionPlanVersion = (linkId: string, planId: string) =>
  * The plan a coach set for the signed-in user, while in force; with a past {@code date}, the one in
  * force that day, so a new plan never rewrites what yesterday asked for.
  */
-export const useMyNutritionPlan = (date?: string) =>
-  useQuery({
+export const myNutritionPlanQuery = (date?: string) =>
+  queryOptions({
     queryKey: date ? [...myKey, date] : myKey,
     retry: false,
     queryFn: async () =>
@@ -185,6 +185,8 @@ export const useMyNutritionPlan = (date?: string) =>
         ).data,
       ),
   });
+
+export const useMyNutritionPlan = (date?: string) => useQuery(myNutritionPlanQuery(date));
 
 /**
  * How a planned dish reads in a list of one day's meals: the meal's name on its first dish, «y» on

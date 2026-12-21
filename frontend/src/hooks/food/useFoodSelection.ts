@@ -1,15 +1,46 @@
 import { useState, useEffect } from 'react';
-import { extractPortions, getSanitizedKcal } from '../../utils/portionHelper';
+import { extractPortions, getSanitizedKcal, unitPortion } from '../../utils/portionHelper';
+import {
+  isPlainAmount,
+  logPortion,
+  portionName,
+  recentFood,
+  roundAmount,
+} from '../../utils/nutritionHelpers';
+import { formatNumber } from '../../utils/formatNumber';
 import type { SearchProduct } from '../../components/food/FoodPortionEditor';
 import type { SavedFoodExtended } from '../../components/food/FoodSearchResultsList';
 import type { FoodLog } from '../../types/api';
+
+const multiples = (label: string, size: number, times: number[]) =>
+  times.map((n) => ({
+    label: `${formatNumber(n, 1)} ${label === 'ración' && n > 1 ? 'raciones' : label}`,
+    amount: size * n,
+  }));
+
+/** Las cantidades a un toque de un alimento guardado, según lo que pese su ración. */
+function savedPortions(size: number, servingLabel: string | undefined) {
+  const unit = servingLabel?.trim().toLowerCase();
+  if (unit === 'g' || unit === 'ml')
+    return [50, 100, 150, 200, 250].map((amount) => ({ label: `${amount} ${unit}`, amount }));
+  // «30 g» como nombre de ración (así lo da Open Food Facts) no dice nada: es «ración».
+  const label =
+    !servingLabel || isPlainAmount(servingLabel)
+      ? servingLabel
+        ? 'ración'
+        : 'ud'
+      : portionName(servingLabel) || 'ud';
+  if (size <= 15) return multiples(label, size, [1, 2, 3, 5, 10, 15]);
+  if (size <= 50) return multiples(label, size, [1, 2, 3, 4, 5]);
+  return multiples(label, size, [0.5, 1, 2, 3, 4]);
+}
 
 export function useFoodSelection() {
   const [selectedProduct, setSelectedProduct] = useState<SearchProduct | null>(null);
   const [quantity, setQuantity] = useState(100);
   const [inputMode, setInputMode] = useState<'grams' | 'portions'>('grams');
   useEffect(() => {
-    setInputMode(selectedProduct?.portions?.length ? 'portions' : 'grams');
+    setInputMode(unitPortion(selectedProduct?.portions ?? []) ? 'portions' : 'grams');
   }, [selectedProduct]);
 
   const handleSelectOff = (p: Record<string, unknown>) => {
@@ -29,67 +60,31 @@ export function useFoodSelection() {
       portions: portions,
     });
 
-    if (portions.length > 0) {
-      setQuantity(portions[0].amount);
-    } else {
-      setQuantity(100);
-    }
+    // Sin peso por unidad se parte de 100 g: el envase entero casi nunca es lo que se come.
+    setQuantity(unitPortion(portions)?.amount ?? 100);
   };
 
   const handleSelectRecent = (log: FoodLog) => {
     const q = Number(log.quantity) || 100;
+    const portion = logPortion(log);
     setSelectedProduct({
-      name: log.product,
+      // Un plato de la pauta vuelve con su nombre: con «Merienda:» delante contaría como esa comida.
+      name: recentFood(log.product).name,
       category: 'Reciente',
       kcal: (Number(log.kcal) || 0) * (100 / q),
       protein: (Number(log.protein) || 0) * (100 / q),
       carbs: (Number(log.carbs) || 0) * (100 / q),
       fat: (Number(log.fat) || 0) * (100 / q),
+      portions: portion ? [{ label: `1 ${portion.label}`, amount: portion.amount }] : [],
     });
-    setQuantity(Math.round(q));
+    setQuantity(roundAmount(q));
   };
 
   const handleSelectSaved = (food: SavedFoodExtended & { image?: string }) => {
-    let portions: Array<{ label: string; amount: number }> = [];
-    if (food.servingSize && food.servingSize > 0) {
-      const lbl = food.servingLabel || 'ud';
-      if (lbl.toLowerCase() === 'g') {
-        portions = [
-          { label: '50g', amount: 50 },
-          { label: '100g', amount: 100 },
-          { label: '150g', amount: 150 },
-          { label: '200g', amount: 200 },
-          { label: '250g', amount: 250 },
-        ];
-      } else {
-        if (food.servingSize <= 15) {
-          portions = [
-            { label: `1 ${lbl}`, amount: food.servingSize },
-            { label: `2 ${lbl}`, amount: food.servingSize * 2 },
-            { label: `3 ${lbl}`, amount: food.servingSize * 3 },
-            { label: `5 ${lbl}`, amount: food.servingSize * 5 },
-            { label: `10 ${lbl}`, amount: food.servingSize * 10 },
-            { label: `15 ${lbl}`, amount: food.servingSize * 15 },
-          ];
-        } else if (food.servingSize <= 50) {
-          portions = [
-            { label: `1 ${lbl}`, amount: food.servingSize },
-            { label: `2 ${lbl}`, amount: food.servingSize * 2 },
-            { label: `3 ${lbl}`, amount: food.servingSize * 3 },
-            { label: `4 ${lbl}`, amount: food.servingSize * 4 },
-            { label: `5 ${lbl}`, amount: food.servingSize * 5 },
-          ];
-        } else {
-          portions = [
-            { label: `0.5 ${lbl}`, amount: food.servingSize / 2 },
-            { label: `1 ${lbl}`, amount: food.servingSize },
-            { label: `2 ${lbl}`, amount: food.servingSize * 2 },
-            { label: `3 ${lbl}`, amount: food.servingSize * 3 },
-            { label: `4 ${lbl}`, amount: food.servingSize * 4 },
-          ];
-        }
-      }
-    }
+    const portions =
+      food.servingSize && food.servingSize > 0
+        ? savedPortions(food.servingSize, food.servingLabel)
+        : [];
 
     setSelectedProduct({
       name: food.name + (food.brand && food.brand !== 'Genérico' ? ` (${food.brand})` : ''),
@@ -101,11 +96,7 @@ export function useFoodSelection() {
       portions: portions,
     });
 
-    if (food.servingSize && food.servingSize > 0) {
-      setQuantity(food.servingSize);
-    } else {
-      setQuantity(100);
-    }
+    setQuantity(food.servingSize && food.servingSize > 0 ? food.servingSize : 100);
   };
 
   return {

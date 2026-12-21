@@ -14,7 +14,9 @@ import { Dumbbell, Trophy, Activity, Calendar } from 'lucide-react';
 import { useRecentWorkouts, useWorkoutPreferencesActions } from '@/lib/workout/api';
 
 import { MUSCLE_LABEL, type Exercise } from '@/lib/workout/types';
+import { formatAmount } from '@/utils/formatNumber';
 import { formatKg } from '@/lib/workout/format';
+import { equipmentLabel } from '@/lib/workout/equipmentOptions';
 
 interface Props {
   exercise: Exercise | null;
@@ -139,7 +141,7 @@ export function ExerciseDetailsModal({ exercise, onClose }: Props) {
               <Dumbbell size={28} style={{ color: 'var(--text-secondary)' }} />
             </div>
           )}
-          <div>
+          <div style={{ minWidth: 0, paddingRight: '2.5rem' }}>
             <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)' }}>
               {exercise.name}
             </h2>
@@ -148,12 +150,10 @@ export function ExerciseDetailsModal({ exercise, onClose }: Props) {
                 marginTop: '0.25rem',
                 fontSize: '0.85rem',
                 color: 'var(--text-secondary)',
-                textTransform: 'capitalize',
                 fontWeight: 600,
-                letterSpacing: '0.05em',
               }}
             >
-              {MUSCLE_LABEL[exercise.muscle]} · {exercise.equipment}{' '}
+              {MUSCLE_LABEL[exercise.muscle]} · {equipmentLabel(exercise.equipment)}{' '}
               {exercise.custom ? '· Personalizado' : ''}
             </p>
           </div>
@@ -180,7 +180,7 @@ export function ExerciseDetailsModal({ exercise, onClose }: Props) {
                 <span
                   style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', fontWeight: 600 }}
                 >
-                  Agarre (Filtro)
+                  Filtrar por agarre
                 </span>
                 <VariantSelector
                   type="grip"
@@ -200,7 +200,7 @@ export function ExerciseDetailsModal({ exercise, onClose }: Props) {
                   <span
                     style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', fontWeight: 600 }}
                   >
-                    Máquina (Filtro)
+                    Filtrar por máquina
                   </span>
                   <VariantSelector
                     type="machine"
@@ -216,7 +216,7 @@ export function ExerciseDetailsModal({ exercise, onClose }: Props) {
           )}
 
           {/* PRs and Stats */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div
               className="card"
               style={{
@@ -242,7 +242,7 @@ export function ExerciseDetailsModal({ exercise, onClose }: Props) {
                 Peso máximo
               </p>
               <p style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-                {stats?.maxWeight ? formatKg(stats.maxWeight) : ''}
+                {stats?.maxWeight ? formatKg(stats.maxWeight) : '—'}
               </p>
             </div>
 
@@ -268,17 +268,10 @@ export function ExerciseDetailsModal({ exercise, onClose }: Props) {
                     textAlign: 'center',
                   }}
                 >
-                  Récords x reps
+                  Récords por repeticiones
                 </p>
               </div>
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: '1fr 1fr',
-                  gap: '0.5rem',
-                  width: '100%',
-                }}
-              >
+              <div className="grid grid-cols-4 sm:grid-cols-2 gap-2 w-full">
                 {Object.entries(stats?.maxWeightPerRange || {}).map(([range, weight]) => (
                   <div
                     key={range}
@@ -300,9 +293,14 @@ export function ExerciseDetailsModal({ exercise, onClose }: Props) {
                       {range} reps
                     </div>
                     <div
-                      style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text-primary)' }}
+                      style={{
+                        fontSize: '0.9375rem',
+                        fontWeight: 700,
+                        whiteSpace: 'nowrap',
+                        color: 'var(--text-primary)',
+                      }}
                     >
-                      {weight > 0 ? formatKg(weight) : ''}
+                      {weight > 0 ? formatKg(weight) : '—'}
                     </div>
                   </div>
                 ))}
@@ -324,7 +322,7 @@ export function ExerciseDetailsModal({ exercise, onClose }: Props) {
               }}
             >
               <Activity size={18} style={{ color: 'var(--color-primary)' }} />
-              Implicación Muscular
+              Implicación muscular
             </h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
               {(() => {
@@ -407,7 +405,7 @@ export function ExerciseDetailsModal({ exercise, onClose }: Props) {
               }}
             >
               <Calendar size={18} style={{ color: 'var(--text-secondary)' }} />
-              Historial de Sesiones
+              Historial de sesiones
             </h3>
 
             {stats?.sessions.length === 0 ? (
@@ -483,7 +481,8 @@ export function ExerciseDetailsModal({ exercise, onClose }: Props) {
                             color: 'var(--text-secondary)',
                           }}
                         >
-                          {set.weight} × {set.reps}
+                          {set.weight ? `${formatAmount(set.weight)} × ` : ''}
+                          {set.reps || '—'}
                         </span>
                       ))}
                     </div>

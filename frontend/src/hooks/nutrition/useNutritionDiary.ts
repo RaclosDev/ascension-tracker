@@ -4,8 +4,11 @@ import api from '../../api/client';
 import toast from 'react-hot-toast';
 import { FoodLog, Macros } from '../../types/api';
 import { EditingLog } from '../../types/nutrition';
-import { getLocalDateString, addDaysToDateString } from '../../utils/dateHelper';
+import { addDaysToDateString } from '../../utils/dateHelper';
+import { logPortion } from '../../utils/nutritionHelpers';
+import { useLocalToday } from '../use-local-today';
 import { belongsToMeal } from '../../utils/mealGroups';
+import { pageScroller } from '../../lib/pageScroll';
 import { invalidateDiary } from '../../lib/nutrition/invalidateDiary';
 import { nutritionDayQuery, settingsQuery, type DiaryDay } from '../../lib/queries';
 
@@ -16,7 +19,15 @@ export function useNutritionDiary() {
   const copyingMeals = useRef(new Set<string>());
 
   // Date and Modals State
-  const [selectedDate, setSelectedDate] = useState(() => getLocalDateString());
+  const today = useLocalToday();
+  const [selectedDate, setSelectedDate] = useState(today);
+  // La app se queda abierta de un día para otro: si se estaba en «hoy», se sigue en «hoy». Un día
+  // elegido a propósito no se toca.
+  const [seenToday, setSeenToday] = useState(today);
+  if (today !== seenToday) {
+    setSeenToday(today);
+    if (selectedDate === seenToday) setSelectedDate(today);
+  }
   const [searchModalOpen, setSearchModalOpen] = useState(false);
   const [selectedMealIndex, setSelectedMealIndex] = useState(0);
   const [editingLog, setEditingLog] = useState<EditingLog | null>(null);
@@ -72,16 +83,10 @@ export function useNutritionDiary() {
     if (collapsedMeals[index] !== false && e?.currentTarget) {
       const el = e.currentTarget as HTMLElement;
       setTimeout(() => {
-        const offset = 140;
-        const bodyRect = document.body.getBoundingClientRect().top;
-        const elementRect = el.getBoundingClientRect().top;
-        const elementPosition = elementRect - bodyRect;
-        const offsetPosition = elementPosition - offset;
-
-        window.scrollTo({
-          top: offsetPosition,
-          behavior: 'smooth',
-        });
+        // Solo si la comida abierta queda fuera de la vista: con ella delante, la página no se mueve.
+        const top = el.getBoundingClientRect().top;
+        if (top >= 60 && top <= window.innerHeight * 0.6) return;
+        pageScroller().scrollBy({ top: top - 140, behavior: 'smooth' });
       }, 100);
     }
   };
@@ -113,11 +118,11 @@ export function useNutritionDiary() {
         const threshold = 250;
         if (e.clientY < threshold) {
           const speed = Math.max(8, 35 - (e.clientY / threshold) * 30);
-          window.scrollBy({ top: -speed, behavior: 'auto' });
+          pageScroller().scrollBy({ top: -speed, behavior: 'auto' });
         } else if (window.innerHeight - e.clientY < threshold) {
           const distFromEdge = window.innerHeight - e.clientY;
           const speed = Math.max(8, 35 - (distFromEdge / threshold) * 30);
-          window.scrollBy({ top: speed, behavior: 'auto' });
+          pageScroller().scrollBy({ top: speed, behavior: 'auto' });
         }
         scrollRAFRef.current = null;
       });
@@ -182,7 +187,7 @@ export function useNutritionDiary() {
     const copyKey = `${selectedDate}:${mealIndex}`;
     if (copyingMeals.current.has(copyKey)) return;
     copyingMeals.current.add(copyKey);
-    const loadingToast = toast.loading('Copiando de ayer...');
+    const loadingToast = toast.loading('Copiando de ayer…');
     try {
       const yesterday = addDaysToDateString(selectedDate, -1);
       const [res, current] = await Promise.all([
@@ -342,16 +347,7 @@ export function useNutritionDiary() {
 
   // Edit Log Handlers
   const handleEditLog = (log: FoodLog) => {
-    let hasPortions = false;
-    try {
-      if (log.portionsJson) {
-        const p = JSON.parse(log.portionsJson);
-        hasPortions = p && p.length > 0;
-      }
-    } catch (e: unknown) {
-      console.error('Error al analizar portionsJson:', e instanceof Error ? e.message : String(e));
-    }
-    setEditInputMode(hasPortions ? 'portions' : 'grams');
+    setEditInputMode(logPortion(log) ? 'portions' : 'grams');
     const isZeroQty = log.quantity <= 0;
     setEditingLog({
       id: log.id,
@@ -392,7 +388,21 @@ export function useNutritionDiary() {
 
   const updateLogMutation = useMutation({
     mutationFn: (data: Partial<FoodLog>) => api.put(`/nutrition/logs/${data.id}`, data),
-    onSuccess: () => {
+    onSuccess: (_response, saved) => {
+      // La fila enseña ya lo guardado: sin esto volvía la cifra de antes hasta recargar el día.
+      if (saved.date) {
+        const key = nutritionDayQuery(saved.date).queryKey;
+        queryClient.setQueryData(
+          key,
+          (day) =>
+            day && {
+              ...day,
+              foodLogs: day.foodLogs.map((log) =>
+                log.id === saved.id ? { ...log, ...saved } : log,
+              ),
+            },
+        );
+      }
       void invalidateDiary(queryClient);
       setEditingLog(null);
       toast.success('Registro actualizado');

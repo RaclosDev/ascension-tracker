@@ -31,7 +31,8 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { Recipe, FoodLog, SavedFood } from '../types/api';
-import { isFoodRegistered } from '../utils/nutritionHelpers';
+import { amountText, isFoodRegistered, logPortion, recentFood } from '../utils/nutritionHelpers';
+import { formatNumber } from '../utils/formatNumber';
 import '../styles/athlete-workout.css';
 import '../styles/my-foods.css';
 const BarcodeScanner = lazyWithRetry(() => import('../components/BarcodeScanner'));
@@ -53,7 +54,7 @@ function SectionHead({
     <h2 className="mf-section-head">
       <button type="button" aria-expanded={open} onClick={onToggle}>
         <span className="wk-title">{title}</span>
-        <span className="wk-note tabular-nums">
+        <span className="wk-note mf-section-note tabular-nums">
           {count}
           {note && ` · ${note}`}
         </span>
@@ -116,13 +117,14 @@ export default function MyFoodsPage() {
 
   if (isLoading)
     return (
-      <div className="fade-in">
-        <Skeleton className="h-10 w-full mb-3" />
+      <div className="mf-page">
+        <Skeleton className="h-11 w-full mb-5" />
+        <Skeleton className="h-[320px] w-full rounded-xl" />
       </div>
     );
 
   return (
-    <div className="fade-in mf-page">
+    <div className="mf-page">
       {isError && <QueryErrorNotice retry={fetchData} pending={isFetching} />}
       <FoodFiltersBar
         searchQuery={filters.searchQuery}
@@ -232,14 +234,15 @@ export default function MyFoodsPage() {
               ) : (
                 <ul className="mf-list">
                   {filters.filteredRecent.map((f: FoodLog) => {
-                    const registered = isFoodRegistered(f.product, savedFoods, recipes);
+                    const { name } = recentFood(f.product);
+                    const registered = isFoodRegistered(name, savedFoods, recipes);
                     return (
                       <li key={f.id} className="mf-item">
                         <div className="mf-item-main">
                           <span className="mf-item-text">
-                            <span className="mf-item-name">{f.product}</span>
+                            <span className="mf-item-name">{name}</span>
                             <span className="mf-item-meta tabular-nums">
-                              {Math.round(f.quantity)} g · {Math.round(f.kcal)} kcal
+                              {amountText(f.quantity, logPortion(f))} · {formatNumber(f.kcal)} kcal
                             </span>
                           </span>
                         </div>
@@ -251,8 +254,8 @@ export default function MyFoodsPage() {
                           <button
                             type="button"
                             className="wk-link"
-                            aria-label={`Guardar ${f.product} en mis alimentos`}
-                            onClick={() => scanner.saveRecentAsFood(f)}
+                            aria-label={`Guardar ${name} en mis alimentos`}
+                            onClick={() => scanner.saveRecentAsFood({ ...f, product: name })}
                           >
                             Guardar
                           </button>
@@ -281,14 +284,19 @@ export default function MyFoodsPage() {
       />
       <RecipeFormModal
         isOpen={forms.isRecipeFormOpen}
-        onToggle={() => forms.setIsRecipeFormOpen(!forms.isRecipeFormOpen)}
+        onToggle={() => {
+          if (forms.editingRecipeId) forms.closeRecipeForm();
+          else forms.setIsRecipeFormOpen(!forms.isRecipeFormOpen);
+        }}
         recipeForm={forms.recipeForm}
         updateRecipeForm={forms.updateRecipeForm}
         handleAddRecipe={forms.handleAddRecipe}
         saving={forms.saving}
         editingRecipeId={forms.editingRecipeId}
-        onCancelEdit={() => forms.setIsRecipeFormOpen(false)}
-        handleDeleteRecipe={deleteRecipe}
+        onCancelEdit={forms.closeRecipeForm}
+        handleDeleteRecipe={async (id) => {
+          if (await deleteRecipe(id)) forms.closeRecipeForm();
+        }}
       />
 
       <MealSelectorModal

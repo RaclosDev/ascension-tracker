@@ -3,7 +3,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import { useSyncExternalStore } from 'react';
 import { workoutStorage, UNBOUND_WORKOUT_KEY, onRemoteWorkoutChange } from './storage';
 import { uid } from '@/lib/utils';
-import { previousFill, matchVariant } from './format';
+import { cleanSet, previousFill, matchVariant } from './format';
 import {
   scheduleServerRestTimer,
   cancelServerRestTimer,
@@ -120,6 +120,10 @@ interface WorkoutState {
   tab: Tab;
   active: ActiveWorkout | null;
   restUntil: number | null;
+  /** Seconds the running rest lasts in all, for its progress bar. */
+  restTotal: number | null;
+  /** The set that started the running rest: unticking it stops the clock. */
+  restSetId: string | null;
   restPreset: number;
   restTimers: Record<string, number>;
   pickerOpen: boolean;
@@ -139,6 +143,8 @@ interface WorkoutState {
   editWorkout: (w: CompletedWorkout) => void;
 
   setWorkoutName: (name: string) => void;
+  /** Keeps what was typed in the finishing summary when it closes without saving. */
+  setWorkoutDraft: (draft: { name: string; notes: string }) => void;
   setRestPreset: (s: number) => void;
   setExerciseRestTimer: (exerciseId: string, seconds: number) => void;
 
@@ -164,6 +170,9 @@ interface WorkoutState {
   setWorkoutDate: (startedAt: number, finishedAt?: number) => void;
   cancelEditWorkout: () => void;
   clearActiveWorkout: () => void;
+  /** The session changed while it was being saved: it goes on as an edit of the saved workout. */
+  continueAsEdit: (saved: { id: string; startedAt: number; finishedAt: number }) => void;
+  replaceExerciseId: (from: string, to: string) => void;
   discardWorkout: () => void;
   saveAsTemplate: () => Template | null;
 
@@ -195,6 +204,8 @@ export const useWorkoutStore = create<WorkoutState>()(
       tab: 'home',
       active: null,
       restUntil: null,
+      restTotal: null,
+      restSetId: null,
       restPreset: 90,
       restTimers: {},
       pickerOpen: false,
@@ -343,12 +354,16 @@ export const useWorkoutStore = create<WorkoutState>()(
               exerciseId: ex.exerciseId,
               variant: ex.variant,
               notes: '',
-              sets: ex.sets.map((s: import('./types').RecentSet) =>
-                blankSet({
-                  weight: s.weight ?? '',
-                  reps: s.reps ?? '',
-                }),
-              ),
+              sets: ex.sets.map((s: import('./types').RecentSet) => {
+                // Only the full workout of the history brings distance and time.
+                const { distance, duration } = s as Partial<WorkoutSet>;
+                return {
+                  ...blankSet({ weight: s.weight ?? '', reps: s.reps ?? '' }),
+                  type: s.type ?? 'normal',
+                  ...(distance ? { distance } : {}),
+                  ...(duration ? { duration } : {}),
+                };
+              }),
             })),
           },
           restUntil: null,
@@ -361,6 +376,12 @@ export const useWorkoutStore = create<WorkoutState>()(
         const active = get().active;
         if (!active) return;
         set({ active: { ...active, name } });
+      },
+
+      setWorkoutDraft: ({ name, notes }) => {
+        const active = get().active;
+        if (!active) return;
+        set({ active: { ...active, name: name.trim() || active.name, notes: notes.trim() } });
       },
 
       setRestPreset: (restPreset) => set({ restPreset }),
@@ -524,7 +545,7 @@ export const useWorkoutStore = create<WorkoutState>()(
       },
 
       toggleSet: (exerciseRowId, setId) => {
-        const { active, restTimers, restPreset } = get();
+        const { active, restTimers, restPreset, restSetId } = get();
         if (!active) return;
         let completing = false;
         let exerciseId = '';
@@ -539,18 +560,24 @@ export const useWorkoutStore = create<WorkoutState>()(
             }),
           };
         });
+        // Correcting a workout already saved is not training: no rest, no bell.
+        if (active.editingId || !completing) {
+          set({ active: next });
+          if (!completing && restSetId === setId) get().skipRest();
+          return;
+        }
         const delay = active.coachRest?.[exerciseRowId] ?? restTimers[exerciseId] ?? restPreset;
         set({
           active: next,
-          restUntil: completing ? Date.now() + delay * 1000 : get().restUntil,
+          restUntil: Date.now() + delay * 1000,
+          restTotal: delay,
+          restSetId: setId,
         });
-        if (completing) {
-          scheduleServerRestTimer(delay);
-        }
+        scheduleServerRestTimer(delay);
       },
 
       skipRest: () => {
-        set({ restUntil: null });
+        set({ restUntil: null, restSetId: null });
         cancelServerRestTimer();
       },
 
@@ -558,8 +585,12 @@ export const useWorkoutStore = create<WorkoutState>()(
         const until = get().restUntil;
         if (!until) return;
         const next = Math.max(Date.now() + 1000, until + deltaSec * 1000);
-        set({ restUntil: next });
         const newDelay = Math.max(1, Math.ceil((next - Date.now()) / 1000));
+        const total = get().restTotal;
+        set({
+          restUntil: next,
+          restTotal: total === null ? null : Math.max(newDelay, total + deltaSec),
+        });
         scheduleServerRestTimer(newDelay);
       },
       finishWorkout: (customName?: string, customDurationMs?: number, customStartedAt?: number) => {
@@ -587,7 +618,7 @@ export const useWorkoutStore = create<WorkoutState>()(
           name: customName?.trim() || active.name.trim() || 'Entrenamiento',
           startedAt: finalStartedAt,
           finishedAt: finalFinishedAt,
-          exercises: active.exercises,
+          exercises: active.exercises.map((ex) => ({ ...ex, sets: ex.sets.map(cleanSet) })),
         };
 
         if (active.notes) {
@@ -640,6 +671,28 @@ export const useWorkoutStore = create<WorkoutState>()(
         });
       },
 
+      continueAsEdit: ({ id, startedAt, finishedAt }) => {
+        const active = get().active;
+        if (!active) return;
+        get().skipRest();
+        set({ active: { ...active, editingId: id, startedAt, editingFinishedAt: finishedAt } });
+      },
+
+      replaceExerciseId: (from, to) => {
+        set((state) => ({
+          active: state.active && {
+            ...state.active,
+            exercises: state.active.exercises.map((ex) =>
+              ex.exerciseId === from ? { ...ex, exerciseId: to } : ex,
+            ),
+          },
+          restTimers:
+            from in state.restTimers
+              ? { ...state.restTimers, [to]: state.restTimers[from] }
+              : state.restTimers,
+        }));
+      },
+
       toggleHiddenEquipment: (equip) => {
         set((state) => {
           const arr = state.hiddenEquipments || [];
@@ -676,6 +729,7 @@ export const useWorkoutStore = create<WorkoutState>()(
       partialize: (s) => ({
         active: s.active,
         restUntil: s.restUntil,
+        restTotal: s.restTotal,
         restPreset: s.restPreset,
         restTimers: s.restTimers,
         tab: s.tab,
@@ -693,6 +747,7 @@ export const useWorkoutStore = create<WorkoutState>()(
           tab: state.tab ?? 'home',
           active: state.active ?? null,
           restUntil: state.restUntil ?? null,
+          restTotal: state.restTotal ?? null,
           restPreset: typeof state.restPreset === 'number' ? state.restPreset : 90,
           restTimers: state.restTimers ?? {},
           pickerOpen: false,

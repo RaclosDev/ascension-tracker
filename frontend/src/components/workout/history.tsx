@@ -11,17 +11,30 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { EmptyCard } from '@/components/workout/dashboard';
-import { getExerciseMap } from '@/lib/workout/exercises';
+import { useExerciseMap } from '@/lib/workout/use-exercise-map';
+import { QueryErrorNotice } from '@/components/QueryErrorNotice';
 import { useWorkoutStore } from '@/lib/workout/store';
 import { HistoryItem } from './history-item';
 import { WorkoutHistoryDetail } from './history-detail';
 
-import { useWorkoutHistory, useDeleteWorkout, useCustomExercises } from '@/lib/workout/api';
+import {
+  isUnavailable,
+  RECORD_DAYS,
+  useWorkoutHistory,
+  useDeleteWorkout,
+  useCustomExercises,
+  useRecentWorkouts,
+} from '@/lib/workout/api';
+
+const NO_EXERCISES: import('@/lib/workout/types').Exercise[] = [];
+const NO_WORKOUTS: import('@/lib/workout/types').RecentWorkout[] = [];
 
 function HistoryView() {
-  const { data, isLoading, hasNextPage, fetchNextPage, isFetchingNextPage } = useWorkoutHistory();
+  const query = useWorkoutHistory();
+  const { data, isLoading, hasNextPage, fetchNextPage, isFetchingNextPage } = query;
   const history = data?.pages.flatMap((page) => page.content) ?? [];
-  const { data: customExercises = [] } = useCustomExercises();
+  const { data: customExercises = NO_EXERCISES } = useCustomExercises();
+  const { data: recent = NO_WORKOUTS } = useRecentWorkouts(RECORD_DAYS);
   const deleteWorkout = useDeleteWorkout();
 
   const startFromHistory = useWorkoutStore((s) => s.startFromHistory);
@@ -33,9 +46,12 @@ function HistoryView() {
   const [deletingId, setDeletingId] = React.useState<string | null>(null);
   const settings = useWorkoutStore((s) => s.settings);
   const showRpe = settings?.showRpe ?? false;
-  const catalog = getExerciseMap(customExercises);
+  const catalog = useExerciseMap();
   const detail =
     history.find((w: import('@/lib/workout/types').CompletedWorkout) => w.id === detailId) ?? null;
+  // Records compare against the whole last year, not the pages loaded so far; an older workout has
+  // nothing to compare with and claims none.
+  const recordHistory = detail && recent.some((w) => w.id === detail.id) ? recent : NO_WORKOUTS;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
@@ -86,6 +102,8 @@ function HistoryView() {
             </li>
           ))}
         </ul>
+      ) : isUnavailable(query) ? (
+        <QueryErrorNotice pending={query.isFetching} retry={() => void query.refetch()} />
       ) : history.length === 0 ? (
         <EmptyCard
           title="El diario está vacío"
@@ -128,7 +146,11 @@ function HistoryView() {
               onClick={() => fetchNextPage()}
               disabled={isFetchingNextPage}
             >
-              {isFetchingNextPage ? 'Cargando…' : 'Cargar más entrenamientos'}
+              {isFetchingNextPage
+                ? 'Cargando…'
+                : query.isFetchNextPageError
+                  ? 'No se han podido cargar. Reintentar'
+                  : 'Cargar más entrenamientos'}
             </button>
           )}
         </ul>
@@ -136,7 +158,7 @@ function HistoryView() {
 
       <WorkoutHistoryDetail
         detail={detail}
-        history={history}
+        history={recordHistory}
         catalog={catalog}
         showRpe={showRpe}
         setDetailId={setDetailId}

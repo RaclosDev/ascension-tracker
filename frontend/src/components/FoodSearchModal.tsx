@@ -73,8 +73,25 @@ export default function FoodSearchModal({
   const [ocrLoading, setOcrLoading] = useState(false);
   const dishPhotoInputRef = useRef<HTMLInputElement | null>(null);
 
+  const {
+    search: searchExternal,
+    searching,
+    cancel: cancelSearch,
+  } = useExternalFoodSearch(query, setOffResults);
+  const scanRequest = useRef(0);
+  const [lookingUpCode, setLookingUpCode] = useState(false);
+
+  // Lo encontrado es de la consulta anterior: al cambiar el texto se retira, y lo que aún venía se corta.
+  const handleQueryChange = (val: string) => {
+    setQuery(val);
+    setOffResults([]);
+    cancelSearch();
+    scanRequest.current++;
+    setLookingUpCode(false);
+  };
+
   const { isListening, toggleListening, stopListening } = useSpeechToText({
-    onTranscript: (text) => setQuery(text),
+    onTranscript: handleQueryChange,
     lang: 'es-ES',
   });
 
@@ -140,16 +157,12 @@ export default function FoodSearchModal({
     }
   }, [isOpen, mealIndex, setSelectedProduct, setQuantity, setSelectedImage, fileInputRef]);
 
-  const handleSearch = useExternalFoodSearch(query, setOffResults);
-
   if (!isOpen) return null;
 
-  const handleQueryChange = (val: string) => {
-    setQuery(val);
-    if (!val.trim()) {
-      setOffResults([]);
-      return;
-    }
+  // «Detectar automáticamente» solo la entiende la IA: fuera de ella hace falta una comida.
+  const closeOverlay = () => {
+    setActiveOverlay('none');
+    if (selectedMealIndex === -1) selectMeal(mealIndex ?? 0);
   };
 
   const handleOcrUpload = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -158,7 +171,7 @@ export default function FoodSearchModal({
 
     setOcrLoading(true);
     setActiveOverlay('manual');
-    toast('Analizando etiqueta con IA... (puedes ir poniendo el nombre)', { duration: 4000 });
+    toast('Analizando la etiqueta con IA… (puedes ir poniendo el nombre)', { duration: 4000 });
 
     try {
       const image = await shrinkAiImage(file);
@@ -200,10 +213,13 @@ export default function FoodSearchModal({
 
   const handleScanSuccess = async (decodedText: string) => {
     setActiveOverlay('none');
-    setQuery(decodedText);
+    handleQueryChange(decodedText);
+    const request = scanRequest.current;
+    setLookingUpCode(true);
 
     try {
       const res = await api.get(`/food-external/barcode?code=${encodeURIComponent(decodedText)}`);
+      if (request !== scanRequest.current) return;
       if (res.data) {
         const data = res.data;
         if (data.product) {
@@ -240,6 +256,7 @@ export default function FoodSearchModal({
             offBrand,
           );
           if (savedMatch) {
+            setQuery('');
             handleSelectSaved(savedMatch);
           } else {
             setOffResults([data.product]);
@@ -247,21 +264,25 @@ export default function FoodSearchModal({
           return;
         }
       }
-      toast('Producto no encontrado por código de barras');
-      setOffResults([]);
+      toast('No se ha encontrado ningún producto con ese código');
+      setQuery('');
     } catch (err) {
+      if (request !== scanRequest.current) return;
       console.error(
         'Error al consultar código de barras:',
         err instanceof Error ? err.message : String(err),
       );
-      toast.error('Error al consultar código de barras');
+      toast.error('No se ha podido consultar el código de barras');
+      setQuery('');
+    } finally {
+      if (request === scanRequest.current) setLookingUpCode(false);
     }
   };
 
   const handleConfirmAdd = async () => {
     if (addingRef.current) return;
     if (!selectedProduct || !Number.isFinite(quantity) || quantity <= 0) {
-      toast.error('Indica una cantidad válida en gramos');
+      toast.error('Indica una cantidad mayor que 0');
       return;
     }
 
@@ -312,14 +333,48 @@ export default function FoodSearchModal({
   };
 
   const title = selectedProduct
-    ? 'A\u00f1adir Registro'
+    ? 'A\u00f1adir registro'
     : activeOverlay === 'scanner'
-      ? 'Escanear C\u00f3digo'
+      ? 'Escanear c\u00f3digo'
       : activeOverlay === 'ai'
         ? 'Asistente IA'
         : activeOverlay === 'manual'
-          ? 'Crear Manual'
+          ? 'Crear alimento'
           : 'Buscar alimento';
+  const mealSelect = (withAuto: boolean) => (
+    <div style={{ marginBottom: '1rem' }}>
+      <Select
+        className="form-input"
+        aria-label="Comida del registro"
+        value={displayedMealIndex}
+        onChange={(e) => selectMeal(Number(e.target.value))}
+        style={{
+          padding: '0.5rem',
+          fontSize: '1rem',
+          background: 'var(--bg-secondary)',
+          border: 'none',
+          borderRadius: '8px',
+          color: 'var(--text-primary)',
+        }}
+      >
+        {withAuto && <option value={-1}>Detectar automáticamente (IA)</option>}
+        {meals.length > 0 ? (
+          meals.map((m, idx) => (
+            <option key={m.id || idx} value={idx}>
+              {m.name || `Comida ${idx + 1}`}
+            </option>
+          ))
+        ) : (
+          <>
+            <option value={0}>Desayuno</option>
+            <option value={1}>Comida</option>
+            <option value={2}>Cena</option>
+            <option value={3}>Snacks / Otros</option>
+          </>
+        )}
+      </Select>
+    </div>
+  );
   return (
     <ModalFrame
       open={Boolean(isOpen)}
@@ -332,12 +387,12 @@ export default function FoodSearchModal({
         canGoBack={Boolean(selectedProduct || activeOverlay !== 'none')}
         onBack={() => {
           setSelectedProduct(null);
-          setActiveOverlay('none');
+          closeOverlay();
         }}
         onClose={() => onClose?.()}
       />
 
-      <div className="food-search-body fade-in">
+      <div className="food-search-body">
         {isError && <QueryErrorNotice retry={refetch} pending={isFetching} />}
         {selectedProduct ? (
           <FoodPortionEditor
@@ -348,6 +403,7 @@ export default function FoodSearchModal({
             setInputMode={setInputMode}
             onConfirmAdd={handleConfirmAdd}
             pending={adding}
+            confirmLabel={onCustomAdd ? 'Añadir a la receta' : undefined}
           />
         ) : activeOverlay === 'manual' ? (
           <ManualFoodForm
@@ -388,57 +444,33 @@ export default function FoodSearchModal({
             </div>
           </div>
         ) : activeOverlay === 'ai' ? (
-          <AiFoodAssistantView
-            query={query}
-            setQuery={setQuery}
-            selectedImage={selectedImage}
-            setSelectedImage={setSelectedImage}
-            fileInputRef={fileInputRef}
-            handleImageChange={handleImageChange}
-            isListening={isListening}
-            toggleListening={toggleListening}
-            stopListening={stopListening}
-            aiSubmitting={aiSubmitting}
-            aiElapsedSeconds={aiElapsedSeconds}
-            getAiStatusText={getAiStatusText}
-            onCancel={() => setActiveOverlay('none')}
-            onSubmit={submitAiPrompt}
-          />
+          <>
+            {mealSelect(true)}
+            <AiFoodAssistantView
+              query={query}
+              setQuery={handleQueryChange}
+              selectedImage={selectedImage}
+              setSelectedImage={setSelectedImage}
+              fileInputRef={fileInputRef}
+              handleImageChange={handleImageChange}
+              isListening={isListening}
+              toggleListening={toggleListening}
+              stopListening={stopListening}
+              aiSubmitting={aiSubmitting}
+              aiElapsedSeconds={aiElapsedSeconds}
+              getAiStatusText={getAiStatusText}
+              onCancel={closeOverlay}
+              onSubmit={submitAiPrompt}
+            />
+          </>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-            <div style={{ marginBottom: '1rem' }}>
-              <Select
-                className="form-input"
-                aria-label="Comida del registro"
-                value={displayedMealIndex}
-                onChange={(e) => selectMeal(Number(e.target.value))}
-                style={{
-                  padding: '0.5rem',
-                  fontSize: '1rem',
-                  background: 'var(--bg-secondary)',
-                  border: 'none',
-                  borderRadius: '8px',
-                  color: 'var(--text-primary)',
-                }}
-              >
-                <option value={-1}> Detectar automáticamente (IA)</option>
-                {meals && meals.length > 0 ? (
-                  meals.map((m, idx) => (
-                    <option key={m.id || idx} value={idx}>
-                      {m.name || `Comida ${idx + 1}`}
-                    </option>
-                  ))
-                ) : (
-                  <>
-                    <option value={0}>Desayuno</option>
-                    <option value={1}>Comida</option>
-                    <option value={2}>Cena</option>
-                    <option value={3}>Snacks / Otros</option>
-                  </>
-                )}
-              </Select>
-            </div>
-            <form onSubmit={handleSearch} style={{ marginBottom: '0.75rem' }}>
+            {/* Una receta no va a ninguna comida del diario: solo pide el ingrediente. */}
+            {!onCustomAdd && mealSelect(false)}
+            <form
+              onSubmit={searchExternal}
+              style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.75rem' }}
+            >
               <input
                 type="search"
                 enterKeyHint="search"
@@ -449,6 +481,8 @@ export default function FoodSearchModal({
                 value={query}
                 onChange={(e) => handleQueryChange(e.target.value)}
                 style={{
+                  flex: 1,
+                  minWidth: 0,
                   paddingRight: '1rem',
                   paddingLeft: '1rem',
                   height: '50px',
@@ -456,6 +490,14 @@ export default function FoodSearchModal({
                   borderRadius: '12px',
                 }}
               />
+              <button
+                type="submit"
+                className="btn btn-secondary"
+                disabled={!query.trim() || searching}
+                aria-busy={searching || undefined}
+              >
+                Buscar
+              </button>
             </form>
             <input
               type="file"
@@ -478,22 +520,27 @@ export default function FoodSearchModal({
               }}
             />
             <div className="food-search-tools">
-              <button
-                type="button"
-                onClick={() => dishPhotoInputRef.current?.click()}
-                className="food-search-tool-btn food-search-tool-btn--ai"
-              >
-                <Camera size={20} aria-hidden="true" />
-                <span>Foto del plato</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveOverlay('ai')}
-                className="food-search-tool-btn"
-              >
-                <Mic size={20} aria-hidden="true" />
-                <span>Describir o dictar</span>
-              </button>
+              {/* La IA apunta en el diario: en una receta no serviría. */}
+              {!onCustomAdd && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => dishPhotoInputRef.current?.click()}
+                    className="food-search-tool-btn food-search-tool-btn--ai"
+                  >
+                    <Camera size={20} aria-hidden="true" />
+                    <span>Foto del plato</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveOverlay('ai')}
+                    className="food-search-tool-btn"
+                  >
+                    <Mic size={20} aria-hidden="true" />
+                    <span>Describir o dictar</span>
+                  </button>
+                </>
+              )}
               <button
                 type="button"
                 onClick={() => setActiveOverlay('scanner')}
@@ -516,6 +563,7 @@ export default function FoodSearchModal({
               savedFoods={savedFoods}
               recentLogs={recentLogs}
               offResults={offResults}
+              searching={searching || lookingUpCode}
               onSelectRecent={handleSelectRecent}
               onSelectSaved={handleSelectSaved}
               onSelectOff={handleSelectOff}

@@ -50,10 +50,22 @@ export function claimChunkReload(key: string): boolean {
   }
 }
 
+/** Un cargador que recuerda el módulo que ya llegó, para que lazyWithRetry lo pinte sin espera. */
+export type Loader<T> = (() => Promise<T>) & { loaded?: T };
+
+export function remembered<T>(factory: () => Promise<T>): Loader<T> {
+  const load: Loader<T> = () =>
+    factory().then((module) => {
+      load.loaded = module;
+      return module;
+    });
+  return load;
+}
+
 export function lazyWithRetry<P extends object>(
-  factory: () => Promise<{ default: ComponentType<P> }>,
+  factory: Loader<{ default: ComponentType<P> }>,
 ): LazyExoticComponent<ComponentType<P>> {
-  return lazy(async () => {
+  const load = async () => {
     const sessionKey = 'ascension_chunk_reload_lock';
 
     try {
@@ -79,5 +91,14 @@ export function lazyWithRetry<P extends object>(
 
       throw error;
     }
+  };
+  return lazy(() => {
+    const ready = factory.loaded;
+    if (!ready?.default) return load();
+    // Con el código ya descargado, una promesa normal haría aparecer un instante el esqueleto de la
+    // espera; React da por resuelto en el acto un `then` que responde en el acto.
+    return {
+      then: (resolve: (module: typeof ready) => void) => resolve(ready),
+    } as unknown as ReturnType<typeof load>;
   });
 }

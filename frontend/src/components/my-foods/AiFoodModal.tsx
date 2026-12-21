@@ -156,7 +156,7 @@ export default function AiFoodModal({
               }}
             >
               <span className="recording-dot" />
-              <span>Escuchando... Habla a tu ritmo.</span>
+              <span>Escuchando… Habla a tu ritmo.</span>
             </div>
           )}
 
@@ -166,7 +166,7 @@ export default function AiFoodModal({
             disabled={!aiQuery.trim()}
             style={{ width: '100%', padding: '0.8rem' }}
           >
-            {pendingAiCount > 0 ? `Buscando (${pendingAiCount})...` : 'Buscar alimento'}
+            {pendingAiCount > 0 ? `Buscando (${pendingAiCount})…` : 'Buscar alimento'}
           </button>
         </form>
       </div>

@@ -1,7 +1,7 @@
 import { ExerciseActionsMenu } from './ExerciseActionsMenu';
 import React, { useState, useRef, useEffect } from 'react';
 import { Check, ChevronDown, Plus, Timer } from 'lucide-react';
-import { getExerciseMap } from '@/lib/workout/exercises';
+import { useExerciseMap } from '@/lib/workout/use-exercise-map';
 import { formatVariant, formatRestFriendly } from '@/lib/workout/format';
 import { haptics } from '@/lib/haptics';
 import { useWorkoutStore } from '@/lib/workout/store';
@@ -16,11 +16,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { VariantSelector } from './variant-selector';
-import {
-  useRecentWorkouts,
-  useCustomExercises,
-  useWorkoutPreferencesActions,
-} from '@/lib/workout/api';
+import { RECORD_DAYS, useRecentWorkouts, useWorkoutPreferencesActions } from '@/lib/workout/api';
 import { MUSCLE_LABEL, type WorkoutExercise } from '@/lib/workout/types';
 
 import { SwipeableSetRow } from './swipeable-set-row';
@@ -57,8 +53,7 @@ export const ExerciseCard = React.memo(function ExerciseCard({
   const storeRow = useWorkoutStore((s) => s.active?.exercises.find((e) => e.id === targetId));
   const row = storeRow ?? propRow;
 
-  const { data: customExercises = [] } = useCustomExercises();
-  const { data: recentWorkouts = [] } = useRecentWorkouts(180);
+  const { data: recentWorkouts = [] } = useRecentWorkouts(RECORD_DAYS);
   const addSet = useWorkoutStore((s) => s.addSet);
   const removeExercise = useWorkoutStore((s) => s.removeExercise);
   const setExerciseNotes = useWorkoutStore((s) => s.setExerciseNotes);
@@ -84,7 +79,7 @@ export const ExerciseCard = React.memo(function ExerciseCard({
     field: 'weight' | 'reps';
   } | null>(null);
 
-  const catalog = getExerciseMap(customExercises);
+  const catalog = useExerciseMap();
   const meta = row ? catalog.get(row.exerciseId) : undefined;
   const rowExerciseId = row?.exerciseId;
 
@@ -431,6 +426,8 @@ export const ExerciseCard = React.memo(function ExerciseCard({
             <div className="exercise-card-note">
               <input
                 value={row.notes}
+                // Emptying a note to write another must not take the box away mid-typing.
+                onFocus={() => setNoteOpen(true)}
                 onChange={(e) => setExerciseNotes(row.id, e.target.value)}
                 onBlur={() => setNoteOpen(false)}
                 autoFocus={noteOpen && !row.notes}
@@ -481,10 +478,11 @@ export const ExerciseCard = React.memo(function ExerciseCard({
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
               {row.sets.map((s, i) => {
-                let normalCount = 0;
-                for (let j = 0; j < i; j++) {
-                  if (row.sets[j].type === 'normal') normalCount++;
-                }
+                const before = row.sets.slice(0, i);
+                const normalCount = before.filter((set) => set.type === 'normal').length;
+                const previousIndex = before.filter(
+                  (set) => (set.type === 'warmup') === (s.type === 'warmup'),
+                ).length;
                 return (
                   <SwipeableSetRow
                     key={s.id}
@@ -495,6 +493,8 @@ export const ExerciseCard = React.memo(function ExerciseCard({
                     variant={row.variant}
                     i={i}
                     workingIndex={normalCount}
+                    previousIndex={previousIndex}
+                    only={row.sets.length === 1}
                     showRpe={showRpe}
                     effortKind={effortKind}
                     isCardio={isCardio}

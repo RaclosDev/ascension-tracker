@@ -1,3 +1,4 @@
+import { BackCloses } from '@/hooks/use-back-closes';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import React, { useRef, useState, type ReactNode } from 'react';
 import { Trash2, Scale, Footprints, Apple, X } from 'lucide-react';
@@ -82,6 +83,7 @@ export const TrackingEntryModal: React.FC<TrackingEntryModalProps> = ({
               if (pending) event.preventDefault();
             }}
           >
+            <BackCloses />
             <header className="te-head">
               <div>
                 <p className="te-eyebrow">Registro del día</p>
@@ -107,7 +109,7 @@ export const TrackingEntryModal: React.FC<TrackingEntryModalProps> = ({
               unit="kg"
               inputMode="decimal"
               pattern="[0-9]*[.,]?[0-9]*"
-              placeholder="00.0"
+              placeholder="00,0"
               value={modalWeight}
               onChange={onWeightChange}
               deltas={weightDeltas}
@@ -116,9 +118,7 @@ export const TrackingEntryModal: React.FC<TrackingEntryModalProps> = ({
                   ? `+${step.toFixed(2).replace('.', ',')}`
                   : step.toFixed(2).replace('.', ',')
               }
-              short={(step) =>
-                `${step > 0 ? '+' : '−'}${String(Math.abs(step)).replace(/^0\./, '.')}`
-              }
+              short={(step) => `${step > 0 ? '+' : '−'}${formatNumber(Math.abs(step), 2)}`}
               ariaPrefix="Ajustar peso en"
               ariaUnit=" kg"
               onDelta={(step) => onDeltaAdjust('weight', step)}
@@ -153,7 +153,7 @@ export const TrackingEntryModal: React.FC<TrackingEntryModalProps> = ({
               <span>Calorías del día</span>
               <strong>
                 {modalData.dayData.calories !== null
-                  ? `${Math.round(modalData.dayData.calories)} kcal`
+                  ? `${formatNumber(modalData.dayData.calories)} kcal`
                   : 'Sin comidas'}
               </strong>
             </p>

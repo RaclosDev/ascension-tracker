@@ -246,7 +246,7 @@ export default function BarcodeScanner({ onScanSuccess, onScanError }: BarcodeSc
           >
             <div className="spinner" style={{ width: '28px', height: '28px' }}></div>
             <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-              Iniciando cámara...
+              Iniciando cámara…
             </span>
           </div>
         )}
@@ -268,7 +268,7 @@ export default function BarcodeScanner({ onScanSuccess, onScanError }: BarcodeSc
           >
             <div className="spinner" style={{ width: '28px', height: '28px' }}></div>
             <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-              Analizando código en la imagen...
+              Analizando código en la imagen…
             </span>
           </div>
         )}
@@ -289,9 +289,8 @@ export default function BarcodeScanner({ onScanSuccess, onScanError }: BarcodeSc
               zIndex: 14,
             }}
           >
-            <div style={{ fontSize: '2.2rem', marginBottom: '4px' }}></div>
             <div style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--text-primary)' }}>
-              {cameraError ? 'Acceso a Cámara Limitado' : 'Cámara en Pausa'}
+              {cameraError ? 'Sin acceso a la cámara' : 'Cámara en pausa'}
             </div>
             <p
               style={{
@@ -324,7 +323,7 @@ export default function BarcodeScanner({ onScanSuccess, onScanError }: BarcodeSc
           onClick={handleToggleCamera}
           disabled={isStarting || scanningFile}
         >
-          {isScanning ? ' Pausar Cámara' : ' Iniciar Cámara'}
+          {isScanning ? 'Pausar cámara' : 'Iniciar cámara'}
         </button>
 
         {cameras.length > 1 && isScanning && (
@@ -340,8 +339,8 @@ export default function BarcodeScanner({ onScanSuccess, onScanError }: BarcodeSc
             }}
             disabled={isStarting || scanningFile}
             onClick={handleSwitchCamera}
-            title="Cambiar Cámara"
-            aria-label="Cambiar Cámara"
+            title="Cambiar de cámara"
+            aria-label="Cambiar de cámara"
           >
             <RefreshCw size={18} />
           </button>
@@ -354,7 +353,7 @@ export default function BarcodeScanner({ onScanSuccess, onScanError }: BarcodeSc
           onClick={() => fileInputRef.current?.click()}
           disabled={isStarting || scanningFile}
         >
-          Subir Foto
+          Subir foto
         </button>
       </div>
 

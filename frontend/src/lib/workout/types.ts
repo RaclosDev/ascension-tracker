@@ -187,7 +187,7 @@ export const SET_TYPE_CYCLE: SetType[] = ['normal', 'warmup', 'drop', 'failure']
 
 export const SET_TYPE_LABEL: Record<SetType, string> = {
   normal: '',
-  warmup: 'W',
+  warmup: 'C',
   drop: 'D',
   failure: 'F',
 };

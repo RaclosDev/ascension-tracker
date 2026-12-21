@@ -2,7 +2,8 @@ import React, { useRef, useState } from 'react';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 import { getLocalDateString } from '../../utils/dateHelper';
-import { NumberInput } from '@/components/ui/number-input';
+import { readDecimal, showDecimal } from '../../utils/decimalText';
+import { QuantityInput } from './QuantityInput';
 
 const BASE_GRAMS = 100;
 
@@ -50,6 +51,11 @@ export default function ManualFoodForm({
 }: ManualFoodFormProps) {
   const submitting = useRef(false);
   const [pending, setPending] = useState(false);
+  // Con campos numéricos el navegador rechazaba las kcal calculadas (23,2) por no ser un entero.
+  const typeAmount = (field: string, text: string) => {
+    const value = readDecimal(text);
+    if (value !== null) updateManualForm(field, value);
+  };
   const handleManualSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitting.current) return;
@@ -118,7 +124,7 @@ export default function ManualFoodForm({
         await api.post('/nutrition/my-foods', myFoodDto);
         toast.success('Alimento guardado y a\u00f1adido a tus alimentos');
       } catch {
-        toast.error('Registro guardado en el diario, pero no se pudo guardar en Mis Alimentos.');
+        toast.error('Registro guardado en el diario, pero no se pudo guardar en Mis alimentos.');
       }
       if (onLogAdded) onLogAdded();
       onClose();
@@ -165,27 +171,24 @@ export default function ManualFoodForm({
           <label className="form-label" htmlFor="food-portion">
             Porción consumida (g)
           </label>
-          <NumberInput
+          <QuantityInput
             id="food-portion"
             className="form-input"
             value={Number(quantity) || 0}
             onValueChange={setQuantity}
-            emptyValue={0}
-            min="1"
           />
         </div>
         <div className="form-group">
           <label className="form-label" htmlFor="food-kcal">
-            Calorías (por 100g)
+            Calorías (por 100 g)
           </label>
           <input
             id="food-kcal"
-            type="number"
+            inputMode="decimal"
             className="form-input"
             placeholder="0"
-            value={manualForm.kcal}
-            onChange={(e) => updateManualForm('kcal', e.target.value)}
-            min="0"
+            value={showDecimal(manualForm.kcal)}
+            onChange={(e) => typeAmount('kcal', e.target.value)}
           />
         </div>
       </div>
@@ -215,7 +218,7 @@ export default function ManualFoodForm({
               borderColor: 'var(--accent-primary) transparent var(--accent-primary) transparent',
             }}
           ></div>
-          Extrayendo macros de la etiqueta...
+          Extrayendo macros de la etiqueta…
         </div>
       )}
       <div
@@ -235,16 +238,15 @@ export default function ManualFoodForm({
             htmlFor="food-protein"
             style={{ color: 'var(--color-protein)', fontSize: '0.8rem' }}
           >
-            Proteína (g/100g)
+            Proteína (g/100 g)
           </label>
           <input
             id="food-protein"
-            type="number"
-            step="0.1"
+            inputMode="decimal"
             className="form-input"
-            placeholder="0.0"
-            value={manualForm.protein}
-            onChange={(e) => updateManualForm('protein', e.target.value)}
+            placeholder="0,0"
+            value={showDecimal(manualForm.protein)}
+            onChange={(e) => typeAmount('protein', e.target.value)}
           />
         </div>
         <div className="form-group">
@@ -253,16 +255,15 @@ export default function ManualFoodForm({
             htmlFor="food-carbs"
             style={{ color: 'var(--color-carbs)', fontSize: '0.8rem' }}
           >
-            Hidratos (g/100g)
+            Hidratos (g/100 g)
           </label>
           <input
             id="food-carbs"
-            type="number"
-            step="0.1"
+            inputMode="decimal"
             className="form-input"
-            placeholder="0.0"
-            value={manualForm.carbs}
-            onChange={(e) => updateManualForm('carbs', e.target.value)}
+            placeholder="0,0"
+            value={showDecimal(manualForm.carbs)}
+            onChange={(e) => typeAmount('carbs', e.target.value)}
           />
         </div>
         <div className="form-group">
@@ -271,16 +272,15 @@ export default function ManualFoodForm({
             htmlFor="food-fat"
             style={{ color: 'var(--color-fat)', fontSize: '0.8rem' }}
           >
-            Grasas (g/100g)
+            Grasas (g/100 g)
           </label>
           <input
             id="food-fat"
-            type="number"
-            step="0.1"
+            inputMode="decimal"
             className="form-input"
-            placeholder="0.0"
-            value={manualForm.fat}
-            onChange={(e) => updateManualForm('fat', e.target.value)}
+            placeholder="0,0"
+            value={showDecimal(manualForm.fat)}
+            onChange={(e) => typeAmount('fat', e.target.value)}
           />
         </div>
       </div>
@@ -290,7 +290,7 @@ export default function ManualFoodForm({
           Cancelar
         </button>
         <button type="submit" disabled={pending} aria-busy={pending} className="btn btn-primary">
-          Guardar Alimento
+          Guardar alimento
         </button>
       </div>
     </form>

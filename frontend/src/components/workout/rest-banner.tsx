@@ -7,6 +7,7 @@ export function RestBanner() {
   const skipRest = useWorkoutStore((s) => s.skipRest);
   const adjustRest = useWorkoutStore((s) => s.adjustRest);
   const restPreset = useWorkoutStore((s) => s.restPreset);
+  const restTotal = useWorkoutStore((s) => s.restTotal);
   const now = useNow(!!restUntil, 200);
 
   // The sound and the notification at the end of the rest come from useRestFinishedAlert, mounted in the app shell.
@@ -14,12 +15,11 @@ export function RestBanner() {
   if (!restUntil || restUntil <= now) return null;
 
   const remaining = Math.max(0, Math.ceil((restUntil - now) / 1000));
-  const total = Math.max(restPreset, remaining);
+  const total = Math.max(restTotal ?? restPreset, remaining);
   const progress = 1 - remaining / total;
 
   return (
     <div
-      className="fade-in"
       style={{
         position: 'fixed',
         bottom: 'calc(1rem + env(safe-area-inset-bottom))',
@@ -84,11 +84,12 @@ export function RestBanner() {
               padding: '0.35rem 0.6rem',
               fontSize: '0.85rem',
               fontWeight: 600,
-              minWidth: '40px',
+              minWidth: '44px',
+              minHeight: '44px',
               borderRadius: '12px',
             }}
           >
-            -15
+            −15
           </button>
           <button
             onClick={() => adjustRest(15)}
@@ -97,7 +98,8 @@ export function RestBanner() {
               padding: '0.35rem 0.6rem',
               fontSize: '0.85rem',
               fontWeight: 600,
-              minWidth: '40px',
+              minWidth: '44px',
+              minHeight: '44px',
               borderRadius: '12px',
             }}
           >
@@ -108,6 +110,7 @@ export function RestBanner() {
             className="btn btn-primary"
             style={{
               padding: '0.35rem 0.85rem',
+              minHeight: '44px',
               fontSize: '0.85rem',
               fontWeight: 700,
               borderRadius: '12px',

@@ -61,7 +61,7 @@ export default function InvitationPage() {
   };
 
   return (
-    <div className="fade-in max-w-xl mx-auto px-4 pt-2 sm:pt-4">
+    <div className="max-w-xl mx-auto px-4 pt-2 sm:pt-4">
       <header className="mb-6 pb-2 border-b border-white/5">
         <h1 className="text-2xl font-black text-white tracking-tight">Invitación de entrenador</h1>
       </header>

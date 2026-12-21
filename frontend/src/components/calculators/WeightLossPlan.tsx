@@ -1,5 +1,6 @@
 import { formatNumber } from '../../utils/formatNumber';
 import { readWeightPlan, persistWeightPlan } from '../../utils/weightPlanPreferences';
+import { readDecimal, showDecimal } from '../../utils/decimalText';
 import { useState, useMemo } from 'react';
 import { Footprints, Utensils } from 'lucide-react';
 import {
@@ -31,7 +32,8 @@ interface WeightLossPlanProps {
   sex: 'M' | 'F';
   activityFactor: string;
 
-  onSave?: (totalKcal: number) => void;
+  /** Las calorías y la meta con la que se han calculado. */
+  onSave?: (totalKcal: number, goalWeight: string) => void;
   saveButtonText?: string;
 }
 
@@ -43,11 +45,13 @@ export default function WeightLossPlan({
   sex,
   activityFactor,
   onSave,
-  saveButtonText = 'Guardar y Continuar',
+  saveButtonText = 'Guardar y continuar',
 }: WeightLossPlanProps) {
   const [savedPlan] = useState(readWeightPlan);
 
-  const [goalWeight, setGoalWeight] = useState<string>(savedPlan.goalWeight || initialGoalWeight);
+  // La meta es la de Datos personales mientras no se escriba otra aquí; no se guarda aparte.
+  const [typedGoal, setTypedGoal] = useState<string | null>(null);
+  const goalWeight = typedGoal ?? initialGoalWeight;
   const [weeks, setWeeks] = useState<string>(savedPlan.weeks ?? '16');
   const [stepsPct, setStepsPct] = useState<number>(savedPlan.stepsPct ?? 50); // % of deficit from steps
 
@@ -103,7 +107,7 @@ export default function WeightLossPlan({
     if (stepsNeeded > 25000) {
       warnings.push({
         level: 'warning',
-        msg: `${stepsNeeded.toLocaleString()} pasos diarios es muy ambicioso. Reduce el % de pasos o aumenta el plazo.`,
+        msg: `${formatNumber(stepsNeeded)} pasos diarios es muy ambicioso. Reduce el % de pasos o aumenta el plazo.`,
       });
     }
 
@@ -184,12 +188,13 @@ export default function WeightLossPlan({
           </label>
           <input
             id="plan-goal"
-            type="number"
+            type="text"
+            inputMode="decimal"
             className="form-input"
-            value={goalWeight}
+            value={showDecimal(goalWeight)}
             onChange={(e) => {
-              setGoalWeight(e.target.value);
-              persistWeightPlan({ goalWeight: e.target.value });
+              const next = readDecimal(e.target.value);
+              if (next !== null) setTypedGoal(next);
             }}
           />
         </div>
@@ -269,7 +274,7 @@ export default function WeightLossPlan({
               type="button"
               className="btn btn-primary"
               style={{ width: '100%', marginTop: '1rem' }}
-              onClick={() => onSave(Math.round(altPlan.dailyIntake))}
+              onClick={() => onSave(Math.round(altPlan.dailyIntake), goalWeight)}
             >
               {saveButtonText}
             </button>
@@ -360,7 +365,7 @@ export default function WeightLossPlan({
                 <Footprints size={13} /> {formatNumber(plan.stepsKcal)} kcal
               </span>
               <span style={{ color: 'var(--text-secondary)', fontSize: '0.75rem' }}>
-                {Math.round(stepsPct)}% pasos / {Math.round(100 - stepsPct)}% dieta
+                {Math.round(stepsPct)} % pasos / {Math.round(100 - stepsPct)} % dieta
               </span>
               <span
                 style={{
@@ -446,7 +451,7 @@ export default function WeightLossPlan({
               type="button"
               className="btn btn-primary"
               style={{ width: '100%', marginTop: '1rem' }}
-              onClick={() => onSave(Math.round(plan.dailyIntake))}
+              onClick={() => onSave(Math.round(plan.dailyIntake), goalWeight)}
             >
               {saveButtonText}
             </button>

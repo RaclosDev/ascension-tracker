@@ -17,7 +17,7 @@ import { WorkoutCelebrationModal } from '@/components/workout/WorkoutCelebration
 import { IncompleteSetsDialog } from './IncompleteSetsDialog';
 import type { ActiveWorkout } from '@/lib/workout/types';
 import { useWorkoutStore } from '@/lib/workout/store';
-import { useSaveWorkout, useSaveTemplate } from '@/lib/workout/api';
+import { useSaveWorkout, useSaveTemplate, workoutRefused } from '@/lib/workout/api';
 import { haptics } from '@/lib/haptics';
 
 const OFFLINE_NOTICE = 'Sin conexión: se enviará al volver.';
@@ -29,6 +29,7 @@ export function FooterActions() {
   const finishWorkout = useWorkoutStore((s) => s.finishWorkout);
   const cancelEditWorkout = useWorkoutStore((s) => s.cancelEditWorkout);
   const discardWorkout = useWorkoutStore((s) => s.discardWorkout);
+  const setWorkoutDraft = useWorkoutStore((s) => s.setWorkoutDraft);
   const saveAsTemplate = useWorkoutStore((s) => s.saveAsTemplate);
   const saveWorkoutMutation = useSaveWorkout();
   const saveTemplateMutation = useSaveTemplate();
@@ -130,7 +131,7 @@ export function FooterActions() {
           style={{ background: 'var(--accent-primary, #0284c7)' }}
         >
           <Save size={18} />
-          {saveWorkoutMutation.isPending ? 'Guardando cambios…' : 'Guardar Cambios'}
+          {saveWorkoutMutation.isPending ? 'Guardando cambios…' : 'Guardar cambios'}
         </button>
         {saveWorkoutMutation.isPaused && <p className="workout-plan-hint">{OFFLINE_NOTICE}</p>}
 
@@ -221,7 +222,7 @@ export function FooterActions() {
     <div className="workout-footer-actions">
       <button onClick={openFinish} className="workout-finish-btn btn-press">
         <Check size={20} />
-        Terminar Entrenamiento
+        Terminar entrenamiento
       </button>
       {prescribed && (
         <p className="workout-plan-hint">Tu entrenador lo verá cuando termines la sesión.</p>
@@ -318,9 +319,14 @@ export function FooterActions() {
 
       <WorkoutCelebrationModal
         open={finishOpen}
-        onClose={() => setFinishOpen(false)}
+        onClose={(draft) => {
+          setWorkoutDraft(draft);
+          setFinishOpen(false);
+        }}
         activeWorkout={finishingWorkout}
-        onSave={(name, durationMin, notes, selectedStartedAt) =>
+        onSave={(name, durationMin, notes, selectedStartedAt) => {
+          // Kept in the session too: going back to do the sets left, or a failed save, must not lose them.
+          setWorkoutDraft({ name, notes: notes ?? '' });
           requestSave(() => {
             setSaveError(null);
             const record = finishWorkout(name, durationMin * 60000, selectedStartedAt);
@@ -331,14 +337,16 @@ export function FooterActions() {
               onSuccess: () => {
                 setFinishOpen(false);
               },
-              onError: () => {
+              onError: (error) => {
                 setSaveError(
-                  'No se pudo sincronizar con el servidor. Tu entrenamiento sigue protegido y guardado localmente en este dispositivo. Puedes reintentar cuando recuperes conexión.',
+                  workoutRefused(error)
+                    ? 'El servidor no ha aceptado el entrenamiento. Sigue guardado en este dispositivo: vuelve a él, revisa los datos de las series e inténtalo de nuevo.'
+                    : 'No se pudo sincronizar con el servidor. Tu entrenamiento sigue protegido y guardado localmente en este dispositivo. Puedes reintentar cuando recuperes conexión.',
                 );
               },
             });
-          })
-        }
+          });
+        }}
         isSaving={saveWorkoutMutation.isPending}
         saveError={saveError}
         saveNotice={saveWorkoutMutation.isPaused ? OFFLINE_NOTICE : null}

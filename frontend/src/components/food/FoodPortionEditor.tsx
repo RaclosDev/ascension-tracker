@@ -1,5 +1,8 @@
-import React from 'react';
 import { SegmentedControl } from '../ui/segmented-control';
+import { MacroLine } from '../nutrition/MacroLine';
+import { QuantityInput } from './QuantityInput';
+import { formatNumber } from '../../utils/formatNumber';
+import { isPlainAmount, isServing, portionName, roundAmount } from '../../utils/nutritionHelpers';
 
 export interface SearchProduct {
   name: string;
@@ -19,6 +22,7 @@ interface FoodPortionEditorProps {
   inputMode: 'grams' | 'portions';
   setInputMode: (mode: 'grams' | 'portions') => void;
   onConfirmAdd: () => void;
+  confirmLabel?: string;
 }
 
 export function FoodPortionEditor({
@@ -29,64 +33,22 @@ export function FoodPortionEditor({
   inputMode,
   setInputMode,
   onConfirmAdd,
+  confirmLabel = 'Añadir a mi registro',
 }: FoodPortionEditorProps) {
   const portions = selectedProduct.portions || [];
-  const hasPortions = portions.length > 0;
-  const basePortion = hasPortions
-    ? portions.find((p) => p.label.startsWith('1 ')) || portions[0]
-    : null;
+  const basePortion =
+    portions.find((p) => p.label.startsWith('1 ')) ||
+    portions.find((p) => !isPlainAmount(p.label)) ||
+    null;
+  const hasPortions = basePortion !== null;
+  // Una receta solo se cuenta en raciones: sus gramos no son de verdad.
+  const serving = isServing(basePortion);
   const baseAmount = basePortion ? basePortion.amount : 100;
   const multiplier = quantity ? Number((quantity / baseAmount).toFixed(2)) : 0;
-  const portionLabel = basePortion ? basePortion.label.replace(/^1\s*/, '') : 'ud';
+  const portionLabel = basePortion ? portionName(basePortion.label) : 'ud';
 
-  const [gramsInput, setGramsInput] = React.useState<string>(quantity ? String(quantity) : '');
-  const [portionsInput, setPortionsInput] = React.useState<string>(
-    multiplier ? String(multiplier) : '',
-  );
-
-  React.useEffect(() => {
-    setGramsInput(quantity ? String(quantity) : '');
-    setPortionsInput(multiplier ? String(multiplier) : '');
-  }, [quantity, multiplier]);
-
-  const handleGramsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const raw = e.target.value;
-    if (!/^[0-9]*[.,]?[0-9]*$/.test(raw)) return;
-    setGramsInput(raw);
-    const normalized = raw.replace(',', '.');
-    const val = parseFloat(normalized);
-    setQuantity(isNaN(val) ? 0 : val);
-  };
-
-  const handlePortionsInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const raw = e.target.value;
-    if (!/^[0-9]*[.,]?[0-9]*$/.test(raw)) return;
-    setPortionsInput(raw);
-    const normalized = raw.replace(',', '.');
-    const m = parseFloat(normalized);
-    if (!isNaN(m) && m >= 0) {
-      setQuantity(Number((m * baseAmount).toFixed(1)));
-    } else if (raw === '') {
-      setQuantity(0);
-    }
-  };
-
-  const handleMultiplierChange = (newMultiplier: number) => {
-    let m = newMultiplier;
-    if (m < 0) m = 0;
-    setQuantity(Number((m * baseAmount).toFixed(1)));
-  };
-
-  const calculatedKcal = Math.round((selectedProduct.kcal || 0) * (Number(quantity) / 100));
-  const calculatedProtein = ((selectedProduct.protein || 0) * (Number(quantity) / 100))
-    .toFixed(1)
-    .replace('.', ',');
-  const calculatedCarbs = ((selectedProduct.carbs || 0) * (Number(quantity) / 100))
-    .toFixed(1)
-    .replace('.', ',');
-  const calculatedFat = ((selectedProduct.fat || 0) * (Number(quantity) / 100))
-    .toFixed(1)
-    .replace('.', ',');
+  const setMultiplier = (count: number) => setQuantity(roundAmount(count * baseAmount));
+  const factor = (Number(quantity) || 0) / 100;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', height: '100%' }}>
@@ -98,19 +60,13 @@ export function FoodPortionEditor({
         }}
       >
         <h3 style={{ margin: '0 0 0.5rem 0', fontSize: '1.1rem' }}>{selectedProduct.name}</h3>
-        <div
-          style={{
-            display: 'flex',
-            gap: '1rem',
-            fontSize: '0.85rem',
-            color: 'var(--text-secondary)',
-          }}
-        >
-          <span>{Math.round(selectedProduct.kcal || 0)} kcal / 100g</span>
-          <span>P: {Math.round(selectedProduct.protein || 0)}g</span>
-          <span>H: {Math.round(selectedProduct.carbs || 0)}g</span>
-          <span>G: {Math.round(selectedProduct.fat || 0)}g</span>
-        </div>
+        <MacroLine
+          kcal={selectedProduct.kcal}
+          protein={selectedProduct.protein}
+          carbs={selectedProduct.carbs}
+          fat={selectedProduct.fat}
+          per={serving ? '/ ración' : '/ 100 g'}
+        />
       </div>
 
       <div className="form-group" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -124,7 +80,7 @@ export function FoodPortionEditor({
           <span className="form-label" style={{ margin: 0 }}>
             Cantidad {inputMode === 'grams' ? '(gramos)' : `(${portionLabel})`}
           </span>
-          {hasPortions && (
+          {hasPortions && !serving && (
             <div style={{ width: '160px' }}>
               <SegmentedControl
                 options={[
@@ -141,10 +97,7 @@ export function FoodPortionEditor({
         {inputMode === 'grams' || !hasPortions ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
             <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-              <input
-                type="text"
-                inputMode="decimal"
-                pattern="[0-9]*[.,]?[0-9]*"
+              <QuantityInput
                 className="form-input"
                 style={{
                   fontSize: '1.2rem',
@@ -153,8 +106,8 @@ export function FoodPortionEditor({
                   width: '120px',
                   textAlign: 'center',
                 }}
-                value={gramsInput}
-                onChange={handleGramsChange}
+                value={quantity}
+                onValueChange={setQuantity}
                 autoFocus
                 aria-label="Cantidad en gramos"
               />
@@ -173,7 +126,7 @@ export function FoodPortionEditor({
                     setQuantity(next);
                   }}
                 >
-                  {delta > 0 ? `+${delta}g` : `${delta}g`}
+                  {delta > 0 ? `+${delta} g` : `${delta} g`}
                 </button>
               ))}
             </div>
@@ -182,7 +135,7 @@ export function FoodPortionEditor({
           <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
             <button
               className="btn btn-secondary"
-              onClick={() => handleMultiplierChange(multiplier - 1)}
+              onClick={() => setMultiplier(Math.max(0, multiplier - 1))}
               style={{
                 width: '48px',
                 height: '48px',
@@ -196,10 +149,7 @@ export function FoodPortionEditor({
             >
               -
             </button>
-            <input
-              type="text"
-              inputMode="decimal"
-              pattern="[0-9]*[.,]?[0-9]*"
+            <QuantityInput
               className="form-input"
               style={{
                 fontSize: '1.2rem',
@@ -208,14 +158,14 @@ export function FoodPortionEditor({
                 width: '100px',
                 textAlign: 'center',
               }}
-              value={portionsInput}
-              onChange={handlePortionsInputChange}
+              value={multiplier}
+              onValueChange={setMultiplier}
               autoFocus
               aria-label="Número de porciones"
             />
             <button
               className="btn btn-secondary"
-              onClick={() => handleMultiplierChange(multiplier + 1)}
+              onClick={() => setMultiplier(multiplier + 1)}
               style={{
                 width: '48px',
                 height: '48px',
@@ -230,13 +180,13 @@ export function FoodPortionEditor({
               +
             </button>
             <span style={{ fontSize: '1.1rem', color: 'var(--text-secondary)' }}>
-              x {portionLabel}
+              × {portionLabel}
             </span>
           </div>
         )}
       </div>
 
-      {hasPortions && (
+      {portions.length > 0 && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.5rem' }}>
           {portions.map((port, idx) => (
             <button
@@ -249,7 +199,9 @@ export function FoodPortionEditor({
                 borderColor: quantity === port.amount ? 'var(--color-protein)' : '',
               }}
             >
-              {port.label} ({port.amount}g)
+              {serving || isPlainAmount(port.label)
+                ? port.label
+                : `${port.label} (${formatNumber(port.amount, 1)} g)`}
             </button>
           ))}
         </div>
@@ -265,22 +217,28 @@ export function FoodPortionEditor({
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
+          gap: '1rem',
         }}
       >
         <div>
-          <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Total calculado</div>
-          <div style={{ fontSize: '1.2rem', fontWeight: 700 }}>{calculatedKcal} kcal</div>
+          <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Total</div>
+          <div style={{ fontSize: '1.2rem', fontWeight: 700 }}>
+            {formatNumber((selectedProduct.kcal || 0) * factor)} kcal
+          </div>
         </div>
-        <div style={{ display: 'flex', gap: '1rem', fontSize: '0.9rem' }}>
-          <div>
-            <span style={{ color: 'var(--color-protein)' }}>P:</span> {calculatedProtein}g
-          </div>
-          <div>
-            <span style={{ color: 'var(--color-carbs)' }}>H:</span> {calculatedCarbs}g
-          </div>
-          <div>
-            <span style={{ color: 'var(--color-fat)' }}>G:</span> {calculatedFat}g
-          </div>
+        <div className="tabular-nums" style={{ display: 'flex', gap: '1rem', fontSize: '0.9rem' }}>
+          <span>
+            <span style={{ color: 'var(--color-protein)' }}>P</span>{' '}
+            {formatNumber((selectedProduct.protein || 0) * factor, 1)} g
+          </span>
+          <span>
+            <span style={{ color: 'var(--color-carbs)' }}>H</span>{' '}
+            {formatNumber((selectedProduct.carbs || 0) * factor, 1)} g
+          </span>
+          <span>
+            <span style={{ color: 'var(--color-fat)' }}>G</span>{' '}
+            {formatNumber((selectedProduct.fat || 0) * factor, 1)} g
+          </span>
         </div>
       </div>
 
@@ -290,9 +248,8 @@ export function FoodPortionEditor({
         disabled={pending}
         aria-busy={pending}
         onClick={onConfirmAdd}
-        aria-label="Añadir a mi registro"
       >
-        Añadir a mi registro
+        {confirmLabel}
       </button>
     </div>
   );

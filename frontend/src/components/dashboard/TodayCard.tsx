@@ -5,10 +5,9 @@ import { Link } from 'react-router-dom';
 import { Dumbbell, Footprints, MessageSquare, Scale, Utensils } from 'lucide-react';
 import { useTodayPlans } from '../../lib/coach/today';
 import { useLocalToday } from '../../hooks/use-local-today';
-import { personName, useMyCoaches, type MyCoach } from '../../lib/coach/api';
-import { useMyCheckin } from '../../lib/coach/checkins';
+import { useMyCoaches, type MyCoach } from '../../lib/coach/api';
+import { useCoachNotice, useStepGoalToday } from './coachToday';
 import { todayNutritionQuery } from '../../lib/queries';
-import { useCalendarEntries } from '../../hooks/useCalendarEntries';
 
 interface Props {
   showNutrition: boolean;
@@ -109,7 +108,7 @@ function NutritionRow() {
     ? data.target > 0
       ? `${formatNumber(data.eaten)} de ${formatNumber(data.target)} kcal`
       : `${formatNumber(data.eaten)} kcal`
-    : undefined;
+    : 'Lo que llevas hoy';
   return (
     <Row
       icon={<Utensils size={18} />}
@@ -122,17 +121,14 @@ function NutritionRow() {
 }
 
 /** Today's steps against the goal a coach set; nothing when nobody asked for steps. */
-function StepsRow({ coaches }: { coaches: MyCoach[] }) {
-  const goal = coaches.find((link) => link.setup?.stepGoal)?.setup?.stepGoal;
-  const date = useLocalToday();
-  const steps = useCalendarEntries('steps');
-  if (!goal) return null;
-  const today = steps.data?.get(date);
+function StepsRow() {
+  const steps = useStepGoalToday();
+  if (!steps) return null;
   return (
     <Row
       icon={<Footprints size={18} />}
       title="Pasos"
-      detail={`${today != null ? formatNumber(today) : '0'} de ${formatNumber(goal)}`}
+      detail={`${formatNumber(steps.done)} de ${formatNumber(steps.goal)}`}
       to="/tracking"
       action="Anotar"
     />
@@ -140,33 +136,8 @@ function StepsRow({ coaches }: { coaches: MyCoach[] }) {
 }
 
 function CoachRow({ link }: { link: MyCoach }) {
-  const { data, isError } = useMyCheckin(link.linkId);
-  if (isError || !data) return null;
-  const coach = personName(link.coach);
-  const to = `/checkin/${encodeURIComponent(link.linkId)}`;
-  if (!data.current) {
-    return (
-      <Row
-        icon={<MessageSquare size={18} />}
-        title="Seguimiento semanal pendiente"
-        detail={`Para ${coach}`}
-        to={to}
-        action="Rellenar"
-      />
-    );
-  }
-  if (data.current.coachReply) {
-    return (
-      <Row
-        icon={<MessageSquare size={18} />}
-        title={`${coach} te ha respondido`}
-        detail={data.current.coachReply}
-        to={to}
-        action="Leer"
-      />
-    );
-  }
-  return null;
+  const notice = useCoachNotice(link);
+  return notice && <Row icon={<MessageSquare size={18} />} {...notice} />;
 }
 
 /** The weigh-in first thing in the morning: its button takes you to the weight field on this page. */
@@ -194,7 +165,7 @@ export function TodayCard({ showNutrition, weight }: Props) {
       <h2
         id="today-card-title"
         className="m-0 text-xs font-bold uppercase tracking-wide"
-        style={{ color: 'var(--text-secondary)' }}
+        style={{ color: 'var(--text-primary)' }}
       >
         Hoy
       </h2>
@@ -202,7 +173,7 @@ export function TodayCard({ showNutrition, weight }: Props) {
         {weight && <WeightRow today={weight.today} />}
         <WorkoutRow />
         {showNutrition && <NutritionRow />}
-        <StepsRow coaches={coaches} />
+        <StepsRow />
         {coaches.map((link) => (
           <CoachRow key={link.linkId} link={link} />
         ))}

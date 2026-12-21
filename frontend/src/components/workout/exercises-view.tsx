@@ -66,6 +66,15 @@ export default function ExercisesView() {
   const [renameTargetId, setRenameTargetId] = useState<string | null>(null);
   const [selectedExercise, setSelectedExercise] = useState<Exercise | null>(null);
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
+  // The details carry the name the athlete gave it, as the list does.
+  const detailsExercise = useMemo(
+    () =>
+      selectedExercise && {
+        ...selectedExercise,
+        name: aliases[selectedExercise.id] || selectedExercise.name,
+      },
+    [selectedExercise, aliases],
+  );
   // Up to ~1,600 rows with «Todos»: painted in batches as the list scrolls.
   const { visible, hasMore, sentinelRef } = useProgressiveList(filteredExercises);
 
@@ -267,7 +276,7 @@ export default function ExercisesView() {
         }}
       />
 
-      <ExerciseDetailsModal exercise={selectedExercise} onClose={() => setSelectedExercise(null)} />
+      <ExerciseDetailsModal exercise={detailsExercise} onClose={() => setSelectedExercise(null)} />
     </div>
   );
 }

@@ -1,11 +1,11 @@
 import { formatNumber } from '../utils/formatNumber';
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
-import { useMemo, Suspense, type ComponentProps } from 'react';
+import { useEffect, useMemo, useState, Suspense, type ComponentProps } from 'react';
 import type * as Charts from '../components/dashboard/WeightCharts';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import { toWeeklyDeltaData, toWeightChartData } from '../lib/weightCharts';
 import type { WeightEntry } from '../types/api';
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import {
   settingsQuery,
   weeklyMetricQuery,
@@ -21,10 +21,16 @@ import { hasBodyTracking, hasNutrition } from '../lib/appModules';
 import { PowerliftingCard } from '../components/workout/PowerliftingCard';
 import { TodayCard } from '../components/dashboard/TodayCard';
 import { useMyCoaches } from '../lib/coach/api';
+import { myCheckinQuery } from '../lib/coach/checkins';
 import '../styles/athlete-home.css';
 import { useLocalToday } from '../hooks/use-local-today';
+import { getLocalDateString } from '../utils/dateHelper';
 import { HomeOverview } from '../components/dashboard/HomeOverview';
-import { HomeOverviewSkeleton } from '../components/dashboard/HomeOverviewSkeleton';
+import {
+  HomeFocusSkeleton,
+  HomeOverviewSkeleton,
+} from '../components/dashboard/HomeOverviewSkeleton';
+import { rememberHomeShape, wasFocusHome } from '../components/dashboard/homeShape';
 import { Reveal } from '../components/ui/Reveal';
 
 const WeightTrendChart = lazyWithRetry<ComponentProps<typeof Charts.WeightTrendChart>>(() =>
@@ -36,6 +42,13 @@ const WeightEvolution = lazyWithRetry<ComponentProps<typeof Charts.WeightEvoluti
 const WeeklyChangeChart = lazyWithRetry<ComponentProps<typeof Charts.WeeklyChangeChart>>(() =>
   import('../components/dashboard/WeightCharts').then((m) => ({ default: m.WeeklyChangeChart })),
 );
+
+/** El lunes de la semana de una fecha yyyy-MM-dd. */
+function mondayOf(iso: string) {
+  const day = new Date(`${iso}T00:00:00`);
+  day.setDate(day.getDate() - ((day.getDay() + 6) % 7));
+  return getLocalDateString(day);
+}
 
 export default function DashboardPage() {
   const { pref, update: updateRatePref } = useRatePreference();
@@ -83,8 +96,10 @@ export default function DashboardPage() {
   } = useQuery(settingsQuery);
   // The goal weight a coach set wins over the one the user typed at sign-up: it is the one they work to.
   const coachGoal = coaches.data?.find((coach) => coach.setup?.goalWeight)?.setup?.goalWeight;
-  const settings =
-    ownSettings && coachGoal ? { ...ownSettings, goalWeight: coachGoal } : ownSettings;
+  const settings = useMemo(
+    () => (ownSettings && coachGoal ? { ...ownSettings, goalWeight: coachGoal } : ownSettings),
+    [ownSettings, coachGoal],
+  );
 
   const hasError = errorDash || errorWeights || errorWeekly || errorSettings;
   const isFetching = fetchingDash || fetchingWeights || fetchingWeekly || fetchingSettings;
@@ -92,9 +107,42 @@ export default function DashboardPage() {
     void Promise.all([refetchDash(), refetchWeights(), refetchWeekly(), refetchSettings()]);
   };
 
-  const isLoading = loadingDash || loadingWeights || loadingWeekly || loadingSettings;
+  // El aviso de su seguimiento es una fila más de «Hoy»: se espera para que la tarjeta no crezca al llegar.
+  const loadingCheckins = useQueries({
+    queries: (coaches.data ?? []).map((coach) => myCheckinQuery(coach.linkId)),
+    combine: (results) => results.some((result) => result.isLoading),
+  });
+  // Si la petición falla no se espera a sus reintentos: el Inicio no depende de tener entrenador.
+  const waitingCoaches = coaches.isLoading && coaches.failureCount === 0;
+  // Los entrenadores deciden qué Inicio toca: sin esperarlos, la pantalla cambiaba de forma al llegar.
+  const isLoading =
+    loadingDash ||
+    loadingWeights ||
+    loadingWeekly ||
+    loadingSettings ||
+    waitingCoaches ||
+    loadingCheckins;
+
+  const focusHome =
+    !!settings &&
+    (!hasBodyTracking(settings.appModules) ||
+      settings.weeklyGoal === 0 ||
+      settings.startWeight === settings.goalWeight ||
+      performance ||
+      maintenance);
+  const [focusSkeleton] = useState(wasFocusHome);
+  useEffect(() => {
+    if (!isLoading && settings) rememberHomeShape(focusHome ? 'focus' : 'weight');
+  }, [isLoading, settings, focusHome]);
 
   const todayDateStr = useLocalToday();
+  // La media de esta semana, de lunes a hoy. La del servidor es la de la última semana con datos.
+  const weekWeights = weights.filter(
+    (w: WeightEntry) => w.date >= mondayOf(todayDateStr) && w.date <= todayDateStr,
+  );
+  const weekAverage = weekWeights.length
+    ? weekWeights.reduce((sum, w) => sum + w.weight, 0) / weekWeights.length
+    : undefined;
   const todayEntry = weights.find((w: WeightEntry) => w.date === todayDateStr);
   const hasTodayWeight = !!todayEntry;
   const recentWeight =
@@ -109,9 +157,9 @@ export default function DashboardPage() {
   if (isLoading) {
     // The same cards the home will have, so nothing moves when the figures arrive.
     return (
-      <div className="fade-in home">
+      <div className={focusSkeleton ? 'home-focus' : 'home'}>
         <h1 className="page-title-desktop">Inicio</h1>
-        <HomeOverviewSkeleton />
+        {focusSkeleton ? <HomeFocusSkeleton /> : <HomeOverviewSkeleton />}
       </div>
     );
   }
@@ -119,16 +167,9 @@ export default function DashboardPage() {
   const showNutrition = settings ? hasNutrition(settings.appModules) : false;
 
   // Sin el módulo de peso y medidas, el inicio se centra en el entreno en vez de pedir el peso.
-  if (
-    settings &&
-    (!hasBodyTracking(settings.appModules) ||
-      settings.weeklyGoal === 0 ||
-      settings.startWeight === settings.goalWeight ||
-      performance ||
-      maintenance)
-  ) {
+  if (settings && focusHome) {
     return (
-      <div className="fade-in">
+      <div className="home-focus">
         <h1 className="page-title-desktop">Inicio</h1>
         {coaches.data
           ?.filter((coach) => coach.setup?.goal)
@@ -153,9 +194,9 @@ export default function DashboardPage() {
               <section className="card home-weight" id="peso-hoy">
                 <h2>Peso</h2>
                 <p className="home-weight-facts">
-                  {dashboard?.currentWeeklyAverage
-                    ? `Media de esta semana ${formatNumber(dashboard.currentWeeklyAverage, 1)} kg`
-                    : 'Aún no hay registros suficientes para una media semanal'}
+                  {weekAverage
+                    ? `Media de esta semana ${formatNumber(weekAverage, 1)} kg`
+                    : 'Esta semana aún no te has pesado'}
                   {settings.goalWeight
                     ? ` · objetivo ${formatNumber(settings.goalWeight, 1)} kg`
                     : ''}
@@ -222,7 +263,7 @@ export default function DashboardPage() {
         weeklyGoal={settings.weeklyGoal}
       />
     ),
-    weeklyAverage: dashboard.currentWeeklyAverage || undefined,
+    weeklyAverage: weekAverage,
     streak: dashboard.streak,
     showNutrition,
     chart: (
@@ -238,7 +279,7 @@ export default function DashboardPage() {
     ),
   };
   return (
-    <div className="fade-in home">
+    <div className="home">
       {hasError && <QueryErrorNotice retry={retry} pending={isFetching} />}
       <h1 className="page-title-desktop">Inicio</h1>
       <HomeOverview {...props} />

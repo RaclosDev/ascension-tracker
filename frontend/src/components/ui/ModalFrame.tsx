@@ -1,3 +1,4 @@
+import { BackCloses } from '@/hooks/use-back-closes';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { useRef, type CSSProperties, type ReactNode } from 'react';
 
@@ -49,6 +50,7 @@ export function ModalFrame({
               if (pending) event.preventDefault();
             }}
           >
+            <BackCloses />
             <DialogPrimitive.Title asChild>
               <span className="sr-only">{title}</span>
             </DialogPrimitive.Title>

@@ -1,5 +1,6 @@
 import { useMemo, useEffect } from 'react';
 import {
+  queryOptions,
   useQuery,
   useMutation,
   useQueryClient,
@@ -11,10 +12,14 @@ import {
   type QueryKey,
 } from '@tanstack/react-query';
 import api from '@/api/client';
-import { CompletedWorkout, RecentWorkout, Template, Exercise } from './types';
+import { CompletedWorkout, RecentWorkout, Template, Exercise, WorkoutExercise } from './types';
 import { useWorkoutStore } from './store';
 import { getWorkoutAccountRevision } from './accountIdentity';
 import toast from 'react-hot-toast';
+
+/** Nothing to show and nothing on its way: it is not the same as having no workouts. */
+export const isUnavailable = (query: { data: unknown; isError: boolean; fetchStatus: string }) =>
+  query.data === undefined && (query.isError || query.fetchStatus === 'paused');
 
 export const useWorkoutHistory = () => {
   return useInfiniteQuery({
@@ -33,17 +38,17 @@ export const useWorkoutHistory = () => {
   });
 };
 
+export const recentWorkoutsQuery = queryOptions<RecentWorkout[], Error>({
+  queryKey: ['recentWorkouts'],
+  queryFn: async ({ signal }): Promise<RecentWorkout[]> => {
+    const since = Date.now() - 365 * 24 * 60 * 60 * 1000; // the longest any screen shows; the server caps it
+    const { data } = await api.get<RecentWorkout[]>(`/workouts/recent?since=${since}`, { signal });
+    return data;
+  },
+});
+
 export const useRecentWorkouts = (days: number = 60) => {
-  const q = useQuery<RecentWorkout[], Error>({
-    queryKey: ['recentWorkouts'],
-    queryFn: async ({ signal }): Promise<RecentWorkout[]> => {
-      const since = Date.now() - 365 * 24 * 60 * 60 * 1000; // the longest any screen shows; the server caps it
-      const { data } = await api.get<RecentWorkout[]>(`/workouts/recent?since=${since}`, {
-        signal,
-      });
-      return data;
-    },
-  });
+  const q = useQuery(recentWorkoutsQuery);
 
   const data = useMemo(() => {
     if (!q.data) return undefined;
@@ -54,12 +59,34 @@ export const useRecentWorkouts = (days: number = 60) => {
   return { ...q, data };
 };
 
+/** The longest span the server returns: records and hints all compare against the same year. */
+export const RECORD_DAYS = 365;
+
 const SAVE_WORKOUT_KEY = ['saveWorkout'];
 const DELETE_WORKOUT_KEY = ['deleteWorkout'];
 const TEMPLATES_KEY = ['workoutTemplates'];
 const CUSTOM_EXERCISES_KEY = ['customExercises'];
 const DELETE_TEMPLATE_KEY = ['deleteTemplate'];
 const DELETE_EXERCISE_KEY = ['deleteCustomExercise'];
+const PREFERENCES_KEY = ['saveWorkoutPreferences'];
+
+/**
+ * The server gives a new exercise its own id. One created mid-session may already be in the workout
+ * under the id made here, so both writes go in order and the workout is sent with the real id.
+ */
+const WORKOUT_WRITES = { id: 'workout-writes' };
+const serverExerciseIds = new Map<string, string>();
+const withServerIds = (exercises: WorkoutExercise[]) =>
+  exercises.map((ex) => {
+    const exerciseId = serverExerciseIds.get(ex.exerciseId);
+    return exerciseId ? { ...ex, exerciseId } : ex;
+  });
+
+/** The server read the workout and refused it: trying again with better signal will not help. */
+export function workoutRefused(error: unknown): boolean {
+  const status = (error as { response?: { status?: number } } | null)?.response?.status;
+  return !!status && status >= 400 && status < 500 && ![401, 408, 429].includes(status);
+}
 
 /**
  * Saving lives here, not in the screen that asked for it: offline the request waits paused, and the user
@@ -70,11 +97,10 @@ export const useSaveWorkout = () => {
   const queryClient = useQueryClient();
   const mutation = useMutation({
     mutationKey: SAVE_WORKOUT_KEY,
-    onMutate: () => {
-      const active = useWorkoutStore.getState().active;
-      return { startedAt: active?.startedAt, editingId: active?.editingId };
-    },
-    mutationFn: async (workout: CompletedWorkout) => {
+    scope: WORKOUT_WRITES,
+    onMutate: () => ({ active: useWorkoutStore.getState().active }),
+    mutationFn: async (record: CompletedWorkout) => {
+      const workout = { ...record, exercises: withServerIds(record.exercises) };
       // If it's an existing workout with a valid id, use PUT
       if (workout.id && !workout.id.startsWith('temp') && workout.id.trim() !== '') {
         const { data } = await api.put(`/workouts/${workout.id}`, workout);
@@ -83,7 +109,7 @@ export const useSaveWorkout = () => {
       const { data } = await api.post('/workouts', workout);
       return data;
     },
-    onSuccess: (_data, _workout, saved) => {
+    onSuccess: (data, workout, { active: saved }) => {
       const store = useWorkoutStore.getState();
       const active = store.active;
       if (
@@ -92,7 +118,21 @@ export const useSaveWorkout = () => {
         active.startedAt === saved.startedAt &&
         active.editingId === saved.editingId
       ) {
-        store.clearActiveWorkout();
+        // Sets added while the save waited for the network are not in what was sent: the session stays
+        // open as an edit of the saved workout, so they are neither lost nor saved as a second one.
+        const changed =
+          JSON.stringify(withServerIds(active.exercises)) !==
+            JSON.stringify(withServerIds(saved.exercises)) ||
+          ![saved.name, workout.name].includes(active.name) ||
+          ![saved.notes ?? '', workout.notes ?? ''].includes(active.notes ?? '');
+        if (changed && data?.id) {
+          store.continueAsEdit({
+            id: data.id,
+            startedAt: workout.startedAt,
+            finishedAt: workout.finishedAt,
+          });
+          toast('Has cambiado el entreno mientras se guardaba. Guarda también esos cambios.');
+        } else store.clearActiveWorkout();
       }
       queryClient.invalidateQueries({ queryKey: ['workoutHistory'] });
       queryClient.invalidateQueries({ queryKey: ['recentWorkouts'] });
@@ -100,8 +140,12 @@ export const useSaveWorkout = () => {
       queryClient.invalidateQueries({ queryKey: ['coaching', 'today'] });
       toast.success('Entrenamiento guardado');
     },
-    onError: () => {
-      toast.error('Error al guardar entrenamiento');
+    onError: (error) => {
+      toast.error(
+        workoutRefused(error)
+          ? 'El servidor no ha aceptado el entrenamiento. Revisa los datos de las series.'
+          : 'Error al guardar entrenamiento',
+      );
     },
   });
   // A save started by another mounting of the screen still counts: it must not be sent twice.
@@ -296,8 +340,16 @@ export const useCustomExercises = () => {
 export const useSaveCustomExercise = () => {
   const queryClient = useQueryClient();
   return useMutation({
+    scope: WORKOUT_WRITES,
     mutationFn: async (exercise: Exercise) => {
-      const { data } = await api.post('/workouts/custom-exercises', exercise);
+      const { data } = await api.post<Exercise>('/workouts/custom-exercises', exercise);
+      if (data?.id && data.id !== exercise.id) {
+        serverExerciseIds.set(exercise.id, data.id);
+        queryClient.setQueryData<Exercise[]>(CUSTOM_EXERCISES_KEY, (list) =>
+          list?.map((x) => (x.id === exercise.id ? { ...x, ...data, custom: true } : x)),
+        );
+        useWorkoutStore.getState().replaceExerciseId(exercise.id, data.id);
+      }
       return data;
     },
     ...optimisticList<Exercise, Exercise>(
@@ -386,6 +438,7 @@ type PreferencesUpdate = WorkoutPreferences | ((current: WorkoutPreferences) => 
 export const useUpdateWorkoutPreferences = () => {
   const queryClient = useQueryClient();
   const mutation = useMutation({
+    mutationKey: PREFERENCES_KEY,
     scope: { id: 'workout-preferences' },
     mutationFn: async ({ update, revision }: { update: PreferencesUpdate; revision: number }) => {
       if (revision !== getWorkoutAccountRevision()) throw new Error('La cuenta ha cambiado');
@@ -410,20 +463,29 @@ export const useUpdateWorkoutPreferences = () => {
   };
 };
 
+/** What the server said last time it was copied to the store; every exercise card runs that copy. */
+let syncedPreferences: { prefs: WorkoutPreferences; revision: number } | null = null;
+
 export const useWorkoutPreferencesActions = () => {
+  const queryClient = useQueryClient();
   const { data: prefs } = useWorkoutPreferences();
   const { mutate: updatePrefs } = useUpdateWorkoutPreferences();
   const syncFromPreferences = useWorkoutStore((s) => s.syncFromPreferences);
 
   useEffect(() => {
-    if (prefs) {
+    const revision = getWorkoutAccountRevision();
+    // Only fresh answers: copying an old one again undid the rest just chosen, still on its way.
+    if (!prefs || (syncedPreferences?.prefs === prefs && syncedPreferences.revision === revision))
+      return;
+    if (queryClient.isMutating({ mutationKey: PREFERENCES_KEY }) === 0) {
+      syncedPreferences = { prefs, revision };
       syncFromPreferences({
         restTimers: prefs.restTimers,
         restPreset: prefs.restPreset,
         hiddenEquipments: prefs.hiddenEquipments,
       });
     }
-  }, [prefs, syncFromPreferences]);
+  }, [prefs, syncFromPreferences, queryClient]);
 
   const addGlobalMachine = (name: string) => {
     if (!prefs) return;

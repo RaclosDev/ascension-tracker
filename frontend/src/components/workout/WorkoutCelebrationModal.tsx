@@ -1,4 +1,5 @@
 import { summarizeWorkoutExercises, formatWorkoutDuration } from '../../utils/workoutSummary';
+import { formatAmount } from '../../utils/formatNumber';
 import { useState, useEffect, useMemo } from 'react';
 import {
   Trophy,
@@ -15,23 +16,17 @@ import {
 } from 'lucide-react';
 import { haptics } from '@/lib/haptics';
 import { capitalizeFirst } from '@/utils/dateHelper';
-import {
-  formatKg,
-  isPrSet,
-  sessionVolume,
-  completedSets,
-  formatDayLong,
-} from '@/lib/workout/format';
-import { useExerciseCatalog } from '@/lib/workout/catalog-query';
-import { useCustomExercises, useRecentWorkouts } from '@/lib/workout/api';
-import { getExerciseMap } from '@/lib/workout/exercises';
+import { formatKg, sessionVolume, completedSets, formatDayLong } from '@/lib/workout/format';
+import { RECORD_DAYS, useRecentWorkouts } from '@/lib/workout/api';
+import { useExerciseMap } from '@/lib/workout/use-exercise-map';
 import type { CompletedWorkout, ActiveWorkout, WorkoutExercise } from '@/lib/workout/types';
 import { NumberInput } from '@/components/ui/number-input';
 import { exerciseThumb } from '@/lib/workout/exerciseThumb';
 
 interface Props {
   open: boolean;
-  onClose: () => void;
+  /** Gets what was typed, so closing to finish a set does not throw it away. */
+  onClose: (draft: { name: string; notes: string }) => void;
   // Finishing an active session: interactive review and save.
   activeWorkout?: ActiveWorkout | null;
   onSave?: (
@@ -74,13 +69,8 @@ export function WorkoutCelebrationModal({
   saveNotice = null,
   workout,
 }: Props) {
-  const { data: catalogExercises } = useExerciseCatalog();
-  const { data: customExercises = [] } = useCustomExercises();
-  const { data: recentWorkouts = [] } = useRecentWorkouts();
-  const catalog = useMemo(
-    () => getExerciseMap(customExercises, catalogExercises),
-    [customExercises, catalogExercises],
-  );
+  const { data: recentWorkouts = [] } = useRecentWorkouts(RECORD_DAYS);
+  const catalog = useExerciseMap();
 
   const currentWorkout = activeWorkout || workout;
 
@@ -134,14 +124,8 @@ export function WorkoutCelebrationModal({
 
   const totalVolumeKg = sessionVolume(exercises);
   const totalCompletedSets = completedSets(exercises);
-  const totalPrsCount = exercises.reduce(
-    (acc, ex) =>
-      acc +
-      ex.sets.filter(
-        (s) => s.completed && isPrSet(ex.exerciseId, ex.variant, s.weight, recentWorkouts),
-      ).length,
-    0,
-  );
+  // One per exercise, as in the history: three sets at a new weight are one record.
+  const totalPrsCount = completedExercisesList.filter((ex) => ex.hasPr).length;
 
   const dateLabel = formatDayLong(
     'startedAt' in currentWorkout && currentWorkout.startedAt
@@ -171,12 +155,14 @@ export function WorkoutCelebrationModal({
     }
   };
 
+  const handleClose = () => onClose({ name: customName, notes: customNotes });
+
   const handleSave = () => {
     if (onSave) {
       const selectedStartedAt = fromLocalDatetimeString(customDateTime);
       onSave(customName, customDuration, customNotes, selectedStartedAt);
     } else {
-      onClose();
+      handleClose();
     }
   };
 
@@ -201,13 +187,18 @@ export function WorkoutCelebrationModal({
                 id="finish-dialog-title"
                 className="text-base font-bold text-white tracking-tight leading-tight"
               >
-                Finalizar Sesión
+                Finalizar sesión
               </h2>
               <p className="text-[0.6875rem] text-zinc-400">{capitalizeFirst(dateLabel)}</p>
             </div>
           </div>
 
-          <button type="button" onClick={onClose} className="close-btn" aria-label="Cerrar resumen">
+          <button
+            type="button"
+            onClick={handleClose}
+            className="close-btn"
+            aria-label="Cerrar resumen"
+          >
             <X size={16} />
           </button>
         </div>
@@ -320,11 +311,10 @@ export function WorkoutCelebrationModal({
               </div>
               <div>
                 <span className="text-xs font-bold text-[var(--accent-primary-light)] block">
-                  ¡{totalPrsCount}{' '}
-                  {totalPrsCount === 1 ? 'nuevo récord personal' : 'nuevos récords personales'}!
+                  ¡{totalPrsCount} {totalPrsCount === 1 ? 'récord' : 'récords'} del último año!
                 </span>
                 <p className="text-[0.6875rem] text-zinc-300">
-                  Has superado marcas históricas en esta sesión.
+                  Has superado tu mejor peso de los últimos 12 meses.
                 </p>
               </div>
             </div>
@@ -389,7 +379,8 @@ export function WorkoutCelebrationModal({
                           Mejor serie
                         </span>
                         <span className="text-xs font-bold text-white tabular-nums">
-                          {item.bestSet.weight} kg × {item.bestSet.reps}
+                          {item.bestSet.weight ? `${formatAmount(item.bestSet.weight)} kg × ` : ''}
+                          {item.bestSet.reps || '—'}
                         </span>
                       </div>
                     )}
@@ -470,7 +461,7 @@ export function WorkoutCelebrationModal({
 
                 <button
                   type="button"
-                  onClick={onClose}
+                  onClick={handleClose}
                   disabled={isSaving}
                   className="w-full py-2.5 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 active:scale-[0.98] border border-white/10 text-zinc-300 font-medium text-xs flex items-center justify-center gap-1.5 transition-[color,background-color,border-color,opacity,transform,filter]"
                 >
@@ -485,12 +476,12 @@ export function WorkoutCelebrationModal({
                 type="button"
                 onClick={() => {
                   haptics.success();
-                  onClose();
+                  handleClose();
                 }}
                 className="w-full py-3 rounded-xl bg-[var(--accent-primary)] hover:brightness-110 active:scale-[0.98] font-bold text-[var(--accent-text)] text-sm flex items-center justify-center gap-2 transition-[color,background-color,border-color,opacity,transform,filter]"
               >
                 <Check size={18} />
-                <span>Aceptar y Continuar</span>
+                <span>Aceptar y continuar</span>
               </button>
 
               <button

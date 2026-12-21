@@ -145,7 +145,7 @@ test.describe('Tracking Page - Seguimiento Semanal & Deltas', () => {
     await expect(weightInput).toBeVisible();
     await expect(stepsInput).toBeVisible();
 
-    await expect(weightInput).toHaveValue('81.2');
+    await expect(weightInput).toHaveValue('81,2');
     await expect(stepsInput).toHaveValue('8500');
 
     // Ajustes delta de peso (+0.1, -0.1, +0.5, -0.5)
@@ -155,16 +155,16 @@ test.describe('Tracking Page - Seguimiento Semanal & Deltas', () => {
     const minus05 = modal.getByRole('button', { name: /ajustar peso en -0[.,]5/i });
 
     await plus01.click();
-    await expect(weightInput).toHaveValue('81.30');
+    await expect(weightInput).toHaveValue('81,3');
 
     await minus01.click();
-    await expect(weightInput).toHaveValue('81.20');
+    await expect(weightInput).toHaveValue('81,2');
 
     await plus05.click();
-    await expect(weightInput).toHaveValue('81.70');
+    await expect(weightInput).toHaveValue('81,7');
 
     await minus05.click();
-    await expect(weightInput).toHaveValue('81.20');
+    await expect(weightInput).toHaveValue('81,2');
 
     // Ajustes delta de pasos (+1000 y +100)
     const plus1000 = modal.getByRole('button', { name: /ajustar pasos en \+1000/i });

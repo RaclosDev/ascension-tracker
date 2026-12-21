@@ -29,6 +29,8 @@ import { EmailVerificationNotice } from './EmailVerificationNotice';
 import { AndroidUpdatePrompt } from './android/AndroidUpdatePrompt';
 import { reportAndroidAppVersion } from '../lib/android/app';
 import { preloadRoute, preloadRoutesFor } from '../utils/routePreload';
+import { usePageScroll } from '../hooks/use-page-scroll';
+import { useRefreshOnReturn } from '../hooks/use-refresh-on-return';
 
 import { Skeleton } from './ui/skeleton';
 import {
@@ -187,11 +189,12 @@ export default function Layout() {
     if (roleKnown) preloadRoutesFor(isCoach ? 'coach' : 'athlete');
   }, [roleKnown, isCoach]);
 
-  // Cerrar el menú automáticamente al cambiar de página y resetear scroll
+  usePageScroll();
+  useRefreshOnReturn(!!coachProfile.data && !isCoach);
+  // Cerrar el menú automáticamente al cambiar de página
   useEffect(() => {
     setSidebarOpen(false);
     setMoreMenuOpen(false);
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     // Move focus to the new page so screen readers announce it; not on the first load.
     if (firstPathRef.current) {
       firstPathRef.current = false;

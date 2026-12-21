@@ -7,9 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { useExerciseCatalog } from '@/lib/workout/catalog-query';
-import { useCustomExercises } from '@/lib/workout/api';
-import { getExerciseMap } from '@/lib/workout/exercises';
+import { useExerciseMap } from '@/lib/workout/use-exercise-map';
 import { useWorkoutStore } from '@/lib/workout/store';
 import type { ActiveWorkout } from '@/lib/workout/types';
 
@@ -21,9 +19,7 @@ interface Props {
 }
 
 export function IncompleteSetsDialog({ workout, onClose, onReturn, onSave }: Props) {
-  const { data: catalog } = useExerciseCatalog();
-  const { data: custom = [] } = useCustomExercises();
-  const exercises = getExerciseMap(custom, catalog);
+  const exercises = useExerciseMap();
   const [reasons, setReasons] = useState<Record<string, string>>({});
   const pending = workout.exercises
     .map((row, rowIndex) => ({
@@ -52,7 +48,10 @@ export function IncompleteSetsDialog({ workout, onClose, onReturn, onSave }: Pro
         </DialogHeader>
         <div className="min-h-0 overflow-y-auto flex flex-col gap-4">
           {pending.map(({ row, rowIndex, sets }) => (
-            <fieldset key={row.id} className="min-w-0 border rounded-lg p-3">
+            <fieldset
+              key={row.id}
+              className="min-w-0 border border-[var(--border-subtle)] rounded-lg p-3"
+            >
               <legend className="px-1 font-semibold">
                 {exercises.get(row.exerciseId)?.name ?? `Ejercicio ${rowIndex + 1}`}
               </legend>

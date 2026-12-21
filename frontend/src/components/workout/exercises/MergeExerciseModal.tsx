@@ -10,7 +10,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@/components/ui/dialog';
-import { EQUIPMENT_OPTIONS, MUSCLE_OPTIONS } from '@/lib/workout/equipmentOptions';
+import { equipmentLabel, EQUIPMENT_OPTIONS, MUSCLE_OPTIONS } from '@/lib/workout/equipmentOptions';
 import { normalizeString } from '@/lib/workout/format';
 import { MUSCLE_LABEL, type Equipment, type Exercise, type MuscleGroup } from '@/lib/workout/types';
 import { calculateMergeMatchScore } from '@/utils/stringMetrics';
@@ -170,7 +170,7 @@ export function MergeExerciseModal({
       >
         <DialogHeader>
           <DialogTitle style={{ fontSize: '1.25rem', fontWeight: 700 }}>
-            Fusionar Ejercicio
+            Fusionar ejercicio
           </DialogTitle>
           <DialogDescription style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
             Busca y selecciona el ejercicio que quieras conservar. Todos los entrenamientos
@@ -364,7 +364,7 @@ export function MergeExerciseModal({
                               }}
                             >
                               {MUSCLE_LABEL[ex.muscle as keyof typeof MUSCLE_LABEL]} ·{' '}
-                              {ex.equipment}
+                              {equipmentLabel(ex.equipment)}
                             </p>
                           </div>
                         </div>
@@ -428,7 +428,7 @@ export function MergeExerciseModal({
                       fontSize: '0.95rem',
                     }}
                   >
-                    Confirmar Fusión
+                    Confirmar fusión
                   </h4>
                   <p
                     style={{
@@ -478,7 +478,7 @@ export function MergeExerciseModal({
                 className="btn btn-danger"
                 disabled={isMerging}
               >
-                {isMerging ? 'Fusionando…' : 'Fusionar Definitivamente'}
+                {isMerging ? 'Fusionando…' : 'Fusionar definitivamente'}
               </button>
             </div>
           </div>

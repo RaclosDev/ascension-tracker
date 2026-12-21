@@ -15,7 +15,7 @@ const INDIVIDUAL_MUSCLES: Record<string, { label: string }> = {
   hombros: { label: 'Hombros' },
   triceps: { label: 'Tríceps' },
   dorsales: { label: 'Dorsales' },
-  espalda_alta: { label: 'Espalda Alta' },
+  espalda_alta: { label: 'Espalda alta' },
   biceps: { label: 'Bíceps' },
   trapecios: { label: 'Trapecios' },
   lumbares: { label: 'Lumbares' },
@@ -131,10 +131,10 @@ export function MuscleRecovery({
                 className="text-xs sm:text-lg font-semibold"
                 style={{ color: 'var(--text-primary)' }}
               >
-                100% Listo
+                100 % recuperado
               </p>
               <p className="text-[10px] sm:text-sm" style={{ color: 'var(--text-secondary)' }}>
-                Músculos recuperados
+                Todos los músculos listos
               </p>
             </div>
           ) : (

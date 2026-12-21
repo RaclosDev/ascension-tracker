@@ -58,13 +58,19 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
       else await api.post('/weights', { date, weight: previous });
       setQuickWeight(previous === undefined ? '' : previous.toString().replace('.', ','));
       invalidateQueries();
-      toast.success(previous === undefined ? 'Peso eliminado' : `Peso restaurado: ${previous} kg`);
+      toast.success(
+        previous === undefined
+          ? 'Peso eliminado'
+          : `Peso restaurado: ${formatNumber(previous, 2)} kg`,
+      );
     } catch {
       toast.error('No se pudo deshacer el peso');
     }
   };
 
   const addWeightMutation = useMutation({
+    // Sin red falla y avisa; en pausa, el botón giraba sin fin y el peso se perdía al cerrar.
+    networkMode: 'always',
     mutationFn: (val: number) => api.post('/weights', { date: todayDateStr, weight: val }),
     onSuccess: (_, val) => {
       haptics.success();
@@ -80,7 +86,7 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
         (t) => (
           <span className="flex items-center gap-3">
             <span>
-              {hasTodayWeight ? `Peso actualizado: ${val} kg` : `Peso registrado: ${val} kg`}
+              {hasTodayWeight ? 'Peso actualizado' : 'Peso registrado'}: {formatNumber(val, 2)} kg
             </span>
             <button
               className="text-xs font-bold underline opacity-80 hover:opacity-100"
@@ -112,7 +118,7 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
       const val = parseSafeWeight(valueStr ?? quickWeight);
       if (val === null) {
         haptics.error();
-        toast.error('Introduce un peso válido en kg (ej: 80.5)');
+        toast.error('Introduce un peso válido en kg (por ejemplo, 80,5)');
         return;
       }
       haptics.medium();
@@ -249,7 +255,7 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
             style={{ color: 'var(--text-secondary)' }}
           >
             {yesterdayWeight !== undefined && (
-              <span>Ayer: {formatNumber(yesterdayWeight, 2)} kg</span>
+              <span>Anterior: {formatNumber(yesterdayWeight, 2)} kg</span>
             )}
             {DeltaIcon !== null && deltaVsYesterday !== null && (
               <span

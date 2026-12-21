@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '../api/client';
+import { getCachedUser } from '../context/AuthContext';
 
 /** Mirrors the backend ConsentDtos records. */
 export type ConsentKind = 'TERMS' | 'PRIVACY' | 'HEALTH_DATA' | 'AI_HEALTH' | 'COACH_TERMS';
@@ -41,10 +42,43 @@ export function needsConsentScreen(status: ConsentStatus): boolean {
   );
 }
 
+const SAVED_KEY = 'ascension_consents';
+
+/**
+ * La última respuesta del servidor para esta cuenta. Con ella la app abre sin esperar a la red (y sin
+ * cobertura); el servidor sigue siendo quien decide, y si los textos cambian la pantalla sale en cuanto
+ * contesta. Se borra al cerrar sesión, como el resto de `ascension_*`.
+ */
+export function savedConsents(): ConsentStatus | null {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(SAVED_KEY) ?? 'null');
+    if (!saved || typeof saved !== 'object' || !('email' in saved) || !('status' in saved))
+      return null;
+    if (!saved.email || saved.email !== getCachedUser()?.email) return null;
+    const status = saved.status as ConsentStatus;
+    return typeof status?.version === 'string' && status.consents ? status : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveConsents(status: ConsentStatus): void {
+  try {
+    const email = getCachedUser()?.email;
+    if (email) localStorage.setItem(SAVED_KEY, JSON.stringify({ email, status }));
+  } catch {
+    // Sin almacenamiento, la app espera al servidor como siempre.
+  }
+}
+
 export function useConsents(enabled = true) {
   return useQuery<ConsentStatus>({
     queryKey: KEY,
-    queryFn: async () => (await api.get<ConsentStatus>('/consents')).data,
+    queryFn: async () => {
+      const status = (await api.get<ConsentStatus>('/consents')).data;
+      saveConsents(status);
+      return status;
+    },
     enabled,
     staleTime: 5 * 60 * 1000,
   });
@@ -55,6 +89,9 @@ export function useSaveConsents() {
   return useMutation({
     mutationFn: async (consents: ConsentChange[]) =>
       (await api.post<ConsentStatus>('/consents', { consents })).data,
-    onSuccess: (status) => queryClient.setQueryData(KEY, status),
+    onSuccess: (status) => {
+      saveConsents(status);
+      queryClient.setQueryData(KEY, status);
+    },
   });
 }

@@ -197,9 +197,7 @@ export function useFoodForms(fetchData: () => void) {
         await api.post('/nutrition/recipes', dto);
         toast.success('Guardada');
       }
-      setRecipeForm({ name: '', description: '', protein: '', carbs: '', fat: '', kcal: '' });
-      setEditingRecipeId(null);
-      setIsRecipeFormOpen(false);
+      closeRecipeForm();
       fetchData();
     } catch {
       toast.error('Error al guardar receta');
@@ -237,10 +235,11 @@ export function useFoodForms(fetchData: () => void) {
     setIsFoodFormOpen(true);
   };
 
-  const openNewRecipeForm = () => {
+  /** Cierra y olvida la receta: si no, la siguiente que se escribiera pisaría la que se editaba. */
+  const closeRecipeForm = () => {
     setRecipeForm({ name: '', description: '', protein: '', carbs: '', fat: '', kcal: '' });
     setEditingRecipeId(null);
-    setIsRecipeFormOpen(true);
+    setIsRecipeFormOpen(false);
   };
 
   return {
@@ -262,7 +261,7 @@ export function useFoodForms(fetchData: () => void) {
     handleAddRecipe,
     handleEditRecipe,
     openNewFoodForm,
-    openNewRecipeForm,
+    closeRecipeForm,
     setEditingFoodId,
   };
 }

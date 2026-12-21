@@ -2,13 +2,15 @@ import { formatNumber } from '../../utils/formatNumber';
 import { useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Check, Dumbbell, Plus, Scale, Utensils } from 'lucide-react';
+import { Check, Dumbbell, Footprints, MessageSquare, Plus, Scale, Utensils } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
 import api from '../../api/client';
 import { parseSafeWeight } from '../../utils/weightHelper';
 import { useTodayPlans } from '../../lib/coach/today';
-import { useMyCoaches } from '../../lib/coach/api';
+import { useMyCoaches, type MyCoach } from '../../lib/coach/api';
+import { useCoachNotice, useStepGoalToday } from './coachToday';
+import { showDecimal } from '../../utils/decimalText';
 import { useLocalToday } from '../../hooks/use-local-today';
 import type { WeightEntry } from '../../types/api';
 import { invalidateBodyViews, todayNutritionQuery } from '../../lib/queries';
@@ -37,9 +39,11 @@ function useWeighIn({ todayDateStr, todayWeight, currentWeight }: HomeOverviewPr
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState<string | null>(null);
   const save = useMutation({
+    // Sin red falla y avisa, en vez de quedarse esperando sin decir nada.
+    networkMode: 'always',
     mutationFn: (val: number) => api.post('/weights', { date: todayDateStr, weight: val }),
     onSuccess: (_, val) => {
-      toast.success(`Peso guardado: ${val} kg`);
+      toast.success(`Peso guardado: ${formatNumber(val, 2)} kg`);
       setDraft(null);
       void invalidateBodyViews(queryClient);
     },
@@ -48,7 +52,7 @@ function useWeighIn({ todayDateStr, todayWeight, currentWeight }: HomeOverviewPr
   const submit = () => {
     const val = parseSafeWeight(draft ?? '');
     if (val === null) {
-      toast.error('Introduce un peso válido en kg (ej: 80.5)');
+      toast.error('Introduce un peso válido en kg (por ejemplo, 80,5)');
       return;
     }
     save.mutate(val);
@@ -57,7 +61,7 @@ function useWeighIn({ todayDateStr, todayWeight, currentWeight }: HomeOverviewPr
     editing: draft !== null,
     draft: draft ?? '',
     setDraft,
-    open: () => setDraft((todayWeight ?? currentWeight).toString()),
+    open: () => setDraft(showDecimal(todayWeight ?? currentWeight)),
     cancel: () => setDraft(null),
     submit,
     pending: save.isPending,
@@ -190,8 +194,48 @@ function useToday(showNutrition: boolean) {
   return { food, workout };
 }
 
+/** Los pasos de hoy frente a los que pide el entrenador; sin objetivo no sale. */
+function StepsGoalRow() {
+  const steps = useStepGoalToday();
+  if (!steps) return null;
+  return (
+    <li>
+      <Footprints size={18} aria-hidden="true" />
+      <div className="hv-row-main">
+        <span className="hv-row-label">Pasos</span>
+        <span className="hv-row-figure tabular-nums">
+          {formatNumber(steps.done)}
+          <small> de {formatNumber(steps.goal)}</small>
+        </span>
+      </div>
+      <Link to="/tracking" className="btn btn-secondary">
+        Anotar
+      </Link>
+    </li>
+  );
+}
+
+/** Lo que espera del atleta su entrenador: el seguimiento por rellenar o una respuesta por leer. */
+function CoachNoticeRow({ link }: { link: MyCoach }) {
+  const notice = useCoachNotice(link);
+  if (!notice) return null;
+  return (
+    <li>
+      <MessageSquare size={18} aria-hidden="true" />
+      <div className="hv-row-main">
+        <span className="hv-row-label">{notice.title}</span>
+        <span className="hv-row-note">{notice.detail}</span>
+      </div>
+      <Link to={notice.to} className="btn btn-secondary">
+        {notice.action}
+      </Link>
+    </li>
+  );
+}
+
 /** Today as rows: the figure on the left, the action on the right. */
 function TodayRows({ p, w }: { p: HomeOverviewProps; w?: WeighIn }) {
+  const coaches = useMyCoaches().data ?? [];
   const { food, workout } = useToday(p.showNutrition);
   const pct = food && food.target > 0 ? Math.min(100, (food.eaten / food.target) * 100) : 0;
   return (
@@ -222,7 +266,7 @@ function TodayRows({ p, w }: { p: HomeOverviewProps; w?: WeighIn }) {
           <div className="hv-row-main">
             <span className="hv-row-label">Comidas</span>
             <span className="hv-row-figure tabular-nums">
-              {food ? food.eaten : '—'}
+              {food ? formatNumber(food.eaten) : '—'}
               <small>
                 {food && food.target > 0 ? ` de ${formatNumber(food.target)} kcal` : ' kcal'}
               </small>
@@ -249,6 +293,10 @@ function TodayRows({ p, w }: { p: HomeOverviewProps; w?: WeighIn }) {
           {workout.action}
         </Link>
       </li>
+      <StepsGoalRow />
+      {coaches.map((link) => (
+        <CoachNoticeRow key={link.linkId} link={link} />
+      ))}
     </ul>
   );
 }
@@ -261,7 +309,9 @@ function ChartPanel({ p }: { p: HomeOverviewProps }) {
   );
 }
 
-const shortDate = (arrival: string) => arrival.replace(/ \d{4}$/, '');
+/** El año sobra si es este. */
+const shortDate = (arrival: string) =>
+  arrival.endsWith(` ${new Date().getFullYear()}`) ? arrival.replace(/ \d{4}$/, '') : arrival;
 const kg = (v: number) => `${formatNumber(v, 1)} kg`;
 
 /** The goal weight the coach agreed, when it is not the one the athlete set for themselves. */
@@ -282,7 +332,8 @@ function CoachGoal({ own }: { own: number }) {
 
 /** What is left to the goal, said in a sentence. */
 function GoalSentence(p: HomeOverviewProps) {
-  const left = Math.abs(p.goal - p.currentWeight);
+  // Lo que falta en la dirección de la meta: pasarla también es haber llegado.
+  const left = (p.goal - p.currentWeight) * (p.goal < p.start ? -1 : 1);
   if (left < 0.05) return <p className="hv-sentence">Has llegado a tu meta.</p>;
   return (
     <p className="hv-sentence">
@@ -302,7 +353,7 @@ function GoalSentence(p: HomeOverviewProps) {
 /** Home: one figure, one action, the goal in a sentence. */
 export function HomeOverview(p: HomeOverviewProps) {
   const w = useWeighIn(p);
-  const moved = p.currentWeight - p.start;
+  const moved = Math.round((p.currentWeight - p.start) * 10) / 10;
   const gaining = p.goal > p.start;
   return (
     <div className="wk hv-focus">
@@ -363,7 +414,9 @@ export function HomeOverview(p: HomeOverviewProps) {
       </section>
       <dl className="hv-tiles">
         <div>
-          <dt>{gaining ? 'Ganado' : 'Perdido'}</dt>
+          <dt>
+            {moved === 0 ? (gaining ? 'Ganado' : 'Perdido') : moved > 0 ? 'Ganado' : 'Perdido'}
+          </dt>
           <dd className="tabular-nums">
             {formatNumber(Math.abs(moved), 1)}
             <small>kg</small>

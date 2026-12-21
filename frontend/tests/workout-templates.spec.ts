@@ -107,7 +107,7 @@ test.describe('Workout Templates & Routines Flows', () => {
           contentType: 'application/json',
           json: {
             id: 'new-tpl-id',
-            name: postBody?.name || 'Nueva Plantilla',
+            name: postBody?.name || 'Nueva plantilla',
             exercises: postBody?.exercises || [],
           },
         });

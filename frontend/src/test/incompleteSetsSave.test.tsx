@@ -19,6 +19,9 @@ vi.mock('@/lib/workout/api', () => ({
   useSaveWorkout: () => ({ mutate: save, isPending: false }),
   useSaveTemplate: () => ({ mutate: vi.fn() }),
   useCustomExercises: () => ({ data: [] }),
+  useWorkoutPreferences: () => ({ data: undefined }),
+  workoutRefused: () => false,
+  RECORD_DAYS: 365,
   useRecentWorkouts: () => ({ data: [] }),
 }));
 vi.mock('@/lib/workout/catalog-query', () => ({
@@ -64,7 +67,7 @@ function session(): ActiveWorkout {
 }
 
 function finish() {
-  fireEvent.click(screen.getByRole('button', { name: 'Terminar Entrenamiento' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Terminar entrenamiento' }));
 }
 function requestSave() {
   fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
@@ -177,7 +180,7 @@ describe('Review incomplete sets only when saving', () => {
     });
     render(<FooterActions />);
     expect(screen.queryByText('Quedan series sin completar')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar Cambios' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
     expect(save).not.toHaveBeenCalled();
     fireEvent.click(within(review()).getByRole('button', { name: 'Guardar sin completar' }));
     expect(save.mock.calls[0][0]).toMatchObject({ id: 'saved-session' });

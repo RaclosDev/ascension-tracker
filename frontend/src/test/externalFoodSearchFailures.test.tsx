@@ -13,7 +13,7 @@ it('reports a service failure without replacing previous food results with an em
   const setResults = vi.fn();
   const { result } = renderHook(() => useExternalFoodSearch('arroz', setResults));
   await act(async () => {
-    await result.current();
+    await result.current.search();
   });
   expect(toast.error).toHaveBeenCalled();
   expect(setResults).not.toHaveBeenCalled();
@@ -23,7 +23,7 @@ it('aborts pending search when the search UI unmounts', async () => {
   vi.mocked(api.get).mockReturnValue(new Promise(() => {}));
   const { result, unmount } = renderHook(() => useExternalFoodSearch('arroz', vi.fn()));
   act(() => {
-    void result.current();
+    void result.current.search();
   });
   const signal = vi.mocked(api.get).mock.calls[0][1]?.signal;
   expect(signal?.aborted).toBe(false);

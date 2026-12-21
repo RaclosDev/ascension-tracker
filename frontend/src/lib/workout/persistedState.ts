@@ -68,6 +68,7 @@ export function validatePersistedWorkout(raw: string): string {
   const validators: Record<string, (value: unknown) => boolean> = {
     active: validActive,
     restUntil: (value) => value === null || finite(value),
+    restTotal: (value) => value === null || finite(value),
     restPreset: finite,
     restTimers: (value) => record(value) && Object.values(value).every(finite),
     tab: (value) =>

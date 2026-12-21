@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import { Recipe, FoodLog, SavedFood } from '../../types/api';
+import { normalizeString } from '../../lib/workout/format';
 
 export function useFoodFilters(recentFoods: FoodLog[], savedFoods: SavedFood[], recipes: Recipe[]) {
   const [searchQuery, setSearchQuery] = useState('');
@@ -7,7 +8,7 @@ export function useFoodFilters(recentFoods: FoodLog[], savedFoods: SavedFood[], 
   const [sortBy, setSortBy] = useState('recent');
   const [viewMode, setViewMode] = useState('grid');
 
-  const q = searchQuery.toLowerCase().trim();
+  const q = normalizeString(searchQuery).trim();
 
   const getPredominantMacro = (f: SavedFood) => {
     const p = f.proteinPer100g || 0;
@@ -21,7 +22,7 @@ export function useFoodFilters(recentFoods: FoodLog[], savedFoods: SavedFood[], 
   const filteredRecent = useMemo(() => {
     return recentFoods.filter((f) => {
       if (!q) return true;
-      return (f.product || '').toLowerCase().includes(q);
+      return normalizeString(f.product || '').includes(q);
     });
   }, [recentFoods, q]);
 
@@ -29,8 +30,8 @@ export function useFoodFilters(recentFoods: FoodLog[], savedFoods: SavedFood[], 
     return savedFoods
       .filter((f: SavedFood) => {
         if (q) {
-          const nameMatch = (f.name || '').toLowerCase().includes(q);
-          const brandMatch = (f.brand || '').toLowerCase().includes(q);
+          const nameMatch = normalizeString(f.name || '').includes(q);
+          const brandMatch = normalizeString(f.brand || '').includes(q);
           if (!nameMatch && !brandMatch) return false;
         }
         if (macroFilter !== 'all' && getPredominantMacro(f) !== macroFilter) return false;
@@ -52,8 +53,8 @@ export function useFoodFilters(recentFoods: FoodLog[], savedFoods: SavedFood[], 
   const filteredRecipes = useMemo(() => {
     return recipes.filter((r: Recipe) => {
       if (!q) return true;
-      const nameMatch = (r.name || '').toLowerCase().includes(q);
-      const descMatch = (r.description || '').toLowerCase().includes(q);
+      const nameMatch = normalizeString(r.name || '').includes(q);
+      const descMatch = normalizeString(r.description || '').includes(q);
       return nameMatch || descMatch;
     });
   }, [recipes, q]);

@@ -1,3 +1,5 @@
+import { formatNumber } from '../utils/formatNumber';
+import { invalidateDiary } from '../lib/nutrition/invalidateDiary';
 import { lazy, Suspense, useState, useEffect, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -233,10 +235,13 @@ export default function SettingsPage() {
         heightCm: form.heightCm ? parseInt(String(form.heightCm), 10) : null,
         sex: form.sex,
         activityFactor: form.activityFactor ? parseFloat(String(form.activityFactor)) : null,
+        // El servidor exige las calorías en cada guardado: van las que ya había, no las del formulario.
+        kcal: Math.round(parseSafeFloat(effectiveSettings?.kcal, 2000)),
       });
       toast.success('Datos personales guardados');
       refetchSettings();
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      void invalidateDiary(queryClient);
     } catch (err: unknown) {
       console.error(
         'Error al guardar datos personales:',
@@ -290,9 +295,10 @@ export default function SettingsPage() {
         customFatPct: String(fP),
         customCarbsPct: String(cP),
       });
-      toast.success('¡Objetivos de macros guardados!');
+      toast.success('Objetivos de macros guardados');
       refetchSettings();
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      void invalidateDiary(queryClient);
     } catch (err: unknown) {
       console.error('Error al guardar macros:', err instanceof Error ? err.message : String(err));
       const e = err as {
@@ -304,7 +310,7 @@ export default function SettingsPage() {
     }
   };
 
-  if (isError) {
+  if (isError && !effectiveSettings) {
     return (
       <div className="p-4 text-center">
         <p className="text-red-500 mb-4">Error al cargar la configuración.</p>
@@ -323,7 +329,7 @@ export default function SettingsPage() {
   // loads, and only the open section waits (on a phone's index, nothing does).
   const shell = (panel: ReactNode, after?: ReactNode) => (
     <div
-      className={`settings-page ${hasExplicitSection ? 'has-section' : 'is-index'} fade-in max-w-5xl mx-auto`}
+      className={`settings-page ${hasExplicitSection ? 'has-section' : 'is-index'} max-w-5xl mx-auto`}
       style={{ paddingBottom: 'calc(110px + env(safe-area-inset-bottom, 24px))' }}
     >
       {/* Signing out sits where the eye starts, not at the foot of the list. */}
@@ -347,7 +353,7 @@ export default function SettingsPage() {
 
         <section
           key={activeSection}
-          className="settings-section-panel fade-in"
+          className="settings-section-panel"
           aria-label={activeSectionLabel}
         >
           {panel}
@@ -412,15 +418,15 @@ export default function SettingsPage() {
               heightCm={String(form.heightCm)}
               sex={form.sex as 'M' | 'F'}
               activityFactor={form.activityFactor}
-              onSave={(kcal) => {
-                setForm({ ...form, kcal });
+              onSave={(kcal, goalWeight) => {
+                setForm({ ...form, kcal, goalWeight });
                 goToSection('macros');
                 toast.success(
-                  `Calorías aplicadas (${kcal} kcal). Recuerda pulsar «Guardar macros» para confirmar los cambios.`,
+                  `Calorías aplicadas (${formatNumber(kcal)} kcal). Recuerda pulsar «Guardar macros» para confirmar los cambios.`,
                   { duration: 4500 },
                 );
               }}
-              saveButtonText="Aplicar Calorías a Macros"
+              saveButtonText="Aplicar calorías a macros"
             />
           </div>
         </div>
@@ -429,7 +435,7 @@ export default function SettingsPage() {
       {activeSection === 'macros' && (
         <div className="card p-4 sm:p-6">
           <SettingsSectionHeader
-            title="Estrategia de Macros"
+            title="Estrategia de macros"
             icon={Scale}
             description="Tus calorías diarias y cómo se reparten entre proteína, grasa e hidratos."
           />

@@ -38,7 +38,7 @@ export function ExerciseVariantsTab({
             color: 'var(--text-primary)',
           }}
         >
-          Agarres Guardados
+          Agarres guardados
         </h3>
         <div
           style={{

@@ -29,25 +29,24 @@ export function getSanitizedKcal(nutriments: Record<string, unknown> | undefined
   return Math.round(kcal);
 }
 
-export function extractPortions(product: Record<string, unknown>) {
-  const portions: { label: string; amount: number; isBase?: boolean }[] = [];
+/** El paquete entero: se ofrece como cantidad, no como la ración de partida. */
+const WHOLE_PACK = 'Envase';
 
-  // Try to parse 'quantity' e.g. "4 x 125 g" or "125g"
+/** Lo que pesa una unidad de un producto en varias («4 x 125 g»), si se sabe. */
+export const unitPortion = <T extends { label: string }>(portions: T[]) =>
+  portions.find((portion) => portion.label.startsWith('1 '));
+
+export function extractPortions(product: Record<string, unknown>) {
+  const portions: { label: string; amount: number }[] = [];
+
+  // Try to parse 'quantity' e.g. "4 x 62,5 g" or "125g": only a multipack says what one unit weighs;
+  // a single figure is the whole pack.
   if (product.quantity && typeof product.quantity === 'string') {
-    const match = product.quantity.match(/(\d+)\s*x\s*(\d+(?:\.\d+)?)\s*g/i);
-    if (match) {
-      const amount = Number(match[2]);
-      if (Number.isFinite(amount) && amount > 0) {
-        portions.push({ label: `1 ud (${amount}g)`, amount });
-      }
-    } else {
-      const matchSingle = product.quantity.match(/(\d+(?:\.\d+)?)\s*g/i);
-      if (matchSingle) {
-        const amount = Number(matchSingle[1]);
-        if (Number.isFinite(amount) && amount > 0) {
-          portions.push({ label: `1 ud (${amount}g)`, amount });
-        }
-      }
+    const unit = product.quantity.match(/\d+\s*x\s*(\d+(?:[.,]\d+)?)\s*g/i);
+    const match = unit ?? product.quantity.match(/(\d+(?:[.,]\d+)?)\s*g/i);
+    const amount = Number(match?.[1].replace(',', '.'));
+    if (Number.isFinite(amount) && amount > 0) {
+      portions.push({ label: unit ? '1 ud' : WHOLE_PACK, amount });
     }
   }
 
@@ -59,7 +58,7 @@ export function extractPortions(product: Record<string, unknown>) {
       amount > 0 &&
       !portions.some((p: { amount: number }) => p.amount === amount)
     ) {
-      portions.push({ label: `Envase total (${amount}g)`, amount });
+      portions.push({ label: WHOLE_PACK, amount });
     }
   }
 

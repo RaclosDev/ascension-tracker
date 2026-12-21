@@ -2,7 +2,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useWorkoutStore } from '@/lib/workout/store';
 import { useNow } from '@/hooks/use-now';
 import { useRestFinishedAlert } from '@/hooks/workout/use-rest-finished-alert';
-import { formatDuration } from '@/lib/workout/format';
+import { formatDuration, formatRest } from '@/lib/workout/format';
 import { Dumbbell, ChevronUp, Timer, Edit3 } from 'lucide-react';
 
 export function ActiveWorkoutBanner() {
@@ -66,10 +66,10 @@ export function ActiveWorkoutBanner() {
             <div
               className="active-workout-rest-badge"
               role="status"
-              aria-label={`Descanso restante: ${formatDuration(restRemainingSec)}`}
+              aria-label={`Descanso restante: ${formatRest(restRemainingSec)}`}
             >
               <Timer className="w-3.5 h-3.5 text-amber-400 animate-spin-slow" />
-              <span>{formatDuration(restRemainingSec)}</span>
+              <span>{formatRest(restRemainingSec)}</span>
             </div>
           )}
 

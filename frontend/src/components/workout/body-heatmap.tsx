@@ -151,10 +151,10 @@ export function BodyHeatmap({
         <span>Espalda</span>
       </div>
       <div
-        className="flex items-center justify-center gap-1 text-[11px] mt-1"
+        className="flex items-center justify-center gap-1 text-[11px] mt-1 whitespace-nowrap"
         style={{ color: 'var(--text-secondary)' }}
       >
-        <span>Menos series</span>
+        <span>Menos</span>
         {colors.map((color) => (
           <i
             key={color}

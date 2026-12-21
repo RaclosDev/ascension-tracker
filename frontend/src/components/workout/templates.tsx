@@ -13,35 +13,36 @@ import {
 import type { Template } from '@/lib/workout/types';
 import '@/styles/workout-session-summary.css';
 import { EmptyCard } from '@/components/workout/dashboard';
-import { getExerciseMap } from '@/lib/workout/exercises';
+import { useExerciseMap } from '@/lib/workout/use-exercise-map';
+import { QueryErrorNotice } from '@/components/QueryErrorNotice';
 import { useWorkoutStore } from '@/lib/workout/store';
 import { Skeleton } from '@/components/ui/skeleton';
 import { TabAction } from '@/components/workout/tab-action';
 
 import {
+  isUnavailable,
   useWorkoutTemplates,
   useDeleteTemplate,
-  useCustomExercises,
   useRecentWorkouts,
 } from '@/lib/workout/api';
 
 export default function TemplatesView() {
-  const { data: templates = [], isLoading } = useWorkoutTemplates();
-  const { data: customExercises = [] } = useCustomExercises();
+  const query = useWorkoutTemplates();
+  const { data: templates = [], isLoading } = query;
   const { data: recentWorkouts = [] } = useRecentWorkouts(180);
   const deleteMutation = useDeleteTemplate();
 
   const startFromTemplate = useWorkoutStore((s) => s.startFromTemplate);
   const [deleting, setDeleting] = useState<Template | null>(null);
   const startEmpty = useWorkoutStore((s) => s.startEmpty);
-  const catalog = getExerciseMap(customExercises);
+  const catalog = useExerciseMap();
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
       <TabAction>
         <button
           type="button"
-          onClick={() => startEmpty('Nueva Plantilla')}
+          onClick={() => startEmpty('Nueva plantilla')}
           className="btn btn-primary tab-action-btn"
         >
           <Plus size={16} aria-hidden /> <span className="tab-action-label">Nueva plantilla</span>
@@ -74,6 +75,8 @@ export default function TemplatesView() {
             </li>
           ))}
         </ul>
+      ) : isUnavailable(query) ? (
+        <QueryErrorNotice pending={query.isFetching} retry={() => void query.refetch()} />
       ) : templates.length === 0 ? (
         <EmptyCard
           title="Sin plantillas"
@@ -82,7 +85,7 @@ export default function TemplatesView() {
             <span className="wk-inline-action">
               <button
                 type="button"
-                onClick={() => startEmpty('Nueva Plantilla')}
+                onClick={() => startEmpty('Nueva plantilla')}
                 className="btn btn-primary"
               >
                 <Plus size={16} aria-hidden /> Nueva plantilla
@@ -136,7 +139,7 @@ export default function TemplatesView() {
           <li className="wk-inline-action">
             <button
               type="button"
-              onClick={() => startEmpty('Nueva Plantilla')}
+              onClick={() => startEmpty('Nueva plantilla')}
               className="wk-tpl-new"
             >
               <Plus size={16} aria-hidden /> Nueva plantilla

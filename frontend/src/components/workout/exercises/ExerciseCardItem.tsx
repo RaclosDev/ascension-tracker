@@ -9,7 +9,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { MUSCLE_LABEL, type Exercise } from '@/lib/workout/types';
-import { EQUIPMENT_OPTIONS } from '@/lib/workout/equipmentOptions';
+import { equipmentLabel } from '@/lib/workout/equipmentOptions';
 import { exerciseThumb } from '@/lib/workout/exerciseThumb';
 
 export interface ExerciseCardItemProps {
@@ -79,8 +79,7 @@ export const ExerciseCardItem = React.memo(function ExerciseCardItem({
             : { year: 'numeric' }),
         });
   const uses = usageCount ?? 0;
-  const equipmentText =
-    EQUIPMENT_OPTIONS.find((o) => o.id === exercise.equipment)?.label ?? exercise.equipment;
+  const equipmentText = equipmentLabel(exercise.equipment);
 
   return (
     <li className="ex-row">

@@ -11,7 +11,7 @@ it('never labels a liquid volume as grams', () => {
   expect(
     extractPortions({ quantity: '4 x 125 g', product_quantity: 500, product_quantity_unit: 'g' }),
   ).toEqual([
-    { label: '1 ud (125g)', amount: 125 },
-    { label: 'Envase total (500g)', amount: 500 },
+    { label: '1 ud', amount: 125 },
+    { label: 'Envase', amount: 500 },
   ]);
 });

@@ -1,6 +1,6 @@
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import type { RecentExercise, RecentWorkout } from './types';
+import type { RecentExercise, RecentWorkout, WorkoutSet } from './types';
 
 // es-ES only groups from five digits by default; "always" keeps 6.295 kg consistent with 13.300 kg.
 const kgFmt = new Intl.NumberFormat('es-ES', {
@@ -111,18 +111,43 @@ export function isPrSet(
   return w > best && best > 0;
 }
 
+/**
+ * A figure left half typed («2.», «.», «-5») would make the server refuse the whole workout: it is
+ * turned into a valid one, or into nothing. A past workout brings its figures as numbers.
+ */
+export function cleanDecimal(text: string | number, { per = 100, max = 99_999_999 } = {}): string {
+  const n = Number.parseFloat(String(text).trim().replace(',', '.'));
+  if (!Number.isFinite(n) || n < 0) return '';
+  return String(Math.round(Math.min(n, max) * per) / per);
+}
+
+/** RIR goes in half points, as the server takes it; RPE only needs to be a figure up to 10. */
+export const cleanEffort = (kind: 'RPE' | 'RIR', text: string) =>
+  cleanDecimal(text, { per: kind === 'RIR' ? 2 : 100, max: 10 });
+
+export function cleanSet(set: WorkoutSet): WorkoutSet {
+  const copy = { ...set };
+  if (copy.weight) copy.weight = cleanDecimal(copy.weight);
+  if (copy.distance) copy.distance = cleanDecimal(copy.distance);
+  if (copy.rpe) copy.rpe = cleanEffort('RPE', copy.rpe);
+  if (copy.rir) copy.rir = cleanEffort('RIR', copy.rir);
+  return copy;
+}
+
+/** `setIndex` counts among the sets of its own kind: warm-ups with warm-ups, working sets with working sets. */
 export function previousSetLabel(
   exerciseId: string,
   variant: { grip?: string | null; machine?: string | null } | undefined,
   setIndex: number,
   history: RecentWorkout[],
+  warmup = false,
 ) {
   for (const session of history) {
     const ex = session.exercises.find(
       (e) => e.exerciseId === exerciseId && matchVariant(e.variant, variant),
     );
     if (!ex) continue;
-    const set = ex.sets.filter((s) => s.type !== 'warmup')[setIndex] ?? ex.sets[setIndex];
+    const set = ex.sets.filter((s) => (s.type === 'warmup') === warmup)[setIndex];
     if (set && set.completed && set.weight && set.reps) {
       return `${set.weight} × ${set.reps}`;
     }

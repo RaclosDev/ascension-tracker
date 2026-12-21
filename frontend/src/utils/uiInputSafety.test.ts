@@ -19,12 +19,12 @@ it('keeps theme readable and usable when storage is denied', () => {
     'NaN',
   );
 });
-it.each(['null', '[]', 'false', '{"stepsPct":400}', '{"goalWeight":{}}'])(
+it.each(['null', '[]', 'false', '{"stepsPct":400}', '{"weeks":{}}'])(
   'ignores invalid saved plan %s',
   (value) => {
     localStorage.setItem('ascension_weight_loss_plan', value);
     const saved = readWeightPlan();
-    expect(saved.goalWeight).toBeUndefined();
+    expect(saved.weeks).toBeUndefined();
     expect(saved.stepsPct).toBeUndefined();
   },
 );

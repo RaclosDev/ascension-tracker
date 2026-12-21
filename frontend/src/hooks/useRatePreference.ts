@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect } from 'react';
+import { getLocalDateString } from '../utils/dateHelper';
 
 export type RateMode = 'history' | 'goal' | 'custom';
 
@@ -53,11 +54,11 @@ export function useRatePreference() {
 export function calcEstimatedDate(current: number, goal: number, weeklyRate: number): string {
   const remaining = Math.abs(current - goal);
   const absRate = Math.abs(weeklyRate);
-  if (remaining < 0.05) return new Date().toISOString().slice(0, 10);
+  if (remaining < 0.05) return getLocalDateString();
   if (absRate < 0.01) return '';
   const target = new Date();
   target.setDate(target.getDate() + Math.round((remaining / absRate) * 7));
-  return target.toISOString().slice(0, 10);
+  return getLocalDateString(target);
 }
 
 /** «9 ene 2027» from a yyyy-MM-dd date; anything else is shown as it comes. */

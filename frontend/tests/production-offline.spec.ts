@@ -23,7 +23,8 @@ test.describe('without JavaScript', () => {
     await page.goto('/entrenadores');
     await expect(page.locator('h1')).toBeVisible();
     await page.goto('/login');
-    await expect(page.locator('#root')).toBeEmpty();
+    // Only the start-up logo, never the landing.
+    await expect(page.locator('#root')).toHaveText('Ascension.');
   });
 });
 

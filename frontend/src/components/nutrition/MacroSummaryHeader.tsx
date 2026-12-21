@@ -39,7 +39,6 @@ const MACROS = [
   { key: 'fat', label: 'Grasas', kcalPerGram: 9, tone: 'f' },
 ] as const;
 
-/** The day's totals against the targets: kcal first, the three macros under it, then the kcal split. */
 const dayTitle = (iso: string) => {
   if (isTodayLocal(iso)) return 'Total del día';
   const d = parseISO(iso);
@@ -48,6 +47,45 @@ const dayTitle = (iso: string) => {
   });
 };
 
+/** Cambiar de día: pulsar la fecha abre el calendario. Está también mientras carga o si falla. */
+export function DayNav({
+  date,
+  onDateChange,
+}: {
+  date: string;
+  onDateChange: (date: string) => void;
+}) {
+  const step = (days: number) => onDateChange(addDaysToDateString(date, days));
+  return (
+    <header className="day-nav">
+      <button
+        type="button"
+        className="day-nav-btn"
+        onClick={() => step(-1)}
+        aria-label="Día anterior"
+      >
+        <ChevronLeft size={20} aria-hidden />
+      </button>
+      <DatePicker
+        className="day-nav-date"
+        value={date}
+        onChange={onDateChange}
+        aria-label="Seleccionar fecha del diario nutricional"
+        display={dayTitle}
+      />
+      <button
+        type="button"
+        className="day-nav-btn"
+        onClick={() => step(1)}
+        aria-label="Día siguiente"
+      >
+        <ChevronRight size={20} aria-hidden />
+      </button>
+    </header>
+  );
+}
+
+/** The day's totals against the targets: kcal first, the three macros under it, then the kcal split. */
 export default function MacroSummaryHeader({
   date,
   onDateChange,
@@ -70,6 +108,7 @@ export default function MacroSummaryHeader({
     <section
       className="card day-totals"
       aria-label="Total del día"
+      data-coach={macros.coachName ? '' : undefined}
       aria-busy={loadingDay || undefined}
       onTouchStart={(e) => {
         touchX.current = e.targetTouches[0].clientX;
@@ -81,31 +120,7 @@ export default function MacroSummaryHeader({
         if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1);
       }}
     >
-      <header className="day-nav">
-        <button
-          type="button"
-          className="day-nav-btn"
-          onClick={() => step(-1)}
-          aria-label="Día anterior"
-        >
-          <ChevronLeft size={20} aria-hidden />
-        </button>
-        <DatePicker
-          className="day-nav-date"
-          value={date}
-          onChange={onDateChange}
-          aria-label="Seleccionar fecha del diario nutricional"
-          display={dayTitle}
-        />
-        <button
-          type="button"
-          className="day-nav-btn"
-          onClick={() => step(1)}
-          aria-label="Día siguiente"
-        >
-          <ChevronRight size={20} aria-hidden />
-        </button>
-      </header>
+      <DayNav date={date} onDateChange={onDateChange} />
       {macros?.coachName && (
         <p className="day-totals-coach">
           Pautado por {macros.coachName} · Día de{' '}
@@ -119,7 +134,7 @@ export default function MacroSummaryHeader({
           <span>{kcalTarget > 0 ? ` / ${formatNumber(kcalTarget)} kcal` : ' kcal'}</span>
         </p>
         {kcalTarget > 0 && (
-          <span className="day-totals-pct tabular-nums">{Math.round(pct(kcal, kcalTarget))}%</span>
+          <span className="day-totals-pct tabular-nums">{Math.round(pct(kcal, kcalTarget))} %</span>
         )}
       </div>
       {kcalTarget > 0 && (
@@ -172,7 +187,7 @@ export default function MacroSummaryHeader({
               <li key={m.key} data-tone={m.tone}>
                 {m.label}{' '}
                 <strong className="tabular-nums">
-                  {Math.round((fromMacros[i] / macroKcal) * 100)}%
+                  {Math.round((fromMacros[i] / macroKcal) * 100)} %
                 </strong>
               </li>
             ))}

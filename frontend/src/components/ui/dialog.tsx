@@ -1,3 +1,4 @@
+import { BackCloses } from '@/hooks/use-back-closes';
 import * as React from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
@@ -65,6 +66,7 @@ const DialogContent = React.forwardRef<
         {...props}
         {...focus}
       >
+        <BackCloses />
         {children}
         <DialogPrimitive.Close className="close-btn absolute right-3 top-3">
           <X className="size-4" />
@@ -93,6 +95,7 @@ const DialogContentFullScreen = React.forwardRef<
         {...props}
         {...focus}
       >
+        <BackCloses />
         {children}
         <DialogPrimitive.Close
           className="absolute z-50 flex items-center justify-center rounded-full bg-black/70 text-[#fff] transition-colors hover:bg-black/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:ring-offset-2"
