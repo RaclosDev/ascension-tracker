@@ -140,6 +140,7 @@ export const ExerciseCard = React.memo(function ExerciseCard({
   const prescribed = useWorkoutStore((state) => !!state.active?.programDayId);
   const coachNotes = useWorkoutStore((state) => state.active?.coachExerciseNotes?.[row?.id ?? '']);
   const coachRest = useWorkoutStore((state) => state.active?.coachRest?.[row?.id ?? '']);
+  const editingPast = useWorkoutStore((s) => Boolean(s.active?.editingId));
   const coachProtocol = useWorkoutStore(
     (state) => state.active?.coachExerciseProtocols?.[row?.id ?? ''],
   );
@@ -245,43 +246,46 @@ export const ExerciseCard = React.memo(function ExerciseCard({
             <div className="exercise-card-meta">
               <span>{meta ? MUSCLE_LABEL[meta.muscle] : ''}</span>
               <span className="exercise-card-meta-dot">•</span>
-              <div
-                className="exercise-card-rest-pill"
-                onClick={(e) => e.stopPropagation()}
-                title="Tiempo de descanso"
-              >
-                <Timer size={12} className="exercise-card-rest-icon" />
-                <Select
-                  value={coachRest ?? restTimers[row.exerciseId] ?? restPreset}
-                  onChange={(e) => {
-                    const val = Number(e.target.value);
-                    setExerciseRestTimer(row.exerciseId, val);
-                    setExerciseRestTimerPref(row.exerciseId, val);
-                  }}
-                  className="exercise-card-rest-select"
-                  aria-label="Tiempo de descanso para este ejercicio"
+              {/* A finished workout being corrected has nothing left to rest. */}
+              {!editingPast && (
+                <div
+                  className="exercise-card-rest-pill"
+                  onClick={(e) => e.stopPropagation()}
+                  title="Tiempo de descanso"
                 >
-                  {[
-                    ...new Set([
-                      30,
-                      60,
-                      90,
-                      120,
-                      150,
-                      180,
-                      240,
-                      300,
-                      ...(coachRest ? [coachRest] : []),
-                    ]),
-                  ]
-                    .sort((a, b) => a - b)
-                    .map((s) => (
-                      <option key={s} value={s}>
-                        {formatRestFriendly(s)}
-                      </option>
-                    ))}
-                </Select>
-              </div>
+                  <Timer size={12} className="exercise-card-rest-icon" />
+                  <Select
+                    value={coachRest ?? restTimers[row.exerciseId] ?? restPreset}
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      setExerciseRestTimer(row.exerciseId, val);
+                      setExerciseRestTimerPref(row.exerciseId, val);
+                    }}
+                    className="exercise-card-rest-select"
+                    aria-label="Tiempo de descanso para este ejercicio"
+                  >
+                    {[
+                      ...new Set([
+                        30,
+                        60,
+                        90,
+                        120,
+                        150,
+                        180,
+                        240,
+                        300,
+                        ...(coachRest ? [coachRest] : []),
+                      ]),
+                    ]
+                      .sort((a, b) => a - b)
+                      .map((s) => (
+                        <option key={s} value={s}>
+                          {formatRestFriendly(s)}
+                        </option>
+                      ))}
+                  </Select>
+                </div>
+              )}
               {hasVariant && (
                 <button
                   type="button"
@@ -429,7 +433,11 @@ export const ExerciseCard = React.memo(function ExerciseCard({
           {(coachProtocol || coachNotes) && (
             <div className="workout-coach-plan">
               {coachProtocol && (
-                <strong>{varies ? setCount(row, plannedSets) : coachProtocol}</strong>
+                <strong>
+                  {varies
+                    ? setCount(row, plannedSets)
+                    : coachProtocol?.replace(/ (?=kg\)|%)/g, '\u00a0')}
+                </strong>
               )}
               {coachNotes && <p>{coachNotes}</p>}
             </div>

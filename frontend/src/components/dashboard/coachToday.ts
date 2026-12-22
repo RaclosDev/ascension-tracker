@@ -4,15 +4,30 @@ import { personName, useMyCoaches, type MyCoach } from '../../lib/coach/api';
 import { isDueInWeek } from '../../lib/coach/coachSchedule';
 import { toPrescribedDay, useTodayPlans } from '../../lib/coach/today';
 import { useWorkoutStore } from '../../lib/workout/store';
+import { useWorkoutHistory } from '../../lib/workout/api';
+import type { CompletedWorkout } from '../../lib/workout/types';
+import { getLocalDateString } from '../../utils/dateHelper';
 import { isReplyRead, useMyCheckin } from '../../lib/coach/checkins';
 
-/** El entreno de hoy y lo que hace su botón de Inicio: seguirlo, verlo, empezarlo o elegir uno. */
+/**
+ * El entreno de hoy y lo que hace su botón de Inicio: seguirlo, verlo, empezarlo o elegir uno. Con uno
+ * en marcha manda ese; sin sesión pautada, el que ya se haya hecho hoy.
+ */
 export function useWorkoutToday() {
   const { data: plans } = useTodayPlans();
-  const live = useWorkoutStore((s) => !!s.active);
+  const active = useWorkoutStore((s) => s.active);
+  const today = useLocalToday();
   const plan = plans?.find((p) => p.phase === 'ACTIVE' && p.day);
   const day = plan?.day ?? null;
-  const doneId = plan?.completedWorkoutId ?? null;
+  const history = useWorkoutHistory();
+  const free = day
+    ? undefined
+    : (history.data?.pages[0]?.content as CompletedWorkout[] | undefined)?.find(
+        (w) => getLocalDateString(new Date(w.startedAt)) === today,
+      );
+  const doneId = plan?.completedWorkoutId ?? free?.id ?? null;
+  const live = !!active;
+  const shown = active ?? day ?? free;
   const go = () => {
     const store = useWorkoutStore.getState();
     if (store.active) store.setTab('train');
@@ -26,7 +41,15 @@ export function useWorkoutToday() {
     }
   };
   const action = live ? 'Reanudar' : doneId ? 'Ver entreno' : day ? 'Empezar' : 'Entrenar';
-  return { plan, day, done: !!doneId, live, action, go };
+  return {
+    plan,
+    name: shown ? shown.name || 'Entrenamiento' : null,
+    exerciseIds: shown?.exercises.map((e) => e.exerciseId) ?? [],
+    done: !!doneId && !live,
+    live,
+    action,
+    go,
+  };
 }
 
 /** Los pasos de hoy y el objetivo que ha puesto un entrenador; null si nadie los pide. */
@@ -54,7 +77,7 @@ export function useCoachNotice(link: MyCoach): CoachNotice | null {
   if (!data.current && !isDueInWeek(data.followup, data.weekStart)) return null;
   if (!data.current)
     return {
-      title: 'Seguimiento semanal pendiente',
+      title: 'Seguimiento pendiente',
       detail: `Para ${coach}`,
       to,
       action: 'Rellenar',

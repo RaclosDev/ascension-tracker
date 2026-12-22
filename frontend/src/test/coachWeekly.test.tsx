@@ -144,7 +144,7 @@ describe('preparación semanal', () => {
     fireEvent.change(screen.getByLabelText('Notas privadas del entrenador'), {
       target: { value: 'Solo para mí' },
     });
-    fireEvent.change(screen.getByLabelText('Qué cambias esta semana y por qué (solo lo ves tú)'), {
+    fireEvent.change(screen.getByLabelText('Qué cambias y por qué · solo tú'), {
       target: { value: 'Reducir fatiga' },
     });
     await waitFor(() => expect(screen.getByText(/^Borrador$/)).toBeInTheDocument(), {

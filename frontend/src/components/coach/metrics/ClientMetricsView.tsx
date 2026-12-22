@@ -232,7 +232,12 @@ function WeightCard({ link, href }: { link: CoachClient; href: string }) {
     [entries.data],
   );
   const progress = Math.max(0, Math.min(100, d?.progress ?? 0));
-  const remaining = d?.remaining ?? null;
+  const figure = d ? (d.currentWeeklyAverage ?? d.currentWeight) : null;
+  // What is left is told from the figure on screen, not from the last weigh-in behind it.
+  const remaining =
+    d?.remaining == null
+      ? null
+      : d.remaining + (figure != null && d.currentWeight != null ? figure - d.currentWeight : 0);
   // The backend sends a written-out date, or "--" when there is no pace to project from.
   const eta = d?.estimatedDate && /\d/.test(d.estimatedDate) ? d.estimatedDate : null;
   const shown = useMemo(() => {
@@ -254,7 +259,7 @@ function WeightCard({ link, href }: { link: CoachClient; href: string }) {
           <div className="metrics-weight-facts">
             <div>
               <p className="metrics-figure">
-                <strong>{formatBodyAverage(d.currentWeeklyAverage ?? d.currentWeight)}</strong> kg
+                <strong>{formatBodyAverage(figure ?? d.currentWeight)}</strong> kg
               </p>
               <p className="metrics-caption">
                 Media semanal

@@ -113,6 +113,9 @@ export function WorkoutCelebrationModal({
 
   const totalVolumeKg = sessionVolume(exercises);
   const totalCompletedSets = completedSets(exercises);
+  const totalReps = exercises
+    .flatMap((exercise) => exercise.sets)
+    .reduce((sum, set) => sum + (set.completed ? Number(set.reps) || 0 : 0), 0);
   // One per exercise, as in the history: three sets at a new weight are one record.
   const totalPrsCount = completedExercisesList.filter((ex) => ex.hasPr).length;
 
@@ -207,8 +210,9 @@ export function WorkoutCelebrationModal({
 
               <dl className="finish-stats" data-pr={totalPrsCount > 0 || undefined}>
                 <div>
-                  <dd>{formatAmount(Math.round(totalVolumeKg))}</dd>
-                  <dt>kg</dt>
+                  {/* Bodyweight only: the repetitions are the work done, not «0 kg». */}
+                  <dd>{formatAmount(totalVolumeKg > 0 ? Math.round(totalVolumeKg) : totalReps)}</dd>
+                  <dt>{totalVolumeKg > 0 ? 'kg' : 'reps'}</dt>
                 </div>
                 <div>
                   <dd>{totalCompletedSets}</dd>

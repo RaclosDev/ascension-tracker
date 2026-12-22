@@ -1,4 +1,3 @@
-import { programTitle } from '@/lib/coach/programTitle';
 import { Link } from 'react-router-dom';
 import { useMemo, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
@@ -10,6 +9,7 @@ import { useClientCheckins, SCORE_LABELS, SCORE_KEYS } from '@/lib/coach/checkin
 import { useExerciseCatalog, getExerciseMap } from '@/lib/workout/exercises';
 import { overlapsWeek } from '@/lib/coach/weeks';
 import type { ProgramAssignment } from '@/lib/coach/coachPrograms';
+import { useSessionNames } from '@/lib/coach/sessions';
 import { DayFacts } from './calendar/DayFacts';
 import { dayNotes, longDate, weekRange } from './calendar/AthleteCalendar';
 import { WeekStrip } from './calendar/WeekStrip';
@@ -18,23 +18,23 @@ import '../../styles/coach-calendar.css';
 import { who } from '@/lib/coach/who';
 
 /** What a day of a reviewed week says in the column: what was planned and whether it was trained. */
-const reviewed = (day: CalendarDay, planned: boolean) => {
+const reviewed = (day: CalendarDay, session: string | null, planned: boolean) => {
   const done = day.workouts.length > 0;
   const noted = day.checkin ? 'seguimiento' : dayNotes(day) ? 'con notas' : '';
-  const state = done ? 'Registrado' : day.session && day.past ? 'Sin registrar' : '';
+  const state = done ? 'Registrado' : session != null && day.past ? 'Sin registrar' : '';
   return {
     title:
       day.workouts.length > 1
         ? `${day.workouts.length} entrenos`
-        : day.session
-          ? day.session.name || 'Sesión'
+        : session != null
+          ? session || 'Sesión'
           : done
             ? day.workouts[0].name || 'Entreno'
             : planned
               ? 'Descanso'
               : '—',
     detail: [state, noted].filter(Boolean).join(' · ') || undefined,
-    muted: !day.session && !done,
+    muted: session == null && !done,
   };
 };
 
@@ -65,7 +65,14 @@ export function WeekReview({
   const visible = current.length ? current : relevant;
   const checkin = checkins.data?.find((c) => c.weekStart === week);
   // The day belongs to the week it was picked in: moving to another week opens that week whole.
-  const planned = calendar.days.some((d) => d.session);
+  // The strip and the list below read the same plans: what the athlete had, not what was edited later.
+  const names = useSessionNames(
+    linkId,
+    relevant.map((a) => a.id),
+  );
+  const sessionOf = (d: CalendarDay) =>
+    names ? (names.get(d.date) ?? null) : (d.session?.name ?? null);
+  const planned = calendar.days.some((d) => sessionOf(d) != null);
   const free = calendar.days.flatMap((d) => d.workouts.map((workout) => ({ day: d, workout })));
   const day = picked?.week === week ? calendar.days[picked.day - 1] : null;
   return (
@@ -75,7 +82,7 @@ export function WeekReview({
         selected={day?.dayIndex ?? null}
         onSelect={(dayIndex) => setPicked({ week, day: dayIndex })}
         whole={{ label: 'Semana completa', onSelect: () => setPicked(null) }}
-        fact={(d) => reviewed(d, planned)}
+        fact={(d) => reviewed(d, sessionOf(d), planned)}
       />
       <div className="cal-panel">
         <div className="card week-panel">
@@ -90,8 +97,10 @@ export function WeekReview({
                 <h3 className="week-review-label">Pautado y registrado</h3>
                 {/* The day's session may belong to a block that ended later in the week (republished
                     midweek): every block of the week is asked, and the one that had it answers. */}
-                {!day.session && <p className="week-panel-hint">Sin sesión pautada este día.</p>}
-                {day.session &&
+                {sessionOf(day) == null && (
+                  <p className="week-panel-hint">Sin sesión pautada este día.</p>
+                )}
+                {sessionOf(day) != null &&
                   relevant.map((a) => (
                     <ProgramSessions
                       key={a.id}
@@ -150,7 +159,6 @@ export function WeekReview({
                       assignmentId={a.id}
                       weekStart={week}
                       exerciseName={exerciseName}
-                      title={programTitle(a.programName)}
                       quiet
                     />
                   ))}

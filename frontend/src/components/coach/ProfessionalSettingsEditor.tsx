@@ -31,7 +31,7 @@ export function ProfessionalSettingsEditor({ section }: { section: ProfessionalS
   const settings = useProfessionalSettings();
   return (
     <section data-tour="professional-settings" className="card">
-      <h2 className="mb-3">{TITLES[section]}</h2>
+      <h2 className="mb-4">{TITLES[section]}</h2>
       {settings.isPending ? (
         <p role="status" className="state-loading">
           Cargando ajustes profesionales…

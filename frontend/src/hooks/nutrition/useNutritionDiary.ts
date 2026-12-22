@@ -209,7 +209,7 @@ export function useNutritionDiary() {
 
       if (logsToCopy.length === 0) {
         toast.dismiss(loadingToast);
-        toast.error('No hay alimentos en esta comida ayer');
+        toast('Ayer no anotaste nada en esta comida');
         return;
       }
 

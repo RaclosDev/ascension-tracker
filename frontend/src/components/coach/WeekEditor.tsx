@@ -347,9 +347,26 @@ export function WeekEditor({
     isSavedWeek(priorPlan.data) && priorPlan.data.content.program.days.length
       ? priorPlan.data
       : null;
-  const priorIsDraft = !!priorDraft && priorDraft.version !== priorDraft.publishedVersion;
-  const priorWeek: Program | null =
-    priorDraft?.content.program ?? (lastWeek?.days.length ? lastWeek : null);
+  const previousLoading = sources.length > 0 && !previous.data && previous.isFetching;
+  const priorIsDraft =
+    !!priorDraft &&
+    priorDraft.version !== priorDraft.publishedVersion &&
+    saved.weekStart > weekDate();
+  // Days already gone read as the athlete had them, whatever was edited afterwards.
+  const priorWeek = useMemo<Program | null>(() => {
+    if (!priorDraft) return lastWeek?.days.length ? lastWeek : null;
+    if (!lastWeek?.days.length) return priorDraft.content.program;
+    const today = format(new Date(), 'yyyy-MM-dd');
+    const gone = (day: ProgramDay) =>
+      format(addDays(parseISO(priorDraft.weekStart), day.dayIndex - 1), 'yyyy-MM-dd') < today;
+    return {
+      ...priorDraft.content.program,
+      days: [
+        ...lastWeek.days.filter(gone),
+        ...priorDraft.content.program.days.filter((day) => !gone(day)),
+      ].sort((a, b) => a.dayIndex - b.dayIndex),
+    };
+  }, [priorDraft, lastWeek]);
   const priorLabel = formatCoachDate(shiftWeek(saved.weekStart, -1));
   // Already the week before lightened: the button would change nothing.
   const deloaded = useMemo(
@@ -679,7 +696,7 @@ export function WeekEditor({
             />
           </label>
           <label className="flex flex-col gap-1 min-w-0">
-            Qué cambias esta semana y por qué (solo lo ves tú)
+            Qué cambias y por qué · solo tú
             <textarea
               className="form-input min-h-11"
               maxLength={2000}
@@ -698,32 +715,9 @@ export function WeekEditor({
               value={value.content.privateNotes}
               onChange={(e) => edit({ ...value.content, privateNotes: e.target.value })}
             />
-            <p className="text-sm">
-              Solo tú puedes ver estas notas. No forman parte de la pauta del {who.one}.
-            </p>
           </details>
         </div>
         <BulkPrescription program={program} onChange={editProgram} />
-        {program.days.length > 0 && (
-          <button
-            type="button"
-            className="btn btn-secondary week-reset"
-            disabled={locked}
-            onClick={async () => {
-              if (
-                await confirmAction({
-                  title: 'Empezar de cero',
-                  description: `Se quitarán los días del borrador. Los registros del ${who.one} se conservan.`,
-                  confirmLabel: 'Vaciar días',
-                  destructive: true,
-                })
-              )
-                editProgram({ ...program, days: [] });
-            }}
-          >
-            Empezar de cero
-          </button>
-        )}
       </div>
     </fieldset>
   );
@@ -733,7 +727,7 @@ export function WeekEditor({
       className="btn btn-secondary"
       disabled={locked}
       data-tour="student-preview"
-      data-short={preview ? 'Editor' : 'Vista'}
+      data-short="Vista"
       aria-pressed={preview}
       title={preview ? 'Volver al editor' : `Vista del ${who.one}`}
       onClick={() => setPreview(!preview)}
@@ -761,9 +755,9 @@ export function WeekEditor({
             <button
               type="button"
               data-tour="copy-week"
-              disabled={locked || (!priorDraft && (!previous.data || previous.isFetching))}
+              disabled={locked || previousLoading || (!priorDraft && !previous.data)}
               title={
-                !locked && !priorDraft && !previous.data && !previous.isFetching
+                !locked && !priorDraft && !previous.data && !previousLoading
                   ? 'No hay una semana anterior de la que partir'
                   : undefined
               }
@@ -866,6 +860,25 @@ export function WeekEditor({
             >
               Copiar como texto
             </button>
+            {program.days.length > 0 && (
+              <button
+                type="button"
+                disabled={locked}
+                onClick={async () => {
+                  if (
+                    await confirmAction({
+                      title: 'Empezar de cero',
+                      description: `Se quitarán los días del borrador. Los registros del ${who.one} se conservan.`,
+                      confirmLabel: 'Vaciar días',
+                      destructive: true,
+                    })
+                  )
+                    editProgram({ ...program, days: [] });
+                }}
+              >
+                Empezar de cero
+              </button>
+            )}
           </div>
         </details>
         {previewButton}
@@ -875,7 +888,7 @@ export function WeekEditor({
             type="button"
             className="btn btn-secondary"
             title={focused ? 'Ver el mes' : 'Volver a la semana'}
-            data-short={focused ? 'Mes' : 'Semana'}
+            data-short="Mes"
             aria-pressed={!focused && !preview}
             disabled={preview}
             onClick={() => {
@@ -1021,6 +1034,8 @@ export function WeekEditor({
                 const problems = publishProblems(program);
                 if (problems.length) {
                   setError(problems[0]);
+                  const empty = program.days.find((d) => !d.exercises.length);
+                  if (empty) openDay(empty.dayIndex);
                   return;
                 }
                 const sessions = program.days.length;
@@ -1066,7 +1081,11 @@ export function WeekEditor({
         {panelTabs}
         <div className="week-icons">{tools}</div>
       </header>
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p role="alert" className="week-alert">
+          {error}
+        </p>
+      )}
       {saved.linkedFrom ? (
         <p className="week-linked">
           {draft.dirty

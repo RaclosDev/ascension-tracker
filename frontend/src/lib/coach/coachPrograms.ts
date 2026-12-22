@@ -209,7 +209,9 @@ export function publishProblems(program: Program): string[] {
     problems.push('Añade al menos una sesión antes de marcarlo como listo.');
   for (const day of program.days) {
     if (!day.exercises.length)
-      problems.push(`Semana ${day.week}, ${day.name}: añade ejercicios o elimina el día vacío.`);
+      problems.push(
+        `${program.weeks > 1 ? `Semana ${day.week}, ` : ''}${WEEKDAY_LABELS[day.dayIndex - 1]}: la sesión está vacía. Añade ejercicios o quítala.`,
+      );
   }
   return problems;
 }

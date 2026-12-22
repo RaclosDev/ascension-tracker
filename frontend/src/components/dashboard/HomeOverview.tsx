@@ -184,16 +184,12 @@ function GoalRule(p: HomeOverviewProps) {
 }
 
 function useToday(showNutrition: boolean) {
-  const { plan, day, done, action, go } = useWorkoutToday();
+  const { plan, name, done, action, go } = useWorkoutToday();
   const date = useLocalToday();
   const { data: food } = useQuery({ ...todayNutritionQuery(date), enabled: showNutrition });
   const workout = {
-    title: done ? 'Hecho' : (day?.name ?? 'Libre'),
-    detail: done
-      ? (day?.name ?? '')
-      : plan
-        ? programTitle(plan.programName)
-        : 'Sin sesión programada',
+    title: done ? 'Hecho' : (name ?? 'Libre'),
+    detail: done ? (name ?? '') : plan ? programTitle(plan.programName) : 'Sin sesión programada',
     action,
     go,
   };

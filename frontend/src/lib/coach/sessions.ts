@@ -1,4 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  queryOptions,
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import api from '../../api/client';
 import type { ProgramExercise } from './coachPrograms';
 import type { ProgramOrigin } from '../workout/types';
@@ -48,8 +54,8 @@ const clientPath = (linkId: string) => `/coach/clients/${encodeURIComponent(link
 const sessionsKey = (linkId: string, assignmentId: string) =>
   ['coach', 'clients', linkId, 'programs', assignmentId, 'sessions'] as const;
 
-export const useProgramSessions = (linkId: string, assignmentId: string) =>
-  useQuery({
+const programSessionsQuery = (linkId: string, assignmentId: string) =>
+  queryOptions({
     queryKey: sessionsKey(linkId, assignmentId),
     queryFn: async () =>
       (
@@ -58,6 +64,21 @@ export const useProgramSessions = (linkId: string, assignmentId: string) =>
         )
       ).data,
   });
+
+export const useProgramSessions = (linkId: string, assignmentId: string) =>
+  useQuery(programSessionsQuery(linkId, assignmentId));
+
+/** The names of what several plans prescribed, by date; undefined until every plan has answered. */
+export function useSessionNames(linkId: string, assignmentIds: string[]) {
+  return useQueries({
+    queries: assignmentIds.map((id) => programSessionsQuery(linkId, id)),
+    combine: namesByDate,
+  });
+}
+const namesByDate = (answers: { data?: ProgramSession[] }[]) =>
+  answers.length && answers.every((answer) => answer.data)
+    ? new Map(answers.flatMap((answer) => answer.data!).map((s) => [s.date, s.name]))
+    : undefined;
 
 /** Saves (text) or removes (null) the coach's comment on a workout. */
 export function useSaveComment(linkId: string, assignmentId: string) {

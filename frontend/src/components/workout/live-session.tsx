@@ -179,6 +179,7 @@ export function LiveSession() {
             />
           ) : (
             <h2
+              className="live-title"
               onClick={() => {
                 setTitleInput(workoutName);
                 setIsEditingTitle(true);

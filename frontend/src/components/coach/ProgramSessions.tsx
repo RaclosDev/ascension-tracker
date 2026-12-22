@@ -1,6 +1,7 @@
 import { startOfWeek, format, parseISO, addDays } from 'date-fns';
 import { PlannedExercises, WorkoutReview } from './WorkoutReview';
 import { useState } from 'react';
+import { longDate } from './calendar/AthleteCalendar';
 import toast from 'react-hot-toast';
 import { apiErrorMessage, formatCoachDate, useClientData } from '@/lib/coach/api';
 import { WEEKDAY_LABELS } from '@/lib/coach/weekdays';
@@ -33,7 +34,6 @@ export function ProgramSessions({
   weekStart,
   date,
   quiet = false,
-  title,
 }: {
   linkId: string;
   assignmentId: string;
@@ -43,8 +43,6 @@ export function ProgramSessions({
   date?: string;
   /** Say nothing when this program has no session that day or week (another one may). */
   quiet?: boolean;
-  /** The program's name over its sessions, shown only when it has some to show. */
-  title?: string;
 }) {
   const sessions = useProgramSessions(linkId, assignmentId);
   const [openDay, setOpenDay] = useState<string | null>(null);
@@ -94,7 +92,6 @@ export function ProgramSessions({
 
   return (
     <div>
-      {title && <h4>{title}</h4>}
       {!weekStart && (
         <button
           type="button"
@@ -125,8 +122,9 @@ export function ProgramSessions({
                 <span className="min-w-0">
                   <span className="block font-semibold text-white truncate">{session.name}</span>
                   <span className="block text-xs" style={{ color: 'var(--text-secondary)' }}>
-                    Semana {session.week} · {WEEKDAY_LABELS[session.dayIndex - 1]}{' '}
-                    {formatCoachDate(session.date)}
+                    {weekStart
+                      ? longDate(session.date)
+                      : `Semana ${session.week} · ${WEEKDAY_LABELS[session.dayIndex - 1]} ${formatCoachDate(session.date)}`}
                   </span>
                 </span>
                 <span

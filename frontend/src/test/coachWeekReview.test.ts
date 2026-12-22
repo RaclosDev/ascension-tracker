@@ -41,7 +41,7 @@ describe('Monday review texts', () => {
     expect(contactMessage('Ana', { reason: 'NOT_LOGGING', level: 'RED', value: 9 })).toContain(
       'llevas 9 días sin apuntar',
     );
-    expect(contactMessage('Ana', undefined)).toBe('Hola Ana, buena semana. ¡Sigue así!');
+    expect(contactMessage('Ana', undefined)).toBe('Hola Ana, buena semana la pasada. ¡Sigue así!');
   });
 
   it('opens WhatsApp with the number, adding +34 to a bare Spanish one', () => {

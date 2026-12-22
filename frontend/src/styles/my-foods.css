@@ -10,8 +10,25 @@
   gap: 12px;
   margin-bottom: 20px;
 }
+.mf-search-row {
+  display: flex;
+  gap: 8px;
+}
+.mf-create-btn {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+.mf-create-btn svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
 .mf-search {
   position: relative;
+  flex: 1;
+  min-width: 0;
 }
 .mf-search .form-input {
   width: 100%;
@@ -80,10 +97,6 @@
 .mf-item-main:focus-visible,
 .mf-section-head button:focus-visible,
 .mf-create-option:focus-visible,
-.mf-fab:focus-visible {
-  outline: 2px solid var(--accent-primary);
-  outline-offset: 2px;
-}
 .mf-chip-count {
   font-size: var(--fs-micro);
   font-weight: 700;
@@ -402,26 +415,6 @@ button.mf-item-main {
 }
 
 /* ---------- Botón de crear y su hoja ---------- */
-.mf-fab {
-  position: fixed;
-  right: 20px;
-  bottom: calc(92px + env(safe-area-inset-bottom));
-  z-index: 50;
-  display: grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--accent-primary);
-  color: var(--accent-text);
-  box-shadow: var(--shadow-lg, 0 8px 24px rgb(0 0 0 / 0.25));
-  cursor: pointer;
-  transition: transform 0.15s ease;
-}
-.mf-fab:active {
-  transform: scale(0.95);
-}
 .mf-create {
   display: grid;
 }
@@ -525,10 +518,6 @@ button.mf-item-main {
   .mf-page {
     padding-bottom: 24px;
   }
-  .mf-fab {
-    right: 32px;
-    bottom: 32px;
-  }
   .mf-layout[data-filter='all'] {
     grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
   }
@@ -547,7 +536,7 @@ button.mf-item-main {
 @media (prefers-reduced-motion: reduce) {
   .mf-chip,
   .mf-chevron,
-  .mf-fab {
+  .mf-create-btn {
     transition: none;
   }
 }

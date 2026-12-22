@@ -124,6 +124,9 @@ public class ClientStatusService {
                              AND (pa.effective_until IS NULL OR pa.effective_until > date_trunc('week', clock.today)::date + 7)
                              AND date_trunc('week', pa.start_date)::date + p.weeks * 7 > date_trunc('week', clock.today)::date + 7)
                            THEN 'SCHEDULED' ELSE 'MISSING' END AS next_week_status,
+                       cc.can_edit_training AND EXISTS (SELECT 1 FROM coach_week_plans wp WHERE wp.link_id = cc.id
+                           AND wp.week_start = date_trunc('week', clock.today)::date
+                           AND jsonb_array_length(wp.content::jsonb #> '{program,days}') > 0) AS repeatable_week,
                        cc.coaching_setup #>> '{services,nutrition}' = 'true' AND cc.can_edit_nutrition AND NOT EXISTS (
                            SELECT 1 FROM nutrition_plans np
                            WHERE np.coach_link_id = cc.id AND np.status = 'ACTIVE') AS needs_nutrition_plan
@@ -148,13 +151,13 @@ public class ClientStatusService {
                             rs.getBoolean("configured") && !followup.schedule().paused());
                     return new ClientStatus(evaluated.linkId(), evaluated.level(), evaluated.lastActivity(), evaluated.pendingReplies(),
                             evaluated.signals(), evaluated.weightChange(), date(rs.getDate("last_workout")),
-                            date(rs.getDate("last_checkin")), rs.getString("next_week_status"));
+                            date(rs.getDate("last_checkin")), rs.getString("next_week_status"), rs.getBoolean("repeatable_week"));
                 }, java.time.OffsetDateTime.ofInstant(now, java.time.ZoneOffset.UTC), coachId, linkId, linkId);
     }
 
     private static ClientStatus configuredStatus(ClientStatus status, boolean configured) {
         return configured ? status : new ClientStatus(status.linkId(), Level.GREEN, status.lastActivity(),
-                status.pendingReplies(), List.of(), status.weightChange(), status.lastWorkout(), status.lastCheckin(), status.nextWeekStatus());
+                status.pendingReplies(), List.of(), status.weightChange(), status.lastWorkout(), status.lastCheckin(), status.nextWeekStatus(), status.repeatableWeek());
     }
 
     static ClientStatus evaluate(Facts facts, LocalDate today) {
@@ -194,7 +197,7 @@ public class ClientStatusService {
 
         Level level = signals.stream().map(Signal::level).max(Comparator.naturalOrder()).orElse(Level.GREEN);
         return new ClientStatus(facts.linkId(), level, lastActivity, facts.pendingReplies(), signals,
-                weightChange(facts), facts.lastWorkout(), facts.lastCheckin(), null);
+                weightChange(facts), facts.lastWorkout(), facts.lastCheckin(), null, false);
     }
 
     /** Last week's average weight against the one three weeks before, rounded to 0.1 kg. */

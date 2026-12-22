@@ -75,6 +75,7 @@ public class CoachWeekReviewService {
                          boolean viewNutrition, boolean viewBody, Double weight, Double previousWeight,
                          int weightDays, Double goalWeight, Integer steps, int stepDays, Integer stepGoal,
                          int workouts, int foodDays, LocalDate lastActivity, String checkin, boolean checkinDue, int missedCheckins,
+                         LocalDate lastCheckinWeek,
                          String phone, Instant contactedAt) {
     }
 
@@ -175,7 +176,8 @@ public class CoachWeekReviewService {
                         rs.getObject("last_activity", LocalDate.class), rs.getString("checkin"),
                         rs.getBoolean("checkin_due"),
                         CoachScheduleService.missing(CoachScheduleService.read(rs, now),
-                                rs.getObject("last_checkin_week", LocalDate.class), now), rs.getString("contact_phone"), instant(rs.getTimestamp("contacted_at"))),
+                                rs.getObject("last_checkin_week", LocalDate.class), now),
+                        rs.getObject("last_checkin_week", LocalDate.class), rs.getString("contact_phone"), instant(rs.getTimestamp("contacted_at"))),
                 monday, lastDay, monday, monday, monday, lastDay, monday, lastDay, monday, lastDay,
                 monday, lastDay, monday, lastDay, monday, coachId);
     }
@@ -276,7 +278,9 @@ public class CoachWeekReviewService {
         String checkin = f.checkin();
         if (checkin == null && f.checkinDue() && !f.paused() && !starting && days == 7) {
             checkin = "MISSING";
-            signals.add(new Signal(Reason.CHECKIN_MISSING, Level.AMBER, latest ? Math.max(1, f.missedCheckins()) : 1));
+            // Another one sent since then settles it: there is nothing left to ask for.
+            boolean settled = latest && f.lastCheckinWeek() != null && f.lastCheckinWeek().isAfter(monday);
+            if (!settled) signals.add(new Signal(Reason.CHECKIN_MISSING, Level.AMBER, latest ? Math.max(1, f.missedCheckins()) : 1));
         }
 
         // Worst first; at the same level, someone who stopped logging comes before any figure.

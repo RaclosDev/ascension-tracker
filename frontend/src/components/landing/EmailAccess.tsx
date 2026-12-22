@@ -103,8 +103,12 @@ export default function EmailAccess({
             `${wrong} Para crear una cuenta nueva: ${apiErrorMessage(signUpCause, 'elige otra contraseña.')}`,
           );
         }
-        // Sign-up unavailable right now: what failed was the sign-in.
-        throw new AccessError(wrong);
+        // Sign-up unavailable right now, whoever asks: say it, or a new address would keep retrying.
+        throw new AccessError(
+          statusOf(signUpCause) === 503
+            ? `${wrong} Ahora mismo no se pueden crear cuentas nuevas.`
+            : wrong,
+        );
       }
       // The password is not needed any more, and there is no session yet: the email comes first.
       setPassword('');

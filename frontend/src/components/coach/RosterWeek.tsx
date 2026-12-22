@@ -1,6 +1,6 @@
 import { WeekNav } from './WeekNav';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import toast from 'react-hot-toast';
@@ -46,6 +46,7 @@ export function RosterWeek({
   href: (linkId: string) => string;
 }) {
   const [start, setStart] = useState<string | null>(null);
+  const navigate = useNavigate();
   const term = useClientTerm();
   const review = useWeekReview(start);
   const [writing, setWriting] = useState<{ row: ReviewRow; client: CoachClient } | null>(null);
@@ -96,7 +97,15 @@ export function RosterWeek({
               {rows.map((row) => {
                 const client = byId.get(row.linkId)!;
                 return (
-                  <tr key={row.linkId} data-level={row.level}>
+                  <tr
+                    key={row.linkId}
+                    data-level={row.level}
+                    // The whole row opens the athlete; its name stays the link for the keyboard.
+                    onClick={(e) => {
+                      if (!(e.target as HTMLElement).closest('a, button'))
+                        navigate(href(row.linkId));
+                    }}
+                  >
                     <td>
                       <div className="coach-client-identity">
                         <span

@@ -202,7 +202,7 @@ interface WorkoutState {
   addPendingExercise: (exercise: Exercise) => void;
   removePendingExercise: (id: string) => void;
   discardWorkout: () => void;
-  saveAsTemplate: () => Template | null;
+  saveAsTemplate: (name?: string) => Template | null;
 
   setHiddenEquipments: (equipments: string[]) => void;
   toggleHiddenEquipment: (equip: string) => void;
@@ -848,12 +848,12 @@ export const useWorkoutStore = create<WorkoutState>()(
         set({ active: null, restUntil: null, tab: active?.editingId ? 'history' : 'home' });
       },
 
-      saveAsTemplate: () => {
+      saveAsTemplate: (name) => {
         const active = get().active;
         if (!active || active.exercises.length === 0) return null;
         const tpl: Template = {
           id: uid(),
-          name: active.name.trim() || 'Plantilla',
+          name: name?.trim() || active.name.trim() || 'Plantilla',
           exercises: active.exercises.map((e) => ({
             exerciseId: e.exerciseId,
             variant: e.variant,

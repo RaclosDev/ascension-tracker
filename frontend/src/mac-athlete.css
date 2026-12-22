@@ -2682,3 +2682,79 @@ html[data-skin='mac'] [role='dialog'] > div > .card:is(.ex-best, .ex-best ~ .car
   color: var(--text-secondary);
   font-size: 13px;
 }
+
+/* ───────────── Tercer repaso del atleta ───────────── */
+html[data-skin='mac'] .finish input.finish-name {
+  font-family: var(--mac-figure);
+  font-weight: 400;
+  text-transform: uppercase !important;
+}
+html[data-skin='mac'] .main-content .live-title > span {
+  text-transform: uppercase !important;
+}
+html[data-skin='mac'] .today-tile-add {
+  margin-left: auto;
+  color: var(--text-primary);
+}
+html[data-skin='mac'] .legal h1 {
+  font-family: var(--mac-figure);
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1.15;
+  text-transform: uppercase;
+}
+html[data-skin='mac'] .checkin-page textarea.form-input,
+html[data-skin='mac'] .checkin-page textarea {
+  border: 1px solid var(--mac-field-edge);
+}
+@media (max-width: 1023px) {
+  html[data-skin='mac'] body .ui-select-item {
+    min-height: 44px;
+    font-size: 15px;
+  }
+  html[data-skin='mac'] .main-content .exercise-card-action-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  html[data-skin='mac'] .main-content .exercise-card-thumb {
+    width: 48px;
+    height: 48px;
+  }
+  /* The pill stays small; what answers to the finger is 44 px tall. */
+  html[data-skin='mac'] .main-content .exercise-card-rest-select {
+    position: relative;
+  }
+  html[data-skin='mac'] .main-content .exercise-card-rest-select::after {
+    position: absolute;
+    inset: -14px -10px -14px -28px;
+    content: '';
+  }
+  html[data-skin='mac']
+    body:not([data-workspace='coach'])
+    [role='alertdialog']
+    button:not(.icon-btn) {
+    border-radius: 12px;
+    font-weight: 600;
+  }
+}
+@media (max-width: 374px) {
+  html[data-skin='mac'] .food-search-tools button span {
+    font-size: 11px;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 480px) {
+  html[data-skin='mac'] .wk-session-map {
+    width: 80px;
+  }
+  html[data-skin='mac'] .wk-session-main {
+    padding-right: 8px;
+  }
+}
+html[data-skin='mac'] .legal p {
+  margin: 0 0 10px;
+}
+html[data-skin='mac'] .legal p.card {
+  margin-bottom: 24px;
+  padding: 14px 16px;
+}

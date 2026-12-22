@@ -151,13 +151,16 @@ export function PowerProgress({ linkId, profile }: { linkId: string; profile: Po
             ) : (
               <>
                 <dl className="pw-lift-stats">
-                  <div>
-                    <dt>Mejor single</dt>
-                    <dd>
-                      {p.single ? `${number(p.single.weight)} kg` : '—'}
-                      <small>{p.single ? date(p.single.date) : 'Sin series de 1 rep'}</small>
-                    </dd>
-                  </div>
+                  {/* The single the estimate comes from is already on the button above. */}
+                  {(!p.single || p.single.weight !== p.estimate?.kg) && (
+                    <div>
+                      <dt>Mejor single</dt>
+                      <dd>
+                        {p.single ? `${number(p.single.weight)} kg` : '—'}
+                        <small>{p.single ? date(p.single.date) : 'Sin series de 1 rep'}</small>
+                      </dd>
+                    </div>
+                  )}
                   <div>
                     <dt>Carga máxima</dt>
                     <dd>

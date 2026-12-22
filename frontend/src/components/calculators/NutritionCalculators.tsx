@@ -1,3 +1,4 @@
+import { formatNumber } from '../../utils/formatNumber';
 import { useEffect, useState } from 'react';
 import { DecimalTextInput } from '../ui/decimal-input';
 import { useQuery } from '@tanstack/react-query';
@@ -69,7 +70,7 @@ export default function NutritionCalculators() {
   });
   const bodyComp = bfPct && pWeight ? calcBodyComposition(pWeight, bfPct) : null;
 
-  const kcal = (n: number) => Math.round(n).toLocaleString('es-ES');
+  const kcal = (n: number) => formatNumber(Math.round(n));
   const one = (n: number) =>
     n.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 

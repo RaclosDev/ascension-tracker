@@ -1,5 +1,6 @@
 import { useLocation } from 'react-router-dom';
-import { ToastBar, Toaster, type ToastType } from 'react-hot-toast';
+import { useEffect } from 'react';
+import toast, { ToastBar, Toaster, useToasterStore, type ToastType } from 'react-hot-toast';
 import { CircleAlert, CircleCheck, Info, LoaderCircle, type LucideIcon } from 'lucide-react';
 import './app-toaster.css';
 
@@ -16,6 +17,17 @@ const ICONS: Record<ToastType, LucideIcon> = {
  * border and a soft shadow, and the icon in the colour of its type.
  */
 export default function AppToaster() {
+  // The same notice again replaces the one on screen instead of stacking under it.
+  const { toasts } = useToasterStore();
+  useEffect(() => {
+    const seen = new Set<string>();
+    for (const t of toasts) {
+      if (!t.visible || typeof t.message !== 'string') continue;
+      const key = `${t.type}:${t.message}`;
+      if (seen.has(key)) toast.dismiss(t.id);
+      seen.add(key);
+    }
+  }, [toasts]);
   // On the coach's desk the top holds the week bar and the save buttons: notices go to a free corner.
   const wide = !!window.matchMedia?.('(min-width: 1024px)').matches;
   const desk = useLocation().pathname.startsWith('/entrenador') && wide;

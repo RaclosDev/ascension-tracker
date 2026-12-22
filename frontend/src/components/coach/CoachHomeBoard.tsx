@@ -77,7 +77,10 @@ export function CoachHomeBoard({ rows }: { rows: CoachRow[] }) {
                   <span className="coach-home-actions">
                     <RepeatWeeks
                       people={weeks
-                        .filter((row) => row.status?.nextWeekStatus === 'MISSING')
+                        .filter(
+                          (row) =>
+                            row.status?.nextWeekStatus === 'MISSING' && row.status.repeatableWeek,
+                        )
                         .map((row) => ({ id: row.link.linkId, name: personName(row.link.client) }))}
                       week={deadline.weekStart}
                     />
@@ -164,24 +167,27 @@ export function CoachHomeBoard({ rows }: { rows: CoachRow[] }) {
           ].slice(0, SHOWN)}
         </Column>
       </div>
-      {setup.length > 0 && (
-        <section className="coach-home-setup" aria-label="Por configurar">
-          <h2>Por configurar</h2>
-          <ul>
-            {setup.map(({ link, task }) => (
-              <li key={`${link.linkId}:${task.id}`}>
-                <Link to={clientHref(link.linkId, task.section)}>
-                  <ClientAvatar client={link.client} />
-                  <strong>{personName(link.client)}</strong>
-                  <span>{task.title}</span>
-                  <ArrowRight size={15} aria-hidden />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      <KeyLifts rows={rows} />
+      {/* What needs no answer today, side by side: the whole panel fits on one screen. */}
+      <div className="coach-home-rest">
+        {setup.length > 0 && (
+          <section className="coach-home-setup" aria-label="Por configurar">
+            <h2>Por configurar</h2>
+            <ul>
+              {setup.map(({ link, task }) => (
+                <li key={`${link.linkId}:${task.id}`}>
+                  <Link to={clientHref(link.linkId, task.section)}>
+                    <ClientAvatar client={link.client} />
+                    <strong>{personName(link.client)}</strong>
+                    <span>{task.title}</span>
+                    <ArrowRight size={15} aria-hidden />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        <KeyLifts rows={rows} />
+      </div>
     </>
   );
 }
@@ -372,7 +378,7 @@ function RepeatWeeks({ people, week }: { people: { id: string; name: string }[];
     if (
       !(await confirmAction({
         title: 'Repetir la semana',
-        description: `${links.length === 1 ? `1 ${who.one} no tiene` : `${links.length} ${who.many} no tienen`} nada preparado para la semana que viene: ${people.map((person) => person.name).join(', ')}. Se les copia esta semana tal cual y se publica. Los borradores no se tocan.`,
+        description: `${links.length === 1 ? `1 ${who.one} no tiene` : `${links.length} ${who.many} no tienen`} preparada la semana que viene: ${people.map((person) => person.name).join(', ')}. Se les copia esta semana tal cual y se publica. Los borradores no se tocan.`,
         confirmLabel: 'Repetir y publicar',
       }))
     )
@@ -396,7 +402,7 @@ function RepeatWeeks({ people, week }: { people: { id: string; name: string }[];
   };
   return (
     <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={run}>
-      {busy ? 'Publicando…' : `Repetir esta semana a ${links.length}`}
+      {busy ? 'Publicando…' : `Repetir semana a ${links.length}`}
     </button>
   );
 }

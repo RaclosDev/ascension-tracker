@@ -1961,3 +1961,11 @@ html[data-mode='dark'] .portada {
     transition: none;
   }
 }
+
+/* En el móvil el texto ocupa todo el ancho: el velo cubre también las viñetas de debajo. */
+@media (max-width: 767px) {
+  .p-hero::before {
+    inset: -8px -40px -56px;
+    border-radius: 80px;
+  }
+}

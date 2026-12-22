@@ -14,6 +14,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { WorkoutCelebrationModal } from '@/components/workout/WorkoutCelebrationModal';
 import { IncompleteSetsDialog } from './IncompleteSetsDialog';
 import type { ActiveWorkout } from '@/lib/workout/types';
@@ -53,6 +54,8 @@ export function FooterActions() {
   // A second tap can land before the button is painted as disabled.
   const savingTemplate = useRef(false);
 
+  /** The name being given to the template; null while nobody is saving one. */
+  const [templateName, setTemplateName] = useState<string | null>(null);
   const [finishOpen, setFinishOpen] = useState(false);
   const [finishingWorkout, setFinishingWorkout] = useState<ActiveWorkout | null>(null);
   const [pendingSave, setPendingSave] = useState<(() => void) | null>(null);
@@ -105,10 +108,11 @@ export function FooterActions() {
     />
   );
 
-  function doSaveTemplate() {
+  function doSaveTemplate(name: string) {
     haptics.light();
     if (savingTemplate.current) return;
-    const tpl = saveAsTemplate();
+    const tpl = saveAsTemplate(name);
+    setTemplateName(null);
     if (!tpl) return;
     savingTemplate.current = true;
     saveTemplateMutation.mutate(tpl, {
@@ -273,12 +277,47 @@ export function FooterActions() {
           )}
           <button
             className="workout-secondary-btn btn-press"
-            onClick={doSaveTemplate}
+            onClick={() => setTemplateName(activeWorkout?.name ?? '')}
             disabled={saveTemplateMutation.isPending}
           >
             <Bookmark size={16} />
             Guardar como plantilla
           </button>
+          <Dialog
+            open={templateName !== null}
+            onOpenChange={(open) => {
+              if (!open) setTemplateName(null);
+            }}
+          >
+            <DialogContent aria-describedby={undefined}>
+              <DialogHeader>
+                <DialogTitle>Guardar como plantilla</DialogTitle>
+              </DialogHeader>
+              <form
+                className="grid gap-4"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  doSaveTemplate(templateName ?? '');
+                }}
+              >
+                <input
+                  className="form-input min-h-11"
+                  aria-label="Nombre de la plantilla"
+                  placeholder="Nombre"
+                  maxLength={120}
+                  value={templateName ?? ''}
+                  onChange={(e) => setTemplateName(e.target.value)}
+                />
+                <button
+                  type="submit"
+                  className="btn btn-primary min-h-11"
+                  disabled={!templateName?.trim()}
+                >
+                  Guardar
+                </button>
+              </form>
+            </DialogContent>
+          </Dialog>
         </>
       )}
       <button

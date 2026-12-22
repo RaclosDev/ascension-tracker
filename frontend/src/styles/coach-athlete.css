@@ -2441,7 +2441,8 @@
 .set-problem {
   margin: 0;
   font-size: var(--fs-meta);
-  color: #f0a48f;
+  font-weight: 600;
+  color: var(--mac-red, #b42318);
 }
 .set-options-hint {
   grid-column: 1 / -1;
@@ -5609,4 +5610,27 @@
     line-height: 1.1;
     white-space: nowrap;
   }
+}
+
+.plan-edit-match {
+  margin-left: 8px;
+  color: var(--accent-primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.plan-edit-match:hover {
+  text-decoration: underline;
+}
+.roster-review-table tbody tr {
+  cursor: pointer;
+}
+@media (min-width: 1024px) {
+  .athlete-main .tr-stats-maps [class*='max-w-[76px]'] {
+    max-width: 130px;
+  }
+}
+
+.coach-workout-review-stats dd small {
+  display: none;
 }

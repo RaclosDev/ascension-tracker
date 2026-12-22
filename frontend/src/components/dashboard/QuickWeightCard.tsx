@@ -33,16 +33,17 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
   const undoToastIdRef = useRef<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Seed the field once, when the first weight arrives. Afterwards an empty field is the user
-  // clearing it to type a new value, and must stay empty.
+  // Seed the field once, with today's weight. The last one is only a hint: one tap must not save an
+  // old weight as today's. Afterwards an empty field is the user clearing it, and must stay empty.
   const seeded = useRef(false);
   useEffect(() => {
     if (seeded.current) return;
-    const initial = todayWeight ?? recentWeight;
-    if (initial === undefined) return;
+    if (todayWeight === undefined) return;
     seeded.current = true;
-    setQuickWeight((current) => (current === '' ? initial.toString().replace('.', ',') : current));
-  }, [todayWeight, recentWeight]);
+    setQuickWeight((current) =>
+      current === '' ? todayWeight.toString().replace('.', ',') : current,
+    );
+  }, [todayWeight]);
 
   // También el calendario de peso y Seguimiento (`trackingWeeks`), que antes se quedaban 5 min atrás.
   const invalidateQueries = useCallback(() => {
@@ -141,14 +142,10 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
           ? TrendingUp
           : Minus;
 
+  // Colour only for good news; the wrong way reads as the figure it is, the same as in Seguimiento.
   const towardGoal =
     deltaVsYesterday !== null && (gaining ? deltaVsYesterday > 0 : deltaVsYesterday < 0);
-  const deltaColor =
-    deltaVsYesterday === null || deltaVsYesterday === 0
-      ? 'var(--text-secondary)'
-      : towardGoal
-        ? 'var(--color-success, #34d399)'
-        : 'var(--color-fat-strong, #f87171)';
+  const deltaColor = towardGoal ? 'var(--color-success, #34d399)' : 'var(--text-secondary)';
 
   const parsedCurrent = parseSafeWeight(quickWeight);
   const isDirty =
@@ -202,9 +199,7 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
               value={quickWeight}
               onChange={(e) => setQuickWeight(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && saveWeight()}
-              placeholder={
-                hasTodayWeight && todayWeight ? todayWeight.toFixed(2).replace('.', ',') : '00,00'
-              }
+              placeholder={(todayWeight ?? recentWeight)?.toString().replace('.', ',') ?? '00,0'}
               disabled={isPending}
             />
             <span
@@ -218,8 +213,8 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
           <button
             type="button"
             onClick={() => saveWeight()}
-            disabled={isPending || (hasTodayWeight && !isDirty)}
-            className={`btn ${isDirty || !hasTodayWeight ? 'btn-primary' : 'btn-secondary'} btn-press h-11 px-3.5 text-xs font-semibold flex items-center gap-1.5`}
+            disabled={isPending || !isDirty}
+            className={`btn ${isDirty ? 'btn-primary' : 'btn-secondary'} btn-press h-11 px-3.5 text-xs font-semibold flex items-center gap-1.5`}
             aria-label={
               hasTodayWeight ? 'Actualizar peso corporal de hoy' : 'Registrar peso corporal de hoy'
             }

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { ArrowDownUp, LayoutGrid, List, Search, X } from 'lucide-react';
 import { Select } from '@/components/ui/select';
 
@@ -18,6 +19,8 @@ interface FoodFiltersBarProps {
   setMacroFilter?: (val: string) => void;
   sortBy?: string;
   setSortBy?: (val: string) => void;
+  /** Beside the search: creating what is not in the list. */
+  action?: ReactNode;
 }
 
 const MACROS = [
@@ -42,6 +45,7 @@ export function FoodFiltersBar({
   setMacroFilter,
   sortBy,
   setSortBy,
+  action,
 }: FoodFiltersBarProps) {
   const kinds = [
     { id: 'all', label: 'Todo', count: totalResults },
@@ -53,26 +57,29 @@ export function FoodFiltersBar({
 
   return (
     <div className="mf-filters">
-      <div className="mf-search">
-        <Search size={16} aria-hidden="true" className="mf-search-icon" />
-        <input
-          type="search"
-          className="form-input"
-          aria-label="Buscar en mis alimentos"
-          placeholder="Buscar alimento o receta"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-        />
-        {searchQuery && (
-          <button
-            type="button"
-            className="icon-btn mf-search-clear"
-            aria-label="Borrar la búsqueda"
-            onClick={() => setSearchQuery('')}
-          >
-            <X size={16} aria-hidden="true" />
-          </button>
-        )}
+      <div className="mf-search-row">
+        <div className="mf-search">
+          <Search size={16} aria-hidden="true" className="mf-search-icon" />
+          <input
+            type="search"
+            className="form-input"
+            aria-label="Buscar en mis alimentos"
+            placeholder="Buscar alimento o receta"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              className="icon-btn mf-search-clear"
+              aria-label="Borrar la búsqueda"
+              onClick={() => setSearchQuery('')}
+            >
+              <X size={16} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+        {action}
       </div>
 
       {!blank && (

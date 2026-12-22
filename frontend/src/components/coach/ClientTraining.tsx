@@ -162,7 +162,7 @@ export default function TrainingSection({
         <div className="tr-stats">
           {s && (
             <div className="tr-stats-totals">
-              <Stat label="Entrenos" value={num(s.totalWorkouts)} />
+              <Stat label="Entrenos en total" value={num(s.totalWorkouts)} />
               <Stat label="Horas" value={num(s.totalDurationSeconds / 3600)} />
               <Stat label="Series" value={num(s.totalSets)} />
               <Stat label="Volumen" value={formatVolume(s.totalVolume)} />

@@ -168,7 +168,10 @@ export const MealFoodGroup: React.FC<MealFoodGroupProps> = ({
         )}
       </div>
 
-      {logs.length > 0 && <MealSubtotal mealSubtotal={mealSubtotal} isCollapsed={isCollapsed} />}
+      {/* One food is its own total: adding it up would print the same line twice. */}
+      {logs.length > (isCollapsed ? 0 : 1) && (
+        <MealSubtotal mealSubtotal={mealSubtotal} isCollapsed={isCollapsed} />
+      )}
 
       {!isCollapsed && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>

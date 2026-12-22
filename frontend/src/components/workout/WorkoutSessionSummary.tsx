@@ -22,7 +22,7 @@ export function WorkoutSessionStats({ workout }: { workout: CompletedWorkout }) 
         <dt>Series</dt>
         <dd>
           {completedSets(workout.exercises)}
-          <small> series</small>
+          <small>{completedSets(workout.exercises) === 1 ? ' serie' : ' series'}</small>
         </dd>
       </div>
       <div>

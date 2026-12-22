@@ -24,6 +24,8 @@ export interface ClientStatus {
   lastWorkout?: string | null;
   lastCheckin?: string | null;
   nextWeekStatus?: 'DRAFT' | 'SCHEDULED' | 'MISSING' | null;
+  /** This week has sessions to copy into the next one. */
+  repeatableWeek?: boolean;
   pendingReplies: number;
   /** Kilos gained (+) or lost (-) between the last week and three weeks earlier; null if unknown. */
   weightChange: number | null;

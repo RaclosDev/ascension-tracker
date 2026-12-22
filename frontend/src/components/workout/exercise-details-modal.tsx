@@ -357,7 +357,7 @@ export function ExerciseDetailsModal({ exercise, onClose }: Props) {
                         {session.sets
                           .map(
                             (set) =>
-                              `${set.weight ? `${formatAmount(set.weight)} × ` : ''}${set.reps || '—'}`,
+                              `${set.weight ? `${formatAmount(set.weight)}\u00a0×\u00a0` : ''}${set.reps || '—'}`,
                           )
                           .join('   ')}
                       </p>

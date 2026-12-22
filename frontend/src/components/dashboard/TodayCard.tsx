@@ -16,17 +16,15 @@ interface Props {
 
 /** The session of the day leads: its name, its exercises in pictures and one button. */
 function WorkoutToday() {
-  const { day, done, live, action, go } = useWorkoutToday();
-  const exercises = day?.exercises ?? [];
-  const seen = done && !live;
+  const { name, exerciseIds, done, action, go } = useWorkoutToday();
   return (
     <div className="card today-session">
       <header>
         <div className="min-w-0">
-          <h3 className="today-session-name">{day?.name ?? 'Entreno libre'}</h3>
+          <h3 className="today-session-name">{name ?? 'Entreno libre'}</h3>
           <p className="today-session-size">
-            {exercises.length
-              ? `${exercises.length} ${exercises.length === 1 ? 'ejercicio' : 'ejercicios'}`
+            {name
+              ? `${exerciseIds.length} ${exerciseIds.length === 1 ? 'ejercicio' : 'ejercicios'}`
               : 'Hoy no hay sesión'}
           </p>
         </div>
@@ -36,13 +34,13 @@ function WorkoutToday() {
           </span>
         )}
       </header>
-      {exercises.length > 0 && <ExerciseThumbs ids={exercises.map((e) => e.exerciseId)} />}
+      {exerciseIds.length > 0 && <ExerciseThumbs ids={exerciseIds} />}
       <Link
         to="/workout"
-        className={`btn ${seen ? 'btn-secondary' : 'btn-primary'} today-session-go`}
+        className={`btn ${done ? 'btn-secondary' : 'btn-primary'} today-session-go`}
         onClick={go}
       >
-        {!seen && <Play size={16} fill="currentColor" aria-hidden="true" />}
+        {!done && <Play size={16} fill="currentColor" aria-hidden="true" />}
         {action}
       </Link>
     </div>
@@ -61,7 +59,7 @@ function Tile({
 }: {
   icon: ReactNode;
   label: string;
-  /** Nothing yet today: the tile asks for it with a «+» instead of a dash. */
+  /** Nothing yet today: the tile reads 0 and asks for it with a «+». */
   figure: string | null;
   unit: string;
   share?: number;
@@ -74,10 +72,11 @@ function Tile({
       <span className="today-tile-head">
         {icon}
         {label}
+        {figure === null && (
+          <Plus className="today-tile-add" size={20} strokeWidth={2.25} aria-label="Anotar" />
+        )}
       </span>
-      <span className="today-tile-figure">
-        {figure ?? <Plus size={24} strokeWidth={2.5} aria-label="Anotar" />}
-      </span>
+      <span className="today-tile-figure">{figure ?? '0'}</span>
       <span className="today-tile-unit">{unit}</span>
       {share !== undefined && (
         <span className="today-tile-bar" data-over={over || undefined} aria-hidden="true">

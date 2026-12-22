@@ -796,3 +796,14 @@ html[data-mode='light'] .block-days li:not([data-empty]) {
     scroll-margin: 12px 0 104px;
   }
 }
+
+/* Bloque en pantallas estrechas: nombre y cuántos ejercicios; las cargas, al abrir. */
+@media (max-width: 1199px) {
+  .block-week .block-days .block-day-lead {
+    display: none;
+  }
+}
+.block-week .block-days strong {
+  hyphens: none;
+  overflow-wrap: normal;
+}

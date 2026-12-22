@@ -76,6 +76,17 @@ class CoachClientStatusIntegrationTest {
                 .andExpect(jsonPath(path.formatted(idleLink) + ".signals[0].reason").value("INACTIVE"))
                 .andExpect(jsonPath(path.formatted(idleLink) + ".signals[0].value").value(30));
 
+        // Only a week planned with sessions can be repeated into the next one.
+        LocalDate monday = today.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY));
+        jdbc.update("UPDATE coach_clients SET can_view_training = TRUE, can_edit_training = TRUE WHERE id IN (?, ?)",
+                UUID.fromString(activeLink), UUID.fromString(idleLink));
+        String plan = "INSERT INTO coach_week_plans (link_id, week_start, content) VALUES (?, ?, CAST(? AS jsonb))";
+        jdbc.update(plan, UUID.fromString(activeLink), monday, "{\"program\":{\"days\":[{\"dayIndex\":1}]}}");
+        jdbc.update(plan, UUID.fromString(idleLink), monday, "{\"program\":{\"days\":[]}}");
+        mvc.perform(as(get("/api/coach/clients/status"), coach))
+                .andExpect(jsonPath(path.formatted(activeLink) + ".repeatableWeek").value(true))
+                .andExpect(jsonPath(path.formatted(idleLink) + ".repeatableWeek").value(false));
+
         mvc.perform(as(get("/api/coach/clients/status"), user())).andExpect(status().isForbidden());
         mvc.perform(as(get("/api/coach/clients/status"), coach())).andExpect(jsonPath("$.length()").value(0));
     }

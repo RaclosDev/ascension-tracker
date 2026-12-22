@@ -51,42 +51,6 @@ html[data-skin='mac'] .week-nav .ui-date {
   }
 }
 
-/* Inicio: el enlace de cada columna, a la misma altura; las acciones, debajo en su fila. */
-.coach-home-more > a {
-  flex-basis: 100%;
-}
-.coach-home-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.coach-home-actions:empty {
-  display: none;
-}
-.switch-row-apart {
-  margin-top: 8px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border-subtle);
-}
-.coach-workout-review-stats dd small {
-  display: none;
-}
-/* Bloque en pantallas estrechas: nombre y cuántos ejercicios; las cargas, al abrir. */
-@media (max-width: 1199px) {
-  .block-week .block-days .block-day-lead {
-    display: none;
-  }
-}
-.block-week .block-days strong {
-  hyphens: none;
-  overflow-wrap: normal;
-}
-.pw-e1rm .pw-e1rm-value {
-  stroke: var(--bg-elevated, var(--bg-primary));
-  stroke-width: 5px;
-  paint-order: stroke;
-}
-
 /* Mes en pantallas estrechas: los nombres no se parten y la semana abierta no repite su rótulo. */
 @media (max-width: 1199px) {
   .athlete-main .cal-session-name {
@@ -98,4 +62,14 @@ html[data-skin='mac'] .week-nav .ui-date {
     gap: 0;
     font-size: 0;
   }
+}
+
+/* What stops a week from being published: told beside the calendar, not as loose text. */
+.week-alert {
+  margin: 0 0 8px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--mac-red, #b42318) 9%, var(--bg-card));
+  color: var(--mac-red, #b42318);
+  font-weight: 600;
 }

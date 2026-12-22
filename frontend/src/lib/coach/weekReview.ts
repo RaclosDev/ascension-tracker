@@ -120,7 +120,7 @@ export function reasonText({ reason, level, value }: ReviewSignal): string {
     case 'FEW_STEPS':
       return `Pasos al ${value} % del objetivo`;
     case 'FEW_FOOD_DAYS':
-      return `${value} ${value === 1 ? 'día' : 'días'} sin apuntar comidas`;
+      return `${7 - value} de 7 días con comidas`;
     case 'KCAL_OFF':
       return `Come un ${Math.abs(value)} % ${value > 0 ? 'de más' : 'de menos'}`;
     case 'WEIGHT_UP':
@@ -141,25 +141,25 @@ export function contactMessage(name: string, signal: ReviewSignal | undefined): 
     case 'NOT_LOGGING':
       return `${hi}, llevas ${signal.value} días sin apuntar nada en la app. ¿Cómo va todo? Cuéntame y lo ajustamos.`;
     case 'FEW_FOOD_DAYS':
-      return `${hi}, esta semana se han quedado días sin apuntar las comidas. ¿Te está costando algo? Lo vemos juntos.`;
+      return `${hi}, la semana pasada se quedaron días sin apuntar las comidas. ¿Te está costando algo? Lo vemos juntos.`;
     case 'FEW_WORKOUTS':
-      return `${hi}, esta semana se han quedado entrenos sin hacer. ¿Qué ha pasado? Si hace falta, adaptamos la semana.`;
+      return `${hi}, la semana pasada se quedaron entrenos sin hacer. ¿Qué pasó? Si hace falta, adaptamos la semana.`;
     case 'FEW_STEPS':
-      return `${hi}, esta semana vas por debajo del objetivo de pasos. ¿Probamos con un paseo corto después de comer?`;
+      return `${hi}, la semana pasada te quedaste por debajo del objetivo de pasos. ¿Probamos con un paseo corto después de comer?`;
     case 'CHECKIN_MISSING':
-      return `${hi}, me falta tu seguimiento de esta semana. Cuando puedas, rellénalo en la app y lo reviso.`;
+      return `${hi}, me falta tu seguimiento de la semana pasada. Cuando puedas, rellénalo en la app y lo reviso.`;
     case 'KCAL_OFF':
       return signal.value < 0
-        ? `${hi}, esta semana has comido un ${Math.abs(signal.value)} % por debajo de lo pautado. ¿Te cuesta llegar o te sobra comida en algún plato? Lo ajustamos.`
-        : `${hi}, esta semana has comido un ${signal.value} % por encima de lo pautado. ¿Hay algún momento del día que se te hace cuesta arriba? Lo vemos.`;
+        ? `${hi}, la semana pasada comiste un ${Math.abs(signal.value)} % por debajo de lo pautado. ¿Te cuesta llegar o te sobra comida en algún plato? Lo ajustamos.`
+        : `${hi}, la semana pasada comiste un ${signal.value} % por encima de lo pautado. ¿Hay algún momento del día que se te hace cuesta arriba? Lo vemos.`;
     case 'WEIGHT_UP':
-      return `${hi}, esta semana el peso se ha movido en la dirección contraria. Es normal tener semanas así: cuéntame cómo ha ido y ajustamos lo que haga falta.`;
+      return `${hi}, la semana pasada el peso se movió en la dirección contraria. Es normal tener semanas así: cuéntame cómo ha ido y ajustamos lo que haga falta.`;
     case 'WEIGHT_FLAT':
-      return `${hi}, el peso se ha quedado igual esta semana. Antes de cambiar nada, cuéntame cómo has ido con la pauta y los pasos.`;
+      return `${hi}, el peso se quedó igual la semana pasada. Antes de cambiar nada, cuéntame cómo has ido con la pauta y los pasos.`;
     case 'WEIGHT_TOO_FAST':
-      return `${hi}, esta semana el peso ha cambiado más rápido de lo que buscamos. ¿Cómo te encuentras de energía? Puede que toque subir un poco la comida.`;
+      return `${hi}, la semana pasada el peso cambió más rápido de lo que buscamos. ¿Cómo te encuentras de energía? Puede que toque subir un poco la comida.`;
     case undefined:
-      return `${hi}, buena semana. ¡Sigue así!`;
+      return `${hi}, buena semana la pasada. ¡Sigue así!`;
   }
 }
 

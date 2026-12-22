@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { personName } from '../lib/coach/api';
 import { clientTasks } from '../lib/coach/tasks';
-import { alertSignals } from '../lib/coach/weekReview';
+import { alertSection, alertSignals, reasonText } from '../lib/coach/weekReview';
 import { SERVICE_LABELS } from '../lib/coach/setup';
 import {
   activityText,
@@ -745,6 +745,20 @@ function NextStep({
         <span className="roster-step-text">
           <span>{tasks[0].title}</span>
           <small title={tasks[0].detail}>{tasks[0].detail}</small>
+        </span>
+        <ArrowRight size={15} aria-hidden />
+      </Link>
+    );
+  const alert = alertSignals(row.review)[0];
+  if (alert)
+    return (
+      <Link
+        className="roster-step"
+        data-owner="client"
+        to={href(row.link.linkId, alertSection(alert))}
+      >
+        <span className="roster-step-text">
+          <span>{reasonText(alert)}</span>
         </span>
         <ArrowRight size={15} aria-hidden />
       </Link>

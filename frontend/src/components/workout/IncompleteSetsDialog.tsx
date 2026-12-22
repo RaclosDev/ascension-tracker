@@ -44,7 +44,7 @@ export function IncompleteSetsDialog({ workout, onClose, onReturn, onSave }: Pro
             <li key={row.id}>
               <span>{exercises.get(row.exerciseId)?.name ?? 'Ejercicio eliminado'}</span>
               <strong>
-                {sets.length} de {row.sets.length}
+                {row.sets.length - sets.length} de {row.sets.length}
               </strong>
             </li>
           ))}

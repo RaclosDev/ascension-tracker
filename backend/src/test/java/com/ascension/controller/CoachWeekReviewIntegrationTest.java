@@ -178,6 +178,18 @@ class CoachWeekReviewIntegrationTest {
                 .andExpect(jsonPath("$.rows[0].signals[?(@.reason == 'NOT_LOGGING')].value")
                         .value((int) java.time.temporal.ChronoUnit.DAYS.between(today.minusDays(30), older.plusDays(7))))
                 .andExpect(jsonPath("$.rows[0].signals[?(@.reason == 'CHECKIN_MISSING')].value").value(1));
+
+        // Once a later one arrives there is nothing left to ask for, whatever the full week lacked.
+        LocalDate thisWeek = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        jdbc.update("""
+                INSERT INTO checkins (link_id, client_user_id, coach_user_id, week_start, energy, sleep,
+                    training_adherence, diet_adherence, answers, submission_status)
+                SELECT id, client_user_id, coach_user_id, ?, 4, 4, 4, 4, '[]'::jsonb, 'FINAL'
+                FROM coach_clients WHERE id = ?::uuid
+                """, thisWeek, linkId);
+        mvc.perform(as(get("/api/coach/clients/week"), coach))
+                .andExpect(jsonPath("$.rows[0].checkin").value("MISSING"))
+                .andExpect(jsonPath("$.rows[0].signals[?(@.reason == 'CHECKIN_MISSING')]").isEmpty());
     }
 
     @Test

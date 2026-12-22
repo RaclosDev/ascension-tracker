@@ -1,3 +1,4 @@
+import { formatNumber } from '../utils/formatNumber';
 import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ChefHat, Footprints, Activity } from 'lucide-react';
@@ -11,7 +12,7 @@ import { CoachPageHeader } from '../components/coach/CoachPageHeader';
 import { calculateWeyandSteps, calculateWeyandMetabolic } from '../utils/fitnessCalculators';
 import '../styles/utilities.css';
 
-const kcalFmt = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 });
+const kcalFmt = { format: (n: number) => formatNumber(Math.round(n)) };
 const vo2Fmt = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
 
 export default function UtilitiesPage() {

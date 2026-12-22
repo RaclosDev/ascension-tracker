@@ -168,6 +168,23 @@ export default function MyFoodsPage() {
         setMacroFilter={filters.setMacroFilter}
         sortBy={filters.sortBy}
         setSortBy={filters.setSortBy}
+        action={
+          !blank && (
+            <button
+              ref={addButtonRef}
+              type="button"
+              aria-label={searchFilter === 'recipes' ? 'Crear receta' : 'Crear alimento'}
+              title={searchFilter === 'recipes' ? 'Crear receta' : 'Crear alimento'}
+              className="btn btn-primary mf-create-btn"
+              onClick={() => {
+                if (searchFilter === 'recipes') forms.openNewRecipeForm();
+                else setIsActionMenuOpen(true);
+              }}
+            >
+              <Plus size={20} aria-hidden="true" />
+            </button>
+          )
+        }
       />
 
       <div className="mf-layout" data-filter={searchFilter}>
@@ -380,21 +397,6 @@ export default function MyFoodsPage() {
         handleAiSubmit={ai.handleAiSubmit}
         pendingAiCount={ai.pendingAiCount}
       />
-
-      {!blank && (
-        <button
-          ref={addButtonRef}
-          type="button"
-          aria-label={searchFilter === 'recipes' ? 'Crear receta' : 'Crear alimento'}
-          className="mf-fab"
-          onClick={() => {
-            if (searchFilter === 'recipes') forms.openNewRecipeForm();
-            else setIsActionMenuOpen(true);
-          }}
-        >
-          <Plus size={26} aria-hidden="true" />
-        </button>
-      )}
 
       {isActionMenuOpen && (
         <FoodSheet title="Crear alimento" onClose={() => setIsActionMenuOpen(false)}>

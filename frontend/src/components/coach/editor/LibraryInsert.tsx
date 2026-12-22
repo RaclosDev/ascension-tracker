@@ -65,7 +65,7 @@ export function LibraryInsert({
               className="form-input"
               type="search"
               aria-label="Buscar plantilla por nombre, etiqueta o material"
-              placeholder="Buscar plantilla…"
+              placeholder="Buscar"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />

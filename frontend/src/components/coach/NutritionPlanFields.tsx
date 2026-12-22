@@ -108,6 +108,16 @@ export function NutritionPlanFields({
                 meals={value.meals}
                 recipes={recipes}
                 canEdit={!disabled}
+                onTarget={(grams) =>
+                  onChange({
+                    ...value,
+                    [day.key]: {
+                      protein: String(grams.protein),
+                      carbs: String(grams.carbs),
+                      fat: String(grams.fat),
+                    },
+                  })
+                }
                 onChange={(update) => onChange({ ...value, meals: update(value.meals) })}
                 onCopyTraining={
                   day.type === 'REST' && value.meals.some((meal) => meal.dayType === 'TRAINING')
@@ -237,6 +247,7 @@ function DayMeals({
   recipes,
   canEdit,
   onChange,
+  onTarget,
   onCopyTraining,
 }: {
   day: (typeof NUTRITION_DAYS)[number];
@@ -245,6 +256,8 @@ function DayMeals({
   recipes: CoachRecipe[];
   canEdit: boolean;
   onChange: (update: (meals: MealDraft[]) => MealDraft[]) => void;
+  /** Makes the dishes' total the day's target. */
+  onTarget: (grams: DayGrams) => void;
   /** Starts the rest day from the training day's meals, to then change what differs. */
   onCopyTraining?: () => void;
 }) {
@@ -337,6 +350,21 @@ function DayMeals({
                 ` · ${check.sum.kcal > check.goal ? 'sobran' : 'faltan'} ${formatNumber(Math.abs(check.sum.kcal - check.goal))} kcal`}
               {gaps.map((gap) => ` · ${gap}`).join('')}
             </span>
+          )}
+          {canEdit && (check.off || gaps.length > 0) && (
+            <button
+              type="button"
+              className="plan-edit-match"
+              onClick={() =>
+                onTarget({
+                  protein: Math.round(check.sum.protein),
+                  carbs: Math.round(check.sum.carbs),
+                  fat: Math.round(check.sum.fat),
+                })
+              }
+            >
+              Usar esta suma
+            </button>
           )}
         </p>
       )}
