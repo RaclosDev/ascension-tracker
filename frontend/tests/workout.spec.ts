@@ -67,7 +67,9 @@ test.describe('Workout Page', () => {
     await minimizeBtn.click();
     await expect(page).toHaveURL(/.*dashboard.*/, { timeout: 10000 });
 
-    // El banner persistente debe ser visible fuera de /workout
+    // En Inicio reanuda la tarjeta de hoy; en el resto de la app, el banner
+    await expect(page.getByRole('link', { name: /Reanudar/i })).toBeVisible({ timeout: 10000 });
+    await page.goto('/tracking');
     const banner = page.getByRole('region', { name: /Entrenamiento activo en segundo plano/i });
     await expect(banner).toBeVisible({ timeout: 10000 });
 

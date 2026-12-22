@@ -30,7 +30,7 @@ test.describe('Settings Page & User Preferences Flows', () => {
       'aria-current',
       'page',
     );
-    await expect(page.getByRole('heading', { name: 'Tema y Apariencia' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Apariencia' })).toBeVisible();
   });
 
   test('allows updating personal biometrics and submits PUT /api/settings', async ({ page }) => {

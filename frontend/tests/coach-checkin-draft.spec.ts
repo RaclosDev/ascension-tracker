@@ -71,7 +71,7 @@ for (const width of [1440, 390]) {
       animations: 'disabled',
     });
     await page.getByRole('button', { name: 'Enviar seguimiento' }).click();
-    await expect(page.getByRole('button', { name: 'Guardar cambios' })).toBeVisible();
-    await expect(page.getByText(/Borrador guardado/)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Cambiar' })).toBeVisible();
+    await expect(page.getByText(/Borrador sin enviar/)).toHaveCount(0);
   });
 }

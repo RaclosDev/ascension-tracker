@@ -160,6 +160,10 @@ test.describe('Sesión de Entrenamiento en Vivo (Workout Live)', () => {
     await expect(reps).toBeFocused();
     await expect(firstSet).not.toHaveClass(/completed/);
     await reps.fill('8');
+    // Con barra y sin kilos los pide una vez; el segundo toque la da por buena.
+    await checkBtn.click();
+    await expect(firstSet.getByLabel('Peso de la serie 1')).toBeFocused();
+    await expect(firstSet).not.toHaveClass(/completed/);
     await checkBtn.click();
     await expect(firstSet).toHaveClass(/completed/);
 
@@ -186,6 +190,7 @@ test.describe('Sesión de Entrenamiento en Vivo (Workout Live)', () => {
     ).toBeAttached();
 
     // Al completar serie, se activa el RestBanner flotante
+    await page.getByLabel('Peso de la serie 1').first().fill('60');
     await page.getByLabel('Repeticiones de la serie 1').first().fill('8');
     const checkBtn = page
       .locator('.set-row')
@@ -219,6 +224,7 @@ test.describe('Sesión de Entrenamiento en Vivo (Workout Live)', () => {
     await startWorkoutWithExercise(page);
 
     // Marcar una serie para comprobar persistencia de estado
+    await page.getByLabel('Peso de la serie 1').first().fill('60');
     await page.getByLabel('Repeticiones de la serie 1').first().fill('8');
     const checkBtn = page
       .locator('.set-row')
@@ -300,6 +306,7 @@ test.describe('Sesión de Entrenamiento en Vivo (Workout Live)', () => {
       await page.getByRole('button', { name: 'Listo' }).click();
 
       // Marcar al menos una serie completada para que se habilite el guardado real
+      await page.getByLabel('Peso de la serie 1').first().fill('60');
       await page.getByLabel('Repeticiones de la serie 1').first().fill('8');
       const checkBtn = page
         .locator('.set-row')

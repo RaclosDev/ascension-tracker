@@ -99,7 +99,7 @@ for (const width of [390, 1440]) {
       'Grasa día de descanso': '80',
     }))
       await page.getByLabel(label, { exact: true }).fill(value);
-    await page.getByLabel('Notas para tu atleta').fill('Adaptar al horario del atleta');
+    await page.getByRole('textbox', { name: /^Notas/ }).fill('Adaptar al horario del atleta');
     await page.reload();
     await expect(page.getByLabel('Nombre de la pauta')).toHaveValue('Base de entrenamiento');
     await expect(page.getByLabel('Proteína día de entreno', { exact: true })).toHaveValue('180');
@@ -123,7 +123,7 @@ for (const width of [390, 1440]) {
     await expect(page.getByLabel('Proteína día de entreno', { exact: true })).toHaveValue('180');
     expect(publications).toBe(0);
     await page.getByLabel('Proteína día de entreno', { exact: true }).fill('200');
-    await page.getByLabel('Notas para tu atleta').fill('Adaptación para Ana');
+    await page.getByRole('textbox', { name: /^Notas/ }).fill('Adaptación para Ana');
     await page
       .getByLabel('Proteína día de entreno', { exact: true })
       .evaluate((element) => element.scrollIntoView({ block: 'center' }));
@@ -140,7 +140,7 @@ for (const width of [390, 1440]) {
     expect(publications).toBe(1);
     await page.goto('/entrenador/pautas/t1');
     await expect(page.getByLabel('Proteína día de entreno', { exact: true })).toHaveValue('180');
-    await expect(page.getByLabel('Notas para tu atleta')).toHaveValue(
+    await expect(page.getByRole('textbox', { name: /^Notas/ })).toHaveValue(
       'Adaptar al horario del atleta',
     );
     expect(errors).toEqual([]);

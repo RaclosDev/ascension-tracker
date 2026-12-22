@@ -164,6 +164,7 @@ test.describe('Pruebas E2E de Interacción Real en Gimnasio (Interactive Gym Wor
     await expect(allStepperBars).toHaveCount(1);
 
     // 2.3 Completar Serie 2 pulsando su checkmark
+    await secondSet.locator('input[inputmode="decimal"]').first().fill('60');
     await secondRepsInput.fill('8');
     const secondCheckBtn = secondSet
       .getByRole('button')
