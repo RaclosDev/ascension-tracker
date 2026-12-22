@@ -1534,24 +1534,6 @@ html[data-skin='mac'] .main-content .exercise-card-note input {
   border-radius: 10px;
   font-size: 14px;
 }
-html[data-skin='mac'] .main-content .exercise-card-note-add {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  margin: 4px 0 0 10px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-}
-html[data-skin='mac'] .main-content .exercise-card-note-add:active {
-  scale: 0.96;
-}
 html[data-skin='mac'] .main-content .set-grid-effort {
   display: inline-flex;
   align-items: center;
@@ -1612,10 +1594,6 @@ html[data-skin='mac'] .main-content .set-role[data-range] {
 /* La pauta va sin rótulo (en una sesión del entrenador ya se sabe de quién es) y con menos aire encima de la nota. */
 html[data-skin='mac'] .main-content .workout-coach-plan {
   padding: 12px 16px 4px;
-}
-html[data-skin='mac'] .main-content .exercise-card-note-add {
-  min-height: 32px;
-  margin-top: 0;
 }
 html[data-skin='mac'] .main-content .exercise-card-variant-done {
   align-self: flex-end;
@@ -2387,9 +2365,6 @@ html[data-skin='mac'] .main-content .home-weight .trend-panel {
     content: '';
     position: absolute;
     inset: -6px 0;
-  }
-  html[data-skin='mac'] .main-content .exercise-card-note-add {
-    min-height: 40px;
   }
 }
 

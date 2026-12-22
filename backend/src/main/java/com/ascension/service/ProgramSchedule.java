@@ -3,7 +3,9 @@ package com.ascension.service;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
+import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.temporal.TemporalAdjusters;
 import java.util.UUID;
 
 @Component
@@ -49,13 +51,15 @@ public class ProgramSchedule {
         return changed;
     }
 
-    public LocalDate prepare(UUID linkId, LocalDate startDate) {
-        // Replacing the same date is explicit in the publication confirmation. Past copies remain intact.
+    /** {@code weeks} is how long the new plan lasts: what was scheduled to start inside it is replaced. */
+    public LocalDate prepare(UUID linkId, LocalDate startDate, int weeks) {
+        LocalDate end = startDate.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).plusWeeks(weeks);
+        // Replacing those weeks is explicit in the publication confirmation. Past copies remain intact.
         jdbc.update("""
                 UPDATE program_assignments SET status = 'ENDED', ended_at = NOW()
                 WHERE coach_link_id = ? AND status = 'ACTIVE'
-                  AND (start_date = ? OR (start_date < ? AND ? <= CURRENT_DATE))
-                """, linkId, startDate, startDate, startDate);
+                  AND ((start_date >= ? AND start_date < ?) OR (start_date < ? AND ? <= CURRENT_DATE))
+                """, linkId, startDate, end, startDate, startDate);
         jdbc.update("""
                 UPDATE coach_week_plans wp SET published_version = NULL, assignment_id = NULL
                 WHERE wp.link_id = ? AND wp.week_start >= date_trunc('week', CURRENT_DATE)::date

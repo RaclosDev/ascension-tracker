@@ -18,6 +18,7 @@ import {
   type WorkoutSet,
   type RecentWorkout,
 } from '@/lib/workout/types';
+import '@/styles/workout-live.css';
 import { useSwipe } from '@/hooks/use-swipe';
 import { formatNumber } from '@/utils/formatNumber';
 

@@ -1,6 +1,14 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown, ChevronUp, MoreVertical, SlidersHorizontal, Trash2 } from 'lucide-react';
+import {
+  ArrowLeftRight,
+  ChevronDown,
+  ChevronUp,
+  MoreVertical,
+  PencilLine,
+  SlidersHorizontal,
+  Trash2,
+} from 'lucide-react';
 import { haptics } from '@/lib/haptics';
 
 interface Props {
@@ -8,6 +16,9 @@ interface Props {
   total: number;
   onMove: (delta: -1 | 1) => void;
   onRemove: () => void;
+  onSwap?: () => void;
+  onNote?: () => void;
+  noteLabel?: string;
   /** Grip or machine, when the card does not already show its own variant button. */
   onVariant?: () => void;
   variantOpen?: boolean;
@@ -18,6 +29,9 @@ export function ExerciseActionsMenu({
   total,
   onMove,
   onRemove,
+  onSwap,
+  onNote,
+  noteLabel = 'Añadir nota',
   onVariant,
   variantOpen,
 }: Props) {
@@ -88,15 +102,41 @@ export function ExerciseActionsMenu({
             className="exercise-card-menu-dropdown fade-in"
             style={{
               position: 'fixed',
-              top:
-                rect.bottom + 190 > window.innerHeight
-                  ? Math.max(10, rect.top - 180)
-                  : rect.bottom + 6,
+              // Up from the button when there is no room left under it.
+              ...(rect.bottom + 300 > window.innerHeight
+                ? { bottom: window.innerHeight - rect.top + 6, top: 'auto' }
+                : { top: rect.bottom + 6 }),
               right: Math.max(12, window.innerWidth - rect.right),
               zIndex: 9999,
             }}
             onClick={(event) => event.stopPropagation()}
           >
+            {onSwap && (
+              <button
+                type="button"
+                className="exercise-card-menu-item"
+                onClick={() => {
+                  close();
+                  onSwap();
+                }}
+              >
+                <ArrowLeftRight size={16} />
+                <span>Cambiar ejercicio</span>
+              </button>
+            )}
+            {onNote && (
+              <button
+                type="button"
+                className="exercise-card-menu-item"
+                onClick={() => {
+                  setRect(null);
+                  onNote();
+                }}
+              >
+                <PencilLine size={16} />
+                <span>{noteLabel}</span>
+              </button>
+            )}
             <button
               type="button"
               disabled={index === 0}

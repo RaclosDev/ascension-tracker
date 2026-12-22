@@ -3,7 +3,7 @@ import toast from 'react-hot-toast';
 import api, { memoryToken } from '@/api/client';
 import { getWorkoutAccountRevision } from './accountIdentity';
 import { useWorkoutStore } from './store';
-import type { CompletedWorkout, Exercise, WorkoutExercise } from './types';
+import type { CompletedWorkout, Exercise } from './types';
 
 /**
  * What the athlete finished without coverage: the workout waits in the persisted store (one per
@@ -65,7 +65,7 @@ async function saveGif(id: string, gifUrl: string) {
  * the id made here, so workouts always go out with the real one.
  */
 export const serverExerciseIds = new Map<string, string>();
-export const withServerIds = (exercises: WorkoutExercise[]) =>
+export const withServerIds = <T extends { exerciseId: string }>(exercises: T[]): T[] =>
   exercises.map((ex) => {
     const exerciseId = serverExerciseIds.get(ex.exerciseId);
     return exerciseId ? { ...ex, exerciseId } : ex;

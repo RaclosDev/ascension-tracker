@@ -34,6 +34,26 @@ public class WorkoutTemplateService {
     @Transactional
     public WorkoutTemplateDTO saveTemplate(String userEmail, WorkoutTemplateDTO dto) {
         userDataQuotaService.checkWorkoutTemplateQuota(userEmail, 1);
+        WorkoutTemplate template = WorkoutTemplate.builder()
+                .id(UUID.randomUUID().toString())
+                .userEmail(userEmail)
+                .name(dto.getName())
+                .exercises(toExercises(dto))
+                .build();
+
+        return toTemplateDTO(workoutTemplateRepository.save(template));
+    }
+
+    @Transactional
+    public WorkoutTemplateDTO updateTemplate(String userEmail, String id, WorkoutTemplateDTO dto) {
+        WorkoutTemplate template = workoutTemplateRepository.findByIdAndUserEmail(id, userEmail)
+                .orElseThrow(() -> new EntityNotFoundException("Plantilla no encontrada"));
+        template.setName(dto.getName());
+        template.setExercises(toExercises(dto));
+        return toTemplateDTO(workoutTemplateRepository.save(template));
+    }
+
+    private List<TemplateExercise> toExercises(WorkoutTemplateDTO dto) {
         List<TemplateExercise> exercises = dto.getExercises() != null
                 ? dto.getExercises().stream()
                         .map(e -> new TemplateExercise(
@@ -46,14 +66,7 @@ public class WorkoutTemplateService {
         for (int i = 0; i < exercises.size(); i++) {
             exercises.get(i).setOrderIndex(i);
         }
-        WorkoutTemplate template = WorkoutTemplate.builder()
-                .id(UUID.randomUUID().toString())
-                .userEmail(userEmail)
-                .name(dto.getName())
-                .exercises(exercises)
-                .build();
-
-        return toTemplateDTO(workoutTemplateRepository.save(template));
+        return exercises;
     }
 
     @Transactional

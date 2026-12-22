@@ -129,6 +129,8 @@ interface WorkoutState {
   restPreset: number;
   restTimers: Record<string, number>;
   pickerOpen: boolean;
+  /** The exercise being changed for another: the picker is choosing its replacement. */
+  swapRowId: string | null;
   detailId: string | null;
   settings: { showRpe: boolean };
   hiddenEquipments: string[];
@@ -139,6 +141,9 @@ interface WorkoutState {
 
   setTab: (tab: Tab) => void;
   setPickerOpen: (open: boolean) => void;
+  openSwap: (exerciseRowId: string) => void;
+  /** Puts another exercise in its place: same position, same sets; what is done stays as done. */
+  swapExercise: (selection: ExerciseSelection, history: RecentWorkout[]) => void;
   setDetailId: (id: string | null) => void;
   setSettings: (settings: { showRpe: boolean }) => void;
 
@@ -232,6 +237,7 @@ export const useWorkoutStore = create<WorkoutState>()(
       restPreset: 90,
       restTimers: {},
       pickerOpen: false,
+      swapRowId: null,
       detailId: null,
       settings: { showRpe: false },
       hiddenEquipments: [],
@@ -239,7 +245,27 @@ export const useWorkoutStore = create<WorkoutState>()(
       pendingExercises: [],
 
       setTab: (tab) => set({ tab }),
-      setPickerOpen: (pickerOpen) => set({ pickerOpen }),
+      setPickerOpen: (pickerOpen) => set({ pickerOpen, swapRowId: null }),
+      openSwap: (swapRowId) => set({ swapRowId, pickerOpen: true }),
+      swapExercise: (selection, history) => {
+        const { active, swapRowId } = get();
+        if (!active || !swapRowId) return;
+        set({
+          active: patchActive(active, swapRowId, (ex) => ({
+            ...ex,
+            exerciseId: selection.exerciseId,
+            variant: selection.variant,
+            sets: ex.sets.map((s, i) => {
+              if (s.completed) return s;
+              const last = previousFill(selection.exerciseId, selection.variant, i, history);
+              // The kilos were for the other exercise; the reps asked for still stand.
+              return { ...s, weight: last.weight, reps: s.reps || last.reps };
+            }),
+          })),
+          pickerOpen: false,
+          swapRowId: null,
+        });
+      },
       setDetailId: (detailId) => set({ detailId }),
       setSettings: (settings) => set({ settings }),
       setHiddenEquipments: (hiddenEquipments) => set({ hiddenEquipments }),
@@ -460,16 +486,12 @@ export const useWorkoutStore = create<WorkoutState>()(
         };
 
         const next = selections.filter((sel) => !isDuplicate(sel));
-        if (next.length === 0) {
-          set({ pickerOpen: false });
-          return;
-        }
+        if (next.length === 0) return;
         set({
           active: {
             ...active,
             exercises: [...active.exercises, ...exercisesFromIds(next, history)],
           },
-          pickerOpen: false,
         });
       },
 

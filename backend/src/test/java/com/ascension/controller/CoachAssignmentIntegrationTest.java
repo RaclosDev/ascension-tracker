@@ -605,6 +605,36 @@ class CoachAssignmentIntegrationTest {
                 .containsEntry("effective_until", null);
     }
 
+    @Test
+    void aProgramReplacesWhatWasScheduledInsideItsWeeksAndKeepsWhatComesAfter() throws Exception {
+        String coach = coach();
+        String link = accept(user(), invite(coach), EDIT);
+        String library = createProgram(coach);
+        LocalDate monday = LocalDate.now().with(java.time.temporal.TemporalAdjusters.next(java.time.DayOfWeek.MONDAY));
+        java.util.function.Function<LocalDate, String> from = date -> {
+            try {
+                return json.readTree(mvc.perform(as(post("/api/coach/clients/{linkId}/programs", link), coach)
+                                .contentType("application/json")
+                                .content("{\"programId\":\"%s\",\"startDate\":\"%s\"}".formatted(library, date)))
+                        .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asString();
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        };
+        String after = from.apply(monday.plusWeeks(2));
+        from.apply(monday.plusWeeks(1));
+        // Two weeks from Monday: over the one that began in the second week, up to the one after.
+        String block = from.apply(monday);
+
+        assertThat(jdbc.queryForList("""
+                SELECT id::text AS id, effective_until FROM program_assignments
+                WHERE coach_link_id = ?::uuid AND status = 'ACTIVE' ORDER BY start_date
+                """, link)).satisfiesExactly(
+                row -> assertThat(row).containsEntry("id", block)
+                        .containsEntry("effective_until", java.sql.Date.valueOf(monday.plusWeeks(2))),
+                row -> assertThat(row).containsEntry("id", after).containsEntry("effective_until", null));
+    }
+
     /** Program weeks before {@code monday}, counting the partial week it was assigned in. */
     private static int weeksElapsed(LocalDate monday) {
         LocalDate first = LocalDate.now().with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY));

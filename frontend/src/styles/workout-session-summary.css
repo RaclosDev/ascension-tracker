@@ -127,6 +127,12 @@
 .wk-tpl-body {
   flex: 1;
   padding: 16px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 .wk-tpl-name {
   margin: 0;

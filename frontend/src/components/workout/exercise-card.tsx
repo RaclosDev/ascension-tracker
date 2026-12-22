@@ -56,6 +56,7 @@ export const ExerciseCard = React.memo(function ExerciseCard({
   const { data: recentWorkouts = [] } = useRecentWorkouts(RECORD_DAYS);
   const addSet = useWorkoutStore((s) => s.addSet);
   const removeExercise = useWorkoutStore((s) => s.removeExercise);
+  const openSwap = useWorkoutStore((s) => s.openSwap);
   const setExerciseNotes = useWorkoutStore((s) => s.setExerciseNotes);
   const moveExercise = useWorkoutStore((s) => s.moveExercise);
   const restTimers = useWorkoutStore((s) => s.restTimers);
@@ -235,25 +236,10 @@ export const ExerciseCard = React.memo(function ExerciseCard({
               />
             )}
           <div style={{ minWidth: 0 }}>
-            <h3
-              className="exercise-card-name"
-              style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.4rem' }}
-            >
+            <h3 className="exercise-card-name">
               <span className="exercise-card-name-text" title={meta?.name}>
-                {meta?.name ?? 'Ejercicio'}
+                {meta?.name ?? 'Ejercicio eliminado'}
               </span>
-              {(!prescribed || hasVariant) && (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setEditingVariant(!editingVariant);
-                  }}
-                  className="exercise-card-variant-badge"
-                >
-                  {hasVariant && row.variant ? formatVariant(row.variant) : '+ Variante'}
-                </button>
-              )}
             </h3>
             <div className="exercise-card-meta">
               <span>{meta ? MUSCLE_LABEL[meta.muscle] : ''}</span>
@@ -295,6 +281,18 @@ export const ExerciseCard = React.memo(function ExerciseCard({
                     ))}
                 </Select>
               </div>
+              {hasVariant && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setEditingVariant(!editingVariant);
+                  }}
+                  className="exercise-card-variant-badge"
+                >
+                  {formatVariant(row.variant).replace(/[()]/g, '')}
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -304,8 +302,23 @@ export const ExerciseCard = React.memo(function ExerciseCard({
             total={total}
             onMove={(delta) => moveExercise(row.id, delta)}
             variantOpen={editingVariant}
+            onSwap={() => openSwap(row.id)}
+            onNote={
+              row.notes || noteOpen
+                ? undefined
+                : () => {
+                    setCollapsed(false);
+                    setNoteOpen(true);
+                  }
+            }
+            noteLabel={coachProtocol || coachNotes ? 'Nota para tu entrenador' : 'Añadir nota'}
             onVariant={
-              prescribed && !hasVariant ? () => setEditingVariant((open) => !open) : undefined
+              hasVariant
+                ? undefined
+                : () => {
+                    setCollapsed(false);
+                    setEditingVariant((open) => !open);
+                  }
             }
             onRemove={() => {
               if (row.sets.some((set) => set.completed)) setConfirmRemoveOpen(true);
@@ -421,8 +434,7 @@ export const ExerciseCard = React.memo(function ExerciseCard({
             </div>
           )}
 
-          {/* Notes: folded behind one line until there is something to say. */}
-          {row.notes || noteOpen ? (
+          {(row.notes || noteOpen) && (
             <div className="exercise-card-note">
               <input
                 value={row.notes}
@@ -442,15 +454,6 @@ export const ExerciseCard = React.memo(function ExerciseCard({
                 className="form-input"
               />
             </div>
-          ) : (
-            <button
-              type="button"
-              className="exercise-card-note-add"
-              onClick={() => setNoteOpen(true)}
-            >
-              <Plus size={14} aria-hidden="true" />
-              {coachProtocol || coachNotes ? 'Nota para tu entrenador' : 'Añadir nota'}
-            </button>
           )}
 
           {/* Sets */}

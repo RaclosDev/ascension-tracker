@@ -1,6 +1,6 @@
 import { Bookmark, Plus } from 'lucide-react';
 
-import { ExercisePicker } from '@/components/workout/exercise-picker';
+import { SessionExercisePicker } from '@/components/workout/exercise-picker';
 
 import { EmptyCard } from '@/components/workout/dashboard';
 import { useWorkoutStore } from '@/lib/workout/store';
@@ -75,7 +75,7 @@ function ActiveWorkout() {
   return (
     <>
       <LiveSession />
-      <ExercisePicker />
+      <SessionExercisePicker />
       <button
         onClick={() => {
           haptics.light();

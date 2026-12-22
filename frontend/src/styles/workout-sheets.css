@@ -336,23 +336,22 @@ html[data-mode='dark'] .picker-exercise-thumb {
 .picker-recent-add {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   margin-left: auto;
-  margin-right: 0.25rem;
-  border: 1.5px solid var(--border-medium);
+  margin-right: -4px;
   border-radius: 50%;
-  color: var(--text-secondary);
+  background: var(--mac-control, var(--bg-secondary));
+  color: var(--text-primary);
   flex-shrink: 0;
   transition:
     background-color 0.15s ease,
     color 0.15s ease,
-    border-color 0.15s ease;
+    scale 0.15s ease;
 }
 @media (hover: hover) {
-  .picker-exercise-item:hover .picker-recent-add {
+  .picker-exercise-item:not(:disabled):hover .picker-recent-add {
     background: var(--text-primary);
-    border-color: var(--text-primary);
     color: var(--bg-card);
   }
 }
@@ -366,4 +365,174 @@ html[data-mode='dark'] .picker-exercise-thumb {
   .picker-scroll {
     padding: 0 0.4rem;
   }
+}
+
+/* Cada fila: tocarla abre sus variantes; el + la añade sin más. */
+.picker-row {
+  display: flex;
+  align-items: center;
+}
+.picker-row .picker-exercise-item {
+  flex: 1;
+  min-width: 0;
+}
+.picker-add {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.picker-add > span {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--mac-control, var(--bg-secondary));
+  transition:
+    background-color 150ms ease-out,
+    scale 150ms ease-out;
+}
+.picker-add:active > span {
+  scale: 0.96;
+}
+.picker-add[data-added] {
+  cursor: default;
+  opacity: 1;
+}
+.picker-recent-add[data-added],
+.picker-add[data-added] > span {
+  background: var(--accent-primary);
+  color: var(--accent-text, #fff);
+}
+.picker-foot {
+  display: flex;
+  gap: 8px;
+}
+.picker-foot > * {
+  flex: 1;
+}
+.picker-done {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.picker-none {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  padding: 48px 16px;
+  color: var(--text-secondary);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.picker-none p {
+  margin: 0;
+}
+
+/* ---- Una plantilla abierta ---- */
+.tpl-sheet .workout-sheet-header {
+  gap: 8px;
+  padding-inline: 16px;
+}
+.tpl-sheet .workout-sheet-header .tpl-name {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: 24px;
+  letter-spacing: 0.02em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+}
+.tpl-sheet .tpl-name::placeholder {
+  color: var(--text-muted);
+}
+.tpl-sheet .tpl-name:focus {
+  outline: 0;
+  box-shadow: 0 2px 0 var(--accent-primary);
+}
+.tpl-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tpl-rows > li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 68px;
+}
+.tpl-rows > li + li {
+  box-shadow: 0 -1px 0 var(--border-subtle);
+}
+.tpl-rows .exercise-card-action-btn {
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+}
+.tpl-row-main {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.tpl-row-main strong {
+  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.tpl-row-main small {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+.tpl-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--mac-control, var(--bg-secondary));
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tpl-foot {
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+}
+.tpl-foot .btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 52px;
+}
+
+html[data-skin='mac'] .picker-create-btn,
+html[data-skin='mac'] .picker-create-btn:hover {
+  min-height: 48px;
+  border: 0;
+  background: var(--mac-control, var(--bg-secondary));
+  color: var(--text-primary);
 }

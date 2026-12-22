@@ -286,7 +286,7 @@ export function ProgramEditor({
               pending ||
               stale ||
               (!publication && !dirty && program.status === 'READY') ||
-              !program.days.some((day) => day.exercises.length)
+              program.days.length === 0
             }
             onClick={() => onSave('READY')}
           >

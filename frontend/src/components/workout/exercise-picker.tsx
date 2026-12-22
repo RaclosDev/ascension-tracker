@@ -1,6 +1,6 @@
 import { collectExerciseVariants } from '../../utils/exerciseHistoryVariants';
 import { useDeferredValue, useMemo, useState } from 'react';
-import { Search, X, Plus, Dumbbell } from 'lucide-react';
+import { Check, Search, X, Plus, Dumbbell } from 'lucide-react';
 import { ExercisePickerList } from './ExercisePickerList';
 import { EXERCISE_CATALOG, BASE_EXERCISES } from '@/lib/workout/exercises';
 import { useWorkoutStore } from '@/lib/workout/store';
@@ -15,14 +15,54 @@ import {
   useWorkoutPreferencesActions,
 } from '@/lib/workout/api';
 import { Select } from '@/components/ui/select';
+import { useSheetDismiss } from '@/hooks/use-sheet-dismiss';
 import '@/styles/workout-sheets.css';
+import { haptics } from '@/lib/haptics';
 import { exerciseThumb } from '@/lib/workout/exerciseThumb';
 
-export function ExercisePicker() {
-  const { data: catalogExercises } = useExerciseCatalog();
+export type PickedExercise = {
+  exerciseId: string;
+  variant?: { grip?: string; machine?: string };
+};
+
+interface PickerProps {
+  title?: string;
+  /** What is already there: it shows ticked instead of offering to add it again. */
+  inUse: PickedExercise[];
+  onPick: (exercise: PickedExercise) => void;
+  onClose: () => void;
+}
+
+/** The picker of the running session: adds to it, or changes one of its exercises for another. */
+export function SessionExercisePicker() {
   const open = useWorkoutStore((s) => s.pickerOpen);
+  const swapRowId = useWorkoutStore((s) => s.swapRowId);
+  const exercises = useWorkoutStore((s) => s.active?.exercises);
   const setPickerOpen = useWorkoutStore((s) => s.setPickerOpen);
   const addExercises = useWorkoutStore((s) => s.addExercises);
+  const swapExercise = useWorkoutStore((s) => s.swapExercise);
+  const { data: history = [] } = useRecentWorkouts(180);
+  if (!open || !exercises) return null;
+  return (
+    <ExercisePicker
+      title={swapRowId ? 'Cambiar ejercicio' : undefined}
+      inUse={exercises}
+      onPick={(exercise) =>
+        swapRowId ? swapExercise(exercise, history) : addExercises([exercise], history)
+      }
+      onClose={() => setPickerOpen(false)}
+    />
+  );
+}
+
+export function ExercisePicker({
+  title = 'Añadir ejercicios',
+  inUse,
+  onPick,
+  onClose,
+}: PickerProps) {
+  useSheetDismiss(onClose);
+  const { data: catalogExercises } = useExerciseCatalog();
   const { prefs, addGripOption, addMachineOption } = useWorkoutPreferencesActions();
   const globalMachines = prefs?.globalMachines || [];
   const globalGrips = prefs?.globalGrips || [];
@@ -36,7 +76,12 @@ export function ExercisePicker() {
   const hiddenEquipments = useMemo(() => prefs?.hiddenEquipments || [], [prefs?.hiddenEquipments]);
   const { data: recentWorkouts = [] } = useRecentWorkouts(180);
   const history = recentWorkouts;
-  const active = useWorkoutStore((s) => s.active);
+  const [added, setAdded] = useState(0);
+  const pick = (exercise: PickedExercise) => {
+    haptics.light();
+    setAdded((n) => n + 1);
+    onPick(exercise);
+  };
 
   const [tab, setTab] = useState<'base' | 'all' | 'custom'>('base');
   const [query, setQuery] = useState('');
@@ -98,8 +143,8 @@ export function ExercisePicker() {
   };
 
   const alreadyStrs = useMemo(
-    () => new Set(active?.exercises.map((e) => getVariantKey(e.exerciseId, e.variant)) ?? []),
-    [active],
+    () => new Set(inUse.map((e) => getVariantKey(e.exerciseId, e.variant))),
+    [inUse],
   );
 
   const recentExercises = useMemo(() => {
@@ -125,7 +170,6 @@ export function ExercisePicker() {
         if (hiddenEquipments.includes(baseEx.equipment)) continue;
 
         const strKey = getVariantKey(ex.exerciseId, ex.variant);
-        if (alreadyStrs.has(strKey)) continue;
 
         const current = l.get(strKey)?.timestamp || 0;
         if (w.startedAt > current) {
@@ -148,7 +192,7 @@ export function ExercisePicker() {
     return Array.from(l.values())
       .sort((a, b) => b.timestamp - a.timestamp)
       .slice(0, 8);
-  }, [history, alreadyStrs, customExercises, aliases, hiddenEquipments, catalogExercises]);
+  }, [history, customExercises, aliases, hiddenEquipments, catalogExercises]);
 
   const groupedList = useMemo(() => {
     const catalog = catalogExercises ?? EXERCISE_CATALOG;
@@ -193,13 +237,10 @@ export function ExercisePicker() {
     catalogExercises,
   ]);
 
-  function close() {
-    setPickerOpen(false);
-    setQuery('');
-    setFilterMuscle('ALL');
-    setFilterEquip('ALL');
-    setCreating(false);
-    setExpandedId(null);
+  /** With what was being searched for already as its name. */
+  function startCreate() {
+    setNewName(query.trim());
+    setCreating(true);
   }
 
   function toggleExpand(exId: string) {
@@ -217,14 +258,9 @@ export function ExercisePicker() {
     if (selectedGrip) variant.grip = selectedGrip;
     if (selectedMachine) variant.machine = selectedMachine;
 
-    addExercises(
-      [{ exerciseId: exId, variant: Object.keys(variant).length > 0 ? variant : undefined }],
-      history,
-    );
+    pick({ exerciseId: exId, variant: Object.keys(variant).length > 0 ? variant : undefined });
     setExpandedId(null);
   }
-
-  if (!open) return null;
 
   // En «Personalizados» solo salen los propios: el recién creado tiene que verse el primero.
   const showRecents =
@@ -236,12 +272,12 @@ export function ExercisePicker() {
 
   return (
     <>
-      <div className="workout-sheet-overlay" aria-hidden="true" onClick={close} />
-      <div className="workout-sheet picker-sheet" role="dialog" aria-label="Añadir ejercicios">
+      <div className="workout-sheet-overlay" aria-hidden="true" onClick={onClose} />
+      <div className="workout-sheet picker-sheet" role="dialog" aria-label={title}>
         <div className="workout-sheet-handle" />
         <div className="workout-sheet-header">
-          <h2 className="workout-sheet-title">Añadir ejercicios</h2>
-          <button className="workout-sheet-close" onClick={close} aria-label="Cerrar">
+          <h2 className="workout-sheet-title">{title}</h2>
+          <button className="workout-sheet-close" onClick={onClose} aria-label="Cerrar">
             <X size={22} />
           </button>
         </div>
@@ -325,10 +361,13 @@ export function ExercisePicker() {
                       <button
                         type="button"
                         className="picker-exercise-item"
-                        aria-label={`Añadir ${r.nameStr}`}
-                        onClick={() =>
-                          addExercises([{ exerciseId: r.exId, variant: r.variant }], history)
+                        aria-label={
+                          alreadyStrs.has(r.strKey)
+                            ? `${r.nameStr}, ya añadido`
+                            : `Añadir ${r.nameStr}`
                         }
+                        disabled={alreadyStrs.has(r.strKey)}
+                        onClick={() => pick({ exerciseId: r.exId, variant: r.variant })}
                       >
                         {thumb ? (
                           <img
@@ -352,8 +391,12 @@ export function ExercisePicker() {
                             {equipmentLabel(r.ex.equipment)}
                           </div>
                         </div>
-                        <span className="picker-recent-add" aria-hidden="true">
-                          <Plus size={16} />
+                        <span
+                          className="picker-recent-add"
+                          data-added={alreadyStrs.has(r.strKey) || undefined}
+                          aria-hidden="true"
+                        >
+                          {alreadyStrs.has(r.strKey) ? <Check size={16} /> : <Plus size={16} />}
                         </span>
                       </button>
                     </li>
@@ -369,7 +412,10 @@ export function ExercisePicker() {
             groupedList={groupedList}
             aliases={aliases}
             customGifs={customGifs}
-            active={active}
+            inUse={inUse}
+            onAdd={(id) => pick({ exerciseId: id })}
+            onCreate={startCreate}
+            query={deferredQuery.trim()}
             expandedId={expandedId}
             toggleExpand={toggleExpand}
             selectedGrip={selectedGrip}
@@ -439,16 +485,18 @@ export function ExercisePicker() {
                   style={{ flex: 1, borderRadius: '12px' }}
                   disabled={!newName.trim()}
                   onClick={() => {
+                    const id = crypto.randomUUID();
                     saveExerciseMutation.mutate({
-                      id: crypto.randomUUID(),
+                      id,
                       custom: true,
                       name: newName.trim(),
                       muscle: newMuscle,
                       equipment: newEquip,
                     });
+                    pick({ exerciseId: id });
                     setNewName('');
+                    setQuery('');
                     setCreating(false);
-                    setTab('custom');
                   }}
                 >
                   Crear
@@ -456,10 +504,18 @@ export function ExercisePicker() {
               </div>
             </div>
           ) : (
-            <button type="button" onClick={() => setCreating(true)} className="picker-create-btn">
-              <Plus size={16} />
-              Crear ejercicio
-            </button>
+            <div className="picker-foot">
+              <button type="button" onClick={startCreate} className="picker-create-btn">
+                <Plus size={16} />
+                Crear ejercicio
+              </button>
+              {added > 0 && (
+                <button type="button" onClick={onClose} className="btn btn-primary picker-done">
+                  <Check size={18} aria-hidden="true" />
+                  Listo
+                </button>
+              )}
+            </div>
           )}
         </div>
       </div>

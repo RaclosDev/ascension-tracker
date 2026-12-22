@@ -283,7 +283,7 @@ export default function ProgramsSection({
         {canAssign && ready.length > 0 && (
           <div className="pg-form">
             <label>
-              Asignar
+              Plantilla
               <Select
                 className="form-input min-h-11"
                 value={programId}

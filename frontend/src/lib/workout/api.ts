@@ -323,14 +323,22 @@ function useDeleteOnce(mutationKey: QueryKey, mutation: { mutate: (id: string) =
   };
 }
 
+/** `existing`: a template already in the account, changed in its place instead of added. */
+export type TemplateDraft = Template & { existing?: boolean };
+
 export const useSaveTemplate = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (template: Template) => {
-      const { data } = await api.post('/workouts/templates', template);
+    // After an exercise just created for it, whose real id only the server knows.
+    scope: WORKOUT_WRITES,
+    mutationFn: async ({ existing, ...template }: TemplateDraft) => {
+      const body = { ...template, exercises: withServerIds(template.exercises) };
+      const { data } = existing
+        ? await api.put<Template>(`/workouts/templates/${template.id}`, body)
+        : await api.post<Template>('/workouts/templates', body);
       return data;
     },
-    ...optimisticList<Template, Template>(
+    ...optimisticList<Template, TemplateDraft>(
       queryClient,
       TEMPLATES_KEY,
       upsert,

@@ -174,7 +174,8 @@ public class ProgramAssignmentService {
     }
 
     private Assignment createAssignment(ClientAccess access, UUID copyId, LocalDate startDate) {
-        LocalDate until = schedule.prepare(access.linkId(), startDate);
+        Integer weeks = jdbcTemplate.queryForObject("SELECT weeks FROM programs WHERE id = ?", Integer.class, copyId);
+        LocalDate until = schedule.prepare(access.linkId(), startDate, weeks == null ? 1 : weeks);
         UUID id = jdbcTemplate.queryForObject("""
                 INSERT INTO program_assignments (program_id, client_user_id, coach_user_id, coach_link_id,
                                                  start_date, effective_until, status)
