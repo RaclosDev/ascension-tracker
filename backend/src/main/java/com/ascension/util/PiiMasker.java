@@ -17,6 +17,11 @@ public final class PiiMasker {
 
     private PiiMasker() {}
 
+    /** False while the salt is the public one in this file, which makes the pseudonyms reversible. */
+    public static boolean hasPrivateSalt() {
+        return !java.util.Arrays.equals(getSalt(), DEFAULT_DEV_SALT);
+    }
+
     private static byte[] getSalt() {
         String envSalt = System.getenv("APP_PII_SALT");
         if (envSalt != null && !envSalt.isBlank()) {

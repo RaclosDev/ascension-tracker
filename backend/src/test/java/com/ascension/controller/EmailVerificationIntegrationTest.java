@@ -76,13 +76,23 @@ class EmailVerificationIntegrationTest {
                 email)).isZero();
 
         String token = verificationToken(email);
-        call("/api/auth/password/verify-email", "{\"token\":\"" + token + "\"}").andExpect(status().isNoContent());
-        // The link works once.
         call("/api/auth/password/verify-email", "{\"token\":\"" + token + "\"}").andExpect(status().isBadRequest());
+        // Someone who gets a link for an account they did not create cannot verify it by accident.
+        call("/api/auth/password/verify-email", PasswordAuthIntegrationTest.reset(token, "no-es-esta-clave"))
+                .andExpect(status().isUnauthorized());
+        assertThat(jdbc.queryForObject("SELECT email_verified FROM users WHERE email = ?", Boolean.class, email)).isFalse();
+        call("/api/auth/password/verify-email", PasswordAuthIntegrationTest.reset(token, PasswordAuthIntegrationTest.PASSWORD))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.token").isString());
+        // The link works once.
+        call("/api/auth/password/verify-email", PasswordAuthIntegrationTest.reset(token, PasswordAuthIntegrationTest.PASSWORD))
+                .andExpect(status().isBadRequest());
 
-        mvc.perform(as(post("/api/coaching/invitations/{token}/accept", invitation), email)
-                        .contentType(MediaType.APPLICATION_JSON).content(PERMISSIONS))
-                .andExpect(status().isOk());
+        // The code travels in the body, so it does not stay in the logs of the servers on the way.
+        mvc.perform(as(post("/api/coaching/invitations/preview"), email).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"token\":\"" + invitation + "\"}")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.coach.email").value(coach));
+        mvc.perform(as(post("/api/coaching/invitations/accept"), email).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"token\":\"" + invitation + "\",\"permissions\":" + PERMISSIONS + "}")).andExpect(status().isOk());
         mvc.perform(as(post("/api/push/subscribe"), email).contentType(MediaType.APPLICATION_JSON)
                 .content(SUBSCRIPTION.formatted(UUID.randomUUID()))).andExpect(status().is2xxSuccessful());
     }
@@ -125,7 +135,9 @@ class EmailVerificationIntegrationTest {
         assertThat(count("SELECT COUNT(*) FROM coach_clients cc JOIN users u ON u.id = cc.client_user_id "
                 + "WHERE u.email = ? AND cc.status = 'ACTIVE'", email)).isEqualTo(1);
         assertThat(count("SELECT COUNT(*) FROM push_subscriptions WHERE user_email = ?", email)).isEqualTo(1);
-        mvc.perform(as(get("/api/account/email"), email)).andExpect(jsonPath("$.notice").doesNotExist());
+        // Its password is gone, so the person is told.
+        mvc.perform(as(get("/api/account/email"), email))
+                .andExpect(jsonPath("$.notice").value(org.hamcrest.Matchers.containsString("contraseña")));
     }
 
     @Test

@@ -21,6 +21,8 @@ public interface WorkoutMapper {
     @Mapping(target = "isNew", ignore = true)
     @Mapping(target = "programDayId", ignore = true)
     @Mapping(target = "programOrigin", ignore = true)
+    @Mapping(target = "clientSessionId", ignore = true)
+    @Mapping(target = "version", ignore = true)
     Workout toEntity(WorkoutDTO dto);
 
     @Mapping(target = "workout", ignore = true)
@@ -51,7 +53,7 @@ public interface WorkoutMapper {
             return null;
         }
         try {
-            return new java.math.BigDecimal(value.trim()).setScale(2, java.math.RoundingMode.HALF_UP);
+            return new java.math.BigDecimal(value.trim().replace(',', '.')).setScale(2, java.math.RoundingMode.HALF_UP);
         } catch (NumberFormatException e) {
             return null;
         }

@@ -32,6 +32,12 @@ public interface WorkoutRepository extends JpaRepository<Workout, String> {
     
     @EntityGraph(attributePaths = {"exercises", "exercises.sets"})
     Optional<Workout> findByIdAndUserEmail(String id, String userEmail);
+    Optional<Workout> findByUserEmailAndClientSessionId(String userEmail, String clientSessionId);
+
+    /** Locks the workout for the rest of the transaction and tells its version. */
+    @Query(value = "SELECT version FROM workouts WHERE id = :id AND user_email = :userEmail FOR UPDATE", nativeQuery = true)
+    Optional<Long> lockVersion(@Param("id") String id, @Param("userEmail") String userEmail);
+
     long countByUserEmail(String userEmail);
 
     @EntityGraph(attributePaths = {"exercises", "exercises.sets"})

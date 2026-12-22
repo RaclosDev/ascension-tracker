@@ -229,7 +229,8 @@ public class AuthController {
                 picture = userOpt.get().picture() != null ? userOpt.get().picture() : "";
             }
 
-            String token = accessTokens.issueForRefresh(email, name, picture, newRefreshToken.getAccessTokenSecurityVersion());
+            String token = accessTokens.issueForRefresh(email, name, picture, newRefreshToken.getAccessTokenSecurityVersion(),
+                    newRefreshToken.getAuthenticatedAt());
             log.info("Refresh token rotated successfully for user {}", PiiMasker.maskEmail(email));
 
             return ResponseEntity.ok()
@@ -306,6 +307,7 @@ public class AuthController {
         if (email == null || email.isBlank()) {
             return ResponseEntity.status(401).build();
         }
+        com.ascension.security.RecentSignIn.require(jwt);
         userService.updateTokensValidAfter(email, Instant.now());
         accountDeletionService.wipeAccountData(email);
         return ResponseEntity.ok()

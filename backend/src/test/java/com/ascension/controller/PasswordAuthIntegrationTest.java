@@ -163,6 +163,14 @@ class PasswordAuthIntegrationTest {
         call("/api/auth/password/login", body(googleOnly, PASSWORD)).andExpect(status().isUnauthorized());
 
         for (int i = 1; i < 10; i++) {
+            call("/api/auth/password/login", body(email, "no-es-esta-clave")).andExpect(status().isUnauthorized());
+        }
+        call("/api/auth/password/login", body(email, PASSWORD)).andExpect(status().isTooManyRequests());
+        // Whoever typed them is locked out, not the owner on their own connection.
+        freshClient();
+        call("/api/auth/password/login", body(email, PASSWORD)).andExpect(status().isOk());
+        // Guessing from many addresses stops too.
+        for (int i = 10; i < 60; i++) {
             freshClient();
             call("/api/auth/password/login", body(email, "no-es-esta-clave")).andExpect(status().isUnauthorized());
         }

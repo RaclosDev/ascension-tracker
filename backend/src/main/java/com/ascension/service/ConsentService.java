@@ -31,7 +31,7 @@ public class ConsentService {
     private final JdbcTemplate jdbcTemplate;
     private final String version;
 
-    public ConsentService(JdbcTemplate jdbcTemplate, @Value("${app.legal.version:2026-11-borrador}") String version) {
+    public ConsentService(JdbcTemplate jdbcTemplate, @Value("${app.legal.version:2026-12-borrador}") String version) {
         this.jdbcTemplate = jdbcTemplate;
         this.version = version;
     }

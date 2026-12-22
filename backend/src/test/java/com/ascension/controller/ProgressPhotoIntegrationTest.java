@@ -74,6 +74,11 @@ class ProgressPhotoIntegrationTest {
                 }
 
                 @Override
+                public byte[] get(String key) {
+                    return OBJECTS.get(key);
+                }
+
+                @Override
                 public void delete(Collection<String> keys) {
                     if (FAIL_DELETES.get()) {
                         throw new IllegalStateException("R2 is down");
@@ -90,6 +95,23 @@ class ProgressPhotoIntegrationTest {
     @Autowired com.ascension.service.UserDataExportService exportService;
     @Autowired com.ascension.service.ProgressPhotoService photos;
     @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
+
+    @Test
+    void thePhotosThemselvesCanBeDownloadedInAZip() throws Exception {
+        String client = user();
+        mvc.perform(upload(client, WEBP, "FRONT", LocalDate.now().toString())).andExpect(status().isCreated());
+        mvc.perform(upload(user(), JPEG, "SIDE", LocalDate.now().toString())).andExpect(status().isCreated());
+
+        byte[] zip = mvc.perform(as(get("/api/user/export/photos"), client)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsByteArray();
+
+        try (var in = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(zip))) {
+            var entry = in.getNextEntry();
+            assertThat(entry.getName()).startsWith(LocalDate.now() + "-front-").endsWith(".webp");
+            assertThat(in.readAllBytes()).isNotEmpty();
+            assertThat(in.getNextEntry()).as("only their own").isNull();
+        }
+    }
 
     @Test
     void theClientUploadsListsAndDeletesTheirPhotos() throws Exception {
@@ -219,7 +241,8 @@ class ProgressPhotoIntegrationTest {
     }
 
     private MockHttpServletRequestBuilder as(MockHttpServletRequestBuilder request, String email) {
-        return request.with(jwt().jwt(j -> j.subject(email).claim("email", email)));
+        return request.with(jwt().jwt(j -> j.subject(email).claim("email", email)
+                .claim("auth_time", java.time.Instant.now().getEpochSecond())));
     }
 
     private String invite(String coach) throws Exception {

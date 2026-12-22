@@ -67,7 +67,7 @@ public class ProgramAssignmentService {
     @Transactional
     public Assignment assign(ClientAccess access, AssignRequest request) {
         validateDate(request.startDate());
-        schedule.lock(access.linkId());
+        schedule.lockActive(access.linkId());
         List<UUID> found = jdbcTemplate.queryForList(
                 "SELECT id FROM programs WHERE id = ? AND owner_user_id = ? AND is_library FOR UPDATE",
                 UUID.class, request.programId(), access.coachUserId());
@@ -97,7 +97,7 @@ public class ProgramAssignmentService {
         validateDate(startDate);
         ProgramService.validate(program);
         ProgramService.validateReady(program);
-        schedule.lock(access.linkId());
+        schedule.lockActive(access.linkId());
         requireCopyCapacity(access.clientUserId());
         Rest rest = rest(access, startDate);
         UUID copy = programService.insertProgram(access.clientUserId(), prescriptions.snapshot(program, access.linkId()), false, null);
@@ -152,7 +152,7 @@ public class ProgramAssignmentService {
         }
         ProgramService.validate(request.program());
         ProgramService.validateReady(request.program());
-        schedule.lock(access.linkId());
+        schedule.lockActive(access.linkId());
         Assignment original = requireAssignment(access, assignmentId, true);
         if ("ENDED".equals(original.status())) {
             throw new OptimisticLockingFailureException(
@@ -186,7 +186,7 @@ public class ProgramAssignmentService {
 
     @Transactional
     public void end(ClientAccess access, UUID assignmentId) {
-        schedule.lock(access.linkId());
+        schedule.lockActive(access.linkId());
         Assignment assignment = requireAssignment(access, assignmentId, true);
         int updated = "ENDED".equals(assignment.status()) ? 0 : schedule.end(assignmentId);
         if (updated == 0) {

@@ -1,0 +1,37 @@
+name: Vigilancia de producción
+
+# Cada media hora comprueba que la web responde y que la API llega a su base de datos.
+# Si falla, el job queda en rojo y GitHub avisa por correo a quien mantiene el workflow.
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: vigilancia
+
+jobs:
+  produccion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Web y API responden
+        run: |
+          check() {
+            # Tres intentos en un minuto: un corte de segundos o un reinicio diario no avisan.
+            for attempt in 1 2 3; do
+              if curl --fail --silent --show-error --location --max-time 15 --output respuesta "$2" \
+                && grep --quiet "$3" respuesta; then
+                echo "$1: bien"; return 0
+              fi
+              sleep 20
+            done
+            echo "::error::$1 no responde como debe"; return 1
+          }
+          fallo=0
+          check "Web" "https://ascension.raclos.es/" "Ascension" || fallo=1
+          check "API a través de la web" "https://ascension.raclos.es/api/version" "{" || fallo=1
+          check "API y base de datos" "https://ascension-backend-7dd8e6190a75.herokuapp.com/actuator/health" '"UP"' || fallo=1
+          exit $fallo

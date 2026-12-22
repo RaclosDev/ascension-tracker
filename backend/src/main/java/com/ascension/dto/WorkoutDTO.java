@@ -29,4 +29,11 @@ public class WorkoutDTO {
     @jakarta.validation.constraints.Pattern(regexp = "PRESCRIBED|PRESCRIBED_MODIFIED",
             message = "Origen de programa no válido")
     private String programOrigin;
+
+    /** Identity of the session on the phone; sending it again updates the same workout. */
+    @jakarta.validation.constraints.Pattern(regexp = "[A-Za-z0-9:_-]{1,64}", message = "Identificador de sesión no válido")
+    private String clientSessionId;
+
+    /** The version this copy was read at; an edit based on an older one is refused. */
+    private Long version;
 }

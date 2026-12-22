@@ -1,18 +1,19 @@
 package com.ascension.service;
 
 import com.ascension.dto.*;
+import com.ascension.exception.CodedException;
 import com.ascension.exception.EntityNotFoundException;
 import com.ascension.model.*;
 import com.ascension.repository.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Locale;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -76,6 +77,15 @@ public class WorkoutService {
 
     @Transactional
     public WorkoutDTO saveWorkout(String userEmail, WorkoutDTO dto) {
+        if (dto.getClientSessionId() != null) {
+            // The phone may resend a session whose answer it never got, even with another finish time.
+            userDataQuotaService.acquireUserQuotaLock(userEmail);
+            Workout saved = workoutRepository
+                    .findByUserEmailAndClientSessionId(userEmail, dto.getClientSessionId()).orElse(null);
+            if (saved != null) {
+                return overwrite(userEmail, saved, dto);
+            }
+        }
         userDataQuotaService.checkWorkoutQuota(userEmail, 1);
         Workout workout = Workout.builder()
                 .id(UUID.randomUUID().toString())
@@ -84,19 +94,30 @@ public class WorkoutService {
                 .startedAt(dto.getStartedAt())
                 .finishedAt(dto.getFinishedAt())
                 .notes(dto.getNotes())
+                .clientSessionId(dto.getClientSessionId())
                 .exercises(new LinkedHashSet<>())
                 .build();
 
         applyProgramDay(userEmail, workout, dto);
-        mapExercisesToWorkout(workout, dto.getExercises());
+        WorkoutAssembly.addExercises(workout, dto.getExercises(), Map.of());
         return toFullDTO(workoutRepository.save(workout));
     }
 
     @Transactional
     public WorkoutDTO updateWorkout(String userEmail, String id, WorkoutDTO dto) {
+        workoutRepository.lockVersion(id, userEmail).ifPresent(current -> {
+            if (dto.getVersion() != null && !dto.getVersion().equals(current)) {
+                throw new CodedException(HttpStatus.CONFLICT, "WORKOUT_CHANGED",
+                        "Este entreno se ha cambiado desde otro dispositivo. Recárgalo antes de guardar.");
+            }
+        });
         Workout workout = workoutRepository.findByIdAndUserEmail(id, userEmail)
                 .orElseThrow(() -> new EntityNotFoundException("Entreno no encontrado"));
+        return overwrite(userEmail, workout, dto);
+    }
 
+    private WorkoutDTO overwrite(String userEmail, Workout workout, WorkoutDTO dto) {
+        workout.setVersion(workout.getVersion() + 1);
         workout.setName(dto.getName() != null ? dto.getName() : workout.getName());
         workout.setStartedAt(dto.getStartedAt());
         workout.setFinishedAt(dto.getFinishedAt());
@@ -108,7 +129,7 @@ public class WorkoutService {
 
         workout.getExercises().clear();
 
-        mapExercisesToWorkout(workout, dto.getExercises());
+        WorkoutAssembly.addExercises(workout, dto.getExercises(), Map.of());
 
         return toFullDTO(workoutRepository.save(workout));
     }
@@ -271,7 +292,7 @@ public class WorkoutService {
                     .exercises(new LinkedHashSet<>())
                     .build();
 
-            mapExercisesToWorkout(workout, wDTO.getExercises(), clientToResolvedId);
+            WorkoutAssembly.addExercises(workout, wDTO.getExercises(), clientToResolvedId);
             workoutRepository.save(workout);
             importedWorkouts++;
             if (wDTO.getExercises() != null) {
@@ -288,60 +309,5 @@ public class WorkoutService {
                 .createdExercises(createdExercises)
                 .totalSets(totalSets)
                 .build();
-    }
-
-    private void mapExercisesToWorkout(Workout workout, List<WorkoutExerciseDTO> exerciseDTOs) {
-        mapExercisesToWorkout(workout, exerciseDTOs, Collections.emptyMap());
-    }
-
-    private void mapExercisesToWorkout(
-            Workout workout,
-            List<WorkoutExerciseDTO> exerciseDTOs,
-            Map<String, String> idTranslationMap) {
-        if (exerciseDTOs == null) return;
-        int order = 0;
-        for (WorkoutExerciseDTO weDTO : exerciseDTOs) {
-            String rawExId = weDTO.getExerciseId();
-            String resolvedExId = (idTranslationMap != null && rawExId != null)
-                ? idTranslationMap.getOrDefault(rawExId, rawExId)
-                : rawExId;
-
-            WorkoutExercise we = WorkoutExercise.builder()
-                    .id(UUID.randomUUID().toString())
-                    .workout(workout)
-                    .exerciseId(resolvedExId)
-                    .notes(weDTO.getNotes())
-                    .videoUrl(weDTO.getVideoUrl())
-                    .videoSet(weDTO.getVideoSet())
-                    .videoSeconds(weDTO.getVideoSeconds())
-                    .variantGrip(weDTO.getVariant() != null ? weDTO.getVariant().getGrip() : null)
-                    .variantMachine(weDTO.getVariant() != null ? weDTO.getVariant().getMachine() : null)
-                    .supersetId(weDTO.getSupersetId())
-                    .orderIndex(order++)
-                    .sets(new LinkedHashSet<>())
-                    .build();
-
-            if (weDTO.getSets() != null) {
-                int setOrder = 0;
-                for (WorkoutSetDTO setDTO : weDTO.getSets()) {
-                    WorkoutSet set = WorkoutSet.builder()
-                            .id(UUID.randomUUID().toString())
-                            .workoutExercise(we)
-                            .orderIndex(setOrder++)
-                            .type(setDTO.getType())
-                            .weight(workoutMapper.stringToBigDecimal(setDTO.getWeight()))
-                            .reps(workoutMapper.stringToBigDecimal(setDTO.getReps()))
-                            .distance(setDTO.getDistance())
-                            .duration(setDTO.getDuration())
-                            .rpe(setDTO.getRpe())
-                            .rir(setDTO.getRir())
-                            .skipReason(Boolean.TRUE.equals(setDTO.getCompleted()) ? null : setDTO.getSkipReason())
-                            .completed(setDTO.getCompleted() != null ? setDTO.getCompleted() : false)
-                            .build();
-                    we.getSets().add(set);
-                }
-            }
-            workout.getExercises().add(we);
-        }
     }
 }

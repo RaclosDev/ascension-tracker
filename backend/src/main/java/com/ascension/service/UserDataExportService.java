@@ -39,6 +39,7 @@ public class UserDataExportService {
     private final CoachLibraryService coachLibraryService;
     private final ProgressPhotoService progressPhotoService;
     private final ContactRequestService contactRequestService;
+    private final AccountExportService accountExportService;
 
     @Transactional(readOnly = true)
     public UserDataExportDTO exportUserData(String userEmail) {
@@ -108,6 +109,9 @@ public class UserDataExportService {
                 .coachWeekPlans(coachWeekService.exportFor(userEmail))
                 .coachLibraryItems(coachLibraryService.exportFor(userEmail))
                 .progressPhotos(progressPhotoService.exportFor(userEmail))
+                .consents(accountExportService.consents(userEmail))
+                .passkeys(accountExportService.passkeys(userEmail))
+                .payments(accountExportService.payments(userEmail))
                 .contactRequests(contactRequestService.exportFor(userEmail))
                 .build();
     }

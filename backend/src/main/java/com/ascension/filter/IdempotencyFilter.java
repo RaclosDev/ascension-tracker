@@ -1,6 +1,7 @@
 package com.ascension.filter;
 
 import com.ascension.service.IdempotencyService;
+import com.ascension.util.RequestPaths;
 import com.ascension.util.SecurityUtils;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ReadListener;
@@ -31,6 +32,10 @@ public class IdempotencyFilter extends OncePerRequestFilter {
      * it, so no pooled connection is held while the AI answers (see IdempotencyService#executeOutsideTransaction).
      */
     static final Set<String> EXTERNAL_PATHS = Set.of("/api/nutrition/ai/log", "/api/nutrition/ai/food");
+    /** Every write a coach sends: a retry must not assign a program or publish a plan twice. */
+    private static final String COACH_PATHS = "/api/coach/";
+    /** Their answer carries a one-use link, which must not be kept in the stored responses. */
+    private static final String INVITATIONS = "/api/coach/invitations";
     private final org.springframework.beans.factory.ObjectProvider<IdempotencyService> service;
     private final org.springframework.beans.factory.ObjectProvider<com.ascension.interceptor.RateLimitInterceptor> rateLimit;
     public IdempotencyFilter(org.springframework.beans.factory.ObjectProvider<IdempotencyService> service,
@@ -44,8 +49,9 @@ public class IdempotencyFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         String key = request.getHeader("Idempotency-Key");
         var auth = SecurityContextHolder.getContext().getAuthentication();
-        boolean supported = PATHS.contains(request.getRequestURI())
-                || request.getRequestURI().matches("/api/workouts/exercises/[^/]+/merge");
+        String path = RequestPaths.of(request);
+        boolean supported = PATHS.contains(path) || (path.startsWith(COACH_PATHS) && !path.startsWith(INVITATIONS))
+                || path.matches("/api/workouts/exercises/[^/]+/merge");
         if (key == null || !"POST".equals(request.getMethod()) || !supported
                 || auth == null || !(auth.getPrincipal() instanceof Jwt jwt)) {
             chain.doFilter(request, response);
@@ -63,10 +69,10 @@ public class IdempotencyFilter extends OncePerRequestFilter {
                 request.setAttribute(com.ascension.interceptor.RateLimitInterceptor.CHECKED_ATTRIBUTE, true);
             } catch (Exception e) { throw new ServletException(e); }
         }
-        int maxBody = (int) JsonSizeLimitFilter.maxJsonBytes(request.getRequestURI());
+        int maxBody = (int) JsonSizeLimitFilter.maxJsonBytes(path);
         byte[] body = request.getInputStream().readNBytes(maxBody + 1);
         if (body.length > maxBody) { response.sendError(413); return; }
-        String hash = requestHash(request.getRequestURI() + "?" + request.getQueryString() + "\n", body);
+        String hash = requestHash(path + "?" + request.getQueryString() + "\n", body);
         var buffered = new ContentCachingResponseWrapper(response);
         try {
             IdempotencyService idempotency = service.getObject();
@@ -81,8 +87,10 @@ public class IdempotencyFilter extends OncePerRequestFilter {
                     throw new IllegalStateException(e);
                 }
             };
-            var result = EXTERNAL_PATHS.contains(request.getRequestURI())
+            var result = EXTERNAL_PATHS.contains(path)
                     ? idempotency.executeOutsideTransaction(email, key, hash, operation)
+                    : JsonSizeLimitFilter.RESTORE_PATH.equals(path)
+                    ? idempotency.executeLong(email, key, hash, operation)
                     : idempotency.execute(email, key, hash, operation);
             response.setStatus(result.status());
             if (result.contentType() != null) response.setContentType(result.contentType());

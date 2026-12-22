@@ -35,6 +35,10 @@ public class RefreshToken {
     @Column(name = "family_id", nullable = false, length = 64)
     private String familyId;
 
+    /** When the person signed in; renewing the session copies it. Null in sessions older than the column. */
+    @Column(name = "authenticated_at")
+    private Instant authenticatedAt;
+
     @Column(name = "grace_used", nullable = false)
     private boolean graceUsed = false;
 
@@ -75,6 +79,8 @@ public class RefreshToken {
     public void setEmail(String email) { this.email = email; }
     public Instant getExpiryDate() { return expiryDate; }
     public void setExpiryDate(Instant expiryDate) { this.expiryDate = expiryDate; }
+    public Instant getAuthenticatedAt() { return authenticatedAt; }
+    public void setAuthenticatedAt(Instant authenticatedAt) { this.authenticatedAt = authenticatedAt; }
     public Instant getReplacedAt() { return replacedAt; }
     public void setReplacedAt(Instant replacedAt) { this.replacedAt = replacedAt; }
     public String getFamilyId() { return familyId; }

@@ -1,15 +1,14 @@
 package com.ascension.controller;
 
+import com.ascension.interceptor.RateLimitInterceptor;
 import com.ascension.security.SessionIssuer;
 import com.ascension.security.TrustedOrigins;
 import com.ascension.service.auth.AuthAccounts.Account;
-import com.ascension.service.auth.EmailVerificationService;
 import com.ascension.service.auth.PasswordAuthService;
 import com.ascension.service.auth.PasswordResetService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -55,7 +54,7 @@ public class PasswordAuthController {
         }
     }
 
-    public record VerifyRequest(String token) {
+    public record VerifyRequest(String token, String password) {
         @Override
         public String toString() {
             return "VerifyRequest[]";
@@ -64,22 +63,18 @@ public class PasswordAuthController {
 
     private final PasswordAuthService passwords;
     private final PasswordResetService resets;
-    private final EmailVerificationService verification;
     private final SessionIssuer sessions;
     private final TrustedOrigins trustedOrigins;
 
     public PasswordAuthController(PasswordAuthService passwords, PasswordResetService resets,
-                                  EmailVerificationService verification,
                                   SessionIssuer sessions, TrustedOrigins trustedOrigins) {
         this.passwords = passwords;
         this.resets = resets;
-        this.verification = verification;
         this.sessions = sessions;
         this.trustedOrigins = trustedOrigins;
     }
 
     @PostMapping("/register")
-    @Transactional
     public ResponseEntity<Map<String, String>> register(@RequestBody RegisterRequest body, HttpServletRequest request) {
         requireTrustedOrigin(request);
         passwords.register(body.email(), body.password());
@@ -88,10 +83,10 @@ public class PasswordAuthController {
     }
 
     @PostMapping("/login")
-    @Transactional
     public ResponseEntity<Map<String, String>> login(@RequestBody LoginRequest body, HttpServletRequest request) {
         requireTrustedOrigin(request);
-        return open(passwords.login(body.email(), body.password()), request);
+        return passwords.login(body.email(), body.password(), RateLimitInterceptor.clientIp(request),
+                account -> open(account, request));
     }
 
     @PostMapping("/reset-request")
@@ -106,11 +101,12 @@ public class PasswordAuthController {
         return open(resets.reset(body.token(), body.password()), request);
     }
 
-    /** The link of the verification email; the token is the proof, so no session is needed. */
+    /** The link of the verification email, plus the password of the account; it signs the person in. */
     @PostMapping("/verify-email")
-    public ResponseEntity<Void> verifyEmail(@RequestBody VerifyRequest body) {
-        verification.verify(body.token());
-        return ResponseEntity.noContent().build();
+    public ResponseEntity<Map<String, String>> verifyEmail(@RequestBody VerifyRequest body, HttpServletRequest request) {
+        requireTrustedOrigin(request);
+        return passwords.verifyEmail(body.token(), body.password(), RateLimitInterceptor.clientIp(request),
+                account -> open(account, request));
     }
 
     private ResponseEntity<Map<String, String>> open(Account account, HttpServletRequest request) {

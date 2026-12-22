@@ -16,6 +16,9 @@ public interface PhotoStorage {
 
     void delete(Collection<String> keys);
 
+    /** The whole object. */
+    byte[] get(String key);
+
     /** Used when the R2 variables are not set, such as in local development. */
     static PhotoStorage disabled() {
         return new PhotoStorage() {
@@ -31,6 +34,11 @@ public interface PhotoStorage {
 
             @Override
             public String signedUrl(String key, Duration ttl) {
+                throw new IllegalStateException("Photo storage is not configured");
+            }
+
+            @Override
+            public byte[] get(String key) {
                 throw new IllegalStateException("Photo storage is not configured");
             }
 

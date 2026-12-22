@@ -1,4 +1,9 @@
 spring:
+  task:
+    scheduling:
+      pool:
+        # The rest timer checks every second: a slow nightly clean-up must not hold it back.
+        size: 3
   cache:
     cache-names: foodSearch
     caffeine:
@@ -17,6 +22,11 @@ spring:
       max-lifetime: 600000
       keepalive-time: 30000
       connection-timeout: 20000
+      # CURRENT_DATE and casts to a date follow the same calendar as AppClock, not the server's UTC.
+      connection-init-sql: SET TIME ZONE 'Europe/Madrid'
+      data-source-properties:
+        # The driver turns a batch into multi-row inserts: a large restore must fit in one request.
+        reWriteBatchedInserts: true
   jpa:
     open-in-view: false
     hibernate:
@@ -25,6 +35,10 @@ spring:
     properties:
       hibernate:
         default_batch_fetch_size: 200
+        # Rows of the same table are sent together: saving a workout is a few round trips, not one per set.
+        jdbc:
+          batch_size: 100
+        order_inserts: true
         dialect: org.hibernate.dialect.PostgreSQLDialect
         format_sql: true
   jackson:
@@ -76,7 +90,7 @@ management:
 app:
   legal:
     # Version of the legal texts; keep in step with LEGAL_VERSION in frontend/src/lib/legal/texts.ts.
-    version: 2026-11-borrador
+    version: 2026-12-borrador
   consent:
     # Health and AI writes need the user's consent; only tests turn this off.
     enforce: ${CONSENT_ENFORCE:true}
@@ -97,6 +111,8 @@ app:
     coach-limit: ${RATE_LIMIT_COACH:300}
     photo-limit: ${RATE_LIMIT_PHOTOS:60}
     public-limit: ${RATE_LIMIT_PUBLIC:30}
+    # Creating accounts and asking for account emails, per address and minute.
+    sign-up-limit: ${RATE_LIMIT_SIGN_UP:5}
     vitals-limit: ${RATE_LIMIT_VITALS:12}
     max-requests-per-minute: ${RATE_LIMIT_GENERAL:20}
     proxy-hop-multiplier: ${RATE_LIMIT_PROXY_HOP_MULTIPLIER:20}
@@ -154,6 +170,8 @@ app:
   mail:
     # Without a Resend key, signing up with a password and resetting it answer 503.
     resend-api-key: ${RESEND_API_KEY:}
+    # Whatever happens, no more account emails than this a day (Resend's free plan stops at 100).
+    daily-limit: ${MAIL_DAILY_LIMIT:90}
     from: ${MAIL_FROM:Ascension <no-reply@raclos.es>}
   webauthn:
     # Passkeys belong to this domain; the origins are the addresses the browser signs them from.

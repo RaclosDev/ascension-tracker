@@ -75,6 +75,9 @@ class UserDataExportServiceTest {
     @Mock
     private CoachLibraryService coachLibraryService;
 
+    @Mock
+    private AccountExportService accountExportService;
+
     @InjectMocks
     private UserDataExportService exportService;
 

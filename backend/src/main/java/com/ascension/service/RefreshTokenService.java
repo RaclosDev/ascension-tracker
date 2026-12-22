@@ -30,11 +30,16 @@ public class RefreshTokenService {
 
     @Transactional
     public RefreshToken createRefreshToken(String email, String familyId) {
+        return createRefreshToken(email, familyId, Instant.now());
+    }
+
+    private RefreshToken createRefreshToken(String email, String familyId, Instant authenticatedAt) {
         RefreshToken refreshToken = new RefreshToken(
                 email,
                 Instant.now().plus(REFRESH_TOKEN_EXPIRATION_DAYS, ChronoUnit.DAYS),
                 familyId
         );
+        refreshToken.setAuthenticatedAt(authenticatedAt);
         return refreshTokenRepository.save(refreshToken);
     }
 
@@ -96,7 +101,7 @@ public class RefreshTokenService {
                 refreshTokenRepository.save(refreshToken);
                 refreshTokenRepository.supersedeLiveTokens(refreshToken.getFamilyId(),
                         Instant.now().minusSeconds(gracePeriodSeconds + 1));
-                return createRotatedToken(refreshToken.getEmail(), refreshToken.getFamilyId(), securityVersion);
+                return createRotatedToken(refreshToken, securityVersion);
             }
             // Outside the grace period: token reuse detected, revoke the whole family.
             refreshTokenRepository.deleteByFamilyId(refreshToken.getFamilyId());
@@ -106,11 +111,11 @@ public class RefreshTokenService {
         refreshToken.setReplacedAt(Instant.now());
         refreshTokenRepository.save(refreshToken);
         
-        return createRotatedToken(refreshToken.getEmail(), refreshToken.getFamilyId(), securityVersion);
+        return createRotatedToken(refreshToken, securityVersion);
     }
 
-    private RefreshToken createRotatedToken(String email, String familyId, String securityVersion) {
-        RefreshToken rotated = createRefreshToken(email, familyId);
+    private RefreshToken createRotatedToken(RefreshToken previous, String securityVersion) {
+        RefreshToken rotated = createRefreshToken(previous.getEmail(), previous.getFamilyId(), previous.getAuthenticatedAt());
         rotated.setAccessTokenSecurityVersion(securityVersion);
         return rotated;
     }

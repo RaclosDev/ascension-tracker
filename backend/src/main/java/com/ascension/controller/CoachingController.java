@@ -124,6 +124,25 @@ public class CoachingController {
         return ResponseEntity.ok(dayCommentService.forClient(email, linkId, from, to));
     }
 
+    /** The invitation code goes in the body: addresses end up in the logs of every server on the way. */
+    public record InvitationToken(@jakarta.validation.constraints.NotBlank String token, Permissions permissions) {
+        @Override
+        public String toString() {
+            return "InvitationToken[]";
+        }
+    }
+
+    @PostMapping("/invitations/preview")
+    public ResponseEntity<InvitationPreview> preview(@Valid @RequestBody InvitationToken body, @AuthenticationPrincipal Jwt jwt) {
+        return preview(body.token(), jwt);
+    }
+
+    @PostMapping("/invitations/accept")
+    public ResponseEntity<MyCoach> accept(@Valid @RequestBody InvitationToken body, @AuthenticationPrincipal Jwt jwt) {
+        return accept(body.token(), body.permissions(), jwt);
+    }
+
+    /** Kept, with the accept below, for copies of the app installed before the code moved to the body. */
     @GetMapping("/invitations/{token}")
     public ResponseEntity<InvitationPreview> preview(@PathVariable String token, @AuthenticationPrincipal Jwt jwt) {
         String email = SecurityUtils.extractEmail(jwt);

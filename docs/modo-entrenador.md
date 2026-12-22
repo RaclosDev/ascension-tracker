@@ -4,7 +4,7 @@ Qué ofrece Ascension a los entrenadores personales y a sus atletas, explicado p
 
 ## Entrenador y atleta conectados
 
-**Invitar a un atleta.** El entrenador activa su modo entrenador desde Ajustes y genera un enlace de invitación. El atleta lo abre, entra con su cuenta de Google y decide qué comparte.
+**Invitar a un atleta.** El entrenador activa su modo entrenador desde Ajustes y genera un enlace de invitación. El atleta lo abre, entra en su cuenta (con Google, email y contraseña o llave de acceso) y decide qué comparte.
 
 **El atleta decide qué ve el entrenador.** Al aceptar, el atleta elige por separado si comparte sus entrenos, su nutrición o su cuerpo (peso y medidas). Puede cambiarlo cuando quiera desde Ajustes o terminar la relación en cualquier momento.
 
@@ -92,7 +92,7 @@ Desde Nutrición en la ficha de un atleta, «Usar pauta de biblioteca» copia el
 
 **En la portada.** La página de inicio tiene una sección para entrenadores: qué pueden hacer, los precios de cada plan, la prueba de 14 días y cómo pedir un plan a medida. Se llega desde el enlace «Entrenadores» del menú. Los precios salen de la misma configuración que usa la app, así que al cambiarlos se actualizan solos en la portada. Si hay un correo de contacto configurado, aparece ahí para que los entrenadores escriban sin necesidad de tener cuenta.
 
-**Privacidad.** La descarga de datos del entrenador incluye su plan, sus fechas y los mensajes que nos ha enviado; al borrar la cuenta se borra todo.
+**Privacidad.** La descarga de datos del entrenador incluye su plan, sus fechas, sus pagos y los mensajes que nos ha enviado. Al borrar la cuenta se borra todo menos el registro de los pagos, que hay que conservar por obligación contable y deja de estar unido a la cuenta.
 
 **Textos legales (borrador).** Ya hay política de privacidad, términos de uso y condiciones para entrenadores (con el anexo de encargo del tratamiento), enlazados desde la portada y desde Ajustes. Como contacto muestran solo el correo configurado (o el formulario de la app si no hay). Son borradores pendientes de revisión legal.
 

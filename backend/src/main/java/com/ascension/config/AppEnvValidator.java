@@ -68,6 +68,11 @@ public class AppEnvValidator {
             throw new IllegalStateException("FATAL: Wildcard CORS ('*') is not allowed in production profile.");
         }
 
+        if (java.util.Arrays.stream(activeProfile.split(",")).map(String::trim).anyMatch("prod"::equals)
+                && !com.ascension.util.PiiMasker.hasPrivateSalt()) {
+            log.error("APP_PII_SALT is not set: the accounts in this log can be identified with the public salt. Set it to a random value.");
+        }
+
         log.info("Environment variables validation passed.");
     }
 }

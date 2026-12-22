@@ -3,6 +3,7 @@ package com.ascension.interceptor;
 import com.ascension.config.RateLimitProperties;
 import com.ascension.service.ratelimit.InMemoryRateLimiterService;
 import com.ascension.service.ratelimit.RateLimiterService;
+import com.ascension.util.RequestPaths;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,7 +42,7 @@ public class RateLimitInterceptor implements HandlerInterceptor {
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
         if (Boolean.TRUE.equals(request.getAttribute(CHECKED_ATTRIBUTE))) return true;
-        String path = request.getRequestURI();
+        String path = RequestPaths.of(request);
         String method = request.getMethod();
 
         // A request must pass its endpoint group bucket and, for authenticated writes, the per-user bucket.
@@ -50,6 +51,12 @@ public class RateLimitInterceptor implements HandlerInterceptor {
             int capacity = capacityForGroup(group);
             String clientId = clientId(group, request);
             String key = group + ":" + clientId;
+
+            // The client's own bucket goes first: requests already refused there do not use up the
+            // room that everyone behind the same proxy shares.
+            if (!rateLimiterService.tryConsume(key, capacity, Duration.ofMinutes(1))) {
+                return rejectTooManyRequests(response);
+            }
 
             // A client seen through an untrusted proxy (Vercel's edge in production) is keyed by the
             // address that proxy reports, which a caller reaching the backend directly could forge.
@@ -61,10 +68,6 @@ public class RateLimitInterceptor implements HandlerInterceptor {
                 if (!rateLimiterService.tryConsume(proxyKey, proxyCapacity, Duration.ofMinutes(1))) {
                     return rejectTooManyRequests(response);
                 }
-            }
-
-            if (!rateLimiterService.tryConsume(key, capacity, Duration.ofMinutes(1))) {
-                return rejectTooManyRequests(response);
             }
         }
 
@@ -90,6 +93,7 @@ public class RateLimitInterceptor implements HandlerInterceptor {
     private int capacityForGroup(String group) {
         return switch (group) {
             case "login" -> properties.getLoginLimit();
+            case "sign-up" -> properties.getSignUpLimit();
             case "refresh" -> properties.getRefreshLimit();
             case "logout" -> properties.getLogoutLimit();
             case "import" -> properties.getImportLimit();
@@ -112,6 +116,10 @@ public class RateLimitInterceptor implements HandlerInterceptor {
             return null;
         }
         // Exact endpoints first: the prefix groups below would also match them.
+        // These send an email to whatever address is typed, so they get a tighter bucket of their own.
+        if (path.equals("/api/auth/password/register") || path.equals("/api/auth/password/reset-request")) {
+            return "sign-up";
+        }
         // Every way of signing in (Google, password, passkey) shares the per-IP login bucket.
         if (path.equals("/api/auth/login") || path.startsWith("/api/auth/login/")
                 || path.startsWith("/api/auth/password/") || path.startsWith("/api/auth/passkeys/")) {
@@ -159,7 +167,7 @@ public class RateLimitInterceptor implements HandlerInterceptor {
         if (path.startsWith("/api/public")) {
             return "public";
         }
-        if (path.equals("/api/vitals")) {
+        if (path.equals("/api/vitals") || path.equals("/api/client-errors")) {
             return "vitals";
         }
         return null;
@@ -167,7 +175,7 @@ public class RateLimitInterceptor implements HandlerInterceptor {
 
     private static String clientId(String group, HttpServletRequest request) {
         // IP-keyed groups: login, refresh, auth
-        if ("auth".equals(group) || "login".equals(group) || "refresh".equals(group) || "public".equals(group)
+        if ("auth".equals(group) || "login".equals(group) || "sign-up".equals(group) || "refresh".equals(group) || "public".equals(group)
                 || "vitals".equals(group)) {
             return "ip:" + clientIp(request);
         }
@@ -187,7 +195,7 @@ public class RateLimitInterceptor implements HandlerInterceptor {
      * (Vercel's edge, behind Heroku's router) to the remote address and left the hops before it in
      * X-Forwarded-For; the last of those is the address the edge received the request from.
      */
-    static String clientIp(HttpServletRequest request) {
+    public static String clientIp(HttpServletRequest request) {
         String forwarded = request.getHeader("X-Forwarded-For");
         if (forwarded != null) {
             int comma = forwarded.lastIndexOf(',');
