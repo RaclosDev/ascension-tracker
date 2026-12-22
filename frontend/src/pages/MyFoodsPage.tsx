@@ -113,6 +113,16 @@ export default function MyFoodsPage() {
   const toggleSection = (sec: keyof typeof expandedSections) =>
     setExpandedSections((p) => ({ ...p, [sec]: !p[sec] }));
 
+  // With nothing in it a section is noise: under «Todo» only what there is, or one way to start.
+  const has = {
+    foods: filters.filteredFoods.length > 0,
+    recipes: filters.filteredRecipes.length > 0,
+    recent: filters.filteredRecent.length > 0,
+  };
+  const showsSection = (section: keyof typeof has) =>
+    searchFilter === section || (searchFilter === 'all' && has[section]);
+  const nothing = searchFilter === 'all' && !has.foods && !has.recipes && !has.recent;
+
   const emptyText = (fallback: string) =>
     filters.searchQuery ? 'Nada coincide con la búsqueda.' : fallback;
 
@@ -145,7 +155,22 @@ export default function MyFoodsPage() {
       />
 
       <div className="mf-layout" data-filter={searchFilter}>
-        {['all', 'foods'].includes(searchFilter) && (
+        {nothing && (
+          <div className="card track-empty mf-nothing">
+            {filters.searchQuery || filters.macroFilter !== 'all' ? (
+              <p>Nada coincide con la búsqueda.</p>
+            ) : (
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => setIsActionMenuOpen(true)}
+              >
+                <Plus size={18} aria-hidden="true" /> Crear alimento
+              </button>
+            )}
+          </div>
+        )}
+        {showsSection('foods') && (
           <section
             className="card wk-panel mf-section mf-foods"
             data-drop={scanner.dragOverTarget === 'foods' || undefined}
@@ -192,7 +217,7 @@ export default function MyFoodsPage() {
           </section>
         )}
 
-        {['all', 'recipes'].includes(searchFilter) && (
+        {showsSection('recipes') && (
           <section
             className="card wk-panel mf-section mf-recipes"
             data-drop={scanner.dragOverTarget === 'recipes' || undefined}
@@ -219,7 +244,7 @@ export default function MyFoodsPage() {
           </section>
         )}
 
-        {['all', 'recent'].includes(searchFilter) && (
+        {showsSection('recent') && (
           <section className="card wk-panel mf-section mf-recent">
             <SectionHead
               title="Recientes"

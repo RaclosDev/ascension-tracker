@@ -12,6 +12,9 @@ export function formatKg(n: number) {
   return `${kgFmt.format(n)} kg`;
 }
 
+/** Kilos moved in total: tens of grams say nothing next to thousands. */
+export const formatVolume = (n: number) => formatKg(Math.round(n));
+
 export function formatDuration(ms: number) {
   const totalSec = Math.max(0, Math.floor(ms / 1000));
   const h = Math.floor(totalSec / 3600);

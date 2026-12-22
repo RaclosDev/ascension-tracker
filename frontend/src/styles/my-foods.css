@@ -405,7 +405,7 @@ button.mf-item-main {
 .mf-fab {
   position: fixed;
   right: 20px;
-  bottom: calc(75px + env(safe-area-inset-bottom));
+  bottom: calc(92px + env(safe-area-inset-bottom));
   z-index: 50;
   display: grid;
   place-items: center;
@@ -550,4 +550,10 @@ button.mf-item-main {
   .mf-fab {
     transition: none;
   }
+}
+
+.mf-nothing {
+  display: grid;
+  place-items: center;
+  padding: 48px 16px;
 }

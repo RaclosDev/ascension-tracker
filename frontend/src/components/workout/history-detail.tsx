@@ -18,7 +18,7 @@ import {
   completedSets,
   formatDayLong,
   formatSessionLength,
-  formatKg,
+  formatVolume,
   sessionVolume,
 } from '@/lib/workout/format';
 import type {
@@ -137,7 +137,7 @@ export function WorkoutHistoryDetail({
               </div>
               <div>
                 <dt>Volumen</dt>
-                <dd>{formatKg(sessionVolume(detail.exercises))}</dd>
+                <dd>{formatVolume(sessionVolume(detail.exercises))}</dd>
               </div>
               <div>
                 <dt>Series</dt>

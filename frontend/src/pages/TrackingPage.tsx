@@ -3,6 +3,7 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { useQueries, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import api from '../api/client';
 import toast from 'react-hot-toast';
+import { Plus } from 'lucide-react';
 import { format } from 'date-fns';
 import { showDecimal } from '../utils/decimalText';
 import { es } from 'date-fns/locale';
@@ -240,7 +241,22 @@ export default function TrackingPage() {
         <TrackingNavigation />
       </header>
       {weeks.length === 0 && !isError ? (
-        <p className="card chart-empty track-empty">Aún no hay registros.</p>
+        <div className="card track-empty">
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => {
+              const today = new Date();
+              handleOpenDayModal({
+                dateStr: format(today, 'yyyy-MM-dd'),
+                dayName: format(today, 'EEE', { locale: es }),
+                dayData: { weight: null, steps: null, calories: null },
+              });
+            }}
+          >
+            <Plus size={18} aria-hidden="true" /> Registrar hoy
+          </button>
+        </div>
       ) : (
         <div style={{ opacity: isLoading ? 0.5 : 1, transition: 'opacity 0.2s' }}>
           <TrackingLadder

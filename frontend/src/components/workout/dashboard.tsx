@@ -10,7 +10,12 @@ import { BodyHeatmap } from '@/components/workout/body-heatmap';
 import { useExerciseMap } from '@/lib/workout/use-exercise-map';
 import { useLocalToday } from '@/hooks/use-local-today';
 import { QueryErrorNotice } from '@/components/QueryErrorNotice';
-import { completedSets, formatSessionLength, formatKg, sessionVolume } from '@/lib/workout/format';
+import {
+  completedSets,
+  formatSessionLength,
+  formatVolume,
+  sessionVolume,
+} from '@/lib/workout/format';
 import type { Template, RecentWorkout } from '@/lib/workout/types';
 import { useWorkoutStore } from '@/lib/workout/store';
 import {
@@ -113,7 +118,7 @@ function useWeek(history: RecentWorkout[]) {
 }
 
 /** Mid-week «menos» reads as a telling-off: last week's figure is said as it is. */
-const compareLabel = (prev: number) => (prev > 0 ? `Semana pasada: ${prev}` : '');
+const compareLabel = (prev: number) => (prev > 0 ? `Anterior: ${prev}` : '');
 
 const NO_WORKOUTS: RecentWorkout[] = [];
 
@@ -274,7 +279,7 @@ function Dashboard() {
         <dl className="wk-stats">
           <div>
             <dt>Volumen</dt>
-            <dd className="tabular-nums">{unavailable ? '—' : formatKg(week.volume)}</dd>
+            <dd className="tabular-nums">{unavailable ? '—' : formatVolume(week.volume)}</dd>
           </div>
           <div>
             <dt>Tiempo</dt>
@@ -375,7 +380,7 @@ function Dashboard() {
                   <li key={w.id}>
                     <SessionRow
                       name={w.name}
-                      detail={`${whenLabel(w.finishedAt)} · ${formatKg(sessionVolume(w.exercises))}`}
+                      detail={`${whenLabel(w.finishedAt)} · ${formatVolume(sessionVolume(w.exercises))}`}
                       ids={idsOf(w)}
                       onClick={() => {
                         startFromHistory(w);
@@ -532,7 +537,7 @@ function Dashboard() {
                         </small>
                       </span>
                       <span className="wk-recent-figs tabular-nums">
-                        <strong>{formatKg(sessionVolume(w.exercises))}</strong>
+                        <strong>{formatVolume(sessionVolume(w.exercises))}</strong>
                       </span>
                     </button>
                   </li>
@@ -546,29 +551,10 @@ function Dashboard() {
   );
 }
 
-export function EmptyCard({
-  title,
-  body,
-  action,
-}: {
-  title: string;
-  body: string;
-  action?: ReactNode;
-}) {
+export function EmptyCard({ title, action }: { title: string; action?: ReactNode }) {
   return (
     <div className="card" style={{ padding: '3rem 1.5rem', textAlign: 'center' }}>
       <p style={{ fontSize: '1.2rem', fontWeight: 600, color: 'var(--text-primary)' }}>{title}</p>
-      <p
-        style={{
-          margin: '0.5rem auto 0',
-          maxWidth: '400px',
-          fontSize: '0.9rem',
-          color: 'var(--text-secondary)',
-          lineHeight: 1.5,
-        }}
-      >
-        {body}
-      </p>
       {action && <div className="empty-card-action">{action}</div>}
     </div>
   );

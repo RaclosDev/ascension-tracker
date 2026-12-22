@@ -83,7 +83,6 @@ export default function TemplatesView() {
       ) : templates.length === 0 ? (
         <EmptyCard
           title="Sin plantillas"
-          body="Guarda tus rutinas para empezarlas con un toque."
           action={
             <span className="wk-inline-action">
               <button type="button" onClick={() => setOpened(true)} className="btn btn-primary">

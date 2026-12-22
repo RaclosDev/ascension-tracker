@@ -40,6 +40,7 @@ function HistoryView() {
   const startFromHistory = useWorkoutStore((s) => s.startFromHistory);
   const editWorkout = useWorkoutStore((s) => s.editWorkout);
   const active = useWorkoutStore((s) => s.active);
+  const startEmpty = useWorkoutStore((s) => s.startEmpty);
   const deleteHistory = (id: string) => deleteWorkout.mutate(id);
   const detailId = useWorkoutStore((s) => s.detailId);
   const setDetailId = useWorkoutStore((s) => s.setDetailId);
@@ -106,8 +107,14 @@ function HistoryView() {
         <QueryErrorNotice pending={query.isFetching} retry={() => void query.refetch()} />
       ) : history.length === 0 ? (
         <EmptyCard
-          title="El diario está vacío"
-          body="Las sesiones terminadas aparecen aquí, con volumen y cada serie."
+          title="Sin entrenos"
+          action={
+            !active && (
+              <button type="button" className="btn btn-primary" onClick={() => startEmpty()}>
+                Entrenar
+              </button>
+            )
+          }
         />
       ) : (
         <ul className="wk-history">

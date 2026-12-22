@@ -7,7 +7,7 @@ import { useDebouncedValue } from '../../hooks/use-debounced-value';
 import { useExerciseCatalog, getExerciseMap } from '../../lib/workout/exercises';
 import { ActivityHeatmap } from '../workout/heatmap';
 import { BodyHeatmap } from '../workout/body-heatmap';
-import { completedSets, formatDay, formatKg, sessionVolume } from '../../lib/workout/format';
+import { completedSets, formatDay, formatVolume, sessionVolume } from '../../lib/workout/format';
 import type { CompletedWorkout } from '../../lib/workout/types';
 import { Stat, QueryState, num } from './ClientSection';
 import { Select } from '@/components/ui/select';
@@ -159,7 +159,7 @@ export default function TrainingSection({
               <Stat label="Entrenos" value={num(s.totalWorkouts)} />
               <Stat label="Horas" value={num(s.totalDurationSeconds / 3600)} />
               <Stat label="Series" value={num(s.totalSets)} />
-              <Stat label="Volumen" value={formatKg(Math.round(s.totalVolume))} />
+              <Stat label="Volumen" value={formatVolume(s.totalVolume)} />
             </div>
           )}
           <QueryState isLoading={recent.isLoading} isError={recent.isError} />
@@ -198,7 +198,7 @@ function HistoryRow({
           <span>
             {completedSets(workout.exercises)} series
             {sessionVolume(workout.exercises) > 0 &&
-              ` · ${formatKg(sessionVolume(workout.exercises))}`}
+              ` · ${formatVolume(sessionVolume(workout.exercises))}`}
           </span>
           <span className="tr-history-origin" data-free={workout.programDayId ? undefined : ''}>
             {workout.programDayId ? 'Pautado' : 'Libre'}

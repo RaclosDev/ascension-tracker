@@ -2,7 +2,6 @@ import { Bookmark, Plus } from 'lucide-react';
 
 import { SessionExercisePicker } from '@/components/workout/exercise-picker';
 
-import { EmptyCard } from '@/components/workout/dashboard';
 import { useWorkoutStore } from '@/lib/workout/store';
 
 import { haptics } from '@/lib/haptics';
@@ -33,10 +32,6 @@ function ActiveWorkout() {
             Sin sesión activa
           </h2>
         </header>
-        <EmptyCard
-          title="Empieza cuando quieras"
-          body="Crea una sesión vacía o lanza una plantilla. El historial rellena kilos y reps."
-        />
         <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.5rem' }}>
           <button
             onClick={() => startEmpty()}

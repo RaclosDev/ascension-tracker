@@ -27,5 +27,7 @@
   }
 }
 .track-empty {
+  display: grid;
+  place-items: center;
   padding: 48px 16px;
 }

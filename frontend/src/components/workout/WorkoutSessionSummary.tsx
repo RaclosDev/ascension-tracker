@@ -3,7 +3,7 @@ import {
   completedSets,
   formatDay,
   formatSessionLength,
-  formatKg,
+  formatVolume,
   formatVariant,
   sessionVolume,
 } from '../../lib/workout/format';
@@ -16,7 +16,7 @@ export function WorkoutSessionStats({ workout }: { workout: CompletedWorkout }) 
     <dl className="workout-session-stats">
       <div>
         <dt>Volumen</dt>
-        <dd>{formatKg(sessionVolume(workout.exercises))}</dd>
+        <dd>{formatVolume(sessionVolume(workout.exercises))}</dd>
       </div>
       <div>
         <dt>Series</dt>

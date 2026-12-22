@@ -315,3 +315,17 @@
     padding-left: 10px;
   }
 }
+@media (max-width: 380px) {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .wk-session .workout-session-stats {
+    gap: 8px 0;
+  }
+  .wk-session .workout-session-stats > div {
+    padding-right: 8px;
+  }
+  .wk-session .workout-session-stats > div + div {
+    padding-left: 8px;
+  }
+  html[data-skin='mac'] body:not([data-workspace='coach']) .wk-session .wk-session-map {
+    width: 48px;
+  }
+}

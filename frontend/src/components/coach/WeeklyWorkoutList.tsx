@@ -20,7 +20,7 @@ import {
   completedSets,
   formatDay,
   formatSessionLength,
-  formatKg,
+  formatVolume,
   sessionVolume,
 } from '../../lib/workout/format';
 import { es } from 'date-fns/locale';
@@ -135,7 +135,7 @@ export function WeeklyWorkoutList({
           </div>
           <div>
             <dt>Volumen</dt>
-            <dd>{volume ? formatKg(volume) : '—'}</dd>
+            <dd>{volume ? formatVolume(volume) : '—'}</dd>
           </div>
           <div>
             <dt>Tiempo</dt>
@@ -159,7 +159,7 @@ export function WeeklyWorkoutList({
                   {completedSets(workout.exercises)} series ·{' '}
                   {formatSessionLength(workout.finishedAt - workout.startedAt)}
                   {sessionVolume(workout.exercises) > 0 &&
-                    ` · ${formatKg(sessionVolume(workout.exercises))}`}
+                    ` · ${formatVolume(sessionVolume(workout.exercises))}`}
                 </span>
                 <span className="ew-session-list" role="list" aria-label="Ejercicios">
                   {workout.exercises.map((exercise) => (
