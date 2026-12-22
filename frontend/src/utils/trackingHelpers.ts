@@ -5,15 +5,15 @@ export const WEIGHT_DELTAS = [-0.5, -0.1, 0.1, 0.5];
 export const STEPS_DELTAS = [-1000, -100, 100, 1000];
 
 /**
- * Body weight with one decimal, or two when the scale gave a second one (80,6, 80,65). Decimal
- * comma, so it never reads like the thousands dot of steps and kcal (9.230).
+ * Body weight to read, a weigh-in or a week's average: always one decimal, with a comma, so it never
+ * reads like the thousands dot of steps and kcal (9.230).
  */
-export const formatBodyKg = (w: number) =>
-  (Math.round(w * 100) % 10 ? w.toFixed(2) : w.toFixed(1)).replace('.', ',');
-
-/** A week's average or its change: one decimal, which is all several weigh-ins can tell. */
 export const formatBodyAverage = (w: number) =>
   (Math.round(w * 10) / 10 || 0).toFixed(1).replace('.', ',');
+
+/** El cambio entre dos pesos tal y como se leen (72,4 − 72,3 = 0,1), no entre sus decimales ocultos. */
+export const shownDiff = (now: number, before: number) =>
+  (Math.round(now * 10) - Math.round(before * 10)) / 10;
 
 export function getMondayStr(date: Date = new Date()): string {
   const d = new Date(date);

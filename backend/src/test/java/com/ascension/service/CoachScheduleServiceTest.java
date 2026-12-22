@@ -26,7 +26,7 @@ class CoachScheduleServiceTest {
         assertThat(CoachScheduleService.missing(followup, LocalDate.parse("2026-10-26"), due.minusSeconds(1))).isZero();
         assertThat(CoachScheduleService.missing(followup, LocalDate.parse("2026-10-26"), due)).isEqualTo(1);
         assertThat(CoachScheduleService.missing(followup, LocalDate.parse("2026-11-02"), due)).isZero();
-        assertThat(CoachScheduleService.missing(followup, null, due)).isEqualTo(2);
+        assertThat(CoachScheduleService.missing(followup, null, due)).isEqualTo(9);
     }
 
     @Test void pauseStopsDeadlinesAndRemindersAndResumeStartsWithGrace() {

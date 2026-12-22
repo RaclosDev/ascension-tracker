@@ -17,12 +17,12 @@ test('descartar el entrenamiento en móvil cierra el diálogo y deja la app usab
   await page.goto('/workout');
 
   await page.getByRole('button', { name: /empezar entrenamiento/i }).tap();
+  // Con un ejercicio dentro hay algo que perder: por eso pregunta antes de descartar.
   await page
-    .locator('.ws-empty')
-    .filter({ hasText: /entreno vac[ií]o/i })
+    .getByRole('button', { name: /^Añadir Press/ })
+    .first()
     .tap();
-  // El selector de ejercicios se abre al empezar vacío; ciérralo.
-  await page.locator('.workout-sheet-close').tap();
+  await page.getByRole('button', { name: 'Listo' }).tap();
   await expect(page.locator('.workout-sheet')).toHaveCount(0);
 
   const discard = page.getByRole('button', { name: /^descartar$/i });
@@ -52,5 +52,5 @@ test('descartar el entrenamiento en móvil cierra el diálogo y deja la app usab
 
   // La app sigue respondiendo a toques: se puede empezar otro entrenamiento.
   await page.getByRole('button', { name: /empezar entrenamiento/i }).tap();
-  await expect(page.locator('.ws-empty').first()).toBeVisible();
+  await expect(page.locator('.picker-sheet')).toBeVisible();
 });

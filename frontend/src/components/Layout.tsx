@@ -229,7 +229,8 @@ export default function Layout() {
     [location.pathname, location.search, navigate],
   );
 
-  // Interceptar cualquier enlace de navegación interna en modo PWA standalone
+  // A plain <a> to one of our screens stays in the app. The router's own links have already
+  // navigated by the time the click gets here, with whatever their onClick had to do.
   useEffect(() => {
     const handleGlobalClick = (e: MouseEvent) => {
       const target = e.target as Element | null;
@@ -246,14 +247,17 @@ export default function Layout() {
         !anchor.hasAttribute('download') &&
         !anchor.hasAttribute('data-reload')
       ) {
+        if (e.defaultPrevented) {
+          haptics.light();
+          return;
+        }
         e.preventDefault();
-        e.stopPropagation();
         // El href ya lleva el prefijo del router (/demo); navigate lo vuelve a poner.
         navigateTo(DEMO ? href.replace(/^\/demo(?=\/|$)/, '') || '/' : href);
       }
     };
-    document.addEventListener('click', handleGlobalClick, { capture: true });
-    return () => document.removeEventListener('click', handleGlobalClick, { capture: true });
+    document.addEventListener('click', handleGlobalClick);
+    return () => document.removeEventListener('click', handleGlobalClick);
   }, [navigateTo]);
 
   const closeSidebar = () => setSidebarOpen(false);

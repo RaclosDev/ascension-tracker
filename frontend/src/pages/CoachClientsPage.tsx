@@ -16,11 +16,11 @@ import {
 } from 'lucide-react';
 import { personName } from '../lib/coach/api';
 import { clientTasks } from '../lib/coach/tasks';
+import { alertSignals } from '../lib/coach/weekReview';
 import { SERVICE_LABELS } from '../lib/coach/setup';
 import {
   activityText,
   clientHref,
-  followupSignals,
   searchName,
   useCoachRoster,
   type CoachRow,
@@ -84,7 +84,7 @@ const STATE_FILTERS: Filter[] = [
   {
     value: 'attention',
     label: 'Con alertas',
-    matches: (r) => followupSignals(r.status).length > 0,
+    matches: (r) => alertSignals(r.review).length > 0,
   },
   {
     value: 'noProgram',
@@ -195,7 +195,8 @@ export default function CoachClientsPage() {
 
 function Clients() {
   const showsTraining = useShowsTraining();
-  const { clients, status, rows, ready } = useCoachRoster();
+  const { clients, status, rows, ready, alertsReady } = useCoachRoster();
+  const known = (f: Filter) => (f.value === 'attention' ? alertsReady : ready);
   const { params, update, clear } = useCoachFilters();
   const filter = FILTERS.find((f) => f.value === params.get('filtro')) ?? ALL;
   const search = params.get('q') ?? '';
@@ -280,7 +281,7 @@ function Clients() {
     `${clientHref(linkId, section)}${section ? '&' : '?'}lista=${encodeURIComponent(listQuery)}`;
   const registerHref = (linkId: string) =>
     `/entrenador/atletas/${encodeURIComponent(linkId)}/registro?${new URLSearchParams({ lista: listQuery })}`;
-  const count = (f: Filter) => (f === ALL || ready ? ` (${rows.filter(f.matches).length})` : '');
+  const count = (f: Filter) => (f === ALL || known(f) ? ` (${rows.filter(f.matches).length})` : '');
 
   return (
     <>
@@ -328,13 +329,13 @@ function Clients() {
                         aria-pressed={on}
                         data-zero={n === 0 || undefined}
                         title={caption}
-                        disabled={!ready}
+                        disabled={!known(f)}
                         onClick={() => update('filtro', on ? '' : value)}
                       >
                         <span className="roster-tile-head">
                           <Icon size={15} aria-hidden /> {title}
                         </span>
-                        <strong>{ready ? n : '–'}</strong>
+                        <strong>{known(f) ? n : '–'}</strong>
                         <small>{on ? 'Mostrando solo estos · quitar' : caption}</small>
                       </button>
                     </li>
@@ -370,7 +371,7 @@ function Clients() {
                   {STATE_FILTERS.filter(
                     (f) => showsTraining || (f.value !== 'nextWeek' && f.value !== 'noProgram'),
                   ).map((f) => (
-                    <option key={f.value} value={f.value} disabled={!ready}>
+                    <option key={f.value} value={f.value} disabled={!known(f)}>
                       {f.label}
                       {count(f)}
                     </option>
@@ -415,7 +416,7 @@ function Clients() {
               programa activo.
             </p>
           )}
-          {!ready && STATE_FILTERS.includes(filter) ? (
+          {!known(filter) && STATE_FILTERS.includes(filter) ? (
             <p>
               Espera a que cargue el seguimiento o{' '}
               <button

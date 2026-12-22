@@ -140,19 +140,17 @@ test.describe('Nutrition Diary E2E Suite', () => {
     const desayunoHeader = page.locator('button[aria-expanded]').filter({ hasText: /Desayuno/i });
     await expect(desayunoHeader).toBeVisible({ timeout: 10000 });
 
-    // Initially collapsed: foods list is not visible, aria-expanded is false
-    await expect(desayunoHeader).toHaveAttribute('aria-expanded', 'false');
-    await expect(page.getByText('Copos de Avena Integrales')).not.toBeVisible();
-
-    // Click to expand accordion
-    await desayunoHeader.click();
+    // What was eaten is in sight from the start
     await expect(desayunoHeader).toHaveAttribute('aria-expanded', 'true');
     await expect(page.getByText('Copos de Avena Integrales')).toBeVisible();
 
-    // Click again to collapse accordion
     await desayunoHeader.click();
     await expect(desayunoHeader).toHaveAttribute('aria-expanded', 'false');
     await expect(page.getByText('Copos de Avena Integrales')).not.toBeVisible();
+
+    await desayunoHeader.click();
+    await expect(desayunoHeader).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByText('Copos de Avena Integrales')).toBeVisible();
   });
 
   test('4. copy yesterday meals loads previous logs and duplicates them with POST /api/nutrition/logs', async ({
@@ -232,9 +230,7 @@ test.describe('Nutrition Diary E2E Suite', () => {
       quantity: 150,
     });
 
-    // Expand Desayuno to confirm duplicated item is displayed
-    const desayunoHeader = page.locator('button[aria-expanded]').filter({ hasText: /Desayuno/i });
-    await desayunoHeader.click();
+    // The duplicated item shows itself, with nothing to open
     await expect(page.getByText('Tortilla de Claras')).toBeVisible();
   });
 
@@ -297,10 +293,6 @@ test.describe('Nutrition Diary E2E Suite', () => {
     });
 
     await page.goto('/nutrition');
-
-    // Expand Desayuno
-    const desayunoHeader = page.locator('button[aria-expanded]').filter({ hasText: /Desayuno/i });
-    await desayunoHeader.click();
 
     const foodName = page.getByText('Yogur Griego Natural');
     await expect(foodName).toBeVisible({ timeout: 10000 });

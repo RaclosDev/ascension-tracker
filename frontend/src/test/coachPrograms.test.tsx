@@ -201,9 +201,7 @@ describe('CoachProgramEditorPage', () => {
     renderAt('/entrenador/programas/nuevo');
     fireEvent.change(screen.getByLabelText('Nombre'), { target: { value: 'Listo' } });
     fireEvent.click(screen.getByRole('button', { name: 'Añadir entrenamiento el lunes' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar listo para asignar' }));
-    expect(screen.getByRole('alert')).toHaveTextContent('añade ejercicios');
-    expect(mockedApi.post).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Guardar listo para asignar' })).toBeDisabled();
     fireEvent.change(screen.getByLabelText('Buscar ejercicio para añadir'), {
       target: { value: 'press' },
     });

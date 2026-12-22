@@ -103,9 +103,7 @@ for (const width of [390, 1440]) {
     await page.goto('/entrenador/atletas/l1?seccion=entrenamiento');
     await page.getByRole('link', { name: 'Adaptar', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Adaptar bloque' })).toBeVisible();
-    await expect(page.getByText('Adaptación solo para', { exact: false })).toContainText(
-      'Ana García',
-    );
+    await expect(page.getByText('Solo para', { exact: false })).toContainText('Ana García');
     await page.getByLabel('Nombre', { exact: true }).fill('Fuerza · adaptación Ana');
     await page.getByRole('button', { name: 'Serie a serie y opciones de Press banca' }).click();
     const addSet = page.getByRole('button', { name: 'Serie', exact: true });

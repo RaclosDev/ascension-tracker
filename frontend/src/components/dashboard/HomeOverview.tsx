@@ -8,10 +8,11 @@ import toast from 'react-hot-toast';
 import { format } from 'date-fns';
 import api from '../../api/client';
 import { parseSafeWeight } from '../../utils/weightHelper';
-import { useTodayPlans } from '../../lib/coach/today';
 import { useMyCoaches, type MyCoach } from '../../lib/coach/api';
-import { openWorkout, useCoachNotice, useStepGoalToday } from './coachToday';
+import { useCoachNotice, useStepGoalToday, useWorkoutToday } from './coachToday';
+import { shownDiff } from '../../utils/trackingHelpers';
 import { showDecimal } from '../../utils/decimalText';
+import { isOverTarget } from '../../utils/nutritionHelpers';
 import { useLocalToday } from '../../hooks/use-local-today';
 import type { WeightEntry } from '../../types/api';
 import { invalidateBodyViews, todayNutritionQuery } from '../../lib/queries';
@@ -119,7 +120,7 @@ function WeighButtons({ w }: { w: WeighIn }) {
 function vsPrevious({ todayWeight, previousWeight }: HomeOverviewProps) {
   if (todayWeight === undefined) return 'Sin pesar hoy';
   if (previousWeight === undefined) return 'Tu primer registro';
-  const d = Math.round((todayWeight - previousWeight) * 10) / 10;
+  const d = shownDiff(todayWeight, previousWeight);
   if (d === 0) return 'Igual que el anterior';
   return `${d < 0 ? '−' : '+'}${formatNumber(Math.abs(d), 1)} kg`;
 }
@@ -183,25 +184,19 @@ function GoalRule(p: HomeOverviewProps) {
 }
 
 function useToday(showNutrition: boolean) {
-  const { data: plans } = useTodayPlans();
+  const { plan, day, done, action, go } = useWorkoutToday();
   const date = useLocalToday();
   const { data: food } = useQuery({ ...todayNutritionQuery(date), enabled: showNutrition });
-  const active = plans?.find((p) => p.phase === 'ACTIVE' && p.day);
-  const workout = active?.completedWorkoutId
-    ? {
-        title: 'Hecho',
-        detail: active.day?.name ?? '',
-        action: 'Ver',
-        id: active.completedWorkoutId,
-      }
-    : active?.day
-      ? {
-          title: active.day.name,
-          detail: programTitle(active.programName),
-          action: 'Empezar',
-          id: null,
-        }
-      : { title: 'Libre', detail: 'Sin sesión programada', action: 'Entrenar', id: null };
+  const workout = {
+    title: done ? 'Hecho' : (day?.name ?? 'Libre'),
+    detail: done
+      ? (day?.name ?? '')
+      : plan
+        ? programTitle(plan.programName)
+        : 'Sin sesión programada',
+    action,
+    go,
+  };
   return { food, workout };
 }
 
@@ -285,7 +280,7 @@ function TodayRows({ p, w }: { p: HomeOverviewProps; w?: WeighIn }) {
             {food && food.target > 0 && (
               <span
                 className="hv-bar"
-                data-over={food.eaten > food.target * 1.05 || undefined}
+                data-over={isOverTarget(food.eaten, food.target) || undefined}
                 aria-hidden="true"
               >
                 <span style={{ width: `${pct}%` }} />
@@ -304,11 +299,7 @@ function TodayRows({ p, w }: { p: HomeOverviewProps; w?: WeighIn }) {
           <span className="hv-row-figure">{workout.title}</span>
           <span className="hv-row-note">{workout.detail}</span>
         </div>
-        <Link
-          to="/workout"
-          className="btn btn-secondary"
-          onClick={() => workout.id && openWorkout(workout.id)}
-        >
+        <Link to="/workout" className="btn btn-secondary" onClick={workout.go}>
           {workout.action}
         </Link>
       </li>
@@ -372,7 +363,7 @@ function GoalSentence(p: HomeOverviewProps) {
 /** Home: one figure, one action, the goal in a sentence. */
 export function HomeOverview(p: HomeOverviewProps) {
   const w = useWeighIn(p);
-  const moved = Math.round((p.currentWeight - p.start) * 10) / 10;
+  const moved = shownDiff(p.currentWeight, p.start);
   const gaining = p.goal > p.start;
   return (
     <div className="wk hv-focus">

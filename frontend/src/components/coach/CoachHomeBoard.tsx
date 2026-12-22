@@ -70,8 +70,11 @@ export function CoachHomeBoard({ rows }: { rows: CoachRow[] }) {
             empty="Todas las semanas están publicadas."
             more={
               <>
+                {weeks.length > SHOWN && (
+                  <Link to="/entrenador/atletas?filtro=nextWeek">Ver las {weeks.length}</Link>
+                )}
                 {weeks.length > 0 && (
-                  <>
+                  <span className="coach-home-actions">
                     <RepeatWeeks
                       people={weeks
                         .filter((row) => row.status?.nextWeekStatus === 'MISSING')
@@ -84,10 +87,7 @@ export function CoachHomeBoard({ rows }: { rows: CoachRow[] }) {
                         .map((row) => ({ id: row.link.linkId, name: personName(row.link.client) }))}
                       week={deadline.weekStart}
                     />
-                    {weeks.length > SHOWN && (
-                      <Link to="/entrenador/atletas?filtro=nextWeek">Ver las {weeks.length}</Link>
-                    )}
-                  </>
+                  </span>
                 )}
                 <RepeatAlways />
               </>
@@ -124,7 +124,6 @@ export function CoachHomeBoard({ rows }: { rows: CoachRow[] }) {
         </Column>
         <Column
           title="Seguimientos"
-          count={pending}
           note={pending === 1 ? '1 por responder' : `${pending} por responder`}
           empty="No tienes seguimientos por responder."
           more={<Link to="/entrenador/revisiones">Ver todos los seguimientos</Link>}

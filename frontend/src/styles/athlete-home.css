@@ -571,7 +571,7 @@
   background: var(--mac-primary, var(--accent-primary));
 }
 html[data-skin='mac'] :is(.today-tile-bar, .hv-focus .hv-bar)[data-over] > span {
-  background: var(--mac-warn, var(--color-warning));
+  background: var(--color-danger);
 }
 .today-notice {
   display: flex;
@@ -644,4 +644,18 @@ html[data-skin='mac'] :is(.today-tile-bar, .hv-focus .hv-bar)[data-over] > span 
     grid-row: 1 / span 4;
     grid-column: 2;
   }
+}
+
+/* Una sola cifra que anotar: ocupa el ancho, con su objetivo al lado y no debajo. */
+.today-tiles > li:only-child .today-tile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0 8px;
+}
+.today-tiles > li:only-child :is(.today-tile-head, .today-tile-bar) {
+  grid-column: 1 / -1;
+}
+.today-tiles > li:only-child .today-tile-figure {
+  align-items: baseline;
 }

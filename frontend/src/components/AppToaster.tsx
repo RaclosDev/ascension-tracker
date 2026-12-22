@@ -17,14 +17,24 @@ const ICONS: Record<ToastType, LucideIcon> = {
  */
 export default function AppToaster() {
   // On the coach's desk the top holds the week bar and the save buttons: notices go to a free corner.
-  const desk =
-    useLocation().pathname.startsWith('/entrenador') &&
-    window.matchMedia?.('(min-width: 1024px)').matches;
+  const wide = !!window.matchMedia?.('(min-width: 1024px)').matches;
+  const desk = useLocation().pathname.startsWith('/entrenador') && wide;
   return (
     <Toaster
-      position={desk ? 'bottom-right' : 'top-center'}
+      position={desk ? 'bottom-right' : wide ? 'top-center' : 'top-left'}
       gutter={8}
-      containerStyle={desk ? { bottom: 24, right: 24 } : { top: 70, left: 12, right: 12 }}
+      containerStyle={
+        desk
+          ? { bottom: 24, right: 24 }
+          : wide
+            ? { top: 70, left: 12, right: 12 }
+            : // On a phone, over the wordmark: the only strip without tabs, buttons or the navigation.
+              {
+                top: 'calc(env(safe-area-inset-top, 0px) + 6px)',
+                left: 'var(--toast-left, 8px)',
+                right: 104,
+              }
+      }
       toastOptions={{
         duration: 3000,
         className: 'app-toast',

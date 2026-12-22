@@ -482,8 +482,8 @@ test.describe('Workout History and Exercise Catalog', () => {
     await expect(exercisesTab).toBeVisible({ timeout: 15000 });
     await exercisesTab.click();
 
-    // Pestaña 'Personalizados'
-    const customTab = page.getByRole('tab', { name: /personalizados/i });
+    // Pestaña «Propios»
+    const customTab = page.getByRole('tab', { name: 'Propios' });
     await expect(customTab).toBeVisible({ timeout: 10000 });
     await customTab.click();
 
@@ -502,7 +502,7 @@ test.describe('Workout History and Exercise Catalog', () => {
     await editOption.click();
 
     // Modal CreateExerciseModal en modo edición
-    const editModalTitle = page.getByRole('heading', { name: /editar ejercicio personalizado/i });
+    const editModalTitle = page.getByRole('heading', { name: 'Editar ejercicio' });
     await expect(editModalTitle).toBeVisible({ timeout: 10000 });
 
     // Modificar datos (nombre)
@@ -524,12 +524,12 @@ test.describe('Workout History and Exercise Catalog', () => {
     // Ahora asignar GIF: abrir menú de opciones nuevamente
     await moreMenuBtn.click();
 
-    const changeGifOption = page.getByRole('menuitem', { name: /cambiar gif/i });
+    const changeGifOption = page.getByRole('menuitem', { name: 'Cambiar imagen' });
     await expect(changeGifOption).toBeVisible({ timeout: 10000 });
     await changeGifOption.click();
 
     // Modal ChangeGifModal
-    const gifModalTitle = page.getByRole('heading', { name: /seleccionar gif/i });
+    const gifModalTitle = page.getByRole('heading', { name: 'Cambiar imagen' });
     await expect(gifModalTitle).toBeVisible({ timeout: 10000 });
 
     // Seleccionar el ejercicio del catálogo que tiene GIF

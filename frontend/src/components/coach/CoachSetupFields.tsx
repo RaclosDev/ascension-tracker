@@ -41,7 +41,7 @@ export function CoachSetupFields({
             </label>
           ))}
           {value.services.training && (
-            <label className="switch-row">
+            <label className="switch-row switch-row-apart">
               <input
                 type="checkbox"
                 className="switch"
@@ -62,11 +62,6 @@ export function CoachSetupFields({
                 {repeatDefault
                   ? 'No repetir su semana cada viernes'
                   : 'Repetir su semana cada viernes'}
-                {!repeatDefault && (
-                  <small className="block coach-description">
-                    Si no has preparado la siguiente
-                  </small>
-                )}
               </span>
             </label>
           )}

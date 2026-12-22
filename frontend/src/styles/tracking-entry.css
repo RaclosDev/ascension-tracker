@@ -84,6 +84,10 @@
   outline: 2px solid var(--accent-primary);
   outline-offset: 2px;
 }
+.te-chip:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
 .te-chip:active {
   transform: translateY(1px);
 }
@@ -241,4 +245,9 @@
 }
 .te-goal strong {
   color: var(--text-primary);
+}
+/* La raya de debajo ya marca el campo: el anillo dentro del campo cortaba la cifra. */
+html[data-skin='mac'] body .te-field .te-input:is(:focus, :focus-visible) {
+  outline: none;
+  box-shadow: none;
 }

@@ -225,8 +225,13 @@ const comma = (value: string | number) => String(value).replace('.', ',');
 
 /** What the athlete did in one set, laid out in the same cells as the prescription beside it. */
 function PastSet({ set, effort, index }: { set?: RecentSet; effort: EffortMethod; index: number }) {
-  const other = effort === 'RPE' ? set?.rir && `RIR ${set.rir}` : set?.rpe && `RPE ${set.rpe}`;
-  const effortValue = effort === 'RPE' ? set?.rpe || other : set?.rir || other;
+  // The other scale read in this column's own: RIR 2 is RPE 8.
+  const turned = (value?: string | number | null) => {
+    const n = Number(String(value ?? '').replace(',', '.') || NaN);
+    return Number.isFinite(n) ? Math.max(0, 10 - n) : undefined;
+  };
+  const effortValue =
+    effort === 'RPE' ? set?.rpe || turned(set?.rir) : set?.rir || turned(set?.rpe);
   const cells = [set?.reps, ...(effort === 'NONE' ? [] : [effortValue]), set?.weight];
   return (
     <span
@@ -243,10 +248,10 @@ function PastSet({ set, effort, index }: { set?: RecentSet; effort: EffortMethod
           key={j}
           className="set-past"
           data-first={j === 0 ? '' : undefined}
-          data-none={value ? undefined : ''}
+          data-none={value != null && value !== '' ? undefined : ''}
           aria-hidden
         >
-          {value ? comma(value) : '–'}
+          {value != null && value !== '' ? comma(value) : '–'}
         </span>
       ))}
     </span>

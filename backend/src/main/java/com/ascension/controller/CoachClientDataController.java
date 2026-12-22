@@ -6,6 +6,7 @@ import com.ascension.dto.CoachDtos.Targets;
 import com.ascension.dto.CustomExerciseDTO;
 import com.ascension.dto.DashboardDTO;
 import com.ascension.dto.FoodLogDTO;
+import com.ascension.dto.MacrosDTO;
 import com.ascension.dto.ProgressPhotoDtos.PhotoList;
 import com.ascension.dto.ProgramDtos.TodayDay;
 import com.ascension.dto.RecentWorkoutDTO;
@@ -18,6 +19,7 @@ import com.ascension.service.CoachAccessPolicy;
 import com.ascension.service.CoachAccessPolicy.Action;
 import com.ascension.service.CoachSessionService;
 import com.ascension.service.CustomExerciseService;
+import com.ascension.service.MacroCalculatorService;
 import com.ascension.service.NutritionLogService;
 import com.ascension.service.ProgressPhotoService;
 import com.ascension.service.SettingsService;
@@ -60,6 +62,7 @@ public class CoachClientDataController {
     private final WorkoutService workoutService;
     private final NutritionLogService nutritionLogService;
     private final SettingsService settingsService;
+    private final MacroCalculatorService macroCalculator;
     private final CustomExerciseService customExerciseService;
     private final CoachSessionService sessionService;
     private final com.ascension.service.CoachDayCommentService dayCommentService;
@@ -229,7 +232,12 @@ public class CoachClientDataController {
 
     @GetMapping("/targets")
     public ResponseEntity<Targets> targets(@PathVariable UUID linkId, @AuthenticationPrincipal Jwt jwt) {
-        return read(jwt, linkId, Action.VIEW_TARGETS, email -> toTargets(settingsService.getSettings(email)));
+        String coachEmail = SecurityUtils.extractEmail(jwt);
+        if (coachEmail == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        CoachAccessPolicy.ClientAccess access = accessPolicy.require(coachEmail, linkId, Action.VIEW_TARGETS);
+        UserSettingsDTO settings = settingsService.getSettings(access.clientEmail());
+        return ResponseEntity.ok(toTargets(settings == null ? new UserSettingsDTO() : settings,
+                macroCalculator.ownTargets(access.clientEmail()), access.body()));
     }
 
     private <T> ResponseEntity<T> read(Jwt jwt, UUID linkId, Action action, Function<String, T> loader) {
@@ -239,12 +247,20 @@ public class CoachClientDataController {
         return ResponseEntity.ok(loader.apply(clientEmail));
     }
 
-    private static Targets toTargets(UserSettingsDTO settings) {
-        if (settings == null) {
-            return new Targets(null, null, null, null, null, null, null, null);
-        }
-        return new Targets(settings.getKcal(), settings.getMacroStrategy(),
+    /**
+     * The targets in force, as the client's diary reads them, not the figures left over from another strategy.
+     * The balanced split comes from the body weight: its grams are only told to a coach who may see the weight.
+     */
+    private static Targets toTargets(UserSettingsDTO settings, MacrosDTO own, boolean body) {
+        String strategy = settings.getMacroStrategy();
+        boolean grams = body || "CUSTOM_GRAMS".equals(strategy) || "CUSTOM_PCT".equals(strategy);
+        return new Targets(own.getKcal(), strategy,
                 settings.getCustomProteinPct(), settings.getCustomFatPct(), settings.getCustomCarbsPct(),
-                settings.getCustomProteinGrams(), settings.getCustomFatGrams(), settings.getCustomCarbsGrams());
+                grams ? whole(own.getProtein()) : null, grams ? whole(own.getFat()) : null,
+                grams ? whole(own.getCarbs()) : null);
+    }
+
+    private static Double whole(Double grams) {
+        return grams == null ? null : (double) Math.round(grams);
     }
 }

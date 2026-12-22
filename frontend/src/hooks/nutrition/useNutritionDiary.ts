@@ -35,7 +35,10 @@ export function useNutritionDiary() {
   const [editingLog, setEditingLog] = useState<EditingLog | null>(null);
   const [editInputMode, setEditInputMode] = useState<'grams' | 'portions'>('grams');
 
-  const [collapsedMeals, setCollapsedMeals] = useState<Record<number, boolean>>({});
+  // Folds chosen by hand, with what the meal had then: something new logged in it shows itself.
+  const [mealFolds, setMealFolds] = useState<Record<string, { collapsed: boolean; count: number }>>(
+    {},
+  );
   const [dragOverMealIndex, setDragOverMealIndex] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState<'diary' | 'foods'>('diary');
 
@@ -68,27 +71,24 @@ export function useNutritionDiary() {
   const foodLogs = useMemo(() => (dayLoading ? [] : (data?.foodLogs ?? [])), [dayLoading, data]);
   const settings = settingsResult.data ?? null;
 
-  const mealCount = meals.length;
-  useEffect(() => {
-    if (mealCount > 0) {
-      const newCollapsed: Record<number, boolean> = {};
-      for (let i = 0; i < mealCount; i++) {
-        newCollapsed[i] = true;
-      }
-      setCollapsedMeals(newCollapsed);
-    }
-  }, [mealCount]);
+  /** What was eaten is in sight; an empty meal has nothing to show. */
+  const isMealCollapsed = (index: number, count: number) => {
+    const fold = mealFolds[`${selectedDate}:${index}`];
+    return fold && count <= fold.count ? fold.collapsed : count === 0;
+  };
 
-  const toggleMealCollapse = (index: number, e?: React.MouseEvent | React.KeyboardEvent) => {
-    setCollapsedMeals((prev: Record<number, boolean>) => {
-      const isCurrentlyCollapsed = prev[index] !== false;
-      return {
-        ...prev,
-        [index]: !isCurrentlyCollapsed,
-      };
-    });
+  const toggleMealCollapse = (
+    index: number,
+    count: number,
+    e?: React.MouseEvent | React.KeyboardEvent,
+  ) => {
+    const opening = isMealCollapsed(index, count);
+    setMealFolds((prev) => ({
+      ...prev,
+      [`${selectedDate}:${index}`]: { collapsed: !opening, count },
+    }));
 
-    if (collapsedMeals[index] !== false && e?.currentTarget) {
+    if (opening && e?.currentTarget) {
       const el = e.currentTarget as HTMLElement;
       setTimeout(() => {
         // Solo si la comida abierta queda fuera de la vista: con ella delante, la página no se mueve.
@@ -475,7 +475,7 @@ export function useNutritionDiary() {
     editingLog,
     editInputMode,
     setEditInputMode,
-    collapsedMeals,
+    isMealCollapsed,
     dragOverMealIndex,
     activeTab,
     setActiveTab,

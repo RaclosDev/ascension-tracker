@@ -4,7 +4,7 @@ import { useClientData, type CoachClient } from '../../lib/coach/api';
 import type { RecentWorkout } from '../../lib/workout/types';
 import type { WeekSummary } from '../../types/api';
 import { formatNumber } from '../../utils/formatNumber';
-import { formatBodyKg } from '../../utils/trackingHelpers';
+import { formatBodyAverage } from '../../utils/trackingHelpers';
 import { QueryErrorNotice } from '../QueryErrorNotice';
 import { CoachFoodSummary, FoodSummarySkeleton } from './CoachFoodSummary';
 import { Skeleton } from '../ui/skeleton';
@@ -112,7 +112,7 @@ export function RegisterWeek({
                 <span>
                   {dayOf(weights.data, index) == null
                     ? '—'
-                    : `${formatBodyKg(dayOf(weights.data, index)!)} kg`}
+                    : `${formatBodyAverage(dayOf(weights.data, index)!)} kg`}
                 </span>
               </div>
             </>

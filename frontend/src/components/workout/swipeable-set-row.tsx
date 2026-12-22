@@ -81,6 +81,18 @@ export const SwipeableSetRow = React.memo(
     const coachTarget = useWorkoutStore((state) => state.active?.coachSetTargets?.[effectiveSetId]);
     const coachPlan = useWorkoutStore((state) => state.active?.coachSetPlan?.[effectiveSetId]);
 
+    // «60×8» of the set just above: what to suggest when there is no last time to copy.
+    const above = useWorkoutStore((state) => {
+      const sets = state.active?.exercises.find((e) => e.id === rowId)?.sets ?? [];
+      const at = sets.findIndex((set) => set.id === effectiveSetId);
+      const before = sets
+        .slice(0, Math.max(0, at))
+        .reverse()
+        .find((set) => set.reps && (set.type === 'warmup') === (sets[at].type === 'warmup'));
+      return before ? `${before.weight || ''}×${before.reps}` : '';
+    });
+    const repsRef = useRef<HTMLInputElement>(null);
+
     const updateSet = useWorkoutStore((s) => s.updateSet);
     const cycleSetType = useWorkoutStore((s) => s.cycleSetType);
     const toggleSet = useWorkoutStore((s) => s.toggleSet);
@@ -108,6 +120,9 @@ export const SwipeableSetRow = React.memo(
     const prev = coachTarget ? '' : last;
     // With the load left to the athlete, the kilos box suggests what was lifted last time.
     const lastWeight = last.split('×')[0]?.trim() ?? '';
+    /** What the empty boxes suggest in grey, and what ticking the set takes from them. */
+    const hint = prev || (coachTarget || isCardio ? '' : above);
+    const [hintWeight = '', hintReps = ''] = hint.split('×').map((part) => part.trim());
     const pr = s.completed && isPrSet(exerciseId, variant, s.weight, recentWorkouts);
     const typeLabel = SET_TYPE_LABEL[s.type] || String(workingIndex + 1);
 
@@ -129,7 +144,7 @@ export const SwipeableSetRow = React.memo(
         .trim();
       let baseNum = parseFloat(currentStr);
       if (Number.isNaN(baseNum) || !Number.isFinite(baseNum)) {
-        const prevWeight = prev !== '' ? parseFloat(prev.split('×')[0]?.trim()) : 0;
+        const prevWeight = parseFloat(hintWeight);
         baseNum = !Number.isNaN(prevWeight) ? prevWeight : 0;
       }
       const nextVal = Math.max(0, Math.round((baseNum + delta) * 100) / 100);
@@ -143,8 +158,7 @@ export const SwipeableSetRow = React.memo(
         .trim();
       let baseNum = parseInt(currentStr, 10);
       if (Number.isNaN(baseNum)) {
-        const prevReps =
-          prev !== '' ? parseInt(prev.split('×')[1]?.replace(/[^\d]/g, '')?.trim() || '0', 10) : 0;
+        const prevReps = parseInt(hintReps.replace(/[^\d]/g, ''), 10);
         baseNum = !Number.isNaN(prevReps) ? prevReps : 0;
       }
       const nextVal = Math.max(0, baseNum + delta);
@@ -275,9 +289,7 @@ export const SwipeableSetRow = React.memo(
                   ? coachPlan && !coachPlan.weight
                     ? showDecimal(lastWeight) || 'kg'
                     : undefined
-                  : prev === ''
-                    ? '0'
-                    : showDecimal(prev.split('×')[0]?.trim())
+                  : showDecimal(hintWeight) || '0'
               }
               onFocus={(e) => {
                 if (blurTimeoutRef.current) clearTimeout(blurTimeoutRef.current);
@@ -314,17 +326,12 @@ export const SwipeableSetRow = React.memo(
               className={`set-input ${s.completed ? 'completed' : ''}`}
             />
             <input
+              ref={repsRef}
               inputMode="numeric"
               pattern="[0-9]*"
               aria-label={`${isCardio ? 'Duración' : 'Repeticiones'} de la serie ${i + 1}`}
               value={isCardio ? s.duration || '' : s.reps || ''}
-              placeholder={
-                coachTarget
-                  ? undefined
-                  : prev === ''
-                    ? '0'
-                    : prev.split('×')[1]?.replace(/[^\d]/g, '')?.trim() || '0'
-              }
+              placeholder={coachTarget ? undefined : hintReps.replace(/[^\d]/g, '') || '0'}
               onFocus={(e) => {
                 if (blurTimeoutRef.current) clearTimeout(blurTimeoutRef.current);
                 if (!s.completed) {
@@ -402,12 +409,22 @@ export const SwipeableSetRow = React.memo(
                 setActiveStepper?.(null);
                 // Boxes left untouched: ticking takes what they suggest in grey, so the set does not
                 // count as done with nothing. With a coach only the load they left open is suggested.
-                if (!s.completed && !isCardio) {
-                  const suggestsWeight = coachTarget ? coachPlan && !coachPlan.weight : prev !== '';
+                if (!s.completed) {
                   const patch: Partial<WorkoutSet> = {};
-                  if (!s.weight && suggestsWeight && lastWeight)
-                    patch.weight = lastWeight.replace(',', '.');
-                  if (!s.reps && prev !== '') patch.reps = prev.split('×')[1]?.trim() ?? '';
+                  if (!isCardio) {
+                    const weight = coachTarget
+                      ? coachPlan && !coachPlan.weight
+                        ? lastWeight
+                        : ''
+                      : hintWeight;
+                    if (!s.weight && weight) patch.weight = weight.replace(',', '.');
+                    if (!s.reps && hintReps) patch.reps = hintReps.replace(/[^\d]/g, '');
+                  }
+                  // Nothing done and nothing to suggest: it asks for the figure instead.
+                  if (isCardio ? !s.duration && !s.distance : !s.reps && !patch.reps) {
+                    repsRef.current?.focus();
+                    return;
+                  }
                   if (patch.weight || patch.reps) updateSet(rowId, s.id, patch);
                 }
                 toggleSet(rowId, s.id);

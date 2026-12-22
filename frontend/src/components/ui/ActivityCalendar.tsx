@@ -125,7 +125,9 @@ export function ActivityCalendar({
                     onClick={() => onSelect(date)}
                   >
                     {day.getDate()}
-                    {cellText && value !== undefined && <b>{cellText(value)}</b>}
+                    {cellText && value !== undefined && (
+                      <b data-long={cellText(value).length > 4 || undefined}>{cellText(value)}</b>
+                    )}
                   </button>
                 ) : (
                   <span {...props} key={date}>

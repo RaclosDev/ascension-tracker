@@ -33,10 +33,17 @@ import {
 } from 'lucide-react';
 import { Recipe, FoodLog, SavedFood } from '../types/api';
 import { amountText, isFoodRegistered, logPortion, recentFood } from '../utils/nutritionHelpers';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { recipeAsFood } from '../hooks/food/useFoodSearchLists';
+import { useLocalToday } from '../hooks/use-local-today';
+import { invalidateDiary } from '../lib/nutrition/invalidateDiary';
+import { mealIndexAt } from '../lib/nutrition/mealMoments';
+import { nutritionDayQuery } from '../lib/queries';
 import { formatNumber } from '../utils/formatNumber';
 import '../styles/athlete-workout.css';
 import '../styles/my-foods.css';
 const BarcodeScanner = lazyWithRetry(() => import('../components/BarcodeScanner'));
+const FoodSearchModal = lazyWithRetry(() => import('../components/FoodSearchModal'));
 
 function SectionHead({
   title,
@@ -80,6 +87,12 @@ export default function MyFoodsPage() {
   } = useMyFoodsData();
 
   const [searchFilter, setSearchFilter] = useState('all');
+  const [recipeToLog, setRecipeToLog] = useState<Recipe | null>(null);
+  const queryClient = useQueryClient();
+  const today = useLocalToday();
+  // The diary has already asked for its day: the meals come from there.
+  const diary = useQuery({ ...nutritionDayQuery(today), enabled: !!recipeToLog });
+  const diaryMeals = diary.data?.meals ?? [];
   const addButtonRef = useRef<HTMLButtonElement>(null);
   const filters = useFoodFilters(recentFoods, savedFoods, recipes);
   const forms = useFoodForms(fetchData);
@@ -121,6 +134,8 @@ export default function MyFoodsPage() {
   };
   const showsSection = (section: keyof typeof has) =>
     searchFilter === section || (searchFilter === 'all' && has[section]);
+  // Nothing saved nor logged yet: no filters nor second «+», only the way to start.
+  const blank = !isError && !recentFoods.length && !savedFoods.length && !recipes.length;
   const nothing = searchFilter === 'all' && !has.foods && !has.recipes && !has.recent;
 
   const emptyText = (fallback: string) =>
@@ -138,6 +153,7 @@ export default function MyFoodsPage() {
     <div className="mf-page">
       {isError && <QueryErrorNotice retry={fetchData} pending={isFetching} />}
       <FoodFiltersBar
+        blank={blank}
         searchQuery={filters.searchQuery}
         setSearchQuery={filters.setSearchQuery}
         searchFilter={searchFilter}
@@ -237,7 +253,12 @@ export default function MyFoodsPage() {
               ) : (
                 <ul className="mf-list">
                   {filters.filteredRecipes.map((r: Recipe) => (
-                    <RecipeCard key={r.id} recipe={r} onEdit={forms.handleEditRecipe} />
+                    <RecipeCard
+                      key={r.id}
+                      recipe={r}
+                      onEdit={forms.handleEditRecipe}
+                      onLog={setRecipeToLog}
+                    />
                   ))}
                 </ul>
               ))}
@@ -321,6 +342,20 @@ export default function MyFoodsPage() {
         }}
       />
 
+      <Suspense fallback={null}>
+        {recipeToLog && !diary.isLoading && (
+          <FoodSearchModal
+            isOpen
+            initialFood={recipeAsFood(recipeToLog)}
+            meals={diaryMeals}
+            mealIndex={mealIndexAt(diaryMeals)}
+            date={today}
+            onLogAdded={() => void invalidateDiary(queryClient)}
+            onClose={() => setRecipeToLog(null)}
+          />
+        )}
+      </Suspense>
+
       <MealSelectorModal
         isOpen={meals.isMealSelectorOpen}
         onClose={() => meals.setIsMealSelectorOpen(false)}
@@ -346,18 +381,20 @@ export default function MyFoodsPage() {
         pendingAiCount={ai.pendingAiCount}
       />
 
-      <button
-        ref={addButtonRef}
-        type="button"
-        aria-label={searchFilter === 'recipes' ? 'Crear receta' : 'Crear alimento'}
-        className="mf-fab"
-        onClick={() => {
-          if (searchFilter === 'recipes') forms.openNewRecipeForm();
-          else setIsActionMenuOpen(true);
-        }}
-      >
-        <Plus size={26} aria-hidden="true" />
-      </button>
+      {!blank && (
+        <button
+          ref={addButtonRef}
+          type="button"
+          aria-label={searchFilter === 'recipes' ? 'Crear receta' : 'Crear alimento'}
+          className="mf-fab"
+          onClick={() => {
+            if (searchFilter === 'recipes') forms.openNewRecipeForm();
+            else setIsActionMenuOpen(true);
+          }}
+        >
+          <Plus size={26} aria-hidden="true" />
+        </button>
+      )}
 
       {isActionMenuOpen && (
         <FoodSheet title="Crear alimento" onClose={() => setIsActionMenuOpen(false)}>

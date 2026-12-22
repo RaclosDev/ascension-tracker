@@ -30,10 +30,12 @@ import { QueryErrorNotice } from '../QueryErrorNotice';
 import { useSessionDraft } from '../../hooks/useSessionDraft';
 import { useClientStatus } from '../../lib/coach/clientStatus';
 import { useQueryClient } from '@tanstack/react-query';
-import { esNumber } from '../../utils/formatNumber';
+import { formatBodyAverage } from '../../utils/trackingHelpers';
+import { Select } from '@/components/ui/select';
 import { who } from '@/lib/coach/who';
 
-const kg = esNumber(1);
+/** How many weeks the bar shows; the older ones wait in «Más». */
+const SHOWN = 5;
 const stamp = (iso: string) => format(new Date(iso), 'EEE d MMM, HH:mm', { locale: es });
 
 /** «9 – 15 nov»: the week as a coach says it, with the year only when it is not this one. */
@@ -95,6 +97,16 @@ export function CheckinsSection({ link }: { link: CoachClient }) {
   if (picked === null && checkins.data && !checkins.isFetching) setPicked(opening);
   const week = picked ?? opening;
   const shown = all.find((item) => item.weekStart === week);
+  // Every week since they work together, sent or not: a week without its check-in still has its days.
+  const first = [weekDate(parseISO(link.since)), all.at(-1)?.weekStart ?? current].sort()[0];
+  const weeks = [current];
+  while (weeks[weeks.length - 1] > first) weeks.push(shiftWeek(weeks[weeks.length - 1], -1));
+  const sent = new Map(all.map((item) => [item.weekStart, item]));
+  const stateOf = (start: string) => {
+    const item = sent.get(start);
+    return item ? statusText(item) : 'Sin enviar';
+  };
+  const older = weeks.slice(SHOWN);
 
   return (
     <section className="athlete-checkins">
@@ -104,19 +116,41 @@ export function CheckinsSection({ link }: { link: CoachClient }) {
           <button type="button" aria-pressed={week === current} onClick={() => setPicked(current)}>
             Esta semana
           </button>
-          {earlier.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              aria-pressed={week === item.weekStart}
-              aria-label={`${weekRange(item.weekStart)} · ${statusText(item)}`}
-              data-pending={needsReply(item) || undefined}
-              onClick={() => setPicked(item.weekStart)}
-            >
-              {weekRange(item.weekStart)}
-            </button>
-          ))}
+          {weeks.slice(1, SHOWN).map((start) => {
+            const item = sent.get(start);
+            return (
+              <button
+                key={start}
+                type="button"
+                aria-pressed={week === start}
+                aria-label={`${weekRange(start)} · ${stateOf(start)}`}
+                title={stateOf(start)}
+                data-missing={!item || undefined}
+                data-pending={(item && needsReply(item)) || undefined}
+                onClick={() => setPicked(start)}
+              >
+                {weekRange(start)}
+              </button>
+            );
+          })}
         </div>
+        {older.length > 0 && (
+          <Select
+            className="checkin-more"
+            aria-label="Semanas anteriores"
+            value={older.includes(week) ? week : ''}
+            onChange={(event) => setPicked(event.target.value)}
+          >
+            <option value="" hidden>
+              Más
+            </option>
+            {older.map((start) => (
+              <option key={start} value={start}>
+                {weekRange(start)} · {stateOf(start)}
+              </option>
+            ))}
+          </Select>
+        )}
         {all.length > 0 && (
           <p className="coach-description athlete-bar-end">
             {pending === 0 ? (
@@ -145,10 +179,12 @@ export function CheckinsSection({ link }: { link: CoachClient }) {
           ) : (
             <>
               <p className="checkin-week-empty">
-                Sin enviar todavía
-                {missing && missing.value > 1 ? ` · ${missing.value} semanas seguidas` : ''}
+                {week === current ? 'Sin enviar todavía' : 'Sin enviar'}
+                {week === current && missing && missing.value > 1
+                  ? ` · ${missing.value} semanas seguidas`
+                  : ''}
               </p>
-              <CheckinWeekDays link={link} week={current} />
+              <CheckinWeekDays key={week} link={link} week={week} />
             </>
           )}
         </section>
@@ -196,7 +232,7 @@ function WeekBody({ link, checkin }: { link: CoachClient; checkin: Checkin }) {
           {checkin.weightAvg != null && (
             <div>
               <dt>Peso medio</dt>
-              <dd>{kg.format(checkin.weightAvg)} kg</dd>
+              <dd>{formatBodyAverage(checkin.weightAvg)} kg</dd>
             </div>
           )}
         </dl>

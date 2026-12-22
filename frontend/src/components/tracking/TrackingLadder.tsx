@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { ChevronDown } from 'lucide-react';
-import { DAY_NAMES, formatBodyAverage, getMondayStr } from '../../utils/trackingHelpers';
+import { DAY_NAMES, formatBodyAverage, getMondayStr, shownDiff } from '../../utils/trackingHelpers';
 import type { DayData, WeekData } from '../../types/tracking';
 import type { WeightGoal } from '../../utils/weightGoal';
 import { TrackingMetricToggle } from './TrackingMetricToggle';
@@ -47,8 +47,25 @@ const ALL: TrackingMetric[] = ['weight', 'steps', 'calories'];
 const MIN_SPAN: Record<TrackingMetric, number> = { weight: 3, steps: 6000, calories: 800 };
 const average = (m: TrackingMetric, w: WeekData) =>
   m === 'weight' ? w.averageWeight : m === 'steps' ? w.averageSteps : w.averageCalories;
-const delta = (m: TrackingMetric, w: WeekData) =>
-  m === 'weight' ? w.deltaWeight : m === 'steps' ? w.deltaSteps : w.deltaCalories;
+const between = (m: TrackingMetric, now: number, before: number) =>
+  m === 'weight' ? shownDiff(now, before) : Math.round(now) - Math.round(before);
+/** The change from the last week with data before this one, between the averages as they are read. */
+const delta = (m: TrackingMetric, week: WeekData, weeks: WeekData[]) => {
+  const now = average(m, week);
+  const before = weeks
+    .slice(0, weeks.indexOf(week))
+    .reverse()
+    .map((w) => average(m, w))
+    .find((value) => value !== null);
+  if (now !== null && before != null) return between(m, now, before);
+  // The one before is not in the list: only the server knows it.
+  return m === 'weight' ? week.deltaWeight : m === 'steps' ? week.deltaSteps : week.deltaCalories;
+};
+/** What a week without the leading figure lacks: only that figure, or everything. */
+const missing = (m: TrackingMetric, week: WeekData) =>
+  ALL.some((other) => average(other, week) !== null)
+    ? `Sin ${m === 'calories' ? 'comidas' : m === 'steps' ? 'pasos' : 'peso'}`
+    : 'Sin registros';
 const signed = (m: TrackingMetric, value: number) => {
   // Rounded first: a change of −0,04 kg reads «0,0», not «−0,0».
   const n = m === 'weight' ? Math.round(value * 10) / 10 : Math.round(value);
@@ -167,6 +184,9 @@ function TrendLine({ weeks, metrics }: { weeks: WeekData[]; metrics: TrackingMet
       return { metric, values, y, path, gaps, last };
     })
     .filter((line) => line !== null);
+  // With no figure logged in two weeks there is nothing to draw, whichever is picked.
+  if (weeks.length > 0 && !ALL.some((m) => recent.filter((w) => average(m, w) !== null).length > 1))
+    return null;
   if (lines[0]?.metric !== metrics[0]) {
     // Same box either way, so picking a figure with little history does not shift the page.
     return (
@@ -236,7 +256,7 @@ function TrendLine({ weeks, metrics }: { weeks: WeekData[]; metrics: TrackingMet
  */
 export function TrackingLadder({
   weeks,
-  metrics,
+  metrics: picked,
   onOpenDay,
   onToggleMetric,
   weightGoal,
@@ -245,13 +265,15 @@ export function TrackingLadder({
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
   const currentMonday = getMondayStr();
   const ordered = [...weeks].reverse();
-  const [lead] = metrics;
+  // The first picked figure leads, unless it has nothing yet and another one does.
+  const lead = picked.find((m) => weeks.some((w) => average(m, w) !== null)) ?? picked[0];
+  const metrics = [lead, ...picked.filter((m) => m !== lead)];
 
   const latest = ordered.find((w) => average(lead, w) !== null);
   const first = weeks.find((w) => average(lead, w) !== null);
   const span =
     latest && first && latest !== first
-      ? (average(lead, latest) as number) - (average(lead, first) as number)
+      ? between(lead, average(lead, latest) as number, average(lead, first) as number)
       : null;
 
   // De la primera a la última semana con esa métrica, no todas las que haya apuntadas.
@@ -266,7 +288,7 @@ export function TrackingLadder({
 
   const currentWeek = ordered.find((w) => w.weekStart === currentMonday);
   const past = ordered.filter((w) => w.weekStart !== currentMonday);
-  const leadDeltaNow = latest && lead !== 'calories' ? delta(lead, latest) : null;
+  const leadDeltaNow = latest && lead !== 'calories' ? delta(lead, latest, weeks) : null;
   return (
     <div className="tv-focus">
       <section className="card wk-hero hv-stack" aria-label="Medias semanales">
@@ -339,7 +361,7 @@ export function TrackingLadder({
               const monday = new Date(week.weekStart + 'T00:00:00');
               const expanded = open.has(week.weekStart);
               const leadAvg = average(lead, week);
-              const leadDelta = lead === 'calories' ? null : delta(lead, week);
+              const leadDelta = lead === 'calories' ? null : delta(lead, week, weeks);
               const others = ALL.filter((m) => m !== lead);
               return (
                 <li key={week.weekStart}>
@@ -352,7 +374,7 @@ export function TrackingLadder({
                     <span className="tv-step-when">{format(monday, 'd MMM', { locale: es })}</span>
                     <span className="tv-step-main tabular-nums">
                       {leadAvg === null ? (
-                        <span className="tv-step-none">Sin registros</span>
+                        <span className="tv-step-none">{missing(lead, week)}</span>
                       ) : (
                         <strong>
                           {showAvg(lead, leadAvg)}
@@ -372,11 +394,14 @@ export function TrackingLadder({
                         ))}
                       </span>
                     </span>
-                    {leadDelta !== null && leadDelta !== undefined && (
-                      <span className="hv-chip" data-tone={tone(lead, leadDelta, weightGoal)}>
-                        {signed(lead, leadDelta)}
-                      </span>
-                    )}
+                    {/* Always there, so the arrows stay in one column. */}
+                    <span className="tv-step-change">
+                      {leadDelta !== null && (
+                        <span className="hv-chip" data-tone={tone(lead, leadDelta, weightGoal)}>
+                          {signed(lead, leadDelta)}
+                        </span>
+                      )}
+                    </span>
                     <ChevronDown size={16} aria-hidden="true" className="tv-step-chevron" />
                   </button>
                   {expanded && <DayCells week={week} metrics={metrics} onOpenDay={onOpenDay} />}

@@ -272,7 +272,10 @@ export function ProgramEditor({
               type="button"
               className="btn btn-secondary"
               disabled={
-                pending || stale || (!dirty && program.id != null && program.status === 'DRAFT')
+                pending ||
+                stale ||
+                !program.name.trim() ||
+                (!dirty && program.id != null && program.status === 'DRAFT')
               }
               onClick={() => onSave('DRAFT')}
             >
@@ -286,7 +289,8 @@ export function ProgramEditor({
               pending ||
               stale ||
               (!publication && !dirty && program.status === 'READY') ||
-              program.days.length === 0
+              !program.name.trim() ||
+              !program.days.some((day) => day.exercises.length)
             }
             onClick={() => onSave('READY')}
           >
@@ -431,7 +435,10 @@ export function ProgramEditor({
                 />
               </label>
             )}
-            <label className="flex flex-col gap-1 sm:col-span-2" hidden={single && !program.notes}>
+            <label
+              className="flex flex-col gap-1 sm:col-span-2"
+              hidden={single && (!program.notes || program.notes === program.days[0].notes)}
+            >
               <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>
                 Notas para el {who.one}
               </span>

@@ -9,6 +9,24 @@ export const portionName = (label: string) =>
 /** «50 g» o «200 ml» son cantidades, no raciones con nombre: esas se cuentan en gramos. */
 export const isPlainAmount = (label: string) => /^[\d.,]+\s*(g|ml)$/i.test(label.trim());
 
+/** Pasarse de verdad: hasta un 5 % por encima es dar en el objetivo. Inicio y Nutrición avisan igual. */
+export const isOverTarget = (eaten: number, target: number) => target > 0 && eaten > target * 1.05;
+
+/** El reparto en porcentajes enteros que suman 100: el resto va a los decimales más altos. */
+export function wholeShares(parts: number[]): number[] {
+  const total = parts.reduce((sum, part) => sum + part, 0);
+  if (total <= 0) return parts.map(() => 0);
+  const exact = parts.map((part) => (part / total) * 100);
+  const shares = exact.map(Math.floor);
+  const left = 100 - shares.reduce((sum, share) => sum + share, 0);
+  exact
+    .map((value, i) => ({ i, rest: value - shares[i] }))
+    .sort((a, b) => b.rest - a.rest)
+    .slice(0, left)
+    .forEach(({ i }) => shares[i]++);
+  return shares;
+}
+
 export const roundAmount = (value: number) => Math.round(value * 100) / 100;
 
 /** 100 «g» por ración: así se apunta una receta, y al cambiar la cantidad cambian sus macros. */

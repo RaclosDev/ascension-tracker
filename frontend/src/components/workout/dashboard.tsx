@@ -36,17 +36,6 @@ import '@/styles/workout-sheets.css';
 const loadTodayProgramCard = () =>
   import('@/components/workout/TodayProgramCard').then((m) => m.TodayProgramCard);
 
-function TodayProgramSlot({
-  exerciseName,
-  showStart,
-}: {
-  exerciseName: (id: string) => string;
-  showStart: boolean;
-}) {
-  const Card = useRetryingImport(loadTodayProgramCard);
-  return Card ? <Card exerciseName={exerciseName} showStart={showStart} /> : null;
-}
-
 const DAY_LETTERS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 
 /** «Hoy», «Ayer» o «Lun 17»: lo justo para situar una sesión reciente. */
@@ -121,6 +110,7 @@ function useWeek(history: RecentWorkout[]) {
 const compareLabel = (prev: number) => (prev > 0 ? `Anterior: ${prev}` : '');
 
 const NO_WORKOUTS: RecentWorkout[] = [];
+const NO_TEMPLATES: Template[] = [];
 
 function Dashboard() {
   const coaches = useMyCoaches();
@@ -128,11 +118,12 @@ function Dashboard() {
     coaches.data != null &&
     (coaches.data.length === 0 ||
       coaches.data.some((coach) => coach.powerliftingEnabled && coach.permissions.training));
+  const ProgramCard = useRetryingImport(loadTodayProgramCard);
   const recent = useRecentWorkouts(60);
   const history = recent.data ?? NO_WORKOUTS;
   // Without an answer there are no figures: zeros would say the athlete has not trained.
   const unavailable = isUnavailable(recent);
-  const { data: templates = [] } = useWorkoutTemplates();
+  const { data: templates = NO_TEMPLATES, isSuccess: templatesKnown } = useWorkoutTemplates();
   const { data: customData } = useCustomExercises();
   const customExercises = useMemo(() => customData ?? [], [customData]);
 
@@ -145,15 +136,25 @@ function Dashboard() {
   const catalog = useExerciseMap();
   const week = useWeek(history);
 
-  const [startModalOpen, setStartModalOpen] = useState(false);
+  const startModalOpen = useWorkoutStore((s) => s.startOpen);
+  const setStartModalOpen = useWorkoutStore((s) => s.setStartOpen);
   // With the coach's session waiting today, that is the button that leads; this one starts a free one.
-  const todayPlans = useTodayPlans().data;
+  const today = useTodayPlans();
+  const todayPlans = today.data;
   const coachDay = Array.isArray(todayPlans)
     ? todayPlans.find((plan) => plan.phase === 'ACTIVE' && !!plan.day && !plan.completedWorkoutId)
         ?.day
     : undefined;
   const startFromProgramDay = useWorkoutStore((s) => s.startFromProgramDay);
   const [repeatOpen, setRepeatOpen] = useState(false);
+  // With no templates and nothing to repeat there is nothing to choose: straight to the exercises.
+  const nothingToChoose =
+    recent.isSuccess && templatesKnown && history.length === 0 && templates.length === 0;
+  useEffect(() => {
+    if (!startModalOpen || !nothingToChoose) return;
+    setStartModalOpen(false);
+    startEmpty();
+  }, [startModalOpen, nothingToChoose, setStartModalOpen, startEmpty]);
   useBackCloses(startModalOpen || repeatOpen);
   useEffect(() => {
     if (!startModalOpen && !repeatOpen) return;
@@ -164,7 +165,7 @@ function Dashboard() {
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [startModalOpen, repeatOpen]);
+  }, [startModalOpen, repeatOpen, setStartModalOpen]);
   // The body charts and the calendar redo their sums over a year of sessions: opening a sheet
   // («Empezar», «Repetir») must not repaint them.
   const bodyCharts = useMemo(
@@ -178,7 +179,9 @@ function Dashboard() {
   );
   const activity = useMemo(() => <ActivityHeatmap history={history} />, [history]);
 
-  if (recent.isLoading) return <WorkoutHomeSkeleton />;
+  // The coach's day comes in the middle of the page: shown late, it would push the rest down.
+  if (recent.isLoading || (today.isLoading && today.failureCount === 0))
+    return <WorkoutHomeSkeleton />;
 
   return (
     <div className="wk">
@@ -343,11 +346,8 @@ function Dashboard() {
       )}
 
       {/* The day the coach set, summed up under the week: its start button is the week's own. */}
-      {!active && (
-        <TodayProgramSlot
-          exerciseName={(id) => catalog.get(id)?.name ?? id}
-          showStart={!coachDay}
-        />
+      {!active && ProgramCard && (
+        <ProgramCard exerciseName={(id) => catalog.get(id)?.name ?? id} showStart={!coachDay} />
       )}
 
       {repeatOpen && (

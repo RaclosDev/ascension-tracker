@@ -69,6 +69,11 @@ export function ExerciseDetailsModal({ exercise, onClose }: Props) {
     [exercise, history, filterGrip, filterMachine],
   );
 
+  const everDone = useMemo(
+    () => !!exerciseHistoryStats(exercise, history, 'ALL', 'ALL')?.sessions.length,
+    [exercise, history],
+  );
+
   if (!exercise) return null;
 
   return (
@@ -169,70 +174,77 @@ export function ExerciseDetailsModal({ exercise, onClose }: Props) {
           }}
         >
           {/* Filters */}
-          {(historicalGrips.length > 0 ||
-            historicalMachines.length > 0 ||
-            exercise.equipment === 'maquina' ||
-            exercise.equipment === 'polea' ||
-            exercise.equipment === 'multipower') && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                <span
-                  style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', fontWeight: 600 }}
-                >
-                  Filtrar por agarre
-                </span>
-                <VariantSelector
-                  type="grip"
-                  value={filterGrip === 'ALL' ? undefined : filterGrip}
-                  onChange={(val) => setFilterGrip(val || 'ALL')}
-                  historicalOptions={historicalGrips}
-                  globalOptions={globalGrips}
-                  onAddOption={(value) => addGripOption(exercise.id, value)}
-                />
-              </div>
-
-              {(historicalMachines.length > 0 ||
-                exercise.equipment === 'maquina' ||
-                exercise.equipment === 'polea' ||
-                exercise.equipment === 'multipower') && (
+          {everDone &&
+            (historicalGrips.length > 0 ||
+              historicalMachines.length > 0 ||
+              exercise.equipment === 'maquina' ||
+              exercise.equipment === 'polea' ||
+              exercise.equipment === 'multipower') && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
                   <span
                     style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', fontWeight: 600 }}
                   >
-                    Filtrar por máquina
+                    Filtrar por agarre
                   </span>
                   <VariantSelector
-                    type="machine"
-                    value={filterMachine === 'ALL' ? undefined : filterMachine}
-                    onChange={(val) => setFilterMachine(val || 'ALL')}
-                    historicalOptions={historicalMachines}
-                    globalOptions={globalMachines}
-                    onAddOption={(value) => addMachineOption(exercise.id, value)}
+                    type="grip"
+                    value={filterGrip === 'ALL' ? undefined : filterGrip}
+                    onChange={(val) => setFilterGrip(val || 'ALL')}
+                    historicalOptions={historicalGrips}
+                    globalOptions={globalGrips}
+                    onAddOption={(value) => addGripOption(exercise.id, value)}
                   />
                 </div>
-              )}
-            </div>
-          )}
+
+                {(historicalMachines.length > 0 ||
+                  exercise.equipment === 'maquina' ||
+                  exercise.equipment === 'polea' ||
+                  exercise.equipment === 'multipower') && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                    <span
+                      style={{
+                        fontSize: '0.75rem',
+                        color: 'var(--text-secondary)',
+                        fontWeight: 600,
+                      }}
+                    >
+                      Filtrar por máquina
+                    </span>
+                    <VariantSelector
+                      type="machine"
+                      value={filterMachine === 'ALL' ? undefined : filterMachine}
+                      onChange={(val) => setFilterMachine(val || 'ALL')}
+                      historicalOptions={historicalMachines}
+                      globalOptions={globalMachines}
+                      onAddOption={(value) => addMachineOption(exercise.id, value)}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
 
           {/* Best weight, and the best in each rep range. */}
-          <section className="card ex-best">
-            <h3 className="sr-only">Récords</h3>
-            <p className="ex-best-max">
-              {stats?.maxWeight ? formatNumber(stats.maxWeight, 2) : '—'}
-              <span>kg máximo</span>
-            </p>
-            <dl>
-              {Object.entries(stats?.maxWeightPerRange || {}).map(([range, weight]) => (
-                <div key={range}>
-                  <dt>
-                    ×{range.replace('-', '–')}
-                    <span className="sr-only"> repeticiones</span>
-                  </dt>
-                  <dd>{weight > 0 ? formatNumber(weight, 2) : '—'}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
+          {everDone && (
+            <section className="card ex-best">
+              <h3 className="sr-only">Récords</h3>
+              <p className="ex-best-max">
+                {stats?.maxWeight ? formatNumber(stats.maxWeight, 2) : '—'}
+                <span>kg máximo</span>
+              </p>
+              <dl>
+                {Object.entries(stats?.maxWeightPerRange || {}).map(([range, weight]) => (
+                  <div key={range}>
+                    <dt>
+                      ×{range.replace('-', '–')}
+                      <span className="sr-only"> repeticiones</span>
+                    </dt>
+                    <dd>{weight > 0 ? formatNumber(weight, 2) : '—'}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )}
 
           {/* Muscles Section */}
           <div className="card">
@@ -306,54 +318,56 @@ export function ExerciseDetailsModal({ exercise, onClose }: Props) {
           </div>
 
           {/* History List */}
-          <div>
-            <h3
-              style={{
-                fontSize: '1rem',
-                fontWeight: 700,
-                color: 'var(--text-primary)',
-                marginBottom: '1rem',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-              }}
-            >
-              Historial
-            </h3>
-
-            {stats?.sessions.length === 0 ? (
-              <p
+          {everDone && (
+            <div className="card">
+              <h3
                 style={{
-                  fontSize: '0.9rem',
-                  color: 'var(--text-secondary)',
-                  textAlign: 'center',
-                  padding: '2rem 0',
+                  fontSize: '1rem',
+                  fontWeight: 700,
+                  color: 'var(--text-primary)',
+                  marginBottom: '1rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.5rem',
                 }}
               >
-                No hay sesiones para estos filtros.
-              </p>
-            ) : (
-              <ul className="ex-sessions">
-                {stats?.sessions.map((session, idx) => (
-                  <li key={idx}>
-                    <p>
-                      <strong>{session.name}</strong>
-                      <span>{format(session.date, 'd MMM', { locale: es })}</span>
-                    </p>
-                    <p>
-                      {session.sets
-                        .map(
-                          (set) =>
-                            `${set.weight ? `${formatAmount(set.weight)} × ` : ''}${set.reps || '—'}`,
-                        )
-                        .join('   ')}
-                    </p>
-                    {session.variant && <small>{session.variant}</small>}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+                Historial
+              </h3>
+
+              {stats?.sessions.length === 0 ? (
+                <p
+                  style={{
+                    fontSize: '0.9rem',
+                    color: 'var(--text-secondary)',
+                    textAlign: 'center',
+                    padding: '2rem 0',
+                  }}
+                >
+                  Sin sesiones
+                </p>
+              ) : (
+                <ul className="ex-sessions">
+                  {stats?.sessions.map((session, idx) => (
+                    <li key={idx}>
+                      <p>
+                        <strong>{session.name}</strong>
+                        <span>{format(session.date, 'd MMM', { locale: es })}</span>
+                      </p>
+                      <p>
+                        {session.sets
+                          .map(
+                            (set) =>
+                              `${set.weight ? `${formatAmount(set.weight)} × ` : ''}${set.reps || '—'}`,
+                          )
+                          .join('   ')}
+                      </p>
+                      {session.variant && <small>{session.variant}</small>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
         </div>
       </DialogContentFullScreen>
     </Dialog>

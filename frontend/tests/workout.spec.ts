@@ -54,11 +54,6 @@ test.describe('Workout Page', () => {
     await expect(startWorkoutBtn).toBeVisible({ timeout: 15000 });
     await startWorkoutBtn.click();
 
-    // Seleccionar entrenamiento vacío en el modal
-    const startEmptyOption = page.getByRole('button', { name: /Entreno vacío/i });
-    await expect(startEmptyOption).toBeVisible({ timeout: 10000 });
-    await startEmptyOption.click();
-
     // Cerrar el selector inicial de ejercicios para ver la sesión activa
     const closePickerBtn = page.locator('.workout-sheet-close').first();
     await expect(closePickerBtn).toBeVisible({ timeout: 5000 });
@@ -123,10 +118,6 @@ test.describe('Workout Page', () => {
     const startWorkoutBtn = page.getByRole('button', { name: /Empezar Entrenamiento/i });
     await expect(startWorkoutBtn).toBeVisible({ timeout: 15000 });
     await startWorkoutBtn.click();
-
-    const startEmptyOption = page.getByRole('button', { name: /Entreno vacío/i });
-    await expect(startEmptyOption).toBeVisible({ timeout: 10000 });
-    await startEmptyOption.click();
 
     // En el selector, desplegar el primer ejercicio disponible y añadirlo a la sesión
     const exerciseItem = page.locator('.picker-exercise-item').first();

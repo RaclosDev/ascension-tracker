@@ -37,6 +37,7 @@ export default function FoodSearchModal({
   onLogAdded,
   meals = [],
   onCustomAdd,
+  initialFood,
 }: {
   isOpen?: boolean;
   onClose?: () => void;
@@ -45,6 +46,8 @@ export default function FoodSearchModal({
   onLogAdded?: () => void;
   meals?: Meal[];
   onCustomAdd?: (foodObj: Partial<FoodLog>) => void;
+  /** Opens straight on how much of this food, without the search. */
+  initialFood?: SavedFoodExtended;
 }) {
   const [activeOverlay, setActiveOverlay] = useState<'none' | 'scanner' | 'ai' | 'manual'>('none');
   const [query, setQuery] = useState('');
@@ -63,6 +66,7 @@ export default function FoodSearchModal({
   } = useFoodSelection();
   const [selectedMealIndex, setSelectedMealIndex] = useState(mealIndex ?? 0);
   const [selectedMealKey, setSelectedMealKey] = useState(meals[mealIndex ?? 0]?.mealKey);
+  const pickInitialFood = useEffectEvent(() => initialFood && handleSelectSaved(initialFood));
   const syncMealIdentity = useEffectEvent(() => setSelectedMealKey(meals[mealIndex ?? 0]?.mealKey));
   const selectMeal = (index: number) => {
     setSelectedMealIndex(index);
@@ -153,6 +157,7 @@ export default function FoodSearchModal({
       setOffResults([]);
       setSelectedProduct(null);
       setQuantity(100);
+      pickInitialFood();
       setActiveOverlay('none');
       setSelectedMealIndex(mealIndex !== undefined && mealIndex !== null ? mealIndex : 0);
       syncMealIdentity();
@@ -384,16 +389,21 @@ export default function FoodSearchModal({
     >
       <FoodSearchHeader
         title={title}
-        canGoBack={Boolean(selectedProduct || activeOverlay !== 'none')}
+        canGoBack={!initialFood && Boolean(selectedProduct || activeOverlay !== 'none')}
         onBack={() => {
           setSelectedProduct(null);
           closeOverlay();
         }}
-        onClose={() => onClose?.()}
+        onClose={
+          !selectedProduct && (activeOverlay === 'scanner' || activeOverlay === 'ai')
+            ? undefined
+            : () => onClose?.()
+        }
       />
 
       <div className="food-search-body">
         {isError && <QueryErrorNotice retry={refetch} pending={isFetching} />}
+        {selectedProduct && initialFood && mealSelect(false)}
         {selectedProduct ? (
           <FoodPortionEditor
             selectedProduct={selectedProduct}
@@ -423,28 +433,21 @@ export default function FoodSearchModal({
             }}
           />
         ) : activeOverlay === 'scanner' ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-            <ErrorBoundary>
-              <Suspense
-                fallback={
-                  <Skeleton className="w-full h-64 rounded-lg flex flex-col items-center justify-center border border-border">
-                    <div className="w-12 h-12 border-4 border-muted-foreground/30 rounded-full border-t-muted-foreground animate-spin mb-4"></div>
-                    <span className="text-muted-foreground text-sm">Iniciando cámara…</span>
-                  </Skeleton>
-                }
-              >
-                <BarcodeScanner
-                  onScanSuccess={handleScanSuccess}
-                  onScanError={(err: string) => console.warn('Barcode scan:', err)}
-                />
-              </Suspense>
-            </ErrorBoundary>
-            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-              <button className="btn btn-secondary" onClick={() => setActiveOverlay('none')}>
-                Cancelar
-              </button>
-            </div>
-          </div>
+          <ErrorBoundary>
+            <Suspense
+              fallback={
+                <Skeleton className="w-full h-64 rounded-lg flex flex-col items-center justify-center border border-border">
+                  <div className="w-12 h-12 border-4 border-muted-foreground/30 rounded-full border-t-muted-foreground animate-spin mb-4"></div>
+                  <span className="text-muted-foreground text-sm">Iniciando cámara…</span>
+                </Skeleton>
+              }
+            >
+              <BarcodeScanner
+                onScanSuccess={handleScanSuccess}
+                onScanError={(err: string) => console.warn('Barcode scan:', err)}
+              />
+            </Suspense>
+          </ErrorBoundary>
         ) : activeOverlay === 'ai' ? (
           <>
             {mealSelect(true)}
@@ -461,7 +464,6 @@ export default function FoodSearchModal({
               aiSubmitting={aiSubmitting}
               aiElapsedSeconds={aiElapsedSeconds}
               getAiStatusText={getAiStatusText}
-              onCancel={closeOverlay}
               onSubmit={submitAiPrompt}
             />
           </>

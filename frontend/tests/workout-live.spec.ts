@@ -66,10 +66,6 @@ async function startWorkoutWithExercise(page: Page) {
   await expect(startBtn).toBeVisible({ timeout: 15000 });
   await startBtn.click();
 
-  const emptyOption = page.locator('.ws-empty').filter({ hasText: /entreno vac[ií]o/i });
-  await expect(emptyOption).toBeVisible({ timeout: 10000 });
-  await emptyOption.click();
-
   // ExercisePicker opens automatically on startEmpty
   const exerciseItem = page.locator('.picker-exercise-item').first();
   await expect(exerciseItem).toBeVisible({ timeout: 10000 });
@@ -93,11 +89,6 @@ test.describe('Sesión de Entrenamiento en Vivo (Workout Live)', () => {
     const startBtn = page.getByRole('button', { name: /empezar entrenamiento/i });
     await expect(startBtn).toBeVisible({ timeout: 15000 });
     await startBtn.click();
-
-    // 2. Elegir "Entrenamiento vacío"
-    const emptyOption = page.locator('.ws-empty').filter({ hasText: /entreno vac[ií]o/i });
-    await expect(emptyOption).toBeVisible({ timeout: 10000 });
-    await emptyOption.click();
 
     // 3. Probar también cerrar y reabrir el selector con el botón "Añadir ejercicio"
     const closePickerBtn = page.locator('.workout-sheet-close').first();
@@ -163,6 +154,12 @@ test.describe('Sesión de Entrenamiento en Vivo (Workout Live)', () => {
     // C) Marcar serie como completada (checkmark)
     const checkBtn = firstSet.getByRole('button').filter({ has: page.locator('svg.lucide-check') });
     await expect(checkBtn).toBeVisible({ timeout: 5000 });
+    // Sin repeticiones no se marca: lleva a escribirlas.
+    await checkBtn.click();
+    const reps = firstSet.getByLabel('Repeticiones de la serie 1');
+    await expect(reps).toBeFocused();
+    await expect(firstSet).not.toHaveClass(/completed/);
+    await reps.fill('8');
     await checkBtn.click();
     await expect(firstSet).toHaveClass(/completed/);
 
@@ -182,13 +179,14 @@ test.describe('Sesión de Entrenamiento en Vivo (Workout Live)', () => {
     await expect(restSelect).toBeVisible({ timeout: 5000 });
     const restMenu = page.locator(`[id="${await restSelect.getAttribute('aria-controls')}"]`);
     await expect(
-      restMenu.getByRole('menuitemradio', { name: '1m 30s', includeHidden: true }),
+      restMenu.getByRole('menuitemradio', { name: '1:30', includeHidden: true }),
     ).toBeAttached();
     await expect(
-      restMenu.getByRole('menuitemradio', { name: /^1m$/, includeHidden: true }),
+      restMenu.getByRole('menuitemradio', { name: /^1:00$/, includeHidden: true }),
     ).toBeAttached();
 
     // Al completar serie, se activa el RestBanner flotante
+    await page.getByLabel('Repeticiones de la serie 1').first().fill('8');
     const checkBtn = page
       .locator('.set-row')
       .first()
@@ -221,6 +219,7 @@ test.describe('Sesión de Entrenamiento en Vivo (Workout Live)', () => {
     await startWorkoutWithExercise(page);
 
     // Marcar una serie para comprobar persistencia de estado
+    await page.getByLabel('Repeticiones de la serie 1').first().fill('8');
     const checkBtn = page
       .locator('.set-row')
       .first()
@@ -291,10 +290,6 @@ test.describe('Sesión de Entrenamiento en Vivo (Workout Live)', () => {
       await expect(startBtn).toBeVisible({ timeout: 15000 });
       await startBtn.click();
 
-      const emptyOption = page.locator('.ws-empty').filter({ hasText: /entreno vac[ií]o/i });
-      await expect(emptyOption).toBeVisible({ timeout: 10000 });
-      await emptyOption.click();
-
       const exerciseItem = page.locator('.picker-exercise-item').first();
       await expect(exerciseItem).toBeVisible({ timeout: 10000 });
       await exerciseItem.click();
@@ -305,6 +300,7 @@ test.describe('Sesión de Entrenamiento en Vivo (Workout Live)', () => {
       await page.getByRole('button', { name: 'Listo' }).click();
 
       // Marcar al menos una serie completada para que se habilite el guardado real
+      await page.getByLabel('Repeticiones de la serie 1').first().fill('8');
       const checkBtn = page
         .locator('.set-row')
         .first()

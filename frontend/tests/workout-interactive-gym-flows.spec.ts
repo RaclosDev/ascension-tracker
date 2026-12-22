@@ -71,10 +71,6 @@ async function startWorkoutWithBenchPress(page: Page) {
   await expect(startBtn).toBeVisible({ timeout: 15000 });
   await startBtn.click();
 
-  const emptyOption = page.locator('.ws-empty').filter({ hasText: /entreno vac[ií]o/i });
-  await expect(emptyOption).toBeVisible({ timeout: 10000 });
-  await emptyOption.click();
-
   // ExercisePicker opens automatically on startEmpty
   const exerciseItem = page.locator('.picker-exercise-item').first();
   await expect(exerciseItem).toBeVisible({ timeout: 10000 });
@@ -168,6 +164,7 @@ test.describe('Pruebas E2E de Interacción Real en Gimnasio (Interactive Gym Wor
     await expect(allStepperBars).toHaveCount(1);
 
     // 2.3 Completar Serie 2 pulsando su checkmark
+    await secondRepsInput.fill('8');
     const secondCheckBtn = secondSet
       .getByRole('button')
       .filter({ has: page.locator('svg.lucide-check') });
@@ -243,7 +240,7 @@ test.describe('Pruebas E2E de Interacción Real en Gimnasio (Interactive Gym Wor
 
     // Al perder el foco (Tab), debe formatearse amigablemente a "(2m)"
     await page.keyboard.press('Tab');
-    await expect(page.getByText(/seg \(2m\)/i)).toBeVisible();
+    await expect(page.getByText(/seg \(2:00\)/i)).toBeVisible();
 
     // 4.2 En Entrenamiento: comprobar borrado completo y tipeo en los inputs de series
     await page.goto('/workout');
@@ -254,8 +251,6 @@ test.describe('Pruebas E2E de Interacción Real en Gimnasio (Interactive Gym Wor
 
     if (await page.getByRole('button', { name: /empezar entrenamiento/i }).isVisible()) {
       await page.getByRole('button', { name: /empezar entrenamiento/i }).click();
-      const emptyOption = page.locator('.ws-empty').filter({ hasText: /entreno vac[ií]o/i });
-      await emptyOption.click();
       await page.locator('.picker-exercise-item').first().click();
       await page.getByRole('button', { name: /^a[ñn]adir$/i }).click();
       await page.getByRole('button', { name: 'Listo' }).click();
@@ -410,8 +405,6 @@ test.describe('Pruebas E2E de Interacción Real en Gimnasio (Interactive Gym Wor
     const startBtn = page.getByRole('button', { name: /empezar entrenamiento/i });
     if (await startBtn.isVisible()) {
       await startBtn.click();
-      const emptyOption = page.locator('.ws-empty').filter({ hasText: /entreno vac[ií]o/i });
-      await emptyOption.click();
 
       // El catálogo contiene "Press de Banca" (barra) y "Sentadilla en Multipower" (multipower)
       // Como multipower está oculto en preferences, "Sentadilla en Multipower" no debe mostrarse

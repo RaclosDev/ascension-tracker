@@ -30,9 +30,35 @@ interface WeightLossPlanProps {
   weeklyGoal?: string;
   onGoalChange?: (goal: { goalWeight?: string; weeklyGoal?: number }) => void;
 
+  /** Con una pauta en vigor las calorías son las del entrenador, no las de esta cuenta. */
+  coachKcal?: { training: number; rest: number } | null;
+
   /** Las calorías y la meta con la que se han calculado. */
   onSave?: (totalKcal: number, goalWeight: string) => void;
   saveButtonText?: string;
+}
+
+/** What the coach's plan asks to eat, by type of day. */
+function CoachKcal({ training, rest }: { training: number; rest: number }) {
+  const days =
+    training === rest
+      ? [{ kcal: training, label: 'Pauta de tu entrenador' }]
+      : [
+          { kcal: training, label: 'Día de entreno' },
+          { kcal: rest, label: 'Día de descanso' },
+        ];
+  return (
+    <div className="plan-result plan-pair">
+      {days.map(({ kcal, label }) => (
+        <div key={label}>
+          <div className="plan-result-value">
+            {formatNumber(kcal)} <small>kcal</small>
+          </div>
+          <div className="plan-label">{label}</div>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 export default function WeightLossPlan({
@@ -44,6 +70,7 @@ export default function WeightLossPlan({
   activityFactor,
   weeklyGoal,
   onGoalChange,
+  coachKcal,
   onSave,
   saveButtonText = 'Guardar y continuar',
 }: WeightLossPlanProps) {
@@ -103,7 +130,8 @@ export default function WeightLossPlan({
       });
     }
 
-    if (dailyIntake < bmr) {
+    // What is eaten is the coach's figure: these two are about this sum's own.
+    if (!coachKcal && dailyIntake < bmr) {
       warnings.push({
         level: 'danger',
         msg: `Ingesta de ${formatNumber(dailyIntake)} kcal por debajo de tu BMR (${formatNumber(bmr)} kcal). Mueve el slider hacia pasos o aumenta el plazo.`,
@@ -117,7 +145,7 @@ export default function WeightLossPlan({
       });
     }
 
-    if (stepsPct >= 100) {
+    if (!coachKcal && stepsPct >= 100) {
       warnings.push({
         level: 'warning',
         msg: `¡Solo con los pasos cubres el déficit! Puedes comer a mantenimiento (${formatNumber(tdee)} kcal).`,
@@ -134,7 +162,7 @@ export default function WeightLossPlan({
       dailyIntake,
       warnings,
     };
-  }, [tdee, bmr, pWeight, pGoal, pWeeks, stepsPct]);
+  }, [tdee, bmr, pWeight, pGoal, pWeeks, stepsPct, coachKcal]);
 
   const goal = weightGoal(pWeight, pGoal);
 
@@ -237,17 +265,21 @@ export default function WeightLossPlan({
 
       {altPlan && (
         <div>
-          <div className="plan-result">
-            <div className="plan-result-value">{formatNumber(altPlan.dailyIntake)} kcal</div>
-            <div className="plan-label">
-              {goal === 'maintain' ? 'Calorías de mantenimiento' : 'Calorías diarias para ganar'}
+          {coachKcal ? (
+            <CoachKcal {...coachKcal} />
+          ) : (
+            <div className="plan-result">
+              <div className="plan-result-value">{formatNumber(altPlan.dailyIntake)} kcal</div>
+              <div className="plan-label">
+                {goal === 'maintain' ? 'Calorías de mantenimiento' : 'Calorías diarias para ganar'}
+              </div>
+              <div className="plan-note">
+                {goal === 'maintain'
+                  ? `Tu gasto diario estimado: ${formatNumber(tdee)} kcal`
+                  : `Gasto diario ${formatNumber(tdee)} + superávit ${formatNumber(altPlan.surplus)} kcal · ${formatNumber(altPlan.weeklyRate, 2)} kg/semana`}
+              </div>
             </div>
-            <div className="plan-note">
-              {goal === 'maintain'
-                ? `Tu gasto diario estimado: ${formatNumber(tdee)} kcal`
-                : `Gasto diario ${formatNumber(tdee)} + superávit ${formatNumber(altPlan.surplus)} kcal · ${formatNumber(altPlan.weeklyRate, 2)} kg/semana`}
-            </div>
-          </div>
+          )}
           {altPlan.warnings.map((w, i) => (
             <div key={i} role="alert" className="plan-warning" data-level={w.level}>
               {w.msg}
@@ -328,13 +360,17 @@ export default function WeightLossPlan({
           </div>
 
           {/* Result: what to eat */}
-          <div className="plan-result">
-            <div className="plan-result-value">{formatNumber(plan.dailyIntake)} kcal</div>
-            <div className="plan-label">Calorías diarias a comer</div>
-            <div className="plan-note">
-              Gasto diario {formatNumber(tdee)} − recorte {formatNumber(plan.dietDeficit)} kcal
+          {coachKcal ? (
+            <CoachKcal {...coachKcal} />
+          ) : (
+            <div className="plan-result">
+              <div className="plan-result-value">{formatNumber(plan.dailyIntake)} kcal</div>
+              <div className="plan-label">Calorías diarias a comer</div>
+              <div className="plan-note">
+                Gasto diario {formatNumber(tdee)} − recorte {formatNumber(plan.dietDeficit)} kcal
+              </div>
             </div>
-          </div>
+          )}
 
           {plan.warnings.map((w, i) => (
             <div key={i} role="alert" className="plan-warning" data-level={w.level}>

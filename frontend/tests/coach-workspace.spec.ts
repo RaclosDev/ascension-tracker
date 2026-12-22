@@ -187,9 +187,7 @@ for (const width of [1440, 390]) {
       animations: 'disabled',
     });
     await page.getByRole('link', { name: 'Volver a seguimientos' }).click();
-    await expect(
-      page.getByRole('heading', { name: 'No hay seguimientos por responder' }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Todo respondido' })).toBeVisible();
     await page.getByRole('link', { name: 'Ver atletas' }).click();
     await page
       .getByRole('combobox', { name: 'Filtrar atletas' })
@@ -285,7 +283,7 @@ for (const width of [1440, 390]) {
     await expect(page.getByRole('heading', { name: 'Lunes' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Miércoles' })).toBeVisible();
     await page.getByLabel('Buscar seguimiento por atleta').fill('garcia');
-    await expect(page.getByRole('link', { name: /Ana García.*Abrir seguimiento/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Ana García/ })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Miércoles' })).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
@@ -295,7 +293,7 @@ for (const width of [1440, 390]) {
       fullPage: true,
       animations: 'disabled',
     });
-    await page.getByRole('link', { name: /Ana García.*Abrir seguimiento/ }).click();
+    await page.getByRole('link', { name: /Ana García/ }).click();
     await expect(page).toHaveURL(/seccion=revisiones/);
     await page.getByRole('link', { name: 'Volver a seguimientos' }).click();
     await expect(page.getByRole('button', { name: 'Agenda semanal' })).toHaveAttribute(

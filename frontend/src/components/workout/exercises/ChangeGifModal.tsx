@@ -40,9 +40,7 @@ export function ChangeGifModal({ isOpen, onClose, exerciseId, onSelectGif }: Cha
         }}
       >
         <DialogHeader>
-          <DialogTitle style={{ fontSize: '1.25rem', fontWeight: 700 }}>
-            Seleccionar GIF
-          </DialogTitle>
+          <DialogTitle style={{ fontSize: '1.25rem', fontWeight: 700 }}>Cambiar imagen</DialogTitle>
           <DialogDescription style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
             Busca y selecciona un ejercicio del catálogo para usar su GIF.
           </DialogDescription>

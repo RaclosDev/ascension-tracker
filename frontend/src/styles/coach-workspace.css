@@ -979,7 +979,7 @@
   .coach-workspace:not(.coach-student) .athlete-manage .card {
     padding: 14px 16px 16px;
   }
-  .coach-workspace:not(.coach-student) .athlete-manage .card h2 {
+  .coach-workspace.coach-page:not(.coach-student) .athlete-manage .card h2 {
     margin: 0 0 2px;
     font-family: var(--font-main);
     font-size: var(--fs-strong);

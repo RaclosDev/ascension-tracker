@@ -15,7 +15,7 @@ import {
   type ClientCheckin,
   type Scores,
 } from '../lib/coach/checkins';
-import { CheckinCard } from '../components/coach/CheckinCard';
+import { PastCheckins, SentCheckin, shortDay } from '../components/checkin/SentCheckin';
 import { CheckinUpdateForm } from '../components/coach/CheckinUpdateForm';
 import { PushToggle } from '../components/coach/PushToggle';
 import { nextReviewLabel } from '../lib/coach/coachSchedule';
@@ -71,13 +71,15 @@ export default function CoachCheckinPage() {
           </p>
         )}
         {/* When it is due, in one line: the schedule card took half the screen to say this. */}
-        {current.data?.followup && (
+        {(answered || current.data?.followup) && (
           <p className="checkin-due text-sm">
-            {current.data.followup.schedule.paused
-              ? 'En pausa, sin recordatorios'
-              : current.data.followup.nextDueAt
-                ? `Envíalo antes del ${nextReviewLabel(current.data.followup)}`
-                : ''}
+            {answered
+              ? `${answered.submissionStatus === 'PARTIAL' ? 'Avance enviado' : 'Enviado'} · ${shortDay(new Date(answered.updatedAt))}`
+              : current.data?.followup?.schedule.paused
+                ? 'En pausa, sin recordatorios'
+                : current.data?.followup?.nextDueAt
+                  ? `Envíalo antes del ${nextReviewLabel(current.data.followup)}`
+                  : ''}
           </p>
         )}
       </header>
@@ -96,7 +98,7 @@ export default function CoachCheckinPage() {
             (current.data.current?.coachReply ? (
               <section className="card">
                 <h2 className="card-title">Esta semana</h2>
-                <CheckinCard checkin={current.data.current} />
+                <SentCheckin checkin={current.data.current} />
                 <CheckinUpdateForm linkId={linkId} checkin={current.data.current} />
               </section>
             ) : (
@@ -132,11 +134,9 @@ export default function CoachCheckinPage() {
           )}
         </div>
         {past.length > 0 && (
-          <section className="card flex flex-col gap-3 checkin-past">
+          <section className="card checkin-past">
             <h2 className="card-title">Semanas anteriores</h2>
-            {past.map((c) => (
-              <CheckinCard key={c.id} checkin={c} />
-            ))}
+            <PastCheckins checkins={past} />
           </section>
         )}
       </div>

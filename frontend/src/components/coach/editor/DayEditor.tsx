@@ -1,3 +1,4 @@
+import { setsText } from '@/lib/workout/format';
 import { tidySupersets, withSuperset } from '@/lib/coach/superset';
 import { useState } from 'react';
 import { Copy, Plus, Trash2 } from 'lucide-react';
@@ -237,7 +238,7 @@ export function DayEditor({
         <strong>{day.name || 'Sesión sin nombre'}</strong>
         <span>
           {day.exercises.length} {day.exercises.length === 1 ? 'ejercicio' : 'ejercicios'} ·{' '}
-          {day.exercises.reduce((sum, exercise) => sum + exercise.sets, 0)} series
+          {setsText(day.exercises.reduce((sum, exercise) => sum + exercise.sets, 0))}
         </span>
       </summary>
       {body}

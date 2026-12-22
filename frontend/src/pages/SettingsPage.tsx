@@ -484,6 +484,12 @@ export default function SettingsPage() {
               activityFactor={form.activityFactor}
               weeklyGoal={String(form.weeklyGoal ?? '')}
               onGoalChange={(goal) => setForm((current) => ({ ...current, ...goal }))}
+              coachKcal={
+                myPlan.data && {
+                  training: myPlan.data.training.kcal,
+                  rest: myPlan.data.rest.kcal,
+                }
+              }
               onSave={
                 coachSetsMacros
                   ? personalDirty

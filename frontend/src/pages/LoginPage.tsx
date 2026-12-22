@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { readSessionExpired } from '../auth/sessionExpired';
 import { useLocation, useNavigate } from 'react-router-dom';
 import GoogleSignInButton from '../components/GoogleSignInButton';
-import EmailAccess from '../components/landing/EmailAccess';
+import EmailAccess, { type AccessStep } from '../components/landing/EmailAccess';
 import AuthDialog from '../components/landing/AuthDialog';
 import AccessPage from '../components/landing/AccessPage';
 import { useAuth } from '../context/AuthContext';
@@ -31,15 +31,19 @@ export default function LoginPage({ overlay = false }: { overlay?: boolean }) {
   // They opened a coach's link: the card says so, as it is what opens after signing in.
   const [invited] = useState(() => peekPendingInvitation() !== null);
 
+  const [step, setStep] = useState<AccessStep>('form');
+  const forgot = step === 'forgot' || step === 'forgot-sent';
+  const signUp = location.pathname === '/registro';
+
   // Over the landing its own H1 stays the only one of the page.
   const Title = overlay ? 'h2' : 'h1';
   // The shared access card (family.css, «Acceso único»), the same in the four apps.
   const card = (
     <div className="fam-access">
       <Title id="entrar-title" className="fam-access__title">
-        Entra en Ascension
+        {forgot ? 'Recupera tu contraseña' : signUp ? 'Crea tu cuenta' : 'Entra en Ascension'}
       </Title>
-      {invited ? (
+      {forgot ? null : invited ? (
         <p className="fam-access__sub">
           <strong>Tu entrenador te ha invitado.</strong> Si es tu primera vez, se crea tu cuenta.
         </p>
@@ -48,9 +52,14 @@ export default function LoginPage({ overlay = false }: { overlay?: boolean }) {
           Tu sesión ha caducado. Entra otra vez y seguirás donde estabas.
         </p>
       ) : (
-        <p className="fam-access__sub">Si es tu primera vez, se crea tu cuenta.</p>
+        <p className="fam-access__sub">
+          {signUp
+            ? 'Si ya tienes una, entras con ella.'
+            : 'Si es tu primera vez, se crea tu cuenta.'}
+        </p>
       )}
       <EmailAccess
+        onStep={setStep}
         alternatives={
           <GoogleSignInButton
             onCredential={async (credential) => {

@@ -2,6 +2,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import api, { memoryToken } from '@/api/client';
 import { getWorkoutAccountRevision } from './accountIdentity';
+import { invalidateDiary } from '../nutrition/invalidateDiary';
 import { useWorkoutStore } from './store';
 import type { CompletedWorkout, Exercise } from './types';
 
@@ -138,7 +139,7 @@ async function flush(queryClient: QueryClient): Promise<void> {
     if (sent > 0) {
       void queryClient.invalidateQueries({ queryKey: ['workoutHistory'] });
       void queryClient.invalidateQueries({ queryKey: ['recentWorkouts'] });
-      void queryClient.invalidateQueries({ queryKey: ['coaching', 'today'] });
+      void invalidateDiary(queryClient);
       toast.success(sent === 1 ? 'Entreno pendiente enviado' : `${sent} entrenos enviados`);
     }
   }

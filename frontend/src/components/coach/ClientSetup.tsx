@@ -32,6 +32,20 @@ export function ClientSetupForm({
   const dirty = !link.setup || JSON.stringify(value) !== JSON.stringify(link.setup);
   const save = useSaveCoachSetup(link.linkId);
   const text = PARTS[part ?? 'all'];
+  const send = (next: typeof value) =>
+    save.mutate(next, {
+      onSuccess: () => toast.success(text.saved),
+      onError: (error) => {
+        if (part === 'servicio') setValue(link.setup ?? emptySetup());
+        toast.error(apiErrorMessage(error, 'No se pudo guardar el servicio'));
+      },
+    });
+  // Switches act at once, as everywhere else; the written half keeps its button.
+  const change = (next: typeof value) => {
+    if (part === 'servicio' && save.isPending) return;
+    setValue(next);
+    if (part === 'servicio' && Object.values(next.services).some(Boolean)) send(next);
+  };
   return (
     <section className="card">
       <h2>{text.title}</h2>
@@ -42,14 +56,10 @@ export function ClientSetupForm({
         className="flex flex-col gap-4 mt-4"
         onSubmit={(e) => {
           e.preventDefault();
-          save.mutate(value, {
-            onSuccess: () => toast.success(text.saved),
-            onError: (error) =>
-              toast.error(apiErrorMessage(error, 'No se pudo guardar el servicio')),
-          });
+          send(value);
         }}
       >
-        <CoachSetupFields value={value} onChange={setValue} part={part} />
+        <CoachSetupFields value={value} onChange={change} part={part} />
         {part !== 'servicio' && (
           <label className="switch-row">
             <input
@@ -64,7 +74,7 @@ export function ClientSetupForm({
         {!Object.values(value.services).some(Boolean) && (
           <p role="alert">Elige al menos un servicio.</p>
         )}
-        <div>
+        <div hidden={part === 'servicio'}>
           <button
             className="btn btn-primary"
             type="submit"

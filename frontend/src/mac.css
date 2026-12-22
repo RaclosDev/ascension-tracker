@@ -7710,3 +7710,30 @@ html[data-skin='mac'] .coach-workspace .roster-review-table td.roster-review-why
   stroke-width: 6px;
   stroke-linejoin: round;
 }
+
+/* Bloque sits at the same height as Semana: changing between the two moves nothing. */
+@media (min-width: 1024px) {
+  html[data-skin='mac'] .athlete-main .block-view {
+    padding-top: 0;
+  }
+  html[data-skin='mac'] .athlete-main .block-view > :is(.week-bar, .block-head) {
+    min-height: 54px;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1100px) {
+  html[data-skin='mac'] .athlete-main .block-head .block-head-title > h3 {
+    display: none;
+  }
+  html[data-skin='mac'] .athlete-main .block-days li {
+    padding-inline: 6px;
+  }
+  html[data-skin='mac'] .athlete-main .block-days strong {
+    font-size: var(--mac-t12);
+    overflow-wrap: anywhere;
+  }
+  html[data-skin='mac'] .coach-workspace .roster-review-table td.roster-review-why {
+    max-width: none;
+    overflow: visible;
+    white-space: normal;
+  }
+}

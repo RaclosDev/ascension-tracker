@@ -6,7 +6,12 @@ import { es } from 'date-fns/locale';
 import { useClientData } from '../../lib/coach/api';
 import type { WeekSummary } from '../../types/api';
 import type { WeeklyMetricResponse } from '../../types/tracking';
-import { DAY_NAMES, formatBodyKg, getMondayStr, mergeWeeksData } from '../../utils/trackingHelpers';
+import {
+  DAY_NAMES,
+  formatBodyAverage,
+  getMondayStr,
+  mergeWeeksData,
+} from '../../utils/trackingHelpers';
 import { weightGoal } from '../../utils/weightGoal';
 import { TrackingWeeklyStats } from '../tracking/TrackingWeeklyStats';
 import { QueryState } from './ClientSection';
@@ -111,7 +116,7 @@ export function CoachTracking({
                   <div className="coach-tracking-cells">
                     {weights && (
                       <Cell
-                        value={day.weight == null ? null : formatBodyKg(day.weight)}
+                        value={day.weight == null ? null : formatBodyAverage(day.weight)}
                         unit="kg"
                       />
                     )}

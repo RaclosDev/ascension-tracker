@@ -1,0 +1,130 @@
+import { useLayoutEffect, useRef, useState } from 'react';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
+import { SCORE_KEYS, SCORE_LABELS, type Checkin } from '../../lib/coach/checkins';
+import { formatNumber } from '../../utils/formatNumber';
+import '../../styles/checkin.css';
+
+/** «22 dic»; con el año solo si no es este. */
+export const shortDay = (date: Date) =>
+  format(date, date.getFullYear() === new Date().getFullYear() ? 'd MMM' : 'd MMM yyyy', {
+    locale: es,
+  });
+
+/** A long text in four lines, the rest one tap away. */
+function LongText({ text }: { text: string }) {
+  const box = useRef<HTMLParagraphElement>(null);
+  const [long, setLong] = useState(false);
+  const [open, setOpen] = useState(false);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    // Folded in a closed week it measures nothing: it is measured once it is on screen.
+    const measure = () => {
+      if (!open && el.clientHeight > 0) setLong(el.scrollHeight > el.clientHeight + 2);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [text, open]);
+  return (
+    <>
+      <p ref={box} className="sent-text" data-clamp={!open || undefined}>
+        {text}
+      </p>
+      {long && (
+        <button type="button" className="sent-more" onClick={() => setOpen((v) => !v)}>
+          {open ? 'Ver menos' : 'Ver más'}
+        </button>
+      )}
+    </>
+  );
+}
+
+function Message({ from, date, text }: { from: string; date: string; text: string }) {
+  return (
+    <div className="sent-message">
+      <span>
+        {from} · <time dateTime={date}>{shortDay(new Date(date))}</time>
+      </span>
+      <p>{text}</p>
+    </div>
+  );
+}
+
+/** A sent seguimiento as its athlete reads it: the coach's reply first, then what was sent. */
+export function SentCheckin({ checkin }: { checkin: Checkin }) {
+  return (
+    <div className="sent">
+      {checkin.coachReply && (
+        <Message
+          from="Tu entrenador"
+          date={checkin.repliedAt ?? checkin.updatedAt}
+          text={checkin.coachReply}
+        />
+      )}
+      <dl className="sent-scores">
+        {SCORE_KEYS.filter((key) => checkin[key] != null).map((key) => (
+          <div key={key}>
+            <dt>{SCORE_LABELS[key]}</dt>
+            <dd>
+              {checkin[key]}
+              <small>/5</small>
+            </dd>
+          </div>
+        ))}
+        {checkin.weightAvg != null && (
+          <div>
+            <dt>Peso medio</dt>
+            <dd>
+              {formatNumber(checkin.weightAvg, 1)}
+              <small> kg</small>
+            </dd>
+          </div>
+        )}
+      </dl>
+      {checkin.answers
+        .filter((answer) => answer.answer)
+        .map((answer, i) => (
+          <div key={i}>
+            <p className="sent-question">{answer.question}</p>
+            <LongText text={answer.answer} />
+          </div>
+        ))}
+      {checkin.notes && (
+        <div>
+          <p className="sent-question">Algo más</p>
+          <LongText text={checkin.notes} />
+        </div>
+      )}
+      {checkin.updates?.map((update, i) => (
+        <Message
+          key={`${update.createdAt}:${i}`}
+          from={update.role === 'CLIENT' ? 'Tú' : 'Tu entrenador'}
+          date={update.createdAt}
+          text={update.body}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** The weeks before this one, a row each; what was sent opens on tap. */
+export function PastCheckins({ checkins }: { checkins: Checkin[] }) {
+  return (
+    <ul className="sent-past">
+      {checkins.map((checkin) => (
+        <li key={checkin.id}>
+          <details>
+            <summary>
+              <strong>{shortDay(new Date(`${checkin.weekStart}T00:00:00`))}</strong>
+              <span>{checkin.coachReply ? 'Respondido' : 'Enviado'}</span>
+            </summary>
+            <SentCheckin checkin={checkin} />
+          </details>
+        </li>
+      ))}
+    </ul>
+  );
+}

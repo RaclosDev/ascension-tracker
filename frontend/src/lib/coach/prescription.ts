@@ -229,6 +229,12 @@ export function withKilos(
  * ("4 × 4 · 82,5 % · RPE 8", "3 × 10–12 · 60 kg · RIR 2"). Differing sets show their range.
  */
 export function gridText(exercise: ProgramExercise): string {
+  // A narrow column breaks between figures, never between a figure and its unit.
+  return gridDose(exercise)
+    .replace(/ (?=(?:kg|%|×|·)(?:[ )]|$))/g, '\u00a0')
+    .replace(/(×|RPE|RIR) (?=\d)/g, '$1\u00a0');
+}
+function gridDose(exercise: ProgramExercise): string {
   const rows = rowsOf(exercise);
   const loads = rows.map((row) => row.load).filter((load): load is PrescribedLoad => !!load);
   const range = (values: number[]) => {

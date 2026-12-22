@@ -1,11 +1,10 @@
 import { AlertTriangle } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { personName } from '../../lib/coach/api';
-import { signalText } from '../../lib/coach/clientStatus';
 import { SERVICE_LABELS } from '../../lib/coach/setup';
 import { clientTasks, type CoachTask } from '../../lib/coach/tasks';
-import { useWeekReview } from '../../lib/coach/weekReview';
-import { activityText, followupSignals, type CoachRow } from '../../lib/coach/workspace';
+import { alertSignals, reasonText, useWeekReview } from '../../lib/coach/weekReview';
+import { activityText, type CoachRow } from '../../lib/coach/workspace';
 import { format, parseISO, addDays } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { who } from '@/lib/coach/who';
@@ -66,7 +65,7 @@ export function RosterInspector({
     </ul>
   );
   const setup = link.setup;
-  const signals = followupSignals(status);
+  const signals = alertSignals(week);
   const tasks = clientTasks(row);
   const mine = tasks.filter((task) => task.owner === 'coach');
   const theirs = tasks.filter((task) => task.owner === 'client');
@@ -97,7 +96,7 @@ export function RosterInspector({
           {signals.map((signal) => (
             <li key={signal.reason} data-level={signal.level}>
               <AlertTriangle size={14} aria-hidden />
-              {signalText(signal)}
+              {reasonText(signal)}
             </li>
           ))}
         </ul>

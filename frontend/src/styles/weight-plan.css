@@ -132,6 +132,13 @@ html[data-skin] input.plan-range::-moz-range-thumb {
   line-height: 1.05;
   color: var(--text-primary);
 }
+.plan-result.plan-pair {
+  margin-bottom: 0;
+}
+.plan-result-value small {
+  color: var(--text-muted);
+  font-size: 18px;
+}
 .plan-warning {
   margin-top: 12px;
   font-size: 14px;

@@ -13,6 +13,7 @@ import {
 } from '@tanstack/react-query';
 import api from '@/api/client';
 import { CompletedWorkout, RecentWorkout, Template, Exercise } from './types';
+import { invalidateDiary } from '../nutrition/invalidateDiary';
 import { useWorkoutStore } from './store';
 import { getWorkoutAccountRevision } from './accountIdentity';
 import {
@@ -172,8 +173,9 @@ export const useSaveWorkout = () => {
       }
       queryClient.invalidateQueries({ queryKey: ['workoutHistory'] });
       queryClient.invalidateQueries({ queryKey: ['recentWorkouts'] });
-      // Home offers the prescribed session until this refresh says it is done.
-      queryClient.invalidateQueries({ queryKey: ['coaching', 'today'] });
+      // Home offers the prescribed session until this refresh says it is done, and the day's food
+      // targets are now those of a training day.
+      void invalidateDiary(queryClient);
       toast.success('Entrenamiento guardado');
     },
     onError: (error, workout) => {
@@ -247,7 +249,7 @@ export const useDeleteWorkout = () => {
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['workoutHistory'] });
       queryClient.invalidateQueries({ queryKey: ['recentWorkouts'] });
-      queryClient.invalidateQueries({ queryKey: ['coaching', 'today'] });
+      void invalidateDiary(queryClient);
     },
   });
   const pendingIds = useMutationState({

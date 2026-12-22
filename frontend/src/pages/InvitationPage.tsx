@@ -74,6 +74,12 @@ export default function InvitationPage() {
         <h1 className="text-2xl font-black text-white tracking-tight">Invitación de entrenador</h1>
       </header>
 
+      {!token && (
+        <Link to="/dashboard" className="btn btn-primary">
+          Ir al inicio
+        </Link>
+      )}
+
       {preview.isLoading && <p style={{ color: 'var(--text-secondary)' }}>Cargando…</p>}
 
       {preview.isError && (

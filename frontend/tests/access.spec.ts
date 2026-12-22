@@ -35,7 +35,7 @@ test('«Crear mi cuenta» opens the same door as /registro', async ({ page }) =>
   await page.goto('/');
   await page.getByRole('link', { name: 'Crear mi cuenta' }).first().click();
   await expect(page).toHaveURL(/\/registro$/);
-  await expect(page.getByRole('dialog', { name: 'Entra en Ascension' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Crea tu cuenta' })).toBeVisible();
   await page.goBack();
   await expect(page.getByRole('dialog')).toBeHidden();
 });

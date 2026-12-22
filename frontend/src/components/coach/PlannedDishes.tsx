@@ -94,10 +94,7 @@ export default function PlannedDishes({
         fat: planned.fat,
       });
       setLogged((l) => ({ ...l, [`${date}:${slotIndex}`]: true }));
-      toast.success(`${planned.name} registrado en ${meal?.name ?? 'tu diario'}`, {
-        // Below, so it does not cover the next planned meal the athlete is about to log.
-        position: 'bottom-center',
-      });
+      toast.success(`${planned.name} registrado en ${meal?.name ?? 'tu diario'}`);
       void invalidateDiary(queryClient);
     } catch (e) {
       toast.error(apiErrorMessage(e, 'No se pudo registrar la comida'));

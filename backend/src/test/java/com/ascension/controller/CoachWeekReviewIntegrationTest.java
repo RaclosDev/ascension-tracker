@@ -21,6 +21,7 @@ import java.time.LocalDate;
 import java.time.temporal.TemporalAdjusters;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -151,6 +152,32 @@ class CoachWeekReviewIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.rows[0].training").doesNotExist())
                 .andExpect(jsonPath("$.rows[0].signals[?(@.reason == 'WEIGHT_FLAT')]").isEmpty());
+    }
+
+    @Test
+    void theLastFullWeekCountsTheIdleDaysAndTheMissedCheckinsToToday() throws Exception {
+        String coach = coach();
+        String client = user();
+        String linkId = accept(client, invite(coach), BODY_AND_FOOD);
+        startedLongAgo(linkId, "{\"reviewed\":true,\"services\":{\"nutrition\":false,\"training\":false,\"progress\":true}}");
+        LocalDate today = AppClock.today();
+        weights.saveEntry(client, WeightEntryDTO.builder().date(today.minusDays(30)).weight(80.0).build());
+
+        String status = mvc.perform(as(get("/api/coach/clients/status"), coach)).andReturn().getResponse().getContentAsString();
+        JsonNode signals = json.readTree(status).get(0).get("signals");
+        assertThat(signals.get(0).get("value").asInt()).isEqualTo(30);
+        assertThat(signals.get(1).get("value").asInt()).isGreaterThan(2);
+        mvc.perform(as(get("/api/coach/clients/week"), coach))
+                .andExpect(jsonPath("$.rows[0].signals[?(@.reason == 'NOT_LOGGING')].value").value(30))
+                .andExpect(jsonPath("$.rows[0].signals[?(@.reason == 'CHECKIN_MISSING')].value")
+                        .value(signals.get(1).get("value").asInt()));
+
+        // An older week keeps the figures of its own end.
+        LocalDate older = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).minusWeeks(2);
+        mvc.perform(as(get("/api/coach/clients/week").param("start", older.toString()), coach))
+                .andExpect(jsonPath("$.rows[0].signals[?(@.reason == 'NOT_LOGGING')].value")
+                        .value((int) java.time.temporal.ChronoUnit.DAYS.between(today.minusDays(30), older.plusDays(7))))
+                .andExpect(jsonPath("$.rows[0].signals[?(@.reason == 'CHECKIN_MISSING')].value").value(1));
     }
 
     @Test

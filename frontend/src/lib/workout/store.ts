@@ -132,6 +132,8 @@ interface WorkoutState {
   /** The exercise being changed for another: the picker is choosing its replacement. */
   swapRowId: string | null;
   detailId: string | null;
+  /** The sheet to choose how to start: Inicio can open it too. */
+  startOpen: boolean;
   settings: { showRpe: boolean };
   hiddenEquipments: string[];
   /** Finished workouts waiting to reach the server (see outbox.ts). */
@@ -145,6 +147,7 @@ interface WorkoutState {
   /** Puts another exercise in its place: same position, same sets; what is done stays as done. */
   swapExercise: (selection: ExerciseSelection, history: RecentWorkout[]) => void;
   setDetailId: (id: string | null) => void;
+  setStartOpen: (open: boolean) => void;
   setSettings: (settings: { showRpe: boolean }) => void;
 
   startEmpty: (name?: string) => void;
@@ -239,12 +242,13 @@ export const useWorkoutStore = create<WorkoutState>()(
       pickerOpen: false,
       swapRowId: null,
       detailId: null,
+      startOpen: false,
       settings: { showRpe: false },
       hiddenEquipments: [],
       outbox: [],
       pendingExercises: [],
 
-      setTab: (tab) => set({ tab }),
+      setTab: (tab) => set({ tab, startOpen: false }),
       setPickerOpen: (pickerOpen) => set({ pickerOpen, swapRowId: null }),
       openSwap: (swapRowId) => set({ swapRowId, pickerOpen: true }),
       swapExercise: (selection, history) => {
@@ -267,6 +271,7 @@ export const useWorkoutStore = create<WorkoutState>()(
         });
       },
       setDetailId: (detailId) => set({ detailId }),
+      setStartOpen: (startOpen) => set({ startOpen }),
       setSettings: (settings) => set({ settings }),
       setHiddenEquipments: (hiddenEquipments) => set({ hiddenEquipments }),
 
@@ -888,6 +893,7 @@ export const useWorkoutStore = create<WorkoutState>()(
           restPreset: typeof state.restPreset === 'number' ? state.restPreset : 90,
           restTimers: state.restTimers ?? {},
           pickerOpen: false,
+          startOpen: false,
           detailId: null,
           settings: {
             showRpe: false,

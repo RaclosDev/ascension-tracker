@@ -135,10 +135,7 @@ test.describe('Visual Screenshots Capture Suite', () => {
       await expect(startBtn).toBeVisible({ timeout: 15000 });
       await startBtn.click();
 
-      const emptyOption = page.locator('.ws-empty').filter({ hasText: /entreno vac[ií]o/i });
-      await expect(emptyOption).toBeVisible({ timeout: 10000 });
-      await emptyOption.click();
-
+      // Nothing to choose from yet: it goes straight to the exercises.
       const exerciseItem = page.locator('.picker-exercise-item').first();
       await expect(exerciseItem).toBeVisible({ timeout: 10000 });
       await exerciseItem.click();
@@ -335,10 +332,7 @@ test.describe('Visual Screenshots Capture Suite', () => {
       await expect(startBtn).toBeVisible({ timeout: 10000 });
       await startBtn.click();
 
-      const emptyOption = page.locator('.ws-empty').filter({ hasText: /entreno vac[ií]o/i });
-      await expect(emptyOption).toBeVisible({ timeout: 5000 });
-      await emptyOption.click();
-
+      // Nothing to choose from yet: it goes straight to the exercises.
       const exerciseItem = page.locator('.picker-exercise-item').first();
       await expect(exerciseItem).toBeVisible({ timeout: 5000 });
       await exerciseItem.click();

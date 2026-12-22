@@ -499,9 +499,9 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
   {
     id: 'panels',
     chapter: 'Planificar la semana',
-    title: 'Tres ayudas junto a la semana',
-    body: 'Estos tres iconos abren un panel de apoyo debajo de la semana, sin perderla de vista: la semana anterior para copiar sesiones sueltas, tu biblioteca y las notas de la semana.',
-    task: 'Pulsa el del medio, «Biblioteca».',
+    title: 'Dos ayudas junto a la semana',
+    body: 'Estos iconos abren un panel de apoyo debajo de la semana, sin perderla de vista: tu biblioteca y las notas de la semana.',
+    task: 'Pulsa «Biblioteca».',
     ...EDITOR,
     prepare: [editing, copied, noPanel],
     target: '[data-week-panel="library"]',
@@ -701,7 +701,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     ],
     path: `${WEEK}&vista=bloque`,
     at: onLucia('semana', 'bloque'),
-    target: '.block-explain',
+    target: '.block-week',
   },
 
   // ───────────────────────── Seguimiento y progreso ─────────────────────────

@@ -68,7 +68,7 @@ test.describe('Dashboard Page & KPI Metrics Suite', () => {
 
     const card = weightCard(page);
     await expect(card).toBeVisible();
-    await expect(card.getByText('Hoy todavía no te has pesado')).toBeVisible();
+    await expect(card.getByText('Sin pesar hoy')).toBeVisible();
 
     // With no entry today the action reads «Registrar» and opens the figure as a field
     await card.getByRole('button', { name: 'Registrar peso', exact: true }).click();

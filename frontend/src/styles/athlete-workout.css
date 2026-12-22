@@ -446,6 +446,13 @@
   .wk-stats > div {
     padding: 12px;
   }
+  /* The first figure starts where the week's does. */
+  .wk-stats > div:first-child {
+    padding-left: 16px;
+  }
+  .wk-hero-week {
+    padding-inline: 16px;
+  }
   .wk-stats dd {
     font-size: 1.25rem;
   }
@@ -583,4 +590,49 @@
 }
 .lifts-total strong {
   color: var(--text-primary);
+}
+
+/* Every muscle's recovery: a plain list, from the bottom on a phone. */
+.recovery-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.recovery-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 12px;
+  padding: 10px 0;
+  font-size: 0.9375rem;
+}
+.recovery-list strong {
+  font-weight: 600;
+}
+.recovery-bar {
+  grid-column: 1 / -1;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--bg-glass-strong);
+}
+.recovery-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent-primary);
+}
+@media (max-width: 639px) {
+  .recovery-sheet {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    max-width: none;
+    padding: 20px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+    border-radius: 24px 24px 0 0;
+    translate: none;
+    transform: none;
+  }
 }

@@ -15,6 +15,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.temporal.TemporalAdjusters;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -280,6 +281,66 @@ class CoachNutritionIntegrationTest {
                 .andExpect(jsonPath("$.training.protein").value(190));
         mvc.perform(as(get("/api/coaching/nutrition-plan").param("date", com.ascension.util.AppClock.today().toString()), client))
                 .andExpect(jsonPath("$.training.protein").value(190));
+    }
+
+    /** The client's diary and the coach's name the same day type and target. */
+    private void bothSidesRead(String coach, String client, String linkId, LocalDate date, String dayType, int kcal) throws Exception {
+        mvc.perform(as(get("/api/nutrition/macros").param("date", date.toString()), client))
+                .andExpect(jsonPath("$.dayType").value(dayType)).andExpect(jsonPath("$.kcal").value(kcal));
+        String day = "$[*].days[?(@.date == '" + date + "')]";
+        mvc.perform(as(get(PATH + "/adherence", linkId), coach))
+                .andExpect(jsonPath(day + ".dayType").value(dayType)).andExpect(jsonPath(day + ".target.kcal").value(kcal));
+    }
+
+    @Test
+    void aDayWithALoggedWorkoutIsATrainingDayForBothUnlessTrainingIsNotShared() throws Exception {
+        String coach = coach();
+        String client = user();
+        String linkId = accept(client, invite(coach), EDIT_ALL);
+        mvc.perform(as(put(PATH, linkId), coach).contentType("application/json").content(PLAN)).andExpect(status().isOk());
+        backdate(linkId);
+        LocalDate today = com.ascension.util.AppClock.today();
+        LocalDate yesterday = today.minusDays(1);
+        bothSidesRead(coach, client, linkId, today, "REST", 2040);
+
+        for (LocalDate day : List.of(yesterday, today)) {
+            long noon = day.atTime(12, 0).atZone(com.ascension.util.AppClock.ZONE).toInstant().toEpochMilli();
+            jdbc.update("INSERT INTO workouts (id, name, user_email, started_at, finished_at) VALUES (?, 'Libre', ?, ?, ?)",
+                    UUID.randomUUID().toString(), client, noon, noon + 3_600_000);
+        }
+        bothSidesRead(coach, client, linkId, today, "TRAINING", 2550);
+        bothSidesRead(coach, client, linkId, yesterday, "TRAINING", 2550);
+        bothSidesRead(coach, client, linkId, today.minusDays(2), "REST", 2040);
+
+        // Without consent to see the training, the day type does not tell the coach that they trained.
+        jdbc.update("UPDATE coach_clients SET can_edit_training = false, can_view_training = false WHERE id = ?::uuid", linkId);
+        bothSidesRead(coach, client, linkId, today, "REST", 2040);
+    }
+
+    @Test
+    void aPlanWithdrawnTodayNoLongerCountsTodayAndTheTargetsAreTheOnesInForce() throws Exception {
+        String coach = coach();
+        String client = user();
+        String linkId = accept(client, invite(coach), EDIT_ALL);
+        mvc.perform(as(put(PATH, linkId), coach).contentType("application/json").content(PLAN)).andExpect(status().isOk());
+        backdate(linkId);
+        mvc.perform(as(delete(PATH, linkId), coach)).andExpect(status().isNoContent());
+
+        LocalDate today = com.ascension.util.AppClock.today();
+        mvc.perform(as(get("/api/nutrition/macros"), client)).andExpect(jsonPath("$.coachName").doesNotExist());
+        mvc.perform(as(get(PATH + "/adherence", linkId), coach))
+                .andExpect(jsonPath("$[*].days[?(@.date == '" + today + "')].target.kcal").isEmpty())
+                .andExpect(jsonPath("$[*].days[?(@.date == '" + today.minusDays(1) + "')].target.kcal").value(2040));
+
+        // The balanced split is worked out from the weight, which this client does not share.
+        mvc.perform(as(get("/api/coach/clients/{linkId}/targets", linkId), coach))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.customProteinGrams").doesNotExist());
+        jdbc.update("UPDATE coach_clients SET can_view_body = true WHERE id = ?::uuid", linkId);
+        String own = mvc.perform(as(get("/api/nutrition/macros"), client)).andReturn().getResponse().getContentAsString();
+        mvc.perform(as(get("/api/coach/clients/{linkId}/targets", linkId), coach))
+                .andExpect(jsonPath("$.kcal").value(json.readTree(own).get("kcal").asInt()))
+                .andExpect(jsonPath("$.customProteinGrams").value((double) Math.round(json.readTree(own).get("protein").asDouble())));
     }
 
     private void backdate(String linkId) {

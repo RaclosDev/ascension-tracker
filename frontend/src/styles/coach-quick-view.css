@@ -361,6 +361,7 @@ a.coach-workout-calendar-session:focus-visible {
 }
 .coach-food-summary dd {
   margin: 0;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 .coach-food-summary[open] {
@@ -479,14 +480,15 @@ a.coach-workout-calendar-session:focus-visible {
   .coach-register-page .coach-food-summary dl div {
     gap: 0 4px;
   }
-  .coach-register-page .coach-food-summary dl div:first-child {
-    flex-direction: column;
-  }
   .coach-register-page .coach-food-long {
     display: none;
   }
   .coach-register-page .coach-food-short {
     display: inline;
+  }
+  /* «2.047/2.755» takes the whole line, and under «Comidas» it needs no unit. */
+  .coach-register-page .coach-food-summary dl div:first-child dt {
+    display: none;
   }
 }
 @container (max-width: 540px) {

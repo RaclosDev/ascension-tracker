@@ -4,7 +4,7 @@ import { SheetForm } from '@/components/ui/sheet-form';
 import { useState, type ReactNode } from 'react';
 import { addDays, differenceInCalendarWeeks, format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { apiErrorMessage, personName, type CoachClient } from '@/lib/coach/api';
 import {
@@ -110,6 +110,12 @@ export function BlockView({ link, lead, onOpenWeek, maxes = NO_MAXES }: Props) {
   const last = shiftWeek(shown.from, shown.count - 1);
   const blockEnd = defined ? shiftWeek(defined.startWeek, defined.weeks - 1) : null;
   const matchesBlock = defined?.startWeek === shown.from && defined.weeks === shown.count;
+  // The form edits the block on screen; one that is over and out of sight gives way to a new one.
+  const visible =
+    !!defined &&
+    defined.startWeek <= last &&
+    shiftWeek(defined.startWeek, defined.weeks) > shown.from;
+  const editing = visible ? defined : null;
   const ready = publishable(weeks);
   const unfinished = weeks.filter(
     (week) => weekState(week) === 'incomplete' && !assigned.has(week.weekStart),
@@ -127,7 +133,7 @@ export function BlockView({ link, lead, onOpenWeek, maxes = NO_MAXES }: Props) {
     return !defined || (n >= 1 && n <= defined.weeks) ? n : null;
   };
   const title = (index: number) => (number(index) ? `Semana ${number(index)}` : 'Semana');
-  const starts = [...new Set([defined?.startWeek, shown.from])].filter(
+  const starts = [...new Set([visible ? defined.startWeek : null, shown.from])].filter(
     (week): week is string => !!week,
   );
   const end = format(
@@ -145,11 +151,11 @@ export function BlockView({ link, lead, onOpenWeek, maxes = NO_MAXES }: Props) {
   };
   const open = (next: typeof panel) => {
     setPanel(panel === next ? null : next);
-    setStart(defined?.startWeek ?? shown.from);
-    setLength(defined?.weeks ?? Math.min(12, Math.max(2, shown.count)));
+    setStart(editing?.startWeek ?? shown.from);
+    setLength(editing?.weeks ?? Math.min(12, Math.max(2, shown.count)));
     setName(
       next === 'block'
-        ? (defined?.name ?? '')
+        ? (editing?.name ?? '')
         : (defined?.name ?? `Bloque de ${personName(link.client)}`).slice(0, BLOCK_NAME_MAX),
     );
   };
@@ -231,10 +237,10 @@ export function BlockView({ link, lead, onOpenWeek, maxes = NO_MAXES }: Props) {
             )}
           </p>
           {meet && weeksToMeet != null && (
-            <p className="block-meet">
+            <p className="block-meet" title={meetLabel}>
               {weeksToMeet === 0
-                ? `Esta semana es ${meetLabel}`
-                : `Faltan ${plural(weeksToMeet, 'semana', 'semanas')} para ${meetLabel}`}
+                ? 'Compite esta semana'
+                : `Compite en ${plural(weeksToMeet, 'semana', 'semanas')}`}
             </p>
           )}
         </div>
@@ -245,7 +251,7 @@ export function BlockView({ link, lead, onOpenWeek, maxes = NO_MAXES }: Props) {
             aria-label="Empezar una semana antes"
             onClick={() => move(shiftWeek(shown.from, -1))}
           >
-            <ArrowLeft size={16} aria-hidden />
+            <ChevronLeft size={16} aria-hidden />
           </button>
           <label>
             <span className="sr-only">Semanas a la vista</span>
@@ -268,7 +274,7 @@ export function BlockView({ link, lead, onOpenWeek, maxes = NO_MAXES }: Props) {
             disabled={last >= shiftWeek(today, 52)}
             onClick={() => move(shiftWeek(shown.from, 1))}
           >
-            <ArrowRight size={16} aria-hidden />
+            <ChevronRight size={16} aria-hidden />
           </button>
         </div>
       </header>
@@ -306,14 +312,16 @@ export function BlockView({ link, lead, onOpenWeek, maxes = NO_MAXES }: Props) {
               )}
             </p>
           ) : null}
-          <button
-            type="button"
-            className="btn btn-secondary"
-            aria-expanded={panel === 'block'}
-            onClick={() => open('block')}
-          >
-            {defined ? 'Editar bloque' : 'Guardar como bloque'}
-          </button>
+          {(visible || !running) && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              aria-expanded={panel === 'block'}
+              onClick={() => open('block')}
+            >
+              {editing ? 'Editar bloque' : 'Guardar como bloque'}
+            </button>
+          )}
           <button
             type="button"
             className="btn btn-secondary"
@@ -399,12 +407,12 @@ export function BlockView({ link, lead, onOpenWeek, maxes = NO_MAXES }: Props) {
               className="btn btn-primary"
               disabled={!name.trim() || saveBlock.isPending}
             >
-              {defined ? 'Guardar cambios' : 'Guardar bloque'}
+              {editing ? 'Guardar cambios' : 'Guardar bloque'}
             </button>
             <button type="button" className="btn btn-secondary" onClick={() => setPanel(null)}>
               Cancelar
             </button>
-            {defined && (
+            {editing && (
               <button
                 type="button"
                 className="block-link block-remove"
@@ -497,7 +505,9 @@ export function BlockView({ link, lead, onOpenWeek, maxes = NO_MAXES }: Props) {
                   <span>{span(week.weekStart)}</span>
                 </button>
                 <p className="block-week-state">
-                  <span data-state={state}>{fromTemplate ? 'Asignada' : WEEK_STATE[state]}</span>
+                  <span data-state={state}>
+                    {fromTemplate ? WEEK_STATE.published : WEEK_STATE[state]}
+                  </span>
                   {week.weekStart === today && <span>Esta semana</span>}
                   {week.weekStart === blockEnd && <span>Fin de bloque</span>}
                   {week.weekStart === meetWeek && <span data-state="meet">Competición</span>}
@@ -546,7 +556,7 @@ export function BlockView({ link, lead, onOpenWeek, maxes = NO_MAXES }: Props) {
                             )}
                             <small>
                               {session.exercises.length > 1
-                                ? `+ ${plural(session.exercises.length - 1, 'ejercicio', 'ejercicios')}`
+                                ? `+${session.exercises.length - 1}`
                                 : session.exercises.length === 0
                                   ? 'Sin ejercicios'
                                   : ''}
@@ -708,7 +718,7 @@ export function BlockView({ link, lead, onOpenWeek, maxes = NO_MAXES }: Props) {
                   <th scope="col">Grupo</th>
                   {weeks.map((week, index) => (
                     <th scope="col" key={week.weekStart}>
-                      {number(index) ? `S${number(index)}` : '·'}
+                      {number(index) ? `S${number(index)}` : null}
                       <small>{day(week.weekStart, 'd/M')}</small>
                     </th>
                   ))}

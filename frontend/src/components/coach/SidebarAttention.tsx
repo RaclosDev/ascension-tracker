@@ -1,8 +1,7 @@
 import { Link } from 'react-router-dom';
 import { personName, useCoachClients } from '../../lib/coach/api';
-import { signalText, useClientStatus } from '../../lib/coach/clientStatus';
 import { clientHref } from '../../lib/coach/workspace';
-import { reasonText, useWeekReview } from '../../lib/coach/weekReview';
+import { alertSignals, reasonText, useWeekReview } from '../../lib/coach/weekReview';
 import { ClientAvatar } from './ClientAvatar';
 
 const SHOWN = 5;
@@ -15,21 +14,13 @@ const SHOWN = 5;
 export function SidebarAttention() {
   const clients = useCoachClients(true);
   const review = useWeekReview(null);
-  const status = useClientStatus(true);
-  const today = new Map(
-    (Array.isArray(status.data) ? status.data : []).map((item) => [item.linkId, item]),
-  );
   const byId = new Map((clients.data ?? []).map((link) => [link.linkId, link]));
   const flagged = (Array.isArray(review.data?.rows) ? review.data.rows : [])
     .filter((row) => row.level === 'RED' || row.level === 'AMBER')
     .flatMap((row) => {
       const link = byId.get(row.linkId);
-      const why = row.signals.find((signal) => signal.level === row.level) ?? row.signals[0];
-      // Days without logging are counted to today, as the list of athletes counts them.
-      const idle = today.get(row.linkId)?.signals.find((signal) => signal.reason === 'INACTIVE');
-      const text =
-        why?.reason === 'NOT_LOGGING' && idle ? signalText(idle) : why && reasonText(why);
-      return link ? [{ link, level: row.level, why: text || '' }] : [];
+      const why = alertSignals(row)[0];
+      return link ? [{ link, level: row.level, why: why ? reasonText(why) : '' }] : [];
     })
     .sort((a, b) => Number(b.level === 'RED') - Number(a.level === 'RED'));
   if (!flagged.length) return null;

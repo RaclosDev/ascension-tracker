@@ -63,6 +63,7 @@ export const MealFoodGroup: React.FC<MealFoodGroupProps> = ({
   return (
     <div
       className="card meal-group"
+      data-logged={logs.length > 0 || undefined}
       style={{
         border: isDragOver ? '2px dashed var(--color-carbs)' : undefined,
         display: 'flex',
@@ -168,7 +169,6 @@ export const MealFoodGroup: React.FC<MealFoodGroupProps> = ({
       </div>
 
       {logs.length > 0 && <MealSubtotal mealSubtotal={mealSubtotal} isCollapsed={isCollapsed} />}
-      {planned}
 
       {!isCollapsed && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
@@ -221,6 +221,7 @@ export const MealFoodGroup: React.FC<MealFoodGroupProps> = ({
           )}
         </div>
       )}
+      {planned}
     </div>
   );
 };

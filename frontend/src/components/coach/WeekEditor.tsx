@@ -1,6 +1,7 @@
 import { tidySupersets } from '@/lib/coach/superset';
 import { programTitle } from '../../lib/coach/programTitle';
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { useQueries } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import {
   CalendarDays,
@@ -10,7 +11,6 @@ import {
   ChevronRight,
   Copy,
   Eye,
-  History,
   Library,
   Maximize2,
   SquarePen,
@@ -38,7 +38,7 @@ import {
   publishProblems,
   removeDay,
   updateDay,
-  useAssignedProgram,
+  assignedProgramQuery,
   useSaveProgram,
   WEEKDAY_LABELS,
   type Program,
@@ -82,15 +82,49 @@ const AUTOSAVE_MS = 1500;
 /** How far back the athlete's sessions are read to know what they train and what they last did. */
 const HISTORY_WEEKS = 12;
 const PANELS = [
-  { id: 'previous', label: 'Semana anterior', short: 'Anterior', icon: History },
+  { id: 'previous', label: 'Semana anterior', short: 'Anterior', icon: null },
   { id: 'library', label: 'Biblioteca', short: 'Biblioteca', icon: Library },
   { id: 'notes', label: 'Notas de la semana', short: 'Notas', icon: SquarePen },
 ] as const;
 type Panel = (typeof PANELS)[number]['id'];
 
+/** The plans behind the week before, each with its own answer, read as one. */
+function usePreviousPlans(linkId: string, sources: ProgramAssignment[]) {
+  const answers = useQueries({
+    queries: sources.map((plan) => assignedProgramQuery(linkId, plan.id)),
+  });
+  const plans = answers.map((answer) => answer.data);
+  // Same plans, same object: what is worked out from them is not redone on every keystroke.
+  const data = useMemo(
+    () =>
+      plans.length && plans.every((plan) => !!plan)
+        ? plans.map((plan, i) => ({ plan: plan!, assignment: sources[i] }))
+        : undefined,
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the answers themselves are stable
+    [sources, ...plans],
+  );
+  return {
+    data,
+    isPending: answers.some((answer) => answer.isPending),
+    isFetching: answers.some((answer) => answer.isFetching),
+    isError: answers.some((answer) => answer.isError),
+    refetch: () => void Promise.all(answers.map((answer) => answer.refetch())),
+  };
+}
+
+/** A week that changed hands midweek keeps the days each plan really had. */
+function lastWeekOf(
+  previous: { plan: Program; assignment: ProgramAssignment }[],
+  week: string,
+): Program {
+  const parts = previous.map(({ plan, assignment }) => weekFrom(plan, assignment, week));
+  const days = new Map(parts.flatMap((part) => part.days).map((day) => [day.dayIndex, day]));
+  return { ...parts[0], days: [...days.values()].sort((a, b) => a.dayIndex - b.dayIndex) };
+}
+
 export function WeekEditor({
   saved,
-  source,
+  sources,
   canEdit,
   reload,
   lead,
@@ -106,7 +140,8 @@ export function WeekEditor({
   programGoesOn,
 }: {
   saved: SavedWeek;
-  source?: ProgramAssignment;
+  /** What the athlete had the week before: two plans when one gave way to the other midweek. */
+  sources: ProgramAssignment[];
   /** The program this week already belongs to, when it opens with that program's sessions. */
   programWeek?: { name: string; week: number; weeks: number };
   /** The program that carries on the next Monday once this week is published. */
@@ -139,7 +174,7 @@ export function WeekEditor({
   if (followed.week !== saved.weekStart || (saved.linkedFrom && saved.linkedFrom !== followed.from))
     setFollowed({ week: saved.weekStart, from: saved.linkedFrom });
   const [panel, setPanel] = useState<Panel | null>(
-    source && !draft.value.content.program.days.length ? 'previous' : null,
+    sources.length && !draft.value.content.program.days.length ? 'previous' : null,
   );
   const [dropDay, setDropDay] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -150,7 +185,7 @@ export function WeekEditor({
   const save = useSaveWeek(saved.linkId, saved.weekStart);
   const publish = usePublishWeek(saved.linkId, saved.weekStart);
   const library = useSaveProgram();
-  const previous = useAssignedProgram(saved.linkId, source?.id ?? '');
+  const previous = usePreviousPlans(saved.linkId, sources);
   const value = draft.value;
   const program = value.content.program;
   // A save that reached the server but whose answer was lost (a reload in between) is not a conflict.
@@ -303,11 +338,8 @@ export function WeekEditor({
     });
   };
   const lastWeek = useMemo(
-    () =>
-      previous.data && source
-        ? weekFrom(previous.data, source, shiftWeek(saved.weekStart, -1))
-        : null,
-    [previous.data, source, saved.weekStart],
+    () => (previous.data ? lastWeekOf(previous.data, shiftWeek(saved.weekStart, -1)) : null),
+    [previous.data, saved.weekStart],
   );
   // The coach's own previous week, published or still a draft: a peaking is drafted weeks ahead.
   const priorPlan = useCoachWeek(saved.linkId, shiftWeek(saved.weekStart, -1));
@@ -557,22 +589,25 @@ export function WeekEditor({
   const panelTabs = (
     // In the bar they are three icons next to the week they support.
     <div className="week-quick" role="group" aria-label="Paneles de apoyo">
-      {PANELS.map((option) => (
-        <button
-          key={option.id}
-          type="button"
-          data-week-panel={option.id}
-          aria-label={option.label}
-          title={option.label}
-          data-short={option.short}
-          aria-pressed={panel === option.id}
-          // Beside the athlete's view they have nothing to act on, but they keep their place.
-          disabled={preview}
-          onClick={() => setPanel(panel === option.id ? null : option.id)}
-        >
-          <option.icon size={18} aria-hidden />
-        </button>
-      ))}
+      {PANELS.map(
+        (option) =>
+          option.icon && (
+            <button
+              key={option.id}
+              type="button"
+              data-week-panel={option.id}
+              aria-label={option.label}
+              title={option.label}
+              data-short={option.short}
+              aria-pressed={panel === option.id}
+              // Beside the athlete's view they have nothing to act on, but they keep their place.
+              disabled={preview}
+              onClick={() => setPanel(panel === option.id ? null : option.id)}
+            >
+              <option.icon size={18} aria-hidden />
+            </button>
+          ),
+      )}
     </div>
   );
   const panelBodies = (
@@ -581,8 +616,8 @@ export function WeekEditor({
         {lastWeek?.days.length ? (
           <>
             <p className="week-panel-hint">
-              {programTitle(source?.programName)}. Copia una sesión a su mismo día o arrástrala a
-              otro.
+              {formatCoachDate(shiftWeek(saved.weekStart, -1))}. Arrastra una sesión para llevarla a
+              otro día.
             </p>
             <LastWeek
               week={lastWeek}
@@ -591,7 +626,7 @@ export function WeekEditor({
               onCopy={(day) => copyLastDay(day.dayIndex, day.dayIndex)}
             />
           </>
-        ) : source && previous.isPending ? (
+        ) : previous.isPending ? (
           <p role="status" className="state-loading">
             Cargando la semana anterior…
           </p>
@@ -759,13 +794,13 @@ export function WeekEditor({
             <button
               type="button"
               title={
-                !locked && (!source || !lastWeek?.days.length)
+                !locked && !lastWeek?.days.length
                   ? 'No hay una semana anterior publicada de la que partir'
                   : `Copia la semana anterior con las cargas y repeticiones que el ${who.one} registró`
               }
-              disabled={locked || !source || !lastWeek?.days.length || copyingDone}
+              disabled={locked || !lastWeek?.days.length || copyingDone}
               onClick={async () => {
-                if (!lastWeek || !source) return;
+                if (!lastWeek) return;
                 if (
                   program.days.length &&
                   !(await confirmAction({
@@ -778,11 +813,13 @@ export function WeekEditor({
                   return;
                 setCopyingDone(true);
                 try {
-                  const done = await fetchDone(
-                    saved.linkId,
-                    source.id,
-                    shiftWeek(saved.weekStart, -1),
-                  );
+                  const done = (
+                    await Promise.all(
+                      sources.map((plan) =>
+                        fetchDone(saved.linkId, plan.id, shiftWeek(saved.weekStart, -1)),
+                      ),
+                    )
+                  ).flat();
                   const next = withDone(structuredClone(lastWeek), done);
                   if (!next.changed) {
                     setError(
@@ -804,6 +841,13 @@ export function WeekEditor({
               }}
             >
               {copyingDone ? 'Copiando…' : 'Copiar lo registrado'}
+            </button>
+            <button
+              type="button"
+              disabled={locked || !lastWeek?.days.length}
+              onClick={() => setPanel('previous')}
+            >
+              Elegir sesiones…
             </button>
             <button
               type="button"
@@ -835,7 +879,13 @@ export function WeekEditor({
             aria-pressed={!focused && !preview}
             disabled={preview}
             onClick={() => {
-              if (focused) return onWide(false);
+              if (focused) {
+                onWide(false);
+                // Narrow, the open day would land on top of the month just asked for.
+                if (!window.matchMedia?.('(min-width: 1100px)').matches)
+                  onSelect(saved.weekStart, null);
+                return;
+              }
               if (!day) onSelect(saved.weekStart, 1);
               setPanel(null);
               onWide(true);
@@ -1003,7 +1053,7 @@ export function WeekEditor({
                 </>
               ) : fromBlock ? (
                 <>
-                  <Check size={16} aria-hidden /> Asignada
+                  <Check size={16} aria-hidden /> Publicada
                 </>
               ) : saved.publishedVersion != null ? (
                 'Publicar cambios'
@@ -1034,7 +1084,7 @@ export function WeekEditor({
       {previous.isError && (
         <p role="alert">
           No se pudo cargar la semana anterior.{' '}
-          <button type="button" onClick={() => void previous.refetch()}>
+          <button type="button" onClick={previous.refetch}>
             Reintentar
           </button>
         </p>
@@ -1311,7 +1361,7 @@ export function WeekEditor({
                           className="week-support-back"
                           onClick={() => setAdding(false)}
                         >
-                          Volver a la sesión
+                          Listo
                         </button>
                       </div>
                       <div>
@@ -1325,8 +1375,6 @@ export function WeekEditor({
                           wide
                           onAdd={(exercise) => {
                             addExercises(day, [newExercise(exercise.id, exercise.name)]);
-                            // The picker covered the session: step aside so the new exercise shows.
-                            setAdding(false);
                           }}
                         />
                       </div>

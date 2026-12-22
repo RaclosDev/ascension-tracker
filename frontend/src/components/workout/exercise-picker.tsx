@@ -29,9 +29,29 @@ interface PickerProps {
   title?: string;
   /** What is already there: it shows ticked instead of offering to add it again. */
   inUse: PickedExercise[];
+  /** The exercise being changed for another. */
+  insteadOf?: string;
   onPick: (exercise: PickedExercise) => void;
   onClose: () => void;
 }
+
+/** What nearly every plan has: the first thing to see for someone with no history yet. */
+const COMMON_EXERCISES = [
+  'base-pecho-press-de-pecho-plano-barra',
+  'base-cuadriceps-sentadilla-libre-barra',
+  'base-lumbares-peso-muerto-tradicional-barra',
+  'base-dorsales-dominadas-peso-corporal',
+  'base-hombros-press-militar-barra',
+  'base-espalda_alta-remo-con-barra-barra',
+  'base-dorsales-jalon-al-pecho-polea',
+  'base-pecho-press-inclinado-mancuernas',
+  'base-cuadriceps-prensa-de-piernas-maquina',
+  'base-femorales-peso-muerto-rumano-barra',
+  'base-hombros-elevaciones-laterales-mancuernas',
+  'base-biceps-curl-de-biceps-mancuernas',
+  'base-triceps-extension-polea',
+  'base-abdominales-plancha-peso-corporal',
+];
 
 /** The picker of the running session: adds to it, or changes one of its exercises for another. */
 export function SessionExercisePicker() {
@@ -47,6 +67,7 @@ export function SessionExercisePicker() {
     <ExercisePicker
       title={swapRowId ? 'Cambiar ejercicio' : undefined}
       inUse={exercises}
+      insteadOf={exercises.find((e) => e.id === swapRowId)?.exerciseId}
       onPick={(exercise) =>
         swapRowId ? swapExercise(exercise, history) : addExercises([exercise], history)
       }
@@ -58,6 +79,7 @@ export function SessionExercisePicker() {
 export function ExercisePicker({
   title = 'Añadir ejercicios',
   inUse,
+  insteadOf,
   onPick,
   onClose,
 }: PickerProps) {
@@ -147,6 +169,17 @@ export function ExercisePicker({
     [inUse],
   );
 
+  /** Changing one exercise for another: those for the same muscle go first. */
+  const wanted = useMemo(
+    () =>
+      insteadOf
+        ? [...customExercises, ...(catalogExercises ?? EXERCISE_CATALOG), ...BASE_EXERCISES].find(
+            (ex) => ex.id === insteadOf,
+          )?.muscle
+        : undefined,
+    [insteadOf, customExercises, catalogExercises],
+  );
+
   const recentExercises = useMemo(() => {
     const all = [...customExercises, ...(catalogExercises ?? EXERCISE_CATALOG), ...BASE_EXERCISES];
     const exMap = new Map(all.map((ex) => [ex.id, ex]));
@@ -190,9 +223,10 @@ export function ExercisePicker({
       }
     }
     return Array.from(l.values())
+      .filter((r) => !wanted || (r.ex.muscle === wanted && r.exId !== insteadOf))
       .sort((a, b) => b.timestamp - a.timestamp)
       .slice(0, 8);
-  }, [history, customExercises, aliases, hiddenEquipments, catalogExercises]);
+  }, [history, customExercises, aliases, hiddenEquipments, catalogExercises, wanted, insteadOf]);
 
   const groupedList = useMemo(() => {
     const catalog = catalogExercises ?? EXERCISE_CATALOG;
@@ -221,10 +255,21 @@ export function ExercisePicker({
     }
 
     const list = Array.from(groups.values());
-    // While searching, the best match goes first; otherwise alphabetical.
+    // While searching, the best match goes first.
     if (searching) return list;
-    return list.sort((a, b) =>
-      (aliases[a[0].id] || a[0].name).localeCompare(aliases[b[0].id] || b[0].name, 'es'),
+    // Otherwise what most people train, then alphabetical. The basics come already in that order
+    // within each muscle.
+    const muscle = filterMuscle === 'ALL' ? wanted : filterMuscle;
+    const place = new Map(BASE_EXERCISES.map((ex, i) => [ex.id, i]));
+    const rank = ({ id, muscle: own }: Exercise) => {
+      if (muscle) return own === muscle ? (place.get(id) ?? 1_000) : 2_000;
+      const common = COMMON_EXERCISES.indexOf(id);
+      return common < 0 ? 2_000 : common;
+    };
+    return list.sort(
+      (a, b) =>
+        rank(a[0]) - rank(b[0]) ||
+        (aliases[a[0].id] || a[0].name).localeCompare(aliases[b[0].id] || b[0].name, 'es'),
     );
   }, [
     tab,
@@ -235,6 +280,7 @@ export function ExercisePicker({
     aliases,
     hiddenEquipments,
     catalogExercises,
+    wanted,
   ]);
 
   /** With what was being searched for already as its name. */

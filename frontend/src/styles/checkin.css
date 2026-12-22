@@ -1,0 +1,95 @@
+/* Seguimiento ya enviado, como lo lee el atleta: la respuesta del entrenador y lo que mandó. */
+.sent {
+  display: grid;
+  gap: 16px;
+}
+.card-title + .sent {
+  margin-top: 12px;
+}
+.sent-message {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--mac-raised, var(--bg-secondary));
+}
+.sent-message > span,
+.sent-question {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 18px;
+}
+.sent-message p,
+.sent-text {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.sent-text[data-clamp] {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+.sent-more {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mac-primary, var(--accent-primary));
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sent-scores {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.sent-scores dt {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+.sent-scores dd {
+  margin: 0;
+  color: var(--text-primary);
+  font-family: var(--mac-figure, var(--font-display));
+  font-size: 24px;
+  line-height: 28px;
+}
+.sent-scores small {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+.sent-past {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sent-past li + li {
+  border-top: 1px solid var(--border-subtle);
+}
+/* La flecha la pone la app en todos los desplegables. */
+html .main-content .sent-past details > summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  margin: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.sent-past summary strong {
+  flex: 1;
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.sent-past summary span {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+.sent-past .sent {
+  padding: 4px 0 20px;
+}

@@ -14,7 +14,6 @@ export interface AiFoodAssistantViewProps {
   aiSubmitting: boolean;
   aiElapsedSeconds: number;
   getAiStatusText: (sec: number) => string;
-  onCancel: () => void;
   onSubmit: () => void;
 }
 
@@ -31,7 +30,6 @@ export const AiFoodAssistantView: React.FC<AiFoodAssistantViewProps> = ({
   aiSubmitting,
   aiElapsedSeconds,
   getAiStatusText,
-  onCancel,
   onSubmit,
 }) => {
   return (
@@ -43,7 +41,7 @@ export const AiFoodAssistantView: React.FC<AiFoodAssistantViewProps> = ({
           placeholder="Haz una foto al plato o descríbelo. Ej: 'Me he comido una hamburguesa con queso y patatas fritas' o '150g de pechuga de pollo y 200g de arroz'"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          style={{ resize: 'none', paddingBottom: '3rem' }}
+          style={{ display: 'block', resize: 'none', paddingBottom: '3.5rem' }}
           autoFocus
         />
 
@@ -243,21 +241,11 @@ export const AiFoodAssistantView: React.FC<AiFoodAssistantViewProps> = ({
             )}
           </div>
         )}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
-          <button className="btn btn-secondary" onClick={onCancel} disabled={aiSubmitting}>
-            Cancelar
-          </button>
+        <div style={{ display: 'grid' }}>
           <button
-            className="btn btn-primary"
+            className="btn btn-primary min-h-12 justify-center gap-2"
             onClick={onSubmit}
             disabled={aiSubmitting || (!query.trim() && !selectedImage)}
-            style={{
-              background: 'var(--gradient-protein-carbs, linear-gradient(90deg, #8b5cf6, #3b82f6))',
-              border: 'none',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.5rem',
-            }}
           >
             {aiSubmitting ? (
               <>

@@ -1,7 +1,7 @@
 import { competitionLiftOf } from '@/lib/powerlifting';
 import '../../../styles/exercise-search.css';
 import { useContext, useMemo, useRef, useState } from 'react';
-import { Dumbbell, Plus, Search, Star } from 'lucide-react';
+import { Check, Dumbbell, Plus, Search, Star } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useExerciseCatalog } from '@/lib/workout/catalog-query';
 import { BASE_EXERCISES } from '@/lib/workout/exercises';
@@ -21,12 +21,16 @@ const equipmentLabel = (value: string) => {
   return text.charAt(0).toLocaleUpperCase('es') + text.slice(1);
 };
 
+const NONE: string[] = [];
+
 export function ExerciseSearch({
   onPick,
   limit = 8,
   dragType,
   autoFocus,
   purpose = 'añadir',
+  added = NONE,
+  shownAside = NONE,
 }: {
   onPick: (exercise: Exercise) => void;
   limit?: number;
@@ -36,6 +40,10 @@ export function ExerciseSearch({
   autoFocus?: boolean;
   /** What picking a result does, for the label of the search box. */
   purpose?: string;
+  /** Already in the session: marked, and still there to add again. */
+  added?: string[];
+  /** Listed beside the search: not repeated until something is typed. */
+  shownAside?: string[];
 }) {
   const list = useRef<HTMLUListElement>(null);
   const avoided = useContext(AthleteAvoided);
@@ -64,6 +72,7 @@ export function ExerciseSearch({
   const candidates = all.filter((ex) => {
     if (hiddenEquipments.includes(ex.equipment) && !ex.custom) return false;
     if (equipment && ex.equipment !== equipment) return false;
+    if (!searching && !favorites && !equipment && shownAside.includes(ex.id)) return false;
     if (favorites && !itemFor(ex.id)?.favorite) return false;
     return true;
   });
@@ -183,7 +192,11 @@ export function ExerciseSearch({
                       : `${equipmentLabel(ex.equipment)}${ex.custom ? ' · propio' : ''}`}
                   </small>
                 </span>
-                <Plus size={16} aria-hidden />
+                {added.includes(ex.id) ? (
+                  <Check size={16} aria-hidden className="exs-added" />
+                ) : (
+                  <Plus size={16} aria-hidden />
+                )}
               </button>
               <button
                 type="button"

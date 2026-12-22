@@ -10,7 +10,7 @@ export interface CoachTask {
   owner: 'coach' | 'client';
 }
 
-export function signalSection(signal: StatusSignal): string {
+function signalSection(signal: StatusSignal): string {
   switch (signal.reason) {
     case 'NO_PROGRAM':
       return 'entrenamiento';

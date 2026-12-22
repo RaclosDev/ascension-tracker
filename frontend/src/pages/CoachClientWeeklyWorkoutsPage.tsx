@@ -56,7 +56,7 @@ function WeeklyWorkoutsPage() {
               to={`/entrenador/atletas/${encodeURIComponent(linkId)}?seccion=progreso`}
             />
           ) : workoutId ? (
-            <WeeklyWorkoutDetail linkId={linkId} workoutId={workoutId} client={link.client} />
+            <WeeklyWorkoutDetail linkId={linkId} workoutId={workoutId} />
           ) : (
             <>
               <div className="athlete-bar" data-tour="training-history">

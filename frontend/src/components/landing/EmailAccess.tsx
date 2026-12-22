@@ -7,7 +7,7 @@ import { useConditionalPasskey, usePasskeyButton } from '../../hooks/usePasskeyS
 import { deviceHasPasskey } from '../../utils/passkeyDevice';
 import { passkeyButtonLabel, passkeysSupported } from '../../utils/webauthn';
 
-type Step = 'form' | 'forgot' | 'forgot-sent' | 'check-email';
+export type AccessStep = 'form' | 'forgot' | 'forgot-sent' | 'check-email';
 
 const MIN_PASSWORD_LENGTH = 8;
 const EMAIL_SHAPE = /^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$/;
@@ -37,13 +37,16 @@ const statusOf = (error: unknown) =>
 export default function EmailAccess({
   alternatives,
   active = true,
+  onStep,
 }: {
   alternatives?: ReactNode;
   active?: boolean;
+  /** The card's title follows the step. */
+  onStep?: (step: AccessStep) => void;
 }) {
   const { login } = useAuth();
   const ids = useId();
-  const [step, setStep] = useState<Step>('form');
+  const [step, setStep] = useState<AccessStep>('form');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -55,6 +58,11 @@ export default function EmailAccess({
   const passkeyVisible = active && withPasskeys && step === 'form';
   const stopPasskeyAutofill = useConditionalPasskey(passkeyVisible);
   const passkey = usePasskeyButton(passkeyVisible);
+
+  const show = (next: AccessStep) => {
+    setStep(next);
+    onStep?.(next);
+  };
 
   const run = async (action: () => Promise<void>, fallback: string) => {
     setError('');
@@ -101,7 +109,7 @@ export default function EmailAccess({
       // The password is not needed any more, and there is no session yet: the email comes first.
       setPassword('');
       setShowPassword(false);
-      setStep('check-email');
+      show('check-email');
     }
   };
 
@@ -125,7 +133,7 @@ export default function EmailAccess({
     event.preventDefault();
     void run(async () => {
       await requestPasswordReset(email.trim());
-      setStep('forgot-sent');
+      show('forgot-sent');
     }, 'No se ha podido enviar el enlace.');
   };
 
@@ -139,9 +147,9 @@ export default function EmailAccess({
       );
   };
 
-  const goTo = (next: Step) => {
+  const goTo = (next: AccessStep) => {
     setError('');
-    setStep(next);
+    show(next);
   };
 
   const alert = error && (

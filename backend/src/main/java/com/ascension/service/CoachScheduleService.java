@@ -79,7 +79,7 @@ public class CoachScheduleService {
         if (deadline(schedule, week).toInstant().isAfter(now)) week = week.minusWeeks(1);
         Instant first = firstDue(schedule, followup.startedAt());
         int count = 0;
-        while (count < 2 && !deadline(schedule, week).toInstant().isBefore(first)
+        while (!deadline(schedule, week).toInstant().isBefore(first)
                 && (lastCheckinWeek == null || lastCheckinWeek.isBefore(week))) {
             count++;
             week = week.minusWeeks(1);

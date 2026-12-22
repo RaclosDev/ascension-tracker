@@ -1,41 +1,29 @@
 import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import {
-  Check,
-  ChevronRight,
-  Footprints,
-  MessageSquare,
-  Play,
-  Plus,
-  Scale,
-  Utensils,
-} from 'lucide-react';
+import { Check, ChevronRight, Footprints, MessageSquare, Play, Plus, Utensils } from 'lucide-react';
 import { formatNumber } from '@/utils/formatNumber';
-import { useTodayPlans } from '../../lib/coach/today';
+import { isOverTarget } from '@/utils/nutritionHelpers';
 import { useLocalToday } from '../../hooks/use-local-today';
 import { useMyCoaches, type MyCoach } from '../../lib/coach/api';
-import { openWorkout, useCoachNotice, useStepGoalToday } from './coachToday';
+import { useCoachNotice, useStepGoalToday, useWorkoutToday } from './coachToday';
 import { todayNutritionQuery } from '../../lib/queries';
 import { ExerciseThumbs } from '../workout/ExerciseThumbs';
 
 interface Props {
   showNutrition: boolean;
-  /** Today's weigh-in when the person tracks their weight: null when not yet weighed. */
-  weight?: { today: number | null } | null;
 }
 
 /** The session of the day leads: its name, its exercises in pictures and one button. */
 function WorkoutToday() {
-  const { data: plans } = useTodayPlans();
-  const active = plans?.find((p) => p.phase === 'ACTIVE' && p.day);
-  const done = !!active?.completedWorkoutId;
-  const exercises = active?.day?.exercises ?? [];
+  const { day, done, live, action, go } = useWorkoutToday();
+  const exercises = day?.exercises ?? [];
+  const seen = done && !live;
   return (
     <div className="card today-session">
       <header>
         <div className="min-w-0">
-          <h3 className="today-session-name">{active?.day?.name ?? 'Entreno libre'}</h3>
+          <h3 className="today-session-name">{day?.name ?? 'Entreno libre'}</h3>
           <p className="today-session-size">
             {exercises.length
               ? `${exercises.length} ${exercises.length === 1 ? 'ejercicio' : 'ejercicios'}`
@@ -51,11 +39,11 @@ function WorkoutToday() {
       {exercises.length > 0 && <ExerciseThumbs ids={exercises.map((e) => e.exerciseId)} />}
       <Link
         to="/workout"
-        className={`btn ${done ? 'btn-secondary' : 'btn-primary'} today-session-go`}
-        onClick={() => active?.completedWorkoutId && openWorkout(active.completedWorkoutId)}
+        className={`btn ${seen ? 'btn-secondary' : 'btn-primary'} today-session-go`}
+        onClick={go}
       >
-        {!done && <Play size={16} fill="currentColor" aria-hidden="true" />}
-        {done ? 'Ver entreno' : active?.day ? 'Empezar' : 'Entrenar'}
+        {!seen && <Play size={16} fill="currentColor" aria-hidden="true" />}
+        {action}
       </Link>
     </div>
   );
@@ -79,7 +67,7 @@ function Tile({
   share?: number;
   /** Past a limit, not past a goal. */
   over?: boolean;
-  to: string | (() => void);
+  to: string;
 }) {
   const body = (
     <>
@@ -100,15 +88,9 @@ function Tile({
   );
   return (
     <li>
-      {typeof to === 'string' ? (
-        <Link to={to} className="card today-tile">
-          {body}
-        </Link>
-      ) : (
-        <button type="button" className="card today-tile" onClick={to}>
-          {body}
-        </button>
-      )}
+      <Link to={to} className="card today-tile">
+        {body}
+      </Link>
     </li>
   );
 }
@@ -123,7 +105,7 @@ function NutritionTile() {
       figure={data?.eaten ? formatNumber(data.eaten) : null}
       unit={target > 0 ? `de ${formatNumber(target)} kcal` : 'kcal'}
       share={target > 0 ? (data?.eaten ?? 0) / target : undefined}
-      over={target > 0 && (data?.eaten ?? 0) > target * 1.05}
+      over={isOverTarget(data?.eaten ?? 0, target)}
       to="/nutrition"
     />
   );
@@ -141,23 +123,6 @@ function StepsTile() {
       unit={`de ${formatNumber(steps.goal)}`}
       share={steps.done / steps.goal}
       to="/tracking"
-    />
-  );
-}
-
-/** The weigh-in first thing in the morning: it takes you to the weight field on this page. */
-function WeightTile({ today }: { today: number | null }) {
-  return (
-    <Tile
-      icon={<Scale size={16} aria-hidden="true" />}
-      label="Peso"
-      figure={today != null ? formatNumber(today, 1) : null}
-      unit="kg"
-      to={() => {
-        const field = document.getElementById('peso-hoy');
-        field?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        field?.querySelector<HTMLInputElement>('input')?.focus({ preventScroll: true });
-      }}
     />
   );
 }
@@ -180,7 +145,7 @@ function CoachRow({ link }: { link: MyCoach }) {
 }
 
 /** What is planned for today: the session, the figures to log and, with a coach, the seguimiento. */
-export function TodayCard({ showNutrition, weight }: Props) {
+export function TodayCard({ showNutrition }: Props) {
   const { data: coaches = [] } = useMyCoaches();
   return (
     <section aria-labelledby="today-card-title" className="today-card">
@@ -194,7 +159,6 @@ export function TodayCard({ showNutrition, weight }: Props) {
       <ul className="today-tiles">
         {showNutrition && <NutritionTile />}
         <StepsTile />
-        {weight && <WeightTile today={weight.today} />}
       </ul>
     </section>
   );

@@ -1,3 +1,4 @@
+import { setsText } from '@/lib/workout/format';
 import { programTitle } from '@/lib/coach/programTitle';
 import type { DragEvent } from 'react';
 import { addDays, format, parseISO } from 'date-fns';
@@ -189,7 +190,7 @@ export function AthleteCalendar({
                           <small>
                             <span>{day.session.exercises.length} ej</span>
                             <i> · </i>
-                            <span>{sets(day)} series</span>
+                            <span>{setsText(sets(day))}</span>
                             {missed ? ' · sin registrar' : ''}
                           </small>
                         </span>

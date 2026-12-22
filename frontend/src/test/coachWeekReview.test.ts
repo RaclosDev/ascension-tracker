@@ -1,7 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { contactMessage, reasonText, whatsappUrl } from '../lib/coach/weekReview';
+import {
+  alertSignals,
+  contactMessage,
+  reasonText,
+  type ReviewRow,
+  whatsappUrl,
+} from '../lib/coach/weekReview';
 
 describe('Monday review texts', () => {
+  it('counts the missed check-ins and leaves what is only told out of the alerts', () => {
+    expect(reasonText({ reason: 'CHECKIN_MISSING', level: 'AMBER', value: 1 })).toBe(
+      'Falta un seguimiento',
+    );
+    const missed = { reason: 'CHECKIN_MISSING', level: 'AMBER', value: 2 } as const;
+    expect(reasonText(missed)).toBe('2 semanas sin seguimiento');
+    const flat = { reason: 'WEIGHT_FLAT', level: 'GREEN', value: -1 } as const;
+    expect(alertSignals({ signals: [missed, flat] } as unknown as ReviewRow)).toEqual([missed]);
+    expect(alertSignals(undefined)).toEqual([]);
+  });
+
   it('says why a row is where it is', () => {
     expect(reasonText({ reason: 'NOT_LOGGING', level: 'RED', value: 9 })).toBe(
       '9 días sin registrar nada',

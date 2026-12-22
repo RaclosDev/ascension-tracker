@@ -1,7 +1,7 @@
+import { WeekNav } from './WeekNav';
 import { useState } from 'react';
-import { addDays, format, parseISO } from 'date-fns';
+import { addDays, differenceInCalendarDays, format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useClientData, type CoachTargets } from '../../lib/coach/api';
 import { useNutritionAdherence, type AdherenceDay } from '../../lib/coach/nutritionAdherence';
 import { shiftWeek, weekDate } from '../../lib/coach/weeks';
@@ -126,53 +126,19 @@ export function NutritionDiary({ linkId }: { linkId: string }) {
     .sort()
     .at(-1);
   const emptyWeek = weekly.isSuccess && days.every((item) => item.kcal === null);
-  const move = (step: number) => {
-    const next = shiftWeek(week, step);
+  const open = (next: string) => {
     setWeek(next);
+    if (next === current) return setPicked(today);
     // Keep the same weekday open, without ever landing on a day still to come.
-    const same = format(addDays(parseISO(picked), 7 * step), 'yyyy-MM-dd');
+    const step = differenceInCalendarDays(parseISO(next), parseISO(week));
+    const same = format(addDays(parseISO(picked), step), 'yyyy-MM-dd');
     setPicked(same > today ? today : same);
   };
 
   return (
     <div className="diary">
       <div className="diary-bar">
-        <div className="diary-nav">
-          <button
-            type="button"
-            className="btn btn-secondary"
-            aria-label="Semana anterior"
-            disabled={week <= shiftWeek(current, 1 - WEEKS)}
-            onClick={() => move(-1)}
-          >
-            <ArrowLeft size={16} aria-hidden />
-          </button>
-          <p className="diary-week" aria-live="polite">
-            {format(parseISO(week), 'd MMM', { locale: es })} –{' '}
-            {format(addDays(parseISO(week), 6), 'd MMM', { locale: es })}
-          </p>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            aria-label="Semana siguiente"
-            disabled={week >= current}
-            onClick={() => move(1)}
-          >
-            <ArrowRight size={16} aria-hidden />
-          </button>
-          {week !== current && (
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => {
-                setWeek(current);
-                setPicked(today);
-              }}
-            >
-              Hoy
-            </button>
-          )}
-        </div>
+        <WeekNav week={week} min={shiftWeek(current, 1 - WEEKS)} max={current} onChange={open} />
         <p className="diary-summary">
           {planned && planned.plannedDays > 0
             ? [
@@ -251,19 +217,19 @@ export function NutritionDiary({ linkId }: { linkId: string }) {
                   !future && <small title={`Objetivo propio del ${who.one}`}> / {round(own)}</small>
                 )}
               </span>
-              {/* Always a protein line, «P —» when there is none: every state sits at the same height. */}
+              {/* Always a protein line, «P —» when nothing was logged: every state sits at the same height. */}
               <span className="diary-day-protein">
-                {day?.target && day.intake ? (
+                {day?.intake ? (
                   <>
                     P {round(day.intake.protein)}
-                    <small> / {round(day.target.protein)} g</small>
+                    <small>{day.target && ` / ${round(day.target.protein)}`} g</small>
                   </>
                 ) : (
                   <span aria-hidden="true">P —</span>
                 )}
               </span>
-              <span className="diary-day-state">
-                {STATES[state]}
+              <span className="diary-day-state">{STATES[state]}</span>
+              <span className="diary-day-note">
                 {diff !== null && state !== 'on' && state !== 'logged' && (
                   <b className="diary-day-diff">
                     {diff > 0 ? '+' : diff < 0 ? '−' : ''}
@@ -271,7 +237,7 @@ export function NutritionDiary({ linkId }: { linkId: string }) {
                   </b>
                 )}
                 {day?.dayType && (
-                  <small> · {day.dayType === 'TRAINING' ? 'Entreno' : 'Descanso'}</small>
+                  <small>{day.dayType === 'TRAINING' ? 'Entreno' : 'Descanso'}</small>
                 )}
               </span>
             </button>

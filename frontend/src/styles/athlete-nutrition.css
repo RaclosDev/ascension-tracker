@@ -451,3 +451,20 @@
   margin-top: -4px;
   line-height: 18px;
 }
+
+/* Con algo ya anotado, lo comido manda y lo que queda de la pauta se ofrece sin destacar. */
+.meal-group[data-logged] .planned {
+  margin-top: 4px;
+}
+.meal-group[data-logged] .planned-dish {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
+}
+.meal-group[data-logged] .planned-name {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+html[data-skin='mac'] body .main-content .meal-group[data-logged] .planned .btn.planned-log {
+  background: var(--mac-control, var(--bg-secondary));
+  color: var(--text-primary);
+}

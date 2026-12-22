@@ -7,7 +7,13 @@ import { useDebouncedValue } from '../../hooks/use-debounced-value';
 import { useExerciseCatalog, getExerciseMap } from '../../lib/workout/exercises';
 import { ActivityHeatmap } from '../workout/heatmap';
 import { BodyHeatmap } from '../workout/body-heatmap';
-import { completedSets, formatDay, formatVolume, sessionVolume } from '../../lib/workout/format';
+import {
+  completedSets,
+  setsText,
+  formatDay,
+  formatVolume,
+  sessionVolume,
+} from '../../lib/workout/format';
 import type { CompletedWorkout } from '../../lib/workout/types';
 import { Stat, QueryState, num } from './ClientSection';
 import { Select } from '@/components/ui/select';
@@ -196,7 +202,7 @@ function HistoryRow({
           <time>{formatDay(workout.startedAt)}</time>
           <strong>{workout.name || 'Entrenamiento'}</strong>
           <span>
-            {completedSets(workout.exercises)} series
+            {setsText(completedSets(workout.exercises))}
             {sessionVolume(workout.exercises) > 0 &&
               ` · ${formatVolume(sessionVolume(workout.exercises))}`}
           </span>

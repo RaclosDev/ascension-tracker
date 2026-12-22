@@ -68,7 +68,7 @@ export function ActiveWorkoutBanner() {
               role="status"
               aria-label={`Descanso restante: ${formatRest(restRemainingSec)}`}
             >
-              <Timer className="w-3.5 h-3.5 text-amber-400 animate-spin-slow" />
+              <Timer className="w-3.5 h-3.5" />
               <span>{formatRest(restRemainingSec)}</span>
             </div>
           )}

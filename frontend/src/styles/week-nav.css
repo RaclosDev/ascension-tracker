@@ -1,0 +1,101 @@
+/* Cambiar de semana: el mismo control en todas las pantallas del entrenador. */
+html[data-skin='mac'] .week-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+html[data-skin='mac'] .week-nav > button:not(.ui-date) {
+  display: inline-grid;
+  place-items: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 150ms ease-out;
+}
+html[data-skin='mac'] .week-nav > button:not(.ui-date):hover:enabled {
+  background: var(--mac-hover);
+  color: var(--text-primary);
+}
+html[data-skin='mac'] .week-nav > button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+html[data-skin='mac'] .week-nav .ui-date {
+  width: auto;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 12px 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--mac-control);
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+@media (max-width: 1023px) {
+  html[data-skin='mac'] .week-nav > button:not(.ui-date),
+  html[data-skin='mac'] .week-nav .ui-date {
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+}
+
+/* Inicio: el enlace de cada columna, a la misma altura; las acciones, debajo en su fila. */
+.coach-home-more > a {
+  flex-basis: 100%;
+}
+.coach-home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.coach-home-actions:empty {
+  display: none;
+}
+.switch-row-apart {
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+.coach-workout-review-stats dd small {
+  display: none;
+}
+/* Bloque en pantallas estrechas: nombre y cuántos ejercicios; las cargas, al abrir. */
+@media (max-width: 1199px) {
+  .block-week .block-days .block-day-lead {
+    display: none;
+  }
+}
+.block-week .block-days strong {
+  hyphens: none;
+  overflow-wrap: normal;
+}
+.pw-e1rm .pw-e1rm-value {
+  stroke: var(--bg-elevated, var(--bg-primary));
+  stroke-width: 5px;
+  paint-order: stroke;
+}
+
+/* Mes en pantallas estrechas: los nombres no se parten y la semana abierta no repite su rótulo. */
+@media (max-width: 1199px) {
+  .athlete-main .cal-session-name {
+    font-size: 12px;
+    hyphens: none;
+    overflow-wrap: normal;
+  }
+  html[data-skin='mac'] .athlete-main .week-bar .week-toolbar-picker label {
+    gap: 0;
+    font-size: 0;
+  }
+}

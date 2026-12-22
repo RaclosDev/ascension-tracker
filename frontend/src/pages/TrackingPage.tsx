@@ -205,12 +205,15 @@ export default function TrackingPage() {
     if (metric === 'weight') {
       const normalized = modalWeight.replace(',', '.');
       let current = parseFloat(normalized);
-      if (isNaN(current)) current = mostRecentWeight ?? 70;
+      if (isNaN(current)) {
+        if (mostRecentWeight === null) return;
+        current = mostRecentWeight;
+      }
       const nextWeight = Math.max(0, Math.round((current + delta) * 100) / 100);
       setModalWeight(showDecimal(nextWeight));
     } else if (metric === 'steps') {
       let current = parseInt(readSteps(modalSteps), 10);
-      if (isNaN(current)) current = mostRecentSteps ?? 5000;
+      if (isNaN(current)) current = mostRecentSteps ?? 0;
       setModalSteps(Math.max(0, Math.round(current + delta)).toString());
     }
   };
@@ -281,6 +284,7 @@ export default function TrackingPage() {
         onWeightChange={setModalWeight}
         onStepsChange={setModalSteps}
         onDeltaAdjust={handleDeltaAdjust}
+        hasWeight={mostRecentWeight !== null}
         pending={isSaving}
         onSave={() => void saveModalChanges(false)}
         onDelete={() => void saveModalChanges(true)}

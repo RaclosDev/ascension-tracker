@@ -100,7 +100,7 @@ public final class CoachDtos {
                           CoachSetupDtos.Setup setup, boolean powerliftingEnabled) {
     }
 
-    /** Nutrition targets only; biometrics and workout preferences stay private to the client. */
+    /** Nutrition targets only, in grams as they are in force; biometrics and workout preferences stay private to the client. */
     public record Targets(Integer kcal, String macroStrategy,
                           Double customProteinPct, Double customFatPct, Double customCarbsPct,
                           Double customProteinGrams, Double customFatGrams, Double customCarbsGrams) {

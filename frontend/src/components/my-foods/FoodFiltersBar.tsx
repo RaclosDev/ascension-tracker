@@ -2,6 +2,8 @@ import { ArrowDownUp, LayoutGrid, List, Search, X } from 'lucide-react';
 import { Select } from '@/components/ui/select';
 
 interface FoodFiltersBarProps {
+  /** Nothing saved yet: there is nothing to filter. */
+  blank?: boolean;
   searchQuery: string;
   setSearchQuery: (val: string) => void;
   searchFilter: string;
@@ -19,13 +21,13 @@ interface FoodFiltersBarProps {
 }
 
 const MACROS = [
-  { id: 'all', label: 'Todos' },
   { id: 'protein', label: 'Proteína' },
   { id: 'carbs', label: 'Hidratos' },
   { id: 'fat', label: 'Grasas' },
 ];
 
 export function FoodFiltersBar({
+  blank = false,
   searchQuery,
   setSearchQuery,
   searchFilter,
@@ -73,22 +75,24 @@ export function FoodFiltersBar({
         )}
       </div>
 
-      <div className="mf-chips mf-kinds" role="group" aria-label="Qué mostrar">
-        {kinds.map((kind) => (
-          <button
-            key={kind.id}
-            type="button"
-            className="mf-chip"
-            aria-pressed={searchFilter === kind.id}
-            onClick={() => setSearchFilter(kind.id)}
-          >
-            {kind.label}
-            <span className="mf-chip-count tabular-nums">{kind.count}</span>
-          </button>
-        ))}
-      </div>
+      {!blank && (
+        <div className="mf-chips mf-kinds" role="group" aria-label="Qué mostrar">
+          {kinds.map((kind) => (
+            <button
+              key={kind.id}
+              type="button"
+              className="mf-chip"
+              aria-pressed={searchFilter === kind.id}
+              onClick={() => setSearchFilter(kind.id)}
+            >
+              {kind.label}
+              <span className="mf-chip-count tabular-nums">{kind.count}</span>
+            </button>
+          ))}
+        </div>
+      )}
 
-      {showsFoods && macroFilter && setMacroFilter && sortBy && setSortBy && (
+      {!blank && showsFoods && macroFilter && setMacroFilter && sortBy && setSortBy && (
         <div className="mf-refine">
           <div className="mf-chips" role="group" aria-label="Macro predominante">
             {MACROS.map((m) => (
@@ -97,7 +101,8 @@ export function FoodFiltersBar({
                 type="button"
                 className="mf-chip mf-chip-sm"
                 aria-pressed={macroFilter === m.id}
-                onClick={() => setMacroFilter(m.id)}
+                // Tapping the picked one again shows them all.
+                onClick={() => setMacroFilter(macroFilter === m.id ? 'all' : m.id)}
               >
                 {m.label}
               </button>

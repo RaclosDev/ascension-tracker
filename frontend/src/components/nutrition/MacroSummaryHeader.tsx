@@ -5,6 +5,7 @@ import { es } from 'date-fns/locale';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { InfoTip } from '@/components/ui/InfoTip';
 import { DatePicker } from '@/components/ui/date-picker';
+import { isOverTarget, wholeShares } from '../../utils/nutritionHelpers';
 import { addDaysToDateString, isTodayLocal } from '../../utils/dateHelper';
 
 interface MacroSummaryHeaderProps {
@@ -100,10 +101,11 @@ export default function MacroSummaryHeader({
   const kcal = num(consumed?.kcal);
   const kcalTarget = num(macros?.kcal);
   const left = kcalTarget - kcal;
-  const over = kcalTarget > 0 && left < 0;
+  const over = isOverTarget(kcal, kcalTarget);
 
   const fromMacros = MACROS.map((m) => num(consumed?.[m.key]) * m.kcalPerGram);
   const macroKcal = fromMacros.reduce((a, b) => a + b, 0);
+  const shares = wholeShares(fromMacros);
 
   return (
     <section
@@ -150,7 +152,7 @@ export default function MacroSummaryHeader({
       )}
       <p className="day-totals-left" data-over={over || undefined}>
         {kcalTarget > 0
-          ? over
+          ? left < 0
             ? `${formatNumber(Math.abs(left))} kcal de más`
             : `Quedan ${formatNumber(left)} kcal`
           : 'Configura tu objetivo en Ajustes'}
@@ -185,10 +187,7 @@ export default function MacroSummaryHeader({
           <ul className="day-split-keys">
             {MACROS.map((m, i) => (
               <li key={m.key} data-tone={m.tone}>
-                {m.label}{' '}
-                <strong className="tabular-nums">
-                  {Math.round((fromMacros[i] / macroKcal) * 100)} %
-                </strong>
+                {m.label} <strong className="tabular-nums">{shares[i]} %</strong>
               </li>
             ))}
           </ul>

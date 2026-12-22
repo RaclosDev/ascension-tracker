@@ -17,7 +17,7 @@ test.describe('Utilities & Biomechanical Calculators Flows', () => {
     });
     await expect(page.getByText('Calorías por pasos')).toBeVisible({ timeout: 15000 });
     await expect(page.getByText('Calorías por carrera o caminata')).toBeVisible({ timeout: 15000 });
-    await expect(page.getByText('Mantenimiento y composición')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText('Calorías de mantenimiento')).toBeVisible({ timeout: 15000 });
   });
 
   test('2. Calculadora de Gasto por Pasos (Weyand): cálculo biomecánico reactivo', async ({
@@ -146,7 +146,7 @@ test.describe('Utilities & Biomechanical Calculators Flows', () => {
     await aiHeader.click();
 
     // Comprobar que se expande el contenedor del asistente
-    await expect(page.getByText('Tus macros restantes de hoy', { exact: true })).toBeVisible({
+    await expect(page.getByRole('heading', { name: 'Te queda hoy' })).toBeVisible({
       timeout: 15000,
     });
   });

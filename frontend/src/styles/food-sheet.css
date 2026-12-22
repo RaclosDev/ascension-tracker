@@ -464,6 +464,15 @@ html[data-skin='mac'] .food-describe textarea.form-input {
   gap: 20px;
   min-height: 100%;
 }
+/* Con la comida por elegir encima, la cantidad llena lo que queda. */
+.food-search-body:has(> .food-portion) {
+  display: flex;
+  flex-direction: column;
+}
+.food-search-body > .food-portion {
+  flex: 1 0 auto;
+  min-height: 0;
+}
 .food-portion-name h3 {
   margin: 0 0 4px;
   font-size: 17px;

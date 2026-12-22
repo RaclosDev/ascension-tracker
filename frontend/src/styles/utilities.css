@@ -9,7 +9,7 @@
   margin-bottom: 0.35rem;
 }
 .util-section + .util-section {
-  margin-top: 1.5rem;
+  margin-top: 0.75rem;
 }
 .util-section-title {
   margin: 0 0 0.6rem;
@@ -53,9 +53,6 @@
 @media (max-width: 768px) {
   .util-head {
     margin-bottom: 0.9rem;
-  }
-  .util-section + .util-section {
-    margin-top: 1.1rem;
   }
 }
 

@@ -2,7 +2,7 @@ import { programTitle } from '@/lib/coach/programTitle';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { SegmentedControl } from '../ui/segmented-control';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { type CoachClient } from '@/lib/coach/api';
 import type { AvoidedExercise } from '@/lib/coach/setup';
@@ -21,6 +21,7 @@ import { useAthleteLinks } from './AthleteShell';
 import { useAthleteCalendar } from '@/lib/coach/calendar';
 import { AthleteCalendar } from './calendar/AthleteCalendar';
 import { WeekReview } from './WeekReview';
+import { weekRange } from './WeekNav';
 import { WeekEditor } from './WeekEditor';
 import { BlockView } from './BlockView';
 import { AthleteAvoided, AthleteEffort, AthleteMaxes } from './editor/prescribing';
@@ -65,6 +66,8 @@ function openingDay(week: SavedWeek) {
   if (week.weekStart === weekDate()) return ((new Date().getDay() + 6) % 7) + 1;
   return Math.min(8, ...week.content.program.days.map((d) => d.dayIndex)) % 8 || 1;
 }
+
+const weekOf = (day: string) => weekRange(weekDate(new Date(`${day}T12:00:00`)));
 
 export default function ClientWeek({ link }: { link: CoachClient }) {
   const [params, setParams] = useSearchParams();
@@ -134,7 +137,10 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
   };
   const assignments = useClientAssignments(link.linkId);
   const draft = useCoachWeek(link.linkId, planningWeek);
-  const previous = assignments.data?.find((a) => overlapsWeek(a, shiftWeek(planningWeek, -1)));
+  const previous = useMemo(
+    () => (assignments.data ?? []).filter((a) => overlapsWeek(a, shiftWeek(planningWeek, -1))),
+    [assignments.data, planningWeek],
+  );
   // A week never prepared by hand opens with what the running program already has for it.
   const covering = assignments.data?.find(
     (a) => a.status !== 'ENDED' && isLibraryPlan(a) && overlapsWeek(a, planningWeek),
@@ -214,6 +220,7 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
           <DatePicker
             className="form-input min-h-11"
             value={reviewWeek}
+            display={weekOf}
             required
             onChange={(value) => {
               if (value) setReviewWeek(weekDate(new Date(`${value}T12:00:00`)));
@@ -226,6 +233,7 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
             className="form-input min-h-11"
             value={planningWeek}
             max={shiftWeek(weekDate(), 52)}
+            display={weekOf}
             required
             onChange={(value) => {
               if (value) setWeek(weekDate(new Date(`${value}T12:00:00`)));
@@ -297,7 +305,7 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
                   <WeekEditor
                     key={`${link.linkId}:${planningWeek}`}
                     saved={saved!}
-                    source={previous}
+                    sources={previous}
                     programWeek={programWeek}
                     programGoesOn={programGoesOn}
                     canEdit={link.permissions.editTraining && planningWeek >= weekDate()}

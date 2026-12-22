@@ -180,3 +180,17 @@
 .exs-field {
   border-radius: 6px;
 }
+
+/* A lo ancho, el catálogo llena su lado en dos columnas. */
+.exs-pick .exs-added {
+  color: var(--accent-primary);
+}
+@media (min-width: 1200px) {
+  html[data-skin='mac'] .athlete-main .week-editor .ex-panel[data-across] .exs-results {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+    width: 100%;
+    max-width: none;
+  }
+}

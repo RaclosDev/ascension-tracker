@@ -19,6 +19,17 @@ html:not([data-mode='light']) {
   --toast-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 32px -12px rgb(0 0 0 / 0.6);
 }
 
+/* A pantalla completa, a la izquierda está la flecha de volver. */
+html:has(.food-search-fullscreen) {
+  --toast-left: 56px;
+}
+
+@media (max-width: 1023px) {
+  .app-toast {
+    padding: 10px 12px !important;
+  }
+}
+
 .app-toast > [role='status'] {
   justify-content: flex-start;
   margin: 0 0 0 10px;

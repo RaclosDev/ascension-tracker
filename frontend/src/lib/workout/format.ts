@@ -40,17 +40,9 @@ export function formatRest(sec: number) {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
+/** «45 s» or «1:30»: the rest as everywhere else it is written. */
 export function formatRestFriendly(sec: number): string {
-  if (sec <= 0) return '0s';
-  const m = Math.floor(sec / 60);
-  const s = sec % 60;
-  if (m > 0 && s > 0) {
-    return `${m}m ${s}s`;
-  }
-  if (m > 0) {
-    return `${m}m`;
-  }
-  return `${s}s`;
+  return sec < 60 ? `${Math.max(0, sec)} s` : formatRest(sec);
 }
 
 export function formatDay(ts: number) {
@@ -73,6 +65,9 @@ export function sessionVolume(exercises: RecentExercise[]) {
   }
   return total;
 }
+
+/** «1 serie», «14 series». */
+export const setsText = (sets: number) => `${sets} ${sets === 1 ? 'serie' : 'series'}`;
 
 export function completedSets(exercises: RecentExercise[]) {
   return exercises.reduce((n, ex) => n + ex.sets.filter((s) => s.completed).length, 0);

@@ -111,7 +111,13 @@ export function ExercisePanel({
     >
       <h3 className="sr-only">Añadir ejercicios</h3>
       <fieldset disabled={disabled} className="ex-search">
-        <ExerciseSearch limit={wide ? 8 : 5} dragType={dragType} onPick={onAdd} />
+        <ExerciseSearch
+          limit={wide ? 16 : 5}
+          dragType={dragType}
+          onPick={onAdd}
+          added={current}
+          shownAside={wide ? [...paired, ...rest].map((use) => use.exerciseId) : undefined}
+        />
       </fieldset>
       <div className="ex-own">
         {list('Suele hacerlos en la misma sesión', paired)}

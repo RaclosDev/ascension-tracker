@@ -1,5 +1,6 @@
+import { weekRange } from '../components/coach/WeekNav';
 import { SectionUnavailable } from '@/components/coach/SectionUnavailable';
-import { formatBodyAverage, formatBodyKg } from '@/utils/trackingHelpers';
+import { formatBodyAverage } from '@/utils/trackingHelpers';
 import { CoachFoodSummary, FoodSummarySkeleton } from '../components/coach/CoachFoodSummary';
 import { Skeleton } from '../components/ui/skeleton';
 import { format, isValid, parseISO } from 'date-fns';
@@ -176,7 +177,7 @@ function WeeklyRecordGrid({
       <header className="record-week-head">
         <h2>
           <span className="sr-only">{records[metric].title}, semana del </span>
-          {format(parseISO(week), 'd MMM', { locale: es })}
+          {weekRange(week)}
         </h2>
         <p role="status">
           {metric !== 'meals' && summary?.average != null && (
@@ -197,7 +198,7 @@ function WeeklyRecordGrid({
           const amount = days[index];
           if (metric === 'meals') return <CoachFoodSummary linkId={linkId} date={date} />;
           if (amount == null) return null;
-          const label = `${metric === 'weight' ? formatBodyKg(amount) : formatAmount.format(amount)} ${unit}`;
+          const label = `${metric === 'weight' ? formatBodyAverage(amount) : formatAmount.format(amount)} ${unit}`;
           return (
             <div className="coach-workout-calendar-sessions">
               <div className="coach-workout-calendar-session coach-record-value">

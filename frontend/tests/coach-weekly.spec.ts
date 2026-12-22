@@ -143,6 +143,8 @@ for (const width of [390, 1920]) {
           ],
         });
       if (path === 'clients/l1/programs/a1/plan') return route.fulfill({ json: previous });
+      if (path === 'clients/l1/programs/old/plan')
+        return route.fulfill({ json: { ...previous, id: 'old-program', days: [] } });
       if (path === 'clients/l1/block')
         return route.fulfill({ json: { block: null, weeks: [saved] } });
       if (path === 'clients/l1/weeks/2026-11-16') {

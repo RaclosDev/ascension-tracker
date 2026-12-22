@@ -59,6 +59,27 @@ export function nextReviewCountdown(followup: CoachFollowup, now = new Date()): 
   return `en ${days} días`;
 }
 
+/**
+ * Whether the week that starts on `weekStart` has a follow-up to send: the first one after joining
+ * is not due until a week later, so nothing is pending before then.
+ */
+export function isDueInWeek(followup: CoachFollowup | undefined, weekStart: string): boolean {
+  if (!followup) return true;
+  if (followup.schedule.paused) return false;
+  const weekEnd = new Date(`${weekStart}T00:00:00`);
+  weekEnd.setDate(weekEnd.getDate() + 7);
+  const first = new Date(followup.startedAt);
+  first.setDate(first.getDate() + 7);
+  // The coach has not confirmed the day yet: from the second week on, any day of it will do.
+  if (!followup.nextDueAt) return first < weekEnd;
+  const next = new Date(followup.nextDueAt);
+  if (next < weekEnd) return true;
+  // Past this week's time the server already gives next week's: unsent, this one is still pending.
+  const previous = new Date(next);
+  previous.setDate(previous.getDate() - 7);
+  return previous < weekEnd && previous >= first;
+}
+
 export function useSaveSchedule(linkId: string) {
   const cache = useQueryClient();
   return useMutation({

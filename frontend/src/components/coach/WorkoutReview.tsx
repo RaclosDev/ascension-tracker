@@ -75,18 +75,22 @@ export function WorkoutReview({
   return (
     <div className="wr">
       <dl className="wr-stats">
-        <div data-short={done.length < sets.length || undefined}>
-          <dt>Series hechas</dt>
-          <dd>
-            {done.length}/{sets.length}
-          </dd>
-        </div>
-        <div>
-          <dt>Con esfuerzo anotado</dt>
-          <dd>
-            {effort.length}/{done.length}
-          </dd>
-        </div>
+        {done.length < sets.length && (
+          <div data-short="">
+            <dt>Series hechas</dt>
+            <dd>
+              {done.length}/{sets.length}
+            </dd>
+          </div>
+        )}
+        {effort.length < done.length && (
+          <div>
+            <dt>Con esfuerzo anotado</dt>
+            <dd>
+              {effort.length}/{done.length}
+            </dd>
+          </div>
+        )}
         {skipped.length > 0 && (
           <div data-short="">
             <dt>Ejercicios sin hacer</dt>

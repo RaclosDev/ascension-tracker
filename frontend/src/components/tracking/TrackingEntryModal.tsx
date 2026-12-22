@@ -1,6 +1,6 @@
 import { BackCloses } from '@/hooks/use-back-closes';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import React, { useRef, useState, type ReactNode } from 'react';
+import React, { useRef, useState, type ReactNode, type Ref } from 'react';
 import { Trash2, Scale, Footprints, Apple, X } from 'lucide-react';
 import { TrackingModalData } from '../../types/tracking';
 import { formatNumber } from '../../utils/formatNumber';
@@ -27,6 +27,8 @@ interface TrackingEntryModalProps {
   onWeightChange: (val: string) => void;
   onStepsChange: (val: string) => void;
   onDeltaAdjust: (metric: 'weight' | 'steps', delta: number) => void;
+  /** Whether there is a weight to start from: without one the steps have nothing to add to. */
+  hasWeight?: boolean;
   onSave: () => void;
   onDelete: () => void;
   onClose: () => void;
@@ -44,6 +46,7 @@ export const TrackingEntryModal: React.FC<TrackingEntryModalProps> = ({
   onWeightChange,
   onStepsChange,
   onDeltaAdjust,
+  hasWeight = true,
   onSave,
   onDelete,
   onClose,
@@ -51,9 +54,11 @@ export const TrackingEntryModal: React.FC<TrackingEntryModalProps> = ({
 }) => {
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const previousFocus = useRef<HTMLElement | null>(null);
+  const weightInput = useRef<HTMLInputElement>(null);
 
   if (!modalData) return null;
 
+  const canStepWeight = hasWeight || modalWeight.trim() !== '';
   const hasDataToDelete = modalData.dayData.weight !== null || modalData.dayData.steps !== null;
 
   return (
@@ -68,9 +73,12 @@ export const TrackingEntryModal: React.FC<TrackingEntryModalProps> = ({
           <DialogPrimitive.Content
             className="modal-content te"
             aria-describedby={undefined}
-            onOpenAutoFocus={() => {
+            onOpenAutoFocus={(event) => {
               previousFocus.current =
                 document.activeElement instanceof HTMLElement ? document.activeElement : null;
+              if (canStepWeight) return;
+              event.preventDefault();
+              weightInput.current?.focus();
             }}
             onCloseAutoFocus={(event) => {
               event.preventDefault();
@@ -104,6 +112,8 @@ export const TrackingEntryModal: React.FC<TrackingEntryModalProps> = ({
 
             <MetricStepper
               id="modal-weight-input"
+              inputRef={weightInput}
+              canStep={canStepWeight}
               label="Peso"
               icon={<Scale size={16} aria-hidden="true" />}
               unit="kg"
@@ -240,6 +250,8 @@ export const TrackingEntryModal: React.FC<TrackingEntryModalProps> = ({
 
 type MetricStepperProps = {
   id: string;
+  inputRef?: Ref<HTMLInputElement>;
+  canStep?: boolean;
   label: string;
   icon: ReactNode;
   unit: string;
@@ -269,6 +281,8 @@ function CoachStepGoal({ goal }: { goal?: { steps: number; coach: string } | nul
 /** One metric: the figure in the middle, the small steps down on the left and up on the right. */
 function MetricStepper({
   id,
+  inputRef,
+  canStep = true,
   label,
   icon,
   unit,
@@ -291,6 +305,7 @@ function MetricStepper({
       key={step}
       type="button"
       className="te-chip"
+      disabled={!canStep}
       onClick={() => onDelta(step)}
       aria-label={`${ariaPrefix} ${format(step)}${ariaUnit}`}
     >
@@ -306,6 +321,7 @@ function MetricStepper({
         <div className="te-chips">{down.map(chip)}</div>
         <div className="te-field">
           <input
+            ref={inputRef}
             id={id}
             type="text"
             inputMode={inputMode}

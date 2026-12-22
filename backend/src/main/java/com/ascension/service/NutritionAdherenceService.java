@@ -53,25 +53,27 @@ public class NutritionAdherenceService {
         Map<LocalDate, Intake> intake = intake(access.clientEmail(), from, today);
         // One lookup for the whole range, judged by the program that applied on each day.
         Set<LocalDate> trainingDays = plans.isEmpty() ? Set.of()
-                : clientProgramService.trainingDays(access.clientEmail(), from, today);
+                : clientProgramService.fuelDays(access.clientEmail(), from, today);
 
         List<AdherenceWeek> result = new ArrayList<>();
         for (LocalDate monday = from; !monday.isAfter(today); monday = monday.plusWeeks(1)) {
             List<AdherenceDay> days = new ArrayList<>();
             for (LocalDate date = monday; date.isBefore(monday.plusWeeks(1)) && !date.isAfter(today);
                  date = date.plusDays(1)) {
-                days.add(day(date, plans, intake.get(date), trainingDays.contains(date)));
+                days.add(day(date, plans, intake.get(date), trainingDays.contains(date), today));
             }
             result.add(week(monday, days));
         }
         return result;
     }
 
-    private AdherenceDay day(LocalDate date, List<PlanSpan> plans, Intake logged, boolean training) {
+    private AdherenceDay day(LocalDate date, List<PlanSpan> plans, Intake logged, boolean training,
+                             LocalDate today) {
         // The latest plan that covers the day: on the day a plan is replaced, the new one applies.
+        // Today follows the plan as it stands now, as the client's own diary does: one withdrawn today is gone.
         PlanSpan plan = null;
         for (PlanSpan span : plans) {
-            if (span.covers(date)) plan = span;
+            if (span.covers(date) && (span.until() == null || date.isBefore(today))) plan = span;
         }
         if (plan == null) return new AdherenceDay(date, null, null, logged, false);
         DayTargets target = training ? plan.training() : plan.rest();

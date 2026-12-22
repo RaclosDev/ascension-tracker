@@ -2,7 +2,7 @@ import { programTitle } from '@/lib/coach/programTitle';
 import { Link } from 'react-router-dom';
 import { useMemo, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
-import { completedSets } from '@/lib/workout/format';
+import { completedSets, setsText } from '@/lib/workout/format';
 import { ExerciseThumbs } from '@/components/workout/ExerciseThumbs';
 import { formatCoachDate, useClientCustomExercises, type CoachClient } from '@/lib/coach/api';
 import { useAthleteCalendar, type CalendarDay } from '@/lib/coach/calendar';
@@ -23,13 +23,16 @@ const reviewed = (day: CalendarDay, planned: boolean) => {
   const noted = day.checkin ? 'seguimiento' : dayNotes(day) ? 'con notas' : '';
   const state = done ? 'Registrado' : day.session && day.past ? 'Sin registrar' : '';
   return {
-    title: day.session
-      ? day.session.name || 'Sesión'
-      : done
-        ? day.workouts[0].name || 'Entreno'
-        : planned
-          ? 'Descanso'
-          : '—',
+    title:
+      day.workouts.length > 1
+        ? `${day.workouts.length} entrenos`
+        : day.session
+          ? day.session.name || 'Sesión'
+          : done
+            ? day.workouts[0].name || 'Entreno'
+            : planned
+              ? 'Descanso'
+              : '—',
     detail: [state, noted].filter(Boolean).join(' · ') || undefined,
     muted: !day.session && !done,
   };
@@ -123,7 +126,7 @@ export function WeekReview({
                           <span>
                             <strong>{workout.name || 'Entreno'}</strong>
                             <small>
-                              {longDate(on.date)} · {completedSets(workout.exercises)} series
+                              {longDate(on.date)} · {setsText(completedSets(workout.exercises))}
                             </small>
                           </span>
                           <ExerciseThumbs

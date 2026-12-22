@@ -369,7 +369,7 @@ export function AthleteShell({
   const tabs = useRef<HTMLDivElement>(null);
   const activeId = activeGroup?.id;
   const viewLabel =
-    { peso: 'Peso', pasos: 'Pasos' }[active] ??
+    { peso: 'Peso', pasos: 'Pasos', registro: 'Día a día' }[active] ??
     activeGroup?.views.find((view) => view.id === current)?.label;
   usePageTitle([viewLabel, personName(link.client)].filter(Boolean).join(' · '));
   useScrollEdges(tabs);

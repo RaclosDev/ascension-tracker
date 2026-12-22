@@ -1,12 +1,13 @@
+import { WeekNav } from './WeekNav';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { format, parseISO, addDays } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import toast from 'react-hot-toast';
-import { ChevronLeft, ChevronRight, MessageCircle } from 'lucide-react';
+import { MessageCircle } from 'lucide-react';
 import { personName, apiErrorMessage, type CoachClient } from '../../lib/coach/api';
 import { ClientAvatar } from './ClientAvatar';
-import { shiftWeek, weekDate } from '../../lib/coach/weeks';
+import { weekDate } from '../../lib/coach/weeks';
 import {
   contactMessage,
   reasonText,
@@ -16,6 +17,7 @@ import {
   type ReviewRow,
 } from '../../lib/coach/weekReview';
 import { formatNumber } from '../../utils/formatNumber';
+import { formatBodyAverage } from '../../utils/trackingHelpers';
 import { useClientTerm } from '../../lib/coach/terms';
 import { QueryErrorNotice } from '../QueryErrorNotice';
 import {
@@ -31,14 +33,6 @@ import '../../styles/coach-write.css';
 
 const LEVEL_TEXT = { RED: 'Atención', AMBER: 'Vigilar', GREEN: 'Al día', GREY: 'Sin valorar' };
 const CHECKIN_TEXT = { SENT: 'Por responder', REPLIED: 'Respondido', MISSING: 'Sin enviar' };
-
-const range = (start: string) => {
-  const from = parseISO(start);
-  const to = addDays(from, 6);
-  return from.getMonth() === to.getMonth()
-    ? `${format(from, 'd')} – ${format(to, "d 'de' MMMM", { locale: es })}`
-    : `${format(from, 'd MMM', { locale: es })} – ${format(to, 'd MMM', { locale: es })}`;
-};
 
 /**
  * The Monday review: one row per athlete with their week and why the row is where it is, worst first. A
@@ -70,27 +64,7 @@ export function RosterWeek({
   return (
     <section className="roster-review" aria-label="Revisión de la semana">
       <div className="roster-review-bar">
-        <div className="roster-review-nav">
-          <button
-            type="button"
-            className="btn btn-secondary roster-review-step"
-            aria-label="Semana anterior"
-            disabled={!week}
-            onClick={() => week && setStart(shiftWeek(week.start, -1))}
-          >
-            <ChevronLeft size={16} aria-hidden />
-          </button>
-          <strong>{week ? `Semana del ${range(week.start)}` : 'Semana'}</strong>
-          <button
-            type="button"
-            className="btn btn-secondary roster-review-step"
-            aria-label="Semana siguiente"
-            disabled={!week || week.start >= current}
-            onClick={() => week && setStart(shiftWeek(week.start, 1))}
-          >
-            <ChevronRight size={16} aria-hidden />
-          </button>
-        </div>
+        {week && <WeekNav week={week.start} max={current} onChange={setStart} />}
         {week && week.days < 7 && <p className="coach-description">{week.days} de 7 días</p>}
       </div>
       {review.isPending ? (
@@ -108,7 +82,11 @@ export function RosterWeek({
                 <th scope="col">{term.One}</th>
                 <th scope="col">Por qué</th>
                 {shows.weight && <th scope="col">Peso</th>}
-                {shows.steps && <th scope="col">Pasos</th>}
+                {shows.steps && (
+                  <th scope="col" className="roster-review-steps">
+                    Pasos
+                  </th>
+                )}
                 {shows.training && <th scope="col">Entrenos</th>}
                 {shows.food && <th scope="col">Comidas</th>}
                 <th scope="col">Seguimiento</th>
@@ -155,7 +133,7 @@ export function RosterWeek({
                       {whyText(row, showsTraining)}
                     </td>
                     {shows.weight && <td>{weightCell(row)}</td>}
-                    {shows.steps && <td>{stepsCell(row)}</td>}
+                    {shows.steps && <td className="roster-review-steps">{stepsCell(row)}</td>}
                     {shows.training && (
                       <td>
                         {row.training
@@ -229,12 +207,12 @@ function whyText(row: ReviewRow, training = true) {
   if (row.starting) return 'Empieza esta semana';
   const signals = row.signals.filter((signal) => training || signal.reason !== 'FEW_WORKOUTS');
   if (signals.length === 0) return 'Todo en orden';
-  // The two that weigh most; the rest waits in the tooltip and in the athlete's file.
-  const rest = signals.length - 2;
+  // The one that weighs most; the rest waits in the tooltip and in the athlete's file.
+  const rest = signals.length - 1;
   return (
     <span title={signals.map(reasonText).join(' · ')}>
-      {signals.slice(0, 2).map(reasonText).join(' · ')}
-      {rest > 0 && ` · +${rest}`}
+      {reasonText(signals[0])}
+      {rest > 0 && <small> +{rest}</small>}
     </span>
   );
 }
@@ -246,7 +224,7 @@ function weightCell(row: ReviewRow) {
     w.change === null
       ? ''
       : ` · ${w.change > 0 ? '+' : w.change < 0 ? '−' : ''}${formatNumber(Math.abs(w.change), 1)}`;
-  return `${formatNumber(w.average, 1)} kg${change}`;
+  return `${formatBodyAverage(w.average)} kg${change}`;
 }
 
 function stepsCell(row: ReviewRow) {

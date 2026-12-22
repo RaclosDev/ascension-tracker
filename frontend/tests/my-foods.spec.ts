@@ -247,7 +247,6 @@ test.describe('Mis Alimentos & Recetas (MyFoodsPage)', () => {
     const proteinBtn = macros.getByRole('button', { name: 'Proteína', exact: true });
     const carbsBtn = macros.getByRole('button', { name: 'Hidratos', exact: true });
     const fatBtn = macros.getByRole('button', { name: 'Grasas', exact: true });
-    const allMacroBtn = macros.getByRole('button', { name: 'Todos', exact: true });
 
     // Filtrar por Proteína
     await proteinBtn.click();
@@ -267,8 +266,8 @@ test.describe('Mis Alimentos & Recetas (MyFoodsPage)', () => {
     await expect(page.getByText('Pechuga de Pollo')).not.toBeVisible();
     await expect(page.getByText('Arroz Basmati')).not.toBeVisible();
 
-    // Restaurar Todos los macros
-    await allMacroBtn.click();
+    // Tocar otra vez el marcado vuelve a todos
+    await fatBtn.click();
     await expect(page.getByText('Pechuga de Pollo')).toBeVisible();
     await expect(page.getByText('Arroz Basmati')).toBeVisible();
     await expect(page.getByText('Aceite de Oliva')).toBeVisible();
@@ -295,6 +294,25 @@ test.describe('Mis Alimentos & Recetas (MyFoodsPage)', () => {
     await expect(page.getByText('110 kcal')).toBeVisible();
     await expect(page.getByText('350 kcal')).toBeVisible();
     await expect(page.getByText('884 kcal')).toBeVisible();
+  });
+
+  test('tocar una receta abre sus raciones y la añade a la comida elegida', async ({ page }) => {
+    await setupAuthMocks(page);
+    await setupMyFoodsRoutes(page);
+    let logged: Record<string, unknown> | null = null;
+    await page.route(/\/api\/nutrition\/logs$/, async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      logged = route.request().postDataJSON();
+      await route.fulfill({ status: 201, contentType: 'application/json', json: logged });
+    });
+    await navigateToMyFoods(page);
+    await page.getByRole('button', { name: /^Tortilla de Avena/ }).click();
+
+    const sheet = page.getByRole('dialog', { name: 'Añadir registro' });
+    await expect(sheet.getByLabel('Número de porciones')).toHaveValue('1');
+    await sheet.getByRole('button', { name: 'Añadir a mi registro' }).click();
+    await expect(sheet).toBeHidden();
+    expect(logged).toMatchObject({ product: 'Tortilla de Avena (Receta)', quantity: 100 });
   });
 
   test('2. Toggle vista cuadrícula vs lista: alternancia de clases y estructura del catálogo', async ({

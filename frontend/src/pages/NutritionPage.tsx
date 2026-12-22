@@ -56,7 +56,7 @@ export default function NutritionPage() {
     editingLog,
     editInputMode,
     setEditInputMode,
-    collapsedMeals,
+    isMealCollapsed,
     dragOverMealIndex,
     activeTab,
     setActiveTab,
@@ -202,7 +202,7 @@ export default function NutritionPage() {
                   <div className="nutrition-meals-grid">
                     {meals.map((meal: Meal, index: number) => {
                       const logs = mealGroups.active[index];
-                      const isCollapsed = collapsedMeals[index];
+                      const isCollapsed = isMealCollapsed(index, logs.length);
 
                       return (
                         <MealFoodGroup
@@ -223,7 +223,7 @@ export default function NutritionPage() {
                           }
                           isCollapsed={isCollapsed}
                           isDragOver={dragOverMealIndex === index}
-                          onToggleCollapse={toggleMealCollapse}
+                          onToggleCollapse={(i, e) => toggleMealCollapse(i, logs.length, e)}
                           onCopyFromYesterday={handleCopyFromYesterday}
                           onOpenAddFoodModal={(mIdx) => {
                             setSelectedMealIndex(mIdx);
@@ -246,9 +246,11 @@ export default function NutritionPage() {
                         meal={group.meal}
                         mealIndex={-historicalIndex - 1}
                         logs={group.logs}
-                        isCollapsed={Boolean(collapsedMeals[-historicalIndex - 1])}
+                        isCollapsed={isMealCollapsed(-historicalIndex - 1, group.logs.length)}
                         isDragOver={false}
-                        onToggleCollapse={toggleMealCollapse}
+                        onToggleCollapse={(index, e) =>
+                          toggleMealCollapse(index, group.logs.length, e)
+                        }
                         onCopyFromYesterday={handleCopyFromYesterday}
                         onOpenAddFoodModal={() => {}}
                         onDragStart={handleDragStart}

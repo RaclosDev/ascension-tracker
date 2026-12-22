@@ -1,13 +1,16 @@
 import { differenceInCalendarDays, parseISO } from 'date-fns';
 import { personName, useCoachClients, type CoachClient } from './api';
+import { useWeekReview, type ReviewRow } from './weekReview';
 import { LEVEL_ORDER, useClientStatus, type ClientStatus } from './clientStatus';
 
 export interface CoachRow {
   link: CoachClient;
   status: ClientStatus | undefined;
+  /** The athlete's last full week, where their alerts come from. */
+  review?: ReviewRow;
 }
 
-export const followupSignals = (status: ClientStatus | undefined) => status?.signals ?? [];
+const followupSignals = (status: ClientStatus | undefined) => status?.signals ?? [];
 
 const followupLevel = (status: ClientStatus | undefined) =>
   followupSignals(status).reduce<'GREEN' | 'AMBER' | 'RED'>(
@@ -18,9 +21,17 @@ const followupLevel = (status: ClientStatus | undefined) =>
 export function useCoachRoster() {
   const clients = useCoachClients(true);
   const status = useClientStatus(true);
+  const review = useWeekReview(null);
+  const weeks = new Map(
+    Array.isArray(review.data?.rows) ? review.data.rows.map((row) => [row.linkId, row]) : [],
+  );
   const byId = new Map(status.isError ? [] : status.data?.map((s) => [s.linkId, s]));
   const rows: CoachRow[] = (clients.data ?? [])
-    .map((link) => ({ link, status: byId.get(link.linkId) }))
+    .map((link) => ({
+      link,
+      status: byId.get(link.linkId),
+      review: weeks.get(link.linkId),
+    }))
     .sort(
       (a, b) =>
         (b.status?.pendingReplies ?? 0) - (a.status?.pendingReplies ?? 0) ||
@@ -32,7 +43,7 @@ export function useCoachRoster() {
     status.isSuccess &&
     !status.isError &&
     rows.every((row) => row.status !== undefined);
-  return { clients, status, rows, ready };
+  return { clients, status, rows, ready, alertsReady: review.isSuccess };
 }
 
 export function activityText(iso: string | null | undefined) {

@@ -57,6 +57,28 @@ export interface ReviewWeek {
   rows: ReviewRow[];
 }
 
+/**
+ * The coach's one list of alerts: what the last full week marks in red or amber for an athlete. Inicio, the
+ * roster, the week view, the panel and Métricas all count and read them from here.
+ */
+export const alertSignals = (row: ReviewRow | undefined) =>
+  row?.signals.filter((signal) => signal.level === 'RED' || signal.level === 'AMBER') ?? [];
+
+/** Where in the athlete's file the reason of an alert is seen. */
+export function alertSection({ reason }: ReviewSignal): string {
+  switch (reason) {
+    case 'FEW_WORKOUTS':
+      return 'semana';
+    case 'FEW_FOOD_DAYS':
+    case 'KCAL_OFF':
+      return 'nutricion';
+    case 'CHECKIN_MISSING':
+      return 'revisiones';
+    default:
+      return 'progreso';
+  }
+}
+
 const key = (start: string | null) => ['coach', 'clients', 'week', start ?? 'last'] as const;
 
 /** The Monday review; without a start, the last full week. */
@@ -108,7 +130,7 @@ export function reasonText({ reason, level, value }: ReviewSignal): string {
     case 'WEIGHT_TOO_FAST':
       return `Cambia demasiado rápido (${value > 0 ? '+' : '−'}${percent(value)})`;
     case 'CHECKIN_MISSING':
-      return 'Sin seguimiento esta semana';
+      return value === 1 ? 'Falta un seguimiento' : `${value} semanas sin seguimiento`;
   }
 }
 

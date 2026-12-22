@@ -5,9 +5,13 @@ import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { AlertTriangle, ArrowRight, Camera, CalendarCheck, Footprints, Scale } from 'lucide-react';
 import { useClientData, type CoachClient } from '../../../lib/coach/api';
-import { signalText, useClientStatus } from '../../../lib/coach/clientStatus';
-import { followupSignals } from '../../../lib/coach/workspace';
-import { signalSection } from '../../../lib/coach/tasks';
+import {
+  alertSection,
+  alertSignals,
+  reasonText,
+  useWeekReview,
+} from '../../../lib/coach/weekReview';
+import { formatBodyAverage } from '../../../utils/trackingHelpers';
 import type { PhotoList } from '../../../lib/progressPhotos';
 import type { DashboardData, WeekSummary, WeightEntry } from '../../../types/api';
 import { lazyWithRetry } from '../../../utils/lazyWithRetry';
@@ -88,9 +92,9 @@ function Attention({
   link: CoachClient;
   sectionHref: (section: string) => string;
 }) {
-  const query = useClientStatus(true, link.linkId);
-  const status = query.isError ? undefined : query.data?.find((s) => s.linkId === link.linkId);
-  const signals = followupSignals(status);
+  const query = useWeekReview(null);
+  const rows = Array.isArray(query.data?.rows) ? query.data.rows : [];
+  const signals = alertSignals(rows.find((row) => row.linkId === link.linkId));
   if (query.isError)
     return <QueryErrorNotice retry={() => void query.refetch()} pending={query.isFetching} />;
   if (!signals.length) return null;
@@ -100,7 +104,7 @@ function Attention({
       <ul>
         {signals.map((s) => (
           <li key={s.reason}>
-            <Link to={sectionHref(signalSection(s))}>{signalText(s)}</Link>
+            <Link to={sectionHref(alertSection(s))}>{reasonText(s)}</Link>
           </li>
         ))}
       </ul>
@@ -250,11 +254,12 @@ function WeightCard({ link, href }: { link: CoachClient; href: string }) {
           <div className="metrics-weight-facts">
             <div>
               <p className="metrics-figure">
-                <strong>{kg.format(d.currentWeeklyAverage ?? d.currentWeight)}</strong> kg
+                <strong>{formatBodyAverage(d.currentWeeklyAverage ?? d.currentWeight)}</strong> kg
               </p>
               <p className="metrics-caption">
                 Media semanal
-                {last && ` · último, ${kg.format(last.weight)} kg el ${shortDay(last.date)}`}
+                {last &&
+                  ` · último, ${formatBodyAverage(last.weight)} kg el ${shortDay(last.date)}`}
               </p>
             </div>
             <dl className="metrics-facts">
