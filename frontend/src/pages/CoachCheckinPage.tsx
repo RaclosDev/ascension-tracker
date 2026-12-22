@@ -111,7 +111,9 @@ export default function CoachCheckinPage() {
                     </button>
                   )}
                 </div>
-                <SentCheckin checkin={answered} />
+                <div className="mt-3">
+                  <SentCheckin checkin={answered} />
+                </div>
                 {answered.coachReply && <CheckinUpdateForm linkId={linkId} checkin={answered} />}
               </section>
             ) : (
@@ -298,8 +300,7 @@ function CheckinForm({
             {question}
           </span>
           <textarea
-            className="rounded-lg px-3 py-2 bg-black/20 border min-w-0"
-            style={{ borderColor: 'var(--border-subtle)' }}
+            className="form-input min-w-0"
             rows={2}
             maxLength={1000}
             disabled={send.isPending}
@@ -320,8 +321,7 @@ function CheckinForm({
           Algo más
         </span>
         <textarea
-          className="rounded-lg px-3 py-2 bg-black/20 border min-w-0"
-          style={{ borderColor: 'var(--border-subtle)' }}
+          className="form-input min-w-0"
           rows={3}
           maxLength={2000}
           disabled={send.isPending}

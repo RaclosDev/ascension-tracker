@@ -40,59 +40,63 @@ export function ExerciseFilterBar({
 }: ExerciseFilterBarProps) {
   return (
     <div className="ex-filters">
-      <div className="ex-search">
-        <label htmlFor="exercise-search-input" className="sr-only">
-          Buscar ejercicios
-        </label>
-        <Search size={16} className="ex-search-icon" aria-hidden="true" />
-        <input
-          id="exercise-search-input"
-          type="search"
-          aria-label="Buscar ejercicio por nombre"
-          className="form-input"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Buscar ejercicio"
-        />
-        {searchAction}
-      </div>
+      {filter !== 'variantes' && (
+        <>
+          <div className="ex-search">
+            <label htmlFor="exercise-search-input" className="sr-only">
+              Buscar ejercicios
+            </label>
+            <Search size={16} className="ex-search-icon" aria-hidden="true" />
+            <input
+              id="exercise-search-input"
+              type="search"
+              aria-label="Buscar ejercicio por nombre"
+              className="form-input"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Buscar ejercicio"
+            />
+            {searchAction}
+          </div>
 
-      <div className="ex-selects">
-        <label htmlFor="filter-muscle-select" className="sr-only">
-          Filtrar por grupo muscular
-        </label>
-        <Select
-          id="filter-muscle-select"
-          aria-label="Filtrar por grupo muscular"
-          className="form-input"
-          value={filterMuscle}
-          onChange={(e) => setFilterMuscle(e.target.value as MuscleGroup | 'ALL')}
-        >
-          <option value="ALL">Músculo</option>
-          {MUSCLE_OPTIONS.map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.label}
-            </option>
-          ))}
-        </Select>
-        <label htmlFor="filter-equipment-select" className="sr-only">
-          Filtrar por equipamiento
-        </label>
-        <Select
-          id="filter-equipment-select"
-          aria-label="Filtrar por equipamiento"
-          className="form-input"
-          value={filterEquip}
-          onChange={(e) => setFilterEquip(e.target.value as Equipment | 'ALL')}
-        >
-          <option value="ALL">Material</option>
-          {EQUIPMENT_OPTIONS.filter((eq) => !hiddenEquipments.includes(eq.id)).map((eq) => (
-            <option key={eq.id} value={eq.id}>
-              {eq.label}
-            </option>
-          ))}
-        </Select>
-      </div>
+          <div className="ex-selects">
+            <label htmlFor="filter-muscle-select" className="sr-only">
+              Filtrar por grupo muscular
+            </label>
+            <Select
+              id="filter-muscle-select"
+              aria-label="Filtrar por grupo muscular"
+              className="form-input"
+              value={filterMuscle}
+              onChange={(e) => setFilterMuscle(e.target.value as MuscleGroup | 'ALL')}
+            >
+              <option value="ALL">Músculo</option>
+              {MUSCLE_OPTIONS.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.label}
+                </option>
+              ))}
+            </Select>
+            <label htmlFor="filter-equipment-select" className="sr-only">
+              Filtrar por equipamiento
+            </label>
+            <Select
+              id="filter-equipment-select"
+              aria-label="Filtrar por equipamiento"
+              className="form-input"
+              value={filterEquip}
+              onChange={(e) => setFilterEquip(e.target.value as Equipment | 'ALL')}
+            >
+              <option value="ALL">Material</option>
+              {EQUIPMENT_OPTIONS.filter((eq) => !hiddenEquipments.includes(eq.id)).map((eq) => (
+                <option key={eq.id} value={eq.id}>
+                  {eq.label}
+                </option>
+              ))}
+            </Select>
+          </div>
+        </>
+      )}
 
       <div className="ex-kinds" role="tablist" aria-label="Filtro de ejercicios">
         {TABS.map((tab) => (

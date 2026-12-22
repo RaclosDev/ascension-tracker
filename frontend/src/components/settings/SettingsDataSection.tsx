@@ -1,4 +1,5 @@
-import { Download, UploadCloud } from 'lucide-react';
+import { SettingsSectionHeader } from './SettingsSectionHeader';
+import { Download } from 'lucide-react';
 import { DeleteAccountCard } from './DeleteAccountCard';
 
 interface SettingsDataSectionProps {
@@ -23,37 +24,9 @@ export function SettingsDataSection({
   return (
     <>
       {/* Backup & Privacy / Copia de Seguridad */}
-      <div
-        className="card accordion-card mb-4"
-        style={{
-          padding: 'var(--space-lg)',
-          transition: 'all 0.25s ease',
-          border: '1px solid var(--border-subtle)',
-        }}
-      >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div className="flex items-center gap-2">
-            <Download size={20} style={{ color: 'var(--color-primary)' }} />
-            <span
-              className="card-title"
-              style={{
-                margin: 0,
-                fontSize: '1rem',
-                fontWeight: 600,
-                color: 'var(--text-primary)',
-              }}
-            >
-              Tus datos
-            </span>
-          </div>
-        </div>
-        <div
-          style={{
-            marginTop: '1.25rem',
-            borderTop: '1px solid var(--border-subtle)',
-            paddingTop: '1.25rem',
-          }}
-        >
+      <div className="card mb-4">
+        <SettingsSectionHeader title="Tus datos" icon={Download} />
+        <div className="settings-card-body">
           <div
             style={{
               display: 'flex',
@@ -95,7 +68,6 @@ export function SettingsDataSection({
               }}
               onClick={onOpenRestoreModal}
             >
-              <UploadCloud size={18} />
               Restaurar una copia
             </button>
           </div>

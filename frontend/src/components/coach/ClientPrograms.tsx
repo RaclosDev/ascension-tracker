@@ -325,6 +325,7 @@ export default function ProgramsSection({
                 aria-label="Empieza el"
                 value={startDate}
                 required
+                starts
                 onChange={setStartDate}
               />
             </label>

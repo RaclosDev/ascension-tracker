@@ -500,7 +500,7 @@ section[id] {
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  opacity: 0.01;
+  opacity: 0.0001;
 }
 
 /* ==========================================================================

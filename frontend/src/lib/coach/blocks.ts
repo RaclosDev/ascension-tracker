@@ -78,9 +78,10 @@ export const WEEK_STATE: Record<WeekState, string> = {
   changed: 'Cambios sin publicar',
 };
 
-export function weekState(week: SavedWeek, today = weekDate()): WeekState {
-  const published = week.publishedVersion != null;
-  if (published && week.publishedVersion === week.version) return 'published';
+/** `given`: the assigned program already covers the week, so the athlete has it before any publishing. */
+export function weekState(week: SavedWeek, today = weekDate(), given = false): WeekState {
+  const published = week.publishedVersion != null || given;
+  if (week.publishedVersion != null && week.publishedVersion === week.version) return 'published';
   if (week.weekStart < today) return 'past';
   if (!week.content.program.days.length) return 'empty';
   if (publishProblems(week.content.program).length) return 'incomplete';

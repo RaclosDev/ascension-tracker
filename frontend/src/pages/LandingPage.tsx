@@ -69,6 +69,20 @@ export default function LandingPage() {
   // you back to the top.
   const [stepping, setStepping] = useState(false);
   const [atEnd, setAtEnd] = useState(false);
+  const [moved, setMoved] = useState(false);
+  // The closing block has its own sign-up: the bar at the bottom would repeat it.
+  const closeRef = useRef<HTMLElement>(null);
+  const [closing, setClosing] = useState(false);
+  useEffect(() => {
+    const el = closeRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(([e]) =>
+      setClosing(e.isIntersecting || e.boundingClientRect.top < 0),
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  const stick = heroGone && !closing;
   const floating = stepping || heroGone;
   const goesDown = !floating || (stepping && !atEnd);
   const onArrow = useCallback(() => {
@@ -97,7 +111,10 @@ export default function LandingPage() {
       if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(e.key))
         byHand();
     };
-    const onScroll = () => setAtEnd(nextStop(box) === null);
+    const onScroll = () => {
+      setAtEnd(nextStop(box) === null);
+      setMoved(box.scrollTop > 24);
+    };
     // The sections below the hero arrive late: when the page grows, the end moves.
     const grows = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(onScroll);
     const main = box.querySelector('main');
@@ -179,7 +196,7 @@ export default function LandingPage() {
           <p className="p-hero__foot">{copy.foot}</p>
           <button
             type="button"
-            className={`p-down${heroGone ? ' is-raised' : ''}${goesDown ? '' : ' is-up'}`}
+            className={`p-down${moved ? ' is-moved' : ''}${heroGone ? ' is-raised' : ''}${goesDown ? '' : ' is-up'}`}
             aria-label={goesDown ? (floating ? 'Siguiente sección' : 'Ver más') : 'Volver arriba'}
             onClick={onArrow}
           >
@@ -192,7 +209,7 @@ export default function LandingPage() {
           <HashOnLoad />
         </Suspense>
 
-        <section className="p-cierre" aria-labelledby="p-close-title">
+        <section ref={closeRef} className="p-cierre" aria-labelledby="p-close-title">
           <div>
             <div>
               <Reveal as="h2" id="p-close-title" className="p-display">
@@ -215,12 +232,12 @@ export default function LandingPage() {
           </div>
         </section>
       </main>
-      <div className={`p-stick${heroGone ? ' is-on' : ''}`} aria-hidden={!heroGone}>
+      <div className={`p-stick${stick ? ' is-on' : ''}`} aria-hidden={!stick}>
         <Link
           to={SIGN_UP}
           state={authState}
           className="p-btn p-btn--ink p-btn--lg"
-          tabIndex={heroGone ? undefined : -1}
+          tabIndex={stick ? undefined : -1}
         >
           {copy.primary}
         </Link>

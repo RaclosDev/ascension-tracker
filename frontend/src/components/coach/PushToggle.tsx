@@ -134,10 +134,6 @@ export function PushToggle({ text, unsupportedText }: { text: string; unsupporte
           </button>
         )}
       </div>
-      <p className="coach-description">
-        Esta opción afecta a los avisos de seguimientos y descansos en este{' '}
-        {native ? 'móvil' : 'navegador'}. Los demás dispositivos conservan sus avisos.
-      </p>
       {disableError && (
         <p role="alert">No se han podido desactivar los avisos. Vuelve a intentarlo.</p>
       )}

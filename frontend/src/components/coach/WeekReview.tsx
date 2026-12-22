@@ -201,33 +201,35 @@ export function WeekReview({
                     {(checkin.answers.some((answer) => answer.answer.trim()) ||
                       checkin.coachReply ||
                       checkin.updates?.some((update) => update.role === 'CLIENT')) && (
-                      <details className="coach-review-conversation">
-                        <summary>Respuestas y conversación</summary>
-                        {checkin.answers
-                          .filter((a) => a.answer.trim())
-                          .map((a, i) => (
-                            <div key={i}>
-                              <strong>{a.question}</strong>
-                              <p className="whitespace-pre-wrap">{a.answer}</p>
-                            </div>
-                          ))}
-                        {checkin.coachReply && (
-                          <blockquote className="border-l-2 pl-3">
-                            <strong>Tu respuesta</strong>
-                            <p className="whitespace-pre-wrap">{checkin.coachReply}</p>
-                          </blockquote>
-                        )}
-                        {checkin.updates
-                          ?.filter((update) => update.role === 'CLIENT')
-                          .map((update, i) => (
-                            <blockquote key={i} className="border-l-2 pl-3">
-                              <strong>
-                                Actualización del {who.one} · {formatCoachDate(update.createdAt)}
-                              </strong>
-                              <p className="whitespace-pre-wrap">{update.body}</p>
+                      <div className="coach-review-conversation-box">
+                        <details className="coach-review-conversation">
+                          <summary>Respuestas y conversación</summary>
+                          {checkin.answers
+                            .filter((a) => a.answer.trim())
+                            .map((a, i) => (
+                              <div key={i}>
+                                <strong>{a.question}</strong>
+                                <p className="whitespace-pre-wrap">{a.answer}</p>
+                              </div>
+                            ))}
+                          {checkin.coachReply && (
+                            <blockquote className="border-l-2 pl-3">
+                              <strong>Tu respuesta</strong>
+                              <p className="whitespace-pre-wrap">{checkin.coachReply}</p>
                             </blockquote>
-                          ))}
-                      </details>
+                          )}
+                          {checkin.updates
+                            ?.filter((update) => update.role === 'CLIENT')
+                            .map((update, i) => (
+                              <blockquote key={i} className="border-l-2 pl-3">
+                                <strong>
+                                  Actualización del {who.one} · {formatCoachDate(update.createdAt)}
+                                </strong>
+                                <p className="whitespace-pre-wrap">{update.body}</p>
+                              </blockquote>
+                            ))}
+                        </details>
+                      </div>
                     )}
                   </>
                 ) : (

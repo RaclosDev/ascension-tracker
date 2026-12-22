@@ -310,6 +310,7 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
                     saved={saved!}
                     sources={previous}
                     programWeek={programWeek}
+                    given={!!covering}
                     programGoesOn={programGoesOn}
                     canEdit={link.permissions.editTraining && planningWeek >= weekDate()}
                     reload={() => draft.refetch()}

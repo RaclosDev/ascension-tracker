@@ -1,3 +1,4 @@
+import { shownDiff } from '../utils/trackingHelpers';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import type { WeekSummary, WeightEntry } from '../types/api';
@@ -16,7 +17,11 @@ export const toWeeklyDeltaData = (weeks: WeekSummary[]) =>
     .map((w) => ({
       date: w.weekStart,
       week: shortDay(w.weekStart),
-      delta: w.delta,
+      // The difference between the two means as they are read, like in Seguimiento.
+      delta:
+        w.average == null
+          ? Math.round(w.delta * 10) / 10
+          : shownDiff(w.average, w.average - w.delta),
       fill:
         w.delta <= 0
           ? 'var(--color-success-strong, rgba(52, 211, 153, 0.8))'

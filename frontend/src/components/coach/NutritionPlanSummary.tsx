@@ -148,7 +148,13 @@ export function NutritionPlanBrief({ plan }: { plan: Plan }) {
                                 : servings(meal.servings)}{' '}
                               · P {dec(meal.protein)} · H {dec(meal.carbs)} · G {dec(meal.fat)} g
                             </small>
-                            {meal.description && <small>{meal.description}</small>}
+                            {meal.description && (
+                              <small>
+                                {/* The recipe is written for one serving; the plan may ask for 1,5. */}
+                                {meal.servings !== 1 && meal.grams == null && <b>Por ración: </b>}
+                                {meal.description}
+                              </small>
+                            )}
                           </span>
                           <span className="plan-brief-meal-kcal">
                             {formatNumber(meal.kcal)} kcal

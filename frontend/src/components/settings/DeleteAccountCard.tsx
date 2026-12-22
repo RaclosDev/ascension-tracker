@@ -1,3 +1,4 @@
+import { SettingsSectionHeader } from './SettingsSectionHeader';
 import { useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import {
@@ -47,24 +48,8 @@ export function DeleteAccountCard({ onConfirm }: DeleteAccountCardProps) {
   };
 
   return (
-    <div
-      className="card mt-4 mb-4"
-      style={{ padding: 'var(--space-lg)', border: '1px solid rgba(239, 68, 68, 0.35)' }}
-    >
-      <div className="flex items-center gap-2">
-        <Trash2 size={20} style={{ color: 'var(--color-danger, #ef4444)' }} />
-        <span
-          className="card-title"
-          style={{
-            margin: 0,
-            fontSize: '1rem',
-            fontWeight: 600,
-            color: 'var(--color-danger, #ef4444)',
-          }}
-        >
-          Borrar cuenta
-        </span>
-      </div>
+    <div className="card mt-4 mb-4">
+      <SettingsSectionHeader title="Borrar cuenta" icon={Trash2} />
       <p
         style={{
           color: 'var(--text-secondary)',

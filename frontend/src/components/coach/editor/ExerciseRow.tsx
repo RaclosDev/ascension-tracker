@@ -631,6 +631,13 @@ export function ExerciseRow({
       data-compact={compact ? '' : undefined}
       data-open={compact && open ? '' : undefined}
       style={drag.draggableProps.style}
+      // Escape closes what was opened last: these options before the day they are in.
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape' || e.defaultPrevented || !options) return;
+        e.preventDefault();
+        e.stopPropagation();
+        setOptions(false);
+      }}
     >
       {/* The chevron is the keyboard path; a click anywhere else on the head that is not a control does the same. */}
       <div
@@ -758,7 +765,7 @@ export function ExerciseRow({
       </div>
 
       {options && !folded && (
-        <div id={optionsId} className="set-options">
+        <div id={optionsId} className="set-options" role="group" aria-label={`Opciones de ${name}`}>
           <label>
             Descanso
             <Cell

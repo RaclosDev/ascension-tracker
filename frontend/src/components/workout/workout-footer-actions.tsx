@@ -38,6 +38,10 @@ const DIALOG_STYLE = {
   overflowY: 'auto',
 } as const;
 
+const pendingSets = (workout: ActiveWorkout | null) =>
+  workout?.exercises.flatMap((row) => row.sets.flatMap((set) => (set.completed ? [] : [set.id]))) ??
+  [];
+
 export function FooterActions() {
   const queryClient = useQueryClient();
   const activeWorkout = useWorkoutStore((s) => s.active);
@@ -66,6 +70,12 @@ export function FooterActions() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const hasExercises = useWorkoutStore((s) => (s.active?.exercises.length ?? 0) > 0);
 
+  /** Sets already empty in the workout that was opened to edit: saving asks only about new ones. */
+  const [openedWith] = useState(() => {
+    const opened = useWorkoutStore.getState().active;
+    return { editing: opened?.editingId, pending: pendingSets(opened) };
+  });
+
   function openFinish() {
     const active = useWorkoutStore.getState().active;
     if (!active) return;
@@ -88,7 +98,9 @@ export function FooterActions() {
 
   function requestSave(save: () => void) {
     const active = useWorkoutStore.getState().active;
-    if (active?.exercises.some((row) => row.sets.some((set) => !set.completed))) {
+    const known =
+      active?.editingId && active.editingId === openedWith.editing ? openedWith.pending : [];
+    if (pendingSets(active).some((id) => !known.includes(id))) {
       setPendingSave(() => save);
     } else save();
   }

@@ -181,12 +181,21 @@ describe('Review incomplete sets only when saving', () => {
     });
   });
 
-  it('also reviews incomplete sets when saving an edited session, with reasons optional', () => {
+  it('does not ask again about sets that were already empty in the session being edited', () => {
     useWorkoutStore.setState({
       active: { ...session(), editingId: 'saved-session', editingFinishedAt: Date.now() },
     });
     render(<FooterActions />, { wrapper });
-    expect(screen.queryByText('Quedan series sin completar')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    expect(save.mock.calls[0][0]).toMatchObject({ id: 'saved-session' });
+  });
+
+  it('reviews the sets left empty while editing, with reasons optional', () => {
+    useWorkoutStore.setState({
+      active: { ...session(), editingId: 'saved-session', editingFinishedAt: Date.now() },
+    });
+    render(<FooterActions />, { wrapper });
+    act(() => useWorkoutStore.getState().addSet('bench-row', []));
     fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
     expect(save).not.toHaveBeenCalled();
     fireEvent.click(within(review()).getByRole('button', { name: 'Guardar así' }));

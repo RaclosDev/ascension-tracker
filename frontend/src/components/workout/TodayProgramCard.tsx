@@ -249,6 +249,10 @@ function PlanCard({
   const [allShown, setAllShown] = useState(false);
   const leave = useLeaveProgram();
   const catalog = useExerciseMap();
+  // A day whose exercises are all gone from the catalogue has nothing to train.
+  const otherDays = plan.otherDays.filter((day) =>
+    day.exercises.some((e) => e.exerciseName || catalog.has(e.exerciseId)),
+  );
   const history = useWorkoutHistory();
   const done = (history.data?.pages[0]?.content as CompletedWorkout[] | undefined)?.find(
     (workout) => workout.id === plan.completedWorkoutId,
@@ -395,7 +399,7 @@ function PlanCard({
         </>
       )}
 
-      {plan.phase === 'ACTIVE' && plan.otherDays.length > 0 && (
+      {plan.phase === 'ACTIVE' && otherDays.length > 0 && (
         <button type="button" className="today-program-row" onClick={() => setOtherOpen(true)}>
           <span>Hacer otro día</span>
           <ChevronRight size={18} aria-hidden />
@@ -434,7 +438,7 @@ function PlanCard({
               </header>
               <div className="workout-sheet-body">
                 <ul className="ws-list">
-                  {plan.otherDays.map((day) => {
+                  {otherDays.map((day) => {
                     const weekday = WEEKDAY_LABELS[day.dayIndex - 1];
                     const label = `${day.name} (${weekday.toLowerCase()})`;
                     return (

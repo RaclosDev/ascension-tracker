@@ -147,8 +147,6 @@ export function FoodSearchResultsList({
                     display: 'flex',
                     justifyContent: 'space-between',
                     alignItems: 'center',
-                    background: 'var(--accent-glow, rgba(59, 130, 246, 0.05))',
-                    border: '1px solid var(--border-medium)',
                   }}
                   onClick={() => onSelectSaved(food)}
                 >
@@ -193,7 +191,7 @@ export function FoodSearchResultsList({
               Alimentos básicos
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-              {filteredGeneric.map((food: SavedFoodExtended & { image?: string }) => (
+              {filteredGeneric.map((food: SavedFoodExtended) => (
                 <div
                   key={food.id}
                   className="card food-pick"
@@ -203,13 +201,10 @@ export function FoodSearchResultsList({
                     display: 'flex',
                     justifyContent: 'space-between',
                     alignItems: 'center',
-                    background: 'rgba(34, 197, 94, 0.05)',
-                    border: '1px solid rgba(34, 197, 94, 0.2)',
                   }}
                   onClick={() => onSelectSaved(food)}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                    <div style={{ fontSize: '1.5rem' }}>{food.image}</div>
                     <div>
                       <div style={{ fontSize: '0.9rem', fontWeight: 600 }}>{food.name}</div>
                       <div
@@ -267,7 +262,6 @@ export function FoodSearchResultsList({
                     display: 'flex',
                     justifyContent: 'space-between',
                     alignItems: 'center',
-                    borderLeft: '4px solid var(--color-carbs)',
                   }}
                   onClick={() => onSelectOff(p)}
                 >

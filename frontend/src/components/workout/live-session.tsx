@@ -113,35 +113,15 @@ export function LiveSession() {
           <div
             style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.2rem' }}
           >
-            {isEditing ? (
-              <span
-                style={{
-                  fontSize: '0.7rem',
-                  fontWeight: 700,
-                  color: 'var(--accent-primary-light, #38bdf8)',
-                  background: 'rgba(56, 189, 248, 0.12)',
-                  border: '1px solid rgba(56, 189, 248, 0.28)',
-                  padding: '0.15rem 0.5rem',
-                  borderRadius: '6px',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.3rem',
-                }}
-              >
-                <Edit3 size={11} />
-                Modo edición
-              </span>
-            ) : (
-              <span
-                style={{
-                  fontSize: '0.75rem',
-                  fontWeight: 600,
-                  color: 'var(--accent-primary)',
-                }}
-              >
-                En curso
-              </span>
-            )}
+            <span
+              style={{
+                fontSize: '0.75rem',
+                fontWeight: 600,
+                color: 'var(--accent-primary)',
+              }}
+            >
+              {isEditing ? 'Editando' : 'En curso'}
+            </span>
             {totalSetsCount > 0 && (
               <span className="live-session-count tabular-nums">
                 · {completedSetsCount}/{totalSetsCount} series

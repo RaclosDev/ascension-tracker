@@ -208,13 +208,14 @@ export function PowerProgress({ linkId, profile }: { linkId: string; profile: Po
                       return (
                         <li key={w.week} title={detail}>
                           <span className="sr-only">{detail}</span>
-                          <span className="pw-chart-value" aria-hidden="true">
-                            {chart.length <= 16 && w.volume > 0
-                              ? `${number(Math.round(w.volume / 100) / 10)} t`
-                              : ''}
-                          </span>
                           <span className="pw-chart-bar" aria-hidden="true">
-                            <span style={{ height: `${(w.volume / highestVolume) * 100}%` }} />
+                            <span style={{ height: `${(w.volume / highestVolume) * 100}%` }}>
+                              {chart.length <= 16 && w.volume > 0 && (
+                                <small className="pw-chart-value">
+                                  {number(Math.round(w.volume / 100) / 10)} t
+                                </small>
+                              )}
+                            </span>
                           </span>
                           <span className="pw-chart-label" aria-hidden="true">
                             {index % labelEvery === 0 ? weekDate(w.week) : ''}

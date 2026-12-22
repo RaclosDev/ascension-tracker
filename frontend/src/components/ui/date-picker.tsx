@@ -46,6 +46,8 @@ export interface DatePickerProps {
    * «en 8, 12 y 16 semanas» en vez de «Hoy» y «Ayer».
    */
   ahead?: boolean;
+  /** Para el día en que empieza un plan: los atajos son hoy y los dos próximos lunes. */
+  starts?: boolean;
 }
 
 /** «20/2/2027», «20-02-27» o «2027-02-20» escritos a mano; si no es una fecha real, nada. */
@@ -138,6 +140,7 @@ export function DatePicker({
   'aria-describedby': ariaDescribedBy,
   'aria-invalid': ariaInvalid,
   ahead,
+  starts,
 }: DatePickerProps) {
   const autoId = useId();
   const triggerId = id ?? `${autoId}-trigger`;
@@ -447,7 +450,21 @@ export function DatePicker({
                 Hoy
               </button>
             )}
-            {!ahead && allowed(yesterday) && (
+            {starts &&
+              ['Lunes', 'Lunes siguiente'].map((label, i) => {
+                const iso = addDays(
+                  today,
+                  7 - ((new Date(toTime(today)).getUTCDay() + 6) % 7) + i * 7,
+                );
+                return (
+                  allowed(iso) && (
+                    <button key={label} type="button" onClick={() => pick(iso)}>
+                      {label}
+                    </button>
+                  )
+                );
+              })}
+            {!ahead && !starts && allowed(yesterday) && (
               <button type="button" onClick={() => pick(yesterday)}>
                 Ayer
               </button>

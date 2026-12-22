@@ -18,6 +18,22 @@ const followupLevel = (status: ClientStatus | undefined) =>
     'GREEN',
   );
 
+/** Next week is still to be written, or written and not delivered. */
+export const weekPending = ({ link, status }: CoachRow) =>
+  link.setup?.services.training === true &&
+  link.permissions.training &&
+  (status?.nextWeekStatus === 'MISSING' || status?.nextWeekStatus === 'DRAFT');
+
+/** What to look at first: a reply owed, the week in red, a week to prepare, the other alerts. */
+function urgency(row: CoachRow) {
+  if (row.status?.pendingReplies) return 0;
+  const levels = [followupLevel(row.status), row.review?.level];
+  if (row.review?.level === 'RED') return 1;
+  if (levels.includes('RED')) return 2;
+  if (weekPending(row)) return 3;
+  return levels.includes('AMBER') ? 4 : 5;
+}
+
 export function useCoachRoster() {
   const clients = useCoachClients(true);
   const status = useClientStatus(true);
@@ -34,8 +50,8 @@ export function useCoachRoster() {
     }))
     .sort(
       (a, b) =>
+        urgency(a) - urgency(b) ||
         (b.status?.pendingReplies ?? 0) - (a.status?.pendingReplies ?? 0) ||
-        LEVEL_ORDER[followupLevel(a.status)] - LEVEL_ORDER[followupLevel(b.status)] ||
         personName(a.link.client).localeCompare(personName(b.link.client), 'es'),
     );
   const ready =

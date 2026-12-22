@@ -89,6 +89,40 @@ function withWeeklyMean(points: WeightPoint[]) {
 
 type TrendPoint = WeightPoint & { mean: number };
 
+/** Longer than this without the scale, the line breaks and a faint dash crosses the wait. */
+const LONG_WAIT = 10 * DAY;
+
+/** The points on their real day, with a break in each long wait and the ends of that wait. */
+function withBreaks(shown: TrendPoint[]) {
+  const points: { t: number; weight: number | null; mean: number | null }[] = [];
+  const waits: [{ x: number; y: number }, { x: number; y: number }][] = [];
+  shown.forEach((p, i) => {
+    const t = time(p.date);
+    const before = shown[i - 1];
+    const from = before && time(before.date);
+    if (from && t - from > LONG_WAIT) {
+      points.push({ t: (from + t) / 2, weight: null, mean: null });
+      waits.push([
+        { x: from, y: before.mean },
+        { x: t, y: p.mean },
+      ]);
+    }
+    points.push({ t, weight: p.weight, mean: p.mean });
+  });
+  return { points, waits };
+}
+
+const signed = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${formatNumber(Math.abs(v), 1)}`;
+
+/** Even steps around zero for the weekly change: 0,1 · 0,25 · 0,5 · 1… never «0,33». */
+function changeTicks(values: number[]) {
+  const reach = Math.max(...values.map(Math.abs), 0.1);
+  const step = [0.1, 0.2, 0.5, 1, 2, 5, 10].find((s) => reach <= s * 3) ?? Math.ceil(reach / 3);
+  const low = Math.floor(Math.min(0, ...values) / step);
+  const high = Math.ceil(Math.max(0, ...values) / step);
+  return Array.from({ length: high - low + 1 }, (_, i) => Math.round((low + i) * step * 10) / 10);
+}
+
 const defaultRange = (data: WeightPoint[]) => {
   const span = data.length > 1 ? (time(data.at(-1)!.date) - time(data[0].date)) / DAY : 0;
   return span > 100 ? '90' : 'all';
@@ -179,7 +213,7 @@ function TrendBody({
 }) {
   const { goalInView, low, high } = trendScale(shown, goalWeight);
   // Each weight on its real day: three weeks without the scale take the room of three weeks.
-  const points = shown.map((p) => ({ ...p, t: time(p.date) }));
+  const { points, waits } = withBreaks(shown);
   const ticks = spread(points[0]?.t ?? 0, points.at(-1)?.t ?? 0);
   return (
     <div style={{ height }}>
@@ -232,6 +266,16 @@ function TrendBody({
                 strokeOpacity={0.7}
               />
             )}
+            {waits.map((segment) => (
+              <ReferenceLine
+                key={segment[0].x}
+                segment={segment}
+                stroke="var(--accent-primary)"
+                strokeWidth={1.5}
+                strokeDasharray="3 5"
+                strokeOpacity={0.5}
+              />
+            ))}
             <Area
               type="monotone"
               dataKey="weight"
@@ -266,10 +310,7 @@ function ChangeBody({
   gaining: boolean;
   height: number;
 }) {
-  const values = shown.map((d) => d.delta);
-  const top = Math.max(0, ...values);
-  const bottom = Math.min(0, ...values);
-  const pad = Math.max(0.1, (top - bottom) * 0.15);
+  const ticks = changeTicks(shown.map((d) => d.delta));
   const toward = (delta: number) => (gaining ? delta >= 0 : delta <= 0);
   return (
     <div style={{ height }}>
@@ -292,19 +333,14 @@ function ChangeBody({
               tick={tick}
               tickLine={false}
               axisLine={false}
-              domain={[
-                Math.floor((bottom - (bottom < 0 ? pad : 0)) * 10) / 10,
-                Math.ceil((top + (top > 0 ? pad : 0)) * 10) / 10,
-              ]}
-              tickFormatter={(v: number) => `${v > 0 ? '+' : ''}${formatNumber(v, 1)}`}
+              domain={[ticks[0], ticks.at(-1)!]}
+              ticks={ticks}
+              tickFormatter={signed}
             />
             <Tooltip
               {...tooltipStyle}
               cursor={{ fill: 'var(--bg-glass)' }}
-              formatter={(v) => [
-                `${Number(v) > 0 ? '+' : ''}${formatNumber(Number(v), 2)} kg`,
-                'Cambio',
-              ]}
+              formatter={(v) => [`${signed(Number(v))} kg`, 'Cambio']}
             />
             <ReferenceLine y={0} stroke="var(--border-medium)" />
             <Bar dataKey="delta" radius={[3, 3, 3, 3]} maxBarSize={28}>

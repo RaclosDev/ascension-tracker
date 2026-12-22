@@ -26,7 +26,7 @@ export function groupMealLogs(meals: Meal[], logs: FoodLog[]) {
     if (!group) {
       group = {
         key,
-        meal: { name: log.mealName || 'Sin comida', icon: log.mealIcon || undefined },
+        meal: { name: log.mealName || 'Sin asignar', icon: log.mealIcon || undefined },
         logs: [],
       };
       historical.set(key, group);

@@ -173,6 +173,9 @@
   font-weight: 400;
   color: var(--text-muted);
 }
+.day-macro[data-over] dd {
+  color: var(--color-danger);
+}
 .day-macro .macro-bar {
   grid-column: 1 / -1;
 }

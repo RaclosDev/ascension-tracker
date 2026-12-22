@@ -2715,7 +2715,7 @@
 }
 @media (min-width: 1100px) {
   .week-editor .cal-body[data-panel='wide'] .lib-insert-body {
-    grid-template-columns: 280px minmax(0, 1fr);
+    grid-template-columns: minmax(280px, 400px) minmax(0, 1fr);
     gap: 24px;
   }
   .week-editor .cal-body[data-panel='wide'] .lib-insert-detail {

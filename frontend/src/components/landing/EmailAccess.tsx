@@ -54,6 +54,8 @@ export default function EmailAccess({
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
+  /** The server did not take that password: only then a sign-up may be a forgotten one. */
+  const [refused, setRefused] = useState(false);
   const [busy, setBusy] = useState(false);
   const [withPasskeys] = useState(passkeysSupported);
   const [passkeyFirst] = useState(deviceHasPasskey);
@@ -91,6 +93,7 @@ export default function EmailAccess({
       return;
     } catch (cause) {
       if (statusOf(cause) !== 401) throw cause;
+      setRefused(true);
       const wrong = apiErrorMessage(cause, 'Email o contraseña incorrectos.');
       if (password.length < MIN_PASSWORD_LENGTH) {
         throw new AccessError(
@@ -130,6 +133,10 @@ export default function EmailAccess({
     }
     if (!EMAIL_SHAPE.test(address)) {
       setError('Escribe un email válido, como nombre@ejemplo.com.');
+      return;
+    }
+    if (signUp && password.length < MIN_PASSWORD_LENGTH) {
+      setError(`La contraseña necesita al menos ${MIN_PASSWORD_LENGTH} caracteres.`);
       return;
     }
     stopPasskeyAutofill();
@@ -294,7 +301,7 @@ export default function EmailAccess({
             </button>
           </span>
         </label>
-        {(!signUp || error) && (
+        {(!signUp || refused) && (
           <button type="button" className={textButton} onClick={() => goTo('forgot')}>
             ¿Has olvidado tu contraseña?
           </button>

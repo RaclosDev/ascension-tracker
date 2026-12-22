@@ -109,7 +109,7 @@ html[data-mode='dark'] .portada {
   font-weight: 400;
   text-transform: uppercase;
   letter-spacing: 0.005em;
-  line-height: 0.98;
+  line-height: 1.04;
 }
 .p-wrap {
   width: min(1120px, 100% - 64px);
@@ -1992,7 +1992,7 @@ html[data-mode='dark'] .portada {
 
 /* En el móvil la flecha solo vive en la portada: luego taparía lo que se lee. */
 @media (max-width: 760px) {
-  .p-down.is-raised {
+  .p-down.is-moved {
     display: none;
   }
 }

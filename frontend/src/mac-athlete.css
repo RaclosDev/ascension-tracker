@@ -364,7 +364,7 @@ html[data-skin='mac'] .hv-tiles > div {
   padding: 12px 14px;
   border-radius: 16px;
   background: var(--mac-card);
-  box-shadow: 0 0 0 1px var(--mac-ring);
+  box-shadow: inset 0 0 0 1px var(--mac-ring);
 }
 html[data-skin='mac'] .hv-tiles dt {
   color: var(--text-muted);
@@ -1118,9 +1118,6 @@ html[data-skin='mac'] .tv-focus .tv-trend [data-lead] .tv-trend-line {
 html[data-skin='mac'] .tv-focus .tv-trend [data-metric] :is(.tv-trend-dot, .tv-trend-now) {
   fill: var(--tv-c);
 }
-html[data-skin='mac'] .tv-focus .tv-trend [data-lead] .tv-trend-now {
-  fill: var(--text-primary);
-}
 
 /* El chip de hoy es también la acción: registrar, y marcado cuando ya está. */
 html[data-skin='mac'] body:not([data-workspace='coach']) .hv-chip-action {
@@ -1186,7 +1183,7 @@ html[data-skin='mac'] body:not([data-workspace='coach']) .hv-chip[data-tone='acc
     border: 0;
     border-radius: 20px;
     background: var(--bg-card);
-    box-shadow: 0 0 0 1px var(--mac-ring);
+    box-shadow: inset 0 0 0 1px var(--mac-ring);
   }
   html[data-skin='mac'] body:not([data-workspace='coach']) .settings-nav-item {
     min-height: 64px;
@@ -1208,7 +1205,7 @@ html[data-skin='mac'] body:not([data-workspace='coach']) .hv-chip[data-tone='acc
     border: 0;
     border-radius: 20px;
     background: var(--bg-card);
-    box-shadow: 0 0 0 1px var(--mac-ring);
+    box-shadow: inset 0 0 0 1px var(--mac-ring);
   }
 
   /* Buscar alimento: herramientas y resultados con las mismas esquinas, sin tinte. */
@@ -2758,6 +2755,13 @@ html[data-skin='mac'] .legal p.card {
   margin-bottom: 24px;
   padding: 14px 16px;
 }
+/* «Récord» lleva el acento: es la única marca que celebra una serie. */
+.set-pr {
+  color: var(--accent-primary);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.1;
+}
 .set-prev {
   overflow: hidden;
   max-width: 54px;
@@ -2864,4 +2868,12 @@ html[data-skin='mac'] body .food-portion-picks .mf-chip[aria-pressed='true'] {
 html[data-skin='mac'] body :is(input, textarea)[aria-invalid='true']:not(.food-sheet-name):focus {
   border-color: var(--color-danger);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-danger) 25%, transparent);
+}
+
+/* Una hoja que ocupa la pantalla del móvil entera no enseña esquinas ni borde. */
+@media (max-width: 639px) {
+  html[data-skin='mac'] body [role='dialog'].fixed.inset-0 {
+    border: 0;
+    border-radius: 0;
+  }
 }

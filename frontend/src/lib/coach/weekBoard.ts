@@ -13,7 +13,29 @@ import {
 } from './coachPrograms';
 import { protocolText, rowsOf } from './prescription';
 import { restLabel } from './today';
+import { competitionLiftOf, LIFT_LABELS } from '@/lib/powerlifting';
 import { MUSCLE_LABEL, type MuscleGroup } from '@/lib/workout/types';
+
+/** What a day is called until the coach names it: its first competition lift, or «Día N». */
+const autoName = (day: ProgramDay) => {
+  const lift = day.exercises.map((e) => competitionLiftOf(e.exerciseId)).find(Boolean);
+  return lift ? LIFT_LABELS[lift] : `Día ${day.dayIndex}`;
+};
+
+/** Days whose exercises changed take their new automatic name; one the coach wrote stays. */
+export function renameDays(before: Program, next: Program): Program {
+  const list = (day?: ProgramDay) => day?.exercises.map((e) => e.exerciseId).join() ?? '';
+  return {
+    ...next,
+    days: next.days.map((day) => {
+      const was = findDay(before, day.week, day.dayIndex);
+      const automatic =
+        day.name === `Día ${day.dayIndex}` ||
+        (!!was && was.name === day.name && day.name === autoName(was));
+      return automatic && list(was) !== list(day) ? { ...day, name: autoName(day) } : day;
+    }),
+  };
+}
 
 const byDay = (days: ProgramDay[]) => [...days].sort((a, b) => a.dayIndex - b.dayIndex);
 
@@ -106,6 +128,8 @@ export function sendExercise(
 type Group = MuscleGroup | 'other';
 interface Load {
   sets: number;
+  /** Sets whose kilos are known: without them the tonnage says nothing. */
+  weighed: number;
   tonnage: number;
 }
 
@@ -127,6 +151,7 @@ function setKilos(load: SetTarget['load'], maxOf?: MaxOf): number | null {
 /** Work sets (warm-ups excluded) and estimated tonnage of one exercise. */
 function exerciseLoad(exercise: ProgramExercise, maxOf?: MaxOf): Load {
   let sets = 0;
+  let weighed = 0;
   let tonnage = 0;
   const rows = rowsOf(exercise);
   // A back-off taken from the top set weighs that share of the top set's kilos.
@@ -142,10 +167,12 @@ function exerciseLoad(exercise: ProgramExercise, maxOf?: MaxOf): Load {
         : Math.round((topKg * share.amount) / 100 / (share.increment ?? 2.5)) *
           (share.increment ?? 2.5)
       : setKilos(row.load, maxOf);
-    if (kg != null && row.reps != null)
+    if (kg != null && row.reps != null) {
+      weighed += 1;
       tonnage += kg * row.reps * (row.load?.unit === 'EACH' ? 2 : 1);
+    }
   }
-  return { sets, tonnage };
+  return { sets, weighed, tonnage };
 }
 
 function loadByGroup(
@@ -157,8 +184,12 @@ function loadByGroup(
   for (const exercise of program.days.flatMap((day) => day.exercises)) {
     const group = muscleOf(exercise.exerciseId) ?? 'other';
     const load = exerciseLoad(exercise, maxOf);
-    const total = groups.get(group) ?? { sets: 0, tonnage: 0 };
-    groups.set(group, { sets: total.sets + load.sets, tonnage: total.tonnage + load.tonnage });
+    const total = groups.get(group) ?? { sets: 0, weighed: 0, tonnage: 0 };
+    groups.set(group, {
+      sets: total.sets + load.sets,
+      weighed: total.weighed + load.weighed,
+      tonnage: total.tonnage + load.tonnage,
+    });
   }
   return groups;
 }
@@ -184,6 +215,8 @@ export function weekVolume(
   const before = last ? loadByGroup(last, muscleOf, maxOf) : null;
   const sum = (groups: Map<Group, Load>, key: keyof Load) =>
     [...groups.values()].reduce((total, load) => total + load[key], 0);
+  const comparable = (groups: Map<Group, Load>) =>
+    sum(groups, 'weighed') >= sum(groups, 'sets') * 0.8;
   return {
     groups: [...now.entries()]
       .filter(([, load]) => load.sets > 0)
@@ -200,7 +233,9 @@ export function weekVolume(
       .sort((a, b) => b.sets - a.sets || a.label.localeCompare(b.label, 'es')),
     sets: sum(now, 'sets'),
     tonnage: Math.round(sum(now, 'tonnage')),
-    tonnageBefore: before ? Math.round(sum(before, 'tonnage')) : null,
+    // Weeks with sets still without kilos are not compared: «+7260 %» is a gap, not a jump.
+    tonnageBefore:
+      before && comparable(now) && comparable(before) ? Math.round(sum(before, 'tonnage')) : null,
   };
 }
 

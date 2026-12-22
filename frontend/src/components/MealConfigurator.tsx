@@ -11,7 +11,7 @@ import toast from 'react-hot-toast';
 import api from '../api/client';
 import { Meal } from '../types/api';
 
-import { Trash2 } from 'lucide-react';
+import { GripVertical, Trash2 } from 'lucide-react';
 
 /** Same limit as NutritionService.MAX_MEALS in the server. */
 const MAX_MEALS = 20;
@@ -29,6 +29,8 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
     onSaved?.();
   };
   const [meals, setMeals] = useState<DraftMeal[]>([]);
+  /** What the server has: without changes there is nothing to save. */
+  const [stored, setStored] = useState('[]');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   // `saving` llega con el siguiente pintado: dos toques seguidos se colaban.
@@ -63,6 +65,7 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
       const res = await api.get('/nutrition/meals');
       const sorted = res.data.sort((a: Meal, b: Meal) => (a.sortOrder || 0) - (b.sortOrder || 0));
       setMeals(sorted);
+      setStored(JSON.stringify(sorted));
     } catch {
       setLoadError(true);
     } finally {
@@ -115,6 +118,8 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
         // Las ya creadas se quedan con su id aunque falle lo demás: al reintentar no se repiten.
         if (added) setMeals(saved);
       }
+      setStored(JSON.stringify(saved));
+      setMeals(saved);
       toast.success('Comidas y macros actualizados');
       notifySaved();
     }, 'No se han podido guardar las comidas');
@@ -128,7 +133,11 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
   };
 
   const handleDeleteMeal = async (meal: DraftMeal) => {
-    const remove = () => setMeals((list) => list.filter((x) => mealId(x) !== mealId(meal)));
+    const without = (list: DraftMeal[]) => list.filter((x) => mealId(x) !== mealId(meal));
+    const remove = () => {
+      setMeals(without);
+      setStored((list) => JSON.stringify(without(JSON.parse(list) as DraftMeal[])));
+    };
     if (!meal.id) {
       remove();
       return;
@@ -196,23 +205,7 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
                             touchAction: 'none',
                           }}
                         >
-                          <svg
-                            width="24"
-                            height="24"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          >
-                            <line x1="8" y1="6" x2="21" y2="6"></line>
-                            <line x1="8" y1="12" x2="21" y2="12"></line>
-                            <line x1="8" y1="18" x2="21" y2="18"></line>
-                            <line x1="3" y1="6" x2="3.01" y2="6"></line>
-                            <line x1="3" y1="12" x2="3.01" y2="12"></line>
-                            <line x1="3" y1="18" x2="3.01" y2="18"></line>
-                          </svg>
+                          <GripVertical size={20} aria-hidden="true" />
                         </div>
 
                         <input
@@ -354,9 +347,9 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
       <button
         className="btn btn-primary min-h-11"
         onClick={handleSaveAll}
-        disabled={saving || loading || meals.length === 0}
+        disabled={saving || meals.length === 0 || JSON.stringify(meals) === stored}
       >
-        {saving ? 'Guardando…' : 'Guardar comidas y macros'}
+        {saving ? 'Guardando…' : 'Guardar'}
       </button>
     </div>
   );

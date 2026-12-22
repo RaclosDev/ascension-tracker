@@ -4,7 +4,7 @@ import {
   type Program,
   type ProgramExercise,
 } from '@/lib/coach/coachPrograms';
-import { sendDay, sendExercise, weekText, weekVolume } from '@/lib/coach/weekBoard';
+import { renameDays, sendDay, sendExercise, weekText, weekVolume } from '@/lib/coach/weekBoard';
 
 const exercise = (exerciseId: string, sets = 3): ProgramExercise => ({
   exerciseId,
@@ -43,6 +43,23 @@ describe('weekBoard', () => {
     [1, 'Torso', [exercise('press'), exercise('remo')]],
     [3, 'Pierna', [exercise('sentadilla')]],
   );
+
+  it('names a day after its first competition lift and drops the name with the lift', () => {
+    const bench = exercise('base-pecho-press-de-pecho-plano-barra');
+    const empty = week([1, 'Día 1', []]);
+    const added = renameDays(empty, week([1, 'Día 1', [bench]]));
+    expect(added.days[0].name).toBe('Press de banca');
+    const swapped = renameDays(added, week([1, added.days[0].name, [exercise('curl')]]));
+    expect(swapped.days[0].name).toBe('Día 1');
+    const own = renameDays(week([1, 'Pesado', [bench]]), week([1, 'Pesado', []]));
+    expect(own.days[0].name).toBe('Pesado');
+  });
+
+  it('does not compare the kilos of weeks that are still without them', () => {
+    const bare = { ...exercise('press'), prescription: null as never };
+    const last = week([1, 'Torso', [bare, exercise('remo', 1)]]);
+    expect(weekVolume(base, last, () => undefined).tonnageBefore).toBeNull();
+  });
 
   it('copies a day onto a rest day and keeps the original', () => {
     const next = sendDay(base, 1, 5, false, 'replace')!;

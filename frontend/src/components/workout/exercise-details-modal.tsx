@@ -229,20 +229,22 @@ export function ExerciseDetailsModal({ exercise, onClose }: Props) {
             <section className="card ex-best">
               <h3 className="sr-only">Récords</h3>
               <p className="ex-best-max">
-                {stats?.maxWeight ? formatNumber(stats.maxWeight, 2) : '—'}
-                <span>kg máximo</span>
+                {stats?.maxWeight ? formatNumber(stats.maxWeight, 2) : stats?.maxReps || '—'}
+                <span>{stats?.maxWeight ? 'kg máximo' : 'repeticiones máximo'}</span>
               </p>
-              <dl>
-                {Object.entries(stats?.maxWeightPerRange || {}).map(([range, weight]) => (
-                  <div key={range}>
-                    <dt>
-                      ×{range.replace('-', '–')}
-                      <span className="sr-only"> repeticiones</span>
-                    </dt>
-                    <dd>{weight > 0 ? formatNumber(weight, 2) : '—'}</dd>
-                  </div>
-                ))}
-              </dl>
+              {!!stats?.maxWeight && (
+                <dl>
+                  {Object.entries(stats?.maxWeightPerRange || {}).map(([range, weight]) => (
+                    <div key={range}>
+                      <dt>
+                        ×{range.replace('-', '–')}
+                        <span className="sr-only"> repeticiones</span>
+                      </dt>
+                      <dd>{weight > 0 ? formatNumber(weight, 2) : '—'}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
             </section>
           )}
 
@@ -355,9 +357,10 @@ export function ExerciseDetailsModal({ exercise, onClose }: Props) {
                       </p>
                       <p>
                         {session.sets
-                          .map(
-                            (set) =>
-                              `${set.weight ? `${formatAmount(set.weight)}\u00a0×\u00a0` : ''}${set.reps || '—'}`,
+                          .map((set) =>
+                            set.weight
+                              ? `${formatAmount(set.weight)}\u00a0×\u00a0${set.reps || '—'}`
+                              : `${set.reps || '—'}\u00a0reps`,
                           )
                           .join('   ')}
                       </p>

@@ -2176,22 +2176,12 @@
 .week-volume .week-volume-jump {
   color: var(--text-primary);
 }
-.week-bar-retry,
-.week-undo button {
+.week-bar-retry {
   font: inherit;
   font-weight: 600;
   color: var(--accent-primary);
   text-decoration: underline;
   cursor: pointer;
-}
-.week-undo {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
-}
-.week-undo button {
-  min-height: 32px;
 }
 .set-send .btn {
   flex: 1 1 auto;
@@ -2199,8 +2189,7 @@
   padding-inline: 10px;
   font-size: var(--fs-meta);
 }
-.week-bar-retry:focus-visible,
-.week-undo button:focus-visible {
+.week-bar-retry:focus-visible {
   outline: 2px solid var(--accent-primary);
   outline-offset: 2px;
 }

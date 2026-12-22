@@ -1,3 +1,4 @@
+import { SettingsSectionHeader } from './SettingsSectionHeader';
 import toast from 'react-hot-toast';
 import { ShieldCheck } from 'lucide-react';
 import { useConsents, useSaveConsents, type ConsentKind } from '../../lib/consents';
@@ -23,15 +24,9 @@ export function SettingsConsentCard() {
   const save = useSaveConsents();
 
   return (
-    <div
-      className="card mb-4"
-      style={{ padding: 'var(--space-lg)', border: '1px solid var(--border-subtle)' }}
-    >
-      <div className="flex items-center gap-2 mb-3">
-        <ShieldCheck size={20} style={{ color: 'var(--color-primary)' }} aria-hidden="true" />
-        <h2 className="card-title" style={{ margin: 0, fontSize: '1rem', fontWeight: 600 }}>
-          Permisos de privacidad
-        </h2>
+    <div className="card mb-4">
+      <div className="mb-3">
+        <SettingsSectionHeader title="Permisos de privacidad" icon={ShieldCheck} />
       </div>
       {consents.isError && (
         <QueryErrorNotice retry={consents.refetch} pending={consents.isFetching} />

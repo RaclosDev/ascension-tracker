@@ -349,7 +349,7 @@ export const ExerciseCard = React.memo(function ExerciseCard({
               size={18}
               style={{
                 color: 'var(--text-muted)',
-                transform: collapsed ? 'rotate(-90deg)' : 'none',
+                transform: collapsed ? 'none' : 'rotate(180deg)',
                 transition: 'transform 0.2s ease',
               }}
             />

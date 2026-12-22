@@ -10,6 +10,7 @@ export function exerciseHistoryStats(
   if (!exercise) return null;
 
   let maxWeight = 0;
+  let maxReps = 0;
   const maxWeightPerRange = {
     '1-5': 0,
     '6-10': 0,
@@ -45,6 +46,7 @@ export function exerciseHistoryStats(
 
         sessionSets.push({ weight: set.weight, reps: set.reps });
 
+        if (Number.isFinite(r) && r > maxReps) maxReps = r;
         if (Number.isFinite(w) && w > maxWeight) {
           maxWeight = w;
         }
@@ -70,6 +72,7 @@ export function exerciseHistoryStats(
 
   return {
     maxWeight,
+    maxReps,
     maxWeightPerRange,
     sessions: sessions.sort((a, b) => b.date - a.date),
   };

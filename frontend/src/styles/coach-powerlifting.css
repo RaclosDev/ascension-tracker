@@ -768,7 +768,7 @@
 /* Guardar siempre a mano, al pie de la pantalla. */
 .pw-save {
   position: sticky;
-  bottom: 12px;
+  bottom: 0;
   z-index: 2;
   display: grid;
   gap: 8px;
@@ -779,7 +779,7 @@
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
 }
 /* Nothing to save: no bar over the page. */
-.pw-save:not(:has(.btn-secondary, [role='alert'], [role='status'])) {
+.pw-save:not(.pw-save-actions, :has(.btn-secondary, [role='alert'], [role='status'])) {
   display: none;
 }
 /* The save bar floats over the bottom of the form: a field reached with Tab or a click stops above
@@ -887,11 +887,6 @@
 }
 .pw-meet-title {
   font-size: var(--fs-display);
-}
-.pw-meet-views {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
 }
 .pw-meet-body {
   display: grid;
@@ -1082,8 +1077,9 @@
 }
 .pw-chart > li {
   display: grid;
-  grid-template-rows: 1rem minmax(0, 1fr) 1rem;
+  grid-template-rows: minmax(0, 1fr) 1rem;
   flex: 1 1 0;
+  padding-top: 1.25rem;
   gap: 4px;
   min-width: 0;
 }
@@ -1102,7 +1098,13 @@
   align-items: flex-end;
   border-bottom: 1px solid var(--border-subtle);
 }
+/* Each figure rides on its own bar. */
+.pw-chart-bar .pw-chart-value {
+  position: absolute;
+  inset: auto -20px calc(100% + 4px);
+}
 .pw-chart-bar > span {
+  position: relative;
   display: block;
   width: 100%;
   max-width: 48px;

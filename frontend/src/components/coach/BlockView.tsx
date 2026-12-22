@@ -484,7 +484,9 @@ export function BlockView({ link, lead, onOpenWeek, maxes = NO_MAXES }: Props) {
       <ol className="block-weeks" hidden={mode === 'load' && load.groups.length > 0}>
         {weeks.map((week, index) => {
           const fromTemplate = assigned.has(week.weekStart);
-          const state = fromTemplate ? 'published' : weekState(week, today);
+          const state = fromTemplate
+            ? 'published'
+            : weekState(week, today, !!programWeek(week.weekStart)?.program.days.length);
           const editable = canEdit && week.weekStart >= today;
           const followers = weeks.filter((other) => other.linkedFrom === week.weekStart).length;
           const sessions = week.content.program.days;

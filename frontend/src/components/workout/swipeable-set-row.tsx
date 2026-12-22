@@ -276,17 +276,7 @@ export const SwipeableSetRow = React.memo(
                   {prev.replace(/(\d)\.(\d)/g, '$1,$2').replace(/\s*×\s*/, '×')}
                 </span>
               )}
-              {pr && (
-                <span
-                  style={{
-                    fontSize: '0.5rem',
-                    fontWeight: 700,
-                    color: 'var(--accent-primary-light)',
-                  }}
-                >
-                  PR
-                </span>
-              )}
+              {pr && <span className="set-pr">Récord</span>}
             </div>
 
             <input
@@ -297,10 +287,10 @@ export const SwipeableSetRow = React.memo(
               // A set already done shows what was saved, never a suggestion that was not.
               placeholder={
                 s.completed
-                  ? ''
+                  ? '–'
                   : coachTarget
                     ? coachPlan && !coachPlan.weight
-                      ? showDecimal(lastWeight) || 'kg'
+                      ? showDecimal(lastWeight) || '–'
                       : undefined
                     : showDecimal(hintWeight) || '–'
               }

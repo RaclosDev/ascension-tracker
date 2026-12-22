@@ -163,7 +163,12 @@ export default function MacroSummaryHeader({
           const done = num(consumed?.[m.key]);
           const target = num(macros?.[m.key]);
           return (
-            <div key={m.key} className="day-macro" data-tone={m.tone}>
+            <div
+              key={m.key}
+              className="day-macro"
+              data-tone={m.tone}
+              data-over={(m.key !== 'protein' && isOverTarget(done, target)) || undefined}
+            >
               <dt>{m.label}</dt>
               <dd className="tabular-nums">
                 {done}

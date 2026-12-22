@@ -39,7 +39,7 @@ it('creates an added meal only on saving, once, and keeps it if the rest fails',
   expect(screen.getByDisplayValue('Nueva comida')).toBeInTheDocument();
   expect(api.post).not.toHaveBeenCalled();
 
-  const save = () => screen.getByRole('button', { name: 'Guardar comidas y macros' });
+  const save = () => screen.getByRole('button', { name: 'Guardar' });
   const button = save();
   fireEvent.click(button);
   fireEvent.click(button);

@@ -93,6 +93,7 @@ export function BodyHeatmap({
   const modelProps = {
     data: bodyData,
     highlightedColors: colors,
+    bodyColor: 'color-mix(in srgb, var(--text-muted) 45%, var(--bg-card))',
     style: { width: '100%', height: '100%', display: 'flex', justifyContent: 'center' },
   };
 

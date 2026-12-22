@@ -1,3 +1,4 @@
+import { SettingsSectionHeader } from './SettingsSectionHeader';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
@@ -54,15 +55,9 @@ export function PasskeysCard() {
   });
 
   return (
-    <div
-      className="card mb-4"
-      style={{ padding: 'var(--space-lg)', border: '1px solid var(--border-subtle)' }}
-    >
-      <div className="flex items-center gap-2 mb-2">
-        <Fingerprint size={20} style={{ color: 'var(--color-primary)' }} aria-hidden="true" />
-        <h2 className="card-title" style={{ margin: 0, fontSize: '1rem', fontWeight: 600 }}>
-          Llaves de acceso
-        </h2>
+    <div className="card mb-4">
+      <div className="mb-3">
+        <SettingsSectionHeader title="Llaves de acceso" icon={Fingerprint} />
       </div>
       <p className="text-sm mb-3" style={{ color: 'var(--text-secondary)' }}>
         Entra con la huella o la cara, sin contraseña.

@@ -61,7 +61,7 @@ import {
   type WeekContent,
 } from '@/lib/coach/weeks';
 import { fetchDone, withDone } from '@/lib/coach/doneWeek';
-import { sendDay, sendExercise, weekText } from '@/lib/coach/weekBoard';
+import { renameDays, sendDay, sendExercise, weekText } from '@/lib/coach/weekBoard';
 import { downloadWeekBackup } from '@/lib/coach/weekBackup';
 import { BulkPrescription } from './editor/BulkPrescription';
 import { LastWeek } from './editor/LastWeek';
@@ -76,7 +76,6 @@ import { AthleteHistory } from './editor/prescribing';
 import { ProgramPreview } from './ProgramPreview';
 import { Select } from '@/components/ui/select';
 import { who } from '@/lib/coach/who';
-import { competitionLiftOf, LIFT_LABELS } from '@/lib/powerlifting';
 
 const DRAG_TYPE = 'application/x-ascension-week-item';
 const AUTOSAVE_MS = 1500;
@@ -138,6 +137,7 @@ export function WeekEditor({
   landing = false,
   onLanded,
   programWeek,
+  given = false,
   programGoesOn,
 }: {
   saved: SavedWeek;
@@ -145,6 +145,8 @@ export function WeekEditor({
   sources: ProgramAssignment[];
   /** The program this week already belongs to, when it opens with that program's sessions. */
   programWeek?: { name: string; week: number; weeks: number };
+  /** The assigned program covers this week: the athlete has it even with nothing published by hand. */
+  given?: boolean;
   /** The program that carries on the next Monday once this week is published. */
   programGoesOn?: string;
   canEdit: boolean;
@@ -217,7 +219,8 @@ export function WeekEditor({
     setError(null);
     setFailed(false);
   };
-  const editProgram = (next: Program) => edit({ ...value.content, program: next });
+  const editProgram = (next: Program) =>
+    edit({ ...value.content, program: renameDays(value.content.program, next) });
   /** Saves what is on screen; edits made while the request travels stay as the next draft. */
   const persist = async (): Promise<SavedWeek> => {
     while (inflight.current) await inflight.current.catch(() => undefined);
@@ -404,14 +407,7 @@ export function WeekEditor({
     if (current + exercises.length > MAX_EXERCISES_PER_DAY) return tooMany(dayIndex);
     editProgram(
       updateDay(base, 1, dayIndex, (day) => {
-        // A day still called «Día N» takes the name of its first competition lift: «Sentadilla».
-        const lift =
-          day.exercises.length === 0 && competitionLiftOf(exercises[0]?.exerciseId ?? '');
-        return {
-          ...day,
-          name: lift && day.name === `Día ${dayIndex}` ? LIFT_LABELS[lift] : day.name,
-          exercises: [...day.exercises, ...structuredClone(exercises)],
-        };
+        return { ...day, exercises: [...day.exercises, ...structuredClone(exercises)] };
       }),
     );
     // What was just added is what gets prescribed next.
@@ -431,38 +427,21 @@ export function WeekEditor({
       })),
     );
     const name = removed.exerciseName ?? removed.exerciseId;
-    toast.success(
-      (shown) => (
-        <span className="week-undo">
-          {name}: quitado del {dayName(dayIndex)}
-          <button
-            type="button"
-            onClick={() => {
-              const now = latest.current.value;
-              const base = addDay(now.content.program, 1, dayIndex);
-              draft.setValue({
-                ...now,
-                content: {
-                  ...now.content,
-                  program: updateDay(base, 1, dayIndex, (day) => ({
-                    ...day,
-                    exercises: [
-                      ...day.exercises.slice(0, index),
-                      removed,
-                      ...day.exercises.slice(index),
-                    ].slice(0, MAX_EXERCISES_PER_DAY),
-                  })),
-                },
-              });
-              toast.dismiss(shown.id);
-            }}
-          >
-            Deshacer
-          </button>
-        </span>
-      ),
-      { duration: 6000 },
-    );
+    undoToast(`${name}: quitado del ${dayName(dayIndex)}`, () => {
+      const now = latest.current.value;
+      const base = addDay(now.content.program, 1, dayIndex);
+      const restored = updateDay(base, 1, dayIndex, (day) => ({
+        ...day,
+        exercises: [...day.exercises.slice(0, index), removed, ...day.exercises.slice(index)].slice(
+          0,
+          MAX_EXERCISES_PER_DAY,
+        ),
+      }));
+      draft.setValue({
+        ...now,
+        content: { ...now.content, program: renameDays(now.content.program, restored) },
+      });
+    });
   };
   const copyLastDay = (dayIndex: number, to: number) => {
     const day = lastWeek?.days.find((d) => d.dayIndex === dayIndex);
@@ -521,24 +500,10 @@ export function WeekEditor({
     )
       return;
     if (!apply(sendDay(program, origin, to, move, clash), to)) return;
-    toast.success(
-      (shown) => (
-        <span className="week-undo">
-          {sent?.name || 'Sesión'}: {move ? 'movida' : 'copiada'} al {dayName(to)}
-          <button
-            type="button"
-            onClick={() => {
-              const now = latest.current.value;
-              draft.setValue({ ...now, content: { ...now.content, program: before } });
-              toast.dismiss(shown.id);
-            }}
-          >
-            Deshacer
-          </button>
-        </span>
-      ),
-      { duration: 6000 },
-    );
+    undoToast(`${sent?.name || 'Sesión'}: ${move ? 'movida' : 'copiada'} al ${dayName(to)}`, () => {
+      const now = latest.current.value;
+      draft.setValue({ ...now, content: { ...now.content, program: before } });
+    });
   }
   const calendar = useAthleteCalendar(link, from, 4, { weekStart: saved.weekStart, program });
   const session = day ? findDay(program, 1, day) : undefined;
@@ -593,7 +558,7 @@ export function WeekEditor({
           ? 'Cambios sin guardar'
           : published
             ? 'Publicada'
-            : saved.publishedVersion != null
+            : saved.version > 0 && (given || saved.publishedVersion != null)
               ? 'Cambios sin publicar'
               : saved.version > 0
                 ? 'Borrador'
@@ -609,7 +574,9 @@ export function WeekEditor({
         : published
           ? `Semana publicada: el ${who.one} la ve tal como está`
           : saved.version > 0 && !draft.dirty && !saving
-            ? `Guardada como borrador: el ${who.one} no la ve hasta que la publiques`
+            ? given || saved.publishedVersion != null
+              ? `El ${who.one} sigue viendo la versión anterior hasta que publiques los cambios`
+              : `Guardada como borrador: el ${who.one} no la ve hasta que la publiques`
             : status;
   // Nothing new for the athlete: the button steps back so "publish" is only loud when it does something.
   const upToDate = published && !draft.dirty && !saving;
@@ -768,7 +735,7 @@ export function WeekEditor({
                   program.days.length &&
                   !(await confirmAction({
                     title: 'Copiar semana anterior',
-                    description: `Se sustituirán los días y notas públicas del borrador por la semana del ${priorLabel}${priorIsDraft ? ', que aún es un borrador sin publicar' : ''}. Las notas privadas y la decisión se conservan.`,
+                    description: `Se sustituirán los días y notas públicas del borrador por la semana del ${priorLabel}${priorIsDraft ? ', que aún es un borrador sin publicar' : ''}. Tus notas y «Qué cambias y por qué» se conservan.`,
                     confirmLabel: 'Copiar semana',
                     destructive: true,
                   }))
@@ -796,7 +763,7 @@ export function WeekEditor({
                   program.days.length &&
                   !(await confirmAction({
                     title: 'Copiar lo registrado',
-                    description: `Se sustituirán los días del borrador por la semana anterior, con las cargas y repeticiones que el ${who.one} registró. Las notas privadas y la decisión se conservan.`,
+                    description: `Se sustituirán los días del borrador por la semana anterior, con las cargas y repeticiones que el ${who.one} registró. Tus notas y «Qué cambias y por qué» se conservan.`,
                     confirmLabel: 'Copiar lo registrado',
                     destructive: true,
                   }))
@@ -960,7 +927,7 @@ export function WeekEditor({
                 program.days.length &&
                 !(await confirmAction({
                   title: 'Descarga desde la semana anterior',
-                  description: `Los días de esta semana se sustituyen por los de la semana del ${priorLabel}${priorIsDraft ? ' (borrador sin publicar)' : ''} con ${DELOAD_RULE}. Las notas privadas y la decisión se conservan.`,
+                  description: `Los días de esta semana se sustituyen por los de la semana del ${priorLabel}${priorIsDraft ? ' (borrador sin publicar)' : ''} con ${DELOAD_RULE}. Tus notas y «Qué cambias y por qué» se conservan.`,
                   confirmLabel: 'Aplicar descarga',
                 }))
               )
@@ -1073,7 +1040,7 @@ export function WeekEditor({
                 <>
                   <Check size={16} aria-hidden /> Publicada
                 </>
-              ) : saved.publishedVersion != null ? (
+              ) : given || saved.publishedVersion != null ? (
                 'Publicar cambios'
               ) : (
                 'Publicar semana'

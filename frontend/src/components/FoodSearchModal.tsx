@@ -353,14 +353,6 @@ export default function FoodSearchModal({
         aria-label="Comida del registro"
         value={displayedMealIndex}
         onChange={(e) => selectMeal(Number(e.target.value))}
-        style={{
-          padding: '0.5rem',
-          fontSize: '1rem',
-          background: 'var(--bg-secondary)',
-          border: 'none',
-          borderRadius: '8px',
-          color: 'var(--text-primary)',
-        }}
       >
         {withAuto && <option value={-1}>Detectar automáticamente (IA)</option>}
         {meals.length > 0 ? (

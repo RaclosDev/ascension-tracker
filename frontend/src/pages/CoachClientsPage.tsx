@@ -23,6 +23,7 @@ import {
   clientHref,
   searchName,
   useCoachRoster,
+  weekPending,
   type CoachRow,
 } from '../lib/coach/workspace';
 import {
@@ -51,10 +52,6 @@ interface Filter {
 }
 const trains = ({ link }: CoachRow) =>
   link.permissions.training && link.setup?.services.training !== false;
-const weekPending = ({ link, status }: CoachRow) =>
-  link.setup?.services.training === true &&
-  link.permissions.training &&
-  (status?.nextWeekStatus === 'MISSING' || status?.nextWeekStatus === 'DRAFT');
 const ALL: Filter = {
   value: '',
   get label() {
