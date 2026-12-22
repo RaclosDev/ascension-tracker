@@ -11,7 +11,7 @@ export function WeekBar({
   weeks: number;
   current: number;
   onSelect: (week: number) => void;
-  onCopy: (to: number) => void;
+  onCopy: (to: number | 'all') => void;
 }) {
   const [target, setTarget] = useState('');
   return (
@@ -40,6 +40,7 @@ export function WeekBar({
             onChange={(e) => setTarget(e.target.value)}
           >
             <option value="">Copiar semana {current} a…</option>
+            {weeks > 2 && <option value="all">Todas las demás</option>}
             {Array.from({ length: weeks }, (_, i) => i + 1)
               .filter((w) => w !== current)
               .map((w) => (
@@ -54,7 +55,7 @@ export function WeekBar({
             aria-label={`Copiar semana ${current}`}
             disabled={!target}
             onClick={() => {
-              onCopy(Number(target));
+              onCopy(target === 'all' ? 'all' : Number(target));
               setTarget('');
             }}
           >

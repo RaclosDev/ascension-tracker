@@ -1,5 +1,9 @@
-/** The coach's menu pages: marked from the start, or the header jumps when their code arrives. */
-const COACH_HOME = /^\/entrenador(\/(atletas|revisiones|planificacion|ajustes))?\/?$/;
+/**
+ * The coach's menu pages, marked from the start or the header jumps when their code arrives, and the
+ * block editor, which is a coach's page without the `.coach-workspace` frame.
+ */
+const COACH_HOME =
+  /^\/entrenador(\/(atletas|revisiones|planificacion|ajustes|programas\/[^/]+|atletas\/[^/]+\/programas\/[^/]+\/adaptar))?\/?$/;
 
 /**
  * Marks <body data-workspace="coach"> while a `.coach-workspace` is on the page, for mac-athlete.css.

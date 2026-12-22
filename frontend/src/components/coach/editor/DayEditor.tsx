@@ -1,3 +1,4 @@
+import { tidySupersets, withSuperset } from '@/lib/coach/superset';
 import { useState } from 'react';
 import { Copy, Plus, Trash2 } from 'lucide-react';
 import { DragDropContext, Draggable, Droppable } from '@hello-pangea/dnd';
@@ -22,6 +23,7 @@ export function DayEditor({
   compact = false,
   flat = false,
   fold = false,
+  single = false,
   day,
   weeks,
   onChange,
@@ -35,6 +37,8 @@ export function DayEditor({
   flat?: boolean;
   /** Each exercise is one line that opens on demand: a whole session fits a screen. */
   fold?: boolean;
+  /** A session on its own, not a day of a week: no weekday, nothing to copy it to. */
+  single?: boolean;
   day: ProgramDay;
   weeks: number;
   onChange: (change: (day: ProgramDay) => ProgramDay) => void;
@@ -58,7 +62,7 @@ export function DayEditor({
       className={`flex flex-col gap-4 ${flat ? '' : 'pt-4'}`}
       aria-label={`${label}: ${day.name}`}
     >
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2" hidden={single}>
         <span className="font-bold text-foreground w-24">{label}</span>
         <input
           aria-label={`Nombre del día (${label})`}
@@ -78,8 +82,8 @@ export function DayEditor({
         </button>
       </div>
       <textarea
-        aria-label={`Notas del día (${label})`}
-        placeholder="Notas del día (calentamiento, indicaciones…)"
+        aria-label={single ? 'Notas de la sesión' : `Notas del día (${label})`}
+        placeholder={`Notas ${single ? 'de la sesión' : 'del día'} (calentamiento, indicaciones…)`}
         className={inputClass}
         style={inputStyle}
         rows={1}
@@ -113,7 +117,13 @@ export function DayEditor({
                         onChange={(next) =>
                           setExercises((list) => list.map((e, j) => (j === i ? next : e)))
                         }
-                        onRemove={() => setExercises((list) => list.filter((_, j) => j !== i))}
+                        day={day.exercises}
+                        onSuperset={(partner) =>
+                          setExercises((list) => withSuperset(list, i, partner))
+                        }
+                        onRemove={() =>
+                          setExercises((list) => tidySupersets(list.filter((_, j) => j !== i)))
+                        }
                       />
                     )}
                   </Draggable>
@@ -142,7 +152,7 @@ export function DayEditor({
         </details>
       )}
 
-      <details>
+      <details hidden={single}>
         <summary className="cursor-pointer text-sm">Guardar esta sesión en la biblioteca</summary>
         <div className="flex flex-wrap gap-2 mt-2">
           <label>
@@ -179,7 +189,7 @@ export function DayEditor({
           </button>
         </div>
       </details>
-      <div className="flex flex-wrap items-center gap-2 text-sm">
+      <div className="flex flex-wrap items-center gap-2 text-sm" hidden={single}>
         <span style={{ color: 'var(--text-secondary)' }}>Copiar este día a</span>
         <Select
           hidden={weeks === 1}

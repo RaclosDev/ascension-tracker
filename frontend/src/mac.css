@@ -4341,14 +4341,14 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
     stroke-width: 1.5;
   }
   html[data-skin='mac'] .has-rail:has(.athlete-frame) .sidebar .nav-item:hover {
-    background: rgb(255 255 255 / 0.06);
+    background: var(--mac-hover);
     color: var(--text-primary);
   }
   html[data-skin='mac']
     .has-rail:has(.athlete-frame)
     .sidebar
     .nav-item:is(.active, [aria-current='page']) {
-    background: rgb(255 255 255 / 0.1);
+    background: var(--mac-selected);
     color: var(--text-primary);
   }
   html[data-skin='mac'] .has-rail:has(.athlete-frame) .sidebar-mono {
@@ -4362,7 +4362,7 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
     width: 28px;
     height: 28px;
     border-radius: 50%;
-    background: rgb(255 255 255 / 0.09);
+    background: var(--mac-control);
     color: var(--text-muted);
     font-size: 12px;
     font-weight: 600;
@@ -4387,14 +4387,14 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
     right: 0;
   }
   html[data-skin='mac'] .athlete-frame > .athlete-file-button.athlete-file-toggle {
-    background: rgb(255 255 255 / 0.09);
+    background: var(--mac-control);
     box-shadow: none;
     font-size: 14px;
   }
   html[data-skin='mac']
     .athlete-frame
     > .athlete-file-button.athlete-file-toggle[aria-expanded='true'] {
-    background: rgb(255 255 255 / 0.16);
+    background: var(--mac-segment);
   }
 
   /* Barra: controles de 32 px y la misma separación entre grupos. */
@@ -4420,7 +4420,7 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
     .athlete-main
     :is(.athlete-bar, .week-bar, .pw-head)
     .segmented-option[aria-pressed='true'] {
-    background: rgb(255 255 255 / 0.16);
+    background: var(--mac-segment);
     box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
   }
   html[data-skin='mac'] .athlete-main .week-bar .week-toolbar {
@@ -4444,20 +4444,19 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
     padding: 0 12px 0 10px;
     border: 0;
     border-radius: 6px;
-    background: rgb(255 255 255 / 0.09);
+    background: var(--mac-control);
     font-size: 14px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
   html[data-skin='mac'] .athlete-main .week-bar .week-toolbar-picker .ui-date:hover {
-    background: rgb(255 255 255 / 0.14);
+    background: var(--mac-control-hover);
   }
   html[data-skin='mac'] .athlete-main .week-bar .week-quick {
     gap: 4px;
     padding-left: 12px;
     border-left: 0;
-    background: linear-gradient(rgb(255 255 255 / 0.08), rgb(255 255 255 / 0.08)) left center / 1px
-      20px no-repeat;
+    background: linear-gradient(var(--mac-ring), var(--mac-ring)) left center / 1px 20px no-repeat;
   }
   html[data-skin='mac'] .athlete-main .week-bar :is(.week-quick, .week-tools-group) {
     gap: 4px;
@@ -4481,7 +4480,7 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
     padding: 0 10px 0 8px;
     color: var(--text-secondary);
     font-size: 13px;
-    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08);
+    box-shadow: 0 0 0 1px var(--mac-ring);
     opacity: 1;
   }
   html[data-skin='mac'] .athlete-main .week-bar .week-published svg {
@@ -4504,7 +4503,7 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
     gap: 12px;
   }
   html[data-skin='mac'] .athlete-main .wg-day:not([data-rest]) {
-    background: rgb(255 255 255 / 0.035);
+    background: var(--mac-card);
   }
   html[data-skin='mac'] .athlete-main .wg-head {
     padding: 10px 12px 8px;
@@ -4544,7 +4543,7 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
     line-height: 16px;
   }
   html[data-skin='mac'] .athlete-main .wg-line[aria-current='true'] {
-    background: rgb(255 255 255 / 0.1);
+    background: var(--mac-selected);
   }
   html[data-skin='mac'] .athlete-main .wg-add {
     min-height: 32px;
@@ -4592,7 +4591,7 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
   }
   html[data-skin='mac'] .athlete-main .wg-foot .week-volume > summary::after {
     padding: 0 8px 0 12px;
-    background-color: rgb(255 255 255 / 0.09);
+    background-color: var(--mac-control);
     font-size: 13px;
   }
   html[data-skin='mac'] .athlete-main .wg-foot :is(.week-intent, .week-decision) {
@@ -4608,7 +4607,7 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
     gap: 12px;
   }
   html[data-skin='mac'] .athlete-main .week-editor .cal-body[data-panel='wide'] .week-panel {
-    background: rgb(255 255 255 / 0.035);
+    background: var(--mac-card);
   }
 }
 @media (min-width: 1024px) {
@@ -4637,7 +4636,7 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
     color: var(--text-secondary) !important;
   }
   html[data-skin='mac'] .athlete-main .week-bar .week-toolbar-picker > .btn:hover {
-    background: rgb(255 255 255 / 0.06) !important;
+    background: var(--mac-hover) !important;
     color: var(--text-primary) !important;
   }
   html[data-skin='mac'] .athlete-main .week-bar .week-published {
@@ -5823,11 +5822,11 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
   html[data-skin='mac']
     .athlete-frame
     > .athlete-file-button.athlete-file-toggle[aria-expanded='true'] {
-    background: rgb(255 255 255 / 0.09);
+    background: var(--mac-control);
   }
   html[data-skin='mac'] .athlete-file-note .athlete-note-edit {
     top: 11px;
-    background: rgb(255 255 255 / 0.09);
+    background: var(--mac-control);
     box-shadow: none;
   }
 }
@@ -5835,7 +5834,7 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
   html[data-skin='mac'] .athlete-main .week-editor .cal-body[data-panel='wide'] .week-panel {
     border: 0 !important;
     outline: 0;
-    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08) !important;
+    box-shadow: 0 0 0 1px var(--mac-ring) !important;
   }
   html[data-skin='mac'] .athlete-main .set-card-index {
     margin: 0 0 0 -2px;
@@ -5870,7 +5869,7 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
     .week-editor
     .cal-body[data-panel='wide']
     :is(.set-cell, .set-exercise-note) {
-    background: rgb(255 255 255 / 0.05);
+    background: var(--mac-field);
   }
   html[data-skin='mac'] .athlete-main .week-editor .set-trend-bar {
     background: color-mix(in srgb, var(--text-primary) 8%, transparent);
@@ -5923,7 +5922,7 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
     .cal-body[data-panel='wide']
     :is(.set-card-variant-add, .day-session-all) {
     color: var(--text-secondary);
-    text-decoration-color: rgb(255 255 255 / 0.28);
+    text-decoration-color: color-mix(in srgb, var(--text-primary) 28%, transparent);
     text-underline-offset: 3px;
   }
 }
@@ -6023,7 +6022,7 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
     height: 28px;
     padding: 0 10px;
     border-radius: 6px;
-    background: rgb(255 255 255 / 0.09);
+    background: var(--mac-control);
     color: var(--text-primary);
     font-size: 13px;
     font-weight: 500;
@@ -6038,7 +6037,7 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
     content: '';
   }
   html[data-skin='mac'] .athlete-main .week-editor .week-support-back:hover {
-    background: rgb(255 255 255 / 0.14);
+    background: var(--mac-control-hover);
   }
   html[data-skin='mac'] .athlete-main .week-editor .week-support-back:active {
     scale: 0.96;
@@ -6085,9 +6084,9 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
     min-height: 32px;
     gap: 8px;
     padding: 0 10px;
-    border: 1px solid rgb(255 255 255 / 0.15);
+    border: 1px solid var(--mac-field-edge);
     border-radius: 6px;
-    background: rgb(255 255 255 / 0.05);
+    background: var(--mac-field);
   }
   html[data-skin='mac'] .athlete-main .week-editor .ex-panel[data-across] .exs-field svg {
     color: var(--text-muted);
@@ -6109,7 +6108,7 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
     padding: 0 10px;
     border: 0;
     border-radius: 6px;
-    background: rgb(255 255 255 / 0.09);
+    background: var(--mac-control);
     color: var(--text-primary);
     font-size: 13px;
     font-weight: 500;
@@ -6122,7 +6121,7 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
     .week-editor
     .ex-panel[data-across]
     :is(.exs-filters .ui-select, .exs-chip):hover {
-    background: rgb(255 255 255 / 0.14);
+    background: var(--mac-control-hover);
   }
   html[data-skin='mac'] .athlete-main .week-editor .ex-panel[data-across] .exs-chip:active {
     scale: 0.96;
@@ -6132,7 +6131,7 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
     .week-editor
     .ex-panel[data-across]
     .exs-chip[aria-pressed='true'] {
-    background: rgb(255 255 255 / 0.18);
+    background: color-mix(in srgb, var(--text-primary) 18%, transparent);
   }
   html[data-skin='mac'] .athlete-main .week-editor .ex-panel[data-across] .exs-hint {
     flex: 0 0 100%;
@@ -6168,7 +6167,7 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
     padding-right: 44px;
   }
   html[data-skin='mac'] .athlete-main .week-editor :is(.exs-pick, .ex-item):hover {
-    background: rgb(255 255 255 / 0.06);
+    background: var(--mac-hover);
   }
   html[data-skin='mac'] .athlete-main .week-editor .exs-thumb {
     flex: 0 0 36px;
@@ -6176,7 +6175,7 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
     height: 36px;
     overflow: hidden;
     border-radius: 8px;
-    outline: 1px solid rgb(255 255 255 / 0.1);
+    outline: 1px solid var(--mac-selected);
     outline-offset: -1px;
   }
   html[data-skin='mac'] .athlete-main .week-editor :is(.exs-name, .ex-item-text strong) {
@@ -6226,7 +6225,7 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
     opacity: 1;
   }
   html[data-skin='mac'] .athlete-main .week-editor .exs-star:hover {
-    background: rgb(255 255 255 / 0.1);
+    background: var(--mac-selected);
     color: var(--text-primary);
   }
   html[data-skin='mac'] .athlete-main .week-editor .exs-star:active {
@@ -6281,9 +6280,9 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
     height: 32px;
     min-height: 32px;
     padding: 0 10px;
-    border: 1px solid rgb(255 255 255 / 0.15);
+    border: 1px solid var(--mac-field-edge);
     border-radius: 6px;
-    background: rgb(255 255 255 / 0.05);
+    background: var(--mac-field);
     color: var(--text-primary);
     font-size: 13px;
     font-variant-numeric: tabular-nums;
@@ -6320,7 +6319,7 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
     padding: 0 8px 0 10px;
     border: 0;
     border-radius: 6px;
-    background: rgb(255 255 255 / 0.09);
+    background: var(--mac-control);
     color: var(--text-primary);
     font-size: 13px;
     font-weight: 500;
@@ -6335,7 +6334,7 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
     .week-editor
     .cal-body[data-panel='wide']
     .variant-chip-trigger:hover {
-    background: rgb(255 255 255 / 0.14);
+    background: var(--mac-control-hover);
   }
   html[data-skin='mac']
     .athlete-main
@@ -7167,4 +7166,240 @@ html[data-skin='mac'][data-mode='light']
     display: block;
     white-space: normal;
   }
+}
+@media (min-width: 1024px) {
+  /* Con pocas sesiones, el hueco se reparte: los días libres se leen y se pulsan sin apuntar. */
+  html[data-skin='mac'] .athlete-main .wg-days:has(.wg-day:not([data-rest])) .wg-day {
+    flex: 1000 1 0;
+    max-width: 300px;
+  }
+  html[data-skin='mac'] .athlete-main .wg-days:has(.wg-day:not([data-rest])) .wg-day[data-rest] {
+    flex: 1 0 44px;
+    max-width: none;
+    container-type: inline-size;
+  }
+  @container (min-width: 84px) {
+    html[data-skin='mac'] .athlete-main .wg-days:has(.wg-day:not([data-rest])) .wg-rest .wg-title {
+      margin-top: 6px;
+      writing-mode: horizontal-tb;
+      rotate: none;
+    }
+  }
+  /* Más opciones de un ejercicio: campos con su caja y aire alrededor. */
+  html[data-skin='mac'] .athlete-main .week-editor .cal-body[data-panel='wide'] .set-options {
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    padding: 14px;
+    border-radius: 8px;
+    background: var(--mac-alt);
+  }
+  html[data-skin='mac'] .athlete-main .week-editor .cal-body[data-panel='wide'] .set-send {
+    grid-template-columns: minmax(0, 190px) auto auto;
+    justify-content: start;
+  }
+  html[data-skin='mac'] .athlete-main .week-editor .cal-body[data-panel='wide'] .set-send .btn {
+    flex: none;
+  }
+  html[data-skin='mac'] .athlete-main .week-editor .cal-body[data-panel='wide'] .day-add {
+    justify-self: start;
+    align-self: flex-start;
+    margin: 0 0 16px !important;
+    padding-inline: 14px;
+    border: 0;
+    background: var(--mac-control);
+    color: var(--text-primary);
+    font-weight: 500;
+  }
+  html[data-skin='mac'] .athlete-main .week-editor .cal-body[data-panel='wide'] .day-add:hover {
+    background: var(--mac-control-hover);
+  }
+}
+@media (min-width: 1100px) {
+  html[data-skin='mac'][data-mode='light'] .athlete-main .wg-foot .week-volume > summary::after {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235b5b63' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+}
+html[data-skin='mac'] .athlete-main .wg-foot .week-volume-jump {
+  margin-left: 12px;
+}
+@media (min-width: 1024px) {
+  /* Ejercicio plegado: una línea, con las cifras en las mismas columnas en toda la sesión. */
+  html[data-skin='mac']
+    .athlete-main
+    .week-editor
+    .cal-body[data-panel='wide']
+    .set-card[data-compact]:not([data-open]) {
+    padding-block: 6px !important;
+    gap: 0;
+  }
+  html[data-skin='mac']
+    .athlete-main
+    .week-editor
+    .cal-body[data-panel='wide']
+    .set-card[data-compact]:not([data-open])
+    .set-card-name {
+    flex: 0 0 min(340px, 34%);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  html[data-skin='mac']
+    .athlete-main
+    .week-editor
+    .cal-body[data-panel='wide']
+    .set-card[data-compact]:not([data-open])
+    .set-sum {
+    flex: 1;
+    justify-content: start;
+  }
+  html[data-skin='mac']
+    .athlete-main
+    .week-editor
+    .cal-body[data-panel='wide']
+    .set-card[data-compact]:not([data-open])
+    .set-card-head:hover {
+    cursor: pointer;
+  }
+}
+@media (min-width: 1024px) {
+  /* Editor de biblioteca: el nombre y las notas van sueltos, sin una caja pegada a las letras. */
+  html[data-skin='mac'] .program-editor .pe-meta {
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  html[data-skin='mac'] .program-editor .pe-meta::before {
+    display: none;
+  }
+  html[data-skin='mac'] .program-editor .pe-meta[data-single] {
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  }
+  html[data-skin='mac'] .program-editor .pe-meta :is(input, textarea) {
+    border: 1px solid var(--mac-field-edge) !important;
+  }
+}
+.pe-to-week {
+  order: 1;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-meta);
+}
+.pe-to-week button,
+.pe-discard {
+  color: var(--accent-primary);
+}
+@media (min-width: 1024px) {
+  html[data-skin='mac'] .program-editor:has(.pe-meta[data-single]) .program-ex-panel,
+  html[data-skin='mac'] .program-editor:has(.pe-meta[data-single]) .coach-day-flat {
+    max-height: calc(var(--view-h) - 204px);
+  }
+}
+@media (min-width: 1024px) {
+  /* Lo que se va a asignar, junto al botón de asignar; debajo, lo que ya sigue. */
+  html[data-skin='mac'] .athlete-main .pg > .pg-preview {
+    order: -1;
+  }
+}
+html[data-skin='mac'] .athlete-main .pg:has(.pg-preview) .pg-main:not(:has(.pg-list)) {
+  display: none;
+}
+.plan-missing {
+  align-self: center;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-meta);
+}
+html[data-skin='mac'] .plan-edit-results {
+  max-height: 232px;
+  overflow-y: auto;
+  border: 1px solid var(--mac-field-edge);
+  border-radius: 6px;
+}
+html[data-skin='mac'] .plan-edit-results button {
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+html[data-skin='mac'] .plan-edit-results button:hover {
+  background: var(--mac-hover);
+}
+/* La «x» de vaciar una búsqueda, gris como el resto de iconos y no el azul del navegador. */
+html[data-skin='mac'] input[type='search']::-webkit-search-cancel-button {
+  width: 14px;
+  height: 14px;
+  background: var(--text-muted);
+  cursor: pointer;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  -webkit-appearance: none;
+  appearance: none;
+}
+html[data-skin='mac'] .plan-food-search-bar > input {
+  flex: 1 1 100%;
+}
+html[data-skin='mac'] .plan-edit-meal .plan-edit-grams {
+  color: var(--text-secondary);
+  font-size: var(--fs-meta);
+}
+@media (min-width: 1024px) {
+  html[data-skin='mac'] .athlete-main .athlete-nutrition-own:not(.athlete-nutrition-targets *) {
+    padding: 0 16px 12px;
+  }
+}
+/* Material: casillas alineadas y a la distancia de una lista, no de botones. */
+@media (min-width: 1024px) {
+  html[data-skin='mac'] .coach-workspace .settings-group label:has(> input[type='checkbox']) {
+    min-height: 32px !important;
+    margin: 0 !important;
+  }
+}
+/* Competición: título y vistas en una línea; el foco de un máximo, un solo marco. */
+.pw-meet-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+html[data-skin='mac'] .pw-tm-input input:focus-visible {
+  outline: none !important;
+}
+.pw-check[hidden] {
+  display: none !important;
+}
+@media (min-width: 1024px) {
+  html[data-skin='mac'] .athlete-main .pw-add {
+    width: auto !important;
+    justify-self: start;
+    align-self: flex-start;
+  }
+}
+html[data-skin='mac'] .pw-attempts tbody :is(th, td) {
+  vertical-align: middle;
+}
+@media (min-width: 1024px) {
+  /* El editor ocupa el ancho de las demás pantallas: su cabecera va de lado a lado. */
+  html[data-skin='mac'] .main-content-inner:has(> .route-fade > .program-editor) {
+    max-width: none;
+  }
+}
+/* Desplegables sueltos: la misma flecha que el resto, no el triángulo del navegador. */
+html[data-skin='mac'] :is(.program-editor .coach-day-flat, .plan-library) details > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  list-style: none;
+}
+html[data-skin='mac'] :is(.program-editor .coach-day-flat, .plan-library) details > summary::after {
+  width: 14px;
+  height: 14px;
+  background: var(--text-muted);
+  content: '';
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+html[data-skin='mac']
+  :is(.program-editor .coach-day-flat, .plan-library)
+  details[open]
+  > summary::after {
+  transform: rotate(180deg);
 }

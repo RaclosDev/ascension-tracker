@@ -160,11 +160,11 @@ describe('Biblioteca de pautas', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Usar pauta de biblioteca' }));
     await screen.findByLabelText('Pauta de biblioteca');
     fill('Pauta de biblioteca', 't1');
-    await screen.findByRole('button', { name: 'Copiar al borrador' });
+    await screen.findByRole('button', { name: 'Usar esta pauta' });
     vi.mocked(confirmAction).mockResolvedValueOnce(false);
-    fireEvent.click(screen.getByRole('button', { name: 'Copiar al borrador' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Usar esta pauta' }));
     expect(copy).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Copiar al borrador' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Usar esta pauta' }));
     await vi.waitFor(() =>
       expect(copy).toHaveBeenCalledWith(
         expect.objectContaining({ training: { protein: '180', carbs: '300', fat: '70' } }),
@@ -172,6 +172,56 @@ describe('Biblioteca de pautas', () => {
     );
     expect(mocked.post).not.toHaveBeenCalled();
     expect(mocked.put).not.toHaveBeenCalled();
+  });
+  it('saves a plan with loose foods, which have no recipe', async () => {
+    const loose: NutritionTemplate = {
+      ...original,
+      content: {
+        ...original.content,
+        meals: [
+          {
+            dayType: 'TRAINING',
+            slotName: 'Comida',
+            recipeId: null,
+            name: 'Arroz blanco (crudo)',
+            description: null,
+            grams: 100,
+            servings: 1,
+            protein: 7,
+            carbs: 78,
+            fat: 1,
+            kcal: 349,
+          },
+        ],
+      },
+    };
+    mocked.get.mockImplementation(async (url) => ({
+      data: url === '/coach/recipes' ? [] : loose,
+    }));
+    editor();
+    await screen.findByLabelText('Nombre de la pauta');
+    fill('Nombre de la pauta', 'Con arroz');
+    expect(screen.queryByText(/Hay comidas sin receta disponible/)).toBeNull();
+    expect(
+      (screen.getByRole('button', { name: 'Guardar en biblioteca' }) as HTMLButtonElement).disabled,
+    ).toBe(false);
+  });
+  it('loads by itself the plan sent from the library to an athlete', async () => {
+    window.history.replaceState(null, '', '/?pauta=t1');
+    const copy = vi.fn();
+    mocked.get.mockImplementation(async (url) => ({
+      data: url === '/coach/nutrition-templates' ? [original] : original,
+    }));
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <NutritionTemplatePicker onCopy={copy} dirty={false} disabled={false} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    window.history.replaceState(null, '', '/');
+    await vi.waitFor(() => expect(copy).toHaveBeenCalledTimes(1));
+    expect(screen.queryByLabelText('Pauta de biblioteca')).toBeNull();
   });
   it('keeps the editor available when recipes fail and there are no meals', async () => {
     mocked.get.mockImplementation(async (url) => {

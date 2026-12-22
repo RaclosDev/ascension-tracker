@@ -1,3 +1,4 @@
+import { withSuperset } from '@/lib/coach/superset';
 import { Select } from '@/components/ui/select';
 import { useEffect, useRef, useState } from 'react';
 import { DragDropContext, Draggable, Droppable } from '@hello-pangea/dnd';
@@ -47,7 +48,7 @@ export function DaySession({
   readOnly: boolean;
   /** The session has the screen: exercises open set by set, beside what the athlete last did. */
   wide: boolean;
-  /** Under the week grid one exercise is open at a time; 'all' unfolds the whole session. */
+  /** Under the week grid the whole session is listed, unfolded where the coach is working; 'all' unfolds it entirely. */
   only?: number | 'all' | null;
   onShowAll?: (all: boolean) => void;
   /** Opens the session wide and takes the cursor to the exercise search. */
@@ -143,7 +144,7 @@ export function DaySession({
             aria-pressed={only === 'all'}
             onClick={() => onShowAll(only !== 'all')}
           >
-            {only === 'all' ? 'Ver solo uno' : 'Ver todos'}
+            {only === 'all' ? 'Plegar' : 'Desplegar todos'}
           </button>
         )}
         <button
@@ -276,7 +277,7 @@ export function DaySession({
                     <ExerciseRow
                       compact
                       detail={wide}
-                      hidden={only !== 'all' && only !== i}
+                      expanded={only === 'all' || only === i}
                       drag={drag}
                       index={i}
                       exercise={exercise}
@@ -284,6 +285,13 @@ export function DaySession({
                         onChange((current) => ({
                           ...current,
                           exercises: current.exercises.map((e, j) => (j === i ? next : e)),
+                        }))
+                      }
+                      day={day.exercises}
+                      onSuperset={(partner) =>
+                        onChange((current) => ({
+                          ...current,
+                          exercises: withSuperset(current.exercises, i, partner),
                         }))
                       }
                       onRemove={() => onRemoveExercise(i)}
@@ -300,9 +308,6 @@ export function DaySession({
           )}
         </Droppable>
       </DragDropContext>
-      {count > 0 && only === null && (
-        <p className="day-list-empty">Pulsa un ejercicio de la semana para editar sus series.</p>
-      )}
       {!count && (
         <p className="day-list-empty">
           {wide
@@ -313,12 +318,11 @@ export function DaySession({
       <button
         type="button"
         className="day-add"
-        hidden={only !== 'all'}
         aria-label={`Añadir ejercicio el ${weekday}`}
         disabled={full}
         onClick={onSearch}
       >
-        <Plus size={16} aria-hidden /> Ejercicio
+        <Plus size={16} aria-hidden /> Añadir ejercicio
       </button>
     </div>
   );

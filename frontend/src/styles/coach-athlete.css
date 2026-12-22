@@ -4663,7 +4663,7 @@
   }
   :is(.athlete-main, .plan-library) .plan-edit-meal {
     display: grid;
-    grid-template-columns: 130px minmax(0, 1fr) 64px 76px 32px;
+    grid-template-columns: 130px minmax(0, 1fr) 74px 76px 32px;
     gap: 6px;
     align-items: center;
     padding: 5px 0;
@@ -4744,7 +4744,7 @@
     flex: 1 1 100%;
   }
   :is(.athlete-main, .plan-library) .plan-edit-meal {
-    grid-template-columns: 100px minmax(0, 1fr) 56px 64px 30px;
+    grid-template-columns: 100px minmax(0, 1fr) 74px 64px 30px;
   }
   .athlete-main .athlete-nutrition section.card .btn-secondary:not(.week-editor .btn) {
     min-height: 32px;
@@ -4805,7 +4805,7 @@
 }
 @media (min-width: 1024px) and (max-width: 1599px) {
   :is(.athlete-main, .plan-library) .plan-edit-meal {
-    grid-template-columns: minmax(0, 1fr) 56px 64px 30px;
+    grid-template-columns: minmax(0, 1fr) 74px 64px 30px;
   }
   :is(.athlete-main, .plan-library) .plan-edit-meal > .ui-select,
   :is(.athlete-main, .plan-library) .plan-edit-meal > :not(.plan-edit-meal-row, span) {
@@ -4826,7 +4826,7 @@
 }
 @media (min-width: 1600px) {
   :is(.athlete-main, .plan-library) .plan-edit-meal {
-    grid-template-columns: 130px minmax(0, 1fr) 56px 64px 30px;
+    grid-template-columns: 130px minmax(0, 1fr) 74px 64px 30px;
   }
 }
 

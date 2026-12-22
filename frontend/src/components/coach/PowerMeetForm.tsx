@@ -72,27 +72,32 @@ export function PowerMeetForm({
         });
       }}
     >
-      <h3 className="pw-meet-title">{saved.id ? saved.content.name : 'Nueva competición'}</h3>
+      <div className="pw-meet-top">
+        <h3 className="pw-meet-title">{saved.id ? saved.content.name : 'Nueva competición'}</h3>
+        <nav aria-label="Vista de la competición" className="pw-meet-views">
+          <button
+            type="button"
+            className={`btn ${view === 'PREP' ? 'btn-primary' : 'btn-secondary'}`}
+            aria-pressed={view === 'PREP'}
+            onClick={() => setView('PREP')}
+          >
+            Preparación
+          </button>
+          <button
+            type="button"
+            className={`btn ${view === 'DAY' ? 'btn-primary' : 'btn-secondary'}`}
+            aria-pressed={view === 'DAY'}
+            disabled={!content.name.trim() || !content.date}
+            title={
+              !content.name.trim() || !content.date ? 'Pon antes el nombre y la fecha' : undefined
+            }
+            onClick={() => setView('DAY')}
+          >
+            Día de competición
+          </button>
+        </nav>
+      </div>
       {!canEdit && <p>Solo lectura con los permisos actuales de entrenamiento.</p>}
-      <nav aria-label="Vista de la competición" className="pw-meet-views">
-        <button
-          type="button"
-          className={`btn ${view === 'PREP' ? 'btn-primary' : 'btn-secondary'}`}
-          aria-pressed={view === 'PREP'}
-          onClick={() => setView('PREP')}
-        >
-          Preparación
-        </button>
-        <button
-          type="button"
-          className={`btn ${view === 'DAY' ? 'btn-primary' : 'btn-secondary'}`}
-          aria-pressed={view === 'DAY'}
-          disabled={!content.name.trim() || !content.date}
-          onClick={() => setView('DAY')}
-        >
-          Día de competición
-        </button>
-      </nav>
       <fieldset disabled={!canEdit || save.isPending} className="pw-meet-body">
         {view === 'PREP' && (
           <>
@@ -216,7 +221,7 @@ export function PowerMeetForm({
                   onChange={(e) => set({ notes: e.target.value })}
                 />
               </label>
-              <label className="pw-check">
+              <label className="pw-check" hidden={!saved.id}>
                 <input
                   type="checkbox"
                   checked={content.archived}

@@ -188,13 +188,16 @@ function PlanForm({
     if (!request || !ready || stale || busy) return;
     // An «o bien» is another option for a meal, not one more meal.
     // Nor is one more dish of a meal («y»).
-    const dishes = draft.value.fields.meals.filter(
-      (meal) => !meal.alternative && !meal.part,
-    ).length;
+    const dishes = (type: 'TRAINING' | 'REST') => {
+      const n = draft.value.fields.meals.filter(
+        (meal) => meal.dayType === type && !meal.alternative && !meal.part,
+      ).length;
+      return n ? ` con ${n} ${n === 1 ? 'comida' : 'comidas'}` : '';
+    };
     if (
       !(await confirmAction({
         title: 'Publicar pauta nutricional',
-        description: `Entreno ${formatNumber(dayKcal(request.training))} kcal · descanso ${formatNumber(dayKcal(request.rest))} kcal · ${dishes} ${dishes === 1 ? 'comida' : 'comidas'}.${squareNote(draft.value.fields, recipes.data ?? [])} Se aplicará ahora solo a este ${who.one} y sustituirá la anterior, que se conservará en el historial.`,
+        description: `Día de entreno: ${formatNumber(dayKcal(request.training))} kcal${dishes('TRAINING')}. Día de descanso: ${formatNumber(dayKcal(request.rest))} kcal${dishes('REST')}.${squareNote(draft.value.fields, recipes.data ?? [])} Se aplica ya y solo a este ${who.one}${plan ? '; la anterior queda en el historial' : ''}.`,
         confirmLabel: 'Publicar pauta',
         destructive: false,
       }))
@@ -274,6 +277,7 @@ function PlanForm({
         disabled={busy || stale}
         onCopy={(fields) => {
           draft.setValue({ ...draft.value, fields });
+          forgetTemplate();
           setPreview(false);
           setError(null);
         }}
@@ -411,9 +415,6 @@ function PlanForm({
           </button>
         )}
       </div>
-      <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-        Las comidas se copian de tus recetas actuales.
-      </p>
     </div>
   );
 }

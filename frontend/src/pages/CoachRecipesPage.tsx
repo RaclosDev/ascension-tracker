@@ -70,6 +70,11 @@ function RecipeForm({ recipe, onDone }: { recipe: CoachRecipe | null; onDone: ()
   const protein = parseGrams(grams.protein);
   const carbs = parseGrams(grams.carbs);
   const fat = parseGrams(grams.fat);
+  // The total grows as the macros are typed; an empty box counts as nothing yet.
+  const outOfRange = MACROS.some(
+    ({ key }) => grams[key].trim() !== '' && parseGrams(grams[key]) == null,
+  );
+  const started = name.trim() !== '' || MACROS.some(({ key }) => grams[key].trim() !== '');
   const valid = name.trim() !== '' && protein != null && carbs != null && fat != null;
 
   return (
@@ -138,9 +143,9 @@ function RecipeForm({ recipe, onDone }: { recipe: CoachRecipe | null; onDone: ()
         ))}
       </fieldset>
       <p className="coach-recipe-kcal">
-        {protein != null && carbs != null && fat != null
-          ? `${recipeKcal({ protein, carbs, fat })} kcal por ración`
-          : 'Gramos entre 0 y 1000'}
+        {outOfRange
+          ? 'Cada macro va de 0 a 1000 g'
+          : `${recipeKcal({ protein: protein ?? 0, carbs: carbs ?? 0, fat: fat ?? 0 })} kcal por ración`}
       </p>
       <div className="coach-recipe-actions">
         <button type="submit" className="btn btn-primary" disabled={!valid || save.isPending}>
@@ -149,6 +154,11 @@ function RecipeForm({ recipe, onDone }: { recipe: CoachRecipe | null; onDone: ()
         <button type="button" className="btn btn-secondary" onClick={onDone}>
           Cancelar
         </button>
+        {started && !valid && !outOfRange && (
+          <p className="plan-missing">
+            {name.trim() ? 'Faltan macros: pon 0 si no lleva.' : 'Falta el nombre.'}
+          </p>
+        )}
       </div>
     </form>
   );

@@ -63,9 +63,12 @@ export default function CoachProgramEditorPage() {
     <ProgramEditor
       key={`${programId}:${kind}:${loaded.data?.updatedAt ?? ''}`}
       initial={isNew ? (kind === 'sesion' ? addDay(fresh, 1, 1) : fresh) : (loaded.data as Program)}
+      session={isNew ? kind === 'sesion' : isSession(loaded.data as Program)}
     />
   );
 }
+
+const isSession = (program: Program) => program.weeks === 1 && program.days.length === 1;
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
@@ -88,9 +91,12 @@ interface IndividualPublication {
 
 export function ProgramEditor({
   initial,
+  session = false,
   publication,
 }: {
   initial: Program;
+  /** A single session: the editor leaves out weeks, weekdays and everything that copies between them. */
+  session?: boolean;
   publication?: IndividualPublication;
 }) {
   const navigate = useNavigate();
@@ -104,6 +110,9 @@ export function ProgramEditor({
   const program = draft.value;
   const dirty = draft.dirty;
   const stale = dirty && program.updatedAt !== initial.updatedAt;
+  const [asWeek, setAsWeek] = useState(false);
+  const single = session && !asWeek && !publication && isSession(program);
+  const sizeName = single ? 'sesión' : program.weeks > 1 ? 'bloque' : 'semana';
   const [week, setWeek] = useState(1);
   const [preview, setPreview] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -176,7 +185,13 @@ export function ProgramEditor({
       }));
     });
     setChosenDay(dayIndex);
-    toast.success(`${exercise.name} añadido al ${WEEKDAY_LABELS[dayIndex - 1].toLowerCase()}`);
+    toast.success(
+      single
+        ? `${exercise.name} añadido`
+        : `${exercise.name} añadido al ${WEEKDAY_LABELS[dayIndex - 1].toLowerCase()}`,
+      // One notice that updates: adding five in a row does not pile five over the week.
+      { id: 'exercise-added', duration: 1500 },
+    );
   };
   // Every day, with or without a session, takes exercises dragged from the panel.
   const dropTarget = (dayIndex: number) => ({
@@ -236,7 +251,11 @@ export function ProgramEditor({
             <ArrowLeft size={16} aria-hidden />
           </Link>
           <h1 className="text-2xl font-black text-foreground tracking-tight">
-            {publication ? 'Adaptar bloque' : program.id ? 'Editar plantilla' : 'Nueva plantilla'}
+            {publication
+              ? 'Adaptar bloque'
+              : program.id
+                ? `Editar ${sizeName}`
+                : `${sizeName === 'bloque' ? 'Nuevo' : 'Nueva'} ${sizeName}`}
           </h1>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -281,17 +300,40 @@ export function ProgramEditor({
           {publication.controls}
         </section>
       ) : (
-        <p className="text-sm mb-3">
-          {initial.status === 'READY'
-            ? 'Versión guardada: lista para asignar.'
-            : 'Borrador de biblioteca.'}{' '}
-          Guardar aquí no cambia los programas que ya tienen tus {who.many}. La asignación se
-          publica desde cada ficha.
-        </p>
+        !dirty && (
+          <p className="text-sm mb-3">
+            {initial.status === 'READY'
+              ? 'Versión guardada: lista para asignar.'
+              : 'Borrador de biblioteca.'}{' '}
+            Lo que guardes aquí no cambia lo que ya tienen tus {who.many}.
+          </p>
+        )
       )}
-      {draft.notice && (
+      {(draft.notice || dirty) && (
         <p role="status" className="text-sm mb-3">
-          {draft.notice}
+          {draft.notice}{' '}
+          {dirty && (
+            <button
+              type="button"
+              className="pe-discard"
+              disabled={pending}
+              onClick={async () => {
+                if (
+                  await confirmAction({
+                    title: 'Descartar cambios',
+                    description: '¿Descartar los cambios locales y volver a la versión guardada?',
+                    confirmLabel: 'Descartar cambios',
+                    destructive: true,
+                  })
+                ) {
+                  draft.clear();
+                  setSaveError(null);
+                }
+              }}
+            >
+              Descartar cambios locales
+            </button>
+          )}
         </p>
       )}
       {saveError && (
@@ -315,34 +357,14 @@ export function ProgramEditor({
           </button>
         </div>
       )}
-      {dirty && (
-        <button
-          type="button"
-          className="btn btn-secondary mb-3"
-          disabled={pending}
-          onClick={async () => {
-            if (
-              await confirmAction({
-                title: 'Descartar cambios',
-                description: '¿Descartar los cambios locales y volver a la versión guardada?',
-                confirmLabel: 'Descartar cambios',
-                destructive: true,
-              })
-            ) {
-              draft.clear();
-              setSaveError(null);
-            }
-          }}
-        >
-          Descartar cambios locales
-        </button>
-      )}
-
       {preview ? (
         <ProgramPreview program={program} />
       ) : (
         <fieldset disabled={pending} className="min-w-0">
-          <section className="pe-meta card mb-4 grid gap-3 sm:grid-cols-[1fr_8rem]">
+          <section
+            data-single={single ? '' : undefined}
+            className="pe-meta card mb-4 grid gap-3 sm:grid-cols-[1fr_8rem]"
+          >
             <label className="flex flex-col gap-1">
               <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>
                 Nombre
@@ -352,10 +374,20 @@ export function ProgramEditor({
                 style={inputStyle}
                 maxLength={120}
                 value={program.name}
-                onChange={(e) => edit((p) => ({ ...p, name: e.target.value }))}
+                onChange={(e) =>
+                  edit((p) => ({
+                    ...p,
+                    name: e.target.value,
+                    // The athlete reads the session's own name: it follows until it was given another.
+                    days:
+                      single && (p.days[0].name === p.name || /^Día \d$/.test(p.days[0].name))
+                        ? [{ ...p.days[0], name: e.target.value }]
+                        : p.days,
+                  }))
+                }
               />
             </label>
-            <label className="flex flex-col gap-1">
+            <label className="flex flex-col gap-1" hidden={single}>
               <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>
                 Semanas
               </span>
@@ -383,7 +415,23 @@ export function ProgramEditor({
                 }}
               />
             </label>
-            <label className="flex flex-col gap-1 sm:col-span-2">
+            {single && program.days[0].name !== program.name && program.name && (
+              <label className="flex flex-col gap-1">
+                <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+                  Nombre que ve el {who.one}
+                </span>
+                <input
+                  className={inputClass}
+                  style={inputStyle}
+                  maxLength={120}
+                  value={program.days[0].name}
+                  onChange={(e) =>
+                    edit((p) => ({ ...p, days: [{ ...p.days[0], name: e.target.value }] }))
+                  }
+                />
+              </label>
+            )}
+            <label className="flex flex-col gap-1 sm:col-span-2" hidden={single && !program.notes}>
               <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>
                 Notas para el {who.one}
               </span>
@@ -411,28 +459,41 @@ export function ProgramEditor({
             </ul>
           )}
 
-          <WeekBar
-            weeks={program.weeks}
-            current={currentWeek}
-            onSelect={setWeek}
-            onCopy={async (to) => {
-              if (
-                program.days.some((d) => d.week === to) &&
-                !(await confirmAction({
-                  title: `Sustituir la semana ${to}`,
-                  description: `Se copiarán los entrenamientos de la semana ${currentWeek} a la semana ${to}. Todo el contenido de la semana de destino se sustituirá, incluidas sus cargas y notas. La semana de origen se conserva.`,
-                  confirmLabel: 'Sustituir semana',
-                  destructive: true,
-                }))
-              )
-                return;
-              edit((p) => copyWeek(p, currentWeek, to));
-              setWeek(to);
-            }}
-          />
+          {program.weeks > 1 && (
+            <WeekBar
+              weeks={program.weeks}
+              current={currentWeek}
+              onSelect={setWeek}
+              onCopy={async (to) => {
+                const targets =
+                  to === 'all'
+                    ? Array.from({ length: program.weeks }, (_, i) => i + 1).filter(
+                        (w) => w !== currentWeek,
+                      )
+                    : [to];
+                const filled = targets.filter((w) => program.days.some((d) => d.week === w));
+                if (
+                  filled.length &&
+                  !(await confirmAction({
+                    title:
+                      filled.length > 1
+                        ? `Sustituir las semanas ${filled.join(', ')}`
+                        : `Sustituir la semana ${filled[0]}`,
+                    description: `Se copiarán los entrenamientos de la semana ${currentWeek}. Lo que ya hay en ${filled.length > 1 ? 'esas semanas' : `la semana ${filled[0]}`} se sustituirá, incluidas sus cargas y notas. La semana ${currentWeek} se conserva.`,
+                    confirmLabel: filled.length > 1 ? 'Sustituir semanas' : 'Sustituir semana',
+                    destructive: true,
+                  }))
+                )
+                  return;
+                edit((p) => targets.reduce((next, w) => copyWeek(next, currentWeek, w), p));
+                if (to === 'all') toast.success(`Semana ${currentWeek} copiada a todas las demás`);
+                else setWeek(to);
+              }}
+            />
+          )}
 
           {/* The week at a glance: a day is picked here and edited below, one at a time. */}
-          <ol className="pe-days" aria-label={`Días de la semana ${currentWeek}`}>
+          <ol className="pe-days" hidden={single} aria-label={`Días de la semana ${currentWeek}`}>
             {WEEKDAY_LABELS.map((label, i) => {
               const dayIndex = i + 1;
               const day = findDay(program, currentWeek, dayIndex);
@@ -479,6 +540,14 @@ export function ProgramEditor({
                   Esta semana no tiene sesiones todavía. Añade una desde el día que toque.
                 </p>
               )}
+              {single && (
+                <p className="pe-to-week">
+                  ¿Son varios días?{' '}
+                  <button type="button" onClick={() => setAsWeek(true)}>
+                    Convertir en semana
+                  </button>
+                </p>
+              )}
               {WEEKDAY_LABELS.map((label, i) => {
                 const dayIndex = i + 1;
                 const day = findDay(program, currentWeek, dayIndex);
@@ -497,6 +566,7 @@ export function ProgramEditor({
                       label={label}
                       fold
                       flat
+                      single={single}
                       onAddExercise={() => focusSearch(dayIndex)}
                       day={day}
                       weeks={program.weeks}
@@ -545,8 +615,9 @@ export function ProgramEditor({
                 labels: WEEKDAY_LABELS,
                 dayIndex: targetDay,
                 onTarget: setChosenDay,
+                single,
               }}
-              onAdd={(exercise) => targetDay != null && addTo(targetDay, exercise)}
+              onAdd={(exercise) => addTo(targetDay ?? 1, exercise)}
             />
           </div>
         </fieldset>

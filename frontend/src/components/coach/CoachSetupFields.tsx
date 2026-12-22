@@ -59,12 +59,12 @@ export function CoachSetupFields({
               />
               <span>
                 {repeatDefault
-                  ? `No repetir sola cada viernes a este ${who.one}`
-                  : 'Repetir sola cada viernes'}
+                  ? `No repetir la semana sola a este ${who.one}`
+                  : 'Repetir su semana sola cada viernes'}
                 <small className="block coach-description">
                   {repeatDefault
-                    ? 'Tienes activado «Repetir sola cada viernes» para todos: con esta casilla, sus semanas solo se publican cuando las prepares tú.'
-                    : 'Si el viernes no has preparado la siguiente, se le copia esta y se publica.'}
+                    ? 'Tienes activado «Repetir la semana sola cada viernes» para todos: con esta casilla, sus semanas solo se publican cuando las prepares tú.'
+                    : 'Si el viernes no has preparado la siguiente, se le copia la actual y se publica.'}
                 </small>
               </span>
             </label>

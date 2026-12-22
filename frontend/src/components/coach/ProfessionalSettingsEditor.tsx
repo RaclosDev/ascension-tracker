@@ -303,7 +303,7 @@ function SettingsForm({
             onChange={(e) => set({ repeatWeeks: e.target.checked })}
           />
           <span>
-            Repetir sola cada viernes, a todos
+            Repetir la semana sola cada viernes, a todos
             <small className="block coach-description">
               Si el viernes no has preparado la semana siguiente de un {who.one}, se le copia la
               actual y se publica. Puedes quitárselo a uno concreto desde su ficha.
