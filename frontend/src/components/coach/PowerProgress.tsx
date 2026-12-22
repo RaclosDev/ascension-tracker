@@ -85,8 +85,8 @@ export function PowerProgress({ linkId, profile }: { linkId: string; profile: Po
           <h3 className="pw-title-tip">
             Seguimiento de los tres básicos
             <InfoTip label="Cómo se calcula" align="start">
-              Series completadas de los básicos del catálogo, sin calentamientos. 1RM estimado con
-              Epley (2 a 10 reps), redondeado a 0,1 kg; el % usa el TM actual.
+              Series completadas de los básicos del catálogo, sin calentamientos. e1RM con Epley
+              (hasta 10 reps, con las que quedaban según el RPE); el % usa el TM actual.
             </InfoTip>
           </h3>
           <p className="pw-hint">
@@ -136,7 +136,7 @@ export function PowerProgress({ linkId, profile }: { linkId: string; profile: Po
                 <strong>{row.estimate ? `${number(row.estimate.kg)} kg` : '—'}</strong>
                 <small>
                   {row.sets
-                    ? `1RM estimado${row.estimate ? ` · ${date(row.estimate.date)}` : ''}`
+                    ? `e1RM${row.estimate ? ` · ${date(row.estimate.date)}` : ''}`
                     : 'Sin series en el periodo'}
                 </small>
               </button>

@@ -1,3 +1,4 @@
+import { defaultItem, useLibraryItems, useSaveLibraryItem } from '../lib/coach/library';
 import { renameDays } from '../lib/coach/weekBoard';
 import { confirmAction } from '../lib/confirmation';
 import { useMemo, useState, type DragEvent } from 'react';
@@ -112,7 +113,11 @@ export function ProgramEditor({
   const dirty = draft.dirty;
   const stale = dirty && program.updatedAt !== initial.updatedAt;
   const [asWeek, setAsWeek] = useState(false);
-  const single = session && !asWeek && !publication && isSession(program);
+  const items = useLibraryItems();
+  const file = useSaveLibraryItem();
+  const filed = items.data?.find((item) => item.type === 'PROGRAM' && item.id === program.id);
+  const single =
+    session && !asWeek && !publication && isSession(program) && filed?.category !== 'WEEK';
   const sizeName = single ? 'sesión' : program.weeks > 1 ? 'bloque' : 'semana';
   const [week, setWeek] = useState(1);
   const [preview, setPreview] = useState(false);
@@ -153,6 +158,9 @@ export function ProgramEditor({
         onSuccess: (saved) => {
           toast.success(status === 'READY' ? 'Listo para asignar' : 'Borrador guardado');
           draft.clear();
+          // A week with one session yet is still filed as a week.
+          if (saved.id && !single && isSession(program))
+            file.mutate({ ...defaultItem('PROGRAM', saved.id), ...filed, category: 'WEEK' });
           if (saved.id && program.id !== saved.id) {
             navigate(`/entrenador/programas/${saved.id}`, { replace: true });
           }

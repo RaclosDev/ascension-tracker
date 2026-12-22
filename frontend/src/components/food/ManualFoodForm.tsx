@@ -6,12 +6,7 @@ import api from '../../api/client';
 import toast from 'react-hot-toast';
 import { getLocalDateString } from '../../utils/dateHelper';
 import { apiErrorMessage } from '../../lib/coach/api';
-import {
-  foodTextMax,
-  kcalFromMacros,
-  macrosOverflow,
-  MACROS_OVERFLOW,
-} from '../../utils/manualFoodForm';
+import { foodProblem, foodTextMax, kcalFromMacros, noFigures } from '../../utils/manualFoodForm';
 import { validAmount } from '../../utils/nutritionHelpers';
 import { MacroFields } from './MacroFields';
 import { QuantityInput } from './QuantityInput';
@@ -65,15 +60,8 @@ export default function ManualFoodForm({
 }: ManualFoodFormProps) {
   const submitting = useRef(false);
   const [pending, setPending] = useState(false);
-  // Water has 0 kcal, so a written 0 counts; four empty boxes are a food nobody can count.
-  const blank = [manualForm.kcal, manualForm.protein, manualForm.carbs, manualForm.fat].every(
-    (value) => !value.trim(),
-  );
-  const overflow = macrosOverflow(
-    Number(manualForm.protein || 0),
-    Number(manualForm.carbs || 0),
-    Number(manualForm.fat || 0),
-  );
+  const blank = noFigures(manualForm);
+  const problem = foodProblem(manualForm);
   const handleManualSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitting.current) return;
@@ -98,7 +86,7 @@ export default function ManualFoodForm({
       toast.error('Los valores nutricionales deben ser positivos o cero.');
       return;
     }
-    if (overflow) return;
+    if (problem) return;
     const productName =
       manualForm.name.trim() + (manualForm.brand.trim() ? ` (${manualForm.brand.trim()})` : '');
 
@@ -189,9 +177,9 @@ export default function ManualFoodForm({
         onChange={updateManualForm}
         disabled={ocrLoading}
       />
-      {overflow && (
+      {problem && (
         <p role="alert" className="food-field-error">
-          {MACROS_OVERFLOW}
+          {problem}
         </p>
       )}
 
@@ -209,7 +197,7 @@ export default function ManualFoodForm({
 
       <button
         type="submit"
-        disabled={pending || blank || overflow || !validAmount(Number(quantity))}
+        disabled={pending || blank || !!problem || !validAmount(Number(quantity))}
         aria-busy={pending}
         className="btn btn-primary"
       >

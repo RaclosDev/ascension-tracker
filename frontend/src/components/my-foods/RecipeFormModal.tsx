@@ -15,7 +15,11 @@ export interface RecipeForm {
   carbs: string;
   fat: string;
   kcal: string;
+  servings: number;
 }
+
+/** The fields written by hand. */
+type TextField = Exclude<keyof RecipeForm, 'servings'>;
 
 interface RecipeIngredient {
   product: string;
@@ -30,7 +34,7 @@ interface RecipeFormModalProps {
   isOpen: boolean;
   onClose: () => void;
   recipeForm: RecipeForm;
-  updateRecipeForm: (field: keyof RecipeForm | Partial<RecipeForm>, value?: string | null) => void;
+  updateRecipeForm: (field: TextField | Partial<RecipeForm>, value?: string | null) => void;
   handleAddRecipe: (e: React.FormEvent) => void;
   saving?: boolean;
   editingRecipeId: number | string | null;
@@ -98,16 +102,17 @@ function RecipeSheet({
       ? recipeForm.description.trim()
       : '';
 
-  const update = (field: keyof RecipeForm | Partial<RecipeForm>, value?: string) => {
+  const update = (field: TextField | Partial<RecipeForm>, value?: string) => {
     setDirty(true);
     updateRecipeForm(field, value);
   };
-  const change = (next: Row[]) => {
+  const change = (next: Row[], servings = recipeForm.servings) => {
     setRows(next);
     const list = next.map(scaled);
     const total = (key: 'kcal' | 'protein' | 'carbs' | 'fat') =>
-      String(round(list.reduce((sum, item) => sum + (item[key] || 0), 0)));
+      String(round(list.reduce((sum, item) => sum + (item[key] || 0), 0) / (servings || 1)));
     update({
+      servings,
       description: JSON.stringify(list),
       kcal: total('kcal'),
       protein: total('protein'),
@@ -146,6 +151,11 @@ function RecipeSheet({
     if (blank) {
       event.preventDefault();
       toast.error(`Indica cuántos gramos de ${blank.base.product}`);
+      return;
+    }
+    if (!(recipeForm.servings >= 1)) {
+      event.preventDefault();
+      toast.error('Indica para cuántas raciones es');
       return;
     }
     handleAddRecipe(event);
@@ -205,19 +215,31 @@ function RecipeSheet({
         }
       >
         {rows.length > 0 ? (
-          <dl className="food-totals">
-            {TOTALS.map(({ field, label, unit }) => (
-              <div key={field}>
-                <dt>{label}</dt>
-                <dd>
-                  {formatNumber(Number(recipeForm[field]) || 0, field === 'kcal' ? 0 : 1)}
-                  {unit}
-                </dd>
-              </div>
-            ))}
-          </dl>
+          <>
+            <div className="recipe-servings">
+              <label htmlFor="recipe-servings">Raciones</label>
+              <QuantityInput
+                id="recipe-servings"
+                className="form-input"
+                inputMode="numeric"
+                value={recipeForm.servings}
+                onValueChange={(n) => change(rows, Math.min(100, Math.floor(n)))}
+              />
+            </div>
+            <dl className="food-totals" aria-label="Por ración">
+              {TOTALS.map(({ field, label, unit }) => (
+                <div key={field}>
+                  <dt>{label}</dt>
+                  <dd>
+                    {formatNumber(Number(recipeForm[field]) || 0, field === 'kcal' ? 0 : 1)}
+                    {unit}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </>
         ) : (
-          <MacroFields id="recipe" legend="Total" values={recipeForm} onChange={update} />
+          <MacroFields id="recipe" legend="Por ración" values={recipeForm} onChange={update} />
         )}
         {note && <p className="recipe-note">{note}</p>}
 

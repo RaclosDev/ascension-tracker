@@ -83,6 +83,8 @@ export interface Macros {
 }
 
 export interface FoodLog {
+  /** Written without a network: the id it waits under on this device. */
+  pending?: string;
   id?: number;
   date: string;
   mealIndex: number;
@@ -118,6 +120,8 @@ export interface Recipe {
   totalProtein: number;
   totalCarbs: number;
   totalFat: number;
+  /** How many servings the ingredients make; the totals are of one. */
+  servings?: number;
 }
 
 export interface FoodListsData {

@@ -380,13 +380,15 @@ test.describe('Pruebas E2E de Interacción Real en Gimnasio (Interactive Gym Wor
     await expect(workoutHeader).toBeVisible({ timeout: 10000 });
     await workoutHeader.click();
 
-    const multipowerToggle = page.locator('input[aria-label="Ocultar material multipower"]');
+    const multipowerToggle = page.locator(
+      'input[aria-label="Material disponible: Multipower (Smith)"]',
+    );
     await expect(multipowerToggle).toBeVisible({ timeout: 5000 });
-    await expect(multipowerToggle).not.toBeChecked();
-
-    // Marcar multipower como excluido
-    await multipowerToggle.check();
     await expect(multipowerToggle).toBeChecked();
+
+    // Quitar multipower
+    await multipowerToggle.uncheck();
+    await expect(multipowerToggle).not.toBeChecked();
 
     // 6.2 Recargar la página y verificar que multipower SIGUE excluido (no se reseteó a vacío)
     await page.reload();
@@ -396,10 +398,10 @@ test.describe('Pruebas E2E de Interacción Real en Gimnasio (Interactive Gym Wor
     await expect(reloadedWorkoutHeader).toBeVisible({ timeout: 10000 });
     await reloadedWorkoutHeader.click();
     const reloadedMultipowerToggle = page.locator(
-      'input[aria-label="Ocultar material multipower"]',
+      'input[aria-label="Material disponible: Multipower (Smith)"]',
     );
     await expect(reloadedMultipowerToggle).toBeVisible({ timeout: 5000 });
-    await expect(reloadedMultipowerToggle).toBeChecked();
+    await expect(reloadedMultipowerToggle).not.toBeChecked();
 
     // 6.3 Ir a /workout y verificar que al buscar ejercicios, los de multipower están filtrados
     await page.goto('/workout');

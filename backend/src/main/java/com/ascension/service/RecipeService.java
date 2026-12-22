@@ -28,6 +28,7 @@ public class RecipeService {
                         .totalProtein(r.getTotalProtein())
                         .totalCarbs(r.getTotalCarbs())
                         .totalFat(r.getTotalFat())
+                        .servings(r.getServings())
                         .build())
                 .collect(Collectors.toList());
     }
@@ -43,6 +44,7 @@ public class RecipeService {
                 .totalProtein(dto.getTotalProtein())
                 .totalCarbs(dto.getTotalCarbs())
                 .totalFat(dto.getTotalFat())
+                .servings(dto.getServings() == null ? 1 : dto.getServings())
                 .build();
         r = recipeRepository.save(r);
         dto.setId(r.getId());
@@ -64,6 +66,8 @@ public class RecipeService {
         r.setTotalProtein(dto.getTotalProtein());
         r.setTotalCarbs(dto.getTotalCarbs());
         r.setTotalFat(dto.getTotalFat());
+        // Una app sin actualizar no las manda: se quedan como estaban.
+        if (dto.getServings() != null) r.setServings(dto.getServings());
 
         recipeRepository.save(r);
         return dto;

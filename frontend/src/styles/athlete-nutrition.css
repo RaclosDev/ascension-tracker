@@ -473,31 +473,22 @@ html[data-skin='mac'] body .main-content .meal-group[data-logged] .planned .btn.
   color: var(--text-primary);
 }
 
-/* Lo apuntado sin red, aparte: todavía no cuenta en el día. */
-.pending-foods {
-  margin-bottom: 12px;
-  padding: 12px 8px 4px 16px;
-}
-.pending-foods > p {
+/* Lo apuntado sin red: en su comida, a la espera de salir. */
+.food-log-waiting {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  min-height: 48px;
+  padding-left: 12px;
+  border-radius: 12px;
+  background: var(--bg-primary);
   color: var(--text-secondary);
-  font-family: var(--font-main);
-  font-size: var(--fs-meta);
-  font-weight: 600;
-  text-transform: none;
+  font-size: var(--fs-body);
 }
-.pending-foods li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 44px;
+.food-log-waiting > svg {
+  flex: none;
 }
-.pending-foods li > span:first-child {
+.food-log-waiting > .food-log-name {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }

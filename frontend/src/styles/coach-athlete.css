@@ -1554,7 +1554,7 @@
   background: var(--color-fat, var(--text-primary));
 }
 .diary-meter[data-over] > span {
-  background: var(--color-warning, #fbbf24);
+  background: var(--color-danger);
 }
 .diary-meals {
   display: grid;
@@ -5689,4 +5689,8 @@ html[data-skin='mac'] body .btn.plan-retire:not(:hover, :focus-visible) {
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+.plan-brief-off {
+  color: var(--color-warning);
 }

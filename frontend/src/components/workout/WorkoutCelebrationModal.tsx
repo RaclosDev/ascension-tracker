@@ -123,7 +123,7 @@ export function WorkoutCelebrationModal({
     haptics.light();
     const workoutTitle = customName.trim() || currentWorkout.name || 'Entrenamiento';
     const exercisesNames = completedExercisesList.map((e) => e.name).join(', ');
-    const shareText = `¡He completado "${workoutTitle}" en Ascension Tracker!\n${formatKg(totalVolumeKg)} levantados • ${totalCompletedSets} series • ${customDuration} min\n${exercisesNames}`;
+    const shareText = `¡He completado "${workoutTitle}" en Ascension Tracker!\n${totalVolumeKg > 0 ? `${formatKg(totalVolumeKg)} levantados` : `${totalReps} repeticiones`} • ${totalCompletedSets} series • ${customDuration} min\n${exercisesNames}`;
 
     if (typeof navigator !== 'undefined' && 'share' in navigator) {
       try {

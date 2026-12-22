@@ -36,7 +36,7 @@ export function HiddenEquipmentGroup({
   return (
     <section className="settings-group" aria-labelledby="settings-exercises-equipment">
       <h3 id="settings-exercises-equipment" className="settings-group-title">
-        Ocultar material
+        Material disponible
       </h3>
       <div className="switch-list">
         {ALL_EQUIPMENTS.map((eq) => {
@@ -47,9 +47,9 @@ export function HiddenEquipmentGroup({
               <input
                 type="checkbox"
                 className="switch"
-                checked={isHidden}
+                checked={!isHidden}
                 onChange={() => onToggleHiddenEquipment(eq)}
-                aria-label={`Ocultar material ${eq}`}
+                aria-label={`Material disponible: ${EQUIPMENT_LABELS[eq] ?? eq}`}
               />
             </label>
           );

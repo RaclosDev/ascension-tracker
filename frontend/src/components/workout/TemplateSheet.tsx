@@ -152,7 +152,7 @@ export function TemplateSheet({ template, onClose, onStart, onDelete }: Props) {
                       .sort((a, b) => a - b)
                       .map((n) => (
                         <option key={n} value={n}>
-                          {n} {n === 1 ? 'serie' : 'series'}
+                          {n}×
                         </option>
                       ))}
                   </Select>

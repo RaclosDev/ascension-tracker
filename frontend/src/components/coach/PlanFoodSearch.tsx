@@ -54,8 +54,8 @@ function FoodButton({
 
 /**
  * A loose food for a planned meal (rice, chicken, a yoghurt) without making a recipe of it first.
- * Generic foods answer as you type and work offline; Enter adds branded products from the food
- * search; and anything else can be written by hand. Macros are per 100 g; the grams go in the meal.
+ * Generic foods answer as you type and work offline; Enter takes the first, or asks for branded
+ * products when there is none; and anything else can be written by hand. Macros are per 100 g; the grams go in the meal.
  */
 export function PlanFoodSearch({
   label,
@@ -194,7 +194,7 @@ export function PlanFoodSearch({
           className="rounded-lg px-3 py-2 border min-w-0 min-h-11 flex-1"
           style={{ borderColor: 'var(--mac-field-edge)' }}
           aria-label={label}
-          placeholder="Alimento: arroz, pechuga de pollo… (Intro busca también marcas)"
+          placeholder="Alimento: arroz, pechuga de pollo…"
           value={query}
           autoFocus
           onChange={(e) => {
@@ -205,7 +205,10 @@ export function PlanFoodSearch({
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               e.preventDefault();
-              void search();
+              // The first of the list, as in the exercises; with none, the brands are asked for.
+              const first = basics[0] ?? brands?.[0];
+              if (query.trim() && first) onPick(first);
+              else void search();
             } else if (e.key === 'Escape') onCancel();
           }}
         />

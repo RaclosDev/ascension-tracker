@@ -7825,6 +7825,11 @@ html[data-skin='mac'] .week-intent .week-intent-select {
 html[data-skin='mac'] .athlete-main .plan-publish-bar .plan-edit-problem {
   flex: 1 1 100%;
   margin: 0;
+  padding: 0;
+  background: none;
+  color: var(--text-secondary);
+  font-size: var(--fs-meta);
+  text-align: right;
 }
 /* Buscadores con marco propio: el anillo rodea el campo entero, con su lupa dentro. */
 html[data-skin='mac'] .coach-search:focus-within {
@@ -8001,4 +8006,59 @@ html[data-skin='mac'] .coach-worklist .athlete-write {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+@media (min-width: 1024px) {
+  /* Lo de abajo sigue la rejilla de las columnas de arriba, con la misma tarjeta. */
+  html[data-skin='mac'] .coach-home-rest {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 16px;
+  }
+  html[data-skin='mac'] .coach-home-rest > section {
+    grid-column: span 1;
+    min-width: 0;
+  }
+  html[data-skin='mac'] .coach-home-rest > .coach-home-meets {
+    grid-column: span 2;
+  }
+  html[data-skin='mac'] .coach-home-meets ul {
+    padding: 0 12px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    background: var(--bg-card);
+  }
+  html[data-skin='mac'] .coach-home-setup ul {
+    display: block;
+  }
+  html[data-skin='mac'] .coach-home-setup a {
+    display: flex;
+    min-height: 52px;
+    border-color: var(--border-subtle);
+    border-radius: 10px;
+    background: var(--bg-card);
+  }
+  html[data-skin='mac'] .coach-home-setup li + li {
+    margin-top: 6px;
+  }
+  html[data-skin='mac'] .coach-home-setup a > span:not(.coach-client-avatar) {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  html[data-skin='mac'] .roster-review .coach-table-wrap {
+    border-radius: 10px;
+  }
+}
+/* En una ventana baja o estrecha cada ejercicio de la semana es una línea: el editor cabe debajo. */
+@media (min-width: 901px) and (max-width: 1100px), (min-width: 901px) and (max-height: 780px) {
+  html[data-skin='mac'] .athlete-main .week-editor .cal-body .wg-line span {
+    display: none;
+  }
+}
+
+html[data-skin='mac'] td > .roster-step {
+  margin-left: -4px;
 }

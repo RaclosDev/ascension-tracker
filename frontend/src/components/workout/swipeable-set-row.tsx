@@ -113,6 +113,8 @@ export const SwipeableSetRow = React.memo(
     const [deleteFocused, setDeleteFocused] = useState(false);
     /** The last key went past the limit and was not taken: the box says so. */
     const [slipped, setSlipped] = useState(false);
+    /** Ticked with 0 repetitions: that box is the one to correct. */
+    const [noReps, setNoReps] = useState(false);
     const blurTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     useEffect(() => {
@@ -336,7 +338,9 @@ export const SwipeableSetRow = React.memo(
                   setActiveStepper?.((curr) => (curr?.setId === effectiveSetId ? null : curr));
                 }, 300);
                 const val = e.target.value.replace(',', '.');
-                const clean = cleanDecimal(val);
+                const typed = cleanDecimal(val);
+                // Without weight there is one way to write it: the empty box, which reads «–».
+                const clean = !isCardio && Number(typed) === 0 ? '' : typed;
                 setSlipped(false);
                 if (clean !== val)
                   updateSet(rowId, s.id, isCardio ? { distance: clean } : { weight: clean });
@@ -372,6 +376,7 @@ export const SwipeableSetRow = React.memo(
                   updateSet(rowId, s.id, { duration: e.target.value });
                 } else {
                   const reps = e.target.value.replace(/[^\d]/g, '');
+                  setNoReps(false);
                   if (Number(reps) <= MAX_REPS) updateSet(rowId, s.id, { reps });
                 }
               }}
@@ -384,6 +389,7 @@ export const SwipeableSetRow = React.memo(
                   if (clean !== (s.duration ?? '')) updateSet(rowId, s.id, { duration: clean });
                 }
               }}
+              aria-invalid={noReps || undefined}
               className={`set-input ${s.completed ? 'completed' : ''}`}
             />
 
@@ -443,7 +449,12 @@ export const SwipeableSetRow = React.memo(
                     if (!s.reps && hintReps) patch.reps = hintReps.replace(/[^\d]/g, '');
                   }
                   // Nothing done and nothing to suggest: it asks for the figure instead.
-                  if (isCardio ? !s.duration && !s.distance : !s.reps && !patch.reps) {
+                  // A 0 is a set not done, unless it is a missed attempt of what the coach asked for.
+                  const empty = isCardio
+                    ? !s.duration && !s.distance
+                    : !(Number(s.reps || patch.reps) > 0) && !(coachTarget && s.reps);
+                  if (empty) {
+                    setNoReps(!isCardio && !!s.reps);
                     repsRef.current?.focus();
                     return;
                   }

@@ -110,12 +110,11 @@
   padding: 0 10px;
   font-size: var(--fs-meta);
 }
-.mf-refine {
+.mf-kinds-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
 }
 .mf-refine-end {
   display: flex;
@@ -143,6 +142,7 @@
 @media (max-width: 767px) {
   .mf-kinds {
     display: grid;
+    flex: 1;
     grid-template-columns: auto auto auto auto;
     overflow: visible;
   }
@@ -154,21 +154,9 @@
   .mf-kinds .mf-chip-count {
     display: none;
   }
-  html[data-skin='mac'] .mf-page .mf-refine {
-    gap: 6px;
-    margin-inline: 0;
-    padding-inline: 0;
-    overflow: visible;
-  }
-  html[data-skin='mac'] .mf-page .mf-refine > .mf-chips {
-    display: grid;
-    flex: 1;
-    grid-template-columns: auto auto auto auto;
-    min-width: 0;
-  }
-  .mf-refine .mf-chip-sm {
-    justify-content: center;
-    padding: 0 6px;
+  .mf-kinds-row:has(.mf-refine-end) {
+    gap: 0;
+    margin-right: -10px;
   }
   .mf-sort-box > svg {
     position: absolute;
@@ -187,6 +175,9 @@
     border-radius: 50%;
     background: transparent;
     box-shadow: none;
+  }
+  .mf-sort-box[data-on] > svg {
+    color: var(--accent-primary);
   }
   .mf-sort-box .ui-select > * {
     visibility: hidden;
@@ -342,13 +333,6 @@ button.mf-item-main {
   flex: none;
 }
 .mf-saved {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0 8px;
-  font-size: var(--fs-meta);
-  font-weight: 600;
   color: var(--text-muted);
 }
 
@@ -376,6 +360,15 @@ button.mf-item-main {
   box-shadow:
     0 0 0 1px var(--mac-ring, var(--border-medium)),
     0 8px 24px rgb(0 0 0 / 0.16);
+}
+@media (max-width: 1023px) {
+  /* Sobre la navegación: al elegir uno, la lista no se mueve. */
+  .mf-bulk {
+    position: fixed;
+    z-index: 45;
+    inset: auto 12px calc(env(safe-area-inset-bottom, 12px) + 84px);
+    margin: 0;
+  }
 }
 .mf-bulk-count {
   font-size: var(--fs-strong);
@@ -539,7 +532,6 @@ button.mf-item-main {
     grid-template-columns: minmax(260px, 360px) minmax(0, 1fr);
     align-items: center;
   }
-  .mf-refine,
   .mf-results {
     grid-column: 1 / -1;
   }
@@ -556,4 +548,14 @@ button.mf-item-main {
   display: grid;
   place-items: center;
   padding: 48px 16px;
+}
+
+@media (max-width: 374px) {
+  html[data-skin='mac'] .mf-page .mf-kinds {
+    gap: 4px;
+  }
+  html[data-skin='mac'] .mf-page .mf-kinds .mf-chip {
+    padding-inline: 4px;
+    font-size: 13px;
+  }
 }

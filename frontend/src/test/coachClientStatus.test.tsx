@@ -144,7 +144,7 @@ describe('Semáforo de atletas', () => {
       '2 semanas sin seguimiento',
     );
     expect(signalText({ reason: 'FEW_FOOD_LOGS', level: 'AMBER', value: 3 })).toBe(
-      'Comida registrada 3 de 7 días',
+      '3 de 7 días con comidas',
     );
     expect(signalText({ reason: 'WEIGHT_STALLED', level: 'AMBER', value: 3 })).toBe(
       'Pocos cambios de peso en las últimas 3 semanas',

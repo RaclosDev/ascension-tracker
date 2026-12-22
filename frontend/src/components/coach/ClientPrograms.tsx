@@ -436,12 +436,9 @@ export default function ProgramsSection({
             )}
             {selected.data && (
               <>
-                <p className="pg-hint">
-                  Desde el {formatCoachDate(startDate)}
-                  {startDate === firstFree && plannedUntil > nextMonday
-                    ? ', su primera semana libre'
-                    : ''}
-                </p>
+                {startDate === firstFree && plannedUntil > nextMonday && (
+                  <p className="pg-hint">Su primera semana libre</p>
+                )}
                 {replacedWeeks > 0 && (
                   <p role="alert" className="pg-warn">
                     Desde esa fecha ya hay {replacedWeeks}{' '}

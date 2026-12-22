@@ -81,8 +81,12 @@ export function BlockView({
   const running = defined && shiftWeek(defined.startWeek, defined.weeks) > today;
   const shown = range ?? (running ? { from: defined.startWeek, count: defined.weeks } : fallback);
   const block = useCoachBlock(id, shown.from, shown.count);
-  // The library keeps the athlete's block whole, whichever weeks the arrows left on screen.
-  const saved = defined ? { from: defined.startWeek, count: defined.weeks } : shown;
+  // The library keeps the athlete's block whole while any of it is on screen; otherwise, what is.
+  const inSight =
+    !!defined &&
+    defined.startWeek < shiftWeek(shown.from, shown.count) &&
+    shiftWeek(defined.startWeek, defined.weeks) > shown.from;
+  const saved = inSight ? { from: defined.startWeek, count: defined.weeks } : shown;
   const whole = useCoachBlock(id, saved.from, saved.count);
   const { muscleOf } = usePrescribing();
   const { find: programWeek } = useProgramWeeks(id, link.permissions.training);
@@ -164,7 +168,10 @@ export function BlockView({
     setName(
       next === 'block'
         ? (editing?.name ?? '')
-        : (defined?.name ?? `Bloque de ${personName(link.client)}`).slice(0, BLOCK_NAME_MAX),
+        : ((inSight && defined.name) || `Bloque de ${personName(link.client)}`).slice(
+            0,
+            BLOCK_NAME_MAX,
+          ),
     );
   };
 
@@ -459,7 +466,9 @@ export function BlockView({
           <p>
             <strong>
               {plural(saved.count, 'semana', 'semanas')}, del {day(saved.from)} al{' '}
-              {day(shiftWeek(saved.from, saved.count - 1))}
+              {day(
+                format(addDays(parseISO(shiftWeek(saved.from, saved.count - 1)), 6), 'yyyy-MM-dd'),
+              )}
               {whole.data &&
                 `, ${plural(
                   whole.data.weeks.reduce((sum, week) => sum + week.content.program.days.length, 0),

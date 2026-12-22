@@ -34,3 +34,20 @@ export function normalizeText(text: string | null | undefined): string {
     .toLowerCase()
     .trim();
 }
+
+/** El nombre de un producto de Open Food Facts, en español si lo tiene. */
+export const offName = (product: Record<string, unknown>) =>
+  String(product.product_name_es || product.product_name || '').trim();
+
+/** «CARREFOUR FRANCE, Carrefour» es «Carrefour»: la más corta, sin mayúsculas corridas. */
+export function offBrand(product: Record<string, unknown>): string {
+  const brands = String(product.brands ?? '')
+    .split(',')
+    .map((brand) => brand.trim())
+    .filter(Boolean);
+  const brand = brands.sort((a, b) => a.length - b.length)[0] ?? '';
+  if (brand.length < 5 || brand !== brand.toLocaleUpperCase('es')) return brand;
+  return brand
+    .toLocaleLowerCase('es')
+    .replace(/(^|[\s-])\p{L}/gu, (l) => l.toLocaleUpperCase('es'));
+}

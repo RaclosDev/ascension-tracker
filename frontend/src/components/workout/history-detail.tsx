@@ -19,8 +19,7 @@ import {
   missedLift,
   formatDayLong,
   formatSessionLength,
-  formatVolume,
-  sessionVolume,
+  sessionLoad,
 } from '@/lib/workout/format';
 import type {
   CompletedWorkout,
@@ -150,8 +149,8 @@ export function WorkoutHistoryDetail({
                 <dd>{formatSessionLength(detail.finishedAt - detail.startedAt)}</dd>
               </div>
               <div>
-                <dt>Volumen</dt>
-                <dd>{formatVolume(sessionVolume(detail.exercises))}</dd>
+                <dt>{sessionLoad(detail.exercises).label}</dt>
+                <dd>{sessionLoad(detail.exercises).text.replace(' reps', '')}</dd>
               </div>
               <div>
                 <dt>Series</dt>

@@ -243,39 +243,33 @@ test.describe('Mis Alimentos & Recetas (MyFoodsPage)', () => {
     await expect(page.getByText('Tortilla de Avena')).toBeVisible();
 
     // 1.3 Filtro por macro predominante (Proteína, Hidratos, Grasas)
-    const macros = page.getByRole('group', { name: 'Macro predominante' });
-    const proteinBtn = macros.getByRole('button', { name: 'Proteína', exact: true });
-    const carbsBtn = macros.getByRole('button', { name: 'Hidratos', exact: true });
-    const fatBtn = macros.getByRole('button', { name: 'Grasas', exact: true });
+    const sortSelect = page.getByRole('button', { name: 'Ordenar o filtrar alimentos' });
 
     // Filtrar por Proteína
-    await proteinBtn.click();
+    await chooseOption(sortSelect, 'protein');
     await expect(page.getByText('Pechuga de Pollo')).toBeVisible();
     await expect(page.getByText('Arroz Basmati')).not.toBeVisible();
     await expect(page.getByText('Aceite de Oliva')).not.toBeVisible();
 
     // Filtrar por Hidratos / Carbos
-    await carbsBtn.click();
+    await chooseOption(sortSelect, 'carbs');
     await expect(page.getByText('Arroz Basmati')).toBeVisible();
     await expect(page.getByText('Pechuga de Pollo')).not.toBeVisible();
     await expect(page.getByText('Aceite de Oliva')).not.toBeVisible();
 
     // Filtrar por Grasas
-    await fatBtn.click();
+    await chooseOption(sortSelect, 'fat');
     await expect(page.getByText('Aceite de Oliva')).toBeVisible();
     await expect(page.getByText('Pechuga de Pollo')).not.toBeVisible();
     await expect(page.getByText('Arroz Basmati')).not.toBeVisible();
 
-    // Tocar otra vez el marcado vuelve a todos
-    await fatBtn.click();
+    // Volver a ordenar los enseña todos
+    await chooseOption(sortSelect, 'recent');
     await expect(page.getByText('Pechuga de Pollo')).toBeVisible();
     await expect(page.getByText('Arroz Basmati')).toBeVisible();
     await expect(page.getByText('Aceite de Oliva')).toBeVisible();
 
     // 1.4 Ordenación alfabética y visualización de calorías
-    const sortSelect = page
-      .getByRole('button', { name: /ordenar alimentos/i })
-      .or(page.getByLabel(/ordenar alimentos/i));
     await chooseOption(sortSelect, 'name_asc');
 
     // Verificar orden alfabético A-Z
@@ -310,7 +304,7 @@ test.describe('Mis Alimentos & Recetas (MyFoodsPage)', () => {
 
     const sheet = page.getByRole('dialog', { name: 'Añadir registro' });
     await expect(sheet.getByLabel('Número de porciones')).toHaveValue('1');
-    await sheet.getByRole('button', { name: 'Añadir a mi registro' }).click();
+    await sheet.getByRole('button', { name: /^Añadir a / }).click();
     await expect(sheet).toBeHidden();
     expect(logged).toMatchObject({ product: 'Tortilla de Avena (Receta)', quantity: 100 });
   });

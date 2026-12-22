@@ -1,4 +1,4 @@
-import { estimateOneRepMax, recordedPowerSets, type Lift } from '../powerlifting';
+import { estimateWithEffort, recordedPowerSets, type Lift } from '../powerlifting';
 import type { RecentWorkout } from '../workout/types';
 
 export function powerProgress(
@@ -18,7 +18,7 @@ export function powerProgress(
       .sort((a, b) => b.weight - a.weight || b.date - a.date)[0];
     const estimate = rows
       .flatMap((s) => {
-        const e1rm = estimateOneRepMax(s.weight, s.reps);
+        const e1rm = estimateWithEffort(s.weight, s.reps, s.rpe);
         return e1rm === null ? [] : [{ kg: Math.round(e1rm * 10) / 10, date: s.date }];
       })
       .sort((a, b) => b.kg - a.kg || b.date - a.date)[0];
@@ -32,7 +32,7 @@ export function powerProgress(
     const summarize = (entries: typeof rows) => {
       const rpes = entries.flatMap((s) => (s.rpe === null ? [] : [s.rpe]));
       const e1rms = entries.flatMap((s) => {
-        const e1rm = estimateOneRepMax(s.weight, s.reps);
+        const e1rm = estimateWithEffort(s.weight, s.reps, s.rpe);
         return e1rm === null ? [] : [Math.round(e1rm * 10) / 10];
       });
       return {

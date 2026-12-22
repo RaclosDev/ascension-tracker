@@ -204,8 +204,7 @@ function HistoryView() {
             <AlertDialogDescription
               style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: '0.5rem' }}
             >
-              Esta sesión se eliminará de tu historial de forma permanente. Esta acción no se puede
-              deshacer.
+              No se puede deshacer.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter

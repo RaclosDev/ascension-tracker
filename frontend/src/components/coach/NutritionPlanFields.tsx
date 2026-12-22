@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { undoToast } from './undoToast';
+import { useEffect, useRef, useState } from 'react';
 import { Copy, Plus } from 'lucide-react';
 import { PlanMealMenu } from './PlanMealMenu';
 import type { CoachRecipe } from '@/lib/coach/coachRecipes';
@@ -43,6 +44,11 @@ export function NutritionPlanFields({
   recipes: CoachRecipe[];
   disabled: boolean;
 }) {
+  // «Deshacer» comes later: it goes over what is written by then.
+  const latest = useRef({ value, onChange });
+  useEffect(() => {
+    latest.current = { value, onChange };
+  });
   return (
     <fieldset disabled={disabled} className="min-w-0 flex flex-col gap-3">
       <div className="plan-edit-days grid gap-4 sm:grid-cols-2">
@@ -107,7 +113,8 @@ export function NutritionPlanFields({
                 meals={value.meals}
                 recipes={recipes}
                 canEdit={!disabled}
-                onTarget={(grams) =>
+                onTarget={(grams) => {
+                  const before = value[day.key];
                   onChange({
                     ...value,
                     [day.key]: {
@@ -115,8 +122,11 @@ export function NutritionPlanFields({
                       carbs: String(grams.carbs),
                       fat: String(grams.fat),
                     },
-                  })
-                }
+                  });
+                  undoToast(`Objetivo del ${day.label.toLowerCase()} cambiado`, () =>
+                    latest.current.onChange({ ...latest.current.value, [day.key]: before }),
+                  );
+                }}
                 onChange={(update) => onChange({ ...value, meals: update(value.meals) })}
                 onCopyTraining={
                   day.type === 'REST' && value.meals.some((meal) => meal.dayType === 'TRAINING')
@@ -354,7 +364,7 @@ function DayMeals({
               {gaps.map((gap) => ` · ${gap}`).join('')}
             </span>
           )}
-          {canEdit && (!target || check.off || gaps.length > 0) && (
+          {canEdit && check.sum.kcal > 0 && (!target || check.off || gaps.length > 0) && (
             <button
               type="button"
               className="plan-edit-match"

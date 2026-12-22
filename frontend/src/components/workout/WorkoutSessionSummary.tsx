@@ -4,9 +4,8 @@ import {
   completedSets,
   formatDay,
   formatSessionLength,
-  formatVolume,
   formatVariant,
-  sessionVolume,
+  sessionLoad,
 } from '../../lib/workout/format';
 import { ExerciseThumbs } from './ExerciseThumbs';
 import { capitalizeFirst } from '../../utils/dateHelper';
@@ -16,8 +15,8 @@ export function WorkoutSessionStats({ workout }: { workout: CompletedWorkout }) 
   return (
     <dl className="workout-session-stats">
       <div>
-        <dt>Volumen</dt>
-        <dd>{formatVolume(sessionVolume(workout.exercises))}</dd>
+        <dt>{sessionLoad(workout.exercises).label}</dt>
+        <dd>{sessionLoad(workout.exercises).text}</dd>
       </div>
       <div>
         <dt>Series</dt>

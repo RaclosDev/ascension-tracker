@@ -121,7 +121,7 @@ export function clientTasks({ link, status }: CoachRow): CoachTask[] {
               : signal.reason === 'INACTIVE'
                 ? 'Ver su último registro'
                 : signal.reason === 'FEW_FOOD_LOGS'
-                  ? 'Revisar registro de comida'
+                  ? 'Revisar comidas'
                   : 'Revisar evolución del peso',
       detail: draft ? 'Borrador sin publicar' : signalText(signal),
       ...(signal.reason === 'INACTIVE' && { path: lastRecordPath(status) }),

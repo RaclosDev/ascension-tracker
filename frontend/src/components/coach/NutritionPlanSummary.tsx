@@ -75,6 +75,7 @@ export function NutritionPlanBrief({ plan }: { plan: Plan }) {
           const meals = plan.meals.filter((meal) => meal.dayType === day.type);
           const shown = !folded.includes(day.key);
           const dishes = meals.reduce((sum, meal) => sum + (meal.alternative ? 0 : meal.kcal), 0);
+          const off = target.kcal > 0 && Math.abs(dishes - target.kcal) / target.kcal > 0.1;
           return (
             <section key={day.key} className="plan-brief-day">
               <h3>{day.label}</h3>
@@ -109,6 +110,12 @@ export function NutritionPlanBrief({ plan }: { plan: Plan }) {
                     ? '1 comida pautada'
                     : `${mealCount(meals)} comidas pautadas`}{' '}
                   · {formatNumber(dishes)} kcal
+                  {off && (
+                    <span className="plan-brief-off">
+                      {dishes > target.kcal ? 'sobran' : 'faltan'}{' '}
+                      {formatNumber(Math.abs(target.kcal - dishes))}
+                    </span>
+                  )}
                   <ChevronDown size={16} aria-hidden />
                 </button>
               ) : (

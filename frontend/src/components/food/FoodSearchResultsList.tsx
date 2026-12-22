@@ -4,6 +4,7 @@ import { normalizeString } from '../../lib/workout/format';
 import { GENERIC_FOODS } from '../../lib/nutrition/generic-foods';
 import { getSanitizedKcal } from '../../utils/portionHelper';
 import { FoodLog } from '../../types/api';
+import { offBrand, offName } from '../../utils/searchHelper';
 import { formatNumber } from '../../utils/formatNumber';
 import { isServing, logPortion, recentFood } from '../../utils/nutritionHelpers';
 import { Skeleton } from '../ui/skeleton';
@@ -131,8 +132,8 @@ export function FoodSearchResultsList({
             return (
               <FoodPick
                 key={(p.code as string) || idx}
-                name={(p.product_name || p.product_name_es || 'Producto') as string}
-                brand={(p.brands || '') as string}
+                name={offName(p) || 'Producto'}
+                brand={offBrand(p)}
                 kcal={getSanitizedKcal(nut)}
                 protein={per100('proteins')}
                 carbs={per100('carbohydrates')}

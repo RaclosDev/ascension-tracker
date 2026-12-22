@@ -22,7 +22,7 @@ interface FoodPortionEditorProps {
   inputMode: 'grams' | 'portions';
   setInputMode: (mode: 'grams' | 'portions') => void;
   onConfirmAdd: () => void;
-  confirmLabel?: string;
+  confirmLabel: string;
 }
 
 export function FoodPortionEditor({
@@ -33,7 +33,7 @@ export function FoodPortionEditor({
   inputMode,
   setInputMode,
   onConfirmAdd,
-  confirmLabel = 'Añadir a mi registro',
+  confirmLabel,
 }: FoodPortionEditorProps) {
   const portions = selectedProduct.portions || [];
   const basePortion =

@@ -48,7 +48,7 @@ export default function TrainingSection({
   const query = useDebouncedValue(search.trim(), 300);
   const history = useClientData<WorkoutPage>(
     linkId,
-    `workouts?page=${page}&size=10&origin=${origin}&search=${encodeURIComponent(query)}`,
+    `workouts?page=${page}&size=15&origin=${origin}&search=${encodeURIComponent(query)}`,
     view === 'history',
     { keepPrevious: true },
   );

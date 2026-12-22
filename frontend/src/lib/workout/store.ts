@@ -30,6 +30,8 @@ function withoutNulls(set: WorkoutSet): WorkoutSet {
   for (const key of ['weight', 'reps', 'distance', 'duration', 'rpe', 'rir']) {
     if (copy[key] === null) copy[key] = '';
   }
+  // Saved as 0, a set without weight is an empty box here, like the ones never filled in.
+  if (Number(copy.weight) === 0) copy.weight = '';
   return copy as unknown as WorkoutSet;
 }
 
@@ -37,7 +39,7 @@ function blankSet(fill?: { weight: string; reps: string }): WorkoutSet {
   return {
     id: uid(),
     type: 'normal',
-    weight: fill?.weight ?? '',
+    weight: Number(fill?.weight) === 0 ? '' : (fill?.weight ?? ''),
     reps: fill?.reps ?? '',
     completed: false,
   };

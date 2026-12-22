@@ -1,7 +1,10 @@
+import '../../styles/food-sheet.css';
 import React from 'react';
 import { Dumbbell, UploadCloud } from 'lucide-react';
 import { SettingsSectionHeader } from './SettingsSectionHeader';
 import { formatRestFriendly } from '../../lib/workout/format';
+
+const MAX_REST = 3600;
 
 interface SettingsWorkoutSectionProps {
   restPreset: number;
@@ -19,6 +22,7 @@ export function SettingsWorkoutSection({
   onOpenHevyModal,
 }: SettingsWorkoutSectionProps) {
   const [localRest, setLocalRest] = React.useState(String(restPreset));
+  const tooLong = Number(localRest) > MAX_REST;
 
   React.useEffect(() => {
     setLocalRest(String(restPreset));
@@ -49,19 +53,21 @@ export function SettingsWorkoutSection({
                     setLocalRest(val);
                     if (val !== '') {
                       const parsed = parseInt(val, 10);
-                      if (!Number.isNaN(parsed) && parsed >= 5) {
+                      if (!Number.isNaN(parsed) && parsed >= 5 && parsed <= MAX_REST) {
                         onRestPresetChange(parsed);
                       }
                     }
                   }}
                   onBlur={() => {
                     const parsed = parseInt(localRest, 10);
-                    if (Number.isNaN(parsed) || parsed < 5) {
+                    if (Number.isNaN(parsed) || parsed < 5 || parsed > MAX_REST) {
                       setLocalRest(String(restPreset >= 5 ? restPreset : 90));
                       onRestPresetChange(restPreset >= 5 ? restPreset : 90);
                     }
                   }}
                   min="5"
+                  max={MAX_REST}
+                  aria-invalid={tooLong || undefined}
                   step="15"
                   aria-label="Descanso base en segundos"
                 />
@@ -75,6 +81,11 @@ export function SettingsWorkoutSection({
                   seg ({formatRestFriendly(restPreset)})
                 </span>
               </div>
+              {tooLong && (
+                <p role="alert" className="food-field-error" style={{ flexBasis: '100%' }}>
+                  Como mucho, una hora (3.600 segundos)
+                </p>
+              )}
             </div>
 
             <div className="form-group settings-row">

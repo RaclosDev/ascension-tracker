@@ -11,6 +11,7 @@ import toast from 'react-hot-toast';
 import {
   normalizeText as normalizeString,
   getSmartFallbackQueries,
+  offName,
 } from '../../utils/searchHelper';
 
 export function useExternalFoodSearch(
@@ -78,14 +79,15 @@ export function useExternalFoodSearch(
         const qWords = normalizeString(currentQ).split(/\s+/).filter(Boolean);
         const cleanProducts = products
           .filter((p) => {
-            const name = normalizeString((p.product_name || p.product_name_es || '') as string);
+            const name = normalizeString(offName(p));
             if (!name) return false;
             return qWords.some((w: string) => name.includes(normalizeString(w)));
           })
           .sort((a: Record<string, unknown>, b: Record<string, unknown>) => {
-            const nameA = normalizeString((a.product_name || a.product_name_es || '') as string);
-            const nameB = normalizeString((b.product_name || b.product_name_es || '') as string);
-            return nameA.length - nameB.length;
+            // Los que se leen en español, primero.
+            const spanish = (p: Record<string, unknown>) =>
+              Number(!!p.product_name_es || p.lang === 'es');
+            return spanish(b) - spanish(a) || offName(a).length - offName(b).length;
           });
 
         if (cleanProducts.length > 0) {

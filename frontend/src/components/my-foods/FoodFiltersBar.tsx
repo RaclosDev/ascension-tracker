@@ -24,9 +24,9 @@ interface FoodFiltersBarProps {
 }
 
 const MACROS = [
-  { id: 'protein', label: 'Proteína' },
-  { id: 'carbs', label: 'Hidratos' },
-  { id: 'fat', label: 'Grasas' },
+  { id: 'protein', label: 'Altos en proteína' },
+  { id: 'carbs', label: 'Altos en hidratos' },
+  { id: 'fat', label: 'Altos en grasas' },
 ];
 
 export function FoodFiltersBar({
@@ -83,65 +83,60 @@ export function FoodFiltersBar({
       </div>
 
       {!blank && (
-        <div className="mf-chips mf-kinds" role="group" aria-label="Qué mostrar">
-          {kinds.map((kind) => (
-            <button
-              key={kind.id}
-              type="button"
-              className="mf-chip"
-              aria-pressed={searchFilter === kind.id}
-              onClick={() => setSearchFilter(kind.id)}
-            >
-              {kind.label}
-              <span className="mf-chip-count tabular-nums">{kind.count}</span>
-            </button>
-          ))}
-        </div>
-      )}
-
-      {!blank && showsFoods && macroFilter && setMacroFilter && sortBy && setSortBy && (
-        <div className="mf-refine">
-          <div className="mf-chips" role="group" aria-label="Macro predominante">
-            {MACROS.map((m) => (
+        <div className="mf-kinds-row">
+          <div className="mf-chips mf-kinds" role="group" aria-label="Qué mostrar">
+            {kinds.map((kind) => (
               <button
-                key={m.id}
+                key={kind.id}
                 type="button"
-                className="mf-chip mf-chip-sm"
-                aria-pressed={macroFilter === m.id}
-                // Tapping the picked one again shows them all.
-                onClick={() => setMacroFilter(macroFilter === m.id ? 'all' : m.id)}
+                className="mf-chip"
+                aria-pressed={searchFilter === kind.id}
+                onClick={() => setSearchFilter(kind.id)}
               >
-                {m.label}
+                {kind.label}
+                <span className="mf-chip-count tabular-nums">{kind.count}</span>
               </button>
             ))}
           </div>
-          <div className="mf-refine-end">
-            {/* En el móvil solo se ve el icono: el menú dice por qué se ordena. */}
-            <span className="mf-sort-box">
-              <ArrowDownUp size={18} aria-hidden="true" />
-              <Select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value)}
-                className="form-input mf-sort"
-                aria-label="Ordenar alimentos"
+          {showsFoods && macroFilter && setMacroFilter && sortBy && setSortBy && (
+            <div className="mf-refine-end">
+              {/* En el móvil solo se ve el icono: el menú dice por qué se ordena. */}
+              <span className="mf-sort-box" data-on={macroFilter !== 'all' || undefined}>
+                <ArrowDownUp size={18} aria-hidden="true" />
+                <Select
+                  value={macroFilter === 'all' ? sortBy : macroFilter}
+                  onChange={(e) => {
+                    const macro = MACROS.some((m) => m.id === e.target.value);
+                    setMacroFilter(macro ? e.target.value : 'all');
+                    if (!macro) setSortBy(e.target.value);
+                  }}
+                  className="form-input mf-sort"
+                  aria-label="Ordenar o filtrar alimentos"
+                >
+                  <option value="recent">Más recientes</option>
+                  <option value="name_asc">Nombre (A-Z)</option>
+                  <hr />
+                  {MACROS.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.label}
+                    </option>
+                  ))}
+                </Select>
+              </span>
+              <button
+                type="button"
+                onClick={() => setViewMode(viewMode === 'grid' ? 'list' : 'grid')}
+                className="icon-btn mf-icon-btn mf-view-toggle"
+                aria-label={viewMode === 'grid' ? 'Ver como lista' : 'Ver como cuadrícula'}
               >
-                <option value="recent">Más recientes</option>
-                <option value="name_asc">Nombre (A-Z)</option>
-              </Select>
-            </span>
-            <button
-              type="button"
-              onClick={() => setViewMode(viewMode === 'grid' ? 'list' : 'grid')}
-              className="icon-btn mf-icon-btn mf-view-toggle"
-              aria-label={viewMode === 'grid' ? 'Ver como lista' : 'Ver como cuadrícula'}
-            >
-              {viewMode === 'grid' ? (
-                <List size={16} aria-hidden="true" />
-              ) : (
-                <LayoutGrid size={16} aria-hidden="true" />
-              )}
-            </button>
-          </div>
+                {viewMode === 'grid' ? (
+                  <List size={16} aria-hidden="true" />
+                ) : (
+                  <LayoutGrid size={16} aria-hidden="true" />
+                )}
+              </button>
+            </div>
+          )}
         </div>
       )}
 

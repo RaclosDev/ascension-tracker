@@ -478,6 +478,7 @@ html[data-skin='mac'] [role='dialog'] h3.picker-section-label:first-of-type {
   align-items: center;
   gap: 12px;
   min-height: 68px;
+  padding-block: 12px;
 }
 .tpl-rows > li + li {
   box-shadow: 0 -1px 0 var(--border-subtle);
@@ -485,6 +486,8 @@ html[data-skin='mac'] [role='dialog'] h3.picker-section-label:first-of-type {
 .tpl-rows .tpl-sets {
   flex: none;
   width: auto;
+  padding-inline: 10px 6px;
+  gap: 2px;
   min-height: 44px;
   font-size: 14px;
   font-variant-numeric: tabular-nums;

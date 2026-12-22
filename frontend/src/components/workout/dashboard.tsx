@@ -14,6 +14,7 @@ import {
   completedSets,
   formatSessionLength,
   formatVolume,
+  sessionLoad,
   sessionVolume,
 } from '@/lib/workout/format';
 import type { Template, RecentWorkout } from '@/lib/workout/types';
@@ -380,7 +381,7 @@ function Dashboard() {
                   <li key={w.id}>
                     <SessionRow
                       name={w.name}
-                      detail={`${whenLabel(w.finishedAt)} · ${formatVolume(sessionVolume(w.exercises))}`}
+                      detail={`${whenLabel(w.finishedAt)} · ${sessionLoad(w.exercises).text}`}
                       ids={idsOf(w)}
                       onClick={() => {
                         startFromHistory(w);
@@ -536,11 +537,9 @@ function Dashboard() {
                           {formatSessionLength(w.finishedAt - w.startedAt)}
                         </small>
                       </span>
-                      {sessionVolume(w.exercises) > 0 && (
-                        <span className="wk-recent-figs tabular-nums">
-                          <strong>{formatVolume(sessionVolume(w.exercises))}</strong>
-                        </span>
-                      )}
+                      <span className="wk-recent-figs tabular-nums">
+                        <strong>{sessionLoad(w.exercises).text}</strong>
+                      </span>
                     </button>
                   </li>
                 ))}

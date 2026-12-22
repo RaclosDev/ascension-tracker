@@ -266,6 +266,18 @@ html[data-skin='mac'] :is(.food-fields, .food-macros) .form-label {
   overflow-wrap: anywhere;
   white-space: pre-line;
 }
+.recipe-servings {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  font-weight: 500;
+}
+.recipe-servings .form-input {
+  width: 72px;
+  text-align: center;
+}
 .recipe-rows {
   margin: 0;
   padding: 0;

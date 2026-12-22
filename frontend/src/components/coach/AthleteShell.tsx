@@ -1,3 +1,4 @@
+import { openWeekOf } from '@/lib/coach/openWeek';
 import { WriteToClient } from './RosterWeek';
 import {
   useEffect,
@@ -384,6 +385,11 @@ export function AthleteShell({
   }, [activeId]);
 
   // The athlete's file: a rail with who they are and every area, and the work beside it.
+  /** The planning opens on the week it was left on. */
+  const menuHref = (view: string) => {
+    const week = view === 'semana' ? openWeekOf(link.linkId) : undefined;
+    return week ? `${links.viewHref(view)}&semana=${week}` : links.viewHref(view);
+  };
   return (
     <div className="athlete-frame">
       <aside className="athlete-rail" aria-label={`Ficha del ${who.one}`}>
@@ -510,7 +516,7 @@ export function AthleteShell({
               return (
                 <div key={group.id} className="athlete-group" data-current={isCurrent || undefined}>
                   <Link
-                    to={links.viewHref(group.views[0].id)}
+                    to={menuHref(group.views[0].id)}
                     className="athlete-group-link"
                     aria-current={isCurrent ? (single ? 'page' : 'true') : undefined}
                     data-athlete-nav={
@@ -532,7 +538,7 @@ export function AthleteShell({
                       {group.views.map((view) => (
                         <Link
                           key={view.id}
-                          to={links.viewHref(view.id)}
+                          to={menuHref(view.id)}
                           aria-current={view.id === current ? 'page' : undefined}
                           data-athlete-nav={view.id}
                         >

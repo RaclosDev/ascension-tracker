@@ -66,6 +66,18 @@ export function sessionVolume(exercises: RecentExercise[]) {
   return total;
 }
 
+/** What a session moved: its kilos, or its repetitions when it was all bodyweight. */
+export function sessionLoad(exercises: RecentExercise[]): { label: string; text: string } {
+  const volume = sessionVolume(exercises);
+  if (volume > 0) return { label: 'Volumen', text: formatVolume(volume) };
+  const reps = exercises
+    .flatMap((ex) => ex.sets)
+    .reduce((sum, set) => sum + (set.completed ? Number(set.reps) || 0 : 0), 0);
+  return reps > 0
+    ? { label: 'Repeticiones', text: `${reps} reps` }
+    : { label: 'Volumen', text: '—' };
+}
+
 /** «1 serie», «14 series». */
 export const setsText = (sets: number) => `${sets} ${sets === 1 ? 'serie' : 'series'}`;
 

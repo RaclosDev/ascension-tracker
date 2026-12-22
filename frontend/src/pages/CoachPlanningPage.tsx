@@ -1,3 +1,5 @@
+import { Select } from '@/components/ui/select';
+import { useClientStatus } from '../lib/coach/clientStatus';
 import { useShowsTraining } from '@/lib/coach/terms';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -5,7 +7,7 @@ import { ArrowRight, Plus, Search, Star, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useQueryClient } from '@tanstack/react-query';
 import api from '../api/client';
-import { assignTo, publishNutrition, startFor } from '../lib/coach/assignMany';
+import { assignTo, publishNutrition, startsFor } from '../lib/coach/assignMany';
 import { CoachPageHeader, CoachWorkspace } from '../components/coach/CoachWorkspace';
 import { apiErrorMessage, personName, useCoachClients } from '../lib/coach/api';
 import { ClientAvatar } from '../components/coach/ClientAvatar';
@@ -117,6 +119,10 @@ interface Plan {
   publish?: () => Promise<unknown>;
   done?: string;
   ok?: boolean;
+  /** The Mondays it could start, the chosen one and how to choose another. */
+  start?: string;
+  starts?: string[];
+  from?: (start: string) => Plan;
 }
 
 function ApplyDialog({ applying, onClose }: { applying: Applying; onClose: () => void }) {
@@ -125,9 +131,20 @@ function ApplyDialog({ applying, onClose }: { applying: Applying; onClose: () =>
   const clients = useCoachClients(true);
   const training = applying.kind === 'training';
   const [search, setSearch] = useState('');
+  // Who is waiting for one, first: a week not prepared, or no plan at all.
+  const status = useClientStatus(true);
+  const statusOf = (linkId: string) => status.data?.find((row) => row.linkId === linkId);
+  const needs = (linkId: string) =>
+    training
+      ? statusOf(linkId)?.nextWeekStatus === 'MISSING'
+      : !!statusOf(linkId)?.signals.some((signal) => signal.reason === 'NO_NUTRITION_PLAN');
   const allowed = (clients.data ?? [])
     .filter((c) => (training ? c.permissions.editTraining : c.permissions.editNutrition))
-    .sort((a, b) => personName(a.client).localeCompare(personName(b.client), 'es'));
+    .sort(
+      (a, b) =>
+        Number(!needs(a.linkId)) - Number(!needs(b.linkId)) ||
+        personName(a.client).localeCompare(personName(b.client), 'es'),
+    );
 
   const found = allowed.filter((c) =>
     searchName(personName(c.client)).includes(searchName(search.trim())),
@@ -183,14 +200,17 @@ function ApplyDialog({ applying, onClose }: { applying: Applying; onClose: () =>
       `/coach/programs/${encodeURIComponent(applying.row.id)}`,
     );
     return async (linkId: string): Promise<Plan> => {
-      const start = await startFor(linkId, program);
-      return start
-        ? {
-            text: `Desde el ${shortDate(start)}`,
-            done: `Publicada · desde el ${shortDate(start)}`,
-            publish: () => assignTo(linkId, program, start),
-          }
-        : { text: 'Faltan sus máximos' };
+      const starts = await startsFor(linkId, program);
+      if (!starts) return { text: 'Faltan sus máximos' };
+      const from = (start: string): Plan => ({
+        text: `Desde el ${shortDate(start)}`,
+        done: `Publicada · desde el ${shortDate(start)}`,
+        publish: () => assignTo(linkId, program, start),
+        start,
+        starts,
+        from,
+      });
+      return from(starts[0]);
     };
   };
   const nutritionPlans = async () => {
@@ -261,12 +281,30 @@ function ApplyDialog({ applying, onClose }: { applying: Applying; onClose: () =>
                 <li key={c.linkId} className="coach-library-plan">
                   <ClientAvatar client={c.client} />
                   <span className="min-w-0 flex-1">{personName(c.client)}</span>
-                  <small
-                    role="status"
-                    data-ok={plans[c.linkId].ok ?? (plans[c.linkId].publish ? undefined : false)}
-                  >
-                    {plans[c.linkId].text}
-                  </small>
+                  {plans[c.linkId].from && plans[c.linkId].ok === undefined ? (
+                    <Select
+                      className="form-input"
+                      aria-label={`Empieza para ${personName(c.client)}`}
+                      disabled={busy}
+                      value={plans[c.linkId].start ?? ''}
+                      onChange={(e) =>
+                        setPlans({ ...plans, [c.linkId]: plans[c.linkId].from!(e.target.value) })
+                      }
+                    >
+                      {plans[c.linkId].starts!.map((start) => (
+                        <option key={start} value={start}>
+                          Desde el {shortDate(start)}
+                        </option>
+                      ))}
+                    </Select>
+                  ) : (
+                    <small
+                      role="status"
+                      data-ok={plans[c.linkId].ok ?? (plans[c.linkId].publish ? undefined : false)}
+                    >
+                      {plans[c.linkId].text}
+                    </small>
+                  )}
                 </li>
               ))}
           </ul>
@@ -314,6 +352,23 @@ function ApplyDialog({ applying, onClose }: { applying: Applying; onClose: () =>
             </label>
           )}
           {found.length === 0 && <p role="status">Nadie se llama así.</p>}
+          {found.length > 1 && (
+            <label className="coach-library-all">
+              <input
+                type="checkbox"
+                disabled={busy}
+                checked={found.every((c) => chosen.includes(c.linkId))}
+                onChange={(e) => {
+                  const shown = found.map((c) => c.linkId);
+                  setChosen((all) => [
+                    ...all.filter((id) => !shown.includes(id)),
+                    ...(e.target.checked ? shown : []),
+                  ]);
+                }}
+              />
+              Todos
+            </label>
+          )}
           <ul>
             {found.map((c) => (
               <li key={c.linkId}>
@@ -342,6 +397,7 @@ function ApplyDialog({ applying, onClose }: { applying: Applying; onClose: () =>
                 >
                   <ClientAvatar client={c.client} />
                   <span className="min-w-0 flex-1 text-left">{personName(c.client)}</span>
+                  {needs(c.linkId) && <small>{training ? 'Sin preparar' : 'Sin pauta'}</small>}
                   <ArrowRight size={16} aria-hidden />
                 </button>
               </li>

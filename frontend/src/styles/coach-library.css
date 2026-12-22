@@ -451,3 +451,26 @@
 .coach-library-dialog li small[data-ok='false'] {
   color: var(--color-danger);
 }
+
+.coach-library-all {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-weight: 500;
+}
+.coach-library-all input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent-primary);
+}
+.coach-library-plan .ui-select {
+  flex: none;
+  width: 160px;
+}
+@media (min-width: 1280px) {
+  /* Una lista impar cierra su última fila entera. */
+  .coach-library-list > li:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}

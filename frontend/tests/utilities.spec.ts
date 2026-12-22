@@ -33,6 +33,7 @@ test.describe('Utilities & Biomechanical Calculators Flows', () => {
     await expect(stepsButton).toBeVisible({ timeout: 15000 });
     await stepsButton.click();
 
+    await page.getByRole('button', { name: 'Cambiar' }).first().click();
     const weightInput = page.getByLabel(/peso corporal \(kg\)/i);
     const stepsInput = page.getByLabel(/pasos totales/i);
 

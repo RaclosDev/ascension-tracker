@@ -190,6 +190,7 @@ public class UserDataExportService {
                 .totalProtein(r.getTotalProtein())
                 .totalCarbs(r.getTotalCarbs())
                 .totalFat(r.getTotalFat())
+                .servings(r.getServings())
                 .build();
     }
 

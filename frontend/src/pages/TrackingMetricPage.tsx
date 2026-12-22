@@ -139,7 +139,11 @@ function MetricEntry({
       // Without a network the notice is the app's own (queryClient); a second one said the same.
       if (isAxiosError(error) && !error.response) return;
       // What is wrong with the figure is said under it.
-      if (error instanceof Error && !isAxiosError(error)) return setWrong(error.message);
+      if (error instanceof Error && !isAxiosError(error)) {
+        // «Guardado», from the one before, would contradict it.
+        toast.dismiss();
+        return setWrong(error.message);
+      }
       toast.error('No se ha podido actualizar el registro. Vuelve a intentarlo.');
     },
   });

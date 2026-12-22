@@ -178,6 +178,19 @@ export function doseText(exercise: ProgramExercise): string {
       )
       .join(' + ');
   }
+  // «8–12/6/6» cannot be read: with a range among them, each run of equal sets says its own.
+  const texts = rows.map((row) => repsText(row).replace('-', '–'));
+  if (
+    rows.every((row) => row.reps != null) &&
+    texts.some((text) => text.includes('–')) &&
+    texts.some((text) => text !== texts[0])
+  ) {
+    const runs: { text: string; n: number }[] = [];
+    for (const text of texts)
+      if (runs.at(-1)?.text === text) runs.at(-1)!.n++;
+      else runs.push({ text, n: 1 });
+    return runs.map((run) => `${run.n} × ${run.text}`).join(' + ');
+  }
   const reps = rows.every((row) => row.reps != null)
     ? perSet(rows.map((row) => repsText(row).replace('-', '–')))
     : '';

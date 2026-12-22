@@ -12,7 +12,7 @@ import {
   calcStepsKcal,
 } from '../../utils/nutritionCalculators';
 import { MAINTAIN_MARGIN_KG, weightGoal } from '../../utils/weightGoal';
-import { NumberInput } from '@/components/ui/number-input';
+import { parseSafeWeight, WEIGHT_RANGE } from '../../utils/weightHelper';
 import '../../styles/weight-plan.css';
 
 interface WeightLossPlanProps {
@@ -89,7 +89,8 @@ export default function WeightLossPlan({
   const bmr = pWeight && pHeight && pAge ? calcBmr(sex, pWeight, pHeight, pAge) : null;
   const tdee = bmr ? calcTdee(bmr, pAct) : null;
 
-  const pGoal = parseNumber(goalWeight);
+  const outOfRange = !!goalWeight && parseSafeWeight(goalWeight) === null;
+  const pGoal = parseSafeWeight(goalWeight);
   const pace = Math.abs(parseNumber(weeklyGoal ?? '') ?? 0);
   const paceWeeks =
     onGoalChange && pace && pWeight && pGoal ? Math.abs(pWeight - pGoal) / pace : null;
@@ -121,12 +122,12 @@ export default function WeightLossPlan({
     if (ratePct > 1.5) {
       warnings.push({
         level: 'danger',
-        msg: `Ritmo del ${formatNumber(ratePct, 1)} % semanal: riesgo de pérdida muscular. Aumenta el plazo.`,
+        msg: `Pierdes un ${formatNumber(ratePct, 1)} % por semana: te costará músculo. Alarga el plazo.`,
       });
     } else if (ratePct > 1) {
       warnings.push({
         level: 'warning',
-        msg: `Ritmo del ${formatNumber(ratePct, 1)} % semanal: agresivo pero viable si mantienes proteína alta.`,
+        msg: `Pierdes un ${formatNumber(ratePct, 1)} % por semana: rápido. Come suficiente proteína.`,
       });
     }
 
@@ -134,21 +135,21 @@ export default function WeightLossPlan({
     if (!coachKcal && dailyIntake < bmr) {
       warnings.push({
         level: 'danger',
-        msg: `Ingesta de ${formatNumber(dailyIntake)} kcal por debajo de tu BMR (${formatNumber(bmr)} kcal). Mueve el slider hacia pasos o aumenta el plazo.`,
+        msg: `Es menos de lo que gastas en reposo (${formatNumber(bmr)} kcal). Alarga el plazo.`,
       });
     }
 
     if (!coachKcal && stepsNeeded > 25000) {
       warnings.push({
         level: 'warning',
-        msg: `${formatNumber(stepsNeeded)} pasos diarios es muy ambicioso. Reduce el % de pasos o aumenta el plazo.`,
+        msg: 'Son muchos pasos al día. Alarga el plazo.',
       });
     }
 
     if (!coachKcal && stepsPct >= 100) {
       warnings.push({
         level: 'warning',
-        msg: `¡Solo con los pasos cubres el déficit! Puedes comer a mantenimiento (${formatNumber(tdee)} kcal).`,
+        msg: 'Con esos pasos puedes comer a mantenimiento.',
       });
     }
 
@@ -256,10 +257,16 @@ export default function WeightLossPlan({
 
       {/* Without a goal or a deadline the section was two empty boxes and nothing else. */}
       {!plan && !altPlan && (
-        <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-          {pGoal
-            ? 'Revisa el plazo y tus datos personales (edad, altura y actividad) para calcularlo.'
-            : 'Escribe tu peso objetivo y el plazo para ver cuántas calorías tomar al día.'}
+        <p
+          className="text-sm"
+          role={outOfRange ? 'alert' : undefined}
+          style={{ color: outOfRange ? 'var(--color-danger)' : 'var(--text-secondary)' }}
+        >
+          {outOfRange
+            ? WEIGHT_RANGE
+            : pGoal
+              ? 'Revisa el plazo y tus datos personales (edad, altura y actividad) para calcularlo.'
+              : 'Escribe tu peso objetivo y el plazo para ver cuántas calorías tomar al día.'}
         </p>
       )}
 
@@ -361,10 +368,12 @@ export default function WeightLossPlan({
               {/* Steps needed */}
               <div className="plan-steps">
                 <span>Pasos diarios (estimado)</span>
-                <NumberInput
+                <input
                   className="form-input"
-                  value={plan.stepsNeeded}
-                  onValueChange={(n) => handleManualSteps(Math.round(n))}
+                  inputMode="numeric"
+                  aria-label="Pasos diarios"
+                  value={formatNumber(plan.stepsNeeded)}
+                  onChange={(e) => handleManualSteps(Number(e.target.value.replace(/\D/g, '')))}
                 />
               </div>
             </div>
@@ -383,11 +392,15 @@ export default function WeightLossPlan({
             </div>
           )}
 
-          {plan.warnings.map((w, i) => (
-            <div key={i} role="alert" className="plan-warning" data-level={w.level}>
-              {w.msg}
-            </div>
-          ))}
+          {/* The most serious one: three at once were a wall nobody read. */}
+          {[...plan.warnings]
+            .sort((a, b) => Number(b.level === 'danger') - Number(a.level === 'danger'))
+            .slice(0, 1)
+            .map((w, i) => (
+              <div key={i} role="alert" className="plan-warning" data-level={w.level}>
+                {w.msg}
+              </div>
+            ))}
 
           {onSave && (
             <button

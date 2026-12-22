@@ -76,6 +76,7 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
     mutationFn: (val: number) => sendOrKeep('/weights', { date: todayDateStr, weight: val }),
     onSuccess: (sent, val) => {
       haptics.success();
+      setQuickWeight(String(val).replace('.', ','));
       setJustSaved(true);
       setTimeout(() => setJustSaved(false), 2200);
       // Kept on this device: nothing to undo nor to ask the server for yet.

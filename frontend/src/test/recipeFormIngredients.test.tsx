@@ -14,6 +14,7 @@ const form: RecipeForm = {
   protein: '7',
   carbs: '30',
   fat: '3',
+  servings: 1,
 };
 
 describe('recipe ingredients', () => {
@@ -38,6 +39,7 @@ describe('recipe ingredients', () => {
     expect(update).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Quitar Avena' }));
     expect(update.mock.calls[0][0]).toEqual({
+      servings: 1,
       description: '[]',
       kcal: '0',
       protein: '0',
@@ -57,6 +59,7 @@ describe('recipe ingredients', () => {
     fireEvent.change(grams, { target: { value: '100' } });
     expect(update).toHaveBeenLastCalledWith(
       {
+        servings: 1,
         description: JSON.stringify([
           { product: 'Avena', quantity: 100, kcal: 360, protein: 14, carbs: 60, fat: 6 },
         ]),
@@ -69,5 +72,10 @@ describe('recipe ingredients', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Guardar receta' }));
     expect(save).toHaveBeenCalledOnce();
+  });
+
+  it('shares the ingredients between the servings it makes', () => {
+    fireEvent.change(screen.getByLabelText('Raciones'), { target: { value: '4' } });
+    expect(update.mock.calls[0][0]).toMatchObject({ servings: 4, kcal: '45', carbs: '7.5' });
   });
 });

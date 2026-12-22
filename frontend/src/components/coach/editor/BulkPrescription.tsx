@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Program } from '@/lib/coach/coachPrograms';
+import type { Program, ProgramExercise } from '@/lib/coach/coachPrograms';
 import { adjustProgram, type DoseAdjustment } from '@/lib/coach/bulkPrescription';
 import { PrescriptionSummary } from '../PrescriptionSummary';
 import { Select } from '@/components/ui/select';
@@ -14,6 +14,10 @@ const INITIAL: DoseAdjustment = {
   rpe: 0,
   rir: 0,
 };
+/** What is prescribed, blank fields aside: `null` and a missing one are the same dose. */
+const doseOf = (exercise: ProgramExercise) =>
+  JSON.stringify(exercise, (_, value: unknown) => value ?? undefined);
+
 export function BulkPrescription({
   program,
   onChange,
@@ -26,7 +30,7 @@ export function BulkPrescription({
   const next = adjustProgram(program, delta);
   const changed = next.days.flatMap((day, di) =>
     day.exercises.flatMap((exercise, ei) =>
-      JSON.stringify(exercise) !== JSON.stringify(program.days[di].exercises[ei])
+      doseOf(exercise) !== doseOf(program.days[di].exercises[ei])
         ? [
             {
               day: day.name,
@@ -116,7 +120,27 @@ export function BulkPrescription({
       </button>
       {preview && (
         <div className="mt-3">
-          <p>{changed.length} ejercicios con cambios</p>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <p>
+              {changed.length === 0
+                ? 'No cambia nada'
+                : changed.length === 1
+                  ? '1 ejercicio cambia'
+                  : `${changed.length} ejercicios cambian`}
+            </p>
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={!changed.length}
+              onClick={() => {
+                onChange(next);
+                setDelta(INITIAL);
+                setPreview(false);
+              }}
+            >
+              Aplicar al borrador
+            </button>
+          </div>
           <div className="overflow-auto max-h-96">
             <table className="w-full text-sm">
               <thead>
@@ -145,18 +169,6 @@ export function BulkPrescription({
               </tbody>
             </table>
           </div>
-          <button
-            type="button"
-            className="btn btn-primary mt-2"
-            disabled={!changed.length}
-            onClick={() => {
-              onChange(next);
-              setDelta(INITIAL);
-              setPreview(false);
-            }}
-          >
-            Aplicar al borrador
-          </button>
         </div>
       )}
     </div>

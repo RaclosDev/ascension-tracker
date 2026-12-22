@@ -11,6 +11,7 @@ import { useLocalToday } from '../use-local-today';
 import { belongsToMeal } from '../../utils/mealGroups';
 import { isUnavailable } from '../../lib/workout/api';
 import { pageScroller } from '../../lib/pageScroll';
+import { usePendingWrites } from '../../lib/pendingWrites';
 import { invalidateDiary } from '../../lib/nutrition/invalidateDiary';
 import { nutritionDayQuery, settingsQuery, type DiaryDay } from '../../lib/queries';
 
@@ -68,7 +69,20 @@ export function useNutritionDiary() {
   const fetchData = () => Promise.all([refetchDay(), settingsResult.refetch()]);
 
   const { macros = null, meals = [] } = data || {};
-  const foodLogs = useMemo(() => (dayLoading ? [] : (data?.foodLogs ?? [])), [dayLoading, data]);
+  // What was written without a network waits on this device, but it has been eaten: it counts.
+  const waiting = usePendingWrites();
+  const foodLogs = useMemo<FoodLog[]>(
+    () =>
+      dayLoading
+        ? []
+        : [
+            ...(data?.foodLogs ?? []),
+            ...waiting
+              .filter(({ url, body }) => url === '/nutrition/logs' && body.date === selectedDate)
+              .map(({ id, body }) => ({ ...(body as unknown as FoodLog), pending: id })),
+          ],
+    [dayLoading, data, waiting, selectedDate],
+  );
   const settings = settingsResult.data ?? null;
 
   /** What was eaten is in sight; an empty meal has nothing to show. */

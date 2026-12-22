@@ -145,11 +145,7 @@ export function CoachHomeBoard({ rows }: { rows: CoachRow[] }) {
                   key={row.link.linkId}
                   to={clientHref(row.link.linkId, 'revisiones')}
                   client={row.link.client}
-                  detail={
-                    weeksLate === 1
-                      ? 'Sin enviar · 1 semana tarde'
-                      : `Sin enviar · ${weeksLate} semanas tarde`
-                  }
+                  detail={weeksLate === 1 ? '1 semana tarde' : `${weeksLate} semanas tarde`}
                   action="Ver"
                   warn="AMBER"
                 />

@@ -49,7 +49,7 @@ export default function AppToaster() {
               }
       }
       toastOptions={{
-        duration: 3000,
+        duration: wide ? 3000 : 2200,
         className: 'app-toast',
         // ToastBar pone sus estilos en línea: solo así se sustituyen.
         style: {

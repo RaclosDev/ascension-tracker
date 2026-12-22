@@ -1,7 +1,7 @@
 import { formatNumber } from '../utils/formatNumber';
 import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ChefHat, Footprints, Activity } from 'lucide-react';
+import { ChefHat, Footprints, Activity, Pencil } from 'lucide-react';
 import { addDaysToDateString, getLocalDateString } from '../utils/dateHelper';
 import { settingsQuery, weeklyMetricQuery, weightDashboardQuery } from '../lib/queries';
 import { DecimalTextInput } from '../components/ui/decimal-input';
@@ -15,6 +15,15 @@ import '../styles/utilities.css';
 
 const kcalFmt = { format: (n: number) => formatNumber(Math.round(n)) };
 const vo2Fmt = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
+
+/** What the profile already knows, in one line; tapping it opens its fields. */
+function Known({ text, onEdit }: { text: string; onEdit: () => void }) {
+  return (
+    <button type="button" className="calc-known" onClick={onEdit}>
+      {text} <Pencil size={14} aria-label="Cambiar" />
+    </button>
+  );
+}
 
 export default function UtilitiesPage() {
   const [weight1, setWeight1] = useState('');
@@ -53,6 +62,9 @@ export default function UtilitiesPage() {
   useEffect(() => {
     if (stepsToday) setSteps(String(Math.round(stepsToday)));
   }, [stepsToday]);
+
+  const ownWeight = dashboardData?.currentWeight;
+  const [editing, setEditing] = useState(false);
 
   // Calculations 1: Gasto por Pasos (Weyand)
   const numWeight1 = parseFloat(weight1) || 0;
@@ -103,41 +115,43 @@ export default function UtilitiesPage() {
             icon={<Footprints size={18} />}
             defaultOpen={false}
           >
+            <div role="status" aria-live="polite" className="util-result">
+              <span className="util-result-label">Calorías quemadas</span>
+              <span className="util-result-value tabular-nums">
+                {calc1Result > 0 ? kcalFmt.format(calc1Result) : '—'} <small>kcal</small>
+              </span>
+            </div>
             <div className="calc-fields">
-              <div className="form-group">
-                <label className="form-label" htmlFor="calc-weight-steps">
-                  Peso corporal (kg)
-                </label>
-                <DecimalTextInput
-                  id="calc-weight-steps"
-                  className="form-input"
-                  value={weight1}
-                  onChange={setWeight1}
-                  placeholder="80,5"
-                />
-              </div>
-
               <div className="form-group">
                 <label className="form-label" htmlFor="calc-steps-total">
                   Pasos totales
                 </label>
                 <input
                   id="calc-steps-total"
-                  type="number"
                   inputMode="numeric"
+                  autoComplete="off"
                   className="form-input"
-                  value={steps}
-                  onChange={(e) => setSteps(e.target.value)}
-                  placeholder="10000"
+                  value={steps && formatNumber(Number(steps))}
+                  onChange={(e) => setSteps(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  placeholder="10.000"
                 />
               </div>
-            </div>
-
-            <div role="status" aria-live="polite" className="util-result">
-              <span className="util-result-label">Calorías quemadas</span>
-              <span className="util-result-value tabular-nums">
-                {calc1Result > 0 ? kcalFmt.format(calc1Result) : '—'} <small>kcal</small>
-              </span>
+              {ownWeight && !editing ? (
+                <Known text={`${formatNumber(ownWeight, 1)} kg`} onEdit={() => setEditing(true)} />
+              ) : (
+                <div className="form-group">
+                  <label className="form-label" htmlFor="calc-weight-steps">
+                    Peso corporal (kg)
+                  </label>
+                  <DecimalTextInput
+                    id="calc-weight-steps"
+                    className="form-input"
+                    value={weight1}
+                    onChange={setWeight1}
+                    placeholder="80,5"
+                  />
+                </div>
+              )}
             </div>
           </CalculatorCard>
 
@@ -147,47 +161,31 @@ export default function UtilitiesPage() {
             icon={<Activity size={18} />}
             defaultOpen={false}
           >
+            <div role="status" aria-live="polite" className="util-result">
+              <span className="util-result-label">Calorías quemadas</span>
+              <span className="util-result-value tabular-nums">
+                {metabolicResult.kcal > 0 ? kcalFmt.format(metabolicResult.kcal) : '—'}{' '}
+                <small>kcal</small>
+              </span>
+              {metabolicResult.vo2 > 0 && (
+                <span className="util-result-note tabular-nums">
+                  Consumo de oxígeno (VO2): {vo2Fmt.format(metabolicResult.vo2)} ml/kg/min
+                </span>
+              )}
+            </div>
             <div className="calc-fields">
-              <div className="form-group">
-                <label className="form-label" htmlFor="calc-metabolic-weight">
-                  Peso (kg)
+              <div className="form-group calc-field-wide">
+                <label className="form-label" htmlFor="calc-metabolic-distance">
+                  Distancia (km)
                 </label>
                 <DecimalTextInput
-                  id="calc-metabolic-weight"
+                  id="calc-metabolic-distance"
                   className="form-input"
-                  value={weight2}
-                  onChange={setWeight2}
-                  placeholder="80,5"
+                  value={distance}
+                  onChange={setDistance}
+                  placeholder="5"
                 />
               </div>
-              <div className="form-group">
-                <label className="form-label" htmlFor="calc-metabolic-height">
-                  Altura (cm)
-                </label>
-                <DecimalTextInput
-                  id="calc-metabolic-height"
-                  className="form-input"
-                  value={height}
-                  onChange={setHeight}
-                  placeholder="173"
-                />
-              </div>
-            </div>
-
-            <div className="form-group calc-field-wide">
-              <label className="form-label" htmlFor="calc-metabolic-distance">
-                Distancia (km)
-              </label>
-              <DecimalTextInput
-                id="calc-metabolic-distance"
-                className="form-input"
-                value={distance}
-                onChange={setDistance}
-                placeholder="5"
-              />
-            </div>
-
-            <div className="calc-fields" data-cols="2">
               <div className="form-group">
                 <label className="form-label" htmlFor="calc-metabolic-minutes">
                   Tiempo (min)
@@ -216,18 +214,38 @@ export default function UtilitiesPage() {
                   placeholder="0"
                 />
               </div>
-            </div>
-
-            <div role="status" aria-live="polite" className="util-result">
-              <span className="util-result-label">Calorías quemadas</span>
-              <span className="util-result-value tabular-nums">
-                {metabolicResult.kcal > 0 ? kcalFmt.format(metabolicResult.kcal) : '—'}{' '}
-                <small>kcal</small>
-              </span>
-              {metabolicResult.vo2 > 0 && (
-                <span className="util-result-note tabular-nums">
-                  Consumo de oxígeno (VO2): {vo2Fmt.format(metabolicResult.vo2)} ml/kg/min
-                </span>
+              {ownWeight && settingsData?.heightCm && !editing ? (
+                <Known
+                  text={`${formatNumber(ownWeight, 1)} kg · ${settingsData.heightCm} cm`}
+                  onEdit={() => setEditing(true)}
+                />
+              ) : (
+                <>
+                  <div className="form-group">
+                    <label className="form-label" htmlFor="calc-metabolic-weight">
+                      Peso (kg)
+                    </label>
+                    <DecimalTextInput
+                      id="calc-metabolic-weight"
+                      className="form-input"
+                      value={weight2}
+                      onChange={setWeight2}
+                      placeholder="80,5"
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label" htmlFor="calc-metabolic-height">
+                      Altura (cm)
+                    </label>
+                    <DecimalTextInput
+                      id="calc-metabolic-height"
+                      className="form-input"
+                      value={height}
+                      onChange={setHeight}
+                      placeholder="173"
+                    />
+                  </div>
+                </>
               )}
             </div>
           </CalculatorCard>

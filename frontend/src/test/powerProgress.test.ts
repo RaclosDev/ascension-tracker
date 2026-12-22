@@ -52,7 +52,7 @@ describe('powerlifting progress from completed sessions', () => {
       rpeCount: 2,
     });
     expect(result.single).toMatchObject({ weight: 110, date: monday });
-    expect(result.estimate).toEqual({ kg: 116.7, date: monday });
+    expect(result.estimate).toEqual({ kg: 125, date: monday });
     expect(result.weeks.map((w) => [w.sets, w.volume])).toEqual([
       [2, 610],
       [1, 315],

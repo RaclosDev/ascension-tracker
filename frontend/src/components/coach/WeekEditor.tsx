@@ -1,3 +1,4 @@
+import { WeekNav } from './WeekNav';
 import { undoToast } from './undoToast';
 import { tidySupersets } from '@/lib/coach/superset';
 import { programTitle } from '../../lib/coach/programTitle';
@@ -244,16 +245,16 @@ export function WeekEditor({
   const panel: Panel | null =
     chosenPanel === 'auto' ? (priorWeek?.days.length ? 'previous' : null) : chosenPanel;
   // The sessions to pick from: the week before, or any earlier one.
-  const [back, setBack] = useState(1);
-  const pickFrom = shiftWeek(saved.weekStart, -back);
+  const [picked, setPicked] = useState<string | null>(null);
+  const pickFrom = picked ?? shiftWeek(saved.weekStart, -1);
+  const isPrior = pickFrom === shiftWeek(saved.weekStart, -1);
   const pickSaved = useCoachWeek(saved.linkId, pickFrom);
   const programWeeks = useProgramWeeks(saved.linkId);
-  const pickWeek =
-    back === 1
-      ? priorWeek
-      : isSavedWeek(pickSaved.data) && pickSaved.data.content.program.days.length
-        ? pickSaved.data.content.program
-        : (programWeeks.find(pickFrom)?.program ?? null);
+  const pickWeek = isPrior
+    ? priorWeek
+    : isSavedWeek(pickSaved.data) && pickSaved.data.content.program.days.length
+      ? pickSaved.data.content.program
+      : (programWeeks.find(pickFrom)?.program ?? null);
   // Once per week: a second click would lighten the already lightened week.
   const [deloadedWeek, setDeloadedWeek] = useState<string | null>(null);
 
@@ -677,24 +678,12 @@ export function WeekEditor({
     <fieldset disabled={locked} className="cal-fieldset" hidden={!panel}>
       <div hidden={panel !== 'previous'} className="week-panel-body">
         <div className="week-pick">
-          <button
-            type="button"
-            className="set-icon"
-            aria-label="Una semana antes"
-            onClick={() => setBack(back + 1)}
-          >
-            <ChevronLeft size={18} aria-hidden />
-          </button>
-          <strong>{formatCoachDate(pickFrom)}</strong>
-          <button
-            type="button"
-            className="set-icon"
-            aria-label="Una semana después"
-            disabled={back === 1}
-            onClick={() => setBack(back - 1)}
-          >
-            <ChevronRight size={18} aria-hidden />
-          </button>
+          <WeekNav
+            label="Semana de la que copiar"
+            week={pickFrom}
+            max={shiftWeek(saved.weekStart, -1)}
+            onChange={setPicked}
+          />
           {!!pickWeek?.days.length && (
             <button
               type="button"
@@ -714,7 +703,7 @@ export function WeekEditor({
             disabled={locked}
             onCopy={(day) => copyLastDay(day.dayIndex, day.dayIndex, pickWeek)}
           />
-        ) : pickSaved.isPending || programWeeks.loading || (back === 1 && previousLoading) ? (
+        ) : pickSaved.isPending || programWeeks.loading || (isPrior && previousLoading) ? (
           <p role="status" className="state-loading">
             Cargando…
           </p>

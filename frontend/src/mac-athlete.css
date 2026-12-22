@@ -2613,25 +2613,6 @@ html[data-skin='mac'] [role='dialog'] > div > .card:is(.ex-best, .ex-best ~ .car
   box-shadow: none;
 }
 @media (max-width: 767px) {
-  html[data-skin='mac'] .mf-refine {
-    display: flex;
-    flex-wrap: nowrap;
-    align-items: center;
-    margin-inline: -8px;
-    padding-inline: 8px;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  html[data-skin='mac'] .mf-refine > .mf-chips {
-    flex: none;
-    margin: 0;
-    padding: 0;
-    overflow: visible;
-  }
-  html[data-skin='mac'] .mf-refine > .mf-refine-end {
-    flex: none;
-    margin: 0;
-  }
 }
 
 .ex-sessions {
@@ -2937,4 +2918,32 @@ html[data-skin='mac'] body .settings-page input.form-input[aria-invalid='true'] 
 }
 html[data-skin='mac'] .settings-page .settings-fields:has(.food-field-error) {
   align-items: start;
+}
+
+/* Lo mismo que en el resto de títulos, también el del programa que aún no ha empezado. */
+html[data-skin='mac'] .main-content .today-program h2 {
+  color: var(--text-primary);
+}
+@media (max-width: 1023px) {
+  html[data-skin='mac']
+    body:not([data-workspace='coach'])
+    .settings-page.is-index
+    .settings-nav-item.is-active {
+    font-weight: 400;
+  }
+  html[data-skin='mac'] .main-content .settings-back {
+    margin-top: -20px;
+  }
+  html[data-skin='mac'] .main-content .checkin-back {
+    margin-top: -16px;
+  }
+  /* La cifra manda; la media y la meta la acompañan. */
+  html[data-skin='mac'] .main-content .home-weight .quick-add-input {
+    font-family: var(--mac-figure);
+    font-size: 26px;
+    font-weight: 400;
+  }
+  html[data-skin='mac'] .main-content .home-weight .home-weight-facts {
+    font-size: 13px;
+  }
 }

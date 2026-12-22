@@ -194,3 +194,7 @@
     max-width: none;
   }
 }
+
+.exs-results .exs-new {
+  padding-block: 8px;
+}

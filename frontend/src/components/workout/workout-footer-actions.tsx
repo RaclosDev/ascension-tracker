@@ -26,6 +26,7 @@ import {
   workoutChangedElsewhere,
   workoutRefused,
 } from '@/lib/workout/api';
+import { completedSets } from '@/lib/workout/format';
 import { haptics } from '@/lib/haptics';
 
 const DIALOG_STYLE = {
@@ -79,7 +80,7 @@ export function FooterActions() {
   function openFinish() {
     const active = useWorkoutStore.getState().active;
     if (!active) return;
-    const hasWork = active.exercises.some((e) => e.sets.some((s) => s.completed));
+    const hasWork = completedSets(active.exercises) > 0;
     if (!hasWork) {
       haptics.warning();
       setEmptyOpen(true);
@@ -137,7 +138,7 @@ export function FooterActions() {
   function handleSaveEdit() {
     const active = useWorkoutStore.getState().active;
     if (!active) return;
-    const hasWork = active.exercises.some((e) => e.sets.some((s) => s.completed));
+    const hasWork = completedSets(active.exercises) > 0;
     if (!hasWork) {
       haptics.warning();
       setEmptyOpen(true);
@@ -166,10 +167,8 @@ export function FooterActions() {
       <div className="workout-footer-actions">
         <button
           onClick={() => {
-            const hasWork = activeWorkout?.exercises.some((row) =>
-              row.sets.some((set) => set.completed),
-            );
-            if (hasWork) requestSave(handleSaveEdit);
+            if (activeWorkout && completedSets(activeWorkout.exercises) > 0)
+              requestSave(handleSaveEdit);
             else handleSaveEdit();
           }}
           disabled={saveWorkoutMutation.isPending}

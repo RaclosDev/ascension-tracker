@@ -56,10 +56,10 @@ const liftsOf = (program: Program) => [
 ];
 
 /**
- * The Monday a template would start for one athlete, where it touches nothing already planned, or null
+ * The Mondays a template could start for one athlete touching nothing already planned, or null
  * when a percentage has no training max to count from.
  */
-export async function startFor(linkId: string, program: Program) {
+export async function startsFor(linkId: string, program: Program) {
   const lifts = liftsOf(program);
   if (lifts.length) {
     const { data } = await api.get<SavedPowerProfile>(`${path(linkId)}/powerlifting`);
@@ -71,7 +71,15 @@ export async function startFor(linkId: string, program: Program) {
     api.get<ProgramAssignment[]>(`${path(linkId)}/programs`),
     api.get<Block>(`${path(linkId)}/block`, { params: { from, weeks: 12 } }),
   ]);
-  return firstFreeMonday(assignments.data, block.data.weeks, program.weeks);
+  // The next free Mondays, so the coach can also leave it for later.
+  const starts: string[] = [];
+  let today = new Date();
+  while (starts.length < 8) {
+    const start = firstFreeMonday(assignments.data, block.data.weeks, program.weeks, today);
+    starts.push(start);
+    today = parseISO(start);
+  }
+  return starts;
 }
 
 export const assignTo = (linkId: string, program: Program, startDate: string) =>

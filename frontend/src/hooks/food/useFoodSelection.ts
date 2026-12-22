@@ -4,9 +4,11 @@ import {
   isPlainAmount,
   logPortion,
   portionName,
+  portionPlural,
   recentFood,
   roundAmount,
 } from '../../utils/nutritionHelpers';
+import { offBrand, offName } from '../../utils/searchHelper';
 import { formatNumber } from '../../utils/formatNumber';
 import type { SearchProduct } from '../../components/food/FoodPortionEditor';
 import type { SavedFoodExtended } from '../../components/food/FoodSearchResultsList';
@@ -14,7 +16,7 @@ import type { FoodLog } from '../../types/api';
 
 const multiples = (label: string, size: number, times: number[]) =>
   times.map((n) => ({
-    label: `${formatNumber(n, 1)} ${label === 'ración' && n > 1 ? 'raciones' : label}`,
+    label: `${formatNumber(n, 1)} ${portionPlural(label, n)}`,
     amount: size * n,
   }));
 
@@ -44,8 +46,8 @@ export function useFoodSelection() {
   }, [selectedProduct]);
 
   const handleSelectOff = (p: Record<string, unknown>) => {
-    const name = (p.product_name || p.product_name_es || 'Producto') as string;
-    const brand = p.brands ? ` - ${p.brands}` : '';
+    const name = offName(p) || 'Producto';
+    const brand = offBrand(p) && ` - ${offBrand(p)}`;
     const nut = (p.nutriments || {}) as Record<string, unknown>;
 
     const portions = extractPortions(p);

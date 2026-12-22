@@ -39,6 +39,17 @@ export function estimateOneRepMax(weight: number, reps: number): number | null {
   return reps === 1 ? weight : weight * (1 + reps / 30);
 }
 
+/**
+ * The same estimate counting what was left: 5 reps at RPE 7 are worth 8. For the coach's trend, where a
+ * light week must not read as strength lost; records only count what was lifted.
+ */
+export function estimateWithEffort(weight: number, reps: number, rpe: number | null) {
+  // Below RPE 6 nobody judges what is left well enough.
+  const left = rpe !== null && rpe >= 6 ? 10 - rpe : 0;
+  const lifted = estimateOneRepMax(weight, reps);
+  return lifted === null || !left || reps + left > 10 ? lifted : weight * (1 + (reps + left) / 30);
+}
+
 export interface LiftBest {
   /** Best estimated 1RM, rounded to 0.5 kg. */
   e1rm: number;

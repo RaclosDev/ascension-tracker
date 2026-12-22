@@ -1,8 +1,9 @@
+import { rememberWeek } from '@/lib/coach/openWeek';
 import { programTitle } from '@/lib/coach/programTitle';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { SegmentedControl } from '../ui/segmented-control';
-import { useState, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { type CoachClient } from '@/lib/coach/api';
 import type { AvoidedExercise } from '@/lib/coach/setup';
@@ -107,6 +108,10 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
       ? selected
       : shiftWeek(weekDate(), 1),
   );
+  // The sections of the same athlete come back to the week left open.
+  useEffect(() => {
+    rememberWeek(link.linkId, planningWeek);
+  }, [link.linkId, planningWeek]);
   // Four weeks on screen: the one before the open week, to see where the athlete comes from.
   const [from, setFrom] = useState(() => shiftWeek(planningWeek, -1));
   if (planningWeek < from) setFrom(planningWeek);
@@ -179,7 +184,7 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
   const week = preparing ? planningWeek : reviewWeek;
   const setWeek = preparing
     ? (next: string) => {
-        setPlanningWeek(next);
+        pick(next, null);
         setDay(undefined);
       }
     : setReviewWeek;

@@ -130,7 +130,7 @@ describe('a planned meal can be a loose food in grams, or another option', () =>
     expect(plan.meals[0].deletedName).toBeNull();
   });
 
-  it('offers generic foods as you type, brands on Enter, and hands the food over per 100 g', async () => {
+  it('offers generic foods as you type, the first on Enter, brands on request, and hands the food over per 100 g', async () => {
     vi.mocked(api.get).mockResolvedValue({
       data: {
         products: [
@@ -148,6 +148,8 @@ describe('a planned meal can be a loose food in grams, or another option', () =>
     expect(screen.getByRole('button', { name: /Arroz blanco \(crudo\)/ })).toBeTruthy();
     expect(api.get).not.toHaveBeenCalled();
     fireEvent.keyDown(screen.getByLabelText('Buscar alimento'), { key: 'Enter' });
+    expect(onPick).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole('button', { name: 'Buscar marcas' }));
     fireEvent.click(await screen.findByRole('button', { name: /Arroz SOS largo/ }));
     await waitFor(() => expect(onPick).toHaveBeenCalledWith({ ...rice, name: 'Arroz SOS largo' }));
   });
@@ -157,7 +159,7 @@ describe('a planned meal can be a loose food in grams, or another option', () =>
     const onPick = vi.fn();
     render(<PlanFoodSearch label="Buscar alimento" onPick={onPick} onCancel={() => {}} />);
     fireEvent.change(screen.getByLabelText('Buscar alimento'), { target: { value: 'pollo' } });
-    fireEvent.keyDown(screen.getByLabelText('Buscar alimento'), { key: 'Enter' });
+    fireEvent.click(screen.getByRole('button', { name: 'Buscar marcas' }));
     expect(await screen.findByRole('alert')).toBeTruthy();
     expect(screen.getByRole('button', { name: /Pechuga de pollo/ })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Escribirlo a mano' }));

@@ -278,6 +278,7 @@ describe('raciones', () => {
       const [quantity, setQuantity] = useState(60);
       return (
         <FoodPortionEditor
+          confirmLabel="Añadir a Cena"
           selectedProduct={{
             name: 'Huevo',
             category: '',

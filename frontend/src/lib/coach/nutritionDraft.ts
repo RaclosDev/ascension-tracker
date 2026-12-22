@@ -189,7 +189,8 @@ export function nutritionProblem(draft: NutritionDraft): string | null {
     const empty = NUTRITION_MACROS.find(({ key }) => day[key].trim() === '');
     if (empty)
       return `${empty.key === 'carbs' ? 'Faltan' : 'Falta'} ${MACRO_NAMES[empty.key]} en ${label}.`;
-    if (!parseDay(day)) return `Revisa los gramos de ${label}: números enteros entre 0 y 1000.`;
+    if (!parseDay(day))
+      return `Revisa los gramos ${label.replace(/^el /, 'del ')}: números enteros entre 0 y 1.000.`;
   }
   for (const meal of draft.meals) {
     const day = meal.dayType === 'TRAINING' ? 'entreno' : 'descanso';

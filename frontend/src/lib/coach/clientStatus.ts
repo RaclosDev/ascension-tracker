@@ -48,7 +48,7 @@ export function signalText({ reason, value }: StatusSignal): string {
         ? 'Falta un seguimiento tras la fecha acordada'
         : `${value} semanas sin seguimiento`;
     case 'FEW_FOOD_LOGS':
-      return `Comida registrada ${value} de 7 días`;
+      return `${value} de 7 días con comidas`;
     case 'WEIGHT_STALLED':
       return `Pocos cambios de peso en las últimas ${value} semanas`;
     case 'NO_PROGRAM':

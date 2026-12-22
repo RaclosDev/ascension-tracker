@@ -3,7 +3,7 @@ import { SectionUnavailable } from '@/components/coach/SectionUnavailable';
 import { formatBodyAverage } from '@/utils/trackingHelpers';
 import { CoachFoodSummary, FoodSummarySkeleton } from '../components/coach/CoachFoodSummary';
 import { Skeleton } from '../components/ui/skeleton';
-import { addDays, format, isValid, parseISO } from 'date-fns';
+import { format, isValid, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useParams } from 'react-router-dom';
 import {
@@ -165,13 +165,7 @@ function WeeklyRecordGrid({
 
   const summary = query.data?.find(({ weekStart }) => weekStart === week);
   const days = summary?.days ?? [];
-  // Steps and food of today are still going up: neither the average nor this count has them yet.
-  const today = format(new Date(), 'yyyy-MM-dd');
-  const count = days.filter(
-    (value, i) =>
-      value != null &&
-      (metric === 'weight' || format(addDays(parseISO(week), i), 'yyyy-MM-dd') !== today),
-  ).length;
+  const count = days.filter((value) => value != null).length;
   // Weeks before the first record are not weeks without records: only the chosen one is shown empty.
   const earliest = query.data
     ?.filter((item) => item.days?.some((value) => value != null))

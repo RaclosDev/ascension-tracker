@@ -43,6 +43,7 @@ export default function FoodSearchModal({
   meals = [],
   onCustomAdd,
   initialFood,
+  initialLog,
 }: {
   isOpen?: boolean;
   onClose?: () => void;
@@ -53,6 +54,8 @@ export default function FoodSearchModal({
   onCustomAdd?: (foodObj: Partial<FoodLog>) => void;
   /** Opens straight on how much of this food, without the search. */
   initialFood?: SavedFoodExtended;
+  /** The same, with one logged before. */
+  initialLog?: FoodLog;
 }) {
   const [activeOverlay, setActiveOverlay] = useState<'none' | 'scanner' | 'ai' | 'manual'>('none');
   const [query, setQuery] = useState('');
@@ -71,7 +74,11 @@ export default function FoodSearchModal({
   } = useFoodSelection();
   const [selectedMealIndex, setSelectedMealIndex] = useState(mealIndex ?? 0);
   const [selectedMealKey, setSelectedMealKey] = useState(meals[mealIndex ?? 0]?.mealKey);
-  const pickInitialFood = useEffectEvent(() => initialFood && handleSelectSaved(initialFood));
+  const pickInitialFood = useEffectEvent(() => {
+    if (initialFood) handleSelectSaved(initialFood);
+    else if (initialLog) handleSelectRecent(initialLog);
+  });
+  const straight = !!(initialFood || initialLog);
   const syncMealIdentity = useEffectEvent(() => setSelectedMealKey(meals[mealIndex ?? 0]?.mealKey));
   const selectMeal = (index: number) => {
     setSelectedMealIndex(index);
@@ -390,7 +397,7 @@ export default function FoodSearchModal({
     >
       <FoodSearchHeader
         title={title}
-        canGoBack={!initialFood && Boolean(selectedProduct || activeOverlay !== 'none')}
+        canGoBack={!straight && Boolean(selectedProduct || activeOverlay !== 'none')}
         onBack={() => {
           setSelectedProduct(null);
           closeOverlay();
@@ -404,7 +411,7 @@ export default function FoodSearchModal({
 
       <div className="food-search-body">
         {isError && <QueryErrorNotice retry={refetch} pending={isFetching} />}
-        {selectedProduct && initialFood && mealSelect(false)}
+        {selectedProduct && straight && mealSelect(false)}
         {selectedProduct ? (
           <FoodPortionEditor
             selectedProduct={selectedProduct}
@@ -414,7 +421,7 @@ export default function FoodSearchModal({
             setInputMode={setInputMode}
             onConfirmAdd={handleConfirmAdd}
             pending={adding}
-            confirmLabel={onCustomAdd ? 'Añadir a la receta' : undefined}
+            confirmLabel={onCustomAdd ? 'Añadir a la receta' : `Añadir a ${mealLabel}`}
           />
         ) : activeOverlay === 'manual' ? (
           <ManualFoodForm

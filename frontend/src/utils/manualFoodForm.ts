@@ -36,7 +36,18 @@ export function updateManualFoodForm<T extends MacroValues>(
 export const macrosOverflow = (protein: number, carbs: number, fat: number) =>
   Math.round((protein + carbs + fat) * 10) / 10 > 100;
 
-export const MACROS_OVERFLOW = 'Los macros no pueden sumar más de 100 g por cada 100 g';
+/** Lo que no cuadra en un alimento por 100 g, para decirlo bajo sus cifras. */
+export function foodProblem(values: MacroValues): string | null {
+  if (macrosOverflow(grams(values.protein), grams(values.carbs), grams(values.fat)))
+    return 'Los macros no pueden sumar más de 100 g por cada 100 g';
+  // 100 g de grasa pura son 900 kcal.
+  if (grams(values.kcal) > 900) return 'Como mucho, 900 kcal por cada 100 g';
+  return null;
+}
+
+/** El agua tiene 0 kcal y un 0 escrito vale; las cuatro casillas vacías no son un alimento. */
+export const noFigures = ({ kcal, protein, carbs, fat }: MacroValues) =>
+  ![kcal, protein, carbs, fat].some((value) => value.trim());
 
 /** En el diario va «nombre (marca)» en 255 caracteres; en Mis alimentos caben 200 de cada uno. */
 export const foodTextMax = (other: string) =>

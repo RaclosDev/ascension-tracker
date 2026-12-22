@@ -465,6 +465,7 @@ public class UserDataRestoreService {
                         .totalProtein(dto.getTotalProtein())
                         .totalCarbs(dto.getTotalCarbs())
                         .totalFat(dto.getTotalFat())
+                        .servings(dto.getServings() == null ? 1 : dto.getServings())
                         .build()),
                 false);
     }

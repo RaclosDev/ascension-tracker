@@ -29,7 +29,7 @@ export function ExerciseTrend({ sessions, weighted }: { sessions: Session[]; wei
   const pad = Math.max((high - low) * 0.12, (high * 0.1 - (high - low)) / 2, 0.5);
   const first = points[0].date;
   const span = points[points.length - 1].date - first || 1;
-  const x = (date: number) => 12 + ((date - first) / span) * 302;
+  const x = (date: number) => 46 + ((date - first) / span) * 268;
   const y = (value: number) => 8 + ((high + pad - value) / (high - low + 2 * pad)) * 72;
   const unit = weighted ? 'kg' : 'repeticiones';
   const day = (date: number) => format(date, 'd MMM', { locale: es });
@@ -41,8 +41,13 @@ export function ExerciseTrend({ sessions, weighted }: { sessions: Session[]; wei
       role="img"
       aria-label={`Mejor serie por sesión: de ${formatNumber(values[0], 2)} a ${formatNumber(values[last], 2)} ${unit}`}
     >
-      {[8, 44, 80].map((line) => (
-        <line key={line} x1="12" x2="314" y1={line} y2={line} className="tv-trend-grid" />
+      {[...new Set([high, low])].map((value) => (
+        <g key={value}>
+          <line x1="46" x2="314" y1={y(value)} y2={y(value)} className="tv-trend-grid" />
+          <text x="38" y={y(value) + 4} textAnchor="end" className="tv-trend-label">
+            {formatNumber(value, 1)}
+          </text>
+        </g>
       ))}
       <g data-metric="weight" data-lead="">
         <path
@@ -59,7 +64,7 @@ export function ExerciseTrend({ sessions, weighted }: { sessions: Session[]; wei
           />
         ))}
       </g>
-      <text x="12" y="102" className="tv-trend-label">
+      <text x="46" y="102" className="tv-trend-label">
         {day(first)}
       </text>
       <text x="314" y="102" textAnchor="end" className="tv-trend-label">

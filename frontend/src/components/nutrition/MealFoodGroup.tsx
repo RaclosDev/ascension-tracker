@@ -2,7 +2,9 @@ import '../../styles/food-sheet.css';
 import { MacroLine } from './MacroLine';
 import { MealSubtotal } from './MealSubtotal';
 import React, { useMemo } from 'react';
-import { ChevronDown, Copy, Plus } from 'lucide-react';
+import { ChevronDown, CloudUpload, Copy, Plus, X } from 'lucide-react';
+import { dropPending } from '../../lib/pendingWrites';
+import { formatNumber } from '../../utils/formatNumber';
 import { MealIcon } from '../MealIcon';
 import { FoodLog, Macros, Meal } from '../../types/api';
 import { amountText, logName, logPortion } from '../../utils/nutritionHelpers';
@@ -107,6 +109,13 @@ export const MealFoodGroup: React.FC<MealFoodGroupProps> = ({
             overflowWrap: 'anywhere',
           }}
         >
+          <span style={{ marginRight: 'var(--space-xs)' }}>
+            <MealIcon
+              iconString={meal.icon || meal.name}
+              className="w-5 h-5 inline-block text-[var(--text-secondary)]"
+            />
+          </span>{' '}
+          {meal.name}
           <ChevronDown
             size={18}
             aria-hidden="true"
@@ -118,13 +127,6 @@ export const MealFoodGroup: React.FC<MealFoodGroupProps> = ({
               color: 'var(--text-secondary)',
             }}
           />
-          <span style={{ marginRight: 'var(--space-xs)' }}>
-            <MealIcon
-              iconString={meal.icon || meal.name}
-              className="w-5 h-5 inline-block text-[var(--text-secondary)]"
-            />
-          </span>{' '}
-          {meal.name}
         </button>
 
         {!historical && (
@@ -187,40 +189,56 @@ export const MealFoodGroup: React.FC<MealFoodGroupProps> = ({
               Sin registrar
             </div>
           ) : (
-            logs.map((log: FoodLog) => (
-              <div
-                key={log.id}
-                draggable
-                onDragStart={(e) => onDragStart(e, log)}
-                onDrag={(e) => onDrag(e)}
-                style={{
-                  background: 'var(--bg-primary)',
-                  borderRadius: '12px',
-                  overflow: 'hidden',
-                  cursor: 'grab',
-                }}
-              >
-                <SwipeableRow
-                  onEdit={() => onEditLog(log)}
-                  onDelete={() => log.id !== undefined && onDeleteLog(log.id)}
-                >
-                  <button type="button" className="food-log-open" onClick={() => onEditLog(log)}>
-                    <span className="food-log-top">
-                      <span className="food-log-name">{logName(log.product, meal.name)}</span>
-                      <span className="food-log-amount tabular-nums">
-                        {amountText(log.quantity, logPortion(log))}
-                      </span>
-                    </span>
-                    <MacroLine
-                      kcal={log.kcal}
-                      protein={log.protein}
-                      carbs={log.carbs}
-                      fat={log.fat}
-                    />
+            logs.map((log: FoodLog) =>
+              log.pending ? (
+                <div key={log.pending} className="food-log-waiting">
+                  <CloudUpload size={18} aria-label="Pendiente de enviar" />
+                  <span className="food-log-name">{log.product}</span>
+                  <span className="tabular-nums">{formatNumber(Number(log.kcal))} kcal</span>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    aria-label={`Quitar ${log.product}`}
+                    onClick={() => dropPending(log.pending!)}
+                  >
+                    <X size={18} aria-hidden="true" />
                   </button>
-                </SwipeableRow>
-              </div>
-            ))
+                </div>
+              ) : (
+                <div
+                  key={log.id}
+                  draggable
+                  onDragStart={(e) => onDragStart(e, log)}
+                  onDrag={(e) => onDrag(e)}
+                  style={{
+                    background: 'var(--bg-primary)',
+                    borderRadius: '12px',
+                    overflow: 'hidden',
+                    cursor: 'grab',
+                  }}
+                >
+                  <SwipeableRow
+                    onEdit={() => onEditLog(log)}
+                    onDelete={() => log.id !== undefined && onDeleteLog(log.id)}
+                  >
+                    <button type="button" className="food-log-open" onClick={() => onEditLog(log)}>
+                      <span className="food-log-top">
+                        <span className="food-log-name">{logName(log.product, meal.name)}</span>
+                        <span className="food-log-amount tabular-nums">
+                          {amountText(log.quantity, logPortion(log))}
+                        </span>
+                      </span>
+                      <MacroLine
+                        kcal={log.kcal}
+                        protein={log.protein}
+                        carbs={log.carbs}
+                        fat={log.fat}
+                      />
+                    </button>
+                  </SwipeableRow>
+                </div>
+              ),
+            )
           )}
         </div>
       )}

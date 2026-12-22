@@ -27,6 +27,12 @@ const equipmentLabel = (value: string) => {
 };
 
 const NONE: string[] = [];
+const plainName = (name: string) =>
+  name
+    .trim()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
 
 /** What was searched and does not exist yet, made without leaving the session. */
 function NewExercise({
@@ -104,6 +110,10 @@ export function ExerciseSearch({
   }, [custom, catalog]);
   const itemFor = (id: string) =>
     items.data?.find((item) => item.type === 'EXERCISE' && item.id === id);
+  // The order it opened with: what is picked must not jump up under the mouse.
+  const [order, setOrder] = useState(items.data);
+  if (!order && items.data) setOrder(items.data);
+  const orderOf = (id: string) => order?.find((item) => item.type === 'EXERCISE' && item.id === id);
   const searching = query.trim().length > 0;
   const candidates = all.filter((ex) => {
     if (hiddenEquipments.includes(ex.equipment) && !ex.custom) return false;
@@ -116,9 +126,9 @@ export function ExerciseSearch({
   // equal matches go favourites, competition lifts, then the most recently used.
   const results = searchExercises(candidates, query, {
     tieBreak: (a, b) =>
-      Number(!!itemFor(b.id)?.favorite) - Number(!!itemFor(a.id)?.favorite) ||
+      Number(!!orderOf(b.id)?.favorite) - Number(!!orderOf(a.id)?.favorite) ||
       (searching ? Number(!!competitionLiftOf(b.id)) - Number(!!competitionLiftOf(a.id)) : 0) ||
-      (itemFor(b.id)?.lastUsed ?? '').localeCompare(itemFor(a.id)?.lastUsed ?? ''),
+      (orderOf(b.id)?.lastUsed ?? '').localeCompare(orderOf(a.id)?.lastUsed ?? ''),
   }).slice(0, limit);
   const pick = (ex: Exercise) => {
     onPick(ex);
@@ -200,11 +210,6 @@ export function ExerciseSearch({
             {query.trim()
               ? `Nada coincide con «${query.trim()}».`
               : 'Nada coincide con esos filtros.'}
-            {query.trim() && (
-              <button type="button" className="btn btn-secondary" onClick={() => setCreating(true)}>
-                <Plus size={16} aria-hidden /> Crear «{query.trim()}»
-              </button>
-            )}
           </li>
         )}
         {results.map((ex, index) => {
@@ -279,6 +284,13 @@ export function ExerciseSearch({
             </li>
           );
         })}
+        {searching && !all.some((ex) => plainName(ex.name) === plainName(query)) && (
+          <li className="exs-new">
+            <button type="button" className="btn btn-secondary" onClick={() => setCreating(true)}>
+              <Plus size={16} aria-hidden /> Crear «{query.trim()}»
+            </button>
+          </li>
+        )}
       </ul>
     </div>
   );

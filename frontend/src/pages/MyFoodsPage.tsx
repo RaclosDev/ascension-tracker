@@ -23,6 +23,7 @@ import AiFoodModal from '../components/my-foods/AiFoodModal';
 
 import {
   Barcode,
+  Bookmark,
   Check,
   ChevronDown,
   CookingPot,
@@ -89,10 +90,11 @@ export default function MyFoodsPage() {
 
   const [searchFilter, setSearchFilter] = useState('all');
   const [foodToLog, setFoodToLog] = useState<SavedFoodExtended | null>(null);
+  const [logToRepeat, setLogToRepeat] = useState<FoodLog | null>(null);
   const queryClient = useQueryClient();
   const today = useLocalToday();
   // The diary has already asked for its day: the meals come from there.
-  const diary = useQuery({ ...nutritionDayQuery(today), enabled: !!foodToLog });
+  const diary = useQuery({ ...nutritionDayQuery(today), enabled: !!(foodToLog || logToRepeat) });
   const diaryMeals = diary.data?.meals ?? [];
   const addButtonRef = useRef<HTMLButtonElement>(null);
   const filters = useFoodFilters(recentFoods, savedFoods, recipes);
@@ -304,26 +306,31 @@ export default function MyFoodsPage() {
                     const registered = isFoodRegistered(name, savedFoods, recipes);
                     return (
                       <li key={f.id} className="mf-item">
-                        <div className="mf-item-main">
+                        <button
+                          type="button"
+                          className="mf-item-main"
+                          onClick={() => setLogToRepeat(f)}
+                        >
                           <span className="mf-item-text">
                             <span className="mf-item-name">{name}</span>
                             <span className="mf-item-meta tabular-nums">
                               {amountText(f.quantity, logPortion(f))} · {formatNumber(f.kcal)} kcal
                             </span>
                           </span>
-                        </div>
+                        </button>
                         {registered ? (
-                          <span className="mf-saved">
-                            <Check size={14} aria-hidden="true" /> Guardado
+                          <span className="icon-btn mf-icon-btn mf-saved" title="Guardado">
+                            <Check size={18} aria-label="Guardado" />
                           </span>
                         ) : (
                           <button
                             type="button"
-                            className="wk-link"
+                            className="icon-btn mf-icon-btn"
+                            title="Guardar en mis alimentos"
                             aria-label={`Guardar ${name} en mis alimentos`}
                             onClick={() => scanner.saveRecentAsFood({ ...f, product: name })}
                           >
-                            Guardar
+                            <Bookmark size={18} aria-hidden="true" />
                           </button>
                         )}
                       </li>
@@ -362,15 +369,19 @@ export default function MyFoodsPage() {
       />
 
       <Suspense fallback={null}>
-        {foodToLog && !diary.isLoading && (
+        {(foodToLog || logToRepeat) && !diary.isLoading && (
           <FoodSearchModal
             isOpen
-            initialFood={foodToLog}
+            initialFood={foodToLog ?? undefined}
+            initialLog={logToRepeat ?? undefined}
             meals={diaryMeals}
             mealIndex={mealIndexAt(diaryMeals)}
             date={today}
             onLogAdded={() => void invalidateDiary(queryClient)}
-            onClose={() => setFoodToLog(null)}
+            onClose={() => {
+              setFoodToLog(null);
+              setLogToRepeat(null);
+            }}
           />
         )}
       </Suspense>

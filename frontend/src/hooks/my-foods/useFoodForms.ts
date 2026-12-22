@@ -5,7 +5,7 @@ import api from '../../api/client';
 import toast from 'react-hot-toast';
 import { apiErrorMessage } from '../../lib/coach/api';
 import { parseNumber } from '../../utils/nutritionCalculators';
-import { kcalFromMacros, macrosOverflow, updateManualFoodForm } from '../../utils/manualFoodForm';
+import { foodProblem, kcalFromMacros, updateManualFoodForm } from '../../utils/manualFoodForm';
 
 /** Blank means 0 (an empty macro), but text that is not a number is an error, not a silent 0. */
 const amount = (value: string): number | null => {
@@ -32,6 +32,7 @@ export function useFoodForms(fetchData: () => void) {
     carbs: '',
     fat: '',
     kcal: '',
+    servings: 1,
   });
 
   const savingRef = useRef(false);
@@ -48,7 +49,7 @@ export function useFoodForms(fetchData: () => void) {
     setFoodForm((prev) => updateManualFoodForm(prev, field, value));
 
   const updateRecipeForm = (
-    field: keyof typeof recipeForm | Partial<typeof recipeForm>,
+    field: Exclude<keyof typeof recipeForm, 'servings'> | Partial<typeof recipeForm>,
     value?: string | null,
   ) =>
     setRecipeForm((prev) =>
@@ -83,7 +84,7 @@ export function useFoodForms(fetchData: () => void) {
       return;
     }
     // The form already says it, under the figures.
-    if (macrosOverflow(protein, carbs, fat)) return;
+    if (foodProblem(foodForm)) return;
     const dto = {
       name: foodForm.name,
       brand: foodForm.brand,
@@ -162,6 +163,7 @@ export function useFoodForms(fetchData: () => void) {
       totalProtein,
       totalCarbs,
       totalFat,
+      servings: recipeForm.servings,
     };
     savingRef.current = true;
     setSaving(true);
@@ -191,6 +193,7 @@ export function useFoodForms(fetchData: () => void) {
       protein: String(toFormVal(recipe.totalProtein)),
       carbs: String(toFormVal(recipe.totalCarbs)),
       fat: String(toFormVal(recipe.totalFat)),
+      servings: recipe.servings ?? 1,
     });
     setEditingRecipeId(String(recipe.id));
     setIsRecipeFormOpen(true);
@@ -218,7 +221,15 @@ export function useFoodForms(fetchData: () => void) {
 
   /** Cierra y olvida la receta: si no, la siguiente que se escribiera pisaría la que se editaba. */
   const closeRecipeForm = () => {
-    setRecipeForm({ name: '', description: '', protein: '', carbs: '', fat: '', kcal: '' });
+    setRecipeForm({
+      name: '',
+      description: '',
+      protein: '',
+      carbs: '',
+      fat: '',
+      kcal: '',
+      servings: 1,
+    });
     setEditingRecipeId(null);
     setIsRecipeFormOpen(false);
   };

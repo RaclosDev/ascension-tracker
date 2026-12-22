@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { Trash2, Utensils, X } from 'lucide-react';
 
 interface BulkSelectionToolbarProps {
@@ -15,7 +16,7 @@ export function BulkSelectionToolbar({
 }: BulkSelectionToolbarProps) {
   if (selectedCount === 0) return null;
 
-  return (
+  const bar = (
     <div className="mf-bulk fade-in" role="region" aria-label="Alimentos seleccionados">
       <span className="mf-bulk-count tabular-nums">
         {selectedCount} {selectedCount === 1 ? 'seleccionado' : 'seleccionados'}
@@ -42,4 +43,8 @@ export function BulkSelectionToolbar({
       </button>
     </div>
   );
+  // On a phone it floats over the navigation, out of the card it belongs to.
+  return window.matchMedia?.('(max-width: 1023px)').matches
+    ? createPortal(bar, document.body)
+    : bar;
 }
