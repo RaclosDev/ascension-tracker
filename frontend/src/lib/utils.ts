@@ -5,9 +5,9 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export function uid() {
-  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
-    return crypto.randomUUID();
-  }
-  return `id_${Math.random().toString(36).slice(2)}_${Date.now().toString(36)}`;
+/** randomUUID solo existe en contexto seguro (https o localhost); getRandomValues, siempre. */
+export function uid(): string {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return `id_${Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')}`;
 }
