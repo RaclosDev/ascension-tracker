@@ -30,12 +30,12 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-function editor() {
+function editor(weeks = 2) {
   let program: Program = {
     ...emptyProgram(),
     id: 'confirmation-test',
     name: 'Dos semanas',
-    weeks: 2,
+    weeks,
   };
   program = addDay(addDay(program, 1, 1), 2, 1);
   program = updateDay(program, 1, 1, (day) => ({
@@ -62,7 +62,7 @@ it('copies over an occupied week only after confirming inside the app', async ()
   chooseOption(screen.getByLabelText('Copiar la semana 1 a'), '2');
   fireEvent.click(screen.getByRole('button', { name: 'Copiar semana 1' }));
   const dialog = screen.getByRole('dialog', { name: 'Sustituir la semana 2' });
-  expect(dialog).toHaveTextContent('Todo el contenido de la semana de destino se sustituirá');
+  expect(dialog).toHaveTextContent('Lo que ya hay en la semana 2 se sustituirá');
   fireEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
   fireEvent.click(screen.getByRole('tab', { name: 'S2' }));
   expect(screen.getByLabelText('Nombre del día (Lunes)')).toHaveValue('Destino');
@@ -74,6 +74,19 @@ it('copies over an occupied week only after confirming inside the app', async ()
     expect(screen.getByRole('tab', { name: 'S2' })).toHaveAttribute('aria-selected', 'true'),
   );
   expect(screen.getByLabelText('Nombre del día (Lunes)')).toHaveValue('Origen');
+});
+
+it('copies a week onto all the others in one go', async () => {
+  editor(4);
+  chooseOption(screen.getByLabelText('Copiar la semana 1 a'), 'all');
+  fireEvent.click(screen.getByRole('button', { name: 'Copiar semana 1' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Sustituir semana' }));
+  for (const week of ['S2', 'S3', 'S4']) {
+    fireEvent.click(await screen.findByRole('tab', { name: week }));
+    await waitFor(() =>
+      expect(screen.getByLabelText('Nombre del día (Lunes)')).toHaveValue('Origen'),
+    );
+  }
 });
 
 it('waits before navigating away from an unsaved program', async () => {

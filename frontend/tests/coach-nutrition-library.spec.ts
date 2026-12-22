@@ -119,7 +119,7 @@ for (const width of [390, 1440]) {
     await page.goto('/entrenador/atletas/l1?seccion=pauta');
     await page.getByRole('button', { name: 'Usar pauta de biblioteca' }).click();
     await chooseOption(page.getByLabel('Pauta de biblioteca', { exact: true }), 't1');
-    await page.getByRole('button', { name: 'Copiar al borrador' }).click();
+    await page.getByRole('button', { name: 'Usar esta pauta' }).click();
     await expect(page.getByLabel('Proteína día de entreno', { exact: true })).toHaveValue('180');
     expect(publications).toBe(0);
     await page.getByLabel('Proteína día de entreno', { exact: true }).fill('200');

@@ -1,3 +1,4 @@
+import { tidySupersets } from '@/lib/coach/superset';
 import { programTitle } from '../../lib/coach/programTitle';
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import toast from 'react-hot-toast';
@@ -365,7 +366,7 @@ export function WeekEditor({
     editProgram(
       updateDay(program, 1, dayIndex, (day) => ({
         ...day,
-        exercises: day.exercises.filter((_, i) => i !== index),
+        exercises: tidySupersets(day.exercises.filter((_, i) => i !== index)),
       })),
     );
     const name = removed.exerciseName ?? removed.exerciseId;
@@ -543,7 +544,7 @@ export function WeekEditor({
     saved.weekStart < weekDate()
       ? 'Semana pasada: solo lectura'
       : programWeek && !draft.dirty && !saving && saved.version === 0
-        ? `Semana ${programWeek.week} de ${programWeek.weeks} de «${programWeek.name}». Si la cambias, solo cambia esta semana.`
+        ? `Semana ${programWeek.week} de ${programWeek.weeks} de «${programWeek.name}». Tu ${who.one} ya la tiene. Si la cambias, solo cambia esta semana.`
         : published
           ? `Semana publicada: el ${who.one} la ve tal como está`
           : saved.version > 0 && !draft.dirty && !saving
@@ -551,6 +552,8 @@ export function WeekEditor({
             : status;
   // Nothing new for the athlete: the button steps back so "publish" is only loud when it does something.
   const upToDate = published && !draft.dirty && !saving;
+  // The week the assigned block already gives them, untouched: they have it without publishing.
+  const fromBlock = !!programWeek && !draft.dirty && !saving && saved.version === 0;
   const nothingToPublish = program.days.length === 0 && saved.publishedVersion == null;
   const panelTabs = (
     // In the bar they are three icons next to the week they support.
@@ -642,7 +645,7 @@ export function WeekEditor({
             />
           </label>
           <label className="flex flex-col gap-1 min-w-0">
-            Qué cambias esta semana y por qué
+            Qué cambias esta semana y por qué (solo lo ves tú)
             <textarea
               className="form-input min-h-11"
               maxLength={2000}
@@ -957,9 +960,17 @@ export function WeekEditor({
           <span className="week-bar-publish" data-tour="week-publish">
             <button
               type="button"
-              className={upToDate ? 'btn btn-secondary week-published' : 'btn btn-primary'}
-              disabled={publish.isPending || stale || upToDate || nothingToPublish}
-              title={nothingToPublish ? 'Añade al menos una sesión para poder publicar' : undefined}
+              className={
+                upToDate || fromBlock ? 'btn btn-secondary week-published' : 'btn btn-primary'
+              }
+              disabled={publish.isPending || stale || upToDate || fromBlock || nothingToPublish}
+              title={
+                fromBlock
+                  ? statusTitle
+                  : nothingToPublish
+                    ? 'Añade al menos una sesión para poder publicar'
+                    : undefined
+              }
               onClick={async () => {
                 const problems = publishProblems(program);
                 if (problems.length) {
@@ -974,7 +985,7 @@ export function WeekEditor({
                 if (
                   !(await confirmAction({
                     title: 'Publicar semana',
-                    description: `El ${who.one} verá ${sessions} ${sessions === 1 ? 'sesión' : 'sesiones'} (${sets} series) y tu comentario desde el ${formatCoachDate(start)}. ${programGoesOn ? `Sustituye solo esta semana: «${programGoesOn}» sigue desde el lunes siguiente` : 'Sustituye a lo que tuviera pautado a partir de ese día'}; los días ya pasados no se le marcan como pendientes.`,
+                    description: `El ${who.one} verá ${sessions} ${sessions === 1 ? 'sesión' : 'sesiones'} (${sets} series)${program.notes?.trim() ? ' y tu comentario' : ''} desde el ${formatCoachDate(start)}. ${programGoesOn ? `Sustituye solo esta semana: «${programGoesOn}» sigue desde el lunes siguiente` : 'Sustituye a lo que tuviera pautado a partir de ese día'}; los días ya pasados no se le marcan como pendientes.`,
                     confirmLabel: 'Publicar semana',
                   }))
                 )
@@ -993,6 +1004,10 @@ export function WeekEditor({
               ) : upToDate ? (
                 <>
                   <Check size={16} aria-hidden /> Publicada
+                </>
+              ) : fromBlock ? (
+                <>
+                  <Check size={16} aria-hidden /> Asignada
                 </>
               ) : saved.publishedVersion != null ? (
                 'Publicar cambios'
@@ -1247,7 +1262,7 @@ export function WeekEditor({
                         key={day}
                         wide={focused}
                         only={focused ? openEx : 'all'}
-                        onShowAll={focused ? (all) => setOpenEx(all ? 'all' : 0) : undefined}
+                        onShowAll={focused ? (all) => setOpenEx(all ? 'all' : null) : undefined}
                         onSearch={search}
                         label={`${WEEKDAY_LABELS[day - 1]} ${dateOf(day, 'dd/MM')}`}
                         date={title}

@@ -85,6 +85,8 @@ export interface PanelTarget {
   /** Day of the week the panel adds to. */
   dayIndex: number | null;
   onTarget: (dayIndex: number) => void;
+  /** Only one session to add to: nothing to choose. */
+  single?: boolean;
 }
 
 /** Side panel of the program editor: search, and the exercises the coach uses most, to click or drag onto a day. */
@@ -105,21 +107,19 @@ export function ProgramExercisePanel({
   const names = useMemo(() => getExerciseMap(mine ?? [], catalog), [mine, catalog]);
   const day = target.days.find((d) => d.dayIndex === target.dayIndex);
   const current = day?.exercises.map((e) => e.exerciseId) ?? [];
-  const blocked = disabled || !day;
   const shown = ranked.slice(0, SHOWN);
 
   return (
     <aside className="ex-panel program-ex-panel" aria-label="Ejercicios para el bloque">
       <h3 className="sr-only">Añadir ejercicios</h3>
-      <label className="program-ex-target">
+      <label className="program-ex-target" hidden={target.single || target.days.length === 0}>
         <span>Añadir a</span>
         <Select
           aria-label="Día al que se añaden los ejercicios"
           value={target.dayIndex ?? ''}
-          disabled={disabled || target.days.length === 0}
+          disabled={disabled}
           onChange={(e) => target.onTarget(Number(e.target.value))}
         >
-          {target.days.length === 0 && <option value="">Sin días esta semana</option>}
           {target.days.map((d) => (
             <option key={d.dayIndex} value={d.dayIndex}>
               {target.labels[d.dayIndex - 1]} · {d.name || 'Sesión sin nombre'}
@@ -129,14 +129,14 @@ export function ProgramExercisePanel({
       </label>
       {target.days.length === 0 && (
         <p className="ex-none">
-          Añade un día a la semana o arrastra un ejercicio a un día de descanso.
+          Pulsa un ejercicio para empezar por el lunes, o arrástralo al día que quieras.
         </p>
       )}
       <fieldset disabled={disabled} className="ex-search">
         <ExerciseSearch
           limit={5}
           dragType={PROGRAM_DRAG_TYPE}
-          onPick={(exercise) => !blocked && onAdd(exercise)}
+          onPick={(exercise) => !disabled && onAdd(exercise)}
         />
       </fieldset>
       {shown.length > 0 ? (
@@ -164,7 +164,7 @@ export function ProgramExercisePanel({
                       );
                       e.dataTransfer.effectAllowed = 'copy';
                     }}
-                    onClick={() => !blocked && onAdd({ id: use.id, name })}
+                    onClick={() => !disabled && onAdd({ id: use.id, name })}
                   >
                     <span className="exs-thumb" aria-hidden="true">
                       {info?.gifUrl ? (

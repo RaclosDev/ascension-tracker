@@ -1,5 +1,6 @@
 import { confirmAction } from '../../lib/confirmation';
-import { useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import toast from 'react-hot-toast';
 import { Link } from 'react-router-dom';
 import { useNutritionTemplate, useNutritionTemplates } from '@/lib/coach/nutritionTemplates';
 import { nutritionDraft, type NutritionDraft } from '@/lib/coach/nutritionDraft';
@@ -22,11 +23,29 @@ export function NutritionTemplatePicker({
   // Biblioteca › «Aplicar a…» llega con ?pauta=<id>; se lee de la URL porque esta sección
   // también se monta fuera de un Router en las pruebas.
   const [params] = useState(() => new URLSearchParams(window.location.search));
-  const [open, setOpen] = useState(() => !disabled && params.has('pauta'));
+  // Sent from the library to this athlete: the plan loads by itself, unless a draft would be lost.
+  const [arriving, setArriving] = useState(() => !disabled && !dirty && params.has('pauta'));
+  const [open, setOpen] = useState(() => !disabled && dirty && params.has('pauta'));
   const [id, setId] = useState(() => params.get('pauta') ?? '');
   const selectId = useId();
   const list = useNutritionTemplates(open);
-  const selected = useNutritionTemplate(open && id ? id : null);
+  const selected = useNutritionTemplate((open || arriving) && id ? id : null);
+  const copy = useRef(onCopy);
+  useEffect(() => {
+    copy.current = onCopy;
+  });
+  const sent = arriving ? selected.data : undefined;
+  const failed = arriving && selected.isError;
+  useEffect(() => {
+    if (failed) {
+      setArriving(false);
+      setOpen(true);
+    }
+    if (!sent) return;
+    setArriving(false);
+    copy.current(nutritionDraft(sent.content));
+    toast.success(`«${sent.name}» cargada: ajústala y publícala`);
+  }, [sent, failed]);
   return (
     <section className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-2">
@@ -43,10 +62,7 @@ export function NutritionTemplatePicker({
       </div>
       {open && (
         <div className="card flex flex-col gap-3">
-          <p>
-            Copiar solo cambia este borrador. Revisa las recetas actuales y publica cuando esté
-            adaptado al {who.one}.
-          </p>
+          <p>Se carga aquí para que la adaptes. Tu {who.one} no la ve hasta que la publiques.</p>
           {list.isPending ? (
             <p role="status" className="state-loading">
               Cargando biblioteca…
@@ -121,7 +137,7 @@ export function NutritionTemplatePicker({
                     setOpen(false);
                   }}
                 >
-                  Copiar al borrador
+                  Usar esta pauta
                 </button>
               </>
             ))}

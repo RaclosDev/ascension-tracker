@@ -409,7 +409,7 @@ export function AthleteShell({
                 className="btn btn-primary athlete-followup"
               >
                 Responder {pending}
-                <span>{pending === 1 ? ' seguimiento' : ' seguimientos'}</span>
+                <span>{pending === 1 ? 'seguimiento' : 'seguimientos'}</span>
               </Link>
             )}
           </header>
@@ -484,7 +484,7 @@ export function AthleteShell({
                 className="btn btn-primary athlete-followup"
               >
                 Responder {pending}
-                <span>{pending === 1 ? ' seguimiento' : ' seguimientos'}</span>
+                <span>{pending === 1 ? 'seguimiento' : 'seguimientos'}</span>
               </Link>
             )}
             <AthleteNote key={link.linkId} link={link} onShow={details.toggle} />

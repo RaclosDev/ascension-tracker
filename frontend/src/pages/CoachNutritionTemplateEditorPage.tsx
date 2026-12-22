@@ -11,6 +11,7 @@ import { useCoachRecipes } from '../lib/coach/coachRecipes';
 import {
   isNutritionDraft,
   nutritionDraft,
+  nutritionProblem,
   nutritionRequest,
   previewNutrition,
   type NutritionDraft,
@@ -51,8 +52,8 @@ export default function CoachNutritionTemplateEditorPage() {
     <CoachWorkspace>
       <CoachPageHeader
         back={{ to: '/entrenador/planificacion?pestana=nutricion', label: 'Volver a pautas' }}
-        title={existing ? 'Editar pauta de biblioteca' : 'Nueva pauta de biblioteca'}
-        description={`Los cambios se quedan en tu biblioteca. Desde la ficha podrás copiarlos, adaptarlos y publicarlos para un ${who.one}.`}
+        title={existing ? 'Editar pauta' : 'Nueva pauta'}
+        description={`Se guarda en tu biblioteca; después la aplicas y adaptas a cada ${who.one}.`}
       />
       {existing && template.isPending ? (
         <p role="status" className="state-loading">
@@ -100,7 +101,9 @@ function TemplateEditor({
   const request = nutritionRequest(draft.value.fields);
   const knownRecipes = recipes.data ?? [];
   const missing = draft.value.fields.meals.some(
-    (meal) => !knownRecipes.some((recipe) => recipe.id === meal.recipeId),
+    (meal) =>
+      // An empty choice is a step to do; only a recipe that was chosen and is gone is missing.
+      meal.recipeId !== null && !knownRecipes.some((recipe) => recipe.id === meal.recipeId),
   );
   const ready = !!request && !missing && !!draft.value.name.trim();
   const stale = draft.value.baseVersion !== (template?.version ?? null);
@@ -127,7 +130,34 @@ function TemplateEditor({
   };
   return (
     <section className="plan-library card flex flex-col gap-4 min-w-0">
-      {draft.notice && <p role="status">{draft.notice}</p>}
+      {(draft.notice || draft.dirty) && (
+        <p role="status">
+          {draft.notice}{' '}
+          {draft.dirty && (
+            <button
+              type="button"
+              className="pe-discard"
+              disabled={save.isPending}
+              onClick={async () => {
+                if (
+                  await confirmAction({
+                    title: 'Descartar cambios',
+                    description: '¿Descartar los cambios locales de esta pauta?',
+                    confirmLabel: 'Descartar cambios',
+                    destructive: true,
+                  })
+                ) {
+                  draft.clear();
+                  setPreview(false);
+                  setError(null);
+                }
+              }}
+            >
+              Descartar cambios locales
+            </button>
+          )}
+        </p>
+      )}
       {stale && (
         <p role="alert">
           La versión guardada ha cambiado. Descarta el borrador para usarla o guarda tus cambios
@@ -154,10 +184,6 @@ function TemplateEditor({
           onChange={(e) => draft.setValue({ ...draft.value, name: e.target.value })}
         />
       </label>
-      <p className="text-sm">
-        Al guardar se copian las recetas actuales. La vista previa muestra esas comidas; las copias
-        ya publicadas conservan su contenido.
-      </p>
       {recipes.isError && (
         <div role="alert" className="query-error">
           No se pudieron cargar tus recetas.{' '}
@@ -172,38 +198,6 @@ function TemplateEditor({
           guardar.
         </p>
       )}
-      <div className="flex flex-wrap gap-2">
-        <button
-          className="btn btn-secondary"
-          disabled={!ready || save.isPending}
-          aria-pressed={preview}
-          onClick={() => setPreview(!preview)}
-        >
-          {preview ? 'Volver al editor' : 'Vista previa de la pauta'}
-        </button>
-        {draft.dirty && (
-          <button
-            className="btn btn-secondary"
-            disabled={save.isPending}
-            onClick={async () => {
-              if (
-                await confirmAction({
-                  title: 'Descartar cambios',
-                  description: '¿Descartar los cambios locales de esta pauta?',
-                  confirmLabel: 'Descartar cambios',
-                  destructive: true,
-                })
-              ) {
-                draft.clear();
-                setPreview(false);
-                setError(null);
-              }
-            }}
-          >
-            Descartar cambios locales
-          </button>
-        )}
-      </div>
       {preview && ready && request ? (
         <section aria-label="Vista previa de la pauta">
           <NutritionPlanSummary plan={previewNutrition(request, knownRecipes)} />
@@ -238,6 +232,21 @@ function TemplateEditor({
           >
             Guardar como nueva
           </button>
+        )}
+        <button
+          className="btn btn-secondary"
+          disabled={!ready || save.isPending}
+          aria-pressed={preview}
+          onClick={() => setPreview(!preview)}
+        >
+          {preview ? 'Volver al editor' : 'Vista previa de la pauta'}
+        </button>
+        {draft.dirty && !ready && !missing && (
+          <p className="plan-missing">
+            {!draft.value.name.trim()
+              ? 'Ponle un nombre para poder guardarla.'
+              : `Para guardarla: ${nutritionProblem(draft.value.fields) ?? 'revisa las cifras.'}`}
+          </p>
         )}
       </div>
     </section>

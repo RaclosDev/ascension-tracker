@@ -1,3 +1,4 @@
+import { tidySupersets } from './superset';
 import { addDays, format, parseISO } from 'date-fns';
 import {
   addDay,
@@ -90,12 +91,13 @@ export function sendExercise(
           ...day,
           exercises: [
             ...day.exercises.slice(0, position),
-            structuredClone(exercise),
+            // Its pair stays behind: on the new day it goes on its own.
+            { ...structuredClone(exercise), supersetGroup: null },
             ...day.exercises.slice(position),
           ],
         };
       if (move && day.dayIndex === from)
-        return { ...day, exercises: day.exercises.filter((_, i) => i !== index) };
+        return { ...day, exercises: tidySupersets(day.exercises.filter((_, i) => i !== index)) };
       return day;
     }),
   };

@@ -3331,7 +3331,7 @@
    in view, instead of pushing the page down. ---- */
 @media (min-width: 1024px) and (max-width: 1099px) {
   .week-editor .cal-body[data-panel] > .cal-panel {
-    max-height: max(240px, calc(var(--view-h) - 565px));
+    max-height: max(240px, calc(var(--view-h) - 410px));
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;

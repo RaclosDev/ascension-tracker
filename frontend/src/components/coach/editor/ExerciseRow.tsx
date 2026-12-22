@@ -1,4 +1,4 @@
-import { useContext, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useContext, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import {
@@ -349,9 +349,11 @@ export function ExerciseRow({
   onChange,
   onRemove,
   send,
+  day,
+  onSuperset,
   compact,
   detail,
-  hidden,
+  expanded,
 }: {
   drag: DraggableProvided;
   index: number;
@@ -360,12 +362,16 @@ export function ExerciseRow({
   onRemove: () => void;
   /** Week editor only: the other weekdays this exercise can be copied or moved to. */
   send?: { days: { value: number; label: string }[]; onSend: (to: number, move: boolean) => void };
+  /** Every exercise of the session, this one included: the ones it can be paired with. */
+  day: ProgramExercise[];
+  /** Pairs this exercise with another of the session, by position; null undoes it. */
+  onSuperset: (partner: number | null) => void;
   /** One line per exercise: equal sets are typed once and the set-by-set grid opens on demand. */
   compact?: boolean;
   /** With room to spare: set by set from the start, beside what the athlete did last time. */
   detail?: boolean;
-  /** Kept in the list (so dragging and order still work) but not shown: another exercise is open. */
-  hidden?: boolean;
+  /** Open while it is the one being worked on; the coach can still fold or unfold it by hand. */
+  expanded?: boolean;
 }) {
   const name = exercise.exerciseName || exercise.exerciseId;
   const prefs = usePrescribing();
@@ -378,19 +384,32 @@ export function ExerciseRow({
   const card = useRef<HTMLLIElement | null>(null);
   const optionsId = useId();
   const [options, setOptions] = useState(false);
-  const [open, setOpen] = useState(!compact || !!detail);
+  const [open, setOpen] = useState(expanded ?? (!compact || !!detail));
+  const [wasExpanded, setWasExpanded] = useState(expanded);
+  if (expanded !== wasExpanded) {
+    setWasExpanded(expanded);
+    setOpen(!!expanded);
+  }
   // Grip and machine only matter for some exercises: two empty tags on every card were noise.
   const [variants, setVariants] = useState(false);
   const askVariant = variants || !!exercise.variantGrip || !!exercise.variantMachine;
   const use = useContext(AthleteHistory).find((item) => item.exerciseId === exercise.exerciseId);
   const last = use?.last;
   const versus = !!detail && !!last;
+  // Picked from the week above: it may be further down the session than what is on screen.
+  useEffect(() => {
+    if (expanded && detail) card.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [expanded, detail]);
   const folded = !!compact && !open;
   const [openSet, setOpenSet] = useState<number | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [pending, setPending] = useState<Pick<PrescribedLoad, 'mode' | 'lift' | 'increment'>>();
   const [sendTo, setSendTo] = useState(send?.days[0]?.value ?? 1);
 
+  const partner =
+    exercise.supersetGroup == null
+      ? -1
+      : day.findIndex((other, j) => j !== index && other.supersetGroup === exercise.supersetGroup);
   const rows = rowsOf(exercise);
   // Each exercise keeps its own scale: the main lift in RPE, the accessories in RIR, in one session.
   const [pendingEffort, setPendingEffort] = useState<'RPE' | 'RIR'>();
@@ -492,6 +511,16 @@ export function ExerciseRow({
       event.preventDefault();
       if (i < rows.length - 1) focus(i + 1, column);
       else addAfter(i, column);
+    } else if (
+      event.key === 'Tab' &&
+      !event.shiftKey &&
+      column === (fromTop(rows[i]) ? (effort === 'NONE' ? 0 : 1) : 2)
+    ) {
+      // Tab goes on to the next set: the button beside the load removes the set, a bad place to land.
+      event.preventDefault();
+      if (i < rows.length - 1)
+        card.current?.querySelector<HTMLInputElement>(`[data-cell="${i + 1}:0"]`)?.focus();
+      else card.current?.querySelector<HTMLButtonElement>('.set-add')?.focus();
     } else if (event.key === 'ArrowDown' && i < rows.length - 1) {
       event.preventDefault();
       focus(i + 1, column);
@@ -596,7 +625,6 @@ export function ExerciseRow({
       }}
       {...drag.draggableProps}
       className="set-card"
-      hidden={hidden}
       data-compact={compact ? '' : undefined}
       data-open={compact && open ? '' : undefined}
       style={drag.draggableProps.style}
@@ -742,24 +770,25 @@ export function ExerciseRow({
               onKeyDown={() => {}}
             />
           </label>
-          <label>
-            Superserie n.º
-            <input
-              className="form-input"
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={20}
-              value={exercise.supersetGroup ?? ''}
-              onChange={(e) => {
-                const group = Math.round(Number(e.target.value));
-                onChange({
-                  ...exercise,
-                  supersetGroup: e.target.value === '' || group < 1 || group > 20 ? null : group,
-                });
-              }}
-            />
-          </label>
+          {day.length > 1 && (
+            <label>
+              Superserie con
+              <Select
+                className="form-input"
+                value={partner < 0 ? '' : String(partner)}
+                onChange={(e) => onSuperset(e.target.value === '' ? null : Number(e.target.value))}
+              >
+                <option value="">Ninguno</option>
+                {day.map((other, j) =>
+                  j === index ? null : (
+                    <option key={j} value={j}>
+                      {j + 1}. {other.exerciseName || other.exerciseId}
+                    </option>
+                  ),
+                )}
+              </Select>
+            </label>
+          )}
           {prefs.effort !== 'NONE' && (
             <label>
               El esfuerzo se pauta en
@@ -856,9 +885,10 @@ export function ExerciseRow({
             </div>
           )}
           <p className="set-options-hint">
-            Dos ejercicios con el mismo número de superserie se hacen seguidos.
+            {day.length > 1 &&
+              'En superserie, los dos ejercicios se hacen seguidos, sin descanso entre ellos. '}
             {mode !== 'KG' &&
-              ` El porcentaje se convierte a kilos al publicar, con el TM (máximo de entrenamiento) que el ${who.one} tiene guardado en Powerlifting. Al cambiar entre kilos y porcentaje, las cargas se convierten con ese TM; sin TM se vacían.`}
+              `El porcentaje se convierte a kilos al publicar, con el TM (máximo de entrenamiento) que el ${who.one} tiene guardado en Powerlifting. Al cambiar entre kilos y porcentaje, las cargas se convierten con ese TM; sin TM se vacían.`}
           </p>
         </div>
       )}

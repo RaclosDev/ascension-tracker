@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus } from 'lucide-react';
+import { Copy, Plus } from 'lucide-react';
 import { PlanMealMenu } from './PlanMealMenu';
 import type { CoachRecipe } from '@/lib/coach/coachRecipes';
 import { dayKcal, type DayGrams } from '@/lib/coach/nutritionPlan';
@@ -75,6 +75,12 @@ export function NutritionPlanFields({
                     className="w-24 min-h-11 rounded-lg px-3 py-2 border text-right"
                     aria-label={`${macro.label} ${day.label.toLowerCase()}`}
                     value={value[day.key][macro.key]}
+                    // Coming from the kcal, the grams change as this box takes the focus: select what it
+                    // shows then, so typing replaces it instead of adding digits to it.
+                    onFocus={(event) => {
+                      const box = event.currentTarget;
+                      requestAnimationFrame(() => box.select());
+                    }}
                     onChange={(event) =>
                       onChange({
                         ...value,
@@ -103,6 +109,25 @@ export function NutritionPlanFields({
                 recipes={recipes}
                 canEdit={!disabled}
                 onChange={(update) => onChange({ ...value, meals: update(value.meals) })}
+                onCopyTraining={
+                  day.type === 'REST' && value.meals.some((meal) => meal.dayType === 'TRAINING')
+                    ? () =>
+                        onChange({
+                          ...value,
+                          rest: blank ? { ...value.training } : value.rest,
+                          meals: [
+                            ...value.meals,
+                            ...value.meals
+                              .filter((meal) => meal.dayType === 'TRAINING')
+                              .map((meal) => ({
+                                ...meal,
+                                id: crypto.randomUUID(),
+                                dayType: 'REST' as const,
+                              })),
+                          ],
+                        })
+                    : undefined
+                }
               />
             </fieldset>
           );
@@ -140,7 +165,9 @@ function KcalField({
   onChange: (grams: Grams) => void;
 }) {
   const [text, setText] = useState<string | null>(null);
-  const [moved, setMoved] = useState<string | null>(null);
+  // The note is about these grams: once one is edited by hand it no longer holds.
+  const [moved, setMoved] = useState<{ text: string; grams: Grams } | null>(null);
+  const holds = moved && NUTRITION_MACROS.every(({ key }) => moved.grams[key] === grams[key]);
   const commit = () => {
     if (text === null) return;
     // «2.100» as it is shown, or «2100» as typed: the dot groups thousands.
@@ -161,15 +188,17 @@ function KcalField({
         return { fat, carbs, miss: Math.abs(4 * protein + 4 * carbs + 9 * fat - asked) };
       });
     const best = options.reduce((a, b) => (b.miss < a.miss ? b : a));
-    onChange({ protein: String(protein), carbs: String(best.carbs), fat: String(best.fat) });
+    const next = { protein: String(protein), carbs: String(best.carbs), fat: String(best.fat) };
+    onChange(next);
     // Say which grams moved, so nothing changes behind the coach's back.
-    setMoved(
-      !known
+    setMoved({
+      grams: next,
+      text: !known
         ? 'Reparto 30 % proteína · 40 % hidratos · 30 % grasa'
         : best.fat !== f
           ? `Ajustados hidratos (${best.carbs} g) y grasa (${best.fat} g)`
           : `Ajustados los hidratos (${best.carbs} g)`,
-    );
+    });
   };
   return (
     <label
@@ -192,9 +221,9 @@ function KcalField({
         }}
       />
       <span>kcal</span>
-      {moved && (
+      {holds && (
         <small role="status" style={{ color: 'var(--text-secondary)' }}>
-          {moved}
+          {moved.text}
         </small>
       )}
     </label>
@@ -208,6 +237,7 @@ function DayMeals({
   recipes,
   canEdit,
   onChange,
+  onCopyTraining,
 }: {
   day: (typeof NUTRITION_DAYS)[number];
   target: DayGrams | null;
@@ -215,11 +245,15 @@ function DayMeals({
   recipes: CoachRecipe[];
   canEdit: boolean;
   onChange: (update: (meals: MealDraft[]) => MealDraft[]) => void;
+  /** Starts the rest day from the training day's meals, to then change what differs. */
+  onCopyTraining?: () => void;
 }) {
   const own = meals.filter((meal) => meal.dayType === day.type);
   const dayLabel = day.label.toLowerCase();
   // With a long recipe book, typing a few letters beats reading the whole list.
   const [find, setFind] = useState<Record<string, string>>({});
+  // The meal whose recipes are laid out under its search box: one at a time.
+  const [choosing, setChoosing] = useState<string | null>(null);
   const searchable = recipes.length > 5;
   const plain = (text: string) =>
     text
@@ -353,19 +387,22 @@ function DayMeals({
                   <span aria-hidden="true">g</span>
                 </span>
               ) : (
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  className={`${input} w-20 text-right`}
-                  style={border}
-                  aria-label={`Raciones de la comida ${i + 1} ${dayLabel}`}
-                  title="Raciones"
-                  value={showDecimal(meal.servings)}
-                  onChange={(e) => {
-                    const servings = readDecimal(e.target.value);
-                    if (servings !== null) patch(meal.id, { servings });
-                  }}
-                />
+                <span className="plan-edit-grams">
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    className={`${input} w-20 text-right`}
+                    style={border}
+                    aria-label={`Raciones de la comida ${i + 1} ${dayLabel}`}
+                    title="Raciones"
+                    value={showDecimal(meal.servings)}
+                    onChange={(e) => {
+                      const servings = readDecimal(e.target.value);
+                      if (servings !== null) patch(meal.id, { servings });
+                    }}
+                  />
+                  <span aria-hidden="true">rac.</span>
+                </span>
               )}
               {canEdit && (
                 <PlanMealMenu
@@ -464,7 +501,9 @@ function DayMeals({
                     className={`${input} plan-edit-find`}
                     style={border}
                     aria-label={`Buscar receta para la comida ${i + 1} ${dayLabel}`}
-                    placeholder="Buscar receta… (Intro elige la primera)"
+                    placeholder="Elige o busca una receta…"
+                    autoFocus={choosing === meal.id}
+                    onFocus={() => setChoosing(meal.id)}
                     value={find[meal.id] ?? ''}
                     onChange={(e) => setFind((all) => ({ ...all, [meal.id]: e.target.value }))}
                     onKeyDown={(e) => {
@@ -475,20 +514,19 @@ function DayMeals({
                     }}
                   />
                 )}
-                {/* While typing, the matches replace the dropdown: one click, or Enter, picks. */}
-                {searchable && canEdit && !recipe && (find[meal.id] ?? '').trim() ? (
-                  <ul
-                    className="plan-edit-results"
-                    aria-label={`Recetas que coinciden, comida ${i + 1}`}
-                  >
-                    {matches(meal.id).length === 0 ? (
-                      <li className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-                        Ninguna receta se llama así.
-                      </li>
-                    ) : (
-                      matches(meal.id)
-                        .slice(0, 6)
-                        .map((r) => (
+                {/* The recipes themselves, narrowed as you type: one click, or Enter, picks. */}
+                {searchable && canEdit && !recipe ? (
+                  choosing === meal.id && (
+                    <ul
+                      className="plan-edit-results"
+                      aria-label={`Recetas que coinciden, comida ${i + 1}`}
+                    >
+                      {matches(meal.id).length === 0 ? (
+                        <li className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+                          Ninguna receta se llama así.
+                        </li>
+                      ) : (
+                        matches(meal.id).map((r) => (
                           <li key={r.id}>
                             <button type="button" onClick={() => pickRecipe(meal.id, r.id)}>
                               <strong>{r.name}</strong>
@@ -496,8 +534,9 @@ function DayMeals({
                             </button>
                           </li>
                         ))
-                    )}
-                  </ul>
+                      )}
+                    </ul>
+                  )
                 ) : (
                   <Select
                     className={input}
@@ -558,7 +597,9 @@ function DayMeals({
           type="button"
           className="btn btn-secondary self-start"
           disabled={meals.length >= MAX_MEALS}
-          onClick={() =>
+          onClick={() => {
+            const id = crypto.randomUUID();
+            setChoosing(id);
             onChange((all) => [
               // Meals left unnamed keep the name they show now, so the new one moves none of them.
               ...all.map((meal, i, list) =>
@@ -572,7 +613,7 @@ function DayMeals({
                     },
               ),
               {
-                id: crypto.randomUUID(),
+                id,
                 dayType: day.type,
                 slotName: nextMealName(
                   own.map((meal, i) => meal.slotName.trim() || defaultMealName(i)),
@@ -581,10 +622,20 @@ function DayMeals({
                 deletedName: null,
                 servings: '1',
               },
-            ])
-          }
+            ]);
+          }}
         >
           <Plus size={16} aria-hidden /> Añadir comida
+        </button>
+      )}
+      {canEdit && onCopyTraining && own.length === 0 && (
+        <button
+          type="button"
+          className="btn btn-secondary self-start"
+          disabled={meals.length * 2 > MAX_MEALS}
+          onClick={onCopyTraining}
+        >
+          <Copy size={16} aria-hidden /> Copiar del día de entreno
         </button>
       )}
       {canEdit && recipes.length === 0 && (

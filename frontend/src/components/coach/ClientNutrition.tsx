@@ -27,9 +27,16 @@ export default function NutritionSection({
   const current = plan.data;
   const ownLine = plan.isSuccess && !plan.data && own && (
     <p className="athlete-nutrition-own">
-      Objetivos propios de tu {who.one}: {num(own.kcal, ' kcal')} · P{' '}
-      {num(own.customProteinGrams, ' g')} · H {num(own.customCarbsGrams, ' g')} · G{' '}
-      {num(own.customFatGrams, ' g')}
+      Objetivos propios de tu {who.one}:{' '}
+      {[
+        num(own.kcal, ' kcal'),
+        // Only the macros they set: three «Sin datos» in a row say nothing.
+        own.customProteinGrams != null && `P ${num(own.customProteinGrams, ' g')}`,
+        own.customCarbsGrams != null && `H ${num(own.customCarbsGrams, ' g')}`,
+        own.customFatGrams != null && `G ${num(own.customFatGrams, ' g')}`,
+      ]
+        .filter(Boolean)
+        .join(' · ')}
     </p>
   );
 

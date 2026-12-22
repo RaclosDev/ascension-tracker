@@ -237,7 +237,10 @@ export function WeekGrid({
                           onClick={() => onOpenExercise(day.dayIndex, i)}
                         >
                           <b>{exercise.exerciseName || exercise.exerciseId}</b>
-                          <span>{gridText(withKilos(exercise, maxes))}</span>
+                          <span>
+                            {gridText(withKilos(exercise, maxes))}
+                            {exercise.supersetGroup != null && ' · superserie'}
+                          </span>
                         </button>
                       </li>
                     ))}

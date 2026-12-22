@@ -2,7 +2,7 @@ import { programTitle } from '@/lib/coach/programTitle';
 import { confirmAction } from '../../lib/confirmation';
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { differenceInCalendarDays, format, parseISO } from 'date-fns';
+import { addWeeks, differenceInCalendarDays, format, parseISO } from 'date-fns';
 import { ChevronDown, Library } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useClientCustomExercises, formatCoachDate, apiErrorMessage } from '../../lib/coach/api';
@@ -34,10 +34,8 @@ import { who } from '@/lib/coach/who';
 
 /** Where each running or scheduled plan stops: its last week, or the date it was cut short. */
 const planEnd = (a: ProgramAssignment) => {
-  const end = format(
-    new Date(parseISO(a.startDate).getTime() + a.weeks * 7 * 86_400_000),
-    'yyyy-MM-dd',
-  );
+  // Calendar weeks, not hours: the week the clocks change is an hour longer or shorter.
+  const end = format(addWeeks(parseISO(a.startDate), a.weeks), 'yyyy-MM-dd');
   return a.effectiveUntil && a.effectiveUntil < end ? a.effectiveUntil : end;
 };
 /** The Monday on or after a date. */
@@ -84,7 +82,6 @@ export default function ProgramsSection({
       : 0;
   const [openAssignment, setOpenAssignment] = useState<string | null>(null);
   const [showHistory, setShowHistory] = useState(false);
-  const active = assignments.data?.find((a) => a.status === 'ACTIVE');
   const power = usePowerProfile(linkId);
   // A programme in percentages needs the athlete's training max of each lift it uses: say so before assigning.
   const missingMax = useMemo(() => {
@@ -201,21 +198,12 @@ export default function ProgramsSection({
   const submit = async () => {
     if (!programId || !startDate || !selected.data || selected.data.status === 'DRAFT') return;
     if (
-      (active || replacedWeeks > 0) &&
+      replacedWeeks > 0 &&
       !(await confirmAction({
-        title:
-          replacedWeeks > 0
-            ? `Sustituir ${replacedWeeks} ${replacedWeeks === 1 ? 'semana pautada' : 'semanas pautadas'}`
-            : 'Sustituir la plantilla en curso',
-        description:
-          replacedWeeks > 0
-            ? `Desde el ${formatCoachDate(startDate)} hasta el ${formatCoachDate(plannedUntil)} ya hay ${replacedWeeks} ${replacedWeeks === 1 ? 'semana pautada' : 'semanas pautadas'}: la nueva plantilla las sustituye. La primera semana libre es la del ${formatCoachDate(firstFree)}. Los entrenamientos registrados se conservan.`
-            : `«${programTitle(active!.programName)}» continuará hasta el ${formatCoachDate(startDate)}. Los entrenamientos registrados se conservan. ¿Asignar la nueva plantilla?`,
-        confirmLabel:
-          replacedWeeks > 0
-            ? `Sustituir ${replacedWeeks} ${replacedWeeks === 1 ? 'semana' : 'semanas'}`
-            : 'Asignar plantilla',
-        destructive: replacedWeeks > 0,
+        title: `Sustituir ${replacedWeeks} ${replacedWeeks === 1 ? 'semana pautada' : 'semanas pautadas'}`,
+        description: `Desde el ${formatCoachDate(startDate)} hasta el ${formatCoachDate(plannedUntil)} ya hay ${replacedWeeks} ${replacedWeeks === 1 ? 'semana pautada' : 'semanas pautadas'}: la nueva plantilla las sustituye. La primera semana libre es la del ${formatCoachDate(firstFree)}. Los entrenamientos registrados se conservan.`,
+        confirmLabel: `Sustituir ${replacedWeeks} ${replacedWeeks === 1 ? 'semana' : 'semanas'}`,
+        destructive: true,
       }))
     )
       return;
@@ -225,7 +213,7 @@ export default function ProgramsSection({
         onSuccess: () => {
           setProgramId('');
           setFailure(null);
-          toast.success('Bloque asignado');
+          toast.success(`Asignado: empieza el ${formatCoachDate(startDate)}`);
         },
         onError: (e) => {
           // Next to the button, not only in a toast that may go unseen.
@@ -272,7 +260,7 @@ export default function ProgramsSection({
           {assignments.data && fromLibrary.length === 0 && (
             <p className="pg-empty">
               {programs.length === 0
-                ? 'No sigue ninguna plantilla: sus semanas se pautan una a una en Planificación. Asígnale uno solo si quieres que las próximas se rellenen solas.'
+                ? 'No sigue ninguna plantilla: sus semanas se pautan una a una en Planificación. Asígnale una solo si quieres que las próximas se rellenen solas.'
                 : 'Ninguna plantilla de tu biblioteca en marcha.'}
             </p>
           )}
@@ -304,7 +292,7 @@ export default function ProgramsSection({
         {canAssign && library.data && ready.length === 0 && (
           <p className="pg-hint">
             Prepara una plantilla y márcala como lista en tu{' '}
-            <Link to="/entrenador/planificacion?pestana=programas">biblioteca</Link> para asignarlo.
+            <Link to="/entrenador/planificacion?pestana=programas">biblioteca</Link> para asignarla.
           </p>
         )}
         {canAssign && ready.length > 0 && (
@@ -362,7 +350,7 @@ export default function ProgramsSection({
                 >
                   Powerlifting › Resumen
                 </Link>{' '}
-                (se activa en Ajustes del {who.one} › Especialidad) y podrás asignarlo.
+                (se activa en Ajustes del {who.one} › Especialidad) y podrás asignarla.
               </p>
             )}
             {failure && (
@@ -390,10 +378,11 @@ export default function ProgramsSection({
             {selected.data && (
               <>
                 <p className="pg-hint">
-                  Se publicará una copia de esta plantilla solo para este {who.one}, con inicio el{' '}
-                  {formatCoachDate(startDate)}.{' '}
-                  {active && 'La plantilla actual continúa hasta esa fecha.'} Los registros
-                  anteriores se conservan. La vista previa está debajo.
+                  Tu {who.one} recibe su propia copia a partir del {formatCoachDate(startDate)}
+                  {startDate === firstFree && plannedUntil > nextMonday
+                    ? ', la primera semana que aún no tiene pautada'
+                    : ''}
+                  . Lo que ya ha entrenado no cambia.
                 </p>
                 {replacedWeeks > 0 && (
                   <p role="alert" className="pg-warn">
@@ -413,7 +402,7 @@ export default function ProgramsSection({
                 )}
                 {selected.data.status === 'DRAFT' && (
                   <p role="alert">
-                    Esta plantilla ha vuelto a borrador. Márcala como lista antes de asignarlo.
+                    Esta plantilla ha vuelto a borrador. Márcala como lista antes de asignarla.
                   </p>
                 )}
               </>
