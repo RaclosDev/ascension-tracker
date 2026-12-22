@@ -70,7 +70,7 @@ class UserDataExportControllerTest {
         when(userDataExportService.exportUserData(TEST_EMAIL)).thenReturn(exportDTO);
 
         mockMvc.perform(get("/api/user/export")
-                .with(jwt().jwt(builder -> builder.claim("email", TEST_EMAIL))))
+                .with(jwt().jwt(builder -> builder.claim("email", TEST_EMAIL).claim("auth_time", java.time.Instant.now().getEpochSecond()))))
                 .andExpect(status().isOk())
                 .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + expectedFilename + "\""))
                 .andExpect(header().string(HttpHeaders.CONTENT_TYPE, containsString(MediaType.APPLICATION_JSON_VALUE)))
@@ -78,6 +78,18 @@ class UserDataExportControllerTest {
                 .andExpect(jsonPath("$.userEmail").value(TEST_EMAIL));
 
         verify(userDataExportService).exportUserData(TEST_EMAIL);
+    }
+
+    @Test
+    @DisplayName("Export asks to sign in again when the last real sign-in was long ago")
+    void exportUserData_withOldSignIn_asksToSignInAgain() throws Exception {
+        for (Object authTime : new Object[]{0L, Instant.now().minusSeconds(3600).getEpochSecond()}) {
+            mockMvc.perform(get("/api/user/export")
+                    .with(jwt().jwt(builder -> builder.claim("email", TEST_EMAIL).claim("auth_time", authTime))))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.code").value("REAUTH_REQUIRED"));
+        }
+        org.mockito.Mockito.verifyNoInteractions(userDataExportService);
     }
 
     @Test
@@ -94,7 +106,7 @@ class UserDataExportControllerTest {
     @DisplayName("POST /api/user/restore without mode parameter should return 400 Bad Request")
     void restoreUserData_withoutModeParam_returnsBadRequest400() throws Exception {
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/user/restore")
-                .with(jwt().jwt(builder -> builder.claim("email", TEST_EMAIL)))
+                .with(jwt().jwt(builder -> builder.claim("email", TEST_EMAIL).claim("auth_time", java.time.Instant.now().getEpochSecond())))
                 .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"version\":\"1.0\"}"))
@@ -105,7 +117,7 @@ class UserDataExportControllerTest {
     @DisplayName("POST /api/user/restore with invalid mode parameter should return 400 Bad Request")
     void restoreUserData_withInvalidMode_returnsBadRequest400() throws Exception {
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/user/restore?mode=INVALID_MODE")
-                .with(jwt().jwt(builder -> builder.claim("email", TEST_EMAIL)))
+                .with(jwt().jwt(builder -> builder.claim("email", TEST_EMAIL).claim("auth_time", java.time.Instant.now().getEpochSecond())))
                 .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"version\":\"1.0\"}"))
@@ -131,7 +143,7 @@ class UserDataExportControllerTest {
                 """;
 
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/user/restore?mode=MERGE")
-                .with(jwt().jwt(builder -> builder.claim("email", TEST_EMAIL)))
+                .with(jwt().jwt(builder -> builder.claim("email", TEST_EMAIL).claim("auth_time", java.time.Instant.now().getEpochSecond())))
                 .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(invalidJson))
@@ -154,7 +166,7 @@ class UserDataExportControllerTest {
                 .thenReturn(summary);
 
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/user/restore?mode=OVERWRITE")
-                .with(jwt().jwt(builder -> builder.claim("email", TEST_EMAIL)))
+                .with(jwt().jwt(builder -> builder.claim("email", TEST_EMAIL).claim("auth_time", java.time.Instant.now().getEpochSecond())))
                 .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"version\":\"1.0\",\"userEmail\":\"athlete@example.com\"}"))

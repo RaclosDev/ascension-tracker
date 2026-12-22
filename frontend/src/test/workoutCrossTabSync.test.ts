@@ -36,7 +36,8 @@ async function openTab() {
   return { storage, store: store.useWorkoutStore };
 }
 
-describe('the same workout open in two tabs', () => {
+// Each tab is a fresh import of the store: slow when the whole suite runs at once.
+describe('the same workout open in two tabs', { timeout: 30_000 }, () => {
   beforeEach(() => {
     disk.clear();
     FakeChannel.all = [];

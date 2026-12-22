@@ -1,0 +1,86 @@
+import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { CloudUpload, TriangleAlert } from 'lucide-react';
+import { useWorkoutStore } from '@/lib/workout/store';
+import { flushWorkoutOutbox } from '@/lib/workout/outbox';
+import { confirmAction } from '@/lib/confirmation';
+import { formatDayLong } from '@/lib/workout/format';
+
+/** The finished workouts that are still only on this device, with what can be done about each one. */
+export function PendingWorkouts() {
+  const queryClient = useQueryClient();
+  const outbox = useWorkoutStore((s) => s.outbox);
+  const active = useWorkoutStore((s) => s.active !== null);
+  const retry = useWorkoutStore((s) => s.refusePendingWorkout);
+  const reopen = useWorkoutStore((s) => s.reopenPendingWorkout);
+  const remove = useWorkoutStore((s) => s.removePendingWorkout);
+  const [sending, setSending] = useState(false);
+  if (outbox.length === 0) return null;
+
+  const send = async (id: string) => {
+    retry(id, undefined);
+    setSending(true);
+    await flushWorkoutOutbox(queryClient);
+    setSending(false);
+  };
+  const discard = async (id: string, name: string) => {
+    const ok = await confirmAction({
+      title: '¿Borrar este entreno?',
+      description: `«${name}» solo está en este dispositivo. Si lo borras, no se puede recuperar.`,
+      confirmLabel: 'Borrar',
+      destructive: true,
+    });
+    if (ok) remove(id);
+  };
+
+  return (
+    <ul className="wk-pending" aria-label="Entrenos pendientes de enviar">
+      {outbox.map(({ record, refused }) => (
+        <li key={record.clientSessionId} className="card" role="status">
+          {refused ? (
+            <TriangleAlert size={20} aria-hidden />
+          ) : (
+            <CloudUpload size={20} aria-hidden />
+          )}
+          <div>
+            <strong>{record.name}</strong>
+            <p>
+              {formatDayLong(record.startedAt)}.{' '}
+              {refused
+                ? `No se ha podido guardar: ${refused}`
+                : 'Guardado en este dispositivo. Se enviará al volver la conexión.'}
+            </p>
+            <div className="wk-pending-actions">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={sending}
+                onClick={() => void send(record.clientSessionId)}
+              >
+                {sending ? 'Enviando…' : 'Enviar ahora'}
+              </button>
+              {refused && !active && (
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => reopen(record.clientSessionId)}
+                >
+                  Revisar
+                </button>
+              )}
+              {refused && (
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => void discard(record.clientSessionId, record.name)}
+                >
+                  Borrar
+                </button>
+              )}
+            </div>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}

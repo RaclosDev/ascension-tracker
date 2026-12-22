@@ -485,7 +485,7 @@ class AuthControllerTest {
     @Test
     void deleteAccount_withEmailClaim_deletesAccountAndClearsCookie() throws Exception {
         mockMvc.perform(delete("/api/auth/account")
-                .with(jwt().jwt(j -> j.claim("email", "athlete@example.com").subject("ignored-subject")))
+                .with(jwt().jwt(j -> j.claim("email", "athlete@example.com").subject("ignored-subject").claim("auth_time", java.time.Instant.now().getEpochSecond())))
                 .with(csrf()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.message").value("Account deleted successfully"))
@@ -498,7 +498,7 @@ class AuthControllerTest {
     @Test
     void deleteAccount_withSubjectFallback_deletesAccountAndClearsCookie() throws Exception {
         mockMvc.perform(delete("/api/auth/account")
-                .with(jwt().jwt(j -> j.subject("athlete-subject@example.com")))
+                .with(jwt().jwt(j -> j.subject("athlete-subject@example.com").claim("auth_time", java.time.Instant.now().getEpochSecond())))
                 .with(csrf()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.message").value("Account deleted successfully"))
@@ -702,6 +702,7 @@ class AuthControllerTest {
                 .expiresAt(expiresAt)
                 .subject(email)
                 .claim("email", email)
+                .claim("auth_time", issuedAt.getEpochSecond())
                 .build();
         MacAlgorithm alg = MacAlgorithm.HS256;
         JwsHeader jwsHeader = JwsHeader.with(alg).build();

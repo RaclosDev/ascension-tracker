@@ -29,6 +29,9 @@ import { EmailVerificationNotice } from './EmailVerificationNotice';
 import { AndroidUpdatePrompt } from './android/AndroidUpdatePrompt';
 import { reportAndroidAppVersion } from '../lib/android/app';
 import { preloadRoute, preloadRoutesFor } from '../utils/routePreload';
+import { useWorkoutOutbox } from '../hooks/workout/use-workout-outbox';
+import ErrorBoundary from './ErrorBoundary';
+import { ReauthGate } from './ReauthGate';
 import { usePageScroll } from '../hooks/use-page-scroll';
 import { useRefreshOnReturn } from '../hooks/use-refresh-on-return';
 
@@ -152,7 +155,8 @@ export default function Layout() {
   const firstPathRef = useRef(true);
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { user, token, logout } = useAuth();
+  useWorkoutOutbox(token);
   const userInitial = (user?.name || user?.email || '?').trim().charAt(0).toUpperCase();
   // Google Play app: note in the account which version of the app it is used with.
   useEffect(() => {
@@ -237,12 +241,15 @@ export default function Layout() {
       const target = e.target as Element | null;
       const anchor = target?.closest('a');
       if (!anchor) return;
+      // Ctrl, Cmd, Mayús o el botón central abren el enlace en otra pestaña o ventana, como siempre.
+      if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
       const href = anchor.getAttribute('href');
       if (
         href &&
         href.startsWith('/') &&
         !href.startsWith('//') &&
         anchor.target !== '_blank' &&
+        !anchor.hasAttribute('download') &&
         !anchor.hasAttribute('data-reload')
       ) {
         e.preventDefault();
@@ -282,7 +289,15 @@ export default function Layout() {
     return (
       <Suspense fallback={<PageLoader />}>
         <OnboardingScreen
-          onComplete={(path) => (path ? window.location.assign(path) : window.location.reload())}
+          onComplete={(path) => {
+            // Con el token tras el #, ir a la misma dirección no recarga: y la app nueva hace falta.
+            if (path && path.split('#')[0] !== window.location.pathname)
+              window.location.assign(path);
+            else {
+              if (path) window.history.replaceState(null, '', path);
+              window.location.reload();
+            }
+          }}
         />
       </Suspense>
     );
@@ -479,22 +494,29 @@ export default function Layout() {
           </header>
           <div id="contenido" ref={contentRef} tabIndex={-1} className="main-content-inner">
             {configError && <QueryErrorNotice retry={retryConfig} pending={fetchingConfig} />}
-            <Suspense fallback={<PageFallback pathname={location.pathname} />}>
+            <Suspense fallback={null}>
               {user?.email && !isCoachTourFrame() && <EmailVerificationNotice />}
               {!isCoachTourFrame() && <AndroidUpdatePrompt />}
-              <div key={location.pathname} className="route-fade">
-                <Outlet />
-                {/* After the page, not before it: what the person came to do comes first. */}
-                {user?.email &&
-                  !isCoachTourFrame() &&
-                  PASSKEY_PROMPT_PATHS.includes(location.pathname) && (
-                    <PasskeyPrompt email={user.email} />
-                  )}
-              </div>
             </Suspense>
+            {/* A screen that fails (or is not on the device) leaves the menu usable. */}
+            <ErrorBoundary resetKey={location.key}>
+              <Suspense fallback={<PageFallback pathname={location.pathname} />}>
+                <div key={location.pathname} className="route-fade">
+                  <Outlet />
+                  {/* After the page, not before it: what the person came to do comes first. */}
+                  {user?.email &&
+                    !isCoachTourFrame() &&
+                    PASSKEY_PROMPT_PATHS.includes(location.pathname) && (
+                      <PasskeyPrompt email={user.email} />
+                    )}
+                </div>
+              </Suspense>
+            </ErrorBoundary>
           </div>
         </main>
       </div>
+
+      <ReauthGate />
 
       {/* Banner flotante de entrenamiento activo en segundo plano */}
       <ActiveWorkoutBanner />

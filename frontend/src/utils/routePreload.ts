@@ -31,6 +31,8 @@ const ROUTES_BY_ROLE = {
   coach: ['/entrenador/atletas', '/entrenador/revisiones', '/entrenador/planificacion'],
 } as const;
 
+const PRELOAD_DELAY_MS = 2_500;
+
 let sessionReady = false;
 const preloaded = new Set<keyof typeof ROUTES_BY_ROLE>();
 
@@ -46,7 +48,16 @@ export const preloadAllRoutes = (): void => {
 export const preloadRoutesFor = (role: keyof typeof ROUTES_BY_ROLE): void => {
   if (typeof window === 'undefined' || !sessionReady || preloaded.has(role)) return;
   preloaded.add(role);
-  const run = () => ROUTES_BY_ROLE[role].forEach((path) => void preloadRoute(path));
-  if ('requestIdleCallback' in window) window.requestIdleCallback(run);
-  else setTimeout(run, 1000);
+  // Waiting for the network counts as idle: asked for at once, they took the processor from the screen
+  // being opened. Later and one by one; a tap on the menu before that still fetches its own.
+  const run = async () => {
+    for (const path of ROUTES_BY_ROLE[role]) {
+      await new Promise<void>((next) => {
+        if ('requestIdleCallback' in window) window.requestIdleCallback(() => next());
+        else setTimeout(next, 200);
+      });
+      await preloadRoute(path);
+    }
+  };
+  setTimeout(() => void run(), PRELOAD_DELAY_MS);
 };

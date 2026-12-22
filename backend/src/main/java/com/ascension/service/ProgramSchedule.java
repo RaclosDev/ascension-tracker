@@ -18,6 +18,14 @@ public class ProgramSchedule {
         jdbc.queryForObject("SELECT id FROM coach_clients WHERE id = ? FOR UPDATE", UUID.class, linkId);
     }
 
+    /** For giving a client something new: the link may have ended while this request waited for the lock. */
+    public void lockActive(UUID linkId) {
+        if (jdbc.queryForList("SELECT id FROM coach_clients WHERE id = ? AND status = 'ACTIVE' FOR UPDATE",
+                UUID.class, linkId).isEmpty()) {
+            throw new com.ascension.exception.EntityNotFoundException("Atleta no encontrado");
+        }
+    }
+
     // Caller holds the link lock. Cancelling an upcoming plan reconnects the previous interval.
     public int end(UUID assignmentId) {
         int changed = jdbc.update("""

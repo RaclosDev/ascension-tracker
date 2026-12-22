@@ -52,9 +52,13 @@ export async function signInWithPassword(email: string, password: string) {
   return sessionToken(data);
 }
 
-/** Confirms the address with the token of the link that was emailed. */
-export async function verifyEmail(token: string): Promise<void> {
-  await api.post('/auth/password/verify-email', { token });
+/** Confirms the address with the token of the emailed link and the account's password, and signs in. */
+export async function verifyEmail(token: string, password: string) {
+  const { data } = await api.post<SessionResponse>('/auth/password/verify-email', {
+    token,
+    password,
+  });
+  return sessionToken(data);
 }
 
 export interface EmailStatus {

@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { Scale, Check, Loader2, TrendingDown, TrendingUp, Minus } from 'lucide-react';
 import api from '../../api/client';
 import { haptics } from '../../lib/haptics';
+import { apiErrorMessage } from '../../lib/coach/api';
 import { invalidateBodyViews } from '../../lib/queries';
 import { parseSafeWeight } from '../../utils/weightHelper';
 
@@ -107,9 +108,7 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
     },
     onError: (err: unknown) => {
       haptics.error();
-      const e = err as Error & { response?: { data?: { message?: string; error?: string } } };
-      const msg = e.response?.data?.message || e.response?.data?.error || e.message;
-      toast.error(msg ? `Error al guardar: ${msg}` : 'Error al registrar peso');
+      toast.error(apiErrorMessage(err, 'No se ha podido registrar el peso. Inténtalo de nuevo.'));
     },
   });
 

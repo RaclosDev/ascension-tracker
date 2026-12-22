@@ -21,17 +21,22 @@ public class IdempotencyService {
      * older than this belongs to an instance that died or a request that was already abandoned.
      */
     static final int LEASE_SECONDS = 60;
+    /** Restoring a backup at its quotas writes tens of thousands of rows. */
+    static final int LONG_SECONDS = 180;
     private static final long POLL_MILLIS = 200;
     private static final byte[] KEY_REUSED = "{\"error\":\"Idempotency key reused with different request\"}".getBytes(StandardCharsets.UTF_8);
     private static final byte[] IN_PROGRESS = "{\"error\":\"Request with this Idempotency-Key is still in progress\"}".getBytes(StandardCharsets.UTF_8);
 
     private final JdbcTemplate jdbc;
     private final TransactionTemplate transaction;
+    private final TransactionTemplate longTransaction;
 
     public IdempotencyService(JdbcTemplate jdbc, PlatformTransactionManager manager) {
         this.jdbc = jdbc;
         this.transaction = new TransactionTemplate(manager);
         this.transaction.setTimeout(30);
+        this.longTransaction = new TransactionTemplate(manager);
+        this.longTransaction.setTimeout(LONG_SECONDS);
     }
 
     /**
@@ -41,7 +46,16 @@ public class IdempotencyService {
      * taken for the whole operation.
      */
     public Result execute(String email, String key, String hash, Supplier<Result> operation) {
-        return transaction.execute(status -> {
+        return execute(transaction, email, key, hash, operation);
+    }
+
+    /** The same with more time: if the browser gives up waiting, its retry replays the stored answer. */
+    public Result executeLong(String email, String key, String hash, Supplier<Result> operation) {
+        return execute(longTransaction, email, key, hash, operation);
+    }
+
+    private Result execute(TransactionTemplate within, String email, String key, String hash, Supplier<Result> operation) {
+        return within.execute(status -> {
             int claimed = jdbc.update("INSERT INTO idempotent_requests(user_email, request_key, request_hash) VALUES (?, ?, ?) ON CONFLICT DO NOTHING", email, key, hash);
             if (claimed == 0) {
                 return jdbc.queryForObject("SELECT request_hash, response_status, content_type, response_body FROM idempotent_requests WHERE user_email = ? AND request_key = ?",

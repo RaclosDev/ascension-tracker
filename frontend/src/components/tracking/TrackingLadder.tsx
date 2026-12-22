@@ -76,10 +76,6 @@ function DayCells({ week, metrics, onOpenDay }: { week: WeekData } & Omit<Props,
         const dateStr = format(date, 'yyyy-MM-dd');
         const isFuture = dateStr > today;
         const empty = metrics.every((m) => day[m] === null);
-        const spoken = metrics
-          .map((m) => (day[m] === null ? null : `${show(m, day[m])} ${UNIT[m]}`))
-          .filter(Boolean)
-          .join(', ');
         return (
           <button
             key={dateStr}
@@ -88,9 +84,13 @@ function DayCells({ week, metrics, onOpenDay }: { week: WeekData } & Omit<Props,
             disabled={isFuture}
             data-today={dateStr === today || undefined}
             data-empty={empty || undefined}
-            aria-label={`${format(date, "EEEE d 'de' MMMM", { locale: es })}: ${spoken || 'sin dato'}`}
             onClick={() => onOpenDay({ dateStr, dayName: DAY_NAMES[i], dayData: day })}
           >
+            {/* The visible text is part of the name, so voice control finds the day by what it shows. */}
+            <span className="sr-only">
+              {format(date, "EEEE d 'de' MMMM", { locale: es })}
+              {empty ? ': sin dato' : ':'}{' '}
+            </span>
             <span className="tv-day-name">
               {LETTERS[i]} {format(date, 'd')}
             </span>
@@ -104,7 +104,12 @@ function DayCells({ week, metrics, onOpenDay }: { week: WeekData } & Omit<Props,
                 return (
                   <span key={m} className="tv-day-value tabular-nums" data-metric={m}>
                     {show(m, value)}
-                    {metrics.length > 1 && value !== null && <small> {UNIT[m]}</small>}
+                    {value !== null &&
+                      (metrics.length > 1 ? (
+                        <small> {UNIT[m]}</small>
+                      ) : (
+                        <span className="sr-only"> {UNIT[m]}</span>
+                      ))}
                   </span>
                 );
               })

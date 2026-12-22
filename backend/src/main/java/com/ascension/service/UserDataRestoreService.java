@@ -22,6 +22,8 @@ import java.util.function.Function;
 @Service
 public class UserDataRestoreService {
 
+    private static final int FOOD_LOG_BATCH = 1000;
+
     private final JdbcTemplate jdbcTemplate;
     private final WorkoutRepository workoutRepository;
     private final CustomExerciseRepository customExerciseRepository;
@@ -129,6 +131,9 @@ public class UserDataRestoreService {
 
         log.info("Iniciando restauración de datos en modo {} para usuario: {}", appliedMode, com.ascension.util.PiiMasker.maskEmail(userEmail));
 
+        // Wiping the workouts takes the coach's comments with them; the backup does not carry them.
+        KeptWorkoutComments comments = isOverwrite
+                ? KeptWorkoutComments.of(jdbcTemplate, userEmail) : KeptWorkoutComments.none(jdbcTemplate);
         if (isOverwrite) {
             wipeUserData(userEmail);
         }
@@ -136,7 +141,8 @@ public class UserDataRestoreService {
         Map<String, String> idTranslationMap = new HashMap<>();
         int customExercisesRestored = restoreCustomExercises(userEmail, backup.getCustomExercises(), idTranslationMap, isOverwrite);
 
-        int workoutsRestored = restoreWorkouts(userEmail, backup.getWorkouts(), idTranslationMap, isOverwrite);
+        int workoutsRestored = restoreWorkouts(userEmail, backup.getWorkouts(), idTranslationMap, isOverwrite, comments);
+        comments.putBack();
 
         int workoutTemplatesRestored = restoreWorkoutTemplates(userEmail, backup.getWorkoutTemplates(), idTranslationMap, isOverwrite);
 
@@ -259,7 +265,8 @@ public class UserDataRestoreService {
         return count;
     }
 
-    private int restoreWorkouts(String userEmail, List<WorkoutDTO> dtos, Map<String, String> idTranslationMap, boolean isOverwrite) {
+    private int restoreWorkouts(String userEmail, List<WorkoutDTO> dtos, Map<String, String> idTranslationMap, boolean isOverwrite,
+                                KeptWorkoutComments comments) {
         if (dtos == null || dtos.isEmpty()) return 0;
 
         Set<Long> existingStartTimes = new HashSet<>();
@@ -267,6 +274,8 @@ public class UserDataRestoreService {
             existingStartTimes.addAll(workoutRepository.findStartedAtByUserEmail(userEmail));
         }
 
+        Set<UUID> ownedDays = dtos.stream().anyMatch(d -> d.getProgramDayId() != null)
+                ? ownedProgramDays(userEmail) : Set.of();
         int count = 0;
         for (WorkoutDTO dto : dtos) {
             if (!isOverwrite && dto.getStartedAt() != null && existingStartTimes.contains(dto.getStartedAt())) {
@@ -283,49 +292,15 @@ public class UserDataRestoreService {
                     .exercises(new LinkedHashSet<>())
                     .build();
 
-            if (dto.getExercises() != null) {
-                int order = 0;
-                for (WorkoutExerciseDTO weDTO : dto.getExercises()) {
-                    String rawExId = weDTO.getExerciseId();
-                    String resolvedExId = (idTranslationMap != null && rawExId != null)
-                            ? idTranslationMap.getOrDefault(rawExId, rawExId)
-                            : rawExId;
-
-                    WorkoutExercise we = WorkoutExercise.builder()
-                            .id(UUID.randomUUID().toString())
-                            .workout(workout)
-                            .exerciseId(resolvedExId)
-                            .notes(weDTO.getNotes())
-                            .variantGrip(weDTO.getVariant() != null ? weDTO.getVariant().getGrip() : null)
-                            .variantMachine(weDTO.getVariant() != null ? weDTO.getVariant().getMachine() : null)
-                            .supersetId(weDTO.getSupersetId())
-                            .orderIndex(order++)
-                            .sets(new LinkedHashSet<>())
-                            .build();
-
-                    if (weDTO.getSets() != null) {
-                        int setOrder = 0;
-                        for (WorkoutSetDTO sDTO : weDTO.getSets()) {
-                            WorkoutSet set = WorkoutSet.builder()
-                                    .id(UUID.randomUUID().toString())
-                                    .workoutExercise(we)
-                                    .orderIndex(setOrder++)
-                                    .type(sDTO.getType() != null ? sDTO.getType() : "normal")
-                                    .weight(parseBigDecimal(sDTO.getWeight()))
-                                    .reps(parseBigDecimal(sDTO.getReps()))
-                                    .distance(sDTO.getDistance())
-                                    .duration(sDTO.getDuration())
-                                    .rpe(sDTO.getRpe())
-                                    .completed(sDTO.getCompleted() != null ? sDTO.getCompleted() : true)
-                                    .build();
-                            we.getSets().add(set);
-                        }
-                    }
-                    workout.getExercises().add(we);
-                }
+            if (dto.getProgramDayId() != null && ownedDays.contains(dto.getProgramDayId())) {
+                workout.setProgramDayId(dto.getProgramDayId());
+                workout.setProgramOrigin(dto.getProgramOrigin() != null ? dto.getProgramOrigin() : "PRESCRIBED");
             }
+            fillOldBackupGaps(dto);
+            WorkoutAssembly.addExercises(workout, dto.getExercises(), idTranslationMap);
 
             workoutRepository.save(workout);
+            comments.workoutRestored(dto, workout.getId());
             if (dto.getStartedAt() != null) {
                 existingStartTimes.add(dto.getStartedAt());
             }
@@ -395,7 +370,7 @@ public class UserDataRestoreService {
             }
         }
 
-        int count = 0;
+        List<Object[]> rows = new ArrayList<>();
         for (FoodLogDTO dto : dtos) {
             FoodLogIdentity key = FoodLogIdentity.of(dto);
             int occurrences = existingOccurrences.getOrDefault(key, 0);
@@ -404,27 +379,19 @@ public class UserDataRestoreService {
                 continue;
             }
 
-            FoodLog logEntry = new FoodLog();
-            logEntry.setUserEmail(userEmail);
-            logEntry.setDate(dto.getDate());
-            logEntry.setMealIndex(dto.getMealIndex() != null ? dto.getMealIndex() : -1);
-            logEntry.setMealKey(dto.getMealKey());
-            logEntry.setMealName(dto.getMealName());
-            logEntry.setMealIcon(dto.getMealIcon());
-            logEntry.setProduct(dto.getProduct());
-            logEntry.setQuantity(dto.getQuantity());
-            logEntry.setKcal(dto.getKcal());
-            logEntry.setProtein(dto.getProtein());
-            logEntry.setCarbs(dto.getCarbs());
-            logEntry.setFat(dto.getFat());
-            logEntry.setPortionsJson(dto.getPortionsJson());
-
-            foodLogRepository.save(logEntry);
-            count++;
-            flushAndClearBatch(count);
+            rows.add(new Object[]{userEmail, dto.getDate(), dto.getMealIndex() != null ? dto.getMealIndex() : -1,
+                    dto.getMealKey(), dto.getMealName(), dto.getMealIcon(), dto.getProduct(), dto.getQuantity(),
+                    dto.getKcal(), dto.getProtein(), dto.getCarbs(), dto.getFat(), dto.getPortionsJson()});
         }
-        finalFlushAndClear();
-        return count;
+        // Up to 25,000 rows: one statement each through Hibernate took longer than a request may last.
+        for (int from = 0; from < rows.size(); from += FOOD_LOG_BATCH) {
+            jdbcTemplate.batchUpdate("""
+                    INSERT INTO food_logs (user_email, log_date, meal_index, meal_key, meal_name, meal_icon, product,
+                                           quantity, kcal, protein, carbs, fat, portions_json)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS jsonb))
+                    """, rows.subList(from, Math.min(rows.size(), from + FOOD_LOG_BATCH)));
+        }
+        return rows.size();
     }
 
     private int restoreMeals(String userEmail, List<MealDTO> dtos, boolean isOverwrite) {
@@ -638,12 +605,25 @@ public class UserDataRestoreService {
         return true;
     }
 
-    private java.math.BigDecimal parseBigDecimal(String val) {
-        if (val == null || val.trim().isEmpty()) return null;
-        try {
-            return new java.math.BigDecimal(val.trim().replace(',', '.')).setScale(2, java.math.RoundingMode.HALF_UP);
-        } catch (NumberFormatException e) {
-            return null;
+    /** Backups from the first versions leave out the set type and whether it was done. */
+    private static void fillOldBackupGaps(WorkoutDTO dto) {
+        if (dto.getExercises() == null) return;
+        for (WorkoutExerciseDTO exercise : dto.getExercises()) {
+            if (exercise.getSets() == null) continue;
+            for (WorkoutSetDTO set : exercise.getSets()) {
+                if (set.getType() == null) set.setType("normal");
+                if (set.getCompleted() == null) set.setCompleted(true);
+            }
         }
+    }
+
+    /** Days of the programs this user owns: a backup may only link a workout to one of them. */
+    private Set<UUID> ownedProgramDays(String userEmail) {
+        return new HashSet<>(jdbcTemplate.queryForList("""
+                SELECT d.id FROM program_days d
+                JOIN programs p ON p.id = d.program_id
+                JOIN users u ON u.id = p.owner_user_id
+                WHERE u.email = ? AND NOT p.is_library
+                """, UUID.class, com.ascension.util.Emails.normalize(userEmail)));
     }
 }

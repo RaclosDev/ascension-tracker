@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.ObjectMapper;
 
 import java.net.URI;
+import com.ascension.service.ratelimit.RateLimiterService;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -30,12 +31,19 @@ public class ResendEmailSender implements EmailSender {
     private final String from;
     private final ObjectMapper objectMapper;
     private final HttpClient client;
+    /** Null in tests. */
+    private RateLimiterService limiter;
+    private int dailyLimit;
 
     @Autowired
     public ResendEmailSender(@Value("${app.mail.resend-api-key:}") String apiKey,
                              @Value("${app.mail.from:Ascension <no-reply@raclos.es>}") String from,
+                             @Value("${app.mail.daily-limit:90}") int dailyLimit,
+                             RateLimiterService limiter,
                              ObjectMapper objectMapper) {
         this(apiKey, from, objectMapper, HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build());
+        this.limiter = limiter;
+        this.dailyLimit = dailyLimit;
     }
 
     ResendEmailSender(String apiKey, String from, ObjectMapper objectMapper, HttpClient client) {
@@ -54,6 +62,11 @@ public class ResendEmailSender implements EmailSender {
     public void send(Email message) {
         if (!enabled()) {
             log.warn("RESEND_API_KEY is not set: message '{}' not sent", message.subject());
+            return;
+        }
+        if (limiter != null && !limiter.tryConsume("account-emails", dailyLimit, Duration.ofDays(1))) {
+            // One line for whoever watches the log: sign-ups are arriving faster than they should.
+            log.error("Daily limit of {} account emails reached: message '{}' not sent", dailyLimit, message.subject());
             return;
         }
         HttpRequest request = HttpRequest.newBuilder(ENDPOINT)

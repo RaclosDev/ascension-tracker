@@ -15,15 +15,25 @@ export function useBackCloses(open = true): void {
   useEffect(() => {
     const Watcher = (window as { CloseWatcher?: new () => CloseWatcherLike }).CloseWatcher;
     if (!open || !Watcher || !window.matchMedia?.('(pointer: coarse)').matches) return;
-    let watcher: CloseWatcherLike;
-    try {
-      watcher = new Watcher();
-    } catch {
-      return; // El navegador limita cuántos se crean sin un toque de por medio.
-    }
-    watcher.onclose = () =>
-      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    let watcher: CloseWatcherLike | null = null;
+    let rearm: number | undefined;
+    const watch = () => {
+      try {
+        watcher = new Watcher();
+      } catch {
+        return; // El navegador limita cuántos se crean sin un toque de por medio.
+      }
+      watcher.onclose = () => {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        // Cada uno sirve una vez. Si el diálogo no se ha cerrado (está guardando), hace falta otro:
+        // sin él, el siguiente «Atrás» salía de la pantalla de debajo.
+        rearm = window.setTimeout(watch, 0);
+      };
+    };
+    watch();
     return () => {
+      window.clearTimeout(rearm);
+      if (!watcher) return;
       watcher.onclose = null;
       watcher.destroy();
     };

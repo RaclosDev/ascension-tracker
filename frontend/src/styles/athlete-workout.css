@@ -513,3 +513,30 @@
     align-items: start;
   }
 }
+
+/* Finished workouts still waiting to be sent from this device. */
+.wk-pending {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+.wk-pending > li {
+  display: flex;
+  gap: 0.75rem;
+  padding: 1rem;
+}
+.wk-pending svg {
+  flex-shrink: 0;
+}
+.wk-pending p {
+  margin: 0.25rem 0 0;
+  color: var(--text-secondary);
+}
+.wk-pending-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}

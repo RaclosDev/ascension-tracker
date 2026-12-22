@@ -22,10 +22,10 @@ describe('TrackingLadder', () => {
     render(<TrackingLadder weeks={weeks} metrics={['weight']} onOpenDay={vi.fn()} />);
 
     expect(screen.queryByRole('button', { name: /lunes 5 de enero/ })).toBeNull();
-    expect(screen.getAllByRole('button', { name: /: (sin dato|[\d.,]+ kg)/ }).length).toBe(7);
+    expect(screen.getAllByRole('button', { name: /^\S+ \d+ de \p{L}+:/u }).length).toBe(7);
 
     fireEvent.click(screen.getByRole('button', { expanded: false }));
-    expect(screen.getByRole('button', { name: /lunes 5 de enero: 81.25 kg/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /lunes 5 de enero: ?L 5 ?81.25 ?kg/ })).toBeTruthy();
   });
 
   it('shows every picked metric for a day and opens that day', () => {
@@ -33,7 +33,9 @@ describe('TrackingLadder', () => {
     render(<TrackingLadder weeks={weeks} metrics={['weight', 'steps']} onOpenDay={onOpenDay} />);
 
     fireEvent.click(screen.getByRole('button', { expanded: false }));
-    const monday = screen.getByRole('button', { name: /lunes 5 de enero: 81.25 kg, 8.?432 pasos/ });
+    const monday = screen.getByRole('button', {
+      name: /lunes 5 de enero: ?L 5 ?81.25 ?kg ?8.?432 ?pasos/,
+    });
     expect(monday.textContent).toContain('8.432');
 
     fireEvent.click(monday);

@@ -7,6 +7,7 @@ vi.mock('../lib/workout/store', () => ({
   useWorkoutHydrated: () => state.hydrated,
   useWorkoutStore: (select: (state: { tab: string }) => unknown) => select({ tab: 'home' }),
 }));
+vi.mock('../components/workout/PendingWorkouts', () => ({ PendingWorkouts: () => null }));
 vi.mock('../lib/workout/storage', () => ({
   useWorkoutPersistenceError: () => state.error,
   useUnclaimedWorkoutBackup: () => null,

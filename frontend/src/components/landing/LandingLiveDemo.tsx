@@ -82,13 +82,18 @@ export default function LandingLiveDemo() {
             <>
               {poster}
               {/* On phones the still itself opens the demo; «Probar la demo» beside it is the accessible way in. */}
+              {/* eslint-disable-next-line jsx-a11y/anchor-has-content */}
               <a href={START} className="absolute inset-0" tabIndex={-1} aria-hidden="true" />
             </>
           )}
         </div>
       </div>
       {desktop && !active && (
-        <button type="button" className="p-btn p-btn--lg landing-live__start" onClick={() => setActive(true)}>
+        <button
+          type="button"
+          className="p-btn p-btn--lg landing-live__start"
+          onClick={() => setActive(true)}
+        >
           Usar la demo aquí
         </button>
       )}

@@ -35,20 +35,22 @@ describe('SettingsSectionNav', () => {
   it('marks the section from the URL with aria-current and links to ?section=', () => {
     renderAt('/settings?section=workout');
 
-    const active = screen.getByRole('link', { name: 'Entrenamiento' });
+    const active = screen.getByRole('link', { name: /^Entrenamiento/ });
     expect(active.getAttribute('aria-current')).toBe('page');
     expect(active.getAttribute('href')).toBe('/settings?section=workout');
     expect(
-      screen.getByRole('link', { name: 'Datos personales' }).getAttribute('aria-current'),
+      screen.getByRole('link', { name: /^Datos personales/ }).getAttribute('aria-current'),
     ).toBeNull();
   });
 
   it('moves the active section when another link is clicked', () => {
     renderAt('/settings');
 
-    fireEvent.click(screen.getByRole('link', { name: 'Comidas' }));
+    fireEvent.click(screen.getByRole('link', { name: /^Comidas/ }));
 
-    expect(screen.getByRole('link', { name: 'Comidas' }).getAttribute('aria-current')).toBe('page');
+    expect(screen.getByRole('link', { name: /^Comidas/ }).getAttribute('aria-current')).toBe(
+      'page',
+    );
   });
 
   it('only accepts known section ids', () => {

@@ -257,6 +257,8 @@ export function DatePicker({
 
   return (
     <>
+      {/* The error and «required» are said on the button because it takes the place of the field. */}
+      {/* eslint-disable-next-line jsx-a11y/role-supports-aria-props */}
       <button
         ref={btn}
         id={triggerId}

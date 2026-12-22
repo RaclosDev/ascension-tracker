@@ -171,25 +171,19 @@ test.describe('Backup, Restore & Hevy Import Flows', () => {
     });
     await expect(page.getByRole('dialog').getByText('Comidas', { exact: true })).toBeVisible();
 
-    // Default mode is OVERWRITE. Confirm button must be disabled until safety checkbox is checked
+    // By default it only adds what is missing: nothing is lost, so it needs no confirmation
     const confirmBtn = page.getByRole('button', { name: 'Confirmar restauración' });
-    await expect(confirmBtn).toBeDisabled();
-
-    // Switch to MERGE mode
-    const mergeRadio = page.getByRole('radio', { name: /Fusionar datos/i });
-    await mergeRadio.check();
-
-    // In MERGE mode, confirm button is immediately active
+    await expect(page.getByRole('radio', { name: /Combinar con lo que tengo/i })).toBeChecked();
     await expect(confirmBtn).toBeEnabled();
 
-    // Switch back to OVERWRITE mode
-    const overwriteRadio = page.getByRole('radio', { name: /Sobrescribir datos/i });
+    // Replacing everything asks for the safety checkbox
+    const overwriteRadio = page.getByRole('radio', { name: /Reemplazarlo todo/i });
     await overwriteRadio.check();
     await expect(confirmBtn).toBeDisabled();
 
     // Check the safety checkbox
     const safetyCheckbox = page.getByRole('checkbox', {
-      name: /Entiendo y deseo sobrescribir los datos actuales/i,
+      name: /Entiendo que se reemplazan mis datos actuales/i,
     });
     await safetyCheckbox.check();
     await expect(confirmBtn).toBeEnabled();

@@ -81,20 +81,27 @@ public class EmailVerificationService {
         sendLink(unverified.getFirst(), Emails.normalize(email));
     }
 
-    /** Marks the account of the link as verified; the link works once. */
-    @Transactional
-    public void verify(String token) {
+    /** The account a valid link belongs to. */
+    public UUID ownerOf(String token) {
         if (token == null || token.isBlank() || token.length() > 100) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, INVALID_LINK);
         }
         List<UUID> owners = jdbc.queryForList(
-                "SELECT user_id FROM email_verification_tokens WHERE token_hash = ? AND expires_at > ? FOR UPDATE",
+                "SELECT user_id FROM email_verification_tokens WHERE token_hash = ? AND expires_at > ?",
                 UUID.class, AuthHashes.sha256(token), Timestamp.from(Instant.now()));
         if (owners.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, INVALID_LINK);
         }
-        jdbc.update("UPDATE users SET email_verified = TRUE WHERE id = ?", owners.getFirst());
-        jdbc.update("DELETE FROM email_verification_tokens WHERE user_id = ?", owners.getFirst());
+        return owners.getFirst();
+    }
+
+    /** Marks the account as verified; the link works once. */
+    @Transactional
+    public void confirm(UUID userId) {
+        if (jdbc.update("DELETE FROM email_verification_tokens WHERE user_id = ?", userId) == 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, INVALID_LINK);
+        }
+        jdbc.update("UPDATE users SET email_verified = TRUE WHERE id = ?", userId);
     }
 
     public boolean isVerified(String email) {

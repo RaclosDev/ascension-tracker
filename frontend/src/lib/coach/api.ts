@@ -1,4 +1,10 @@
-import { keepPreviousData, queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import api from '../../api/client';
 import type { Exercise } from '../workout/types';
 import type { CoachNotes, CoachSetup } from './setup';
@@ -176,9 +182,34 @@ export function apiErrorMessage(error: unknown, fallback: string): string {
   return data?.error || data?.message || fallback;
 }
 
-/** Link the coach sends to a client. The token travels in the path, never in a query string. */
+/**
+ * Link the coach sends to a client. The token goes after the #, which never leaves the browser: in the
+ * path it ended up in the logs of every server on the way.
+ */
+export const invitationPath = (token: string) => `/invitacion#${encodeURIComponent(token)}`;
 export const invitationUrl = (token: string) =>
-  new URL(`/invitacion/${encodeURIComponent(token)}`, window.location.origin).href;
+  new URL(invitationPath(token), window.location.origin).href;
+
+/** The token of an open link: the new ones carry it after the #, the ones already sent in the path. */
+export function invitationTokenFrom({ pathname, hash }: { pathname: string; hash: string }) {
+  try {
+    return decodeURIComponent(
+      hash.slice(1) || (/^\/invitacion\/([^/]+)/.exec(pathname)?.[1] ?? ''),
+    );
+  } catch {
+    return '';
+  }
+}
+
+/** A server from before the token moved to the body answers 405: the old address still works there. */
+async function withOldServer<T>(call: () => Promise<{ data: T }>, old: () => Promise<{ data: T }>) {
+  try {
+    return (await call()).data;
+  } catch (error) {
+    if ((error as { response?: { status?: number } })?.response?.status !== 405) throw error;
+    return (await old()).data;
+  }
+}
 
 const keys = {
   profile: ['coach', 'profile'] as const,
@@ -371,19 +402,24 @@ export const useInvitationPreview = (token: string, enabled = true) =>
     enabled: enabled && token !== '',
     retry: false,
     queryFn: async () =>
-      (await api.get<InvitationPreview>(`/coaching/invitations/${encodeURIComponent(token)}`)).data,
+      withOldServer(
+        () => api.post<InvitationPreview>('/coaching/invitations/preview', { token }),
+        () => api.get<InvitationPreview>(`/coaching/invitations/${encodeURIComponent(token)}`),
+      ),
   });
 
 export function useAcceptInvitation(token: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (permissions: CoachPermissions) =>
-      (
-        await api.post<MyCoach>(
-          `/coaching/invitations/${encodeURIComponent(token)}/accept`,
-          permissions,
-        )
-      ).data,
+      withOldServer(
+        () => api.post<MyCoach>('/coaching/invitations/accept', { token, permissions }),
+        () =>
+          api.post<MyCoach>(
+            `/coaching/invitations/${encodeURIComponent(token)}/accept`,
+            permissions,
+          ),
+      ),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.myCoaches }),
   });
 }

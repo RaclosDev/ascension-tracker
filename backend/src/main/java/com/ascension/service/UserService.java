@@ -111,7 +111,7 @@ public class UserService {
         boolean converting = current.googleSub() == null || current.passwordHash() != null;
         if (converting) {
             // Whoever signed up with this address without verifying it may have linked a coach or a browser.
-            String notice = current.verified() ? null : takeover.close(current.id(), cleanEmail);
+            String notice = current.verified() ? removedCredentials(current) : takeover.close(current.id(), cleanEmail);
             jdbcTemplate.update("""
                     UPDATE users SET google_sub = ?, password_hash = NULL, email_verified = TRUE,
                         name = COALESCE(?, name), picture = COALESCE(?, picture),
@@ -125,6 +125,15 @@ public class UserService {
             jdbcTemplate.update("UPDATE users SET name = COALESCE(?, name), picture = COALESCE(?, picture) WHERE email = ?",
                     name, picture, cleanEmail);
         }
+    }
+
+    /** Linking Google removes the other ways in; the person is told, because they were theirs. */
+    private String removedCredentials(GoogleLinkState current) {
+        if (current.passwordHash() == null) {
+            return null;
+        }
+        return "Has entrado con Google y desde ahora esta cuenta usa solo Google. "
+                + "Hemos quitado la contraseña y las llaves de acceso que tenía; puedes crear una llave nueva en Ajustes.";
     }
 
     private record GoogleLinkState(UUID id, String googleSub, String passwordHash, boolean verified) {}

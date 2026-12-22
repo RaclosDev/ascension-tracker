@@ -34,7 +34,8 @@ public class SettingsService {
             UserSettings s = new UserSettings();
             s.setUserEmail(userEmail);
             s.setStartWeight(80.0);
-            s.setGoalWeight(75.0);
+            // Same as the start, so nobody sees a goal they never set.
+            s.setGoalWeight(dto.getStartWeight() != null ? dto.getStartWeight() : 80.0);
             s.setWeeklyGoal(0.5);
             s.setStartDate(AppClock.today());
             s.setKcal(2000);

@@ -68,6 +68,13 @@ class UserDataRestoreServiceTest {
 
     private final String AUTH_USER = "user@example.com";
 
+    @SuppressWarnings("unchecked")
+    private List<Object[]> savedFoodLogRows() {
+        ArgumentCaptor<List<Object[]>> rows = ArgumentCaptor.forClass(List.class);
+        verify(jdbcTemplate).batchUpdate(org.mockito.ArgumentMatchers.contains("INSERT INTO food_logs"), rows.capture());
+        return rows.getValue();
+    }
+
     @Test
     void mergePreservesRepeatedFoodLogsAndOnlyConsumesExistingOccurrences() {
         FoodLogDTO first = FoodLogDTO.builder().date(LocalDate.of(2026, 10, 1)).mealIndex(0)
@@ -92,11 +99,16 @@ class UserDataRestoreServiceTest {
         var summary = service.restoreUserData(AUTH_USER, RestoreMode.MERGE, false, backup);
 
         assertThat(summary.getFoodLogsRestored()).isEqualTo(2);
-        var saved = ArgumentCaptor.forClass(FoodLog.class);
-        verify(foodLogRepository, times(2)).save(saved.capture());
-        assertThat(saved.getAllValues()).extracting(FoodLog::getQuantity).containsExactly(100.0, 200.0);
+        assertThat(savedFoodLogRows()).extracting(row -> row[7]).containsExactly(100.0, 200.0);
+        FoodLog larger = new FoodLog();
+        larger.setDate(second.getDate());
+        larger.setMealIndex(0);
+        larger.setMealKey("meal-test");
+        larger.setProduct("Rice");
+        larger.setQuantity(200);
+        larger.setKcal(260);
         when(foodLogRepository.findAllByUserEmailOrderByDateAscIdAsc(AUTH_USER))
-                .thenReturn(List.of(existing, saved.getAllValues().get(0), saved.getAllValues().get(1)));
+                .thenReturn(List.of(existing, existing, larger));
         assertThat(service.restoreUserData(AUTH_USER, RestoreMode.MERGE, false, backup)
                 .getFoodLogsRestored()).isZero();
     }
@@ -304,7 +316,7 @@ class UserDataRestoreServiceTest {
         assertThat(savedTpl.getExercises().get(0).getOrderIndex()).isZero();
 
         // Verify other entities
-        verify(foodLogRepository).save(any(FoodLog.class));
+        assertThat(savedFoodLogRows()).hasSize(1);
         verify(mealRepository).save(any(Meal.class));
         verify(recipeRepository).save(any(Recipe.class));
         verify(savedFoodRepository).save(any(SavedFood.class));

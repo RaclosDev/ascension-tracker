@@ -95,6 +95,29 @@ public class ProgressPhotoService {
                 rs.getTimestamp("created_at").toInstant()), Emails.normalize(email));
     }
 
+    /** The user's photos as a ZIP, named by day and pose; reads them one at a time to keep memory flat. */
+    public void writeZip(String email, java.io.OutputStream out) throws IOException {
+        record Stored(String key, String name) {
+        }
+        List<Stored> photos = storage.enabled() ? jdbcTemplate.query("""
+                SELECT p.id, p.pose, p.taken_on, p.object_key, p.content_type
+                FROM progress_photos p JOIN users u ON u.id = p.user_id
+                WHERE u.email = ? ORDER BY p.taken_on, p.created_at
+                """, (rs, n) -> new Stored(rs.getString("object_key"),
+                rs.getObject("taken_on", LocalDate.class) + "-" + rs.getString("pose").toLowerCase(java.util.Locale.ROOT)
+                        + "-" + rs.getString("id").substring(0, 8)
+                        + ("image/webp".equals(rs.getString("content_type")) ? ".webp" : ".jpg")),
+                Emails.normalize(email)) : List.of();
+        try (var zip = new java.util.zip.ZipOutputStream(out)) {
+            zip.setLevel(java.util.zip.Deflater.NO_COMPRESSION); // Photos are compressed already.
+            for (Stored photo : photos) {
+                zip.putNextEntry(new java.util.zip.ZipEntry(photo.name()));
+                zip.write(storage.get(photo.key()));
+                zip.closeEntry();
+            }
+        }
+    }
+
     /**
      * The object goes up before the row and outside any transaction, so no lock is held during the
      * network call. If the row then cannot be saved, the object is removed again.

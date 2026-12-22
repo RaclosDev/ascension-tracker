@@ -15,7 +15,8 @@ export function useRetryingImport<T>(load: () => Promise<T>): T | null {
     let alive = true;
     load().then(
       (result) => {
-        if (alive) setValue(() => result);
+        // An empty module is a failed download somebody swallowed: it has to be asked for again.
+        if (alive && result) setValue(() => result);
       },
       () => {
         // Offline or a stale chunk: stay empty until the connection returns.

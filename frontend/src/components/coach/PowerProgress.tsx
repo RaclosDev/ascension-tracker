@@ -81,7 +81,7 @@ export function PowerProgress({ linkId, profile }: { linkId: string; profile: Po
             Seguimiento de los tres básicos
             <InfoTip label="Cómo se calcula" align="start">
               Series completadas de los básicos del catálogo, sin calentamientos. 1RM estimado con
-              Epley (2 a 10 reps), redondeado a 0,5 kg; el % usa el TM actual.
+              Epley (2 a 10 reps), redondeado a 0,1 kg; el % usa el TM actual.
             </InfoTip>
           </h3>
           <p className="pw-hint">
@@ -197,6 +197,7 @@ export function PowerProgress({ linkId, profile }: { linkId: string; profile: Po
                   <span className="pw-hint">toneladas por semana (kg × reps)</span>
                 </div>
                 {/* Con foco de teclado para poder desplazarlo cuando no cabe. */}
+                {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
                 <div className="pw-chart-scroll" tabIndex={0}>
                   <ol className="pw-chart" aria-label="Volumen semanal">
                     {chart.map((w, index) => {

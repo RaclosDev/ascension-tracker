@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useId, useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
+import { useAuth } from '../context/AuthContext';
 import { verifyEmail } from '../auth/accountAccess';
 import { apiErrorMessage } from '../lib/coach/api';
 import '../components/landing/landing.css';
@@ -10,54 +11,90 @@ function tokenFromLocation(): string {
   return new URLSearchParams(window.location.hash.slice(1)).get('token') ?? '';
 }
 
-type Outcome = { state: 'checking' } | { state: 'done' } | { state: 'failed'; message: string };
-
-/** Page the verification email links to: confirms that the address belongs to whoever opened it. */
+/**
+ * Page the verification email links to. It asks for the password of the account: whoever receives the
+ * email of an account somebody else made with their address does not know it, and cannot validate it by
+ * mistake.
+ */
 export default function VerifyEmailPage() {
   const queryClient = useQueryClient();
+  const { login } = useAuth();
+  const navigate = useNavigate();
+  const ids = useId();
   const [token] = useState(tokenFromLocation);
-  const [outcome, setOutcome] = useState<Outcome>(
-    token
-      ? { state: 'checking' }
-      : { state: 'failed', message: 'El enlace no es válido o ha caducado.' },
-  );
-  // The link works once: a second request (a remount in development) would report it as spent.
-  const started = useRef(false);
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    if (!token || started.current) return;
-    started.current = true;
-    // Drop the token from the address bar and history as soon as it is read.
-    window.history.replaceState(null, '', window.location.pathname);
-    verifyEmail(token).then(
-      () => {
-        void queryClient.invalidateQueries({ queryKey: ['account', 'email'] });
-        setOutcome({ state: 'done' });
-      },
-      (err) =>
-        setOutcome({
-          state: 'failed',
-          message: apiErrorMessage(err, 'No se ha podido verificar el email.'),
-        }),
-    );
-  }, [token, queryClient]);
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!password || busy) return;
+    setError('');
+    setBusy(true);
+    try {
+      const session = await verifyEmail(token, password);
+      // Drop the token from the address bar and history before entering the app.
+      window.history.replaceState(null, '', window.location.pathname);
+      await login(session);
+      void queryClient.invalidateQueries({ queryKey: ['account', 'email'] });
+      navigate('/', { replace: true });
+    } catch (err) {
+      setError(apiErrorMessage(err, 'No se ha podido verificar el email. Inténtalo de nuevo.'));
+      setPassword('');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <div className="landing fam">
       <main className="mx-auto flex max-w-sm flex-col gap-4 px-5 py-16">
         <h1 className="landing-display text-[2rem] font-bold">Verificar email</h1>
-        {outcome.state === 'checking' && <p role="status">Comprobando el enlace…</p>}
-        {outcome.state === 'done' && (
-          <p role="status">Listo: tu email está verificado. Ya puedes usar todas las funciones.</p>
+        {!token ? (
+          <>
+            <p role="alert">
+              El enlace no es válido o ha caducado. Entra en la app y pide otro desde el aviso.
+            </p>
+            <Link to="/" className="fam-btn fam-btn--ink fam-btn--block min-h-11 text-center">
+              Ir a la aplicación
+            </Link>
+          </>
+        ) : (
+          <form onSubmit={submit} className="flex flex-col gap-3" noValidate>
+            <p>Escribe la contraseña con la que creaste la cuenta y entras directamente.</p>
+            <label htmlFor={`${ids}-password`} className="text-sm font-bold">
+              Contraseña
+            </label>
+            <input
+              id={`${ids}-password`}
+              className="w-full min-h-11 rounded-[4px] border-2 border-[var(--landing-ink)] bg-[var(--paper)] px-3 text-base"
+              type="password"
+              autoComplete="current-password"
+              required
+              maxLength={128}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+            {error && (
+              <p role="alert" className="text-sm text-[#b91c1c]">
+                {error}
+              </p>
+            )}
+            <button
+              type="submit"
+              className="fam-btn fam-btn--ink fam-btn--block"
+              disabled={busy || !password}
+            >
+              {busy ? 'Comprobando…' : 'Verificar y entrar'}
+            </button>
+            <p className="text-[0.9375rem] text-[var(--landing-muted)]">
+              Si no has creado tú esta cuenta, no hagas nada: sin la contraseña no se activa.
+            </p>
+            <Link to="/login" className="min-h-11 text-center text-[0.875rem] font-bold underline">
+              ¿No la recuerdas? Pide otra en «¿Has olvidado tu contraseña?»
+            </Link>
+          </form>
         )}
-        {outcome.state === 'failed' && (
-          <p role="alert">
-            {outcome.message} Si ya has iniciado sesión, pide otro enlace desde el aviso de la app.
-          </p>
-        )}
-        <Link to="/" className="fam-btn fam-btn--ink fam-btn--block min-h-11 text-center">
-          Ir a la aplicación
-        </Link>
       </main>
     </div>
   );

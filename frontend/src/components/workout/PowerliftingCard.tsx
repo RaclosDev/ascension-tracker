@@ -144,8 +144,9 @@ export function PowerliftingCard() {
                       ? `${markOf(lift)!.context === 'COMPETITION' ? 'Competición' : 'Entreno'} · ${new Date(`${markOf(lift)!.date}T12:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}`
                       : 'Sin récord'}
                     {best[lift] && (
-                      <span className="block whitespace-nowrap">
-                        Estimado: {formatKg(best[lift].e1rm)}
+                      <span className="block">
+                        Estimado:{' '}
+                        <span className="whitespace-nowrap">{formatKg(best[lift].e1rm)}</span>
                       </span>
                     )}
                   </dd>

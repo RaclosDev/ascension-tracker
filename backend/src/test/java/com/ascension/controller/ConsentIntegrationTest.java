@@ -35,7 +35,7 @@ class ConsentIntegrationTest {
         String user = user();
         mvc.perform(as(get("/api/consents"), user))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.version").value("2026-11-borrador"))
+                .andExpect(jsonPath("$.version").value("2026-12-borrador"))
                 .andExpect(jsonPath("$.consents").isEmpty());
 
         mvc.perform(weight(user))
@@ -48,7 +48,7 @@ class ConsentIntegrationTest {
                          {"kind":"HEALTH_DATA","granted":true},{"kind":"AI_HEALTH","granted":false}]"""))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.consents.HEALTH_DATA.granted").value(true))
-                .andExpect(jsonPath("$.consents.HEALTH_DATA.version").value("2026-11-borrador"))
+                .andExpect(jsonPath("$.consents.HEALTH_DATA.version").value("2026-12-borrador"))
                 .andExpect(jsonPath("$.consents.AI_HEALTH.granted").value(false));
 
         mvc.perform(weight(user)).andExpect(status().isOk());
@@ -62,6 +62,28 @@ class ConsentIntegrationTest {
         mvc.perform(weight(user)).andExpect(status().isForbidden());
         // Reading what was stored stays open after withdrawing.
         mvc.perform(as(get("/api/weights"), user)).andExpect(status().isOk());
+    }
+
+    @Test
+    void bodyDataInTheProfileWaitsForConsentButPreferencesDoNot() throws Exception {
+        String user = user();
+        mvc.perform(settings(user, "{\"macroStrategy\":\"BALANCED\"}")).andExpect(status().isOk());
+        mvc.perform(settings(user, "{\"heightCm\":180}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("CONSENT_REQUIRED"))
+                .andExpect(jsonPath("$.consent").value("HEALTH_DATA"));
+        mvc.perform(consents(user, "[{\"kind\":\"HEALTH_DATA\",\"granted\":true}]")).andExpect(status().isOk());
+        mvc.perform(settings(user, "{\"heightCm\":180}")).andExpect(status().isOk());
+        // After withdrawing, saving a preference still works although the app sends the profile whole.
+        mvc.perform(consents(user, "[{\"kind\":\"HEALTH_DATA\",\"granted\":false}]")).andExpect(status().isOk());
+        mvc.perform(settings(user, "{\"macroStrategy\":\"BALANCED\",\"heightCm\":180}")).andExpect(status().isOk());
+        mvc.perform(settings(user, "{\"heightCm\":181}")).andExpect(status().isForbidden());
+    }
+
+    private MockHttpServletRequestBuilder settings(String user, String body) {
+        return as(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/settings"), user)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"weeklyGoal\":0,\"startDate\":\"2026-01-05\",\"kcal\":2000," + body.substring(1));
     }
 
     @Test

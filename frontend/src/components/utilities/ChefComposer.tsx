@@ -72,7 +72,7 @@ export function ChefComposer({
           e.preventDefault();
           handleSendMessage();
         }}
-        className="flex gap-2 items-center pt-2"
+        className="flex flex-wrap gap-2 items-center pt-2"
       >
         <label htmlFor="ai-chef-file-input" className="sr-only">
           Adjuntar foto de comida

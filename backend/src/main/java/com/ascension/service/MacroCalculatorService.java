@@ -66,8 +66,10 @@ public class MacroCalculatorService {
                     .build();
         }
         Double currentWeight = getCurrentWeight(userEmail);
-        if (currentWeight == null) currentWeight = DEFAULT_WEIGHT_KG; // fallback to avoid NPE
-        
+        // Without weigh-ins the weight in the profile is the best known one.
+        if (currentWeight == null) currentWeight = settings.getStartWeight();
+        if (currentWeight == null) currentWeight = DEFAULT_WEIGHT_KG;
+
         int kcal = settings.getKcal() != null ? settings.getKcal() : 2000;
         double protein = 0;
         double fat = 0;

@@ -142,7 +142,7 @@ public class SecurityConfig {
                 // La app de Android contesta sin sesión a la consulta de avisos (NativePushController).
                 .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/push/native-state").permitAll()
                 // Web Vitals de visitas reales: anónimas, sin sesión (WebVitalsController).
-                .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/vitals").permitAll()
+                .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/vitals", "/api/client-errors").permitAll()
                 .requestMatchers("/actuator/health", "/actuator/health/liveness", "/actuator/health/readiness").permitAll()
                 .requestMatchers("/api/**").authenticated()
                 .anyRequest().denyAll()

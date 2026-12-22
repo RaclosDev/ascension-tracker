@@ -110,6 +110,29 @@ class RateLimitInterceptorTest {
     }
 
     @Test
+    void encodingTheAddressDoesNotSkipTheLimit() throws Exception {
+        String[] spellings = {"/api/auth/login", "/api/%61uth/login", "/api/auth/l%6Fgin", "/api/auth;a=1/login"};
+        for (int i = 0; i < RateLimitInterceptor.MAX_REQUESTS_PER_MINUTE; i++) {
+            assertThat(hit(spellings[i % spellings.length], "10.0.0.50")).isEqualTo(200);
+        }
+        for (String spelling : spellings) {
+            assertThat(hit(spelling, "10.0.0.50")).as(spelling).isEqualTo(429);
+        }
+    }
+
+    @Test
+    void oneVisitorOverTheLimitDoesNotUseUpTheRoomOfOthersBehindTheSameProxy() throws Exception {
+        var properties = new com.ascension.config.RateLimitProperties();
+        properties.setLoginLimit(2);
+        properties.setProxyHopMultiplier(2);
+        var target = new RateLimitInterceptor(new com.ascension.service.ratelimit.InMemoryRateLimiterService(), properties);
+        for (int i = 0; i < 50; i++) {
+            hitThroughProxy(target, "/api/auth/login", "203.0.113.9", "198.51.100.1");
+        }
+        assertThat(hitThroughProxy(target, "/api/auth/login", "203.0.113.9", "198.51.100.2")).isEqualTo(200);
+    }
+
+    @Test
     void malformedForwardedValuesFallBackToTheRemoteAddress() {
         var request = new MockHttpServletRequest("POST", "/api/auth/login");
         request.setRemoteAddr("13.36.234.213");

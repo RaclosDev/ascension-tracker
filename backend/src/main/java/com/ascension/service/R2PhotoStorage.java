@@ -72,6 +72,11 @@ public class R2PhotoStorage implements PhotoStorage {
     }
 
     @Override
+    public byte[] get(String key) {
+        return client.getObjectAsBytes(g -> g.bucket(bucket).key(key)).asByteArray();
+    }
+
+    @Override
     public void delete(Collection<String> keys) {
         List<ObjectIdentifier> ids = keys.stream().map(k -> ObjectIdentifier.builder().key(k).build()).toList();
         for (int i = 0; i < ids.size(); i += DELETE_BATCH) {

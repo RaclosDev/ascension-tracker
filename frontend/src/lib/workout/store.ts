@@ -12,6 +12,8 @@ import {
 import type {
   ActiveWorkout,
   CompletedWorkout,
+  Exercise,
+  PendingWorkout,
   RecentWorkout,
   ProgramOrigin,
   ProgramPlanItem,
@@ -130,6 +132,10 @@ interface WorkoutState {
   detailId: string | null;
   settings: { showRpe: boolean };
   hiddenEquipments: string[];
+  /** Finished workouts waiting to reach the server (see outbox.ts). */
+  outbox: PendingWorkout[];
+  /** Exercises created without a connection; the server gives them their real id. */
+  pendingExercises: Exercise[];
 
   setTab: (tab: Tab) => void;
   setPickerOpen: (open: boolean) => void;
@@ -171,8 +177,22 @@ interface WorkoutState {
   cancelEditWorkout: () => void;
   clearActiveWorkout: () => void;
   /** The session changed while it was being saved: it goes on as an edit of the saved workout. */
-  continueAsEdit: (saved: { id: string; startedAt: number; finishedAt: number }) => void;
+  continueAsEdit: (saved: {
+    id: string;
+    startedAt: number;
+    finishedAt: number;
+    version?: number;
+  }) => void;
+  /** The athlete chose to keep their edit over the one made elsewhere. */
+  forgetEditingVersion: () => void;
   replaceExerciseId: (from: string, to: string) => void;
+  queueWorkout: (record: CompletedWorkout) => void;
+  removePendingWorkout: (clientSessionId: string) => void;
+  refusePendingWorkout: (clientSessionId: string, reason: string | undefined) => void;
+  /** Opens a pending workout again to correct it; it leaves the queue. */
+  reopenPendingWorkout: (clientSessionId: string) => void;
+  addPendingExercise: (exercise: Exercise) => void;
+  removePendingExercise: (id: string) => void;
   discardWorkout: () => void;
   saveAsTemplate: () => Template | null;
 
@@ -198,6 +218,9 @@ function patchActive(
   };
 }
 
+const withExerciseId = (exercises: WorkoutExercise[], from: string, to: string) =>
+  exercises.map((ex) => (ex.exerciseId === from ? { ...ex, exerciseId: to } : ex));
+
 export const useWorkoutStore = create<WorkoutState>()(
   persist(
     (set, get) => ({
@@ -212,6 +235,8 @@ export const useWorkoutStore = create<WorkoutState>()(
       detailId: null,
       settings: { showRpe: false },
       hiddenEquipments: [],
+      outbox: [],
+      pendingExercises: [],
 
       setTab: (tab) => set({ tab }),
       setPickerOpen: (pickerOpen) => set({ pickerOpen }),
@@ -223,6 +248,7 @@ export const useWorkoutStore = create<WorkoutState>()(
         set({
           active: {
             name: name?.trim() || 'Entrenamiento',
+            clientSessionId: uid(),
             startedAt: Date.now(),
             notes: '',
             exercises: [],
@@ -238,6 +264,7 @@ export const useWorkoutStore = create<WorkoutState>()(
         set({
           active: {
             name: tpl.name,
+            clientSessionId: uid(),
             startedAt: Date.now(),
             exercises: exercisesFromIds(
               tpl.exercises.map((e) => ({ exerciseId: e.exerciseId, variant: e.variant })),
@@ -305,6 +332,7 @@ export const useWorkoutStore = create<WorkoutState>()(
         set({
           active: {
             name: day.name,
+            clientSessionId: uid(),
             startedAt: Date.now(),
             notes: '',
             programDayId: day.id,
@@ -328,6 +356,7 @@ export const useWorkoutStore = create<WorkoutState>()(
             name: w.name,
             startedAt: w.startedAt,
             editingId: w.id,
+            editingVersion: w.version ?? undefined,
             editingFinishedAt: w.finishedAt,
             notes: w.notes,
             programDayId: w.programDayId ?? undefined,
@@ -348,6 +377,7 @@ export const useWorkoutStore = create<WorkoutState>()(
         set({
           active: {
             name: w.name,
+            clientSessionId: uid(),
             startedAt: Date.now(),
             exercises: w.exercises.map((ex: import('./types').RecentExercise) => ({
               id: uid(),
@@ -594,8 +624,13 @@ export const useWorkoutStore = create<WorkoutState>()(
         scheduleServerRestTimer(newDelay);
       },
       finishWorkout: (customName?: string, customDurationMs?: number, customStartedAt?: number) => {
-        const active = get().active;
+        let active = get().active;
         if (!active) return null;
+        if (!active.editingId && !active.clientSessionId) {
+          // A session started before the app gave them an id: it gets it now and keeps it.
+          active = { ...active, clientSessionId: uid() };
+          set({ active });
+        }
         const hasWork = active.exercises.some((e) => e.sets.some((s) => s.completed));
         if (!hasWork) return null;
 
@@ -620,6 +655,11 @@ export const useWorkoutStore = create<WorkoutState>()(
           finishedAt: finalFinishedAt,
           exercises: active.exercises.map((ex) => ({ ...ex, sets: ex.sets.map(cleanSet) })),
         };
+
+        if (active.clientSessionId && !active.editingId)
+          record.clientSessionId = active.clientSessionId;
+        if (active.editingId && active.editingVersion !== undefined)
+          record.version = active.editingVersion;
 
         if (active.notes) {
           record.notes = active.notes;
@@ -671,27 +711,100 @@ export const useWorkoutStore = create<WorkoutState>()(
         });
       },
 
-      continueAsEdit: ({ id, startedAt, finishedAt }) => {
+      continueAsEdit: ({ id, startedAt, finishedAt, version }) => {
         const active = get().active;
         if (!active) return;
         get().skipRest();
-        set({ active: { ...active, editingId: id, startedAt, editingFinishedAt: finishedAt } });
+        set({
+          active: {
+            ...active,
+            editingId: id,
+            editingVersion: version,
+            startedAt,
+            editingFinishedAt: finishedAt,
+          },
+        });
       },
+
+      forgetEditingVersion: () =>
+        set((state) => ({
+          active: state.active && { ...state.active, editingVersion: undefined },
+        })),
 
       replaceExerciseId: (from, to) => {
         set((state) => ({
           active: state.active && {
             ...state.active,
-            exercises: state.active.exercises.map((ex) =>
-              ex.exerciseId === from ? { ...ex, exerciseId: to } : ex,
-            ),
+            exercises: withExerciseId(state.active.exercises, from, to),
           },
+          outbox: state.outbox.map((item) => ({
+            ...item,
+            record: { ...item.record, exercises: withExerciseId(item.record.exercises, from, to) },
+          })),
           restTimers:
             from in state.restTimers
               ? { ...state.restTimers, [to]: state.restTimers[from] }
               : state.restTimers,
         }));
       },
+
+      queueWorkout: (record) => {
+        const clientSessionId = record.clientSessionId || uid();
+        set((state) => ({
+          outbox: [
+            ...state.outbox.filter((item) => item.record.clientSessionId !== clientSessionId),
+            { record: { ...record, clientSessionId } },
+          ],
+        }));
+      },
+
+      removePendingWorkout: (id) =>
+        set((state) => ({
+          outbox: state.outbox.filter((item) => item.record.clientSessionId !== id),
+        })),
+
+      refusePendingWorkout: (id, reason) =>
+        set((state) => ({
+          outbox: state.outbox.map((item) =>
+            item.record.clientSessionId === id ? { ...item, refused: reason } : item,
+          ),
+        })),
+
+      reopenPendingWorkout: (id) => {
+        const { active, outbox } = get();
+        const item = outbox.find((entry) => entry.record.clientSessionId === id);
+        if (!item || active) return;
+        const { record } = item;
+        set({
+          active: {
+            clientSessionId: id,
+            name: record.name,
+            startedAt: record.startedAt,
+            // Its own end, not now: the session was over when it was first saved.
+            editingFinishedAt: record.finishedAt,
+            notes: record.notes,
+            programDayId: record.programDayId ?? undefined,
+            programOrigin: record.programOrigin ?? undefined,
+            exercises: record.exercises.map((ex) => ({ ...ex, sets: ex.sets.map(withoutNulls) })),
+          },
+          outbox: outbox.filter((entry) => entry !== item),
+          restUntil: null,
+          tab: 'train',
+        });
+      },
+
+      addPendingExercise: (exercise) =>
+        set((state) => ({
+          pendingExercises: [
+            ...state.pendingExercises.filter((ex) => ex.id !== exercise.id),
+            { ...exercise, custom: true },
+          ],
+        })),
+
+      removePendingExercise: (id) =>
+        set((state) => ({
+          pendingExercises: state.pendingExercises.filter((ex) => ex.id !== id),
+        })),
 
       toggleHiddenEquipment: (equip) => {
         set((state) => {
@@ -735,6 +848,8 @@ export const useWorkoutStore = create<WorkoutState>()(
         tab: s.tab,
         settings: s.settings,
         hiddenEquipments: s.hiddenEquipments,
+        outbox: s.outbox,
+        pendingExercises: s.pendingExercises,
       }),
       version: 1,
 
@@ -757,6 +872,8 @@ export const useWorkoutStore = create<WorkoutState>()(
             ...(state.settings ?? {}),
           },
           hiddenEquipments: Array.isArray(state.hiddenEquipments) ? state.hiddenEquipments : [],
+          outbox: Array.isArray(state.outbox) ? state.outbox : [],
+          pendingExercises: Array.isArray(state.pendingExercises) ? state.pendingExercises : [],
         } as WorkoutState;
       },
     },

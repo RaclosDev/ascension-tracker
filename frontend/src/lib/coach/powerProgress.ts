@@ -19,7 +19,7 @@ export function powerProgress(
     const estimate = rows
       .flatMap((s) => {
         const e1rm = estimateOneRepMax(s.weight, s.reps);
-        return e1rm === null ? [] : [{ kg: Math.round(e1rm * 2) / 2, date: s.date }];
+        return e1rm === null ? [] : [{ kg: Math.round(e1rm * 10) / 10, date: s.date }];
       })
       .sort((a, b) => b.kg - a.kg || b.date - a.date)[0];
     const byWeek = new Map<string, typeof rows>();
@@ -33,7 +33,7 @@ export function powerProgress(
       const rpes = entries.flatMap((s) => (s.rpe === null ? [] : [s.rpe]));
       const e1rms = entries.flatMap((s) => {
         const e1rm = estimateOneRepMax(s.weight, s.reps);
-        return e1rm === null ? [] : [Math.round(e1rm * 2) / 2];
+        return e1rm === null ? [] : [Math.round(e1rm * 10) / 10];
       });
       return {
         /** The best estimated 1RM of these sets, or null without any of 1 to 10 reps. */

@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { FooterActions } from '@/components/workout/workout-footer-actions';
 import { useWorkoutStore } from '@/lib/workout/store';
@@ -21,6 +23,7 @@ vi.mock('@/lib/workout/api', () => ({
   useCustomExercises: () => ({ data: [] }),
   useWorkoutPreferences: () => ({ data: undefined }),
   workoutRefused: () => false,
+  workoutChangedElsewhere: () => false,
   RECORD_DAYS: 365,
   useRecentWorkouts: () => ({ data: [] }),
 }));
@@ -32,6 +35,10 @@ vi.mock('@/lib/workout/catalog-query', () => ({
     ],
   }),
 }));
+
+const wrapper = ({ children }: { children: ReactNode }) => (
+  <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
+);
 
 function session(): ActiveWorkout {
   return {
@@ -83,7 +90,7 @@ describe('Review incomplete sets only when saving', () => {
   });
 
   it('waits for Guardar, groups pending sets and saves reasons without completing them', () => {
-    render(<FooterActions />);
+    render(<FooterActions />, { wrapper });
     expect(screen.queryByText('Quedan series sin completar')).not.toBeInTheDocument();
     finish();
     expect(screen.queryByText('Quedan series sin completar')).not.toBeInTheDocument();
@@ -117,7 +124,7 @@ describe('Review incomplete sets only when saving', () => {
   });
 
   it('can return to training, finish remaining sets and save directly', () => {
-    render(<FooterActions />);
+    render(<FooterActions />, { wrapper });
     finish();
     requestSave();
     fireEvent.click(screen.getByRole('button', { name: 'Volver al entrenamiento' }));
@@ -135,7 +142,7 @@ describe('Review incomplete sets only when saving', () => {
   });
 
   it('closing the review returns to the summary without saving or losing its fields', () => {
-    render(<FooterActions />);
+    render(<FooterActions />, { wrapper });
     finish();
     fireEvent.change(screen.getByLabelText('Nombre del entrenamiento'), {
       target: { value: 'Personalizado' },
@@ -150,7 +157,7 @@ describe('Review incomplete sets only when saving', () => {
     save.mockImplementationOnce((_record: CompletedWorkout, callbacks: { onError: () => void }) =>
       callbacks.onError(),
     );
-    render(<FooterActions />);
+    render(<FooterActions />, { wrapper });
     finish();
     fireEvent.change(screen.getByLabelText('Nombre del entrenamiento'), {
       target: { value: 'Reintento' },
@@ -163,7 +170,7 @@ describe('Review incomplete sets only when saving', () => {
       target: { value: 'Descarga' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar sin completar' }));
-    expect(screen.getByText(/No se pudo sincronizar/)).toBeInTheDocument();
+    expect(screen.getByText(/No se ha podido guardar/)).toBeInTheDocument();
     expect(screen.getByLabelText('Nombre del entrenamiento')).toHaveValue('Reintento');
     requestSave();
     expect(within(review()).getByLabelText('Serie 2 · motivo (opcional)')).toHaveValue('Descarga');
@@ -178,7 +185,7 @@ describe('Review incomplete sets only when saving', () => {
     useWorkoutStore.setState({
       active: { ...session(), editingId: 'saved-session', editingFinishedAt: Date.now() },
     });
-    render(<FooterActions />);
+    render(<FooterActions />, { wrapper });
     expect(screen.queryByText('Quedan series sin completar')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
     expect(save).not.toHaveBeenCalled();
@@ -189,7 +196,7 @@ describe('Review incomplete sets only when saving', () => {
 
   it('still blocks saving an entirely uncompleted workout', () => {
     useWorkoutStore.getState().updateSet('bench-row', 'done', { completed: false });
-    render(<FooterActions />);
+    render(<FooterActions />, { wrapper });
     finish();
     expect(
       screen.getByRole('alertdialog', { name: 'No hay series completadas' }),

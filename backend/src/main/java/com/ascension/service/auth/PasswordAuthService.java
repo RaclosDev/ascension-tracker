@@ -10,11 +10,13 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 
 /**
@@ -28,6 +30,7 @@ public class PasswordAuthService {
     private static final Logger log = LoggerFactory.getLogger(PasswordAuthService.class);
 
     static final int MAX_LOGIN_FAILURES = 10;
+    static final int MAX_ACCOUNT_FAILURES = 60;
     static final Duration LOGIN_WINDOW = Duration.ofMinutes(15);
     private static final int MAX_EMAIL_LENGTH = 254;
     private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
@@ -43,12 +46,15 @@ public class PasswordAuthService {
     private final BCryptPasswordEncoder encoder;
     private final String dummyHash;
     private final EmailKeyedLimiter loginFailures;
-    private final Clock clock;
+    private final EmailKeyedLimiter accountFailures;
+    private final TransactionTemplate transaction;
 
     public PasswordAuthService(JdbcTemplate jdbc, AuthAccounts accounts, EmailSender emailSender,
                                EmailVerificationService verification, AccountEmailThrottle throttle,
+                               PlatformTransactionManager transactionManager,
                                @Value("${app.public-base-url:https://ascension.raclos.es}") String publicBaseUrl) {
         this.jdbc = jdbc;
+        this.transaction = new TransactionTemplate(transactionManager);
         this.accounts = accounts;
         this.emailSender = emailSender;
         this.verification = verification;
@@ -57,8 +63,8 @@ public class PasswordAuthService {
         this.encoder = new BCryptPasswordEncoder(12);
         // Compared against when the email has no password, so the answer takes as long either way.
         this.dummyHash = encoder.encode(AuthHashes.randomToken(16));
-        this.clock = Clock.systemUTC();
-        this.loginFailures = new EmailKeyedLimiter(MAX_LOGIN_FAILURES, LOGIN_WINDOW, clock);
+        this.loginFailures = new EmailKeyedLimiter(MAX_LOGIN_FAILURES, LOGIN_WINDOW, Clock.systemUTC());
+        this.accountFailures = new EmailKeyedLimiter(MAX_ACCOUNT_FAILURES, LOGIN_WINDOW, Clock.systemUTC());
     }
 
     BCryptPasswordEncoder encoder() {
@@ -70,8 +76,9 @@ public class PasswordAuthService {
      * whether the address already had an account: the password is always hashed and the emails are
      * sent without waiting for the provider. Invalid emails and weak passwords are rejected before
      * looking at any account. Needs an email provider, since nothing else can confirm the address.
+     * The password is hashed before the transaction: it takes a quarter of a second on purpose and
+     * would hold a database connection meanwhile.
      */
-    @Transactional
     public void register(String rawEmail, String password) {
         String email = validEmail(rawEmail);
         PasswordPolicy.validate(password, email);
@@ -80,6 +87,10 @@ public class PasswordAuthService {
                     "El registro por email no está disponible ahora mismo.");
         }
         String passwordHash = encoder.encode(password);
+        transaction.executeWithoutResult(status -> createOrNotify(email, passwordHash));
+    }
+
+    private void createOrNotify(String email, String passwordHash) {
         int created = jdbc.update("""
                 INSERT INTO users (email, name, password_hash, email_verified, tokens_valid_after)
                 VALUES (?, ?, ?, FALSE, NOW() - INTERVAL '1 second')
@@ -96,28 +107,76 @@ public class PasswordAuthService {
     }
 
     /**
-     * Checks the password. Same 401 for an unknown email, an account without password and a wrong
-     * password; 429 after {@link #MAX_LOGIN_FAILURES} failures for the email in {@link #LOGIN_WINDOW}.
+     * Checks the password and, still holding the account's row, opens the session. Same 401 for an unknown
+     * email, an account without password and a wrong password; 429 after {@link #MAX_LOGIN_FAILURES} failures
+     * for the email from one address in {@link #LOGIN_WINDOW}, or {@link #MAX_ACCOUNT_FAILURES} from anywhere.
+     * Counting per address keeps one person from locking the owner out by typing wrong passwords.
      */
-    public Account login(String rawEmail, String password) {
+    public <T> T login(String rawEmail, String password, String clientIp, Function<Account, T> open) {
         String email = Emails.normalize(rawEmail);
         if (email == null || email.isEmpty() || email.length() > MAX_EMAIL_LENGTH || password == null) {
             throw unauthorized();
         }
-        if (loginFailures.exhausted(email)) {
+        requireAttemptsLeft(email, clientIp);
+        Account account = accounts.findByEmail(email).orElse(null);
+        if (!matches(account, password)) {
+            throw failed(email, clientIp);
+        }
+        return openSession(account, clientIp, () -> { }, open);
+    }
+
+    /**
+     * Uses the link of the verification email. It also asks for the password: the link alone only says who
+     * reads the mailbox, and someone else may have signed up with this address and be waiting for its
+     * owner to verify it for them.
+     */
+    public <T> T verifyEmail(String token, String password, String clientIp, Function<Account, T> open) {
+        if (password == null || password.isEmpty()) {
+            throw badRequest("Escribe la contraseña de tu cuenta para confirmar tu email.");
+        }
+        Account account = accounts.findById(verification.ownerOf(token)).orElseThrow(() -> badRequest(EmailVerificationService.INVALID_LINK));
+        requireAttemptsLeft(account.email(), clientIp);
+        if (!matches(account, password)) {
+            throw failed(account.email(), clientIp);
+        }
+        return openSession(account, clientIp, () -> verification.confirm(account.id()), open);
+    }
+
+    /** Slow on purpose, so it runs without holding a database connection. */
+    private boolean matches(Account account, String password) {
+        String hash = account != null && account.passwordHash() != null ? account.passwordHash() : dummyHash;
+        boolean matches = !PasswordPolicy.tooLong(password) && encoder.matches(password, hash);
+        return matches && account != null && account.passwordHash() != null;
+    }
+
+    /** The password may have been reset while it was being checked: it must still be the one that matched. */
+    private <T> T openSession(Account checked, String clientIp, Runnable before, Function<Account, T> open) {
+        T opened = transaction.execute(status -> {
+            Account current = accounts.findByEmailForUpdate(checked.email())
+                    .filter(a -> checked.passwordHash().equals(a.passwordHash())).orElseThrow(PasswordAuthService::unauthorized);
+            before.run();
+            return open.apply(current);
+        });
+        loginFailures.reset(attemptKey(checked.email(), clientIp));
+        return opened;
+    }
+
+    private void requireAttemptsLeft(String email, String clientIp) {
+        if (loginFailures.exhausted(attemptKey(email, clientIp)) || accountFailures.exhausted(email)) {
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
                     "Demasiados intentos. Espera unos minutos o restablece la contraseña.");
         }
-        Account account = accounts.findByEmailForUpdate(email).orElse(null);
-        String hash = account != null && account.passwordHash() != null ? account.passwordHash() : dummyHash;
-        boolean matches = !PasswordPolicy.tooLong(password) && encoder.matches(password, hash);
-        if (account == null || account.passwordHash() == null || !matches) {
-            loginFailures.record(email);
-            log.info("Failed password sign-in for {}", PiiMasker.maskEmail(email));
-            throw unauthorized();
-        }
-        loginFailures.reset(email);
-        return account;
+    }
+
+    private ResponseStatusException failed(String email, String clientIp) {
+        loginFailures.record(attemptKey(email, clientIp));
+        accountFailures.record(email);
+        log.info("Failed password sign-in for {}", PiiMasker.maskEmail(email));
+        return unauthorized();
+    }
+
+    private static String attemptKey(String email, String clientIp) {
+        return email + "|" + clientIp;
     }
 
     void requireEmailProvider() {

@@ -845,6 +845,10 @@ html:not([data-mode='light']) .kpi-card:not(.landing *) {
   }
   /* Guardar queda a mano encima de la barra inferior aunque el formulario sea largo; el
      relleno inferior de .main-content ya deja el hueco de la barra. */
+  /* El campo que recibe el foco no se queda debajo de ese botón. */
+  .settings-fields .form-input {
+    scroll-margin-bottom: 72px;
+  }
   .settings-save {
     position: sticky;
     bottom: 8px;

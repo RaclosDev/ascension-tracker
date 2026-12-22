@@ -205,6 +205,22 @@ public class GlobalExceptionHandler {
         return buildErrorResponse(message, status, traceId);
     }
 
+    /** The app reads {@code consent} to open the right question; see ConsentInterceptor. */
+    @ExceptionHandler(HealthConsentRequiredException.class)
+    public ResponseEntity<java.util.Map<String, String>> handleHealthConsentRequired(HealthConsentRequiredException ex) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(java.util.Map.of(
+                "error", ex.getMessage(), "code", "CONSENT_REQUIRED", "consent", "HEALTH_DATA"));
+    }
+
+    @ExceptionHandler(CodedException.class)
+    public ResponseEntity<ApiErrorResponse> handleCodedException(CodedException ex) {
+        String traceId = RequestTraceFilter.currentId();
+        log.info("Request refused with code {} [trace_id: {}]", ex.getCode(), traceId);
+        ApiErrorResponse body = new ApiErrorResponse(ex.getMessage(), traceId, Instant.now());
+        body.setCode(ex.getCode());
+        return ResponseEntity.status(ex.getStatus()).body(body);
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiErrorResponse> handleGlobalException(Exception ex) {
         String traceId = RequestTraceFilter.currentId();

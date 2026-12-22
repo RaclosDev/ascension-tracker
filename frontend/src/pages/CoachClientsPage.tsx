@@ -285,7 +285,7 @@ function Clients() {
   return (
     <>
       <CoachPageHeader title={term.Many}>
-        {rows.length > 0 && (
+        {(clients.isPending || rows.length > 0) && (
           <SegmentedControl
             className="roster-view-toggle"
             value={weekView ? 'week' : 'list'}
@@ -521,7 +521,9 @@ function Clients() {
                 )}
               </div>
               <ul className="card coach-cards coach-roster-cards">
-                {visible.map((row) => (
+                {/* The status decides the order: shown before it, the whole list was shuffled. */}
+                {!ready && status.isPending && <RosterSkeletonCards count={visible.length} />}
+                {(ready || !status.isPending ? visible : []).map((row) => (
                   <li key={row.link.linkId}>
                     <Link className="coach-card-link" to={href(row.link.linkId)}>
                       <ClientAvatar client={row.link.client} />
@@ -578,6 +580,21 @@ function RosterSkeletonRows({ count, showsTraining }: { count: number; showsTrai
       ))}
     </>
   );
+}
+
+/** The same on a phone, where the roster is a list of cards. */
+function RosterSkeletonCards({ count }: { count: number }) {
+  return Array.from({ length: count }, (_, i) => (
+    <li key={i} aria-hidden="true">
+      <div className="coach-card-link">
+        <span className="coach-client-avatar animate-pulse" />
+        <span className="min-w-0 flex-1 flex flex-col gap-1">
+          <Skeleton className="h-5 w-32" />
+          <Skeleton className="h-4 w-44" />
+        </span>
+      </div>
+    </li>
+  ));
 }
 
 /** The roster while the athletes load: tiles, controls and table in their places. */

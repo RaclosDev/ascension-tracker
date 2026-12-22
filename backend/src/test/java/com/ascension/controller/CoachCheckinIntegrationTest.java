@@ -204,7 +204,8 @@ class CoachCheckinIntegrationTest {
     }
 
     private MockHttpServletRequestBuilder as(MockHttpServletRequestBuilder request, String email) {
-        return request.with(jwt().jwt(j -> j.subject(email).claim("email", email)));
+        return request.with(jwt().jwt(j -> j.subject(email).claim("email", email)
+                .claim("auth_time", java.time.Instant.now().getEpochSecond())));
     }
 
     @Test

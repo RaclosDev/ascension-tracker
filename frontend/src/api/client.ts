@@ -6,6 +6,7 @@ import { gzipJson } from './gzip';
 import { clearIdempotencyIntents, prepareIdempotency, settleIdempotency } from './idempotency';
 import { getWorkoutAccountRevision } from '../lib/workout/accountIdentity';
 import { DEMO } from '../demo/mode';
+import { requestReauth } from '../auth/reauthRequest';
 
 const baseUrl = import.meta.env.VITE_API_URL || '';
 
@@ -31,6 +32,7 @@ type SessionRequest = InternalAxiosRequestConfig & {
   _sessionGeneration?: number;
   _sessionSubject?: string | null;
   _accountRevision?: number;
+  _reauthenticated?: boolean;
 };
 
 const tokenSubject = (token: string | null): string | null => {
@@ -115,6 +117,28 @@ if (authBroadcast) {
   };
 }
 
+let activeRefreshPromise: Promise<string | null> | null = null;
+
+/** The device's zone, so «today» is the athlete's and not the server's. */
+const deviceTimeZone = (): string | undefined => {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+/** An error answered to a request for a file comes as a Blob too: read it as the JSON it is. */
+async function readBlobError(error: import('axios').AxiosError): Promise<void> {
+  const data = error.response?.data;
+  if (!error.response || !(data instanceof Blob) || !data.type.includes('json')) return;
+  try {
+    error.response.data = JSON.parse(await data.text());
+  } catch {
+    // Left as it came.
+  }
+}
+
 api.interceptors.request.use(
   async (config) => {
     const sessionRequest = config as SessionRequest;
@@ -141,6 +165,14 @@ api.interceptors.request.use(
       }
     };
     ensureSessionUnchanged();
+    const timeZone = deviceTimeZone();
+    if (timeZone) config.headers['X-Time-Zone'] = timeZone;
+    // Opened with the saved profile while the session is still being recovered: wait for it instead of
+    // sending a request without a token that can only come back as a 401.
+    if (memoryToken === 'offline-session' && activeRefreshPromise && !authRequest) {
+      await activeRefreshPromise;
+      ensureSessionUnchanged();
+    }
     if (
       memoryToken &&
       memoryToken !== 'offline-session' &&
@@ -157,8 +189,6 @@ api.interceptors.request.use(
     return Promise.reject(error);
   },
 );
-
-let activeRefreshPromise: Promise<string | null> | null = null;
 
 export const invalidateAuthSession = () => {
   sessionGeneration++;
@@ -244,6 +274,19 @@ api.interceptors.response.use(
     return response;
   },
   async (error: import('axios').AxiosError) => {
+    await readBlobError(error);
+    const pending = error.config as SessionRequest | undefined;
+    if (
+      pending &&
+      !pending._reauthenticated &&
+      error.response?.status === 403 &&
+      (error.response.data as { code?: string } | undefined)?.code === 'REAUTH_REQUIRED'
+    ) {
+      settleIdempotency(pending, 403);
+      if (!(await requestReauth())) return Promise.reject(error);
+      pending._reauthenticated = true;
+      return api(pending);
+    }
     if (error.response?.status !== 401) settleIdempotency(error.config, error.response?.status);
     const originalRequest = error.config as SessionRequest | undefined;
     if (
@@ -300,14 +343,11 @@ api.interceptors.response.use(
  */
 const BACKUP_TIMEOUT_MS = 120_000;
 
-export const exportUserData = async (): Promise<void> => {
-  const response = await api.get<Blob>('/user/export', {
-    responseType: 'blob',
-    timeout: BACKUP_TIMEOUT_MS,
-  });
+const downloadFile = async (url: string, fallbackName: string, type: string): Promise<void> => {
+  const response = await api.get<Blob>(url, { responseType: 'blob', timeout: BACKUP_TIMEOUT_MS });
 
   const contentDisposition = response.headers['content-disposition'] as string | undefined;
-  let filename = `ascension-backup-${new Date().toISOString().split('T')[0]}.json`;
+  let filename = fallbackName;
 
   if (contentDisposition) {
     const filenameMatch = contentDisposition.match(/filename="?([^";]+)"?/i);
@@ -316,7 +356,7 @@ export const exportUserData = async (): Promise<void> => {
     }
   }
 
-  const blob = new Blob([response.data], { type: 'application/json' });
+  const blob = new Blob([response.data], { type });
   const downloadUrl = window.URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = downloadUrl;
@@ -326,6 +366,15 @@ export const exportUserData = async (): Promise<void> => {
   document.body.removeChild(link);
   window.URL.revokeObjectURL(downloadUrl);
 };
+
+const today = () => new Date().toISOString().split('T')[0];
+
+export const exportUserData = () =>
+  downloadFile('/user/export', `ascension-backup-${today()}.json`, 'application/json');
+
+/** The progress photos, which the JSON copy only lists. */
+export const exportUserPhotos = () =>
+  downloadFile('/user/export/photos', `ascension-fotos-${today()}.zip`, 'application/zip');
 
 export interface UserDataRestoreSummary {
   mode: 'OVERWRITE' | 'MERGE';

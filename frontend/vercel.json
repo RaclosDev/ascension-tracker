@@ -56,7 +56,7 @@
       ]
     },
     {
-      "source": "/(index.html|app.html|entrenadores.html|sw.js|sw.mjs|manifest.webmanifest|manifest.json)",
+      "source": "/(index.html|app.html|404.html|entrenadores.html|privacidad.html|terminos.html|terminos-entrenadores.html|sw.js|sw.mjs|manifest.webmanifest|manifest.json)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -72,6 +72,15 @@
           "value": "public, max-age=31536000, immutable"
         }
       ]
+    },
+    {
+      "source": "/(login|registro|demo|dashboard|tracking|nutrition|workout|utilities|settings|entrenador|checkin|invitacion|admin|restablecer-contrasena|verificar-email)(/.*)?",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
     }
   ],
   "rewrites": [
@@ -84,7 +93,19 @@
       "destination": "/entrenadores.html"
     },
     {
-      "source": "/((?!assets/|sw\\.js|manifest\\.).*)",
+      "source": "/privacidad",
+      "destination": "/privacidad.html"
+    },
+    {
+      "source": "/terminos",
+      "destination": "/terminos.html"
+    },
+    {
+      "source": "/terminos-entrenadores",
+      "destination": "/terminos-entrenadores.html"
+    },
+    {
+      "source": "/(login|registro|demo|dashboard|tracking|nutrition|workout|utilities|settings|entrenador|checkin|invitacion|admin|restablecer-contrasena|verificar-email)(/.*)?",
       "destination": "/app.html"
     }
   ]

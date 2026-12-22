@@ -41,6 +41,7 @@ class CoachSessionIntegrationTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired UserService users;
     @Autowired ObjectMapper json;
+    @Autowired com.ascension.service.ProgramSchedule schedule;
 
     private final LocalDate start = LocalDate.now();
     private final LocalDate monday = start.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
@@ -140,6 +141,109 @@ class CoachSessionIntegrationTest {
         mvc.perform(as(delete("/api/workouts/{id}", workoutId), client)).andExpect(status().is2xxSuccessful());
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM workout_comments WHERE workout_id = ?",
                 Integer.class, workoutId)).isZero();
+    }
+
+    /** The backup must come back whole: nothing the export carries may be dropped on the way in. */
+    @Test
+    void restoringTheExportedBackupKeepsEverySetTheProgramDayAndTheCoachComment() throws Exception {
+        String coach = coach();
+        String client = user();
+        String link = accept(client, invite(coach), EDIT);
+        String assignment = assign(coach, link, createProgram(coach), monday);
+        String day = jdbc.queryForObject("""
+                SELECT d.id::text FROM program_days d JOIN program_assignments a ON a.program_id = d.program_id
+                WHERE a.id = ?::uuid AND d.week = 1
+                """, String.class, assignment);
+        String workout = json.readTree(mvc.perform(as(post("/api/workouts"), client).contentType("application/json").content("""
+                {"name":"Torso","startedAt":1000,"finishedAt":2000,"notes":"Bien","programDayId":"%s","programOrigin":"PRESCRIBED",
+                 "exercises":[{"exerciseId":"press","notes":"n","videoUrl":"https://example.com/v","videoSet":1,"videoSeconds":12,
+                   "supersetId":"A","variant":{"grip":"neutral","machine":"smith"},
+                   "sets":[{"type":"warmup","weight":"40","reps":"10","rir":"5","completed":true},
+                           {"type":"normal","weight":"62.5","reps":"8","rpe":"8.5","rir":"2","completed":true},
+                           {"type":"normal","weight":"62.5","reps":"8","completed":false,"skipReason":"molestia"}]}]}
+                """.formatted(day))).andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get("id").asString();
+        mvc.perform(as(put("/api/coach/clients/{link}/workouts/{id}/comment", link, workout), coach)
+                .contentType("application/json").content("{\"text\":\"Buen trabajo\"}")).andExpect(status().isNoContent());
+        mvc.perform(as(post("/api/nutrition/logs"), client).contentType("application/json").content("""
+                {"date":"%s","mealIndex":0,"product":"Arroz","quantity":80,"kcal":280,"protein":6,"carbs":62,"fat":1,
+                 "portionsJson":"[{\\"label\\":\\"taza\\",\\"grams\\":80}]"}
+                """.formatted(start))).andExpect(status().is2xxSuccessful());
+
+        String backup = export(client);
+        mvc.perform(as(post("/api/user/restore").param("mode", "OVERWRITE"), client)
+                .contentType("application/json").content(backup)).andExpect(status().isOk());
+        String again = export(client);
+
+        assertThat(comparable(again, "workouts")).isEqualTo(comparable(backup, "workouts"));
+        assertThat(comparable(again, "foodLogs")).isEqualTo(comparable(backup, "foodLogs"));
+        String restored = json.readTree(again).get("workouts").get(0).get("id").asString();
+        assertThat(restored).isNotEqualTo(workout);
+        mvc.perform(as(get("/api/coaching/workouts/{id}/comments", restored), client))
+                .andExpect(jsonPath("$[0].text").value("Buen trabajo"));
+
+        // Someone else's backup cannot claim days of a program they do not own.
+        String stranger = user();
+        mvc.perform(as(post("/api/user/restore").param("mode", "MERGE"), stranger)
+                .contentType("application/json").content(backup)).andExpect(status().isOk());
+        assertThat(json.readTree(export(stranger)).get("workouts").get(0).path("programDayId").isMissingNode()
+                || json.readTree(export(stranger)).get("workouts").get(0).get("programDayId").isNull()).isTrue();
+    }
+
+    private String export(String email) throws Exception {
+        return mvc.perform(as(get("/api/user/export"), email)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    /** One section of the export without what a restore is meant to renew. */
+    private String comparable(String export, String section) {
+        return json.readTree(export).get(section).toString()
+                .replaceAll("\"(id|version|clientSessionId)\":(\"[^\"]*\"|[0-9]+|null),?", "");
+    }
+
+    @Test
+    void savingTheSameSessionAgainUpdatesItAndAnEditFromAnOldCopyIsRefused() throws Exception {
+        String client = user();
+        String body = """
+                {"name":"Pierna","startedAt":1000,"finishedAt":%d,"clientSessionId":"session-1","exercises":[
+                  {"exerciseId":"squat","sets":[{"type":"normal","weight":"100","reps":"5","completed":true}]}]}
+                """;
+        var first = json.readTree(mvc.perform(as(post("/api/workouts"), client).contentType("application/json")
+                .content(body.formatted(2000))).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        // The phone never got the answer and, minutes later, sends it with another finish time.
+        mvc.perform(as(post("/api/workouts"), client).contentType("application/json").content(body.formatted(9000)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(first.get("id").asString()))
+                .andExpect(jsonPath("$.finishedAt").value(9000));
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM workouts WHERE user_email = ?", Integer.class, client)).isEqualTo(1);
+        // Another person with the same id has their own workout.
+        String other = user();
+        mvc.perform(as(post("/api/workouts"), other).contentType("application/json").content(body.formatted(2000)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(org.hamcrest.Matchers.not(first.get("id").asString())));
+
+        String edit = "/api/workouts/" + first.get("id").asString();
+        String stale = body.formatted(3000).replace("\"clientSessionId\"", "\"version\":" + first.get("version").asLong() + ",\"clientSessionId\"");
+        mvc.perform(as(put(edit), client).contentType("application/json").content(stale))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("WORKOUT_CHANGED"));
+        // Copies of the app without the field keep working.
+        mvc.perform(as(put(edit), client).contentType("application/json").content(body.formatted(3000)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.finishedAt").value(3000));
+    }
+
+    @Test
+    void aCoachRetryWithTheSameKeyAssignsOnceAndNothingIsAssignedOnceTheLinkHasEnded() throws Exception {
+        String coach = coach();
+        String client = user();
+        String link = accept(client, invite(coach), EDIT);
+        String request = "{\"programId\":\"" + createProgram(coach) + "\",\"startDate\":\"" + monday + "\"}";
+        for (int i = 0; i < 2; i++) {
+            mvc.perform(as(post("/api/coach/clients/{link}/programs", link), coach).header("Idempotency-Key", "assign-1")
+                    .contentType("application/json").content(request)).andExpect(status().is2xxSuccessful());
+        }
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM program_assignments WHERE coach_link_id = ?::uuid",
+                Integer.class, link)).isEqualTo(1);
+        jdbc.update("UPDATE coach_clients SET status = 'ENDED', ended_at = NOW() WHERE id = ?::uuid", link);
+        assertThat(org.assertj.core.api.Assertions.catchThrowable(() -> schedule.lockActive(UUID.fromString(link))))
+                .isInstanceOf(com.ascension.exception.EntityNotFoundException.class);
     }
 
     @Test
@@ -302,7 +406,8 @@ class CoachSessionIntegrationTest {
     }
 
     private MockHttpServletRequestBuilder as(MockHttpServletRequestBuilder request, String email) {
-        return request.with(jwt().jwt(j -> j.subject(email).claim("email", email)));
+        return request.with(jwt().jwt(j -> j.subject(email).claim("email", email)
+                .claim("auth_time", java.time.Instant.now().getEpochSecond())));
     }
 
     private String invite(String coach) throws Exception {

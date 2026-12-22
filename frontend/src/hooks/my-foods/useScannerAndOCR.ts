@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import api from '../../api/client';
+import { apiErrorMessage } from '../../lib/coach/api';
 import toast from 'react-hot-toast';
 import { shrinkAiImage } from '../../utils/aiImage';
 import { isPlainAmount } from '../../utils/nutritionHelpers';
@@ -118,9 +119,7 @@ export function useScannerAndOCR(
       if (controller.signal.aborted) return;
       toast.dismiss(loadingToast);
       toast.error(
-        'Error al escanear: ' +
-          ((err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
-            (err as Error).message),
+        apiErrorMessage(err, 'No se ha podido leer la etiqueta. Inténtalo de nuevo con conexión.'),
       );
     } finally {
       toast.dismiss(loadingToast);

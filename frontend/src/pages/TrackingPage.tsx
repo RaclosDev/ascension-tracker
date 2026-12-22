@@ -1,5 +1,5 @@
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
-import { Suspense, useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useQueries, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import api from '../api/client';
 import toast from 'react-hot-toast';
@@ -13,8 +13,9 @@ import { invalidateBodyViews, weeklyMetricQuery } from '../lib/queries';
 import { WEIGHT_DELTAS, STEPS_DELTAS, mergeWeeksData } from '../utils/trackingHelpers';
 import { TrackingMetricToggle } from '../components/tracking/TrackingMetricToggle';
 import { TrackingEntryModal } from '../components/tracking/TrackingEntryModal';
+import { isUnavailable } from '../lib/workout/api';
 import { useMyCoaches } from '../lib/coach/api';
-import { lazyWithRetry } from '../utils/lazyWithRetry';
+import { useRetryingImport } from '../hooks/use-retrying-import';
 import '../styles/athlete-tracking.css';
 import {
   TrackingLadder,
@@ -22,9 +23,8 @@ import {
   type TrackingMetric,
 } from '../components/tracking/TrackingLadder';
 
-const ProgressPhotosSection = lazyWithRetry(
-  () => import('../components/photos/ProgressPhotosSection'),
-);
+// Not in the precache: photos only work online. If it does not arrive, the rest of the page stays.
+const loadProgressPhotos = () => import('../components/photos/ProgressPhotosSection');
 
 const METRICS: TrackingMetric[] = ['weight', 'steps', 'calories'];
 const SHOWN_KEY = 'tracking_shown';
@@ -60,13 +60,15 @@ function combineWeeks(results: UseQueryResult<WeekSummary[]>[]) {
   return {
     data: weeks,
     isLoading: results.some((r) => r.isLoading),
-    isError: results.some((r) => r.isError),
+    // Offline a query waits without failing: it is not the same as having nothing recorded.
+    isError: results.some(isUnavailable) || results.some((r) => r.isError),
     isFetching: results.some((r) => r.isFetching),
     refetch: () => Promise.all(results.map((r) => r.refetch())),
   };
 }
 
 export default function TrackingPage() {
+  const photos = useRetryingImport(loadProgressPhotos);
   const queryClient = useQueryClient();
   // Any mix of metrics at once; the first one shown leads (the big figure and the ladder's bars).
   const [shown, setShown] = useState<TrackingMetric[]>(initialShown);
@@ -247,9 +249,7 @@ export default function TrackingPage() {
         </div>
       )}
 
-      <Suspense fallback={null}>
-        <ProgressPhotosSection />
-      </Suspense>
+      {photos && <photos.default />}
 
       <TrackingEntryModal
         modalData={modalData}

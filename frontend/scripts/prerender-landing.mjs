@@ -7,6 +7,8 @@
 //   entrenadores.html  the coaches' landing (/entrenadores).
 //   app.html           the app shell (the start-up logo, no landing): every other address, and
 //                      the service worker's offline fallback.
+//   privacidad.html…   the shell with the title of each legal page.
+//   404.html           the shell again, for hosts that answer unknown addresses with it.
 import console from 'node:console';
 import process from 'node:process';
 import { URL } from 'node:url';
@@ -128,7 +130,34 @@ function shell() {
 
 // The shell keeps its own file: it is the fallback of every other route (the demo, the access…) and
 // what the service worker opens offline.
+// The legal pages open the app like any other address, but with their own title and description.
+const LEGAL = {
+  privacidad: [
+    'Política de privacidad',
+    'Qué datos trata Ascension, para qué, con quién los comparte y cómo descargarlos o borrarlos.',
+  ],
+  terminos: ['Términos de uso', 'Las condiciones para usar Ascension como atleta.'],
+  'terminos-entrenadores': [
+    'Condiciones para entrenadores',
+    'Planes, pagos y tratamiento de los datos de tus atletas en Ascension.',
+  ],
+};
+function legalShell([name, description], path) {
+  const title = `${name} · Ascension`;
+  const url = `${ORIGIN}/${path}`;
+  let html = shell().replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`);
+  html = setMeta(html, 'name', 'description', description);
+  html = setMeta(html, 'property', 'og:description', description);
+  html = setMeta(html, 'property', 'og:url', url);
+  html = setMeta(html, 'property', 'og:title', title);
+  return html.replace('</head>', `  <link rel="canonical" href="${url}">\n</head>`);
+}
+
 writeFileSync(`${dist}app.html`, shell());
+// What an unknown address gets, with a 404 status: the same app, which says the page does not exist.
+writeFileSync(`${dist}404.html`, shell());
+for (const [path, texts] of Object.entries(LEGAL))
+  writeFileSync(`${dist}${path}.html`, legalShell(texts, path));
 writeFileSync(`${dist}index.html`, page(copy.athlete));
 writeFileSync(`${dist}entrenadores.html`, page(copy.coach));
 console.log('prerender: / (index.html), /entrenadores y app.html');

@@ -12,12 +12,11 @@ import java.time.LocalDate;
 
 @Data @NoArgsConstructor @AllArgsConstructor @Builder
 public class UserSettingsDTO {
-    @NotNull(message = "El peso inicial es obligatorio")
+    // The weights may be missing: whoever keeps their health data private has none to send.
     @DecimalMin(value = "1.0", message = "El peso inicial debe ser superior a 0")
     @DecimalMax(value = "1000.0", message = "El peso inicial no puede superar 1000kg")
     private Double startWeight;
     
-    @NotNull(message = "El peso objetivo es obligatorio")
     @DecimalMin(value = "1.0", message = "El peso objetivo debe ser superior a 0")
     @DecimalMax(value = "1000.0", message = "El peso objetivo no puede superar 1000kg")
     private Double goalWeight;

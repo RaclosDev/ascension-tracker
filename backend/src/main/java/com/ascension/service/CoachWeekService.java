@@ -52,7 +52,7 @@ public class CoachWeekService {
     public Saved save(String email, UUID link, LocalDate week, Save request) {
         access.require(email, link, CoachAccessPolicy.Action.ASSIGN_PROGRAM);
         validateEditableWeek(week);
-        schedule.lock(link);
+        schedule.lockActive(link);
         Saved previous = current(link, week);
         requireVersion(previous, request.expectedVersion());
         ProgramService.validate(request.content().program());
@@ -73,7 +73,7 @@ public class CoachWeekService {
     @Transactional
     public Saved publish(String email, UUID link, LocalDate week, Publish request) {
         var client = access.require(email, link, CoachAccessPolicy.Action.ASSIGN_PROGRAM);
-        schedule.lock(link);
+        schedule.lockActive(link);
         return publishLocked(client, week, request.expectedVersion());
     }
 
@@ -86,7 +86,7 @@ public class CoachWeekService {
     public Saved repeatPrevious(String email, UUID link, LocalDate week) {
         var client = access.require(email, link, CoachAccessPolicy.Action.ASSIGN_PROGRAM);
         validateEditableWeek(week);
-        schedule.lock(link);
+        schedule.lockActive(link);
         Saved target = current(link, week);
         if (target.version() != 0)
             throw new InvalidInputException("Esa semana ya está empezada: ábrela para terminarla.");
@@ -129,7 +129,7 @@ public class CoachWeekService {
     @Transactional
     public List<Saved> publishMany(String email, UUID link, PublishMany request) {
         var client = access.require(email, link, CoachAccessPolicy.Action.ASSIGN_PROGRAM);
-        schedule.lock(link);
+        schedule.lockActive(link);
         List<WeekVersion> weeks = request.weeks().stream().sorted(Comparator.comparing(WeekVersion::week)).toList();
         if (weeks.stream().map(WeekVersion::week).distinct().count() != weeks.size())
             throw new InvalidInputException("Cada semana solo puede publicarse una vez.");
@@ -153,7 +153,7 @@ public class CoachWeekService {
     @Transactional
     public List<LocalDate> refreshLoads(String email, UUID link) {
         var client = access.require(email, link, CoachAccessPolicy.Action.ASSIGN_PROGRAM);
-        schedule.lock(link);
+        schedule.lockActive(link);
         List<LocalDate> weeks = percentWeeks(link);
         for (LocalDate week : weeks) {
             Saved saved = current(link, week);
@@ -184,7 +184,7 @@ public class CoachWeekService {
                 || request.targets().contains(request.source()))
             throw new InvalidInputException("Elige semanas distintas de la que repites.");
         request.targets().forEach(CoachWeekService::validateEditableWeek);
-        schedule.lock(link);
+        schedule.lockActive(link);
         Saved source = current(link, request.source());
         if (source.version() == 0) throw new InvalidInputException("Prepara la semana antes de repetirla.");
         List<Saved> repeated = new ArrayList<>();

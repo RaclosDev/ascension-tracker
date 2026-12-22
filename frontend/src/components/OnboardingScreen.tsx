@@ -11,12 +11,16 @@ import {
   type AppModules,
 } from '../lib/appModules';
 import {
+  apiErrorMessage,
+  invitationPath,
+  invitationTokenFrom,
   peekPendingInvitation,
   personName,
   useCoachProfile,
   useInvitationPreview,
   type InvitationProfile,
 } from '../lib/coach/api';
+import { useConsents } from '../lib/consents';
 import { CoachAccessRequest } from './coach/CoachAccessRequest';
 import { calcBmr, calcTdee, parseNumber } from '../utils/nutritionCalculators';
 import { getLocalDateString } from '../utils/dateHelper';
@@ -45,12 +49,10 @@ export default function OnboardingScreen({
   // Quien llega con un enlace de invitación es atleta: no le preguntamos si es entrenador.
   // También si ya tenía sesión y abrió el enlace directamente (no se guarda el token pendiente).
   const [invited] = useState(
-    () => peekPendingInvitation() !== null || window.location.pathname.startsWith('/invitacion/'),
+    () => peekPendingInvitation() !== null || window.location.pathname.startsWith('/invitacion'),
   );
   const [invitationToken] = useState(
-    () =>
-      peekPendingInvitation() ??
-      decodeURIComponent(window.location.pathname.match(/^\/invitacion\/([^/]+)/)?.[1] ?? ''),
+    () => peekPendingInvitation() ?? invitationTokenFrom(window.location),
   );
   // Si el entrenador ya rellenó sus datos al invitarle, el atleta solo tiene que confirmar.
   const invitation = useInvitationPreview(invitationToken, invited);
@@ -96,7 +98,9 @@ export default function OnboardingScreen({
     }));
     if (prefill.appModules) setModules(normalizeModules(prefill.appModules));
   }
-  const quickStart = invited && prefill !== null && !reviewing && step === 0;
+  // Lo que se contestó en la pantalla de permisos, que sale antes que esta (ConsentGate).
+  const healthAllowed = useConsents().data?.consents?.HEALTH_DATA?.granted !== false;
+  const quickStart = healthAllowed && invited && prefill !== null && !reviewing && step === 0;
 
   const [mealOption, setMealOption] = useState<'default' | 'custom'>('default');
   const [customMealsCount, setCustomMealsCount] = useState<number>(3);
@@ -145,28 +149,36 @@ export default function OnboardingScreen({
     try {
       // El backend exige un plan básico; para el entrenador guardamos uno neutro y solo entreno
       // (sin seguimiento corporal, así no se registra ningún peso). Lo puede completar en Ajustes.
-      const payload = isCoach
-        ? {
-            startWeight: 70,
-            goalWeight: 70,
-            weeklyGoal: 0,
-            kcal: 2000,
-            startDate: getLocalDateString(),
-            appModules: 'TRAINING' satisfies AppModules,
-          }
-        : {
-            sex: form.sex,
-            age: parseInt(form.age) || null,
-            heightCm: parseInt(form.heightCm) || null,
-            startWeight: parseFloat(String(form.startWeight)) || null,
-            goalWeight: parseFloat(String(form.goalWeight)) || null,
-            activityFactor: parseFloat(form.activityFactor),
-            kcal: withNutrition && !quick ? Number(form.kcal) : maintenanceKcal(),
-            macroStrategy: form.macroStrategy,
-            weeklyGoal: 0.5,
-            startDate: getLocalDateString(),
-            appModules: modules,
-          };
+      // Sin el permiso de datos de salud no se guarda ninguno: ni peso, ni altura, ni edad, ni sexo.
+      const payload =
+        !isCoach && !healthAllowed
+          ? {
+              kcal: 2000,
+              macroStrategy: form.macroStrategy,
+              weeklyGoal: 0,
+              startDate: getLocalDateString(),
+              appModules: modules,
+            }
+          : isCoach
+            ? {
+                weeklyGoal: 0,
+                kcal: 2000,
+                startDate: getLocalDateString(),
+                appModules: 'TRAINING' satisfies AppModules,
+              }
+            : {
+                sex: form.sex,
+                age: parseInt(form.age) || null,
+                heightCm: parseInt(form.heightCm) || null,
+                startWeight: parseFloat(String(form.startWeight)) || null,
+                goalWeight: parseFloat(String(form.goalWeight)) || null,
+                activityFactor: parseFloat(form.activityFactor),
+                kcal: withNutrition && !quick ? Number(form.kcal) : maintenanceKcal(),
+                macroStrategy: form.macroStrategy,
+                weeklyGoal: 0.5,
+                startDate: getLocalDateString(),
+                appModules: modules,
+              };
       await api.put('/settings', payload);
 
       if (quick || mealOption === 'default') {
@@ -191,9 +203,9 @@ export default function OnboardingScreen({
       } else {
         toast.success('¡Configuración completada!');
       }
-      onComplete(invited && invitationToken ? `/invitacion/${invitationToken}` : undefined);
+      onComplete(invited && invitationToken ? invitationPath(invitationToken) : undefined);
     } catch (err) {
-      toast.error('Error al guardar configuración inicial');
+      toast.error(apiErrorMessage(err, 'Error al guardar configuración inicial'));
       console.error(
         'Error al guardar configuración inicial:',
         err instanceof Error ? err.message : String(err),
@@ -256,7 +268,7 @@ export default function OnboardingScreen({
           />
         ) : step === 0 ? (
           <form
-            onSubmit={isCoach ? handleSubmit : handleNextStep}
+            onSubmit={isCoach || !healthAllowed ? handleSubmit : handleNextStep}
             style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}
           >
             <div style={{ textAlign: 'center' }}>
@@ -362,6 +374,13 @@ export default function OnboardingScreen({
               </fieldset>
             )}
 
+            {!isCoach && !healthAllowed && (
+              <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', margin: 0 }}>
+                No has dado permiso para guardar datos de salud, así que no te pedimos peso, altura
+                ni edad. Puedes activarlo cuando quieras en Ajustes &gt; Datos y cuenta.
+              </p>
+            )}
+
             {!coachClosed && (
               <button
                 type="submit"
@@ -369,7 +388,7 @@ export default function OnboardingScreen({
                 disabled={loading || (isCoach && coachProfile.isPending)}
                 style={{ width: '100%', padding: '0.875rem' }}
               >
-                {isCoach ? (loading ? 'Guardando…' : 'Empezar') : 'Continuar'}
+                {isCoach || !healthAllowed ? (loading ? 'Guardando…' : 'Empezar') : 'Continuar'}
               </button>
             )}
           </form>

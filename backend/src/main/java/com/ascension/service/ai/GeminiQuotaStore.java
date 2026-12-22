@@ -35,6 +35,11 @@ public class GeminiQuotaStore {
     public Reservation reserve(String email, int userLimit, int globalLimit) {
         if (email == null || email.isBlank()) throw new IllegalArgumentException("Usuario de cuota obligatorio");
         String owner = Emails.normalize(email);
+        // Unverified addresses cost nothing to make up, and ten of them would use up everyone's daily quota.
+        if (jdbc.queryForList("SELECT email_verified FROM users WHERE email = ?", Boolean.class, owner).contains(false)) {
+            throw new com.ascension.exception.CodedException(org.springframework.http.HttpStatus.FORBIDDEN, "EMAIL_NOT_VERIFIED",
+                    com.ascension.service.auth.EmailVerificationService.VERIFY_FIRST);
+        }
         return transaction.execute(status -> {
             lock();
             if (isCircuitOpen()) throw new AiQuotaExceededException("El servicio de IA se encuentra temporalmente degradado tras multiples fallos consecutivos.");

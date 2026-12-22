@@ -28,7 +28,7 @@ export function RestoreBackupModal({ isOpen, onClose }: RestoreBackupModalProps)
   const [fileName, setFileName] = useState<string | null>(null);
   const [preview, setPreview] = useState<BackupPreview | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [restoreMode, setRestoreMode] = useState<'OVERWRITE' | 'MERGE'>('OVERWRITE');
+  const [restoreMode, setRestoreMode] = useState<'OVERWRITE' | 'MERGE'>('MERGE');
   const [confirmOverwrite, setConfirmOverwrite] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -183,7 +183,7 @@ export function RestoreBackupModal({ isOpen, onClose }: RestoreBackupModalProps)
         restoreMode === 'OVERWRITE' && isBackupEmpty && confirmOverwrite,
       );
       toast.success(
-        `Copia de seguridad restaurada (${summary.mode}): ${summary.workoutsRestored} entrenamientos, ${summary.foodLogsRestored} registros de comida`,
+        `Copia de seguridad restaurada: ${summary.workoutsRestored} entrenamientos, ${summary.foodLogsRestored} registros de comida`,
       );
 
       // Invalidate all React Query caches so all pages refresh with restored data
@@ -192,7 +192,9 @@ export function RestoreBackupModal({ isOpen, onClose }: RestoreBackupModalProps)
       onClose();
     } catch (err: unknown) {
       const errorMsg =
-        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+        (err as { response?: { data?: { message?: string; error?: string } } })?.response?.data
+          ?.message ||
+        (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
         'Error al restaurar la copia de seguridad. Comprueba la conexión o el archivo.';
       setError(errorMsg);
       toast.error('Fallo en la restauración');
@@ -223,7 +225,7 @@ export function RestoreBackupModal({ isOpen, onClose }: RestoreBackupModalProps)
               style={{ color: 'var(--color-primary)' }}
             />
             <h2 id="restore-modal-title" className="text-lg font-bold text-white">
-              Restaurar Copia de Seguridad (JSON)
+              Restaurar copia de seguridad
             </h2>
           </div>
           <button
@@ -272,14 +274,12 @@ export function RestoreBackupModal({ isOpen, onClose }: RestoreBackupModalProps)
                   aria-label="Seleccionar archivo de copia de seguridad JSON"
                 />
                 <FileText className="w-12 h-12 mx-auto mb-3 text-neutral-400" />
-                <p className="font-semibold text-white mb-1">
-                  Arrastra tu archivo JSON de copia de seguridad aquí
-                </p>
+                <p className="font-semibold text-white mb-1">Arrastra aquí tu copia de seguridad</p>
                 <p className="text-sm text-neutral-400 mb-3">
                   o haz clic para explorar tus archivos
                 </p>
                 <span className="inline-block px-3 py-1 text-xs rounded-full bg-white/5 text-neutral-300 border border-white/10">
-                  Formato compatible: ascension-backup-*.json (GDPR 1.0)
+                  El archivo se llama ascension-backup-….json
                 </span>
               </div>
             </div>
@@ -376,28 +376,10 @@ export function RestoreBackupModal({ isOpen, onClose }: RestoreBackupModalProps)
 
               {/* Mode Selection */}
               <div className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-3">
-                <p className="text-sm font-semibold text-white">Método de Restauración:</p>
+                <p className="text-sm font-semibold text-white">
+                  ¿Qué hacemos con lo que ya tienes?
+                </p>
                 <div className="space-y-2">
-                  <label className="flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors border-white/10 hover:border-white/30 bg-[var(--bg-secondary)]">
-                    <input
-                      type="radio"
-                      name="restoreMode"
-                      value="OVERWRITE"
-                      checked={restoreMode === 'OVERWRITE'}
-                      onChange={() => setRestoreMode('OVERWRITE')}
-                      className="mt-1"
-                    />
-                    <div>
-                      <p className="text-sm font-medium text-white">
-                        Sobrescribir datos (Reemplazo completo)
-                      </p>
-                      <p className="text-xs text-neutral-400">
-                        Elimina tus datos actuales y deja la cuenta exactamente en el estado de la
-                        copia de seguridad.
-                      </p>
-                    </div>
-                  </label>
-
                   <label className="flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors border-white/10 hover:border-white/30 bg-[var(--bg-secondary)]">
                     <input
                       type="radio"
@@ -409,11 +391,29 @@ export function RestoreBackupModal({ isOpen, onClose }: RestoreBackupModalProps)
                     />
                     <div>
                       <p className="text-sm font-medium text-white">
-                        Fusionar datos (Conservar actuales)
+                        Combinar con lo que tengo (Recomendado)
                       </p>
                       <p className="text-xs text-neutral-400">
                         Conserva tus datos actuales y añade los registros de la copia que no existan
                         previamente.
+                      </p>
+                    </div>
+                  </label>
+
+                  <label className="flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors border-white/10 hover:border-white/30 bg-[var(--bg-secondary)]">
+                    <input
+                      type="radio"
+                      name="restoreMode"
+                      value="OVERWRITE"
+                      checked={restoreMode === 'OVERWRITE'}
+                      onChange={() => setRestoreMode('OVERWRITE')}
+                      className="mt-1"
+                    />
+                    <div>
+                      <p className="text-sm font-medium text-white">Reemplazarlo todo</p>
+                      <p className="text-xs text-neutral-400">
+                        Quita lo que tienes ahora y deja tus entrenos, comidas, medidas y ajustes
+                        como en la copia. Los comentarios de tu entrenador se conservan.
                       </p>
                     </div>
                   </label>
@@ -424,11 +424,10 @@ export function RestoreBackupModal({ isOpen, onClose }: RestoreBackupModalProps)
                   <div className="p-3 rounded-lg bg-red-950/40 border border-red-500/30 text-xs text-red-200 mt-2 space-y-2">
                     <div className="flex items-center gap-2 font-semibold text-red-400">
                       <AlertTriangle className="w-4 h-4 shrink-0" />
-                      Advertencia de reemplazo
+                      Se borra lo que tienes ahora
                     </div>
                     <p>
-                      Esta acción reemplazará de forma atómica tus entrenamientos, comidas y
-                      registros actuales.
+                      Lo que hayas registrado después de la copia se pierde y no se puede recuperar.
                     </p>
                     <label className="flex items-center gap-2 cursor-pointer font-medium text-white pt-1">
                       <input
@@ -437,7 +436,7 @@ export function RestoreBackupModal({ isOpen, onClose }: RestoreBackupModalProps)
                         onChange={(e) => setConfirmOverwrite(e.target.checked)}
                         className="rounded"
                       />
-                      Entiendo y deseo sobrescribir los datos actuales
+                      Entiendo que se reemplazan mis datos actuales
                     </label>
                   </div>
                 )}

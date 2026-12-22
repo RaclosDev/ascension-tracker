@@ -260,6 +260,8 @@ export function Select({
         <ChevronDown className="ui-select-chevron" size={16} aria-hidden="true" />
       </button>
       {!hidden && (
+        // The focus goes to its options.
+        // eslint-disable-next-line jsx-a11y/interactive-supports-focus
         <span
           ref={pop}
           id={menuId}

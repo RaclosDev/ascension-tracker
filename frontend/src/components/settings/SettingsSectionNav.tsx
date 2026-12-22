@@ -146,15 +146,11 @@ export function SettingsSectionNav({ active, only, onLogout }: SettingsSectionNa
                     to={{ search: `?section=${id}` }}
                     className={`settings-nav-item ${isActive ? 'is-active' : ''}`}
                     aria-current={isActive ? 'page' : undefined}
-                    aria-labelledby={`settings-nav-${id}-label`}
-                    aria-describedby={`settings-nav-${id}-hint`}
                   >
                     <Icon size={18} aria-hidden="true" />
                     <span className="settings-nav-text">
-                      <span id={`settings-nav-${id}-label`}>{label}</span>
-                      <span id={`settings-nav-${id}-hint`} className="settings-nav-hint">
-                        {hint}
-                      </span>
+                      <span>{label}</span>
+                      <span className="settings-nav-hint">{hint}</span>
                     </span>
                     <ChevronRight size={18} className="settings-nav-chevron" aria-hidden="true" />
                   </Link>

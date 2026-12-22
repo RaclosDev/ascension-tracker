@@ -75,7 +75,7 @@ public class CoachWeekReviewService {
     }
 
     /** {@code start} is moved to its Monday; null means the last full week. */
-    @Transactional(readOnly = true)
+    @Transactional
     public Week week(String coachEmail, LocalDate start) {
         LocalDate today = AppClock.today();
         LocalDate monday = (start == null ? today.minusWeeks(1) : start).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
@@ -86,6 +86,7 @@ public class CoachWeekReviewService {
         UUID coachId = coachId(coachEmail);
         LocalDate from = monday;
         List<Facts> facts = facts(coachId, monday, lastDay);
+        recordAccess(coachId, facts);
         Batch batch = batch(facts, monday, lastDay, days);
         List<Row> rows = facts.stream()
                 .map(f -> row(f, batch, from, lastDay, days, today))
@@ -94,6 +95,25 @@ public class CoachWeekReviewService {
                         .thenComparing(r -> -r.signals().size()))
                 .toList();
         return new Week(monday, days, rows);
+    }
+
+    /** The review shows each client's own figures, so it appears in what the client sees as consulted. */
+    private void recordAccess(UUID coachId, List<Facts> facts) {
+        List<Object[]> rows = new ArrayList<>();
+        for (Facts f : facts) {
+            if (f.viewTraining()) rows.add(new Object[]{CoachAccessPolicy.Action.VIEW_WORKOUTS.name(), f.linkId(), coachId});
+            if (f.viewNutrition()) rows.add(new Object[]{CoachAccessPolicy.Action.VIEW_NUTRITION.name(), f.linkId(), coachId});
+            if (f.viewBody()) {
+                rows.add(new Object[]{CoachAccessPolicy.Action.VIEW_WEIGHT.name(), f.linkId(), coachId});
+                rows.add(new Object[]{CoachAccessPolicy.Action.VIEW_STEPS.name(), f.linkId(), coachId});
+            }
+        }
+        jdbc.batchUpdate("""
+                INSERT INTO coach_access_log (coach_user_id, client_user_id, action, access_date)
+                SELECT coach_user_id, client_user_id, ?, CURRENT_DATE FROM coach_clients WHERE id = ? AND coach_user_id = ?
+                ON CONFLICT (client_user_id, coach_user_id, action, access_date)
+                DO UPDATE SET hits = coach_access_log.hits + 1, last_at = NOW()
+                """, rows);
     }
 
     private List<Facts> facts(UUID coachId, LocalDate monday, LocalDate lastDay) {

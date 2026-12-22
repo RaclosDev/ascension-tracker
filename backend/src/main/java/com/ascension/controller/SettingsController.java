@@ -18,6 +18,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 public class SettingsController {
 
     private final SettingsService settingsService;
+    private final org.springframework.beans.factory.ObjectProvider<com.ascension.service.HealthDataConsent> healthConsent;
 
     @GetMapping
     public ResponseEntity<UserSettingsDTO> getSettings(@AuthenticationPrincipal Jwt jwt) {
@@ -36,6 +37,7 @@ public class SettingsController {
     public ResponseEntity<UserSettingsDTO> updateSettings(@Valid @RequestBody UserSettingsDTO dto, @AuthenticationPrincipal Jwt jwt) {
         String userEmail = SecurityUtils.extractEmail(jwt);
         if (userEmail == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        healthConsent.ifAvailable(consent -> consent.requireFor(userEmail, dto));
         return ResponseEntity.ok(settingsService.updateSettings(userEmail, dto));
     }
 }

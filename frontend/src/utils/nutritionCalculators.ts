@@ -75,3 +75,14 @@ export const calcStepsFromKcal = (weightKg: number, targetKcal: number): number 
   if (weightKg <= 0 || targetKcal <= 0) return 0;
   return (targetKcal * 4184 * 2) / (2.74 * weightKg);
 };
+
+/**
+ * The balanced split, as the server works it out (MacroCalculatorService): 2 g of protein per kilo, but
+ * never more than what the fat leaves, so the macros do not add up to more than the calories.
+ */
+export function balancedMacros(kcal: number, weightKg: number) {
+  const fat = (kcal * 0.22) / 9;
+  const protein = Math.min(weightKg * 2, (kcal - fat * 9) / 4);
+  const carbs = Math.max(0, (kcal - protein * 4 - fat * 9) / 4);
+  return { bP: Math.round(protein), bF: Math.round(fat), bC: Math.round(carbs) };
+}

@@ -1,4 +1,5 @@
-import { ComponentType, lazy, LazyExoticComponent } from 'react';
+import { createElement, lazy, useState, type ComponentType } from 'react';
+import { serverReachable } from './chunkRecovery';
 
 /**
  * Checks whether an error is caused by a deployment chunk mismatch,
@@ -62,9 +63,18 @@ export function remembered<T>(factory: () => Promise<T>): Loader<T> {
   return load;
 }
 
+/** Screens whose code did not arrive: React keeps a failed import for ever unless it is made again. */
+const failed = new Set<() => void>();
+
+/** Lets the screens that failed to download be tried again (retry button, another screen, network back). */
+export function resetFailedChunks(): void {
+  for (const reset of failed) reset();
+  failed.clear();
+}
+
 export function lazyWithRetry<P extends object>(
   factory: Loader<{ default: ComponentType<P> }>,
-): LazyExoticComponent<ComponentType<P>> {
+): ComponentType<P> {
   const load = async () => {
     const sessionKey = 'ascension_chunk_reload_lock';
 
@@ -81,24 +91,34 @@ export function lazyWithRetry<P extends object>(
       clearChunkReloadLocks();
       return component;
     } catch (error: unknown) {
-      const isMimeOrChunkError = isChunkLoadError(error);
-      if (isMimeOrChunkError && claimChunkReload(sessionKey)) {
+      // Without a network a reload gets nothing new and would lose what is open: the screen says so.
+      if (isChunkLoadError(error) && (await serverReachable()) && claimChunkReload(sessionKey)) {
         // Never delete all Cache Storage entries here: that includes Workbox's
         // precache and can destroy the only offline app shell.
         window.location.reload();
         return new Promise<{ default: ComponentType<P> }>(() => {});
       }
-
+      failed.add(() => {
+        current = make() as unknown as ComponentType<P>;
+      });
       throw error;
     }
   };
-  return lazy(() => {
-    const ready = factory.loaded;
-    if (!ready?.default) return load();
-    // Con el código ya descargado, una promesa normal haría aparecer un instante el esqueleto de la
-    // espera; React da por resuelto en el acto un `then` que responde en el acto.
-    return {
-      then: (resolve: (module: typeof ready) => void) => resolve(ready),
-    } as unknown as ReturnType<typeof load>;
-  });
+  const make = () =>
+    lazy(() => {
+      const ready = factory.loaded;
+      if (!ready?.default) return load();
+      // Con el código ya descargado, una promesa normal haría aparecer un instante el esqueleto de la
+      // espera; React da por resuelto en el acto un `then` que responde en el acto.
+      return {
+        then: (resolve: (module: typeof ready) => void) => resolve(ready),
+      } as unknown as ReturnType<typeof load>;
+    });
+  let current: ComponentType<P> = make() as unknown as ComponentType<P>;
+
+  return function Chunk(props: P) {
+    // The same one for as long as this screen is mounted; a retry mounts it again.
+    const [Screen] = useState(() => current);
+    return createElement(Screen, props);
+  };
 }

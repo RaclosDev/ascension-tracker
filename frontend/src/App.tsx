@@ -11,9 +11,12 @@ import { isCoachTourFrame } from './components/coach/tour/frame';
 const CoachTourRunPage = lazyWithRetry(() => import('./pages/CoachTourRunPage'));
 const CoachTourBridge = lazyWithRetry(() => import('./components/coach/tour/CoachTourBridge'));
 import api from './api/client';
+import { appVersion, noteAppVersion } from './lib/appVersion';
+import { reportClientError } from './lib/clientErrors';
+import { readSessionExpired } from './auth/sessionExpired';
 import { applyThemeColor, readThemeColor } from './utils/colorHelper';
 import { applyColorMode, readColorMode, watchSystemColorMode } from './utils/colorMode';
-import { lazyWithRetry, isChunkLoadError } from './utils/lazyWithRetry';
+import { claimChunkReload, lazyWithRetry, isChunkLoadError } from './utils/lazyWithRetry';
 import { preloadAllRoutes, screens } from './utils/routePreload';
 
 const DashboardPage = lazyWithRetry(screens['/dashboard']);
@@ -58,7 +61,11 @@ const LandingPage = lazyWithRetry(() => import('./pages/LandingPage'));
 const loadLoginPage = () => import('./pages/LoginPage');
 const LoginPage = lazyWithRetry(loadLoginPage);
 import { DEMO } from './demo/mode';
-import { HomeRedirect, RememberInvitation } from './components/coach/InvitationRedirects';
+import {
+  CoachesRedirect,
+  HomeRedirect,
+  RememberInvitation,
+} from './components/coach/InvitationRedirects';
 
 import { PageLoader } from './components/PageLoader';
 import { LEGAL_DOCS } from './lib/legal/docs';
@@ -68,7 +75,6 @@ import { entryScreen, prefetchEntryData, preloadEntryChunk } from './lib/bootPre
 import { hasSessionSignal } from './auth/sessionSignal';
 import { useWorkoutStore } from './lib/workout/store';
 
-let currentAppVersion: string | null = null;
 let lastVersionCheck = 0;
 /** Volver a la pestaña mira si hay versión nueva como mucho una vez cada 10 minutos. */
 const VERSION_CHECK_INTERVAL_MS = 10 * 60 * 1000;
@@ -143,7 +149,7 @@ function SignedOutRoutes({ legalRoutes }: { legalRoutes: React.ReactNode }) {
         <Route path="/entrenadores" element={<Landing />} />
         <Route path="/login" element={<SignIn />} />
         <Route path="/registro" element={<SignIn />} />
-        <Route path="/invitacion/:token" element={<RememberInvitation />} />
+        <Route path="/invitacion/:token?" element={<RememberInvitation />} />
         <Route
           path="/restablecer-contrasena"
           element={
@@ -161,7 +167,8 @@ function SignedOutRoutes({ legalRoutes }: { legalRoutes: React.ReactNode }) {
           }
         />
         {legalRoutes}
-        <Route path="*" element={<Navigate to="/" replace />} />
+        {/* The session ended on its own: to the door, which says so, and not to the cover. */}
+        <Route path="*" element={<Navigate to={readSessionExpired() ? '/login' : '/'} replace />} />
       </Routes>
       {background && (
         <Suspense fallback={null}>
@@ -208,7 +215,7 @@ function AppContent() {
         .get('/version')
         .then((res) => {
           // Solo la primera: el token se renueva cada poco y no puede tapar una versión publicada.
-          currentAppVersion ??= res.data.version;
+          noteAppVersion(res.data.version);
         })
         .catch((err: unknown) =>
           console.error(
@@ -232,7 +239,7 @@ function AppContent() {
           api
             .get('/version')
             .then((res) => {
-              if (currentAppVersion && res.data.version !== currentAppVersion) {
+              if (appVersion() && res.data.version !== appVersion()) {
                 void applyNewVersion();
               }
             })
@@ -355,7 +362,8 @@ function AppContent() {
               ))}
               <Route path="admin/planes" element={<AdminPlansPage />} />
               <Route path="checkin/:linkId" element={<CoachCheckinPage />} />
-              <Route path="invitacion/:token" element={<InvitationPage />} />
+              <Route path="invitacion/:token?" element={<InvitationPage />} />
+              <Route path="entrenadores" element={<CoachesRedirect />} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>
             <Route path="/restablecer-contrasena" element={<ResetPasswordPage />} />
@@ -384,18 +392,13 @@ class GlobalErrorBoundary extends Component<
   }
 
   componentDidCatch(error: Error) {
-    if (isChunkLoadError(error)) {
-      const alreadyReloaded = sessionStorage.getItem('ascension_eb_reload_lock');
-      if (!alreadyReloaded) {
-        sessionStorage.setItem('ascension_eb_reload_lock', 'true');
-        window.location.reload();
-      }
-    }
+    if (!isChunkLoadError(error)) reportClientError('render', error);
+    else if (navigator.onLine !== false && claimChunkReload('ascension_eb_reload_lock'))
+      window.location.reload();
   }
 
   render() {
     if (this.state.hasError) {
-      // Only a stale chunk means a new version; any other failure must say what it is.
       const stale = isChunkLoadError(this.state.error);
       return (
         <div
@@ -412,11 +415,11 @@ class GlobalErrorBoundary extends Component<
           }}
         >
           <h2 style={{ marginBottom: '10px' }}>
-            {stale ? 'Nueva versión disponible' : 'Algo salió mal'}
+            {stale ? 'No se ha podido abrir la app' : 'Algo salió mal'}
           </h2>
           <p style={{ color: '#94a3b8', marginBottom: '20px' }}>
             {stale
-              ? 'Estamos actualizando la app. Por favor, recarga.'
+              ? 'Falta una parte por descargar. Comprueba tu conexión y recarga.'
               : this.state.error?.message || 'Ha ocurrido un error en la aplicación.'}
           </p>
           <button className="btn btn-primary" onClick={() => window.location.reload()}>

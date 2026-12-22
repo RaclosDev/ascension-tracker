@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Suspense } from 'react';
-import { render, screen } from '@testing-library/react';
-import { lazyWithRetry, isChunkLoadError } from '../utils/lazyWithRetry';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { lazyWithRetry, isChunkLoadError, resetFailedChunks } from '../utils/lazyWithRetry';
 import ErrorBoundary from '../components/ErrorBoundary';
 
 describe('lazyWithRetry and Deployment Resilience', () => {
@@ -12,6 +12,8 @@ describe('lazyWithRetry and Deployment Resilience', () => {
   beforeEach(() => {
     sessionStorage.clear();
     reloadMock = vi.fn();
+    resetFailedChunks();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('', { status: 200 })));
     Object.defineProperty(window, 'location', {
       configurable: true,
       value: {
@@ -27,6 +29,7 @@ describe('lazyWithRetry and Deployment Resilience', () => {
       value: originalLocation,
     });
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it('renders lazy component successfully when factory resolves', async () => {
@@ -74,7 +77,7 @@ describe('lazyWithRetry and Deployment Resilience', () => {
         </Suspense>
       </ErrorBoundary>,
     );
-    expect(await screen.findByRole('button', { name: /Actualizar aplicaci/ })).toBeDefined();
+    expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeDefined();
     expect(reloadMock).not.toHaveBeenCalled();
   });
 
@@ -135,28 +138,68 @@ describe('lazyWithRetry and Deployment Resilience', () => {
     expect(sessionStorage.getItem('ascension_chunk_reload_lock')).toBe('true');
   });
 
-  it('ErrorBoundary renders clean update prompt without undefined when chunk error occurs', () => {
-    const chunkError = new Error(
-      "Failed to fetch dynamically imported module: 'text/html' is not a valid JavaScript MIME type.",
-    );
-
-    const ThrowingComponent = () => {
-      throw chunkError;
-    };
-
+  it('without a network says so, keeps the menu and opens the screen when the network returns', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
+    const factory = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('Failed to fetch dynamically imported module: /a.js'))
+      .mockResolvedValue({ default: () => <p>Seguimiento</p> });
+    const Screen = lazyWithRetry(factory);
     render(
-      <ErrorBoundary>
-        <ThrowingComponent />
+      <>
+        <nav>menú</nav>
+        <ErrorBoundary resetKey="/tracking">
+          <Suspense fallback="Loading">
+            <Screen />
+          </Suspense>
+        </ErrorBoundary>
+      </>,
+    );
+    expect(await screen.findByText('Esta pantalla necesita conexión')).toBeDefined();
+    expect(screen.getByText('menú')).toBeDefined();
+    expect(reloadMock).not.toHaveBeenCalled();
+    act(() => void window.dispatchEvent(new Event('online')));
+    expect(await screen.findByText('Seguimiento')).toBeDefined();
+    expect(factory).toHaveBeenCalledTimes(2);
+  });
+
+  it('an error on one screen goes away on another one', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const Broken = () => {
+      throw new Error('boom');
+    };
+    const view = render(
+      <ErrorBoundary resetKey="/a">
+        <Broken />
       </ErrorBoundary>,
     );
+    expect(screen.getByText('Algo salió mal.')).toBeDefined();
+    view.rerender(
+      <ErrorBoundary resetKey="/b">
+        <p>otra pantalla</p>
+      </ErrorBoundary>,
+    );
+    expect(await screen.findByText('otra pantalla')).toBeDefined();
+  });
 
-    expect(screen.getByText('Nueva versión disponible')).toBeDefined();
-    expect(
-      screen.getByText(/No se ha podido cargar un módulo|Se ha desplegado una nueva versión/i),
-    ).toBeDefined();
-    expect(screen.getByRole('button', { name: /Actualizar aplicación/i })).toBeDefined();
-
-    // Verify raw "undefined" is NEVER rendered to the user
-    expect(screen.queryByText('undefined')).toBeNull();
+  it('tries a failed screen again from its button', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
+    const Screen = lazyWithRetry(
+      vi
+        .fn()
+        .mockRejectedValueOnce(new Error('Loading chunk 3 failed'))
+        .mockResolvedValue({ default: () => <p>abierta</p> }),
+    );
+    render(
+      <ErrorBoundary resetKey="/a">
+        <Suspense fallback="Loading">
+          <Screen />
+        </Suspense>
+      </ErrorBoundary>,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByText('abierta')).toBeDefined();
   });
 });

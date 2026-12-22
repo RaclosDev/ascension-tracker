@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
-import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import api from '@/api/client';
 import { ExerciseCard } from '@/components/workout/exercise-card';
@@ -65,50 +65,54 @@ beforeEach(() => {
   useWorkoutStore.setState({ ...useWorkoutStore.getInitialState() }, true);
 });
 afterEach(() => {
-  onlineManager.setOnline(true);
   client.clear();
 });
 
 describe('a session that changes while it is being saved', () => {
+  let answer!: () => void;
+  beforeEach(() => {
+    vi.mocked(api.post).mockImplementation(
+      () =>
+        new Promise((resolve) => (answer = () => resolve({ data: { id: 'saved-1', version: 1 } }))),
+    );
+  });
+
   it('stays open as an edit of the saved workout, with the new set', async () => {
     useWorkoutStore.setState({ active: session([set('a')]) });
-    onlineManager.setOnline(false);
     render(<FooterActions />, { wrapper });
     fireEvent.click(screen.getByRole('button', { name: 'Terminar entrenamiento' }));
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
-    await screen.findByText(/Sin conexión: se enviará al volver/);
-    fireEvent.click(screen.getByRole('button', { name: 'Cerrar resumen' }));
+    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
 
     act(() => {
       store().addSet('row', []);
       store().toggleSet('row', sets()[1].id);
     });
-    await act(async () => onlineManager.setOnline(true));
+    await act(async () => answer());
 
     await waitFor(() => expect(store().active?.editingId).toBe('saved-1'));
     expect(sets()).toHaveLength(2);
 
     vi.mocked(api.put).mockResolvedValue({ data: { id: 'saved-1' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Guardar cambios' }));
     await waitFor(() => expect(store().active).toBeNull());
     expect(api.post).toHaveBeenCalledTimes(1);
     const [url, body] = vi.mocked(api.put).mock.calls[0];
     expect(url).toBe('/workouts/saved-1');
+    expect(body).toMatchObject({ version: 1 });
     expect((body as ActiveWorkout).exercises[0].sets).toHaveLength(2);
   });
 
-  it('closes when only the summary was closed', async () => {
+  it('closes when only the notes of the summary were added', async () => {
     useWorkoutStore.setState({ active: session([set('a')]) });
-    onlineManager.setOnline(false);
     render(<FooterActions />, { wrapper });
     fireEvent.click(screen.getByRole('button', { name: 'Terminar entrenamiento' }));
     fireEvent.change(document.getElementById('finish-workout-notes')!, {
       target: { value: 'Buenas sensaciones ' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
-    await screen.findByText(/Sin conexión: se enviará al volver/);
-    fireEvent.click(screen.getByRole('button', { name: 'Cerrar resumen' }));
-    await act(async () => onlineManager.setOnline(true));
+    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
+    await act(async () => answer());
     await waitFor(() => expect(store().active).toBeNull());
   });
 });

@@ -113,6 +113,10 @@ export interface ProgramPlanItem {
 }
 
 export interface ActiveWorkout {
+  /** Made when the session starts and sent with it: the server keeps one workout per id. */
+  clientSessionId?: string;
+  /** The version of the saved workout being edited, to notice a change made on another device. */
+  editingVersion?: number;
   name: string;
   startedAt: number;
   notes?: string;
@@ -145,6 +149,8 @@ export interface ActiveWorkout {
 
 export interface CompletedWorkout {
   id: string;
+  clientSessionId?: string | null;
+  version?: number | null;
   name: string;
   startedAt: number;
   finishedAt: number;
@@ -152,6 +158,13 @@ export interface CompletedWorkout {
   exercises: WorkoutExercise[];
   programDayId?: string | null;
   programOrigin?: ProgramOrigin | null;
+}
+
+/** A finished workout the server has not confirmed yet. It lives on this device until it does. */
+export interface PendingWorkout {
+  record: CompletedWorkout & { clientSessionId: string };
+  /** Why the server refused it; absent while it only waits for the network. */
+  refused?: string;
 }
 
 /**

@@ -13,6 +13,7 @@ public class RateLimitProperties {
     @jakarta.validation.constraints.Pattern(regexp = "postgres|memory")
     private String store = "postgres";
     private int loginLimit = 20;
+    private int signUpLimit = 5;
     private int refreshLimit = 30;
     private int logoutLimit = 30;
     private int importLimit = 5;

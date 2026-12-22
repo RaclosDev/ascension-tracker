@@ -22,6 +22,7 @@ Copia `.env.example` a `.env` y completa los valores obligatorios. Los archivos 
 | `FATSECRET_CLIENT_ID`, `FATSECRET_CLIENT_SECRET` | Opcionales; configura ambas para utilizar FatSecret |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Opcionales; configura el par de claves y un contacto propio para Web Push |
 | `FCM_SERVICE_ACCOUNT` | Opcional; cuenta de servicio de Firebase para los avisos de la app de Android ([android/README.md](../android/README.md)) |
+| `RESEND_API_KEY`, `MAIL_FROM`, `MAIL_DAILY_LIMIT` | Opcionales; correos de cuenta con Resend. `MAIL_DAILY_LIMIT` (90) corta el envío del día pase lo que pase |
 | `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Opcionales; bucket privado de Cloudflare R2 para las fotos de progreso. Sin ellas, las fotos quedan desactivadas |
 
 Puedes generar secretos con `openssl rand -base64 48`. Para VAPID: `npx web-push generate-vapid-keys`. No reutilices el mismo secreto para JWT y enmascarado de logs.
@@ -126,6 +127,10 @@ Compose está preparado para desarrollo local. Para un despliegue público confi
 `GET /api/version` devuelve `version` (identificador de arranque) y `commit`. Configura `APP_BUILD_COMMIT` para identificar el código desplegado; también admite `HEROKU_SLUG_COMMIT` y, si ambos faltan, devuelve `unknown`.
 
 Flyway aplica las migraciones al arrancar y Hibernate valida el esquema. No edites migraciones ya aplicadas: añade otra. Los cambios de contratos entre frontend/backend deben desplegarse de forma coordinada.
+
+**Copias de seguridad.** Hay dos cosas que copiar: PostgreSQL y el bucket de fotos de R2. Con Heroku Postgres, `heroku pg:backups:schedules` dice si hay una copia programada, `heroku pg:backups:schedule DATABASE_URL --at '04:00 Europe/Madrid'` la crea y `heroku pg:backups` las lista. Una copia solo cuenta cuando se ha restaurado: ensáyalo en una base aparte con `heroku pg:backups:restore`, nunca sobre la de producción. `scripts/sync_prod.py` no es una copia.
+
+**Avisos.** `.github/workflows/vigilancia.yml` comprueba cada media hora que la web, la API y su base responden, y GitHub avisa por correo si falla. Los fallos de la app en los navegadores llegan a `POST /api/client-errors` y quedan en el registro como líneas `client_error`, sin datos personales.
 
 Problemas frecuentes:
 

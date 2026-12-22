@@ -37,18 +37,6 @@
   }
 }
 
-/* The line under the hero: display face, a step below H2, with room between its lines. */
-.landing-statement {
-  font-family: var(--fam-display);
-  font-weight: 400;
-  font-size: clamp(1.6rem, 3.2vw, 2.5rem);
-  line-height: 1.12;
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
-  text-wrap: balance;
-  color: var(--fam-ink);
-}
-
 /* Three real screens, each inside a phone body, fanned with the middle one forward. */
 .landing-phone {
   padding: 7px;
@@ -143,58 +131,12 @@
     transform: none;
   }
 }
-.landing-rise {
-  animation: landing-rise 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.landing-rise-2 {
-  animation-delay: 120ms;
-}
 
 @media (prefers-reduced-motion: reduce) {
-  .landing-rise {
-    animation: none;
-  }
   .landing-phone {
     transition: none;
   }
   .landing-phone:hover {
     transform: none !important;
-  }
-}
-
-/* Under the hero's buttons: three lines of what the app does, so the left column reaches the demo. */
-/* Three facts under the calls to action: a short title in the display face, one line under it. */
-.hero-facts {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 28px;
-  margin: 48px 0 0;
-  padding: 0;
-  list-style: none;
-  max-width: 40rem;
-}
-.hero-facts li {
-  padding-top: 14px;
-  border-top: 3px solid var(--fam-ink);
-  font-size: 0.95rem;
-  line-height: 1.45;
-  color: var(--fam-ink-soft);
-  text-wrap: pretty;
-}
-.hero-facts strong {
-  display: block;
-  margin-bottom: 6px;
-  font-family: var(--fam-display);
-  font-weight: 400;
-  font-size: 1.35rem;
-  line-height: 1.05;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: var(--fam-ink);
-}
-@media (max-width: 640px) {
-  .hero-facts {
-    grid-template-columns: 1fr;
-    gap: 20px;
   }
 }

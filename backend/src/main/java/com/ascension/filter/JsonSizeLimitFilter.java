@@ -1,5 +1,7 @@
 package com.ascension.filter;
 
+import com.ascension.util.RequestPaths;
+
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ReadListener;
 import jakarta.servlet.ServletException;
@@ -39,7 +41,7 @@ public class JsonSizeLimitFilter extends OncePerRequestFilter {
 
         String contentType = request.getContentType();
         if (isJson(contentType)) {
-            long limit = maxJsonBytes(request.getRequestURI());
+            long limit = maxJsonBytes(RequestPaths.of(request));
             long contentLength = request.getContentLengthLong();
 
             if (contentLength > limit) {
@@ -49,7 +51,7 @@ public class JsonSizeLimitFilter extends OncePerRequestFilter {
             }
 
             // Only the backup upload is sent gzipped; the limit then applies to the decompressed JSON.
-            boolean gzipped = RESTORE_PATH.equals(request.getRequestURI())
+            boolean gzipped = RESTORE_PATH.equals(RequestPaths.of(request))
                     && "gzip".equalsIgnoreCase(String.valueOf(request.getHeader("Content-Encoding")).trim());
 
             // Wrapper para proteger contra Transfer-Encoding: chunked (contentLength == -1)

@@ -2,6 +2,7 @@ package com.ascension.interceptor;
 
 import com.ascension.dto.ConsentDtos.Kind;
 import com.ascension.service.ConsentService;
+import com.ascension.util.RequestPaths;
 import com.ascension.util.SecurityUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -42,7 +43,7 @@ public class ConsentInterceptor implements HandlerInterceptor {
         if (!enforce || !isWrite(request.getMethod())) {
             return true;
         }
-        List<Kind> needed = required(request.getRequestURI());
+        List<Kind> needed = required(RequestPaths.of(request));
         if (needed.isEmpty()) {
             return true;
         }

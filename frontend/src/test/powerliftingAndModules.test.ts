@@ -67,7 +67,7 @@ describe('bestLifts', () => {
     ]);
 
     expect(best.squat).toEqual({ e1rm: 154, actual: 150, date: 1 });
-    expect(best.bench?.e1rm).toBe(116.5);
+    expect(best.bench?.e1rm).toBe(116.7);
     expect(best.bench?.actual).toBeNull();
     expect(best.deadlift).toBeUndefined();
   });

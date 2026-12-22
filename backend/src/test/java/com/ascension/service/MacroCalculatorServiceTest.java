@@ -55,6 +55,14 @@ class MacroCalculatorServiceTest {
     }
 
     @Test
+    void withoutWeighInsTheBalancedSplitUsesTheWeightOfTheProfile() {
+        when(settingsService.getSettings("a@example.com")).thenReturn(UserSettingsDTO.builder()
+                .kcal(2200).macroStrategy("BALANCED").startWeight(100.0).build());
+
+        assertThat(macroCalculatorService.getMacros("a@example.com").getProtein()).isEqualTo(200.0);
+    }
+
+    @Test
     void getMacros_withCustomGrams_calculatesCorrectKcalAndMacros() {
         String email = "athlete@example.com";
         UserSettingsDTO settings = UserSettingsDTO.builder()

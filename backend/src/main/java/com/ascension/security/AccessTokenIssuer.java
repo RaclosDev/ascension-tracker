@@ -32,19 +32,20 @@ public class AccessTokenIssuer {
 
     /** Token for a fresh login, bound to the account's current security version. */
     public String issue(String email, String name, String picture) {
-        return encode(email, name, picture, currentSecurityVersion(email));
+        return encode(email, name, picture, currentSecurityVersion(email), Instant.now());
     }
 
     /**
      * Token for a refresh. The version authorised when the refresh token was rotated must still be
      * current; otherwise the session was revoked in between and the refresh is refused.
      */
-    public String issueForRefresh(String email, String name, String picture, String authorizedVersion) {
+    public String issueForRefresh(String email, String name, String picture, String authorizedVersion,
+                                  Instant authenticatedAt) {
         String expected = authorizedVersion != null ? authorizedVersion : "";
         if (!expected.equals(currentSecurityVersion(email))) {
             throw new TokenRefreshException("Session was revoked during refresh. Please log in again.");
         }
-        return encode(email, name, picture, expected);
+        return encode(email, name, picture, expected, authenticatedAt);
     }
 
     private String currentSecurityVersion(String email) {
@@ -55,7 +56,7 @@ public class AccessTokenIssuer {
         return state.tokensValidAfter() != null ? state.tokensValidAfter().toString() : "";
     }
 
-    private String encode(String email, String name, String picture, String securityVersion) {
+    private String encode(String email, String name, String picture, String securityVersion, Instant authenticatedAt) {
         Instant now = Instant.now();
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuer("ascension-backend")
@@ -64,6 +65,7 @@ public class AccessTokenIssuer {
                 .subject(email)
                 .claim("email", email)
                 .claim("securityVersion", securityVersion)
+                .claim(RecentSignIn.CLAIM, authenticatedAt != null ? authenticatedAt.getEpochSecond() : 0L)
                 .claim("name", name != null ? name : "")
                 .claim("picture", picture != null ? picture : "")
                 .build();

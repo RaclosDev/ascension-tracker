@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { readSessionExpired } from '../auth/sessionExpired';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import GoogleSignInButton from '../components/GoogleSignInButton';
 import EmailAccess from '../components/landing/EmailAccess';
@@ -26,6 +28,7 @@ export default function LoginPage({ overlay = false }: { overlay?: boolean }) {
     (location.state as Record<string, unknown> | null)?.[PASSKEY_TRIED_STATE],
   );
   usePasskeyAutoSignIn(!passkeyTried);
+  const [expired] = useState(() => readSessionExpired() !== null);
 
   // Over the landing its own H1 stays the only one of the page.
   const Title = overlay ? 'h2' : 'h1';
@@ -35,7 +38,13 @@ export default function LoginPage({ overlay = false }: { overlay?: boolean }) {
       <Title id="entrar-title" className="fam-access__title">
         Entra en Ascension
       </Title>
-      <p className="fam-access__sub">Si es tu primera vez, se crea tu cuenta.</p>
+      {expired ? (
+        <p className="fam-access__sub" role="status">
+          Tu sesión ha caducado. Entra otra vez y seguirás donde estabas.
+        </p>
+      ) : (
+        <p className="fam-access__sub">Si es tu primera vez, se crea tu cuenta.</p>
+      )}
       <EmailAccess
         alternatives={
           <GoogleSignInButton
