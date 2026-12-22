@@ -114,7 +114,13 @@ function Editor({ initial, linkId }: { initial: string[]; linkId?: string }) {
         >
           <Plus size={16} aria-hidden /> Añadir pregunta
         </button>
-        <button type="submit" className="btn btn-primary" disabled={!valid || save.isPending}>
+        <button
+          type="submit"
+          className="btn btn-primary"
+          disabled={
+            !valid || save.isPending || JSON.stringify(questions) === JSON.stringify(initial)
+          }
+        >
           Guardar preguntas
         </button>
       </div>

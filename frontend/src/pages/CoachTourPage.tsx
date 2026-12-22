@@ -10,7 +10,6 @@ import {
 } from '../components/coach/tour/steps';
 import { readTourProgress, saveTourProgress } from '../components/coach/tour/progress';
 import '../styles/coach-tour.css';
-import { who } from '@/lib/coach/who';
 
 export default function CoachTourPage() {
   const { user } = useAuth();
@@ -26,25 +25,11 @@ export default function CoachTourPage() {
   );
   return (
     <CoachWorkspace>
-      <CoachPageHeader
-        title="Tour del entrenador"
-        description="Aprende a manejar la aplicación usándola: una cuenta de ejemplo y una guía que te dice qué pulsar en cada paso."
-      />
+      <CoachPageHeader title="Tour del entrenador" />
       <section className="card coach-tour-intro">
         <h2>De la invitación a la semana publicada</h2>
-        <p>
-          Invitas a alguien, entras en la ficha de Lucía, revisas su semana, preparas y publicas la
-          siguiente, respondes su seguimiento y pasas por su progreso, su nutrición, tu biblioteca y
-          tus ajustes. Todo lo haces tú, sobre la aplicación real.
-        </p>
-        <p>
-          La cuenta de ejemplo trae tres {who.many} y lo que hagas en ella no toca la tuya. Son unos
-          15 minutos; puedes salir cuando quieras y seguir después donde lo dejaste.
-        </p>
-        <p className="coach-tour-phone-note">
-          La guía está pensada para ordenador. En el móvil se salta los pasos del editor de la
-          semana, que necesita pantalla grande: hazla en un ordenador para verla entera.
-        </p>
+        <p>Con una cuenta de ejemplo: nada toca la tuya. Unos 15 minutos.</p>
+        <p className="coach-tour-phone-note">Mejor en un ordenador.</p>
         <div className="coach-tour-actions">
           {progress?.status === 'started' && progress.step > 0 && (
             <button className="btn btn-primary" onClick={() => start(progress.step)}>
@@ -65,10 +50,8 @@ export default function CoachTourPage() {
         <div className="coach-tour-chapters">
           {(Object.keys(TOUR_ROUTES) as TourRoute[]).map((route) => (
             <button className="card" key={route} onClick={() => start(0, route)}>
-              <strong>
-                {TOUR_ROUTES[route].label} · {tourSteps(route).length} pasos
-              </strong>
-              <span>{TOUR_ROUTES[route].description}</span>
+              <strong>{TOUR_ROUTES[route].label}</strong>
+              <span>{tourSteps(route).length} pasos</span>
             </button>
           ))}
         </div>
@@ -82,8 +65,7 @@ export default function CoachTourPage() {
               key={step.id}
               onClick={() => start(COACH_TOUR_STEPS.indexOf(step), 'completo')}
             >
-              <strong>{step.chapter}</strong>
-              <span>{step.title}</span>
+              {step.chapter}
             </button>
           ))}
         </div>

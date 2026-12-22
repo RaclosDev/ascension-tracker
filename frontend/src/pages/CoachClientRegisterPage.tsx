@@ -1,7 +1,11 @@
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useParams } from 'react-router-dom';
-import { AthleteShell, AthleteShellSkeleton } from '../components/coach/AthleteShell';
+import {
+  AthleteShell,
+  AthleteShellSkeleton,
+  useAthleteLinks,
+} from '../components/coach/AthleteShell';
 import { CoachWorkspace } from '../components/coach/CoachWorkspace';
 import { CoachWeekNavigation } from '../components/coach/CoachWeekCalendar';
 import { RegisterWeek } from '../components/coach/RegisterWeek';
@@ -14,6 +18,7 @@ export default function CoachClientRegisterPage() {
   const { linkId = '' } = useParams();
   const client = useCoachClient(linkId);
   const calendar = useCoachCalendarWeek();
+  const { sectionHref } = useAthleteLinks(linkId);
   return (
     <CoachWorkspace className="coach-student athlete-page coach-workout-calendar-page coach-register-page">
       {client.isPending ? (
@@ -21,20 +26,25 @@ export default function CoachClientRegisterPage() {
       ) : client.isError || !client.data ? (
         <QueryErrorNotice retry={client.refetch} pending={client.isFetching} />
       ) : (
-        <AthleteShell link={client.data} active="registro">
+        <AthleteShell
+          link={client.data}
+          active="registro"
+          back={{ to: sectionHref('progreso'), label: 'Volver a tracking semanal' }}
+        >
           <CoachWeekNavigation {...calendar} label="Semanas del registro" />
-          {[calendar.week, shiftWeek(calendar.week, -1)].map((week) => (
-            <section key={week} className="coach-weekly-workouts-list">
-              <h2>Semana del {format(parseISO(week), 'd MMM yyyy', { locale: es })}</h2>
-              <RegisterWeek
-                client={client.data}
-                week={week}
-                since={shiftWeek(calendar.week, -1)}
-                until={shiftWeek(calendar.week, 1)}
-                search={calendar.search}
-              />
-            </section>
-          ))}
+          <section
+            className="coach-weekly-workouts-list"
+            aria-label={`Semana del ${format(parseISO(calendar.week), 'd MMM yyyy', { locale: es })}`}
+          >
+            <RegisterWeek
+              key={calendar.week}
+              client={client.data}
+              week={calendar.week}
+              since={calendar.week}
+              until={shiftWeek(calendar.week, 1)}
+              search={calendar.search}
+            />
+          </section>
         </AthleteShell>
       )}
     </CoachWorkspace>

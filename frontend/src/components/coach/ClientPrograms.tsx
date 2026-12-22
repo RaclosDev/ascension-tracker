@@ -253,9 +253,9 @@ export default function ProgramsSection({
         </section>
       </div>
       <aside className="card pg-card pg-assign" aria-labelledby="pg-assign-title">
-        <header className="pg-head">
-          <h2 id="pg-assign-title">Asignar una plantilla</h2>
-        </header>
+        <h2 id="pg-assign-title" className="sr-only">
+          Asignar una plantilla
+        </h2>
         {!canAssign && (
           <p className="pg-hint">
             Para asignarle plantillas, tu {who.one} tiene que darte el permiso «Pautar
@@ -283,7 +283,7 @@ export default function ProgramsSection({
         {canAssign && ready.length > 0 && (
           <div className="pg-form">
             <label>
-              Plantilla
+              Asignar
               <Select
                 className="form-input min-h-11"
                 value={programId}
@@ -361,11 +361,10 @@ export default function ProgramsSection({
             {selected.data && (
               <>
                 <p className="pg-hint">
-                  Tu {who.one} recibe su propia copia a partir del {formatCoachDate(startDate)}
+                  Desde el {formatCoachDate(startDate)}
                   {startDate === firstFree && plannedUntil > nextMonday
-                    ? ', la primera semana que aún no tiene pautada'
+                    ? ', su primera semana libre'
                     : ''}
-                  .
                 </p>
                 {replacedWeeks > 0 && (
                   <p role="alert" className="pg-warn">

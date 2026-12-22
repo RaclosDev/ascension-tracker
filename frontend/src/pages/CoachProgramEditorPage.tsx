@@ -282,7 +282,12 @@ export function ProgramEditor({
           <button
             type="button"
             className="btn btn-primary"
-            disabled={pending || stale || (!publication && !dirty && program.status === 'READY')}
+            disabled={
+              pending ||
+              stale ||
+              (!publication && !dirty && program.status === 'READY') ||
+              !program.days.some((day) => day.exercises.length)
+            }
             onClick={() => onSave('READY')}
           >
             {publication ? 'Publicar adaptación' : 'Guardar listo para asignar'}
@@ -293,9 +298,7 @@ export function ProgramEditor({
       {publication ? (
         <section className="card mb-3">
           <p>
-            Adaptación solo para <strong>{publication.clientName}</strong>. La versión actual
-            continúa hasta la fecha elegida; entonces empieza la nueva copia desde la semana 1. La
-            biblioteca y los entrenamientos registrados se conservan.
+            Solo para <strong>{publication.clientName}</strong>
           </p>
           {publication.controls}
         </section>

@@ -50,7 +50,11 @@ export function ProgramSessions({
   const [openDay, setOpenDay] = useState<string | null>(null);
   const [today] = useState(() => localIsoDate());
   const [allWeeks, setAllWeeks] = useState(false);
-  const from = weekStart ?? format(startOfWeek(parseISO(today), { weekStartsOn: 1 }), 'yyyy-MM-dd');
+  // A plan that has not started yet opens on its first week: this one has nothing to show.
+  const dates = sessions.data?.map((s) => s.date).sort() ?? [];
+  const anchor = dates[0] > today ? dates[0] : today;
+  const from =
+    weekStart ?? format(startOfWeek(parseISO(anchor), { weekStartsOn: 1 }), 'yyyy-MM-dd');
   const until = format(addDays(parseISO(from), 7), 'yyyy-MM-dd');
   const visible =
     sessions.data?.filter((s) => (!weekStart && allWeeks) || (s.date >= from && s.date < until)) ??
@@ -98,7 +102,7 @@ export function ProgramSessions({
           aria-pressed={allWeeks}
           onClick={() => setAllWeeks(!allWeeks)}
         >
-          {allWeeks ? 'Ver semana actual' : 'Ver todas las semanas'}
+          {allWeeks ? 'Ver una semana' : 'Ver todas las semanas'}
         </button>
       )}
       {visible.length === 0 && !quiet && <p>No hay sesiones pautadas para esta semana.</p>}

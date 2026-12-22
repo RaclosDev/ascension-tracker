@@ -43,10 +43,7 @@ export function InviteDialog({
       <DialogContent className="max-w-xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Invitar {term.one}</DialogTitle>
-          <DialogDescription>
-            Cada enlace sirve para un {who.one} y caduca a los 7 días. Solo se muestra una vez:
-            cópialo o compártelo. Ábrelo con la cuenta de tu {who.one}, no con la tuya.
-          </DialogDescription>
+          <DialogDescription>Un enlace por {who.one}. Caduca a los 7 días.</DialogDescription>
         </DialogHeader>
         <InvitationDefaults />
       </DialogContent>

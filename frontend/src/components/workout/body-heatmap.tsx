@@ -45,7 +45,7 @@ export function BodyHeatmap({
         ? history
         : history.filter((w: RecentWorkout) => now - w.finishedAt <= oneWeekMs);
 
-    const data: IExerciseData[] = [];
+    const load = new Map<Muscle, number>();
 
     // Tally sets per muscle
     recentWorkouts.forEach((workout) => {
@@ -64,22 +64,25 @@ export function BodyHeatmap({
           Object.entries(synergists).forEach(([synMuscle, score]) => {
             const mappedMuscles = MUSCLE_MAP[synMuscle.toLowerCase()];
             if (mappedMuscles) {
-              const heatPoints = Math.round((setsCount * score) / 5);
-              for (let i = 0; i < heatPoints; i++) {
-                data.push({ name: 'Workout', muscles: mappedMuscles });
-              }
+              for (const muscle of mappedMuscles)
+                load.set(muscle, (load.get(muscle) ?? 0) + (setsCount * score) / 10);
             }
           });
         } else {
           const mappedMuscles = MUSCLE_MAP[primaryMuscle];
           if (mappedMuscles) {
-            for (let i = 0; i < setsCount; i++) {
-              data.push({ name: 'Workout', muscles: mappedMuscles });
-            }
+            for (const muscle of mappedMuscles)
+              load.set(muscle, (load.get(muscle) ?? 0) + setsCount);
           }
         }
       });
     });
+    // Five steps against the muscle that worked the most: counting raw sets painted them all full.
+    const top = Math.max(1, ...load.values());
+    const data: IExerciseData[] = [];
+    for (const [muscle, sets] of load)
+      for (let step = Math.round((sets / top) * 5); step > 0; step--)
+        data.push({ name: 'Workout', muscles: [muscle] });
     return data;
   }, [history, catalog]);
 

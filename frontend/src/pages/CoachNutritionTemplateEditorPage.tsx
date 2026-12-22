@@ -23,7 +23,6 @@ import {
 } from '../lib/coach/nutritionTemplates';
 // The plan editor's one-screen layout lives with the athlete's file, where it was drawn first.
 import '../styles/coach-athlete.css';
-import { who } from '@/lib/coach/who';
 
 interface TemplateDraft {
   baseVersion: number | null;
@@ -53,7 +52,6 @@ export default function CoachNutritionTemplateEditorPage() {
       <CoachPageHeader
         back={{ to: '/entrenador/planificacion?pestana=nutricion', label: 'Volver a pautas' }}
         title={existing ? 'Editar pauta' : 'Nueva pauta'}
-        description={`Se guarda en tu biblioteca; después la aplicas y adaptas a cada ${who.one}.`}
       />
       {existing && template.isPending ? (
         <p role="status" className="state-loading">

@@ -112,7 +112,6 @@ public class ClientStatusService {
                            SELECT 1 FROM program_assignments pa
                            JOIN programs p ON p.id = pa.program_id
                            WHERE pa.coach_link_id = cc.id AND pa.status = 'ACTIVE'
-                             AND pa.start_date <= clock.today
                              AND (pa.effective_until IS NULL OR pa.effective_until > clock.today)
                              AND date_trunc('week', pa.start_date)::date + p.weeks * 7 > clock.today) AS needs_program,
                        CASE WHEN NOT cc.can_view_training THEN NULL

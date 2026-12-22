@@ -32,16 +32,25 @@ export function CoachReviewAgenda({ rows, search }: { rows: CoachRow[]; search: 
             ),
           );
         if (!entries.length) return null;
+        // Said once over the day when everyone shares it; on the row only when it is another one.
+        const when = ({ link }: CoachRow) => {
+          const schedule = link.followup!.schedule;
+          const zone =
+            schedule.timeZone === localZone ? '' : ` (${timeZoneLabel(schedule.timeZone)})`;
+          return `${schedule.time.slice(0, 5)}${zone}`;
+        };
+        const usual = when(entries[0]);
         return (
           <section className="card" key={day}>
             <h2>
-              {day}{' '}
+              {day} {usual}{' '}
               <span className="coach-agenda-count">
                 · {entries.length} {entries.length === 1 ? who.one : who.many}
               </span>
             </h2>
             <ul className="coach-action-list">
-              {entries.map(({ link }) => {
+              {entries.map((row) => {
+                const { link } = row;
                 const followup = link.followup;
                 if (!followup) return null;
                 return (
@@ -52,16 +61,9 @@ export function CoachReviewAgenda({ rows, search }: { rows: CoachRow[]; search: 
                       <ClientAvatar client={link.client} />
                       <span>
                         <strong>{personName(link.client)}</strong>
-                        <small>
-                          A las {followup.schedule.time.slice(0, 5)}
-                          {/* The zone only when it is not the coach's own: otherwise it is noise on every row. */}
-                          {followup.schedule.timeZone === localZone
-                            ? ''
-                            : ` (${timeZoneLabel(followup.schedule.timeZone)})`}{' '}
-                          · próximo: {nextReviewLabel(followup)}
-                        </small>
+                        {when(row) !== usual && <small>A las {when(row)}</small>}
                       </span>
-                      <span className="coach-row-action">Abrir seguimiento</span>
+                      <span className="coach-row-action">{nextReviewLabel(followup)}</span>
                     </Link>
                   </li>
                 );

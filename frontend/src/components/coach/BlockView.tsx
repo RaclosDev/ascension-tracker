@@ -69,7 +69,9 @@ export function BlockView({ link, lead, onOpenWeek, maxes = NO_MAXES }: Props) {
   const first = useCoachBlock(id, (range ?? fallback).from, (range ?? fallback).count);
   const defined = first.data?.block ?? null;
   // Until the coach moves the range, the athlete's own block decides which weeks are on screen.
-  const shown = range ?? (defined ? { from: defined.startWeek, count: defined.weeks } : fallback);
+  // A block already over gives way to the weeks ahead: they are the ones being planned.
+  const running = defined && shiftWeek(defined.startWeek, defined.weeks) > today;
+  const shown = range ?? (running ? { from: defined.startWeek, count: defined.weeks } : fallback);
   const block = useCoachBlock(id, shown.from, shown.count);
   // The library keeps the athlete's block whole, whichever weeks the arrows left on screen.
   const saved = defined ? { from: defined.startWeek, count: defined.weeks } : shown;
@@ -113,6 +115,9 @@ export function BlockView({ link, lead, onOpenWeek, maxes = NO_MAXES }: Props) {
     (week) => weekState(week) === 'incomplete' && !assigned.has(week.weekStart),
   );
   const incomplete = unfinished.length;
+  const published = weeks.filter(
+    (week) => week.publishedVersion != null || assigned.has(week.weekStart),
+  ).length;
   // Weeks are numbered from where the block starts, wherever the view starts.
   const offset = defined
     ? Math.round((parseISO(shown.from).getTime() - parseISO(defined.startWeek).getTime()) / 6048e5)
@@ -121,7 +126,7 @@ export function BlockView({ link, lead, onOpenWeek, maxes = NO_MAXES }: Props) {
     const n = index + offset + 1;
     return !defined || (n >= 1 && n <= defined.weeks) ? n : null;
   };
-  const title = (index: number) => (number(index) ? `Semana ${number(index)}` : 'Fuera del bloque');
+  const title = (index: number) => (number(index) ? `Semana ${number(index)}` : 'Semana');
   const starts = [...new Set([defined?.startWeek, shown.from])].filter(
     (week): week is string => !!week,
   );
@@ -290,9 +295,15 @@ export function BlockView({ link, lead, onOpenWeek, maxes = NO_MAXES }: Props) {
             >
               Publicar {plural(ready.length, 'semana', 'semanas')}
             </button>
-          ) : weeks.some((week) => week.publishedVersion != null) ? (
+          ) : published ? (
             <p className="block-uptodate" role="status">
-              <Check size={16} aria-hidden /> Todo publicado
+              {published === weeks.length ? (
+                <>
+                  <Check size={16} aria-hidden /> Todo publicado
+                </>
+              ) : (
+                `${published} de ${weeks.length} publicadas`
+              )}
             </p>
           ) : null}
           <button
@@ -381,11 +392,7 @@ export function BlockView({ link, lead, onOpenWeek, maxes = NO_MAXES }: Props) {
               </Select>
             </label>
           </div>
-          <p>
-            Termina el {day(end, 'd MMM yyyy')}. En la última semana, el seguimiento de{' '}
-            {personName(link.client)} añade dos preguntas de fin de bloque.
-            {starts.length < 2 && ' Para que empiece otra semana, mueve la vista con las flechas.'}
-          </p>
+          <p>Termina el {day(end, 'd MMM yyyy')}</p>
           <div className="block-panel-actions">
             <button
               type="submit"
@@ -440,9 +447,7 @@ export function BlockView({ link, lead, onOpenWeek, maxes = NO_MAXES }: Props) {
             />
           </label>
           <p>
-            Se guarda{' '}
             <strong>
-              {defined ? `el bloque entero` : 'lo que ves'}:{' '}
               {plural(saved.count, 'semana', 'semanas')}, del {day(saved.from)} al{' '}
               {day(shiftWeek(saved.from, saved.count - 1))}
               {whole.data &&
@@ -452,8 +457,6 @@ export function BlockView({ link, lead, onOpenWeek, maxes = NO_MAXES }: Props) {
                   'sesiones',
                 )}`}
             </strong>
-            , como programa, sin notas privadas ni datos de {personName(link.client)}. Lo
-            encontrarás en Biblioteca › Bloques para aplicarlo a otros {who.many}.
           </p>
           <div className="block-panel-actions">
             <button

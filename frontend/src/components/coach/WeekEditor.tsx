@@ -262,7 +262,7 @@ export function WeekEditor({
   useEffect(() => {
     if (!landing || !day) return;
     onLanded?.();
-    if (focused || window.matchMedia?.('(min-width: 1100px)').matches) return;
+    if (focused || window.matchMedia?.('(min-width: 1024px)').matches) return;
     requestAnimationFrame(() => drawer.current?.scrollIntoView?.({ block: 'start' }));
   }, [landing, day, focused, onLanded]);
   const closePanel = () => {
@@ -756,7 +756,6 @@ export function WeekEditor({
               }}
             >
               Copiar semana anterior
-              <small>Parte de lo que pautaste la semana pasada</small>
             </button>
             <button
               type="button"
@@ -806,7 +805,6 @@ export function WeekEditor({
               }}
             >
               {copyingDone ? 'Copiando…' : 'Copiar lo registrado'}
-              <small>La semana pasada con los kilos y repeticiones que hizo</small>
             </button>
             <button
               type="button"
@@ -824,7 +822,6 @@ export function WeekEditor({
               }
             >
               Copiar como texto
-              <small>Para pegar esta semana en un mensaje</small>
             </button>
           </div>
         </details>

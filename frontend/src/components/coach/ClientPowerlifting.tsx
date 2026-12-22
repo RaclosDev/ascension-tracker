@@ -26,6 +26,7 @@ import { PowerExerciseMappings } from './PowerExerciseMappings';
 import { Select } from '@/components/ui/select';
 import { formatShortDate, todayIso } from '@/components/ui/date-picker';
 import '../../styles/coach-powerlifting.css';
+import { daysUntilText } from '@/lib/coach/home';
 import { formatAmount, formatNumber } from '../../utils/formatNumber';
 import { who } from '@/lib/coach/who';
 import { EdgeTabs } from './EdgeTabs';
@@ -59,7 +60,6 @@ function useNextMeet(linkId: string) {
   const planned = next ? meetTotals(next.content.attempts).planned : null;
   return { isPending: meets.isPending, next, days, planned };
 }
-const inDays = (days: number) => (days === 0 ? 'hoy' : days === 1 ? 'mañana' : `en ${days} días`);
 
 export default function ClientPowerlifting({
   linkId,
@@ -95,7 +95,7 @@ export default function ClientPowerlifting({
           {meet.next && (
             <p className="pw-head-next">
               Próxima: <b>{meet.next.content.name}</b> · {formatShortDate(meet.next.content.date)} ·{' '}
-              {inDays(meet.days)}
+              {daysUntilText(meet.next.content.date).toLocaleLowerCase('es')}
             </p>
           )}
           <Link
@@ -430,7 +430,7 @@ function PowerSummary({
   progressHref: string;
 }) {
   const meets = useNextMeet(linkId);
-  const { next, days, planned } = meets;
+  const { next, planned } = meets;
   return (
     <div className="pw-summary">
       <section className="card pw-card pw-summary-tm" aria-labelledby="pw-tm-title">
@@ -505,7 +505,8 @@ function PowerSummary({
           <div className="pw-next">
             <strong>{next.content.name}</strong>
             <span>
-              {shortDate(next.content.date)} · {inDays(days)}
+              {shortDate(next.content.date)} ·{' '}
+              {daysUntilText(next.content.date).toLocaleLowerCase('es')}
             </span>
             <span className="pw-hint">
               {next.content.targetTotal

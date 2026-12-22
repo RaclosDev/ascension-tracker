@@ -29,6 +29,7 @@ export function ClientSetupForm({
   part?: 'servicio' | 'objetivo';
 }) {
   const [value, setValue] = useState(() => link.setup ?? emptySetup());
+  const dirty = !link.setup || JSON.stringify(value) !== JSON.stringify(link.setup);
   const save = useSaveCoachSetup(link.linkId);
   const text = PARTS[part ?? 'all'];
   return (
@@ -67,7 +68,7 @@ export function ClientSetupForm({
           <button
             className="btn btn-primary"
             type="submit"
-            disabled={save.isPending || !Object.values(value.services).some(Boolean)}
+            disabled={save.isPending || !dirty || !Object.values(value.services).some(Boolean)}
           >
             {save.isPending ? 'Guardando…' : text.save}
           </button>

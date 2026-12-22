@@ -58,19 +58,23 @@ export function PowerProgress({ linkId, profile }: { linkId: string; profile: Po
   );
   const p = progress.find((row) => row.lift === lift)!;
   const tm = profile.trainingMax[lift];
-  const chart = allWeeks(since, now).map(
-    (week) =>
-      p.weeks.find((w) => w.week === week) ?? {
-        week,
-        sets: 0,
-        reps: 0,
-        volume: 0,
-        maxLoad: 0,
-        rpe: null,
-        rpeCount: 0,
-        e1rm: null,
-      },
-  );
+  // The axis starts where the lift does: weeks before its first series would be blank.
+  const firstWeek = p.weeks.reduce((min, w) => (w.sets && w.week < min ? w.week : min), '9999');
+  const chart = allWeeks(since, now)
+    .filter((week) => week >= firstWeek)
+    .map(
+      (week) =>
+        p.weeks.find((w) => w.week === week) ?? {
+          week,
+          sets: 0,
+          reps: 0,
+          volume: 0,
+          maxLoad: 0,
+          rpe: null,
+          rpeCount: 0,
+          e1rm: null,
+        },
+    );
   const highestVolume = Math.max(1, ...chart.map((w) => w.volume));
   // Cada cuántas columnas se rotula la fecha para que no se pisen.
   const labelEvery = Math.max(1, Math.ceil(chart.length / 13));
@@ -132,7 +136,7 @@ export function PowerProgress({ linkId, profile }: { linkId: string; profile: Po
                 <strong>{row.estimate ? `${number(row.estimate.kg)} kg` : '—'}</strong>
                 <small>
                   {row.sets
-                    ? `1RM estimado · ${row.sets} ${row.sets === 1 ? 'serie' : 'series'}`
+                    ? `1RM estimado${row.estimate ? ` · ${date(row.estimate.date)}` : ''}`
                     : 'Sin series en el periodo'}
                 </small>
               </button>
@@ -147,15 +151,6 @@ export function PowerProgress({ linkId, profile }: { linkId: string; profile: Po
             ) : (
               <>
                 <dl className="pw-lift-stats">
-                  <div>
-                    <dt>Mejor e1RM</dt>
-                    <dd>
-                      {p.estimate ? `${number(p.estimate.kg)} kg` : '—'}
-                      <small>
-                        {p.estimate ? date(p.estimate.date) : 'Sin series de 1 a 10 reps'}
-                      </small>
-                    </dd>
-                  </div>
                   <div>
                     <dt>Mejor single</dt>
                     <dd>

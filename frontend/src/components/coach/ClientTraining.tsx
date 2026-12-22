@@ -159,7 +159,7 @@ export default function TrainingSection({
               <Stat label="Entrenos" value={num(s.totalWorkouts)} />
               <Stat label="Horas" value={num(s.totalDurationSeconds / 3600)} />
               <Stat label="Series" value={num(s.totalSets)} />
-              <Stat label="Volumen" value={formatKg(s.totalVolume)} />
+              <Stat label="Volumen" value={formatKg(Math.round(s.totalVolume))} />
             </div>
           )}
           <QueryState isLoading={recent.isLoading} isError={recent.isError} />

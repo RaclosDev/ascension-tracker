@@ -7588,9 +7588,126 @@ html[data-skin='mac'] .athlete-checkins {
     padding-inline: 6px;
   }
   html[data-skin='mac'] .coach-workspace .roster-review-table td.roster-review-why {
-    min-width: 130px;
+    min-width: 0;
   }
   html[data-skin='mac'] .coach-workspace .roster-review-table .roster-review-name {
     max-width: 110px;
   }
+}
+
+/* ═════════════ Auditoría de diciembre ═════════════ */
+
+/* El menú «Copiar» es una lista: no hereda el tamaño de los iconos de su barra. */
+html[data-skin='mac'] .week-bar .week-icons .week-menu .week-menu-items {
+  min-width: 220px;
+}
+html[data-skin='mac'] .athlete-main .week-bar .week-icons .week-menu .week-menu-items button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 10px;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* Lo que no se puede pulsar: relleno tenue, sin borde. */
+html[data-skin='mac'] .btn:disabled:not(.landing *, .week-icons *),
+html[data-skin='mac'] .btn[aria-disabled='true']:not(.landing *, .week-icons *) {
+  border-color: transparent !important;
+  background: var(--mac-control) !important;
+  box-shadow: none !important;
+  color: color-mix(in srgb, var(--text-muted) 70%, transparent) !important;
+}
+
+/* Plantillas del atleta: cada una a todo el ancho y sus acciones a la derecha. */
+@media (min-width: 1024px) {
+  html[data-skin='mac'] .athlete-main .pg .pg-main,
+  html[data-skin='mac'] .athlete-main .pg .pg-main > .card {
+    width: 100%;
+    max-width: none;
+  }
+  html[data-skin='mac'] .athlete-main .pg .pg-item-row {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  html[data-skin='mac'] .athlete-main .pg .pg-item-row > .pg-actions {
+    justify-self: end;
+  }
+}
+
+/* Revisar un día: el comentario es la acción principal, a todo el ancho bajo las series. */
+@media (min-width: 1100px) {
+  html[data-skin='mac'] .week-review .day-review .session-review:has(.wr-tabs) > .wr-comment {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 8px 12px;
+  }
+  html[data-skin='mac'] .week-review .day-review .wr-comment > details {
+    grid-column: 1 / -1;
+    order: 1;
+  }
+  html[data-skin='mac'] .week-review .day-review .wr-comment textarea {
+    min-height: 64px;
+  }
+}
+
+/* El editor de la biblioteca en una pantalla estrecha: el nombre arriba, las cifras debajo. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  html[data-skin='mac'] .program-editor .set-card:not([data-open]) > .set-card-head {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  html[data-skin='mac'] .program-editor .set-card:not([data-open]) .set-card-name {
+    flex: 1 1 55%;
+  }
+  html[data-skin='mac'] .program-editor .set-card:not([data-open]) .set-sum {
+    flex: 1 0 100%;
+    order: 9;
+    justify-content: flex-start;
+    padding-left: 72px;
+  }
+}
+
+/* Atletas, vista de semana: el motivo cabe en una línea. */
+html[data-skin='mac'] .coach-workspace .roster-review-table td.roster-review-why {
+  overflow: hidden;
+  max-width: 260px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 1240px) {
+  html[data-skin='mac'] .coach-workspace .roster-review-table td.roster-review-why {
+    max-width: 120px;
+  }
+}
+
+/* Agenda: filas compactas, la hora en la cabecera del día. */
+@media (min-width: 1024px) {
+  html[data-skin='mac'] .coach-workspace section[aria-label='Agenda semanal'] .coach-action-list a {
+    align-items: center;
+    min-height: 44px;
+    padding-block: 4px;
+  }
+  html[data-skin='mac']
+    .coach-workspace
+    section[aria-label='Agenda semanal']
+    .coach-action-list
+    strong {
+    margin: 0;
+  }
+}
+.coach-tour-parts button.btn {
+  align-items: center;
+}
+
+/* Las cifras de la gráfica no se cruzan con la línea del TM. */
+.pw-e1rm-value {
+  paint-order: stroke;
+  stroke: var(--bg-card);
+  stroke-width: 6px;
+  stroke-linejoin: round;
 }

@@ -1,3 +1,4 @@
+import { useLocation } from 'react-router-dom';
 import { ToastBar, Toaster, type ToastType } from 'react-hot-toast';
 import { CircleAlert, CircleCheck, Info, LoaderCircle, type LucideIcon } from 'lucide-react';
 import './app-toaster.css';
@@ -15,11 +16,15 @@ const ICONS: Record<ToastType, LucideIcon> = {
  * border and a soft shadow, and the icon in the colour of its type.
  */
 export default function AppToaster() {
+  // On the coach's desk the top holds the week bar and the save buttons: notices go to a free corner.
+  const desk =
+    useLocation().pathname.startsWith('/entrenador') &&
+    window.matchMedia?.('(min-width: 1024px)').matches;
   return (
     <Toaster
-      position="top-center"
+      position={desk ? 'bottom-right' : 'top-center'}
       gutter={8}
-      containerStyle={{ top: 70, left: 12, right: 12 }}
+      containerStyle={desk ? { bottom: 24, right: 24 } : { top: 70, left: 12, right: 12 }}
       toastOptions={{
         duration: 3000,
         className: 'app-toast',

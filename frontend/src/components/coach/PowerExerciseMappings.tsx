@@ -30,12 +30,10 @@ export function PowerExerciseMappings({
     ).values(),
   ];
   return (
-    <details open>
-      <summary>Clasificar ejercicios y variantes para S/B/D</summary>
-      <p className="pw-hint">
-        Clasifica tus ejercicios personalizados y variantes registrados. Las variantes quedan fuera
-        de las marcas de competición salvo que actives su filtro en Seguimiento.
-      </p>
+    <details>
+      <summary>
+        Clasificar ejercicios{value.length > 0 && <small> · {value.length} a mano</small>}
+      </summary>
       {query.isPending && <p className="state-loading">Cargando ejercicios registrados…</p>}
       {query.isError && (
         <p role="alert">

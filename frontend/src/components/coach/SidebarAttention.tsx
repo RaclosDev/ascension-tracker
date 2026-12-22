@@ -36,7 +36,7 @@ export function SidebarAttention() {
   return (
     <div className="sidebar-attention">
       <p id="sidebar-attention-title" className="sidebar-attention-title">
-        Revisión de la semana <span>{flagged.length}</span>
+        Revisión de la semana
       </p>
       <ul aria-labelledby="sidebar-attention-title">
         {flagged.slice(0, SHOWN).map(({ link, level, why }) => (

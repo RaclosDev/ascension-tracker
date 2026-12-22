@@ -396,8 +396,12 @@ export function ExerciseRow({
   const use = useContext(AthleteHistory).find((item) => item.exerciseId === exercise.exerciseId);
   const last = use?.last;
   const versus = !!detail && !!last;
-  // Picked from the week above: it may be further down the session than what is on screen.
+  // Picked from the week above: it may be further down the session than what is on screen. The one
+  // already open on arrival stays put, or the week above it would scroll out of sight.
+  const was = useRef(expanded);
   useEffect(() => {
+    if (was.current === expanded) return;
+    was.current = expanded;
     if (expanded && detail) card.current?.scrollIntoView?.({ block: 'nearest' });
   }, [expanded, detail]);
   const folded = !!compact && !open;
@@ -884,12 +888,6 @@ export function ExerciseRow({
               </button>
             </div>
           )}
-          <p className="set-options-hint">
-            {day.length > 1 &&
-              'En superserie, los dos ejercicios se hacen seguidos, sin descanso entre ellos. '}
-            {mode !== 'KG' &&
-              `El porcentaje se convierte a kilos al publicar, con el TM (máximo de entrenamiento) que el ${who.one} tiene guardado en Powerlifting. Al cambiar entre kilos y porcentaje, las cargas se convierten con ese TM; sin TM se vacían.`}
-          </p>
         </div>
       )}
 

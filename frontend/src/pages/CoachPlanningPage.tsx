@@ -137,11 +137,6 @@ function ApplyDialog({ applying, onClose }: { applying: Applying; onClose: () =>
           <X size={18} aria-hidden />
         </button>
       </header>
-      <p>
-        {training
-          ? `Elige al ${who.one}. Lo verás antes de asignarlo y podrás fijar la fecha de inicio.`
-          : `Elige al ${who.one}. Se abrirá su nutrición para cargar esta pauta y ajustarla antes de publicar.`}
-      </p>
       {clients.isLoading ? (
         <p role="status" className="state-loading">
           Cargando {who.many}…
