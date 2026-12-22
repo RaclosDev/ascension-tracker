@@ -11,7 +11,8 @@ import { ArrowRight } from 'lucide-react';
 import { personName, type CoachPerson } from '../../lib/coach/api';
 import { ClientAvatar } from './ClientAvatar';
 import { activityText, clientHref, type CoachRow } from '../../lib/coach/workspace';
-import { clientTasks } from '../../lib/coach/tasks';
+import { clientTasks, lastRecordPath } from '../../lib/coach/tasks';
+import { weeksWithoutCheckin } from '../../lib/coach/clientStatus';
 import { daysUntilText, nextWeekDeadline, shortDate, useCoachHome } from '../../lib/coach/home';
 import { who } from '@/lib/coach/who';
 import { useShowsTraining } from '@/lib/coach/terms';
@@ -35,12 +36,14 @@ export function CoachHomeBoard({ rows }: { rows: CoachRow[] }) {
     (a.status?.lastActivity ?? '').localeCompare(b.status?.lastActivity ?? ''),
   );
   const replies = rows.filter((row) => (row.status?.pendingReplies ?? 0) > 0);
-  const late = rows.filter(
-    (row) =>
-      !replies.includes(row) &&
-      !row.link.followup?.schedule.paused &&
-      row.status?.signals.some((signal) => signal.reason === 'CHECKIN_MISSING'),
-  );
+  const late = rows
+    .filter(
+      (row) =>
+        !replies.includes(row) &&
+        !row.link.followup?.schedule.paused &&
+        row.status?.signals.some((signal) => signal.reason === 'CHECKIN_MISSING'),
+    )
+    .sort((a, b) => weeksWithoutCheckin(b.status) - weeksWithoutCheckin(a.status));
   const pending = replies.reduce((sum, row) => sum + (row.status?.pendingReplies ?? 0), 0);
   const setup = rows.flatMap((row) =>
     clientTasks(row)
@@ -118,7 +121,7 @@ export function CoachHomeBoard({ rows }: { rows: CoachRow[] }) {
           {logs.slice(0, SHOWN).map((row) => (
             <Item
               key={row.link.linkId}
-              to={`/entrenador/atletas/${encodeURIComponent(row.link.linkId)}/registro`}
+              to={`/entrenador/atletas/${encodeURIComponent(row.link.linkId)}/${lastRecordPath(row.status)}`}
               client={row.link.client}
               detail={activityText(row.status?.lastActivity)}
               warn={row.status?.signals.find((signal) => signal.reason === 'INACTIVE')?.level}
@@ -146,9 +149,7 @@ export function CoachHomeBoard({ rows }: { rows: CoachRow[] }) {
               />
             )),
             ...late.map((row) => {
-              const weeksLate =
-                row.status?.signals.find((signal) => signal.reason === 'CHECKIN_MISSING')?.value ??
-                1;
+              const weeksLate = weeksWithoutCheckin(row.status) || 1;
               return (
                 <Item
                   key={row.link.linkId}

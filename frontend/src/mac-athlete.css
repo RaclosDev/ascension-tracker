@@ -2758,3 +2758,29 @@ html[data-skin='mac'] .legal p.card {
   margin-bottom: 24px;
   padding: 14px 16px;
 }
+.set-prev {
+  overflow: hidden;
+  max-width: 54px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.set-grid-header > * {
+  justify-content: center;
+  text-align: center;
+}
+html[data-skin='mac'] body .mf-chips .mf-chip[aria-pressed='true'] {
+  background: var(--text-primary);
+  box-shadow: none;
+  color: var(--bg-primary);
+}
+/* En el diario se salta de día en día: escribir la fecha a mano solo estorba en el móvil. */
+@media (max-width: 1023px) {
+  .day-nav .ui-date-type {
+    display: none;
+  }
+}

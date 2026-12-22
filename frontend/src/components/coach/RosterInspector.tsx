@@ -2,7 +2,7 @@ import { AlertTriangle } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { personName } from '../../lib/coach/api';
 import { SERVICE_LABELS } from '../../lib/coach/setup';
-import { clientTasks, type CoachTask } from '../../lib/coach/tasks';
+import { clientTasks, taskHref, type CoachTask } from '../../lib/coach/tasks';
 import { alertSignals, reasonText, useWeekReview } from '../../lib/coach/weekReview';
 import { activityText, type CoachRow } from '../../lib/coach/workspace';
 import { format, parseISO, addDays } from 'date-fns';
@@ -56,7 +56,7 @@ export function RosterInspector({
       {list.map((task) => (
         <li key={task.id}>
           {/* A button, not a second link with the name the row's own next step already carries. */}
-          <button type="button" onClick={() => navigate(href(link.linkId, task.section))}>
+          <button type="button" onClick={() => navigate(taskHref(link.linkId, task, href))}>
             <span>{task.title}</span>
             <small>{task.detail}</small>
           </button>

@@ -5634,3 +5634,8 @@
 .coach-workout-review-stats dd small {
   display: none;
 }
+
+.coach-tracking-week ~ .btn,
+.calendar-week ~ .btn {
+  margin-top: 12px;
+}

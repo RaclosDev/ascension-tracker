@@ -231,13 +231,18 @@ function WeightCard({ link, href }: { link: CoachClient; href: string }) {
     () => [...(entries.data ?? [])].sort((a, b) => b.date.localeCompare(a.date))[0],
     [entries.data],
   );
-  const progress = Math.max(0, Math.min(100, d?.progress ?? 0));
   const figure = d ? (d.currentWeeklyAverage ?? d.currentWeight) : null;
   // What is left is told from the figure on screen, not from the last weigh-in behind it.
   const remaining =
     d?.remaining == null
       ? null
       : d.remaining + (figure != null && d.currentWeight != null ? figure - d.currentWeight : 0);
+  // Of the way agreed, what is done by those same figures: 2 done and 0,7 to go is 74 %.
+  const way = d?.totalLost != null && remaining != null ? Math.abs(d.totalLost) : null;
+  const progress =
+    way != null && remaining != null && (d?.progress ?? 0) > 0 && (d?.progress ?? 0) < 100
+      ? Math.round((way / (way + Math.abs(remaining) || 1)) * 100)
+      : Math.round(Math.max(0, Math.min(100, d?.progress ?? 0)));
   // The backend sends a written-out date, or "--" when there is no pace to project from.
   const eta = d?.estimatedDate && /\d/.test(d.estimatedDate) ? d.estimatedDate : null;
   const shown = useMemo(() => {

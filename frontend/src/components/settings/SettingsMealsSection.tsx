@@ -12,7 +12,7 @@ interface Props {
 export function SettingsMealsSection({ onSaved }: Props) {
   return (
     <div id="meals-section" className="card p-4 sm:p-6">
-      <SettingsSectionHeader title="Configurar Comidas" icon={Utensils} />
+      <SettingsSectionHeader title="Comidas" icon={Utensils} />
       <div className="settings-card-body">
         <Suspense fallback={<div className="spinner" style={{ margin: 'auto' }} />}>
           <MealConfigurator onSaved={onSaved} />

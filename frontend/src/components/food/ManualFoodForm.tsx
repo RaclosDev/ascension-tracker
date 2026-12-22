@@ -62,7 +62,8 @@ export default function ManualFoodForm({
     e.preventDefault();
     if (submitting.current) return;
     if (!manualForm.name.trim()) {
-      toast.error('El nombre del alimento es obligatorio');
+      toast.error('Ponle un nombre');
+      document.getElementById('food-name')?.focus();
       return;
     }
 
@@ -147,7 +148,7 @@ export default function ManualFoodForm({
   };
 
   return (
-    <form className="food-fields food-manual" onSubmit={handleManualSubmit}>
+    <form className="food-fields food-manual" noValidate onSubmit={handleManualSubmit}>
       <div>
         <label className="form-label" htmlFor="food-name">
           Nombre

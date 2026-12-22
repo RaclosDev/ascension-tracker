@@ -45,24 +45,16 @@ export function CoachSetupFields({
               <input
                 type="checkbox"
                 className="switch"
-                // With «repeat for everyone» on, this box is the exception: leave this one out.
-                checked={repeatDefault ? value.repeatWeeks === false : !!value.repeatWeeks}
+                // What will happen on Friday; the same as the general setting is stored as «follow it».
+                checked={value.repeatWeeks ?? repeatDefault}
                 onChange={(e) =>
                   onChange({
                     ...value,
-                    repeatWeeks: repeatDefault
-                      ? e.target.checked
-                        ? false
-                        : null
-                      : e.target.checked,
+                    repeatWeeks: e.target.checked === repeatDefault ? null : e.target.checked,
                   })
                 }
               />
-              <span>
-                {repeatDefault
-                  ? 'No repetir su semana cada viernes'
-                  : 'Repetir su semana cada viernes'}
-              </span>
+              Repetir su semana cada viernes
             </label>
           )}
         </fieldset>

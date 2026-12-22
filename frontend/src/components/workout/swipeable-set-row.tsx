@@ -39,6 +39,8 @@ export interface SwipeableSetRowProps {
   /** One kind per exercise: the column header says which, so each set is a single box. */
   effortKind?: 'RPE' | 'RIR';
   isCardio: boolean;
+  /** Done with a bar, dumbbells, a machine…: its kilos are worth asking for. */
+  loaded?: boolean;
   cols: string;
   recentWorkouts: RecentWorkout[];
   activeStepper?: { setId: string; field: 'weight' | 'reps' } | null;
@@ -61,6 +63,7 @@ export const SwipeableSetRow = React.memo(
     showRpe,
     effortKind = 'RPE',
     isCardio,
+    loaded = false,
     cols,
     recentWorkouts,
     activeStepper,
@@ -92,6 +95,8 @@ export const SwipeableSetRow = React.memo(
       return before ? `${before.weight || ''}×${before.reps}` : '';
     });
     const repsRef = useRef<HTMLInputElement>(null);
+    const weightRef = useRef<HTMLInputElement>(null);
+    const askedWeight = useRef(false);
 
     const updateSet = useWorkoutStore((s) => s.updateSet);
     const cycleSetType = useWorkoutStore((s) => s.cycleSetType);
@@ -253,18 +258,8 @@ export const SwipeableSetRow = React.memo(
                 </span>
               )}
               {prev !== '' && (
-                <span
-                  style={{
-                    fontSize: '0.55rem',
-                    color: 'var(--text-muted)',
-                    whiteSpace: 'nowrap',
-                    maxWidth: '48px',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    lineHeight: 1,
-                  }}
-                >
-                  {prev.replace(/(\d)\.(\d)/g, '$1,$2')}
+                <span className="set-prev" title="La última vez">
+                  {prev.replace(/(\d)\.(\d)/g, '$1,$2').replace(/\s*×\s*/, '×')}
                 </span>
               )}
               {pr && (
@@ -281,15 +276,19 @@ export const SwipeableSetRow = React.memo(
             </div>
 
             <input
+              ref={weightRef}
               inputMode="decimal"
               aria-label={`${isCardio ? 'Distancia' : 'Peso'} de la serie ${i + 1}`}
               value={showDecimal(isCardio ? s.distance : s.weight)}
+              // A set already done shows what was saved, never a suggestion that was not.
               placeholder={
-                coachTarget
-                  ? coachPlan && !coachPlan.weight
-                    ? showDecimal(lastWeight) || 'kg'
-                    : undefined
-                  : showDecimal(hintWeight) || '0'
+                s.completed
+                  ? ''
+                  : coachTarget
+                    ? coachPlan && !coachPlan.weight
+                      ? showDecimal(lastWeight) || 'kg'
+                      : undefined
+                    : showDecimal(hintWeight) || '0'
               }
               onFocus={(e) => {
                 if (blurTimeoutRef.current) clearTimeout(blurTimeoutRef.current);
@@ -331,7 +330,9 @@ export const SwipeableSetRow = React.memo(
               pattern="[0-9]*"
               aria-label={`${isCardio ? 'Duración' : 'Repeticiones'} de la serie ${i + 1}`}
               value={isCardio ? s.duration || '' : s.reps || ''}
-              placeholder={coachTarget ? undefined : hintReps.replace(/[^\d]/g, '') || '0'}
+              placeholder={
+                s.completed ? '' : coachTarget ? undefined : hintReps.replace(/[^\d]/g, '') || '0'
+              }
               onFocus={(e) => {
                 if (blurTimeoutRef.current) clearTimeout(blurTimeoutRef.current);
                 if (!s.completed) {
@@ -423,6 +424,13 @@ export const SwipeableSetRow = React.memo(
                   // Nothing done and nothing to suggest: it asks for the figure instead.
                   if (isCardio ? !s.duration && !s.distance : !s.reps && !patch.reps) {
                     repsRef.current?.focus();
+                    return;
+                  }
+                  // A bar without kilos is usually forgotten: it asks once, and a second tap accepts it.
+                  if (loaded && !s.weight && !patch.weight && !askedWeight.current) {
+                    askedWeight.current = true;
+                    if (patch.reps) updateSet(rowId, s.id, patch);
+                    weightRef.current?.focus();
                     return;
                   }
                   if (patch.weight || patch.reps) updateSet(rowId, s.id, patch);

@@ -28,7 +28,7 @@ import {
   Loader2,
   Pencil,
   Plus,
-  ScanLine,
+  Image as ImageIcon,
   Sparkles,
 } from 'lucide-react';
 import { Recipe, FoodLog, SavedFood } from '../types/api';
@@ -430,7 +430,7 @@ export default function MyFoodsPage() {
                 scanner.ocrFileRef.current?.click();
               }}
             >
-              <ScanLine size={20} aria-hidden="true" />
+              <ImageIcon size={20} aria-hidden="true" />
               Fotografiar la etiqueta
             </button>
             <button

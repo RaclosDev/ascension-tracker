@@ -8,7 +8,6 @@ export function CoachExercisesSettings() {
   const toggleLocal = useWorkoutStore((s) => s.toggleHiddenEquipment);
   return (
     <section className="card">
-      <h2>Ejercicios</h2>
       <HiddenEquipmentGroup
         hiddenEquipments={prefs?.hiddenEquipments ?? []}
         onToggleHiddenEquipment={(eq) => {

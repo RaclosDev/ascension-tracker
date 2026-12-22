@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { useCoachFilters } from '../lib/coach/useCoachFilters';
 import { ArrowRight, Search } from 'lucide-react';
 import { personName } from '../lib/coach/api';
-import { signalText } from '../lib/coach/clientStatus';
+import { signalText, weeksWithoutCheckin } from '../lib/coach/clientStatus';
 import { shortDate } from '../lib/coach/home';
 import { clientHref, searchName, useCoachRoster } from '../lib/coach/workspace';
 import {
@@ -37,7 +37,9 @@ function Reviews() {
   const agenda = params.get('vista') === 'agenda';
   const search = params.get('q') ?? '';
   const pending = rows.filter((r) => (r.status?.pendingReplies ?? 0) > 0);
-  const missing = rows.filter((r) => r.status?.signals.some((s) => s.reason === 'CHECKIN_MISSING'));
+  const missing = rows
+    .filter((r) => weeksWithoutCheckin(r.status) > 0)
+    .sort((a, b) => weeksWithoutCheckin(b.status) - weeksWithoutCheckin(a.status));
   const visible = (waiting ? missing : pending).filter((r) =>
     searchName(personName(r.link.client)).includes(searchName(search.trim())),
   );

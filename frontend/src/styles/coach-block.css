@@ -797,10 +797,15 @@ html[data-mode='light'] .block-days li:not([data-empty]) {
   }
 }
 
-/* Bloque en pantallas estrechas: nombre y cuántos ejercicios; las cargas, al abrir. */
+/* Bloque en pantallas estrechas: la carga del primer ejercicio, en dos líneas como mucho. */
 @media (max-width: 1199px) {
   .block-week .block-days .block-day-lead {
-    display: none;
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 11px;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
   }
 }
 .block-week .block-days strong {

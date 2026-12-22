@@ -147,10 +147,12 @@ function TrendLine({ weeks, metrics }: { weeks: WeekData[]; metrics: TrackingMet
   const recent = weeks.slice(-12);
   const leadValues = recent.map((w) => average(metrics[0], w));
   let start = recent.length;
-  for (let i = recent.length - 1, prev = -1; i >= 0; i--) {
+  for (let i = recent.length - 1, prev = -1, run = 0; i >= 0; i--) {
     if (leadValues[i] == null) continue;
-    if (prev !== -1 && prev - i > 3) break;
+    // A lone week is not a run: it needs the one before it to say where things are going.
+    if (prev !== -1 && prev - i > 3 && run > 1) break;
     start = prev = i;
+    run++;
   }
   const shown = recent.slice(start);
   const x = (i: number) => 12 + (i * 302) / Math.max(1, shown.length - 1);
@@ -164,7 +166,7 @@ function TrendLine({ weeks, metrics }: { weeks: WeekData[]; metrics: TrackingMet
       // A minimum span keeps small wobbles small: 100 kcal must not fill the whole height.
       const pad = Math.max((hi - lo) * 0.12, (MIN_SPAN[metric] - (hi - lo)) / 2);
       const y = (v: number) => 8 + ((hi + pad - v) / (hi + pad - (lo - pad))) * 72;
-      // Solid between consecutive weeks; a faint dashed bridge over one or two weeks without data.
+      // Solid between consecutive weeks; a faint dashed bridge over the weeks without data.
       let path = '';
       let gaps = '';
       let prev: number | null = null;
@@ -173,7 +175,6 @@ function TrendLine({ weeks, metrics }: { weeks: WeekData[]; metrics: TrackingMet
         const point = `${x(i).toFixed(1)} ${y(v).toFixed(1)}`;
         if (prev === null) path += `M${point} `;
         else if (prev === i - 1) path += `L${point} `;
-        else if (i - prev > 3) path += `M${point} `;
         else {
           gaps += `M${x(prev).toFixed(1)} ${y(values[prev] as number).toFixed(1)} L${point} `;
           path += `M${point} `;

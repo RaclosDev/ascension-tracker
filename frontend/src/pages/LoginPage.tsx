@@ -60,6 +60,7 @@ export default function LoginPage({ overlay = false }: { overlay?: boolean }) {
       )}
       <EmailAccess
         onStep={setStep}
+        signUp={signUp}
         alternatives={
           <GoogleSignInButton
             onCredential={async (credential) => {

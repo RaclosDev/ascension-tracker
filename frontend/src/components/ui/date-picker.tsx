@@ -1,3 +1,4 @@
+import { capitalizeFirst } from '@/utils/dateHelper';
 import {
   useCallback,
   useEffect,
@@ -339,7 +340,7 @@ export function DatePicker({
       >
         <div className="ui-date-head">
           <strong id={headingId} aria-live="polite">
-            {monthFormat.format(toTime(first)).replace(' de ', ' ')}
+            {capitalizeFirst(monthFormat.format(toTime(first)).replace(' de ', ' '))}
           </strong>
           <span className="ui-date-nav">
             <button

@@ -118,7 +118,7 @@ export const repsText = (set: Pick<SetTarget, 'reps' | 'repsMax'>) =>
 
 const LIFTS = { squat: 'sentadilla', bench: 'banca', deadlift: 'peso muerto' };
 const eachText = (load: PrescribedLoad, compact: boolean) =>
-  load.unit !== 'EACH' ? '' : compact ? ' c/u' : ' por mancuerna';
+  load.unit !== 'EACH' ? '' : compact ? '/manc.' : ' por mancuerna';
 /** Compact is for the week grid: the lift a percentage refers to stays in the day's editor. */
 function shortLoad(load: PrescribedLoad | null, compact = false): string {
   if (!load) return '';

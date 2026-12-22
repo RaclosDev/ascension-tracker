@@ -34,6 +34,10 @@ export interface ClientStatus {
 
 export const LEVEL_ORDER: Record<StatusLevel, number> = { RED: 0, AMBER: 1, GREEN: 2 };
 
+/** Weeks owed; 0 when nothing is. The longest wait goes first in every list. */
+export const weeksWithoutCheckin = (status: ClientStatus | undefined): number =>
+  status?.signals.find((signal) => signal.reason === 'CHECKIN_MISSING')?.value ?? 0;
+
 export function signalText({ reason, value }: StatusSignal): string {
   switch (reason) {
     case 'INACTIVE':

@@ -209,11 +209,7 @@ function Cell<T>({
         // A value that cannot be read is not kept: say so, instead of putting the old one back in silence.
         const rejected = draft != null && parse(draft) === undefined;
         setDraft(null);
-        onProblem(
-          rejected
-            ? `«${draft.trim()}» no vale en ${label.toLowerCase()}: se queda ${text ? `en ${text}` : 'vacío'}. ${hint}`
-            : null,
-        );
+        onProblem(rejected ? `«${draft.trim()}» no vale. ${hint}` : null);
       }}
       onKeyDown={onKeyDown}
     />

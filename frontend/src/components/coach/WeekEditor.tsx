@@ -668,22 +668,6 @@ export function WeekEditor({
               onChange={(e) => editProgram({ ...program, name: e.target.value })}
             />
           </label>
-          <label data-tour="week-intent" className="flex flex-col gap-1 min-w-0">
-            Objetivo de la semana
-            <Select
-              className="form-input min-h-11"
-              value={value.content.intent}
-              onChange={(e) =>
-                edit({ ...value.content, intent: e.target.value as WeekContent['intent'] })
-              }
-            >
-              {Object.entries(INTENTS).map(([id, label]) => (
-                <option key={id} value={id}>
-                  {label}
-                </option>
-              ))}
-            </Select>
-          </label>
           <label data-tour="week-comment" className="flex flex-col gap-1 min-w-0">
             Comentario para el {who.one}
             <textarea
@@ -925,17 +909,23 @@ export function WeekEditor({
               : null
         }
       />
-      <span className="week-intent">
-        Tipo de semana:
-        <button
-          type="button"
-          title="Cambiar el tipo de semana"
+      <label className="week-intent" data-tour="week-intent">
+        Tipo de semana
+        <Select
+          className="week-intent-select"
           disabled={locked || preview}
-          onClick={() => setPanel('notes')}
+          value={value.content.intent}
+          onChange={(e) =>
+            edit({ ...value.content, intent: e.target.value as WeekContent['intent'] })
+          }
         >
-          {INTENTS[value.content.intent]}
-        </button>
-      </span>
+          {Object.entries(INTENTS).map(([id, label]) => (
+            <option key={id} value={id}>
+              {label}
+            </option>
+          ))}
+        </Select>
+      </label>
       {/* Marking a deload changes nothing by itself: lightening the sessions is one click. */}
       {/* From the week before, so a second click gives the same week and never a lighter one. */}
       {value.content.intent === 'DELOAD' &&

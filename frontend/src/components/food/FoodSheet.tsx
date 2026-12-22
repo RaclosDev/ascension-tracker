@@ -92,7 +92,7 @@ export function FoodSheet({
           >
             <BackCloses />
             {onSubmit ? (
-              <form className="food-sheet-form" onSubmit={onSubmit}>
+              <form className="food-sheet-form" noValidate onSubmit={onSubmit}>
                 {inside}
               </form>
             ) : (

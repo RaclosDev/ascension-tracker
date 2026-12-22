@@ -23,7 +23,6 @@ import { Select } from '@/components/ui/select';
 import { formatNumber } from '../../utils/formatNumber';
 import { readDecimal, showDecimal } from '../../utils/decimalText';
 import { PlanFoodSearch } from './PlanFoodSearch';
-import { who } from '@/lib/coach/who';
 
 /** A dish's kcal; an option («o bien») says under it, small, that it does not add to the day. */
 const kcalLabel = (kcal: number, alternative?: boolean) => (
@@ -144,7 +143,7 @@ export function NutritionPlanFields({
         })}
       </div>
       <label className="flex flex-col gap-1 text-sm">
-        Notas para tu {who.one}
+        Notas
         <textarea
           className="rounded-lg px-3 py-2 border min-w-0"
           rows={3}
@@ -370,7 +369,7 @@ function DayMeals({
       )}
       {own.length === 0 && (
         <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-          Sin comidas: solo cuentan los macros.
+          Sin comidas
         </p>
       )}
       {own.map((meal, i) => {
@@ -583,7 +582,7 @@ function DayMeals({
                     {recipes.map((r) => (
                       <option key={r.id} value={r.id}>
                         {/* Its kcal and macros per serving, to square the day without guessing. */}
-                        {`${r.name} · ${recipeFacts(r)}`}
+                        {r.id === meal.recipeId ? r.name : `${r.name} · ${recipeFacts(r)}`}
                       </option>
                     ))}
                     {meal.recipeId && !recipe && (

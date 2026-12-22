@@ -35,7 +35,7 @@ export function SettingsThemeSection({
 
   return (
     <div className="card p-4 sm:p-6">
-      <SettingsSectionHeader title="Tema y Apariencia" icon={Palette} />
+      <SettingsSectionHeader title="Apariencia" icon={Palette} />
       <div className="settings-card-body">
         <div
           className="form-group settings-group"

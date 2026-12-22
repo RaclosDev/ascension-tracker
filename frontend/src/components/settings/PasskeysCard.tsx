@@ -96,14 +96,14 @@ export function PasskeysCard() {
         </ul>
       )}
       {supported ? (
-        <Button
+        <button
           type="button"
-          variant="outline"
+          className="btn btn-secondary min-h-11"
           disabled={add.isPending}
           onClick={() => setConfirming(true)}
         >
           {add.isPending ? 'Esperando al dispositivo…' : 'Añadir en este dispositivo'}
-        </Button>
+        </button>
       ) : (
         <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
           Este navegador no admite llaves de acceso.

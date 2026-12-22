@@ -207,7 +207,7 @@ for (const width of [390, 1920]) {
     await page
       .getByLabel('Notas privadas del entrenador')
       .fill('Revisar disponibilidad del miércoles.');
-    await chooseOption(page.getByLabel('Objetivo de la semana'), 'DELOAD');
+    await chooseOption(page.getByLabel('Tipo de semana'), 'DELOAD');
     // Closing the settings brings back the day, where the load is one cell on the exercise's line.
     await page.getByRole('button', { name: 'Cerrar panel' }).click();
     // On a phone the exercise is a one-line summary: it opens to show its sets.

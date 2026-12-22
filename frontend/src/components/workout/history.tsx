@@ -1,3 +1,4 @@
+import toast from 'react-hot-toast';
 import React from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
@@ -171,6 +172,14 @@ function HistoryView() {
         setDetailId={setDetailId}
         setDeletingId={setDeletingId}
         startFromHistory={startFromHistory}
+        onEdit={(workout) => {
+          if (active) {
+            toast.error('Termina el entreno actual primero');
+            return;
+          }
+          setDetailId(null);
+          editWorkout(workout);
+        }}
       />
 
       <AlertDialog open={deletingId !== null} onOpenChange={(open) => !open && setDeletingId(null)}>

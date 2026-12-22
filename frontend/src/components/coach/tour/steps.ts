@@ -81,7 +81,7 @@ const noPanel = {
 const dayOpen = { click: '.wg-day:first-child .wg-line', until: PRESCRIPTION };
 const notesOpen = {
   click: '[data-week-panel="notes"][aria-pressed="false"]',
-  until: '[data-tour="week-intent"]',
+  until: '[data-tour="week-comment"]',
 };
 const inviting = { click: '[data-tour="invite-client"]', until: '[role="dialog"]' };
 const noFilter = {
@@ -533,7 +533,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     ...EDITOR,
     prepare: [editing, copied],
     target: '[data-week-panel="notes"]',
-    until: '[data-tour="week-intent"]',
+    until: '[data-tour="week-comment"]',
   },
   {
     id: 'intent',
@@ -541,7 +541,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     title: 'Di qué tipo de semana es',
     body: 'Progresión, mantenimiento, descarga, test o competición. Queda escrito bajo la semana y en el bloque, y si marcas «Descarga» aparece un botón que aligera todas las sesiones de un clic, partiendo de la semana anterior.',
     ...EDITOR,
-    prepare: [editing, copied, notesOpen],
+    prepare: [editing, copied],
     target: '[data-tour="week-intent"]',
   },
   {

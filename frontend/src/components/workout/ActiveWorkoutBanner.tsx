@@ -19,12 +19,15 @@ export function ActiveWorkoutBanner() {
     return null;
   }
 
+  const isResting = !isEditing && restUntil !== null && restUntil > now;
+  // Inicio already offers «Reanudar» on today's card: there the banner only brings the rest.
+  if (location.pathname === '/dashboard' && !isResting) return null;
+
   const elapsed = isEditing
     ? activeWorkout.editingFinishedAt && activeWorkout.startedAt
       ? Math.max(0, activeWorkout.editingFinishedAt - activeWorkout.startedAt)
       : 0
     : Math.max(0, now - activeWorkout.startedAt);
-  const isResting = !isEditing && restUntil !== null && restUntil > now;
   const restRemainingSec = isResting ? Math.max(0, Math.ceil((restUntil - now) / 1000)) : 0;
 
   return (

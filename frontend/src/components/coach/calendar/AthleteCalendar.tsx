@@ -119,7 +119,7 @@ export function AthleteCalendar({
                   data-state="program"
                   title={programTitle(week.programName)}
                 >
-                  Programa
+                  Publicada
                 </span>
               ) : (
                 !week.days[6].past && (

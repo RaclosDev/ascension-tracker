@@ -50,8 +50,18 @@ const mondayFrom = (iso: string) => {
   );
 };
 
+/** Taken away before its first day: it never ran, so it did not finish either. */
+const neverStarted = (a: ProgramAssignment) =>
+  a.status === 'ENDED' && !!a.endedAt && a.endedAt.slice(0, 10) < a.startDate;
+
 const statusText = (a: ProgramAssignment) =>
-  a.status === 'SCHEDULED' ? 'Programado' : a.status === 'ENDED' ? 'Terminado' : 'En curso';
+  a.status === 'SCHEDULED'
+    ? 'Programado'
+    : a.status !== 'ENDED'
+      ? 'En curso'
+      : neverStarted(a)
+        ? 'Cancelado'
+        : 'Terminado';
 
 export default function ProgramsSection({
   linkId,
@@ -133,8 +143,12 @@ export default function ProgramsSection({
             </span>
             <strong>{programTitle(a.programName)}</strong>
             <small>
-              {`${a.weeks} ${a.weeks === 1 ? 'semana' : 'semanas'} · empieza el ${formatCoachDate(a.startDate)}`}
-              {a.status === 'ENDED' && a.endedAt && ` · terminado el ${formatCoachDate(a.endedAt)}`}
+              {`${a.weeks} ${a.weeks === 1 ? 'semana' : 'semanas'}`}
+              {!neverStarted(a) &&
+                ` · ${a.status === 'SCHEDULED' ? 'empieza' : 'empezó'} el ${formatCoachDate(a.startDate)}`}
+              {a.status === 'ENDED' &&
+                a.endedAt &&
+                ` · ${neverStarted(a) ? 'cancelado' : 'terminado'} el ${formatCoachDate(a.endedAt)}`}
             </small>
           </div>
           {a.status === 'ACTIVE' && a.weeks > 1 && (

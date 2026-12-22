@@ -75,6 +75,7 @@ describe('kcal and macros of a food', () => {
   it('does not save more than 100 g of macros in 100 g', async () => {
     const { result } = renderHook(() => useFoodForms(vi.fn()));
     act(() => {
+      result.current.updateFoodForm('name', 'Avena');
       result.current.updateFoodForm('protein', '60');
       result.current.updateFoodForm('carbs', '50');
     });

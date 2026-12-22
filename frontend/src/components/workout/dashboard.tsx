@@ -536,9 +536,11 @@ function Dashboard() {
                           {formatSessionLength(w.finishedAt - w.startedAt)}
                         </small>
                       </span>
-                      <span className="wk-recent-figs tabular-nums">
-                        <strong>{formatVolume(sessionVolume(w.exercises))}</strong>
-                      </span>
+                      {sessionVolume(w.exercises) > 0 && (
+                        <span className="wk-recent-figs tabular-nums">
+                          <strong>{formatVolume(sessionVolume(w.exercises))}</strong>
+                        </span>
+                      )}
                     </button>
                   </li>
                 ))}

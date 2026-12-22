@@ -3,7 +3,7 @@ import { BackCloses } from '@/hooks/use-back-closes';
 import { useMemo } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { format } from 'date-fns';
-import { Dumbbell, MessageSquareQuote, Repeat2, Trash2, X } from 'lucide-react';
+import { Dumbbell, MessageSquareQuote, Pencil, Repeat2, Trash2, X } from 'lucide-react';
 import { TechniqueVideoLink } from './TechniqueVideo';
 import { WorkoutExerciseVariant } from './WorkoutExerciseDetail';
 import { buildWorkoutRecords, beatsWorkoutRecord, workoutVariantKey } from '@/utils/workoutRecords';
@@ -45,6 +45,7 @@ type Props = {
   setDetailId: (id: string | null) => void;
   setDeletingId: (id: string) => void;
   startFromHistory: (workout: CompletedWorkout) => void;
+  onEdit?: (workout: CompletedWorkout) => void;
 };
 
 const TAGS: Partial<Record<WorkoutSet['type'], { tag: string; label: string }>> = {
@@ -77,6 +78,7 @@ export function WorkoutHistoryDetail({
   setDetailId,
   setDeletingId,
   startFromHistory,
+  onEdit,
 }: Props) {
   const records = useMemo(
     () =>
@@ -104,8 +106,8 @@ export function WorkoutHistoryDetail({
             <header className="hd-head">
               <DialogTitle className="hd-name">{detail.name}</DialogTitle>
               <p className="hd-date">
-                {capitalizeFirst(formatDayLong(detail.finishedAt))} ·{' '}
-                {format(detail.finishedAt, 'HH:mm')}
+                {capitalizeFirst(formatDayLong(detail.startedAt))} ·{' '}
+                {format(detail.startedAt, 'HH:mm')}
               </p>
             </header>
             <div className="hd-actions">
@@ -116,6 +118,17 @@ export function WorkoutHistoryDetail({
               >
                 <Repeat2 size={18} aria-hidden /> Repetir entrenamiento
               </button>
+              {onEdit && (
+                <button
+                  type="button"
+                  className="btn btn-secondary hd-icon"
+                  onClick={() => onEdit(detail)}
+                  aria-label="Editar entrenamiento"
+                  title="Editar entrenamiento"
+                >
+                  <Pencil size={18} aria-hidden />
+                </button>
+              )}
               <button
                 type="button"
                 className="btn btn-secondary hd-icon hd-delete"

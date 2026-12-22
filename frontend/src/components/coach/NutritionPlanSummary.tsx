@@ -26,7 +26,7 @@ export function NutritionPlanSummary({ plan }: { plan: Plan }) {
     <div className="plan-summary">
       {plan.notes && (
         <div className="plan-summary-notes">
-          <h3>Pautas generales</h3>
+          <h3>Notas</h3>
           <p>{plan.notes}</p>
         </div>
       )}
@@ -165,7 +165,7 @@ export function NutritionPlanBrief({ plan }: { plan: Plan }) {
       </div>
       {plan.notes && (
         <p className="plan-brief-notes">
-          <b>Pautas generales</b> {plan.notes}
+          <b>Notas</b> {plan.notes}
         </p>
       )}
     </div>

@@ -582,20 +582,9 @@ export function BlockView({ link, lead, onOpenWeek, maxes = NO_MAXES }: Props) {
                       : 'Le falta algo para poder publicarla: ábrela para verlo.'}
                   </p>
                 )}
-                {week.linkedFrom && (
-                  <p>
-                    Repite la semana del {day(week.linkedFrom)}: cambia con ella hasta que edites
-                    sus sesiones.
-                  </p>
-                )}
+                {week.linkedFrom && <p>Repite la semana del {day(week.linkedFrom)}</p>}
                 {followers > 0 && (
-                  <p>
-                    {plural(
-                      followers,
-                      'semana la repite y sigue sus cambios.',
-                      'semanas la repiten y siguen sus cambios.',
-                    )}
-                  </p>
+                  <p>{plural(followers, 'semana la repite', 'semanas la repiten')}</p>
                 )}
                 <div className="block-week-actions">
                   <button

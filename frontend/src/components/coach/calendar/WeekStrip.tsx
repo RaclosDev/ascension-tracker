@@ -65,6 +65,7 @@ export function WeekStrip({
               className="cal-strip-day"
               data-selected={selected === day.dayIndex ? '' : undefined}
               data-today={day.today ? '' : undefined}
+              data-done={day.workouts.length > 0 ? '' : undefined}
               draggable={movable || undefined}
               onDragStart={
                 movable

@@ -309,12 +309,8 @@ export function DaySession({
           )}
         </Droppable>
       </DragDropContext>
-      {!count && (
-        <p className="day-list-empty">
-          {wide
-            ? 'Sesión vacía. Busca un ejercicio o arrastra aquí los que ya entrena.'
-            : 'Sesión vacía. Añade el primer ejercicio.'}
-        </p>
+      {!count && !wide && (
+        <p className="day-list-empty">Sesión vacía. Añade el primer ejercicio.</p>
       )}
       <button
         type="button"

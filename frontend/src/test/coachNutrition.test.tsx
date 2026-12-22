@@ -84,7 +84,7 @@ describe('Pauta de nutrición', () => {
     fill('Proteína día de descanso', '180');
     fill('Hidratos día de descanso', '150');
     fill('Grasa día de descanso', '80');
-    fill('Notas para tu atleta', '  Bebe agua ');
+    fill('Notas', '  Bebe agua ');
     fireEvent.click(save);
 
     await vi.waitFor(() =>
@@ -132,7 +132,7 @@ describe('Pauta de nutrición', () => {
     expect(protein).toHaveValue(190);
     expect(screen.getByRole('button', { name: 'Publicar pauta' })).toBeDisabled();
     expect(screen.getByText(/ha cambiado desde que empezaste este borrador/)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Descartar cambios locales' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Descartar cambios' }));
     await vi.waitFor(() => expect(protein).toHaveValue(200));
   });
 

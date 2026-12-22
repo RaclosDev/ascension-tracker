@@ -104,7 +104,7 @@ export function PushToggle({ text, unsupportedText }: { text: string; unsupporte
           {state === 'blocked' &&
             (native
               ? 'Los avisos de Ascension están desactivados en los ajustes del móvil.'
-              : 'Los avisos están bloqueados. Actívalos en los ajustes del navegador y recarga esta página.')}
+              : 'Avisos bloqueados en los ajustes del navegador.')}
         </span>
         {native && state === 'blocked' && (
           <button

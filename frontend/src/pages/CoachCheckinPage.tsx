@@ -32,6 +32,7 @@ export default function CoachCheckinPage() {
   const navigate = useNavigate();
   const current = useMyCheckin(linkId);
   const answered = current.data?.current;
+  const [editing, setEditing] = useState(false);
   useEffect(() => {
     if (answered?.coachReply) markReplyRead(linkId, answered);
   }, [linkId, answered]);
@@ -95,17 +96,33 @@ export default function CoachCheckinPage() {
               <QueryErrorNotice retry={() => void current.refetch()} pending={current.isFetching} />
             ))}
           {current.data &&
-            (current.data.current?.coachReply ? (
+            (answered &&
+            (answered.coachReply || (answered.submissionStatus === 'FINAL' && !editing)) ? (
               <section className="card">
-                <h2 className="card-title">Esta semana</h2>
-                <SentCheckin checkin={current.data.current} />
-                <CheckinUpdateForm linkId={linkId} checkin={current.data.current} />
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="card-title">Esta semana</h2>
+                  {!answered.coachReply && (
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={() => setEditing(true)}
+                    >
+                      Cambiar
+                    </button>
+                  )}
+                </div>
+                <SentCheckin checkin={answered} />
+                {answered.coachReply && <CheckinUpdateForm linkId={linkId} checkin={answered} />}
               </section>
             ) : (
               <CheckinForm
                 key={`${linkId}:${current.data.weekStart}:${current.data.current?.updatedAt ?? JSON.stringify(current.data.questions)}`}
                 linkId={linkId}
                 data={current.data}
+                onSent={() => {
+                  setEditing(false);
+                  window.scrollTo({ top: 0 });
+                }}
               />
             ))}
           {dayComments.data && dayComments.data.length > 0 && (
@@ -171,7 +188,15 @@ function isCheckinDraft(value: unknown): value is CheckinDraft {
   );
 }
 
-function CheckinForm({ linkId, data }: { linkId: string; data: ClientCheckin }) {
+function CheckinForm({
+  linkId,
+  data,
+  onSent,
+}: {
+  linkId: string;
+  data: ClientCheckin;
+  onSent: () => void;
+}) {
   const send = useSendCheckin(linkId);
   const sent = data.current;
   const [submissionStatus, setSubmissionStatus] = useState<'PARTIAL' | 'FINAL'>(
@@ -221,6 +246,7 @@ function CheckinForm({ linkId, data }: { linkId: string; data: ClientCheckin }) 
             onSuccess: () => {
               draft.clear();
               toast.success('Seguimiento enviado');
+              onSent();
             },
             onError: (err) => toast.error(apiErrorMessage(err, 'No se pudo enviar el seguimiento')),
           },
@@ -233,11 +259,6 @@ function CheckinForm({ linkId, data }: { linkId: string; data: ClientCheckin }) 
       <p className="checkin-scale-legend text-sm" style={muted}>
         1 es muy mal, 5 muy bien
       </p>
-      {sent && (
-        <p className="text-sm" style={muted}>
-          Puedes cambiarlo hasta que tu entrenador responda.
-        </p>
-      )}
       {draft.notice && (
         <p role="status" className="text-sm">
           {draft.notice}

@@ -58,7 +58,11 @@ export function mergeWeeksData(
 
       if (type === 'weight') {
         w.averageWeight = week.average;
-        w.deltaWeight = week.delta;
+        // Between the averages as they are read, so 87,2 after 87,2 is never «−0,1».
+        w.deltaWeight =
+          week.average == null || week.delta == null
+            ? week.delta
+            : shownDiff(week.average, week.average - week.delta);
         if (Array.isArray(week.days)) {
           week.days.forEach((val: number | null, i: number) => {
             if (w.days[i]) w.days[i].weight = val;

@@ -298,7 +298,7 @@ function PlanForm({
               if (
                 await confirmAction({
                   title: 'Descartar cambios',
-                  description: '¿Descartar los cambios locales y volver a la pauta publicada?',
+                  description: '¿Descartar los cambios y volver a la pauta publicada?',
                   confirmLabel: 'Descartar cambios',
                   destructive: true,
                 })
@@ -310,7 +310,7 @@ function PlanForm({
               }
             }}
           >
-            Descartar cambios locales
+            Descartar cambios
           </button>
         )}
       </NutritionTemplatePicker>
@@ -322,7 +322,7 @@ function PlanForm({
       {stale && (
         <p role="alert">
           La pauta publicada ha cambiado desde que empezaste este borrador. Revisa la versión actual
-          y descarta los cambios locales para empezar desde ella.
+          y descarta los cambios para empezar desde ella.
         </p>
       )}
       {error && (
@@ -372,13 +372,13 @@ function PlanForm({
           disabled={busy}
         />
       )}
-      {problem && draft.dirty && (
-        <p className="plan-edit-problem" role="status">
-          Para publicar: {problem}
-        </p>
-      )}
       {/* Always in view: with four meals a day the button to publish fell below the screen. */}
       <div className="plan-publish-bar">
+        {problem && draft.dirty && (
+          <p className="plan-edit-problem" role="status">
+            Para publicar: {problem}
+          </p>
+        )}
         <button
           type="button"
           className="btn btn-primary"

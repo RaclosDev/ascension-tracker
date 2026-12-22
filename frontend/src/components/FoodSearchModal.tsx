@@ -25,7 +25,7 @@ import ManualFoodForm from './food/ManualFoodForm';
 import { FoodPortionEditor } from './food/FoodPortionEditor';
 import { FoodSearchResultsList, SavedFoodExtended } from './food/FoodSearchResultsList';
 
-import { Search, Camera, Mic, ImageIcon, ScanLine } from 'lucide-react';
+import { Search, Camera, Mic, ImageIcon, Barcode } from 'lucide-react';
 import { Skeleton } from './ui/skeleton';
 import { FoodLog, Meal } from '../types/api';
 
@@ -554,7 +554,7 @@ export default function FoodSearchModal({
                 aria-label="Código de barras"
                 className="food-search-tool-btn"
               >
-                <ScanLine size={20} aria-hidden="true" />
+                <Barcode size={20} aria-hidden="true" />
                 <span>Código</span>
               </button>
               <button

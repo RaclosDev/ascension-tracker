@@ -25,6 +25,9 @@ import { Select } from '@/components/ui/select';
 import { exerciseThumb } from '@/lib/workout/exerciseThumb';
 import { readCollapsed, writeCollapsed } from '@/lib/workout/collapsed';
 
+/** Exercises done with kilos: a set ticked without them is asked for once. */
+const LOADED = new Set(['barra', 'mancuernas', 'maquina', 'multipower', 'polea', 'kettlebell']);
+
 export interface ExerciseCardProps {
   rowId?: string;
   row?: WorkoutExercise;
@@ -510,6 +513,7 @@ export const ExerciseCard = React.memo(function ExerciseCard({
                     showRpe={showRpe}
                     effortKind={effortKind}
                     isCardio={isCardio}
+                    loaded={!!meta && !isCardio && LOADED.has(meta.equipment)}
                     cols={cols}
                     recentWorkouts={recentWorkouts}
                     activeStepper={activeStepper}

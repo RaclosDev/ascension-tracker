@@ -48,8 +48,8 @@ export function useSessionDraft<T>(
     dirty: state.dirty,
     notice: state.dirty
       ? state.persisted
-        ? 'Borrador guardado en esta pestaña. Puedes salir y volver antes de cerrarla.'
-        : 'Borrador conservado mientras la app siga abierta. No cierres ni recargues la pestaña.'
+        ? 'Borrador sin enviar'
+        : 'Borrador sin guardar: no cierres la app'
       : null,
   };
 }

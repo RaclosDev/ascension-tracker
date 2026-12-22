@@ -29,6 +29,15 @@ class CoachScheduleServiceTest {
         assertThat(CoachScheduleService.missing(followup, null, due)).isEqualTo(9);
     }
 
+    @Test void aWeekAlreadySentMovesTheNextDateToTheFollowingOne() {
+        Instant now = Instant.parse("2026-11-04T10:00:00Z");
+        Instant thisSunday = Instant.parse("2026-11-08T17:00:00Z");
+        assertThat(CoachScheduleService.nextDue(madrid, started, now, null)).isEqualTo(thisSunday);
+        assertThat(CoachScheduleService.nextDue(madrid, started, now, LocalDate.parse("2026-10-26"))).isEqualTo(thisSunday);
+        assertThat(CoachScheduleService.nextDue(madrid, started, now, LocalDate.parse("2026-11-02")))
+                .isEqualTo(Instant.parse("2026-11-15T17:00:00Z"));
+    }
+
     @Test void pauseStopsDeadlinesAndRemindersAndResumeStartsWithGrace() {
         Instant now = Instant.parse("2026-11-08T18:00:00Z");
         Schedule paused = new Schedule(7, LocalTime.of(18, 0), "Europe/Madrid", true);

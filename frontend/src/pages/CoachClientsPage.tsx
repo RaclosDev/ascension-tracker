@@ -15,7 +15,7 @@ import {
   Search,
 } from 'lucide-react';
 import { personName } from '../lib/coach/api';
-import { clientTasks } from '../lib/coach/tasks';
+import { clientTasks, taskHref } from '../lib/coach/tasks';
 import { alertSection, alertSignals, reasonText } from '../lib/coach/weekReview';
 import { SERVICE_LABELS } from '../lib/coach/setup';
 import {
@@ -706,7 +706,7 @@ function NextStep({
   const task = tasks.find((t) => t.owner === 'coach');
   if (task)
     return (
-      <Link className="roster-step" data-owner="coach" to={href(row.link.linkId, task.section)}>
+      <Link className="roster-step" data-owner="coach" to={taskHref(row.link.linkId, task, href)}>
         <span className="roster-step-text">
           <span>
             {task.title}

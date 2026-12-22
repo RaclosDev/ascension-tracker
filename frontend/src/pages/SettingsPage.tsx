@@ -512,7 +512,7 @@ export default function SettingsPage() {
 
       {activeSection === 'macros' && (
         <div className="card p-4 sm:p-6">
-          <SettingsSectionHeader title="Estrategia de macros" icon={Scale} />
+          <SettingsSectionHeader title="Macros" icon={Scale} />
           <div className="settings-card-body">
             <MacroEditorGate>
               <MacroConfigurator

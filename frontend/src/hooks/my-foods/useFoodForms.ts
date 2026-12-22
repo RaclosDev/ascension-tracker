@@ -64,6 +64,11 @@ export function useFoodForms(fetchData: () => void) {
   const handleAddSavedFood = async (e: React.FormEvent) => {
     e.preventDefault();
     if (savingRef.current) return;
+    if (!foodForm.name.trim()) {
+      toast.error('Ponle un nombre');
+      document.getElementById('food-form-modal-nombre')?.focus();
+      return;
+    }
     const kcal = amount(foodForm.kcal || kcalFromMacros(foodForm));
     const protein = amount(foodForm.protein);
     const carbs = amount(foodForm.carbs);
@@ -145,6 +150,10 @@ export function useFoodForms(fetchData: () => void) {
   const handleAddRecipe = async (e: React.FormEvent) => {
     e.preventDefault();
     if (savingRef.current) return;
+    if (!recipeForm.name.trim()) {
+      toast.error('Ponle un nombre');
+      return;
+    }
     const totalKcal = amount(recipeForm.kcal || kcalFromMacros(recipeForm));
     const totalProtein = amount(recipeForm.protein);
     const totalCarbs = amount(recipeForm.carbs);

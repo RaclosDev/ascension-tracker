@@ -92,9 +92,7 @@ export function ClientSchedule({ link }: { link: CoachClient }) {
           Pausar seguimiento
         </label>
       </fieldset>
-      <p className="coach-description">
-        En pausa no recibe recordatorios. Al reanudar tiene al menos siete días para el siguiente.
-      </p>
+      {schedule.paused && <p className="coach-description">En pausa no recibe recordatorios.</p>}
       {link.followup && (
         <p className="text-sm">
           {link.followup.schedule.paused

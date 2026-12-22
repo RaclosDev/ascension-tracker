@@ -38,11 +38,14 @@ export default function EmailAccess({
   alternatives,
   active = true,
   onStep,
+  signUp = false,
 }: {
   alternatives?: ReactNode;
   active?: boolean;
   /** The card's title follows the step. */
   onStep?: (step: AccessStep) => void;
+  /** Opened to create an account: nothing to recover and no passkey yet. */
+  signUp?: boolean;
 }) {
   const { login } = useAuth();
   const ids = useId();
@@ -221,7 +224,7 @@ export default function EmailAccess({
   }
 
   // Same look first or last: only its place changes when this device already has a passkey.
-  const passkeyButton = withPasskeys && (
+  const passkeyButton = withPasskeys && (!signUp || passkeyFirst) && (
     <button
       type="button"
       className={button}
@@ -291,9 +294,11 @@ export default function EmailAccess({
             </button>
           </span>
         </label>
-        <button type="button" className={textButton} onClick={() => goTo('forgot')}>
-          ¿Has olvidado tu contraseña?
-        </button>
+        {(!signUp || error) && (
+          <button type="button" className={textButton} onClick={() => goTo('forgot')}>
+            ¿Has olvidado tu contraseña?
+          </button>
+        )}
         {alert}
         <button type="submit" className={primary} disabled={busy}>
           {busy ? 'Un momento…' : 'Continuar'}

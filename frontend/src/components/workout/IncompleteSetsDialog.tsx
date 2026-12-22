@@ -35,7 +35,15 @@ export function IncompleteSetsDialog({ workout, onClose, onReturn, onSave }: Pro
         if (!open) onClose();
       }}
     >
-      <DialogContent className="flex flex-col" aria-describedby={undefined}>
+      <DialogContent
+        className="flex flex-col"
+        aria-describedby={undefined}
+        // The reason is optional: opening must not bring the keyboard up over the list.
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          (event.currentTarget as HTMLElement).focus();
+        }}
+      >
         <DialogHeader>
           <DialogTitle>Quedan series sin completar</DialogTitle>
         </DialogHeader>

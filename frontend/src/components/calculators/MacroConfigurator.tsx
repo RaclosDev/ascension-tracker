@@ -398,7 +398,7 @@ export default function MacroConfigurator({
             }}
           >
             <div style={{ fontWeight: 600, fontSize: '0.9rem', marginBottom: '8px' }}>
-              Cálculo automático:
+              Cálculo automático
             </div>
             <div
               style={{
@@ -411,16 +411,16 @@ export default function MacroConfigurator({
             >
               <div>
                 {' '}
-                <strong>Proteínas:</strong> ~{balancedData.bP}g (2g ×{' '}
-                {parseSafeFloat(initialStartWeight ?? form.startWeight, 80)}kg peso actual)
+                <strong>Proteínas:</strong> {balancedData.bP} g (2 g ×{' '}
+                {formatNumber(parseSafeFloat(initialStartWeight ?? form.startWeight, 80), 1)} kg)
               </div>
               <div>
                 {' '}
-                <strong>Grasas:</strong> ~{balancedData.bF}g (22% de calorías)
+                <strong>Grasas:</strong> {balancedData.bF} g (22 %)
               </div>
               <div>
                 {' '}
-                <strong>Hidratos:</strong> ~{balancedData.bC}g (resto para rendimiento)
+                <strong>Hidratos:</strong> {balancedData.bC} g (el resto)
               </div>
             </div>
           </div>

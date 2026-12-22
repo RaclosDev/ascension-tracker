@@ -3409,7 +3409,14 @@
     min-height: 28px;
     padding-block: 4px;
   }
-  .week-editor .cal-body[data-panel='wide'] :is(.wg-line span, .wg-add) {
+  .week-editor .cal-body[data-panel='wide'] .wg-line span {
+    display: block;
+    overflow: hidden;
+    font-size: var(--fs-micro);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .week-editor .cal-body[data-panel='wide'] .wg-add {
     display: none;
   }
 }
@@ -3430,4 +3437,25 @@
     overflow-y: auto;
     scrollbar-width: thin;
   }
+}
+
+/* Narrow, the strip is a dot per day: full once they trained, faint while it is only planned. */
+@media (max-width: 1099px) {
+  .week-review .cal-strip-day:not([data-done]) .cal-strip-plan {
+    opacity: 0.25;
+  }
+}
+/* A long message scrolls in its column; the week beside it stays in sight. */
+@media (min-width: 1024px) {
+  .week-review-feedback > p.whitespace-pre-wrap {
+    max-height: 260px;
+    margin: 0;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+  }
+}
+.week-review-feedback .coach-review-scores > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
 }

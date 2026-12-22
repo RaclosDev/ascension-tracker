@@ -27,7 +27,12 @@ export function useWorkoutToday() {
       );
   const doneId = plan?.completedWorkoutId ?? free?.id ?? null;
   const live = !!active;
-  const shown = active ?? day ?? free;
+  // Of a free session already saved, only what was really done.
+  const done = free && {
+    ...free,
+    exercises: free.exercises.filter((e) => e.sets.some((s) => s.completed)),
+  };
+  const shown = active ?? day ?? done;
   const go = () => {
     const store = useWorkoutStore.getState();
     if (store.active) store.setTab('train');
@@ -84,7 +89,7 @@ export function useCoachNotice(link: MyCoach): CoachNotice | null {
     };
   if (data.current.coachReply && !isReplyRead(link.linkId, data.current))
     return {
-      title: `${coach} te ha respondido`,
+      title: `${coach.split(' ')[0]} te ha respondido`,
       detail: data.current.coachReply,
       to,
       action: 'Leer',

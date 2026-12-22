@@ -7029,16 +7029,9 @@ html[data-skin='mac'][data-mode='light']
   /* El tipo de semana se cambia donde se lee. */
   html[data-skin='mac'] .athlete-main .week-intent button {
     margin-left: 4px;
-    padding: 0;
-    border: 0;
-    background: none;
+    padding: 0 8px 0 10px;
     color: var(--text-primary);
     font: inherit;
-    font-weight: 500;
-    text-decoration: underline;
-    text-decoration-color: var(--border-medium);
-    text-underline-offset: 3px;
-    cursor: pointer;
   }
   html[data-skin='mac'] .athlete-main .week-intent button:disabled {
     text-decoration: none;
@@ -7756,4 +7749,45 @@ html[data-skin='mac'] .coach-workspace .roster-review-table td.roster-review-why
 
 html[data-skin='mac'] [data-tour='professional-settings'] > h2 {
   margin-bottom: 14px !important;
+}
+
+/* El tipo de semana se cambia donde se lee. */
+html[data-skin='mac'] .week-intent {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+html[data-skin='mac'] .week-intent .week-intent-select {
+  width: auto;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 8px 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--mac-control);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 500;
+}
+@media (min-width: 1024px) {
+  html[data-skin='mac'] .athlete-main .wg-foot .week-context:has(.week-volume[open]) {
+    align-items: flex-start;
+  }
+  html[data-skin='mac'] .athlete-main .wg-foot .week-context:has(.week-volume[open]) .week-intent {
+    min-height: 40px;
+  }
+}
+/* A lo ancho, las vistas siguen junto al título en todas las secciones. */
+@media (min-width: 1600px) {
+  html[data-skin='mac'] .athlete-main .week-review-bar,
+  html[data-skin='mac'] .athlete-main :is(.week-bar, .pw-head) {
+    justify-content: flex-start;
+  }
+  html[data-skin='mac'] .athlete-main .pw-head > :is(.pw-tabs, [role='tablist']) {
+    order: -1;
+  }
+}
+html[data-skin='mac'] .athlete-main .plan-publish-bar .plan-edit-problem {
+  flex: 1 1 100%;
+  margin: 0;
 }

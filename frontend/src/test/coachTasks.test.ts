@@ -37,7 +37,7 @@ describe('Tareas del entrenador', () => {
     expect(tasks.map((t) => t.id)).toEqual(['reply', 'NO_PROGRAM', 'CHECKIN_MISSING']);
     expect(tasks.find((t) => t.id === 'NO_PROGRAM')).toMatchObject({
       owner: 'coach',
-      section: 'entrenamiento',
+      section: 'semana',
     });
     expect(tasks.find((t) => t.id === 'CHECKIN_MISSING')).toMatchObject({
       owner: 'client',

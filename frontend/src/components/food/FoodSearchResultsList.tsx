@@ -237,12 +237,12 @@ export function FoodSearchResultsList({
             style={{
               fontSize: '0.85rem',
               fontWeight: 700,
-              color: 'var(--color-carbs)',
+              color: 'var(--text-secondary)',
               marginBottom: '0.5rem',
               marginTop: '1.5rem',
             }}
           >
-            Resultados de búsqueda
+            Resultados
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
             {searching &&

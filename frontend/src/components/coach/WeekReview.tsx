@@ -169,15 +169,15 @@ export function WeekReview({
                 </p>
               </div>
               <aside className="week-review-feedback">
-                <h3 className="week-review-label">Feedback del {who.one}</h3>
+                <h3 className="week-review-label">Seguimiento</h3>
                 {checkins.isPending && (
                   <p role="status" className="state-loading">
-                    Cargando feedback…
+                    Cargando…
                   </p>
                 )}
                 {checkins.isError && (
                   <p role="alert">
-                    No se pudo cargar el feedback.{' '}
+                    No se pudo cargar el seguimiento.{' '}
                     <button
                       type="button"
                       className="btn btn-secondary"

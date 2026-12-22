@@ -617,10 +617,15 @@ export const useWorkoutStore = create<WorkoutState>()(
             }),
           };
         });
+        // A coach's session with every set ticked is over: there is nothing left to rest for.
+        const over =
+          !!active.coachSetPlan &&
+          !!next &&
+          next.exercises.every((ex) => ex.sets.every((s) => s.completed));
         // Correcting a workout already saved is not training: no rest, no bell.
-        if (active.editingId || !completing) {
+        if (active.editingId || !completing || over) {
           set({ active: next });
-          if (!completing && restSetId === setId) get().skipRest();
+          if (over || (!completing && restSetId === setId)) get().skipRest();
           return;
         }
         const delay = active.coachRest?.[exerciseRowId] ?? restTimers[exerciseId] ?? restPreset;

@@ -97,7 +97,8 @@ public class CoachWeekReviewService {
                 .map(f -> row(f, batch, from, lastDay, days, today))
                 .sorted(Comparator.comparing((Row r) -> r.level().ordinal()).reversed()
                         .thenComparing(r -> r.signals().stream().anyMatch(s -> s.reason() == Reason.NOT_LOGGING) ? 0 : 1)
-                        .thenComparing(r -> -r.signals().size()))
+                        .thenComparing(r -> -r.signals().size())
+                        .thenComparing(Row::linkId))
                 .toList();
         return new Week(monday, days, rows);
     }

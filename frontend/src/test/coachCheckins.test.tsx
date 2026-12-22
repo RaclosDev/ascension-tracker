@@ -111,7 +111,7 @@ describe('private session drafts', () => {
     first.unmount();
     const restored = renderHook(() => useSessionDraft('offline', '', isText));
     expect(restored.result.current.value).toBe('Sin enviar');
-    expect(restored.result.current.notice).toContain('No cierres ni recargues');
+    expect(restored.result.current.notice).toContain('no cierres la app');
     act(() => restored.result.current.clear());
     const afterClear = new Event('beforeunload', { cancelable: true });
     window.dispatchEvent(afterClear);
@@ -249,7 +249,7 @@ describe('Check-ins en la ficha del entrenador', () => {
     fireEvent.change(await screen.findByLabelText('Tu respuesta'), {
       target: { value: 'Conserva esta respuesta' },
     });
-    expect(screen.getByText(/Borrador guardado/)).toBeInTheDocument();
+    expect(screen.getByText(/Borrador sin enviar/)).toBeInTheDocument();
     cleanup();
     auth.user = { email: 'other@test' };
     wrap(<CheckinsSection link={link} />);

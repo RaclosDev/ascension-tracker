@@ -1,3 +1,5 @@
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
 import { formatNumber } from '../../utils/formatNumber';
 import { useMemo, useState } from 'react';
 import {
@@ -51,6 +53,25 @@ const RANGES = [
 
 const DAY = 86_400_000;
 const time = (iso: string) => new Date(`${iso}T00:00:00`).getTime();
+const dayLabel = (t: number) => format(new Date(t), 'd MMM', { locale: es });
+
+/** Up to five dates evenly spread between the first and the last. */
+function spread(from: number, to: number) {
+  const days = Math.round((to - from) / DAY);
+  const steps = Math.min(4, days);
+  return [
+    ...new Set(
+      Array.from({ length: steps + 1 }, (_, i) =>
+        new Date(from + (steps ? Math.round((i * days) / steps) : 0) * DAY + DAY / 2).setHours(
+          0,
+          0,
+          0,
+          0,
+        ),
+      ),
+    ),
+  ];
+}
 
 /** Mean of the entries in the seven days up to each one: the line to read, over the daily noise. */
 function withWeeklyMean(points: WeightPoint[]) {
@@ -157,13 +178,16 @@ function TrendBody({
   height: number;
 }) {
   const { goalInView, low, high } = trendScale(shown, goalWeight);
+  // Each weight on its real day: three weeks without the scale take the room of three weeks.
+  const points = shown.map((p) => ({ ...p, t: time(p.date) }));
+  const ticks = spread(points[0]?.t ?? 0, points.at(-1)?.t ?? 0);
   return (
     <div style={{ height }}>
       {shown.length === 0 ? (
         <p className="chart-empty">Registra tu peso para ver la evolución.</p>
       ) : (
         <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={shown} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
+          <ComposedChart data={points} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
             <defs>
               <linearGradient id="trendFill" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="var(--accent-primary)" stopOpacity={0.22} />
@@ -172,7 +196,12 @@ function TrendBody({
             </defs>
             <CartesianGrid vertical={false} stroke={grid} />
             <XAxis
-              dataKey="label"
+              dataKey="t"
+              type="number"
+              scale="time"
+              domain={['dataMin', 'dataMax']}
+              ticks={ticks}
+              tickFormatter={dayLabel}
               tick={tick}
               tickLine={false}
               axisLine={false}
@@ -189,6 +218,7 @@ function TrendBody({
             />
             <Tooltip
               {...tooltipStyle}
+              labelFormatter={(t) => dayLabel(Number(t))}
               formatter={(v, name) => [
                 `${formatNumber(Number(v), 2)} kg`,
                 name === 'mean' ? 'Media 7 días' : 'Peso',
