@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { CONTACT, LEGAL_TEXTS, type LegalDoc } from '../lib/legal/texts';
+import { usePageTitle } from '../hooks/usePageTitle';
 import { usePublicInfo } from '../lib/publicInfo';
 
 const OTHERS: { doc: LegalDoc; label: string }[] = [
@@ -11,6 +12,7 @@ const OTHERS: { doc: LegalDoc; label: string }[] = [
 /** A public legal text; readable signed in or out. */
 export default function LegalPage({ doc }: { doc: LegalDoc }) {
   const text = LEGAL_TEXTS[doc];
+  usePageTitle(text.title);
   const email = usePublicInfo().data?.contactEmail ?? null;
   return (
     <div className="max-w-3xl mx-auto px-4 pt-2 pb-12 sm:pt-4">

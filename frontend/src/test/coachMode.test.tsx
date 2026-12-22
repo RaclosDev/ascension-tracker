@@ -18,6 +18,9 @@ import { chooseDate, chooseOption } from './selectMenu';
 vi.mock('../api/client', () => ({
   default: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
 }));
+vi.mock('../context/AuthContext', () => ({
+  useAuth: () => ({ user: { name: 'Ana', email: 'ana@example.com' } }),
+}));
 vi.mock('../lib/workout/catalog-query', () => ({
   useExerciseCatalog: () => ({ data: [] }),
 }));
@@ -53,6 +56,12 @@ function renderAt(path: string, routes: ReactNode) {
   );
 }
 
+/** What the server answers about the invitation: the token goes in the body, never in the address. */
+const serveInvitation = (preview: object) =>
+  mockedApi.post.mockImplementation(async (url: string) => ({
+    data: url === '/coaching/invitations/preview' ? preview : {},
+  }));
+
 beforeEach(() => {
   vi.clearAllMocks();
   sessionStorage.clear();
@@ -63,16 +72,13 @@ afterEach(cleanup);
 describe('InvitationPage', () => {
   const routes = (
     <>
-      <Route path="/invitacion/:token" element={<InvitationPage />} />
+      <Route path="/invitacion/:token?" element={<InvitationPage />} />
       <Route path="/settings" element={<p>ajustes</p>} />
     </>
   );
 
   it('shares nothing by default and sends only the chosen scopes', async () => {
-    mockedApi.get.mockResolvedValue({
-      data: { coach, expiresAt: '2026-11-12T00:00:00Z', alreadyLinked: false },
-    });
-    mockedApi.post.mockResolvedValue({ data: {} });
+    serveInvitation({ coach, expiresAt: '2026-11-12T00:00:00Z', alreadyLinked: false });
     renderAt(`/invitacion/${TOKEN}`, routes);
 
     expect(await screen.findByText('Laura Coach')).toBeDefined();
@@ -87,21 +93,22 @@ describe('InvitationPage', () => {
     fireEvent.click(accept);
 
     await waitFor(() =>
-      expect(mockedApi.post).toHaveBeenCalledWith(`/coaching/invitations/${TOKEN}/accept`, {
-        training: false,
-        nutrition: false,
-        body: true,
-        editTraining: false,
-        editNutrition: false,
+      expect(mockedApi.post).toHaveBeenCalledWith('/coaching/invitations/accept', {
+        token: TOKEN,
+        permissions: {
+          training: false,
+          nutrition: false,
+          body: true,
+          editTraining: false,
+          editNutrition: false,
+        },
       }),
     );
     expect(await screen.findByText('ajustes')).toBeDefined();
   });
 
   it('warns when a shared scope belongs to a module the client switched off', async () => {
-    mockedApi.get.mockResolvedValue({
-      data: { coach, expiresAt: '2026-11-12T00:00:00Z', alreadyLinked: false },
-    });
+    serveInvitation({ coach, expiresAt: '2026-11-12T00:00:00Z', alreadyLinked: false });
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     queryClient.setQueryData(['settings'], { appModules: 'TRAINING' });
     render(
@@ -120,10 +127,7 @@ describe('InvitationPage', () => {
   });
 
   it('only lets the coach prescribe when training is shared', async () => {
-    mockedApi.get.mockResolvedValue({
-      data: { coach, expiresAt: '2026-11-12T00:00:00Z', alreadyLinked: false },
-    });
-    mockedApi.post.mockResolvedValue({ data: {} });
+    serveInvitation({ coach, expiresAt: '2026-11-12T00:00:00Z', alreadyLinked: false });
     renderAt(`/invitacion/${TOKEN}`, routes);
 
     const edit = (await screen.findByRole('checkbox', {
@@ -141,18 +145,38 @@ describe('InvitationPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Aceptar' }));
 
     await waitFor(() =>
-      expect(mockedApi.post).toHaveBeenCalledWith(`/coaching/invitations/${TOKEN}/accept`, {
-        training: true,
-        nutrition: false,
-        body: false,
-        editTraining: true,
-        editNutrition: false,
+      expect(mockedApi.post).toHaveBeenCalledWith('/coaching/invitations/accept', {
+        token: TOKEN,
+        permissions: {
+          training: true,
+          nutrition: false,
+          body: false,
+          editTraining: true,
+          editNutrition: false,
+        },
       }),
     );
   });
 
+  it('opens a link with the token after the # and never puts it in a request address', async () => {
+    serveInvitation({ coach, expiresAt: '2026-11-12T00:00:00Z', alreadyLinked: false });
+    renderAt(`/invitacion#${TOKEN}`, routes);
+    await screen.findByText('Laura Coach');
+    expect(mockedApi.post).toHaveBeenCalledWith('/coaching/invitations/preview', { token: TOKEN });
+    expect(mockedApi.get.mock.calls.some(([url]) => String(url).includes(TOKEN))).toBe(false);
+  });
+
+  it('still works with a server that only knows the old address', async () => {
+    mockedApi.post.mockRejectedValue({ response: { status: 405 } });
+    mockedApi.get.mockResolvedValue({
+      data: { coach, expiresAt: '2026-11-12T00:00:00Z', alreadyLinked: false },
+    });
+    renderAt(`/invitacion/${TOKEN}`, routes);
+    expect(await screen.findByText('Laura Coach')).toBeDefined();
+  });
+
   it('shows the server message for an invalid invitation', async () => {
-    mockedApi.get.mockRejectedValue({
+    mockedApi.post.mockRejectedValue({
       response: { data: { error: 'Invitación no válida o caducada' } },
     });
     renderAt(`/invitacion/${TOKEN}`, routes);
@@ -161,9 +185,7 @@ describe('InvitationPage', () => {
   });
 
   it('does not offer to accept again when already linked', async () => {
-    mockedApi.get.mockResolvedValue({
-      data: { coach, expiresAt: '2026-11-12T00:00:00Z', alreadyLinked: true },
-    });
+    serveInvitation({ coach, expiresAt: '2026-11-12T00:00:00Z', alreadyLinked: true });
     renderAt(`/invitacion/${TOKEN}`, routes);
     expect(await screen.findByText(/Ya estás vinculado con Laura Coach/)).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Aceptar' })).toBeNull();
@@ -175,7 +197,7 @@ describe('pending invitation across sign-in', () => {
     renderAt(
       `/invitacion/${TOKEN}`,
       <>
-        <Route path="/invitacion/:token" element={<RememberInvitation />} />
+        <Route path="/invitacion/:token?" element={<RememberInvitation />} />
         <Route path="/login" element={<p>landing</p>} />
       </>,
     );
@@ -187,7 +209,7 @@ describe('pending invitation across sign-in', () => {
       '/login',
       <>
         <Route path="/login" element={<HomeRedirect />} />
-        <Route path="/invitacion/:token" element={<p>invitación abierta</p>} />
+        <Route path="/invitacion/:token?" element={<p>invitación abierta</p>} />
         <Route path="/dashboard" element={<p>dashboard</p>} />
       </>,
     );
@@ -198,7 +220,7 @@ describe('pending invitation across sign-in', () => {
     renderAt(
       '/invitacion/not-a-token',
       <>
-        <Route path="/invitacion/:token" element={<RememberInvitation />} />
+        <Route path="/invitacion/:token?" element={<RememberInvitation />} />
         <Route path="/login" element={<HomeRedirect />} />
         <Route path="/dashboard" element={<p>dashboard</p>} />
       </>,
@@ -219,12 +241,10 @@ describe('pending invitation across sign-in', () => {
 
   it('clears the pending invitation once it is on screen', async () => {
     rememberPendingInvitation(TOKEN);
-    mockedApi.get.mockResolvedValue({
-      data: { coach, expiresAt: '2026-11-12T00:00:00Z', alreadyLinked: false },
-    });
+    serveInvitation({ coach, expiresAt: '2026-11-12T00:00:00Z', alreadyLinked: false });
     renderAt(
       `/invitacion/${TOKEN}`,
-      <Route path="/invitacion/:token" element={<InvitationPage />} />,
+      <Route path="/invitacion/:token?" element={<InvitationPage />} />,
     );
     await screen.findByText('Laura Coach');
     expect(peekPendingInvitation()).toBeNull();

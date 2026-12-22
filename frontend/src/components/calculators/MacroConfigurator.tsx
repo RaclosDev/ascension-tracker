@@ -1,6 +1,7 @@
 import React from 'react';
 import { showDecimal } from '../../utils/decimalText';
 import { formatNumber } from '../../utils/formatNumber';
+import { balancedMacros } from '../../utils/nutritionCalculators';
 import { DecimalTextInput } from '../ui/decimal-input';
 import toast from 'react-hot-toast';
 import { Select } from '@/components/ui/select';
@@ -60,10 +61,7 @@ export default function MacroConfigurator({
   const balancedData = React.useMemo(() => {
     const currentKcal = parseSafeFloat(form.kcal, 2000);
     const w = parseSafeFloat(initialStartWeight ?? form.startWeight, 80);
-    const bP = Math.round(w * 2);
-    const bF = Math.round((currentKcal * 0.22) / 9);
-    const bC = Math.max(0, Math.round((currentKcal - bP * 4 - bF * 9) / 4));
-    return { bP, bF, bC };
+    return balancedMacros(currentKcal, w);
   }, [form.kcal, form.startWeight, initialStartWeight]);
 
   return (

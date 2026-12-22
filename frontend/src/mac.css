@@ -1557,12 +1557,6 @@ html[data-skin='mac'] .fam.landing .fam-navlink:hover {
   background: color-mix(in srgb, var(--fam-ink) 8%, transparent);
   color: var(--fam-ink);
 }
-html[data-skin='mac'] .fam.landing .fam-btn--lg {
-  min-height: 44px;
-  padding: 0 20px;
-  border-radius: 8px;
-  font-size: var(--mac-t15);
-}
 html[data-skin='mac'] .fam.landing .fam-btn:active {
   transform: scale(0.97);
 }
@@ -1571,80 +1565,6 @@ html[data-skin='mac'] .fam.landing :is(.fam-h1, .fam-h2, .landing-statement) {
   font-family: var(--fam-display);
   font-weight: 700;
   color: var(--fam-ink);
-}
-html[data-skin='mac'] .fam.landing .fam-h1 {
-  font-size: clamp(2.5rem, 5vw, 4rem);
-  line-height: 1.04;
-  letter-spacing: -0.035em !important;
-}
-html[data-skin='mac'] .fam.landing .fam-h2 {
-  font-size: clamp(1.75rem, 3vw, 2.5rem);
-  line-height: 1.1;
-  letter-spacing: -0.03em !important;
-}
-html[data-skin='mac'] .fam.landing .landing-statement {
-  font-size: clamp(1.35rem, 2.4vw, 1.9rem);
-  font-weight: 600;
-  line-height: 1.3;
-  letter-spacing: -0.02em !important;
-}
-html[data-skin='mac'] .fam.landing .fam-lede {
-  font-size: var(--mac-t16);
-  color: var(--fam-ink-soft);
-}
-html[data-skin='mac'] .fam.landing .hero-facts li {
-  padding-top: 12px;
-  border-top: 1px solid var(--fam-rule);
-  font-size: var(--mac-t14);
-  color: var(--fam-muted);
-}
-html[data-skin='mac'] .fam.landing .hero-facts strong {
-  font-family: var(--fam-display);
-  font-size: var(--mac-t15);
-  font-weight: 600;
-  color: var(--fam-ink);
-}
-/* Listas de funciones: una ficha por grupo, como las tarjetas de la app. */
-html[data-skin='mac'] .fam.landing .landing-list {
-  display: grid;
-  gap: 10px;
-}
-html[data-skin='mac'] .fam.landing .landing-card {
-  padding: 20px;
-  border-radius: 12px;
-  background: var(--fam-sheet);
-  box-shadow: 0 0 0 1px var(--fam-rule);
-}
-html[data-skin='mac'] .fam.landing .landing-card h3 {
-  font-size: var(--mac-t16);
-  font-weight: 600;
-  color: var(--fam-ink);
-}
-html[data-skin='mac'] .fam.landing .landing-card p {
-  color: var(--fam-muted);
-}
-html[data-skin='mac'] .fam.landing .landing-tag {
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--fam-ink) 8%, transparent);
-  color: var(--fam-ink-soft);
-  font-size: var(--mac-t12);
-  font-weight: 500;
-}
-html[data-skin='mac'] .fam.landing .landing-card .landing-plan-name {
-  color: var(--fam-muted);
-  font-size: var(--mac-t12);
-  font-weight: 600;
-}
-html[data-skin='mac'] .fam.landing .landing-card .landing-plan-price {
-  color: var(--fam-ink);
-  font-size: 1.75rem;
-  font-weight: 700;
-  letter-spacing: -0.02em !important;
-  font-variant-numeric: tabular-nums;
-}
-html[data-skin='mac'] .fam.landing .landing-card a:not(.fam-btn) {
-  color: var(--fam-accent);
 }
 html[data-skin='mac'] .fam.landing .landing-phone {
   border-color: color-mix(in srgb, var(--fam-ink) 18%, transparent);

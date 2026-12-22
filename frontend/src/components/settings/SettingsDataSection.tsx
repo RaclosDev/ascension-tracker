@@ -4,6 +4,8 @@ import { DeleteAccountCard } from './DeleteAccountCard';
 interface SettingsDataSectionProps {
   isExportingJson: boolean;
   onExportJson: () => void;
+  isExportingPhotos: boolean;
+  onExportPhotos: () => void;
   onOpenRestoreModal: () => void;
   onExportCsv: () => void;
   onLogout: () => void;
@@ -13,6 +15,8 @@ interface SettingsDataSectionProps {
 export function SettingsDataSection({
   isExportingJson,
   onExportJson,
+  isExportingPhotos,
+  onExportPhotos,
   onOpenRestoreModal,
   onExportCsv,
   onLogout,
@@ -53,9 +57,9 @@ export function SettingsDataSection({
           }}
         >
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '1rem' }}>
-            Descarga una copia de seguridad completa con todos tus entrenamientos, ejercicios
-            personalizados, plantillas, registros de comidas, recetas, alimentos guardados, pasos,
-            peso y ajustes en formato JSON.
+            Descarga todos tus datos en un archivo: entrenos, ejercicios, plantillas, comidas,
+            recetas, alimentos guardados, pasos, peso, ajustes, permisos dados y lo que comparte
+            contigo tu entrenador. Las fotos de progreso van aparte.
           </p>
           <div
             style={{
@@ -76,6 +80,15 @@ export function SettingsDataSection({
               }
             >
               {isExportingJson ? 'Exportando datos…' : 'Exportar copia de seguridad (JSON)'}
+            </button>
+            <button
+              className="btn btn-secondary min-h-11"
+              style={{ width: '100%' }}
+              onClick={onExportPhotos}
+              disabled={isExportingPhotos}
+              aria-busy={isExportingPhotos}
+            >
+              {isExportingPhotos ? 'Preparando las fotos…' : 'Descargar mis fotos (ZIP)'}
             </button>
             <button
               className="btn btn-secondary"

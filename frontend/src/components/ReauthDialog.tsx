@@ -26,6 +26,7 @@ export default function ReauthDialog({
   description,
   confirmLabel,
   onConfirm,
+  onPasskey,
   onClose,
 }: {
   open: boolean;
@@ -33,6 +34,8 @@ export default function ReauthDialog({
   description: string;
   confirmLabel: string;
   onConfirm: (proof: Reauth) => Promise<string | null>;
+  /** Offers the fingerprint as another way to confirm; resolves like `onConfirm` ('' if cancelled). */
+  onPasskey?: () => Promise<string | null>;
   onClose: () => void;
 }) {
   const [password, setPassword] = useState('');
@@ -45,6 +48,19 @@ export default function ReauthDialog({
       setError('');
     }
   }, [open]);
+
+  const confirmWithPasskey = async () => {
+    if (!onPasskey || busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      const message = await onPasskey();
+      if (message === null) onClose();
+      else setError(message);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const submit = async (proof: Reauth) => {
     setBusy(true);
@@ -88,6 +104,16 @@ export default function ReauthDialog({
             <p role="alert" className="text-sm text-[#b91c1c]">
               {error}
             </p>
+          )}
+          {onPasskey && (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={() => void confirmWithPasskey()}
+            >
+              Usar la huella o la llave
+            </Button>
           )}
           <DialogFooter>
             <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>

@@ -88,3 +88,18 @@ it('gives gzipped uploads with different contents different keys and retries the
   await client.prepareIdempotency(retry, 'alice');
   expect(retry.headers.get('Idempotency-Key')).toBe(first.headers.get('Idempotency-Key'));
 });
+
+it("repeats a coach's write under the same key, and leaves file uploads alone", async () => {
+  const client = await import('../api/idempotency');
+  const publish = () => ({ ...request(), url: '/coach/clients/7/program' });
+  const first = publish();
+  await client.prepareIdempotency(first, 'laura');
+  client.settleIdempotency(first);
+  const retry = publish();
+  await client.prepareIdempotency(retry, 'laura');
+  expect(first.headers.get('Idempotency-Key')).toBeTruthy();
+  expect(retry.headers.get('Idempotency-Key')).toBe(first.headers.get('Idempotency-Key'));
+  const upload = { ...publish(), data: new FormData() };
+  await client.prepareIdempotency(upload, 'laura');
+  expect(upload.headers.has('Idempotency-Key')).toBe(false);
+});

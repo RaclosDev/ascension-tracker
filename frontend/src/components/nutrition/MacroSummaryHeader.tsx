@@ -70,7 +70,7 @@ export function DayNav({
         className="day-nav-date"
         value={date}
         onChange={onDateChange}
-        aria-label="Seleccionar fecha del diario nutricional"
+        aria-label={`${dayTitle}. Seleccionar fecha del diario nutricional`}
         display={dayTitle}
       />
       <button

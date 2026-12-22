@@ -24,3 +24,17 @@ it('stays empty while the import fails and loads it again when the network retur
   });
   expect(load).toHaveBeenCalledTimes(2);
 });
+
+it('does not take a download that came empty for a good one', async () => {
+  const load = vi
+    .fn<() => Promise<string>>()
+    .mockResolvedValueOnce(undefined as unknown as string)
+    .mockResolvedValue('card');
+  const { result } = renderHook(() => useRetryingImport(load));
+  await waitFor(() => expect(load).toHaveBeenCalledTimes(1));
+  expect(result.current).toBeNull();
+  act(() => {
+    window.dispatchEvent(new Event('online'));
+  });
+  await waitFor(() => expect(result.current).toBe('card'));
+});

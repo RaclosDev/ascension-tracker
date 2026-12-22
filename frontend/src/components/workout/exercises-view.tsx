@@ -114,7 +114,8 @@ export default function ExercisesView() {
       const tempId = Date.now().toString();
       saveExerciseMutation.mutate({ ...payload, id: tempId } as Exercise, {
         onSuccess: (saved: Exercise) => {
-          if (payload.gifUrl) {
+          // Still only on this device: its picture goes with it when it is sent (outbox.ts).
+          if (payload.gifUrl && saved?.id !== tempId) {
             setExerciseGif(saved?.id || tempId, payload.gifUrl);
           }
         },

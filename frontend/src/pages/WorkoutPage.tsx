@@ -8,6 +8,7 @@ import { SegmentedControl } from '../components/ui/segmented-control';
 import { Loader2 } from 'lucide-react';
 import ErrorBoundary from '../components/ErrorBoundary';
 import { useExerciseCatalog } from '../lib/workout/exercises';
+import { PendingWorkouts } from '../components/workout/PendingWorkouts';
 import { TabActionSlot } from '../components/workout/tab-action';
 import {
   WorkoutHomeSkeleton,
@@ -110,6 +111,7 @@ export default function WorkoutPage() {
           </button>
         </aside>
       )}
+      {tab !== 'train' && <PendingWorkouts />}
       <div className="workout-page-wrapper">
         {tab !== 'train' && (
           <div className="workout-tabs-row">

@@ -24,6 +24,18 @@ describe('watchCoachWorkspace', () => {
     expect(document.body.dataset.workspace).toBeUndefined();
   });
 
+  it('is there before the code of a coach page arrives, and not on the public one', () => {
+    window.history.replaceState(null, '', '/entrenador/revisiones');
+    stop = watchCoachWorkspace();
+    expect(document.body.dataset.workspace).toBe('coach');
+    stop();
+    delete document.body.dataset.workspace;
+    window.history.replaceState(null, '', '/entrenadores');
+    stop = watchCoachWorkspace();
+    expect(document.body.dataset.workspace).toBeUndefined();
+    window.history.replaceState(null, '', '/');
+  });
+
   it('follows a class switched on an element already on the page', async () => {
     const page = document.createElement('div');
     page.className = 'util-page';

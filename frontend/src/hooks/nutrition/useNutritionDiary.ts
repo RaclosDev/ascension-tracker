@@ -8,6 +8,7 @@ import { addDaysToDateString } from '../../utils/dateHelper';
 import { logPortion } from '../../utils/nutritionHelpers';
 import { useLocalToday } from '../use-local-today';
 import { belongsToMeal } from '../../utils/mealGroups';
+import { isUnavailable } from '../../lib/workout/api';
 import { pageScroller } from '../../lib/pageScroll';
 import { invalidateDiary } from '../../lib/nutrition/invalidateDiary';
 import { nutritionDayQuery, settingsQuery, type DiaryDay } from '../../lib/queries';
@@ -49,10 +50,16 @@ export function useNutritionDiary() {
     isError: dayError,
     isFetching: fetchingDay,
     isPlaceholderData: dayLoading,
+    fetchStatus: dayStatus,
   } = useQuery({ ...diaryQuery, placeholderData: keepPreviousData });
   const settingsResult = useQuery(settingsQuery);
   const loading = loadingDay || settingsResult.isLoading;
-  const isError = dayError || settingsResult.isError;
+  // Paused for lack of network is not loading nor failing: the page has to say it all the same.
+  const isError =
+    dayError ||
+    settingsResult.isError ||
+    isUnavailable({ data, isError: dayError, fetchStatus: dayStatus }) ||
+    isUnavailable(settingsResult);
   const isFetching = fetchingDay || settingsResult.isFetching;
   const fetchData = () => Promise.all([refetchDay(), settingsResult.refetch()]);
 

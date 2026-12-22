@@ -1,6 +1,6 @@
 import { scheduleLabel } from '../lib/coach/coachSchedule';
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useQueryClient } from '@tanstack/react-query';
 import { hasBodyTracking, hasNutrition } from '../lib/appModules';
@@ -12,6 +12,8 @@ import {
   withScope,
   apiErrorMessage,
   clearPendingInvitation,
+  invitationPath,
+  invitationTokenFrom,
   personName,
   useAcceptInvitation,
   useInvitationPreview,
@@ -28,7 +30,13 @@ const NONE: CoachPermissions = {
 const SCOPES = Object.keys(PERMISSION_LABELS) as (keyof CoachPermissions)[];
 
 export default function InvitationPage() {
-  const { token = '' } = useParams();
+  const location = useLocation();
+  const token = invitationTokenFrom(location);
+  // A link sent before the token moved after the #: out of the address bar and of what is requested.
+  useEffect(() => {
+    if (token && location.pathname !== '/invitacion')
+      window.history.replaceState(window.history.state, '', invitationPath(token));
+  }, [token, location.pathname]);
   const navigate = useNavigate();
   const preview = useInvitationPreview(token);
   const accept = useAcceptInvitation(token);

@@ -1,3 +1,6 @@
+/** The coach's menu pages: marked from the start, or the header jumps when their code arrives. */
+const COACH_HOME = /^\/entrenador(\/(atletas|revisiones|planificacion|ajustes))?\/?$/;
+
 /**
  * Marks <body data-workspace="coach"> while a `.coach-workspace` is on the page, for mac-athlete.css.
  *
@@ -11,7 +14,7 @@ export function watchCoachWorkspace(doc: Document = document) {
   if (!body || typeof MutationObserver === 'undefined') return () => {};
   const live = doc.getElementsByClassName('coach-workspace');
   const sync = () => {
-    const coach = live.length > 0;
+    const coach = live.length > 0 || COACH_HOME.test(doc.location.pathname);
     if (coach === (body.dataset.workspace === 'coach')) return;
     if (coach) body.dataset.workspace = 'coach';
     else delete body.dataset.workspace;

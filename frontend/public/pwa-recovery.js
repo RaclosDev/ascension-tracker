@@ -12,45 +12,66 @@
       /importing.*module.*script|dynamically imported module|failed to fetch.*module|loading chunk|load chunk|mime type|_result\.default|reading 'default'|missing default export/i.test(
         msg,
       );
-    if (isChunkError) {
-      var last = Number(sessionStorage.getItem(lockKey) || 0);
-      var now = Date.now();
-      if (!last || now - last > 10000) {
-        sessionStorage.setItem(lockKey, String(now));
-        var cleanup = function () {
-          if ('caches' in window) {
-            caches
-              .keys()
-              .then(function (keys) {
-                return Promise.all(
-                  keys.map(function (k) {
-                    return caches.delete(k);
-                  }),
-                );
-              })
-              .finally(function () {
-                window.location.reload();
-              });
-          } else {
-            window.location.reload();
-          }
-        };
+    if (isChunkError) serverAnswers(recover);
+  }
 
-        if ('serviceWorker' in navigator) {
-          navigator.serviceWorker
-            .getRegistrations()
-            .then(function (regs) {
-              return Promise.all(
-                regs.map(function (r) {
-                  return r.unregister();
-                }),
-              );
-            })
-            .finally(cleanup);
-        } else {
-          cleanup();
-        }
+  // With one bar of signal the browser says it is online and the download fails all the same: the
+  // caches are only dropped when the server really answers, so there is something to replace them with.
+  function serverAnswers(next) {
+    var done = false;
+    var timer = setTimeout(function () {
+      done = true;
+    }, 5000);
+    fetch('/sw.js', { cache: 'no-store' })
+      .then(function (response) {
+        clearTimeout(timer);
+        if (!done && response.ok) next();
+      })
+      .catch(function () {
+        clearTimeout(timer);
+      });
+  }
+
+  function recover() {
+    // The app itself is running (main.tsx leaves this mark): a piece of it is missing, not the page.
+    // It has its own way to retry that piece, and a reload would throw away what is being typed.
+    if (document.documentElement.hasAttribute('data-app-started')) return;
+    var last = Number(sessionStorage.getItem(lockKey) || 0);
+    var now = Date.now();
+    if (last && now - last <= 10000) return;
+    sessionStorage.setItem(lockKey, String(now));
+    var cleanup = function () {
+      if (!('caches' in window)) {
+        window.location.reload();
+        return;
       }
+      caches
+        .keys()
+        .then(function (keys) {
+          return Promise.all(
+            keys.map(function (k) {
+              return caches.delete(k);
+            }),
+          );
+        })
+        .finally(function () {
+          window.location.reload();
+        });
+    };
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker
+        .getRegistrations()
+        .then(function (regs) {
+          return Promise.all(
+            regs.map(function (r) {
+              return r.unregister();
+            }),
+          );
+        })
+        .finally(cleanup);
+    } else {
+      cleanup();
     }
   }
 

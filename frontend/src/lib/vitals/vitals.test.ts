@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createVitalsReporter, routeTemplate } from './vitals';
+import { createVitalsReporter } from './vitals';
+import { routeTemplate } from './routeTemplate';
 import { DEFAULT_SAMPLE_RATE, sampleRate, shouldSample } from './sampling';
 
 describe('routeTemplate', () => {

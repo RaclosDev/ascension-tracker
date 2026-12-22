@@ -741,16 +741,6 @@ html[data-mode='dark'] .portada {
 .p-points span {
   color: var(--p-soft);
 }
-.p-also {
-  max-width: 52ch;
-  margin-top: 28px !important;
-  padding-top: 18px;
-  border-top: 1px solid var(--p-rule);
-  color: var(--p-soft);
-}
-.p-also b {
-  color: var(--p-ink);
-}
 .p-session__head {
   display: flex;
   align-items: end;
@@ -1627,11 +1617,6 @@ html[data-mode='dark'] .portada {
 }
 .p-plans__who b {
   color: var(--p-ink);
-}
-.p-plans__ai {
-  margin-top: 2px !important;
-  font-size: 0.88rem;
-  color: var(--p-muted);
 }
 .p-medida {
   display: flex;

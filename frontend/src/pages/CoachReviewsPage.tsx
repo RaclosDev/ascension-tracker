@@ -42,7 +42,9 @@ function Reviews() {
   );
   const count = pending.reduce((n, row) => n + (row.status?.pendingReplies ?? 0), 0);
   // One request for the scores of every row, instead of each client's whole check-in history.
-  const scores = usePendingCheckins(ready && !waiting && !agenda && pending.length > 0);
+  // Asked for together with the roster and waited for: arriving later they made every row taller.
+  const scores = usePendingCheckins(!waiting && !agenda);
+  const loadingScores = scores.isLoading && pending.length > 0;
   return (
     <>
       <CoachPageHeader title="Seguimientos">
@@ -98,7 +100,7 @@ function Reviews() {
         <QueryErrorNotice retry={() => void clients.refetch()} pending={clients.isFetching} />
       ) : status.isError ? (
         <QueryErrorNotice retry={() => void status.refetch()} pending={status.isFetching} />
-      ) : !ready && (clients.isPending || status.isPending) ? (
+      ) : loadingScores || (!ready && (clients.isPending || status.isPending)) ? (
         agenda ? (
           <SectionSkeleton label="Cargando seguimientos…" />
         ) : (

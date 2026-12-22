@@ -55,6 +55,13 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 
+const serveInvitation = (preview: object) => {
+  mockedApi.get.mockResolvedValue({ data: {} });
+  mockedApi.post.mockImplementation(async (url: string) => ({
+    data: url === '/coaching/invitations/preview' ? preview : {},
+  }));
+};
+
 describe('Invitación con datos del entrenador', () => {
   it('ticks Nutrition and asks for the daily kcal right there', async () => {
     const settings = {
@@ -148,20 +155,17 @@ describe('Invitación con datos del entrenador', () => {
   });
 
   it('starts the client from what the coach asked for', async () => {
-    mockedApi.get.mockResolvedValue({
-      data: {
-        coach,
-        expiresAt: '2026-11-17T00:00:00Z',
-        alreadyLinked: false,
-        clientName: null,
-        requested: trainingOnly,
-        profile: null,
-      },
+    serveInvitation({
+      coach,
+      expiresAt: '2026-11-17T00:00:00Z',
+      alreadyLinked: false,
+      clientName: null,
+      requested: trainingOnly,
+      profile: null,
     });
-    mockedApi.post.mockResolvedValue({ data: {} });
     wrap(
       <Routes>
-        <Route path="/invitacion/:token" element={<InvitationPage />} />
+        <Route path="/invitacion/:token?" element={<InvitationPage />} />
         <Route path="/settings" element={<p>ajustes</p>} />
       </Routes>,
       `/invitacion/${TOKEN}`,
@@ -174,27 +178,24 @@ describe('Invitación con datos del entrenador', () => {
     expect(screen.getByRole<HTMLInputElement>('checkbox', { name: /^Cuerpo/ }).checked).toBe(false);
     fireEvent.click(accept);
     await waitFor(() =>
-      expect(mockedApi.post).toHaveBeenCalledWith(
-        `/coaching/invitations/${TOKEN}/accept`,
-        trainingOnly,
-      ),
+      expect(mockedApi.post).toHaveBeenCalledWith('/coaching/invitations/accept', {
+        token: TOKEN,
+        permissions: trainingOnly,
+      }),
     );
   });
 
   it('lets an invited client whose coach filled in the details start with one tap', async () => {
     rememberPendingInvitation(TOKEN);
-    mockedApi.get.mockResolvedValue({
-      data: {
-        coach,
-        expiresAt: '2026-11-17T00:00:00Z',
-        alreadyLinked: false,
-        clientName: 'Ana',
-        requested: trainingOnly,
-        profile,
-      },
+    serveInvitation({
+      coach,
+      expiresAt: '2026-11-17T00:00:00Z',
+      alreadyLinked: false,
+      clientName: 'Ana',
+      requested: trainingOnly,
+      profile,
     });
     mockedApi.put.mockResolvedValue({ data: {} });
-    mockedApi.post.mockResolvedValue({ data: {} });
     const onComplete = vi.fn();
     wrap(<OnboardingScreen onComplete={onComplete} />);
 
@@ -203,7 +204,7 @@ describe('Invitación con datos del entrenador', () => {
     expect(screen.getByText('Moderado')).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Empezar' }));
 
-    await waitFor(() => expect(onComplete).toHaveBeenCalledWith(`/invitacion/${TOKEN}`));
+    await waitFor(() => expect(onComplete).toHaveBeenCalledWith(`/invitacion#${TOKEN}`));
     expect(mockedApi.put).toHaveBeenCalledWith(
       '/settings',
       expect.objectContaining({
@@ -221,15 +222,13 @@ describe('Invitación con datos del entrenador', () => {
 
   it('keeps the usual onboarding, already filled in, when the client wants to change something', async () => {
     rememberPendingInvitation(TOKEN);
-    mockedApi.get.mockResolvedValue({
-      data: {
-        coach,
-        expiresAt: '2026-11-17T00:00:00Z',
-        alreadyLinked: false,
-        clientName: null,
-        requested: trainingOnly,
-        profile,
-      },
+    serveInvitation({
+      coach,
+      expiresAt: '2026-11-17T00:00:00Z',
+      alreadyLinked: false,
+      clientName: null,
+      requested: trainingOnly,
+      profile,
     });
     wrap(<OnboardingScreen onComplete={vi.fn()} />);
 

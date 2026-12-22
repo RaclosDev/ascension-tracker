@@ -97,6 +97,7 @@ export const MealFoodGroup: React.FC<MealFoodGroupProps> = ({
       <div
         style={{
           display: 'flex',
+          flexWrap: 'wrap',
           justifyContent: 'space-between',
           alignItems: 'center',
           marginBottom: '0.25rem',
@@ -120,6 +121,10 @@ export const MealFoodGroup: React.FC<MealFoodGroupProps> = ({
             gap: '0.5rem',
             color: 'inherit',
             textAlign: 'left',
+            // With large letters a long name breaks instead of pushing the buttons out of the screen.
+            minWidth: 0,
+            maxWidth: '100%',
+            overflowWrap: 'anywhere',
           }}
         >
           <ChevronDown

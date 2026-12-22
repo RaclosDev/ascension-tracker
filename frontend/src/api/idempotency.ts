@@ -67,8 +67,13 @@ export async function prepareIdempotency(
   account: string | null,
 ) {
   const path = (config.url || '').split('?')[0];
-  const supported = PATHS.has(path) || /^\/workouts\/exercises\/[^/]+\/merge$/.test(path);
+  const supported =
+    PATHS.has(path) ||
+    path.startsWith('/coach/') ||
+    /^\/workouts\/exercises\/[^/]+\/merge$/.test(path);
   if (!account || config.method?.toUpperCase() !== 'POST' || !supported) return;
+  // A file upload has no text to compare, and the server only repeats JSON requests.
+  if (config.data instanceof FormData) return;
   const existing = config.headers.get('Idempotency-Key');
   if (typeof existing === 'string') {
     active.add(existing);

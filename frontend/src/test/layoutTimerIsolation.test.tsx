@@ -18,6 +18,8 @@ vi.mock('@tanstack/react-query', () => ({
   queryOptions: (options: unknown) => options,
 }));
 vi.mock('../components/workout/ActiveWorkoutBanner', () => ({ ActiveWorkoutBanner: () => null }));
+vi.mock('../hooks/workout/use-workout-outbox', () => ({ useWorkoutOutbox: () => undefined }));
+vi.mock('../components/ReauthGate', () => ({ default: () => null, ReauthGate: () => null }));
 vi.mock('../lib/workout/store', () => ({
   useWorkoutStore: (select: (state: { active: { startedAt: number } }) => unknown) =>
     select({ active: { startedAt: 0 } }),

@@ -29,6 +29,7 @@ import {
 } from '@/auth/sessionBoundary';
 import { clearIdempotencyIntents } from '@/api/idempotency';
 import { clearSessionDrafts } from '@/lib/sessionDrafts';
+import { noteSessionExpired } from '@/auth/sessionExpired';
 import { clearSessionSignal, hasSessionSignal, isPublicEntry } from '@/auth/sessionSignal';
 
 export interface User {
@@ -63,7 +64,12 @@ export const purgeAllCaches = async () => {
 };
 
 const CACHED_USER_KEY = 'ascension_cached_user';
-const OFFLINE_RETRY_MS = 15_000;
+/** The first tries come soon: a slow start is usually a slow answer, not a missing network. */
+const OFFLINE_RETRY_MS = [2_000, 5_000, 15_000];
+/** With a saved profile, how long the start waits for the server before opening with what is here. */
+const BOOT_WAIT_MS = 2_500;
+
+class SlowBoot extends Error {}
 
 const clearLocalSessionData = async () => {
   clearSessionSignal();
@@ -204,7 +210,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       for (let attempt = 0; attempt <= maxRetries; attempt++) {
         if (cancelled) return;
         try {
-          const freshToken = await refreshAccessToken();
+          // With bad coverage the request hangs: the app opens with the saved profile and the refresh,
+          // still on its way, puts the session in place when it arrives (token_refresh, auth_failed).
+          const refresh = refreshAccessToken();
+          const freshToken = getCachedUser()
+            ? await Promise.race([
+                refresh,
+                new Promise<never>((_, reject) => {
+                  window.setTimeout(() => reject(new SlowBoot()), BOOT_WAIT_MS);
+                }),
+              ])
+            : await refresh;
 
           if (freshToken && !cancelled) {
             try {
@@ -236,8 +252,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const status = (err as { response?: { status?: number } })?.response?.status;
           const definitive =
             !!status && status >= 400 && status < 500 && status !== 408 && status !== 429;
-          // Sin red no hay nada que reintentar: se entra ya con lo guardado en el dispositivo.
-          const offlineNow = navigator.onLine === false && getCachedUser() !== null;
+          // Con el perfil guardado no hace falta esperar a los reintentos: se entra ya con lo que hay en el
+          // dispositivo y la sesión se sigue recuperando por detrás.
+          const offlineNow = getCachedUser() !== null;
           if (attempt === maxRetries || definitive || offlineNow) {
             if (!cancelled) {
               const cachedUser = getCachedUser();
@@ -281,13 +298,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // En modo sin conexión se vuelve a probar cada poco: con mala cobertura el navegador no siempre
     // avisa (`online`) y la app se quedaba sin datos hasta cerrarla.
     let recovery: number | undefined;
+    let tries = 0;
     const scheduleRecovery = () => {
       window.clearTimeout(recovery);
-      recovery = window.setTimeout(() => {
-        void handleOnline().then((recovered) => {
-          if (!recovered && !cancelled) scheduleRecovery();
-        });
-      }, OFFLINE_RETRY_MS);
+      recovery = window.setTimeout(
+        () => {
+          void handleOnline().then((recovered) => {
+            if (!recovered && !cancelled) scheduleRecovery();
+          });
+        },
+        OFFLINE_RETRY_MS[Math.min(tries++, OFFLINE_RETRY_MS.length - 1)],
+      );
     };
 
     const handleOnline = async (): Promise<boolean> => {
@@ -327,6 +348,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       window.removeEventListener('online', onOnline);
     };
   }, [initialSession.user, queryClient, beginSessionCleanup]);
+
+  // The session is back: what the screens could not load meanwhile is asked for again.
+  const previousToken = useRef(token);
+  useEffect(() => {
+    if (previousToken.current === 'offline-session' && token && token !== 'offline-session')
+      void queryClient.invalidateQueries();
+    previousToken.current = token;
+  }, [token, queryClient]);
 
   useEffect(() => {
     if (token) {
@@ -377,6 +406,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     };
     const handleAuthFailed = (event: Event) => {
+      const byChoice = event instanceof CustomEvent && event.detail?.reason === 'logout';
+      const account = getCachedUser()?.email;
+      if (account && !byChoice)
+        noteSessionExpired(account, window.location.pathname + window.location.search);
       activationRevision.current++;
       clearSessionSignal();
       setToken(null);

@@ -124,6 +124,9 @@ export default defineConfig({
         globIgnores: [
           'index.html',
           'entrenadores.html',
+          '404.html',
+          'privacidad.html',
+          'terminos*.html',
           'google*.html',
           'propuesta*.html',
           'prerender-guard.js',

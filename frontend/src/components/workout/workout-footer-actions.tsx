@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 
 import { Bookmark, Square, Check, X, Save } from 'lucide-react';
 import { dismissRestNotifications } from '@/lib/workout/notifications';
@@ -17,12 +18,26 @@ import { WorkoutCelebrationModal } from '@/components/workout/WorkoutCelebration
 import { IncompleteSetsDialog } from './IncompleteSetsDialog';
 import type { ActiveWorkout } from '@/lib/workout/types';
 import { useWorkoutStore } from '@/lib/workout/store';
-import { useSaveWorkout, useSaveTemplate, workoutRefused } from '@/lib/workout/api';
+import {
+  useSaveWorkout,
+  useSaveTemplate,
+  workoutChangedElsewhere,
+  workoutRefused,
+} from '@/lib/workout/api';
 import { haptics } from '@/lib/haptics';
 
-const OFFLINE_NOTICE = 'Sin conexión: se enviará al volver.';
+const DIALOG_STYLE = {
+  padding: '1.5rem',
+  background: 'var(--bg-primary)',
+  border: '1px solid var(--border-color)',
+  width: '95vw',
+  maxWidth: '400px',
+  maxHeight: '85dvh',
+  overflowY: 'auto',
+} as const;
 
 export function FooterActions() {
+  const queryClient = useQueryClient();
   const activeWorkout = useWorkoutStore((s) => s.active);
   const prescribed = !!activeWorkout?.programDayId && !activeWorkout.editingId;
   const isEditing = Boolean(activeWorkout?.editingId);
@@ -40,6 +55,7 @@ export function FooterActions() {
   const [discardOpen, setDiscardOpen] = useState(false);
   const [cancelEditOpen, setCancelEditOpen] = useState(false);
   const [emptyOpen, setEmptyOpen] = useState(false);
+  const [conflictOpen, setConflictOpen] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const hasExercises = useWorkoutStore((s) => (s.active?.exercises.length ?? 0) > 0);
 
@@ -112,7 +128,11 @@ export function FooterActions() {
     if (!record) return;
 
     // useSaveWorkout already reports a failure with its own toast; a second one would repeat it.
-    saveWorkoutMutation.mutate(record);
+    saveWorkoutMutation.mutate(record, {
+      onError: (error) => {
+        if (workoutChangedElsewhere(error)) setConflictOpen(true);
+      },
+    });
   }
 
   if (isEditing) {
@@ -133,7 +153,6 @@ export function FooterActions() {
           <Save size={18} />
           {saveWorkoutMutation.isPending ? 'Guardando cambios…' : 'Guardar cambios'}
         </button>
-        {saveWorkoutMutation.isPaused && <p className="workout-plan-hint">{OFFLINE_NOTICE}</p>}
 
         <button className="workout-secondary-btn btn-press" onClick={() => setCancelEditOpen(true)}>
           <X size={16} />
@@ -143,18 +162,7 @@ export function FooterActions() {
         {incompleteReview}
 
         <AlertDialog open={cancelEditOpen} onOpenChange={setCancelEditOpen}>
-          <AlertDialogContent
-            className="card"
-            style={{
-              padding: '1.5rem',
-              background: 'var(--bg-primary)',
-              border: '1px solid var(--border-color)',
-              width: '95vw',
-              maxWidth: '400px',
-              maxHeight: '85dvh',
-              overflowY: 'auto',
-            }}
-          >
+          <AlertDialogContent className="card" style={DIALOG_STYLE}>
             <AlertDialogHeader>
               <AlertDialogTitle
                 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)' }}
@@ -183,20 +191,45 @@ export function FooterActions() {
           </AlertDialogContent>
         </AlertDialog>
 
+        <AlertDialog open={conflictOpen} onOpenChange={setConflictOpen}>
+          <AlertDialogContent className="card" style={DIALOG_STYLE}>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Este entreno ha cambiado</AlertDialogTitle>
+              <AlertDialogDescription>
+                Se ha guardado otra versión desde otro dispositivo después de abrirlo aquí. Tus
+                cambios siguen en pantalla: puedes guardarlos encima o salir y ver la otra versión.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel className="btn btn-secondary">Seguir aquí</AlertDialogCancel>
+              <AlertDialogAction
+                className="btn btn-secondary"
+                onClick={() => {
+                  void queryClient.invalidateQueries({ queryKey: ['workoutHistory'] });
+                  void queryClient.invalidateQueries({ queryKey: ['recentWorkouts'] });
+                  cancelEditWorkout();
+                }}
+              >
+                Ver la otra
+              </AlertDialogAction>
+              <AlertDialogAction
+                className="btn btn-primary"
+                onClick={() => {
+                  const { active, forgetEditingVersion } = useWorkoutStore.getState();
+                  if (!active) return;
+                  forgetEditingVersion();
+                  handleSaveEdit();
+                }}
+              >
+                Guardar la mía
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
         {/* Empty sets warning */}
         <AlertDialog open={emptyOpen} onOpenChange={setEmptyOpen}>
-          <AlertDialogContent
-            className="card"
-            style={{
-              padding: '1.5rem',
-              background: 'var(--bg-primary)',
-              border: '1px solid var(--border-color)',
-              width: '95vw',
-              maxWidth: '400px',
-              maxHeight: '85dvh',
-              overflowY: 'auto',
-            }}
-          >
+          <AlertDialogContent className="card" style={DIALOG_STYLE}>
             <AlertDialogHeader>
               <AlertDialogTitle
                 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)' }}
@@ -247,18 +280,7 @@ export function FooterActions() {
       </button>
 
       <AlertDialog open={discardOpen} onOpenChange={setDiscardOpen}>
-        <AlertDialogContent
-          className="card"
-          style={{
-            padding: '1.5rem',
-            background: 'var(--bg-primary)',
-            border: '1px solid var(--border-color)',
-            width: '95vw',
-            maxWidth: '400px',
-            maxHeight: '85dvh',
-            overflowY: 'auto',
-          }}
-        >
+        <AlertDialogContent className="card" style={DIALOG_STYLE}>
           <AlertDialogHeader>
             <AlertDialogTitle
               style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)' }}
@@ -287,18 +309,7 @@ export function FooterActions() {
       </AlertDialog>
 
       <AlertDialog open={emptyOpen} onOpenChange={setEmptyOpen}>
-        <AlertDialogContent
-          className="card"
-          style={{
-            padding: '1.5rem',
-            background: 'var(--bg-primary)',
-            border: '1px solid var(--border-color)',
-            width: '95vw',
-            maxWidth: '400px',
-            maxHeight: '85dvh',
-            overflowY: 'auto',
-          }}
-        >
+        <AlertDialogContent className="card" style={DIALOG_STYLE}>
           <AlertDialogHeader>
             <AlertDialogTitle
               style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)' }}
@@ -341,7 +352,7 @@ export function FooterActions() {
                 setSaveError(
                   workoutRefused(error)
                     ? 'El servidor no ha aceptado el entrenamiento. Sigue guardado en este dispositivo: vuelve a él, revisa los datos de las series e inténtalo de nuevo.'
-                    : 'No se pudo sincronizar con el servidor. Tu entrenamiento sigue protegido y guardado localmente en este dispositivo. Puedes reintentar cuando recuperes conexión.',
+                    : 'No se ha podido guardar. Tu entrenamiento sigue en este dispositivo: inténtalo de nuevo.',
                 );
               },
             });
@@ -349,11 +360,7 @@ export function FooterActions() {
         }}
         isSaving={saveWorkoutMutation.isPending}
         saveError={saveError}
-        saveNotice={saveWorkoutMutation.isPaused ? OFFLINE_NOTICE : null}
       />
-      {saveWorkoutMutation.isPaused && !finishOpen && (
-        <p className="workout-plan-hint">{OFFLINE_NOTICE}</p>
-      )}
       {incompleteReview}
     </div>
   );

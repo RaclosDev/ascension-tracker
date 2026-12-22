@@ -99,6 +99,7 @@ export function SwipeableRow({ children, onDelete, onEdit }: SwipeableRowProps) 
     <div
       role="group"
       aria-label="Acciones del registro"
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- focusing the row shows its actions
       tabIndex={0}
       onFocusCapture={() => setHasFocus(true)}
       onBlurCapture={(event) => {

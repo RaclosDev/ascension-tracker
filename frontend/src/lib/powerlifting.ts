@@ -108,7 +108,7 @@ export function bestLifts(history: RecentWorkout[]): Partial<Record<Lift, LiftBe
     const e1rm = estimateOneRepMax(weight, reps);
     if (e1rm == null) continue;
     const current = best[lift];
-    const rounded = Math.round(e1rm * 2) / 2;
+    const rounded = Math.round(e1rm * 10) / 10; // Same as the server (coach's records).
     const actual = reps === 1 ? weight : null;
     if (!current || rounded > current.e1rm) {
       best[lift] = {

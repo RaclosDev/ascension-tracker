@@ -3,7 +3,7 @@ import { invalidateDiary } from '../lib/nutrition/invalidateDiary';
 import { lazy, Suspense, useState, useEffect, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import api, { exportUserData } from '../api/client';
+import api, { exportUserData, exportUserPhotos } from '../api/client';
 import toast from 'react-hot-toast';
 
 import WeightLossPlan from '../components/calculators/WeightLossPlan';
@@ -20,11 +20,12 @@ import { SettingsExercisesSection } from '../components/settings/SettingsExercis
 import { SettingsDataSection } from '../components/settings/SettingsDataSection';
 import { SettingsConsentCard } from '../components/settings/SettingsConsentCard';
 import { PasskeysCard } from '../components/settings/PasskeysCard';
-import { useCoachProfile } from '../lib/coach/api';
+import { apiErrorMessage, useCoachProfile } from '../lib/coach/api';
 import { macroPercentagesError } from '../utils/macroPercentages';
 import { SettingsCoachSection } from '../components/settings/SettingsCoachSection';
 import { SettingsModulesSection } from '../components/settings/SettingsModulesSection';
 import { useAuth } from '../context/AuthContext';
+import { useConsents } from '../lib/consents';
 import { settingsQuery, weightDashboardQuery } from '../lib/queries';
 
 /** A coach's plan in force locks the macro editor; if its chunk fails, the editor shows as usual. */
@@ -96,6 +97,7 @@ export default function SettingsPage() {
     data: querySettings,
     isLoading: loading,
     isError,
+    fetchStatus,
     refetch: refetchSettings,
   } = useQuery({
     ...settingsQuery,
@@ -144,6 +146,7 @@ export default function SettingsPage() {
   const [isRestoreModalOpen, setIsRestoreModalOpen] = useState(false);
   const { data: customExercises = [] } = useCustomExercises();
   const { logout } = useAuth();
+  const healthDenied = useConsents().data?.consents?.HEALTH_DATA?.granted === false;
   const { data: dashboard } = useQuery(weightDashboardQuery);
 
   const handleExportData = async () => {
@@ -170,6 +173,7 @@ export default function SettingsPage() {
   };
 
   const [isExportingJson, setIsExportingJson] = useState(false);
+  const [isExportingPhotos, setIsExportingPhotos] = useState(false);
   const [isSavingPersonal, setIsSavingPersonal] = useState(false);
 
   const handleExportJson = async () => {
@@ -182,9 +186,21 @@ export default function SettingsPage() {
         'Error al exportar copia de seguridad:',
         error instanceof Error ? error.message : String(error),
       );
-      toast.error('Error al exportar la copia de seguridad');
+      toast.error(apiErrorMessage(error, 'Error al exportar la copia de seguridad'));
     } finally {
       setIsExportingJson(false);
+    }
+  };
+
+  const handleExportPhotos = async () => {
+    try {
+      setIsExportingPhotos(true);
+      await exportUserPhotos();
+      toast.success('Fotos descargadas');
+    } catch (error) {
+      toast.error(apiErrorMessage(error, 'No se han podido descargar las fotos'));
+    } finally {
+      setIsExportingPhotos(false);
     }
   };
 
@@ -199,6 +215,8 @@ export default function SettingsPage() {
       setSettings(querySettings as SettingsForm);
       setForm({
         ...querySettings,
+        // Filler weights of an account without the health permission: the fields start empty.
+        ...(healthDenied && !querySettings.heightCm ? { startWeight: '', goalWeight: '' } : {}),
         startDate: querySettings.startDate || '',
         macroStrategy: querySettings.macroStrategy || 'BALANCED',
         customProteinPct: querySettings.customProteinPct || 30,
@@ -214,7 +232,7 @@ export default function SettingsPage() {
         activityFactor: querySettings.activityFactor || '1.2',
       });
     }
-  }, [querySettings]);
+  }, [querySettings, healthDenied]);
 
   const parseSafeFloat = (val: string | number | null | undefined, fallback: number = 0) => {
     if (val === null || val === undefined || val === '') return fallback;
@@ -247,12 +265,7 @@ export default function SettingsPage() {
         'Error al guardar datos personales:',
         err instanceof Error ? err.message : String(err),
       );
-      const e = err as {
-        response?: { data?: { message?: string; error?: string } };
-        message?: string;
-      };
-      const msg = e.response?.data?.message || e.response?.data?.error || e.message;
-      toast.error(msg ? `Error al guardar: ${msg}` : 'Error al guardar datos personales');
+      toast.error(apiErrorMessage(err, 'No se han podido guardar tus datos. Inténtalo de nuevo.'));
     } finally {
       setIsSavingPersonal(false);
     }
@@ -301,19 +314,20 @@ export default function SettingsPage() {
       void invalidateDiary(queryClient);
     } catch (err: unknown) {
       console.error('Error al guardar macros:', err instanceof Error ? err.message : String(err));
-      const e = err as {
-        response?: { data?: { message?: string; error?: string } };
-        message?: string;
-      };
-      const msg = e.response?.data?.message || e.response?.data?.error || e.message;
-      toast.error(msg ? `Error al guardar: ${msg}` : 'Error al guardar objetivos');
+      toast.error(
+        apiErrorMessage(err, 'No se han podido guardar los objetivos. Inténtalo de nuevo.'),
+      );
     }
   };
 
-  if (isError && !effectiveSettings) {
+  // Nothing on the device and nothing on its way: without a network it stayed blank.
+  if ((isError || fetchStatus === 'paused') && !effectiveSettings) {
     return (
       <div className="p-4 text-center">
-        <p className="text-red-500 mb-4">Error al cargar la configuración.</p>
+        <h1 className="settings-title">Ajustes</h1>
+        <p className="text-red-500 mb-4">
+          No se han podido cargar tus ajustes. Comprueba tu conexión.
+        </p>
         <button className="btn btn-primary" onClick={() => refetchSettings()}>
           Reintentar
         </button>
@@ -495,6 +509,8 @@ export default function SettingsPage() {
         <SettingsDataSection
           isExportingJson={isExportingJson}
           onExportJson={handleExportJson}
+          isExportingPhotos={isExportingPhotos}
+          onExportPhotos={handleExportPhotos}
           onOpenRestoreModal={() => setIsRestoreModalOpen(true)}
           onExportCsv={handleExportData}
           onLogout={signOut}

@@ -47,6 +47,7 @@ it('restores only the latest selected file when older reads finish last', async 
   select('latest.json');
   act(() => DeferredReader.instances[1].finish('latest'));
   act(() => DeferredReader.instances[0].finish('older'));
+  fireEvent.click(screen.getByRole('radio', { name: /Reemplazar/ }));
   fireEvent.click(screen.getByRole('checkbox'));
   await act(async () =>
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar restauraci\u00f3n de copia' })),
@@ -62,6 +63,7 @@ it('requires a fresh overwrite confirmation after changing file', () => {
   setup();
   select('older.json');
   act(() => DeferredReader.instances[0].finish('older'));
+  fireEvent.click(screen.getByRole('radio', { name: /Reemplazar/ }));
   fireEvent.click(screen.getByRole('checkbox'));
   fireEvent.click(screen.getByText('Cambiar archivo'));
   select('latest.json');

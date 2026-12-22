@@ -15,7 +15,7 @@ export interface LegalText {
   sections: LegalSection[];
 }
 
-const LEGAL_VERSION = '2026-11-borrador';
+const LEGAL_VERSION = '2026-12-borrador';
 
 export const CONTACT = '[CONTACTO]';
 
@@ -49,13 +49,16 @@ export const LEGAL_TEXTS: Record<LegalDoc, LegalText> = {
       {
         title: 'Inteligencia artificial',
         paragraphs: [
-          'Cuando usas las funciones de IA (por ejemplo, analizar la foto de una etiqueta o de un plato), enviamos esa imagen o texto a Google Gemini para obtener la respuesta. No lo usamos para nada más.',
+          'Cuando usas una función de IA enviamos a Google Gemini lo que escribes y la foto que adjuntas (un plato o una etiqueta). Para que la respuesta encaje contigo, van también los nombres de tus comidas configuradas y tus alimentos y recetas guardados.',
+          'En el asistente de comidas se añaden tus objetivos de calorías y macros, lo que llevas consumido ese día y los mensajes anteriores de esa conversación. No se envían tu nombre, tu email, tu peso ni tus fotos de progreso.',
+          'Solo ocurre si has dado el permiso de IA y cuando tú usas la función.',
         ],
       },
       {
         title: 'Con quién los compartimos',
         paragraphs: [
-          'Con proveedores que nos ayudan a prestar el servicio y actúan como encargados del tratamiento: Heroku (alojamiento de la aplicación), [PROVEEDOR DE BASE DE DATOS] (base de datos), Cloudflare R2 (fotos de progreso, en almacenamiento privado), Resend (envío de los correos de tu cuenta, como la verificación del email o el cambio de contraseña), Google (inicio de sesión con Google, Gemini y, en la app de Android, Firebase Cloud Messaging para los avisos) y los servicios de avisos del navegador que uses.',
+          'Con proveedores que nos ayudan a prestar el servicio y actúan como encargados del tratamiento: Vercel (entrega de la web y paso de las peticiones al servidor), Heroku (servidor de la aplicación), [PROVEEDOR DE BASE DE DATOS] (base de datos), Cloudflare R2 (fotos de progreso, en almacenamiento privado), Resend (envío de los correos de tu cuenta, como la verificación del email o el cambio de contraseña), Google (inicio de sesión con Google, Gemini y, en la app de Android, Firebase Cloud Messaging para los avisos) y los servicios de avisos del navegador que uses.',
+          'Al buscar un alimento o escanear un código de barras, nuestro servidor consulta FatSecret y Open Food Facts: reciben el texto o el código buscado, no quién lo busca. Las imágenes de productos de Open Food Facts las carga tu navegador directamente de su web.',
           'Algunos están fuera del Espacio Económico Europeo; en esos casos las transferencias se amparan en las cláusulas contractuales tipo de la Comisión Europea o en el Marco de Privacidad de Datos UE-EE. UU.',
           'Con tu entrenador, solo si te vinculas y solo lo que tú compartes. No vendemos tus datos ni los usamos para publicidad.',
         ],
@@ -69,7 +72,7 @@ export const LEGAL_TEXTS: Record<LegalDoc, LegalText> = {
       {
         title: 'Tus derechos',
         paragraphs: [
-          'Puedes acceder, rectificar, borrar, oponerte, limitar el tratamiento y llevarte tus datos. Desde Ajustes puedes descargar todos tus datos y borrar tu cuenta en cualquier momento. Para lo demás, escríbenos.',
+          'Puedes acceder, rectificar, borrar, oponerte, limitar el tratamiento y llevarte tus datos. Desde Ajustes > Datos y cuenta puedes descargar todos tus datos, incluidas tus fotos de progreso, y borrar tu cuenta en cualquier momento. Para lo demás, escríbenos.',
           'Si crees que no hemos tratado bien tus datos, puedes reclamar ante la Agencia Española de Protección de Datos (aepd.es).',
         ],
       },

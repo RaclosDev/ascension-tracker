@@ -333,27 +333,6 @@ body {
   color: var(--text-muted);
 }
 
-/* In the components layer so Tailwind grid utilities on the same element win;
-   a bare .kpi-grid still gets these columns. */
-@layer components {
-  .kpi-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-    gap: var(--space-lg);
-    margin-bottom: var(--space-xl);
-  }
-  @media (max-width: 768px) {
-    .kpi-grid {
-      grid-template-columns: 1fr 1fr;
-    }
-  }
-  @media (max-width: 480px) {
-    .kpi-grid {
-      gap: var(--space-md);
-    }
-  }
-}
-
 .kpi-card.accent {
   background:
     linear-gradient(
@@ -3337,4 +3316,25 @@ dd {
 .coach-access-field textarea {
   resize: vertical;
   font-weight: 400;
+}
+
+/* A screen whose code has not arrived (ErrorBoundary): it takes the page's place, under the menu. */
+.chunk-missing {
+  max-width: 32rem;
+  margin: 2rem auto;
+  padding: 1.5rem;
+  text-align: center;
+}
+.chunk-missing h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.25rem;
+}
+.chunk-missing p {
+  margin: 0 0 1rem;
+  color: var(--text-secondary);
+}
+
+/* What goes after the page waits for it: shown under a page still loading, it was pushed down later. */
+.route-fade:has([role='status'][aria-busy='true']) > .passkey-strip {
+  display: none;
 }

@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { Dumbbell, Utensils } from 'lucide-react';
 import { LoadingRegion, Skeleton, SkeletonText } from '../ui/skeleton';
+import { focusHeights } from './homeShape';
 import '../../styles/athlete-workout.css';
 import '../../styles/athlete-overview.css';
 
@@ -96,11 +98,16 @@ export function HomeOverviewSkeleton() {
 
 /** El Inicio centrado en el entreno (HomeFocus en DashboardPage) mientras llegan los datos: «Hoy» y lo de debajo. */
 export function HomeFocusSkeleton() {
+  const [heights] = useState(focusHeights);
   return (
     <LoadingRegion label="Cargando el inicio">
+      {!!heights?.goal && <div style={{ height: heights.goal }} />}
       <div className="dashboard-focus">
         <div className="dashboard-today">
-          <section className="card today-card p-4 mb-5">
+          <section
+            className="card today-card p-4 mb-5"
+            style={{ height: heights?.today, overflow: 'hidden' }}
+          >
             <h2 className="m-0 text-xs font-bold">Hoy</h2>
             <ul className="today-list m-0 list-none p-0">
               {['Sin sesión programada', 'Comidas', 'Seguimiento'].map((title) => (
@@ -120,7 +127,7 @@ export function HomeFocusSkeleton() {
           </section>
         </div>
         <div className="dashboard-focus-main">
-          <Skeleton className="h-[230px] w-full" />
+          <Skeleton className="w-full" style={{ height: heights?.main ?? 230 }} />
         </div>
       </div>
     </LoadingRegion>

@@ -60,6 +60,16 @@ function validActive(value: unknown): boolean {
   );
 }
 
+/** The queue never invalidates the rest: an entry that cannot be read is left out, the session stays. */
+const validPending = (value: unknown): boolean =>
+  record(value) &&
+  record(value.record) &&
+  typeof value.record.clientSessionId === 'string' &&
+  finite(value.record.finishedAt) &&
+  validActive(value.record);
+const validPendingExercise = (value: unknown): boolean =>
+  record(value) && typeof value.id === 'string' && typeof value.name === 'string';
+
 // Whitelist persisted fields: Zustand shallow-merges this data with callable store actions.
 export function validatePersistedWorkout(raw: string): string {
   const parsed: unknown = JSON.parse(raw);
@@ -85,5 +95,8 @@ export function validatePersistedWorkout(raw: string): string {
     if (!validate(state[key])) throw new Error(`Invalid persisted field: ${key}`);
     validated[key] = state[key];
   }
+  if (Array.isArray(state.outbox)) validated.outbox = state.outbox.filter(validPending);
+  if (Array.isArray(state.pendingExercises))
+    validated.pendingExercises = state.pendingExercises.filter(validPendingExercise);
   return JSON.stringify({ state: validated, version: parsed.version });
 }

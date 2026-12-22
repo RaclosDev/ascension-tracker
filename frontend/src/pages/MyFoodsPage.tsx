@@ -1,5 +1,6 @@
 import BottomSheet from '../components/BottomSheet';
 import { Dialog, DialogContent, DialogTitle } from '../components/ui/dialog';
+import ErrorBoundary from '../components/ErrorBoundary';
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
 import { useState, useEffect, useRef, Suspense } from 'react';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
@@ -494,18 +495,20 @@ export default function MyFoodsPage() {
               </div>
             </div>
           ) : (
-            <Suspense
-              fallback={
-                <div className="flex justify-center p-8">
-                  <Skeleton className="w-12 h-12 rounded-full" />
-                </div>
-              }
-            >
-              <BarcodeScanner
-                onScanSuccess={scanner.handleScanBarcode}
-                onScanError={(err: string) => console.warn('Barcode scan:', err)}
-              />
-            </Suspense>
+            <ErrorBoundary>
+              <Suspense
+                fallback={
+                  <div className="flex justify-center p-8">
+                    <Skeleton className="w-12 h-12 rounded-full" />
+                  </div>
+                }
+              >
+                <BarcodeScanner
+                  onScanSuccess={scanner.handleScanBarcode}
+                  onScanError={(err: string) => console.warn('Barcode scan:', err)}
+                />
+              </Suspense>
+            </ErrorBoundary>
           )}
         </DialogContent>
       </Dialog>
