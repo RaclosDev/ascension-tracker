@@ -8141,3 +8141,160 @@ html[data-skin='mac'] .metrics-attention li a {
     grid-template-columns: 184px minmax(0, 1fr);
   }
 }
+
+/* Título de la tarjeta con su botón al lado. */
+.setup-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+/* Una sesión pautada se abre como un entreno libre: sus ejercicios a la vista y su flecha. */
+.ps-row {
+  min-height: 44px;
+  cursor: pointer;
+}
+.ps-row:hover strong,
+.ps-row:hover .font-semibold:first-child {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ps-status {
+  min-width: 150px;
+  text-align: right;
+}
+.ps-arrow {
+  flex: none;
+  color: var(--text-secondary);
+}
+.ps-row[aria-expanded='true'] .ps-arrow {
+  transform: rotate(180deg);
+}
+@media (max-width: 1023px) {
+  .ps-row .ex-thumbs {
+    display: none;
+  }
+  .ps-status {
+    min-width: 0;
+  }
+}
+.week-editor > .week-linked {
+  margin-bottom: 12px;
+}
+.plan-edit-warn {
+  display: inline-block;
+  margin-left: 8px;
+}
+@media (min-width: 1024px) {
+  /* «Receta no disponible» en su línea: junto a las raciones se partía en cinco. */
+  html[data-skin='mac'] :is(.athlete-main, .plan-library) .plan-edit-meal > span[data-lost] {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    text-align: left;
+  }
+  /* El nombre del ejercicio entero en la semana: dos líneas antes que puntos suspensivos. */
+  html[data-skin='mac'] .athlete-main .wg-line b {
+    display: -webkit-box;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+  html[data-skin='mac'] .pw-board {
+    align-items: start;
+  }
+  html[data-skin='mac'] .athlete-main .pw :is(.pw-col-best strong, .pw-mark-kg) {
+    font-family: var(--font-main);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  html[data-skin='mac'] .athlete-main .pw .pw-col-best strong {
+    font-size: 28px;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1199px) {
+  html[data-skin='mac'] .athlete-main .block-head .block-head-title > :not(.block-meet) {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  html[data-skin='mac'] .athlete-main .block-head .block-head-title > .block-meet {
+    flex: none;
+  }
+}
+/* Editor de plantillas: la misma semana y la misma lista de ejercicios que en la ficha del atleta. */
+@media (min-width: 1024px) {
+  html[data-skin='mac'] .program-editor .pe-day {
+    align-content: start;
+    gap: 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+  }
+  html[data-skin='mac'] .program-editor .pe-day small {
+    font-size: 12px;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  html[data-skin='mac'] .program-editor .pe-day[aria-pressed='true'] {
+    background: var(--bg-card);
+    box-shadow: none;
+  }
+  html[data-skin='mac'] .program-editor .pe-day .pe-day-ex {
+    margin: 6px -12px 0;
+    padding: 6px 12px 0;
+    max-width: none;
+    border-top: 1px solid var(--border-subtle);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.3;
+    white-space: normal;
+  }
+  html[data-skin='mac'] .program-editor .pe-day-rest {
+    justify-items: center;
+    border-style: solid;
+    text-align: center;
+  }
+  html[data-skin='mac'] .program-editor .pe-day-rest svg {
+    margin-top: 10px;
+  }
+  html[data-skin='mac'] .program-editor .coach-day-flat .set-card {
+    margin: 0;
+    border: 0;
+    border-top: 1px solid var(--border-subtle);
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  html[data-skin='mac'] .program-editor .coach-day-flat textarea:not(:focus):placeholder-shown {
+    border-style: dashed;
+    background: transparent;
+  }
+  html[data-skin='mac'] .program-editor .coach-day-flat.card {
+    border-radius: 12px;
+  }
+}
+@media (min-width: 1280px) {
+  /* La pantalla entera: la lista llega hasta abajo, sin hueco. */
+  html[data-skin='mac'] .program-editor {
+    display: flex;
+    flex-direction: column;
+    height: calc(var(--view-h) - 12px);
+  }
+  html[data-skin='mac'] .program-editor > fieldset {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+  html[data-skin='mac'] .program-editor .program-editor-body {
+    flex: 1;
+    min-height: 0;
+    align-items: start;
+  }
+  html[data-skin='mac'] .program-editor .program-editor-body > * {
+    max-height: 100% !important;
+    overflow-y: auto;
+  }
+  html[data-skin='mac'] .program-editor .coach-day-flat {
+    max-height: none !important;
+  }
+}

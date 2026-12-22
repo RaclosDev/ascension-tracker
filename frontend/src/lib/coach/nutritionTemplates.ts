@@ -16,6 +16,8 @@ interface TemplateSummary {
   restKcal: number;
   version: number;
   updatedAt: string;
+  /** The recipes it is made of, deleted ones included. */
+  recipeIds?: string[];
 }
 const key = ['coach', 'nutrition-templates'] as const;
 const path = '/coach/nutrition-templates';

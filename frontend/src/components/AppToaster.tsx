@@ -17,7 +17,7 @@ const ICONS: Record<ToastType, LucideIcon> = {
  * border and a soft shadow, and the icon in the colour of its type.
  */
 export default function AppToaster() {
-  // On the coach's desk the top holds the week bar and the save buttons: notices go to a free corner.
+  // On the coach's desk the top holds the week bar and the save buttons: notices go to the foot, clear of the buttons at the end of each row.
   const wide = !!window.matchMedia?.('(min-width: 1024px)').matches;
   // The same notice again replaces the one on screen instead of stacking under it; on a phone the
   // newest takes the place of any other, or two in a row covered the tabs.
@@ -34,11 +34,11 @@ export default function AppToaster() {
   const desk = useLocation().pathname.startsWith('/entrenador') && wide;
   return (
     <Toaster
-      position={desk ? 'bottom-right' : 'top-center'}
+      position={desk ? 'bottom-center' : 'top-center'}
       gutter={8}
       containerStyle={
         desk
-          ? { bottom: 24, right: 24 }
+          ? { bottom: 24 }
           : wide
             ? { top: 70, left: 12, right: 12 }
             : // On a phone, over the wordmark: the only strip without tabs, buttons or the navigation.

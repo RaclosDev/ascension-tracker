@@ -3,7 +3,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import { useSyncExternalStore } from 'react';
 import { workoutStorage, UNBOUND_WORKOUT_KEY, onRemoteWorkoutChange } from './storage';
 import { uid } from '@/lib/utils';
-import { cleanSet, previousFill, matchVariant } from './format';
+import { cleanSet, previousFill, matchVariant, clockOf } from './format';
 import {
   scheduleServerRestTimer,
   cancelServerRestTimer,
@@ -350,7 +350,7 @@ export const useWorkoutStore = create<WorkoutState>()(
               ...(exercise.cardio
                 ? {
                     distance: exercise.cardio.distance.replace(',', '.'),
-                    duration: reps != null ? String(reps) : '',
+                    duration: reps != null ? clockOf(reps) : '',
                   }
                 : {}),
             });

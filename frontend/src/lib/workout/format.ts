@@ -1,7 +1,7 @@
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import type { RecentExercise, RecentWorkout, WorkoutSet } from './types';
-import { isHold } from './hold';
+import { doseUnit } from './hold';
 import { formatAmount, formatNumber } from '@/utils/formatNumber';
 
 // es-ES only groups from five digits by default; "always" keeps 6.295 kg consistent with 13.300 kg.
@@ -83,7 +83,11 @@ export function sessionLoad(
   let held = 0;
   let distance = 0;
   for (const ex of exercises) {
-    const hold = isHold(catalog.get(ex.exerciseId)?.name);
+    const hold =
+      doseUnit({
+        exerciseId: ex.exerciseId,
+        exerciseName: catalog.get(ex.exerciseId)?.name,
+      }) === 's';
     for (const set of ex.sets) {
       if (!set.completed) continue;
       if (hold) held += Number(set.reps) || 0;
@@ -120,10 +124,7 @@ export function sessionTimeProblem(startedAt: number, minutes: number): string |
 export const setsText = (sets: number) => `${sets} ${sets === 1 ? 'serie' : 'series'}`;
 
 export function completedSets(exercises: RecentExercise[]) {
-  return exercises.reduce(
-    (n, ex) => n + ex.sets.filter((s) => s.completed && !missedLift(s)).length,
-    0,
-  );
+  return exercises.reduce((n, ex) => n + ex.sets.filter(setDone).length, 0);
 }
 
 export function matchVariant(
@@ -140,6 +141,10 @@ export function matchVariant(
 /** A lift written down with 0 repetitions was not made: it is no record nor best weight. */
 export const missedLift = (set: { reps?: string | number | null }) =>
   Number.parseFloat(String(set.reps ?? '')) === 0;
+
+/** What counts as a set done, everywhere: ticked, and not a missed lift. */
+export const setDone = (set: { completed: boolean; reps?: string | number | null }) =>
+  set.completed && !missedLift(set);
 
 export function isPrSet(
   exerciseId: string,
@@ -176,14 +181,37 @@ export function cleanDecimal(text: string | number, { per = 100, max = 99_999_99
   return String(Math.round(Math.min(n, max) * per) / per);
 }
 
-/** RIR goes in half points, as the server takes it; RPE only needs to be a figure up to 10. */
+/** Minutes as a clock reads them: 30 is «30:00», 24.5 is «24:30» and 90 is «1:30:00». */
+export function clockOf(minutes: number): string {
+  const total = Math.round(minutes * 60);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return h > 0 ? `${h}:${pad(m)}:${pad(total % 60)}` : `${m}:${pad(total % 60)}`;
+}
+
+/** The time of a cardio set, always read the same: old ones were saved as bare minutes. */
+export const clockText = (duration?: string | null) => {
+  const text = String(duration ?? '').trim();
+  return /^\d+([.,]\d+)?$/.test(text) ? clockOf(Number(text.replace(',', '.'))) : text;
+};
+
+/** «25:30» in minutes; NaN when it says nothing. */
+export function clockMinutes(duration?: string | null): number {
+  const parts = clockText(duration).split(':').map(Number);
+  return parts.length < 2 ? NaN : parts.reduce((total, part) => total * 60 + part, 0) / 60;
+}
+
 /** The numeric keyboard has no colon: «2530» is 25:30, and «25» are minutes. */
 export function cleanDuration(text: string): string {
   const digits = text.trim();
+  if (/^\d{1,3}[.,]\d+$/.test(digits)) return clockText(digits);
   if (!/^\d{1,6}$/.test(digits)) return digits;
   if (digits.length <= 2) return `${Number(digits)}:00`;
   return digits.replace(/(\d{2})$/, ':$1').replace(/^(\d+)(\d{2}):/, '$1:$2:');
 }
+
+/** RIR goes in half points, as the server takes it; RPE only needs to be a figure up to 10. */
 export const cleanEffort = (kind: 'RPE' | 'RIR', text: string) =>
   cleanDecimal(text, { per: kind === 'RIR' ? 2 : 100, max: 10 });
 
@@ -224,7 +252,7 @@ export function previousRun(exerciseId: string, setIndex: number, history: Recen
     const set = session.exercises.find((e) => e.exerciseId === exerciseId)?.sets[setIndex];
     if (!set?.completed) continue;
     if (Number(set.distance) > 0) return `${formatAmount(Number(set.distance))} km`;
-    if (set.duration) return set.duration;
+    if (set.duration) return clockText(set.duration);
   }
   return '';
 }

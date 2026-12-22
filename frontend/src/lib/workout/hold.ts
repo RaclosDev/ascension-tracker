@@ -1,5 +1,5 @@
 /** Held, not repeated: what is written down of a plank is its seconds. */
-export const isHold = (name = '') =>
+const isHold = (name = '') =>
   /^(plancha|planche|hollow hold|arch hold|l-sit)\b|isom[eé]tric/i.test(name) &&
   !/din[aá]mica|giro|toque|saltos|sierra|p[aá]jaro|limpiaparabrisas/i.test(name);
 
@@ -22,7 +22,17 @@ export type DoseUnit = '' | 's' | 'min';
 export const doseUnit = (exercise: {
   exerciseId: string;
   exerciseName?: string | null;
+  muscle?: string;
 }): DoseUnit =>
+  // An own exercise says it in its id, chosen when it was made; the rest are known by what they are.
+  exercise.exerciseId.startsWith('reps-')
+    ? ''
+    : exercise.exerciseId.startsWith('s-')
+      ? 's'
+      : exercise.exerciseId.startsWith('min-') || exercise.muscle === 'cardio'
+        ? 'min'
+        : guessUnit(exercise);
+const guessUnit = (exercise: { exerciseId: string; exerciseName?: string | null }): DoseUnit =>
   isCardio(exercise.exerciseId, exercise.exerciseName ?? '')
     ? 'min'
     : isHold(exercise.exerciseName ?? '')

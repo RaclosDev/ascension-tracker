@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { PencilLine, Plus, Trash2, X } from 'lucide-react';
+import { Plus, Trash2, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import FoodSearchModal from '../FoodSearchModal';
 import { FoodSheet } from '../food/FoodSheet';
 import { MacroFields } from '../food/MacroFields';
 import { QuantityInput } from '../food/QuantityInput';
-import { confirmAction } from '@/lib/confirmation';
+import { confirmLeave } from '../../hooks/use-leave-guard';
 import { formatNumber } from '../../utils/formatNumber';
 
 export interface RecipeForm {
@@ -137,17 +137,7 @@ function RecipeSheet({
   };
 
   const close = async () => {
-    if (
-      dirty &&
-      !(await confirmAction({
-        title: '¿Salir sin guardar?',
-        description: 'Los cambios de la receta se pierden.',
-        confirmLabel: 'Salir',
-        destructive: true,
-      }))
-    )
-      return;
-    onClose();
+    if (!dirty || (await confirmLeave())) onClose();
   };
   const submit = (event: React.FormEvent) => {
     const blank = rows.find((row) => !(row.quantity > 0));
@@ -172,28 +162,6 @@ function RecipeSheet({
         pending={saving}
         onClose={() => void close()}
         onSubmit={submit}
-        heading={
-          <>
-            <input
-              className="food-sheet-name"
-              required
-              maxLength={200}
-              enterKeyHint="done"
-              autoCapitalize="sentences"
-              autoComplete="off"
-              placeholder="Nueva receta"
-              aria-label="Nombre de la receta"
-              value={recipeForm.name}
-              onChange={(event) => update('name', event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key !== 'Enter') return;
-                event.preventDefault();
-                event.currentTarget.blur();
-              }}
-            />
-            <PencilLine className="sheet-name-pen" size={16} aria-hidden="true" />
-          </>
-        }
         actions={
           editingRecipeId ? (
             <button
@@ -217,6 +185,28 @@ function RecipeSheet({
           </button>
         }
       >
+        <div className="recipe-name">
+          <label htmlFor="recipe-name" className="form-label">
+            Nombre
+          </label>
+          <input
+            id="recipe-name"
+            aria-label="Nombre de la receta"
+            className="form-input"
+            required
+            maxLength={200}
+            enterKeyHint="done"
+            autoCapitalize="sentences"
+            autoComplete="off"
+            value={recipeForm.name}
+            onChange={(event) => update('name', event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter') return;
+              event.preventDefault();
+              event.currentTarget.blur();
+            }}
+          />
+        </div>
         {rows.length > 0 ? (
           <>
             <div className="recipe-servings">

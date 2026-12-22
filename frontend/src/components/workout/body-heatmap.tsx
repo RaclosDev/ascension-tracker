@@ -1,3 +1,4 @@
+import { setDone } from '@/lib/workout/format';
 import { useMemo, useState, useEffect } from 'react';
 import Model, { IExerciseData, Muscle } from 'react-body-highlighter';
 import type { Exercise, RecentWorkout } from '../../lib/workout/types';
@@ -50,7 +51,7 @@ export function BodyHeatmap({
     // Tally sets per muscle
     recentWorkouts.forEach((workout) => {
       workout.exercises.forEach((ex) => {
-        const setsCount = ex.sets.filter((s) => s.completed).length;
+        const setsCount = ex.sets.filter(setDone).length;
         if (setsCount === 0) return;
 
         const dbEx = catalog.get(ex.exerciseId);

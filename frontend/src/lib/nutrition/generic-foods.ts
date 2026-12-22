@@ -23,7 +23,7 @@ export const GENERIC_FOODS = [
   },
   {
     id: 'gen-pollo',
-    name: 'Pechuga de Pollo (Cruda)',
+    name: 'Pechuga de pollo (cruda)',
     brand: 'Genérico',
     kcal: 110,
     protein: 23.1,
@@ -34,7 +34,7 @@ export const GENERIC_FOODS = [
   },
   {
     id: 'gen-pavo',
-    name: 'Pechuga de Pavo (Cruda)',
+    name: 'Pechuga de pavo (cruda)',
     brand: 'Genérico',
     kcal: 104,
     protein: 24,
@@ -45,7 +45,7 @@ export const GENERIC_FOODS = [
   },
   {
     id: 'gen-ternera',
-    name: 'Carne de Ternera (Magra)',
+    name: 'Carne de ternera (magra)',
     brand: 'Genérico',
     kcal: 143,
     protein: 26,
@@ -56,7 +56,7 @@ export const GENERIC_FOODS = [
   },
   {
     id: 'gen-cerdo',
-    name: 'Lomo de Cerdo',
+    name: 'Lomo de cerdo',
     brand: 'Genérico',
     kcal: 143,
     protein: 21,
@@ -78,7 +78,7 @@ export const GENERIC_FOODS = [
   },
   {
     id: 'gen-claras',
-    name: 'Claras de Huevo',
+    name: 'Claras de huevo',
     brand: 'Genérico',
     kcal: 52,
     protein: 11,
@@ -89,7 +89,7 @@ export const GENERIC_FOODS = [
   },
   {
     id: 'gen-arroz-blanco',
-    name: 'Arroz Blanco (Crudo)',
+    name: 'Arroz blanco (crudo)',
     brand: 'Genérico',
     kcal: 360,
     protein: 7,
@@ -100,7 +100,7 @@ export const GENERIC_FOODS = [
   },
   {
     id: 'gen-pasta',
-    name: 'Pasta / Macarrones (Crudo)',
+    name: 'Pasta / macarrones (crudo)',
     brand: 'Genérico',
     kcal: 350,
     protein: 12,
@@ -111,7 +111,7 @@ export const GENERIC_FOODS = [
   },
   {
     id: 'gen-patata',
-    name: 'Patata (Cruda)',
+    name: 'Patata (cruda)',
     brand: 'Genérico',
     kcal: 77,
     protein: 2,
@@ -122,7 +122,7 @@ export const GENERIC_FOODS = [
   },
   {
     id: 'gen-boniato',
-    name: 'Boniato / Batata (Cruda)',
+    name: 'Boniato / batata (cruda)',
     brand: 'Genérico',
     kcal: 86,
     protein: 1.6,
@@ -133,7 +133,7 @@ export const GENERIC_FOODS = [
   },
   {
     id: 'gen-avena',
-    name: 'Copos de Avena',
+    name: 'Copos de avena',
     brand: 'Genérico',
     kcal: 389,
     protein: 16.9,
@@ -144,7 +144,7 @@ export const GENERIC_FOODS = [
   },
   {
     id: 'gen-pan',
-    name: 'Pan Blanco',
+    name: 'Pan blanco',
     brand: 'Genérico',
     kcal: 265,
     protein: 9,
@@ -155,7 +155,7 @@ export const GENERIC_FOODS = [
   },
   {
     id: 'gen-leche-entera',
-    name: 'Leche Entera',
+    name: 'Leche entera',
     brand: 'Genérico',
     kcal: 61,
     protein: 3.2,
@@ -166,7 +166,7 @@ export const GENERIC_FOODS = [
   },
   {
     id: 'gen-leche-semi',
-    name: 'Leche Semidesnatada',
+    name: 'Leche semidesnatada',
     brand: 'Genérico',
     kcal: 47,
     protein: 3.4,
@@ -177,7 +177,7 @@ export const GENERIC_FOODS = [
   },
   {
     id: 'gen-yogur',
-    name: 'Yogur Natural',
+    name: 'Yogur natural',
     brand: 'Genérico',
     kcal: 61,
     protein: 3.5,
@@ -188,7 +188,7 @@ export const GENERIC_FOODS = [
   },
   {
     id: 'gen-atun-lata',
-    name: 'Atún al Natural (Escurrido)',
+    name: 'Atún al natural (escurrido)',
     brand: 'Genérico',
     kcal: 99,
     protein: 23,
@@ -199,7 +199,7 @@ export const GENERIC_FOODS = [
   },
   {
     id: 'gen-aceite-oliva',
-    name: 'Aceite de Oliva Virgen Extra',
+    name: 'Aceite de oliva virgen extra',
     brand: 'Genérico',
     kcal: 884,
     protein: 0,

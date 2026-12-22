@@ -1,3 +1,4 @@
+import { setDone } from '@/lib/workout/format';
 import { useState } from 'react';
 import { BatteryFull, ChevronRight } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -53,7 +54,7 @@ export function MuscleRecovery({
       if (!dbEx) return;
 
       const muscle = dbEx.muscle?.toLowerCase() || '';
-      const setsCount = ex.sets.filter((s) => s.completed).length;
+      const setsCount = ex.sets.filter(setDone).length;
 
       const applyFatigue = (targetMuscle: string, points: number) => {
         const fatigueAdded = setsCount * weight * points;

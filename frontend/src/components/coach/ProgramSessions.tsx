@@ -1,3 +1,5 @@
+import { ChevronDown } from 'lucide-react';
+import { ExerciseThumbs } from '@/components/workout/ExerciseThumbs';
 import { startOfWeek, format, parseISO, addDays } from 'date-fns';
 import { PlannedExercises, WorkoutReview } from './WorkoutReview';
 import { useState } from 'react';
@@ -115,11 +117,11 @@ export function ProgramSessions({
             >
               <button
                 type="button"
-                className="flex w-full items-center justify-between gap-3 text-left"
+                className="ps-row flex w-full items-center gap-3 text-left"
                 aria-expanded={open}
                 onClick={() => setOpenDay(open ? null : session.dayId)}
               >
-                <span className="min-w-0">
+                <span className="min-w-0 flex-1">
                   <span className="block font-semibold text-white truncate">{session.name}</span>
                   <span className="block text-xs" style={{ color: 'var(--text-secondary)' }}>
                     {weekStart
@@ -127,8 +129,9 @@ export function ProgramSessions({
                       : `Semana ${session.week} · ${WEEKDAY_LABELS[session.dayIndex - 1]} ${formatCoachDate(session.date)}`}
                   </span>
                 </span>
+                <ExerciseThumbs ids={session.exercises.map((e) => e.exerciseId)} max={6} />
                 <span
-                  className="text-xs font-semibold whitespace-nowrap"
+                  className="ps-status text-xs font-semibold whitespace-nowrap"
                   style={{ color: STATUS_COLORS[status] }}
                 >
                   {SESSION_STATUS_LABELS[status]}
@@ -137,6 +140,7 @@ export function ProgramSessions({
                     : ''}
                   {session.comment ? ' · revisado con comentario' : ''}
                 </span>
+                <ChevronDown className="ps-arrow" size={16} aria-hidden />
               </button>
               {open && (
                 <SessionDetail

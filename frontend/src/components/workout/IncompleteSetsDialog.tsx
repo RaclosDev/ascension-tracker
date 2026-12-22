@@ -1,3 +1,4 @@
+import { setDone } from '@/lib/workout/format';
 import { useState } from 'react';
 import {
   Dialog,
@@ -48,11 +49,11 @@ export function IncompleteSetsDialog({ workout, onClose, onReturn, onSave }: Pro
           <DialogTitle>Quedan series sin completar</DialogTitle>
         </DialogHeader>
         <ul className="undone-list">
-          {pending.map(({ row, sets }) => (
+          {pending.map(({ row }) => (
             <li key={row.id}>
               <span>{exercises.get(row.exerciseId)?.name ?? 'Ejercicio eliminado'}</span>
               <strong>
-                {row.sets.length - sets.length} de {row.sets.length}
+                {row.sets.filter(setDone).length} de {row.sets.length}
               </strong>
             </li>
           ))}

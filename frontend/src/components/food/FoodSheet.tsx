@@ -6,8 +6,6 @@ import '@/styles/food-sheet.css';
 
 interface Props {
   title: string;
-  /** Takes the place of the title in the header (the editable name of a recipe). */
-  heading?: ReactNode;
   /** Icon buttons before the X. */
   actions?: ReactNode;
   /** The main button. */
@@ -27,7 +25,6 @@ interface Props {
 /** Every sheet about food: the same header, X and main button. */
 export function FoodSheet({
   title,
-  heading,
   actions,
   footer,
   full = false,
@@ -38,18 +35,10 @@ export function FoodSheet({
   children,
 }: Props) {
   const opener = useRef<HTMLElement | null>(null);
-  const content = useRef<HTMLDivElement>(null);
   const inside = (
     <>
       <header className="food-sheet-head">
-        {heading ? (
-          <>
-            <DialogPrimitive.Title className="sr-only">{title}</DialogPrimitive.Title>
-            {heading}
-          </>
-        ) : (
-          <DialogPrimitive.Title className="food-sheet-title">{title}</DialogPrimitive.Title>
-        )}
+        <DialogPrimitive.Title className="food-sheet-title">{title}</DialogPrimitive.Title>
         {actions}
         <DialogPrimitive.Close
           type="button"
@@ -69,18 +58,13 @@ export function FoodSheet({
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="modal-backdrop food-sheet-overlay">
           <DialogPrimitive.Content
-            ref={content}
             className="food-sheet"
             data-size={full ? 'full' : 'auto'}
             aria-describedby={undefined}
             tabIndex={-1}
-            onOpenAutoFocus={(event) => {
+            onOpenAutoFocus={() => {
               opener.current =
                 document.activeElement instanceof HTMLElement ? document.activeElement : null;
-              // An editable title would bring the keyboard up over the sheet just opened.
-              if (!heading) return;
-              event.preventDefault();
-              content.current?.focus();
             }}
             onCloseAutoFocus={(event) => {
               event.preventDefault();

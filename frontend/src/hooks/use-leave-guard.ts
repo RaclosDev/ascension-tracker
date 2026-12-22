@@ -5,15 +5,19 @@ import { confirmAction } from '../lib/confirmation';
 /** Whether going there loses something typed and not saved; null when nothing is at stake. */
 let loses: ((to: URL) => boolean) | null = null;
 
-/** Goes there, asking first when it would lose something typed and not saved. */
-export function leaveTo(path: string, go: () => void): void {
-  if (!loses?.(new URL(path, window.location.origin))) return go();
-  void confirmAction({
+/** The same question wherever something typed would be lost. */
+export const confirmLeave = () =>
+  confirmAction({
     title: '¿Salir sin guardar?',
     description: 'Los cambios se pierden.',
     confirmLabel: 'Salir',
     destructive: true,
-  }).then((leave) => {
+  });
+
+/** Goes there, asking first when it would lose something typed and not saved. */
+export function leaveTo(path: string, go: () => void): void {
+  if (!loses?.(new URL(path, window.location.origin))) return go();
+  void confirmLeave().then((leave) => {
     if (leave) go();
   });
 }

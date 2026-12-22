@@ -21,6 +21,8 @@ import {
   formatSessionLength,
   loadText,
   sessionLoad,
+  setDone,
+  clockText,
 } from '@/lib/workout/format';
 import type {
   CompletedWorkout,
@@ -34,7 +36,7 @@ import { useWorkoutComments } from '@/lib/coach/comments';
 import { personName } from '@/lib/coach/api';
 import '../../styles/workout-review.css';
 import '../../styles/workout-history-detail.css';
-import { isHold } from '@/lib/workout/hold';
+import { doseUnit } from '@/lib/workout/hold';
 import { exerciseThumb } from '@/lib/workout/exerciseThumb';
 
 type Props = {
@@ -159,9 +161,7 @@ export function WorkoutHistoryDetail({
               </div>
               <div>
                 <dt>Ejercicios</dt>
-                <dd>
-                  {detail.exercises.filter((ex) => ex.sets.some((set) => set.completed)).length}
-                </dd>
+                <dd>{detail.exercises.filter((ex) => ex.sets.some(setDone)).length}</dd>
               </div>
               {prs > 0 && (
                 <div data-pr="">
@@ -217,11 +217,20 @@ function ExerciseCard({
   showRpe: boolean;
 }) {
   const name = meta?.name ?? 'Ejercicio eliminado';
-  const isCardio = meta?.muscle === 'cardio';
-  const done = ex.sets.filter((s) => s.completed && !missedLift(s)).length;
+  const unit = doseUnit({
+    exerciseId: ex.exerciseId,
+    exerciseName: meta?.name,
+    muscle: meta?.muscle,
+  });
+  const isCardio = unit === 'min';
+  const done = ex.sets.filter(setDone).length;
   const top = isCardio ? null : topSet(ex);
   const pr = ex.sets.some((s) => isRecordSet(s, best));
   let work = 0;
+  // A set neither done nor filled in has nothing to say: the count above already misses it.
+  const shown = ex.sets.filter(
+    (s) => s.completed || s.weight || s.reps || s.distance || s.duration,
+  );
   return (
     <li className="wr-card hd-card">
       <header className="wr-head">
@@ -247,57 +256,59 @@ function ExerciseCard({
       <WorkoutExerciseVariant variant={ex.variant} />
       {ex.notes && <p className="wr-note">{ex.notes}</p>}
       <TechniqueVideoLink exercise={ex} />
-      <table className="wr-sets hd-sets">
-        <caption className="sr-only">Series de {name}</caption>
-        <thead>
-          <tr>
-            <th scope="col">
-              <span className="sr-only">Serie</span>
-            </th>
-            <th scope="col">{isCardio ? 'Km' : 'Kg'}</th>
-            <th scope="col">{isCardio ? 'Min' : isHold(meta?.name) ? 'Seg' : 'Reps'}</th>
-            {showRpe && <th scope="col">Esfuerzo</th>}
-            <th scope="col">
-              <span className="sr-only">Récord</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {ex.sets.map((s, i) => {
-            const tag = TAGS[s.type];
-            const number = tag ? tag.tag : ++work;
-            const isPr = isRecordSet(s, best);
-            return (
-              <tr key={s.id} data-skipped={s.completed ? undefined : ''}>
-                <th scope="row">
-                  <span className="wr-num" data-kind={s.type}>
-                    {number}
-                  </span>
-                  <span className="sr-only">
-                    Serie {i + 1}
-                    {tag ? `, ${tag.label}` : ''}
-                    {s.completed ? '' : ', sin completar'}
-                  </span>
-                </th>
-                <td>
-                  {formatAmount((isCardio ? s.distance : kgNum(s.weight) > 0 && s.weight) || '—')}
-                </td>
-                <td>{(isCardio ? s.duration : s.reps) || '—'}</td>
-                {showRpe && (
-                  <td className="hd-effort">
-                    {s.rir != null && s.rir !== ''
-                      ? `RIR ${formatAmount(s.rir)}`
-                      : s.rpe
-                        ? `RPE ${formatAmount(s.rpe)}`
-                        : '—'}
+      {shown.length > 0 && (
+        <table className="wr-sets hd-sets">
+          <caption className="sr-only">Series de {name}</caption>
+          <thead>
+            <tr>
+              <th scope="col">
+                <span className="sr-only">Serie</span>
+              </th>
+              <th scope="col">{isCardio ? 'Km' : 'Kg'}</th>
+              <th scope="col">{isCardio ? 'Min' : unit === 's' ? 'Seg' : 'Reps'}</th>
+              {showRpe && <th scope="col">Esfuerzo</th>}
+              <th scope="col">
+                <span className="sr-only">Récord</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((s, i) => {
+              const tag = TAGS[s.type];
+              const number = tag ? tag.tag : ++work;
+              const isPr = isRecordSet(s, best);
+              return (
+                <tr key={s.id} data-skipped={s.completed ? undefined : ''}>
+                  <th scope="row">
+                    <span className="wr-num" data-kind={s.type}>
+                      {number}
+                    </span>
+                    <span className="sr-only">
+                      Serie {i + 1}
+                      {tag ? `, ${tag.label}` : ''}
+                      {s.completed ? '' : ', sin completar'}
+                    </span>
+                  </th>
+                  <td>
+                    {formatAmount((isCardio ? s.distance : kgNum(s.weight) > 0 && s.weight) || '—')}
                   </td>
-                )}
-                <td className="hd-pr-cell">{isPr && <span className="hd-pr">PR</span>}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+                  <td>{(isCardio ? clockText(s.duration) : s.reps) || '—'}</td>
+                  {showRpe && (
+                    <td className="hd-effort">
+                      {s.rir != null && s.rir !== ''
+                        ? `RIR ${formatAmount(s.rir)}`
+                        : s.rpe
+                          ? `RPE ${formatAmount(s.rpe)}`
+                          : '—'}
+                    </td>
+                  )}
+                  <td className="hd-pr-cell">{isPr && <span className="hd-pr">PR</span>}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
     </li>
   );
 }

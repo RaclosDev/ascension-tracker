@@ -1,3 +1,4 @@
+import { MAX_STEPS } from '../utils/trackingMutations';
 import { formatNumber } from '../utils/formatNumber';
 import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -134,7 +135,10 @@ export default function UtilitiesPage() {
                   autoComplete="off"
                   className="form-input"
                   value={steps && formatNumber(Number(steps))}
-                  onChange={(e) => setSteps(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  onChange={(e) => {
+                    const typed = e.target.value.replace(/\D/g, '');
+                    if (Number(typed) <= MAX_STEPS) setSteps(typed);
+                  }}
                   placeholder="10.000"
                 />
               </div>

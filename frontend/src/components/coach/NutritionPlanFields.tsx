@@ -368,9 +368,13 @@ function DayMeals({
           {target && `/${target.fat}`} g
           {(check.off || gaps.length > 0) && (
             <span className="plan-edit-warn">
-              {check.off &&
-                ` · ${check.sum.kcal > check.goal ? 'sobran' : 'faltan'}\u00a0${formatNumber(Math.abs(check.sum.kcal - check.goal))}\u00a0kcal`}
-              {gaps.map((gap) => ` · ${gap}`).join('')}
+              {[
+                check.off &&
+                  `${check.sum.kcal > check.goal ? 'sobran' : 'faltan'}\u00a0${formatNumber(Math.abs(check.sum.kcal - check.goal))}\u00a0kcal`,
+                ...gaps,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
             </span>
           )}
           {canEdit && check.sum.kcal > 0 && (!target || check.off || gaps.length > 0) && (
@@ -626,7 +630,13 @@ function DayMeals({
                 </button>
               </div>
             )}
-            <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+            <span
+              className="text-xs"
+              style={{ color: 'var(--text-secondary)' }}
+              data-lost={
+                !meal.food && (meal.deletedName || (meal.recipeId && !recipe)) ? '' : undefined
+              }
+            >
               {meal.food
                 ? mealDraftNutrition(meal, recipes)
                   ? kcalLabel(mealDraftNutrition(meal, recipes)!.kcal, meal.alternative)

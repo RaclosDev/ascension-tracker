@@ -1,15 +1,13 @@
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import type { ReactNode } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Check, ChevronRight, Footprints, MessageSquare, Play, Plus, Utensils } from 'lucide-react';
 import { formatNumber } from '@/utils/formatNumber';
 import { isOverTarget } from '@/utils/nutritionHelpers';
-import { useLocalToday } from '../../hooks/use-local-today';
 import { useMyCoaches, type MyCoach } from '../../lib/coach/api';
 import { useCoachNotice, useStepGoalToday, useWorkoutToday } from './coachToday';
-import { todayNutritionQuery } from '../../lib/queries';
+import { useTodayFood } from '../../hooks/use-today-food';
 import { ExerciseThumbs } from '../workout/ExerciseThumbs';
 
 interface Props {
@@ -102,7 +100,7 @@ function Tile({
 }
 
 function NutritionTile() {
-  const { data } = useQuery(todayNutritionQuery(useLocalToday()));
+  const data = useTodayFood();
   const target = data?.target ?? 0;
   return (
     <Tile

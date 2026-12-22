@@ -1,3 +1,4 @@
+import { setDone, clockMinutes, clockText } from '@/lib/workout/format';
 import { useState } from 'react';
 import { subDays } from 'date-fns';
 import { ChartLine, Dumbbell, MessageSquareQuote } from 'lucide-react';
@@ -102,7 +103,7 @@ export function WorkoutReview({
     [...BASE_EXERCISES, ...(Array.isArray(catalog) ? catalog : [])].map((e) => [e.id, e.gifUrl]),
   );
   const sets = workout.exercises.flatMap((exercise) => exercise.sets);
-  const done = sets.filter((set) => set.completed);
+  const done = sets.filter(setDone);
   const effort = done.filter((set) => set.rpe?.trim() || set.rir?.trim());
   const skipped = prescribed.filter((p) => !workout.exercises.some((e) => sameVariant(p, e)));
   const shown = Math.min(picked, workout.exercises.length + skipped.length - 1);
@@ -150,7 +151,7 @@ export function WorkoutReview({
       {paged && (
         <div className="wr-tabs" role="group" aria-label="Ejercicio a la vista">
           {workout.exercises.map((exercise, index) => {
-            const completed = exercise.sets.filter((set) => set.completed).length;
+            const completed = exercise.sets.filter(setDone).length;
             return (
               <button
                 key={exercise.id}
@@ -201,7 +202,7 @@ export function WorkoutReview({
             exercise.sets.some((set) => set.duration || set.distance) &&
             exercise.sets.every((set) => !set.reps && !set.weight);
           const numbers = exercise.sets.map((set) => (TAGS[set.type] ? 0 : ++work));
-          const completed = exercise.sets.filter((set) => set.completed).length;
+          const completed = exercise.sets.filter(setDone).length;
           const variant = [exercise.variant?.machine, exercise.variant?.grip]
             .filter((v) => v?.trim())
             .join(' · ');
@@ -273,7 +274,7 @@ export function WorkoutReview({
                     const shortReps =
                       set.completed &&
                       goal?.reps != null &&
-                      num(unit === 'min' ? set.duration?.split(':')[0] : set.reps) < goal.reps;
+                      (unit === 'min' ? clockMinutes(set.duration) : num(set.reps)) < goal.reps;
                     const goalKg =
                       goal?.load?.mode === 'KG' ? goal.load.amount : goal?.load?.resolvedKg;
                     const shortLoad = set.completed && goalKg != null && num(set.weight) < goalKg;
@@ -304,7 +305,7 @@ export function WorkoutReview({
                           {set.reps
                             ? `${set.reps}${unit === 's' ? ' s' : ''}`
                             : set.duration
-                              ? `${set.duration}${set.duration.includes(':') ? '' : ' min'}`
+                              ? clockText(set.duration)
                               : '—'}
                           {shortReps && <span className="sr-only"> (por debajo del objetivo)</span>}
                         </td>

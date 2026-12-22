@@ -1,3 +1,4 @@
+import { doseUnit } from '@/lib/workout/hold';
 import { useState, useEffect, useRef, useLayoutEffect } from 'react';
 import { Camera } from 'lucide-react';
 import { Dialog, DialogContentFullScreen, DialogTitle } from '@/components/ui/dialog';
@@ -5,6 +6,9 @@ import { EQUIPMENT_OPTIONS, MUSCLE_OPTIONS } from '@/lib/workout/equipmentOption
 import type { Equipment, Exercise, MuscleGroup } from '@/lib/workout/types';
 import { Select } from '@/components/ui/select';
 import '@/styles/workout-sheets.css';
+
+/** What a set of it counts; it can only be chosen when it is made. */
+type Measure = 'REPS' | 'SECONDS' | 'MINUTES';
 
 export interface CreateExerciseModalProps {
   isOpen: boolean;
@@ -14,6 +18,7 @@ export interface CreateExerciseModalProps {
     muscle: MuscleGroup;
     equipment: Equipment;
     gifUrl?: string;
+    measure?: Measure;
   }) => void;
   initialData?: Exercise | null;
   initialName?: string;
@@ -34,6 +39,10 @@ export function CreateExerciseModal({
   const [muscle, setMuscle] = useState<MuscleGroup | ''>('');
   const [equipment, setEquipment] = useState<Equipment | ''>('');
   const [image, setImage] = useState<string | undefined>(undefined);
+  /** Null while it follows the name and the muscle. */
+  const [chosenMeasure, setChosenMeasure] = useState<Measure | null>(null);
+  const guess = doseUnit({ exerciseId: '', exerciseName: name, muscle });
+  const measure = chosenMeasure ?? (guess === 's' ? 'SECONDS' : guess ? 'MINUTES' : 'REPS');
 
   const imageGeneration = useRef(0);
   const imageReader = useRef<FileReader | null>(null);
@@ -56,6 +65,7 @@ export function CreateExerciseModal({
         setName(initialName || '');
         setMuscle('');
         setEquipment('');
+        setChosenMeasure(null);
         setImage(undefined);
       }
     }
@@ -116,6 +126,7 @@ export function CreateExerciseModal({
       muscle,
       equipment,
       gifUrl: image,
+      ...(!initialData && { measure }),
     });
   }
 
@@ -198,6 +209,20 @@ export function CreateExerciseModal({
               </Select>
             </label>
           </div>
+          {!isEditMode && (
+            <label>
+              Se cuenta en
+              <Select
+                className="form-input"
+                value={measure}
+                onChange={(e) => setChosenMeasure(e.target.value as Measure)}
+              >
+                <option value="REPS">Repeticiones</option>
+                <option value="SECONDS">Segundos</option>
+                <option value="MINUTES">Minutos</option>
+              </Select>
+            </label>
+          )}
           <button
             type="submit"
             disabled={!name.trim() || !muscle || !equipment || isSubmitting}

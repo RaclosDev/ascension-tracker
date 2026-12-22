@@ -1,22 +1,23 @@
 import { programTitle } from '@/lib/coach/programTitle';
 import { formatNumber } from '../../utils/formatNumber';
 import { useState, type ReactNode } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Check, Dumbbell, Footprints, MessageSquare, Plus, Scale, Utensils } from 'lucide-react';
 import { isAxiosError } from 'axios';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
-import api from '../../api/client';
 import { parseSafeWeight, WEIGHT_RANGE } from '../../utils/weightHelper';
 import { useMyCoaches, type MyCoach } from '../../lib/coach/api';
 import { useCoachNotice, useStepGoalToday, useWorkoutToday } from './coachToday';
 import { shownDiff } from '../../utils/trackingHelpers';
 import { showDecimal } from '../../utils/decimalText';
 import { isOverTarget } from '../../utils/nutritionHelpers';
-import { useLocalToday } from '../../hooks/use-local-today';
 import type { WeightEntry } from '../../types/api';
-import { invalidateBodyViews, todayNutritionQuery } from '../../lib/queries';
+import { invalidateBodyViews } from '../../lib/queries';
+import { bodyWriter } from '../../lib/pendingWrites';
+import { undoNotice } from '../../lib/undoNotice';
+import { useTodayFood } from '../../hooks/use-today-food';
 import '../../styles/athlete-workout.css';
 import '../../styles/athlete-overview.css';
 
@@ -44,10 +45,15 @@ function useWeighIn({ todayDateStr, todayWeight, currentWeight, weights }: HomeO
   const save = useMutation({
     // Sin red falla y avisa, en vez de quedarse esperando sin decir nada.
     networkMode: 'always',
-    mutationFn: (val: number) => api.post('/weights', { date: todayDateStr, weight: val }),
-    onSuccess: (_, val) => {
-      toast.success(`Peso guardado: ${formatNumber(val, 2)} kg`);
+    mutationFn: (val: number) => bodyWriter.post('/weights', { date: todayDateStr, weight: val }),
+    onSuccess: (sent, val) => {
       setDraft(null);
+      if (!sent) return;
+      undoNotice(`Peso guardado: ${formatNumber(val, 2)} kg`, async () => {
+        if (todayWeight === undefined) await bodyWriter.delete(`/weights/${todayDateStr}`);
+        else await bodyWriter.post('/weights', { date: todayDateStr, weight: todayWeight });
+        await invalidateBodyViews(queryClient);
+      });
       void invalidateBodyViews(queryClient);
     },
     onError: (error) => {
@@ -122,7 +128,7 @@ function WeighButtons({ w }: { w: WeighIn }) {
 }
 
 function vsPrevious({ todayWeight, previousWeight }: HomeOverviewProps) {
-  if (todayWeight === undefined) return 'Sin pesar hoy';
+  if (todayWeight === undefined) return null;
   if (previousWeight === undefined) return 'Tu primer registro';
   const d = shownDiff(todayWeight, previousWeight);
   if (d === 0) return 'Igual que el anterior';
@@ -189,8 +195,7 @@ function GoalRule(p: HomeOverviewProps) {
 
 function useToday(showNutrition: boolean) {
   const { plan, name, done, action, go } = useWorkoutToday();
-  const date = useLocalToday();
-  const { data: food } = useQuery({ ...todayNutritionQuery(date), enabled: showNutrition });
+  const food = useTodayFood(showNutrition);
   const workout = {
     title: done ? 'Hecho' : (name ?? 'Libre'),
     detail: done ? (name ?? '') : plan ? programTitle(plan.programName) : 'Sin sesión programada',
@@ -365,11 +370,15 @@ export function HomeOverview(p: HomeOverviewProps) {
   const w = useWeighIn(p);
   const moved = shownDiff(p.currentWeight, p.start);
   const gaining = p.goal > p.start;
+  const versus = vsPrevious(p);
+  // Before weighing in, the figure is the one of another day.
+  const weightTitle =
+    p.todayWeight === undefined && p.weights.length > 0 ? 'Último peso' : 'Peso de hoy';
   return (
     <div className="wk hv-focus">
-      <section className="card wk-hero hv-today" aria-label="Peso de hoy">
+      <section className="card wk-hero hv-today" aria-label={weightTitle}>
         <div className="hv-focus-head">
-          <h2 className="wk-eyebrow">Peso de hoy</h2>
+          <h2 className="wk-eyebrow">{weightTitle}</h2>
           {p.todayWeight === undefined ? (
             <button
               type="button"
@@ -397,11 +406,11 @@ export function HomeOverview(p: HomeOverviewProps) {
         </div>
         <WeightFigure w={w} value={p.todayWeight ?? p.currentWeight} />
         <p className="wk-compare">
-          {vsPrevious(p)}
+          {versus}
           {p.weeklyAverage ? (
             <>
-              {' '}
-              · media semanal <b className="tabular-nums">{kg(p.weeklyAverage)}</b>
+              {versus ? ' · media semanal' : 'Media semanal'}{' '}
+              <b className="tabular-nums">{kg(p.weeklyAverage)}</b>
             </>
           ) : null}
         </p>

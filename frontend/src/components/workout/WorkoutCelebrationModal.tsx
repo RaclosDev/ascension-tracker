@@ -13,8 +13,9 @@ import {
   sessionLoad,
   MAX_SESSION_MIN,
   sessionTimeProblem,
+  clockText,
 } from '@/lib/workout/format';
-import { isHold } from '@/lib/workout/hold';
+import { doseUnit } from '@/lib/workout/hold';
 import { formatNumber } from '@/utils/formatNumber';
 import { RECORD_DAYS, useRecentWorkouts } from '@/lib/workout/api';
 import { useExerciseMap } from '@/lib/workout/use-exercise-map';
@@ -64,13 +65,16 @@ function fromLocalDatetimeString(str: string): number {
 }
 
 /** The best set of an exercise as it is done: «100 × 5», «12 reps», «60 s» or «5 km · 25:00». */
-function setText(set: WorkoutSet, name: string) {
+function setText(set: WorkoutSet, exerciseId: string, exerciseName: string) {
   if (set.distance || set.duration)
-    return [Number(set.distance) > 0 && `${formatAmount(set.distance ?? 0)} km`, set.duration]
+    return [
+      Number(set.distance) > 0 && `${formatAmount(set.distance ?? 0)} km`,
+      clockText(set.duration),
+    ]
       .filter(Boolean)
       .join(' · ');
   if (Number(set.weight) > 0) return `${formatAmount(set.weight)} × ${set.reps || '—'}`;
-  return `${set.reps || '—'} ${isHold(name) ? 's' : 'reps'}`;
+  return `${set.reps || '—'} ${doseUnit({ exerciseId, exerciseName }) === 's' ? 's' : 'reps'}`;
 }
 
 export function WorkoutCelebrationModal({
@@ -273,7 +277,7 @@ export function WorkoutCelebrationModal({
                       {item.bestSet && (
                         <span className="finish-best" data-pr={item.hasPr || undefined}>
                           {item.hasPr && <Medal size={14} aria-label="Récord" />}
-                          {setText(item.bestSet, item.name)}
+                          {setText(item.bestSet, item.exerciseId, item.name)}
                         </span>
                       )}
                     </li>

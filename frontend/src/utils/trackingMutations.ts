@@ -2,7 +2,7 @@ import type { DayData } from '../types/tracking';
 import { formatNumber } from './formatNumber';
 import { parseSafeWeight, WEIGHT_RANGE } from './weightHelper';
 
-const MAX_STEPS = 100_000;
+export const MAX_STEPS = 100_000;
 
 /** Los pasos tal como se teclean, sin el punto (o el espacio) de los miles. */
 export const readSteps = (text: string): string => {
@@ -39,7 +39,7 @@ export function parseTrackingInputs(
   return { weight, steps };
 }
 
-/** The figure typed plus a step; from the last known one when the field is empty, and null without any. */
+/** The figure typed plus a step; an empty weight starts from the last one known (null without any), empty steps from none. */
 export function stepInput(
   metric: 'weight' | 'steps',
   text: string,
@@ -48,7 +48,7 @@ export function stepInput(
 ): string | null {
   const typed =
     metric === 'weight' ? parseFloat(text.replace(',', '.')) : parseInt(readSteps(text), 10);
-  const from = Number.isNaN(typed) ? (last ?? (metric === 'steps' ? 0 : null)) : typed;
+  const from = Number.isNaN(typed) ? (metric === 'steps' ? 0 : last) : typed;
   if (from === null) return null;
   return formatNumber(Math.max(0, Math.round((from + step) * 100) / 100), 2);
 }

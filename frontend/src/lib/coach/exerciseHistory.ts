@@ -1,5 +1,6 @@
 import type { RecentSet, RecentWorkout } from '@/lib/workout/types';
 import type { DoseUnit } from '@/lib/workout/hold';
+import { clockText } from '@/lib/workout/format';
 
 interface LastDone {
   /** When the session started, in ms. */
@@ -29,7 +30,9 @@ const worked = (set: RecentSet) =>
 
 /** «6 km · 25:30»: what a cardio set has instead of kilos and reps. */
 const cardioText = (set: RecentSet) =>
-  [set.distance && `${kilos(set.distance)} km`, set.duration].filter(Boolean).join(' · ');
+  [set.distance && `${kilos(set.distance)} km`, clockText(set.duration)]
+    .filter(Boolean)
+    .join(' · ');
 
 /** "80 kg × 6", or only the part the athlete logged. */
 export const setText = (set: RecentSet) =>

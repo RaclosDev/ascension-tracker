@@ -72,6 +72,8 @@ interface Row {
   program?: ProgramSummary;
   apply?: 'training' | 'nutrition';
   remove: () => void;
+  /** One of its recipes was deleted: it has to be opened and mended before it is given. */
+  broken?: boolean;
 }
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -161,16 +163,20 @@ export default function CoachPlanningPage() {
           },
         };
       });
+  const isBroken = (t: { recipeIds?: string[] }) =>
+    recipes.isSuccess &&
+    !!t.recipeIds?.some((id) => !recipes.data.some((recipe) => recipe.id === id));
   const rowsByTab: Record<TabId, Row[]> = {
     sesiones: programRows('sesiones'),
     semanas: programRows('semanas'),
     programas: programRows('programas'),
     nutricion: (templates.data ?? []).map((t) => ({
+      broken: isBroken(t),
       id: t.id,
       name: t.name,
       to: `/entrenador/pautas/${encodeURIComponent(t.id)}`,
       meta: `${formatNumber(t.trainingKcal)} kcal entreno · ${formatNumber(t.restKcal)} kcal descanso`,
-      apply: 'nutrition',
+      apply: isBroken(t) ? undefined : 'nutrition',
       remove: async () => {
         if (
           await confirmed(
@@ -193,10 +199,15 @@ export default function CoachPlanningPage() {
       to: `/entrenador/recetas?editar=${encodeURIComponent(r.id)}`,
       meta: `${formatNumber(r.kcal)} kcal · P ${formatNumber(r.protein, 1)} · H ${formatNumber(r.carbs, 1)} · G ${formatNumber(r.fat, 1)} g por ración`,
       remove: async () => {
+        const users = (templates.data ?? [])
+          .filter((t) => t.recipeIds?.includes(r.id))
+          .map((t) => `«${t.name}»`);
         if (
           await confirmed(
             'Borrar receta',
-            `¿Borrar «${r.name}»? No se puede deshacer.`,
+            users.length
+              ? `La ${users.length === 1 ? 'usa la pauta' : 'usan las pautas'} ${users.join(', ')}, y ahí habrá que elegir otra. No se puede deshacer.`
+              : `¿Borrar «${r.name}»? No se puede deshacer.`,
             'Borrar receta',
           )
         )
@@ -359,6 +370,7 @@ export default function CoachPlanningPage() {
                 <Link to={row.to} className="coach-library-name">
                   <strong>{row.name}</strong>
                   <small>
+                    {row.broken && <em>Falta una receta · </em>}
                     {row.draft && <em>Borrador</em>}
                     {row.draft && row.meta ? ' · ' : ''}
                     {row.meta}

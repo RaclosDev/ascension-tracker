@@ -200,6 +200,56 @@ class CoachAssignmentIntegrationTest {
                 .andExpect(status().isNotFound());
     }
 
+    private static String everyDay(String name) {
+        return java.util.stream.IntStream.rangeClosed(1, 7).mapToObj(day -> """
+                {"week":1,"dayIndex":%d,"name":"%s","exercises":[{"exerciseId":"bench-press","exerciseName":"Press banca","sets":3,"repsMin":5}]}
+                """.formatted(day, name)).collect(java.util.stream.Collectors.joining(",", "{\"name\":\"" + name
+                + "\",\"status\":\"READY\",\"weeks\":1,\"days\":[", "]}"));
+    }
+
+    @Test
+    void repeatingOntoTheWeekUnderWayKeepsTheDaysAlreadyGoneAsTheAthleteHadThem() throws Exception {
+        String coach = coach(); String link = accept(user(), invite(coach), EDIT);
+        LocalDate today = com.ascension.util.AppClock.today();
+        LocalDate monday = today.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY));
+        String program = json.readTree(mvc.perform(as(post("/api/coach/programs"), coach).contentType("application/json")
+                .content(everyDay("Antes"))).andReturn().getResponse().getContentAsString()).get("id").asString();
+        String assignment = assign(coach, link, program).get("id").asString();
+        jdbc.update("UPDATE program_assignments SET start_date = ? WHERE id = ?::uuid", monday, assignment);
+        mvc.perform(as(put("/api/coach/clients/" + link + "/weeks/" + monday.plusWeeks(1)), coach).contentType("application/json")
+                .content("{\"expectedVersion\":0,\"content\":{\"program\":" + everyDay("Nuevo")
+                        + ",\"privateNotes\":\"\",\"intent\":\"BUILD\",\"decision\":\"\"}}")).andExpect(status().isOk());
+        jdbc.update("UPDATE coach_week_plans SET week_start = ? WHERE link_id = ?::uuid", monday.minusWeeks(1), link);
+
+        JsonNode days = json.readTree(mvc.perform(as(post("/api/coach/clients/" + link + "/weeks/" + monday + "/repeat-previous"), coach))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get("content").get("program").get("days");
+        assertThat(days.size()).isEqualTo(7);
+        for (JsonNode day : days)
+            assertThat(day.get("name").asString()).isEqualTo(day.get("dayIndex").asInt() < today.getDayOfWeek().getValue() ? "Antes" : "Nuevo");
+    }
+
+    @Test
+    void anOwnExerciseCarriesItsMeasureAndItsNewNameReachesWhatIsPlanned() throws Exception {
+        String coach = coach(); String link = accept(user(), invite(coach), EDIT);
+        JsonNode made = json.readTree(mvc.perform(as(post("/api/workouts/custom-exercises"), coach).contentType("application/json")
+                .content("{\"name\":\"Aro\",\"muscle\":\"abdominales\",\"equipment\":\"otro\",\"measure\":\"SECONDS\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.measure").doesNotExist()).andReturn().getResponse().getContentAsString());
+        String id = made.get("id").asString();
+        assertThat(id).startsWith("s-");
+        String week = PROGRAM.replace("\"weeks\":2", "\"weeks\":1").replace("bench-press", id).replace("Press banca", "Aro");
+        LocalDate monday = LocalDate.now().with(java.time.temporal.TemporalAdjusters.next(java.time.DayOfWeek.MONDAY));
+        String path = "/api/coach/clients/" + link + "/weeks/" + monday;
+        mvc.perform(as(put(path), coach).contentType("application/json").content("{\"expectedVersion\":0,\"content\":{\"program\":" + week
+                + ",\"privateNotes\":\"\",\"intent\":\"BUILD\",\"decision\":\"\"}}")).andExpect(status().isOk());
+        mvc.perform(as(get("/api/workouts/custom-exercises/{id}/uses", id), coach)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.weeks").value(1)).andExpect(jsonPath("$.templates").value(0));
+        mvc.perform(as(get("/api/workouts/custom-exercises/{id}/uses", id), coach())).andExpect(status().isNotFound());
+        mvc.perform(as(put("/api/workouts/custom-exercises/{id}", id), coach).contentType("application/json")
+                .content("{\"name\":\"Aro alto\",\"muscle\":\"abdominales\",\"equipment\":\"otro\"}")).andExpect(status().isOk());
+        mvc.perform(as(get(path), coach)).andExpect(jsonPath("$.version").value(1))
+                .andExpect(jsonPath("$.content.program.days[0].exercises[0].exerciseName").value("Aro alto"));
+    }
+
     @Test
     void anAthleteTrainedWithoutAnEffortTargetGetsNoRpeOrRir() throws Exception {
         String coach = coach(); String link = accept(user(), invite(coach), EDIT);

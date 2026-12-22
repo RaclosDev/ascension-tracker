@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { HiddenEquipmentGroup } from '@/components/settings/SettingsExercisesSection';
 import { CreateExerciseModal } from '@/components/workout/exercises/CreateExerciseModal';
 import {
+  exerciseUses,
   useCustomExercises,
   useDeleteCustomExercise,
   useSaveCustomExercise,
@@ -70,10 +71,18 @@ function OwnExercises({ hiddenEquipments }: { hiddenEquipments: string[] }) {
                   aria-label={`Borrar ${exercise.name}`}
                   title="Borrar"
                   onClick={async () => {
+                    const { weeks, templates } = await exerciseUses(exercise.id);
+                    const used = [
+                      weeks > 0 && `${weeks} ${weeks === 1 ? 'semana' : 'semanas'}`,
+                      templates > 0 &&
+                        `${templates} ${templates === 1 ? 'plantilla' : 'plantillas'}`,
+                    ].filter(Boolean);
                     if (
                       await confirmAction({
                         title: 'Borrar ejercicio',
-                        description: `¿Borrar «${exercise.name}»? No se puede deshacer.`,
+                        description: used.length
+                          ? `«${exercise.name}» está pautado en ${used.join(' y ')}. Ahí se queda; deja de salir en el buscador.`
+                          : `¿Borrar «${exercise.name}»? No se puede deshacer.`,
                         confirmLabel: 'Borrar',
                         destructive: true,
                       })

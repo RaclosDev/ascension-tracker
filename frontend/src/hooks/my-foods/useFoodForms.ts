@@ -145,7 +145,7 @@ export function useFoodForms(fetchData: () => void) {
     e.preventDefault();
     if (savingRef.current) return;
     if (!recipeForm.name.trim()) {
-      askField(document.querySelector<HTMLElement>('.food-sheet-name'));
+      askField(document.getElementById('recipe-name'));
       return;
     }
     const totalKcal = amount(recipeForm.kcal || kcalFromMacros(recipeForm));

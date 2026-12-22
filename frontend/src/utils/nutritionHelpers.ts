@@ -30,7 +30,7 @@ export function wholeShares(parts: number[]): number[] {
 export const roundAmount = (value: number) => Math.round(value * 100) / 100;
 
 /** 100 «g» por ración: así se apunta una receta, y al cambiar la cantidad cambian sus macros. */
-const GRAMS_PER_SERVING = 100;
+export const GRAMS_PER_SERVING = 100;
 
 /**
  * A logged line as the food it was: a planned meal is logged as «Merienda: Nueces» or
@@ -131,6 +131,8 @@ export function isFoodRegistered(
   if (!productName) return false;
   const normProduct = normalizeString(productName).trim().replace(/\s+/g, ' ');
   if (!normProduct) return false;
+  // The diary writes a recipe down as «Pasta (Receta)».
+  const recipeName = normProduct.replace(/ \(receta\)$/, '');
 
   const match = normProduct.match(/^(.+?)\s*\((.+?)\)$/);
   const parsedName = match ? match[1].trim() : '';
@@ -171,7 +173,7 @@ export function isFoodRegistered(
   const inRecipes = recipes.some((r) => {
     if (!r || !r.name) return false;
     const normName = normalizeString(r.name).trim().replace(/\s+/g, ' ');
-    return normName === normProduct;
+    return normName === normProduct || normName === recipeName;
   });
 
   return inRecipes;

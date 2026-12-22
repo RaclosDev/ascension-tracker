@@ -94,10 +94,9 @@ export function BulkPrescription({
           <label className="flex flex-col gap-1 min-w-0" key={field.key}>
             {field.label}
             <NumberInput
+              type="text"
+              inputMode="decimal"
               className="w-24 form-input min-h-11"
-              min={-100}
-              max={100}
-              step={field.step}
               value={delta[field.key]}
               onValueChange={(n) => edit({ [field.key]: n })}
               emptyValue={0}

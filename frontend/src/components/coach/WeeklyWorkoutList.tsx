@@ -22,7 +22,7 @@ import {
 import { es } from 'date-fns/locale';
 import { CoachPageHeader } from './CoachWorkspace';
 import { shiftWeek, weekDate } from '../../lib/coach/weeks';
-import { isHold } from '../../lib/workout/hold';
+import { doseUnit } from '../../lib/workout/hold';
 import { doneText } from '../../lib/coach/exerciseHistory';
 
 export function WeeklyWorkoutList({
@@ -167,7 +167,10 @@ export function WeeklyWorkoutList({
                       <span>
                         {doneText(
                           exercise.sets,
-                          isHold(names.get(exercise.exerciseId)?.name) ? 's' : '',
+                          doseUnit({
+                            exerciseId: exercise.exerciseId,
+                            exerciseName: names.get(exercise.exerciseId)?.name,
+                          }),
                         ) || 'sin series'}
                       </span>
                     </span>

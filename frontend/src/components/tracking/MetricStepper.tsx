@@ -1,4 +1,4 @@
-import type { Ref } from 'react';
+import type { CSSProperties, Ref } from 'react';
 import { Footprints, Scale } from 'lucide-react';
 import { formatNumber } from '../../utils/formatNumber';
 import { STEPS_DELTAS, WEIGHT_DELTAS } from '../../utils/trackingHelpers';
@@ -86,6 +86,7 @@ export function MetricStepper({
             pattern={pattern}
             autoComplete="off"
             className="te-input"
+            style={{ '--chars': Math.max(value.length, placeholder.length) } as CSSProperties}
             placeholder={placeholder}
             value={value}
             aria-invalid={invalid || undefined}

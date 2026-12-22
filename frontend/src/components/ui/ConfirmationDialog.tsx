@@ -48,7 +48,7 @@ export function ConfirmationDialog({ scope }: { scope?: string }) {
               className="btn btn-secondary"
               onClick={() => settleConfirmation(false)}
             >
-              Cancelar
+              {request.cancelLabel ?? 'Cancelar'}
             </button>
             <button
               type="button"

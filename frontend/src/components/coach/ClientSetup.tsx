@@ -48,7 +48,23 @@ export function ClientSetupForm({
   };
   return (
     <section className="card">
-      <h2>{text.title}</h2>
+      <div className="setup-head">
+        <h2>{text.title}</h2>
+        {part !== 'servicio' && !value.reviewed && (
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={save.isPending || !Object.values(value.services).some(Boolean)}
+            onClick={() => {
+              const next = { ...value, reviewed: true };
+              setValue(next);
+              send(next);
+            }}
+          >
+            Marcar como revisada
+          </button>
+        )}
+      </div>
       {!link.setup && part !== 'servicio' && (
         <p className="coach-description mb-4">Por configurar</p>
       )}
@@ -60,7 +76,7 @@ export function ClientSetupForm({
         }}
       >
         <CoachSetupFields value={value} onChange={change} part={part} />
-        {part !== 'servicio' && (
+        {part !== 'servicio' && value.reviewed && (
           <label className="switch-row">
             <input
               type="checkbox"

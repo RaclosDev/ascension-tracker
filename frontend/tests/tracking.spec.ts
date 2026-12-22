@@ -177,8 +177,9 @@ test.describe('Tracking Page - Seguimiento Semanal & Deltas', () => {
     await plus100.click();
     await expect(stepsInput).toHaveValue('9.600');
 
-    // Cancelar cierra el modal sin alterar los datos
+    // Cancelar con cambios pregunta antes de perderlos y luego cierra sin alterar los datos
     await modal.getByRole('button', { name: 'Cancelar', exact: true }).click();
+    await page.getByRole('button', { name: 'Salir', exact: true }).click();
     await expect(page.getByRole('dialog')).not.toBeVisible();
   });
 

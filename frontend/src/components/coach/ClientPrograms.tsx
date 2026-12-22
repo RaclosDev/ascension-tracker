@@ -218,14 +218,23 @@ export default function ProgramsSection({
               <button
                 type="button"
                 className="pg-end"
-                aria-label={`Terminar ${programTitle(a.programName)}`}
+                aria-label={`${a.status === 'SCHEDULED' ? 'Cancelar' : 'Terminar'} ${programTitle(a.programName)}`}
                 disabled={end.isPending}
                 onClick={async () => {
                   if (
                     !(await confirmAction({
-                      title: 'Terminar plantilla',
-                      description: `¿Terminar «${programTitle(a.programName)}»? Tu ${who.one} conserva su copia.`,
-                      confirmLabel: 'Terminar plantilla',
+                      ...(a.status === 'SCHEDULED'
+                        ? {
+                            title: 'Cancelar programación',
+                            description: `«${programTitle(a.programName)}» ya no empezará el ${formatCoachDate(a.startDate)}: ${a.weeks === 1 ? 'esa semana queda libre' : `esas ${a.weeks} semanas quedan libres`}.`,
+                            confirmLabel: 'Cancelar programación',
+                            cancelLabel: 'Volver',
+                          }
+                        : {
+                            title: 'Terminar plantilla',
+                            description: `¿Terminar «${programTitle(a.programName)}»? Tu ${who.one} conserva su copia.`,
+                            confirmLabel: 'Terminar plantilla',
+                          }),
                       destructive: true,
                     }))
                   )

@@ -148,7 +148,7 @@
   }
   .mf-kinds .mf-chip {
     justify-content: center;
-    min-height: 40px;
+    min-height: 44px;
     padding: 0 8px;
   }
   .mf-kinds .mf-chip-count {
@@ -279,7 +279,7 @@ button.mf-item-main {
   flex: none;
   display: grid;
   place-items: center;
-  width: 36px;
+  width: 44px;
   height: 44px;
   padding: 0;
   border: 0;
@@ -316,8 +316,8 @@ button.mf-item-main {
   display: flex;
 }
 .mf-icon-btn {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
 }
 /* En móvil se borra seleccionando: la barra de selección ya trae «Borrar». */
 @media (max-width: 767px) {

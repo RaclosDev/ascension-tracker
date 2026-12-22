@@ -35,8 +35,7 @@ export function LibraryInsert({
   onAddExercises: (dayIndex: number, exercises: ProgramExercise[]) => void;
 }) {
   const library = useCoachPrograms();
-  const [id, setId] = useState('');
-  const source = useCoachProgram(id || null);
+  const [pickedId, setId] = useState('');
   /** Where each session of the template goes, and which of its exercises were ticked. */
   const [targets, setTargets] = useState<Record<number, number>>({});
   const [picked, setPicked] = useState<Record<number, number[]>>({});
@@ -77,6 +76,9 @@ export function LibraryInsert({
         Number(!!itemFor(b.id)?.favorite) - Number(!!itemFor(a.id)?.favorite) ||
         (itemFor(b.id)?.lastUsed ?? '').localeCompare(itemFor(a.id)?.lastUsed ?? ''),
     );
+  // The first one is already open: half the panel asking to pick one said nothing.
+  const id = templates.some((p) => p.id === pickedId) ? pickedId : (templates[0]?.id ?? '');
+  const source = useCoachProgram(id || null);
   const days = source.data?.days ?? [];
   const weeks = [...new Set(days.map((d) => d.week))];
   return (
@@ -120,7 +122,7 @@ export function LibraryInsert({
               max={300}
               aria-label="Duración máxima en minutos"
               title="Duración máxima en minutos"
-              placeholder="máx. min"
+              placeholder="Hasta… min"
               value={maxMinutes}
               onChange={(e) => setMaxMinutes(e.target.value)}
             />
@@ -151,7 +153,7 @@ export function LibraryInsert({
                   type="button"
                   aria-pressed={id === p.id}
                   onClick={() => {
-                    setId(id === p.id ? '' : p.id);
+                    setId(p.id);
                     setTargets({});
                     setPicked({});
                   }}
@@ -170,7 +172,6 @@ export function LibraryInsert({
           </ul>
         </div>
         <div className="lib-insert-detail">
-          {!id && <p className="week-panel-hint">Elige una plantilla.</p>}
           {source.isFetching && (
             <p role="status" className="state-loading">
               Cargando plantilla…

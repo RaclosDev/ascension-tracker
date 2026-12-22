@@ -3,7 +3,13 @@ import { Link, useNavigate } from 'react-router-dom';
 import { personName } from '../../lib/coach/api';
 import { SERVICE_LABELS } from '../../lib/coach/setup';
 import { clientTasks, taskHref, type CoachTask } from '../../lib/coach/tasks';
-import { alertSignals, reasonText, useWeekReview } from '../../lib/coach/weekReview';
+import {
+  alertSignals,
+  reasonText,
+  useWeekReview,
+  alertSection,
+  reasonStep,
+} from '../../lib/coach/weekReview';
 import { activityText, type CoachRow } from '../../lib/coach/workspace';
 import { format, parseISO, addDays } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -188,6 +194,18 @@ export function RosterInspector({
       <h3>Pendiente contigo</h3>
       {mine.length ? (
         taskList(mine)
+      ) : signals.length ? (
+        <ul className="roster-inspector-tasks">
+          <li>
+            <button
+              type="button"
+              onClick={() => navigate(href(link.linkId, alertSection(signals[0])))}
+            >
+              <span>{reasonStep(signals[0])}</span>
+              <small>{reasonText(signals[0])}</small>
+            </button>
+          </li>
+        </ul>
       ) : (
         <p className="roster-inspector-none">Nada pendiente por tu parte.</p>
       )}

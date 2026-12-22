@@ -3,7 +3,12 @@ import api from '../../api/client';
 import { apiErrorMessage } from '../../lib/coach/api';
 import toast from 'react-hot-toast';
 import { shrinkAiImage } from '../../utils/aiImage';
-import { isPlainAmount } from '../../utils/nutritionHelpers';
+import {
+  isPlainAmount,
+  isServing,
+  logPortion,
+  GRAMS_PER_SERVING,
+} from '../../utils/nutritionHelpers';
 import { getSanitizedKcal, extractPortions, unitPortion } from '../../utils/portionHelper';
 import type { FoodLog } from '../../types/api';
 import type { DragFoodData } from '../../components/my-foods/FoodCard';
@@ -310,6 +315,23 @@ export function useScannerAndOCR(
     const name = match ? match[1].trim() : f.product;
     const brand = match ? match[2].trim() : '';
     try {
+      // A recipe is counted in servings: per 100 g its figures would be false.
+      if (isServing(logPortion(f))) {
+        const servings = q / GRAMS_PER_SERVING;
+        const one = (value?: number) => Math.round(((value || 0) / servings) * 10) / 10;
+        await api.post('/nutrition/recipes', {
+          name,
+          description: '',
+          totalKcal: one(f.kcal),
+          totalProtein: one(f.protein),
+          totalCarbs: one(f.carbs),
+          totalFat: one(f.fat),
+          servings: 1,
+        });
+        toast.success(`"${name}" añadida a Mis recetas`);
+        fetchData();
+        return;
+      }
       await api.post('/nutrition/my-foods', {
         name,
         brand,

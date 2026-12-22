@@ -14,20 +14,15 @@ const mocks = vi.hoisted(() => ({
 vi.mock('../api/client', () => ({ default: { post: mocks.post, delete: mocks.delete } }));
 vi.mock('react-hot-toast', () => ({ default: { error: mocks.error, success: vi.fn() } }));
 vi.mock('@tanstack/react-query', () => {
-  const weeks = [
-    {
-      weekStart: '2026-10-26',
-      averageWeight: 80,
-      averageSteps: 100,
-      averageCalories: null,
-      days: [{ weight: 80, steps: 100, calories: null }],
-    },
+  const week = (value: number | null) => [
+    { weekStart: '2026-10-26', average: value, delta: null, entries: 1, days: [value] },
   ];
+  const weeks = [week(80), week(100), week(null)];
   return {
     queryOptions: (options: unknown) => options,
     useQueryClient: () => ({ invalidateQueries: mocks.invalidate, setQueryData: vi.fn() }),
     useQuery: () => ({ data: [], isLoading: false }),
-    // TrackingPage junta peso, pasos y calorías con `combine`: aquí llega ya junto.
+    // Lo que devuelve `combine`: peso, pasos y calorías.
     useQueries: () => ({
       data: weeks,
       isLoading: false,

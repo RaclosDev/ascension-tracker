@@ -1,5 +1,6 @@
-import { withDayValue } from '../hooks/useCalendarEntries';
-import { bodyWriter } from '../lib/pendingWrites';
+import { withDayValue, withWaiting } from '../hooks/useCalendarEntries';
+import { confirmLeave } from '../hooks/use-leave-guard';
+import { bodyWriter, usePendingWrites } from '../lib/pendingWrites';
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useQueries, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
@@ -58,13 +59,9 @@ const asMetric = (weeks: WeekSummary[] | undefined) =>
 
 /** Fuera del componente: `combine` estable para que TanStack no recalcule en cada render. */
 function combineWeeks(results: UseQueryResult<WeekSummary[]>[]) {
-  const [weight, steps, meals] = results;
   const ready = results.every((r) => r.data !== undefined);
-  const weeks: WeekData[] = ready
-    ? mergeWeeksData(asMetric(weight.data), asMetric(steps.data), asMetric(meals.data))
-    : [];
   return {
-    data: weeks,
+    data: ready ? results.map((r) => r.data) : undefined,
     isLoading: results.some((r) => r.isLoading),
     // Offline a query waits without failing: it is not the same as having nothing recorded.
     isError: results.some(isUnavailable) || results.some((r) => r.isError),
@@ -72,6 +69,12 @@ function combineWeeks(results: UseQueryResult<WeekSummary[]>[]) {
     refetch: () => Promise.all(results.map((r) => r.refetch())),
   };
 }
+
+/** The figures of a day as its fields show them. */
+const shownDay = ({ weight, steps }: DayData) => ({
+  weight: showDecimal(weight),
+  steps: steps !== null ? formatNumber(steps) : '',
+});
 
 export default function TrackingPage() {
   const photos = useRetryingImport(loadProgressPhotos);
@@ -102,7 +105,7 @@ export default function TrackingPage() {
 
   // Las mismas claves que el calendario de cada métrica y el Inicio: una sola descarga por endpoint.
   const {
-    data: weeks,
+    data: byMetric,
     isLoading,
     isError,
     isFetching,
@@ -111,6 +114,17 @@ export default function TrackingPage() {
     queries: (['weight', 'steps', 'meals'] as const).map((metric) => weeklyMetricQuery(metric)),
     combine: combineWeeks,
   });
+
+  const waiting = usePendingWrites();
+  const weeks = useMemo<WeekData[]>(() => {
+    if (!byMetric) return [];
+    const [weight, steps, meals] = byMetric;
+    return mergeWeeksData(
+      asMetric(withWaiting(weight, 'weight', waiting)),
+      asMetric(withWaiting(steps, 'steps', waiting)),
+      asMetric(meals),
+    );
+  }, [byMetric, waiting]);
 
   const handleOpenDayModal = ({
     dateStr,
@@ -128,8 +142,16 @@ export default function TrackingPage() {
       dayData,
       fullLabel: format(dateObj, "EEEE d 'de' MMMM", { locale: es }),
     });
-    setModalWeight(showDecimal(dayData.weight));
-    setModalSteps(dayData.steps !== null ? formatNumber(dayData.steps) : '');
+    const { weight, steps } = shownDay(dayData);
+    setModalWeight(weight);
+    setModalSteps(steps);
+  };
+
+  const closeModal = async () => {
+    if (savingRef.current || !modalData) return;
+    const { weight, steps } = shownDay(modalData.dayData);
+    if ((modalWeight === weight && modalSteps === steps) || (await confirmLeave()))
+      setModalData(null);
   };
 
   const saveModalChanges = async (deleting: boolean) => {
@@ -206,27 +228,9 @@ export default function TrackingPage() {
     return null;
   }, [weeks]);
 
-  const mostRecentSteps = useMemo(() => {
-    for (let w = weeks.length - 1; w >= 0; w--) {
-      const days = weeks[w].days;
-      for (let d = days.length - 1; d >= 0; d--) {
-        const val = days[d]?.steps;
-        if (val !== null && val !== undefined) {
-          return val;
-        }
-      }
-    }
-    return null;
-  }, [weeks]);
-
   const handleDeltaAdjust = (metric: 'weight' | 'steps', delta: number) => {
     const weight = metric === 'weight';
-    const next = stepInput(
-      metric,
-      weight ? modalWeight : modalSteps,
-      delta,
-      weight ? mostRecentWeight : mostRecentSteps,
-    );
+    const next = stepInput(metric, weight ? modalWeight : modalSteps, delta, mostRecentWeight);
     if (next !== null) (weight ? setModalWeight : setModalSteps)(next);
   };
 
@@ -316,9 +320,7 @@ export default function TrackingPage() {
         pending={isSaving}
         onSave={() => void saveModalChanges(false)}
         onDelete={() => void saveModalChanges(true)}
-        onClose={() => {
-          if (!savingRef.current) setModalData(null);
-        }}
+        onClose={() => void closeModal()}
         stepGoal={stepGoal}
       />
     </div>

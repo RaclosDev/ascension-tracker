@@ -11,6 +11,7 @@ import {
   previousRun,
   previousSetLabel,
   matchVariant,
+  clockMinutes,
 } from '@/lib/workout/format';
 import { initAudioAndNotifications } from '@/lib/workout/notifications';
 import { haptics } from '@/lib/haptics';
@@ -30,6 +31,7 @@ import { formatNumber } from '@/utils/formatNumber';
 const MAX_KG = 1500;
 const MAX_REPS = 200;
 const MAX_SECONDS = 999;
+const MAX_KMH = 100;
 
 export interface SwipeableSetRowProps {
   s?: WorkoutSet;
@@ -122,6 +124,7 @@ export const SwipeableSetRow = React.memo(
     const [slipped, setSlipped] = useState(false);
     /** Ticked with 0 repetitions: that box is the one to correct. */
     const [noReps, setNoReps] = useState(false);
+    const [repsSlipped, setRepsSlipped] = useState(false);
     const blurTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     useEffect(() => {
@@ -148,6 +151,8 @@ export const SwipeableSetRow = React.memo(
     const [hintWeight = '', hintReps = ''] = hint.split('×').map((part) => part.trim());
     const pr =
       s.completed && !missedLift(s) && isPrSet(exerciseId, variant, s.weight, recentWorkouts);
+    // Nobody does 500 km in half an hour, not even cycling: one of the two is a slip.
+    const tooFast = isCardio && Number(s.distance) > (clockMinutes(s.duration) / 60) * MAX_KMH;
     const typeLabel = SET_TYPE_LABEL[s.type] || String(workingIndex + 1);
 
     const isWeightStepperOpen =
@@ -226,6 +231,11 @@ export const SwipeableSetRow = React.memo(
 
     return (
       <div className="set-row-wrapper" style={{ position: 'relative' }}>
+        {tooFast && (
+          <p role="alert" className="food-field-error">
+            Esos datos no cuadran. Revísalos.
+          </p>
+        )}
         {showTarget && (
           <p className="workout-coach-target">
             <strong>{s.completed && offPlan ? 'Distinto de lo pautado' : 'Pautado'}</strong> ·{' '}
@@ -400,11 +410,16 @@ export const SwipeableSetRow = React.memo(
                   const max = hold ? MAX_SECONDS : MAX_REPS;
                   setNoReps(false);
                   if (Number(reps) <= max) updateSet(rowId, s.id, { reps });
-                  else toast.error(`Como mucho, ${max}`, { id: 'set-limit' });
+                  setRepsSlipped(Number(reps) > max);
+                  if (Number(reps) > max)
+                    toast.error(`Como mucho, ${max} ${hold ? 'segundos' : 'repeticiones'}`, {
+                      id: 'set-limit',
+                    });
                 }
               }}
               onBlur={() => {
                 afterComma.current = false;
+                setRepsSlipped(false);
                 blurTimeoutRef.current = setTimeout(() => {
                   setActiveStepper?.((curr) => (curr?.setId === effectiveSetId ? null : curr));
                 }, 300);
@@ -418,7 +433,7 @@ export const SwipeableSetRow = React.memo(
                   if (clean !== (s.duration ?? '')) updateSet(rowId, s.id, { duration: clean });
                 }
               }}
-              aria-invalid={noReps || undefined}
+              aria-invalid={repsSlipped || noReps || undefined}
               className={`set-input ${s.completed ? 'completed' : ''}`}
             />
 

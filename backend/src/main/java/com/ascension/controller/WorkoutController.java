@@ -174,6 +174,15 @@ public class WorkoutController {
         return ResponseEntity.ok(customExerciseService.updateCustomExercise(userEmail, id, dto));
     }
 
+    @GetMapping("/custom-exercises/{id}/uses")
+    public ResponseEntity<CustomExerciseService.Uses> customExerciseUses(
+            @PathVariable String id,
+            @AuthenticationPrincipal Jwt jwt) {
+        String userEmail = SecurityUtils.extractEmail(jwt);
+        if (userEmail == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        return ResponseEntity.ok(customExerciseService.uses(userEmail, id));
+    }
+
     @DeleteMapping("/custom-exercises/{id}")
     public ResponseEntity<Void> deleteCustomExercise(
             @PathVariable String id,

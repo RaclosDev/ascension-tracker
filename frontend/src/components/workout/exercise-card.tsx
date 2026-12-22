@@ -1,9 +1,9 @@
 import { ExerciseActionsMenu } from './ExerciseActionsMenu';
 import React, { useState, useRef, useEffect } from 'react';
 import { Check, ChevronDown, Plus, Timer } from 'lucide-react';
-import { isHold } from '@/lib/workout/hold';
+import { doseUnit } from '@/lib/workout/hold';
 import { useExerciseMap } from '@/lib/workout/use-exercise-map';
-import { formatVariant, formatRestFriendly } from '@/lib/workout/format';
+import { formatVariant, formatRestFriendly, setDone } from '@/lib/workout/format';
 import { haptics } from '@/lib/haptics';
 import { useWorkoutStore } from '@/lib/workout/store';
 import {
@@ -165,7 +165,12 @@ export const ExerciseCard = React.memo(function ExerciseCard({
     (settings?.showRpe ?? false) ||
     prescribedEffort ||
     !!row?.sets.some((set) => set.rir || set.rpe);
-  const isCardio = meta?.muscle === 'cardio';
+  const unit = doseUnit({
+    exerciseId: row?.exerciseId ?? '',
+    exerciseName: meta?.name,
+    muscle: meta?.muscle,
+  });
+  const isCardio = unit === 'min';
   const coachEffortKind = useWorkoutStore((state) =>
     row?.sets.map((set) => state.active?.coachSetPlan?.[set.id]?.effort?.kind).find(Boolean),
   );
@@ -202,7 +207,7 @@ export const ExerciseCard = React.memo(function ExerciseCard({
     : '50px minmax(0,1fr) minmax(0,1fr) 44px';
 
   const allDone = Boolean(row && row.sets.length > 0 && row.sets.every((s) => s.completed));
-  const doneCount = row ? row.sets.filter((s) => s.completed).length : 0;
+  const doneCount = row ? row.sets.filter(setDone).length : 0;
   // Folding survives a reload of the app; an exercise already finished starts folded.
   const startedAt = useWorkoutStore((state) => state.active?.startedAt);
   const [collapsed, setCollapsedState] = useState(
@@ -484,7 +489,7 @@ export const ExerciseCard = React.memo(function ExerciseCard({
             <div className="set-grid-header" style={{ gridTemplateColumns: cols }}>
               <span>#</span>
               <span>{isCardio ? 'Km' : 'Kg'}</span>
-              <span>{isCardio ? 'Min' : isHold(meta?.name) ? 'Seg' : 'Reps'}</span>
+              <span>{isCardio ? 'Min' : unit === 's' ? 'Seg' : 'Reps'}</span>
               {showRpe &&
                 (coachEffortKind ? (
                   <span>{effortKind}</span>
@@ -525,7 +530,7 @@ export const ExerciseCard = React.memo(function ExerciseCard({
                     effortKind={effortKind}
                     isCardio={isCardio}
                     loaded={!!meta && !isCardio && LOADED.has(meta.equipment)}
-                    hold={isHold(meta?.name)}
+                    hold={unit === 's'}
                     cols={cols}
                     recentWorkouts={recentWorkouts}
                     activeStepper={activeStepper}

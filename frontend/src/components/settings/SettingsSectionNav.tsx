@@ -100,13 +100,15 @@ interface SettingsSectionNavProps {
   active: SettingsSectionId;
   /** Only these sections; all of them when omitted. */
   only?: readonly SettingsSectionId[];
+  /** With changes typed and not saved. */
+  unsaved?: readonly SettingsSectionId[];
 }
 
 /**
  * Índice de Ajustes, agrupado. En móvil es la pantalla de entrada; en escritorio, la columna
  * lateral.
  */
-export function SettingsSectionNav({ active, only }: SettingsSectionNavProps) {
+export function SettingsSectionNav({ active, only, unsaved = [] }: SettingsSectionNavProps) {
   const groups = SETTINGS_GROUPS.map((title, index) => ({
     title,
     headingId: `settings-nav-group-${index}`,
@@ -134,6 +136,9 @@ export function SettingsSectionNav({ active, only }: SettingsSectionNavProps) {
                   >
                     <Icon size={18} aria-hidden="true" />
                     <span className="settings-nav-text">{label}</span>
+                    {unsaved.includes(id) && (
+                      <small className="settings-nav-unsaved">Sin guardar</small>
+                    )}
                     <ChevronRight size={18} className="settings-nav-chevron" aria-hidden="true" />
                   </Link>
                 </li>

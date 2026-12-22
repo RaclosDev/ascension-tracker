@@ -20,7 +20,9 @@ public final class NutritionTemplateDtos {
 
     public record Template(UUID id, String name, Content content, int version, Instant updatedAt) { }
 
-    public record Summary(UUID id, String name, int trainingKcal, int restKcal, int version, Instant updatedAt) { }
+    /** {@code recipeIds}: the recipes it is made of, to say which plan uses one and which has lost one. */
+    public record Summary(UUID id, String name, int trainingKcal, int restKcal, int version, Instant updatedAt,
+                          List<UUID> recipeIds) { }
 
     public record SaveRequest(
             @NotBlank @Size(max = 120) String name,

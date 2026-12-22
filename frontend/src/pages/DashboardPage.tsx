@@ -1,3 +1,4 @@
+import { usePendingWrites } from '../lib/pendingWrites';
 import { formatNumber } from '../utils/formatNumber';
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
 import { useEffect, useMemo, useRef, useState, Suspense, type ComponentProps } from 'react';
@@ -18,7 +19,6 @@ import { QuickWeightCard } from '../components/dashboard/QuickWeightCard';
 import { RatePicker } from '../components/dashboard/RatePicker';
 import { useRatePreference, calcEstimatedDate, formatEstimate } from '../hooks/useRatePreference';
 import { hasBodyTracking, hasNutrition } from '../lib/appModules';
-import { PowerliftingCard } from '../components/workout/PowerliftingCard';
 import { TodayCard } from '../components/dashboard/TodayCard';
 import { useMyCoaches } from '../lib/coach/api';
 import { useConsents } from '../lib/consents';
@@ -59,8 +59,6 @@ function mondayOf(iso: string) {
 export default function DashboardPage() {
   const { pref, update: updateRatePref } = useRatePreference();
   const coaches = useMyCoaches();
-  const powerlifting =
-    coaches.data?.some((coach) => coach.powerliftingEnabled && coach.permissions.training) ?? false;
   const performance =
     coaches.data?.some(
       (coach) =>
@@ -78,12 +76,25 @@ export default function DashboardPage() {
   } = useQuery(weightDashboardQuery);
 
   const {
-    data: weights = [],
+    data: savedWeights,
     isLoading: loadingWeights,
     isError: errorWeights,
     isFetching: fetchingWeights,
     refetch: refetchWeights,
   } = useQuery(weightsQuery);
+
+  const waiting = usePendingWrites();
+  // A weight written down without a network is a weight all the same.
+  const weights = useMemo(() => {
+    const kept = waiting
+      .filter((item) => item.url === '/weights')
+      .map(({ body }) => ({ date: String(body.date), weight: Number(body.weight) }));
+    const saved = savedWeights ?? [];
+    if (!kept.length) return saved;
+    return [...saved.filter((w) => !kept.some((k) => k.date === w.date)), ...kept].sort((a, b) =>
+      a.date.localeCompare(b.date),
+    );
+  }, [savedWeights, waiting]);
 
   const {
     data: weekSummaries = [],
@@ -193,7 +204,6 @@ export default function DashboardPage() {
             <TodayCard showNutrition={showNutrition} />
           </aside>
           <div className="dashboard-focus-main">
-            {powerlifting && <PowerliftingCard />}
             {hasBodyTracking(settings.appModules) && (
               <section className="card home-weight" id="peso-hoy">
                 <header>

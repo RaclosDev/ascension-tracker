@@ -2795,19 +2795,13 @@ html[data-skin='mac'] body .set-type-btn:has(> .set-type-pick:focus-visible) {
 }
 /* El nombre ocupa lo que mide: el lápiz queda a su lado. */
 @supports (field-sizing: content) {
-  html[data-skin='mac'] body :is(.tpl-sheet input.tpl-name, .food-sheet input.food-sheet-name) {
+  html[data-skin='mac'] body .tpl-sheet input.tpl-name {
     flex: 0 1 auto;
     field-sizing: content;
   }
 }
 html[data-skin='mac'] body :is(input, textarea)[aria-invalid='true'] {
   border-color: var(--color-danger);
-}
-html[data-skin='mac'] body input.food-sheet-name[aria-invalid='true'] {
-  box-shadow: 0 2px 0 var(--color-danger);
-}
-html[data-skin='mac'] body input.food-sheet-name[aria-invalid='true']::placeholder {
-  color: var(--color-danger);
 }
 html[data-skin='mac'] body .food-portion-picks .mf-chip[aria-pressed='true'] {
   background: var(--text-primary);
@@ -2848,7 +2842,7 @@ html[data-skin='mac'] body .food-portion-picks .mf-chip[aria-pressed='true'] {
   width: 100%;
   min-width: 0;
 }
-html[data-skin='mac'] body :is(input, textarea)[aria-invalid='true']:not(.food-sheet-name):focus {
+html[data-skin='mac'] body :is(input, textarea)[aria-invalid='true']:focus {
   border-color: var(--color-danger);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-danger) 25%, transparent);
 }
@@ -2995,4 +2989,13 @@ html[data-skin='mac'] .meal-group-copy:disabled {
 }
 html[data-skin='mac'] .main-content .today-program:has(> .today-program-row:last-child) {
   padding-bottom: 4px !important;
+}
+
+.settings-nav-unsaved {
+  color: var(--color-warning, var(--text-secondary));
+  font-size: var(--fs-meta);
+  font-weight: 600;
+}
+.recipe-name {
+  margin-bottom: 16px;
 }

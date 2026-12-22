@@ -333,7 +333,13 @@ export function WeekEditor({
   // Wide, the day stays open and the panels become tabs beside it.
   const focused = wide && !!day && !preview;
   // Under the week grid: the exercise open set by set, and whether the exercise picker is out.
-  const [openEx, setOpenEx] = useState<number | 'all' | null>(0);
+  const [openEx, setOpenExercise] = useState<number | 'all' | null>(0);
+  /** The one being written in, when more than one is unfolded. */
+  const [touched, setTouched] = useState<number | null>(null);
+  const setOpenEx: typeof setOpenExercise = (next) => {
+    setTouched(null);
+    setOpenExercise(next);
+  };
   const [adding, setAdding] = useState(false);
   /** A day opened and left with nothing in it goes back to rest, instead of blocking the week. */
   const dropUntouched = (next: number | null) => {
@@ -1292,7 +1298,7 @@ export function WeekEditor({
             week={openWeek}
             sessionOf={(d) => findDay(program, 1, d)}
             selected={day}
-            openExercise={typeof openEx === 'number' ? openEx : null}
+            openExercise={touched ?? (typeof openEx === 'number' ? openEx : null)}
             onOpenDay={(next) => openDay(next)}
             onOpenExercise={(next, index) => openDay(next, index)}
             onAddExercise={(next) => {
@@ -1408,7 +1414,16 @@ export function WeekEditor({
                   className="week-panel-body cal-day-body"
                   data-adding={focused && adding ? '' : undefined}
                 >
-                  <div className="cal-day-main" {...(focused ? dropTarget(day) : {})}>
+                  <div
+                    className="cal-day-main"
+                    {...(focused ? dropTarget(day) : {})}
+                    onFocusCapture={(e) => {
+                      const card = e.target.closest('.set-card');
+                      if (!card) return;
+                      const cards = e.currentTarget.querySelectorAll('.set-card');
+                      setTouched([...cards].indexOf(card));
+                    }}
+                  >
                     <fieldset disabled={locked} className="cal-fieldset">
                       <DaySession
                         key={day}

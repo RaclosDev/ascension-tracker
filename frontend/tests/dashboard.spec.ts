@@ -9,7 +9,8 @@ const todayIso = () => {
   return `${yyyy}-${mm}-${dd}`;
 };
 
-const weightCard = (page: Page) => page.getByRole('region', { name: 'Peso de hoy', exact: true });
+const weightCard = (page: Page) =>
+  page.getByRole('region', { name: /^(Peso de hoy|Último peso)$/ });
 const weightInput = (page: Page) =>
   page.getByRole('textbox', { name: /peso de hoy en kilogramos/i });
 
@@ -68,7 +69,7 @@ test.describe('Dashboard Page & KPI Metrics Suite', () => {
 
     const card = weightCard(page);
     await expect(card).toBeVisible();
-    await expect(card.getByText('Sin pesar hoy')).toBeVisible();
+    await expect(card.getByText('Último peso', { exact: true })).toBeVisible();
 
     // With no entry today the action reads «Registrar» and opens the figure as a field
     await card.getByRole('button', { name: 'Registrar peso', exact: true }).click();

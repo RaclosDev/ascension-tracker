@@ -41,38 +41,10 @@ html[data-skin='mac']
   margin: 0;
   overflow-wrap: anywhere;
 }
-.food-sheet-head .food-sheet-name {
-  flex: 1;
-  min-width: 0;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  color: var(--text-primary);
-  font-family: var(--mac-figure, var(--font-display));
-  font-size: 24px;
-  font-weight: 400;
-  letter-spacing: 0.02em;
-  text-overflow: ellipsis;
-  text-transform: uppercase;
-}
 /* La letra de los campos de la app gana si no se dice con la piel delante. */
-html[data-skin='mac'] body .food-sheet input.food-sheet-name,
 html[data-skin='mac'] body input.food-amount-input {
   font-family: var(--mac-figure) !important;
   font-weight: 400;
-}
-html[data-skin='mac'] body .food-sheet input.food-sheet-name {
-  text-transform: uppercase !important;
-}
-.food-sheet-name::placeholder {
-  color: var(--text-muted);
-}
-.food-sheet-head .food-sheet-name:focus {
-  outline: 0;
-  box-shadow: 0 2px 0 var(--accent-primary);
 }
 .food-sheet-body {
   flex: 1;

@@ -25,6 +25,9 @@ class CustomExerciseServiceTest {
     @Mock
     private UserDataQuotaService userDataQuotaService;
 
+    @Mock
+    private org.springframework.jdbc.core.JdbcTemplate jdbc;
+
     @InjectMocks
     private CustomExerciseService customExerciseService;
 

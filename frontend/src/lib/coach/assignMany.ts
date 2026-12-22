@@ -66,16 +66,28 @@ export async function startsFor(linkId: string, program: Program) {
     const maxes = data.profile?.trainingMax as Record<string, number | null> | undefined;
     if (lifts.some((lift) => !(maxes?.[lift] && maxes[lift]! > 0))) return null;
   }
-  const from = shiftWeek(weekDate(), 1);
-  const [assignments, block] = await Promise.all([
-    api.get<ProgramAssignment[]>(`${path(linkId)}/programs`),
-    api.get<Block>(`${path(linkId)}/block`, { params: { from, weeks: 12 } }),
-  ]);
+  const assignments = await api.get<ProgramAssignment[]>(`${path(linkId)}/programs`);
+  // Weeks are read a dozen at a time, only as far as needed: a draft months ahead is not a free week.
+  const written: SavedWeek[] = [];
+  let read = shiftWeek(weekDate(), 1);
+  const readUntil = async (end: string) => {
+    while (read < end) {
+      const { data } = await api.get<Block>(`${path(linkId)}/block`, {
+        params: { from: read, weeks: 12 },
+      });
+      written.push(...data.weeks);
+      read = shiftWeek(read, 12);
+    }
+  };
   // The next free Mondays, so the coach can also leave it for later.
   const starts: string[] = [];
   let today = new Date();
   while (starts.length < 16) {
-    const start = firstFreeMonday(assignments.data, block.data.weeks, program.weeks, today);
+    let start = '';
+    do {
+      start = firstFreeMonday(assignments.data, written, program.weeks, today);
+      await readUntil(shiftWeek(start, program.weeks));
+    } while (start !== firstFreeMonday(assignments.data, written, program.weeks, today));
     starts.push(start);
     today = parseISO(start);
   }

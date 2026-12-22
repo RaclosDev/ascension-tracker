@@ -456,6 +456,10 @@ export default function SettingsPage() {
         <SettingsSectionNav
           active={activeSection}
           only={isCoach ? COACH_SETTINGS_SECTIONS : undefined}
+          unsaved={[
+            ...(personalDirty ? (['personal'] as const) : []),
+            ...(macrosDirty ? (['macros'] as const) : []),
+          ]}
         />
 
         <section

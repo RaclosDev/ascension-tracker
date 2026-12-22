@@ -177,6 +177,7 @@ function Cell<T>({
   cell,
   hint,
   onProblem,
+  told,
   className = 'set-cell',
   placeholder = '–',
 }: {
@@ -193,6 +194,8 @@ function Cell<T>({
   /** What a valid value looks like; shown while the typed text cannot be read. */
   hint: string;
   onProblem: (hint: string | null) => void;
+  /** Whether the exercise still says what is wrong: the red border goes when the words do. */
+  told: boolean;
   className?: string;
   placeholder?: string;
 }) {
@@ -204,7 +207,7 @@ function Cell<T>({
       className={className}
       aria-label={label}
       placeholder={placeholder}
-      aria-invalid={refused || (draft != null && parse(draft) === undefined) || undefined}
+      aria-invalid={(refused && told) || (draft != null && parse(draft) === undefined) || undefined}
       data-cell={cell}
       inputMode={numeric ? 'decimal' : 'text'}
       autoComplete="off"
@@ -544,6 +547,7 @@ export function ExerciseRow({
   const entered = useRef(exercise);
   const cellBasics = {
     onProblem: setProblem,
+    told: problem !== null,
     onEnter: () => {
       entered.current = exercise;
     },

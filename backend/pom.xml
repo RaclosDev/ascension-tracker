@@ -19,6 +19,8 @@
 
     <properties>
         <java.version>21</java.version>
+        <!-- The day of the app is the one in Madrid (AppClock); the tests follow it wherever they run. -->
+        <argLine>-Duser.timezone=Europe/Madrid</argLine>
     </properties>
 
     <dependencyManagement>

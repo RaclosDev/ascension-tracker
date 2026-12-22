@@ -93,7 +93,8 @@ public class ClientStatusService {
                            AS pending_replies,
                        CASE WHEN cc.can_view_nutrition THEN (
                            SELECT COUNT(DISTINCT f.log_date) FROM food_logs f
-                           WHERE f.user_email = u.email AND f.log_date BETWEEN clock.today - 7 AND clock.today - 1) ELSE 0 END AS food_days,
+                           WHERE f.user_email = u.email AND f.log_date >= date_trunc('week', clock.today)::date - 7
+                             AND f.log_date < date_trunc('week', clock.today)::date) ELSE 0 END AS food_days,
                        CASE WHEN cc.can_view_body THEN (
                            SELECT AVG(we.weight) FROM weight_entries we
                            WHERE we.user_email = u.email AND we.date BETWEEN clock.today - 6 AND clock.today) END AS recent_weight,

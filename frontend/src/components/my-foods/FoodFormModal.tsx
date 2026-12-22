@@ -1,11 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { readDecimal, showDecimal } from '../../utils/decimalText';
 import { foodProblem, foodTextMax, noFigures } from '../../utils/manualFoodForm';
+import { confirmLeave } from '../../hooks/use-leave-guard';
 import { FoodSheet } from '../food/FoodSheet';
 import { MacroFields } from '../food/MacroFields';
 
-interface FoodForm {
+interface FoodFields {
   name: string;
   brand: string;
   protein: string;
@@ -19,7 +20,7 @@ interface FoodForm {
 interface FoodFormModalProps {
   isOpen: boolean;
   onClose: () => void;
-  foodForm: FoodForm;
+  foodForm: FoodFields;
   updateFoodForm: (field: string, value: string) => void;
   handleAddSavedFood: (e: React.FormEvent) => void;
   saving?: boolean;
@@ -28,8 +29,7 @@ interface FoodFormModalProps {
   handleDeleteFood?: (id: number | string) => Promise<boolean> | void;
 }
 
-export default function FoodFormModal({
-  isOpen,
+function FoodForm({
   onClose,
   foodForm,
   updateFoodForm,
@@ -37,16 +37,22 @@ export default function FoodFormModal({
   saving = false,
   editingFoodId,
   handleDeleteFood,
-}: FoodFormModalProps) {
-  if (!isOpen) return null;
+}: Omit<FoodFormModalProps, 'isOpen'>) {
+  const [opened] = useState(foodForm);
   const problem = foodProblem(foodForm);
+  const close = async () => {
+    const dirty = (Object.keys(opened) as (keyof FoodFields)[]).some(
+      (key) => opened[key] !== foodForm[key],
+    );
+    if (!dirty || (await confirmLeave())) onClose();
+  };
 
   return (
     <FoodSheet
       full
       title={editingFoodId ? 'Editar alimento' : 'Crear alimento'}
       pending={saving}
-      onClose={onClose}
+      onClose={() => void close()}
       onSubmit={handleAddSavedFood}
       actions={
         editingFoodId && handleDeleteFood ? (
@@ -149,4 +155,8 @@ export default function FoodFormModal({
       </div>
     </FoodSheet>
   );
+}
+
+export default function FoodFormModal({ isOpen, ...props }: FoodFormModalProps) {
+  return isOpen ? <FoodForm {...props} /> : null;
 }

@@ -2,6 +2,7 @@ package com.ascension.service;
 
 import com.ascension.util.AppClock;
 import com.ascension.dto.CoachWeekDtos.*;
+import com.ascension.dto.ProgramDtos.Day;
 import com.ascension.dto.ProgramDtos.Program;
 import com.ascension.exception.InvalidInputException;
 import com.ascension.util.Emails;
@@ -65,7 +66,7 @@ public class CoachWeekService {
         for (Saved follower : jdbc.query("""
                 SELECT * FROM coach_week_plans WHERE link_id = ? AND linked_from = ? AND week_start >= ?
                 """, MAPPER, link, week, thisMonday())) {
-            write(link, follower.weekStart(), repeated(request.content().program(), follower), week);
+            write(link, follower.weekStart(), repeated(link, request.content().program(), follower), week);
         }
         return current(link, week);
     }
@@ -93,7 +94,7 @@ public class CoachWeekService {
         LocalDate previous = week.minusWeeks(1);
         Saved source = current(link, previous);
         if (source.version() == 0) throw new InvalidInputException("No hay semana anterior que repetir.");
-        write(link, week, repeated(source.content().program(), target), previous);
+        write(link, week, repeated(link, source.content().program(), target), previous);
         return publishLocked(client, week, current(link, week).version());
     }
 
@@ -189,7 +190,7 @@ public class CoachWeekService {
         if (source.version() == 0) throw new InvalidInputException("Prepara la semana antes de repetirla.");
         List<Saved> repeated = new ArrayList<>();
         for (LocalDate target : request.targets().stream().sorted().toList()) {
-            write(link, target, repeated(source.content().program(), current(link, target)), request.source());
+            write(link, target, repeated(link, source.content().program(), current(link, target)), request.source());
             repeated.add(current(link, target));
         }
         return repeated;
@@ -230,11 +231,24 @@ public class CoachWeekService {
     }
 
     /** The source's sessions under the target week's own name, notes and intent. */
-    private static Content repeated(Program source, Saved target) {
+    private Content repeated(UUID link, Program source, Saved target) {
         Content own = target.content();
         // The sessions come from the source; the note to the athlete is each week's own, like its type.
-        return new Content(new Program(null, own.program().name(), own.program().notes(), 1, source.days(), null,
+        return new Content(new Program(null, own.program().name(), own.program().notes(), 1,
+                withLived(link, target.weekStart(), source.days()), null,
                 source.status()), own.privateNotes(), own.intent(), own.decision());
+    }
+
+    /** Copying onto the week under way leaves the days already gone as the athlete had them. */
+    private List<Day> withLived(UUID link, LocalDate week, List<Day> days) {
+        if (!week.equals(thisMonday())) return days;
+        LocalDate today = AppClock.today();
+        Map<Integer, Day> lived = assignments.lived(link, week, today);
+        List<Day> all = new ArrayList<>(lived.values());
+        days.stream().filter(day -> !lived.containsKey(day.dayIndex())
+                && day.dayIndex() >= today.getDayOfWeek().getValue()).forEach(all::add);
+        all.sort(Comparator.comparing(Day::dayIndex));
+        return all;
     }
 
     private BlockDefinition definition(UUID link) {
