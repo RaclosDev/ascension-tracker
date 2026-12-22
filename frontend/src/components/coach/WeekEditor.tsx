@@ -1241,6 +1241,8 @@ export function WeekEditor({
           aria-label={title}
           onKeyDown={(e) => {
             if (e.key !== 'Escape' || e.defaultPrevented) return;
+            // Under the week grid the day is the screen itself: only a panel over it is closed.
+            if (focused && view === 'day') return;
             e.stopPropagation();
             closePanel();
           }}

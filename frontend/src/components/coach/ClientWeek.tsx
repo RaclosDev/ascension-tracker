@@ -260,7 +260,7 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
       </div>
       {view === 'review' && (
         <Link className="week-toolbar-link" to={recordHref('registro')}>
-          Ver su registro →
+          Ver su registro
         </Link>
       )}
     </div>
@@ -271,7 +271,13 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
     return (
       <div className="coach-planning-workspace flex flex-col gap-4">
         <AthleteEffort.Provider value={link.setup?.effortMethod ?? null}>
-          <BlockView link={link} lead={bar} onOpenWeek={openWeek} maxes={maxes} />
+          <BlockView
+            link={link}
+            lead={bar}
+            onOpenWeek={openWeek}
+            maxes={maxes}
+            powerlifting={power.data?.profile?.enabled !== false}
+          />
         </AthleteEffort.Provider>
       </div>
     );

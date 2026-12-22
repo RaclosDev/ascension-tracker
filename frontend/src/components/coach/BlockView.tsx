@@ -47,11 +47,19 @@ interface Props {
   onOpenWeek: (week: string) => void;
   /** The athlete's training maxes, to show each percentage in kilos. */
   maxes?: Partial<Record<string, number | null>>;
+  /** The athlete competes: without it a meet on file says nothing here. */
+  powerlifting?: boolean;
 }
 const NO_MAXES = {};
 
 /** Several weeks of one athlete at a glance: what each holds, how they relate and how the load moves. */
-export function BlockView({ link, lead, onOpenWeek, maxes = NO_MAXES }: Props) {
+export function BlockView({
+  link,
+  lead,
+  onOpenWeek,
+  maxes = NO_MAXES,
+  powerlifting = true,
+}: Props) {
   const id = link.linkId;
   const canEdit = link.permissions.editTraining;
   const today = weekDate();
@@ -141,7 +149,7 @@ export function BlockView({ link, lead, onOpenWeek, maxes = NO_MAXES }: Props) {
     'yyyy-MM-dd',
   );
   const withSessions = block.data.weeks.filter((week) => week.content.program.days.length);
-  const load = blockLoad(weeks, muscleOf);
+  const load = blockLoad(weeks, muscleOf, (lift) => maxes[lift] ?? null);
   const lengths = [...new Set([...BLOCK_LENGTHS, shown.count])].sort((a, b) => a - b);
   const fail = (fallbackMessage: string) => (error: unknown) =>
     void toast.error(apiErrorMessage(error, fallbackMessage));
@@ -236,7 +244,7 @@ export function BlockView({ link, lead, onOpenWeek, maxes = NO_MAXES }: Props) {
               </>
             )}
           </p>
-          {meet && weeksToMeet != null && (
+          {powerlifting && meet && weeksToMeet != null && (
             <p className="block-meet" title={meetLabel}>
               {weeksToMeet === 0
                 ? 'Compite esta semana'
@@ -553,6 +561,10 @@ export function BlockView({ link, lead, onOpenWeek, maxes = NO_MAXES }: Props) {
                             {/* The first lift carries the block: its sets and load week after week are the progression. */}
                             {session.exercises[0] && (
                               <small className="block-day-lead">
+                                <b>
+                                  {session.exercises[0].exerciseName ??
+                                    session.exercises[0].exerciseId}
+                                </b>
                                 {gridText(withKilos(session.exercises[0], maxes)) || 'Sin pautar'}
                               </small>
                             )}

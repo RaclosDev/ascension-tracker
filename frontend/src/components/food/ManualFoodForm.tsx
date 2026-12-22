@@ -10,6 +10,7 @@ import {
   macrosOverflow,
   MACROS_OVERFLOW,
 } from '../../utils/manualFoodForm';
+import { validAmount } from '../../utils/nutritionHelpers';
 import { MacroFields } from './MacroFields';
 import { QuantityInput } from './QuantityInput';
 
@@ -31,6 +32,8 @@ interface ManualFoodFormProps {
   date?: string;
   selectedMealIndex: number | string;
   selectedMealKey?: string;
+  /** The meal it is logged in, to say so. */
+  mealLabel: string;
   onLogAdded?: () => void;
   onCustomAdd?: (foodObj: {
     product: string;
@@ -53,12 +56,17 @@ export default function ManualFoodForm({
   date,
   selectedMealIndex,
   selectedMealKey,
+  mealLabel,
   onLogAdded,
   onCustomAdd,
   onClose,
 }: ManualFoodFormProps) {
   const submitting = useRef(false);
   const [pending, setPending] = useState(false);
+  // Water has 0 kcal, so a written 0 counts; four empty boxes are a food nobody can count.
+  const blank = [manualForm.kcal, manualForm.protein, manualForm.carbs, manualForm.fat].every(
+    (value) => !value.trim(),
+  );
   const handleManualSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitting.current) return;
@@ -68,10 +76,7 @@ export default function ManualFoodForm({
     }
 
     const qty = Number(quantity);
-    if (!Number.isFinite(qty) || qty <= 0) {
-      toast.error('Indica una cantidad positiva en gramos.');
-      return;
-    }
+    if (!validAmount(qty) || blank) return;
     const factor = qty / BASE_GRAMS;
     const kcalPer100 = Number(manualForm.kcal || kcalFromMacros(manualForm) || '0');
     const pPer100 = Number(manualForm.protein || '0');
@@ -129,7 +134,7 @@ export default function ManualFoodForm({
       };
       try {
         await api.post('/nutrition/my-foods', myFoodDto);
-        toast.success('Alimento guardado y a\u00f1adido a tus alimentos');
+        toast.success(`Añadido a ${mealLabel}`);
       } catch {
         toast.error('Registro guardado en el diario, pero no se pudo guardar en Mis alimentos.');
       }
@@ -190,7 +195,12 @@ export default function ManualFoodForm({
         />
       </div>
 
-      <button type="submit" disabled={pending} aria-busy={pending} className="btn btn-primary">
+      <button
+        type="submit"
+        disabled={pending || blank || !validAmount(Number(quantity))}
+        aria-busy={pending}
+        className="btn btn-primary"
+      >
         Guardar alimento
       </button>
     </form>

@@ -1,5 +1,5 @@
 import { confirmAction } from '../lib/confirmation';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { CoachPageHeader, CoachWorkspace } from '../components/coach/CoachWorkspace';
@@ -49,10 +49,7 @@ export default function CoachNutritionTemplateEditorPage() {
   const template = useNutritionTemplate(existing ? templateId : null);
   return (
     <CoachWorkspace>
-      <CoachPageHeader
-        back={{ to: '/entrenador/planificacion?pestana=nutricion', label: 'Volver a pautas' }}
-        title={existing ? 'Editar pauta' : 'Nueva pauta'}
-      />
+      {existing && !template.isSuccess && <EditorHeader existing />}
       {existing && template.isPending ? (
         <p role="status" className="state-loading">
           Cargando pauta…
@@ -72,6 +69,17 @@ export default function CoachNutritionTemplateEditorPage() {
         />
       )}
     </CoachWorkspace>
+  );
+}
+
+function EditorHeader({ existing, children }: { existing: boolean; children?: ReactNode }) {
+  return (
+    <CoachPageHeader
+      back={{ to: '/entrenador/planificacion?pestana=nutricion', label: 'Volver a pautas' }}
+      title={existing ? 'Editar pauta' : 'Nueva pauta'}
+    >
+      {children}
+    </CoachPageHeader>
   );
 }
 
@@ -127,126 +135,130 @@ function TemplateEditor({
     );
   };
   return (
-    <section className="plan-library card flex flex-col gap-4 min-w-0">
-      {(draft.notice || draft.dirty) && (
-        <p role="status">
-          {draft.notice}{' '}
-          {draft.dirty && (
-            <button
-              type="button"
-              className="pe-discard"
-              disabled={save.isPending}
-              onClick={async () => {
-                if (
-                  await confirmAction({
-                    title: 'Descartar cambios',
-                    description: '¿Descartar los cambios locales de esta pauta?',
-                    confirmLabel: 'Descartar cambios',
-                    destructive: true,
-                  })
-                ) {
-                  draft.clear();
-                  setPreview(false);
-                  setError(null);
-                }
-              }}
-            >
-              Descartar cambios locales
-            </button>
-          )}
-        </p>
-      )}
-      {stale && (
-        <p role="alert">
-          La versión guardada ha cambiado. Descarta el borrador para usarla o guarda tus cambios
-          como una pauta nueva.
-        </p>
-      )}
-      {error && (
-        <div role="alert" className="query-error">
-          <p>{error}</p>
-          {template && (
-            <button className="btn btn-secondary" onClick={reload}>
-              Actualizar versión guardada
-            </button>
-          )}
-        </div>
-      )}
-      <label className="flex flex-col gap-1">
-        Nombre de la pauta
-        <input
-          className="form-input min-h-11"
-          maxLength={120}
-          value={draft.value.name}
-          disabled={save.isPending}
-          onChange={(e) => draft.setValue({ ...draft.value, name: e.target.value })}
-        />
-      </label>
-      {recipes.isError && (
-        <div role="alert" className="query-error">
-          No se pudieron cargar tus recetas.{' '}
-          <button className="btn btn-secondary" onClick={() => void recipes.refetch()}>
-            Reintentar recetas
-          </button>
-        </div>
-      )}
-      {missing && !recipes.isPending && !recipes.isError && (
-        <p role="alert">
-          Hay comidas sin receta disponible. Elige otra receta o quita esas comidas antes de
-          guardar.
-        </p>
-      )}
-      {preview && ready && request ? (
-        <section aria-label="Vista previa de la pauta">
-          <NutritionPlanSummary plan={previewNutrition(request, knownRecipes)} />
-        </section>
-      ) : (
-        <NutritionPlanFields
-          value={draft.value.fields}
-          onChange={(fields) => draft.setValue({ ...draft.value, fields })}
-          recipes={knownRecipes}
-          disabled={save.isPending}
-        />
-      )}
-      {template && (
-        <details>
-          <summary className="cursor-pointer py-2">Ver versión guardada</summary>
-          <NutritionPlanSummary plan={template.content} />
-        </details>
-      )}
-      <div className="plan-publish-bar">
-        <button
-          className="btn btn-primary"
-          disabled={!ready || save.isPending || stale || (!draft.dirty && !!template)}
-          onClick={() => submit(false)}
-        >
-          Guardar en biblioteca
-        </button>
-        {template && (
+    <>
+      <EditorHeader existing={!!template}>
+        <div className="coach-inline-actions">
           <button
             className="btn btn-secondary"
             disabled={!ready || save.isPending}
-            onClick={() => submit(true)}
+            aria-pressed={preview}
+            onClick={() => setPreview(!preview)}
           >
-            Guardar como nueva
+            {preview ? 'Volver al editor' : 'Vista previa'}
           </button>
-        )}
-        <button
-          className="btn btn-secondary"
-          disabled={!ready || save.isPending}
-          aria-pressed={preview}
-          onClick={() => setPreview(!preview)}
-        >
-          {preview ? 'Volver al editor' : 'Vista previa'}
-        </button>
-        {draft.dirty && !ready && !missing && (
-          <p className="plan-missing">
-            {!draft.value.name.trim()
-              ? 'Ponle un nombre para poder guardarla.'
-              : `Para guardarla: ${nutritionProblem(draft.value.fields) ?? 'revisa las cifras.'}`}
+          {template && (
+            <button
+              className="btn btn-secondary"
+              disabled={!ready || save.isPending}
+              onClick={() => submit(true)}
+            >
+              Guardar como nueva
+            </button>
+          )}
+          <button
+            className="btn btn-primary"
+            disabled={!ready || save.isPending || stale || (!draft.dirty && !!template)}
+            onClick={() => submit(false)}
+          >
+            Guardar en biblioteca
+          </button>
+        </div>
+      </EditorHeader>
+      <section className="plan-library card flex flex-col gap-4 min-w-0">
+        {(draft.notice || draft.dirty) && (
+          <p role="status">
+            {draft.notice}{' '}
+            {draft.dirty && (
+              <button
+                type="button"
+                className="pe-discard"
+                disabled={save.isPending}
+                onClick={async () => {
+                  if (
+                    await confirmAction({
+                      title: 'Descartar cambios',
+                      description: '¿Descartar los cambios locales de esta pauta?',
+                      confirmLabel: 'Descartar cambios',
+                      destructive: true,
+                    })
+                  ) {
+                    draft.clear();
+                    setPreview(false);
+                    setError(null);
+                  }
+                }}
+              >
+                Descartar cambios locales
+              </button>
+            )}
+            {draft.dirty && !ready && !missing && (
+              <span className="ml-auto">
+                {!draft.value.name.trim()
+                  ? 'Ponle un nombre para poder guardarla.'
+                  : `Para guardarla: ${nutritionProblem(draft.value.fields) ?? 'revisa las cifras.'}`}
+              </span>
+            )}
           </p>
         )}
-      </div>
-    </section>
+        {stale && (
+          <p role="alert">
+            La versión guardada ha cambiado. Descarta el borrador para usarla o guarda tus cambios
+            como una pauta nueva.
+          </p>
+        )}
+        {error && (
+          <div role="alert" className="query-error">
+            <p>{error}</p>
+            {template && (
+              <button className="btn btn-secondary" onClick={reload}>
+                Actualizar versión guardada
+              </button>
+            )}
+          </div>
+        )}
+        <label className="flex flex-col gap-1">
+          Nombre de la pauta
+          <input
+            className="form-input min-h-11"
+            maxLength={120}
+            value={draft.value.name}
+            disabled={save.isPending}
+            onChange={(e) => draft.setValue({ ...draft.value, name: e.target.value })}
+          />
+        </label>
+        {recipes.isError && (
+          <div role="alert" className="query-error">
+            No se pudieron cargar tus recetas.{' '}
+            <button className="btn btn-secondary" onClick={() => void recipes.refetch()}>
+              Reintentar recetas
+            </button>
+          </div>
+        )}
+        {missing && !recipes.isPending && !recipes.isError && (
+          <p role="alert">
+            Hay comidas sin receta disponible. Elige otra receta o quita esas comidas antes de
+            guardar.
+          </p>
+        )}
+        {preview && ready && request ? (
+          <section aria-label="Vista previa de la pauta">
+            <NutritionPlanSummary plan={previewNutrition(request, knownRecipes)} />
+          </section>
+        ) : (
+          <NutritionPlanFields
+            value={draft.value.fields}
+            onChange={(fields) => draft.setValue({ ...draft.value, fields })}
+            recipes={knownRecipes}
+            disabled={save.isPending}
+          />
+        )}
+        {template && (
+          <details>
+            <summary className="cursor-pointer py-2">Ver versión guardada</summary>
+            <NutritionPlanSummary plan={template.content} />
+          </details>
+        )}
+      </section>
+    </>
   );
 }

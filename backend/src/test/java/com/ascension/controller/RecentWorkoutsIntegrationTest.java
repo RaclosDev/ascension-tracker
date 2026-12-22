@@ -134,9 +134,13 @@ class RecentWorkoutsIntegrationTest {
 
         // One query for the appearances and one batch for their sets.
         var statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
-        statistics.clear();
-        assertThat(workouts.getExerciseHistory(athlete, "row")).hasSize(100);
-        long statements = statistics.getPrepareStatementCount();
+        // The counter is shared with the notification poller, which runs every second: keep the quietest reading.
+        long statements = Long.MAX_VALUE;
+        for (int i = 0; i < 3; i++) {
+            statistics.clear();
+            assertThat(workouts.getExerciseHistory(athlete, "row")).hasSize(100);
+            statements = Math.min(statements, statistics.getPrepareStatementCount());
+        }
         System.out.println("EXERCISE_HISTORY_QUERY_COUNT=" + statements);
         assertThat(statements).isLessThanOrEqualTo(2);
     }

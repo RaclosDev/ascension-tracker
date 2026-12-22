@@ -6,6 +6,7 @@ import { updateManualFoodForm } from '../utils/manualFoodForm';
 import ErrorBoundary from './ErrorBoundary';
 import { findSavedFoodForScan } from '../utils/scannedFood';
 import { getSanitizedKcal } from '../utils/portionHelper';
+import { validAmount } from '../utils/nutritionHelpers';
 import { useFoodAiEntry } from '../hooks/food/useFoodAiEntry';
 import { useState, useRef, useEffect, useEffectEvent, ChangeEvent, Suspense } from 'react';
 import '../styles/food-sheet.css';
@@ -28,6 +29,9 @@ import { FoodSearchResultsList, SavedFoodExtended } from './food/FoodSearchResul
 import { Search, Camera, Mic, ImageIcon, Barcode } from 'lucide-react';
 import { Skeleton } from './ui/skeleton';
 import { FoodLog, Meal } from '../types/api';
+
+/** The day's meals while the user's own are not known. */
+const MEALS = ['Desayuno', 'Comida', 'Cena', 'Snacks / Otros'];
 
 export default function FoodSearchModal({
   isOpen,
@@ -75,6 +79,10 @@ export default function FoodSearchModal({
   const displayedMealIndex = selectedMealKey
     ? meals.findIndex((meal) => meal.mealKey === selectedMealKey)
     : selectedMealIndex;
+  const mealLabel =
+    meals[displayedMealIndex]?.name ||
+    (meals.length ? null : MEALS[displayedMealIndex]) ||
+    `Comida ${displayedMealIndex + 1}`;
   const addingRef = useRef(false);
   const [adding, setAdding] = useState(false);
   const [ocrLoading, setOcrLoading] = useState(false);
@@ -286,10 +294,7 @@ export default function FoodSearchModal({
 
   const handleConfirmAdd = async () => {
     if (addingRef.current) return;
-    if (!selectedProduct || !Number.isFinite(quantity) || quantity <= 0) {
-      toast.error('Indica una cantidad mayor que 0');
-      return;
-    }
+    if (!selectedProduct || !validAmount(quantity)) return;
 
     const qty = Number(quantity);
     const factor = qty / 100.0;
@@ -319,7 +324,7 @@ export default function FoodSearchModal({
     setAdding(true);
     try {
       await api.post('/nutrition/logs', logEntry);
-      toast.success('Alimento añadido correctamente');
+      toast.success(`Añadido a ${mealLabel}`);
       setSelectedProduct(null);
       setQuery('');
       setOffResults([]);
@@ -363,10 +368,11 @@ export default function FoodSearchModal({
           ))
         ) : (
           <>
-            <option value={0}>Desayuno</option>
-            <option value={1}>Comida</option>
-            <option value={2}>Cena</option>
-            <option value={3}>Snacks / Otros</option>
+            {MEALS.map((name, index) => (
+              <option key={name} value={index}>
+                {name}
+              </option>
+            ))}
           </>
         )}
       </Select>
@@ -419,10 +425,8 @@ export default function FoodSearchModal({
             selectedMealKey={selectedMealKey}
             onLogAdded={onLogAdded}
             onCustomAdd={onCustomAdd}
-            onClose={() => {
-              setActiveOverlay('none');
-              if (onCustomAdd && onClose) onClose();
-            }}
+            mealLabel={mealLabel}
+            onClose={() => onClose?.()}
           />
         ) : activeOverlay === 'scanner' ? (
           <ErrorBoundary>

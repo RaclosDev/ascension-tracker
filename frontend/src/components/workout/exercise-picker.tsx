@@ -551,10 +551,13 @@ export function ExercisePicker({
             </div>
           ) : (
             <div className="picker-foot">
-              <button type="button" onClick={startCreate} className="picker-create-btn">
-                <Plus size={16} />
-                Crear ejercicio
-              </button>
+              {/* With nothing found, the list already offers to create it by its name. */}
+              {!(query && groupedList.length === 0) && (
+                <button type="button" onClick={startCreate} className="picker-create-btn">
+                  <Plus size={16} />
+                  Crear ejercicio
+                </button>
+              )}
               {added > 0 && (
                 <button type="button" onClick={onClose} className="btn btn-primary picker-done">
                   <Check size={18} aria-hidden="true" />

@@ -2777,11 +2777,11 @@ html[data-skin='mac'] .set-type-btn {
 /* Acceso: los enlaces que son botones hablan como los demás. */
 /* Buscador de alimentos: un radio. */
 html[data-skin='mac'] .food-search-fullscreen :is(input.form-input, .ui-select) {
-  border-radius: 6px;
+  border-radius: 12px !important;
 }
 html[data-skin='mac'] .food-search-fullscreen input.form-input {
-  height: 40px;
-  min-height: 40px;
+  height: 44px !important;
+  min-height: 44px !important;
 }
 @media (min-width: 1024px) and (pointer: fine) {
   html[data-skin='mac'] .diary-margin .form-input {
@@ -2859,13 +2859,6 @@ html[data-skin='mac'] .query-error:not(.p-4) {
 
 /* ═════════════ Cuarta ronda de revisión ═════════════ */
 /* Buscador de alimentos: los estilos en línea del componente no mandan. */
-html[data-skin='mac'] .food-search-fullscreen :is(input.form-input, .ui-select) {
-  border-radius: 6px !important;
-}
-html[data-skin='mac'] .food-search-fullscreen input.form-input {
-  height: 40px !important;
-  min-height: 40px !important;
-}
 html[data-skin='mac'] .food-search-header {
   border-bottom: 1px solid var(--border-subtle);
   border-radius: 12px 12px 0 0;
@@ -7368,7 +7361,13 @@ html[data-skin='mac'] .pw-attempts tbody :is(th, td) {
 }
 /* Desplegables sueltos: la misma flecha que el resto, no el triángulo del navegador. */
 html[data-skin='mac']
-  :is(.program-editor .coach-day-flat, .plan-library, .week-panel, .coach-review-conversation-box)
+  :is(
+    .program-editor .coach-day-flat,
+    .plan-library,
+    .week-panel,
+    .coach-review-conversation-box,
+    .wr-comment
+  )
   details
   > summary {
   display: flex;
@@ -7377,7 +7376,13 @@ html[data-skin='mac']
   list-style: none;
 }
 html[data-skin='mac']
-  :is(.program-editor .coach-day-flat, .plan-library, .week-panel, .coach-review-conversation-box)
+  :is(
+    .program-editor .coach-day-flat,
+    .plan-library,
+    .week-panel,
+    .coach-review-conversation-box,
+    .wr-comment
+  )
   details
   > summary::after {
   width: 14px;
@@ -7388,7 +7393,13 @@ html[data-skin='mac']
     center / contain no-repeat;
 }
 html[data-skin='mac']
-  :is(.program-editor .coach-day-flat, .plan-library, .week-panel, .coach-review-conversation-box)
+  :is(
+    .program-editor .coach-day-flat,
+    .plan-library,
+    .week-panel,
+    .coach-review-conversation-box,
+    .wr-comment
+  )
   details[open]
   > summary::after {
   transform: rotate(180deg);
@@ -7829,7 +7840,6 @@ html[data-skin='mac'] .coach-home-rest > section {
   html[data-skin='mac'] .athlete-main .week-bar .week-toolbar-picker .ui-date,
   html[data-skin='mac'] .week-nav .ui-date {
     justify-content: center;
-    min-width: 156px;
   }
   /* Descanso y su «+» nunca se tocan, por baja que sea la fila. */
   html[data-skin='mac'] .athlete-main .wg-days:has(.wg-day:not([data-rest])) .wg-rest {
@@ -7862,4 +7872,39 @@ html[data-skin='mac'] .coach-home-rest > section {
     justify-self: start;
     padding-left: 0;
   }
+}
+
+@media (min-width: 1200px) {
+  html[data-skin='mac'] .athlete-main .week-bar .week-toolbar-picker .ui-date,
+  html[data-skin='mac'] .week-nav .ui-date {
+    min-width: 156px;
+  }
+  /* Todas las barras de «Últimas sesiones» tienen el mismo carril: así se comparan. */
+  html[data-skin='mac'] .athlete-main .week-editor .set-trend:not([data-open]) li > button {
+    grid-template-columns: 52px minmax(48px, 1fr) 88px 132px;
+  }
+}
+/* Los enlaces sueltos del panel son todos iguales: petróleo, sin subrayar hasta pasar por encima. */
+html[data-skin='mac']
+  body[data-workspace='coach']
+  :is(
+    .day-fact-links a,
+    .week-toolbar-link,
+    .coach-empty a,
+    .coach-inbox-empty a,
+    .metrics-goal-edit
+  ) {
+  color: var(--accent-primary);
+  text-decoration: none;
+}
+html[data-skin='mac']
+  body[data-workspace='coach']
+  :is(
+    .day-fact-links a,
+    .week-toolbar-link,
+    .coach-empty a,
+    .coach-inbox-empty a,
+    .metrics-goal-edit
+  ):hover {
+  text-decoration: underline;
 }

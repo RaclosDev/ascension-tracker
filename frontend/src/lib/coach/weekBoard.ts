@@ -169,7 +169,8 @@ function exerciseLoad(exercise: ProgramExercise, maxOf?: MaxOf): Load {
       : setKilos(row.load, maxOf);
     if (kg != null && row.reps != null) {
       weighed += 1;
-      tonnage += kg * row.reps * (row.load?.unit === 'EACH' ? 2 : 1);
+      // Dumbbells count what is written, each one's kilos: the way the athlete's sessions add up.
+      tonnage += kg * row.reps;
     }
   }
   return { sets, weighed, tonnage };

@@ -24,7 +24,7 @@ function Cell({ value, unit }: { value: string | null; unit: string }) {
   return (
     <div className="coach-tracking-cell">
       {value == null ? (
-        <span aria-hidden="true">-</span>
+        <span aria-hidden="true">—</span>
       ) : (
         <>
           {value}

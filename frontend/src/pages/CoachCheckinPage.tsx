@@ -2,7 +2,7 @@ import '../styles/athlete-home.css';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
-import { ArrowLeft } from 'lucide-react';
+import { ChevronLeft } from 'lucide-react';
 import { apiErrorMessage, formatCoachDate, personName } from '../lib/coach/api';
 import {
   markReplyRead,
@@ -53,7 +53,7 @@ export default function CoachCheckinPage() {
           style={muted}
           onClick={() => navigate(-1)}
         >
-          <ArrowLeft size={16} aria-hidden /> Volver
+          <ChevronLeft size={18} aria-hidden /> Volver
         </button>
       ) : (
         <Link
@@ -61,11 +61,11 @@ export default function CoachCheckinPage() {
           className="checkin-back inline-flex items-center gap-1 mb-3"
           style={muted}
         >
-          <ArrowLeft size={16} aria-hidden /> Inicio
+          <ChevronLeft size={18} aria-hidden /> Inicio
         </Link>
       )}
       <header className="checkin-head mb-4">
-        <h1 className="text-2xl font-black text-white tracking-tight">Seguimiento semanal</h1>
+        <h1 className="text-2xl font-black tracking-tight">Seguimiento semanal</h1>
         {current.data && (
           <p className="text-sm" style={muted}>
             Para {personName(current.data.coach)}
@@ -148,7 +148,7 @@ export default function CoachCheckinPage() {
               <PushToggle text="Cuando toque y cuando te respondan." />
             </section>
           )}
-          {history.isError && (
+          {history.isError && !current.isError && (
             <QueryErrorNotice retry={() => void history.refetch()} pending={history.isFetching} />
           )}
         </div>
@@ -261,11 +261,6 @@ function CheckinForm({
       <p className="checkin-scale-legend text-sm" style={muted}>
         1 es muy mal, 5 muy bien
       </p>
-      {draft.notice && (
-        <p role="status" className="text-sm">
-          {draft.notice}
-        </p>
-      )}
       {scoreKeys.map((key) => (
         <fieldset key={key} className="flex min-w-0 flex-col gap-1" disabled={send.isPending}>
           <legend className="text-sm mb-1" style={muted}>
@@ -338,15 +333,20 @@ function CheckinForm({
           onChange={(event) => setSubmissionStatus(event.target.checked ? 'PARTIAL' : 'FINAL')}
         />
       </label>
-      {draft.dirty && (
-        <button
-          type="button"
-          className="btn btn-secondary self-start"
-          disabled={send.isPending}
-          onClick={draft.clear}
-        >
-          Descartar borrador
-        </button>
+      {(draft.notice || draft.dirty) && (
+        <div className="checkin-draft">
+          <span role="status">{draft.notice}</span>
+          {draft.dirty && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={send.isPending}
+              onClick={draft.clear}
+            >
+              Descartar borrador
+            </button>
+          )}
+        </div>
       )}
       <button
         type="submit"

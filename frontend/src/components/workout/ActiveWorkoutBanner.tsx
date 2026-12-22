@@ -21,7 +21,8 @@ export function ActiveWorkoutBanner() {
 
   const isResting = !isEditing && restUntil !== null && restUntil > now;
   // Inicio already offers «Reanudar» on today's card: there the banner only brings the rest.
-  if (location.pathname === '/dashboard' && !isResting) return null;
+  const onHome = location.pathname === '/dashboard';
+  if (onHome && !isResting) return null;
 
   const elapsed = isEditing
     ? activeWorkout.editingFinishedAt && activeWorkout.startedAt
@@ -85,7 +86,8 @@ export function ActiveWorkoutBanner() {
             }}
             aria-label={isEditing ? 'Continuar edición de entrenamiento' : 'Reanudar entrenamiento'}
           >
-            <span>{isEditing ? 'Editar' : 'Reanudar'}</span>
+            {/* On Inicio the day's card already says it in words. */}
+            {!onHome && <span>{isEditing ? 'Editar' : 'Reanudar'}</span>}
             <ChevronUp className="w-4 h-4" />
           </button>
         </div>

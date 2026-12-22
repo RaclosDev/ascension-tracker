@@ -38,9 +38,9 @@ import { exerciseThumb } from '@/lib/workout/exerciseThumb';
 const MAX_SETS = 20;
 const KINDS: { value: SetTarget['kind']; label: string; tag: string }[] = [
   { value: 'WORK', label: 'Serie de trabajo', tag: '' },
-  { value: 'WARMUP', label: 'Calentamiento', tag: 'Cal.' },
+  { value: 'WARMUP', label: 'Calentamiento', tag: 'C' },
   { value: 'TOP', label: 'Top set', tag: 'Top' },
-  { value: 'BACKOFF', label: 'Back-off', tag: 'Back' },
+  { value: 'BACKOFF', label: 'Back-off', tag: 'B' },
 ];
 const LIFTS = { squat: 'sentadilla', bench: 'banca', deadlift: 'peso muerto' } as const;
 type Lift = keyof typeof LIFTS;
@@ -186,6 +186,8 @@ function Cell<T>({
   placeholder?: string;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
+  /** What the cell held when it was entered. */
+  const before = useRef('');
   return (
     <input
       className={className}
@@ -196,7 +198,10 @@ function Cell<T>({
       inputMode={numeric ? 'decimal' : 'text'}
       autoComplete="off"
       value={draft ?? text}
-      onFocus={(event) => event.target.select()}
+      onFocus={(event) => {
+        before.current = text;
+        event.target.select();
+      }}
       onChange={(event) => {
         setDraft(event.target.value);
         const value = parse(event.target.value);
@@ -209,7 +214,17 @@ function Cell<T>({
         setDraft(null);
         onProblem(rejected ? `«${draft.trim()}» no vale. ${hint}` : null);
       }}
-      onKeyDown={onKeyDown}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape') return onKeyDown(event);
+        // Escape undoes what was being typed; a second one leaves the cell. Neither closes the day.
+        event.preventDefault();
+        event.stopPropagation();
+        if (draft == null) return event.currentTarget.blur();
+        const value = parse(before.current);
+        if (value !== undefined) onCommit(value);
+        setDraft(null);
+        onProblem(null);
+      }}
     />
   );
 }
@@ -452,12 +467,8 @@ export function ExerciseRow({
       : { mode, amount, unit, lift, increment, resolvedKg: null, referenceKg: null };
 
   const commit = (next: SetTarget[]) => onChange(withRows(exercise, next));
-  /** Later sets that still matched this one follow the edit, so equal sets are typed once. */
-  /** One click per change of type, in the order a strength day is written: top set, back-offs, warm-up. */
-  const cycleKind = (i: number) => {
-    const order: SetTarget['kind'][] = ['WORK', 'TOP', 'BACKOFF', 'WARMUP'];
+  const setKind = (i: number, kind: SetTarget['kind']) => {
     const row = rows[i];
-    const kind = order[(order.indexOf(row.kind) + 1) % order.length];
     const top = rows.find((other, j) => j !== i && other.kind === 'TOP')?.load;
     let load = row.load;
     // A back-off hangs from the top set (−10 % to start); no other kind keeps that link.
@@ -466,6 +477,7 @@ export function ExerciseRow({
     else if (row.load?.mode === 'PERCENT_TOP') load = null;
     commit(rows.map((other, j) => (j === i ? { ...other, kind, load } : other)));
   };
+  /** Later sets that still matched this one follow the edit, so equal sets are typed once. */
   const edit = (i: number, patch: Partial<SetTarget>, fill = true) => {
     const keys = Object.keys(patch) as (keyof SetTarget)[];
     const before = rows[i];
@@ -633,10 +645,11 @@ export function ExerciseRow({
       style={drag.draggableProps.style}
       // Escape closes what was opened last: these options before the day they are in.
       onKeyDown={(e) => {
-        if (e.key !== 'Escape' || e.defaultPrevented || !options) return;
+        if (e.key !== 'Escape' || e.defaultPrevented || (!options && openSet == null)) return;
         e.preventDefault();
         e.stopPropagation();
-        setOptions(false);
+        if (openSet != null) setOpenSet(null);
+        else setOptions(false);
       }}
     >
       {/* The chevron is the keyboard path; a click anywhere else on the head that is not a control does the same. */}
@@ -943,13 +956,10 @@ export function ExerciseRow({
                   className="set-number"
                   aria-label={`Serie ${i + 1}, ${kind.label.toLowerCase()}: pulsa para cambiar el tipo`}
                   aria-expanded={openSet === i}
-                  title="Pulsa para cambiar: trabajo, top set, back-off o calentamiento"
+                  title="Tipo y nota de la serie"
                   data-kind={row.kind}
                   data-note={row.notes ? '' : undefined}
-                  onClick={() => {
-                    cycleKind(i);
-                    setOpenSet(i);
-                  }}
+                  onClick={() => setOpenSet(openSet === i ? null : i)}
                 >
                   {kind.tag || i + 1}
                 </button>
@@ -1035,7 +1045,7 @@ export function ExerciseRow({
                     className="form-input"
                     aria-label={`Tipo de la serie ${i + 1}`}
                     value={row.kind}
-                    onChange={(e) => edit(i, { kind: e.target.value as SetTarget['kind'] }, false)}
+                    onChange={(e) => setKind(i, e.target.value as SetTarget['kind'])}
                   >
                     {KINDS.map((item) => (
                       <option key={item.value} value={item.value}>

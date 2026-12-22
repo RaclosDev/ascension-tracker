@@ -40,6 +40,20 @@ export function ExerciseFilterBar({
 }: ExerciseFilterBarProps) {
   return (
     <div className="ex-filters">
+      <div className="ex-kinds" role="tablist" aria-label="Filtro de ejercicios">
+        {TABS.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={filter === tab.id}
+            onClick={() => setFilter(tab.id)}
+            className="ex-kind"
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
       {filter !== 'variantes' && (
         <>
           <div className="ex-search">
@@ -97,21 +111,6 @@ export function ExerciseFilterBar({
           </div>
         </>
       )}
-
-      <div className="ex-kinds" role="tablist" aria-label="Filtro de ejercicios">
-        {TABS.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            aria-selected={filter === tab.id}
-            onClick={() => setFilter(tab.id)}
-            className="ex-kind"
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
     </div>
   );
 }

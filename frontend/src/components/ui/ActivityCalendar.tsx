@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { capitalizeFirst, getLocalDateString } from '../../utils/dateHelper';
 import './activity-calendar.css';
 
-const levels = [0.25, 0.5, 0.75, 1];
+const levels = [0.25, 0.5, 0.82, 1];
 
 interface ActivityCalendarProps {
   values: ReadonlyMap<string, number>;
@@ -13,6 +13,8 @@ interface ActivityCalendarProps {
   showIntensity?: boolean;
   selectedDate?: string;
   onSelect?: (date: string) => void;
+  /** Told the last day it can show of the month just turned to, so what is picked is always in sight. */
+  onMonth?: (date: string) => void;
   /** Writes each day's figure in its cell, one month at a time, instead of only tinting it. */
   cellText?: (value: number) => string;
 }
@@ -23,6 +25,7 @@ export function ActivityCalendar({
   showIntensity = true,
   selectedDate,
   onSelect,
+  onMonth,
   cellText,
 }: ActivityCalendarProps) {
   const today = new Date();
@@ -32,6 +35,12 @@ export function ActivityCalendar({
       selectedDate && selectedDate < todayKey ? new Date(`${selectedDate}T00:00:00`) : today;
     return startOfMonth(initial);
   });
+  const turn = (step: 1 | -1) => {
+    const next = addMonths(month, step);
+    setMonth(next);
+    const last = getLocalDateString(endOfMonth(next));
+    onMonth?.(last < todayKey ? last : todayKey);
+  };
   const previousMonth = addMonths(month, -1);
   const latestMonth = month >= startOfMonth(today);
   // A month with nothing logged would be half the card of blank days: it only shows once it has data.
@@ -43,11 +52,7 @@ export function ActivityCalendar({
   return (
     <div className="activity-calendar">
       <div className="activity-calendar-navigation">
-        <button
-          type="button"
-          aria-label="Mes anterior"
-          onClick={() => setMonth(addMonths(month, -1))}
-        >
+        <button type="button" aria-label="Mes anterior" onClick={() => turn(-1)}>
           <ChevronLeft size={20} aria-hidden="true" />
         </button>
         <p className="activity-calendar-range" aria-live="polite">
@@ -63,7 +68,7 @@ export function ActivityCalendar({
           type="button"
           aria-label="Mes siguiente"
           disabled={latestMonth}
-          onClick={() => setMonth(addMonths(month, 1))}
+          onClick={() => turn(1)}
         >
           <ChevronRight size={20} aria-hidden="true" />
         </button>
@@ -92,7 +97,7 @@ export function ActivityCalendar({
                 const date = getLocalDateString(day);
                 const value = values.get(date);
                 const ratio = (value ?? 0) / maxValue;
-                const intensity = ratio > 0.75 ? 1 : ratio > 0.45 ? 0.75 : ratio > 0.2 ? 0.5 : 0.25;
+                const intensity = ratio > 0.75 ? 1 : ratio > 0.45 ? 0.82 : ratio > 0.2 ? 0.5 : 0.25;
                 const strength = showIntensity ? intensity : 0.2;
                 const label = capitalizeFirst(
                   format(day, "EEEE d 'de' MMMM 'de' yyyy", { locale: es }),

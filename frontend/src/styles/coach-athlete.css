@@ -5382,6 +5382,7 @@
   gap: 2px;
   margin: 0;
   padding: 0;
+  scroll-margin-bottom: 88px;
   list-style: none;
 }
 .plan-edit-results button {

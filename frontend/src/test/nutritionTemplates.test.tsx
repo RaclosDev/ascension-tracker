@@ -14,7 +14,12 @@ vi.mock('../context/AuthContext', () => ({
 }));
 vi.mock('../components/coach/CoachWorkspace', () => ({
   CoachWorkspace: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  CoachPageHeader: ({ title }: { title: string }) => <h1>{title}</h1>,
+  CoachPageHeader: ({ title, children }: { title: string; children?: ReactNode }) => (
+    <>
+      <h1>{title}</h1>
+      {children}
+    </>
+  ),
 }));
 import api from '../api/client';
 import CoachNutritionTemplateEditorPage from '../pages/CoachNutritionTemplateEditorPage';

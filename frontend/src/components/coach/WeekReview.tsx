@@ -9,7 +9,7 @@ import { useClientCheckins, SCORE_LABELS, SCORE_KEYS } from '@/lib/coach/checkin
 import { useExerciseCatalog, getExerciseMap } from '@/lib/workout/exercises';
 import { overlapsWeek } from '@/lib/coach/weeks';
 import type { ProgramAssignment } from '@/lib/coach/coachPrograms';
-import { useSessionNames } from '@/lib/coach/sessions';
+import { usePrescribedWorkouts, useSessionNames } from '@/lib/coach/sessions';
 import { DayFacts } from './calendar/DayFacts';
 import { dayNotes, longDate, weekRange } from './calendar/AthleteCalendar';
 import { WeekStrip } from './calendar/WeekStrip';
@@ -73,7 +73,15 @@ export function WeekReview({
   const sessionOf = (d: CalendarDay) =>
     names ? (names.get(d.date) ?? null) : (d.session?.name ?? null);
   const planned = calendar.days.some((d) => sessionOf(d) != null);
-  const free = calendar.days.flatMap((d) => d.workouts.map((workout) => ({ day: d, workout })));
+  const answered = usePrescribedWorkouts(
+    linkId,
+    relevant.map((a) => a.id),
+  );
+  const free = calendar.days.flatMap((d) =>
+    d.workouts
+      .filter((workout) => answered && !answered.has(workout.id))
+      .map((workout) => ({ day: d, workout })),
+  );
   const day = picked?.week === week ? calendar.days[picked.day - 1] : null;
   return (
     <section data-tour="week-review" className="cal-body week-review" data-panel="wide">
@@ -124,8 +132,25 @@ export function WeekReview({
                 {relevant.length === 0 && free.length === 0 && (
                   <p className="week-panel-hint">Nada pautado ni registrado</p>
                 )}
-                {/* Without a plan the week is still what they trained on their own. */}
-                {relevant.length === 0 && free.length > 0 && (
+                {/* Every block that had sessions this week, in the order they ran: the days already
+                    trained under a block replaced midweek come first, not folded away. */}
+                {[...previous, ...visible]
+                  .sort((a, b) => a.startDate.localeCompare(b.startDate))
+                  .map((a) => (
+                    <ProgramSessions
+                      key={a.id}
+                      linkId={linkId}
+                      assignmentId={a.id}
+                      weekStart={week}
+                      exerciseName={exerciseName}
+                      quiet
+                    />
+                  ))}
+                {/* What they trained on their own, whether or not the week had a plan. */}
+                {relevant.length > 0 && free.length > 0 && (
+                  <h3 className="week-review-label">Entrenos libres</h3>
+                )}
+                {free.length > 0 && (
                   <ul className="week-free">
                     {free.map(({ day: on, workout }) => (
                       <li key={workout.id}>
@@ -148,20 +173,6 @@ export function WeekReview({
                     ))}
                   </ul>
                 )}
-                {/* Every block that had sessions this week, in the order they ran: the days already
-                    trained under a block replaced midweek come first, not folded away. */}
-                {[...previous, ...visible]
-                  .sort((a, b) => a.startDate.localeCompare(b.startDate))
-                  .map((a) => (
-                    <ProgramSessions
-                      key={a.id}
-                      linkId={linkId}
-                      assignmentId={a.id}
-                      weekStart={week}
-                      exerciseName={exerciseName}
-                      quiet
-                    />
-                  ))}
                 <p className="day-fact-links">
                   <Link to={`/entrenador/atletas/${linkId}?seccion=entrenamiento`}>
                     Ver historial

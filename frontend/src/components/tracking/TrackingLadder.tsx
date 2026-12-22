@@ -63,9 +63,12 @@ const delta = (m: TrackingMetric, week: WeekData, weeks: WeekData[]) => {
 };
 /** What a week without the leading figure lacks: only that figure, or everything. */
 const missing = (m: TrackingMetric, week: WeekData) =>
-  ALL.some((other) => average(other, week) !== null)
-    ? `Sin ${m === 'calories' ? 'comidas' : m === 'steps' ? 'pasos' : 'peso'}`
-    : 'Sin registros';
+  // Food logged only today: the day is not over, so there is no mean yet.
+  m === 'calories' && average(m, week) === null && week.days.some((day) => day.calories != null)
+    ? 'Aún sin días completos'
+    : ALL.some((other) => average(other, week) !== null)
+      ? `Sin ${m === 'calories' ? 'comidas' : m === 'steps' ? 'pasos' : 'peso'}`
+      : 'Sin registros';
 const signed = (m: TrackingMetric, value: number) => {
   // Rounded first: a change of −0,04 kg reads «0,0», not «−0,0».
   const n = m === 'weight' ? Math.round(value * 10) / 10 : Math.round(value);

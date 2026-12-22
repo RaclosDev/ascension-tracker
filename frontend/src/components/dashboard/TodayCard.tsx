@@ -59,6 +59,7 @@ function Tile({
   unit,
   share,
   over,
+  add,
   to,
 }: {
   icon: ReactNode;
@@ -69,6 +70,8 @@ function Tile({
   share?: number;
   /** Past a limit, not past a goal. */
   over?: boolean;
+  /** Logged many times a day: the «+» stays after the first. */
+  add?: boolean;
   to: string;
 }) {
   const body = (
@@ -76,7 +79,7 @@ function Tile({
       <span className="today-tile-head">
         {icon}
         {label}
-        {figure === null && (
+        {(add || figure === null) && (
           <Plus className="today-tile-add" size={20} strokeWidth={2.25} aria-label="Anotar" />
         )}
       </span>
@@ -109,6 +112,7 @@ function NutritionTile() {
       unit={target > 0 ? `de ${formatNumber(target)} kcal` : 'kcal'}
       share={target > 0 ? (data?.eaten ?? 0) / target : undefined}
       over={isOverTarget(data?.eaten ?? 0, target)}
+      add
       to="/nutrition"
     />
   );

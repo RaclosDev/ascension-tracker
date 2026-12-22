@@ -148,7 +148,7 @@ export function NutritionDiary({ linkId }: { linkId: string }) {
             ? [
                 judgedDays > 0
                   ? `${onTargetDays} de ${judgedDays} días registrados en objetivo (±${margin} %)`
-                  : 'Aún no hay días completos que valorar',
+                  : !emptyWeek && 'Aún no hay días completos que valorar',
                 kcalPct !== null && `kcal ${kcalPct} %`,
                 proteinPct !== null && `proteína ${proteinPct} %`,
               ]
@@ -208,7 +208,7 @@ export function NutritionDiary({ linkId }: { linkId: string }) {
               onClick={() => setPicked(date)}
             >
               <span className="diary-day-name">
-                {capital(format(parseISO(date), 'EEEEEE', { locale: es }))}
+                {capital(format(parseISO(date), 'EEE', { locale: es }))}
                 <b>{format(parseISO(date), 'd')}</b>
                 {date === today && <i>Hoy</i>}
               </span>

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { formatNumber } from '../../utils/formatNumber';
 
-const one = (n: number | null | undefined) => (Number(n) || 0).toFixed(1).replace('.', ',');
+const one = (n: number | null | undefined) => formatNumber(Number(n) || 0, 1);
 
 interface Props {
   kcal: number;

@@ -156,7 +156,7 @@ export default function ExercisesView() {
             <button
               type="button"
               onClick={startCreating}
-              className="btn btn-secondary wk-inline-action ex-search-add"
+              className="btn btn-primary wk-inline-action ex-search-add"
               aria-label="Crear ejercicio"
               title="Crear ejercicio"
             >

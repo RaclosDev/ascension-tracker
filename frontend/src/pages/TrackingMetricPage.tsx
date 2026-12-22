@@ -65,6 +65,7 @@ export default function TrackingMetricPage({ metric }: { metric: Metric }) {
                       `${(value < 10_000 ? oneDecimal : numberFormat).format(value / 1000)}k`
               }
               selectedDate={date}
+              onMonth={(day) => setDate(day === today ? null : day)}
               onSelect={(selectedDate) => {
                 setDate(selectedDate === today ? null : selectedDate);
                 entryRef.current?.focus();

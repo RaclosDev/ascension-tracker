@@ -99,6 +99,7 @@ describe('crear un alimento a mano', () => {
     const [quantity, setQuantity] = useState(100);
     return (
       <ManualFoodForm
+        mealLabel="Cena"
         manualForm={form}
         updateManualForm={(field, value) => setForm((f) => updateManualFoodForm(f, field, value))}
         quantity={quantity}
@@ -231,7 +232,10 @@ describe('recetas en Mis alimentos', () => {
         expect.anything(),
       ),
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Crear "tomate" manualmente' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Crear «tomate»' }));
+    // Sin ningún valor no se puede contar.
+    expect(screen.getByRole('button', { name: 'Guardar alimento' })).toBeDisabled();
+    fireEvent.change(screen.getAllByLabelText('Kcal').at(-1)!, { target: { value: '18' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar alimento' }));
     expect(await screen.findByText('tomate')).toBeInTheDocument();
     expect(screen.getByLabelText('Nombre de la receta')).toHaveValue('Ensalada');

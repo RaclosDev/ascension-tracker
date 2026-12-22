@@ -42,7 +42,9 @@ export const setText = (set: RecentSet) =>
 
 /** What was done in an exercise on one line: "3 × 5 · 102,5 kg", "3 × 12/10/8 · 50–54 kg". */
 export function doneText(all: RecentSet[]) {
-  const sets = all.filter(worked);
+  const main = all.filter(worked);
+  // Only a warm-up done is still something done.
+  const sets = main.length ? main : all.filter((set) => worked({ ...set, type: 'normal' }));
   if (!sets.length) return '';
   if (sets.every((set) => !set.weight && !set.reps)) return sets.map(cardioText).join(' / ');
   const reps = sets.map((set) => set.reps || '–');

@@ -36,6 +36,7 @@ export function RegisterWeek({
     `workouts/recent?since=${parseISO(since).getTime()}&until=${(until ? parseISO(until) : addDays(parseISO(week), 7)).getTime()}`,
     training,
   );
+  const rows = (training ? 1 : 0) + (body ? 2 : 0) + (nutrition ? 1 : 0);
   const queries = [...(body ? [weights, steps] : []), ...(training ? [workouts] : [])];
   if (queries.some((query) => query.isPending))
     // The same week with its labels in place, so the figures land without moving anything.
@@ -43,6 +44,7 @@ export function RegisterWeek({
       <div role="status" aria-label="Cargando registros…">
         <CoachWeekGrid
           week={week}
+          rows={rows}
           renderDay={() => (
             <div className="coach-register-day" aria-hidden="true">
               {training && (
@@ -79,6 +81,7 @@ export function RegisterWeek({
   return (
     <CoachWeekGrid
       week={week}
+      rows={rows}
       renderDay={(date, index) => (
         <div className="coach-register-day">
           {training && (

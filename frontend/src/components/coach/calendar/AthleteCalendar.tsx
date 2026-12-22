@@ -20,7 +20,7 @@ export interface DropProps {
 
 const number = esNumber(1);
 const thousands = (value: number) =>
-  value >= 1000 ? `${number.format(Math.round(value / 100) / 10)} k` : String(value);
+  value >= 1000 ? `${number.format(Math.round(value / 100) / 10)}k` : String(value);
 const sets = (day: CalendarDay) =>
   day.session?.exercises.reduce((total, exercise) => total + exercise.sets, 0) ?? 0;
 export const longDate = (date: string) =>

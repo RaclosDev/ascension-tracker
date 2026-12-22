@@ -64,6 +64,17 @@ export function logPortion(log: {
   );
 }
 
+/** «2 envases», «3 rebanadas de pan»: only the first word changes. */
+export function portionPlural(label: string, count: number): string {
+  if (count <= 1 || roundAmount(count) === 1) return label;
+  return label.replace(/^(\p{L}+)(?=\s|$)/u, (word) => {
+    if (/^(ud|g|ml|cl|kg|l|cm|oz)$/i.test(word) || /[sx]$/i.test(word)) return word;
+    if (/z$/i.test(word)) return word.replace(/z$/i, 'ces');
+    if (/[aeiouáéó]$/i.test(word)) return `${word}s`;
+    return `${word.replace(/ó(?=n$)/, 'o')}es`;
+  });
+}
+
 /** Una receta se guarda como 100 g por ración: esos gramos no son de verdad y no se enseñan. */
 export const isServing = (portion: BasePortion | null | undefined) =>
   portion?.amount === GRAMS_PER_SERVING &&
@@ -76,9 +87,7 @@ export function amountText(quantity: number, portion: BasePortion | null): strin
   const count = quantity / portion.amount;
   const times = formatNumber(count, 2);
   if (isServing(portion)) return `${times} ${roundAmount(count) === 1 ? 'ración' : 'raciones'}`;
-  // «1 ud (55 g)», but «2 × rebanada (60 g)»: the names of portions have no plural.
-  const unit = /^ud\.?$/i.test(portion.label);
-  return `${times} ${unit || roundAmount(count) === 1 ? '' : '× '}${portion.label} (${grams})`;
+  return `${times} ${portionPlural(portion.label, count)} (${grams})`;
 }
 
 export const getBasePortion = (portionsJson: string | null): BasePortion | null => {
@@ -167,3 +176,7 @@ export function isFoodRegistered(
 
   return inRecipes;
 }
+
+/** Nobody eats more than this of one food in a sitting: beyond it, it is a slip of the finger. */
+export const MAX_AMOUNT = 10_000;
+export const validAmount = (quantity: number) => quantity > 0 && quantity <= MAX_AMOUNT;

@@ -46,7 +46,7 @@ function SavedMark() {
   }, [active]);
   return (
     <span className="workout-saved" role="status">
-      {shown ? 'Guardado' : ''}
+      {shown ? '· Guardado' : ''}
     </span>
   );
 }

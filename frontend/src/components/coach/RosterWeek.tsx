@@ -9,6 +9,8 @@ import { personName, apiErrorMessage, type CoachClient } from '../../lib/coach/a
 import { ClientAvatar } from './ClientAvatar';
 import { weekDate } from '../../lib/coach/weeks';
 import {
+  alertSection,
+  alertSignals,
   contactMessage,
   reasonText,
   useContactClient,
@@ -43,7 +45,7 @@ export function RosterWeek({
   href,
 }: {
   clients: CoachClient[];
-  href: (linkId: string) => string;
+  href: (linkId: string, section?: string) => string;
 }) {
   const [start, setStart] = useState<string | null>(null);
   const navigate = useNavigate();
@@ -60,6 +62,12 @@ export function RosterWeek({
     steps: rows.some((r) => r.steps),
     training: showsTraining && rows.some((r) => r.training),
     food: rows.some((r) => r.food),
+  };
+
+  /** Each row opens where its reason is seen. */
+  const to = (row: ReviewRow) => {
+    const why = alertSignals(row)[0];
+    return href(row.linkId, why && alertSection(why));
   };
 
   return (
@@ -102,8 +110,7 @@ export function RosterWeek({
                     data-level={row.level}
                     // The whole row opens the athlete; its name stays the link for the keyboard.
                     onClick={(e) => {
-                      if (!(e.target as HTMLElement).closest('a, button'))
-                        navigate(href(row.linkId));
+                      if (!(e.target as HTMLElement).closest('a, button')) navigate(to(row));
                     }}
                   >
                     <td>
@@ -115,7 +122,7 @@ export function RosterWeek({
                         />
                         <ClientAvatar client={client.client} />
                         <div className="roster-review-name">
-                          <Link className="coach-row-link" to={href(row.linkId)}>
+                          <Link className="coach-row-link" to={to(row)}>
                             {personName(client.client)}
                           </Link>
                           {row.contactedAt && (
@@ -176,7 +183,7 @@ export function RosterWeek({
                   />
                   <ClientAvatar client={client.client} />
                   <div>
-                    <Link className="coach-row-link" to={href(row.linkId)}>
+                    <Link className="coach-row-link" to={to(row)}>
                       {personName(client.client)}
                     </Link>
                     <p className="roster-review-why">

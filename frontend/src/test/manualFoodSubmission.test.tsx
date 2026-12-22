@@ -13,6 +13,7 @@ const form = { name: 'Pan', brand: '', kcal: '200', protein: '10', carbs: '30', 
 function setup(quantity = 100) {
   render(
     <ManualFoodForm
+      mealLabel="Cena"
       manualForm={form}
       updateManualForm={vi.fn()}
       quantity={quantity}

@@ -80,6 +80,18 @@ const namesByDate = (answers: { data?: ProgramSession[] }[]) =>
     ? new Map(answers.flatMap((answer) => answer.data!).map((s) => [s.date, s.name]))
     : undefined;
 
+/** The workouts that answer a prescribed session; undefined until every plan has answered. */
+export function usePrescribedWorkouts(linkId: string, assignmentIds: string[]) {
+  return useQueries({
+    queries: assignmentIds.map((id) => programSessionsQuery(linkId, id)),
+    combine: workoutIds,
+  });
+}
+const workoutIds = (answers: { data?: ProgramSession[] }[]) =>
+  answers.every((answer) => answer.data)
+    ? new Set(answers.flatMap((answer) => answer.data!.flatMap((s) => s.workoutId ?? [])))
+    : undefined;
+
 /** Saves (text) or removes (null) the coach's comment on a workout. */
 export function useSaveComment(linkId: string, assignmentId: string) {
   const queryClient = useQueryClient();

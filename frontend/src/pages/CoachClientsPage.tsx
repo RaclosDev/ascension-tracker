@@ -63,7 +63,7 @@ const STATE_FILTERS: Filter[] = [
   {
     value: 'tasks',
     label: 'Con pendientes',
-    matches: (r) => clientTasks(r).some((t) => t.owner === 'coach'),
+    matches: (r) => clientTasks(r).some((t) => t.owner === 'coach') || weekPending(r),
   },
   { value: 'nextWeek', label: 'Semana por preparar', matches: weekPending },
   {
@@ -306,7 +306,7 @@ function Clients() {
           <p>Invita a tu primer {who.one} para empezar a trabajar juntos.</p>
         </section>
       ) : weekView ? (
-        <RosterWeek clients={rows.map((r) => r.link)} href={(linkId) => href(linkId)} />
+        <RosterWeek clients={rows.map((r) => r.link)} href={href} />
       ) : (
         <>
           {/* The tiles hold their place while the status loads: the list below does not drop. */}

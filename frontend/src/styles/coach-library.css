@@ -208,6 +208,15 @@
   color: var(--text-primary);
   overflow-y: auto;
 }
+.coach-library-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.coach-library-dialog > ul {
+  min-height: 0;
+  overflow-y: auto;
+}
 .coach-library-dialog::backdrop {
   background: rgba(0, 0, 0, 0.35);
 }
@@ -220,6 +229,7 @@
 .coach-library-dialog h2 {
   margin: 0;
   padding-top: 0.5rem;
+  text-wrap: wrap;
   font-size: var(--fs-title);
   font-weight: 600;
   overflow-wrap: anywhere;
@@ -321,11 +331,6 @@
   margin: 0;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-}
-.coach-recipe-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
 }
 /* On a desk every list of the library runs two to a row, and a long one scrolls inside its
    own frame: the page, its tabs and its search stay put. */

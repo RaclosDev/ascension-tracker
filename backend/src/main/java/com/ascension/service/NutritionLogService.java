@@ -80,7 +80,8 @@ public class NutritionLogService {
                 java.time.LocalDate day = monday.plusDays(d);
                 Double cals = entryMap.get(day);
                 days.add(cals);
-                if (cals != null) validValues.add(cals);
+                // A day still being eaten would drag the week down.
+                if (cals != null && !day.equals(AppClock.today())) validValues.add(cals);
             }
 
             Double average = validValues.isEmpty() ? null :

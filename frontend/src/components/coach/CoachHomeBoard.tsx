@@ -85,6 +85,12 @@ export function CoachHomeBoard({ rows }: { rows: CoachRow[] }) {
                             row.status?.nextWeekStatus === 'MISSING' && row.status.repeatableWeek,
                         )
                         .map((row) => ({ id: row.link.linkId, name: personName(row.link.client) }))}
+                      without={weeks
+                        .filter(
+                          (row) =>
+                            row.status?.nextWeekStatus === 'MISSING' && !row.status.repeatableWeek,
+                        )
+                        .map((row) => personName(row.link.client))}
                       week={deadline.weekStart}
                     />
                     <PublishDrafts
@@ -370,7 +376,16 @@ function WeekReviewSummary() {
  * Most weeks do not change: one button copies this week into next for everyone who has nothing
  * prepared yet, and publishes it. A week already started by hand is left for the coach to finish.
  */
-function RepeatWeeks({ people, week }: { people: { id: string; name: string }[]; week: string }) {
+function RepeatWeeks({
+  people,
+  without,
+  week,
+}: {
+  people: { id: string; name: string }[];
+  /** Also unprepared, but with no week behind to copy. */
+  without: string[];
+  week: string;
+}) {
   const links = people.map((person) => person.id);
   const [busy, setBusy] = useState(false);
   const cache = useQueryClient();
@@ -379,7 +394,7 @@ function RepeatWeeks({ people, week }: { people: { id: string; name: string }[];
     if (
       !(await confirmAction({
         title: 'Repetir la semana',
-        description: `${links.length === 1 ? `1 ${who.one} no tiene` : `${links.length} ${who.many} no tienen`} preparada la semana que viene: ${people.map((person) => person.name).join(', ')}. Se les copia esta semana tal cual y se publica. Los borradores no se tocan.`,
+        description: `Se copia y publica esta semana tal cual a ${people.map((person) => person.name).join(', ')}.${without.length ? ` Sin semana que copiar: ${without.join(', ')}.` : ''} Los borradores no se tocan.`,
         confirmLabel: 'Repetir y publicar',
       }))
     )

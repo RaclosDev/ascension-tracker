@@ -125,7 +125,7 @@ export function PlanFoodSearch({
           type="text"
           inputMode="decimal"
           className="rounded-lg px-2 py-2 border min-h-11 w-20 text-right"
-          style={{ borderColor: 'var(--border-subtle)' }}
+          style={{ borderColor: 'var(--mac-field-edge)' }}
           value={manual[key]}
           onChange={(e) => setManual({ ...manual, [key]: e.target.value })}
         />
@@ -138,7 +138,7 @@ export function PlanFoodSearch({
             Nombre
             <input
               className="rounded-lg px-3 py-2 border min-h-11"
-              style={{ borderColor: 'var(--border-subtle)' }}
+              style={{ borderColor: 'var(--mac-field-edge)' }}
               maxLength={120}
               autoFocus
               value={manual.name}
@@ -190,7 +190,7 @@ export function PlanFoodSearch({
         <input
           type="search"
           className="rounded-lg px-3 py-2 border min-w-0 min-h-11 flex-1"
-          style={{ borderColor: 'var(--border-subtle)' }}
+          style={{ borderColor: 'var(--mac-field-edge)' }}
           aria-label={label}
           placeholder="Alimento: arroz, pechuga de pollo… (Intro busca también marcas)"
           value={query}

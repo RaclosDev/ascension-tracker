@@ -271,12 +271,13 @@ export const SwipeableSetRow = React.memo(
                   {role}
                 </span>
               )}
-              {prev !== '' && (
+              {pr ? (
+                <span className="set-pr">Récord</span>
+              ) : prev !== '' ? (
                 <span className="set-prev" title="La última vez">
                   {prev.replace(/(\d)\.(\d)/g, '$1,$2').replace(/\s*×\s*/, '×')}
                 </span>
-              )}
-              {pr && <span className="set-pr">Récord</span>}
+              ) : null}
             </div>
 
             <input

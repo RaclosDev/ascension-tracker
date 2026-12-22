@@ -1,5 +1,6 @@
 import { Minus, Plus } from 'lucide-react';
-import { roundAmount } from '../../utils/nutritionHelpers';
+import { formatNumber } from '../../utils/formatNumber';
+import { MAX_AMOUNT, portionPlural, roundAmount } from '../../utils/nutritionHelpers';
 import { SegmentedControl } from '../ui/segmented-control';
 import { QuantityInput } from './QuantityInput';
 import '@/styles/food-sheet.css';
@@ -83,7 +84,7 @@ export function AmountEditor({ quantity, onChange, portion, serving, mode, onMod
               value={count}
               onValueChange={setCount}
             />
-            <span>{portion.label}</span>
+            <span>{portionPlural(portion.label, count)}</span>
           </div>
           <button
             type="button"
@@ -94,6 +95,12 @@ export function AmountEditor({ quantity, onChange, portion, serving, mode, onMod
             <Plus size={20} aria-hidden="true" />
           </button>
         </div>
+      )}
+      {quantity > MAX_AMOUNT && (
+        <p className="food-amount-over" role="alert">
+          Máximo {formatNumber(Math.floor(grams ? MAX_AMOUNT : MAX_AMOUNT / portion.amount))}
+          {grams ? ' g' : ''}
+        </p>
       )}
     </div>
   );

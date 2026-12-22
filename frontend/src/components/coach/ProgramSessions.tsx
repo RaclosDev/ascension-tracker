@@ -20,9 +20,9 @@ import { who } from '@/lib/coach/who';
 
 const STATUS_COLORS: Record<SessionStatus, string> = {
   DONE: 'var(--color-success)',
-  MODIFIED: 'var(--warning, #f59e0b)',
-  PARTIAL: 'var(--warning, #f59e0b)',
-  MISSED: 'var(--danger, #ef4444)',
+  MODIFIED: 'var(--color-warning)',
+  PARTIAL: 'var(--color-warning)',
+  MISSED: 'var(--color-danger)',
   PENDING: 'var(--text-secondary)',
 };
 

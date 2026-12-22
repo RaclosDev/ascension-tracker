@@ -1,6 +1,6 @@
 import { Trash2 } from 'lucide-react';
 import type { EditingLog } from '../../types/nutrition';
-import { isServing, logName, logPortion } from '../../utils/nutritionHelpers';
+import { isServing, logName, logPortion, validAmount } from '../../utils/nutritionHelpers';
 import { AmountEditor } from '../food/AmountEditor';
 import { FoodSheet } from '../food/FoodSheet';
 import { MacroLine } from './MacroLine';
@@ -52,7 +52,7 @@ export function LogEditSheet({
           type="button"
           className="btn btn-primary"
           onClick={onSave}
-          disabled={saving || !(Number(log.quantity) > 0)}
+          disabled={saving || !validAmount(Number(log.quantity))}
           aria-busy={saving || undefined}
         >
           Guardar

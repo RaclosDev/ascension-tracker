@@ -258,7 +258,7 @@ html[data-mode='dark'] .portada {
 .p-hero::before {
   content: '';
   position: absolute;
-  inset: -8px -40px;
+  inset: -48px -40px;
   z-index: -1;
   border-radius: 50%;
   background: var(--p-bg);

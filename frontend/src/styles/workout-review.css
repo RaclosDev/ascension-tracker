@@ -207,6 +207,10 @@
   font-size: var(--fs-micro);
   color: var(--color-warning, var(--text-primary));
 }
+.wr-delta:not([data-harder]) {
+  background: var(--bg-glass-strong);
+  color: var(--text-secondary);
+}
 .wr-sets tr.wr-why td {
   padding-top: 2px;
   border-top: 0;

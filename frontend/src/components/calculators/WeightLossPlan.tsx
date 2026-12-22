@@ -121,12 +121,12 @@ export default function WeightLossPlan({
     if (ratePct > 1.5) {
       warnings.push({
         level: 'danger',
-        msg: `Ritmo del ${formatNumber(ratePct, 1)}% semanal: riesgo de pérdida muscular. Aumenta el plazo.`,
+        msg: `Ritmo del ${formatNumber(ratePct, 1)} % semanal: riesgo de pérdida muscular. Aumenta el plazo.`,
       });
     } else if (ratePct > 1) {
       warnings.push({
         level: 'warning',
-        msg: `Ritmo del ${formatNumber(ratePct, 1)}% semanal: agresivo pero viable si mantienes proteína alta.`,
+        msg: `Ritmo del ${formatNumber(ratePct, 1)} % semanal: agresivo pero viable si mantienes proteína alta.`,
       });
     }
 
@@ -138,7 +138,7 @@ export default function WeightLossPlan({
       });
     }
 
-    if (stepsNeeded > 25000) {
+    if (!coachKcal && stepsNeeded > 25000) {
       warnings.push({
         level: 'warning',
         msg: `${formatNumber(stepsNeeded)} pasos diarios es muy ambicioso. Reduce el % de pasos o aumenta el plazo.`,
@@ -180,7 +180,7 @@ export default function WeightLossPlan({
     if (ratePct > 0.5) {
       warnings.push({
         level: 'warning',
-        msg: `Subir un ${formatNumber(ratePct, 1)}% semanal es rápido: parte será grasa. Para ganar músculo limpio, alarga el plazo.`,
+        msg: `Subir un ${formatNumber(ratePct, 1)} % semanal es rápido: parte será grasa. Para ganar músculo limpio, alarga el plazo.`,
       });
     }
     return { dailyIntake: tdee + surplus, surplus, weeklyRate, warnings };
@@ -307,57 +307,68 @@ export default function WeightLossPlan({
               <div className="plan-label">Total a perder</div>
             </div>
             <div className="plan-figure">
-              <div className="plan-figure-value">{formatNumber(plan.dailyDeficitNeeded)}</div>
-              <div className="plan-label">Déficit diario (kcal)</div>
+              {coachKcal ? (
+                <>
+                  <div className="plan-figure-value">{formatNumber(plan.weeklyRate, 2)} kg</div>
+                  <div className="plan-label">Por semana</div>
+                </>
+              ) : (
+                <>
+                  <div className="plan-figure-value">{formatNumber(plan.dailyDeficitNeeded)}</div>
+                  <div className="plan-label">Déficit diario (kcal)</div>
+                </>
+              )}
             </div>
           </div>
 
-          {/* Interactive slider */}
-          <div className="plan-split">
-            <div className="plan-split-title">Reparto del déficit: arrastra para ajustar</div>
+          {/* With a coach's plan there is no split to choose: they set what is eaten. */}
+          {!coachKcal && (
+            <div className="plan-split">
+              <div className="plan-split-title">Reparto del déficit: arrastra para ajustar</div>
 
-            <div
-              className="plan-range-track"
-              style={{ '--plan-steps': `${stepsPct}%` } as CSSProperties}
-            >
-              <input
-                type="range"
-                min={0}
-                max={100}
-                value={stepsPct}
-                onChange={(e) => {
-                  const v = Number(e.target.value);
-                  setStepsPct(v);
-                  persistWeightPlan({ stepsPct: v });
-                }}
-                className="plan-range"
-                aria-label="Reparto del déficit entre pasos y dieta"
-              />
-            </div>
+              <div
+                className="plan-range-track"
+                style={{ '--plan-steps': `${stepsPct}%` } as CSSProperties}
+              >
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={stepsPct}
+                  onChange={(e) => {
+                    const v = Number(e.target.value);
+                    setStepsPct(v);
+                    persistWeightPlan({ stepsPct: v });
+                  }}
+                  className="plan-range"
+                  aria-label="Reparto del déficit entre pasos y dieta"
+                />
+              </div>
 
-            {/* Labels under slider */}
-            <div className="plan-split-row">
-              <span className="plan-split-kcal">
-                <Footprints size={13} /> {formatNumber(plan.stepsKcal)} kcal
-              </span>
-              <span>
-                {Math.round(stepsPct)} % pasos / {Math.round(100 - stepsPct)} % dieta
-              </span>
-              <span className="plan-split-kcal">
-                <Utensils size={13} /> {formatNumber(plan.dietDeficit)} kcal
-              </span>
-            </div>
+              {/* Labels under slider */}
+              <div className="plan-split-row">
+                <span className="plan-split-kcal">
+                  <Footprints size={13} /> {formatNumber(plan.stepsKcal)} kcal
+                </span>
+                <span>
+                  {Math.round(stepsPct)} % pasos / {Math.round(100 - stepsPct)} % dieta
+                </span>
+                <span className="plan-split-kcal">
+                  <Utensils size={13} /> {formatNumber(plan.dietDeficit)} kcal
+                </span>
+              </div>
 
-            {/* Steps needed */}
-            <div className="plan-steps">
-              <span>Pasos diarios (estimado)</span>
-              <NumberInput
-                className="form-input"
-                value={plan.stepsNeeded}
-                onValueChange={(n) => handleManualSteps(Math.round(n))}
-              />
+              {/* Steps needed */}
+              <div className="plan-steps">
+                <span>Pasos diarios (estimado)</span>
+                <NumberInput
+                  className="form-input"
+                  value={plan.stepsNeeded}
+                  onValueChange={(n) => handleManualSteps(Math.round(n))}
+                />
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Result: what to eat */}
           {coachKcal ? (

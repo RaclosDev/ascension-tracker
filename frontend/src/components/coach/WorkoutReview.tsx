@@ -156,6 +156,9 @@ export function WorkoutReview({
           );
           // Work sets count 1, 2, 3… on their own; warm-ups and the rest carry their letter.
           let work = 0;
+          const cardio =
+            exercise.sets.some((set) => set.duration || set.distance) &&
+            exercise.sets.every((set) => !set.reps && !set.weight);
           const numbers = exercise.sets.map((set) => (TAGS[set.type] ? 0 : ++work));
           const completed = exercise.sets.filter((set) => set.completed).length;
           const variant = [exercise.variant?.machine, exercise.variant?.grip]
@@ -201,9 +204,9 @@ export function WorkoutReview({
                       <span className="sr-only">Serie</span>
                     </th>
                     {target && <th scope="col">Pauta</th>}
-                    <th scope="col">Reps</th>
+                    <th scope="col">{cardio ? 'Tiempo' : 'Reps'}</th>
                     <th scope="col">Esfuerzo</th>
-                    <th scope="col">Carga</th>
+                    <th scope="col">{cardio ? 'Distancia' : 'Carga'}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -224,6 +227,7 @@ export function WorkoutReview({
                       Number.isFinite(actual)
                         ? Math.round((actual - expected) * 10) / 10
                         : null;
+                    const harder = delta != null && (rir ? delta < 0 : delta > 0);
                     const tag = TAGS[set.type];
                     return (
                       <tr key={set.id} data-skipped={set.completed ? undefined : ''}>
@@ -251,16 +255,18 @@ export function WorkoutReview({
                           {delta != null && delta !== 0 && (
                             <span
                               className="wr-delta"
-                              title={`${delta > 0 ? '+' : '−'}${formatAmount(Math.abs(delta))} frente a lo pautado`}
+                              // RIR counts down and RPE up: the arrow says harder or easier in both.
+                              data-harder={harder || undefined}
+                              title={`${harder ? 'Más duro' : 'Más fácil'} de lo pautado`}
                             >
-                              {delta > 0 ? '+' : '−'}
+                              {harder ? '↑' : '↓'}
                               {formatAmount(Math.abs(delta))}
                             </span>
                           )}
                         </td>
                         <td data-warn={shortLoad || undefined}>
                           {set.weight
-                            ? `${formatAmount(set.weight)} kg`
+                            ? `${formatAmount(set.weight)} kg${goal?.load?.unit === 'EACH' ? '/manc.' : ''}`
                             : set.distance
                               ? `${formatAmount(set.distance)} km`
                               : '—'}

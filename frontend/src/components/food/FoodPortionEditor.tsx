@@ -2,7 +2,7 @@ import '../../styles/my-foods.css';
 import { AmountEditor } from './AmountEditor';
 import { MacroLine } from '../nutrition/MacroLine';
 import { formatNumber } from '../../utils/formatNumber';
-import { isPlainAmount, isServing, portionName } from '../../utils/nutritionHelpers';
+import { isPlainAmount, isServing, portionName, validAmount } from '../../utils/nutritionHelpers';
 
 export interface SearchProduct {
   name: string;
@@ -103,7 +103,7 @@ export function FoodPortionEditor({
         <button
           type="button"
           className="btn btn-primary"
-          disabled={pending}
+          disabled={pending || !validAmount(quantity)}
           aria-busy={pending}
           onClick={onConfirmAdd}
         >

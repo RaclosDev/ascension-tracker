@@ -659,3 +659,11 @@ html[data-skin='mac'] :is(.today-tile-bar, .hv-focus .hv-bar)[data-over] > span 
 .today-tiles > li:only-child .today-tile-figure {
   align-items: baseline;
 }
+.checkin-draft {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--text-secondary);
+  font-size: 14px;
+}

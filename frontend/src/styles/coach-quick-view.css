@@ -456,6 +456,22 @@ a.coach-workout-calendar-session:focus-visible {
     > .coach-muted {
     margin: 0;
   }
+  /* Pasos, peso y comidas a la misma altura los siete días, tenga cada uno los entrenos que tenga. */
+  .coach-register-page .coach-workout-calendar {
+    row-gap: 0;
+  }
+  .coach-register-page .coach-workout-calendar-day {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: span calc(var(--day-rows) + 1);
+  }
+  .coach-register-page .coach-workout-calendar-day:has(.coach-food-summary[open]) {
+    margin-block: 10px;
+  }
+  .coach-register-page .coach-register-day {
+    grid-template-rows: subgrid;
+    grid-row: span var(--day-rows);
+  }
   .coach-register-page .coach-weekly-workouts-list {
     gap: 10px;
     margin-top: 8px;

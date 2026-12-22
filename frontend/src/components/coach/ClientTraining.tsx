@@ -1,5 +1,5 @@
 import { formatSessionLength } from '@/lib/workout/format';
-import { Dumbbell } from 'lucide-react';
+import { Dumbbell, Search } from 'lucide-react';
 import { WorkoutReview } from './WorkoutReview';
 import { CommentBox } from './ProgramSessions';
 import { useMemo, useState } from 'react';
@@ -73,10 +73,12 @@ export default function TrainingSection({
       {view === 'history' && (
         <>
           <div className="tr-history-filters flex flex-wrap items-end gap-3 mb-3">
-            <label className="flex flex-col gap-1 text-sm min-w-0 flex-1 max-w-sm">
-              Buscar por nombre
+            <label className="coach-search">
+              <Search size={16} aria-hidden />
               <input
                 type="search"
+                aria-label="Buscar por nombre"
+                placeholder="Buscar entreno"
                 className="form-input min-h-11"
                 maxLength={120}
                 value={search}

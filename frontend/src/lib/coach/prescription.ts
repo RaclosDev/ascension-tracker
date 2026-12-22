@@ -128,7 +128,8 @@ function shortLoad(load: PrescribedLoad | null, compact = false): string {
   if (load.mode === 'PERCENT_TOP') return topShareText(load.amount);
   const resolved = load.resolvedKg != null ? ` (${n(load.resolvedKg)} kg${each})` : '';
   if (compact) return `${n(load.amount)} %${resolved}`;
-  return `${n(load.amount)} % de ${LIFTS[load.lift ?? 'squat']}${resolved}`;
+  // With its kilos worked out, the lift it comes from adds nothing.
+  return `${n(load.amount)} % TM${resolved || ` de ${LIFTS[load.lift ?? 'squat']}`}`;
 }
 const effortText = (set: SetTarget) =>
   set.rpe != null ? `RPE ${n(set.rpe)}` : set.rir != null ? `RIR ${n(set.rir)}` : '';

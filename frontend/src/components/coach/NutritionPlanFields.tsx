@@ -285,7 +285,7 @@ function DayMeals({
   const patch = (id: string, change: Partial<MealDraft>) =>
     onChange((all) => all.map((meal) => (meal.id === id ? { ...meal, ...change } : meal)));
   const input = 'rounded-lg px-3 py-2 border min-w-0 min-h-11';
-  const border = { borderColor: 'var(--border-subtle)' };
+  const border = { borderColor: 'var(--mac-field-edge)' };
   // What the dishes add up to, so the coach sees whether they match the day's target.
   const [foodFor, setFoodFor] = useState<string | null>(null);
   // «Y»: one more dish in this meal, after its other dishes and before its options.
@@ -545,6 +545,7 @@ function DayMeals({
                 {searchable && canEdit && !recipe ? (
                   choosing === meal.id && (
                     <ul
+                      ref={reveal}
                       className="plan-edit-results"
                       aria-label={`Recetas que coinciden, comida ${i + 1}`}
                     >
@@ -673,6 +674,9 @@ function DayMeals({
     </div>
   );
 }
+
+/** The recipes open under the box: brought into view when the bar at the foot would cover them. */
+const reveal = (list: HTMLElement | null) => list?.scrollIntoView?.({ block: 'nearest' });
 
 /** A meal with its other dishes («y») and options («o bien»), as one block of the day. */
 function blocksOf(meals: MealDraft[]): MealDraft[][] {

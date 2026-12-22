@@ -1,4 +1,4 @@
-import { shiftWeek } from '@/lib/coach/weeks';
+import { shiftWeek, weekDate } from '@/lib/coach/weeks';
 import { Suspense, useMemo, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
@@ -246,8 +246,18 @@ function WeightCard({ link, href }: { link: CoachClient; href: string }) {
       : Math.round(Math.max(0, Math.min(100, d?.progress ?? 0)));
   // The backend sends a written-out date, or "--" when there is no pace to project from.
   // Neither does a pace that reads «0 kg/sem»: years away is no estimate.
+  // One week on the scale, or none lately, is no pace: «0 kg/sem» would read as holding steady.
+  const weeksLogged = new Set((entries.data ?? []).map((e) => weekDate(parseISO(e.date)))).size;
+  const pace =
+    d && last && weeksLogged > 1 && last.date >= shiftWeek(weekDate(), -3)
+      ? (d.avgWeeklyChange ?? null)
+      : null;
+  const away = pace != null && remaining != null && Math.abs(pace) >= 0.05 && pace * remaining > 0;
   const eta =
-    d?.estimatedDate && /\d/.test(d.estimatedDate) && Math.abs(d.avgWeeklyChange ?? 0) >= 0.05
+    pace != null &&
+    d?.estimatedDate &&
+    /\d/.test(d.estimatedDate) &&
+    Math.abs(d.avgWeeklyChange ?? 0) >= 0.05
       ? d.estimatedDate
       : null;
   const shown = useMemo(() => {
@@ -280,7 +290,7 @@ function WeightCard({ link, href }: { link: CoachClient; href: string }) {
             <dl className="metrics-facts">
               <div>
                 <dt>Ritmo</dt>
-                <dd>{kgSigned(d.avgWeeklyChange)}/sem</dd>
+                <dd>{pace == null ? '—' : `${kgSigned(pace)}/sem`}</dd>
               </div>
               <div>
                 <dt>Desde el inicio</dt>
@@ -314,7 +324,9 @@ function WeightCard({ link, href }: { link: CoachClient; href: string }) {
                   ? ''
                   : eta
                     ? ` · llegada estimada el ${eta}`
-                    : ' · sin ritmo para estimar la llegada'}
+                    : away
+                      ? ' · se aleja del objetivo'
+                      : ''}
               </p>
               <GoalEdit
                 link={link}

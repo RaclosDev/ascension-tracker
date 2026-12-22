@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { CoachPageHeader } from '../components/coach/CoachWorkspace';
 import { apiErrorMessage } from '../lib/coach/api';
@@ -29,6 +29,7 @@ export default function CoachRecipesPage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const recipes = useCoachRecipes();
+  const [ready, setReady] = useState(false);
   const id = params.get('editar');
   const recipe = id ? recipes.data?.find((r) => r.id === id) : undefined;
 
@@ -40,7 +41,16 @@ export default function CoachRecipesPage() {
       <CoachPageHeader
         back={{ to: LIBRARY, label: 'Volver a biblioteca' }}
         title={id ? 'Editar receta' : 'Nueva receta'}
-      />
+      >
+        <div className="coach-inline-actions">
+          <Link to={LIBRARY} className="btn btn-secondary">
+            Cancelar
+          </Link>
+          <button type="submit" form="coach-recipe" className="btn btn-primary" disabled={!ready}>
+            Guardar receta
+          </button>
+        </div>
+      </CoachPageHeader>
       {id && recipes.isLoading && (
         <p role="status" className="state-loading">
           Cargando…
@@ -50,13 +60,27 @@ export default function CoachRecipesPage() {
         <p role="alert">{apiErrorMessage(recipes.error, 'No se pudo cargar la receta.')}</p>
       )}
       {(!id || recipe) && (
-        <RecipeForm key={id ?? 'new'} recipe={recipe ?? null} onDone={() => navigate(LIBRARY)} />
+        <RecipeForm
+          key={id ?? 'new'}
+          recipe={recipe ?? null}
+          onReady={setReady}
+          onDone={() => navigate(LIBRARY)}
+        />
       )}
     </div>
   );
 }
 
-function RecipeForm({ recipe, onDone }: { recipe: CoachRecipe | null; onDone: () => void }) {
+function RecipeForm({
+  recipe,
+  onReady,
+  onDone,
+}: {
+  recipe: CoachRecipe | null;
+  /** Tells the page bar whether its button can save. */
+  onReady: (ready: boolean) => void;
+  onDone: () => void;
+}) {
   const [name, setName] = useState(recipe?.name ?? '');
   const [description, setDescription] = useState(recipe?.description ?? '');
   const [grams, setGrams] = useState<Record<MacroKey, string>>({
@@ -74,9 +98,12 @@ function RecipeForm({ recipe, onDone }: { recipe: CoachRecipe | null; onDone: ()
   );
   const started = name.trim() !== '' || MACROS.some(({ key }) => grams[key].trim() !== '');
   const valid = name.trim() !== '' && protein != null && carbs != null && fat != null;
+  const ready = valid && !save.isPending;
+  useEffect(() => onReady(ready), [onReady, ready]);
 
   return (
     <form
+      id="coach-recipe"
       className="card coach-recipe-form"
       onSubmit={(event) => {
         event.preventDefault();
@@ -145,19 +172,11 @@ function RecipeForm({ recipe, onDone }: { recipe: CoachRecipe | null; onDone: ()
           ? 'Cada macro va de 0 a 1000 g'
           : `${recipeKcal({ protein: protein ?? 0, carbs: carbs ?? 0, fat: fat ?? 0 })} kcal por ración`}
       </p>
-      <div className="coach-recipe-actions">
-        <button type="submit" className="btn btn-primary" disabled={!valid || save.isPending}>
-          Guardar receta
-        </button>
-        <button type="button" className="btn btn-secondary" onClick={onDone}>
-          Cancelar
-        </button>
-        {started && !valid && !outOfRange && (
-          <p className="plan-missing">
-            {name.trim() ? 'Faltan macros: pon 0 si no lleva.' : 'Falta el nombre.'}
-          </p>
-        )}
-      </div>
+      {started && !valid && !outOfRange && (
+        <p className="plan-missing">
+          {name.trim() ? 'Faltan macros: pon 0 si no lleva.' : 'Falta el nombre.'}
+        </p>
+      )}
     </form>
   );
 }

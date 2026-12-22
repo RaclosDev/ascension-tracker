@@ -1,7 +1,7 @@
 import { programTitle } from '@/lib/coach/programTitle';
 import { isLibraryPlan, shiftWeek, weekDate } from '@/lib/coach/weeks';
 import { confirmAction } from '../../lib/confirmation';
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { differenceInCalendarDays, format, parseISO } from 'date-fns';
 import { ChevronDown, Library } from 'lucide-react';
@@ -14,6 +14,7 @@ import {
   useCoachProgram,
   useEndAssignment,
   type ProgramAssignment,
+  type ProgramSummary,
 } from '../../lib/coach/coachPrograms';
 import { useExerciseCatalog, getExerciseMap } from '../../lib/workout/exercises';
 import { ProgramSessions } from './ProgramSessions';
@@ -24,6 +25,13 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { useAthleteLinks } from './AthleteShell';
 import { usePowerProfile } from '../../lib/coach/powerlifting';
 import { rowsOf } from '../../lib/coach/prescription';
+
+/** The library's own three shelves, so two dozen names are not one long list. */
+const KINDS: { label: string; matches: (p: ProgramSummary) => boolean }[] = [
+  { label: 'Sesiones', matches: (p) => p.weeks === 1 && p.dayCount <= 1 },
+  { label: 'Semanas', matches: (p) => p.weeks === 1 && p.dayCount > 1 },
+  { label: 'Bloques', matches: (p) => p.weeks > 1 },
+];
 
 const LIFT_NAMES: Record<string, string> = {
   squat: 'sentadilla',
@@ -311,11 +319,23 @@ export default function ProgramsSection({
                 onChange={(e) => setProgramId(e.target.value)}
               >
                 <option value="">Elige una plantilla</option>
-                {ready.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
+                {KINDS.map(({ label, matches }) => {
+                  const group = ready.filter(matches);
+                  return (
+                    group.length > 0 && (
+                      <Fragment key={label}>
+                        <option value={label} disabled>
+                          {label}
+                        </option>
+                        {group.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.name}
+                          </option>
+                        ))}
+                      </Fragment>
+                    )
+                  );
+                })}
               </Select>
             </label>
             <label>

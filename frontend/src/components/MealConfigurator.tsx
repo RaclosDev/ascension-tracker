@@ -7,6 +7,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { QueryErrorNotice } from './QueryErrorNotice';
 import { useState, useEffect, useEffectEvent, useRef } from 'react';
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
+import { Skeleton } from './ui/skeleton';
 import toast from 'react-hot-toast';
 import api from '../api/client';
 import { Meal } from '../types/api';
@@ -19,6 +20,17 @@ const MAX_MEALS = 20;
 /** A meal just added has no id until it is saved: meanwhile it goes by its `draft`. */
 type DraftMeal = Meal & { draft?: string };
 const mealId = (meal: DraftMeal) => meal.draft ?? String(meal.id);
+
+/** Four rows, the usual day, so the list lands where it was announced. */
+function MealsSkeleton() {
+  return (
+    <div role="status" aria-label="Cargando comidas…" className="meal-rows">
+      {[1, 2, 3, 4].map((n) => (
+        <Skeleton key={n} className="meal-row-skeleton" />
+      ))}
+    </div>
+  );
+}
 
 export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) {
   const queryClient = useQueryClient();
@@ -52,7 +64,10 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
   const handleResetDefaults = () =>
     run(async () => {
       const res = await api.post<Meal[]>('/nutrition/meals/reset');
-      setMeals([...res.data].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)));
+      const sorted = [...res.data].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+      setMeals(sorted);
+      // They are saved already: nothing left for «Guardar» to do.
+      setStored(JSON.stringify(sorted));
       setLoadError(false);
       toast.success('Comidas por defecto restablecidas');
       notifySaved();
@@ -166,7 +181,7 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
     setMeals(updated);
   };
 
-  if (loading) return <div className="spinner" style={{ margin: 'auto' }} />;
+  if (loading) return <MealsSkeleton />;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>

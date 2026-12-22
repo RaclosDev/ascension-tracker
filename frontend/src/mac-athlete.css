@@ -36,7 +36,7 @@ html[data-skin='mac'] body:not([data-workspace='coach']) {
   --mac-warn: #f0b955;
 }
 html[data-skin='mac'][data-mode='light'] body:not([data-workspace='coach']) {
-  --mac-good: #1f8f4e;
+  --mac-good: #17713d;
   --mac-warn: #a86a00;
 }
 
@@ -785,7 +785,7 @@ html[data-skin='mac'] .main-content .exercise-card-name {
   line-height: 20px;
   letter-spacing: 0 !important;
   text-transform: none !important;
-  text-wrap: balance;
+  text-wrap: wrap;
 }
 html[data-skin='mac'] .main-content .exercise-card-thumb {
   border-radius: 12px;
@@ -1211,14 +1211,6 @@ html[data-skin='mac'] body:not([data-workspace='coach']) .hv-chip[data-tone='acc
   /* Buscar alimento: herramientas y resultados con las mismas esquinas, sin tinte. */
   html[data-skin='mac'] body:not([data-workspace='coach']) .food-search-tool-btn {
     border-radius: 14px;
-  }
-  html[data-skin='mac'] body:not([data-workspace='coach']) .card.food-pick {
-    min-height: 52px;
-    padding: 10px 14px !important;
-    border: 0 !important;
-    border-radius: 14px;
-    background: var(--mac-control) !important;
-    box-shadow: none;
   }
 
   /* Calendario de peso y pasos. */
@@ -2577,15 +2569,6 @@ html[data-skin='mac'] .food-search-go {
 html[data-skin='mac'] .food-search-go svg {
   flex: none;
 }
-@media (max-width: 1023px) {
-  html[data-skin='mac'] body:not([data-workspace='coach']) .card.food-pick:not(.x) {
-    min-height: 56px;
-    padding: 8px 0 !important;
-    border-bottom: 1px solid var(--mac-ring) !important;
-    border-radius: 0;
-    background: transparent !important;
-  }
-}
 /* Ficha de ejercicio: el máximo en grande y los rangos en una fila. */
 .ex-best {
   margin: 0;
@@ -2876,4 +2859,21 @@ html[data-skin='mac'] body :is(input, textarea)[aria-invalid='true']:not(.food-s
     border: 0;
     border-radius: 0;
   }
+}
+/* Filas de empezar y repetir: en el móvil las fotos llegan al margen. */
+@media (max-width: 1023px) {
+  html[data-skin='mac'] .ws-row.ws-row-plain {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-inline: 0;
+  }
+  html[data-skin='mac'] .ws-row-plain .ws-go {
+    display: none;
+  }
+  html[data-skin='mac'] .main-content .exercise-card-header {
+    padding-right: 8px;
+  }
+}
+/* La flecha de RPE/RIR no empuja el rótulo fuera de su columna. */
+html[data-skin='mac'] .main-content .set-grid-header > span:first-child {
+  letter-spacing: 0;
 }
