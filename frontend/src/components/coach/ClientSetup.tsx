@@ -34,10 +34,8 @@ export function ClientSetupForm({
   return (
     <section className="card">
       <h2>{text.title}</h2>
-      {!link.setup && (
-        <p className="coach-description mb-4">
-          Por configurar. Confirma qué habéis acordado antes de activar el seguimiento.
-        </p>
+      {!link.setup && part !== 'servicio' && (
+        <p className="coach-description mb-4">Por configurar</p>
       )}
       <form
         className="flex flex-col gap-4 mt-4"
@@ -52,14 +50,14 @@ export function ClientSetupForm({
       >
         <CoachSetupFields value={value} onChange={setValue} part={part} />
         {part !== 'servicio' && (
-          <label className="flex items-start gap-3 min-h-10 cursor-pointer">
+          <label className="switch-row">
             <input
               type="checkbox"
-              className="mt-1"
+              className="switch"
               checked={value.reviewed}
               onChange={(e) => setValue({ ...value, reviewed: e.target.checked })}
             />
-            He revisado con el {who.one} su objetivo, disponibilidad y datos iniciales.
+            Datos iniciales revisados con el {who.one}
           </label>
         )}
         {!Object.values(value.services).some(Boolean) && (

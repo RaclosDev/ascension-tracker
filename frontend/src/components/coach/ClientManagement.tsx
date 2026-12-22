@@ -94,10 +94,7 @@ export function ClientManagement({ link }: { link: CoachClient }) {
         {tab === 'acceso' && (
           <section className="card">
             <h2>Permisos del {who.one}</h2>
-            <p className="coach-description">
-              El {who.one} controla estos permisos desde sus ajustes. Indican a qué puedes acceder;
-              no definen los servicios que habéis acordado.
-            </p>
+            <p className="coach-description">Los cambia el {who.one} desde sus ajustes.</p>
             <dl className="coach-facts">
               {(Object.keys(PERMISSION_LABELS) as (keyof CoachPermissions)[]).map((scope) => (
                 <div key={scope}>
@@ -137,8 +134,7 @@ export function ClientManagement({ link }: { link: CoachClient }) {
             <section className="card coach-end-section">
               <h2>Terminar relación</h2>
               <p className="coach-description">
-                Dejarás de acceder a sus datos. El {who.one} conserva sus registros y los programas
-                que ya tiene asignados.
+                Dejas de ver sus datos; el {who.one} los conserva.
               </p>
               <button
                 type="button"

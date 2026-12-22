@@ -415,6 +415,7 @@ function RepeatAlways() {
     >
       <input
         type="checkbox"
+        className="switch"
         checked={on}
         disabled={save.isPending}
         onChange={(e) => {
@@ -433,10 +434,7 @@ function RepeatAlways() {
           );
         }}
       />
-      <span>
-        Repetir sola cada viernes
-        <small>Si falta la siguiente, se copia la actual y se publica.</small>
-      </span>
+      <span>Repetir sola cada viernes</span>
     </label>
   );
 }

@@ -68,6 +68,7 @@ export function PowerMeets({
             <label className="pw-check">
               <input
                 type="checkbox"
+                className="switch"
                 checked={showArchived}
                 onChange={(e) => setShowArchived(e.target.checked)}
               />
@@ -80,10 +81,7 @@ export function PowerMeets({
             )}
           </div>
           {meets.data.filter((m) => showArchived || !m.content.archived).length === 0 && (
-            <p className="pw-empty">
-              No hay competiciones en esta vista. Añade una fecha para organizar la preparación y
-              los intentos.
-            </p>
+            <p className="pw-empty">Sin competiciones todavía.</p>
           )}
           <ul className="pw-meets">
             {meets.data

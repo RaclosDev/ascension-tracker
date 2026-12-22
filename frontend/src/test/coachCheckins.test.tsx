@@ -314,7 +314,7 @@ describe('Check-ins en la ficha del entrenador', () => {
 
     mockedApi.get.mockResolvedValueOnce({ data: [] });
     wrap(<CheckinsSection link={link} />);
-    expect(await screen.findByText(/aún no ha enviado/)).toBeInTheDocument();
+    expect(await screen.findByText(/Sin enviar todavía/)).toBeInTheDocument();
   });
 
   it('shows the current week day by day and saves a comment on the session of a day', async () => {

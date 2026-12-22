@@ -269,7 +269,7 @@ export function WeekGrid({
                     {weekday.slice(0, 3)} <b>{date}</b>
                   </span>
                   <span className="wg-title" data-rest="">
-                    {blank ? 'Sin preparar' : 'Descanso'}
+                    {blank ? '—' : 'Descanso'}
                   </span>
                   {editable && <Plus size={16} aria-hidden />}
                 </button>

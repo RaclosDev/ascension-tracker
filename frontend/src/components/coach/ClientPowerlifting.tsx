@@ -457,9 +457,6 @@ function PowerSummary({
             </label>
           ))}
         </div>
-        <p className="pw-hint">
-          La referencia con la que programas las cargas. Puede no coincidir con el 1RM real.
-        </p>
         {POWER_LIFTS.some((lift) => (profile.trainingMax[MAX_KEYS[lift]] ?? 0) > 450) && (
           <p className="pw-hint" role="status" data-warn>
             Hay un TM por encima de 450 kg: revisa que no sobre una cifra antes de guardar.
@@ -539,18 +536,15 @@ function PowerSettings({
     <div className="pw-settings">
       <section className="card pw-card" aria-labelledby="pw-spec-title">
         <h3 id="pw-spec-title">Especialización</h3>
-        <label className="pw-check">
+        <label className="switch-row">
           <input
             type="checkbox"
+            className="switch"
             checked={profile.enabled}
             onChange={(e) => set({ enabled: e.target.checked })}
           />
           Especialización en powerlifting activa
         </label>
-        <p className="pw-hint">
-          Al desactivarla, Powerlifting desaparece del menú del {who.one}; el perfil y las marcas se
-          conservan.
-        </p>
         <div className="pw-settings-fields">
           <label className="pw-field">
             Equipamiento

@@ -253,13 +253,8 @@ function WeightCard({ link, href }: { link: CoachClient; href: string }) {
                 <strong>{kg.format(d.currentWeeklyAverage ?? d.currentWeight)}</strong> kg
               </p>
               <p className="metrics-caption">
-                Media de la semana
-                {last && (
-                  <>
-                    {' '}
-                    · último pesaje {kg.format(last.weight)} kg el {shortDay(last.date)}
-                  </>
-                )}
+                Media semanal
+                {last && ` · último, ${kg.format(last.weight)} kg el ${shortDay(last.date)}`}
               </p>
             </div>
             <dl className="metrics-facts">

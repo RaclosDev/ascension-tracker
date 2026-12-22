@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ProgramAssignment } from '@/lib/coach/coachPrograms';
-import { programPosition } from '@/lib/coach/weeks';
+import { isLibraryPlan, programPosition } from '@/lib/coach/weeks';
 
 const assignment = (over: Partial<ProgramAssignment>): ProgramAssignment => ({
   id: 'a',
@@ -40,5 +40,16 @@ describe('programPosition', () => {
   it('ignores the same library program assigned again on its own', () => {
     const again = assignment({ id: 'again', startDate: '2027-03-01' });
     expect(programPosition([original, again], again, '2027-03-08')).toEqual({ week: 2, weeks: 4 });
+  });
+});
+
+describe('isLibraryPlan', () => {
+  it('keeps one-week templates, which fill the week they are assigned to', () => {
+    expect(isLibraryPlan(assignment({ weeks: 1 }))).toBe(true);
+    expect(isLibraryPlan(assignment({ weeks: 4 }))).toBe(true);
+  });
+
+  it('leaves out weeks published by hand', () => {
+    expect(isLibraryPlan(assignment({ weeks: 1, sourceProgramId: null }))).toBe(false);
   });
 });

@@ -23,7 +23,7 @@ import {
   weekState,
 } from '@/lib/coach/blocks';
 import { useSaveProgram, WEEKDAY_LABELS } from '@/lib/coach/coachPrograms';
-import { INTENTS, shiftWeek, weekDate, type SavedWeek } from '@/lib/coach/weeks';
+import { INTENTS, shiftWeek, useProgramWeeks, weekDate, type SavedWeek } from '@/lib/coach/weeks';
 import { usePowerMeets } from '@/lib/coach/powerMeets';
 import { confirmAction } from '@/lib/confirmation';
 import { SectionSkeleton } from './SectionSkeleton';
@@ -50,28 +50,6 @@ interface Props {
 }
 const NO_MAXES = {};
 
-/** What the view is for, said once: it is the one screen of the athlete that spans more than a week. */
-const BLOCK_STEPS = (
-  <ol>
-    <li>
-      <strong>Qué es.</strong> Un tramo de 2 a 12 semanas seguidas con nombre y final, por ejemplo
-      «Fuerza base». Sin bloque guardado ves las próximas semanas sueltas.
-    </li>
-    <li>
-      <strong>Planifica.</strong> Cada fila es una semana: ábrela para escribir sus sesiones o
-      repítela en las siguientes para no empezar de cero.
-    </li>
-    <li>
-      <strong>Publica.</strong> El {who.one} solo ve las semanas publicadas; desde aquí publicas de
-      una vez todas las que estén completas.
-    </li>
-    <li>
-      <strong>Cierra.</strong> «Series por músculo» suma las series de cada grupo muscular semana a
-      semana, y en la última el seguimiento del {who.one} añade dos preguntas de fin de bloque.
-    </li>
-  </ol>
-);
-
 /** Several weeks of one athlete at a glance: what each holds, how they relate and how the load moves. */
 export function BlockView({ link, lead, onOpenWeek, maxes = NO_MAXES }: Props) {
   const id = link.linkId;
@@ -97,6 +75,7 @@ export function BlockView({ link, lead, onOpenWeek, maxes = NO_MAXES }: Props) {
   const saved = defined ? { from: defined.startWeek, count: defined.weeks } : shown;
   const whole = useCoachBlock(id, saved.from, saved.count);
   const { muscleOf } = usePrescribing();
+  const { find: programWeek } = useProgramWeeks(id, link.permissions.training);
   const saveBlock = useSaveBlock(id);
   const deleteBlock = useDeleteBlock(id);
   const publish = usePublishBlock(id);
@@ -118,12 +97,21 @@ export function BlockView({ link, lead, onOpenWeek, maxes = NO_MAXES }: Props) {
       </BlockFrame>
     );
 
-  const weeks = block.data.weeks;
+  // A week nobody has touched holds what its library template says, as Planificación shows it.
+  const assigned = new Set<string>();
+  const weeks = block.data.weeks.map((week) => {
+    const covered = week.version === 0 ? programWeek(week.weekStart) : null;
+    if (!covered?.program.days.length) return week;
+    assigned.add(week.weekStart);
+    return { ...week, content: { ...week.content, program: covered.program } };
+  });
   const last = shiftWeek(shown.from, shown.count - 1);
   const blockEnd = defined ? shiftWeek(defined.startWeek, defined.weeks - 1) : null;
   const matchesBlock = defined?.startWeek === shown.from && defined.weeks === shown.count;
   const ready = publishable(weeks);
-  const unfinished = weeks.filter((week) => weekState(week) === 'incomplete');
+  const unfinished = weeks.filter(
+    (week) => weekState(week) === 'incomplete' && !assigned.has(week.weekStart),
+  );
   const incomplete = unfinished.length;
   // Weeks are numbered from where the block starts, wherever the view starts.
   const offset = defined
@@ -141,7 +129,7 @@ export function BlockView({ link, lead, onOpenWeek, maxes = NO_MAXES }: Props) {
     addDays(parseISO(shiftWeek(start || shown.from, length - 1)), 6),
     'yyyy-MM-dd',
   );
-  const withSessions = weeks.filter((week) => week.content.program.days.length);
+  const withSessions = block.data.weeks.filter((week) => week.content.program.days.length);
   const load = blockLoad(weeks, muscleOf);
   const lengths = [...new Set([...BLOCK_LENGTHS, shown.count])].sort((a, b) => a - b);
   const fail = (fallbackMessage: string) => (error: unknown) =>
@@ -280,18 +268,6 @@ export function BlockView({ link, lead, onOpenWeek, maxes = NO_MAXES }: Props) {
         </div>
       </header>
 
-      {defined ? (
-        <details className="block-explain">
-          <summary>Cómo funciona el bloque</summary>
-          {BLOCK_STEPS}
-        </details>
-      ) : (
-        <div className="block-explain">
-          <h4>Cómo funciona el bloque</h4>
-          {BLOCK_STEPS}
-        </div>
-      )}
-
       {load.groups.length > 0 && (
         <div className="block-modes" role="group" aria-label="Qué ver del bloque">
           <button type="button" aria-pressed={mode === 'weeks'} onClick={() => setMode('weeks')}>
@@ -314,11 +290,11 @@ export function BlockView({ link, lead, onOpenWeek, maxes = NO_MAXES }: Props) {
             >
               Publicar {plural(ready.length, 'semana', 'semanas')}
             </button>
-          ) : (
+          ) : weeks.some((week) => week.publishedVersion != null) ? (
             <p className="block-uptodate" role="status">
               <Check size={16} aria-hidden /> Todo publicado
             </p>
-          )}
+          ) : null}
           <button
             type="button"
             className="btn btn-secondary"
@@ -496,7 +472,8 @@ export function BlockView({ link, lead, onOpenWeek, maxes = NO_MAXES }: Props) {
 
       <ol className="block-weeks" hidden={mode === 'load' && load.groups.length > 0}>
         {weeks.map((week, index) => {
-          const state = weekState(week, today);
+          const fromTemplate = assigned.has(week.weekStart);
+          const state = fromTemplate ? 'published' : weekState(week, today);
           const editable = canEdit && week.weekStart >= today;
           const followers = weeks.filter((other) => other.linkedFrom === week.weekStart).length;
           const sessions = week.content.program.days;
@@ -517,7 +494,7 @@ export function BlockView({ link, lead, onOpenWeek, maxes = NO_MAXES }: Props) {
                   <span>{span(week.weekStart)}</span>
                 </button>
                 <p className="block-week-state">
-                  <span data-state={state}>{WEEK_STATE[state]}</span>
+                  <span data-state={state}>{fromTemplate ? 'Asignada' : WEEK_STATE[state]}</span>
                   {week.weekStart === today && <span>Esta semana</span>}
                   {week.weekStart === blockEnd && <span>Fin de bloque</span>}
                   {week.weekStart === meetWeek && <span data-state="meet">Competición</span>}
@@ -530,7 +507,7 @@ export function BlockView({ link, lead, onOpenWeek, maxes = NO_MAXES }: Props) {
                 <Select
                   className="form-input min-h-11"
                   value={week.content.intent}
-                  disabled={!editable || setIntent.isPending}
+                  disabled={!editable || fromTemplate || setIntent.isPending}
                   onChange={(event) =>
                     setIntent.mutate(
                       { week, intent: event.target.value as keyof typeof INTENTS },

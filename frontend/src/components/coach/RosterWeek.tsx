@@ -91,13 +91,7 @@ export function RosterWeek({
             <ChevronRight size={16} aria-hidden />
           </button>
         </div>
-        {week && (
-          <p className="coach-description">
-            {week.days === 7
-              ? 'Semana completa. De peor a mejor.'
-              : `${week.days} de 7 días: hoy no cuenta. De peor a mejor.`}
-          </p>
-        )}
+        {week && week.days < 7 && <p className="coach-description">{week.days} de 7 días</p>}
       </div>
       {review.isPending ? (
         <p role="status" className="state-loading">
@@ -234,7 +228,15 @@ function whyText(row: ReviewRow, training = true) {
   if (row.paused) return 'En pausa';
   if (row.starting) return 'Empieza esta semana';
   const signals = row.signals.filter((signal) => training || signal.reason !== 'FEW_WORKOUTS');
-  return signals.length === 0 ? 'Todo en orden' : signals.map(reasonText).join(' · ');
+  if (signals.length === 0) return 'Todo en orden';
+  // The two that weigh most; the rest waits in the tooltip and in the athlete's file.
+  const rest = signals.length - 2;
+  return (
+    <span title={signals.map(reasonText).join(' · ')}>
+      {signals.slice(0, 2).map(reasonText).join(' · ')}
+      {rest > 0 && ` · +${rest}`}
+    </span>
+  );
 }
 
 function weightCell(row: ReviewRow) {

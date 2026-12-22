@@ -29,10 +29,7 @@ export default function CoachSettingsPage() {
   const tab = tabs.find(([id]) => id === params.get('apartado'))?.[0] ?? 'perfil';
   return (
     <CoachWorkspace>
-      <CoachPageHeader
-        title="Ajustes"
-        description={`Cómo te presentas, cómo empiezan tus ${who.many} y cómo pautas.`}
-      />
+      <CoachPageHeader title="Ajustes" />
       <div className="athlete-manage">
         <EdgeTabs className="athlete-manage-tabs" label="Apartados de los ajustes">
           {tabs.map(([id, label]) => (
@@ -61,7 +58,7 @@ export default function CoachSettingsPage() {
             <section className="card">
               <h2>Avisos de seguimiento</h2>
               <PushToggle
-                text={`Recibe un aviso en este dispositivo cuando un ${who.one} envíe su seguimiento.`}
+                text={`Cuando un ${who.one} envíe su seguimiento.`}
                 unsupportedText="Este navegador no admite avisos. Puedes consultar los nuevos seguimientos en Seguimientos."
               />
             </section>

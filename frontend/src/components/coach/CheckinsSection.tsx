@@ -145,8 +145,8 @@ export function CheckinsSection({ link }: { link: CoachClient }) {
           ) : (
             <>
               <p className="checkin-week-empty">
-                Tu {who.one} aún no ha enviado el seguimiento de esta semana
-                {missing && missing.value > 1 ? ` (lleva ${missing.value} sin enviarlo)` : ''}.
+                Sin enviar todavía
+                {missing && missing.value > 1 ? ` · ${missing.value} semanas seguidas` : ''}
               </p>
               <CheckinWeekDays link={link} week={current} />
             </>

@@ -55,7 +55,7 @@ export function WeekStrip({
           const count = day.session?.exercises.length ?? 0;
           const movable = editable && !!day.session;
           const shown = fact?.(day) ?? {
-            title: day.session ? day.session.name || 'Sesión' : blank ? 'Sin preparar' : 'Descanso',
+            title: day.session ? day.session.name || 'Sesión' : blank ? '—' : 'Descanso',
             detail: day.session && `${count} ${count === 1 ? 'ejercicio' : 'ejercicios'}`,
             muted: !day.session,
           };

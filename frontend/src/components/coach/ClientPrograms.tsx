@@ -1,4 +1,5 @@
 import { programTitle } from '@/lib/coach/programTitle';
+import { isLibraryPlan } from '@/lib/coach/weeks';
 import { confirmAction } from '../../lib/confirmation';
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -60,7 +61,7 @@ export default function ProgramsSection({
 }) {
   const assignments = useClientAssignments(linkId);
   const library = useCoachPrograms();
-  const { sectionHref, viewHref } = useAthleteLinks(linkId);
+  const { viewHref } = useAthleteLinks(linkId);
   const assign = useAssignProgram(linkId);
   const end = useEndAssignment(linkId);
   const [params] = useSearchParams();
@@ -105,11 +106,7 @@ export default function ProgramsSection({
     [custom.data, catalog.data],
   );
   const exerciseName = (id: string) => exerciseMap.get(id)?.name ?? 'Ejercicio';
-  // Weeks published from Planificación reach the athlete as one-week plans with no library origin;
-  // they live in Planificación, so this list keeps only the library programs.
-  const programs = (assignments.data ?? []).filter(
-    (a) => a.sourceProgramId !== null || a.weeks > 1,
-  );
+  const programs = (assignments.data ?? []).filter(isLibraryPlan);
   const fromLibrary = programs.filter((a) => showHistory || a.status !== 'ENDED');
   const hasEnded = programs.some((a) => a.status === 'ENDED');
 
@@ -244,23 +241,11 @@ export default function ProgramsSection({
             </h2>
             {historyToggle}
           </header>
-          <p className="pg-hint">
-            Una plantilla es la base: cada semana se abre ya rellena en{' '}
-            <Link className="pg-link" to={sectionHref('semana')}>
-              Planificación
-            </Link>
-            , donde puedes cambiar solo esa semana y el resto sigue igual. Lo que ha entrenado está
-            en{' '}
-            <Link className="pg-link" to={viewHref('entrenos')}>
-              Entrenos hechos
-            </Link>
-            .
-          </p>
           <QueryState isLoading={assignments.isLoading} isError={assignments.isError} />
           {assignments.data && fromLibrary.length === 0 && (
             <p className="pg-empty">
               {programs.length === 0
-                ? 'No sigue ninguna plantilla: sus semanas se pautan una a una en Planificación. Asígnale una solo si quieres que las próximas se rellenen solas.'
+                ? 'Sin plantilla. Asígnale una y sus semanas se rellenan solas.'
                 : 'Ninguna plantilla de tu biblioteca en marcha.'}
             </p>
           )}
@@ -342,15 +327,13 @@ export default function ProgramsSection({
             </button>
             {programId && missingMax.length > 0 && (
               <p role="alert" className="pg-warn">
-                Esta plantilla pauta en porcentajes y falta su TM (máximo de entrenamiento) de{' '}
-                {missingMax.map((lift) => LIFT_NAMES[lift] ?? lift).join(', ')}. Ponlo en{' '}
+                Falta su máximo de {missingMax.map((lift) => LIFT_NAMES[lift] ?? lift).join(', ')}.{' '}
                 <Link
                   className="pg-link"
                   to={viewHref(power.data?.profile?.enabled ? 'powerlifting' : 'gestion')}
                 >
-                  Powerlifting › Resumen
-                </Link>{' '}
-                (se activa en Ajustes del {who.one} › Especialidad) y podrás asignarla.
+                  {power.data?.profile?.enabled ? 'Añadirlo' : 'Activar powerlifting'}
+                </Link>
               </p>
             )}
             {failure && (
@@ -382,7 +365,7 @@ export default function ProgramsSection({
                   {startDate === firstFree && plannedUntil > nextMonday
                     ? ', la primera semana que aún no tiene pautada'
                     : ''}
-                  . Lo que ya ha entrenado no cambia.
+                  .
                 </p>
                 {replacedWeeks > 0 && (
                   <p role="alert" className="pg-warn">

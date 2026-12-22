@@ -1144,8 +1144,7 @@
   font-size: var(--fs-meta);
 }
 .pw-hint[data-warn] {
-  padding-left: 8px;
-  border-left: 3px solid var(--accent-primary);
+  font-weight: 600;
   color: var(--text-primary);
 }
 

@@ -985,7 +985,7 @@ export function WeekEditor({
                 if (
                   !(await confirmAction({
                     title: 'Publicar semana',
-                    description: `El ${who.one} verá ${sessions} ${sessions === 1 ? 'sesión' : 'sesiones'} (${sets} series)${program.notes?.trim() ? ' y tu comentario' : ''} desde el ${formatCoachDate(start)}. ${programGoesOn ? `Sustituye solo esta semana: «${programGoesOn}» sigue desde el lunes siguiente` : 'Sustituye a lo que tuviera pautado a partir de ese día'}; los días ya pasados no se le marcan como pendientes.`,
+                    description: `El ${who.one} verá ${sessions} ${sessions === 1 ? 'sesión' : 'sesiones'} (${sets} series)${program.notes?.trim() ? ' y tu comentario' : ''} desde el ${formatCoachDate(start)}. ${programGoesOn ? `Solo cambia esta semana: «${programGoesOn}» sigue el lunes siguiente.` : 'Sustituye lo que tuviera pautado desde ese día.'}`,
                     confirmLabel: 'Publicar semana',
                   }))
                 )

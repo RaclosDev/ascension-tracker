@@ -442,9 +442,6 @@
   font-weight: 600;
   overflow-wrap: anywhere;
 }
-.coach-end-section {
-  border-left: 3px solid var(--color-danger);
-}
 .coach-settings-links {
   display: flex;
   flex-direction: column;

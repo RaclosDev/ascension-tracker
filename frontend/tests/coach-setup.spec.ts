@@ -88,12 +88,10 @@ for (const width of [1440, 390]) {
       return route.fulfill({ json: [] });
     });
     await page.goto('/entrenador/atletas/l1?seccion=gestion');
-    await page
-      .getByLabel('Su objetivo, con tus palabras (opcional)')
-      .fill('Preparar la primera competición');
-    await page.getByLabel('Días disponibles por semana (opcional)').fill('4');
-    await page.getByLabel('Material disponible (opcional)').fill('Rack, barra y discos');
-    await page.getByLabel(/He revisado con el atleta/).check();
+    await page.getByLabel('Su objetivo, con tus palabras').fill('Preparar la primera competición');
+    await page.getByLabel('Días disponibles por semana').fill('4');
+    await page.getByLabel('Material disponible').fill('Rack, barra y discos');
+    await page.getByLabel(/Datos iniciales revisados/).check();
     await page.getByRole('button', { name: 'Guardar objetivo' }).click();
     await expect(page.getByText('Objetivo guardado', { exact: true })).toBeVisible();
     await page

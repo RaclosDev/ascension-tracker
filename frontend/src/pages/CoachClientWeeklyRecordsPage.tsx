@@ -100,16 +100,18 @@ function WeeklyRecords({ metric }: { metric: Metric }) {
               />
               {Array.from({ length: meals ? 2 : 4 }, (_, index) =>
                 shiftWeek(calendar.week, -index),
-              ).map((week) => (
+              ).map((week, index) => (
                 <section
                   key={week}
                   className="coach-weekly-workouts-list"
                   aria-label={title + ' de la semana'}
                 >
-                  <h2>
-                    {title} · semana del {format(parseISO(week), 'd MMM', { locale: es })}
-                  </h2>
-                  <WeeklyRecordGrid linkId={linkId} metric={metric} week={week} />
+                  <WeeklyRecordGrid
+                    linkId={linkId}
+                    metric={metric}
+                    week={week}
+                    lead={index === 0}
+                  />
                 </section>
               ))}
             </>
@@ -124,10 +126,13 @@ function WeeklyRecordGrid({
   linkId,
   metric,
   week,
+  lead,
 }: {
   linkId: string;
   metric: Metric;
   week: string;
+  /** The week the coach chose, shown even when it is empty. */
+  lead: boolean;
 }) {
   const { endpoint, unit } = records[metric];
   const formatAmount = metric === 'weight' ? decimal : whole;
@@ -160,22 +165,32 @@ function WeeklyRecordGrid({
   const summary = query.data?.find(({ weekStart }) => weekStart === week);
   const days = summary?.days ?? [];
   const count = days.filter((value) => value != null).length;
+  // Weeks before the first record are not weeks without records: only the chosen one is shown empty.
+  const earliest = query.data
+    ?.filter((item) => item.days?.some((value) => value != null))
+    .reduce((first, item) => (item.weekStart < first ? item.weekStart : first), '9999');
+  if (!lead && (!earliest || week < earliest)) return null;
 
   return (
     <>
-      <p className="coach-muted" role="status">
-        {count === 1 ? '1 día con registros' : `${count} días con registros`}
-        {metric !== 'meals' && summary?.average != null && (
-          <>
-            {' '}
-            · Media de la semana:{' '}
-            {metric === 'weight'
-              ? formatBodyAverage(summary.average)
-              : formatAmount.format(summary.average)}{' '}
-            {unit}
-          </>
-        )}
-      </p>
+      <header className="record-week-head">
+        <h2>
+          <span className="sr-only">{records[metric].title}, semana del </span>
+          {format(parseISO(week), 'd MMM', { locale: es })}
+        </h2>
+        <p role="status">
+          {metric !== 'meals' && summary?.average != null && (
+            <strong>
+              <span className="sr-only">Media: </span>
+              {metric === 'weight'
+                ? formatBodyAverage(summary.average)
+                : formatAmount.format(summary.average)}{' '}
+              {unit}
+            </strong>
+          )}
+          <span>{count} de 7 días</span>
+        </p>
+      </header>
       <CoachWeekGrid
         week={week}
         renderDay={(date, index) => {

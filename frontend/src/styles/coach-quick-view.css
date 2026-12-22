@@ -417,8 +417,6 @@ a.coach-workout-calendar-session:focus-visible {
   text-decoration: none;
   font-weight: 600;
   line-height: 1.45;
-  border-left: 3px solid var(--accent-primary);
-  padding-left: 9px;
 }
 .coach-register-page .coach-register-training a:hover {
   text-decoration: underline;

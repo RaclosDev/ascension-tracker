@@ -342,10 +342,7 @@ export default function CoachPlanningPage() {
 
   return (
     <CoachWorkspace>
-      <CoachPageHeader
-        title="Biblioteca"
-        description={`Lo que preparas una vez y aplicas a cualquier ${who.one}.`}
-      >
+      <CoachPageHeader title="Biblioteca">
         <Link className="btn btn-primary" to={current.to}>
           <Plus size={16} aria-hidden /> {current.create}
         </Link>
@@ -520,11 +517,6 @@ export default function CoachPlanningPage() {
               </li>
             ))}
           </ul>
-        )}
-        {training && rowsByTab[tab].some((r) => r.draft) && (
-          <p className="coach-library-more">
-            Los borradores se pueden aplicar cuando los marcas como listos.
-          </p>
         )}
       </div>
       {applying && <ApplyDialog applying={applying} onClose={() => setApplying(null)} />}

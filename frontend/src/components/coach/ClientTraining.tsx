@@ -1,3 +1,4 @@
+import { Dumbbell } from 'lucide-react';
 import { WorkoutReview } from './WorkoutReview';
 import { CommentBox } from './ProgramSessions';
 import { useMemo, useState } from 'react';
@@ -110,7 +111,10 @@ export default function TrainingSection({
             </ul>
           )}
           {history.data?.content.length === 0 && (
-            <p style={{ color: 'var(--text-secondary)' }}>Aún no ha registrado entrenamientos.</p>
+            <div className="day-empty">
+              <Dumbbell size={28} strokeWidth={1.5} aria-hidden />
+              <p>Sin entrenos todavía</p>
+            </div>
           )}
           <ul className="tr-history" aria-busy={history.isPlaceholderData || undefined}>
             {history.data?.content.map((workout) => (

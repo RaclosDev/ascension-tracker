@@ -84,6 +84,11 @@ export function overlapsWeek(a: ProgramAssignment, week: string) {
     a.startDate < shiftWeek(week, 1) && end > week && (!a.endedAt || a.endedAt.slice(0, 10) >= week)
   );
 }
+/**
+ * A template from the library, of any length. Weeks published by hand from Planificación reach the
+ * athlete as one-week plans without a library origin.
+ */
+export const isLibraryPlan = (a: ProgramAssignment) => a.sourceProgramId !== null || a.weeks > 1;
 const programEnd = (a: ProgramAssignment) => shiftWeek(weekDate(parseISO(a.startDate)), a.weeks);
 /**
  * Week number and length counted from where the program first started. Publishing a week by hand
@@ -119,7 +124,7 @@ const plansOf = (results: { data?: Program }[]) => results.map((r) => r.data);
 export function useProgramWeeks(linkId: string, enabled = true) {
   const assignments = useClientAssignments(linkId, enabled);
   const running = useMemo(
-    () => (assignments.data ?? []).filter((a) => a.status !== 'ENDED' && a.weeks > 1),
+    () => (assignments.data ?? []).filter((a) => a.status !== 'ENDED' && isLibraryPlan(a)),
     [assignments.data],
   );
   const plans = useQueries({

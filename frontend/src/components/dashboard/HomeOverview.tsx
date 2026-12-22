@@ -117,11 +117,11 @@ function WeighButtons({ w }: { w: WeighIn }) {
 }
 
 function vsPrevious({ todayWeight, previousWeight }: HomeOverviewProps) {
-  if (todayWeight === undefined) return 'Hoy todavía no te has pesado';
+  if (todayWeight === undefined) return 'Sin pesar hoy';
   if (previousWeight === undefined) return 'Tu primer registro';
   const d = Math.round((todayWeight - previousWeight) * 100) / 100;
-  if (d === 0) return 'Igual que el último registro';
-  return `${formatNumber(Math.abs(d), 2)} kg ${d < 0 ? 'menos' : 'más'} que el último registro`;
+  if (d === 0) return 'Igual que el anterior';
+  return `${d < 0 ? '−' : '+'}${formatNumber(Math.abs(d), 2)} kg`;
 }
 
 /** Monday to Sunday of this week, marking the days with a weigh-in. */
@@ -331,20 +331,20 @@ function CoachGoal({ own }: { own: number }) {
   );
 }
 
-/** What is left to the goal, said in a sentence. */
+/** How much of the way is done, what is left and when it would end. */
 function GoalSentence(p: HomeOverviewProps) {
   // Lo que falta en la dirección de la meta: pasarla también es haber llegado.
   const left = (p.goal - p.currentWeight) * (p.goal < p.start ? -1 : 1);
-  if (left < 0.05) return <p className="hv-sentence">Has llegado a tu meta.</p>;
+  if (left < 0.05) return <p className="hv-sentence">Meta alcanzada</p>;
   return (
     <p className="hv-sentence">
       {/* The share done lives here, not under the bar, where the marker would land on it. */}
-      Llevas el <b className="tabular-nums">{Math.round(goalPct(p))} %</b>. Te faltan{' '}
-      <b className="tabular-nums">{kg(left)}</b>.
+      <b className="tabular-nums">{Math.round(goalPct(p))} %</b> · faltan{' '}
+      <b className="tabular-nums">{kg(left)}</b>
       {p.arrival && (
         <>
           {' '}
-          A este ritmo llegas el <b>{shortDate(p.arrival)}</b>.
+          · <b>{shortDate(p.arrival)}</b>
         </>
       )}
     </p>
@@ -391,7 +391,8 @@ export function HomeOverview(p: HomeOverviewProps) {
           {vsPrevious(p)}
           {p.weeklyAverage ? (
             <>
-              . Tu media de la semana es <b className="tabular-nums">{kg(p.weeklyAverage)}</b>.
+              {' '}
+              · media semanal <b className="tabular-nums">{kg(p.weeklyAverage)}</b>
             </>
           ) : null}
         </p>

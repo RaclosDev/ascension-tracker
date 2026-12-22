@@ -96,10 +96,6 @@ function SettingsForm({
         hidden={section !== 'perfil'}
         disabled={save.isPending}
       >
-        <p className="coach-description">
-          Esta identidad aparece en tus invitaciones, planes y seguimientos. Se guarda separada del
-          nombre de tu cuenta.
-        </p>
         <label className="flex flex-col gap-1">
           Nombre profesional
           <input
@@ -137,10 +133,6 @@ function SettingsForm({
               </option>
             ))}
           </Select>
-          <small className="coach-description">
-            Esconde lo que no usas (las herramientas de fuerza, si no haces fuerza) y propone los
-            servicios de las invitaciones. Con cada persona puedes cambiarlo en sus ajustes.
-          </small>
         </label>
         <label className="flex flex-col gap-1">
           Cómo llamas a las personas que llevas
@@ -153,9 +145,10 @@ function SettingsForm({
             <option value="PACIENTE">Pacientes</option>
           </Select>
         </label>
-        <label className="flex items-center gap-3 min-h-11">
+        <label className="switch-row">
           <input
             type="checkbox"
+            className="switch"
             checked={value.showAccountPhoto}
             onChange={(e) => set({ showAccountPhoto: e.target.checked })}
           />
@@ -177,23 +170,21 @@ function SettingsForm({
         hidden={section !== 'incorporaciones'}
         disabled={save.isPending}
       >
-        <p className="coach-description">
-          Se proponen al crear invitaciones. Puedes adaptar los servicios y quién rellena los datos
-          antes de enviarlas. El {who.one} decide sus permisos.
-        </p>
         {(Object.keys(SERVICE_LABELS) as (keyof typeof SERVICE_LABELS)[]).map((key) => (
-          <label key={key} className="flex items-center gap-3 min-h-11">
+          <label key={key} className="switch-row">
             <input
               type="checkbox"
+              className="switch"
               checked={value.services[key]}
               onChange={(e) => set({ services: { ...value.services, [key]: e.target.checked } })}
             />
             {SERVICE_LABELS[key]}
           </label>
         ))}
-        <label className="flex items-center gap-3 min-h-11">
+        <label className="switch-row">
           <input
             type="checkbox"
+            className="switch"
             checked={value.prefill}
             onChange={(e) => set({ prefill: e.target.checked })}
           />
@@ -249,10 +240,7 @@ function SettingsForm({
             ))}
           </Select>
         </label>
-        <p className="coach-description">
-          La agenda se fija al crear la invitación. Estos cambios no modifican invitaciones enviadas
-          ni {who.many} actuales. Podrás ajustar cada agenda en la ficha del {who.one}.
-        </p>
+        <p className="coach-description">Solo para invitaciones nuevas.</p>
       </fieldset>
 
       <fieldset
@@ -261,10 +249,6 @@ function SettingsForm({
         hidden={section !== 'pautar'}
         disabled={save.isPending}
       >
-        <p className="coach-description">
-          Se aplica a todos los ejercicios que pautes, para no elegirlo en cada uno. Un {who.one}{' '}
-          concreto puede tener otro método de esfuerzo desde su ficha.
-        </p>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="flex flex-col gap-1">
             Objetivo de esfuerzo
@@ -294,20 +278,16 @@ function SettingsForm({
             </Select>
           </label>
         </div>
-        <p className="coach-description">En barra, máquina y polea la carga es siempre el total.</p>
-        <label className="flex items-start gap-3 min-h-10 cursor-pointer">
+        <label className="switch-row">
           <input
             type="checkbox"
-            className="mt-1"
+            className="switch"
             checked={!!value.repeatWeeks}
             onChange={(e) => set({ repeatWeeks: e.target.checked })}
           />
           <span>
-            Repetir la semana sola cada viernes, a todos
-            <small className="block coach-description">
-              Si el viernes no has preparado la semana siguiente de un {who.one}, se le copia la
-              actual y se publica. Puedes quitárselo a uno concreto desde su ficha.
-            </small>
+            Repetir la semana cada viernes, a todos
+            <small className="block coach-description">Si no has preparado la siguiente</small>
           </span>
         </label>
       </fieldset>

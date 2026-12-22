@@ -8,6 +8,7 @@ import { shiftWeek, weekDate } from '../../lib/coach/weeks';
 import type { FoodLog, WeekSummary } from '../../types/api';
 import { QueryErrorNotice } from '../QueryErrorNotice';
 import { formatNumber } from '../../utils/formatNumber';
+import { mealTitle } from '../../utils/mealGroups';
 import {
   useProfessionalSettings,
   useSaveProfessionalSettings,
@@ -361,9 +362,7 @@ function DiaryDay({
       ) : query.isError ? (
         <QueryErrorNotice retry={() => void query.refetch()} pending={query.isFetching} />
       ) : logs.length === 0 ? (
-        <p className="diary-empty">
-          Nada registrado ese día. No equivale a haber consumido cero calorías.
-        </p>
+        <p className="diary-empty">Nada registrado</p>
       ) : (
         <div className="diary-meals">
           {/* In the order of the day's meals, not in the order they were logged. */}
@@ -374,7 +373,7 @@ function DiaryDay({
               return (
                 <section key={key} className="diary-meal">
                   <header>
-                    <h4>{items[0].mealName || `Comida ${(items[0].mealIndex ?? 0) + 1}`}</h4>
+                    <h4>{mealTitle(items[0])}</h4>
                     <p>
                       <b>{round(subtotal.kcal)} kcal</b> · P {round(subtotal.protein)} · H{' '}
                       {round(subtotal.carbs)} · G {round(subtotal.fat)} g

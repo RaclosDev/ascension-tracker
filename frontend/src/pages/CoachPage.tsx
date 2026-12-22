@@ -26,10 +26,7 @@ function Dashboard() {
 
   return (
     <>
-      <CoachPageHeader
-        title="Inicio"
-        description={`Qué vence esta semana y cómo van tus ${who.many}.`}
-      >
+      <CoachPageHeader title="Inicio">
         <div className="coach-inline-actions">
           <Link className="btn btn-secondary" to="/entrenador/guia">
             Tour

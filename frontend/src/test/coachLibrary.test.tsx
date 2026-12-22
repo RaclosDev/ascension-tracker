@@ -115,7 +115,6 @@ describe('Biblioteca del entrenador', () => {
     expect(
       screen.queryByRole('button', { name: 'Aplicar Pierna en borrador a un atleta' }),
     ).toBeNull();
-    expect(screen.getByText(/Los borradores se pueden aplicar/)).toBeVisible();
 
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'pierna' } });
     expect(screen.queryByRole('link', { name: /Torso rápido/ })).toBeNull();

@@ -138,7 +138,9 @@ export default function MacroSummaryHeader({
           <span>{kcalTarget > 0 ? ` / ${formatNumber(kcalTarget)} kcal` : ' kcal'}</span>
         </p>
         {kcalTarget > 0 && (
-          <span className="day-totals-pct tabular-nums">{Math.round(pct(kcal, kcalTarget))} %</span>
+          <span className="day-totals-pct tabular-nums">
+            {kcalTarget > 0 ? Math.round((kcal / kcalTarget) * 100) : 0} %
+          </span>
         )}
       </div>
       {kcalTarget > 0 && (

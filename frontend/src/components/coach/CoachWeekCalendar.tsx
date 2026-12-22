@@ -68,9 +68,7 @@ export function CoachWeekGrid({
               <time dateTime={date}>{format(parseISO(date), 'EEEE d', { locale: es })}</time>
               {date === today && <span>Hoy</span>}
             </h2>
-            {renderDay(date, index) ?? (
-              <p className="coach-workout-calendar-empty">{date > today ? '—' : 'Sin registros'}</p>
-            )}
+            {renderDay(date, index) ?? <p className="coach-workout-calendar-empty">—</p>}
           </li>
         );
       })}

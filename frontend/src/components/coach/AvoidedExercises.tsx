@@ -4,7 +4,6 @@ import toast from 'react-hot-toast';
 import { apiErrorMessage, type CoachClient } from '../../lib/coach/api';
 import { useSaveCoachNotes, type AvoidedExercise } from '../../lib/coach/setup';
 import { undoToast } from './undoToast';
-import { who } from '@/lib/coach/who';
 
 const ExerciseSearch = lazy(() =>
   import('./editor/ExerciseSearch').then((module) => ({ default: module.ExerciseSearch })),
@@ -32,10 +31,7 @@ export function AvoidedExercises({ link }: { link: CoachClient }) {
   return (
     <section className="card">
       <h2>Ejercicios vetados</h2>
-      <p className="coach-description">
-        Ejercicios que no quieres pautar a este {who.one}, por una lesión o porque no le van. Te
-        avisamos si aparecen en su semana. Solo lo ves tú.
-      </p>
+      <p className="coach-description">Te avisamos si aparecen en su semana. Solo lo ves tú.</p>
       {items.length > 0 && (
         <ul className="avoided-list">
           {items.map((item) => {

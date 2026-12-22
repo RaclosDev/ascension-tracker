@@ -111,11 +111,6 @@ function Reviews() {
         <p role="status">Falta información de seguimiento. Vuelve a cargar los datos.</p>
       ) : (
         <>
-          {waiting && (
-            <p className="coach-description">
-              Han pasado la fecha acordada sin enviar su seguimiento.
-            </p>
-          )}
           {agenda ? (
             <CoachReviewAgenda rows={rows} search={search} />
           ) : (
@@ -129,14 +124,9 @@ function Reviews() {
                     {search
                       ? 'No hay coincidencias'
                       : waiting
-                        ? 'Sin semanas pendientes'
-                        : 'No hay seguimientos por responder'}
+                        ? 'Nadie se ha retrasado'
+                        : 'Todo respondido'}
                   </h2>
-                  <p>
-                    {search
-                      ? 'Prueba con otro nombre.'
-                      : `Puedes consultar el historial desde la ficha de cada ${who.one}.`}
-                  </p>
                   <Link to="/entrenador/atletas">Ver {who.many}</Link>
                 </div>
               ) : (

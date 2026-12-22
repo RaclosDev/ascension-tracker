@@ -15,6 +15,7 @@ import {
   weekDate,
   weekFrom,
   type SavedWeek,
+  isLibraryPlan,
 } from '@/lib/coach/weeks';
 import { useAthleteLinks } from './AthleteShell';
 import { useAthleteCalendar } from '@/lib/coach/calendar';
@@ -126,7 +127,7 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
   const previous = assignments.data?.find((a) => overlapsWeek(a, shiftWeek(planningWeek, -1)));
   // A week never prepared by hand opens with what the running program already has for it.
   const covering = assignments.data?.find(
-    (a) => a.status !== 'ENDED' && a.weeks > 1 && overlapsWeek(a, planningWeek),
+    (a) => a.status !== 'ENDED' && isLibraryPlan(a) && overlapsWeek(a, planningWeek),
   );
   const coveringAt = covering && programPosition(assignments.data ?? [], covering, planningWeek);
   // Publishing replaces only this week; the program picks up again the next Monday.

@@ -268,9 +268,7 @@ function PlanForm({
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm">
-        {plan
-          ? `Editas la pauta activa desde el ${formatCoachDate(plan.createdAt)}. Tu ${who.one} sigue viendo la publicada hasta que publiques.`
-          : `Sin pauta: tu ${who.one} usa sus propios objetivos.`}
+        {plan ? `Tu ${who.one} ve la publicada hasta que publiques.` : 'Sin pauta todavía'}
       </p>
       <NutritionTemplatePicker
         dirty={draft.dirty}
@@ -289,7 +287,7 @@ function PlanForm({
           aria-pressed={preview}
           onClick={() => setPreview(!preview)}
         >
-          {preview ? 'Volver al editor' : 'Vista previa de la pauta'}
+          {preview ? 'Volver al editor' : 'Vista previa'}
         </button>
         {draft.dirty && (
           <button
@@ -374,7 +372,7 @@ function PlanForm({
           disabled={busy}
         />
       )}
-      {problem && (
+      {problem && draft.dirty && (
         <p className="plan-edit-problem" role="status">
           Para publicar: {problem}
         </p>

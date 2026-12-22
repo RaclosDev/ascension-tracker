@@ -92,6 +92,7 @@ export function PowerProgress({ linkId, profile }: { linkId: string; profile: Po
         <label className="pw-check">
           <input
             type="checkbox"
+            className="switch"
             checked={includeVariations}
             onChange={(event) => setIncludeVariations(event.target.checked)}
           />

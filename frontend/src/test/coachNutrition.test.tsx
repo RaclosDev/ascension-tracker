@@ -73,7 +73,7 @@ describe('Pauta de nutrición', () => {
     mockedApi.post.mockResolvedValue({ data: plan });
     wrap(<NutritionPlanSection linkId="l1" canEdit />);
 
-    expect(await screen.findByText('Sin pauta: tu atleta usa sus propios objetivos.')).toBeTruthy();
+    expect(await screen.findByText('Sin pauta todavía')).toBeTruthy();
     const save = screen.getByRole('button', { name: 'Publicar pauta' }) as HTMLButtonElement;
     expect(save.disabled).toBe(true);
 
@@ -155,7 +155,7 @@ describe('Pauta de nutrición', () => {
     await vi.waitFor(() =>
       expect(mockedApi.post).toHaveBeenCalledWith('/coach/clients/l1/nutrition-plan/p1/end'),
     );
-    expect(await screen.findByText('Sin pauta: tu atleta usa sus propios objetivos.')).toBeTruthy();
+    expect(await screen.findByText('Sin pauta todavía')).toBeTruthy();
   });
 
   it('opens archived snapshots without replacing the current editor or reading the recipe library', async () => {
@@ -203,7 +203,7 @@ describe('Pauta de nutrición', () => {
     wrap(<NutritionPlanSection linkId="l1" canEdit={false} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Reintentar pauta' }));
     expect(await screen.findByText('2.550')).toBeTruthy();
-    expect(screen.queryByText('Sin pauta: tu atleta usa sus propios objetivos.')).toBeNull();
+    expect(screen.queryByText('Sin pauta todavía')).toBeNull();
   });
 
   it('locks the client macro editor while a plan is in force', async () => {

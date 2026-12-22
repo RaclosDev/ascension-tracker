@@ -14,6 +14,7 @@ import type { CompletedWorkout, RecentWorkout } from '../../lib/workout/types';
 import { WorkoutReview } from './WorkoutReview';
 import type { TodayDay } from '../../lib/coach/today';
 import { QueryErrorNotice } from '../QueryErrorNotice';
+import { ExerciseThumb } from '../workout/ExerciseThumbs';
 import { WorkoutSessionStats } from '../workout/WorkoutSessionSummary';
 import {
   completedSets,
@@ -163,7 +164,10 @@ export function WeeklyWorkoutList({
                 <span className="ew-session-list" role="list" aria-label="Ejercicios">
                   {workout.exercises.map((exercise) => (
                     <span key={exercise.id} role="listitem">
-                      <span>{names.get(exercise.exerciseId)?.name ?? 'Ejercicio'}</span>
+                      <span className="ew-exercise">
+                        <ExerciseThumb src={names.get(exercise.exerciseId)?.gifUrl} />
+                        <span>{names.get(exercise.exerciseId)?.name ?? 'Ejercicio'}</span>
+                      </span>
                       <span>{doneText(exercise.sets) || 'sin series'}</span>
                     </span>
                   ))}

@@ -23,14 +23,15 @@ export function CoachSetupFields({
   return (
     <div className="flex flex-col gap-4">
       {services && (
-        <fieldset className="flex flex-col gap-2">
+        <fieldset className="switch-list">
           <legend className={part === 'servicio' && !legend ? 'sr-only' : 'form-label mb-2'}>
             Servicios acordados
           </legend>
           {(Object.keys(SERVICE_LABELS) as (keyof typeof SERVICE_LABELS)[]).map((key) => (
-            <label key={key} className="flex items-center gap-3 min-h-10 cursor-pointer">
+            <label key={key} className="switch-row">
               <input
                 type="checkbox"
+                className="switch"
                 checked={value.services[key]}
                 onChange={(e) =>
                   onChange({ ...value, services: { ...value.services, [key]: e.target.checked } })
@@ -40,10 +41,10 @@ export function CoachSetupFields({
             </label>
           ))}
           {value.services.training && (
-            <label className="flex items-start gap-3 min-h-10 cursor-pointer">
+            <label className="switch-row">
               <input
                 type="checkbox"
-                className="mt-1"
+                className="switch"
                 // With «repeat for everyone» on, this box is the exception: leave this one out.
                 checked={repeatDefault ? value.repeatWeeks === false : !!value.repeatWeeks}
                 onChange={(e) =>
@@ -59,19 +60,16 @@ export function CoachSetupFields({
               />
               <span>
                 {repeatDefault
-                  ? `No repetir la semana sola a este ${who.one}`
-                  : 'Repetir su semana sola cada viernes'}
-                <small className="block coach-description">
-                  {repeatDefault
-                    ? 'Tienes activado «Repetir la semana sola cada viernes» para todos: con esta casilla, sus semanas solo se publican cuando las prepares tú.'
-                    : 'Si el viernes no has preparado la siguiente, se le copia la actual y se publica.'}
-                </small>
+                  ? 'No repetir su semana cada viernes'
+                  : 'Repetir su semana cada viernes'}
+                {!repeatDefault && (
+                  <small className="block coach-description">
+                    Si no has preparado la siguiente
+                  </small>
+                )}
               </span>
             </label>
           )}
-          <p className="coach-description">
-            Define vuestro trabajo. El {who.one} autoriza por separado el acceso a sus datos.
-          </p>
         </fieldset>
       )}
       {goal && (
@@ -97,7 +95,7 @@ export function CoachSetupFields({
       )}
       {goal && (
         <label className="flex flex-col gap-1">
-          <span className="form-label">Su objetivo, con tus palabras (opcional)</span>
+          <span className="form-label">Su objetivo, con tus palabras</span>
           <textarea
             className="form-input"
             rows={2}
@@ -125,15 +123,12 @@ export function CoachSetupFields({
             <option value="RPE">RPE (esfuerzo percibido)</option>
             <option value="NONE">Sin objetivo de esfuerzo</option>
           </Select>
-          <span className="coach-description">
-            Cámbialo solo si este {who.one} trabaja distinto al resto.
-          </span>
         </label>
       )}
       {goal && value.services.training && (
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="flex flex-col gap-1">
-            <span className="form-label">Experiencia entrenando (opcional)</span>
+            <span className="form-label">Experiencia entrenando</span>
             <input
               className="form-input"
               maxLength={200}
@@ -142,7 +137,7 @@ export function CoachSetupFields({
             />
           </label>
           <label className="flex flex-col gap-1">
-            <span className="form-label">Días disponibles por semana (opcional)</span>
+            <span className="form-label">Días disponibles por semana</span>
             <input
               className="form-input"
               type="number"
@@ -159,7 +154,7 @@ export function CoachSetupFields({
             />
           </label>
           <label className="flex flex-col gap-1 sm:col-span-2">
-            <span className="form-label">Material disponible (opcional)</span>
+            <span className="form-label">Material disponible</span>
             <input
               className="form-input"
               maxLength={400}

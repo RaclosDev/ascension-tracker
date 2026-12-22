@@ -16,9 +16,6 @@ export function CoachReviewAgenda({ rows, search }: { rows: CoachRow[]; search: 
   const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   return (
     <section aria-label="Agenda semanal" className="flex flex-col gap-4">
-      <p className="coach-description">
-        Qué día y a qué hora envía cada {who.one} su seguimiento de la semana.
-      </p>
       {visible.length === 0 && (
         <div className="card coach-empty-inline">
           <h2>{search ? 'No hay coincidencias' : 'Sin seguimientos programados'}</h2>

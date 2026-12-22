@@ -49,9 +49,7 @@ export function HomeOverviewSkeleton() {
           <SkeletonText as="span">00 kg</SkeletonText>
         </div>
         <p className="hv-sentence">
-          <SkeletonText>
-            Llevas el 00 %. Te faltan 0,0 kg. A este ritmo llegas el 0 mes.
-          </SkeletonText>
+          <SkeletonText>00 % · faltan 0,0 kg · 0 mes</SkeletonText>
         </p>
       </section>
       <dl className="hv-tiles">

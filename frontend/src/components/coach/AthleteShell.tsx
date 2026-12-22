@@ -314,7 +314,7 @@ export function AthleteShell({
     ? null
     : setup?.trainingDays
       ? `${setup.trainingDays} ${setup.trainingDays === 1 ? 'día' : 'días'} por semana`
-      : 'Sin disponibilidad definida';
+      : null;
   // Short form: the weekday it repeats on and how long until the next one; the full date is in the tooltip.
   const review = followup && {
     text: followup.schedule.paused
@@ -365,7 +365,9 @@ export function AthleteShell({
   // On a phone the menu scrolls sideways: keep the entry you are on in sight.
   const tabs = useRef<HTMLDivElement>(null);
   const activeId = activeGroup?.id;
-  const viewLabel = activeGroup?.views.find((view) => view.id === current)?.label;
+  const viewLabel =
+    { peso: 'Peso', pasos: 'Pasos' }[active] ??
+    activeGroup?.views.find((view) => view.id === current)?.label;
   usePageTitle([viewLabel, personName(link.client)].filter(Boolean).join(' · '));
   useScrollEdges(tabs);
   useEffect(() => {
@@ -396,7 +398,9 @@ export function AthleteShell({
             <div className="athlete-identity">
               <ClientAvatar client={link.client} />
               <div className="min-w-0">
-                <h1 className="athlete-name">{personName(link.client)}</h1>
+                <h1 className="athlete-name" title={personName(link.client)}>
+                  {personName(link.client)}
+                </h1>
                 {days && <p className="athlete-meta">{days}</p>}
               </div>
             </div>

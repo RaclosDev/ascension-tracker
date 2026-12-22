@@ -279,7 +279,7 @@ public class CoachWeekReviewService {
                 f.lastActivity(), weight, steps, training, food, checkin, f.phone(), f.contactedAt());
     }
 
-    /** Moving clearly away from the goal is red; a little away, flat or too fast is amber. Without a goal over 1 kg away there is nothing to judge. */
+    /** Moving clearly away from the goal is red; a little away or too fast is amber; one flat week is only told, not flagged. Without a goal over 1 kg away there is nothing to judge. */
     private static java.util.Optional<Signal> weightSignal(Facts f, Double percent) {
         if (percent == null || f.goalWeight() == null || Math.abs(f.goalWeight() - f.weight()) <= NEAR_GOAL_KG) {
             return java.util.Optional.empty();
@@ -288,7 +288,7 @@ public class CoachWeekReviewService {
         int shown = (int) Math.round(percent * 10);
         if (towards < -SLOW_PERCENT) return java.util.Optional.of(new Signal(Reason.WEIGHT_UP,
                 towards < -AWAY_PERCENT ? Level.RED : Level.AMBER, shown));
-        if (towards < SLOW_PERCENT) return java.util.Optional.of(new Signal(Reason.WEIGHT_FLAT, Level.AMBER, shown));
+        if (towards < SLOW_PERCENT) return java.util.Optional.of(new Signal(Reason.WEIGHT_FLAT, Level.GREEN, shown));
         if (towards > FAST_PERCENT) return java.util.Optional.of(new Signal(Reason.WEIGHT_TOO_FAST, Level.AMBER, shown));
         return java.util.Optional.empty();
     }

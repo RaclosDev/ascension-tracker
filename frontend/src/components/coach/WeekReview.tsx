@@ -1,6 +1,9 @@
 import { programTitle } from '@/lib/coach/programTitle';
 import { Link } from 'react-router-dom';
 import { useMemo, useState } from 'react';
+import { ChevronRight } from 'lucide-react';
+import { completedSets } from '@/lib/workout/format';
+import { ExerciseThumbs } from '@/components/workout/ExerciseThumbs';
 import { formatCoachDate, useClientCustomExercises, type CoachClient } from '@/lib/coach/api';
 import { useAthleteCalendar, type CalendarDay } from '@/lib/coach/calendar';
 import { useClientCheckins, SCORE_LABELS, SCORE_KEYS } from '@/lib/coach/checkins';
@@ -15,12 +18,18 @@ import '../../styles/coach-calendar.css';
 import { who } from '@/lib/coach/who';
 
 /** What a day of a reviewed week says in the column: what was planned and whether it was trained. */
-const reviewed = (day: CalendarDay) => {
+const reviewed = (day: CalendarDay, planned: boolean) => {
   const done = day.workouts.length > 0;
   const noted = day.checkin ? 'seguimiento' : dayNotes(day) ? 'con notas' : '';
   const state = done ? 'Registrado' : day.session && day.past ? 'Sin registrar' : '';
   return {
-    title: day.session ? day.session.name || 'Sesión' : done ? day.workouts[0].name : 'Descanso',
+    title: day.session
+      ? day.session.name || 'Sesión'
+      : done
+        ? day.workouts[0].name || 'Entreno'
+        : planned
+          ? 'Descanso'
+          : '—',
     detail: [state, noted].filter(Boolean).join(' · ') || undefined,
     muted: !day.session && !done,
   };
@@ -53,6 +62,8 @@ export function WeekReview({
   const visible = current.length ? current : relevant;
   const checkin = checkins.data?.find((c) => c.weekStart === week);
   // The day belongs to the week it was picked in: moving to another week opens that week whole.
+  const planned = calendar.days.some((d) => d.session);
+  const free = calendar.days.flatMap((d) => d.workouts.map((workout) => ({ day: d, workout })));
   const day = picked?.week === week ? calendar.days[picked.day - 1] : null;
   return (
     <section data-tour="week-review" className="cal-body week-review" data-panel="wide">
@@ -61,7 +72,7 @@ export function WeekReview({
         selected={day?.dayIndex ?? null}
         onSelect={(dayIndex) => setPicked({ week, day: dayIndex })}
         whole={{ label: 'Semana completa', onSelect: () => setPicked(null) }}
-        fact={reviewed}
+        fact={(d) => reviewed(d, planned)}
       />
       <div className="cal-panel">
         <div className="card week-panel">
@@ -95,9 +106,35 @@ export function WeekReview({
           ) : (
             <div className="week-panel-body cal-day-body" data-wide="">
               <div className="cal-day-main">
-                <h3 className="week-review-label">Pautado y registrado</h3>
-                {relevant.length === 0 && (
-                  <p className="week-panel-hint">No hay nada pautado esta semana.</p>
+                <h3 className="week-review-label">
+                  {relevant.length || !free.length ? 'Pautado y registrado' : 'Entrenos libres'}
+                </h3>
+                {relevant.length === 0 && free.length === 0 && (
+                  <p className="week-panel-hint">Nada pautado ni registrado</p>
+                )}
+                {/* Without a plan the week is still what they trained on their own. */}
+                {relevant.length === 0 && free.length > 0 && (
+                  <ul className="week-free">
+                    {free.map(({ day: on, workout }) => (
+                      <li key={workout.id}>
+                        <Link
+                          to={`/entrenador/atletas/${linkId}/entrenos/${encodeURIComponent(workout.id)}`}
+                        >
+                          <span>
+                            <strong>{workout.name || 'Entreno'}</strong>
+                            <small>
+                              {longDate(on.date)} · {completedSets(workout.exercises)} series
+                            </small>
+                          </span>
+                          <ExerciseThumbs
+                            ids={workout.exercises.map((e) => e.exerciseId)}
+                            max={6}
+                          />
+                          <ChevronRight size={16} aria-hidden />
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
                 )}
                 {/* Every block that had sessions this week, in the order they ran: the days already
                     trained under a block replaced midweek come first, not folded away. */}
@@ -116,7 +153,7 @@ export function WeekReview({
                   ))}
                 <p className="day-fact-links">
                   <Link to={`/entrenador/atletas/${linkId}?seccion=entrenamiento`}>
-                    Abrir historial completo y entrenos libres
+                    Ver historial
                   </Link>
                 </p>
               </div>
@@ -184,13 +221,11 @@ export function WeekReview({
                   </>
                 ) : (
                   !checkins.isPending &&
-                  !checkins.isError && (
-                    <p className="week-panel-hint">Sin seguimiento enviado para esta semana.</p>
-                  )
+                  !checkins.isError && <p className="week-panel-hint">Sin enviar</p>
                 )}
                 <p className="day-fact-links">
                   <Link to={`/entrenador/atletas/${linkId}?seccion=revisiones`}>
-                    Abrir seguimientos y responder
+                    Ver seguimientos
                   </Link>
                 </p>
               </aside>

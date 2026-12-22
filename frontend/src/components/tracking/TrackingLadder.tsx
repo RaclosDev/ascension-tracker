@@ -103,7 +103,8 @@ function DayCells({ week, metrics, onOpenDay }: { week: WeekData } & Omit<Props,
                 const value = day[m];
                 return (
                   <span key={m} className="tv-day-value tabular-nums" data-metric={m}>
-                    {show(m, value)}
+                    {/* Three figures and two decimals do not fit a seventh of a phone. */}
+                    {(m === 'weight' && value !== null && value >= 100 ? showAvg : show)(m, value)}
                     {value !== null &&
                       (metrics.length > 1 ? (
                         <small> {UNIT[m]}</small>

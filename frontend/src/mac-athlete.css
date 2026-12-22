@@ -1784,8 +1784,7 @@ html[data-skin='mac'] .main-content .today-program-stats {
 }
 html[data-skin='mac'] .main-content .today-program-note {
   margin: 0;
-  padding: 2px 0 2px 12px;
-  border-left: 3px solid var(--mac-primary);
+  padding: 0;
   color: var(--text-primary);
   font-size: 14px;
   line-height: 20px;

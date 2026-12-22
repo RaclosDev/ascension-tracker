@@ -1,3 +1,4 @@
+import { Scale } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
@@ -126,7 +127,10 @@ export function CoachTracking({
         </section>
       ))}
       {!loading && !failed && weeks.length === 0 && (
-        <p style={{ color: 'var(--text-secondary)' }}>Sin registros todavía.</p>
+        <div className="day-empty">
+          <Scale size={28} strokeWidth={1.5} aria-hidden />
+          <p>Sin registros todavía</p>
+        </div>
       )}
       {weeks.length > shown && (
         <button type="button" className="btn btn-secondary" onClick={() => setShown(shown + PAGE)}>

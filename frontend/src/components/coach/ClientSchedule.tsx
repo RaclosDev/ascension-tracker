@@ -9,7 +9,6 @@ import {
   useSaveSchedule,
 } from '../../lib/coach/coachSchedule';
 import { Select } from '@/components/ui/select';
-import { who } from '@/lib/coach/who';
 
 export function ClientSchedule({ link }: { link: CoachClient }) {
   const save = useSaveSchedule(link.linkId);
@@ -33,10 +32,6 @@ export function ClientSchedule({ link }: { link: CoachClient }) {
     >
       <div>
         <h2>Agenda de seguimientos</h2>
-        <p className="coach-description">
-          Acuerda con el {who.one} cuándo debe enviar su seguimiento semanal. Recibirá un
-          recordatorio si aún no lo ha enviado y tiene los avisos activados.
-        </p>
       </div>
       <fieldset disabled={save.isPending} className="grid gap-4 sm:grid-cols-2">
         <legend className="sr-only">Horario del seguimiento</legend>
@@ -87,9 +82,10 @@ export function ClientSchedule({ link }: { link: CoachClient }) {
             ))}
           </Select>
         </label>
-        <label className="flex items-center gap-2 min-h-11 sm:col-span-2">
+        <label className="switch-row sm:col-span-2">
           <input
             type="checkbox"
+            className="switch"
             checked={schedule.paused}
             onChange={(e) => setSchedule({ ...schedule, paused: e.target.checked })}
           />
@@ -97,9 +93,7 @@ export function ClientSchedule({ link }: { link: CoachClient }) {
         </label>
       </fieldset>
       <p className="coach-description">
-        La pausa detiene recordatorios y alertas de seguimiento. Conserva el historial y los
-        permisos; el {who.one} sigue ocupando una plaza. Al reanudar o cambiar el horario, dispone
-        de al menos siete días para el siguiente seguimiento.
+        En pausa no recibe recordatorios. Al reanudar tiene al menos siete días para el siguiente.
       </p>
       {link.followup && (
         <p className="text-sm">
