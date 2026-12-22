@@ -1195,7 +1195,6 @@
 /* Últimas 4 semanas: a small table, figures right-aligned under their heads. */
 .pw-recent-table {
   width: 100%;
-  max-width: 720px;
   border-collapse: collapse;
   table-layout: fixed;
   font-variant-numeric: tabular-nums;

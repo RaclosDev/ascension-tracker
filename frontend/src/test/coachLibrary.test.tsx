@@ -123,7 +123,8 @@ describe('Biblioteca del entrenador', () => {
     expect(screen.getByText('Nada coincide con «zzz».')).toBeVisible();
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: '' } });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Duplicar Torso rápido' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Más acciones de Torso rápido' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Duplicar Torso rápido' }));
     await waitFor(() =>
       expect(mockedApi.post).toHaveBeenCalledWith('/coach/programs/s1/duplicate'),
     );
@@ -136,7 +137,8 @@ describe('Biblioteca del entrenador', () => {
       'href',
       '/entrenador/recetas?editar=r1',
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Borrar Avena' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Más acciones de Avena' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Borrar Avena' }));
     await waitFor(() => expect(mockedApi.delete).toHaveBeenCalledWith('/coach/recipes/r1'));
   });
 
@@ -164,7 +166,8 @@ describe('Biblioteca del entrenador', () => {
       ),
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Clasificar Torso rápido' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Más acciones de Torso rápido' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Clasificar Torso rápido' }));
     chooseOption(screen.getByLabelText('Tipo'), 'WEEK');
     fireEvent.change(screen.getByLabelText(/Etiquetas/), { target: { value: 'casa, rápido ' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
@@ -175,14 +178,16 @@ describe('Biblioteca del entrenador', () => {
       ),
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Borrar Pierna en borrador' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Más acciones de Pierna en borrador' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Borrar Pierna en borrador' }));
     await waitFor(() => expect(mockedApi.delete).toHaveBeenCalledWith('/coach/programs/s2'));
   });
 
   it('deletes a nutrition template', async () => {
     mockData();
     renderAt('/entrenador/planificacion?pestana=nutricion');
-    fireEvent.click(await screen.findByRole('button', { name: 'Borrar Volumen' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Más acciones de Volumen' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Borrar Volumen' }));
     await waitFor(() => expect(mockedApi.delete).toHaveBeenCalled());
     expect(String(mockedApi.delete.mock.calls[0][0])).toContain('/coach/nutrition-templates/n1');
   });

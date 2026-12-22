@@ -138,6 +138,7 @@ public class CheckinService {
                     INSERT INTO coach_access_log (coach_user_id, client_user_id, action, access_date)
                     SELECT cc.coach_user_id, cc.client_user_id, ?, CURRENT_DATE FROM coach_clients cc
                     WHERE cc.coach_user_id = ? AND cc.id IN (%s)
+                    ORDER BY cc.id
                     ON CONFLICT (client_user_id, coach_user_id, action, access_date)
                     DO UPDATE SET hits = coach_access_log.hits + 1, last_at = NOW()
                     """.formatted(String.join(",", java.util.Collections.nCopies(pending.size(), "?"))),

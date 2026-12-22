@@ -408,7 +408,6 @@ export function AthleteShell({
                 to={links.sectionHref('revisiones')}
                 className="btn btn-primary athlete-followup"
               >
-                <MessageSquareText size={16} aria-hidden />
                 Responder {pending}
                 <span>{pending === 1 ? ' seguimiento' : ' seguimientos'}</span>
               </Link>
@@ -484,7 +483,6 @@ export function AthleteShell({
                 to={links.sectionHref('revisiones')}
                 className="btn btn-primary athlete-followup"
               >
-                <MessageSquareText size={16} aria-hidden />
                 Responder {pending}
                 <span>{pending === 1 ? ' seguimiento' : ' seguimientos'}</span>
               </Link>

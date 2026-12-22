@@ -2,7 +2,7 @@ import React from 'react';
 import { Scale, Footprints, Apple } from 'lucide-react';
 import { WeekData } from '../../types/tracking';
 import { formatNumber } from '../../utils/formatNumber';
-import { formatBodyKg } from '../../utils/trackingHelpers';
+import { formatBodyAverage } from '../../utils/trackingHelpers';
 
 interface TrackingWeeklyStatsProps {
   week: WeekData;
@@ -55,11 +55,11 @@ export const TrackingWeeklyStats: React.FC<TrackingWeeklyStatsProps> = ({
             <strong style={{ color: 'var(--text-primary)' }}>
               {week.averageWeight !== null ? (
                 <>
-                  {formatBodyKg(week.averageWeight)}
+                  {formatBodyAverage(week.averageWeight)}
                   <span className="hide-on-mobile"> kg</span>
                 </>
               ) : (
-                ''
+                '—'
               )}
             </strong>
           </div>
@@ -89,12 +89,12 @@ export const TrackingWeeklyStats: React.FC<TrackingWeeklyStatsProps> = ({
               {week.deltaWeight !== null ? (
                 <>
                   {week.deltaWeight > 0
-                    ? `+${formatBodyKg(week.deltaWeight)}`
-                    : formatBodyKg(week.deltaWeight).replace('-', '−')}
+                    ? `+${formatBodyAverage(week.deltaWeight)}`
+                    : formatBodyAverage(week.deltaWeight).replace('-', '−')}
                   <span className="hide-on-mobile"> kg</span>
                 </>
               ) : (
-                ''
+                '—'
               )}
             </strong>
           </div>
@@ -138,7 +138,7 @@ export const TrackingWeeklyStats: React.FC<TrackingWeeklyStatsProps> = ({
                 {!stepGoal && <span className="hide-on-mobile"> pasos</span>}
               </>
             ) : (
-              ''
+              '—'
             )}
           </strong>
         </div>
@@ -171,7 +171,7 @@ export const TrackingWeeklyStats: React.FC<TrackingWeeklyStatsProps> = ({
                 <span className="hide-on-mobile"> kcal</span>
               </>
             ) : (
-              ''
+              '—'
             )}
           </strong>
         </div>

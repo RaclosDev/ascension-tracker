@@ -709,7 +709,7 @@ function NextStep({
         <span className="roster-step-text">
           <span>
             {task.title}
-            {task.id === 'reply' && (
+            {task.id === 'reply' && (row.status?.pendingReplies ?? 0) > 1 && (
               <span
                 className="roster-step-count"
                 aria-label={`${row.status?.pendingReplies} por responder`}
@@ -771,7 +771,8 @@ function Checkin({ row: { status } }: { row: CoachRow }) {
   const late = status.signals.find((signal) => signal.reason === 'CHECKIN_MISSING')?.value;
   const [when, state] =
     status.pendingReplies > 0
-      ? [activityText(status.lastCheckin), 'Por responder']
+      ? // «Responder seguimiento» is already the row's next step.
+        [activityText(status.lastCheckin), null]
       : late
         ? // «Atrasado» already says it has not come: one line keeps the row slim.
           [late === 1 ? 'Atrasado 1 semana' : `Atrasado ${late} semanas`, null]

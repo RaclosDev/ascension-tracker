@@ -256,6 +256,13 @@ a.coach-workout-calendar-session:focus-visible {
 .coach-record-value {
   justify-content: center;
 }
+/* A day without a figure sits where the figure would, not up in the corner. */
+.coach-workout-calendar:has(.coach-record-value) .coach-workout-calendar-empty {
+  display: flex;
+  align-items: center;
+  min-height: 60px;
+  padding: 0 21px;
+}
 .coach-workout-calendar-name {
   display: flex;
   align-items: flex-start;
@@ -284,6 +291,17 @@ a.coach-workout-calendar-session:focus-visible {
   }
   .coach-workout-calendar-day {
     min-height: 0;
+  }
+}
+/* From a laptop up the coach reads the week as a week: seven days in a row. */
+@media (min-width: 1240px) {
+  @container (min-width: 700px) {
+    .coach-workout-calendar-page .coach-workout-calendar {
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+    }
+    .coach-workout-calendar-page .coach-workout-calendar::after {
+      content: none;
+    }
   }
 }
 @container (max-width: 540px) {
@@ -337,6 +355,9 @@ a.coach-workout-calendar-session:focus-visible {
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 4px;
+}
+.coach-food-short {
+  display: none;
 }
 .coach-food-summary dd {
   margin: 0;
@@ -453,6 +474,21 @@ a.coach-workout-calendar-session:focus-visible {
   }
   .coach-register-page .coach-food-summary {
     padding: 9px 12px;
+  }
+  .coach-register-page .coach-food-summary dl {
+    gap: 3px;
+  }
+  .coach-register-page .coach-food-summary dl div {
+    gap: 0 4px;
+  }
+  .coach-register-page .coach-food-summary dl div:first-child {
+    flex-direction: column;
+  }
+  .coach-register-page .coach-food-long {
+    display: none;
+  }
+  .coach-register-page .coach-food-short {
+    display: inline;
   }
 }
 @container (max-width: 540px) {

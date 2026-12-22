@@ -80,8 +80,8 @@ export function markReplyRead(linkId: string, checkin: Checkin): void {
 export const SCORE_LABELS: Record<keyof Scores, string> = {
   energy: 'Energía',
   sleep: 'Sueño',
-  trainingAdherence: 'Cumplimiento del entreno',
-  dietAdherence: 'Cumplimiento de la pauta',
+  trainingAdherence: 'Entreno cumplido',
+  dietAdherence: 'Pauta cumplida',
 };
 
 export const SCORE_KEYS = Object.keys(SCORE_LABELS) as (keyof Scores)[];

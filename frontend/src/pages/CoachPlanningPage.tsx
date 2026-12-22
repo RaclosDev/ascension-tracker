@@ -1,7 +1,7 @@
 import { useShowsTraining } from '@/lib/coach/terms';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowRight, Copy, Plus, Search, Star, Tag, Trash2, X } from 'lucide-react';
+import { ArrowRight, Plus, Search, Star, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { CoachPageHeader, CoachWorkspace } from '../components/coach/CoachWorkspace';
 import { apiErrorMessage, personName, useCoachClients } from '../lib/coach/api';
@@ -21,9 +21,10 @@ import {
 } from '../lib/coach/library';
 import { useDeleteNutritionTemplate, useNutritionTemplates } from '../lib/coach/nutritionTemplates';
 import { useCoachRecipes, useDeleteRecipe } from '../lib/coach/coachRecipes';
+import { PlanMealMenu } from '../components/coach/PlanMealMenu';
 import { LibraryItemFields } from '../components/coach/LibraryItemFields';
 import { confirmAction } from '../lib/confirmation';
-import { clientHref } from '../lib/coach/workspace';
+import { clientHref, searchName } from '../lib/coach/workspace';
 import { formatNumber } from '../utils/formatNumber';
 import '../styles/coach-library.css';
 import { who } from '@/lib/coach/who';
@@ -96,7 +97,7 @@ function programMeta(program: ProgramSummary, tab: TabId, item?: LibraryItem) {
     ...(item?.tags ?? []).map((tag) => `#${tag}`),
   ]
     .filter(Boolean)
-    .join(' · ');
+    .join('\u00a0· ');
 }
 
 function ApplyDialog({ applying, onClose }: { applying: Applying; onClose: () => void }) {
@@ -104,9 +105,14 @@ function ApplyDialog({ applying, onClose }: { applying: Applying; onClose: () =>
   const navigate = useNavigate();
   const clients = useCoachClients(true);
   const training = applying.kind === 'training';
+  const [search, setSearch] = useState('');
   const allowed = (clients.data ?? [])
     .filter((c) => (training ? c.permissions.editTraining : c.permissions.editNutrition))
     .sort((a, b) => personName(a.client).localeCompare(personName(b.client), 'es'));
+
+  const found = allowed.filter((c) =>
+    searchName(personName(c.client)).includes(searchName(search.trim())),
+  );
 
   useEffect(() => {
     const dialog = ref.current;
@@ -149,26 +155,41 @@ function ApplyDialog({ applying, onClose }: { applying: Applying; onClose: () =>
             : `Ningún ${who.one} te ha dado permiso para pautar su nutrición.`}
         </p>
       ) : (
-        <ul>
-          {allowed.map((c) => (
-            <li key={c.linkId}>
-              <button
-                type="button"
-                onClick={() =>
-                  navigate(
-                    training
-                      ? `${clientHref(c.linkId, 'entrenamiento')}&programa=${encodeURIComponent(applying.row.id)}`
-                      : `${clientHref(c.linkId, 'pauta')}&pauta=${encodeURIComponent(applying.row.id)}`,
-                  )
-                }
-              >
-                <ClientAvatar client={c.client} />
-                <span className="min-w-0 flex-1 text-left">{personName(c.client)}</span>
-                <ArrowRight size={16} aria-hidden />
-              </button>
-            </li>
-          ))}
-        </ul>
+        <>
+          {allowed.length > 8 && (
+            <label className="coach-search">
+              <Search size={18} aria-hidden />
+              <span className="sr-only">Buscar {who.one}</span>
+              <input
+                type="search"
+                placeholder={`Buscar ${who.one}`}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </label>
+          )}
+          {found.length === 0 && <p role="status">Nadie se llama así.</p>}
+          <ul>
+            {found.map((c) => (
+              <li key={c.linkId}>
+                <button
+                  type="button"
+                  onClick={() =>
+                    navigate(
+                      training
+                        ? `${clientHref(c.linkId, 'entrenamiento')}&programa=${encodeURIComponent(applying.row.id)}`
+                        : `${clientHref(c.linkId, 'pauta')}&pauta=${encodeURIComponent(applying.row.id)}`,
+                    )
+                  }
+                >
+                  <ClientAvatar client={c.client} />
+                  <span className="min-w-0 flex-1 text-left">{personName(c.client)}</span>
+                  <ArrowRight size={16} aria-hidden />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </dialog>
   );
@@ -457,41 +478,37 @@ export default function CoachPlanningPage() {
                       Aplicar a…
                     </button>
                   )}
-                  {row.program && (
-                    <>
-                      <button
-                        type="button"
-                        className="coach-library-icon"
-                        aria-label={`Clasificar ${row.name}`}
-                        title="Tipo, etiquetas, material y duración"
-                        aria-expanded={organizing === row.id}
-                        disabled={!items.isSuccess}
-                        onClick={() => setOrganizing(organizing === row.id ? null : row.id)}
-                      >
-                        <Tag size={16} aria-hidden />
-                      </button>
-                      <button
-                        type="button"
-                        className="coach-library-icon"
-                        aria-label={`Duplicar ${row.name}`}
-                        title="Duplicar"
-                        disabled={duplicate.isPending}
-                        onClick={() => copy(row)}
-                      >
-                        <Copy size={16} aria-hidden />
-                      </button>
-                    </>
-                  )}
-                  <button
-                    type="button"
-                    className="coach-library-icon"
-                    aria-label={`Borrar ${row.name}`}
-                    title="Borrar"
-                    disabled={removing}
-                    onClick={row.remove}
-                  >
-                    <Trash2 size={16} aria-hidden />
-                  </button>
+                  {/* Named, behind one button: three bare icons on every row were a guess each. */}
+                  <PlanMealMenu
+                    label={`Más acciones de ${row.name}`}
+                    actions={[
+                      ...(row.program
+                        ? ([
+                            {
+                              label: 'Etiquetas y material',
+                              aria: `Clasificar ${row.name}`,
+                              icon: 'tag',
+                              disabled: !items.isSuccess,
+                              run: () => setOrganizing(organizing === row.id ? null : row.id),
+                            },
+                            {
+                              label: 'Duplicar',
+                              aria: `Duplicar ${row.name}`,
+                              icon: 'copy',
+                              disabled: duplicate.isPending,
+                              run: () => copy(row),
+                            },
+                          ] as const)
+                        : []),
+                      {
+                        label: 'Borrar',
+                        aria: `Borrar ${row.name}`,
+                        icon: 'remove',
+                        disabled: removing,
+                        run: row.remove,
+                      },
+                    ]}
+                  />
                 </div>
                 {row.program && organizing === row.id && (
                   <LibraryItemFields

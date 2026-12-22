@@ -5,6 +5,7 @@ import { useCoachFilters } from '../lib/coach/useCoachFilters';
 import { ArrowRight, Search } from 'lucide-react';
 import { personName } from '../lib/coach/api';
 import { signalText } from '../lib/coach/clientStatus';
+import { shortDate } from '../lib/coach/home';
 import { clientHref, searchName, useCoachRoster } from '../lib/coach/workspace';
 import {
   CoachPageHeader,
@@ -48,8 +49,8 @@ function Reviews() {
   return (
     <>
       <CoachPageHeader title="Seguimientos">
-        <Link className="btn btn-secondary" to="/entrenador/ajustes">
-          Configurar seguimiento
+        <Link className="btn btn-secondary" to="/entrenador/ajustes?apartado=seguimiento">
+          Editar las preguntas
         </Link>
       </CoachPageHeader>
       <div className="coach-review-bar">
@@ -155,7 +156,11 @@ function Reviews() {
                             <small>
                               {waiting && missingSignal
                                 ? signalText(missingSignal)
-                                : `${state?.pendingReplies} por responder`}
+                                : (state?.pendingReplies ?? 0) > 1
+                                  ? `${state?.pendingReplies} por responder`
+                                  : state?.lastCheckin
+                                    ? `Enviado el ${shortDate(state.lastCheckin)}`
+                                    : '1 por responder'}
                             </small>
                           </span>
                           {/* Energy, sleep and pain in the middle of the row, between who and «Revisar». */}

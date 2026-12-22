@@ -70,7 +70,6 @@ export function CoachHomeBoard({ rows }: { rows: CoachRow[] }) {
             empty="Todas las semanas están publicadas."
             more={
               <>
-                <RepeatAlways />
                 {weeks.length > 0 && (
                   <>
                     <RepeatWeeks
@@ -90,6 +89,7 @@ export function CoachHomeBoard({ rows }: { rows: CoachRow[] }) {
                     )}
                   </>
                 )}
+                <RepeatAlways />
               </>
             }
           >
@@ -276,7 +276,7 @@ function KeyLifts({ rows }: { rows: CoachRow[] }) {
                       {personName(people.get(meet.linkId)!)} · {shortDate(meet.date)}
                     </small>
                   </span>
-                  <span className="coach-home-action">{daysUntilText(meet.date)}</span>
+                  <span className="coach-home-when">{daysUntilText(meet.date)}</span>
                 </Link>
               </li>
             ))}
@@ -435,7 +435,7 @@ function RepeatAlways() {
       />
       <span>
         Repetir sola cada viernes
-        <small>Sin semana preparada, se copia la actual y se publica sin pasar por ti.</small>
+        <small>Si falta la siguiente, se copia la actual y se publica.</small>
       </span>
     </label>
   );

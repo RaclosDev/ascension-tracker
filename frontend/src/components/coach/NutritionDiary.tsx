@@ -114,6 +114,17 @@ export function NutritionDiary({ linkId }: { linkId: string }) {
   const proteinPct = pctOf('protein');
   const judgedDays = days.filter((item) => item.state === 'on' || item.state === 'off').length;
   const selected = days.find((item) => item.date === picked) ?? days[0];
+  // An empty week is a dead end: the last day with food logged is one click away.
+  const lastLogged = (weekly.data ?? [])
+    .filter((item) => item.weekStart < week && item.weekStart > shiftWeek(current, -WEEKS))
+    .flatMap((item) =>
+      item.days.flatMap((kcal, index) =>
+        kcal == null ? [] : [format(addDays(parseISO(item.weekStart), index), 'yyyy-MM-dd')],
+      ),
+    )
+    .sort()
+    .at(-1);
+  const emptyWeek = weekly.isSuccess && days.every((item) => item.kcal === null);
   const move = (step: number) => {
     const next = shiftWeek(week, step);
     setWeek(next);
@@ -164,7 +175,9 @@ export function NutritionDiary({ linkId }: { linkId: string }) {
         <p className="diary-summary">
           {planned && planned.plannedDays > 0
             ? [
-                `${onTargetDays} de ${judgedDays} días registrados en objetivo (±${margin} %)`,
+                judgedDays > 0
+                  ? `${onTargetDays} de ${judgedDays} días registrados en objetivo (±${margin} %)`
+                  : 'Aún no hay días completos que valorar',
                 kcalPct !== null && `kcal ${kcalPct} %`,
                 proteinPct !== null && `proteína ${proteinPct} %`,
               ]
@@ -195,6 +208,21 @@ export function NutritionDiary({ linkId }: { linkId: string }) {
           </label>
         )}
       </div>
+      {emptyWeek && lastLogged && (
+        <div className="week-empty">
+          <p>Sin comidas registradas esta semana.</p>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => {
+              setWeek(weekDate(parseISO(lastLogged)));
+              setPicked(lastLogged);
+            }}
+          >
+            Ver lo último, del {format(parseISO(lastLogged), "d 'de' MMMM", { locale: es })}
+          </button>
+        </div>
+      )}
       <ol className="diary-days">
         {days.map(({ date, day, kcal, state, future, diff }) => (
           <li key={date}>

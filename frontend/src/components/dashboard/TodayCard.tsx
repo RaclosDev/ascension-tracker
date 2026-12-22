@@ -1,3 +1,4 @@
+import { programTitle } from '@/lib/coach/programTitle';
 import { formatNumber } from '@/utils/formatNumber';
 import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -83,7 +84,9 @@ function WorkoutRow() {
         icon={<Dumbbell size={18} />}
         title={active.day.name}
         detail={
-          active.coachName ? `${active.programName} · ${active.coachName}` : active.programName
+          active.coachName
+            ? `${programTitle(active.programName)} · ${active.coachName}`
+            : programTitle(active.programName)
         }
         to="/workout"
         action="Empezar"

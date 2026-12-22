@@ -91,6 +91,25 @@ class CoachWeekReviewIntegrationTest {
     }
 
     @Test
+    void aFewHundredGramsTheWrongWayIsAWarningAndNotAnAlarm() throws Exception {
+        String coach = coach();
+        String client = user();
+        String linkId = accept(client, invite(coach), BODY_AND_FOOD);
+        LocalDate monday = AppClock.today().minusWeeks(2).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        startedLongAgo(linkId, "{\"reviewed\":true,\"goalWeight\":70,"
+                + "\"services\":{\"nutrition\":false,\"training\":false,\"progress\":true}}");
+        for (int day = 0; day < 7; day++) {
+            weights.saveEntry(client, WeightEntryDTO.builder().date(monday.minusDays(7 - day)).weight(80.0).build());
+            weights.saveEntry(client, WeightEntryDTO.builder().date(monday.plusDays(day)).weight(80.3).build());
+        }
+
+        mvc.perform(as(get("/api/coach/clients/week").param("start", monday.toString()), coach))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rows[0].level").value("AMBER"))
+                .andExpect(jsonPath("$.rows[0].signals[?(@.reason == 'WEIGHT_UP')].level").value("AMBER"));
+    }
+
+    @Test
     void aClientWhoSharesOnlyTrainingShowsNoBodyOrFoodAndANewOneIsGrey() throws Exception {
         String coach = coach();
         String client = user();

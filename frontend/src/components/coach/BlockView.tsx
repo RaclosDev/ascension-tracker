@@ -32,8 +32,11 @@ import '../../styles/coach-block.css';
 import { who } from '@/lib/coach/who';
 
 const day = (iso: string, pattern = 'd MMM') => format(parseISO(iso), pattern, { locale: es });
-const span = (week: string) =>
-  `${day(week)} – ${day(format(addDays(parseISO(week), 6), 'yyyy-MM-dd'))}`;
+/** "16 – 22 nov": the month is said once unless the week changes it. */
+const span = (week: string) => {
+  const end = format(addDays(parseISO(week), 6), 'yyyy-MM-dd');
+  return `${day(week, week.slice(0, 7) === end.slice(0, 7) ? 'd' : 'd MMM')} – ${day(end)}`;
+};
 const list = (items: string[]) => new Intl.ListFormat('es', { type: 'conjunction' }).format(items);
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 

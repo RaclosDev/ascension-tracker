@@ -796,6 +796,9 @@
   min-width: 0;
   margin: 0;
 }
+.checkin-day-facts > div {
+  align-self: center;
+}
 .checkin-day-facts dd {
   display: flex;
   flex-wrap: wrap;
@@ -935,6 +938,7 @@
     text-align: right;
   }
   .checkin-day-facts .checkin-fact-number dd {
+    white-space: nowrap;
     justify-content: flex-end;
   }
   .checkin-day-add {
@@ -4912,7 +4916,8 @@
     margin-left: 0;
   }
   .athlete-main .checkin-week-side .checkin-fact-number {
-    flex-basis: 4.75rem;
+    flex-basis: 5.5rem;
+    white-space: nowrap;
   }
   .athlete-main .checkin-week-side .checkin-fact-workout {
     overflow-wrap: normal;
@@ -4949,7 +4954,7 @@
     font-size: var(--fs-meta);
   }
   .athlete-main .checkin-week .checkin-scores {
-    gap: 8px 22px;
+    gap: 8px 16px;
   }
   .athlete-main .checkin-fact-workout a {
     display: inline-block;
@@ -5252,7 +5257,7 @@
 @media (min-width: 1024px) {
   .athlete-main .checkin-week-side .checkin-day-facts {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 4.5rem 4.5rem;
+    grid-template-columns: minmax(0, 1fr) 5.25rem 4.25rem;
     gap: 2px 10px;
     align-items: center;
   }
@@ -5479,74 +5484,6 @@
   z-index: 2;
   padding-block: 8px;
   background: var(--bg-card);
-}
-/* «⋮» per meal: where the bin was, and a small list of what can be done to it. */
-.plan-meal-menu {
-  position: relative;
-  flex: none;
-}
-:is(.athlete-main, .plan-library) .plan-edit-meal-row > .plan-meal-menu {
-  grid-column: 5;
-  grid-row: 1;
-}
-:is(.athlete-main, .plan-library) .plan-meal-menu > .btn {
-  flex: none;
-  width: 32px;
-  min-width: 0;
-  min-height: 32px;
-  padding: 0;
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
-  color: var(--text-secondary);
-}
-.plan-meal-menu > .btn svg {
-  flex: none;
-}
-:is(.athlete-main, .plan-library) .plan-meal-menu > .btn:hover,
-:is(.athlete-main, .plan-library) .plan-meal-menu > .btn[aria-expanded='true'] {
-  background: var(--bg-glass);
-  color: var(--text-primary);
-}
-.plan-meal-menu > [role='menu'] {
-  position: absolute;
-  z-index: 30;
-  top: calc(100% + 4px);
-  right: 0;
-  display: grid;
-  min-width: 230px;
-  padding: 4px;
-  border: 1px solid var(--border-medium);
-  border-radius: 8px;
-  background: var(--bg-card);
-  box-shadow: 0 12px 28px rgb(0 0 0 / 0.35);
-}
-.plan-meal-menu [role='menuitem'] {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 34px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  font: inherit;
-  font-size: var(--fs-body);
-  color: var(--text-primary);
-  text-align: left;
-  cursor: pointer;
-}
-.plan-meal-menu [role='menuitem']:hover:not(:disabled),
-.plan-meal-menu [role='menuitem']:focus-visible {
-  background: var(--bg-glass);
-  outline: none;
-}
-.plan-meal-menu [role='menuitem']:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-.plan-meal-menu [role='menuitem'][data-danger] {
-  color: var(--color-danger, #f87171);
 }
 .plan-food-search {
   display: grid;

@@ -33,7 +33,7 @@ const signed = new Intl.NumberFormat('es-ES', {
   signDisplay: 'exceptZero',
 });
 const kgSigned = (value: number | null | undefined) =>
-  value == null || !Number.isFinite(value) ? '—' : `${signed.format(value)} kg`;
+  value == null || !Number.isFinite(value) ? '—' : `${signed.format(value).replace('-', '−')} kg`;
 const whole = esNumber(0);
 const shortDay = (iso: string) => format(parseISO(iso), 'd MMM', { locale: es });
 

@@ -1,4 +1,5 @@
 import { useShowsTraining } from '@/lib/coach/terms';
+import { ArrowRight } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ProfessionalSettingsEditor } from '../components/coach/ProfessionalSettingsEditor';
 import { CheckinTemplateEditor } from '../components/coach/CheckinTemplateEditor';
@@ -69,10 +70,18 @@ export default function CoachSettingsPage() {
             <section className="card">
               <h2>Cuenta y aplicación</h2>
               <div className="coach-settings-links">
-                <Link to="/settings?section=theme">Apariencia</Link>
-                <Link to="/settings?section=data">Datos y cuenta</Link>
-                <Link to="/entrenador/plan">Suscripción a Ascension</Link>
-                <Link to="/entrenador/guia">Tour del entrenador</Link>
+                <Link to="/settings?section=theme">
+                  Apariencia <ArrowRight size={15} aria-hidden />
+                </Link>
+                <Link to="/settings?section=data">
+                  Datos y cuenta <ArrowRight size={15} aria-hidden />
+                </Link>
+                <Link to="/entrenador/plan">
+                  Suscripción a Ascension <ArrowRight size={15} aria-hidden />
+                </Link>
+                <Link to="/entrenador/guia">
+                  Tour del entrenador <ArrowRight size={15} aria-hidden />
+                </Link>
               </div>
             </section>
           )}

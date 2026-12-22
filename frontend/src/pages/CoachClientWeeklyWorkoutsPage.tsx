@@ -1,3 +1,4 @@
+import { SectionUnavailable } from '@/components/coach/SectionUnavailable';
 import { Suspense, useState } from 'react';
 import { weekDate } from '../lib/coach/weeks';
 import { SegmentedControl } from '../components/ui/segmented-control';
@@ -12,7 +13,6 @@ import { QueryErrorNotice } from '../components/QueryErrorNotice';
 import { useCoachClient } from '../lib/coach/api';
 import { CoachWeekNavigation } from '../components/coach/CoachWeekCalendar';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
-import { who } from '@/lib/coach/who';
 
 const ClientTraining = lazyWithRetry(() => import('../components/coach/ClientTraining'));
 
@@ -52,7 +52,9 @@ function WeeklyWorkoutsPage() {
           }
         >
           {!link.permissions.training || link.setup?.services.training === false ? (
-            <p>No tienes acceso a los entrenamientos de este {who.one}.</p>
+            <SectionUnavailable
+              to={`/entrenador/atletas/${encodeURIComponent(linkId)}?seccion=progreso`}
+            />
           ) : workoutId ? (
             <WeeklyWorkoutDetail linkId={linkId} workoutId={workoutId} client={link.client} />
           ) : (
@@ -81,6 +83,7 @@ function WeeklyWorkoutsPage() {
                     linkId={linkId}
                     week={week}
                     current={week === weekDate()}
+                    onOpenWeek={calendar.changeWeek}
                     workoutHref={(id) => `${workoutsPath}/${encodeURIComponent(id)}${search}`}
                   />
                 </section>

@@ -1,3 +1,4 @@
+import { programTitle } from '@/lib/coach/programTitle';
 import { confirmAction } from '../../lib/confirmation';
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -129,7 +130,7 @@ export default function ProgramsSection({
             <span className="pg-status" data-status={a.status}>
               {statusText(a)}
             </span>
-            <strong>{a.programName}</strong>
+            <strong>{programTitle(a.programName)}</strong>
             <small>
               {`${a.weeks} ${a.weeks === 1 ? 'semana' : 'semanas'} · empieza el ${formatCoachDate(a.startDate)}`}
               {a.status === 'ENDED' && a.endedAt && ` · terminado el ${formatCoachDate(a.endedAt)}`}
@@ -168,13 +169,13 @@ export default function ProgramsSection({
               <button
                 type="button"
                 className="pg-end"
-                aria-label={`Terminar ${a.programName}`}
+                aria-label={`Terminar ${programTitle(a.programName)}`}
                 disabled={end.isPending}
                 onClick={async () => {
                   if (
                     !(await confirmAction({
                       title: 'Terminar plantilla',
-                      description: `¿Terminar «${a.programName}»? Tu ${who.one} conserva su copia.`,
+                      description: `¿Terminar «${programTitle(a.programName)}»? Tu ${who.one} conserva su copia.`,
                       confirmLabel: 'Terminar plantilla',
                       destructive: true,
                     }))
@@ -209,7 +210,7 @@ export default function ProgramsSection({
         description:
           replacedWeeks > 0
             ? `Desde el ${formatCoachDate(startDate)} hasta el ${formatCoachDate(plannedUntil)} ya hay ${replacedWeeks} ${replacedWeeks === 1 ? 'semana pautada' : 'semanas pautadas'}: la nueva plantilla las sustituye. La primera semana libre es la del ${formatCoachDate(firstFree)}. Los entrenamientos registrados se conservan.`
-            : `«${active!.programName}» continuará hasta el ${formatCoachDate(startDate)}. Los entrenamientos registrados se conservan. ¿Asignar la nueva plantilla?`,
+            : `«${programTitle(active!.programName)}» continuará hasta el ${formatCoachDate(startDate)}. Los entrenamientos registrados se conservan. ¿Asignar la nueva plantilla?`,
         confirmLabel:
           replacedWeeks > 0
             ? `Sustituir ${replacedWeeks} ${replacedWeeks === 1 ? 'semana' : 'semanas'}`
@@ -251,7 +252,7 @@ export default function ProgramsSection({
         <section className="card pg-card" aria-labelledby="pg-library-title">
           <header className="pg-head">
             <h2 id="pg-library-title">
-              <Library size={16} aria-hidden /> Plantillas de tu biblioteca
+              <Library size={16} aria-hidden /> Plantillas de este {who.one}
             </h2>
             {historyToggle}
           </header>
@@ -280,7 +281,7 @@ export default function ProgramsSection({
       </div>
       <aside className="card pg-card pg-assign" aria-labelledby="pg-assign-title">
         <header className="pg-head">
-          <h2 id="pg-assign-title">Asignar una plantilla de tu biblioteca</h2>
+          <h2 id="pg-assign-title">Asignar una plantilla</h2>
         </header>
         {!canAssign && (
           <p className="pg-hint">

@@ -94,7 +94,11 @@ export function PowerMeets({
                   <li key={meet.id}>
                     <button className="card pw-meet" onClick={() => choose(meet.id)}>
                       <span className="pw-meet-date">
-                        {new Date(`${meet.content.date}T12:00:00`).toLocaleDateString('es-ES')}
+                        {new Date(`${meet.content.date}T12:00:00`).toLocaleDateString('es-ES', {
+                          day: 'numeric',
+                          month: 'short',
+                          year: 'numeric',
+                        })}
                         <span
                           className="pw-status"
                           data-status={

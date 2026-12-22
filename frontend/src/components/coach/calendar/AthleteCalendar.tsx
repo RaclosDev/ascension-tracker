@@ -1,3 +1,4 @@
+import { programTitle } from '@/lib/coach/programTitle';
 import type { DragEvent } from 'react';
 import { addDays, format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -112,7 +113,11 @@ export function AthleteCalendar({
                   {WEEK_STATE[week.state]}
                 </span>
               ) : week.programName ? (
-                <span className="cal-state" data-state="program" title={week.programName}>
+                <span
+                  className="cal-state"
+                  data-state="program"
+                  title={programTitle(week.programName)}
+                >
                   Programa
                 </span>
               ) : (

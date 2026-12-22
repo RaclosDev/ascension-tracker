@@ -1,19 +1,28 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, GitBranch, MoreVertical, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Copy, GitBranch, MoreVertical, Plus, Tag, Trash2 } from 'lucide-react';
+import '../../styles/plan-meal-menu.css';
 
 export interface PlanMealAction {
   label: string;
   /** What a screen reader hears: names the meal, as the visible label does not. */
   aria: string;
-  icon: 'add' | 'option' | 'up' | 'down' | 'remove';
+  icon: 'add' | 'copy' | 'tag' | 'option' | 'up' | 'down' | 'remove';
   disabled?: boolean;
   run: () => void;
 }
 
-const ICONS = { add: Plus, option: GitBranch, up: ArrowUp, down: ArrowDown, remove: Trash2 };
+const ICONS = {
+  add: Plus,
+  copy: Copy,
+  tag: Tag,
+  option: GitBranch,
+  up: ArrowUp,
+  down: ArrowDown,
+  remove: Trash2,
+};
 
 /**
- * One «⋮» per meal instead of a row of links under each: the editor stays a list of meals, and
+ * One «⋮» per meal (or per entry of the library) instead of a row of links under each: the editor stays a list of meals, and
  * what can be done to one is a click away. Closes on a pick, on Escape and on a click outside.
  */
 export function PlanMealMenu({ label, actions }: { label: string; actions: PlanMealAction[] }) {

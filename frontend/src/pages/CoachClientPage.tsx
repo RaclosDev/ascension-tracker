@@ -1,3 +1,4 @@
+import { SectionUnavailable } from '@/components/coach/SectionUnavailable';
 import '../styles/coach-quick-view.css';
 import { useProfessionalSettings } from '../lib/coach/professionalSettings';
 import { Suspense } from 'react';
@@ -133,17 +134,7 @@ function AthleteSections({ link }: { link: CoachClient }) {
             </section>
           )}
           {!views.has(section) && (
-            <section className="card">
-              <h2>{views.known(section) ? 'Sección no disponible' : 'Esta sección no existe'}</h2>
-              <p>
-                {views.known(section)
-                  ? `Tu ${who.one} no comparte estos datos o el servicio no está acordado.`
-                  : 'El enlace apunta a una sección que ya no está en la ficha.'}
-              </p>
-              <Link to={sectionHref('progreso')} className="btn btn-secondary mt-3">
-                Ir a progreso
-              </Link>
-            </section>
+            <SectionUnavailable known={views.known(section)} to={sectionHref('progreso')} />
           )}
         </Suspense>
       </div>

@@ -1,3 +1,4 @@
+import { programTitle } from '@/lib/coach/programTitle';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { SegmentedControl } from '../ui/segmented-control';
@@ -24,7 +25,6 @@ import { BlockView } from './BlockView';
 import { AthleteAvoided, AthleteEffort, AthleteMaxes } from './editor/prescribing';
 import { usePowerProfile } from '@/lib/coach/powerlifting';
 import { DatePicker } from '@/components/ui/date-picker';
-import { who } from '@/lib/coach/who';
 import { useShowsStrength } from '@/lib/coach/terms';
 
 const NONE: AvoidedExercise[] = [];
@@ -131,13 +131,15 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
   const coveringAt = covering && programPosition(assignments.data ?? [], covering, planningWeek);
   // Publishing replaces only this week; the program picks up again the next Monday.
   const programGoesOn =
-    covering && coveringAt && coveringAt.week < coveringAt.weeks ? covering.programName : undefined;
+    covering && coveringAt && coveringAt.week < coveringAt.weeks
+      ? programTitle(covering.programName)
+      : undefined;
   const fromProgram = draft.data?.version === 0 ? covering : undefined;
   const programPlan = useAssignedProgram(link.linkId, fromProgram?.id ?? '');
   const programWeek =
     fromProgram && programPlan.data
       ? {
-          name: fromProgram.programName,
+          name: programTitle(fromProgram.programName),
           ...programPosition(assignments.data ?? [], fromProgram, planningWeek),
         }
       : undefined;
@@ -236,7 +238,7 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
       </div>
       {view === 'review' && (
         <Link className="week-toolbar-link" to={recordHref('registro')}>
-          Ver lo que registró el {who.one} →
+          Ver su registro →
         </Link>
       )}
     </div>

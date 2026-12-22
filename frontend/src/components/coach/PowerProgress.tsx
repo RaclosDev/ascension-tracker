@@ -11,7 +11,8 @@ import { formatNumber } from '../../utils/formatNumber';
 
 const DAY = 24 * 60 * 60 * 1000;
 const number = (value: number) => formatNumber(value, 1);
-const date = (value: number) => new Date(value).toLocaleDateString('es-ES');
+const date = (value: number) =>
+  new Date(value).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
 const weekKey = (time: number) => {
   const monday = new Date(time);
   monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
@@ -269,7 +270,7 @@ function E1rmChart({
       <div className="pw-chart-head">
         <h4>e1RM semanal</h4>
         <span className="pw-hint">
-          mejor serie de cada semana{tm ? ' · la línea discontinua es el TM' : ''}
+          mejor serie de cada semana, en kg{tm ? ' · la línea discontinua es el TM' : ''}
         </span>
       </div>
       <svg className="pw-e1rm" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={summary}>
@@ -299,7 +300,7 @@ function E1rmChart({
             y={y(p.e1rm!) - 10}
             textAnchor={x(p.index) > width - 60 ? 'end' : x(p.index) < 60 ? 'start' : 'middle'}
           >
-            {number(p.e1rm!)} kg
+            {number(p.e1rm!)}
           </text>
         ))}
       </svg>

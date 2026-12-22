@@ -1,8 +1,7 @@
 import { confirmAction } from '../lib/confirmation';
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { ArrowLeft } from 'lucide-react';
 import { CoachPageHeader, CoachWorkspace } from '../components/coach/CoachWorkspace';
 import { NutritionPlanFields } from '../components/coach/NutritionPlanFields';
 import { NutritionPlanSummary } from '../components/coach/NutritionPlanSummary';
@@ -50,10 +49,8 @@ export default function CoachNutritionTemplateEditorPage() {
   const template = useNutritionTemplate(existing ? templateId : null);
   return (
     <CoachWorkspace>
-      <Link to="/entrenador/planificacion?pestana=nutricion" className="coach-back-link">
-        <ArrowLeft size={16} aria-hidden /> Volver a pautas
-      </Link>
       <CoachPageHeader
+        back={{ to: '/entrenador/planificacion?pestana=nutricion', label: 'Volver a pautas' }}
         title={existing ? 'Editar pauta de biblioteca' : 'Nueva pauta de biblioteca'}
         description={`Los cambios se quedan en tu biblioteca. Desde la ficha podrás copiarlos, adaptarlos y publicarlos para un ${who.one}.`}
       />
@@ -225,7 +222,7 @@ function TemplateEditor({
           <NutritionPlanSummary plan={template.content} />
         </details>
       )}
-      <div className="flex flex-wrap gap-2">
+      <div className="plan-publish-bar">
         <button
           className="btn btn-primary"
           disabled={!ready || save.isPending || stale || (!draft.dirty && !!template)}

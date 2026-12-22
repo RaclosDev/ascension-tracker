@@ -1,9 +1,15 @@
+import { SectionUnavailable } from '@/components/coach/SectionUnavailable';
+import { formatBodyAverage, formatBodyKg } from '@/utils/trackingHelpers';
 import { CoachFoodSummary, FoodSummarySkeleton } from '../components/coach/CoachFoodSummary';
 import { Skeleton } from '../components/ui/skeleton';
 import { format, isValid, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useParams } from 'react-router-dom';
-import { AthleteShell, AthleteShellSkeleton } from '../components/coach/AthleteShell';
+import {
+  AthleteShell,
+  AthleteShellSkeleton,
+  useAthleteLinks,
+} from '../components/coach/AthleteShell';
 import { ClientFoodDay } from '../components/coach/ClientFoodDay';
 import { CoachWorkspace } from '../components/coach/CoachWorkspace';
 import { CoachWeekGrid, CoachWeekNavigation } from '../components/coach/CoachWeekCalendar';
@@ -23,7 +29,9 @@ const records = {
 };
 
 type Metric = keyof typeof records;
-const formatAmount = esNumber(2);
+const decimal = esNumber(2);
+/** Steps are whole: an average of «9.056,67 pasos» is noise. */
+const whole = esNumber(0);
 
 export default function CoachClientWeeklyRecordsPage({ metric }: { metric: Metric }) {
   return (
@@ -38,6 +46,7 @@ function WeeklyRecords({ metric }: { metric: Metric }) {
   const athlete = useCoachClient(linkId);
   const calendar = useCoachCalendarWeek();
   const { title } = records[metric];
+  const { sectionHref } = useAthleteLinks(linkId);
   const link = athlete.data;
   const meals = metric === 'meals';
   const canRead = meals
@@ -64,10 +73,16 @@ function WeeklyRecords({ metric }: { metric: Metric }) {
         <AthleteShell
           link={link}
           active={metric === 'meals' ? 'nutricion' : metric === 'steps' ? 'pasos' : 'peso'}
-          back={date ? { to: mealsBack, label: 'Volver a la semana' } : undefined}
+          back={
+            date
+              ? { to: mealsBack, label: 'Volver a la semana' }
+              : meals
+                ? undefined
+                : { to: sectionHref('metricas'), label: 'Volver a métricas' }
+          }
         >
           {!canRead ? (
-            <p>No tienes acceso a estos registros del {who.one}.</p>
+            <SectionUnavailable to={sectionHref('progreso')} />
           ) : date ? (
             validDate ? (
               <section className="coach-weekly-workouts-list" aria-label={`Diario del ${who.one}`}>
@@ -91,7 +106,9 @@ function WeeklyRecords({ metric }: { metric: Metric }) {
                   className="coach-weekly-workouts-list"
                   aria-label={title + ' de la semana'}
                 >
-                  <h2>Semana del {format(parseISO(week), 'd MMM yyyy', { locale: es })}</h2>
+                  <h2>
+                    {title} · semana del {format(parseISO(week), 'd MMM', { locale: es })}
+                  </h2>
                   <WeeklyRecordGrid linkId={linkId} metric={metric} week={week} />
                 </section>
               ))}
@@ -113,6 +130,7 @@ function WeeklyRecordGrid({
   week: string;
 }) {
   const { endpoint, unit } = records[metric];
+  const formatAmount = metric === 'weight' ? decimal : whole;
   const query = useClientData<WeekSummary[]>(linkId, endpoint, true);
   if (query.isPending)
     // The summary line and the week with a placeholder per day: the figures land in place.
@@ -150,7 +168,11 @@ function WeeklyRecordGrid({
         {metric !== 'meals' && summary?.average != null && (
           <>
             {' '}
-            · Media de la semana: {formatAmount.format(summary.average)} {unit}
+            · Media de la semana:{' '}
+            {metric === 'weight'
+              ? formatBodyAverage(summary.average)
+              : formatAmount.format(summary.average)}{' '}
+            {unit}
           </>
         )}
       </p>
@@ -160,7 +182,7 @@ function WeeklyRecordGrid({
           const amount = days[index];
           if (metric === 'meals') return <CoachFoodSummary linkId={linkId} date={date} />;
           if (amount == null) return null;
-          const label = `${formatAmount.format(amount)} ${unit}`;
+          const label = `${metric === 'weight' ? formatBodyKg(amount) : formatAmount.format(amount)} ${unit}`;
           return (
             <div className="coach-workout-calendar-sessions">
               <div className="coach-workout-calendar-session coach-record-value">

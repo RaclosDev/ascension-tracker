@@ -372,7 +372,8 @@ export default function Layout() {
                 </button>
               );
             })}
-            {isCoach && <SidebarAttention />}
+            {/* The home page already opens on these same people. */}
+            {isCoach && location.pathname !== '/entrenador' && <SidebarAttention />}
             <div className="sidebar-account">
               {isCoach && (
                 <button
@@ -502,7 +503,8 @@ export default function Layout() {
             <ErrorBoundary resetKey={location.key}>
               <Suspense fallback={<PageFallback pathname={location.pathname} />}>
                 <div key={location.pathname} className="route-fade">
-                  <Outlet />
+                  {/* The word for the athlete is read outside React: a page drawn before it arrived starts over. */}
+                  <Outlet key={clientTerm.one} />
                   {/* After the page, not before it: what the person came to do comes first. */}
                   {user?.email &&
                     !isCoachTourFrame() &&
