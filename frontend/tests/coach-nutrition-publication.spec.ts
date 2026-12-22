@@ -139,7 +139,7 @@ for (const width of [390, 1440]) {
       path: info.outputPath('nutrition-editor.png'),
       animations: 'disabled',
     });
-    await page.getByRole('button', { name: 'Vista previa de la pauta', exact: true }).click();
+    await page.getByRole('button', { name: 'Vista previa', exact: true }).click();
     const preview = page.getByRole('region', { name: 'Vista previa de la pauta' });
     await expect(preview).toContainText('Bowl actualizado');
     await expect(preview).toContainText('1,5 raciones · 799 kcal');

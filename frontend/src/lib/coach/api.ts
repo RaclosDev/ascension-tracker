@@ -177,8 +177,12 @@ export const scopeDisabled = (permissions: CoachPermissions, scope: keyof CoachP
 export const personName = (person: CoachPerson) => person.name?.trim() || person.email;
 
 export function apiErrorMessage(error: unknown, fallback: string): string {
-  const data = (error as { response?: { data?: { error?: string; message?: string } } })?.response
-    ?.data;
+  const response = (
+    error as { response?: { status?: number; data?: { error?: string; message?: string } } }
+  )?.response;
+  // A server fault explains nothing to who reads it, and says it in English.
+  if ((response?.status ?? 0) >= 500) return fallback;
+  const data = response?.data;
   return data?.error || data?.message || fallback;
 }
 

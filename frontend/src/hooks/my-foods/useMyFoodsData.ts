@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/client';
 import { Recipe, FoodLog, SavedFood } from '../../types/api';
 import toast from 'react-hot-toast';
+import { apiErrorMessage } from '../../lib/coach/api';
 
 export function useMyFoodsData() {
   const queryClient = useQueryClient();
@@ -52,8 +53,8 @@ export function useMyFoodsData() {
       toast.success('Eliminado');
       fetchData();
       return true;
-    } catch {
-      toast.error('Error al eliminar');
+    } catch (error) {
+      toast.error(apiErrorMessage(error, 'No se ha podido borrar el alimento'));
       return false;
     }
   };
@@ -74,7 +75,7 @@ export function useMyFoodsData() {
       fetchData();
       return true;
     } catch (err) {
-      toast.error('Error al eliminar');
+      toast.error(apiErrorMessage(err, 'No se ha podido borrar la receta'));
       console.error('Error al eliminar receta:', err instanceof Error ? err.message : String(err));
       return false;
     }
@@ -97,8 +98,8 @@ export function useMyFoodsData() {
       toast.success(`${selectedIds.size} alimentos eliminados`);
       fetchData();
       return true;
-    } catch {
-      toast.error('Error al borrar alimentos');
+    } catch (error) {
+      toast.error(apiErrorMessage(error, 'No se han podido borrar todos los alimentos'));
       return false;
     }
   };

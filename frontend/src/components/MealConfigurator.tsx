@@ -1,9 +1,11 @@
 import '../styles/athlete-home.css';
+import '../styles/meal-configurator.css';
+import { apiErrorMessage } from '../lib/coach/api';
 import { confirmAction } from '../lib/confirmation';
 import { DecimalInput } from './ui/decimal-input';
 import { useQueryClient } from '@tanstack/react-query';
 import { QueryErrorNotice } from './QueryErrorNotice';
-import { useState, useEffect, useEffectEvent } from 'react';
+import { useState, useEffect, useEffectEvent, useRef } from 'react';
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
 import toast from 'react-hot-toast';
 import api from '../api/client';
@@ -14,6 +16,10 @@ import { Trash2 } from 'lucide-react';
 /** Same limit as NutritionService.MAX_MEALS in the server. */
 const MAX_MEALS = 20;
 
+/** A meal just added has no id until it is saved: meanwhile it goes by its `draft`. */
+type DraftMeal = Meal & { draft?: string };
+const mealId = (meal: DraftMeal) => meal.draft ?? String(meal.id);
+
 export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) {
   const queryClient = useQueryClient();
   const [loadError, setLoadError] = useState(false);
@@ -22,25 +28,33 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
     void queryClient.invalidateQueries({ queryKey: ['userMeals'] });
     onSaved?.();
   };
-  const [meals, setMeals] = useState<Meal[]>([]);
+  const [meals, setMeals] = useState<DraftMeal[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-
-  const handleResetDefaults = async () => {
+  // `saving` llega con el siguiente pintado: dos toques seguidos se colaban.
+  const busy = useRef(false);
+  const run = async (task: () => Promise<void>, fallback: string) => {
+    if (busy.current) return;
+    busy.current = true;
     setSaving(true);
     try {
+      await task();
+    } catch (error) {
+      toast.error(apiErrorMessage(error, fallback));
+    } finally {
+      busy.current = false;
+      setSaving(false);
+    }
+  };
+
+  const handleResetDefaults = () =>
+    run(async () => {
       const res = await api.post<Meal[]>('/nutrition/meals/reset');
       setMeals([...res.data].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)));
       setLoadError(false);
       toast.success('Comidas por defecto restablecidas');
       notifySaved();
-    } catch {
-      toast.error('Error al restablecer comidas');
-    } finally {
-      setSaving(false);
-      setLoading(false);
-    }
-  };
+    }, 'No se han podido restablecer las comidas');
 
   const fetchMeals = async () => {
     setLoading(true);
@@ -69,39 +83,56 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
     setMeals(items);
   };
 
-  const handleSaveAll = async () => {
-    setSaving(true);
-    try {
-      const payload = meals
-        .filter((m) => m.id)
-        .map((m, i) => ({
-          ...m,
-          sortOrder: i,
-        }));
-      await api.put('/nutrition/meals', payload);
+  const handleSaveAll = () => {
+    // El servidor no admite dos iguales y su aviso no dice cuáles son.
+    const names = meals.map((meal) => meal.name.trim());
+    const repeated = names.find((name, index) => name && names.indexOf(name) !== index);
+    if (repeated) {
+      toast.error(`Hay dos comidas que se llaman «${repeated}»`);
+      return;
+    }
+    void run(async () => {
+      const saved = [...meals];
+      // Primero las que ya había, por si una nueva se llama como otra que se acaba de renombrar.
+      const put = () =>
+        api.put(
+          '/nutrition/meals',
+          saved
+            .map((meal, sortOrder) => ({ ...meal, draft: undefined, sortOrder }))
+            .filter((meal) => meal.id),
+        );
+      await put();
+      const added = meals.some((meal) => !meal.id);
+      try {
+        for (const [index, meal] of meals.entries()) {
+          if (meal.id) continue;
+          const { data } = await api.post<Meal>('/nutrition/meals', { ...meal, draft: undefined });
+          saved[index] = { ...meal, id: data.id, mealKey: data.mealKey };
+        }
+        // Las nuevas se crean al final: otra pasada las deja en su sitio.
+        if (added) await put();
+      } finally {
+        // Las ya creadas se quedan con su id aunque falle lo demás: al reintentar no se repiten.
+        if (added) setMeals(saved);
+      }
       toast.success('Comidas y macros actualizados');
       notifySaved();
-    } catch {
-      toast.error('Error al guardar comidas');
-    } finally {
-      setSaving(false);
-    }
+    }, 'No se han podido guardar las comidas');
   };
 
-  const handleAddMeal = async () => {
-    setSaving(true);
-    try {
-      await api.post('/nutrition/meals', { name: 'Nueva comida', icon: '' });
-      await fetchMeals();
-      notifySaved();
-    } catch {
-      toast.error('Error al añadir comida');
-    } finally {
-      setSaving(false);
-    }
+  const handleAddMeal = () => {
+    let name = 'Nueva comida';
+    for (let n = 2; meals.some((meal) => meal.name.trim() === name); n++)
+      name = `Nueva comida ${n}`;
+    setMeals([...meals, { name, icon: '', draft: crypto.randomUUID() }]);
   };
 
-  const handleDeleteMeal = async (id: number) => {
+  const handleDeleteMeal = async (meal: DraftMeal) => {
+    const remove = () => setMeals((list) => list.filter((x) => mealId(x) !== mealId(meal)));
+    if (!meal.id) {
+      remove();
+      return;
+    }
     if (
       !(await confirmAction({
         title: 'Eliminar comida',
@@ -112,21 +143,17 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
       }))
     )
       return;
-    setSaving(true);
-    try {
-      await api.delete(`/nutrition/meals/${id}`);
-      await fetchMeals();
+    await run(async () => {
+      await api.delete(`/nutrition/meals/${meal.id}`);
+      // Sin volver a pedirlas: se perdería lo escrito y aún sin guardar en las demás.
+      remove();
       notifySaved();
-    } catch {
-      toast.error('Error al eliminar comida');
-    } finally {
-      setSaving(false);
-    }
+    }, 'No se ha podido eliminar la comida');
   };
 
   const updateMeal = (index: number, field: keyof Meal, value: string | number | null) => {
     const updated = [...meals];
-    updated[index] = { ...updated[index], [field]: value } as Meal;
+    updated[index] = { ...updated[index], [field]: value } as DraftMeal;
     setMeals(updated);
   };
 
@@ -141,16 +168,12 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
             <div {...provided.droppableProps} ref={provided.innerRef} className="meal-rows">
               <div className="meal-rows-head" aria-hidden="true">
                 <span>Comida</span>
-                <span style={{ color: 'var(--color-protein)' }}>Proteínas (g)</span>
-                <span style={{ color: 'var(--color-carbs)' }}>Hidratos (g)</span>
-                <span style={{ color: 'var(--color-fat)' }}>Grasas (g)</span>
+                <span style={{ color: 'var(--color-protein)' }}>Proteína</span>
+                <span style={{ color: 'var(--color-carbs)' }}>Hidratos</span>
+                <span style={{ color: 'var(--color-fat)' }}>Grasas</span>
               </div>
               {meals.map((meal, index) => (
-                <Draggable
-                  key={(meal.id || index).toString()}
-                  draggableId={(meal.id || index).toString()}
-                  index={index}
-                >
+                <Draggable key={mealId(meal)} draggableId={mealId(meal)} index={index}>
                   {(provided, snapshot) => (
                     <div
                       ref={provided.innerRef}
@@ -196,6 +219,7 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
                           type="text"
                           className="form-input"
                           style={{ flex: 1 }}
+                          maxLength={100}
                           value={meal.name || ''}
                           onChange={(e) => updateMeal(index, 'name', e.target.value)}
                           placeholder="Nombre"
@@ -214,10 +238,8 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
                             border: 'none',
                             color: 'var(--color-danger)',
                           }}
-                          onClick={() => {
-                            if (meal.id) handleDeleteMeal(meal.id);
-                          }}
-                          disabled={saving || !meal.id}
+                          onClick={() => void handleDeleteMeal(meal)}
+                          disabled={saving}
                           title="Eliminar comida"
                           aria-label={`Eliminar ${meal.name || 'comida'}`}
                         >
@@ -234,7 +256,7 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
                               fontWeight: 600,
                             }}
                           >
-                            Proteínas (g)
+                            Proteína
                           </span>
                           <DecimalInput
                             className="form-input"
@@ -251,7 +273,7 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
                               fontWeight: 600,
                             }}
                           >
-                            Hidratos (g)
+                            Hidratos
                           </span>
                           <DecimalInput
                             className="form-input"
@@ -268,7 +290,7 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
                               fontWeight: 600,
                             }}
                           >
-                            Grasas (g)
+                            Grasas
                           </span>
                           <DecimalInput
                             className="form-input"
@@ -301,7 +323,7 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
           <p style={{ margin: '0 0 12px 0' }}>No tienes comidas configuradas.</p>
           <button
             className="btn btn-secondary btn-sm"
-            onClick={handleResetDefaults}
+            onClick={() => void handleResetDefaults()}
             disabled={saving}
           >
             Restablecer comidas por defecto
@@ -312,7 +334,7 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
       <div style={{ display: 'flex', gap: '8px' }}>
         <button
           className="btn btn-secondary"
-          style={{ flex: 1, borderStyle: 'dashed' }}
+          style={{ flex: 1 }}
           onClick={handleAddMeal}
           disabled={saving || meals.length >= MAX_MEALS}
           title={meals.length >= MAX_MEALS ? `Máximo ${MAX_MEALS} comidas` : undefined}
@@ -321,8 +343,7 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
         </button>
         <button
           className="btn btn-secondary"
-          style={{ borderStyle: 'dashed' }}
-          onClick={handleResetDefaults}
+          onClick={() => void handleResetDefaults()}
           disabled={saving}
           title="Restablecer las 4 comidas por defecto (Desayuno, Comida, Cena, Snacks)"
         >

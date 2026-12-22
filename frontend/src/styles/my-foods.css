@@ -113,8 +113,68 @@
   padding: 0 32px 0 12px;
   font-size: var(--fs-body);
 }
+.mf-sort-box {
+  position: relative;
+  display: inline-flex;
+}
+.mf-sort-box > svg {
+  display: none;
+}
 .mf-view-toggle {
   display: none;
+}
+/* En el móvil los filtros caben enteros en dos filas: ni cifras de más ni pastillas cortadas. */
+@media (max-width: 767px) {
+  .mf-kinds {
+    display: grid;
+    grid-template-columns: auto auto auto auto;
+    overflow: visible;
+  }
+  .mf-kinds .mf-chip {
+    justify-content: center;
+    min-height: 40px;
+    padding: 0 8px;
+  }
+  .mf-kinds .mf-chip-count {
+    display: none;
+  }
+  html[data-skin='mac'] .mf-page .mf-refine {
+    gap: 6px;
+    margin-inline: 0;
+    padding-inline: 0;
+    overflow: visible;
+  }
+  html[data-skin='mac'] .mf-page .mf-refine > .mf-chips {
+    display: grid;
+    flex: 1;
+    grid-template-columns: auto auto auto auto;
+    min-width: 0;
+  }
+  .mf-refine .mf-chip-sm {
+    justify-content: center;
+    padding: 0 6px;
+  }
+  .mf-sort-box > svg {
+    position: absolute;
+    inset: 0;
+    display: block;
+    margin: auto;
+    color: var(--text-primary);
+    pointer-events: none;
+  }
+  html[data-skin='mac'] .mf-page .mf-sort-box .ui-select.mf-sort {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+    border-color: transparent;
+    border-radius: 50%;
+    background: transparent;
+    box-shadow: none;
+  }
+  .mf-sort-box .ui-select > * {
+    visibility: hidden;
+  }
 }
 .mf-results {
   display: flex;
@@ -127,8 +187,10 @@
 }
 
 /* ---------- Secciones ---------- */
+/* Sin el mínimo a 0, la barra de selección (que no parte sus botones) ensanchaba la columna. */
 .mf-layout {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   align-items: start;
 }
@@ -200,8 +262,10 @@
 button.mf-item-main {
   cursor: pointer;
 }
-button.mf-item-main:hover {
-  background: var(--bg-glass-strong);
+@media (hover: hover) {
+  button.mf-item-main:hover {
+    background: var(--bg-glass-strong);
+  }
 }
 .mf-check {
   flex: none;
@@ -264,37 +328,50 @@ button.mf-item-main:hover {
   color: var(--text-muted);
 }
 
+/* A 360 px los macros caben en una línea. */
+@media (max-width: 374px) {
+  .mf-item .macro-line {
+    gap: 2px 7px;
+    font-size: 12px;
+  }
+}
+
 /* ---------- Selección múltiple ---------- */
 .mf-bulk {
   position: sticky;
   top: 8px;
   z-index: 5;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-  flex-wrap: wrap;
+  gap: 4px 12px;
   margin: 8px 0 4px;
-  padding: 8px 8px 8px 14px;
-  border: 1px solid var(--text-primary);
-  border-radius: 12px;
+  padding: 4px 4px 12px 12px;
+  border-radius: 14px;
   background: var(--bg-card, var(--bg-secondary));
+  box-shadow:
+    0 0 0 1px var(--mac-ring, var(--border-medium)),
+    0 8px 24px rgb(0 0 0 / 0.16);
 }
 .mf-bulk-count {
-  font-size: var(--fs-body);
-  font-weight: 700;
+  font-size: var(--fs-strong);
+  font-weight: 600;
 }
 .mf-bulk-actions {
   display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: auto;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  gap: 8px;
+  margin-right: 8px;
 }
 .mf-bulk-actions .btn {
   display: inline-flex;
+  flex: 1 1 auto;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  min-height: 36px;
+  min-width: 0;
+  min-height: 44px;
   padding: 0 12px;
   font-family: inherit;
   font-size: var(--fs-body);
@@ -302,6 +379,23 @@ button.mf-item-main:hover {
   letter-spacing: 0;
   text-transform: none;
   white-space: nowrap;
+}
+@media (min-width: 768px) {
+  .mf-bulk {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    padding: 4px 4px 4px 14px;
+  }
+  .mf-bulk-actions {
+    grid-column: auto;
+    grid-row: auto;
+    margin: 0;
+  }
+  .mf-bulk-actions .btn {
+    min-height: 36px;
+  }
+}
+.mf-bulk-actions .btn > svg {
+  flex: none;
 }
 .mf-bulk-delete {
   color: var(--color-danger);
@@ -335,33 +429,28 @@ button.mf-item-main:hover {
   display: flex;
   align-items: center;
   gap: 14px;
-  min-height: 60px;
-  padding: 10px 8px;
+  min-height: 56px;
+  padding: 8px 4px;
   border: 0;
   background: none;
   color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-strong);
+  font-weight: 600;
   text-align: left;
   cursor: pointer;
 }
 .mf-create-option + .mf-create-option {
   border-top: 1px solid var(--border-subtle);
 }
-.mf-create-option:hover {
-  background: var(--bg-glass-strong);
+@media (hover: hover) {
+  .mf-create-option:hover {
+    background: var(--bg-glass-strong);
+  }
 }
 .mf-create-option > svg {
   flex: none;
   color: var(--text-secondary);
-}
-.mf-create-option strong {
-  display: block;
-  font-size: var(--fs-strong);
-  font-weight: 600;
-}
-.mf-create-option small {
-  display: block;
-  font-size: var(--fs-meta);
-  color: var(--text-muted);
 }
 
 /* ---------- Producto escaneado ---------- */

@@ -31,15 +31,15 @@ export function BulkSelectionToolbar({
         >
           <Trash2 size={16} aria-hidden="true" /> Borrar
         </button>
-        <button
-          type="button"
-          className="icon-btn mf-icon-btn"
-          aria-label="Quitar la selección"
-          onClick={onClearSelection}
-        >
-          <X size={16} aria-hidden="true" />
-        </button>
       </div>
+      <button
+        type="button"
+        className="icon-btn mf-icon-btn"
+        aria-label="Quitar la selección"
+        onClick={onClearSelection}
+      >
+        <X size={16} aria-hidden="true" />
+      </button>
     </div>
   );
 }

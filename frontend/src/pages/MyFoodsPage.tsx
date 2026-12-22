@@ -1,5 +1,4 @@
-import BottomSheet from '../components/BottomSheet';
-import { Dialog, DialogContent, DialogTitle } from '../components/ui/dialog';
+import { FoodSheet } from '../components/food/FoodSheet';
 import ErrorBoundary from '../components/ErrorBoundary';
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
 import { useState, useEffect, useRef, Suspense } from 'react';
@@ -25,6 +24,7 @@ import {
   Barcode,
   Check,
   ChevronDown,
+  CookingPot,
   Loader2,
   Pencil,
   Plus,
@@ -285,16 +285,12 @@ export default function MyFoodsPage() {
       />
       <RecipeFormModal
         isOpen={forms.isRecipeFormOpen}
-        onToggle={() => {
-          if (forms.editingRecipeId) forms.closeRecipeForm();
-          else forms.setIsRecipeFormOpen(!forms.isRecipeFormOpen);
-        }}
+        onClose={forms.closeRecipeForm}
         recipeForm={forms.recipeForm}
         updateRecipeForm={forms.updateRecipeForm}
         handleAddRecipe={forms.handleAddRecipe}
         saving={forms.saving}
         editingRecipeId={forms.editingRecipeId}
-        onCancelEdit={forms.closeRecipeForm}
         handleDeleteRecipe={async (id) => {
           if (await deleteRecipe(id)) forms.closeRecipeForm();
         }}
@@ -328,94 +324,83 @@ export default function MyFoodsPage() {
       <button
         ref={addButtonRef}
         type="button"
-        aria-label="Crear alimento"
+        aria-label={searchFilter === 'recipes' ? 'Crear receta' : 'Crear alimento'}
         className="mf-fab"
-        onClick={() => setIsActionMenuOpen(true)}
+        onClick={() => {
+          if (searchFilter === 'recipes') forms.openNewRecipeForm();
+          else setIsActionMenuOpen(true);
+        }}
       >
         <Plus size={26} aria-hidden="true" />
       </button>
 
-      <BottomSheet
-        isOpen={isActionMenuOpen}
-        onClose={() => setIsActionMenuOpen(false)}
-        title="Crear alimento"
-      >
-        <div className="mf-create">
-          <button
-            type="button"
-            className="mf-create-option"
-            onClick={() => {
-              setIsActionMenuOpen(false);
-              ai.setIsAiModalOpen(true);
-            }}
-          >
-            <Sparkles size={20} aria-hidden="true" />
-            <span>
-              <strong>Describirlo</strong>
-              <small>Escribe o dicta lo que has comido y la IA calcula los macros</small>
-            </span>
-          </button>
-          <button
-            type="button"
-            className="mf-create-option"
-            onClick={() => {
-              setIsActionMenuOpen(false);
-              scanner.setIsScannerOpen(true);
-            }}
-          >
-            <Barcode size={20} aria-hidden="true" />
-            <span>
-              <strong>Escanear el código de barras</strong>
-              <small>Busca el producto y rellena sus datos</small>
-            </span>
-          </button>
-          <button
-            type="button"
-            className="mf-create-option"
-            onClick={() => {
-              if (scanner.ocrFileRef.current) scanner.ocrFileRef.current.click();
-            }}
-          >
-            <ScanLine size={20} aria-hidden="true" />
-            <span>
-              <strong>Fotografiar la etiqueta</strong>
-              <small>Lee la tabla nutricional del envase</small>
-            </span>
-          </button>
-          <button
-            type="button"
-            className="mf-create-option"
-            onClick={() => {
-              setIsActionMenuOpen(false);
-              forms.openNewFoodForm();
-            }}
-          >
-            <Pencil size={20} aria-hidden="true" />
-            <span>
-              <strong>Rellenarlo a mano</strong>
-              <small>Nombre, kcal y macros por 100 g</small>
-            </span>
-          </button>
-        </div>
-        <button
-          type="button"
-          className="btn btn-secondary w-full mt-4"
-          onClick={() => setIsActionMenuOpen(false)}
-        >
-          Cancelar
-        </button>
-      </BottomSheet>
+      {isActionMenuOpen && (
+        <FoodSheet title="Crear alimento" onClose={() => setIsActionMenuOpen(false)}>
+          <div className="mf-create">
+            <button
+              type="button"
+              className="mf-create-option"
+              onClick={() => {
+                setIsActionMenuOpen(false);
+                ai.setIsAiModalOpen(true);
+              }}
+            >
+              <Sparkles size={20} aria-hidden="true" />
+              Describirlo con IA
+            </button>
+            <button
+              type="button"
+              className="mf-create-option"
+              onClick={() => {
+                setIsActionMenuOpen(false);
+                scanner.setIsScannerOpen(true);
+              }}
+            >
+              <Barcode size={20} aria-hidden="true" />
+              Escanear el código de barras
+            </button>
+            <button
+              type="button"
+              className="mf-create-option"
+              onClick={() => {
+                scanner.ocrFileRef.current?.click();
+              }}
+            >
+              <ScanLine size={20} aria-hidden="true" />
+              Fotografiar la etiqueta
+            </button>
+            <button
+              type="button"
+              className="mf-create-option"
+              onClick={() => {
+                setIsActionMenuOpen(false);
+                forms.openNewFoodForm();
+              }}
+            >
+              <Pencil size={20} aria-hidden="true" />
+              Rellenarlo a mano
+            </button>
+            <button
+              type="button"
+              className="mf-create-option"
+              onClick={() => {
+                setIsActionMenuOpen(false);
+                forms.openNewRecipeForm();
+              }}
+            >
+              <CookingPot size={20} aria-hidden="true" />
+              Crear una receta
+            </button>
+          </div>
+        </FoodSheet>
+      )}
 
-      <Dialog open={scanner.isScannerOpen} onOpenChange={scanner.setIsScannerOpen}>
-        <DialogContent
-          aria-describedby={undefined}
-          className="overflow-y-auto"
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            addButtonRef.current?.focus();
-          }}
+      {scanner.isScannerOpen && (
+        <FoodSheet
+          title="Escanear"
+          onClose={() => scanner.setIsScannerOpen(false)}
+          returnFocus={() => addButtonRef.current}
         >
-          <DialogTitle>Escanear</DialogTitle>
           {scanner.lookupError && (
             <div className="mf-scan-error" role="alert">
               {scanner.lookupError}
@@ -510,8 +495,8 @@ export default function MyFoodsPage() {
               </Suspense>
             </ErrorBoundary>
           )}
-        </DialogContent>
-      </Dialog>
+        </FoodSheet>
+      )}
 
       <input
         type="file"

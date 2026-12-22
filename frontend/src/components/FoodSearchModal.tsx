@@ -8,10 +8,12 @@ import { findSavedFoodForScan } from '../utils/scannedFood';
 import { getSanitizedKcal } from '../utils/portionHelper';
 import { useFoodAiEntry } from '../hooks/food/useFoodAiEntry';
 import { useState, useRef, useEffect, useEffectEvent, ChangeEvent, Suspense } from 'react';
+import '../styles/food-sheet.css';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import { shrinkAiImage } from '../utils/aiImage';
 import toast from 'react-hot-toast';
 import api from '../api/client';
+import { apiErrorMessage } from '../lib/coach/api';
 import { useSpeechToText } from '../hooks/useSpeechToText';
 
 import { useExternalFoodSearch } from '../hooks/food/useExternalFoodSearch';
@@ -202,10 +204,7 @@ export default function FoodSearchModal({
         'Error al analizar etiqueta OCR:',
         err instanceof Error ? err.message : String(err),
       );
-      toast.error(
-        (err as { response?: { data?: { error?: string } } }).response?.data?.error ||
-          'Error al analizar la etiqueta.',
-      );
+      toast.error(apiErrorMessage(err, 'No se ha podido leer la etiqueta'));
     } finally {
       setOcrLoading(false);
       e.target.value = '';
@@ -326,7 +325,7 @@ export default function FoodSearchModal({
         'Error al guardar el alimento:',
         err instanceof Error ? err.message : String(err),
       );
-      toast.error('Error al guardar el alimento');
+      toast.error(apiErrorMessage(err, 'No se ha podido guardar el alimento'));
     } finally {
       addingRef.current = false;
       setAdding(false);

@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { FoodLog, Macros } from '../../types/api';
 import { EditingLog } from '../../types/nutrition';
 import { addDaysToDateString } from '../../utils/dateHelper';
+import { apiErrorMessage } from '../../lib/coach/api';
 import { logPortion } from '../../utils/nutritionHelpers';
 import { useLocalToday } from '../use-local-today';
 import { belongsToMeal } from '../../utils/mealGroups';
@@ -180,8 +181,8 @@ export function useNutritionDiary() {
       });
       void invalidateDiary(queryClient);
       toast.success('Movido correctamente');
-    } catch {
-      toast.error('Error al mover');
+    } catch (error) {
+      toast.error(apiErrorMessage(error, 'No se ha podido mover el alimento'));
     }
   };
 
@@ -262,7 +263,7 @@ export function useNutritionDiary() {
     } catch (err: unknown) {
       console.error('Error al copiar la comida:', err instanceof Error ? err.message : String(err));
       toast.dismiss(loadingToast);
-      toast.error('Error al copiar la comida');
+      toast.error(apiErrorMessage(err, 'No se ha podido copiar la comida'));
     } finally {
       copyingMeals.current.delete(copyKey);
     }
@@ -328,8 +329,8 @@ export function useNutritionDiary() {
                     });
                     void invalidateDiary(queryClient);
                     toast.success('¡Alimento restaurado!');
-                  } catch {
-                    toast.error('Error al restaurar alimento');
+                  } catch (error) {
+                    toast.error(apiErrorMessage(error, 'No se ha podido restaurar el alimento'));
                   }
                 },
               },
@@ -393,6 +394,8 @@ export function useNutritionDiary() {
     );
   };
 
+  // `isPending` llega con el siguiente pintado: dos toques seguidos se colaban.
+  const updating = useRef(false);
   const updateLogMutation = useMutation({
     mutationFn: (data: Partial<FoodLog>) => api.put(`/nutrition/logs/${data.id}`, data),
     onSuccess: (_response, saved) => {
@@ -414,19 +417,23 @@ export function useNutritionDiary() {
       setEditingLog(null);
       toast.success('Registro actualizado');
     },
-    onError: () => {
-      toast.error('Error al actualizar');
+    onError: (error) => {
+      toast.error(apiErrorMessage(error, 'No se ha podido guardar el cambio'));
+    },
+    onSettled: () => {
+      updating.current = false;
     },
   });
 
   const handleUpdateLog = () => {
     // Mientras se guarda, otro toque en «Guardar» no manda un segundo PUT.
-    if (!editingLog || updateLogMutation.isPending) return;
+    if (!editingLog || updating.current) return;
     // A blank or zero amount would save 0 g and wipe the macros of the entry.
     if (!(Number(editingLog.quantity) > 0)) {
       toast.error('Indica una cantidad mayor que 0');
       return;
     }
+    updating.current = true;
     updateLogMutation.mutate({
       id: editingLog.id,
       date: editingLog.date,

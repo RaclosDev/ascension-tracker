@@ -862,7 +862,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     body: 'Cada tipo de día tiene sus calorías y sus gramos de proteína, hidratos y grasa. Puedes quedarte en los números o añadir comidas con alimentos concretos.',
     points: [
       '«Usar pauta de biblioteca» parte de una que ya tengas guardada.',
-      '«Vista previa de la pauta» enseña cómo la verá el atleta.',
+      '«Vista previa» enseña cómo la verá el atleta.',
       'Al publicar, tu pauta sustituye a sus propios objetivos mientras esté activa. Cada versión queda en el historial.',
     ],
     path: section('pauta'),

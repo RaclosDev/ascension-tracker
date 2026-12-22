@@ -116,8 +116,8 @@ describe('crear un alimento a mano', () => {
     render(<Form />);
     fireEvent.change(screen.getByLabelText(/Proteína/), { target: { value: '3,3' } });
     fireEvent.change(screen.getByLabelText(/Hidratos/), { target: { value: '2,5' } });
-    fireEvent.change(screen.getByLabelText(/Porción/), { target: { value: '62,5' } });
-    const kcal = screen.getByLabelText(/Calorías/);
+    fireEvent.change(screen.getByLabelText('Cantidad (g)'), { target: { value: '62,5' } });
+    const kcal = screen.getByLabelText('Kcal');
     expect(kcal).toHaveValue('23,2');
     expect(kcal.closest('form')!.checkValidity()).toBe(true);
     // Un clic en el botón, no `submit`: así pasa por la validación nativa.
@@ -206,10 +206,15 @@ describe('recetas en Mis alimentos', () => {
     mockedApi.post.mockResolvedValue({ data: {} });
   });
 
+  const newRecipe = async () => {
+    fireEvent.click(await screen.findByRole('button', { name: /^Recetas/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Crear receta' }));
+  };
+
   it('buscar o crear un ingrediente no envía la receta', async () => {
     render(<MyFoodsPage />, { wrapper: Providers });
-    fireEvent.click(await screen.findByText('Crear receta con ingredientes'));
-    fireEvent.change(screen.getByPlaceholderText('Nombre de receta'), {
+    await newRecipe();
+    fireEvent.change(screen.getByLabelText('Nombre de la receta'), {
       target: { value: 'Ensalada' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Añadir ingrediente' }));
@@ -229,18 +234,17 @@ describe('recetas en Mis alimentos', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Crear "tomate" manualmente' }));
     fireEvent.click(screen.getByRole('button', { name: 'Guardar alimento' }));
     expect(await screen.findByText('tomate')).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('Nombre de receta')).toHaveValue('Ensalada');
+    expect(screen.getByLabelText('Nombre de la receta')).toHaveValue('Ensalada');
     expect(mockedApi.post).not.toHaveBeenCalled();
   });
 
   it('tras cancelar una edición, la siguiente receta es nueva', async () => {
     render(<MyFoodsPage />, { wrapper: Providers });
     fireEvent.click(await screen.findByRole('button', { name: 'Editar Tortilla' }));
-    expect(screen.getByText('Editar receta')).toBeInTheDocument();
-    expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
-    fireEvent.click(screen.getByText('Crear receta con ingredientes'));
-    const name = screen.getByPlaceholderText('Nombre de receta');
+    expect(screen.getByRole('dialog', { name: 'Editar receta' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+    await newRecipe();
+    const name = screen.getByLabelText('Nombre de la receta');
     expect(name).toHaveValue('');
     fireEvent.change(name, { target: { value: 'Ensalada' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar receta' }));

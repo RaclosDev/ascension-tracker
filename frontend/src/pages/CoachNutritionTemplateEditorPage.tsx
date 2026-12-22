@@ -237,7 +237,7 @@ function TemplateEditor({
           aria-pressed={preview}
           onClick={() => setPreview(!preview)}
         >
-          {preview ? 'Volver al editor' : 'Vista previa de la pauta'}
+          {preview ? 'Volver al editor' : 'Vista previa'}
         </button>
         {draft.dirty && !ready && !missing && (
           <p className="plan-missing">

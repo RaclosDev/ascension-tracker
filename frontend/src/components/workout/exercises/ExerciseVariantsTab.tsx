@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 
 export interface ExerciseVariantsTabProps {
   globalGrips: string[];
@@ -10,6 +10,64 @@ export interface ExerciseVariantsTabProps {
   onRemoveMachine: (machine: string) => void;
 }
 
+function VariantGroup({
+  title,
+  kind,
+  items,
+  onAdd,
+  onRemove,
+}: {
+  title: string;
+  kind: 'agarre' | 'máquina';
+  items: string[];
+  onAdd: (value: string) => void;
+  onRemove: (value: string) => void;
+}) {
+  const [draft, setDraft] = useState('');
+  const value = draft.trim();
+  return (
+    <section className="ex-variants-group">
+      <h3>{title}</h3>
+      {items.length > 0 && (
+        <ul>
+          {items.map((item) => (
+            <li key={item}>
+              {item}
+              <button
+                type="button"
+                onClick={() => onRemove(item)}
+                aria-label={`Eliminar ${kind} ${item}`}
+              >
+                <X size={16} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!value) return;
+          onAdd(value);
+          setDraft('');
+        }}
+      >
+        <input
+          value={draft}
+          maxLength={60}
+          onChange={(e) => setDraft(e.target.value)}
+          placeholder={`Añadir ${kind}…`}
+          aria-label={`Añadir ${kind}`}
+          className="form-input"
+        />
+        <button type="submit" disabled={!value} aria-label={`Guardar ${kind}`}>
+          <Plus size={18} />
+        </button>
+      </form>
+    </section>
+  );
+}
+
 export function ExerciseVariantsTab({
   globalGrips,
   globalMachines,
@@ -18,191 +76,22 @@ export function ExerciseVariantsTab({
   onAddMachine,
   onRemoveMachine,
 }: ExerciseVariantsTabProps) {
-  const [newGrip, setNewGrip] = useState('');
-  const [newMachine, setNewMachine] = useState('');
-
   return (
-    <div
-      style={{
-        padding: '0 1.5rem',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '2rem',
-      }}
-    >
-      <div>
-        <h3
-          style={{
-            fontSize: '1.2rem',
-            marginBottom: '1rem',
-            color: 'var(--text-primary)',
-          }}
-        >
-          Agarres guardados
-        </h3>
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: '0.5rem',
-            marginBottom: '1rem',
-          }}
-        >
-          {globalGrips.length === 0 && (
-            <div style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-              No hay agarres guardados.
-            </div>
-          )}
-          {globalGrips.map((g) => (
-            <div
-              key={g}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                padding: '0.4rem 0.8rem',
-                background: 'var(--bg-elevated)',
-                borderRadius: '8px',
-                border: '1px solid var(--border-medium)',
-                fontSize: '0.85rem',
-              }}
-            >
-              <span>{g}</span>
-              <button
-                type="button"
-                onClick={() => onRemoveGrip(g)}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: 'var(--color-danger)',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  padding: 0,
-                }}
-                aria-label={`Eliminar agarre ${g}`}
-              >
-                <Trash2 size={14} />
-              </button>
-            </div>
-          ))}
-        </div>
-        <div style={{ display: 'flex', gap: '0.5rem' }}>
-          <input
-            value={newGrip}
-            onChange={(e) => setNewGrip(e.target.value)}
-            placeholder="Añadir agarre…"
-            className="form-input"
-            style={{
-              flex: 1,
-              padding: '0.5rem',
-              borderRadius: '8px',
-              border: '1px solid var(--border-medium)',
-              background: 'transparent',
-            }}
-          />
-          <button
-            type="button"
-            onClick={() => {
-              if (newGrip.trim()) {
-                onAddGrip(newGrip.trim());
-                setNewGrip('');
-              }
-            }}
-            className="btn btn-primary"
-            style={{ padding: '0.5rem 1rem', borderRadius: '8px' }}
-          >
-            Añadir
-          </button>
-        </div>
-      </div>
-
-      <div>
-        <h3
-          style={{
-            fontSize: '1.2rem',
-            marginBottom: '1rem',
-            color: 'var(--text-primary)',
-          }}
-        >
-          Máquinas / Marcas
-        </h3>
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: '0.5rem',
-            marginBottom: '1rem',
-          }}
-        >
-          {globalMachines.length === 0 && (
-            <div style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-              No hay máquinas guardadas.
-            </div>
-          )}
-          {globalMachines.map((m) => (
-            <div
-              key={m}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                padding: '0.4rem 0.8rem',
-                background: 'var(--bg-elevated)',
-                borderRadius: '8px',
-                border: '1px solid var(--border-medium)',
-                fontSize: '0.85rem',
-              }}
-            >
-              <span>{m}</span>
-              <button
-                type="button"
-                onClick={() => onRemoveMachine(m)}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: 'var(--color-danger)',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  padding: 0,
-                }}
-                aria-label={`Eliminar máquina ${m}`}
-              >
-                <Trash2 size={14} />
-              </button>
-            </div>
-          ))}
-        </div>
-        <div style={{ display: 'flex', gap: '0.5rem' }}>
-          <input
-            value={newMachine}
-            onChange={(e) => setNewMachine(e.target.value)}
-            placeholder="Añadir máquina…"
-            className="form-input"
-            style={{
-              flex: 1,
-              padding: '0.5rem',
-              borderRadius: '8px',
-              border: '1px solid var(--border-medium)',
-              background: 'transparent',
-            }}
-          />
-          <button
-            type="button"
-            onClick={() => {
-              if (newMachine.trim()) {
-                onAddMachine(newMachine.trim());
-                setNewMachine('');
-              }
-            }}
-            className="btn btn-primary"
-            style={{ padding: '0.5rem 1rem', borderRadius: '8px' }}
-          >
-            Añadir
-          </button>
-        </div>
-      </div>
+    <div className="ex-variants">
+      <VariantGroup
+        title="Agarres"
+        kind="agarre"
+        items={globalGrips}
+        onAdd={onAddGrip}
+        onRemove={onRemoveGrip}
+      />
+      <VariantGroup
+        title="Máquinas"
+        kind="máquina"
+        items={globalMachines}
+        onAdd={onAddMachine}
+        onRemove={onRemoveMachine}
+      />
     </div>
   );
 }

@@ -1,0 +1,17 @@
+/* Comidas en Ajustes: una lista con filetes, sin cajas dentro de la tarjeta. */
+@media (max-width: 899px) {
+  html[data-skin='mac'] .meal-rows {
+    gap: 0;
+  }
+  html[data-skin='mac'] body .meal-rows .meal-row {
+    padding: 14px 0;
+    border-radius: 0;
+    background: none;
+  }
+  html[data-skin='mac'] .meal-rows .meal-row + .meal-row {
+    border-top: 1px solid var(--border-subtle);
+  }
+  html[data-skin='mac'] body .meal-rows .meal-row[data-dragging] {
+    background: var(--bg-card);
+  }
+}

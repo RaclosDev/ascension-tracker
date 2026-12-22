@@ -229,8 +229,8 @@ export function useScannerAndOCR(
       toast.success(`"${scannedProduct.name}" añadido a Mis alimentos`);
       setIsScannerOpen(false);
       fetchData();
-    } catch {
-      toast.error('Error al guardar el alimento escaneado');
+    } catch (error) {
+      toast.error(apiErrorMessage(error, 'No se ha podido guardar el alimento'));
     }
   };
 
@@ -279,8 +279,8 @@ export function useScannerAndOCR(
       });
       toast.success(`"${data.name}" añadido a Mis alimentos`);
       fetchData();
-    } catch {
-      toast.error('Error al añadir');
+    } catch (error) {
+      toast.error(apiErrorMessage(error, 'No se ha podido añadir el alimento'));
     }
   };
 
@@ -299,8 +299,8 @@ export function useScannerAndOCR(
       });
       toast.success(`"${data.name}" añadido a Mis recetas`);
       fetchData();
-    } catch {
-      toast.error('Error al añadir a recetas');
+    } catch (error) {
+      toast.error(apiErrorMessage(error, 'No se ha podido añadir la receta'));
     }
   };
 
@@ -320,8 +320,8 @@ export function useScannerAndOCR(
       });
       toast.success(`"${name}" añadido a Mis alimentos`);
       fetchData();
-    } catch {
-      toast.error('No se ha podido guardar el alimento');
+    } catch (error) {
+      toast.error(apiErrorMessage(error, 'No se ha podido guardar el alimento'));
     }
   };
 

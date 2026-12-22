@@ -196,15 +196,11 @@ async function openNewFoodModal(page: Page) {
 }
 
 async function openNewRecipeForm(page: Page) {
-  const directBtn = page.getByRole('button', { name: /nueva receta/i });
-  if (await directBtn.isVisible().catch(() => false)) {
-    await directBtn.click();
-    return;
-  }
-  const createRecipeHeader = page
-    .getByText(/crear receta con ingredientes/i)
-    .or(page.getByText(/crear receta/i));
-  await createRecipeHeader.first().click();
+  await page
+    .getByRole('group', { name: 'Qué mostrar' })
+    .getByRole('button', { name: /^Recetas/ })
+    .click();
+  await page.getByRole('button', { name: 'Crear receta', exact: true }).click();
 }
 
 test.describe('Mis Alimentos & Recetas (MyFoodsPage)', () => {
@@ -250,7 +246,7 @@ test.describe('Mis Alimentos & Recetas (MyFoodsPage)', () => {
     const macros = page.getByRole('group', { name: 'Macro predominante' });
     const proteinBtn = macros.getByRole('button', { name: 'Proteína', exact: true });
     const carbsBtn = macros.getByRole('button', { name: 'Hidratos', exact: true });
-    const fatBtn = macros.getByRole('button', { name: 'Grasa', exact: true });
+    const fatBtn = macros.getByRole('button', { name: 'Grasas', exact: true });
     const allMacroBtn = macros.getByRole('button', { name: 'Todos', exact: true });
 
     // Filtrar por Proteína
@@ -353,10 +349,10 @@ test.describe('Mis Alimentos & Recetas (MyFoodsPage)', () => {
     await expect(modal).toBeVisible();
     await expect(modal.getByText(/Crear Alimento/i)).toBeVisible();
 
-    const nameInput = modal.locator('div:has(> label:has-text("Nombre")) input');
+    const nameInput = modal.getByLabel('Nombre', { exact: true });
     const brandInput = modal.locator('div:has(> label:has-text("Marca")) input');
     const protInput = modal.locator('div:has(> label:has-text("Prot")) input');
-    const carbInput = modal.locator('div:has(> label:has-text("Carb")) input');
+    const carbInput = modal.locator('div:has(> label:has-text("Hidratos")) input');
     const fatInput = modal.locator('div:has(> label:has-text("Grasa")) input');
     const kcalInput = modal.locator('div:has(> label:has-text("Kcal")) input');
     const servingSizeInput = modal.getByPlaceholder('Ej: 30');
@@ -400,14 +396,17 @@ test.describe('Mis Alimentos & Recetas (MyFoodsPage)', () => {
     await expect(nameInput).toHaveValue('Pechuga de Pollo');
     await expect(protInput).toHaveValue('23');
 
-    // Modificar datos
+    // Modificar datos: las kcal guardadas no salen de los macros, así que se respetan
     await nameInput.fill('Pechuga de Pollo Fileteada');
     await protInput.fill('24');
+    await expect(kcalInput).toHaveValue('110');
 
-    // Recálculo automático: 24*4 + 0*4 + 1.5*9 = 96 + 13.5 = 109.5 kcal
+    // Al vaciarlas se calculan otra vez: 24*4 + 0*4 + 1.5*9 = 96 + 13.5 = 109.5 kcal
+    await kcalInput.fill('');
+    await kcalInput.blur();
     await expect(kcalInput).toHaveValue('109,5');
 
-    const updateButton = modal.getByRole('button', { name: /^Actualizar$/i });
+    const updateButton = modal.getByRole('button', { name: /^Guardar$/i });
     await updateButton.click();
 
     await expect(modal).not.toBeVisible();
@@ -441,14 +440,14 @@ test.describe('Mis Alimentos & Recetas (MyFoodsPage)', () => {
     // 4.1 Crear receta
     await openNewRecipeForm(page);
 
-    const recipeNameInput = page.getByPlaceholder('Nombre de receta');
+    const recipeNameInput = page.getByLabel('Nombre de la receta');
     await expect(recipeNameInput).toBeVisible();
     await recipeNameInput.fill('Batido Proteico Casero');
 
-    const protRecipeInput = page.getByPlaceholder('Prot total');
-    const carbRecipeInput = page.getByPlaceholder('Carb total');
-    const fatRecipeInput = page.getByPlaceholder('Grasa total');
-    const kcalRecipeInput = page.getByPlaceholder('Kcal total');
+    const protRecipeInput = page.getByLabel('Proteína', { exact: true });
+    const carbRecipeInput = page.getByLabel('Hidratos', { exact: true });
+    const fatRecipeInput = page.getByLabel('Grasas', { exact: true });
+    const kcalRecipeInput = page.getByLabel('Kcal', { exact: true });
 
     await protRecipeInput.fill('32');
     await carbRecipeInput.fill('40');
@@ -475,7 +474,7 @@ test.describe('Mis Alimentos & Recetas (MyFoodsPage)', () => {
     await recipeCard.getByTitle('Editar').click();
 
     // Formulario de edición abierto
-    await expect(page.getByText(/Editar Receta/i)).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Editar receta' })).toBeVisible();
 
     // Botón de eliminar en el formulario
     const deleteRecipeBtn = page.getByRole('button', { name: /eliminar receta/i });

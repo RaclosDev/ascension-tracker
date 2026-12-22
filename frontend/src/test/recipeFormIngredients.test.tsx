@@ -1,7 +1,9 @@
-import { render, screen, fireEvent } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import RecipeFormModal, { type RecipeForm } from '../components/my-foods/RecipeFormModal';
 
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock('react-hot-toast', () => ({ default: toast }));
 vi.mock('../components/FoodSearchModal', () => ({ default: () => null }));
 
 const oats = { product: 'Avena', quantity: 50, kcal: 180, protein: 7, carbs: 30, fat: 3 };
@@ -14,32 +16,58 @@ const form: RecipeForm = {
   fat: '3',
 };
 
-// jsdom no lo trae: el formulario se lleva a la vista al editar.
-Element.prototype.scrollIntoView = vi.fn();
-
 describe('recipe ingredients', () => {
-  it('clears persisted ingredients and totals when removing the last ingredient of an existing recipe', () => {
-    const update = vi.fn();
+  const update = vi.fn();
+  const save = vi.fn((event: React.FormEvent) => event.preventDefault());
+  beforeEach(() => {
+    vi.clearAllMocks();
     render(
       <RecipeFormModal
         isOpen
         editingRecipeId={1}
         recipeForm={form}
         updateRecipeForm={update}
-        onToggle={vi.fn()}
-        handleAddRecipe={vi.fn()}
-        onCancelEdit={vi.fn()}
+        onClose={vi.fn()}
+        handleAddRecipe={save}
         handleDeleteRecipe={vi.fn()}
       />,
     );
+  });
+
+  it('clears persisted ingredients and totals when removing the last ingredient of an existing recipe', () => {
     expect(update).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Eliminar ingrediente Avena' }));
-    expect(update).toHaveBeenCalledExactlyOnceWith({
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar Avena' }));
+    expect(update.mock.calls[0][0]).toEqual({
       description: '[]',
       kcal: '0',
       protein: '0',
       carbs: '0',
       fat: '0',
     });
+    expect(update).toHaveBeenCalledOnce();
+  });
+
+  it('scales an ingredient with its amount, also after passing through an empty field', () => {
+    const grams = screen.getByLabelText('Gramos de Avena');
+    fireEvent.change(grams, { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar receta' }));
+    expect(toast.error).toHaveBeenCalledWith('Indica cuántos gramos de Avena');
+    expect(save).not.toHaveBeenCalled();
+
+    fireEvent.change(grams, { target: { value: '100' } });
+    expect(update).toHaveBeenLastCalledWith(
+      {
+        description: JSON.stringify([
+          { product: 'Avena', quantity: 100, kcal: 360, protein: 14, carbs: 60, fat: 6 },
+        ]),
+        kcal: '360',
+        protein: '14',
+        carbs: '60',
+        fat: '6',
+      },
+      undefined,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar receta' }));
+    expect(save).toHaveBeenCalledOnce();
   });
 });

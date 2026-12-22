@@ -1,4 +1,4 @@
-import { LayoutGrid, List, Search, X } from 'lucide-react';
+import { ArrowDownUp, LayoutGrid, List, Search, X } from 'lucide-react';
 import { Select } from '@/components/ui/select';
 
 interface FoodFiltersBarProps {
@@ -19,10 +19,10 @@ interface FoodFiltersBarProps {
 }
 
 const MACROS = [
-  { id: 'all', label: 'Cualquier macro' },
+  { id: 'all', label: 'Todos' },
   { id: 'protein', label: 'Proteína' },
   { id: 'carbs', label: 'Hidratos' },
-  { id: 'fat', label: 'Grasa' },
+  { id: 'fat', label: 'Grasas' },
 ];
 
 export function FoodFiltersBar({
@@ -73,7 +73,7 @@ export function FoodFiltersBar({
         )}
       </div>
 
-      <div className="mf-chips" role="group" aria-label="Qué mostrar">
+      <div className="mf-chips mf-kinds" role="group" aria-label="Qué mostrar">
         {kinds.map((kind) => (
           <button
             key={kind.id}
@@ -104,15 +104,19 @@ export function FoodFiltersBar({
             ))}
           </div>
           <div className="mf-refine-end">
-            <Select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-              className="form-input mf-sort"
-              aria-label="Ordenar alimentos"
-            >
-              <option value="recent">Más recientes</option>
-              <option value="name_asc">Nombre (A-Z)</option>
-            </Select>
+            {/* En el móvil solo se ve el icono: el menú dice por qué se ordena. */}
+            <span className="mf-sort-box">
+              <ArrowDownUp size={18} aria-hidden="true" />
+              <Select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                className="form-input mf-sort"
+                aria-label="Ordenar alimentos"
+              >
+                <option value="recent">Más recientes</option>
+                <option value="name_asc">Nombre (A-Z)</option>
+              </Select>
+            </span>
             <button
               type="button"
               onClick={() => setViewMode(viewMode === 'grid' ? 'list' : 'grid')}

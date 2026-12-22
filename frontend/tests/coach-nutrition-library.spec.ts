@@ -103,7 +103,7 @@ for (const width of [390, 1440]) {
     await page.reload();
     await expect(page.getByLabel('Nombre de la pauta')).toHaveValue('Base de entrenamiento');
     await expect(page.getByLabel('Proteína día de entreno', { exact: true })).toHaveValue('180');
-    await page.getByRole('button', { name: 'Vista previa de la pauta' }).click();
+    await page.getByRole('button', { name: 'Vista previa' }).click();
     await expect(page.getByRole('region', { name: 'Vista previa de la pauta' })).toContainText(
       '2.550 kcal',
     );

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import toast from 'react-hot-toast';
 import api from '../api/client';
 import { useFoodForms } from '../hooks/my-foods/useFoodForms';
+import { MACROS_OVERFLOW, updateManualFoodForm } from '../utils/manualFoodForm';
 import FoodFormModal from '../components/my-foods/FoodFormModal';
 
 vi.mock('../api/client', () => ({ default: { post: vi.fn(), put: vi.fn() } }));
@@ -56,6 +57,32 @@ describe('food forms of My foods', () => {
       await result.current.handleAddSavedFood(submitEvent());
     });
     expect(vi.mocked(api.post).mock.calls[0][1]).toMatchObject({ proteinPer100g: 12.5 });
+  });
+});
+
+describe('kcal and macros of a food', () => {
+  const empty = { name: '', brand: '', kcal: '', protein: '', carbs: '', fat: '' };
+  const type = (...changes: [string, string][]) =>
+    changes.reduce((form, [field, value]) => updateManualFoodForm(form, field, value), empty);
+
+  it('works out the kcal only while the user has not written theirs', () => {
+    expect(type(['protein', '10'], ['fat', '5']).kcal).toBe('85');
+    expect(type(['kcal', '110'], ['protein', '23']).kcal).toBe('110');
+    expect(type(['protein', '10'], ['kcal', '60'], ['fat', '5']).kcal).toBe('60');
+    expect(type(['protein', '10'], ['kcal', '60'], ['kcal', ''], ['fat', '5']).kcal).toBe('85');
+  });
+
+  it('does not save more than 100 g of macros in 100 g', async () => {
+    const { result } = renderHook(() => useFoodForms(vi.fn()));
+    act(() => {
+      result.current.updateFoodForm('protein', '60');
+      result.current.updateFoodForm('carbs', '50');
+    });
+    await act(async () => {
+      await result.current.handleAddSavedFood(submitEvent());
+    });
+    expect(api.post).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith(MACROS_OVERFLOW);
   });
 });
 

@@ -1,0 +1,556 @@
+/*
+ * Hojas de comida: receta, crear o editar un alimento, cantidad, añadir al diario y escanear.
+ * Todas con la misma cabecera, la misma X y un solo botón principal abajo.
+ */
+.modal-backdrop.food-sheet-overlay {
+  align-items: flex-end;
+  padding: 0;
+}
+.food-sheet {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: 92dvh;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  outline: none;
+  animation: sheetSlideUp 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+}
+html[data-skin='mac']
+  body:not([data-workspace='coach'])
+  .food-sheet[role='dialog']:is([data-size='auto'], [data-size='full']) {
+  border-radius: 24px 24px 0 0;
+}
+.food-sheet-form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.food-sheet-head {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  min-height: 60px;
+  padding: 8px 16px;
+}
+.food-sheet-head .food-sheet-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.food-sheet-head .food-sheet-name {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-primary);
+  font-family: var(--mac-figure, var(--font-display));
+  font-size: 24px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+}
+/* La letra de los campos de la app gana si no se dice con la piel delante. */
+html[data-skin='mac'] body .food-sheet input.food-sheet-name,
+html[data-skin='mac'] body input.food-amount-input {
+  font-family: var(--mac-figure) !important;
+  font-weight: 400;
+}
+html[data-skin='mac'] body .food-sheet input.food-sheet-name {
+  text-transform: uppercase !important;
+}
+.food-sheet-name::placeholder {
+  color: var(--text-muted);
+}
+.food-sheet-head .food-sheet-name:focus {
+  outline: 0;
+  box-shadow: 0 2px 0 var(--accent-primary);
+}
+.food-sheet-body {
+  flex: 1;
+  min-height: 0;
+  padding: 4px 16px 16px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.food-sheet-body:last-child {
+  padding-bottom: calc(20px + env(safe-area-inset-bottom));
+}
+.food-sheet-foot {
+  flex-shrink: 0;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+}
+html[data-skin='mac'] body :is(.food-sheet-foot, .food-portion-end, .food-manual) .btn.btn-primary {
+  justify-content: center;
+  width: 100%;
+  min-height: 52px;
+  font-size: 15px;
+}
+.food-sheet-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--mac-control, var(--bg-secondary));
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.food-sheet :is(.food-sheet-add, .recipe-row-remove, .food-amount-step):focus-visible,
+.food-log-open:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: -2px;
+}
+
+@media (max-width: 640px) {
+  .food-sheet[data-size='full'] {
+    height: 100dvh;
+    max-height: none;
+    padding-top: env(safe-area-inset-top);
+  }
+  html[data-skin='mac']
+    body:not([data-workspace='coach'])
+    .food-sheet[role='dialog'][data-size='full']:is([data-size='full']) {
+    border-radius: 0;
+  }
+}
+@media (min-width: 641px) {
+  .modal-backdrop.food-sheet-overlay {
+    align-items: center;
+    padding: 16px;
+  }
+  .food-sheet {
+    max-width: 480px;
+    max-height: 85dvh;
+    animation: none;
+  }
+  html[data-skin='mac']
+    body:not([data-workspace='coach'])
+    .food-sheet[role='dialog']:is([data-size='auto'], [data-size='full']) {
+    border-radius: 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .food-sheet {
+    animation: none;
+  }
+}
+
+/* ---------- Campos ---------- */
+.food-fields {
+  display: grid;
+  gap: 18px;
+}
+.food-fields > div,
+.food-fields-pair,
+.food-macros > div {
+  min-width: 0;
+}
+.food-fields-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.food-fields p {
+  margin: 0;
+}
+html[data-skin='mac'] :is(.food-fields, .food-macros) .form-label {
+  display: block;
+  margin: 0 0 6px;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.food-manual {
+  grid-template-rows: auto auto auto 1fr;
+  min-height: 100%;
+}
+.food-manual > .btn {
+  align-self: end;
+}
+.food-field-short {
+  max-width: 50%;
+}
+.food-macros {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.food-macros[disabled] {
+  opacity: 0.5;
+}
+.food-macros legend {
+  float: left;
+  grid-column: 1 / -1;
+  padding: 0;
+  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.food-macros .form-input {
+  width: 100%;
+  padding-inline: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.food-reading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+.food-reading .spinner {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border-width: 2px;
+}
+
+/* ---------- Receta ---------- */
+.food-totals {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.food-totals > div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+}
+.food-totals dt {
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 18px;
+}
+.food-totals dd {
+  margin: 0;
+  font-family: var(--mac-figure, var(--font-display));
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 28px;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.recipe-note {
+  margin: 16px 0 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.recipe-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.recipe-rows > li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 68px;
+  padding-block: 10px;
+}
+.recipe-rows > li + li {
+  border-top: 1px solid var(--border-subtle);
+}
+.recipe-row-main {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.recipe-row-main strong {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.recipe-row-main small {
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.recipe-row-amount {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-size: 15px;
+}
+.recipe-row-amount .form-input {
+  width: 72px;
+  padding-inline: 10px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.recipe-row-remove {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -13px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+/* ---------- Añadir al diario ---------- */
+.food-bulk-rows {
+  max-height: 40dvh;
+  overflow-y: auto;
+}
+.food-bulk-rows > li {
+  min-height: 56px;
+  padding-block: 6px;
+}
+.food-meal-picks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.food-meal-picks .btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 48px;
+}
+
+/* ---------- Describir ---------- */
+.food-describe {
+  position: relative;
+}
+html[data-skin='mac'] .food-describe textarea.form-input {
+  display: block;
+  width: 100%;
+  min-height: 132px;
+  padding: 12px 60px 12px 14px;
+  resize: none;
+}
+.food-describe-mic {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--mac-control, var(--bg-secondary));
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.food-describe-mic[data-listening] {
+  color: var(--color-danger);
+}
+.food-describe-live {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 0;
+  color: var(--color-danger);
+  font-size: 14px;
+}
+
+/* ---------- Cuánto ---------- */
+.food-amount {
+  display: grid;
+  gap: 16px;
+}
+.food-amount-figure {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--text-secondary);
+  font-size: 17px;
+}
+.food-amount-input {
+  height: 64px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--mac-figure, var(--font-display));
+  font-size: 48px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.food-amount-input:focus {
+  outline: 0;
+  box-shadow: 0 2px 0 var(--accent-primary);
+  border-radius: 0;
+}
+.food-amount-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.food-amount-steps .btn {
+  justify-content: center;
+  padding-inline: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.food-amount-count {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 48px;
+  align-items: center;
+  gap: 8px;
+}
+.food-amount-step {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--mac-control, var(--bg-secondary));
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.food-log-edit {
+  display: grid;
+  gap: 20px;
+}
+.food-log-edit .macro-line {
+  justify-content: center;
+}
+.food-portion {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-height: 100%;
+}
+.food-portion-name h3 {
+  margin: 0 0 4px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}
+.food-portion-picks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.food-portion-end {
+  display: grid;
+  gap: 16px;
+  margin-top: auto;
+}
+.food-portion-total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+.food-portion-total strong {
+  flex: 1;
+  color: var(--text-primary);
+  font-family: var(--mac-figure, var(--font-display));
+  font-size: 24px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.food-portion-total abbr {
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* ---------- Un alimento del diario: tocarlo lo abre ---------- */
+.food-log-open {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 12px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.food-log-name {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+@media (hover: none) {
+  .meal-group .desktop-swipe-actions {
+    display: none !important;
+  }
+}
+
+/* ---------- Buscador: la cabecera de las demás hojas ---------- */
+html[data-skin='mac'] body .food-search-fullscreen .food-search-header {
+  min-height: 60px;
+  padding: calc(8px + env(safe-area-inset-top)) 16px 8px;
+  border-bottom: 0;
+}
+html[data-skin='mac'] body .food-search-fullscreen .food-search-title {
+  font-family: var(--mac-figure);
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 26px;
+  letter-spacing: 0.02em !important;
+  text-transform: uppercase !important;
+}
+html[data-skin='mac'] body .food-search-fullscreen .food-search-body {
+  padding: 4px 16px calc(16px + env(safe-area-inset-bottom));
+}
+@media (max-width: 640px) {
+  html[data-skin='mac']
+    body:not([data-workspace='coach'])
+    .food-search-fullscreen[role='dialog'].food-search-fullscreen {
+    border-radius: 0;
+  }
+}

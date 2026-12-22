@@ -11,6 +11,7 @@ import { Skeleton } from '../components/ui/skeleton';
 import { useMyNutritionPlan } from '../lib/coach/nutritionPlan';
 import MacroSummaryHeader, { DayNav } from '../components/nutrition/MacroSummaryHeader';
 import { NutritionDaySkeleton } from '../components/nutrition/NutritionDaySkeleton';
+import { LogEditSheet } from '../components/nutrition/LogEditSheet';
 import { MealFoodGroup } from '../components/nutrition/MealFoodGroup';
 import { useNutritionDiary } from '../hooks/nutrition/useNutritionDiary';
 import { useAnyInView } from '../hooks/use-any-in-view';
@@ -87,6 +88,12 @@ export default function NutritionPage() {
   // The same request the planned dishes make: it is asked for once.
   const coachPlan = useMyNutritionPlan(selectedDate);
   const mealGroups = useMemo(() => groupMealLogs(meals, foodLogs), [meals, foodLogs]);
+
+  const editingMeal =
+    editingLog &&
+    (meals.find((_, index) => mealGroups.active[index].some((log) => log.id === editingLog.id)) ??
+      mealGroups.historical.find((group) => group.logs.some((log) => log.id === editingLog.id))
+        ?.meal);
 
   // The floating "+" only appears once every meal row's own buttons (planned or logged) are off screen,
   // so it can never sit on top of them.
@@ -216,8 +223,6 @@ export default function NutritionPage() {
                           }
                           isCollapsed={isCollapsed}
                           isDragOver={dragOverMealIndex === index}
-                          editingLog={editingLog}
-                          editInputMode={editInputMode}
                           onToggleCollapse={toggleMealCollapse}
                           onCopyFromYesterday={handleCopyFromYesterday}
                           onOpenAddFoodModal={(mIdx) => {
@@ -231,11 +236,6 @@ export default function NutritionPage() {
                           onDrop={handleDropOnMeal}
                           onEditLog={handleEditLog}
                           onDeleteLog={handleDeleteLog}
-                          onEditInputModeChange={setEditInputMode}
-                          onEditQuantityChange={handleEditQuantityChange}
-                          onUpdateLog={handleUpdateLog}
-                          updatingLog={updatingLog}
-                          onCancelEdit={() => setEditingLog(null)}
                         />
                       );
                     })}
@@ -248,8 +248,6 @@ export default function NutritionPage() {
                         logs={group.logs}
                         isCollapsed={Boolean(collapsedMeals[-historicalIndex - 1])}
                         isDragOver={false}
-                        editingLog={editingLog}
-                        editInputMode={editInputMode}
                         onToggleCollapse={toggleMealCollapse}
                         onCopyFromYesterday={handleCopyFromYesterday}
                         onOpenAddFoodModal={() => {}}
@@ -260,11 +258,6 @@ export default function NutritionPage() {
                         onDrop={() => {}}
                         onEditLog={handleEditLog}
                         onDeleteLog={handleDeleteLog}
-                        onEditInputModeChange={setEditInputMode}
-                        onEditQuantityChange={handleEditQuantityChange}
-                        onUpdateLog={handleUpdateLog}
-                        updatingLog={updatingLog}
-                        onCancelEdit={() => setEditingLog(null)}
                       />
                     ))}
                   </div>
@@ -273,6 +266,22 @@ export default function NutritionPage() {
             </div>
           </div>
 
+          {editingLog && (
+            <LogEditSheet
+              log={editingLog}
+              mealName={editingMeal?.name ?? ''}
+              mode={editInputMode}
+              onModeChange={setEditInputMode}
+              onQuantityChange={handleEditQuantityChange}
+              onSave={handleUpdateLog}
+              saving={updatingLog}
+              onDelete={() => {
+                if (editingLog.id !== undefined) handleDeleteLog(editingLog.id);
+                setEditingLog(null);
+              }}
+              onClose={() => setEditingLog(null)}
+            />
+          )}
           <Suspense fallback={null}>
             {searchModalOpen && (
               <FoodSearchModal
