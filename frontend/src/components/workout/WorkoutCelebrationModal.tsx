@@ -6,10 +6,24 @@ import { Loader2, Medal, Share2, X } from 'lucide-react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { BackCloses } from '@/hooks/use-back-closes';
 import { haptics } from '@/lib/haptics';
-import { formatKg, sessionVolume, completedSets } from '@/lib/workout/format';
+import {
+  completedSets,
+  formatKg,
+  loadText,
+  sessionLoad,
+  MAX_SESSION_MIN,
+  sessionTimeProblem,
+} from '@/lib/workout/format';
+import { isHold } from '@/lib/workout/hold';
+import { formatNumber } from '@/utils/formatNumber';
 import { RECORD_DAYS, useRecentWorkouts } from '@/lib/workout/api';
 import { useExerciseMap } from '@/lib/workout/use-exercise-map';
-import type { CompletedWorkout, ActiveWorkout, WorkoutExercise } from '@/lib/workout/types';
+import type {
+  CompletedWorkout,
+  ActiveWorkout,
+  WorkoutExercise,
+  WorkoutSet,
+} from '@/lib/workout/types';
 import { NumberInput } from '@/components/ui/number-input';
 import { ExerciseThumb } from './ExerciseThumbs';
 import '@/styles/workout-finish.css';
@@ -49,6 +63,16 @@ function fromLocalDatetimeString(str: string): number {
   return isNaN(d.getTime()) ? Date.now() : d.getTime();
 }
 
+/** The best set of an exercise as it is done: «100 × 5», «12 reps», «60 s» or «5 km · 25:00». */
+function setText(set: WorkoutSet, name: string) {
+  if (set.distance || set.duration)
+    return [Number(set.distance) > 0 && `${formatAmount(set.distance ?? 0)} km`, set.duration]
+      .filter(Boolean)
+      .join(' · ');
+  if (Number(set.weight) > 0) return `${formatAmount(set.weight)} × ${set.reps || '—'}`;
+  return `${set.reps || '—'} ${isHold(name) ? 's' : 'reps'}`;
+}
+
 export function WorkoutCelebrationModal({
   open,
   onClose,
@@ -73,7 +97,9 @@ export function WorkoutCelebrationModal({
           : 'finishedAt' in currentWorkout && currentWorkout.finishedAt
             ? currentWorkout.finishedAt
             : Date.now();
-      return Math.max(1, Math.round((end - currentWorkout.startedAt) / 60000));
+      const minutes = Math.max(1, Math.round((end - currentWorkout.startedAt) / 60000));
+      // Left open since another day: an hour to correct beats a figure nobody trained.
+      return minutes > MAX_SESSION_MIN ? 60 : minutes;
     }
     return 45;
   }, [currentWorkout]);
@@ -111,19 +137,18 @@ export function WorkoutCelebrationModal({
 
   const completedExercisesList = summarizeWorkoutExercises(exercises, catalog, recentWorkouts);
 
-  const totalVolumeKg = sessionVolume(exercises);
   const totalCompletedSets = completedSets(exercises);
-  const totalReps = exercises
-    .flatMap((exercise) => exercise.sets)
-    .reduce((sum, set) => sum + (set.completed ? Number(set.reps) || 0 : 0), 0);
+  const load = sessionLoad(exercises, catalog);
   // One per exercise, as in the history: three sets at a new weight are one record.
   const totalPrsCount = completedExercisesList.filter((ex) => ex.hasPr).length;
+
+  const wrongTime = sessionTimeProblem(fromLocalDatetimeString(customDateTime), customDuration);
 
   const handleShare = async () => {
     haptics.light();
     const workoutTitle = customName.trim() || currentWorkout.name || 'Entrenamiento';
     const exercisesNames = completedExercisesList.map((e) => e.name).join(', ');
-    const shareText = `¡He completado "${workoutTitle}" en Ascension Tracker!\n${totalVolumeKg > 0 ? `${formatKg(totalVolumeKg)} levantados` : `${totalReps} repeticiones`} • ${totalCompletedSets} series • ${customDuration} min\n${exercisesNames}`;
+    const shareText = `¡He completado "${workoutTitle}" en Ascension Tracker!\n${loadText(load)} • ${totalCompletedSets} series • ${customDuration} min\n${exercisesNames}`;
 
     if (typeof navigator !== 'undefined' && 'share' in navigator) {
       try {
@@ -211,15 +236,15 @@ export function WorkoutCelebrationModal({
               <dl className="finish-stats" data-pr={totalPrsCount > 0 || undefined}>
                 <div>
                   {/* Bodyweight only: the repetitions are the work done, not «0 kg». */}
-                  <dd>{formatAmount(totalVolumeKg > 0 ? Math.round(totalVolumeKg) : totalReps)}</dd>
-                  <dt>{totalVolumeKg > 0 ? 'kg' : 'reps'}</dt>
+                  <dd>{load.value > 0 ? formatNumber(load.value, 2) : '—'}</dd>
+                  <dt>{load.unit}</dt>
                 </div>
                 <div>
                   <dd>{totalCompletedSets}</dd>
                   <dt>{totalCompletedSets === 1 ? 'serie' : 'series'}</dt>
                 </div>
                 <div>
-                  <dd>{customDuration}</dd>
+                  <dd>{formatNumber(customDuration)}</dd>
                   <dt>min</dt>
                 </div>
                 {totalPrsCount > 0 && (
@@ -248,11 +273,7 @@ export function WorkoutCelebrationModal({
                       {item.bestSet && (
                         <span className="finish-best" data-pr={item.hasPr || undefined}>
                           {item.hasPr && <Medal size={14} aria-label="Récord" />}
-                          {Number(item.bestSet.weight) > 0
-                            ? `${formatAmount(item.bestSet.weight)} × `
-                            : ''}
-                          {item.bestSet.reps || '—'}
-                          {Number(item.bestSet.weight) > 0 ? '' : ' reps'}
+                          {setText(item.bestSet, item.name)}
                         </span>
                       )}
                     </li>
@@ -278,7 +299,8 @@ export function WorkoutCelebrationModal({
                       aria-label="Duración (min)"
                       min="1"
                       value={customDuration}
-                      onValueChange={(n) => setCustomDuration(Math.max(1, Math.round(n)))}
+                      onValueChange={(n) => setCustomDuration(Math.round(n))}
+                      aria-invalid={wrongTime ? true : undefined}
                       disabled={isSaving}
                     />
                     min
@@ -295,6 +317,11 @@ export function WorkoutCelebrationModal({
                 />
               </div>
 
+              {wrongTime && (
+                <p role="alert" className="finish-error">
+                  {wrongTime}
+                </p>
+              )}
               {saveError && (
                 <p role="alert" className="finish-error">
                   {saveError}
@@ -306,7 +333,7 @@ export function WorkoutCelebrationModal({
               <button
                 type="button"
                 onClick={handleSave}
-                disabled={isSaving}
+                disabled={isSaving || !!wrongTime}
                 className="btn btn-primary"
               >
                 {isSaving ? (

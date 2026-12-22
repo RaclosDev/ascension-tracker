@@ -47,7 +47,10 @@ export function ActivityCalendar({
   const previousKey = getLocalDateString(previousMonth).slice(0, 7);
   const showPrevious = !cellText && [...values.keys()].some((date) => date.startsWith(previousKey));
   const months = showPrevious ? [previousMonth, month] : [month];
-  const maxValue = Math.max(1, ...values.values());
+  // One odd day must not wash out the rest: the scale ends at two and a half times the usual one.
+  const logged = [...values.values()].filter((value) => value > 0).sort((a, b) => a - b);
+  const usual = logged[Math.floor(logged.length / 2)] ?? 1;
+  const maxValue = Math.max(1, Math.min(logged.at(-1) ?? 1, usual * 2.5));
 
   return (
     <div className="activity-calendar">
@@ -96,7 +99,7 @@ export function ActivityCalendar({
               {eachDayOfInterval({ start, end: endOfMonth(start) }).map((day) => {
                 const date = getLocalDateString(day);
                 const value = values.get(date);
-                const ratio = (value ?? 0) / maxValue;
+                const ratio = Math.min(1, (value ?? 0) / maxValue);
                 const intensity = ratio > 0.75 ? 1 : ratio > 0.45 ? 0.82 : ratio > 0.2 ? 0.5 : 0.25;
                 const strength = showIntensity ? intensity : 0.2;
                 const label = capitalizeFirst(

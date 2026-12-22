@@ -5328,6 +5328,9 @@
 }
 
 /* What still keeps a nutrition plan from publishing, beside the button it greys out. */
+:is(.athlete-main, .plan-library) .plan-edit-odd[role='alert'] {
+  color: var(--color-danger);
+}
 .plan-edit-problem {
   margin: 0;
   padding: 10px 14px;

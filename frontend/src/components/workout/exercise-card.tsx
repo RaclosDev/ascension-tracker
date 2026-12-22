@@ -1,7 +1,7 @@
 import { ExerciseActionsMenu } from './ExerciseActionsMenu';
 import React, { useState, useRef, useEffect } from 'react';
 import { Check, ChevronDown, Plus, Timer } from 'lucide-react';
-import { isHold } from '@/lib/workout/exercises';
+import { isHold } from '@/lib/workout/hold';
 import { useExerciseMap } from '@/lib/workout/use-exercise-map';
 import { formatVariant, formatRestFriendly } from '@/lib/workout/format';
 import { haptics } from '@/lib/haptics';

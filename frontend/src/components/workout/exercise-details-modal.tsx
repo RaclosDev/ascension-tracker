@@ -66,12 +66,12 @@ export function ExerciseDetailsModal({ exercise, onClose }: Props) {
   }, [exercise, history, customGripsArray, customMachinesArray]);
 
   const stats = useMemo(
-    () => exerciseHistoryStats(exercise, history, filterGrip, filterMachine),
+    () => exerciseHistoryStats(exercise?.id, history, filterGrip, filterMachine),
     [exercise, history, filterGrip, filterMachine],
   );
 
   const everDone = useMemo(
-    () => !!exerciseHistoryStats(exercise, history, 'ALL', 'ALL')?.sessions.length,
+    () => !!exerciseHistoryStats(exercise?.id, history, 'ALL', 'ALL')?.sessions.length,
     [exercise, history],
   );
 

@@ -250,7 +250,7 @@ export function WeeklyWorkoutDetail({ linkId, workoutId }: { linkId: string; wor
         </div>
       </CoachPageHeader>
       <div className="card coach-workout-review-stats">
-        <WorkoutSessionStats workout={query.data} />
+        <WorkoutSessionStats workout={query.data} catalog={names} />
       </div>
       <div className="coach-quick-workout-detail">
         {hasProgram && prescription.isPending ? (
@@ -274,6 +274,7 @@ export function WeeklyWorkoutDetail({ linkId, workoutId }: { linkId: string; wor
               <p className="wr-note">{prescription.data.notes}</p>
             )}
             <WorkoutReview
+              linkId={linkId}
               workout={query.data}
               exerciseName={(id) => names.get(id)?.name ?? 'Ejercicio'}
               prescribed={prescription.data?.exercises}

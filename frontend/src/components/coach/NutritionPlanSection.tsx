@@ -347,7 +347,8 @@ function PlanForm({
           Publicar pauta
         </button>
       </NutritionTemplatePicker>
-      {problem && draft.dirty && (
+      {/* Macros out of range already say so under their own box. */}
+      {problem && draft.dirty && !problem.startsWith('Revisa los gramos') && (
         <p className="plan-edit-problem" role="status">
           {problem}
         </p>

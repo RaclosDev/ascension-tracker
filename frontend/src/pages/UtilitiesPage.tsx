@@ -79,11 +79,12 @@ export default function UtilitiesPage() {
   const numSeconds = parseInt(seconds || '0', 10);
   const totalSeconds = numMinutes * 60 + numSeconds;
 
+  // Nobody runs at over 40 km/h: a slip in the figures is not a result.
   const metabolicResult = calculateWeyandMetabolic({
     weightKg: numWeight2,
     heightM: numHeight,
     distanceM: numDistance,
-    totalSeconds,
+    totalSeconds: numDistance > totalSeconds * 11 ? 0 : totalSeconds,
   });
 
   return (

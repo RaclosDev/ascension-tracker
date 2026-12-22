@@ -4,7 +4,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import api from '../../api/client';
 import { confirmAction } from '../../lib/confirmation';
-import { alertSection, alertSignals, reasonText, useWeekReview } from '@/lib/coach/weekReview';
+import {
+  alertSection,
+  alertSignals,
+  cameBack,
+  reasonText,
+  useWeekReview,
+} from '@/lib/coach/weekReview';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
@@ -157,18 +163,18 @@ export function CoachHomeBoard({ rows }: { rows: CoachRow[] }) {
       {/* What needs no answer today, side by side: the whole panel fits on one screen. */}
       <div className="coach-home-rest">
         {setup.length > 0 && (
-          <section className="coach-home-setup" aria-label="Por configurar">
-            <h2>Por configurar</h2>
+          <section className="coach-home-meets" data-setup aria-label="Por configurar">
+            <div className="coach-section-heading">
+              <h2>Por configurar</h2>
+            </div>
             <ul>
               {setup.map(({ link, task }) => (
-                <li key={`${link.linkId}:${task.id}`}>
-                  <Link to={clientHref(link.linkId, task.section)}>
-                    <ClientAvatar client={link.client} />
-                    <strong>{personName(link.client)}</strong>
-                    <span>{task.title}</span>
-                    <ArrowRight size={15} aria-hidden />
-                  </Link>
-                </li>
+                <Item
+                  key={`${link.linkId}:${task.id}`}
+                  to={clientHref(link.linkId, task.section)}
+                  client={link.client}
+                  detail={task.title}
+                />
               ))}
             </ul>
           </section>
@@ -189,7 +195,9 @@ function WatchColumn({ rows }: { rows: CoachRow[] }) {
     const signal = alertSignals(row).find(
       ({ reason }) => reason !== 'CHECKIN_MISSING' && (showsTraining || reason !== 'FEW_WORKOUTS'),
     );
-    return client && signal ? [{ client, signal, linkId: row.linkId }] : [];
+    return client && signal
+      ? [{ client, signal, linkId: row.linkId, back: cameBack(row, review.data) }]
+      : [];
   });
   return (
     <Column
@@ -206,12 +214,12 @@ function WatchColumn({ rows }: { rows: CoachRow[] }) {
       }
       more={watched.length > SHOWN && <Link to="/entrenador/atletas?vista=semana">Ver todos</Link>}
     >
-      {watched.slice(0, SHOWN).map(({ client, signal, linkId }) => (
+      {watched.slice(0, SHOWN).map(({ client, signal, linkId, back }) => (
         <Item
           key={linkId}
           to={clientHref(linkId, alertSection(signal))}
           client={client}
-          detail={reasonText(signal)}
+          detail={reasonText(signal, back)}
           warn={signal.level}
         />
       ))}

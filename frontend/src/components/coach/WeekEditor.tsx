@@ -625,7 +625,7 @@ export function WeekEditor({
           : published
             ? 'Publicada'
             : saved.version > 0 && (given || saved.publishedVersion != null)
-              ? 'Cambios sin publicar'
+              ? 'Sin publicar'
               : saved.version > 0
                 ? 'Borrador'
                 : programWeek
@@ -1055,6 +1055,9 @@ export function WeekEditor({
               data-dirty={draft.dirty || saving ? '' : undefined}
               className={upToDate && canEdit ? 'sr-only' : undefined}
             >
+              {saved.version > 0 && !draft.dirty && !saving && !failed && !upToDate && (
+                <Check className="week-saved" size={13} aria-label="Guardado" />
+              )}
               {status}
             </p>
             {failed && !stale && (

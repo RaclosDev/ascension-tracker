@@ -7,6 +7,7 @@ import { ExerciseCard } from '@/components/workout/exercise-card';
 import { RestBanner } from '@/components/workout/rest-banner';
 import { useWorkoutStore } from '@/lib/workout/store';
 
+import { completedSets, sessionMinutes, sessionTimeProblem } from '@/lib/workout/format';
 import { haptics } from '@/lib/haptics';
 
 import type { WorkoutExercise } from '@/lib/workout/types';
@@ -83,21 +84,16 @@ export function LiveSession() {
   const [titleInput, setTitleInput] = useState(workoutName);
 
   const totalSetsCount = exercises.reduce((acc, ex) => acc + ex.sets.length, 0);
-  const completedSetsCount = exercises.reduce(
-    (acc, ex) => acc + ex.sets.filter((s) => s.completed).length,
-    0,
-  );
+  const completedSetsCount = completedSets(exercises);
 
   const durationMin = activeWorkout
-    ? Math.max(
-        1,
-        Math.round(
-          ((activeWorkout.editingFinishedAt || activeWorkout.startedAt + 3600000) -
-            activeWorkout.startedAt) /
-            60000,
-        ),
+    ? sessionMinutes(
+        activeWorkout.startedAt,
+        activeWorkout.editingFinishedAt || activeWorkout.startedAt + 3600000,
       )
     : 60;
+  const wrongTime =
+    activeWorkout && isEditing ? sessionTimeProblem(activeWorkout.startedAt, durationMin) : null;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
@@ -225,13 +221,21 @@ export function LiveSession() {
               className="form-input"
               min="1"
               max="999"
+              aria-invalid={wrongTime ? true : undefined}
               value={durationMin}
               onValueChange={(n) => {
-                const min = Math.max(1, Math.round(n));
-                setWorkoutDate(activeWorkout.startedAt, activeWorkout.startedAt + min * 60000);
+                setWorkoutDate(
+                  activeWorkout.startedAt,
+                  activeWorkout.startedAt + Math.round(n) * 60000,
+                );
               }}
             />
           </label>
+          {wrongTime && (
+            <p role="alert" className="finish-error">
+              {wrongTime}
+            </p>
+          )}
         </div>
       )}
 

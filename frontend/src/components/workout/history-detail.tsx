@@ -19,6 +19,7 @@ import {
   missedLift,
   formatDayLong,
   formatSessionLength,
+  loadText,
   sessionLoad,
 } from '@/lib/workout/format';
 import type {
@@ -33,7 +34,7 @@ import { useWorkoutComments } from '@/lib/coach/comments';
 import { personName } from '@/lib/coach/api';
 import '../../styles/workout-review.css';
 import '../../styles/workout-history-detail.css';
-import { isHold } from '@/lib/workout/exercises';
+import { isHold } from '@/lib/workout/hold';
 import { exerciseThumb } from '@/lib/workout/exerciseThumb';
 
 type Props = {
@@ -149,8 +150,8 @@ export function WorkoutHistoryDetail({
                 <dd>{formatSessionLength(detail.finishedAt - detail.startedAt)}</dd>
               </div>
               <div>
-                <dt>{sessionLoad(detail.exercises).label}</dt>
-                <dd>{sessionLoad(detail.exercises).text.replace(' reps', '')}</dd>
+                <dt>{sessionLoad(detail.exercises, catalog).label}</dt>
+                <dd>{loadText(sessionLoad(detail.exercises, catalog)).replace(' reps', '')}</dd>
               </div>
               <div>
                 <dt>Series</dt>
@@ -217,7 +218,7 @@ function ExerciseCard({
 }) {
   const name = meta?.name ?? 'Ejercicio eliminado';
   const isCardio = meta?.muscle === 'cardio';
-  const done = ex.sets.filter((s) => s.completed).length;
+  const done = ex.sets.filter((s) => s.completed && !missedLift(s)).length;
   const top = isCardio ? null : topSet(ex);
   const pr = ex.sets.some((s) => isRecordSet(s, best));
   let work = 0;

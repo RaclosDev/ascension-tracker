@@ -214,7 +214,7 @@ function HistoryRow({
         </summary>
         {open && (
           <>
-            <WorkoutReview workout={workout} exerciseName={exerciseName} />
+            <WorkoutReview workout={workout} exerciseName={exerciseName} linkId={linkId} />
             <HistoryComment
               linkId={linkId}
               workoutId={workout.id}

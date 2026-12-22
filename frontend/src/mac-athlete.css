@@ -2481,11 +2481,15 @@ html[data-skin='mac'] input[type='checkbox'].switch:focus-visible {
   color: var(--text-secondary);
   font-size: 13px;
 }
-.settings-coach-mode {
-  display: inline-flex;
+.settings-coach-row {
+  display: flex;
   align-items: center;
-  gap: 4px;
-  min-height: 44px;
+  justify-content: space-between;
+  min-height: 52px;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+}
+.settings-coach-row > svg {
   color: var(--text-secondary);
 }
 @media (prefers-reduced-motion: reduce) {
@@ -2882,7 +2886,13 @@ html[data-skin='mac'] .edit-notes {
   width: 100%;
   margin-bottom: 12px;
 }
-.btn.settings-coach-end {
+.settings-coach-end {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
   color: var(--color-danger);
 }
 
@@ -2946,4 +2956,21 @@ html[data-skin='mac'] .main-content .today-program h2 {
   html[data-skin='mac'] .main-content .home-weight .home-weight-facts {
     font-size: 13px;
   }
+}
+
+/* Las hojas de la app se cierran igual y se ven igual. */
+@media (max-width: 767px) {
+  html[data-skin='mac'] .food-sheet[data-size='auto']::before,
+  html[data-skin='mac'] .recovery-sheet::before {
+    content: '';
+    flex: none;
+    width: 36px;
+    height: 5px;
+    margin: 10px auto 0;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--text-primary) 20%, transparent);
+  }
+}
+html[data-skin='mac'] .meal-group-copy:disabled {
+  opacity: 0.35;
 }

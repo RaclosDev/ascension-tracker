@@ -101,8 +101,8 @@ export function SettingsCoachSection() {
           </Reveal>
         )}
 
-        <Link to="/entrenador" className="settings-coach-mode">
-          ¿Eres entrenador? <ChevronRight size={16} aria-hidden="true" />
+        <Link to="/entrenador" className="settings-coach-row">
+          ¿Eres entrenador? <ChevronRight size={18} aria-hidden="true" />
         </Link>
       </div>
     </div>
@@ -157,18 +157,18 @@ function CoachLink({ link }: { link: MyCoach }) {
           </label>
         ))}
       </fieldset>
+      <Link to={`/checkin/${encodeURIComponent(link.linkId)}`} className="settings-coach-row">
+        Seguimiento semanal <ChevronRight size={18} aria-hidden="true" />
+      </Link>
       {link.coachPresentation && (
         <Reveal show={`Sobre ${name}`} hide="Ocultar" className="mb-3">
           <p className="m-0 whitespace-pre-wrap break-words">{link.coachPresentation}</p>
         </Reveal>
       )}
-      <div className="flex flex-wrap gap-2">
-        <Link to={`/checkin/${encodeURIComponent(link.linkId)}`} className="btn btn-secondary">
-          Seguimiento semanal
-        </Link>
+      <div>
         <button
           type="button"
-          className="btn btn-secondary settings-coach-end"
+          className="settings-coach-end"
           disabled={end.isPending}
           onClick={async () => {
             if (

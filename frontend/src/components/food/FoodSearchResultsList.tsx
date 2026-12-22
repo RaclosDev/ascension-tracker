@@ -62,15 +62,20 @@ export function FoodSearchResultsList({
 }: FoodSearchResultsListProps) {
   const qLower = normalizeString(query.trim());
 
-  const filteredSaved = savedFoods.filter(
-    (f: SavedFoodExtended) =>
-      !qLower ||
-      normalizeString(f.name || '').includes(qLower) ||
-      (f.brand && normalizeString(f.brand).includes(qLower)),
-  );
-
   const filteredRecent = recentLogs.filter(
     (l: FoodLog) => !qLower || normalizeString(l.product).includes(qLower),
+  );
+
+  // Searching, one just logged is enough once: its row already brings the last amount.
+  const lately = new Set(
+    qLower ? filteredRecent.map((log) => normalizeString(recentFood(log.product).name)) : [],
+  );
+  const filteredSaved = savedFoods.filter(
+    (f: SavedFoodExtended) =>
+      !lately.has(normalizeString(f.brand ? `${f.name} (${f.brand})` : f.name || '')) &&
+      (!qLower ||
+        normalizeString(f.name || '').includes(qLower) ||
+        (f.brand && normalizeString(f.brand).includes(qLower))),
   );
 
   // The same food once: what the user already has goes before the basic one.

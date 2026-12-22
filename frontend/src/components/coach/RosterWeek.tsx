@@ -233,7 +233,7 @@ function whyText(row: ReviewRow, training = true) {
   // The one that weighs most; the rest waits in the tooltip and in the athlete's file.
   const rest = signals.length - 1;
   return (
-    <span title={signals.map(reasonText).join(' · ')}>
+    <span title={signals.map((signal) => reasonText(signal)).join(' · ')}>
       {reasonText(signals[0])}
       {rest > 0 && <small> +{rest}</small>}
     </span>

@@ -8,6 +8,7 @@ import {
   cleanEffort,
   isPrSet,
   missedLift,
+  previousRun,
   previousSetLabel,
   matchVariant,
 } from '@/lib/workout/format';
@@ -22,6 +23,7 @@ import {
   type RecentWorkout,
 } from '@/lib/workout/types';
 import '@/styles/workout-live.css';
+import toast from 'react-hot-toast';
 import { useSwipe } from '@/hooks/use-swipe';
 import { formatNumber } from '@/utils/formatNumber';
 
@@ -125,14 +127,10 @@ export const SwipeableSetRow = React.memo(
 
     if (!s) return null;
 
-    const last = previousSetLabel(
-      exerciseId,
-      variant,
-      previousIndex,
-      recentWorkouts,
-      s.type === 'warmup',
-    );
-    const prev = coachTarget ? '' : last;
+    const last = isCardio
+      ? previousRun(exerciseId, previousIndex, recentWorkouts)
+      : previousSetLabel(exerciseId, variant, previousIndex, recentWorkouts, s.type === 'warmup');
+    const prev = coachTarget || isCardio ? '' : last;
     // More sets than last time: the extra ones follow the last of that day.
     let lastSets = '';
     for (let k = previousIndex - 1; k >= 0 && !lastSets; k--)
@@ -216,7 +214,10 @@ export const SwipeableSetRow = React.memo(
       ? 'Top'
       : coachPlan?.fromTop
         ? `−${formatNumber(100 - coachPlan.fromTop.percent)} %`
-        : range;
+        : // The line of the exercise already says it when every set has the same one.
+          coachPlan?.varies || !last
+          ? range
+          : '';
 
     return (
       <div className="set-row-wrapper" style={{ position: 'relative' }}>
@@ -282,9 +283,9 @@ export const SwipeableSetRow = React.memo(
               )}
               {pr ? (
                 <span className="set-pr">Récord</span>
-              ) : prev !== '' ? (
+              ) : last !== '' ? (
                 <span className="set-prev" title="La última vez">
-                  {prev
+                  {last
                     .replace(/(\d)\.(\d)/g, '$1,$2')
                     .replace(/\s*×\s*/, '×')
                     // Bodyweight: only the repetitions say something.
@@ -305,7 +306,7 @@ export const SwipeableSetRow = React.memo(
                   : coachTarget
                     ? coachPlan && !coachPlan.weight
                       ? showDecimal(lastWeight) || '–'
-                      : undefined
+                      : '–'
                     : showDecimal(Number(hintWeight) === 0 ? '' : hintWeight) || '–'
               }
               onFocus={(e) => {
@@ -326,11 +327,16 @@ export const SwipeableSetRow = React.memo(
                 // Beyond this it is a slip of the finger, not a load.
                 const slip = Number.parseFloat(e.target.value) > MAX_KG;
                 setSlipped(slip);
-                if (slip) return;
+                if (slip) {
+                  toast.error('Como mucho, 1.500 kg', { id: 'set-limit' });
+                  return;
+                }
                 if (isCardio) {
                   updateSet(rowId, s.id, { distance: e.target.value.replace(',', '.') });
                 } else {
-                  updateSet(rowId, s.id, { weight: e.target.value.replace(',', '.') });
+                  updateSet(rowId, s.id, {
+                    weight: e.target.value.replace(',', '.').replace('-', ''),
+                  });
                 }
               }}
               onBlur={(e) => {
@@ -378,12 +384,18 @@ export const SwipeableSetRow = React.memo(
                   const reps = e.target.value.replace(/[^\d]/g, '');
                   setNoReps(false);
                   if (Number(reps) <= MAX_REPS) updateSet(rowId, s.id, { reps });
+                  else toast.error(`Como mucho, ${MAX_REPS}`, { id: 'set-limit' });
                 }
               }}
               onBlur={() => {
                 blurTimeoutRef.current = setTimeout(() => {
                   setActiveStepper?.((curr) => (curr?.setId === effectiveSetId ? null : curr));
                 }, 300);
+                // Done with 0 repetitions is not done: it goes back to be filled in.
+                if (!isCardio && s.completed && !coachTarget && !(Number(s.reps) > 0)) {
+                  toggleSet(rowId, s.id);
+                  setNoReps(true);
+                }
                 if (isCardio) {
                   const clean = cleanDuration(s.duration ?? '');
                   if (clean !== (s.duration ?? '')) updateSet(rowId, s.id, { duration: clean });

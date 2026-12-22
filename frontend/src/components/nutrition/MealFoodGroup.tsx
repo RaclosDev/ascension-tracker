@@ -20,6 +20,8 @@ interface MealFoodGroupProps {
   isCollapsed: boolean;
   isDragOver: boolean;
   onToggleCollapse: (index: number, e?: React.MouseEvent | React.KeyboardEvent) => void;
+  /** Yesterday had something in this meal. */
+  canCopy?: boolean;
   onCopyFromYesterday: (e: React.MouseEvent<HTMLButtonElement>, index: number) => void;
   onOpenAddFoodModal: (mealIndex: number) => void;
   onDragStart: (e: React.DragEvent<HTMLDivElement>, log: FoodLog) => void;
@@ -40,6 +42,7 @@ export const MealFoodGroup: React.FC<MealFoodGroupProps> = ({
   isCollapsed,
   isDragOver,
   onToggleCollapse,
+  canCopy = true,
   onCopyFromYesterday,
   onOpenAddFoodModal,
   onDragStart,
@@ -142,7 +145,8 @@ export const MealFoodGroup: React.FC<MealFoodGroupProps> = ({
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
-              title="Copiar comida de ayer"
+              disabled={!canCopy}
+              title={canCopy ? 'Copiar comida de ayer' : 'Ayer no anotaste nada'}
               aria-label={`Copiar comida ${meal.name} de ayer`}
               onClick={(e) => onCopyFromYesterday(e, mealIndex)}
             >

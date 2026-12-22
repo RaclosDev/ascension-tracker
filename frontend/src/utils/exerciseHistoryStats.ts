@@ -1,13 +1,13 @@
-import type { Exercise, RecentWorkout } from '../lib/workout/types';
+import type { RecentWorkout } from '../lib/workout/types';
 import { formatVariant } from '../lib/workout/format';
 
 export function exerciseHistoryStats(
-  exercise: Exercise | null,
+  exerciseId: string | undefined,
   history: RecentWorkout[],
   filterGrip: string,
   filterMachine: string,
 ) {
-  if (!exercise) return null;
+  if (!exerciseId) return null;
 
   let maxWeight = 0;
   let maxReps = 0;
@@ -26,7 +26,7 @@ export function exerciseHistoryStats(
 
   for (const session of history) {
     const exDatas = session.exercises.filter((e: import('@/lib/workout/types').RecentExercise) => {
-      if (e.exerciseId !== exercise.id) return false;
+      if (e.exerciseId !== exerciseId) return false;
       if (filterGrip !== 'ALL' && e.variant?.grip !== filterGrip) return false;
       if (filterMachine !== 'ALL' && e.variant?.machine !== filterMachine) return false;
       return true;

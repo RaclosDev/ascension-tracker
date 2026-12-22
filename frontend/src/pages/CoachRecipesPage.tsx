@@ -23,6 +23,7 @@ const MACROS = [
 ] as const;
 type MacroKey = (typeof MACROS)[number]['key'];
 
+const comma = (value: number) => String(value).replace('.', ',');
 const parseGrams = (value: string) => {
   const n = Number(value.replace(',', '.'));
   return value.trim() !== '' && Number.isFinite(n) && n >= 0 && n <= 1000 ? n : null;
@@ -88,9 +89,9 @@ function RecipeForm({
   const [name, setName] = useState(recipe?.name ?? '');
   const [description, setDescription] = useState(recipe?.description ?? '');
   const [grams, setGrams] = useState<Record<MacroKey, string>>({
-    protein: recipe ? String(recipe.protein) : '',
-    carbs: recipe ? String(recipe.carbs) : '',
-    fat: recipe ? String(recipe.fat) : '',
+    protein: recipe ? comma(recipe.protein) : '',
+    carbs: recipe ? comma(recipe.carbs) : '',
+    fat: recipe ? comma(recipe.fat) : '',
   });
   const save = useSaveRecipe();
   const [searching, setSearching] = useState(false);
@@ -108,7 +109,7 @@ function RecipeForm({
     );
     setGrams((all) => {
       const sum = (key: MacroKey) =>
-        String(
+        comma(
           Math.round(((parseGrams(all[key]) ?? 0) + (picked[key] * amountGrams) / 100) * 10) / 10,
         );
       return { protein: sum('protein'), carbs: sum('carbs'), fat: sum('fat') };
@@ -236,11 +237,13 @@ function RecipeForm({
           <label key={macro.key}>
             {macro.label}
             <input
-              type="number"
+              type="text"
               inputMode="decimal"
-              min={0}
-              max={1000}
-              step={0.1}
+              autoComplete="off"
+              aria-invalid={
+                (grams[macro.key].trim() !== '' && parseGrams(grams[macro.key]) == null) ||
+                undefined
+              }
               className="form-input"
               aria-label={`${macro.label} por ración`}
               value={grams[macro.key]}

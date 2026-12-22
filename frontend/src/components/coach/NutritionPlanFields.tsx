@@ -5,6 +5,8 @@ import { PlanMealMenu } from './PlanMealMenu';
 import type { CoachRecipe } from '@/lib/coach/coachRecipes';
 import { dayKcal, type DayGrams } from '@/lib/coach/nutritionPlan';
 import {
+  macroFits,
+  parseGrams,
   dayCheck,
   macroGaps,
   NUTRITION_DAYS,
@@ -80,6 +82,10 @@ export function NutritionPlanFields({
                     className="w-24 min-h-11 rounded-lg px-3 py-2 border text-right"
                     aria-label={`${macro.label} ${day.label.toLowerCase()}`}
                     value={value[day.key][macro.key]}
+                    aria-invalid={
+                      (value[day.key][macro.key].trim() && !macroFits(value[day.key][macro.key])) ||
+                      undefined
+                    }
                     // Coming from the kcal, the grams change as this box takes the focus: select what it
                     // shows then, so typing replaces it instead of adding digits to it.
                     onFocus={(event) => {
@@ -360,7 +366,7 @@ function DayMeals({
           {(check.off || gaps.length > 0) && (
             <span className="plan-edit-warn">
               {check.off &&
-                ` · ${check.sum.kcal > check.goal ? 'sobran' : 'faltan'} ${formatNumber(Math.abs(check.sum.kcal - check.goal))} kcal`}
+                ` · ${check.sum.kcal > check.goal ? 'sobran' : 'faltan'}\u00a0${formatNumber(Math.abs(check.sum.kcal - check.goal))}\u00a0kcal`}
               {gaps.map((gap) => ` · ${gap}`).join('')}
             </span>
           )}
@@ -423,6 +429,7 @@ function DayMeals({
                     aria-label={`Gramos de la comida ${i + 1} ${dayLabel}`}
                     title="Gramos"
                     value={meal.grams ?? ''}
+                    aria-invalid={(meal.grams && !parseGrams(meal.grams)) || undefined}
                     onChange={(e) => patch(meal.id, { grams: e.target.value })}
                   />
                   <span aria-hidden="true">g</span>

@@ -68,7 +68,7 @@ describe('Editor de recetas del entrenador', () => {
     fill('Ingredientes y preparación', ' ');
     fill('Proteína por ración', '45');
     fill('Hidratos por ración', '60');
-    fill('Grasa por ración', '12.5');
+    fill('Grasa por ración', '12,5');
     expect(screen.getByText('533 kcal por ración')).toBeTruthy();
     fireEvent.click(save);
 
@@ -90,7 +90,7 @@ describe('Editor de recetas del entrenador', () => {
     renderPage('/entrenador/recetas?editar=r1');
 
     expect(((await screen.findByLabelText('Grasa por ración')) as HTMLInputElement).value).toBe(
-      '12.5',
+      '12,5',
     );
     fill('Grasa por ración', '10');
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));

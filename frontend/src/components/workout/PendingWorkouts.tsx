@@ -4,7 +4,6 @@ import { CloudUpload, TriangleAlert } from 'lucide-react';
 import { useWorkoutStore } from '@/lib/workout/store';
 import { flushWorkoutOutbox } from '@/lib/workout/outbox';
 import { confirmAction } from '@/lib/confirmation';
-import { formatDayLong } from '@/lib/workout/format';
 
 /** The finished workouts that are still only on this device, with what can be done about each one. */
 export function PendingWorkouts() {
@@ -45,10 +44,9 @@ export function PendingWorkouts() {
           <div>
             <strong>{record.name}</strong>
             <p>
-              {formatDayLong(record.startedAt)}.{' '}
               {refused
                 ? `No se ha podido guardar: ${refused}`
-                : 'Guardado en este dispositivo. Se enviará al volver la conexión.'}
+                : 'Se enviará al volver la conexión.'}
             </p>
             <div className="wk-pending-actions">
               <button

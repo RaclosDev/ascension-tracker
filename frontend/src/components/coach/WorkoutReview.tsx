@@ -1,9 +1,18 @@
 import { useState } from 'react';
-import { Dumbbell, MessageSquareQuote } from 'lucide-react';
-import type { CompletedWorkout, WorkoutExercise, WorkoutSet } from '@/lib/workout/types';
+import { subDays } from 'date-fns';
+import { ChartLine, Dumbbell, MessageSquareQuote } from 'lucide-react';
+import type {
+  CompletedWorkout,
+  RecentWorkout,
+  WorkoutExercise,
+  WorkoutSet,
+} from '@/lib/workout/types';
 import type { ProgramExercise, SetTarget } from '@/lib/coach/coachPrograms';
 import { repsText, rowsOf } from '@/lib/coach/prescription';
 import { BASE_EXERCISES, useExerciseCatalog } from '@/lib/workout/exercises';
+import { useClientData } from '@/lib/coach/api';
+import { exerciseHistoryStats } from '@/utils/exerciseHistoryStats';
+import { ExerciseTrend } from '../workout/ExerciseTrend';
 import { TechniqueVideoLink } from '../workout/TechniqueVideo';
 import { PrescriptionSummary } from './PrescriptionSummary';
 import '../../styles/workout-review.css';
@@ -43,20 +52,46 @@ function goalText(goal?: SetTarget) {
   return [repsText(goal), effort, load].filter(Boolean).join(' · ') || '—';
 }
 
+const YEAR = subDays(new Date().setHours(0, 0, 0, 0), 365).getTime();
+
+/** How the exercise has gone over the year: its best set of each session. */
+function ExerciseCurve({ linkId, exerciseId }: { linkId: string; exerciseId: string }) {
+  const history = useClientData<RecentWorkout[]>(linkId, `workouts/recent?since=${YEAR}`, true);
+  const stats = exerciseHistoryStats(exerciseId, history.data ?? [], 'ALL', 'ALL');
+  const enough = (stats?.sessions.length ?? 0) >= 3;
+  return (
+    <div className="wr-curve">
+      {history.isPending ? (
+        <p role="status">Cargando…</p>
+      ) : history.isError ? (
+        <p role="alert">No se pudo cargar.</p>
+      ) : stats && enough ? (
+        <ExerciseTrend sessions={stats.sessions} weighted={stats.maxWeight > 0} />
+      ) : (
+        <p>Menos de 3 sesiones este año</p>
+      )}
+    </div>
+  );
+}
+
 /** A logged workout read like the editor's exercise cards: each set's target beside what was done. */
 export function WorkoutReview({
   workout,
   exerciseName,
   prescribed = [],
   paged = false,
+  linkId,
 }: {
   workout: CompletedWorkout;
   exerciseName: (id: string) => string;
   prescribed?: ProgramExercise[];
   /** One exercise on screen at a time, picked from a strip: the review fits without scrolling. */
   paged?: boolean;
+  /** Whose it is: with it, each exercise opens its curve. */
+  linkId?: string;
 }) {
   const [picked, setPicked] = useState(0);
+  const [curve, setCurve] = useState<string | null>(null);
   const catalog = useExerciseCatalog().data;
   const gifs = new Map(
     [...BASE_EXERCISES, ...(Array.isArray(catalog) ? catalog : [])].map((e) => [e.id, e.gifUrl]),
@@ -193,7 +228,22 @@ export function WorkoutReview({
                 >
                   {completed}/{exercise.sets.length}
                 </span>
+                {linkId && (
+                  <button
+                    type="button"
+                    className="set-icon"
+                    aria-label={`Evolución de ${name}`}
+                    title="Evolución"
+                    aria-expanded={curve === exercise.id}
+                    onClick={() => setCurve(curve === exercise.id ? null : exercise.id)}
+                  >
+                    <ChartLine size={16} aria-hidden />
+                  </button>
+                )}
               </header>
+              {linkId && curve === exercise.id && (
+                <ExerciseCurve linkId={linkId} exerciseId={exercise.exerciseId} />
+              )}
               {exercise.notes && <p className="wr-note">{exercise.notes}</p>}
               <TechniqueVideoLink exercise={exercise} />
               <table className="wr-sets" data-target={target ? '' : undefined}>

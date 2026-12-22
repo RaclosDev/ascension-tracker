@@ -60,7 +60,7 @@ export function SettingsWorkoutSection({
                   }}
                   onBlur={() => {
                     const parsed = parseInt(localRest, 10);
-                    if (Number.isNaN(parsed) || parsed < 5 || parsed > MAX_REST) {
+                    if (Number.isNaN(parsed) || parsed < 5) {
                       setLocalRest(String(restPreset >= 5 ? restPreset : 90));
                       onRestPresetChange(restPreset >= 5 ? restPreset : 90);
                     }

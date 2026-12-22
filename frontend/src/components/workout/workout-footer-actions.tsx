@@ -26,7 +26,7 @@ import {
   workoutChangedElsewhere,
   workoutRefused,
 } from '@/lib/workout/api';
-import { completedSets } from '@/lib/workout/format';
+import { completedSets, sessionMinutes, sessionTimeProblem } from '@/lib/workout/format';
 import { haptics } from '@/lib/haptics';
 
 const DIALOG_STYLE = {
@@ -163,6 +163,10 @@ export function FooterActions() {
   }
 
   if (isEditing) {
+    const { startedAt = 0, editingFinishedAt } = activeWorkout ?? {};
+    const wrongTime =
+      !!editingFinishedAt &&
+      sessionTimeProblem(startedAt, sessionMinutes(startedAt, editingFinishedAt)) !== null;
     return (
       <div className="workout-footer-actions">
         <button
@@ -171,7 +175,7 @@ export function FooterActions() {
               requestSave(handleSaveEdit);
             else handleSaveEdit();
           }}
-          disabled={saveWorkoutMutation.isPending}
+          disabled={saveWorkoutMutation.isPending || wrongTime}
           className="workout-finish-btn btn-press"
           style={{ background: 'var(--accent-primary, #0284c7)' }}
         >

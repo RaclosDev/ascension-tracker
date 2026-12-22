@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios';
 import {
   useRef,
   useEffect,
@@ -107,7 +108,11 @@ export function useExternalFoodSearch(
         'Error al consultar base de datos de alimentos:',
         err instanceof Error ? err.message : String(err),
       );
-      toast.error('No se ha podido buscar. Comprueba tu conexión y vuelve a intentarlo.');
+      toast.error(
+        isAxiosError(err) && err.response
+          ? 'El catálogo no responde. Prueba en un rato.'
+          : 'No se ha podido buscar. Comprueba tu conexión y vuelve a intentarlo.',
+      );
     } finally {
       if (currentRequestId === searchRequestId.current) setSearching(false);
     }

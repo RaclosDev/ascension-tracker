@@ -717,8 +717,7 @@
   flex: 1;
   min-width: 0;
 }
-.coach-former li .coach-client-avatar,
-.coach-home-setup a .coach-client-avatar {
+.coach-former li .coach-client-avatar {
   flex: 0 0 24px;
   width: 24px;
   height: 24px;

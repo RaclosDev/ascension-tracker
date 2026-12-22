@@ -1,4 +1,9 @@
-import { defaultItem, useLibraryItems, useSaveLibraryItem } from '@/lib/coach/library';
+import {
+  defaultItem,
+  programCategory,
+  useLibraryItems,
+  useSaveLibraryItem,
+} from '@/lib/coach/library';
 import { useState } from 'react';
 import { Star } from 'lucide-react';
 import {
@@ -6,10 +11,19 @@ import {
   useCoachProgram,
   type ProgramDay,
   type ProgramExercise,
+  type ProgramSummary,
 } from '@/lib/coach/coachPrograms';
 import { WEEKDAY_LABELS } from '@/lib/coach/weekdays';
+import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Select } from '@/components/ui/select';
 import { doseText } from '@/lib/coach/prescription';
+
+type Shelf = 'SESSION' | 'WEEK' | 'PROGRAM';
+const SHELVES: [Shelf, string][] = [
+  ['SESSION', 'Sesiones'],
+  ['WEEK', 'Semanas'],
+  ['PROGRAM', 'Bloques'],
+];
 
 /** The coach's templates on one side, the sessions of the chosen one on the other, ready to add. */
 export function LibraryInsert({
@@ -28,6 +42,7 @@ export function LibraryInsert({
   const [picked, setPicked] = useState<Record<number, number[]>>({});
   const [query, setQuery] = useState('');
   const [favorites, setFavorites] = useState(false);
+  const [shelf, setShelf] = useState<Shelf>('SESSION');
   const [maxMinutes, setMaxMinutes] = useState('');
   const items = useLibraryItems();
   const track = useSaveLibraryItem();
@@ -37,9 +52,18 @@ export function LibraryInsert({
       track.mutate({ ...defaultItem('PROGRAM', id), ...itemFor(id), used: true });
   };
   const ready = (library.data ?? []).filter((p) => p.status !== 'DRAFT');
+  // The same shelves as the library, only those with something on them.
+  const shelfOf = (p: ProgramSummary): Shelf => {
+    const saved = itemFor(p.id)?.category;
+    const category = saved && saved !== 'EXERCISE' ? saved : programCategory(p);
+    return category === 'SESSION' || category === 'WEEK' ? category : 'PROGRAM';
+  };
+  const shelves = SHELVES.filter(([key]) => ready.some((p) => shelfOf(p) === key));
+  const open = shelves.some(([key]) => key === shelf) ? shelf : shelves[0]?.[0];
   const templates = ready
     .filter(
       (p) =>
+        shelfOf(p) === open &&
         (!maxMinutes ||
           (itemFor(p.id)?.minutes != null && itemFor(p.id)!.minutes! <= Number(maxMinutes))) &&
         [p.name, ...(itemFor(p.id)?.tags ?? []), itemFor(p.id)?.equipment ?? '']
@@ -60,6 +84,16 @@ export function LibraryInsert({
       <summary>Tus plantillas</summary>
       <div className="lib-insert-body">
         <div className="lib-insert-list">
+          {shelves.length > 1 && open && (
+            <SegmentedControl
+              value={open}
+              onChange={(next) => {
+                setShelf(next as Shelf);
+                setId('');
+              }}
+              options={shelves.map(([value, label]) => ({ value, label }))}
+            />
+          )}
           <div className="lib-insert-filters">
             <input
               className="form-input"
@@ -136,12 +170,7 @@ export function LibraryInsert({
           </ul>
         </div>
         <div className="lib-insert-detail">
-          {!id && (
-            <p className="week-panel-hint">
-              Elige una plantilla para ver sus sesiones. Puedes añadir una sesión entera a un día,
-              solo algunos de sus ejercicios, o la semana completa.
-            </p>
-          )}
+          {!id && <p className="week-panel-hint">Elige una plantilla.</p>}
           {source.isFetching && (
             <p role="status" className="state-loading">
               Cargando plantilla…

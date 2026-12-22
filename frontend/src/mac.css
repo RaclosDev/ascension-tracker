@@ -6038,9 +6038,12 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
 
   /* Primero lo que ya entrena el atleta; el catálogo, al lado. */
   html[data-skin='mac'] .athlete-main .week-editor .ex-panel[data-across] {
-    grid-template-columns: minmax(300px, 420px) minmax(0, 1fr);
+    grid-template-columns: minmax(280px, 1fr) minmax(0, 2fr);
     column-gap: 32px;
     align-items: start;
+  }
+  html[data-skin='mac'] .athlete-main .week-editor .ex-panel[data-across]:not(:has(.ex-own)) {
+    grid-template-columns: minmax(0, 1fr);
   }
   html[data-skin='mac'] .athlete-main .week-editor .ex-panel[data-across] .ex-own {
     order: -1;
@@ -8028,37 +8031,106 @@ html[data-skin='mac'] .coach-worklist .athlete-write {
     border-radius: 10px;
     background: var(--bg-card);
   }
-  html[data-skin='mac'] .coach-home-setup ul {
-    display: block;
-  }
-  html[data-skin='mac'] .coach-home-setup a {
-    display: flex;
-    min-height: 52px;
-    border-color: var(--border-subtle);
-    border-radius: 10px;
-    background: var(--bg-card);
-  }
-  html[data-skin='mac'] .coach-home-setup li + li {
-    margin-top: 6px;
-  }
-  html[data-skin='mac'] .coach-home-setup a > span:not(.coach-client-avatar) {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
   html[data-skin='mac'] .roster-review .coach-table-wrap {
     border-radius: 10px;
   }
 }
-/* En una ventana baja o estrecha cada ejercicio de la semana es una línea: el editor cabe debajo. */
+/* En una ventana baja o estrecha: nombre en una línea y dosis en otra. */
 @media (min-width: 901px) and (max-width: 1100px), (min-width: 901px) and (max-height: 780px) {
+  html[data-skin='mac'] .athlete-main .week-editor .cal-body .wg-line b {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   html[data-skin='mac'] .athlete-main .week-editor .cal-body .wg-line span {
-    display: none;
+    display: block;
+    overflow: hidden;
+    font-size: 11px;
+    line-height: 14px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 
 html[data-skin='mac'] td > .roster-step {
   margin-left: -4px;
+}
+
+/* Mis ejercicios. */
+.own-ex-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.own-ex {
+  display: grid;
+  margin: 8px 0 20px;
+  padding: 0;
+  list-style: none;
+}
+.own-ex li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+}
+.own-ex li + li {
+  border-top: 1px solid var(--border-subtle);
+}
+.own-ex .exs-name {
+  flex: 1;
+  min-width: 0;
+}
+
+/* La curva de un ejercicio, dentro de su tarjeta de lo hecho. */
+.wr-curve {
+  max-width: 480px;
+  padding: 8px 16px;
+}
+.wr-curve p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-meta);
+}
+
+/* Los días de una plantilla enseñan su dosis, como la semana del planificador. */
+.pe-day .pe-day-ex {
+  margin-top: 4px;
+  color: var(--text-primary);
+}
+.pe-day .pe-day-ex small {
+  display: block;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-weight: 400;
+  letter-spacing: 0;
+  text-overflow: ellipsis;
+  text-transform: none;
+}
+.week-saved {
+  display: inline;
+  margin-right: 4px;
+  vertical-align: -2px;
+}
+@media (min-width: 1024px) {
+  html[data-skin='mac'] .coach-home-rest > .coach-home-meets[data-setup] {
+    grid-column: span 1;
+  }
+  html[data-skin='mac'] .coach-home-rest .coach-section-heading {
+    border-bottom: 0;
+  }
+  .ex-create .ex-create-save {
+    justify-self: end;
+    align-self: flex-end;
+    width: auto;
+    min-width: 120px;
+  }
+}
+
+html[data-skin='mac'] .metrics-attention li a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }

@@ -30,7 +30,8 @@ export function renameDays(before: Program, next: Program): Program {
     days: next.days.map((day) => {
       const was = findDay(before, day.week, day.dayIndex);
       const automatic =
-        day.name === `Día ${day.dayIndex}` ||
+        // «Día 3» sent to Friday is no longer the third.
+        /^Día [1-7]$/.test(day.name) ||
         (!!was && was.name === day.name && day.name === autoName(was));
       return automatic && list(was) !== list(day) ? { ...day, name: autoName(day) } : day;
     }),

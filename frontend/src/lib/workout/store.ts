@@ -35,12 +35,19 @@ function withoutNulls(set: WorkoutSet): WorkoutSet {
   return copy as unknown as WorkoutSet;
 }
 
-function blankSet(fill?: { weight: string; reps: string }): WorkoutSet {
+function blankSet(fill?: {
+  weight: string;
+  reps: string;
+  distance?: string;
+  duration?: string;
+}): WorkoutSet {
   return {
     id: uid(),
     type: 'normal',
     weight: Number(fill?.weight) === 0 ? '' : (fill?.weight ?? ''),
-    reps: fill?.reps ?? '',
+    reps: Number(fill?.reps) === 0 ? '' : (fill?.reps ?? ''),
+    ...(fill?.distance ? { distance: fill.distance } : {}),
+    ...(fill?.duration ? { duration: fill.duration } : {}),
     completed: false,
   };
 }

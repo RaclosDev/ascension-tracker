@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
-import { FoodLog, Macros } from '../../types/api';
+import { FoodLog, Macros, Meal } from '../../types/api';
 import { EditingLog } from '../../types/nutrition';
 import { addDaysToDateString } from '../../utils/dateHelper';
 import { apiErrorMessage } from '../../lib/coach/api';
@@ -84,6 +84,16 @@ export function useNutritionDiary() {
     [dayLoading, data, waiting, selectedDate],
   );
   const settings = settingsResult.data ?? null;
+  const yesterday = addDaysToDateString(selectedDate, -1);
+  const yesterdayLogs = useQuery({
+    queryKey: ['nutritionLogs', yesterday],
+    queryFn: async ({ signal }) =>
+      (await api.get<FoodLog[]>(`/nutrition/logs?date=${yesterday}`, { signal })).data,
+    staleTime: 60_000,
+  }).data;
+  /** False only once it is known that this meal had nothing yesterday. */
+  const canCopy = (meal: Meal, index: number) =>
+    !Array.isArray(yesterdayLogs) || yesterdayLogs.some((log) => belongsToMeal(log, meal, index));
 
   /** What was eaten is in sight; an empty meal has nothing to show. */
   const isMealCollapsed = (index: number, count: number) => {
@@ -506,6 +516,7 @@ export function useNutritionDiary() {
     handleDragLeave,
     handleDropOnMeal,
     handleCopyFromYesterday,
+    canCopy,
     handleDeleteLog,
     handleEditLog,
     handleEditQuantityChange,

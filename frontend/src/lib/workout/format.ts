@@ -1,6 +1,8 @@
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import type { RecentExercise, RecentWorkout, WorkoutSet } from './types';
+import { isHold } from './hold';
+import { formatAmount, formatNumber } from '@/utils/formatNumber';
 
 // es-ES only groups from five digits by default; "always" keeps 6.295 kg consistent with 13.300 kg.
 const kgFmt = new Intl.NumberFormat('es-ES', {
@@ -45,12 +47,16 @@ export function formatRestFriendly(sec: number): string {
   return sec < 60 ? `${Math.max(0, sec)} s` : formatRest(sec);
 }
 
+/** The year is only said when it is not this one. */
+const otherYear = (ts: number) =>
+  new Date(ts).getFullYear() === new Date().getFullYear() ? '' : ' yyyy';
+
 export function formatDay(ts: number) {
-  return format(ts, 'EEE d MMM', { locale: es });
+  return format(ts, `EEE d MMM${otherYear(ts)}`, { locale: es });
 }
 
 export function formatDayLong(ts: number) {
-  return format(ts, "EEEE d 'de' MMMM", { locale: es });
+  return format(ts, `EEEE d 'de' MMMM${otherYear(ts) && " 'de' yyyy"}`, { locale: es });
 }
 
 export function sessionVolume(exercises: RecentExercise[]) {
@@ -66,16 +72,48 @@ export function sessionVolume(exercises: RecentExercise[]) {
   return total;
 }
 
-/** What a session moved: its kilos, or its repetitions when it was all bodyweight. */
-export function sessionLoad(exercises: RecentExercise[]): { label: string; text: string } {
+/** What a session moved, in what it is counted: kilos, repetitions, kilometres or seconds held. */
+export function sessionLoad(
+  exercises: RecentExercise[],
+  catalog: ReadonlyMap<string, { name: string }>,
+): { label: string; value: number; unit: string } {
   const volume = sessionVolume(exercises);
-  if (volume > 0) return { label: 'Volumen', text: formatVolume(volume) };
-  const reps = exercises
-    .flatMap((ex) => ex.sets)
-    .reduce((sum, set) => sum + (set.completed ? Number(set.reps) || 0 : 0), 0);
-  return reps > 0
-    ? { label: 'Repeticiones', text: `${reps} reps` }
-    : { label: 'Volumen', text: '—' };
+  if (volume > 0) return { label: 'Volumen', value: Math.round(volume), unit: 'kg' };
+  let reps = 0;
+  let held = 0;
+  let distance = 0;
+  for (const ex of exercises) {
+    const hold = isHold(catalog.get(ex.exerciseId)?.name);
+    for (const set of ex.sets) {
+      if (!set.completed) continue;
+      if (hold) held += Number(set.reps) || 0;
+      else reps += Number(set.reps) || 0;
+      distance += Number(set.distance) || 0;
+    }
+  }
+  if (reps > 0) return { label: 'Repeticiones', value: reps, unit: 'reps' };
+  if (distance > 0) return { label: 'Distancia', value: distance, unit: 'km' };
+  return { label: 'Aguante', value: held, unit: 's' };
+}
+
+export const loadText = (load: { value: number; unit: string }) =>
+  load.value > 0 ? `${formatNumber(load.value, 2)} ${load.unit}` : '—';
+
+export const MAX_SESSION_MIN = 999;
+
+/** Minutes of a session, one at least: some old ones start and end at once. */
+export const sessionMinutes = (startedAt: number, finishedAt: number) => {
+  const ms = finishedAt - startedAt;
+  return ms < 0 ? -1 : Math.max(1, Math.round(ms / 60_000));
+};
+
+/** What is wrong with when a session was, to say it under its fields. */
+export function sessionTimeProblem(startedAt: number, minutes: number): string | null {
+  if (!(minutes >= 1 && minutes <= MAX_SESSION_MIN))
+    return `La duración, entre 1 y ${MAX_SESSION_MIN} minutos`;
+  // Two devices may be some minutes apart.
+  if (startedAt > Date.now() + 5 * 60_000) return 'El entreno no puede empezar en el futuro';
+  return null;
 }
 
 /** «1 serie», «14 series». */
@@ -172,9 +210,21 @@ export function previousSetLabel(
     );
     if (!ex) continue;
     const set = ex.sets.filter((s) => (s.type === 'warmup') === warmup)[setIndex];
-    if (set && set.completed && set.weight && set.reps) {
-      return `${set.weight} × ${set.reps}`;
+    if (set?.completed && Number(set.reps) > 0) {
+      // Bodyweight has no kilos to say.
+      return `${Number(set.weight) > 0 ? `${set.weight} ` : ''}× ${set.reps}`;
     }
+  }
+  return '';
+}
+
+/** The run of last time: «5 km», or its time when it had no distance. */
+export function previousRun(exerciseId: string, setIndex: number, history: RecentWorkout[]) {
+  for (const session of history) {
+    const set = session.exercises.find((e) => e.exerciseId === exerciseId)?.sets[setIndex];
+    if (!set?.completed) continue;
+    if (Number(set.distance) > 0) return `${formatAmount(Number(set.distance))} km`;
+    if (set.duration) return set.duration;
   }
   return '';
 }
@@ -192,8 +242,15 @@ export function previousFill(
     if (!ex) continue;
     const working = ex.sets.filter((s) => s.type !== 'warmup');
     const set = working[setIndex] ?? ex.sets[setIndex];
-    if (set && set.completed) {
-      return { weight: set.weight, reps: set.reps };
+    // A missed one is not what to aim for today.
+    if (set?.completed && !missedLift(set)) {
+      const { weight, reps, distance, duration } = set;
+      return {
+        weight,
+        reps,
+        ...(distance ? { distance } : {}),
+        ...(duration ? { duration } : {}),
+      };
     }
   }
   return { weight: '', reps: '' };

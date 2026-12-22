@@ -14,6 +14,7 @@ import {
   completedSets,
   formatSessionLength,
   formatVolume,
+  loadText,
   sessionLoad,
   sessionVolume,
 } from '@/lib/workout/format';
@@ -381,7 +382,7 @@ function Dashboard() {
                   <li key={w.id}>
                     <SessionRow
                       name={w.name}
-                      detail={`${whenLabel(w.finishedAt)} · ${sessionLoad(w.exercises).text}`}
+                      detail={`${whenLabel(w.finishedAt)} · ${loadText(sessionLoad(w.exercises, catalog))}`}
                       ids={idsOf(w)}
                       onClick={() => {
                         startFromHistory(w);
@@ -538,7 +539,7 @@ function Dashboard() {
                         </small>
                       </span>
                       <span className="wk-recent-figs tabular-nums">
-                        <strong>{sessionLoad(w.exercises).text}</strong>
+                        <strong>{loadText(sessionLoad(w.exercises, catalog))}</strong>
                       </span>
                     </button>
                   </li>

@@ -198,9 +198,15 @@ describe('Biblioteca del entrenador', () => {
       await screen.findByRole('button', { name: 'Aplicar Fuerza 8 semanas a un atleta' }),
     );
     const dialog = await screen.findByRole('dialog', { hidden: true });
-    expect(await within(dialog).findByRole('button', { name: 'Bruno', hidden: true })).toBeTruthy();
-    expect(within(dialog).queryByRole('button', { name: 'Ángela', hidden: true })).toBeNull();
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Bruno', hidden: true }));
+    expect(
+      await within(dialog).findByRole('button', { name: 'Abrir la ficha de Bruno', hidden: true }),
+    ).toBeTruthy();
+    expect(
+      within(dialog).queryByRole('button', { name: 'Abrir la ficha de Ángela', hidden: true }),
+    ).toBeNull();
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Abrir la ficha de Bruno', hidden: true }),
+    );
     expect(screen.getByTestId('where')).toHaveTextContent(
       '/entrenador/atletas/l1?seccion=entrenamiento&programa=p1',
     );
@@ -211,7 +217,9 @@ describe('Biblioteca del entrenador', () => {
     renderAt('/entrenador/planificacion?pestana=nutricion');
     fireEvent.click(await screen.findByRole('button', { name: 'Aplicar Volumen a un atleta' }));
     const dialog = await screen.findByRole('dialog', { hidden: true });
-    fireEvent.click(await within(dialog).findByRole('button', { name: 'Ángela', hidden: true }));
+    fireEvent.click(
+      await within(dialog).findByRole('button', { name: 'Abrir la ficha de Ángela', hidden: true }),
+    );
     expect(screen.getByTestId('where')).toHaveTextContent(
       '/entrenador/atletas/l0?seccion=pauta&pauta=n1',
     );

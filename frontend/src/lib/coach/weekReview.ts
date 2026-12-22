@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { addDays, format, parseISO } from 'date-fns';
 import api from '../../api/client';
 import { formatNumber } from '../../utils/formatNumber';
 
@@ -109,7 +110,20 @@ export function useContactClient() {
 const percent = (tenths: number) => `${formatNumber(Math.abs(tenths) / 10, 1)} %`;
 
 /** Why a row is where it is, in a few words a coach reads at a glance. */
-export function reasonText({ reason, level, value }: ReviewSignal): string {
+export function reasonText(signal: ReviewSignal, back = false): string {
+  const quiet =
+    (signal.reason === 'FEW_WORKOUTS' && signal.level === 'RED') ||
+    (signal.reason === 'FEW_FOOD_DAYS' && signal.value === 7);
+  return `${plainReason(signal)}${back && quiet ? ' · ya ha vuelto' : ''}`;
+}
+
+/** Nothing that week, and logging again since it ended: the alert tells both. */
+export const cameBack = (row: ReviewRow | undefined, week: ReviewWeek | undefined) =>
+  !!row?.lastActivity &&
+  !!week &&
+  row.lastActivity >= format(addDays(parseISO(week.start), 7), 'yyyy-MM-dd');
+
+function plainReason({ reason, level, value }: ReviewSignal): string {
   switch (reason) {
     case 'NOT_LOGGING':
       return `${value} días sin registrar nada`;

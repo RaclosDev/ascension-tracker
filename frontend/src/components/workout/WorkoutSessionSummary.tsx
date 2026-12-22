@@ -5,18 +5,26 @@ import {
   formatDay,
   formatSessionLength,
   formatVariant,
+  loadText,
   sessionLoad,
 } from '../../lib/workout/format';
 import { ExerciseThumbs } from './ExerciseThumbs';
 import { capitalizeFirst } from '../../utils/dateHelper';
 import '../../styles/workout-session-summary.css';
 
-export function WorkoutSessionStats({ workout }: { workout: CompletedWorkout }) {
+export function WorkoutSessionStats({
+  workout,
+  catalog,
+}: {
+  workout: CompletedWorkout;
+  catalog: Map<string, Exercise>;
+}) {
+  const load = sessionLoad(workout.exercises, catalog);
   return (
     <dl className="workout-session-stats">
       <div>
-        <dt>{sessionLoad(workout.exercises).label}</dt>
-        <dd>{sessionLoad(workout.exercises).text}</dd>
+        <dt>{load.label}</dt>
+        <dd>{loadText(load)}</dd>
       </div>
       <div>
         <dt>Series</dt>
@@ -58,7 +66,7 @@ export function WorkoutSessionSummary({
         {capitalizeFirst(formatDay(workout.finishedAt))}
         {withTime && ` · ${format(workout.startedAt, 'H:mm')}`}
       </p>
-      <WorkoutSessionStats workout={workout} />
+      <WorkoutSessionStats workout={workout} catalog={catalog} />
       <div className="workout-session-exercises">
         <span className="sr-only">{names.join(' · ')}</span>
         <ExerciseThumbs ids={shown.map((e) => e.exerciseId)} max={6} />

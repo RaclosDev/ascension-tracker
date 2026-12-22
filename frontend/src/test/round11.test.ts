@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { estimateWithEffort } from '../lib/powerlifting';
-import { sessionLoad } from '../lib/workout/format';
+import { loadText, sessionLoad, sessionTimeProblem } from '../lib/workout/format';
 import type { RecentExercise } from '../lib/workout/types';
 import { foodProblem } from '../utils/manualFoodForm';
 import { offBrand, offName } from '../utils/searchHelper';
@@ -9,14 +9,29 @@ const done = (weight: string, reps: string) => ({ weight, reps, completed: true,
 const session = (...sets: ReturnType<typeof done>[]) =>
   [{ exerciseId: 'x', sets }] as unknown as RecentExercise[];
 
+const catalog = new Map([['x', { name: 'Dominadas' }]]);
+const load = (...sets: ReturnType<typeof done>[]) => sessionLoad(session(...sets), catalog);
+
+describe('when a session was', () => {
+  it('lasts between 1 and 999 minutes and is never in the future', () => {
+    expect(sessionTimeProblem(Date.now(), 60)).toBeNull();
+    expect(sessionTimeProblem(Date.now(), 99999)).toMatch('999');
+    expect(sessionTimeProblem(Date.now(), -3)).toMatch('999');
+    expect(sessionTimeProblem(Date.now() + 86_400_000, 60)).toMatch('futuro');
+  });
+});
+
 describe('what a session moved', () => {
   it('is its kilos, or its repetitions when all of it was bodyweight', () => {
-    expect(sessionLoad(session(done('100', '5'))).text).toBe('500 kg');
-    expect(sessionLoad(session(done('', '12'), done('0', '10')))).toEqual({
+    expect(loadText(load(done('100', '5')))).toBe('500 kg');
+    expect(load(done('', '12'), done('0', '10'))).toEqual({
       label: 'Repeticiones',
-      text: '22 reps',
+      value: 22,
+      unit: 'reps',
     });
-    expect(sessionLoad(session(done('80', '0'))).text).toBe('—');
+    const hold = new Map([['x', { name: 'Plancha' }]]);
+    expect(loadText(sessionLoad(session(done('', '60')), hold))).toBe('60 s');
+    expect(loadText(load(done('80', '0')))).toBe('—');
   });
 });
 

@@ -45,6 +45,7 @@ export function PowerMeetForm({
   const save = useSavePowerMeet(saved.linkId);
   const remove = useDeletePowerMeet(saved.linkId);
   const [error, setError] = useState<string | null>(null);
+  const [noDate, setNoDate] = useState(false);
   const [view, setView] = useState<'PREP' | 'DAY'>('PREP');
   const value = canEdit ? draft.value : saved;
   const content = value.content;
@@ -68,6 +69,7 @@ export function PowerMeetForm({
         const missing = e.currentTarget.querySelector<HTMLElement>(':is(input, textarea):invalid');
         if (missing) {
           const isDate = missing.classList.contains('ui-date-proxy');
+          setNoDate(isDate);
           if (isDate) missing.focus();
           else askField(missing);
           toast.error(isDate ? 'Elige la fecha que falta' : 'Completa el campo marcado');
@@ -138,6 +140,7 @@ export function PowerMeetForm({
                   <DatePicker
                     className="form-input min-h-11"
                     required
+                    aria-invalid={noDate && !content.date}
                     value={content.date}
                     ahead
                     onChange={(date) => set({ date })}

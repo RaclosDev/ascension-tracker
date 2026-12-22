@@ -75,7 +75,7 @@ export const WEEK_STATE: Record<WeekState, string> = {
   draft: 'Borrador',
   incomplete: 'Incompleta',
   published: 'Publicada',
-  changed: 'Cambios sin publicar',
+  changed: 'Sin publicar',
 };
 
 /** `given`: the assigned program already covers the week, so the athlete has it before any publishing. */

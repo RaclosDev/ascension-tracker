@@ -68,6 +68,8 @@ export default function NutritionCalculators() {
     neckCm: pNeck || 0,
     hipCm: pHip || 0,
   });
+  /** Every box filled in and still no figure. */
+  const measured = !!(pWaist && pNeck && pHeight && (sex === 'M' || pHip));
   const bodyComp = bfPct && pWeight ? calcBodyComposition(pWeight, bfPct) : null;
 
   const kcal = (n: number) => formatNumber(Math.round(n));
@@ -117,10 +119,16 @@ export default function NutritionCalculators() {
             </div>
           </>
         ) : (
-          <p className="calc-intro">
-            {sex === 'F'
-              ? 'Mide cintura, cuello y cadera para ver la estimación.'
-              : 'Mide cintura y cuello para ver la estimación.'}
+          <p
+            className="calc-intro"
+            role={measured ? 'alert' : undefined}
+            style={measured ? { color: 'var(--color-danger)' } : undefined}
+          >
+            {measured
+              ? 'Esas medidas no cuadran. Revísalas.'
+              : sex === 'F'
+                ? 'Mide cintura, cuello y cadera para ver la estimación.'
+                : 'Mide cintura y cuello para ver la estimación.'}
           </p>
         )}
         <div className="calc-fields">

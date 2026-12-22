@@ -150,11 +150,11 @@ const convert = (rows: SetTarget[], to: 'RPE' | 'RIR'): SetTarget[] =>
   );
 
 const HINTS = {
-  reps: 'Repeticiones: un número o un rango como 8-10, entre 1 y 100.',
+  reps: 'Repeticiones: un número o un rango de menor a mayor (8-10), hasta 100.',
   RIR: 'RIR: de 0 a 10, con medios puntos (2,5). Para pautarlo en RPE escribe «RPE 8».',
   RPE: 'RPE: de 1 a 10, con medios puntos (7,5). Para pautarlo en RIR escribe «RIR 2».',
-  KG: 'Carga: un número hasta 2000, por ejemplo 62,5.',
-  PERCENT_TM: 'Porcentaje: solo el número, de 0 a 200.',
+  KG: 'Carga: hasta 2000, de 0,25 en 0,25.',
+  PERCENT_TM: 'Porcentaje: solo el número, hasta 200, de 0,25 en 0,25.',
   rest: 'Descanso: segundos (90) o minutos (2:00), hasta 15 minutos.',
 };
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
@@ -164,6 +164,8 @@ function Cell<T>({
   text,
   parse,
   onCommit,
+  onEnter,
+  onRestore,
   onKeyDown,
   numeric,
   cell,
@@ -176,6 +178,9 @@ function Cell<T>({
   text: string;
   parse: (text: string) => T | undefined;
   onCommit: (value: T) => void;
+  onEnter: () => void;
+  /** Puts back what the exercise held when the cell was entered, half-typed figures included. */
+  onRestore: () => void;
   onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void;
   numeric?: boolean;
   cell?: string;
@@ -188,8 +193,6 @@ function Cell<T>({
   const [draft, setDraft] = useState<string | null>(null);
   /** Left with something unreadable: the box stays marked until it is touched again. */
   const [refused, setRefused] = useState(false);
-  /** What the cell held when it was entered. */
-  const before = useRef('');
   return (
     <input
       className={className}
@@ -201,7 +204,7 @@ function Cell<T>({
       autoComplete="off"
       value={draft ?? text}
       onFocus={(event) => {
-        before.current = text;
+        onEnter();
         setRefused(false);
         event.target.select();
       }}
@@ -209,7 +212,9 @@ function Cell<T>({
         setDraft(event.target.value);
         const value = parse(event.target.value);
         onProblem(value === undefined ? hint : null);
-        if (value !== undefined) onCommit(value);
+        // «82,3» went through 82: what cannot be read must not leave its beginning in the plan.
+        if (value === undefined) onRestore();
+        else onCommit(value);
       }}
       onBlur={() => {
         // A value that cannot be read is not kept: say so, instead of putting the old one back in silence.
@@ -219,13 +224,21 @@ function Cell<T>({
         onProblem(rejected ? `«${draft.trim()}» no vale. ${hint}` : null);
       }}
       onKeyDown={(event) => {
-        if (event.key !== 'Escape') return onKeyDown(event);
+        if (event.key !== 'Escape') {
+          // The next cell waits until this one can be read.
+          if (
+            draft != null &&
+            parse(draft) === undefined &&
+            /^(Enter|Arrow(Up|Down))$/.test(event.key)
+          )
+            return event.preventDefault();
+          return onKeyDown(event);
+        }
         // Escape undoes what was being typed; a second one leaves the cell. Neither closes the day.
         event.preventDefault();
         event.stopPropagation();
         if (draft == null) return event.currentTarget.blur();
-        const value = parse(before.current);
-        if (value !== undefined) onCommit(value);
+        onRestore();
         setDraft(null);
         onProblem(null);
       }}
@@ -482,11 +495,11 @@ export function ExerciseRow({
     commit(rows.map((other, j) => (j === i ? { ...other, kind, load } : other)));
   };
   /** Later sets that still matched this one follow the edit, so equal sets are typed once. */
-  const edit = (i: number, patch: Partial<SetTarget>, fill = true) => {
+  const edit = (i: number, patch: Partial<SetTarget>, fill = true, from = rows) => {
     const keys = Object.keys(patch) as (keyof SetTarget)[];
-    const before = rows[i];
+    const before = from[i];
     commit(
-      rows.map((row, j) =>
+      from.map((row, j) =>
         j === i ||
         (fill &&
           j > i &&
@@ -496,6 +509,16 @@ export function ExerciseRow({
           : row,
       ),
     );
+  };
+  // Typing 12 over 10 goes through 1: each key counts from what the cell held on entering it, so a
+  // set that happened to have that 1 does not follow.
+  const entered = useRef(exercise);
+  const cellBasics = {
+    onProblem: setProblem,
+    onEnter: () => {
+      entered.current = exercise;
+    },
+    onRestore: () => onChange(entered.current),
   };
   const focus = (row: number, column: number) =>
     requestAnimationFrame(() =>
@@ -788,11 +811,11 @@ export function ExerciseRow({
           <label>
             Descanso
             <Cell
+              {...cellBasics}
               className="form-input"
               label={`Descanso de ${name}`}
               placeholder="90 o 2:00"
               hint={HINTS.rest}
-              onProblem={setProblem}
               text={exercise.restSeconds == null ? '' : restLabel(exercise.restSeconds)}
               parse={parseRest}
               onCommit={(restSeconds) => onChange({ ...exercise, restSeconds })}
@@ -970,22 +993,22 @@ export function ExerciseRow({
                   {kind.tag || i + 1}
                 </button>
                 <Cell
+                  {...cellBasics}
                   cell={`${i}:0`}
                   label={`Repeticiones de la serie ${i + 1}`}
                   text={repsText(row)}
                   hint={HINTS.reps}
-                  onProblem={setProblem}
                   parse={parseReps}
-                  onCommit={(value) => edit(i, value)}
+                  onCommit={(value) => edit(i, value, true, rowsOf(entered.current))}
                   onKeyDown={keys(i, 0)}
                 />
                 {effort !== 'NONE' && (
                   <Cell
+                    {...cellBasics}
                     cell={`${i}:1`}
                     numeric
                     label={`${effort} de la serie ${i + 1}`}
                     hint={HINTS[effort]}
-                    onProblem={setProblem}
                     text={comma((effort === 'RPE' ? row.rpe : row.rir) ?? '')}
                     parse={parseEffort}
                     onCommit={(value) => {
@@ -1000,11 +1023,11 @@ export function ExerciseRow({
                         // The whole exercise moves to the scale typed, the other sets converted.
                         setPendingEffort(scale);
                         commit(
-                          convert(rows, scale).map((row, j) =>
+                          convert(rowsOf(entered.current), scale).map((row, j) =>
                             j === i ? { ...row, ...patch } : row,
                           ),
                         );
-                      } else edit(i, patch);
+                      } else edit(i, patch, true, rowsOf(entered.current));
                     }}
                     onKeyDown={keys(i, 1)}
                   />
@@ -1019,14 +1042,21 @@ export function ExerciseRow({
                   </span>
                 ) : (
                   <Cell
+                    {...cellBasics}
                     cell={`${i}:2`}
                     numeric
                     label={`Carga de la serie ${i + 1} (${loadHeader})`}
                     hint={HINTS[mode]}
-                    onProblem={setProblem}
                     text={comma(row.load?.amount ?? '')}
                     parse={numberIn(0, mode === 'KG' ? 2000 : 200, 0.25)}
-                    onCommit={(value) => edit(i, { load: value == null ? null : loadOf(value) })}
+                    onCommit={(value) =>
+                      edit(
+                        i,
+                        { load: value == null ? null : loadOf(value) },
+                        true,
+                        rowsOf(entered.current),
+                      )
+                    }
                     onKeyDown={keys(i, 2)}
                   />
                 )}

@@ -9,6 +9,7 @@ import { useClientData, type CoachClient } from '../../../lib/coach/api';
 import {
   alertSection,
   alertSignals,
+  cameBack,
   reasonText,
   useWeekReview,
 } from '../../../lib/coach/weekReview';
@@ -95,7 +96,10 @@ function Attention({
 }) {
   const query = useWeekReview(null);
   const rows = Array.isArray(query.data?.rows) ? query.data.rows : [];
-  const signals = alertSignals(rows.find((row) => row.linkId === link.linkId));
+  const row = rows.find((item) => item.linkId === link.linkId);
+  const signals = alertSignals(row);
+  const back = cameBack(row, query.data);
+  const food = row?.food;
   if (query.isError)
     return <QueryErrorNotice retry={() => void query.refetch()} pending={query.isFetching} />;
   if (!signals.length) return null;
@@ -105,7 +109,14 @@ function Attention({
       <ul>
         {signals.map((s) => (
           <li key={s.reason}>
-            <Link to={sectionHref(alertSection(s))}>{reasonText(s)}</Link>
+            <Link to={sectionHref(alertSection(s))}>
+              {reasonText(s, back)}
+              {s.reason === 'KCAL_OFF' &&
+                food?.kcal != null &&
+                food.kcalTarget != null &&
+                ` · ${whole.format(food.kcal)} / ${whole.format(food.kcalTarget)} kcal`}
+              <ArrowRight size={14} aria-hidden />
+            </Link>
           </li>
         ))}
       </ul>
