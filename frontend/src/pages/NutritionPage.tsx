@@ -19,7 +19,7 @@ import { mealIndexAt } from '../lib/nutrition/mealMoments';
 
 const MyFoodsPage = lazyWithRetry(() => import('./MyFoodsPage'));
 const FoodSearchModal = lazyWithRetry(() => import('../components/FoodSearchModal'));
-const PlannedMealsCard = lazyWithRetry(() => import('../components/coach/PlannedMealsCard'));
+const PlannedDishes = lazyWithRetry(() => import('../components/coach/PlannedDishes'));
 
 const dayPlaceholder = <Skeleton className="h-[320px] w-full rounded-xl" />;
 function AfterPlan({ date, children }: { date: string; children: ReactNode }) {
@@ -84,6 +84,8 @@ export default function NutritionPage() {
     setEditingLog,
   } = useNutritionDiary();
 
+  // The same request the planned dishes make: it is asked for once.
+  const coachPlan = useMyNutritionPlan(selectedDate);
   const mealGroups = useMemo(() => groupMealLogs(meals, foodLogs), [meals, foodLogs]);
 
   // The floating "+" only appears once every meal row's own buttons (planned or logged) are off screen,
@@ -95,7 +97,7 @@ export default function NutritionPage() {
     `${activeTab}-${loading}-${meals.length}`,
   );
 
-  // The food search, opened on the meal of the hour: from the floating «+» or the day's card.
+  // The food search, opened on the meal of the hour: from the floating «+».
   const openAdd = () => {
     setSelectedMealIndex(mealIndexAt(meals));
     setSearchModalOpen(true);
@@ -176,7 +178,7 @@ export default function NutritionPage() {
                 loadingDay={dayLoading}
                 consumed={consumed}
                 macros={macros}
-                onAdd={openAdd}
+                coachNotes={coachPlan.data?.notes?.trim()}
               />
             </aside>
             {/* Al cambiar de día, las comidas esperan atenuadas y sin tocar hasta que llega el nuevo. */}
@@ -189,23 +191,7 @@ export default function NutritionPage() {
               {/* With a coach the planned meals arrive a moment later: the day waits for them and
                   both are drawn at once, instead of the meals dropping under the card. */}
               <HoldForPlan wait={!!macros.coachName} date={selectedDate}>
-                {macros.coachName && (
-                  <PlannedMealsCard
-                    date={selectedDate}
-                    dayType={macros.dayType}
-                    meals={meals}
-                    logs={foodLogs}
-                  />
-                )}
-
                 <div className="pb-16 min-[1025px]:pb-8">
-                  {/* Under the plan the log reads as what it is: what was eaten, to edit or add to. */}
-                  {macros.coachName && (
-                    <h2 className="card-title nutri-log-title">
-                      Lo que has anotado
-                      <small>Edita una comida o añade algo fuera de la pauta</small>
-                    </h2>
-                  )}
                   <div className="nutrition-meals-grid">
                     {meals.map((meal: Meal, index: number) => {
                       const logs = mealGroups.active[index];
@@ -217,6 +203,17 @@ export default function NutritionPage() {
                           meal={meal}
                           mealIndex={index}
                           logs={logs}
+                          planned={
+                            macros.coachName && (
+                              <PlannedDishes
+                                date={selectedDate}
+                                dayType={macros.dayType}
+                                meals={meals}
+                                mealIndex={index}
+                                logs={foodLogs}
+                              />
+                            )
+                          }
                           isCollapsed={isCollapsed}
                           isDragOver={dragOverMealIndex === index}
                           editingLog={editingLog}

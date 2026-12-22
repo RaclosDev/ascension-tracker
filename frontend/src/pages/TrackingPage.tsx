@@ -11,6 +11,7 @@ import { DayData, WeekData, TrackingModalData, WeeklyMetricResponse } from '../t
 import type { WeekSummary } from '../types/api';
 import { invalidateBodyViews, weeklyMetricQuery } from '../lib/queries';
 import { WEIGHT_DELTAS, STEPS_DELTAS, mergeWeeksData } from '../utils/trackingHelpers';
+import { TrackingNavigation } from '../components/tracking/TrackingNavigation';
 import { TrackingMetricToggle } from '../components/tracking/TrackingMetricToggle';
 import { TrackingEntryModal } from '../components/tracking/TrackingEntryModal';
 import { isUnavailable } from '../lib/workout/api';
@@ -222,6 +223,7 @@ export default function TrackingPage() {
       <div className="track">
         <header className="track-head">
           <h1 className="page-title-desktop">Seguimiento</h1>
+          <TrackingNavigation />
           <TrackingMetricToggle value={shown} onToggle={toggleMetric} />
         </header>
         <TrackingLadderSkeleton metrics={shown} />
@@ -234,6 +236,7 @@ export default function TrackingPage() {
       {isError && <QueryErrorNotice retry={fetchData} pending={isFetching} />}
       <header className="track-head">
         <h1 className="page-title-desktop">Seguimiento</h1>
+        <TrackingNavigation />
         <TrackingMetricToggle value={shown} onToggle={toggleMetric} />
       </header>
       {weeks.length === 0 && !isError ? (

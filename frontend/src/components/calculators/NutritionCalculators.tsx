@@ -77,7 +77,6 @@ export default function NutritionCalculators() {
     <div className="util-cards">
       <CalculatorCard
         title="Calorías de mantenimiento"
-        subtitle="Lo que gastas al día con tu actividad"
         icon={<Flame size={18} />}
         defaultOpen={false}
       >
@@ -98,12 +97,7 @@ export default function NutritionCalculators() {
         )}
       </CalculatorCard>
 
-      <CalculatorCard
-        title="Grasa corporal"
-        subtitle="Con cinta métrica: método de la Marina de EE. UU."
-        icon={<Percent size={18} />}
-        defaultOpen={false}
-      >
+      <CalculatorCard title="Grasa corporal" icon={<Percent size={18} />} defaultOpen={false}>
         <div className="calc-fields">
           <div className="form-group">
             <label className="form-label" htmlFor="calc-bf-waist">

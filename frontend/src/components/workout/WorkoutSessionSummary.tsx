@@ -7,6 +7,7 @@ import {
   formatVariant,
   sessionVolume,
 } from '../../lib/workout/format';
+import { ExerciseThumbs } from './ExerciseThumbs';
 import { capitalizeFirst } from '../../utils/dateHelper';
 import '../../styles/workout-session-summary.css';
 
@@ -19,7 +20,10 @@ export function WorkoutSessionStats({ workout }: { workout: CompletedWorkout }) 
       </div>
       <div>
         <dt>Series</dt>
-        <dd>{completedSets(workout.exercises)}</dd>
+        <dd>
+          {completedSets(workout.exercises)}
+          <small> series</small>
+        </dd>
       </div>
       <div>
         <dt>Tiempo</dt>
@@ -46,7 +50,10 @@ export function WorkoutSessionSummary({
       <h3>{workout.name || 'Entrenamiento'}</h3>
       <p className="workout-session-date">{capitalizeFirst(formatDay(workout.finishedAt))}</p>
       <WorkoutSessionStats workout={workout} />
-      <p className="workout-session-exercises">{names.join(' · ')}</p>
+      <div className="workout-session-exercises">
+        <span className="sr-only">{names.join(' · ')}</span>
+        <ExerciseThumbs ids={workout.exercises.map((e) => e.exerciseId)} max={6} />
+      </div>
     </div>
   );
 }

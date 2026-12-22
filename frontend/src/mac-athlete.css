@@ -1595,37 +1595,6 @@ html[data-skin='mac'] .main-content .wk > section[aria-label='Hoy'] {
   margin-bottom: 0 !important;
 }
 
-/* Nutrición con pauta: el nombre del plato y sus cifras usan todo el ancho; registrar es un botón cuadrado. */
-html[data-skin='mac'] .main-content .planned-card .planned-notes {
-  margin: 0 0 12px;
-  color: var(--text-secondary);
-  text-wrap: pretty;
-}
-html[data-skin='mac'] .main-content .planned-card .planned-figures {
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-html[data-skin='mac'] .main-content .planned-card .planned-log {
-  flex: 0 0 auto;
-  width: 44px;
-  min-width: 44px;
-  height: 44px;
-  min-height: 44px;
-  padding: 0;
-  justify-content: center;
-  border-radius: 12px;
-}
-html[data-skin='mac'] .main-content .planned-card .planned-log[data-done] {
-  opacity: 1;
-  background: color-mix(in srgb, var(--mac-good) 16%, transparent);
-  color: var(--mac-good);
-}
-html[data-skin='mac'] .main-content .planned-card .planned-log svg {
-  flex-shrink: 0;
-  width: 20px;
-  height: 20px;
-}
-
 /* Papel de la serie pautada bajo su número: top set o cuánto baja el back-off. */
 html[data-skin='mac'] .main-content .set-role {
   margin-top: 2px;
@@ -1994,26 +1963,6 @@ html[data-skin='mac'] .main-content .checkin-send {
   width: 100%;
   min-height: 48px;
   border-radius: 14px;
-}
-
-/* Pauta de comidas: la receta con sus cantidades a la vista; lo registrado, en una línea tranquila. */
-html[data-skin='mac'] .main-content .planned-card .planned-recipe {
-  margin: 4px 0 0;
-  color: var(--text-primary);
-  font-size: 13px;
-  line-height: 18px;
-  text-wrap: pretty;
-}
-html[data-skin='mac'] .main-content .planned-card .planned-recipe strong {
-  font-weight: 600;
-}
-html[data-skin='mac'] .main-content .planned-card .planned-name[data-done] {
-  color: var(--text-secondary) !important;
-  font-weight: 500;
-}
-html[data-skin='mac'] .main-content .planned-card .planned-done {
-  color: var(--mac-good);
-  font-size: 13px;
 }
 
 /* ───────────── Cabecera: la inicial del avatar se lee; Ajustes con su salida arriba ───────────── */
@@ -2443,4 +2392,379 @@ html[data-skin='mac'] .main-content .home-weight .trend-panel {
   html[data-skin='mac'] .main-content .exercise-card-note-add {
     min-height: 40px;
   }
+}
+
+/* ═════════════ Cifras grandes y poco texto ═════════════ */
+html[data-skin='mac']
+  body:not([data-workspace='coach'])
+  .main-content
+  :is(.today-session-name, .today-tile-figure, .lifts-kg) {
+  margin-bottom: 0;
+  font-family: var(--mac-figure);
+  font-weight: 400 !important;
+  letter-spacing: 0.01em !important;
+  font-variant-numeric: tabular-nums;
+}
+html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .today-session-name {
+  font-size: 32px;
+  line-height: 36px;
+  text-transform: uppercase !important;
+  text-wrap: balance;
+}
+html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .today-tile-figure {
+  font-size: 28px;
+}
+html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .lifts-kg {
+  font-size: 30px;
+  line-height: 38px;
+}
+
+/* Entreno: los ejercicios de hoy con su imagen en vez de un número. */
+html[data-skin='mac'] .main-content .today-program-list > li {
+  grid-template-columns: 48px minmax(0, 1fr);
+  grid-template-areas:
+    'num name'
+    'num dose'
+    'num extra';
+  align-items: start;
+  column-gap: 12px;
+}
+html[data-skin='mac'] .main-content .today-program-list > li::before {
+  content: none;
+}
+html[data-skin='mac'] .main-content .today-program-list > li > .ex-thumb {
+  grid-area: num;
+  align-self: center;
+}
+html[data-skin='mac'] .main-content .today-program-note {
+  padding: 0;
+  border: 0;
+  color: var(--text-secondary);
+}
+html[data-skin='mac'] .main-content .today-program .hv-chip {
+  flex: none;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 14px;
+}
+html[data-skin='mac'] .main-content .wk-recent-item {
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+}
+html[data-skin='mac'] .ws-row.ws-row-plain {
+  grid-template-columns: minmax(0, 1fr) auto 16px;
+}
+html[data-skin='mac'] .ws-row .ex-thumb {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+}
+html[data-skin='mac'] .ws-row .ws-main .ex-thumbs {
+  margin-top: 8px;
+}
+@media (max-width: 1023px) {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .card.today-notice {
+    padding: 12px 16px;
+  }
+}
+html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .card.today-notice {
+  padding-block: 12px;
+}
+
+/* Comidas: el «+» del plato manda; los de la cabecera se quedan en segundo plano. */
+html[data-skin='mac'] .main-content .meal-group > div:first-child .btn {
+  background: var(--mac-control) !important;
+  color: var(--text-primary) !important;
+  width: 44px;
+  height: 44px;
+  padding: 0 !important;
+  border-radius: 50% !important;
+}
+html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .planned .btn.planned-log {
+  border-radius: 50%;
+  padding: 0;
+}
+html[data-skin='mac'] .main-content .meal-group > div:first-child .btn.meal-group-copy {
+  background: transparent !important;
+  color: var(--text-secondary) !important;
+}
+@media (max-width: 1023px) {
+  html[data-skin='mac'] .main-content .card.meal-group {
+    padding: 12px 12px 12px 16px;
+  }
+}
+
+/* Interruptores: encendido o apagado se ve sin leer. */
+html[data-skin='mac'] input[type='checkbox'].switch {
+  position: relative;
+  flex: none;
+  appearance: none;
+  width: 50px;
+  height: 30px;
+  margin: 0;
+  border: 0;
+  border-radius: 15px;
+  background: var(--mac-control-hover);
+  cursor: pointer;
+  transition: background-color 200ms ease-out;
+}
+html[data-skin='mac'] input[type='checkbox'].switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  transition: translate 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+html[data-skin='mac'] input[type='checkbox'].switch:checked {
+  background: var(--mac-primary);
+}
+html[data-skin='mac'] input[type='checkbox'].switch:checked::after {
+  translate: 20px 0;
+}
+html[data-skin='mac'] input[type='checkbox'].switch:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+html[data-skin='mac'] input[type='checkbox'].switch:focus-visible {
+  outline: 2px solid var(--mac-primary);
+  outline-offset: 2px;
+}
+.switch-list {
+  display: grid;
+}
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 52px;
+  cursor: pointer;
+}
+.switch-row > .switch {
+  order: 1;
+}
+.switch-list > .switch-row + .switch-row {
+  border-top: 1px solid var(--mac-ring);
+}
+.my-coach {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.my-coach img,
+.my-coach-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--mac-control);
+  object-fit: cover;
+}
+.my-coach strong,
+.my-coach small {
+  display: block;
+}
+.my-coach strong {
+  font-size: 17px;
+}
+.my-coach small {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+.settings-coach-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  color: var(--text-secondary);
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-skin='mac'] input[type='checkbox'].switch,
+  html[data-skin='mac'] input[type='checkbox'].switch::after {
+    transition: none;
+  }
+}
+
+html[data-skin='mac'] .main-content nav.segmented[aria-label='Seguimiento'] {
+  margin-bottom: 12px;
+}
+/* Historial en el móvil: las cifras llevan su unidad y sobran las etiquetas. */
+@media (max-width: 999px) {
+  html[data-skin='mac'] .wk-history .workout-session-stats {
+    gap: 0 !important;
+    margin: 8px 0 12px;
+  }
+  html[data-skin='mac'] .wk-history .workout-session-stats dt {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (min-width: 1000px) {
+  .wk-history .workout-session-stats dd small {
+    display: none;
+  }
+}
+html[data-skin='mac'] .wk-quick .btn > svg {
+  flex: none;
+}
+@media (max-width: 1023px) {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .card.wk-session:not(.x) {
+    padding: 16px 16px 6px;
+  }
+}
+
+/* Calendarios con el color de la app, no con un verde aparte. */
+html[data-skin='mac'] body:not([data-workspace='coach']) .activity-calendar {
+  --calendar-color: var(--mac-primary);
+  --calendar-ink: var(--mac-primary-ink);
+}
+/* Seguimiento semanal: al margen de las demás pantallas y con campos que crecen al escribir. */
+@media (max-width: 1023px) {
+  html[data-skin='mac'] .main-content .checkin-page {
+    padding-inline: 0;
+  }
+}
+html[data-skin='mac'] .checkin-page textarea {
+  min-height: 48px;
+  field-sizing: content;
+  resize: none;
+}
+
+/* Buscar alimento: cuatro formas de anotar en una fila y resultados en lista, sin cajas. */
+html[data-skin='mac'] .food-search-tools {
+  grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+}
+html[data-skin='mac'] .food-search-tool-btn {
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  min-height: 72px;
+  padding: 10px 4px;
+  font-size: 13px;
+  text-align: center;
+  transition: scale 150ms ease-out;
+}
+html[data-skin='mac'] .food-search-tool-btn:active {
+  scale: 0.96;
+}
+html[data-skin='mac'] .food-search-go {
+  width: 50px;
+  min-height: 50px;
+  padding: 0;
+  justify-content: center;
+}
+html[data-skin='mac'] .food-search-go svg {
+  flex: none;
+}
+@media (max-width: 1023px) {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .card.food-pick:not(.x) {
+    min-height: 56px;
+    padding: 8px 0 !important;
+    border-bottom: 1px solid var(--mac-ring) !important;
+    border-radius: 0;
+    background: transparent !important;
+  }
+}
+/* Ficha de ejercicio: el máximo en grande y los rangos en una fila. */
+.ex-best {
+  margin: 0;
+}
+.ex-best-max {
+  margin: 0;
+  font-family: var(--mac-figure);
+  font-size: 48px;
+  line-height: 52px;
+  font-variant-numeric: tabular-nums;
+}
+.ex-best-max span {
+  margin-left: 8px;
+  color: var(--text-secondary);
+  font-family: var(--font-main);
+  font-size: 15px;
+}
+.ex-best dl {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--mac-ring);
+}
+.ex-best dt {
+  color: var(--text-secondary);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.ex-best dd {
+  margin: 2px 0 0;
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-skin='mac'] [role='dialog'] > div > .card:is(.ex-best, .ex-best ~ .card) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+@media (max-width: 767px) {
+  html[data-skin='mac'] .mf-refine {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    margin-inline: -8px;
+    padding-inline: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  html[data-skin='mac'] .mf-refine > .mf-chips {
+    flex: none;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+  html[data-skin='mac'] .mf-refine > .mf-refine-end {
+    flex: none;
+    margin: 0;
+  }
+}
+
+.ex-sessions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ex-sessions > li {
+  padding: 12px 0;
+  border-top: 1px solid var(--mac-ring);
+}
+.ex-sessions p {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  white-space: pre-wrap;
+}
+.ex-sessions strong {
+  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: 600;
+}
+.ex-sessions small {
+  color: var(--text-secondary);
+  font-size: 13px;
 }

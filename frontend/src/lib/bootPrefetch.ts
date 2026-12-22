@@ -38,8 +38,7 @@ export function preloadEntryChunk(pathname: string): Promise<unknown> {
   if (COACH_CLIENT.test(pathname)) {
     return import('../pages/CoachClientPage').catch(() => {});
   }
-  if (pathname === '/nutrition')
-    void import('../components/coach/PlannedMealsCard').catch(() => {});
+  if (pathname === '/nutrition') void import('../components/coach/PlannedDishes').catch(() => {});
   return preloadRoute(pathname);
 }
 

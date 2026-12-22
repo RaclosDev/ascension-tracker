@@ -13,6 +13,8 @@ interface ActivityCalendarProps {
   showIntensity?: boolean;
   selectedDate?: string;
   onSelect?: (date: string) => void;
+  /** Writes each day's figure in its cell, one month at a time, instead of only tinting it. */
+  cellText?: (value: number) => string;
 }
 
 export function ActivityCalendar({
@@ -21,6 +23,7 @@ export function ActivityCalendar({
   showIntensity = true,
   selectedDate,
   onSelect,
+  cellText,
 }: ActivityCalendarProps) {
   const today = new Date();
   const todayKey = getLocalDateString(today);
@@ -33,7 +36,7 @@ export function ActivityCalendar({
   const latestMonth = month >= startOfMonth(today);
   // A month with nothing logged would be half the card of blank days: it only shows once it has data.
   const previousKey = getLocalDateString(previousMonth).slice(0, 7);
-  const showPrevious = [...values.keys()].some((date) => date.startsWith(previousKey));
+  const showPrevious = !cellText && [...values.keys()].some((date) => date.startsWith(previousKey));
   const months = showPrevious ? [previousMonth, month] : [month];
   const maxValue = Math.max(1, ...values.values());
 
@@ -66,14 +69,16 @@ export function ActivityCalendar({
         </button>
       </div>
       <div
-        className={`activity-calendar-months${onSelect ? ' activity-calendar-months-interactive' : ''}`}
+        className={`activity-calendar-months${onSelect ? ' activity-calendar-months-interactive' : ''}${cellText ? ' has-figures' : ''}`}
         data-single={showPrevious ? undefined : ''}
       >
         {months.map((start) => (
           <div key={getLocalDateString(start)}>
-            <p className="activity-calendar-month">
-              {capitalizeFirst(format(start, 'MMMM yyyy', { locale: es }))}
-            </p>
+            {showPrevious && (
+              <p className="activity-calendar-month">
+                {capitalizeFirst(format(start, 'MMMM yyyy', { locale: es }))}
+              </p>
+            )}
             <div className="activity-calendar-days">
               {['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((day) => (
                 <span key={day} className="activity-calendar-weekday" aria-hidden="true">
@@ -88,7 +93,7 @@ export function ActivityCalendar({
                 const value = values.get(date);
                 const ratio = (value ?? 0) / maxValue;
                 const intensity = ratio > 0.75 ? 1 : ratio > 0.45 ? 0.75 : ratio > 0.2 ? 0.5 : 0.25;
-                const strength = showIntensity ? intensity : 0.5;
+                const strength = showIntensity ? intensity : 0.2;
                 const label = capitalizeFirst(
                   format(day, "EEEE d 'de' MMMM 'de' yyyy", { locale: es }),
                 );
@@ -120,6 +125,7 @@ export function ActivityCalendar({
                     onClick={() => onSelect(date)}
                   >
                     {day.getDate()}
+                    {cellText && value !== undefined && <b>{cellText(value)}</b>}
                   </button>
                 ) : (
                   <span {...props} key={date}>
@@ -131,16 +137,18 @@ export function ActivityCalendar({
           </div>
         ))}
       </div>
-      <div className="activity-calendar-legend">
-        <span>{showIntensity ? 'Menos' : 'Sin registro'}</span>
-        <div aria-hidden="true">
-          <span />
-          {(showIntensity ? levels : [0.5]).map((strength) => (
-            <span key={strength} style={{ '--calendar-strength': strength } as CSSProperties} />
-          ))}
+      {!cellText && (
+        <div className="activity-calendar-legend">
+          <span>{showIntensity ? 'Menos' : 'Sin registro'}</span>
+          <div aria-hidden="true">
+            <span />
+            {(showIntensity ? levels : [0.2]).map((strength) => (
+              <span key={strength} style={{ '--calendar-strength': strength } as CSSProperties} />
+            ))}
+          </div>
+          <span>{showIntensity ? 'Más' : 'Con registro'}</span>
         </div>
-        <span>{showIntensity ? 'Más' : 'Con registro'}</span>
-      </div>
+      )}
     </div>
   );
 }

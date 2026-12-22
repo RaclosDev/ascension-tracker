@@ -17,6 +17,7 @@ import { useExerciseMap } from '@/lib/workout/use-exercise-map';
 import { QueryErrorNotice } from '@/components/QueryErrorNotice';
 import { useWorkoutStore } from '@/lib/workout/store';
 import { Skeleton } from '@/components/ui/skeleton';
+import { ExerciseThumbs } from '@/components/workout/ExerciseThumbs';
 import { TabAction } from '@/components/workout/tab-action';
 
 import {
@@ -107,10 +108,8 @@ export default function TemplatesView() {
                   <p className="workout-session-date">
                     {count} {count === 1 ? 'ejercicio' : 'ejercicios'}
                   </p>
-                  <p className="wk-tpl-list">
-                    {names.slice(0, 6).join(' · ')}
-                    {names.length > 6 ? ` y ${names.length - 6} más` : ''}
-                  </p>
+                  <span className="sr-only">{names.join(', ')}</span>
+                  <ExerciseThumbs ids={tpl.exercises.map((e) => e.exerciseId)} max={6} />
                 </div>
                 <div className="wk-session-actions">
                   <button
@@ -118,7 +117,7 @@ export default function TemplatesView() {
                     onClick={() => startFromTemplate(tpl, recentWorkouts)}
                     className="btn btn-primary btn-sm wk-tpl-start"
                   >
-                    <Play size={15} aria-hidden="true" />
+                    <Play size={15} fill="currentColor" aria-hidden="true" />
                     Empezar
                   </button>
                   <span>

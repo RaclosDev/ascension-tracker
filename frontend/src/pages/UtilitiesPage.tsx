@@ -65,25 +65,17 @@ export default function UtilitiesPage() {
   return (
     <div className={coach ? 'coach-page coach-workspace coach-utilities util-page' : 'util-page'}>
       {coach ? (
-        <CoachPageHeader
-          title="Utilidades"
-          description="Calculadoras de gasto y de nutrición para preparar las pautas de tus atletas."
-        />
+        <CoachPageHeader title="Utilidades" />
       ) : (
         <header className="util-head">
           <h1 className="page-title-desktop">Utilidades</h1>
-          <p className="util-lede">
-            Gasto calórico, composición corporal y recetas con tus macros.
-          </p>
         </header>
       )}
 
       {!coach && (
         <section className="util-section">
-          <h2 className="util-section-title">Recetas</h2>
           <CalculatorCard
             title="Recetas con tus macros"
-            subtitle="La IA propone platos con lo que te queda hoy"
             icon={<ChefHat size={18} />}
             defaultOpen={false}
           >
@@ -92,19 +84,13 @@ export default function UtilitiesPage() {
         </section>
       )}
       <section className="util-section">
-        <h2 className="util-section-title">Gasto calórico</h2>
         <div className="util-cards">
           {/* Calculator 1: Steps */}
           <CalculatorCard
             title="Calorías por pasos"
-            subtitle="Lo que gastas andando, según el peso"
             icon={<Footprints size={18} />}
             defaultOpen={false}
           >
-            <p className="calc-intro">
-              Suma la energía de cada pisada según el peso (modelo de Weyand).
-            </p>
-
             <div className="calc-fields">
               <div className="form-group">
                 <label className="form-label" htmlFor="calc-weight-steps">
@@ -146,15 +132,9 @@ export default function UtilitiesPage() {
           {/* Calculator 2: Metabolic */}
           <CalculatorCard
             title="Calorías por carrera o caminata"
-            subtitle="Según la distancia y el tiempo que has tardado"
             icon={<Activity size={18} />}
             defaultOpen={false}
           >
-            <p className="calc-intro">
-              Calcula el gasto de una sesión a partir del ritmo, con{' '}
-              {coach ? 'el peso y la altura del atleta' : 'tu peso y tu altura'}.
-            </p>
-
             <div className="calc-fields">
               <div className="form-group">
                 <label className="form-label" htmlFor="calc-metabolic-weight">
@@ -242,13 +222,9 @@ export default function UtilitiesPage() {
         </div>
       </section>
       <section className="util-section">
-        <h2 className="util-section-title">Mantenimiento y composición</h2>
         <NutritionCalculators />
       </section>
-      <p className="util-disclaimer">
-        Son estimaciones con fórmulas estándar: sirven de orientación y no sustituyen el consejo de
-        un médico o un nutricionista.
-      </p>
+      <p className="util-disclaimer">Estimaciones orientativas; no sustituyen a un profesional.</p>
     </div>
   );
 }

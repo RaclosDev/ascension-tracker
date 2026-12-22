@@ -93,10 +93,10 @@ export default function AiNutritionChef() {
             style={{
               fontSize: '0.68rem',
               fontWeight: 700,
-              color: '#D1D5DB',
+              color: 'var(--text-secondary)',
             }}
           >
-            Tus macros restantes de hoy
+            Te queda hoy
           </span>
           {loadingSummary && (
             <span className="text-[11px] text-gray-400">Actualizando diario…</span>
@@ -135,7 +135,7 @@ export default function AiNutritionChef() {
           </div>
           <div className="text-sm font-semibold text-white mb-1">Chef nutricional</div>
           <p className="text-xs text-[var(--text-secondary)] mb-4 max-w-xs mx-auto">
-            Pídeme que diseñe un plato o sugerencias adaptadas a tus macros restantes de hoy.
+            Platos con los macros que te quedan hoy.
           </p>
           <div className="flex flex-col sm:flex-row gap-2 justify-center items-center">
             <button

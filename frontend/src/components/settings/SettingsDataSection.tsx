@@ -45,7 +45,7 @@ export function SettingsDataSection({
                 color: 'var(--text-primary)',
               }}
             >
-              Copia de Seguridad y Privacidad
+              Tus datos
             </span>
           </div>
         </div>
@@ -56,21 +56,16 @@ export function SettingsDataSection({
             paddingTop: '1.25rem',
           }}
         >
-          <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '1rem' }}>
-            Descarga todos tus datos en un archivo: entrenos, ejercicios, plantillas, comidas,
-            recetas, alimentos guardados, pasos, peso, ajustes, permisos dados y lo que comparte
-            contigo tu entrenador. Las fotos de progreso van aparte.
-          </p>
           <div
             style={{
               display: 'flex',
               flexDirection: 'column',
               gap: '0.75rem',
-              marginBottom: '1.5rem',
+              marginBottom: '0.75rem',
             }}
           >
             <button
-              className="btn btn-primary min-h-11"
+              className="btn btn-secondary min-h-11"
               style={{ width: '100%' }}
               onClick={onExportJson}
               disabled={isExportingJson}
@@ -79,7 +74,7 @@ export function SettingsDataSection({
                 isExportingJson ? 'Exportando datos en curso' : 'Exportar copia de seguridad (JSON)'
               }
             >
-              {isExportingJson ? 'Exportando datos…' : 'Exportar copia de seguridad (JSON)'}
+              {isExportingJson ? 'Exportando…' : 'Descargar todo'}
             </button>
             <button
               className="btn btn-secondary min-h-11"
@@ -88,7 +83,7 @@ export function SettingsDataSection({
               disabled={isExportingPhotos}
               aria-busy={isExportingPhotos}
             >
-              {isExportingPhotos ? 'Preparando las fotos…' : 'Descargar mis fotos (ZIP)'}
+              {isExportingPhotos ? 'Preparando las fotos…' : 'Descargar mis fotos'}
             </button>
             <button
               className="btn btn-secondary"
@@ -103,13 +98,9 @@ export function SettingsDataSection({
               onClick={onOpenRestoreModal}
             >
               <UploadCloud size={18} />
-              Restaurar copia de seguridad (JSON)
+              Restaurar una copia
             </button>
           </div>
-          <div style={{ height: '1px', background: 'var(--border-subtle)', margin: '1.5rem 0' }} />
-          <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '1rem' }}>
-            Descarga todos tus datos de peso registrados en un archivo CSV.
-          </p>
           <button
             className="btn btn-secondary min-h-11"
             style={{ width: '100%' }}
@@ -127,19 +118,19 @@ export function SettingsDataSection({
         style={{
           padding: 'var(--space-lg)',
           transition: 'all 0.25s ease',
-          border: '1px solid rgba(239, 68, 68, 0.2)',
+          border: '1px solid var(--border-subtle)',
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div className="flex items-center gap-2">
-            <LogOut size={20} style={{ color: 'var(--color-danger, #ef4444)' }} />
+            <LogOut size={20} style={{ color: 'var(--color-primary)' }} />
             <span
               className="card-title"
               style={{
                 margin: 0,
                 fontSize: '1rem',
                 fontWeight: 600,
-                color: 'var(--color-danger, #ef4444)',
+                color: 'var(--text-primary)',
               }}
             >
               Cuenta
@@ -153,16 +144,10 @@ export function SettingsDataSection({
             paddingTop: '1.25rem',
           }}
         >
-          <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '1rem' }}>
-            Cierra tu sesión de forma segura en este dispositivo.
-          </p>
           <button
             className="btn btn-secondary min-h-11"
             style={{
               width: '100%',
-              borderColor: 'rgba(239, 68, 68, 0.5)',
-              color: 'var(--color-danger)',
-              background: 'rgba(239, 68, 68, 0.1)',
             }}
             onClick={onLogout}
             aria-label="Cerrar sesión"

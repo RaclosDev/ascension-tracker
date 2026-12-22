@@ -245,7 +245,9 @@ describe('Pauta de nutrición', () => {
         }}
       />,
     );
-    expect(screen.getByText(/Pautado por Laura · Día de\s+entreno/)).toBeTruthy();
+    expect(screen.getByText(/Día de entreno/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Sobre tu pauta' }));
+    expect(screen.getByText(/Pautado por Laura/)).toBeTruthy();
   });
 
   it('does not unlock personal targets during a failed plan read and allows retry', async () => {

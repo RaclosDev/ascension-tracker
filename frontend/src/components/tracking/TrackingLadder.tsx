@@ -174,7 +174,7 @@ function TrendLine({ weeks, metrics }: { weeks: WeekData[]; metrics: TrackingMet
           <line key={line} x1="12" x2="314" y1={line} y2={line} className="tv-trend-grid" />
         ))}
         <text x="163" y="102" textAnchor="middle" className="tv-trend-label">
-          La tendencia aparece con dos semanas registradas
+          Tu tendencia, en dos semanas
         </text>
       </svg>
     );
@@ -314,7 +314,6 @@ export function TrackingLadder({ weeks, metrics, onOpenDay, stepGoal }: Props) {
             <h3 id="tv-now-title" className="wk-title">
               Esta semana
             </h3>
-            <span className="wk-note">Toca un día para anotar</span>
           </header>
           <DayCells week={currentWeek} metrics={metrics} onOpenDay={onOpenDay} />
         </section>
@@ -325,7 +324,6 @@ export function TrackingLadder({ weeks, metrics, onOpenDay, stepGoal }: Props) {
             <h3 id="tv-past-title" className="wk-title">
               Semanas
             </h3>
-            <span className="wk-note">Media de cada una</span>
           </header>
           <ul className="tv-ladder" data-metrics={metrics.length}>
             {past.map((week) => {
@@ -416,7 +414,6 @@ export function TrackingLadderSkeleton({ metrics }: { metrics: TrackingMetric[] 
       <section className="card wk-panel tv-now">
         <header className="wk-panel-head">
           <h3 className="wk-title">Esta semana</h3>
-          <span className="wk-note">Toca un día para anotar</span>
         </header>
         <div className="tv-days">
           {LETTERS.map((letter) => (
@@ -430,7 +427,6 @@ export function TrackingLadderSkeleton({ metrics }: { metrics: TrackingMetric[] 
       <section className="card wk-panel tv-past">
         <header className="wk-panel-head">
           <h3 className="wk-title">Semanas</h3>
-          <span className="wk-note">Media de cada una</span>
         </header>
         <ul className="tv-ladder" data-metrics={metrics.length}>
           {[1, 2, 3, 4].map((i) => (

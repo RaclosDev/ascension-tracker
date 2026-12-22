@@ -80,7 +80,7 @@ describe('PasskeysCard', () => {
     expect(await screen.findByText('iPhone')).toBeInTheDocument();
     expect(screen.getByText(/usada el/)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Añadir llave en este dispositivo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Añadir en este dispositivo' }));
     // Nothing is created before the identity is confirmed.
     expect(mocks.addPasskeyOnThisDevice).not.toHaveBeenCalled();
     confirmWithPassword();
@@ -100,7 +100,7 @@ describe('PasskeysCard', () => {
   it('explains a duplicate and stays quiet on cancel', async () => {
     mocks.listPasskeys.mockResolvedValue([]);
     withQueries(<PasskeysCard />);
-    const add = screen.getByRole('button', { name: 'Añadir llave en este dispositivo' });
+    const add = screen.getByRole('button', { name: 'Añadir en este dispositivo' });
 
     mocks.addPasskeyOnThisDevice.mockRejectedValueOnce(new DOMException('x', 'NotAllowedError'));
     fireEvent.click(add);
@@ -120,7 +120,7 @@ describe('PasskeysCard', () => {
   it('shows a wrong password and too many attempts inside the dialog and clears the password', async () => {
     mocks.listPasskeys.mockResolvedValue([]);
     withQueries(<PasskeysCard />);
-    fireEvent.click(screen.getByRole('button', { name: 'Añadir llave en este dispositivo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Añadir en este dispositivo' }));
 
     mocks.addPasskeyOnThisDevice.mockRejectedValueOnce(apiError(403, 'No hemos podido confirmar.'));
     confirmWithPassword('mala-clave');
@@ -140,7 +140,7 @@ describe('PasskeysCard', () => {
     mocks.listPasskeys.mockResolvedValue([]);
     mocks.addPasskeyOnThisDevice.mockResolvedValue({});
     withQueries(<PasskeysCard />);
-    const open = screen.getByRole('button', { name: 'Añadir llave en este dispositivo' });
+    const open = screen.getByRole('button', { name: 'Añadir en este dispositivo' });
 
     fireEvent.click(open);
     fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'sin-enviar' } });
@@ -181,29 +181,29 @@ describe('PasskeyPrompt', () => {
     await act(async () => {
       await mocks.listPasskeys.mock.results[0].value;
     });
-    expect(screen.queryByRole('button', { name: 'Activar huella' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Activar' })).not.toBeInTheDocument();
   });
 
   it('asks once per account and remembers "Ahora no"', async () => {
     const { unmount } = withQueries(<PasskeyPrompt email="ana@example.com" />);
     fireEvent.click(await screen.findByRole('button', { name: 'Ahora no' }));
-    expect(screen.queryByRole('button', { name: 'Activar huella' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Activar' })).not.toBeInTheDocument();
     unmount();
 
     withQueries(<PasskeyPrompt email="ana@example.com" />);
     await waitFor(() => expect(mocks.platformPasskeyAvailable).toHaveBeenCalledTimes(1));
-    expect(screen.queryByRole('button', { name: 'Activar huella' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Activar' })).not.toBeInTheDocument();
   });
 
   it('saves a passkey and closes', async () => {
     mocks.addPasskeyOnThisDevice.mockResolvedValue({});
     withQueries(<PasskeyPrompt email="ana@example.com" />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Activar huella' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Activar' }));
     expect(mocks.addPasskeyOnThisDevice).not.toHaveBeenCalled();
     confirmWithPassword();
 
     await waitFor(() =>
-      expect(screen.queryByRole('button', { name: 'Activar huella' })).not.toBeInTheDocument(),
+      expect(screen.queryByRole('button', { name: 'Activar' })).not.toBeInTheDocument(),
     );
     expect(mocks.addPasskeyOnThisDevice).toHaveBeenCalledWith({ password: 'una-clave' });
     expect(mocks.toast.success).toHaveBeenCalled();
@@ -212,7 +212,7 @@ describe('PasskeyPrompt', () => {
   it('keeps the offer after a failure and shows the error', async () => {
     mocks.addPasskeyOnThisDevice.mockRejectedValue(new Error('x'));
     withQueries(<PasskeyPrompt email="ana@example.com" />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Activar huella' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Activar' }));
     confirmWithPassword();
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -224,7 +224,7 @@ describe('PasskeyPrompt', () => {
   it('shows the confirmation error when the password is wrong', async () => {
     mocks.addPasskeyOnThisDevice.mockRejectedValue(apiError(403, 'No hemos podido confirmar.'));
     withQueries(<PasskeyPrompt email="ana@example.com" />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Activar huella' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Activar' }));
     confirmWithPassword('mala-clave');
 
     expect(await screen.findByRole('alert')).toHaveTextContent('No hemos podido confirmar.');
@@ -234,6 +234,6 @@ describe('PasskeyPrompt', () => {
     mocks.platformPasskeyAvailable.mockResolvedValue(false);
     withQueries(<PasskeyPrompt email="ana@example.com" />);
     await waitFor(() => expect(mocks.platformPasskeyAvailable).toHaveBeenCalled());
-    expect(screen.queryByRole('button', { name: 'Activar huella' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Activar' })).not.toBeInTheDocument();
   });
 });

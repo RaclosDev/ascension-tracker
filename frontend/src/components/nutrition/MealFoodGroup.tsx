@@ -21,6 +21,8 @@ interface MealFoodGroupProps {
   meal: Meal;
   mealIndex: number;
   logs: FoodLog[];
+  /** The coach's dishes for this meal still to eat: they stay in sight, folded or not. */
+  planned?: React.ReactNode;
   isCollapsed: boolean;
   isDragOver: boolean;
   editingLog: EditingLog | null;
@@ -48,6 +50,7 @@ export const MealFoodGroup: React.FC<MealFoodGroupProps> = ({
   meal,
   mealIndex,
   logs,
+  planned,
   isCollapsed,
   isDragOver,
   editingLog,
@@ -130,6 +133,8 @@ export const MealFoodGroup: React.FC<MealFoodGroupProps> = ({
           <ChevronDown
             size={18}
             aria-hidden="true"
+            data-empty={logs.length === 0 || undefined}
+            className="meal-group-fold"
             style={{
               transform: isCollapsed ? 'rotate(-90deg)' : 'rotate(0deg)',
               transition: 'transform 0.2s ease',
@@ -149,7 +154,7 @@ export const MealFoodGroup: React.FC<MealFoodGroupProps> = ({
           <div data-meal-actions style={{ display: 'flex', gap: '0.5rem' }}>
             <button
               type="button"
-              className="btn btn-secondary btn-sm min-h-11 min-w-11"
+              className="btn btn-secondary btn-sm min-h-11 min-w-11 meal-group-copy"
               style={{
                 padding: '0.45rem',
                 borderRadius: '12px',
@@ -185,13 +190,9 @@ export const MealFoodGroup: React.FC<MealFoodGroupProps> = ({
           </div>
         )}
       </div>
-      {historical && (
-        <p className="text-sm text-muted-foreground">
-          Comida del historial; ya no forma parte de tu configuración actual.
-        </p>
-      )}
 
       {logs.length > 0 && <MealSubtotal mealSubtotal={mealSubtotal} isCollapsed={isCollapsed} />}
+      {planned}
 
       {!isCollapsed && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>

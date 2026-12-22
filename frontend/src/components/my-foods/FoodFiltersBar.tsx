@@ -19,7 +19,7 @@ interface FoodFiltersBarProps {
 }
 
 const MACROS = [
-  { id: 'all', label: 'Todos' },
+  { id: 'all', label: 'Cualquier macro' },
   { id: 'protein', label: 'Proteína' },
   { id: 'carbs', label: 'Hidratos' },
   { id: 'fat', label: 'Grasa' },
@@ -91,7 +91,6 @@ export function FoodFiltersBar({
       {showsFoods && macroFilter && setMacroFilter && sortBy && setSortBy && (
         <div className="mf-refine">
           <div className="mf-chips" role="group" aria-label="Macro predominante">
-            <span className="mf-refine-label">Rico en</span>
             {MACROS.map((m) => (
               <button
                 key={m.id}

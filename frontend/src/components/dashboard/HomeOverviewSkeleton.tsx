@@ -101,29 +101,24 @@ export function HomeFocusSkeleton() {
   const [heights] = useState(focusHeights);
   return (
     <LoadingRegion label="Cargando el inicio">
-      {!!heights?.goal && <div style={{ height: heights.goal }} />}
       <div className="dashboard-focus">
         <div className="dashboard-today">
-          <section
-            className="card today-card p-4 mb-5"
-            style={{ height: heights?.today, overflow: 'hidden' }}
-          >
-            <h2 className="m-0 text-xs font-bold">Hoy</h2>
-            <ul className="today-list m-0 list-none p-0">
-              {['Sin sesión programada', 'Comidas', 'Seguimiento'].map((title) => (
-                <li key={title} className="today-row flex items-center gap-3 py-3">
-                  <div className="min-w-0 flex-1 text-sm">
-                    <p className="m-0 font-semibold leading-snug">
-                      <SkeletonText>{title}</SkeletonText>
-                    </p>
-                    <p className="m-0 text-xs">
-                      <SkeletonText>Lo que llevas hoy</SkeletonText>
-                    </p>
-                  </div>
-                  <Skeleton className="h-11 w-[74px]" />
-                </li>
-              ))}
-            </ul>
+          <section className="today-card" style={{ minHeight: heights?.today }}>
+            <div className="card today-session">
+              <header>
+                <div>
+                  <h3 className="today-session-name">
+                    <SkeletonText>Entreno</SkeletonText>
+                  </h3>
+                  <p className="today-session-size">
+                    <SkeletonText>4 ejercicios</SkeletonText>
+                  </p>
+                </div>
+              </header>
+              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-12 w-full" />
+            </div>
+            <Skeleton className="h-28 w-full" />
           </section>
         </div>
         <div className="dashboard-focus-main">

@@ -72,9 +72,7 @@ export function DeleteAccountCard({ onConfirm }: DeleteAccountCardProps) {
           margin: '1rem 0',
         }}
       >
-        Borra tu cuenta y todos tus datos: entrenos, comidas, peso, fotos, ajustes y vínculos con
-        entrenadores. No se puede deshacer. Si quieres conservarlos, descarga antes la copia de
-        seguridad.
+        Se borra todo y no se puede deshacer. Descarga antes tus datos si los quieres.
       </p>
       <button
         type="button"

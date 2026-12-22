@@ -2,7 +2,7 @@ import { formatNumber } from '../../utils/formatNumber';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { Scale, Check, Loader2, TrendingDown, TrendingUp, Minus } from 'lucide-react';
+import { Check, Loader2, TrendingDown, TrendingUp, Minus } from 'lucide-react';
 import api from '../../api/client';
 import { haptics } from '../../lib/haptics';
 import { apiErrorMessage } from '../../lib/coach/api';
@@ -242,19 +242,13 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
     <div className="card quick-add-card p-3 sm:p-4 mb-5">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <div className="min-w-0 flex-1 basis-40">
-          <div className="flex items-center gap-2">
-            <Scale size={16} aria-hidden="true" style={{ color: 'var(--text-secondary)' }} />
-            {/* Whether it is done today is said once, in «Hoy»; here, only the entry and how it moves. */}
-            <span className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
-              Peso de hoy
-            </span>
-          </div>
+          {/* Whether it is done today is said once, in «Hoy»; here, only the entry and how it moves. */}
           <div
-            className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[0.75rem]"
+            className="flex flex-wrap items-center gap-x-2 text-sm"
             style={{ color: 'var(--text-secondary)' }}
           >
             {yesterdayWeight !== undefined && (
-              <span>Anterior: {formatNumber(yesterdayWeight, 2)} kg</span>
+              <span>Anterior {formatNumber(yesterdayWeight, 2)}</span>
             )}
             {DeltaIcon !== null && deltaVsYesterday !== null && (
               <span

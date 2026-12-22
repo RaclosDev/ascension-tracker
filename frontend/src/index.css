@@ -2663,10 +2663,6 @@ textarea,
   font-size: 1rem;
   font-weight: 700;
 }
-.more-sheet-hint {
-  font-size: 0.8125rem;
-  color: var(--text-muted);
-}
 .more-sheet-chevron {
   flex: none;
   color: var(--text-muted);

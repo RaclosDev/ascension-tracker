@@ -15,7 +15,7 @@ vi.mock('../context/AuthContext', () => ({
 
 import api from '../api/client';
 import { NutritionPlanSection } from '../components/coach/NutritionPlanSection';
-import PlannedMealsCard from '../components/coach/PlannedMealsCard';
+import PlannedDishes from '../components/coach/PlannedDishes';
 import { targetMeal } from '../lib/nutrition/mealMoments';
 import type { CoachRecipe } from '../lib/coach/coachRecipes';
 import type { NutritionPlan, PlannedMeal } from '../lib/coach/nutritionPlan';
@@ -156,7 +156,7 @@ describe('Comidas pautadas', () => {
       ]),
     });
     mockedApi.post.mockResolvedValue({ data: {} });
-    wrap(<PlannedMealsCard date="2026-11-05" dayType="TRAINING" meals={diary} />);
+    wrap(<PlannedDishes date="2026-11-05" dayType="TRAINING" meals={diary} mealIndex={1} />);
 
     expect(await screen.findByText('Bowl de pollo')).toBeTruthy();
     expect(screen.queryByText('Tortilla')).toBeNull();
@@ -175,13 +175,11 @@ describe('Comidas pautadas', () => {
         fat: 18.8,
       }),
     );
-    const done = (await screen.findByRole('button', {
-      name: 'Bowl de pollo registrado',
-    })) as HTMLButtonElement;
-    expect(done.disabled).toBe(true);
+    // Logged, it leaves the plan: from now on it is a line of the diary.
+    await vi.waitFor(() => expect(screen.queryByText('Bowl de pollo')).toBeNull());
   });
 
-  it('remembers from the diary a meal logged before, and locks its other options', async () => {
+  it('remembers from the diary a meal logged before, and drops its other options', async () => {
     routes({
       '/coaching/nutrition-plan?date=2026-11-05': plan([
         meal({}),
@@ -200,17 +198,36 @@ describe('Comidas pautadas', () => {
         fat: 18.8,
       },
     ];
-    wrap(<PlannedMealsCard date="2026-11-05" dayType="TRAINING" meals={diary} logs={logs} />);
-    const done = (await screen.findByRole('button', {
-      name: 'Bowl de pollo registrado',
-    })) as HTMLButtonElement;
-    expect(done.disabled).toBe(true);
-    // The other option is no longer a button: a quiet note says which one was eaten.
-    expect(screen.queryByRole('button', { name: 'Registrar Tortilla' })).toBeNull();
-    expect(screen.getByText('Elegiste: Bowl de pollo')).toBeTruthy();
-    // The title gives the kcal of the option eaten, not the range of the options.
-    expect(screen.getByText('· 799 kcal')).toBeTruthy();
-    expect(screen.getByText('Elige una de las opciones')).toBeTruthy();
+    wrap(
+      <PlannedDishes
+        date="2026-11-05"
+        dayType="TRAINING"
+        meals={diary}
+        mealIndex={1}
+        logs={logs}
+      />,
+    );
+    await vi.waitFor(() => expect(mockedApi.get).toHaveBeenCalled());
+    await vi.waitFor(() => expect(screen.queryByText('Tortilla')).toBeNull());
+    expect(screen.queryByText('Bowl de pollo')).toBeNull();
+  });
+
+  it('offers the options of a meal until one is eaten, and only in its own meal', async () => {
+    routes({
+      '/coaching/nutrition-plan?date=2026-11-05': plan([
+        meal({}),
+        meal({ name: 'Tortilla', alternative: true, kcal: 400 }),
+        meal({ slotName: 'Cena', name: 'Merluza' }),
+      ]),
+    });
+    wrap(<PlannedDishes date="2026-11-05" dayType="TRAINING" meals={diary} mealIndex={1} />);
+    expect(await screen.findByRole('button', { name: 'Registrar Bowl de pollo' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Registrar Tortilla' })).toBeTruthy();
+    expect(screen.queryByText('Merluza')).toBeNull();
+    // The amounts wait behind a tap.
+    expect(screen.queryByText(/Arroz y pollo/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Bowl de pollo/ }));
+    expect(screen.getByText(/Arroz y pollo/)).toBeTruthy();
   });
 
   it('logs every dish of a meal with one tap', async () => {
@@ -221,13 +238,12 @@ describe('Comidas pautadas', () => {
       ]),
     });
     mockedApi.post.mockResolvedValue({ data: {} });
-    wrap(<PlannedMealsCard date="2026-11-05" dayType="TRAINING" meals={diary} />);
+    wrap(<PlannedDishes date="2026-11-05" dayType="TRAINING" meals={diary} mealIndex={1} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Registrar toda la comida (2)' }));
     await vi.waitFor(() => expect(mockedApi.post).toHaveBeenCalledTimes(2));
     expect(mockedApi.post).toHaveBeenLastCalledWith(
       '/nutrition/logs',
       expect.objectContaining({ product: 'Comida: Aceite de oliva', quantity: 10 }),
     );
-    expect(screen.getByText('y')).toBeTruthy();
   });
 });

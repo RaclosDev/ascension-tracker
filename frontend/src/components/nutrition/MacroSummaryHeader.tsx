@@ -2,7 +2,8 @@ import { formatNumber } from '@/utils/formatNumber';
 import { useRef } from 'react';
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { InfoTip } from '@/components/ui/InfoTip';
 import { DatePicker } from '@/components/ui/date-picker';
 import { addDaysToDateString, isTodayLocal } from '../../utils/dateHelper';
 
@@ -25,8 +26,8 @@ interface MacroSummaryHeaderProps {
     coachName?: string | null;
     dayType?: 'TRAINING' | 'REST' | null;
   };
-  /** Opens the food search: on a phone the day starts with a way to log what was not planned. */
-  onAdd?: () => void;
+  /** What the coach wrote for the whole plan. */
+  coachNotes?: string | null;
 }
 
 const num = (v: unknown) => Math.round(Number(v) || 0);
@@ -40,7 +41,7 @@ const MACROS = [
 ] as const;
 
 const dayTitle = (iso: string) => {
-  if (isTodayLocal(iso)) return 'Total del día';
+  if (isTodayLocal(iso)) return 'Hoy';
   const d = parseISO(iso);
   return format(d, d.getFullYear() === new Date().getFullYear() ? "d 'de' MMMM" : 'd MMM yyyy', {
     locale: es,
@@ -70,7 +71,7 @@ export function DayNav({
         className="day-nav-date"
         value={date}
         onChange={onDateChange}
-        aria-label={`${dayTitle}. Seleccionar fecha del diario nutricional`}
+        aria-label={`${dayTitle(date)}. Seleccionar fecha del diario nutricional`}
         display={dayTitle}
       />
       <button
@@ -92,7 +93,7 @@ export default function MacroSummaryHeader({
   loadingDay = false,
   consumed,
   macros,
-  onAdd,
+  coachNotes,
 }: MacroSummaryHeaderProps) {
   const touchX = useRef<number | null>(null);
   const step = (days: number) => onDateChange(addDaysToDateString(date, days));
@@ -123,8 +124,11 @@ export default function MacroSummaryHeader({
       <DayNav date={date} onDateChange={onDateChange} />
       {macros?.coachName && (
         <p className="day-totals-coach">
-          Pautado por {macros.coachName} · Día de{' '}
-          {macros.dayType === 'TRAINING' ? 'entreno' : 'descanso'}
+          Día de {macros.dayType === 'TRAINING' ? 'entreno' : 'descanso'}
+          <InfoTip label="Sobre tu pauta" align="start">
+            <span>Pautado por {macros.coachName}.</span>
+            {coachNotes && <span className="whitespace-pre-line">{coachNotes}</span>}
+          </InfoTip>
         </p>
       )}
 
@@ -145,16 +149,10 @@ export default function MacroSummaryHeader({
       <p className="day-totals-left" data-over={over || undefined}>
         {kcalTarget > 0
           ? over
-            ? `${formatNumber(Math.abs(left))} kcal por encima del objetivo`
+            ? `${formatNumber(Math.abs(left))} kcal de más`
             : `Quedan ${formatNumber(left)} kcal`
           : 'Configura tu objetivo en Ajustes'}
       </p>
-      {onAdd && (
-        <button type="button" className="btn btn-secondary day-totals-add" onClick={onAdd}>
-          <Plus size={16} aria-hidden /> Añadir alimento
-        </button>
-      )}
-
       <dl className="day-macros">
         {MACROS.map((m) => {
           const done = num(consumed?.[m.key]);

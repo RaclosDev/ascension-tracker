@@ -796,15 +796,6 @@ html:not([data-mode='light']) .kpi-card:not(.landing *) {
   min-width: 0;
 }
 /* La pista explica la sección en texto corriente, no en rótulo. */
-.settings-nav-hint {
-  font-family: var(--font-main);
-  font-size: 0.8125rem;
-  font-weight: 400;
-  letter-spacing: 0;
-  line-height: 1.35;
-  text-transform: none;
-  color: var(--text-secondary);
-}
 .settings-nav-item:focus-visible {
   outline-color: var(--wall-highlight);
   outline-offset: -3px;
@@ -843,18 +834,6 @@ html:not([data-mode='light']) .kpi-card:not(.landing *) {
     gap: 0.8rem;
     color: var(--text-primary);
   }
-  /* Guardar queda a mano encima de la barra inferior aunque el formulario sea largo; el
-     relleno inferior de .main-content ya deja el hueco de la barra. */
-  /* El campo que recibe el foco no se queda debajo de ese botón. */
-  .settings-fields .form-input {
-    scroll-margin-bottom: 72px;
-  }
-  .settings-save {
-    position: sticky;
-    bottom: 8px;
-    z-index: 5;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
-  }
 }
 .settings-nav-logout {
   width: 100%;
@@ -892,19 +871,11 @@ html:not([data-mode='light']) .kpi-card:not(.landing *) {
   .settings-nav-list li + li {
     border-top: 0;
   }
-  .settings-nav-chevron,
-  .settings-nav-hint {
+  .settings-nav-chevron {
     display: none;
   }
 }
-/* Dentro de cada sección: descripción bajo el título, cuerpo, grupos, campos y filas. */
-.settings-card-desc {
-  max-width: 62ch;
-  margin: 0.5rem 0 0;
-  font-size: 0.875rem;
-  line-height: 1.45;
-  color: var(--text-secondary);
-}
+/* Dentro de cada sección: cuerpo, grupos, campos y filas. */
 .settings-card-body {
   margin-top: 1.25rem;
   padding-top: 1.25rem;

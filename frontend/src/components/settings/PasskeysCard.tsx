@@ -65,7 +65,7 @@ export function PasskeysCard() {
         </h2>
       </div>
       <p className="text-sm mb-3" style={{ color: 'var(--text-secondary)' }}>
-        Entra con la huella, la cara o el PIN del dispositivo, sin contraseña.
+        Entra con la huella o la cara, sin contraseña.
       </p>
       {passkeys.isError && (
         <QueryErrorNotice retry={passkeys.refetch} pending={passkeys.isFetching} />
@@ -102,7 +102,7 @@ export function PasskeysCard() {
           disabled={add.isPending}
           onClick={() => setConfirming(true)}
         >
-          {add.isPending ? 'Esperando al dispositivo…' : 'Añadir llave en este dispositivo'}
+          {add.isPending ? 'Esperando al dispositivo…' : 'Añadir en este dispositivo'}
         </Button>
       ) : (
         <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
@@ -112,7 +112,7 @@ export function PasskeysCard() {
       <ReauthDialog
         open={confirming}
         title="Confirma que eres tú"
-        description="Para añadir una llave de acceso, confirma tu identidad. Así nadie que use tu sesión puede dejarse una llave puesta."
+        description="Así nadie más puede añadir una llave con tu sesión."
         confirmLabel="Añadir llave"
         onConfirm={addWithProof}
         onClose={() => setConfirming(false)}

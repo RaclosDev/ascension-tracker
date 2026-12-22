@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import api from '../api/client';
-import PlannedMealsCard from '../components/coach/PlannedMealsCard';
+import PlannedDishes from '../components/coach/PlannedDishes';
 import ManualFoodForm from '../components/food/ManualFoodForm';
 import { FoodPortionEditor } from '../components/food/FoodPortionEditor';
 import { useFoodSelection } from '../hooks/food/useFoodSelection';
@@ -164,7 +164,7 @@ describe('un plato de la pauta', () => {
     ...over,
   });
   const card = (logs: FoodLog[]) => (
-    <PlannedMealsCard date={date} dayType="TRAINING" meals={meals} logs={logs} />
+    <PlannedDishes date={date} dayType="TRAINING" meals={meals} mealIndex={0} logs={logs} />
   );
   beforeEach(() => {
     mockedApi.get.mockResolvedValue({ data: { meals: [nuts], notes: null } });
@@ -174,9 +174,9 @@ describe('un plato de la pauta', () => {
   it('se puede volver a registrar después de borrarlo del diario', async () => {
     const { rerender } = render(card([]), { wrapper: Providers });
     fireEvent.click(await screen.findByRole('button', { name: 'Registrar Nueces' }));
-    expect(await screen.findByRole('button', { name: 'Nueces registrado' })).toBeDisabled();
+    await waitFor(() => expect(screen.queryByText('Nueces')).toBeNull());
     rerender(card([eaten({})]));
-    expect(screen.getByRole('button', { name: 'Nueces registrado' })).toBeDisabled();
+    expect(screen.queryByText('Nueces')).toBeNull();
     rerender(card([]));
     expect(screen.getByRole('button', { name: 'Registrar Nueces' })).toBeEnabled();
   });

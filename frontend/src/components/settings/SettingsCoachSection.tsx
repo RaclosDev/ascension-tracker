@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { confirmAction } from '../../lib/confirmation';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { GraduationCap } from 'lucide-react';
+import { ChevronRight, GraduationCap } from 'lucide-react';
 import '../../styles/athlete-home.css';
+import { Reveal } from '../ui/Reveal';
 import { SettingsSectionHeader } from './SettingsSectionHeader';
 import {
   PERMISSION_LABELS,
@@ -77,21 +78,14 @@ export function SettingsCoachSection() {
 
   return (
     <div className="card p-4 sm:p-6">
-      <SettingsSectionHeader
-        title="Entrenador"
-        icon={GraduationCap}
-        description="Quién te entrena y qué ha consultado de tus datos."
-      />
+      <SettingsSectionHeader title="Entrenador" icon={GraduationCap} />
       <div className="settings-card-body flex flex-col gap-6">
         <div>
-          <h3 className="settings-group-title" style={{ marginBottom: '0.5rem' }}>
-            Mis entrenadores
-          </h3>
           {coaches.isLoading && <p style={{ color: 'var(--text-secondary)' }}>Cargando…</p>}
           {coaches.isError && <p role="alert">No se pudieron cargar tus entrenadores.</p>}
           {coaches.data?.length === 0 && (
             <p style={{ color: 'var(--text-secondary)' }}>
-              No tienes entrenador. Si te envía un enlace de invitación, ábrelo para vincularte.
+              Aún no tienes. Abre el enlace de invitación que te envíe.
             </p>
           )}
           <ul className="flex flex-col gap-4">
@@ -102,22 +96,14 @@ export function SettingsCoachSection() {
         </div>
 
         {accessLog.data && accessLog.data.length > 0 && (
-          <div>
-            <h3 className="settings-group-title" style={{ marginBottom: '0.5rem' }}>
-              Qué han consultado (últimos 90 días)
-            </h3>
+          <Reveal show="Qué ha consultado" hide="Ocultar lo consultado">
             <AccessLog entries={accessLog.data} />
-          </div>
+          </Reveal>
         )}
 
-        <div>
-          <h3 className="settings-group-title" style={{ marginBottom: '0.5rem' }}>
-            ¿Eres entrenador?
-          </h3>
-          <Link to="/entrenador" className="btn btn-secondary">
-            Abrir modo entrenador
-          </Link>
-        </div>
+        <Link to="/entrenador" className="settings-coach-mode">
+          ¿Eres entrenador? <ChevronRight size={16} aria-hidden="true" />
+        </Link>
       </div>
     </div>
   );
@@ -141,45 +127,43 @@ function CoachLink({ link }: { link: MyCoach }) {
   };
 
   return (
-    <li className="rounded-lg p-3 border" style={{ borderColor: 'var(--border-subtle)' }}>
-      <div className="font-bold text-foreground">{name}</div>
-      <div className="text-sm mb-3" style={{ color: 'var(--text-secondary)' }}>
-        {link.coach.email} · desde {formatCoachDate(link.since)}
+    <li>
+      <div className="my-coach">
+        {link.coach.picture ? (
+          <img src={link.coach.picture} alt="" referrerPolicy="no-referrer" />
+        ) : (
+          <span className="my-coach-icon" aria-hidden="true">
+            <GraduationCap size={22} />
+          </span>
+        )}
+        <div className="min-w-0">
+          <strong>{name}</strong>
+          <small>Desde {formatCoachDate(link.since)}</small>
+        </div>
       </div>
-      {link.coach.picture && (
-        <img
-          src={link.coach.picture}
-          alt=""
-          className="h-14 w-14 rounded-full object-cover mb-3"
-          referrerPolicy="no-referrer"
-        />
-      )}
-      {link.coachPresentation && (
-        <p className="whitespace-pre-wrap break-words mb-3">{link.coachPresentation}</p>
-      )}
-      <fieldset className="flex flex-col gap-2 mb-3">
+      <fieldset className="switch-list mb-3">
         <legend className="sr-only">Qué compartes con {name}</legend>
         {SCOPES.map((scope) => (
-          <label key={scope} className="flex items-start gap-3 cursor-pointer">
+          <label key={scope} className="switch-row">
+            <span>{PERMISSION_LABELS[scope].title}</span>
             <input
               type="checkbox"
-              className="mt-1 shrink-0"
+              className="switch"
+              title={PERMISSION_LABELS[scope].detail}
               checked={link.permissions[scope]}
               disabled={update.isPending || scopeDisabled(link.permissions, scope)}
               onChange={(e) => toggle(scope, e.target.checked)}
             />
-            {/* Title over its explanation: side by side, both columns wrapped into a staircase. */}
-            <span className="flex min-w-0 flex-col">
-              <span>{PERMISSION_LABELS[scope].title}</span>
-              <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-                {PERMISSION_LABELS[scope].detail}
-              </span>
-            </span>
           </label>
         ))}
       </fieldset>
+      {link.coachPresentation && (
+        <Reveal show={`Sobre ${name}`} hide="Ocultar" className="mb-3">
+          <p className="m-0 whitespace-pre-wrap break-words">{link.coachPresentation}</p>
+        </Reveal>
+      )}
       <div className="flex flex-wrap gap-2">
-        <Link to={`/checkin/${encodeURIComponent(link.linkId)}`} className="btn btn-primary">
+        <Link to={`/checkin/${encodeURIComponent(link.linkId)}`} className="btn btn-secondary">
           Seguimiento semanal
         </Link>
         <button

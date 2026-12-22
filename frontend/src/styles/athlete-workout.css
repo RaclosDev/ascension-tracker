@@ -540,3 +540,47 @@
   gap: 0.5rem;
   margin-top: 0.75rem;
 }
+
+/* Powerlifting: tres cifras y el total. */
+.lifts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.lifts > div {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+}
+.lifts dd {
+  margin: 0;
+}
+.lifts-name,
+.lifts-when,
+.lifts-empty {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+.lifts-empty {
+  margin: 0;
+}
+.lifts-when {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.lifts-total {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.lifts-total strong {
+  color: var(--text-primary);
+}

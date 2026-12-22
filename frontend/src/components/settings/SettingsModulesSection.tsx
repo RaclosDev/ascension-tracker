@@ -38,11 +38,7 @@ export function SettingsModulesSection() {
 
   return (
     <div className="card p-4 sm:p-6">
-      <SettingsSectionHeader
-        title="Módulos"
-        icon={LayoutGrid}
-        description="Oculta lo que no uses. Tus datos no se borran: si vuelves a activar un módulo, siguen ahí."
-      />
+      <SettingsSectionHeader title="Módulos" icon={LayoutGrid} />
       <fieldset className="settings-choices" disabled={!settings || saving !== null}>
         <legend className="sr-only">Qué quieres llevar en la app</legend>
         {APP_MODULE_OPTIONS.map((o) => (

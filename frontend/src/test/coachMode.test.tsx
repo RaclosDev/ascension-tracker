@@ -300,6 +300,7 @@ describe('SettingsCoachSection', () => {
       }),
     );
     // One row per day: the coach, and what they opened that day.
+    fireEvent.click(screen.getByRole('button', { name: 'Qué ha consultado' }));
     expect(document.querySelector('.access-day')?.textContent).toMatch(/Laura Coach.*Peso/);
   });
 

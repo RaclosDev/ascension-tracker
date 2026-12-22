@@ -22,7 +22,6 @@ import { nextReviewLabel } from '../lib/coach/coachSchedule';
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
 import { useSessionDraft } from '../hooks/useSessionDraft';
 import { isAxiosError } from 'axios';
-import { Select } from '@/components/ui/select';
 
 const muted = { color: 'var(--text-secondary)' };
 
@@ -68,18 +67,17 @@ export default function CoachCheckinPage() {
         <h1 className="text-2xl font-black text-white tracking-tight">Seguimiento semanal</h1>
         {current.data && (
           <p className="text-sm" style={muted}>
-            Para {personName(current.data.coach)} · semana del{' '}
-            {formatCoachDate(current.data.weekStart)}
+            Para {personName(current.data.coach)}
           </p>
         )}
         {/* When it is due, in one line: the schedule card took half the screen to say this. */}
         {current.data?.followup && (
           <p className="checkin-due text-sm">
             {current.data.followup.schedule.paused
-              ? 'Seguimiento en pausa: puedes enviarlo, pero no recibirás recordatorios.'
+              ? 'En pausa, sin recordatorios'
               : current.data.followup.nextDueAt
                 ? `Envíalo antes del ${nextReviewLabel(current.data.followup)}`
-                : 'Tu entrenador aún no ha fijado el día del seguimiento.'}
+                : ''}
           </p>
         )}
       </header>
@@ -110,7 +108,7 @@ export default function CoachCheckinPage() {
             ))}
           {dayComments.data && dayComments.data.length > 0 && (
             <section className="card flex flex-col gap-3">
-              <h2 className="card-title">Lo que te dijo tu entrenador esta semana</h2>
+              <h2 className="card-title">Comentarios de la semana</h2>
               <ul className="flex flex-col gap-3">
                 {dayComments.data.map((comment) => (
                   <li key={comment.date}>
@@ -126,7 +124,7 @@ export default function CoachCheckinPage() {
           {current.data && (
             <section className="card checkin-push">
               <h2 className="card-title">Recordatorios</h2>
-              <PushToggle text="Recibe el aviso en el horario acordado y cuando te responda tu entrenador." />
+              <PushToggle text="Cuando toque y cuando te respondan." />
             </section>
           )}
           {history.isError && (
@@ -233,7 +231,7 @@ function CheckinForm({ linkId, data }: { linkId: string; data: ClientCheckin }) 
         {sent ? 'Tu seguimiento de esta semana' : '¿Qué tal la semana?'}
       </h2>
       <p className="checkin-scale-legend text-sm" style={muted}>
-        Puntúa del 1 (muy mal) al 5 (muy bien).
+        1 es muy mal, 5 muy bien
       </p>
       {sent && (
         <p className="text-sm" style={muted}>
@@ -298,7 +296,7 @@ function CheckinForm({ linkId, data }: { linkId: string; data: ClientCheckin }) 
       ))}
       <label className="flex flex-col gap-1">
         <span className="text-sm" style={muted}>
-          Notas para tu entrenador (opcional)
+          Algo más
         </span>
         <textarea
           className="rounded-lg px-3 py-2 bg-black/20 border min-w-0"
@@ -310,17 +308,14 @@ function CheckinForm({ linkId, data }: { linkId: string; data: ClientCheckin }) 
           onChange={(e) => draft.setValue({ ...draft.value, notes: e.target.value })}
         />
       </label>
-      <label className="flex flex-col gap-1">
-        <span className="text-sm" style={muted}>
-          Tipo de envío
-        </span>
-        <Select
-          value={submissionStatus}
-          onChange={(event) => setSubmissionStatus(event.target.value as 'PARTIAL' | 'FINAL')}
-        >
-          <option value="FINAL">Seguimiento final de la semana</option>
-          <option value="PARTIAL">Avance parcial; quedan sesiones o datos</option>
-        </Select>
+      <label className="switch-row">
+        <span>Aún me falta algo por hacer</span>
+        <input
+          type="checkbox"
+          className="switch"
+          checked={submissionStatus === 'PARTIAL'}
+          onChange={(event) => setSubmissionStatus(event.target.checked ? 'PARTIAL' : 'FINAL')}
+        />
       </label>
       {draft.dirty && (
         <button
@@ -331,12 +326,6 @@ function CheckinForm({ linkId, data }: { linkId: string; data: ClientCheckin }) 
         >
           Descartar borrador
         </button>
-      )}
-      {!complete && (
-        <p className="text-sm" style={muted}>
-          Puntúa {scoreKeys.length === 1 ? 'la escala' : `las ${scoreKeys.length} escalas`} para
-          enviarlo.
-        </p>
       )}
       <button
         type="submit"

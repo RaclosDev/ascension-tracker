@@ -101,15 +101,6 @@
   gap: 8px 12px;
   flex-wrap: wrap;
 }
-.mf-refine-label {
-  flex: none;
-  margin-right: 2px;
-  font-size: var(--fs-micro);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
 .mf-refine-end {
   display: flex;
   align-items: center;

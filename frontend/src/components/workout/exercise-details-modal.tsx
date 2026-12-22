@@ -10,12 +10,11 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@/components/ui/dialog';
-import { Dumbbell, Trophy, Activity, Calendar } from 'lucide-react';
+import { Dumbbell } from 'lucide-react';
 import { useRecentWorkouts, useWorkoutPreferencesActions } from '@/lib/workout/api';
 
 import { MUSCLE_LABEL, type Exercise } from '@/lib/workout/types';
-import { formatAmount } from '@/utils/formatNumber';
-import { formatKg } from '@/lib/workout/format';
+import { formatAmount, formatNumber } from '@/utils/formatNumber';
 import { equipmentLabel } from '@/lib/workout/equipmentOptions';
 
 interface Props {
@@ -215,101 +214,28 @@ export function ExerciseDetailsModal({ exercise, onClose }: Props) {
             </div>
           )}
 
-          {/* PRs and Stats */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div
-              className="card"
-              style={{
-                padding: '1rem',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: '0.5rem',
-                background:
-                  'linear-gradient(145deg, rgba(255,215,0,0.1) 0%, rgba(255,215,0,0.02) 100%)',
-                border: '1px solid rgba(255,215,0,0.2)',
-              }}
-            >
-              <Trophy size={20} style={{ color: 'var(--color-warning)' }} />
-              <p
-                style={{
-                  fontSize: '0.75rem',
-                  fontWeight: 600,
-                  color: 'var(--text-secondary)',
-                  textAlign: 'center',
-                }}
-              >
-                Peso máximo
-              </p>
-              <p style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-                {stats?.maxWeight ? formatKg(stats.maxWeight) : '—'}
-              </p>
-            </div>
-
-            <div
-              className="card"
-              style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}
-            >
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.5rem',
-                  justifyContent: 'center',
-                  marginBottom: '0.5rem',
-                }}
-              >
-                <Activity size={20} style={{ color: 'var(--color-primary)' }} />
-                <p
-                  style={{
-                    fontSize: '0.75rem',
-                    fontWeight: 600,
-                    color: 'var(--text-secondary)',
-                    textAlign: 'center',
-                  }}
-                >
-                  Récords por repeticiones
-                </p>
-              </div>
-              <div className="grid grid-cols-4 sm:grid-cols-2 gap-2 w-full">
-                {Object.entries(stats?.maxWeightPerRange || {}).map(([range, weight]) => (
-                  <div
-                    key={range}
-                    style={{
-                      background: 'var(--bg-primary)',
-                      padding: '0.5rem',
-                      borderRadius: '8px',
-                      textAlign: 'center',
-                      border: '1px solid var(--border-color)',
-                    }}
-                  >
-                    <div
-                      style={{
-                        fontSize: '0.7rem',
-                        color: 'var(--text-secondary)',
-                        marginBottom: '0.2rem',
-                      }}
-                    >
-                      {range} reps
-                    </div>
-                    <div
-                      style={{
-                        fontSize: '0.9375rem',
-                        fontWeight: 700,
-                        whiteSpace: 'nowrap',
-                        color: 'var(--text-primary)',
-                      }}
-                    >
-                      {weight > 0 ? formatKg(weight) : '—'}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
+          {/* Best weight, and the best in each rep range. */}
+          <section className="card ex-best">
+            <h3 className="sr-only">Récords</h3>
+            <p className="ex-best-max">
+              {stats?.maxWeight ? formatNumber(stats.maxWeight, 2) : '—'}
+              <span>kg máximo</span>
+            </p>
+            <dl>
+              {Object.entries(stats?.maxWeightPerRange || {}).map(([range, weight]) => (
+                <div key={range}>
+                  <dt>
+                    ×{range.replace('-', '–')}
+                    <span className="sr-only"> repeticiones</span>
+                  </dt>
+                  <dd>{weight > 0 ? formatNumber(weight, 2) : '—'}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
 
           {/* Muscles Section */}
-          <div className="card" style={{ padding: '1.25rem' }}>
+          <div className="card">
             <h3
               style={{
                 fontSize: '1rem',
@@ -321,8 +247,7 @@ export function ExerciseDetailsModal({ exercise, onClose }: Props) {
                 gap: '0.5rem',
               }}
             >
-              <Activity size={18} style={{ color: 'var(--color-primary)' }} />
-              Implicación muscular
+              Músculos
             </h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
               {(() => {
@@ -349,13 +274,14 @@ export function ExerciseDetailsModal({ exercise, onClose }: Props) {
                       {MUSCLE_LABEL[muscle as import('@/lib/workout/types').MuscleGroup] || muscle}
                     </span>
                     <div
+                      role="img"
+                      aria-label={`${score} de 10`}
                       style={{
                         flex: 1,
-                        height: '10px',
+                        height: '8px',
                         background: 'var(--bg-primary)',
                         borderRadius: '5px',
                         overflow: 'hidden',
-                        border: '1px solid var(--border-color)',
                       }}
                     >
                       <div
@@ -373,18 +299,6 @@ export function ExerciseDetailsModal({ exercise, onClose }: Props) {
                         }}
                       />
                     </div>
-                    <span
-                      style={{
-                        fontSize: '0.8rem',
-                        fontWeight: 700,
-                        color: 'var(--text-secondary)',
-                        width: '30px',
-                        textAlign: 'right',
-                        flexShrink: 0,
-                      }}
-                    >
-                      {score}/10
-                    </span>
                   </div>
                 ));
               })()}
@@ -404,8 +318,7 @@ export function ExerciseDetailsModal({ exercise, onClose }: Props) {
                 gap: '0.5rem',
               }}
             >
-              <Calendar size={18} style={{ color: 'var(--text-secondary)' }} />
-              Historial de sesiones
+              Historial
             </h3>
 
             {stats?.sessions.length === 0 ? (
@@ -420,75 +333,25 @@ export function ExerciseDetailsModal({ exercise, onClose }: Props) {
                 No hay sesiones para estos filtros.
               </p>
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+              <ul className="ex-sessions">
                 {stats?.sessions.map((session, idx) => (
-                  <div
-                    key={idx}
-                    style={{
-                      padding: '1rem',
-                      background: 'var(--bg-secondary)',
-                      borderRadius: '12px',
-                      border: '1px solid var(--border-color)',
-                    }}
-                  >
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'flex-start',
-                        marginBottom: '0.75rem',
-                        gap: '0.5rem',
-                      }}
-                    >
-                      <p
-                        style={{
-                          fontSize: '0.9rem',
-                          fontWeight: 600,
-                          color: 'var(--text-primary)',
-                        }}
-                      >
-                        {session.name}
-                      </p>
-                      <div style={{ textAlign: 'right' }}>
-                        <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
-                          {format(session.date, 'd MMM yyyy', { locale: es })}
-                        </p>
-                        {session.variant && (
-                          <p
-                            style={{
-                              fontSize: '0.7rem',
-                              color: 'var(--color-primary)',
-                              marginTop: '0.1rem',
-                              fontWeight: 500,
-                            }}
-                          >
-                            {session.variant}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-                      {session.sets.map((set, setIdx) => (
-                        <span
-                          key={setIdx}
-                          style={{
-                            fontSize: '0.75rem',
-                            fontWeight: 600,
-                            background: 'rgba(255,255,255,0.05)',
-                            padding: '0.25rem 0.5rem',
-                            borderRadius: '6px',
-                            color: 'var(--text-secondary)',
-                          }}
-                        >
-                          {set.weight ? `${formatAmount(set.weight)} × ` : ''}
-                          {set.reps || '—'}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
+                  <li key={idx}>
+                    <p>
+                      <strong>{session.name}</strong>
+                      <span>{format(session.date, 'd MMM', { locale: es })}</span>
+                    </p>
+                    <p>
+                      {session.sets
+                        .map(
+                          (set) =>
+                            `${set.weight ? `${formatAmount(set.weight)} × ` : ''}${set.reps || '—'}`,
+                        )
+                        .join('   ')}
+                    </p>
+                    {session.variant && <small>{session.variant}</small>}
+                  </li>
                 ))}
-              </div>
+              </ul>
             )}
           </div>
         </div>

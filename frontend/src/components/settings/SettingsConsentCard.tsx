@@ -8,13 +8,12 @@ const OPTIONS: { kind: ConsentKind; title: string; detail: string }[] = [
   {
     kind: 'HEALTH_DATA',
     title: 'Datos de salud',
-    detail:
-      'Guardar peso, fotos de progreso, alimentación y seguimientos. Si lo retiras, no se guardan datos nuevos; lo ya guardado sigue visible y puedes borrarlo o borrar tu cuenta.',
+    detail: 'Guardar peso, fotos, comidas y seguimientos. Lo ya guardado no se borra al quitarlo.',
   },
   {
     kind: 'AI_HEALTH',
     title: 'IA con tus comidas',
-    detail: 'Enviar fotos y descripciones de tus comidas a Gemini para calcular sus nutrientes.',
+    detail: 'Enviar fotos y descripciones de tus comidas a Gemini.',
   },
 ];
 
@@ -41,9 +40,10 @@ export function SettingsConsentCard() {
         <fieldset className="flex flex-col gap-3">
           <legend className="sr-only">Permisos de privacidad</legend>
           {OPTIONS.map(({ kind, title, detail }) => (
-            <label key={kind} className="flex gap-3 cursor-pointer">
+            <label key={kind} className="switch-row">
               <input
                 type="checkbox"
+                className="switch"
                 checked={consents.data.consents[kind]?.granted === true}
                 disabled={save.isPending}
                 onChange={(e) =>

@@ -8,22 +8,22 @@ export const APP_MODULE_OPTIONS: { value: AppModules; label: string; description
   {
     value: 'TRAINING',
     label: 'Solo entreno',
-    description: 'Rutinas, series y marcas. Sin dieta ni medidas.',
+    description: 'Rutinas, series y marcas',
   },
   {
     value: 'TRAINING_NUTRITION',
     label: 'Entreno + nutrición',
-    description: 'Añade calorías, macros y comidas.',
+    description: 'Sin peso ni medidas',
   },
   {
     value: 'TRAINING_BODY',
     label: 'Entreno + peso y medidas',
-    description: 'Añade el seguimiento semanal del peso y las medidas.',
+    description: 'Sin dieta',
   },
   {
     value: 'FULL',
     label: 'Todo',
-    description: 'Entreno, nutrición y seguimiento del cuerpo.',
+    description: 'Entreno, nutrición y cuerpo',
   },
 ];
 

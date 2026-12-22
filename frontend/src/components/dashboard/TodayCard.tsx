@@ -1,14 +1,23 @@
-import { programTitle } from '@/lib/coach/programTitle';
-import { formatNumber } from '@/utils/formatNumber';
 import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Dumbbell, Footprints, MessageSquare, Scale, Utensils } from 'lucide-react';
+import {
+  Check,
+  ChevronRight,
+  Footprints,
+  MessageSquare,
+  Play,
+  Plus,
+  Scale,
+  Utensils,
+} from 'lucide-react';
+import { formatNumber } from '@/utils/formatNumber';
 import { useTodayPlans } from '../../lib/coach/today';
 import { useLocalToday } from '../../hooks/use-local-today';
 import { useMyCoaches, type MyCoach } from '../../lib/coach/api';
 import { useCoachNotice, useStepGoalToday } from './coachToday';
 import { todayNutritionQuery } from '../../lib/queries';
+import { ExerciseThumbs } from '../workout/ExerciseThumbs';
 
 interface Props {
   showNutrition: boolean;
@@ -16,170 +25,171 @@ interface Props {
   weight?: { today: number | null } | null;
 }
 
-function Row({
+/** The session of the day leads: its name, its exercises in pictures and one button. */
+function WorkoutToday() {
+  const { data: plans } = useTodayPlans();
+  const active = plans?.find((p) => p.phase === 'ACTIVE' && p.day);
+  const done = !!active?.completedWorkoutId;
+  const exercises = active?.day?.exercises ?? [];
+  return (
+    <div className="card today-session">
+      <header>
+        <div className="min-w-0">
+          <h3 className="today-session-name">{active?.day?.name ?? 'Entreno libre'}</h3>
+          <p className="today-session-size">
+            {exercises.length
+              ? `${exercises.length} ${exercises.length === 1 ? 'ejercicio' : 'ejercicios'}`
+              : 'Hoy no hay sesión'}
+          </p>
+        </div>
+        {done && (
+          <span className="today-done">
+            <Check size={14} strokeWidth={3} aria-hidden="true" /> Hecho
+          </span>
+        )}
+      </header>
+      {exercises.length > 0 && <ExerciseThumbs ids={exercises.map((e) => e.exerciseId)} />}
+      <Link
+        to="/workout"
+        className={`btn ${done ? 'btn-secondary' : 'btn-primary'} today-session-go`}
+      >
+        {!done && <Play size={16} fill="currentColor" aria-hidden="true" />}
+        {done ? 'Ver entreno' : active?.day ? 'Empezar' : 'Entrenar'}
+      </Link>
+    </div>
+  );
+}
+
+/** One figure of the day: tapping it anywhere takes you to where it is logged. */
+function Tile({
   icon,
-  title,
-  detail,
+  label,
+  figure,
+  unit,
+  share,
   to,
-  action,
 }: {
   icon: ReactNode;
-  title: string;
-  detail?: string;
+  label: string;
+  /** Nothing yet today: the tile asks for it with a «+» instead of a dash. */
+  figure: string | null;
+  unit: string;
+  share?: number;
   to: string | (() => void);
-  action: string;
 }) {
-  return (
-    <li className="today-row flex items-center gap-3 py-3">
-      <span className="shrink-0" style={{ color: 'var(--text-secondary)' }} aria-hidden="true">
+  const body = (
+    <>
+      <span className="today-tile-head">
         {icon}
+        {label}
       </span>
-      <div className="min-w-0 flex-1">
-        <p
-          className="m-0 text-sm font-semibold leading-snug"
-          style={{ color: 'var(--text-primary)' }}
-        >
-          {title}
-        </p>
-        {detail && (
-          <p className="m-0 truncate text-xs" style={{ color: 'var(--text-secondary)' }}>
-            {detail}
-          </p>
-        )}
-      </div>
+      <span className="today-tile-figure">
+        {figure ?? <Plus size={24} strokeWidth={2.5} aria-label="Anotar" />}
+      </span>
+      <span className="today-tile-unit">{unit}</span>
+      {share !== undefined && (
+        <span className="today-tile-bar" aria-hidden="true">
+          <span style={{ width: `${Math.min(100, share * 100)}%` }} />
+        </span>
+      )}
+    </>
+  );
+  return (
+    <li>
       {typeof to === 'string' ? (
-        <Link to={to} className="btn btn-secondary btn-sm min-h-11 shrink-0 px-3 text-xs">
-          {action}
+        <Link to={to} className="card today-tile">
+          {body}
         </Link>
       ) : (
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm min-h-11 shrink-0 px-3 text-xs"
-          onClick={to}
-        >
-          {action}
+        <button type="button" className="card today-tile" onClick={to}>
+          {body}
         </button>
       )}
     </li>
   );
 }
 
-function WorkoutRow() {
-  const { data: plans } = useTodayPlans();
-  const active = plans?.find((p) => p.phase === 'ACTIVE' && p.day);
-  if (active?.completedWorkoutId) {
-    return (
-      <Row
-        icon={<Dumbbell size={18} />}
-        title="Entreno hecho"
-        detail={active.day?.name}
-        to="/workout"
-        action="Ver"
-      />
-    );
-  }
-  if (active?.day) {
-    return (
-      <Row
-        icon={<Dumbbell size={18} />}
-        title={active.day.name}
-        detail={
-          active.coachName
-            ? `${programTitle(active.programName)} · ${active.coachName}`
-            : programTitle(active.programName)
-        }
-        to="/workout"
-        action="Empezar"
-      />
-    );
-  }
+function NutritionTile() {
+  const { data } = useQuery(todayNutritionQuery(useLocalToday()));
+  const target = data?.target ?? 0;
   return (
-    <Row
-      icon={<Dumbbell size={18} />}
-      title="Sin sesión programada"
-      detail="Entreno libre cuando quieras"
-      to="/workout"
-      action="Entrenar"
-    />
-  );
-}
-
-function NutritionRow() {
-  const date = useLocalToday();
-  const { data } = useQuery(todayNutritionQuery(date));
-  const detail = data
-    ? data.target > 0
-      ? `${formatNumber(data.eaten)} de ${formatNumber(data.target)} kcal`
-      : `${formatNumber(data.eaten)} kcal`
-    : 'Lo que llevas hoy';
-  return (
-    <Row
-      icon={<Utensils size={18} />}
-      title="Comidas"
-      detail={detail}
+    <Tile
+      icon={<Utensils size={16} aria-hidden="true" />}
+      label="Comidas"
+      figure={data?.eaten ? formatNumber(data.eaten) : null}
+      unit={target > 0 ? `de ${formatNumber(target)} kcal` : 'kcal'}
+      share={target > 0 ? (data?.eaten ?? 0) / target : undefined}
       to="/nutrition"
-      action="Anotar"
     />
   );
 }
 
 /** Today's steps against the goal a coach set; nothing when nobody asked for steps. */
-function StepsRow() {
+function StepsTile() {
   const steps = useStepGoalToday();
   if (!steps) return null;
   return (
-    <Row
-      icon={<Footprints size={18} />}
-      title="Pasos"
-      detail={`${formatNumber(steps.done)} de ${formatNumber(steps.goal)}`}
+    <Tile
+      icon={<Footprints size={16} aria-hidden="true" />}
+      label="Pasos"
+      figure={steps.done ? formatNumber(steps.done) : null}
+      unit={`de ${formatNumber(steps.goal)}`}
+      share={steps.done / steps.goal}
       to="/tracking"
-      action="Anotar"
+    />
+  );
+}
+
+/** The weigh-in first thing in the morning: it takes you to the weight field on this page. */
+function WeightTile({ today }: { today: number | null }) {
+  return (
+    <Tile
+      icon={<Scale size={16} aria-hidden="true" />}
+      label="Peso"
+      figure={today != null ? formatNumber(today, 1) : null}
+      unit="kg"
+      to={() => {
+        const field = document.getElementById('peso-hoy');
+        field?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        field?.querySelector<HTMLInputElement>('input')?.focus({ preventScroll: true });
+      }}
     />
   );
 }
 
 function CoachRow({ link }: { link: MyCoach }) {
   const notice = useCoachNotice(link);
-  return notice && <Row icon={<MessageSquare size={18} />} {...notice} />;
-}
-
-/** The weigh-in first thing in the morning: its button takes you to the weight field on this page. */
-function WeightRow({ today }: { today: number | null }) {
+  if (!notice) return null;
   return (
-    <Row
-      icon={<Scale size={18} />}
-      title="Peso"
-      detail={today != null ? `${formatNumber(today, 1)} kg anotado` : 'Aún sin pesarte hoy'}
-      to={() => {
-        const field = document.getElementById('peso-hoy');
-        field?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        field?.querySelector<HTMLInputElement>('input')?.focus({ preventScroll: true });
-      }}
-      action={today != null ? 'Ver' : 'Anotar'}
-    />
+    <Link to={notice.to} className="card today-notice">
+      <span className="today-notice-icon">
+        <MessageSquare size={18} aria-hidden="true" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <strong>{notice.title}</strong>
+        <small>{notice.detail}</small>
+      </span>
+      <ChevronRight size={18} aria-hidden="true" />
+    </Link>
   );
 }
 
-/** What is planned for today: the weigh-in, the session, the food and, with a coach, the seguimiento. */
+/** What is planned for today: the session, the figures to log and, with a coach, the seguimiento. */
 export function TodayCard({ showNutrition, weight }: Props) {
   const { data: coaches = [] } = useMyCoaches();
   return (
-    <section aria-labelledby="today-card-title" className="card today-card p-4 mb-5">
-      <h2
-        id="today-card-title"
-        className="m-0 text-xs font-bold uppercase tracking-wide"
-        style={{ color: 'var(--text-primary)' }}
-      >
+    <section aria-labelledby="today-card-title" className="today-card">
+      <h2 id="today-card-title" className="sr-only">
         Hoy
       </h2>
-      <ul className="today-list m-0 list-none p-0">
-        {weight && <WeightRow today={weight.today} />}
-        <WorkoutRow />
-        {showNutrition && <NutritionRow />}
-        <StepsRow />
-        {coaches.map((link) => (
-          <CoachRow key={link.linkId} link={link} />
-        ))}
+      {coaches.map((link) => (
+        <CoachRow key={link.linkId} link={link} />
+      ))}
+      <WorkoutToday />
+      <ul className="today-tiles">
+        {showNutrition && <NutritionTile />}
+        <StepsTile />
+        {weight && <WeightTile today={weight.today} />}
       </ul>
     </section>
   );

@@ -25,77 +25,66 @@ export const SETTINGS_SECTIONS = [
     id: 'personal',
     group: 'Perfil',
     label: 'Datos personales',
-    hint: 'Edad, altura, actividad y objetivo de peso',
     icon: User,
   },
   {
     id: 'modules',
     group: 'Perfil',
     label: 'Módulos',
-    hint: 'Elige qué partes de la app usas',
     icon: LayoutGrid,
   },
   {
     id: 'plan',
     group: 'Nutrición',
     label: 'Plan de peso',
-    hint: 'Calcula tus calorías según tu meta y tu plazo',
     icon: Activity,
   },
   {
     id: 'macros',
     group: 'Nutrición',
     label: 'Macros',
-    hint: 'Calorías, proteína, grasa e hidratos',
     icon: Scale,
   },
   {
     id: 'meals',
     group: 'Nutrición',
     label: 'Comidas',
-    hint: 'Las comidas en las que registras tu día',
     icon: Utensils,
   },
   {
     id: 'workout',
     group: 'Entreno',
     label: 'Entrenamiento',
-    hint: 'Descanso, RPE e importación de Hevy',
     icon: Dumbbell,
   },
   {
     id: 'exercises',
     group: 'Entreno',
     label: 'Ejercicios',
-    hint: 'Material que no usas: sus ejercicios no aparecen',
     icon: ListFilter,
   },
   {
     id: 'coach',
     group: 'Entreno',
     label: 'Entrenador',
-    hint: 'Quién te entrena y qué ha consultado',
     icon: GraduationCap,
   },
   {
     id: 'theme',
     group: 'Aplicación',
     label: 'Apariencia',
-    hint: 'Modo claro u oscuro y color principal',
     icon: Palette,
   },
   {
     id: 'data',
     group: 'Aplicación',
     label: 'Datos y cuenta',
-    hint: 'Llaves de acceso, privacidad, copias y sesión',
     icon: Database,
   },
 ] as const satisfies readonly {
   id: string;
   group: SettingsGroup;
   label: string;
-  hint: string;
   icon: LucideIcon;
 }[];
 
@@ -117,9 +106,8 @@ interface SettingsSectionNavProps {
 }
 
 /**
- * Índice de Ajustes, agrupado. En móvil es la pantalla de entrada (cada fila explica qué hay
- * dentro); en escritorio, la columna lateral. El nombre accesible de cada enlace es solo su
- * etiqueta: la pista va como descripción.
+ * Índice de Ajustes, agrupado. En móvil es la pantalla de entrada; en escritorio, la columna
+ * lateral.
  */
 export function SettingsSectionNav({ active, only, onLogout }: SettingsSectionNavProps) {
   const groups = SETTINGS_GROUPS.map((title, index) => ({
@@ -138,7 +126,7 @@ export function SettingsSectionNav({ active, only, onLogout }: SettingsSectionNa
             {title}
           </h2>
           <ul className="settings-nav-list" aria-labelledby={headingId}>
-            {sections.map(({ id, label, hint, icon: Icon }) => {
+            {sections.map(({ id, label, icon: Icon }) => {
               const isActive = id === active;
               return (
                 <li key={id}>
@@ -148,10 +136,7 @@ export function SettingsSectionNav({ active, only, onLogout }: SettingsSectionNa
                     aria-current={isActive ? 'page' : undefined}
                   >
                     <Icon size={18} aria-hidden="true" />
-                    <span className="settings-nav-text">
-                      <span>{label}</span>
-                      <span className="settings-nav-hint">{hint}</span>
-                    </span>
+                    <span className="settings-nav-text">{label}</span>
                     <ChevronRight size={18} className="settings-nav-chevron" aria-hidden="true" />
                   </Link>
                 </li>

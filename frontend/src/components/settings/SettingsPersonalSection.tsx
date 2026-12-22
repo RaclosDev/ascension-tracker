@@ -29,17 +29,12 @@ export function SettingsPersonalSection({
 
   return (
     <div className="card p-4 sm:p-6">
-      <SettingsSectionHeader
-        title="Datos personales"
-        icon={User}
-        description="Con estos datos se calculan tu gasto diario, tus calorías y la fecha en que llegarías a tu meta."
-      />
+      <SettingsSectionHeader title="Datos personales" icon={User} />
       <div className="settings-card-body">
         <section className="settings-group" aria-labelledby="settings-personal-about">
           <h3 id="settings-personal-about" className="settings-group-title">
             Sobre ti
           </h3>
-          <p className="settings-group-hint">Sirven para estimar cuánta energía gastas al día.</p>
           <div className="settings-fields">
             <div className="form-group">
               <label htmlFor="settings-personal-section-sexo" className="form-label">
@@ -109,9 +104,6 @@ export function SettingsPersonalSection({
           <h3 id="settings-personal-goal" className="settings-group-title">
             Objetivo de peso
           </h3>
-          <p className="settings-group-hint">
-            De dónde partes, a dónde quieres llegar y a qué ritmo.
-          </p>
           <div className="settings-fields">
             <div className="form-group">
               <label htmlFor="settings-personal-section-peso-inicial-kg" className="form-label">

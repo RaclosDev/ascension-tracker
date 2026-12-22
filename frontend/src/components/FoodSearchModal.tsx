@@ -23,7 +23,7 @@ import ManualFoodForm from './food/ManualFoodForm';
 import { FoodPortionEditor } from './food/FoodPortionEditor';
 import { FoodSearchResultsList, SavedFoodExtended } from './food/FoodSearchResultsList';
 
-import { Camera, Mic, ImageIcon, ScanLine } from 'lucide-react';
+import { Search, Camera, Mic, ImageIcon, ScanLine } from 'lucide-react';
 import { Skeleton } from './ui/skeleton';
 import { FoodLog, Meal } from '../types/api';
 
@@ -495,11 +495,12 @@ export default function FoodSearchModal({
               />
               <button
                 type="submit"
-                className="btn btn-secondary"
+                className="btn btn-secondary food-search-go"
+                aria-label="Buscar"
                 disabled={!query.trim() || searching}
                 aria-busy={searching || undefined}
               >
-                Buscar
+                <Search size={20} aria-hidden="true" />
               </button>
             </form>
             <input
@@ -529,36 +530,40 @@ export default function FoodSearchModal({
                   <button
                     type="button"
                     onClick={() => dishPhotoInputRef.current?.click()}
+                    aria-label="Foto del plato"
                     className="food-search-tool-btn food-search-tool-btn--ai"
                   >
                     <Camera size={20} aria-hidden="true" />
-                    <span>Foto del plato</span>
+                    <span>Foto</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setActiveOverlay('ai')}
+                    aria-label="Describir o dictar"
                     className="food-search-tool-btn"
                   >
                     <Mic size={20} aria-hidden="true" />
-                    <span>Describir o dictar</span>
+                    <span>Voz o texto</span>
                   </button>
                 </>
               )}
               <button
                 type="button"
                 onClick={() => setActiveOverlay('scanner')}
+                aria-label="Código de barras"
                 className="food-search-tool-btn"
               >
                 <ScanLine size={20} aria-hidden="true" />
-                <span>Código de barras</span>
+                <span>Código</span>
               </button>
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
+                aria-label="Foto de etiqueta"
                 className="food-search-tool-btn"
               >
                 <ImageIcon size={20} aria-hidden="true" />
-                <span>Foto de etiqueta</span>
+                <span>Etiqueta</span>
               </button>
             </div>
             <FoodSearchResultsList

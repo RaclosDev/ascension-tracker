@@ -414,11 +414,7 @@ export default function SettingsPage() {
 
       {activeSection === 'plan' && (
         <div className="card p-4 sm:p-6">
-          <SettingsSectionHeader
-            title="Plan de peso"
-            icon={Activity}
-            description="Calcula las calorías diarias que necesitas para llegar a tu peso objetivo en el plazo que elijas."
-          />
+          <SettingsSectionHeader title="Plan de peso" icon={Activity} />
           <div className="settings-card-body">
             <WeightLossPlan
               initialWeightKg={String(
@@ -448,11 +444,7 @@ export default function SettingsPage() {
 
       {activeSection === 'macros' && (
         <div className="card p-4 sm:p-6">
-          <SettingsSectionHeader
-            title="Estrategia de macros"
-            icon={Scale}
-            description="Tus calorías diarias y cómo se reparten entre proteína, grasa e hidratos."
-          />
+          <SettingsSectionHeader title="Estrategia de macros" icon={Scale} />
           <div className="settings-card-body">
             <MacroEditorGate>
               <MacroConfigurator

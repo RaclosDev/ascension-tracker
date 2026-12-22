@@ -36,36 +36,21 @@ export function HiddenEquipmentGroup({
   return (
     <section className="settings-group" aria-labelledby="settings-exercises-equipment">
       <h3 id="settings-exercises-equipment" className="settings-group-title">
-        Ocultar material no disponible
+        Ocultar material
       </h3>
-      <p className="settings-group-hint" style={{ marginBottom: '0.75rem' }}>
-        Los ejercicios que usen estos materiales no aparecerán en las listas ni en las búsquedas,
-        también al preparar programas.
-      </p>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+      <div className="switch-list">
         {ALL_EQUIPMENTS.map((eq) => {
           const isHidden = hiddenEquipments.includes(eq);
           return (
-            <label
-              key={eq}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                minHeight: '44px',
-                fontSize: '0.85rem',
-                color: isHidden ? 'var(--text-muted)' : 'var(--text-primary)',
-                textDecoration: isHidden ? 'line-through' : 'none',
-                cursor: 'pointer',
-              }}
-            >
+            <label key={eq} className="switch-row">
+              <span>{EQUIPMENT_LABELS[eq] ?? eq}</span>
               <input
                 type="checkbox"
+                className="switch"
                 checked={isHidden}
                 onChange={() => onToggleHiddenEquipment(eq)}
                 aria-label={`Ocultar material ${eq}`}
               />
-              {EQUIPMENT_LABELS[eq] ?? eq}
             </label>
           );
         })}
@@ -85,11 +70,7 @@ export function SettingsExercisesSection({
 }: SettingsExercisesSectionProps) {
   return (
     <div className="card p-4 sm:p-6">
-      <SettingsSectionHeader
-        title="Ejercicios"
-        icon={ListFilter}
-        description="Qué ejercicios te ofrece la app al buscar y al elegir."
-      />
+      <SettingsSectionHeader title="Ejercicios" icon={ListFilter} />
       <div className="settings-card-body">
         <HiddenEquipmentGroup
           hiddenEquipments={hiddenEquipments}

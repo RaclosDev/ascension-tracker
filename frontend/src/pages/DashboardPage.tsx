@@ -36,6 +36,7 @@ import {
   rememberHomeShape,
   wasFocusHome,
 } from '../components/dashboard/homeShape';
+import { Target } from 'lucide-react';
 import { Reveal } from '../components/ui/Reveal';
 
 const WeightTrendChart = lazyWithRetry<ComponentProps<typeof Charts.WeightTrendChart>>(() =>
@@ -189,13 +190,6 @@ export default function DashboardPage() {
     return (
       <div className="home-focus" ref={focusRef}>
         <h1 className="page-title-desktop">Inicio</h1>
-        {coaches.data
-          ?.filter((coach) => coach.setup?.goal)
-          .map((coach) => (
-            <p key={coach.linkId} className="home-goal">
-              <b>Tu objetivo:</b> {coach.setup?.goal}
-            </p>
-          ))}
         {/* What to do today leads; the numbers that explain how it is going come after. */}
         <div className="dashboard-focus">
           <aside className="dashboard-today" aria-label="Plan de hoy">
@@ -210,36 +204,46 @@ export default function DashboardPage() {
             {powerlifting && <PowerliftingCard />}
             {hasBodyTracking(settings.appModules) && (
               <section className="card home-weight" id="peso-hoy">
-                <h2>Peso</h2>
-                <p className="home-weight-facts">
-                  {weekAverage
-                    ? `Media de esta semana ${formatNumber(weekAverage, 1)} kg`
-                    : 'Esta semana aún no te has pesado'}
-                  {settings.goalWeight && !fillerWeight
-                    ? ` · objetivo ${formatNumber(settings.goalWeight, 1)} kg`
-                    : ''}
-                </p>
+                <header>
+                  <h2>Peso</h2>
+                  <p className="home-weight-facts">
+                    {weekAverage && <span>Media {formatNumber(weekAverage, 1)}</span>}
+                    {settings.goalWeight && !fillerWeight ? (
+                      <span>Meta {formatNumber(settings.goalWeight, 1)}</span>
+                    ) : null}
+                  </p>
+                </header>
                 <QuickWeightCard
                   todayDateStr={todayDateStr}
                   todayWeight={todayEntry?.weight}
                   recentWeight={recentWeight}
                   yesterdayWeight={yesterdayWeight}
                   hasTodayWeight={hasTodayWeight}
+                  gaining={(settings.goalWeight ?? 0) > (recentWeight ?? 0)}
                 />
-                <Suspense fallback={<DashboardChartsSkeleton />}>
-                  <WeightTrendChart data={weightChartData} height={200} />
-                </Suspense>
-                <Reveal
-                  className="home-weight-more"
-                  show="Ver cambio semana a semana"
-                  hide="Ocultar cambio semanal"
-                >
-                  <Suspense fallback={<DashboardChartsSkeleton />}>
-                    <WeeklyChangeChart data={deltaData} />
-                  </Suspense>
-                </Reveal>
+                {/* A line needs two weigh-ins; with fewer there is nothing to draw or filter. */}
+                {weightChartData.length > 1 && (
+                  <>
+                    <Suspense fallback={<DashboardChartsSkeleton />}>
+                      <WeightTrendChart data={weightChartData} height={200} />
+                    </Suspense>
+                    <Reveal className="home-weight-more" show="Cambio semanal" hide="Ocultar">
+                      <Suspense fallback={<DashboardChartsSkeleton />}>
+                        <WeeklyChangeChart data={deltaData} />
+                      </Suspense>
+                    </Reveal>
+                  </>
+                )}
               </section>
             )}
+            {coaches.data
+              ?.filter((coach) => coach.setup?.goal)
+              .map((coach) => (
+                <p key={coach.linkId} className="card home-goal">
+                  <Target size={18} aria-label="Tu objetivo" />
+                  <span>{coach.setup?.goal}</span>
+                </p>
+              ))}
           </div>
         </div>
       </div>

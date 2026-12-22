@@ -18,6 +18,7 @@ import { applyTrackingChanges, parseTrackingInputs } from '../utils/trackingMuta
 
 type Metric = 'weight' | 'steps';
 const numberFormat = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 });
+const oneDecimal = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
 const NO_VALUES: ReadonlyMap<string, number> = new Map();
 
 export default function TrackingMetricPage({ metric }: { metric: Metric }) {
@@ -46,11 +47,18 @@ export default function TrackingMetricPage({ metric }: { metric: Metric }) {
           inert={query.isLoading || undefined}
         >
           <section className={query.isLoading ? 'card animate-pulse' : 'card'}>
-            <h2 className="mb-3 font-semibold">Calendario</h2>
+            <h2 className="sr-only">Calendario</h2>
             <ActivityCalendar
               values={query.data ?? NO_VALUES}
               formatValue={formatValue}
               showIntensity={!isWeight}
+              cellText={(value) =>
+                isWeight
+                  ? oneDecimal.format(value)
+                  : value < 1000
+                    ? String(value)
+                    : `${oneDecimal.format(value / 1000)}k`
+              }
               selectedDate={date}
               onSelect={(selectedDate) => {
                 setDate(selectedDate === today ? null : selectedDate);

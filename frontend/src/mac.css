@@ -6697,7 +6697,6 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
       .tv-day-value,
       .calc-intro,
       .settings-group-hint,
-      .settings-card-desc,
       .home-weight-more summary
     ) {
     font-size: 13px;
@@ -6706,7 +6705,6 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
     .main-content
     :is(
       .day-macro dd,
-      .util-lede,
       .wk-recent-figs strong,
       .wk-recent-name strong,
       .chat-bubble,
@@ -6768,12 +6766,6 @@ html[data-skin='mac']
   .main-content
   :is(.btn, .segmented-option, .day-nav-btn, .wk-days button):active:not(:disabled) {
   scale: 0.96;
-}
-/* La acción del día en Nutrición es la principal de su tarjeta. */
-html[data-skin='mac'] .main-content .day-totals-add {
-  background: var(--mac-primary) !important;
-  color: var(--mac-primary-ink) !important;
-  font-weight: 600;
 }
 /* Fotos de perfil: un aro fino para que no se fundan con el fondo. */
 html[data-skin='mac']

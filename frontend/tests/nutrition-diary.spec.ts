@@ -48,7 +48,7 @@ test.describe('Nutrition Diary E2E Suite', () => {
     await expect(prevDayBtn).toBeVisible({ timeout: 10000 });
     await expect(nextDayBtn).toBeVisible({ timeout: 10000 });
     const dateButton = page.getByRole('button', { name: /seleccionar fecha/i });
-    await expect(dateButton).toHaveText('Total del día', { timeout: 10000 });
+    await expect(dateButton).toHaveText('Hoy', { timeout: 10000 });
 
     // 2. Day total with calories and the three macros
     const macroSummary = page.getByRole('region', { name: 'Total del día' });
@@ -99,11 +99,11 @@ test.describe('Nutrition Diary E2E Suite', () => {
     await prevDayBtn.click();
     await expect.poll(() => requestedDates.includes(yesterday)).toBe(true);
     const dateButton = page.getByRole('button', { name: /seleccionar fecha/i });
-    await expect(dateButton).not.toHaveText('Total del día');
+    await expect(dateButton).not.toHaveText('Hoy');
 
     // Click next day to return to today
     await nextDayBtn.click();
-    await expect(dateButton).toHaveText('Total del día', { timeout: 5000 });
+    await expect(dateButton).toHaveText('Hoy', { timeout: 5000 });
   });
 
   test('3. collapsible meal accordion collapses and expands food list upon header click', async ({

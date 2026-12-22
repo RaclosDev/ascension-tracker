@@ -111,12 +111,6 @@ const navItems = [
 ];
 
 /** One line under each entry of the "Más" sheet, so the destination reads before the tap. */
-const moreHints: Record<string, string> = {
-  '/utilities': 'Calculadoras y herramientas',
-  '/settings': 'Perfil, objetivos, avisos y copias',
-  '/entrenador': 'Tu entrenador y lo que te ha pautado',
-};
-
 const bottomNavPaths = ['/dashboard', '/tracking', '/nutrition', '/workout'];
 
 const personalPaths = ['/dashboard', '/tracking', '/nutrition', '/workout'];
@@ -607,7 +601,6 @@ export default function Layout() {
           <ul className="more-sheet-list">
             {moreItems.map((item) => {
               const isActive = isItemActive(item.path, location.pathname);
-              const hint = moreHints[item.path];
               return (
                 <li key={item.path}>
                   <button
@@ -629,7 +622,6 @@ export default function Layout() {
                     </span>
                     <span className="more-sheet-text">
                       <span className="more-sheet-label">{item.label}</span>
-                      {hint && <span className="more-sheet-hint">{hint}</span>}
                     </span>
                     <ChevronRight className="more-sheet-chevron" size={18} aria-hidden="true" />
                   </button>
