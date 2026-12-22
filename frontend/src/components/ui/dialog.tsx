@@ -98,13 +98,8 @@ const DialogContentFullScreen = React.forwardRef<
         <BackCloses />
         {children}
         <DialogPrimitive.Close
-          className="absolute z-50 flex items-center justify-center rounded-full bg-black/70 text-[#fff] transition-colors hover:bg-black/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:ring-offset-2"
-          style={{
-            top: 'calc(env(safe-area-inset-top, 44px) + 0.5rem)',
-            right: '1rem',
-            width: '32px',
-            height: '32px',
-          }}
+          className="close-btn full-close absolute z-50"
+          style={{ top: 'calc(env(safe-area-inset-top, 0px) + 12px)', right: '12px' }}
         >
           <X className="size-5" />
           <span className="sr-only">Cerrar</span>

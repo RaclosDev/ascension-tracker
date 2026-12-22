@@ -25,7 +25,7 @@ describe('TrackingLadder', () => {
     expect(screen.getAllByRole('button', { name: /^\S+ \d+ de \p{L}+:/u }).length).toBe(7);
 
     fireEvent.click(screen.getByRole('button', { expanded: false }));
-    expect(screen.getByRole('button', { name: /lunes 5 de enero: ?L 5 ?81.25 ?kg/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /lunes 5 de enero: ?L 5 ?81,3 ?kg/ })).toBeTruthy();
   });
 
   it('shows every picked metric for a day and opens that day', () => {
@@ -34,7 +34,7 @@ describe('TrackingLadder', () => {
 
     fireEvent.click(screen.getByRole('button', { expanded: false }));
     const monday = screen.getByRole('button', {
-      name: /lunes 5 de enero: ?L 5 ?81.25 ?kg ?8.?432 ?pasos/,
+      name: /lunes 5 de enero: ?L 5 ?81,3 ?kg ?8.?432 ?pasos/,
     });
     expect(monday.textContent).toContain('8.432');
 
@@ -42,5 +42,22 @@ describe('TrackingLadder', () => {
     expect(onOpenDay).toHaveBeenCalledWith(
       expect.objectContaining({ dateStr: '2026-01-05', dayName: 'Lun' }),
     );
+  });
+
+  it('averages the kcal logged this week, as the coach sees them', () => {
+    const now = { ...week(getMondayStr(), 80.6), averageCalories: 1980 };
+    render(<TrackingLadder weeks={[now]} metrics={['weight', 'calories']} onOpenDay={vi.fn()} />);
+    expect(screen.getByRole('button', { name: 'Kcal' })).toHaveTextContent('1.980 kcal');
+  });
+
+  it.each([
+    ['lose', 'good'],
+    ['gain', null],
+    ['maintain', null],
+  ] as const)('with a goal to %s, losing weight reads as %s', (goal, tone) => {
+    render(
+      <TrackingLadder weeks={weeks} metrics={['weight']} onOpenDay={vi.fn()} weightGoal={goal} />,
+    );
+    expect(screen.getByText('−0,4').getAttribute('data-tone')).toBe(tone);
   });
 });

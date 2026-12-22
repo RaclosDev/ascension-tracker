@@ -31,7 +31,7 @@ export function ProfessionalSettingsEditor({ section }: { section: ProfessionalS
   const settings = useProfessionalSettings();
   return (
     <section data-tour="professional-settings" className="card">
-      <h2>{TITLES[section]}</h2>
+      <h2 className="mb-3">{TITLES[section]}</h2>
       {settings.isPending ? (
         <p role="status" className="state-loading">
           Cargando ajustes profesionales…
@@ -154,15 +154,6 @@ function SettingsForm({
           />
           Mostrar mi foto de cuenta a mis {who.many}
         </label>
-        <aside className="rounded-lg border p-4" aria-label="Vista previa del perfil">
-          <p className="text-sm mb-2">Así te presentas</p>
-          <p className="font-semibold break-words">
-            {value.displayName || 'Tu nombre profesional'}
-          </p>
-          <p className="whitespace-pre-wrap break-words">
-            {value.presentation || 'Sin presentación adicional'}
-          </p>
-        </aside>
       </fieldset>
       <fieldset
         className="flex flex-col gap-3"

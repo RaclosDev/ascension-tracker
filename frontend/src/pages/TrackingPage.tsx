@@ -1,6 +1,6 @@
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { useQueries, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
+import { useQueries, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import api from '../api/client';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
@@ -9,13 +9,13 @@ import { es } from 'date-fns/locale';
 import { applyTrackingChanges, parseTrackingInputs, readSteps } from '../utils/trackingMutations';
 import { DayData, WeekData, TrackingModalData, WeeklyMetricResponse } from '../types/tracking';
 import type { WeekSummary } from '../types/api';
-import { invalidateBodyViews, weeklyMetricQuery } from '../lib/queries';
+import { invalidateBodyViews, settingsQuery, weeklyMetricQuery } from '../lib/queries';
 import { WEIGHT_DELTAS, STEPS_DELTAS, mergeWeeksData } from '../utils/trackingHelpers';
 import { TrackingNavigation } from '../components/tracking/TrackingNavigation';
-import { TrackingMetricToggle } from '../components/tracking/TrackingMetricToggle';
 import { TrackingEntryModal } from '../components/tracking/TrackingEntryModal';
 import { isUnavailable } from '../lib/workout/api';
 import { useMyCoaches } from '../lib/coach/api';
+import { weightGoal } from '../utils/weightGoal';
 import { useRetryingImport } from '../hooks/use-retrying-import';
 import '../styles/athlete-tracking.css';
 import {
@@ -133,7 +133,7 @@ export default function TrackingPage() {
     try {
       next = deleting
         ? { weight: null, steps: null }
-        : parseTrackingInputs(modalWeight, modalSteps);
+        : parseTrackingInputs(modalWeight, modalSteps, modalData.dayData);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Datos no v\u00e1lidos');
       return;
@@ -214,17 +214,18 @@ export default function TrackingPage() {
     }
   };
 
+  const goalWeight = useQuery(settingsQuery).data?.goalWeight;
+
   // The picked figure leads and the other two follow it in every week.
   const metrics = shown;
 
   if (isLoading && weeks.length === 0) {
-    // The page as it will be: its header and toggle are real, the weeks are bars.
+    // The page as it will be: its header is real, the weeks are bars.
     return (
       <div className="track">
         <header className="track-head">
           <h1 className="page-title-desktop">Seguimiento</h1>
           <TrackingNavigation />
-          <TrackingMetricToggle value={shown} onToggle={toggleMetric} />
         </header>
         <TrackingLadderSkeleton metrics={shown} />
       </div>
@@ -237,7 +238,6 @@ export default function TrackingPage() {
       <header className="track-head">
         <h1 className="page-title-desktop">Seguimiento</h1>
         <TrackingNavigation />
-        <TrackingMetricToggle value={shown} onToggle={toggleMetric} />
       </header>
       {weeks.length === 0 && !isError ? (
         <p className="card chart-empty track-empty">Aún no hay registros.</p>
@@ -247,6 +247,8 @@ export default function TrackingPage() {
             weeks={weeks}
             metrics={metrics}
             onOpenDay={handleOpenDayModal}
+            onToggleMetric={toggleMetric}
+            weightGoal={weightGoal(mostRecentWeight, goalWeight ?? null)}
             stepGoal={stepGoal?.steps}
           />
         </div>

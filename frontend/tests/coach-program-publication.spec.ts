@@ -55,9 +55,7 @@ for (const width of [390, 1440]) {
     );
     await page.screenshot({ path: info.outputPath('program-preview.png'), fullPage: true });
     await page.getByRole('button', { name: 'Guardar listo para asignar' }).click();
-    await expect(
-      page.getByText('Versión guardada: lista para asignar.', { exact: false }),
-    ).toBeVisible();
+    await expect(page.getByText('Lista para asignar', { exact: false })).toBeVisible();
     await page.getByRole('link', { name: 'Volver a la biblioteca' }).click();
     await expect(page.getByText('Fuerza · bloque inicial', { exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(

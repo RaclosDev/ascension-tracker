@@ -285,6 +285,8 @@ export function useSendCheckin(linkId: string) {
   return useMutation({
     mutationFn: async (request: CheckinRequest) =>
       (await api.put<Checkin>(`/coaching/coaches/${enc(linkId)}/checkin`, request)).data,
+    // Refused because the coach answered meanwhile: the form gives way to what is there now.
+    onError: () => queryClient.invalidateQueries({ queryKey: keys.mine(linkId) }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: keys.mine(linkId) });
       queryClient.invalidateQueries({ queryKey: keys.history(linkId) });

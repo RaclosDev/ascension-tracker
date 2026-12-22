@@ -1,5 +1,6 @@
 import React from 'react';
 import { User } from 'lucide-react';
+import { keepFocus } from '../../utils/keepFocus';
 import { SettingsSectionHeader } from './SettingsSectionHeader';
 import { SettingsForm } from '../../pages/SettingsPage';
 import { Select } from '@/components/ui/select';
@@ -14,6 +15,8 @@ interface SettingsPersonalSectionProps {
   setForm: React.Dispatch<React.SetStateAction<SettingsForm>>;
   onSave: () => void;
   isSaving?: boolean;
+  /** There is something to save. */
+  isDirty?: boolean;
 }
 
 export function SettingsPersonalSection({
@@ -21,6 +24,7 @@ export function SettingsPersonalSection({
   setForm,
   onSave,
   isSaving = false,
+  isDirty = true,
 }: SettingsPersonalSectionProps) {
   const isGaining =
     Number(form.goalWeight) && Number(form.startWeight)
@@ -162,8 +166,9 @@ export function SettingsPersonalSection({
         <button
           className="btn btn-primary settings-save min-h-11"
           style={{ width: '100%', marginTop: '1.5rem' }}
+          onMouseDown={keepFocus}
           onClick={onSave}
-          disabled={isSaving}
+          disabled={isSaving || !isDirty}
         >
           {isSaving ? 'Guardando…' : 'Guardar cambios'}
         </button>

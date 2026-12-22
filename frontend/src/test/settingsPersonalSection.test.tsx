@@ -47,4 +47,16 @@ describe('SettingsPersonalSection Component', () => {
 
     expect(onSave).toHaveBeenCalledTimes(1);
   });
+
+  it('keeps the save button off until something changes', () => {
+    render(
+      <SettingsPersonalSection
+        form={initialForm}
+        setForm={vi.fn()}
+        onSave={vi.fn()}
+        isDirty={false}
+      />,
+    );
+    expect(screen.getByRole('button', { name: /guardar cambios/i })).toBeDisabled();
+  });
 });

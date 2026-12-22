@@ -1121,25 +1121,6 @@ html[data-skin='mac'] .tv-focus .tv-trend [data-metric] :is(.tv-trend-dot, .tv-t
 html[data-skin='mac'] .tv-focus .tv-trend [data-lead] .tv-trend-now {
   fill: var(--text-primary);
 }
-html[data-skin='mac'] .main-content .tv-also {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  margin: 12px 0 0;
-  padding: 0;
-  list-style: none;
-  color: var(--text-secondary);
-  font-size: 14px;
-}
-html[data-skin='mac'] .main-content .tv-also li {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-html[data-skin='mac'] .main-content .tv-also b {
-  color: var(--text-primary);
-  font-weight: 600;
-}
 
 /* El chip de hoy es también la acción: registrar, y marcado cuando ya está. */
 html[data-skin='mac'] body:not([data-workspace='coach']) .hv-chip-action {
@@ -1419,14 +1400,9 @@ html[data-skin='mac'] .tv-focus .tv-head-side {
   padding-bottom: 6px;
   text-align: right;
 }
-html[data-skin='mac'] .main-content .tv-focus .tv-head-side :is(.wk-compare, .tv-also) {
+html[data-skin='mac'] .main-content .tv-focus .tv-head-side .wk-compare {
   margin: 0;
   font-size: 13px;
-}
-html[data-skin='mac'] .main-content .tv-focus .tv-head-side .tv-also {
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
 }
 html[data-skin='mac'] body:not([data-workspace='coach']) .main-content .tv-focus .wk-count {
   font-size: 60px;
@@ -1456,18 +1432,9 @@ html[data-skin='mac'] .main-content .tv-focus .tv-head-side .wk-compare {
   white-space: nowrap;
 }
 
-/* Marcar o desmarcar una métrica no mueve nada: las otras cifras siempre ocupan su sitio
-   (atenuadas si no están marcadas) y cada día reserva alto para las tres. */
-html[data-skin='mac'] .main-content .tv-focus .tv-also {
-  flex-direction: row;
-  margin-top: 10px;
-}
+/* Marcar o desmarcar una métrica no mueve nada: se atenúa y conserva su sitio. */
 html[data-skin='mac'] .main-content .tv-focus [data-off] {
   opacity: 0.4;
-}
-html[data-skin='mac'] .main-content .tv-focus .tv-also [data-off] .metric-dot {
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px var(--text-muted);
 }
 html[data-skin='mac'] .main-content .tv-focus .tv-step-sub {
   flex-wrap: nowrap;
@@ -1954,28 +1921,6 @@ html[data-skin='mac'] .main-content .settings-title-row {
 }
 html[data-skin='mac'] .main-content .settings-title-row .settings-title {
   margin-bottom: 0;
-}
-html[data-skin='mac'] .main-content .settings-logout {
-  flex: none;
-  gap: 6px;
-  min-height: 36px;
-  padding: 0 12px;
-  border-radius: 10px;
-  font-size: 14px;
-}
-/* Dentro de una sección, la salida cede el sitio al título de la sección. */
-html[data-skin='mac'] .main-content .settings-page.has-section .settings-logout {
-  display: none;
-}
-@media (max-width: 1023px) {
-  html[data-skin='mac'] .main-content .settings-nav-exit {
-    display: none;
-  }
-}
-@media (min-width: 1024px) {
-  html[data-skin='mac'] .main-content .settings-logout {
-    display: none;
-  }
 }
 html[data-skin='mac'] .main-content .settings-title-row {
   margin-bottom: 12px;

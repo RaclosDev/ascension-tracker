@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronDown, Edit3, Calendar, Clock } from 'lucide-react';
+import { ChevronDown, Edit3, Calendar, Clock, Plus } from 'lucide-react';
 
 import { ExerciseCard } from '@/components/workout/exercise-card';
 
 import { RestBanner } from '@/components/workout/rest-banner';
-import { EmptyCard } from '@/components/workout/dashboard';
 import { useWorkoutStore } from '@/lib/workout/store';
 
 import { haptics } from '@/lib/haptics';
@@ -70,6 +69,7 @@ function fromLocalDatetimeString(str: string): number {
 }
 
 export function LiveSession() {
+  const setPickerOpen = useWorkoutStore((s) => s.setPickerOpen);
   const navigate = useNavigate();
   const activeWorkout = useWorkoutStore((s) => s.active);
   const setWorkoutName = useWorkoutStore((s) => s.setWorkoutName);
@@ -344,10 +344,12 @@ export function LiveSession() {
       {!isEditing && <RestBanner />}
 
       {exercises.length === 0 ? (
-        <EmptyCard
-          title="Añade el primer ejercicio"
-          body="Elige de la biblioteca o crea uno propio. Las series vacías esperan kilos y reps."
-        />
+        <button type="button" className="live-first" onClick={() => setPickerOpen(true)}>
+          <span>
+            <Plus size={28} aria-hidden="true" />
+          </span>
+          Añadir ejercicio
+        </button>
       ) : (
         <div className="live-exercises">
           {exercises.map((row, i) => (

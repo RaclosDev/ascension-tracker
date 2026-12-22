@@ -97,3 +97,31 @@
   color: var(--text-secondary);
   font-size: 14px;
 }
+
+.live-first {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  padding: 56px 16px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--mac-control, var(--bg-secondary));
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.live-first > span {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--accent-primary);
+  color: var(--accent-text, #fff);
+  transition: scale 150ms ease-out;
+}
+.live-first:active > span {
+  scale: 0.96;
+}

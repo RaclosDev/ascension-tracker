@@ -1,4 +1,4 @@
-import { Download, UploadCloud, LogOut } from 'lucide-react';
+import { Download, UploadCloud } from 'lucide-react';
 import { DeleteAccountCard } from './DeleteAccountCard';
 
 interface SettingsDataSectionProps {
@@ -8,7 +8,6 @@ interface SettingsDataSectionProps {
   onExportPhotos: () => void;
   onOpenRestoreModal: () => void;
   onExportCsv: () => void;
-  onLogout: () => void;
   onDeleteAccount: () => Promise<void>;
 }
 
@@ -19,7 +18,6 @@ export function SettingsDataSection({
   onExportPhotos,
   onOpenRestoreModal,
   onExportCsv,
-  onLogout,
   onDeleteAccount,
 }: SettingsDataSectionProps) {
   return (
@@ -112,50 +110,6 @@ export function SettingsDataSection({
         </div>
       </div>
 
-      {/* Account / Logout */}
-      <div
-        className="card accordion-card"
-        style={{
-          padding: 'var(--space-lg)',
-          transition: 'all 0.25s ease',
-          border: '1px solid var(--border-subtle)',
-        }}
-      >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div className="flex items-center gap-2">
-            <LogOut size={20} style={{ color: 'var(--color-primary)' }} />
-            <span
-              className="card-title"
-              style={{
-                margin: 0,
-                fontSize: '1rem',
-                fontWeight: 600,
-                color: 'var(--text-primary)',
-              }}
-            >
-              Cuenta
-            </span>
-          </div>
-        </div>
-        <div
-          style={{
-            marginTop: '1.25rem',
-            borderTop: '1px solid var(--border-subtle)',
-            paddingTop: '1.25rem',
-          }}
-        >
-          <button
-            className="btn btn-secondary min-h-11"
-            style={{
-              width: '100%',
-            }}
-            onClick={onLogout}
-            aria-label="Cerrar sesión"
-          >
-            Cerrar sesión
-          </button>
-        </div>
-      </div>
       <DeleteAccountCard onConfirm={onDeleteAccount} />
       <nav
         aria-label="Textos legales"

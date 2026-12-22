@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
-import { Bookmark, Square, Check, X, Save } from 'lucide-react';
+import { Bookmark, Trash2, Check, X, Save } from 'lucide-react';
 import { dismissRestNotifications } from '@/lib/workout/notifications';
 import {
   AlertDialog,
@@ -49,6 +49,9 @@ export function FooterActions() {
   const saveAsTemplate = useWorkoutStore((s) => s.saveAsTemplate);
   const saveWorkoutMutation = useSaveWorkout();
   const saveTemplateMutation = useSaveTemplate();
+
+  // A second tap can land before the button is painted as disabled.
+  const savingTemplate = useRef(false);
 
   const [finishOpen, setFinishOpen] = useState(false);
   const [finishingWorkout, setFinishingWorkout] = useState<ActiveWorkout | null>(null);
@@ -104,9 +107,15 @@ export function FooterActions() {
 
   function doSaveTemplate() {
     haptics.light();
-    if (saveTemplateMutation.isPending) return;
+    if (savingTemplate.current) return;
     const tpl = saveAsTemplate();
-    if (tpl) saveTemplateMutation.mutate(tpl);
+    if (!tpl) return;
+    savingTemplate.current = true;
+    saveTemplateMutation.mutate(tpl, {
+      onSettled: () => {
+        savingTemplate.current = false;
+      },
+    });
   }
 
   function handleSaveEdit() {
@@ -173,8 +182,7 @@ export function FooterActions() {
               <AlertDialogDescription
                 style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: '0.5rem' }}
               >
-                Los cambios no guardados en este entrenamiento se descartarán y volverás al
-                historial.
+                Se perderán los cambios.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -254,29 +262,35 @@ export function FooterActions() {
 
   return (
     <div className="workout-footer-actions">
-      <button onClick={openFinish} className="workout-finish-btn btn-press">
-        <Check size={20} />
-        Terminar entrenamiento
-      </button>
-      {prescribed && (
-        <p className="workout-plan-hint">Tu entrenador lo verá cuando termines la sesión.</p>
+      {hasExercises && (
+        <>
+          <button onClick={openFinish} className="workout-finish-btn btn-press">
+            <Check size={20} />
+            Terminar entrenamiento
+          </button>
+          {prescribed && (
+            <p className="workout-plan-hint">Tu entrenador lo verá cuando termines la sesión.</p>
+          )}
+          <button
+            className="workout-secondary-btn btn-press"
+            onClick={doSaveTemplate}
+            disabled={saveTemplateMutation.isPending}
+          >
+            <Bookmark size={16} />
+            Guardar como plantilla
+          </button>
+        </>
       )}
-      <button
-        className="workout-secondary-btn btn-press"
-        onClick={doSaveTemplate}
-        disabled={!hasExercises || saveTemplateMutation.isPending}
-      >
-        <Bookmark size={16} />
-        Guardar como plantilla
-      </button>
       <button
         className="workout-secondary-btn danger btn-press"
         onClick={() => {
           haptics.warning();
-          setDiscardOpen(true);
+          // Sin ejercicios no hay nada que perder: no se pregunta.
+          if (hasExercises) setDiscardOpen(true);
+          else discardWorkout();
         }}
       >
-        <Square size={16} />
+        <Trash2 size={16} />
         Descartar
       </button>
 
@@ -291,7 +305,7 @@ export function FooterActions() {
             <AlertDialogDescription
               style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: '0.5rem' }}
             >
-              Se pierde el cronómetro y las series de esta sesión. El historial no cambia.
+              Se perderán las series de esta sesión.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -320,7 +334,7 @@ export function FooterActions() {
             <AlertDialogDescription
               style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: '0.5rem' }}
             >
-              Marca al menos una serie para guardar el entrenamiento en el historial.
+              Marca al menos una serie para guardar el entrenamiento.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

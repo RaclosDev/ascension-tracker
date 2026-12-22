@@ -115,7 +115,7 @@ for (const mode of ['dark', 'light']) {
     await page.goto('/workout');
     await page.getByRole('button', { name: 'Ejercicios', exact: true }).click();
     const filters = page.getByRole('tablist', { name: 'Filtro de ejercicios' });
-    for (const name of ['Básicos', 'Todos', 'Personalizados', 'Variantes']) {
+    for (const name of ['Básicos', 'Todos', 'Propios', 'Variantes']) {
       const tab = filters.getByRole('tab', { name, exact: true });
       await tab.click();
       await expect(tab).toHaveAttribute('aria-selected', 'true');

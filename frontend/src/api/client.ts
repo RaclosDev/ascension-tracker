@@ -411,4 +411,18 @@ export const restoreUserData = async (
   return response.data;
 };
 
+/** A double tap on a coaching action is one action: the second call gets the answer of the first. */
+const sending = new Map<string, Promise<unknown>>();
+const post = api.post.bind(api) as typeof api.post;
+api.post = ((url: string, data?: unknown, config?: Parameters<typeof post>[2]) => {
+  if (!/^\/coach(ing)?\//.test(url) || data instanceof FormData || data instanceof Blob)
+    return post(url, data, config);
+  const key = JSON.stringify([sessionGeneration, url, data ?? null, config?.params ?? null]);
+  const running = sending.get(key);
+  if (running) return running;
+  const request = post(url, data, config).finally(() => sending.delete(key));
+  sending.set(key, request);
+  return request;
+}) as typeof api.post;
+
 export default api;

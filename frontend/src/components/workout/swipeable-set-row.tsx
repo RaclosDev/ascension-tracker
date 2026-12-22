@@ -294,6 +294,8 @@ export const SwipeableSetRow = React.memo(
                 e.currentTarget.select();
               }}
               onChange={(e) => {
+                // Beyond four figures it is a slip of the finger, not a load.
+                if (/^\d{5}/.test(e.target.value)) return;
                 if (isCardio) {
                   updateSet(rowId, s.id, { distance: e.target.value.replace(',', '.') });
                 } else {

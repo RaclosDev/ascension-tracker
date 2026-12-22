@@ -22,7 +22,7 @@ export interface ExerciseFilterBarProps {
 const TABS: readonly { id: ExerciseTabFilter; label: string }[] = [
   { id: 'basicos', label: 'Básicos' },
   { id: 'todos', label: 'Todos' },
-  { id: 'custom', label: 'Personalizados' },
+  { id: 'custom', label: 'Propios' },
   { id: 'variantes', label: 'Variantes' },
 ];
 

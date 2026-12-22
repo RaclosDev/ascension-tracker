@@ -216,3 +216,42 @@
     transition: none;
   }
 }
+
+/* ── Recetas: lo que queda hoy y, aparte, en lo que te has pasado ── */
+.chef-left {
+  display: grid;
+  gap: 16px;
+}
+.chef-left-title {
+  margin: 0 0 6px;
+  font-family: var(--font-main) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 18px;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  color: var(--text-secondary);
+}
+.chef-left-figures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.chef-left-figures > div {
+  display: flex;
+  flex-direction: column;
+}
+.chef-left-figures dd {
+  margin: 0;
+  font-family: var(--mac-figure, var(--font-display));
+  font-size: 24px;
+  line-height: 1.15;
+  white-space: nowrap;
+  color: var(--text-primary);
+}
+.chef-left-figures dt {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-secondary);
+}

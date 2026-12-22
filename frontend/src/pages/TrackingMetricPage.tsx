@@ -17,7 +17,11 @@ import { useLocalToday } from '../hooks/use-local-today';
 import { applyTrackingChanges, parseTrackingInputs } from '../utils/trackingMutations';
 
 type Metric = 'weight' | 'steps';
-const numberFormat = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 });
+const numberFormat = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 });
+const weightFormat = new Intl.NumberFormat('es-ES', {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
 const oneDecimal = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
 const NO_VALUES: ReadonlyMap<string, number> = new Map();
 
@@ -32,7 +36,7 @@ export default function TrackingMetricPage({ metric }: { metric: Metric }) {
   const title = isWeight ? 'Peso' : 'Pasos';
   const Icon = isWeight ? Scale : Footprints;
   const formatValue = (value: number) =>
-    `${numberFormat.format(value)} ${isWeight ? 'kg' : 'pasos'}`;
+    isWeight ? `${weightFormat.format(value)} kg` : `${numberFormat.format(value)} pasos`;
 
   return (
     <div>
@@ -54,10 +58,11 @@ export default function TrackingMetricPage({ metric }: { metric: Metric }) {
               showIntensity={!isWeight}
               cellText={(value) =>
                 isWeight
-                  ? oneDecimal.format(value)
+                  ? weightFormat.format(value)
                   : value < 1000
                     ? String(value)
-                    : `${oneDecimal.format(value / 1000)}k`
+                    : // From ten thousand on, whole thousands: «14,1k» filled the cell edge to edge.
+                      `${(value < 10_000 ? oneDecimal : numberFormat).format(value / 1000)}k`
               }
               selectedDate={date}
               onSelect={(selectedDate) => {
@@ -108,7 +113,7 @@ function MetricEntry({
       const current = { weight: null, steps: null, [metric]: value };
       const next = deleting
         ? { weight: null, steps: null }
-        : parseTrackingInputs(isWeight ? input : '', isWeight ? '' : input);
+        : parseTrackingInputs(isWeight ? input : '', isWeight ? '' : input, current);
       return applyTrackingChanges(api, date, current, next, (_, savedValue) => {
         queryClient.setQueryData(weeklyMetricQuery(metric).queryKey, (weeks) =>
           withDayValue(weeks, date, savedValue),
@@ -121,6 +126,8 @@ function MetricEntry({
       toast.success(deleting ? 'Registro eliminado' : 'Registro guardado');
     },
     onError: (error) => {
+      // Without a network the notice is the app's own (queryClient); a second one said the same.
+      if (isAxiosError(error) && !error.response) return;
       toast.error(
         error instanceof Error && !isAxiosError(error)
           ? error.message

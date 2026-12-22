@@ -1,0 +1,57 @@
+/* Seguimiento: la leyenda de la gráfica hace de interruptor y cada día cabe entero en su celda. */
+html[data-skin='mac'] .main-content .tv-focus .tv-legend {
+  display: flex;
+  gap: 4px 16px;
+  margin: 4px 0 0;
+}
+html[data-skin='mac'] .main-content .tv-focus .tv-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  font: 500 14px/20px var(--font-main);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: opacity 150ms ease-out;
+}
+html[data-skin='mac'] .main-content .tv-focus .tv-legend-item b {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+html[data-skin='mac'] .main-content .tv-focus .tv-legend-item:disabled {
+  cursor: default;
+}
+html[data-skin='mac'] .main-content .tv-focus .tv-legend-item[aria-pressed='false'] {
+  opacity: 0.5;
+}
+html[data-skin='mac'] .main-content .tv-focus .tv-legend-item[aria-pressed='false'] .metric-dot {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--text-muted);
+}
+html[data-skin='mac'] .main-content .tv-focus .tv-legend-item:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+/* El número más largo (12.235) manda: la letra sale del ancho de la celda. */
+@media (max-width: 640px) {
+  html[data-skin='mac'] .main-content .tv-focus .tv-days {
+    gap: 4px;
+  }
+  html[data-skin='mac'] .main-content .tv-focus .tv-day .tv-day-value {
+    font-size: min(13px, 29cqi);
+  }
+  html[data-skin='mac'] .main-content .tv-focus .tv-day .tv-day-value + .tv-day-value {
+    font-size: min(12px, 24cqi);
+    letter-spacing: -0.02em;
+  }
+}
+
+.delta-good {
+  color: var(--mac-good, var(--color-success));
+  font-weight: 700;
+}

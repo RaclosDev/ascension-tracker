@@ -230,3 +230,18 @@
     transition: none;
   }
 }
+
+/* Clase de ejercicio: el mismo control segmentado que el resto. */
+html[data-skin='mac'] body:not([data-workspace='coach']) .ex-kinds {
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--mac-control);
+}
+html[data-skin='mac'] body:not([data-workspace='coach']) .ex-kind {
+  flex: 1 0 auto;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9px;
+}

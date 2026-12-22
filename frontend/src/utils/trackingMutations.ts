@@ -1,7 +1,7 @@
 import type { DayData } from '../types/tracking';
-import { parseSafeWeight } from './weightHelper';
+import { MAX_WEIGHT_KG, MIN_WEIGHT_KG, parseSafeWeight } from './weightHelper';
 
-const MAX_STEPS = 2147483647;
+const MAX_STEPS = 100_000;
 
 /** Los pasos tal como se teclean, sin el punto (o el espacio) de los miles. */
 export const readSteps = (text: string): string => {
@@ -9,23 +9,31 @@ export const readSteps = (text: string): string => {
   return /^\d{1,3}([. ]\d{3})+$/.test(value) ? value.replace(/[. ]/g, '') : value;
 };
 
+/** `current`: what the day already had, kept as it is even if it is out of today's limits. */
 export function parseTrackingInputs(
   weightInput: string,
   stepsInput: string,
+  current?: Pick<DayData, 'weight' | 'steps'>,
 ): Pick<DayData, 'weight' | 'steps'> {
   const weightText = weightInput.trim();
-  const weight = weightText === '' ? null : parseSafeWeight(weightText);
+  const sameWeight =
+    current?.weight != null && Number(weightText.replace(',', '.')) === current.weight;
+  const weight = sameWeight
+    ? current.weight
+    : weightText === ''
+      ? null
+      : parseSafeWeight(weightText);
   if (weightText !== '' && (weight === null || !/^\d+(?:[.,]\d+)?$/.test(weightText))) {
-    throw new Error('Introduce un peso entre 0 y 450 kg.');
+    throw new Error(`Introduce un peso entre ${MIN_WEIGHT_KG} y ${MAX_WEIGHT_KG} kg.`);
   }
   // «8.000» son ocho mil pasos.
   const stepsText = readSteps(stepsInput);
   const steps = stepsText === '' ? null : Number(stepsText);
-  if (
-    steps !== null &&
-    (!/^\d+$/.test(stepsText) || !Number.isSafeInteger(steps) || steps > MAX_STEPS)
-  ) {
+  if (steps !== null && !/^\d+$/.test(stepsText)) {
     throw new Error('Escribe los pasos con números, sin decimales (por ejemplo, 8000).');
+  }
+  if (steps !== null && steps > MAX_STEPS && steps !== current?.steps) {
+    throw new Error('Introduce como mucho 100.000 pasos.');
   }
   return { weight, steps };
 }

@@ -12,6 +12,7 @@ import { FooterActions } from './workout-footer-actions';
 
 function ActiveWorkout() {
   const hasActive = useWorkoutStore((s) => s.active !== null);
+  const hasExercises = useWorkoutStore((s) => !!s.active?.exercises.length);
   const startEmpty = useWorkoutStore((s) => s.startEmpty);
   const setPickerOpen = useWorkoutStore((s) => s.setPickerOpen);
 
@@ -76,16 +77,18 @@ function ActiveWorkout() {
     <>
       <LiveSession />
       <SessionExercisePicker />
-      <button
-        onClick={() => {
-          haptics.light();
-          setPickerOpen(true);
-        }}
-        className="add-exercise-btn btn-press"
-      >
-        <Plus size={18} />
-        Añadir ejercicio
-      </button>
+      {hasExercises && (
+        <button
+          onClick={() => {
+            haptics.light();
+            setPickerOpen(true);
+          }}
+          className="add-exercise-btn btn-press"
+        >
+          <Plus size={18} />
+          Añadir ejercicio
+        </button>
+      )}
       <FooterActions />
     </>
   );

@@ -79,8 +79,8 @@ export function CoachFoodSummary({ linkId, date }: { linkId: string; date: strin
                   </abbr>
                 </dt>
                 <dd>
-                  {formatNumber(Math.round(intake[key]))}/
-                  {day?.target ? formatNumber(Math.round(day.target[key])) : '—'}
+                  {formatNumber(Math.round(intake[key]))}
+                  {day?.target && `/${formatNumber(Math.round(day.target[key]))}`}
                   {key === 'kcal' ? '' : ' g'}
                 </dd>
               </div>
@@ -89,7 +89,6 @@ export function CoachFoodSummary({ linkId, date }: { linkId: string; date: strin
         ) : (
           <span>{future ? '—' : 'Sin registro'}</span>
         )}
-        {!day?.target && !future && <small>Sin objetivo ese día</small>}
       </summary>
       {open && <ClientFoodDay linkId={linkId} date={date} />}
     </details>

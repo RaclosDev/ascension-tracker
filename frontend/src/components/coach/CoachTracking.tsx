@@ -7,6 +7,7 @@ import { useClientData } from '../../lib/coach/api';
 import type { WeekSummary } from '../../types/api';
 import type { WeeklyMetricResponse } from '../../types/tracking';
 import { DAY_NAMES, formatBodyKg, getMondayStr, mergeWeeksData } from '../../utils/trackingHelpers';
+import { weightGoal } from '../../utils/weightGoal';
 import { TrackingWeeklyStats } from '../tracking/TrackingWeeklyStats';
 import { QueryState } from './ClientSection';
 import { formatNumber } from '../../utils/formatNumber';
@@ -37,9 +38,11 @@ export function CoachTracking({
   calories,
   weekHref,
   stepGoal,
+  goalWeight,
 }: {
   linkId: string;
   stepGoal?: number | null;
+  goalWeight?: number | null;
   /** Which metrics the coach can read and has chosen to show. */
   weights: boolean;
   steps: boolean;
@@ -58,6 +61,10 @@ export function CoachTracking({
         calories ? asMetric(k.data) : [],
       ).reverse(),
     [w.data, s.data, k.data, weights, steps, calories],
+  );
+  const toGoal = weightGoal(
+    weeks.find((week) => week.averageWeight !== null)?.averageWeight ?? null,
+    goalWeight ?? null,
   );
   const today = format(new Date(), 'yyyy-MM-dd');
   const currentMonday = getMondayStr();
@@ -86,6 +93,7 @@ export function CoachTracking({
               showSteps={steps}
               showCalories={calories}
               stepGoal={stepGoal}
+              weightGoal={toGoal}
             />
           </div>
           <div className="calendar-grid">

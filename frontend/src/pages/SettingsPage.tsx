@@ -1,6 +1,6 @@
 import { formatNumber } from '../utils/formatNumber';
 import { invalidateDiary } from '../lib/nutrition/invalidateDiary';
-import { lazy, Suspense, useState, useEffect, type ReactNode } from 'react';
+import { lazy, Suspense, useState, useEffect, useRef, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import api, { exportUserData, exportUserPhotos } from '../api/client';
@@ -21,6 +21,8 @@ import { SettingsDataSection } from '../components/settings/SettingsDataSection'
 import { SettingsConsentCard } from '../components/settings/SettingsConsentCard';
 import { PasskeysCard } from '../components/settings/PasskeysCard';
 import { apiErrorMessage, useCoachProfile } from '../lib/coach/api';
+import { useMyNutritionPlan } from '../lib/coach/nutritionPlan';
+import { MAX_WEIGHT_KG, MIN_WEIGHT_KG } from '../utils/weightHelper';
 import { macroPercentagesError } from '../utils/macroPercentages';
 import { SettingsCoachSection } from '../components/settings/SettingsCoachSection';
 import { SettingsModulesSection } from '../components/settings/SettingsModulesSection';
@@ -36,7 +38,8 @@ const CoachNutritionGate = lazy(() =>
 );
 import { applyThemeColor, readThemeColor } from '../utils/colorHelper';
 import { LoadingRegion, Skeleton, SkeletonText } from '../components/ui/skeleton';
-import { Scale, Activity, ChevronLeft, LogOut } from 'lucide-react';
+import { Scale, Activity, ChevronLeft } from 'lucide-react';
+import { keepFocus } from '../utils/keepFocus';
 import { SettingsSectionHeader } from '../components/settings/SettingsSectionHeader';
 import {
   SETTINGS_SECTIONS,
@@ -66,6 +69,54 @@ export interface SettingsForm {
   currentWeight?: number;
   [key: string]: unknown;
 }
+
+/** The form as the server has it; the same one tells whether there is something to save. */
+function formFrom(saved: Partial<SettingsForm>, healthDenied: boolean): SettingsForm {
+  return {
+    ...saved,
+    // Filler weights of an account without the health permission: the fields start empty.
+    ...(healthDenied && !saved.heightCm ? { startWeight: '', goalWeight: '' } : {}),
+    startDate: saved.startDate || '',
+    macroStrategy: saved.macroStrategy || 'BALANCED',
+    customProteinPct: saved.customProteinPct || 30,
+    customFatPct: saved.customFatPct || 35,
+    customCarbsPct: saved.customCarbsPct || 35,
+    customProteinGrams: saved.customProteinGrams || 150,
+    customFatGrams: saved.customFatGrams || 60,
+    customCarbsGrams: saved.customCarbsGrams || 150,
+    kcal: saved.kcal || 2000,
+    age: saved.age || '',
+    heightCm: saved.heightCm || '',
+    sex: saved.sex || 'M',
+    activityFactor: saved.activityFactor || '1.2',
+  };
+}
+
+const PERSONAL_FIELDS = [
+  'sex',
+  'age',
+  'heightCm',
+  'activityFactor',
+  'startWeight',
+  'goalWeight',
+  'weeklyGoal',
+  'startDate',
+] as const;
+const MACRO_FIELDS = [
+  'macroStrategy',
+  'kcal',
+  'customProteinGrams',
+  'customFatGrams',
+  'customCarbsGrams',
+  'customProteinPct',
+  'customFatPct',
+  'customCarbsPct',
+  'goalWeight',
+  'weeklyGoal',
+] as const;
+
+const differs = (a: SettingsForm, b: SettingsForm, fields: readonly string[]) =>
+  fields.some((field) => String(a[field] ?? '') !== String(b[field] ?? ''));
 
 export default function SettingsPage() {
   const location = useLocation();
@@ -174,7 +225,20 @@ export default function SettingsPage() {
 
   const [isExportingJson, setIsExportingJson] = useState(false);
   const [isExportingPhotos, setIsExportingPhotos] = useState(false);
-  const [isSavingPersonal, setIsSavingPersonal] = useState(false);
+  // One save at a time: the state greys the button out, the ref stops a second tap before that.
+  const [isSaving, setIsSaving] = useState(false);
+  const savingRef = useRef(false);
+  const saveOnce = async (save: () => Promise<void>) => {
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setIsSaving(true);
+    try {
+      await save();
+    } finally {
+      savingRef.current = false;
+      setIsSaving(false);
+    }
+  };
 
   const handleExportJson = async () => {
     try {
@@ -204,6 +268,11 @@ export default function SettingsPage() {
     }
   };
 
+  const savedForm = effectiveSettings && formFrom(effectiveSettings, healthDenied);
+  // While a coach's plan is in force the macros are theirs: there is nowhere to apply calories to.
+  const myPlan = useMyNutritionPlan();
+  const coachSetsMacros = !!myPlan.data || myPlan.isLoading;
+
   const [customColor, setCustomColor] = useState(readThemeColor());
   const handleColorChange = (color: string) => {
     setCustomColor(color);
@@ -213,24 +282,7 @@ export default function SettingsPage() {
   useEffect(() => {
     if (querySettings) {
       setSettings(querySettings as SettingsForm);
-      setForm({
-        ...querySettings,
-        // Filler weights of an account without the health permission: the fields start empty.
-        ...(healthDenied && !querySettings.heightCm ? { startWeight: '', goalWeight: '' } : {}),
-        startDate: querySettings.startDate || '',
-        macroStrategy: querySettings.macroStrategy || 'BALANCED',
-        customProteinPct: querySettings.customProteinPct || 30,
-        customFatPct: querySettings.customFatPct || 35,
-        customCarbsPct: querySettings.customCarbsPct || 35,
-        customProteinGrams: querySettings.customProteinGrams || 150,
-        customFatGrams: querySettings.customFatGrams || 60,
-        customCarbsGrams: querySettings.customCarbsGrams || 150,
-        kcal: querySettings.kcal || 2000,
-        age: querySettings.age || '',
-        heightCm: querySettings.heightCm || '',
-        sex: querySettings.sex || 'M',
-        activityFactor: querySettings.activityFactor || '1.2',
-      });
+      setForm(formFrom(querySettings, healthDenied));
     }
   }, [querySettings, healthDenied]);
 
@@ -242,8 +294,17 @@ export default function SettingsPage() {
   };
 
   const handleSavePersonal = async () => {
+    const wrongWeight = (['startWeight', 'goalWeight'] as const).some((field) => {
+      if (String(form[field] ?? '') === String(savedForm?.[field] ?? '') || form[field] === '')
+        return false;
+      const kg = parseSafeFloat(form[field]);
+      return kg < MIN_WEIGHT_KG || kg > MAX_WEIGHT_KG;
+    });
+    if (wrongWeight) {
+      toast.error(`Introduce un peso entre ${MIN_WEIGHT_KG} y ${MAX_WEIGHT_KG} kg.`);
+      return;
+    }
     try {
-      setIsSavingPersonal(true);
       await api.put('/settings', {
         startWeight: parseSafeFloat(form.startWeight, Number(effectiveSettings?.startWeight || 0)),
         goalWeight: parseSafeFloat(form.goalWeight, Number(effectiveSettings?.goalWeight || 0)),
@@ -257,7 +318,7 @@ export default function SettingsPage() {
         kcal: Math.round(parseSafeFloat(effectiveSettings?.kcal, 2000)),
       });
       toast.success('Datos personales guardados');
-      refetchSettings();
+      await refetchSettings();
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       void invalidateDiary(queryClient);
     } catch (err: unknown) {
@@ -266,8 +327,6 @@ export default function SettingsPage() {
         err instanceof Error ? err.message : String(err),
       );
       toast.error(apiErrorMessage(err, 'No se han podido guardar tus datos. Inténtalo de nuevo.'));
-    } finally {
-      setIsSavingPersonal(false);
     }
   };
 
@@ -309,7 +368,7 @@ export default function SettingsPage() {
         customCarbsPct: String(cP),
       });
       toast.success('Objetivos de macros guardados');
-      refetchSettings();
+      await refetchSettings();
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       void invalidateDiary(queryClient);
     } catch (err: unknown) {
@@ -319,6 +378,10 @@ export default function SettingsPage() {
       );
     }
   };
+
+  const savePersonal = () => void saveOnce(handleSavePersonal);
+  const personalDirty = !!savedForm && differs(form, savedForm, PERSONAL_FIELDS);
+  const macrosDirty = !!savedForm && differs(form, savedForm, MACRO_FIELDS);
 
   // Nothing on the device and nothing on its way: without a network it stayed blank.
   if ((isError || fetchStatus === 'paused') && !effectiveSettings) {
@@ -335,10 +398,6 @@ export default function SettingsPage() {
     );
   }
 
-  const signOut = () => {
-    logout();
-    toast.success('Sesión cerrada');
-  };
   // The title, the way back and the list of sections need no data: they are the same while it
   // loads, and only the open section waits (on a phone's index, nothing does).
   const shell = (panel: ReactNode, after?: ReactNode) => (
@@ -346,13 +405,8 @@ export default function SettingsPage() {
       className={`settings-page ${hasExplicitSection ? 'has-section' : 'is-index'} max-w-5xl mx-auto`}
       style={{ paddingBottom: 'calc(110px + env(safe-area-inset-bottom, 24px))' }}
     >
-      {/* Signing out sits where the eye starts, not at the foot of the list. */}
       <div className="settings-title-row">
         <h1 className="settings-title">Ajustes</h1>
-        <button type="button" className="btn btn-secondary settings-logout" onClick={signOut}>
-          <LogOut size={16} aria-hidden="true" />
-          Cerrar sesión
-        </button>
       </div>
       <Link to={{ search: '' }} className="settings-back">
         <ChevronLeft size={18} aria-hidden="true" /> Ajustes
@@ -362,7 +416,6 @@ export default function SettingsPage() {
         <SettingsSectionNav
           active={activeSection}
           only={isCoach ? COACH_SETTINGS_SECTIONS : undefined}
-          onLogout={signOut}
         />
 
         <section
@@ -405,8 +458,9 @@ export default function SettingsPage() {
         <SettingsPersonalSection
           form={form}
           setForm={setForm}
-          onSave={handleSavePersonal}
-          isSaving={isSavingPersonal}
+          onSave={savePersonal}
+          isSaving={isSaving}
+          isDirty={personalDirty}
         />
       )}
 
@@ -428,15 +482,23 @@ export default function SettingsPage() {
               heightCm={String(form.heightCm)}
               sex={form.sex as 'M' | 'F'}
               activityFactor={form.activityFactor}
-              onSave={(kcal, goalWeight) => {
-                setForm({ ...form, kcal, goalWeight });
-                goToSection('macros');
-                toast.success(
-                  `Calorías aplicadas (${formatNumber(kcal)} kcal). Recuerda pulsar «Guardar macros» para confirmar los cambios.`,
-                  { duration: 4500 },
-                );
-              }}
-              saveButtonText="Aplicar calorías a macros"
+              weeklyGoal={String(form.weeklyGoal ?? '')}
+              onGoalChange={(goal) => setForm((current) => ({ ...current, ...goal }))}
+              onSave={
+                coachSetsMacros
+                  ? personalDirty
+                    ? savePersonal
+                    : undefined
+                  : (kcal, goalWeight) => {
+                      setForm({ ...form, kcal, goalWeight });
+                      goToSection('macros');
+                      toast.success(
+                        `Calorías aplicadas (${formatNumber(kcal)} kcal). Recuerda pulsar «Guardar macros» para confirmar los cambios.`,
+                        { duration: 4500 },
+                      );
+                    }
+              }
+              saveButtonText={coachSetsMacros ? 'Guardar cambios' : 'Aplicar calorías a macros'}
             />
           </div>
         </div>
@@ -455,9 +517,11 @@ export default function SettingsPage() {
               <button
                 className="btn btn-primary settings-save min-h-11"
                 style={{ width: '100%', marginTop: '0.5rem' }}
-                onClick={handleSaveMacros}
+                onMouseDown={keepFocus}
+                onClick={() => void saveOnce(handleSaveMacros)}
+                disabled={isSaving || !macrosDirty}
               >
-                Guardar macros
+                {isSaving ? 'Guardando…' : 'Guardar macros'}
               </button>
             </MacroEditorGate>
           </div>
@@ -505,7 +569,6 @@ export default function SettingsPage() {
           onExportPhotos={handleExportPhotos}
           onOpenRestoreModal={() => setIsRestoreModalOpen(true)}
           onExportCsv={handleExportData}
-          onLogout={signOut}
           onDeleteAccount={async () => {
             await api.delete('/auth/account');
             toast.success('Cuenta borrada');

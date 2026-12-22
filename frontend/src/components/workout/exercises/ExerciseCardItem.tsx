@@ -97,7 +97,9 @@ export const ExerciseCardItem = React.memo(function ExerciseCardItem({
             {exercise.custom && <span className="ex-own">Propio</span>}
           </span>
           <span className="ex-meta">
-            {muscleText} · {equipmentText}
+            {/* What it is done with gives way to how often it has been done. */}
+            {muscleText}
+            {!lastUsed && ` · ${equipmentText}`}
             {lastUsed && (
               <span className="ex-used tabular-nums">
                 {' '}
@@ -165,7 +167,7 @@ export const ExerciseCardItem = React.memo(function ExerciseCardItem({
               className="ex-menu-item"
             >
               <ImageIcon size={16} />
-              Cambiar GIF
+              Cambiar imagen
             </button>
 
             {exercise.custom && (

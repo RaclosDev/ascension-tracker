@@ -305,10 +305,7 @@ export function ProgramEditor({
       ) : (
         !dirty && (
           <p className="text-sm mb-3">
-            {initial.status === 'READY'
-              ? 'Versión guardada: lista para asignar.'
-              : 'Borrador de biblioteca.'}{' '}
-            Lo que guardes aquí no cambia lo que ya tienen tus {who.many}.
+            {initial.status === 'READY' ? 'Lista para asignar' : 'Borrador'}
           </p>
         )
       )}

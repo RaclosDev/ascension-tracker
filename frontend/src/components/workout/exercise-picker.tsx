@@ -262,7 +262,7 @@ export function ExercisePicker({
     setExpandedId(null);
   }
 
-  // En «Personalizados» solo salen los propios: el recién creado tiene que verse el primero.
+  // En «Propios» solo salen los propios: el recién creado tiene que verse el primero.
   const showRecents =
     tab !== 'custom' &&
     recentExercises.length > 0 &&
@@ -294,7 +294,7 @@ export function ExercisePicker({
                 setExpandedId(null);
               }}
             >
-              {t === 'base' ? 'Básicos' : t === 'all' ? 'Todos' : 'Personalizados'}
+              {t === 'base' ? 'Básicos' : t === 'all' ? 'Todos' : 'Propios'}
             </button>
           ))}
         </div>
