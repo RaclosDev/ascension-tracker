@@ -45,6 +45,9 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
   const [stored, setStored] = useState('[]');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  /** Tried to save with a meal without a name: from then on, those are marked. */
+  const [nameless, setNameless] = useState(false);
+  const rows = useRef<HTMLDivElement>(null);
   // `saving` llega con el siguiente pintado: dos toques seguidos se colaban.
   const busy = useRef(false);
   const run = async (task: () => Promise<void>, fallback: string) => {
@@ -104,6 +107,15 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
   const handleSaveAll = () => {
     // El servidor no admite dos iguales y su aviso no dice cuáles son.
     const names = meals.map((meal) => meal.name.trim());
+    const unnamed = names.indexOf('');
+    if (unnamed !== -1) {
+      setNameless(true);
+      const field =
+        rows.current?.querySelectorAll<HTMLInputElement>('.meal-row-top input')[unnamed];
+      field?.scrollIntoView({ block: 'center' });
+      field?.focus({ preventScroll: true });
+      return;
+    }
     const repeated = names.find((name, index) => name && names.indexOf(name) !== index);
     if (repeated) {
       toast.error(`Hay dos comidas que se llaman «${repeated}»`);
@@ -159,10 +171,9 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
     }
     if (
       !(await confirmAction({
-        title: 'Eliminar comida',
-        description:
-          '¿Eliminar esta comida? Sus registros anteriores seguirán disponibles en el historial.',
-        confirmLabel: 'Eliminar comida',
+        title: '¿Borrar la comida?',
+        description: 'Lo que ya tienes apuntado en ella se conserva.',
+        confirmLabel: 'Borrar',
         destructive: true,
       }))
     )
@@ -184,7 +195,7 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
   if (loading) return <MealsSkeleton />;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
+    <div ref={rows} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
       {loadError && <QueryErrorNotice retry={fetchMeals} pending={loading} />}
       <DragDropContext onDragEnd={handleDragEnd}>
         <Droppable droppableId="mealsList">
@@ -232,6 +243,7 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
                           onChange={(e) => updateMeal(index, 'name', e.target.value)}
                           placeholder="Nombre"
                           aria-label="Nombre de la comida"
+                          aria-invalid={(nameless && !meal.name?.trim()) || undefined}
                         />
                         <button
                           className="btn"

@@ -8,6 +8,7 @@ import api from '../../api/client';
 import { haptics } from '../../lib/haptics';
 import { apiErrorMessage } from '../../lib/coach/api';
 import { invalidateBodyViews } from '../../lib/queries';
+import { sendOrKeep } from '../../lib/pendingWrites';
 import { MAX_WEIGHT_KG, parseSafeWeight, WEIGHT_RANGE } from '../../utils/weightHelper';
 
 interface QuickWeightCardProps {
@@ -72,11 +73,13 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
   const addWeightMutation = useMutation({
     // Sin red falla y avisa; en pausa, el botón giraba sin fin y el peso se perdía al cerrar.
     networkMode: 'always',
-    mutationFn: (val: number) => api.post('/weights', { date: todayDateStr, weight: val }),
-    onSuccess: (_, val) => {
+    mutationFn: (val: number) => sendOrKeep('/weights', { date: todayDateStr, weight: val }),
+    onSuccess: (sent, val) => {
       haptics.success();
       setJustSaved(true);
       setTimeout(() => setJustSaved(false), 2200);
+      // Kept on this device: nothing to undo nor to ask the server for yet.
+      if (!sent) return;
 
       // Undo toast: dismiss previous if still pending
       if (undoToastIdRef.current) toast.dismiss(undoToastIdRef.current);
@@ -90,7 +93,7 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
               {hasTodayWeight ? 'Peso actualizado' : 'Peso registrado'}: {formatNumber(val, 2)} kg
             </span>
             <button
-              className="text-xs font-bold underline opacity-80 hover:opacity-100"
+              className="undo-notice"
               onClick={() => {
                 toast.dismiss(t.id);
                 void undoSave(savedDate, previous);

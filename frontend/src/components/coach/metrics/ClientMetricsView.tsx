@@ -415,7 +415,11 @@ function StepsCard({ link, href }: { link: CoachClient; href: string }) {
     <section className="card metrics-card">
       <CardHead icon={<Footprints size={17} aria-hidden />} title="Pasos" href={href} />
       <QueryState isLoading={query.isLoading} isError={query.isError} />
-      {query.data && !latest && <p className="metrics-empty">Sin pasos registrados.</p>}
+      {query.data && !latest && (
+        <p className="metrics-empty">
+          {query.data.length ? 'Aún sin días completos.' : 'Sin pasos registrados.'}
+        </p>
+      )}
       {latest && (
         <>
           <p className="metrics-figure">

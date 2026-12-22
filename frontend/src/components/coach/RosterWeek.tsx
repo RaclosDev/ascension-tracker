@@ -160,7 +160,7 @@ export function RosterWeek({
                       </td>
                     )}
                     {shows.food && <td>{foodCell(row, week!.days)}</td>}
-                    <td>{row.checkin ? CHECKIN_TEXT[row.checkin] : '—'}</td>
+                    <td>{checkinCell(row)}</td>
                   </tr>
                 );
               })}
@@ -217,6 +217,12 @@ export function RosterWeek({
   );
 }
 
+/** One not sent only counts when it was due: otherwise it would contradict «Todo en orden» beside it. */
+const checkinCell = ({ checkin, signals }: ReviewRow) =>
+  !checkin || (checkin === 'MISSING' && !signals.some((s) => s.reason === 'CHECKIN_MISSING'))
+    ? '—'
+    : CHECKIN_TEXT[checkin];
+
 /** Why the row has its colour. A coach who does not train anyone never reads about workouts. */
 function whyText(row: ReviewRow, training = true) {
   if (row.paused) return 'En pausa';
@@ -253,7 +259,7 @@ function stepsCell(row: ReviewRow) {
 function foodCell(row: ReviewRow, days: number) {
   const f = row.food;
   if (!f) return '—';
-  const logged = `${f.days} de ${days} días`;
+  const logged = `${f.days} de ${days}`;
   if (f.kcal === null) return logged;
   const target = f.kcalTarget ? ` / ${formatNumber(f.kcalTarget)}` : '';
   // When only some days had the plan, the kcal line says which ones it speaks for.

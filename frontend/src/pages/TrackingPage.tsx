@@ -1,7 +1,8 @@
+import { withDayValue } from '../hooks/useCalendarEntries';
+import { bodyWriter } from '../lib/pendingWrites';
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useQueries, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
-import api from '../api/client';
 import toast from 'react-hot-toast';
 import { ChevronRight, MessageSquare, Plus } from 'lucide-react';
 import { format } from 'date-fns';
@@ -144,21 +145,27 @@ export default function TrackingPage() {
     savingRef.current = true;
     setIsSaving(true);
     let changed = false;
+    // Kept on the device without a network: there is nothing new to ask the server for.
+    let arrived = true;
     try {
-      await applyTrackingChanges(
-        api,
+      arrived = await applyTrackingChanges(
+        bodyWriter,
         modalData.dateStr,
         modalData.dayData,
         next,
         (metric, value) => {
           changed = true;
+          queryClient.setQueryData(weeklyMetricQuery(metric).queryKey, (weeks) =>
+            withDayValue(weeks, modalData.dateStr, value),
+          );
           setModalData(
             (current) =>
               current && { ...current, dayData: { ...current.dayData, [metric]: value } },
           );
         },
       );
-      if (changed) toast.success(deleting ? 'Registros eliminados' : 'Registros guardados');
+      if (changed && arrived)
+        toast.success(deleting ? 'Registros eliminados' : 'Registros guardados');
       setModalData(null);
     } catch {
       toast.error(
@@ -169,7 +176,7 @@ export default function TrackingPage() {
             : 'Error al guardar. Puedes reintentarlo.',
       );
     } finally {
-      if (changed) {
+      if (changed && arrived) {
         await invalidateBodyViews(queryClient);
       }
       savingRef.current = false;

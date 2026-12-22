@@ -88,8 +88,12 @@ public class CoachCheckinController {
                                          @Valid @RequestBody ReplyRequest request, @AuthenticationPrincipal Jwt jwt) {
         String email = SecurityUtils.extractEmail(jwt);
         if (email == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        Checkin replied = checkinService.reply(accessPolicy.require(email, linkId, Action.REPLY_CHECKIN),
-                checkinId, request.reply(), request.expectedUpdatedAt());
+        var access = accessPolicy.require(email, linkId, Action.REPLY_CHECKIN);
+        // A correction is not news: the client was already told about this reply.
+        if (Boolean.TRUE.equals(request.edit())) {
+            return ResponseEntity.ok(checkinService.editReply(access, checkinId, request.reply(), request.expectedUpdatedAt()));
+        }
+        Checkin replied = checkinService.reply(access, checkinId, request.reply(), request.expectedUpdatedAt());
         notifier.replied(linkId);
         return ResponseEntity.ok(replied);
     }

@@ -140,10 +140,23 @@ class CoachCheckinIntegrationTest {
                 .andExpect(jsonPath("$.coachReply").value("Buen trabajo"))
                 .andExpect(jsonPath("$.repliedAt").exists());
 
+        // A second reply needs something new from the client; correcting the one sent does not.
+        mvc.perform(as(put(COACH_PATH + "/{id}/reply", linkId, checkinId), coach).contentType("application/json")
+                        .content("{\"reply\":\"Otra\"}"))
+                .andExpect(status().isConflict());
+        mvc.perform(as(put(COACH_PATH + "/{id}/reply", linkId, checkinId), coach).contentType("application/json")
+                        .content("{\"reply\":\"Buen trabajo, sigue\",\"edit\":true}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.coachReply").value("Buen trabajo, sigue"))
+                .andExpect(jsonPath("$.updates.length()").value(0));
+        mvc.perform(as(put(COACH_PATH + "/{id}/reply", linkId, checkinId), client).contentType("application/json")
+                        .content("{\"reply\":\"Suplantada\",\"edit\":true}"))
+                .andExpect(status().is4xxClientError());
+
         mvc.perform(as(put(CLIENT_PATH, linkId), client).contentType("application/json").content(CHECKIN))
                 .andExpect(status().isBadRequest());
         mvc.perform(as(get("/api/coaching/coaches/{linkId}/checkins", linkId), client))
-                .andExpect(jsonPath("$[0].coachReply").value("Buen trabajo"))
+                .andExpect(jsonPath("$[0].coachReply").value("Buen trabajo, sigue"))
                 .andExpect(jsonPath("$[0].energy").value(2));
 
         // The average is the week's own, also with what is weighed after sending it.
@@ -163,7 +176,7 @@ class CoachCheckinIntegrationTest {
         mvc.perform(as(get("/api/user/export"), client))
                 .andExpect(jsonPath("$.coaching.checkins[0].role").value("CLIENT"))
                 .andExpect(jsonPath("$.coaching.checkins[0].other.email").value(coach))
-                .andExpect(jsonPath("$.coaching.checkins[0].checkin.coachReply").value("Buen trabajo"));
+                .andExpect(jsonPath("$.coaching.checkins[0].checkin.coachReply").value("Buen trabajo, sigue"));
         mvc.perform(as(get("/api/user/export"), coach))
                 .andExpect(jsonPath("$.coaching.checkins[0].role").value("COACH"));
 

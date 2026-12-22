@@ -238,6 +238,7 @@ describe('Check-ins en la ficha del entrenador', () => {
       expect(mockedApi.put).toHaveBeenCalledWith('/coach/clients/l1/checkins/c1/reply', {
         reply: 'Ánimo',
         expectedUpdatedAt: checkin().updatedAt,
+        edit: false,
       }),
     );
   });

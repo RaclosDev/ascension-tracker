@@ -13,6 +13,7 @@ import '../styles/food-sheet.css';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import { shrinkAiImage } from '../utils/aiImage';
 import toast from 'react-hot-toast';
+import { logFood } from '../lib/nutrition/logFood';
 import api from '../api/client';
 import { apiErrorMessage } from '../lib/coach/api';
 import { useSpeechToText } from '../hooks/useSpeechToText';
@@ -26,7 +27,7 @@ import ManualFoodForm from './food/ManualFoodForm';
 import { FoodPortionEditor } from './food/FoodPortionEditor';
 import { FoodSearchResultsList, SavedFoodExtended } from './food/FoodSearchResultsList';
 
-import { Search, Camera, Mic, ImageIcon, Barcode } from 'lucide-react';
+import { Camera, Mic, ImageIcon, Barcode } from 'lucide-react';
 import { Skeleton } from './ui/skeleton';
 import { FoodLog, Meal } from '../types/api';
 
@@ -324,8 +325,7 @@ export default function FoodSearchModal({
     addingRef.current = true;
     setAdding(true);
     try {
-      await api.post('/nutrition/logs', logEntry);
-      toast.success(`Añadido a ${mealLabel}`);
+      await logFood(logEntry, `Añadido a ${mealLabel}`, onLogAdded);
       setSelectedProduct(null);
       setQuery('');
       setOffResults([]);
@@ -344,7 +344,9 @@ export default function FoodSearchModal({
   };
 
   const title = selectedProduct
-    ? 'A\u00f1adir registro'
+    ? onCustomAdd
+      ? 'Añadir ingrediente'
+      : 'A\u00f1adir registro'
     : activeOverlay === 'scanner'
       ? 'Escanear c\u00f3digo'
       : activeOverlay === 'ai'
@@ -491,15 +493,6 @@ export default function FoodSearchModal({
                   borderRadius: '12px',
                 }}
               />
-              <button
-                type="submit"
-                className="btn btn-secondary food-search-go"
-                aria-label="Buscar"
-                disabled={!query.trim() || searching}
-                aria-busy={searching || undefined}
-              >
-                <Search size={20} aria-hidden="true" />
-              </button>
             </form>
             <input
               type="file"
@@ -521,7 +514,8 @@ export default function FoodSearchModal({
                 setActiveOverlay('ai');
               }}
             />
-            <div className="food-search-tools">
+            {/* Writing is already a way in: the others come back with the box empty. */}
+            <div className="food-search-tools" hidden={!!query.trim()}>
               {/* La IA apunta en el diario: en una receta no serviría. */}
               {!onCustomAdd && (
                 <>

@@ -163,17 +163,21 @@ describe('Comidas pautadas', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Registrar Bowl de pollo' }));
 
     await vi.waitFor(() =>
-      expect(mockedApi.post).toHaveBeenCalledWith('/nutrition/logs', {
-        date: '2026-11-05',
-        mealIndex: 1,
-        mealKey: 'lunch',
-        product: 'Comida: Bowl de pollo · 1,5 raciones',
-        quantity: 150,
-        kcal: 799,
-        protein: 67.5,
-        carbs: 90,
-        fat: 18.8,
-      }),
+      expect(mockedApi.post).toHaveBeenCalledWith(
+        '/nutrition/logs',
+        {
+          date: '2026-11-05',
+          mealIndex: 1,
+          mealKey: 'lunch',
+          product: 'Comida: Bowl de pollo · 1,5 raciones',
+          quantity: 150,
+          kcal: 799,
+          protein: 67.5,
+          carbs: 90,
+          fat: 18.8,
+        },
+        expect.anything(),
+      ),
     );
     // Logged, it leaves the plan: from now on it is a line of the diary.
     await vi.waitFor(() => expect(screen.queryByText('Bowl de pollo')).toBeNull());
@@ -244,6 +248,7 @@ describe('Comidas pautadas', () => {
     expect(mockedApi.post).toHaveBeenLastCalledWith(
       '/nutrition/logs',
       expect.objectContaining({ product: 'Comida: Aceite de oliva', quantity: 10 }),
+      expect.anything(),
     );
   });
 });

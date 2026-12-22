@@ -2931,3 +2931,10 @@ html[data-skin='mac'] body:not([data-workspace='coach']) .passkey-strip button {
     font-size: 12px;
   }
 }
+
+html[data-skin='mac'] body .settings-page input.form-input[aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+html[data-skin='mac'] .settings-page .settings-fields:has(.food-field-error) {
+  align-items: start;
+}

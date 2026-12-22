@@ -5,12 +5,7 @@ import api from '../../api/client';
 import toast from 'react-hot-toast';
 import { apiErrorMessage } from '../../lib/coach/api';
 import { parseNumber } from '../../utils/nutritionCalculators';
-import {
-  kcalFromMacros,
-  macrosOverflow,
-  MACROS_OVERFLOW,
-  updateManualFoodForm,
-} from '../../utils/manualFoodForm';
+import { kcalFromMacros, macrosOverflow, updateManualFoodForm } from '../../utils/manualFoodForm';
 
 /** Blank means 0 (an empty macro), but text that is not a number is an error, not a silent 0. */
 const amount = (value: string): number | null => {
@@ -87,10 +82,8 @@ export function useFoodForms(fetchData: () => void) {
       toast.error('Revisa los números: usa solo cifras positivas');
       return;
     }
-    if (macrosOverflow(protein, carbs, fat)) {
-      toast.error(MACROS_OVERFLOW);
-      return;
-    }
+    // The form already says it, under the figures.
+    if (macrosOverflow(protein, carbs, fat)) return;
     const dto = {
       name: foodForm.name,
       brand: foodForm.brand,

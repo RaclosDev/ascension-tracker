@@ -22,10 +22,8 @@ describe('publicar una pauta de la biblioteca a varios', () => {
   });
 
   it('replaces the plan each athlete has, or gives the first one', async () => {
-    mocked.get.mockResolvedValueOnce({ data: { id: 'vieja' } });
-    await publishNutrition('a', content, []);
-    mocked.get.mockResolvedValueOnce({ data: '' });
-    await publishNutrition('b', content, []);
+    await publishNutrition('a', content, [], 'vieja');
+    await publishNutrition('b', content, [], null);
     expect(mocked.post.mock.calls.map(([url, body]) => [url, body])).toEqual([
       [
         '/coach/clients/a/nutrition-plan/publish',

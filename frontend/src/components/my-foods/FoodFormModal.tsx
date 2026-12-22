@@ -1,7 +1,7 @@
 import React from 'react';
 import { Trash2 } from 'lucide-react';
 import { readDecimal, showDecimal } from '../../utils/decimalText';
-import { foodTextMax } from '../../utils/manualFoodForm';
+import { foodTextMax, macrosOverflow, MACROS_OVERFLOW } from '../../utils/manualFoodForm';
 import { FoodSheet } from '../food/FoodSheet';
 import { MacroFields } from '../food/MacroFields';
 
@@ -103,6 +103,15 @@ export default function FoodFormModal({
           values={foodForm}
           onChange={updateFoodForm}
         />
+        {macrosOverflow(
+          Number(foodForm.protein.replace(',', '.') || 0),
+          Number(foodForm.carbs.replace(',', '.') || 0),
+          Number(foodForm.fat.replace(',', '.') || 0),
+        ) && (
+          <p role="alert" className="food-field-error">
+            {MACROS_OVERFLOW}
+          </p>
+        )}
 
         <div className="food-fields-pair">
           <div>

@@ -349,7 +349,7 @@ function PlanForm({
       </NutritionTemplatePicker>
       {problem && draft.dirty && (
         <p className="plan-edit-problem" role="status">
-          Para publicar: {problem}
+          {problem}
         </p>
       )}
       {draft.notice && (

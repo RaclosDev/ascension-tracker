@@ -7926,3 +7926,79 @@ html[data-skin='mac']
   ):hover {
   text-decoration: underline;
 }
+
+/* Todas las secciones de la ficha empiezan a la misma altura: cambiar de una a otra no salta. */
+@media (min-width: 1024px) {
+  html[data-skin='mac']
+    .athlete-main
+    .coach-client-content
+    > :is(.coach-weekly-workouts-list, .metrics, .pg) {
+    margin-top: -12px;
+  }
+  html[data-skin='mac'] .athlete-main .coach-client-content .coach-tracking {
+    margin-top: -24px;
+  }
+  html[data-skin='mac'] .athlete-main .pw-panel {
+    margin-top: -21px;
+  }
+  html[data-skin='mac'] .athlete-main .athlete-manage-panel:not(.pw-panel) {
+    margin-top: -33px;
+  }
+}
+@media (min-width: 1280px) {
+  html[data-skin='mac'] .roster-review-table .roster-review-sub {
+    display: inline;
+    color: var(--text-secondary);
+  }
+  html[data-skin='mac'] .roster-review-table .roster-review-sub::before {
+    content: ' · ';
+  }
+}
+/* Tracking tiene sitio para su nombre también en un portátil. */
+@media (min-width: 1280px) {
+  html[data-skin='mac'] .athlete-main .athlete-bar:has(.coach-tracking-toggle)::before {
+    content: var(--view-title);
+  }
+}
+
+@media (min-width: 1280px) and (max-width: 1499px) {
+  html[data-skin='mac'] .roster-review-table :is(th, td) {
+    padding-inline: 8px;
+  }
+}
+@media (min-width: 1024px) {
+  /* La agenda baja hasta el borde de la ventana: cortada antes parecía rota. */
+  html[data-skin='mac'] .coach-workspace.coach-page > .coach-agenda {
+    margin-bottom: -50px;
+    padding-bottom: 24px;
+  }
+  html[data-skin='mac'] .coach-worklist .coach-action-list a > .coach-client-avatar {
+    align-self: center;
+    margin-block: 0;
+  }
+}
+html[data-skin='mac'] .coach-worklist .athlete-write {
+  color: var(--accent-primary);
+  text-decoration: none;
+}
+
+/* «Deshacer» en un aviso: se acierta con el dedo sin agrandar el aviso. */
+.undo-notice {
+  position: relative;
+  color: var(--accent-primary);
+  font-weight: 700;
+  cursor: pointer;
+}
+.undo-notice::after {
+  position: absolute;
+  inset: -14px -12px;
+  content: '';
+}
+
+.pe-day .pe-day-ex {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

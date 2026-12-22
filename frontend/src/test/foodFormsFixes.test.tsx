@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import toast from 'react-hot-toast';
 import api from '../api/client';
 import { useFoodForms } from '../hooks/my-foods/useFoodForms';
-import { MACROS_OVERFLOW, updateManualFoodForm } from '../utils/manualFoodForm';
+import { updateManualFoodForm } from '../utils/manualFoodForm';
 import FoodFormModal from '../components/my-foods/FoodFormModal';
 
 vi.mock('../api/client', () => ({ default: { post: vi.fn(), put: vi.fn() } }));
@@ -83,7 +83,6 @@ describe('kcal and macros of a food', () => {
       await result.current.handleAddSavedFood(submitEvent());
     });
     expect(api.post).not.toHaveBeenCalled();
-    expect(toast.error).toHaveBeenCalledWith(MACROS_OVERFLOW);
   });
 });
 

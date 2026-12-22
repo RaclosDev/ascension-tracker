@@ -29,6 +29,7 @@ import { EmailVerificationNotice } from './EmailVerificationNotice';
 import { AndroidUpdatePrompt } from './android/AndroidUpdatePrompt';
 import { reportAndroidAppVersion } from '../lib/android/app';
 import { preloadRoute, preloadRoutesFor } from '../utils/routePreload';
+import { useSendPendingWrites } from '../hooks/use-pending-writes';
 import { useWorkoutOutbox } from '../hooks/workout/use-workout-outbox';
 import ErrorBoundary from './ErrorBoundary';
 import { ReauthGate } from './ReauthGate';
@@ -63,7 +64,7 @@ import {
 } from './coach/navigation';
 
 // The fingerprint offer belongs on the home screens; on every page it pushed the work 60 px down.
-const PASSKEY_PROMPT_PATHS = ['/dashboard', '/entrenador'];
+const PASSKEY_PROMPT_PATHS = ['/dashboard'];
 
 const navItems = [
   {
@@ -151,6 +152,7 @@ export default function Layout() {
   const navigate = useNavigate();
   const { user, token, logout } = useAuth();
   useWorkoutOutbox(token);
+  useSendPendingWrites(token);
   const userInitial = (user?.name || user?.email || '?').trim().charAt(0).toUpperCase();
   // Google Play app: note in the account which version of the app it is used with.
   useEffect(() => {

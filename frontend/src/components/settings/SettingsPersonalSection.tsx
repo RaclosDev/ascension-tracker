@@ -15,6 +15,8 @@ interface SettingsPersonalSectionProps {
   setForm: React.Dispatch<React.SetStateAction<SettingsForm>>;
   onSave: () => void;
   isSaving?: boolean;
+  /** What is wrong with each field, said under it. */
+  wrong?: Partial<Record<string, string>>;
   /** There is something to save. */
   isDirty?: boolean;
 }
@@ -25,6 +27,7 @@ export function SettingsPersonalSection({
   onSave,
   isSaving = false,
   isDirty = true,
+  wrong = {},
 }: SettingsPersonalSectionProps) {
   const isGaining =
     Number(form.goalWeight) && Number(form.startWeight)
@@ -67,7 +70,9 @@ export function SettingsPersonalSection({
                 value={form.age || ''}
                 onChange={(e) => setForm({ ...form, age: e.target.value })}
                 aria-label="Edad"
+                aria-invalid={wrong.age ? true : undefined}
               />
+              {wrong.age && <p className="food-field-error">{wrong.age}</p>}
             </div>
             <div className="form-group">
               <label htmlFor="settings-personal-section-altura-cm" className="form-label">
@@ -81,7 +86,9 @@ export function SettingsPersonalSection({
                 value={form.heightCm || ''}
                 onChange={(e) => setForm({ ...form, heightCm: e.target.value })}
                 aria-label="Altura en cm"
+                aria-invalid={wrong.heightCm ? true : undefined}
               />
+              {wrong.heightCm && <p className="food-field-error">{wrong.heightCm}</p>}
             </div>
             <div className="form-group">
               <label htmlFor="settings-personal-section-actividad" className="form-label">
@@ -119,7 +126,9 @@ export function SettingsPersonalSection({
                 value={toFigure(form.startWeight)}
                 onChange={(value) => setForm({ ...form, startWeight: value ?? '' })}
                 aria-label="Peso inicial en kg"
+                aria-invalid={wrong.startWeight ? true : undefined}
               />
+              {wrong.startWeight && <p className="food-field-error">{wrong.startWeight}</p>}
             </div>
             <div className="form-group">
               <label htmlFor="settings-personal-section-peso-deseado-kg" className="form-label">
@@ -131,7 +140,9 @@ export function SettingsPersonalSection({
                 value={toFigure(form.goalWeight)}
                 onChange={(value) => setForm({ ...form, goalWeight: value ?? '' })}
                 aria-label="Peso objetivo en kg"
+                aria-invalid={wrong.goalWeight ? true : undefined}
               />
+              {wrong.goalWeight && <p className="food-field-error">{wrong.goalWeight}</p>}
             </div>
             <div className="form-group is-wide-narrow">
               <label htmlFor="settings-personal-section-ritmo" className="form-label">
@@ -147,7 +158,9 @@ export function SettingsPersonalSection({
                     ? 'Objetivo semanal de ganancia en kg'
                     : 'Objetivo semanal de pérdida en kg'
                 }
+                aria-invalid={wrong.weeklyGoal ? true : undefined}
               />
+              {wrong.weeklyGoal && <p className="food-field-error">{wrong.weeklyGoal}</p>}
             </div>
             <div className="form-group is-wide-narrow">
               <label htmlFor="settings-personal-section-fecha-de-inicio" className="form-label">

@@ -39,23 +39,27 @@ export function parseTrackingInputs(
 }
 
 interface TrackingWriter {
-  post: (url: string, data: Record<string, number | string>) => Promise<unknown>;
+  post: (url: '/weights' | '/steps', data: Record<string, number | string>) => Promise<unknown>;
   delete: (url: string) => Promise<unknown>;
 }
 
+/** Answers false when something was kept on the device, waiting for a network. */
 export async function applyTrackingChanges(
   writer: TrackingWriter,
   date: string,
   current: Pick<DayData, 'weight' | 'steps'>,
   next: Pick<DayData, 'weight' | 'steps'>,
   onApplied: (metric: 'weight' | 'steps', value: number | null) => void,
-): Promise<void> {
+): Promise<boolean> {
+  let arrived = true;
   for (const metric of ['weight', 'steps'] as const) {
     if (current[metric] === next[metric]) continue;
     const endpoint = metric === 'weight' ? '/weights' : '/steps';
     if (next[metric] === null) await writer.delete(`${endpoint}/${date}`);
-    else await writer.post(endpoint, { date, [metric]: next[metric] });
+    else if ((await writer.post(endpoint, { date, [metric]: next[metric] })) === null)
+      arrived = false;
     // Each endpoint commits independently; preserve completed work if the next one fails.
     onApplied(metric, next[metric]);
   }
+  return arrived;
 }

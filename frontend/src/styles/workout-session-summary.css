@@ -334,7 +334,7 @@
 /* A 360 px la figura cede sitio a «1 h 16 min». */
 @media (max-width: 380px) {
   .wk-session-map {
-    width: 72px;
+    width: 60px;
     padding-right: 8px;
   }
 }

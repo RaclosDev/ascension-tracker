@@ -308,8 +308,7 @@ export function useNutritionDiary() {
               'button',
               {
                 type: 'button',
-                className:
-                  'text-xs font-bold underline opacity-90 hover:opacity-100 cursor-pointer',
+                className: 'undo-notice',
                 onClick: async () => {
                   toast.dismiss(t.id);
                   try {

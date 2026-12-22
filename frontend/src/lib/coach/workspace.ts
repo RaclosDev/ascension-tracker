@@ -28,7 +28,7 @@ export const weekPending = ({ link, status }: CoachRow) =>
 export const NEXT_WEEK = {
   MISSING: { label: 'Sin preparar', action: 'Preparar' },
   DRAFT: { label: 'Borrador', action: 'Terminar' },
-  CHANGED: { label: 'Cambios sin publicar', action: 'Publicar' },
+  CHANGED: { label: 'Con cambios', action: 'Publicar' },
   SCHEDULED: { label: 'Publicada', action: 'Ver' },
 } as const;
 

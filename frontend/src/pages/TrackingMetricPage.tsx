@@ -1,12 +1,12 @@
 import { formatNumber } from '../utils/formatNumber';
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Footprints, Scale } from 'lucide-react';
 import toast from 'react-hot-toast';
-import api from '../api/client';
+import { bodyWriter } from '../lib/pendingWrites';
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
 import { TrackingNavigation } from '../components/tracking/TrackingNavigation';
 import { ActivityCalendar } from '../components/ui/ActivityCalendar';
@@ -106,9 +106,14 @@ function MetricEntry({
   const [draft, setDraft] = useState<string | null>(null);
   const [wrong, setWrong] = useState<string | null>(null);
   const isWeight = metric === 'weight';
-  const input =
-    draft ??
-    (value === null ? '' : isWeight ? String(value).replace('.', ',') : formatNumber(value));
+  const saved =
+    value === null ? '' : isWeight ? String(value).replace('.', ',') : formatNumber(value);
+  const input = draft ?? saved;
+  const saveRef = useRef<HTMLButtonElement>(null);
+  // The line with what is wrong pushes the button under the navigation: both stay in sight.
+  useEffect(() => {
+    if (wrong) saveRef.current?.scrollIntoView?.({ block: 'center' });
+  }, [wrong]);
   const dateLabel = capitalizeFirst(
     format(new Date(`${date}T00:00:00`), "EEEE d 'de' MMMM", { locale: es }),
   );
@@ -119,16 +124,16 @@ function MetricEntry({
       const next = deleting
         ? { weight: null, steps: null }
         : parseTrackingInputs(isWeight ? input : '', isWeight ? '' : input, current);
-      return applyTrackingChanges(api, date, current, next, (_, savedValue) => {
+      return applyTrackingChanges(bodyWriter, date, current, next, (_, savedValue) => {
         queryClient.setQueryData(weeklyMetricQuery(metric).queryKey, (weeks) =>
           withDayValue(weeks, date, savedValue),
         );
       });
     },
-    onSuccess: async (_, deleting) => {
-      await invalidateBodyViews(queryClient);
+    onSuccess: async (arrived, deleting) => {
+      if (arrived) await invalidateBodyViews(queryClient);
       setDraft(null);
-      toast.success(deleting ? 'Registro eliminado' : 'Registro guardado');
+      if (arrived) toast.success(deleting ? 'Registro eliminado' : 'Registro guardado');
     },
     onError: (error) => {
       // Without a network the notice is the app's own (queryClient); a second one said the same.
@@ -157,6 +162,7 @@ function MetricEntry({
         {dateLabel}
       </h2>
       <form
+        noValidate
         onSubmit={(event) => {
           event.preventDefault();
           update.mutate(false);
@@ -191,7 +197,12 @@ function MetricEntry({
             </p>
           )}
           <div className="flex flex-wrap gap-2">
-            <button type="submit" className="btn btn-primary min-h-11">
+            <button
+              ref={saveRef}
+              type="submit"
+              className="btn btn-primary min-h-11"
+              disabled={!input.trim() || input.trim() === saved}
+            >
               Guardar
             </button>
             {value !== null && (

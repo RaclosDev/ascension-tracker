@@ -25,7 +25,7 @@ vi.mock('@tanstack/react-query', () => {
   ];
   return {
     queryOptions: (options: unknown) => options,
-    useQueryClient: () => ({ invalidateQueries: mocks.invalidate }),
+    useQueryClient: () => ({ invalidateQueries: mocks.invalidate, setQueryData: vi.fn() }),
     useQuery: () => ({ data: [], isLoading: false }),
     // TrackingPage junta peso, pasos y calorías con `combine`: aquí llega ya junto.
     useQueries: () => ({

@@ -260,3 +260,33 @@ export function weekText(program: Program, weekStart: string): string {
   }
   return lines.join('\n');
 }
+
+const prescribed = (exercise: ProgramExercise) =>
+  JSON.stringify([exercise.exerciseId, rowsOf(exercise), exercise.notes ?? '']);
+
+/** What differs between two versions of a week, in the names the coach uses; past four, the rest counted. */
+export function weekChanges(before: ProgramDay[], after: ProgramDay[]): string[] {
+  const names = new Set<string>();
+  const label = (day: ProgramDay) =>
+    `el ${WEEKDAY_LABELS[day.dayIndex - 1].toLocaleLowerCase('es')}`;
+  for (const day of after) {
+    const was = before.find((d) => d.dayIndex === day.dayIndex);
+    if (!was) {
+      names.add(label(day));
+      continue;
+    }
+    const had = was.exercises.map(prescribed);
+    const has = day.exercises.map(prescribed);
+    for (const list of [
+      day.exercises.filter((_, i) => !had.includes(has[i])),
+      was.exercises.filter((_, i) => !has.includes(had[i])),
+    ])
+      for (const exercise of list) names.add(exercise.exerciseName ?? exercise.exerciseId);
+    if (had.join() !== has.join() && [...had].sort().join() === [...has].sort().join())
+      names.add(`el orden d${label(day)}`);
+  }
+  for (const day of before)
+    if (!after.some((d) => d.dayIndex === day.dayIndex)) names.add(label(day));
+  const all = [...names];
+  return all.length > 5 ? [...all.slice(0, 4), `${all.length - 4} más`] : all;
+}

@@ -45,14 +45,14 @@ export function summarizeWorkoutExercises(
         muscle: meta?.muscle,
         gifUrl: meta?.gifUrl,
         variant: ex.variant,
-        completedSetsCount: doneSets.length,
+        completedSetsCount: made.length,
         sets: doneSets,
         volume: exVolume,
         bestSet,
         hasPr,
       };
     })
-    .filter((e) => e.completedSetsCount > 0);
+    .filter((e) => e.sets.length > 0);
 }
 
 export function formatWorkoutDuration(totalMinutes: number): string {

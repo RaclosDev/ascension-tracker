@@ -337,7 +337,7 @@ test.describe('Tracking Page - Seguimiento Semanal & Deltas', () => {
     const deleteBtn = page.getByRole('button', { name: /borrar día/i });
     await expect(deleteBtn).toBeVisible();
     await deleteBtn.click();
-    const confirmBtn = page.getByRole('button', { name: /^Eliminar$/i });
+    const confirmBtn = page.getByRole('button', { name: 'Borrar', exact: true });
     if (await confirmBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
       await confirmBtn.click();
     }

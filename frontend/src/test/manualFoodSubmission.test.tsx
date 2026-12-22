@@ -48,10 +48,14 @@ it('submits once while pending and reports catalog failure without pretending bo
   expect(api.post).toHaveBeenCalledWith(
     '/nutrition/logs',
     expect.objectContaining({ mealKey: 'stable-breakfast' }),
+    expect.anything(),
   );
   await act(async () => resolve?.({ data: {} }));
-  await waitFor(() => expect(toast.error).toHaveBeenCalled());
-  expect(toast.success).not.toHaveBeenCalled();
+  await waitFor(() =>
+    expect(toast.error).toHaveBeenCalledWith(
+      expect.stringContaining('Registro guardado en el diario, pero'),
+    ),
+  );
 });
 it('shows why the server refused the food', async () => {
   vi.mocked(api.post).mockRejectedValueOnce({

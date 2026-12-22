@@ -1,3 +1,4 @@
+import { CreateExerciseModal } from '@/components/workout/exercises/CreateExerciseModal';
 import { competitionLiftOf } from '@/lib/powerlifting';
 import '../../../styles/exercise-search.css';
 import { useContext, useMemo, useRef, useState } from 'react';
@@ -5,7 +6,11 @@ import { Check, Dumbbell, Plus, Search, Star } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useExerciseCatalog } from '@/lib/workout/catalog-query';
 import { BASE_EXERCISES } from '@/lib/workout/exercises';
-import { useCustomExercises, useWorkoutPreferences } from '@/lib/workout/api';
+import {
+  useCustomExercises,
+  useSaveCustomExercise,
+  useWorkoutPreferences,
+} from '@/lib/workout/api';
 import { searchExercises } from '@/lib/workout/exerciseSearch';
 import type { Exercise } from '@/lib/workout/types';
 import { defaultItem, useLibraryItems, useSaveLibraryItem } from '@/lib/coach/library';
@@ -22,6 +27,36 @@ const equipmentLabel = (value: string) => {
 };
 
 const NONE: string[] = [];
+
+/** What was searched and does not exist yet, made without leaving the session. */
+function NewExercise({
+  name,
+  hiddenEquipments,
+  onClose,
+  onMade,
+}: {
+  name: string;
+  hiddenEquipments: string[];
+  onClose: () => void;
+  onMade: (exercise: Exercise) => void;
+}) {
+  const create = useSaveCustomExercise();
+  return (
+    <CreateExerciseModal
+      isOpen
+      onClose={onClose}
+      initialName={name}
+      hiddenEquipments={hiddenEquipments}
+      isSubmitting={create.isPending}
+      onSubmit={(made) =>
+        create.mutate({ ...made, id: Date.now().toString() } as Exercise, {
+          onSuccess: onMade,
+          onError: () => toast.error('No se ha podido crear el ejercicio'),
+        })
+      }
+    />
+  );
+}
 
 export function ExerciseSearch({
   onPick,
@@ -54,6 +89,7 @@ export function ExerciseSearch({
   const [query, setQuery] = useState('');
   const [equipment, setEquipment] = useState('');
   const [favorites, setFavorites] = useState(false);
+  const [creating, setCreating] = useState(false);
   const { data: prefs } = useWorkoutPreferences();
   const hiddenEquipments = prefs?.hiddenEquipments ?? [];
   const all = useMemo(() => {
@@ -94,6 +130,17 @@ export function ExerciseSearch({
     list.current?.querySelectorAll<HTMLButtonElement>('[data-result]')[index]?.focus();
   return (
     <div className="exs">
+      {creating && (
+        <NewExercise
+          name={query.trim()}
+          hiddenEquipments={hiddenEquipments}
+          onClose={() => setCreating(false)}
+          onMade={(made) => {
+            setCreating(false);
+            pick(made);
+          }}
+        />
+      )}
       <label className="exs-field">
         <Search size={16} aria-hidden />
         <input
@@ -153,6 +200,11 @@ export function ExerciseSearch({
             {query.trim()
               ? `Nada coincide con «${query.trim()}».`
               : 'Nada coincide con esos filtros.'}
+            {query.trim() && (
+              <button type="button" className="btn btn-secondary" onClick={() => setCreating(true)}>
+                <Plus size={16} aria-hidden /> Crear «{query.trim()}»
+              </button>
+            )}
           </li>
         )}
         {results.map((ex, index) => {

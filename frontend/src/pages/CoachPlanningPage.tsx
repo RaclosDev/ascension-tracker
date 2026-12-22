@@ -5,7 +5,7 @@ import { ArrowRight, Plus, Search, Star, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useQueryClient } from '@tanstack/react-query';
 import api from '../api/client';
-import { assignOnFreeMonday, publishNutrition } from '../lib/coach/assignMany';
+import { assignTo, publishNutrition, startFor } from '../lib/coach/assignMany';
 import { CoachPageHeader, CoachWorkspace } from '../components/coach/CoachWorkspace';
 import { apiErrorMessage, personName, useCoachClients } from '../lib/coach/api';
 import { ClientAvatar } from '../components/coach/ClientAvatar';
@@ -28,6 +28,7 @@ import {
   useNutritionTemplates,
   type NutritionTemplate,
 } from '../lib/coach/nutritionTemplates';
+import type { NutritionPlan } from '../lib/coach/nutritionPlan';
 import { shortDate } from '../lib/coach/home';
 import { useCoachRecipes, useDeleteRecipe, type CoachRecipe } from '../lib/coach/coachRecipes';
 import { PlanMealMenu } from '../components/coach/PlanMealMenu';
@@ -109,6 +110,15 @@ function programMeta(program: ProgramSummary, tab: TabId, item?: LibraryItem) {
     .join('\u00a0· ');
 }
 
+/** What applying does to one athlete: first what would happen, then what did. */
+interface Plan {
+  text: string;
+  /** Missing when it cannot be given to them; `text` says why. */
+  publish?: () => Promise<unknown>;
+  done?: string;
+  ok?: boolean;
+}
+
 function ApplyDialog({ applying, onClose }: { applying: Applying; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const navigate = useNavigate();
@@ -125,62 +135,87 @@ function ApplyDialog({ applying, onClose }: { applying: Applying; onClose: () =>
 
   const [chosen, setChosen] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
-  // What happened with each one, on their own row: a notice would open behind this dialog.
-  const [outcome, setOutcome] = useState<Record<string, { ok: boolean; text: string }>>({});
+  /** What each one would get, looked at before anything is published; null while still choosing. */
+  const [plans, setPlans] = useState<Record<string, Plan> | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
   const cache = useQueryClient();
-  const publishAll = async () => {
+  const prepare = async () => {
     setBusy(true);
+    setFailed(null);
     try {
-      const publish = training ? await trainingPublisher() : await nutritionPublisher();
-      const results = await Promise.all(
+      const planFor = training ? await trainingPlans() : await nutritionPlans();
+      const found = await Promise.all(
         chosen.map(async (linkId) => {
           try {
-            return [linkId, await publish(linkId)] as const;
+            return [linkId, await planFor(linkId)] as const;
           } catch (e) {
-            return [
-              linkId,
-              { ok: false, text: apiErrorMessage(e, 'No se pudo publicar') },
-            ] as const;
+            return [linkId, { text: apiErrorMessage(e, 'No se pudo consultar') }] as const;
           }
         }),
       );
-      setOutcome((all) => ({ ...all, ...Object.fromEntries(results) }));
-      setChosen([]);
-      void cache.invalidateQueries({ queryKey: ['coach'] });
+      setPlans(Object.fromEntries(found));
     } catch (e) {
-      const text = apiErrorMessage(e, 'No se pudo cargar la plantilla');
-      setOutcome((all) => ({
-        ...all,
-        ...Object.fromEntries(chosen.map((id) => [id, { ok: false, text }])),
-      }));
+      setFailed(apiErrorMessage(e, 'No se pudo cargar la plantilla'));
     } finally {
       setBusy(false);
     }
   };
-  const trainingPublisher = async () => {
+  const publishAll = async () => {
+    if (!plans) return;
+    setBusy(true);
+    const results = await Promise.all(
+      Object.entries(plans).map(async ([linkId, plan]): Promise<[string, Plan]> => {
+        if (!plan.publish) return [linkId, plan];
+        try {
+          await plan.publish();
+          return [linkId, { ok: true, text: plan.done ?? plan.text }];
+        } catch (e) {
+          return [linkId, { ok: false, text: apiErrorMessage(e, 'No se pudo publicar') }];
+        }
+      }),
+    );
+    setPlans(Object.fromEntries(results));
+    setBusy(false);
+    void cache.invalidateQueries({ queryKey: ['coach'] });
+  };
+  const trainingPlans = async () => {
     const { data: program } = await api.get<Program>(
       `/coach/programs/${encodeURIComponent(applying.row.id)}`,
     );
-    return async (linkId: string) => {
-      const start = await assignOnFreeMonday(linkId, program);
+    return async (linkId: string): Promise<Plan> => {
+      const start = await startFor(linkId, program);
       return start
-        ? { ok: true, text: `Desde el ${shortDate(start)}` }
-        : { ok: false, text: 'Faltan sus máximos' };
+        ? {
+            text: `Desde el ${shortDate(start)}`,
+            done: `Publicada · desde el ${shortDate(start)}`,
+            publish: () => assignTo(linkId, program, start),
+          }
+        : { text: 'Faltan sus máximos' };
     };
   };
-  const nutritionPublisher = async () => {
+  const nutritionPlans = async () => {
     const [template, recipes] = await Promise.all([
       api.get<NutritionTemplate>(
         `/coach/nutrition-templates/${encodeURIComponent(applying.row.id)}`,
       ),
       api.get<CoachRecipe[]>('/coach/recipes'),
     ]);
-    return async (linkId: string) => {
-      await publishNutrition(linkId, template.data.content, recipes.data);
-      return { ok: true, text: 'Publicada' };
+    return async (linkId: string): Promise<Plan> => {
+      const { data } = await api.get<NutritionPlan | ''>(
+        `/coach/clients/${encodeURIComponent(linkId)}/nutrition-plan`,
+      );
+      return {
+        text: data
+          ? `Sustituye la del ${shortDate(data.createdAt.slice(0, 10))}`
+          : 'Su primera pauta',
+        done: 'Publicada',
+        publish: () =>
+          publishNutrition(linkId, template.data.content, recipes.data, data ? data.id : null),
+      };
     };
   };
-  const finished = Object.keys(outcome).length > 0 && chosen.length === 0;
+  const ready = Object.values(plans ?? {}).filter((plan) => plan.publish).length;
+  const published = Object.values(plans ?? {}).some((plan) => plan.ok !== undefined);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -217,6 +252,53 @@ function ApplyDialog({ applying, onClose }: { applying: Applying; onClose: () =>
             ? `Ningún ${who.one} te ha dado permiso para pautar su entrenamiento.`
             : `Ningún ${who.one} te ha dado permiso para pautar su nutrición.`}
         </p>
+      ) : plans ? (
+        <>
+          <ul>
+            {allowed
+              .filter((c) => plans[c.linkId])
+              .map((c) => (
+                <li key={c.linkId} className="coach-library-plan">
+                  <ClientAvatar client={c.client} />
+                  <span className="min-w-0 flex-1">{personName(c.client)}</span>
+                  <small
+                    role="status"
+                    data-ok={plans[c.linkId].ok ?? (plans[c.linkId].publish ? undefined : false)}
+                  >
+                    {plans[c.linkId].text}
+                  </small>
+                </li>
+              ))}
+          </ul>
+          <footer>
+            {published ? (
+              <button type="button" className="btn btn-primary" onClick={onClose}>
+                Listo
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  disabled={busy}
+                  onClick={() => setPlans(null)}
+                >
+                  Volver
+                </button>
+                {ready > 0 && (
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    disabled={busy}
+                    onClick={() => void publishAll()}
+                  >
+                    {busy ? 'Publicando…' : `Publicar a ${ready}`}
+                  </button>
+                )}
+              </>
+            )}
+          </footer>
+        </>
       ) : (
         <>
           {allowed.length > 8 && (
@@ -239,7 +321,7 @@ function ApplyDialog({ applying, onClose }: { applying: Applying; onClose: () =>
                   <input
                     type="checkbox"
                     aria-label={`Elegir a ${personName(c.client)}`}
-                    disabled={busy || outcome[c.linkId]?.ok}
+                    disabled={busy}
                     checked={chosen.includes(c.linkId)}
                     onChange={(e) =>
                       setChosen((all) =>
@@ -260,39 +342,23 @@ function ApplyDialog({ applying, onClose }: { applying: Applying; onClose: () =>
                 >
                   <ClientAvatar client={c.client} />
                   <span className="min-w-0 flex-1 text-left">{personName(c.client)}</span>
-                  {outcome[c.linkId] ? (
-                    <small role="status" data-ok={outcome[c.linkId].ok || undefined}>
-                      {outcome[c.linkId].text}
-                    </small>
-                  ) : (
-                    <ArrowRight size={16} aria-hidden />
-                  )}
+                  <ArrowRight size={16} aria-hidden />
                 </button>
               </li>
             ))}
           </ul>
-          {finished ? (
+          {failed && <p role="alert">{failed}</p>}
+          {chosen.length > 0 && (
             <footer>
-              <button type="button" className="btn btn-primary" onClick={onClose}>
-                Listo
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={busy}
+                onClick={() => void prepare()}
+              >
+                {busy ? 'Comprobando…' : `Continuar con ${chosen.length}`}
               </button>
             </footer>
-          ) : (
-            chosen.length > 0 && (
-              <footer>
-                <small>
-                  {training ? 'En su primera semana libre' : 'Sustituye a la pauta que tengan'}
-                </small>
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  disabled={busy}
-                  onClick={() => void publishAll()}
-                >
-                  {busy ? 'Publicando…' : `Publicar a ${chosen.length}`}
-                </button>
-              </footer>
-            )
           )}
         </>
       )}

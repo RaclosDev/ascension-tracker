@@ -115,6 +115,37 @@ const MACRO_FIELDS = [
   'weeklyGoal',
 ] as const;
 
+type PersonalField = 'age' | 'heightCm' | 'startWeight' | 'goalWeight' | 'weeklyGoal';
+const LIMITS: Record<PersonalField, { min: number; max: number; text: string }> = {
+  age: { min: 10, max: 120, text: 'Entre 10 y 120' },
+  heightCm: { min: 50, max: 300, text: 'Entre 50 y 300 cm' },
+  startWeight: {
+    min: MIN_WEIGHT_KG,
+    max: MAX_WEIGHT_KG,
+    text: `Entre ${MIN_WEIGHT_KG} y ${MAX_WEIGHT_KG} kg`,
+  },
+  goalWeight: {
+    min: MIN_WEIGHT_KG,
+    max: MAX_WEIGHT_KG,
+    text: `Entre ${MIN_WEIGHT_KG} y ${MAX_WEIGHT_KG} kg`,
+  },
+  weeklyGoal: { min: -5, max: 5, text: 'Como mucho 5 kg' },
+};
+/** What is out of its limits, each under its own field. What was already saved so is left alone. */
+function personalErrors(form: SettingsForm, saved: SettingsForm | null) {
+  const wrong: Partial<Record<PersonalField, string>> = {};
+  for (const [field, { min, max, text }] of Object.entries(LIMITS) as [
+    PersonalField,
+    (typeof LIMITS)[PersonalField],
+  ][]) {
+    const value = String(form[field] ?? '');
+    if (value === '' || value === String(saved?.[field] ?? '')) continue;
+    const n = Number(value.replace(',', '.'));
+    if (!(n >= min && n <= max)) wrong[field] = text;
+  }
+  return wrong;
+}
+
 const differs = (a: SettingsForm, b: SettingsForm, fields: readonly string[]) =>
   fields.some((field) => String(a[field] ?? '') !== String(b[field] ?? ''));
 
@@ -268,6 +299,7 @@ export default function SettingsPage() {
     }
   };
 
+  const [personalWrong, setPersonalWrong] = useState<ReturnType<typeof personalErrors>>({});
   const savedForm = effectiveSettings && formFrom(effectiveSettings, healthDenied);
   // While a coach's plan is in force the macros are theirs: there is nowhere to apply calories to.
   const myPlan = useMyNutritionPlan();
@@ -294,14 +326,16 @@ export default function SettingsPage() {
   };
 
   const handleSavePersonal = async () => {
-    const wrongWeight = (['startWeight', 'goalWeight'] as const).some((field) => {
-      if (String(form[field] ?? '') === String(savedForm?.[field] ?? '') || form[field] === '')
-        return false;
-      const kg = parseSafeFloat(form[field]);
-      return kg < MIN_WEIGHT_KG || kg > MAX_WEIGHT_KG;
-    });
-    if (wrongWeight) {
-      toast.error(`Introduce un peso entre ${MIN_WEIGHT_KG} y ${MAX_WEIGHT_KG} kg.`);
+    const wrong = personalErrors(form, savedForm);
+    setPersonalWrong(wrong);
+    if (Object.keys(wrong).length > 0) {
+      requestAnimationFrame(() => {
+        const field = document.querySelector<HTMLInputElement>(
+          '.settings-page [aria-invalid="true"]',
+        );
+        field?.scrollIntoView?.({ block: 'center' });
+        field?.focus({ preventScroll: true });
+      });
       return;
     }
     try {
@@ -456,6 +490,7 @@ export default function SettingsPage() {
     <>
       {activeSection === 'personal' && (
         <SettingsPersonalSection
+          wrong={personalWrong}
           form={form}
           setForm={setForm}
           onSave={savePersonal}

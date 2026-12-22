@@ -1,3 +1,4 @@
+import { firstFreeMonday } from '@/lib/coach/assignMany';
 import { programTitle } from '@/lib/coach/programTitle';
 import { isLibraryPlan, shiftWeek, weekDate, type SavedWeek } from '@/lib/coach/weeks';
 import { useCoachBlock } from '@/lib/coach/blocks';
@@ -90,7 +91,7 @@ export default function ProgramsSection({
   const ready = library.data?.filter((program) => program.status !== 'DRAFT') ?? [];
   // A programme is written Monday to Sunday: starting mid-week would leave its first sessions out.
   const nextMonday = mondayFrom(format(new Date(), 'yyyy-MM-dd'));
-  // The first Monday nothing is planned yet: a new block goes after what is published, not over it.
+  // A new block goes where it fits without touching anything already planned.
   const planned = (assignments.data ?? []).filter((a) => a.status !== 'ENDED');
   // Weeks written by hand, sent or not, cover whatever a template brings: they count as taken too.
   const ahead = useCoachBlock(linkId, nextMonday, 12);
@@ -103,7 +104,7 @@ export default function ProgramsSection({
     ...planned.map(planEnd),
     ...written(ahead.data?.weeks).map((week) => shiftWeek(week.weekStart, 1)),
   ].reduce((last, end) => (end > last ? end : last), '');
-  const firstFree = plannedUntil > nextMonday ? mondayFrom(plannedUntil) : nextMonday;
+  const firstFree = firstFreeMonday(planned, ahead.data?.weeks ?? [], selected.data?.weeks ?? 1);
   const [chosenDate, setStartDate] = useState<string | null>(null);
   const startDate = chosenDate ?? firstFree;
   // Weeks already planned from the chosen start: they would be replaced, so they are counted aloud.
@@ -149,7 +150,15 @@ export default function ProgramsSection({
   );
   const exerciseName = (id: string) => exerciseMap.get(id)?.name ?? 'Ejercicio';
   const programs = (assignments.data ?? []).filter(isLibraryPlan);
-  const fromLibrary = programs.filter((a) => showHistory || a.status !== 'ENDED');
+  // What is running, then what comes next in the order it comes, then what is over.
+  const ORDER = { ACTIVE: 0, SCHEDULED: 1, ENDED: 2 } as Record<string, number>;
+  const fromLibrary = programs
+    .filter((a) => showHistory || a.status !== 'ENDED')
+    .sort(
+      (a, b) =>
+        (ORDER[a.status] ?? 0) - (ORDER[b.status] ?? 0) ||
+        (a.status === 'ENDED' ? -1 : 1) * a.startDate.localeCompare(b.startDate),
+    );
   const hasEnded = programs.some((a) => a.status === 'ENDED');
 
   const row = (a: ProgramAssignment) => {

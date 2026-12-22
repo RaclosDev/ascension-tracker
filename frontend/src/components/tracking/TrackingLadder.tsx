@@ -150,26 +150,32 @@ function DayCells({
   );
 }
 
-/** The weekly averages of one figure as a line: the trend at a glance. Weeks with nothing break it. */
-/** One line per picked metric, each on its own scale: they share the weeks, not the units. */
-function TrendLine({ weeks, metrics }: { weeks: WeekData[]; metrics: TrackingMetric[] }) {
-  // The window starts where the leading figure's latest run does: a line from September across
-  // two empty months to December reads as a chart that broke, not as a trend.
+/**
+ * The weeks the chart draws: the last twelve, from where the leading figure's latest run starts. A line
+ * from September across two empty months to December reads as a chart that broke, not as a trend.
+ */
+function trendWeeks(weeks: WeekData[], lead: TrackingMetric) {
   const recent = weeks.slice(-12);
-  const leadValues = recent.map((w) => average(metrics[0], w));
+  const values = recent.map((w) => soFar(lead, w));
   let start = recent.length;
   for (let i = recent.length - 1, prev = -1, run = 0; i >= 0; i--) {
-    if (leadValues[i] == null) continue;
+    if (values[i] == null) continue;
     // A lone week is not a run: it needs the one before it to say where things are going.
     if (prev !== -1 && prev - i > 3 && run > 1) break;
     start = prev = i;
     run++;
   }
-  const shown = recent.slice(start);
+  return recent.slice(start);
+}
+
+/** One line per picked metric, each on its own scale: they share the weeks, not the units. */
+function TrendLine({ weeks, metrics }: { weeks: WeekData[]; metrics: TrackingMetric[] }) {
+  const recent = weeks.slice(-12);
+  const shown = trendWeeks(weeks, metrics[0]);
   const x = (i: number) => 12 + (i * 302) / Math.max(1, shown.length - 1);
   const lines = metrics
     .map((metric) => {
-      const values = shown.map((w) => average(metric, w));
+      const values = shown.map((w) => soFar(metric, w));
       const known = values.filter((v): v is number => v !== null && v !== undefined);
       if (known.length < 2) return null;
       const lo = Math.min(...known);
@@ -197,7 +203,7 @@ function TrendLine({ weeks, metrics }: { weeks: WeekData[]; metrics: TrackingMet
     })
     .filter((line) => line !== null);
   // With no figure logged in two weeks there is nothing to draw, whichever is picked.
-  if (weeks.length > 0 && !ALL.some((m) => recent.filter((w) => average(m, w) !== null).length > 1))
+  if (weeks.length > 0 && !ALL.some((m) => recent.filter((w) => soFar(m, w) !== null).length > 1))
     return null;
   if (lines[0]?.metric !== metrics[0]) {
     // Same box either way, so picking a figure with little history does not shift the page.
@@ -282,7 +288,8 @@ export function TrackingLadder({
   const metrics = [lead, ...picked.filter((m) => m !== lead)];
 
   const latest = ordered.find((w) => average(lead, w) !== null);
-  const first = weeks.find((w) => average(lead, w) !== null);
+  // From where the chart starts, so the figure and the line tell the same stretch.
+  const first = trendWeeks(weeks, lead).find((w) => average(lead, w) !== null);
   const span =
     latest && first && latest !== first
       ? between(lead, average(lead, latest) as number, average(lead, first) as number)

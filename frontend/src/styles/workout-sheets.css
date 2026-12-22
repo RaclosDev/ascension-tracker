@@ -623,3 +623,11 @@ html[data-skin='mac'] body .tpl-sheet input.tpl-name {
   font-weight: 400;
   text-transform: uppercase !important;
 }
+
+/* En el escritorio la hoja mide lo que ocupa el formulario. */
+@media (min-width: 640px) {
+  .ex-create[role='dialog'] {
+    height: auto;
+    padding-bottom: 20px;
+  }
+}

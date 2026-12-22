@@ -1,4 +1,6 @@
 import { readDecimal, showDecimal } from '../../utils/decimalText';
+import { formatNumber } from '../../utils/formatNumber';
+import { kcalFromMacros, macrosOverflow } from '../../utils/manualFoodForm';
 import '@/styles/food-sheet.css';
 
 type Field = 'kcal' | 'protein' | 'carbs' | 'fat';
@@ -22,6 +24,19 @@ interface Props {
 
 /** Kcal and the three macros of a food, in one row. */
 export function MacroFields({ id, legend, values, onChange, disabled }: Props) {
+  const expected = Number(kcalFromMacros(values));
+  const written = Number(values.kcal.replace(',', '.'));
+  // Alcohol adds and fibre takes away, so it only offers the other figure, and only far from it.
+  const off =
+    values.kcal !== '' &&
+    // Over 100 g the macros themselves are wrong, and the form says so.
+    !macrosOverflow(
+      ...((['protein', 'carbs', 'fat'] as const).map(
+        (key) => Number(values[key].replace(',', '.')) || 0,
+      ) as [number, number, number]),
+    ) &&
+    expected > 0 &&
+    Math.abs(written - expected) > Math.max(50, expected * 0.35);
   return (
     <fieldset className="food-macros" disabled={disabled}>
       <legend>{legend}</legend>
@@ -48,6 +63,15 @@ export function MacroFields({ id, legend, values, onChange, disabled }: Props) {
           />
         </div>
       ))}
+      {off && (
+        <button
+          type="button"
+          className="food-macros-fix"
+          onClick={() => onChange('kcal', String(expected))}
+        >
+          Por los macros salen {formatNumber(expected)} kcal · <b>Usar</b>
+        </button>
+      )}
     </fieldset>
   );
 }

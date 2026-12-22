@@ -203,7 +203,6 @@ for (const width of [390, 1920]) {
     await page
       .getByLabel('Comentario para el atleta')
       .fill('Descarga: mantén la técnica y reduce la fatiga.');
-    await page.getByText('Notas privadas del entrenador', { exact: true }).click();
     await page
       .getByLabel('Notas privadas del entrenador')
       .fill('Revisar disponibilidad del miércoles.');
@@ -221,7 +220,6 @@ for (const width of [390, 1920]) {
     await page.reload();
     await expect(await firstLoad()).toHaveValue('45');
     await openNotes();
-    await page.getByText('Notas privadas del entrenador', { exact: true }).click();
     await expect(page.getByLabel('Notas privadas del entrenador')).toHaveValue(
       'Revisar disponibilidad del miércoles.',
     );

@@ -141,6 +141,11 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
     () => (assignments.data ?? []).filter((a) => overlapsWeek(a, shiftWeek(planningWeek, -1))),
     [assignments.data, planningWeek],
   );
+  const current = useMemo(
+    () =>
+      (assignments.data ?? []).filter((a) => a.status !== 'ENDED' && overlapsWeek(a, planningWeek)),
+    [assignments.data, planningWeek],
+  );
   // A week never prepared by hand opens with what the running program already has for it.
   const covering = assignments.data?.find(
     (a) => a.status !== 'ENDED' && isLibraryPlan(a) && overlapsWeek(a, planningWeek),
@@ -315,6 +320,7 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
                     key={`${link.linkId}:${planningWeek}`}
                     saved={saved!}
                     sources={previous}
+                    current={current}
                     programWeek={programWeek}
                     given={!!covering}
                     programGoesOn={programGoesOn}

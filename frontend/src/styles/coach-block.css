@@ -818,3 +818,10 @@ html[data-mode='light'] .block-days li:not([data-empty]) {
   hyphens: none;
   overflow-wrap: normal;
 }
+
+/* El tipo de una semana que no se cambia aquí: se lee, no parece un desplegable apagado. */
+.block-week-fixed {
+  align-self: center;
+  color: var(--text-primary);
+  font-weight: 500;
+}

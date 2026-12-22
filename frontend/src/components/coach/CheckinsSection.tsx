@@ -206,6 +206,7 @@ function Status({ checkin }: { checkin: Checkin }) {
 /** What the athlete sent and how the week went on one side; the coach's answer on the other. */
 function WeekBody({ link, checkin }: { link: CoachClient; checkin: Checkin }) {
   const open = needsReply(checkin);
+  const [editing, setEditing] = useState(false);
   const thread = [
     ...(checkin.updates ?? []),
     ...(checkin.coachReply
@@ -263,11 +264,30 @@ function WeekBody({ link, checkin }: { link: CoachClient; checkin: Checkin }) {
           <ol className="checkin-thread">
             {thread.map((message, index) => (
               <li key={`${message.createdAt}:${index}`}>
-                <p>
-                  {message.role === 'CLIENT' ? `${who.One}` : 'Respuesta del entrenador'} ·{' '}
-                  <time dateTime={message.createdAt}>{stamp(message.createdAt)}</time>
-                </p>
-                <p>{message.body}</p>
+                {editing && message.body === checkin.coachReply ? (
+                  <EditReply
+                    linkId={link.linkId}
+                    checkin={checkin}
+                    onClose={() => setEditing(false)}
+                  />
+                ) : (
+                  <>
+                    <p>
+                      {message.role === 'CLIENT' ? `${who.One}` : 'Respuesta del entrenador'} ·{' '}
+                      <time dateTime={message.createdAt}>{stamp(message.createdAt)}</time>
+                    </p>
+                    <p>{message.body}</p>
+                    {!open && message.role === 'COACH' && index === thread.length - 1 && (
+                      <button
+                        type="button"
+                        className="checkin-day-add"
+                        onClick={() => setEditing(true)}
+                      >
+                        Editar
+                      </button>
+                    )}
+                  </>
+                )}
               </li>
             ))}
           </ol>
@@ -279,6 +299,68 @@ function WeekBody({ link, checkin }: { link: CoachClient; checkin: Checkin }) {
         <CheckinWeekDays link={link} week={checkin.weekStart} />
       </div>
     </div>
+  );
+}
+
+/** The reply already sent, in place, to correct it. */
+function EditReply({
+  linkId,
+  checkin,
+  onClose,
+}: {
+  linkId: string;
+  checkin: Checkin;
+  onClose: () => void;
+}) {
+  const reply = useReplyCheckin(linkId);
+  const [text, setText] = useState(checkin.coachReply ?? '');
+  return (
+    <form
+      className="checkin-day-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!text.trim() || reply.isPending) return;
+        reply.mutate(
+          { id: checkin.id, reply: text, expectedUpdatedAt: checkin.updatedAt, edit: true },
+          {
+            onSuccess: () => {
+              toast.success('Respuesta corregida');
+              onClose();
+            },
+            onError: (e) => toast.error(apiErrorMessage(e, 'No se pudo corregir la respuesta')),
+          },
+        );
+      }}
+    >
+      <label htmlFor={`edit-reply-${checkin.id}`}>Tu respuesta</label>
+      <textarea
+        id={`edit-reply-${checkin.id}`}
+        className="form-input"
+        rows={4}
+        maxLength={2000}
+        autoFocus
+        disabled={reply.isPending}
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+      />
+      <div>
+        <button
+          type="submit"
+          className="btn btn-primary"
+          disabled={reply.isPending || !text.trim() || text.trim() === checkin.coachReply}
+        >
+          Guardar
+        </button>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          disabled={reply.isPending}
+          onClick={onClose}
+        >
+          Cancelar
+        </button>
+      </div>
+    </form>
   );
 }
 

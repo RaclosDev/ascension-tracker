@@ -205,18 +205,18 @@ export const MealFoodGroup: React.FC<MealFoodGroupProps> = ({
                   onDelete={() => log.id !== undefined && onDeleteLog(log.id)}
                 >
                   <button type="button" className="food-log-open" onClick={() => onEditLog(log)}>
-                    <span className="food-log-name">{logName(log.product, meal.name)}</span>
-                    <span className="food-log-figures">
+                    <span className="food-log-top">
+                      <span className="food-log-name">{logName(log.product, meal.name)}</span>
                       <span className="food-log-amount tabular-nums">
                         {amountText(log.quantity, logPortion(log))}
                       </span>
-                      <MacroLine
-                        kcal={log.kcal}
-                        protein={log.protein}
-                        carbs={log.carbs}
-                        fat={log.fat}
-                      />
                     </span>
+                    <MacroLine
+                      kcal={log.kcal}
+                      protein={log.protein}
+                      carbs={log.carbs}
+                      fat={log.fat}
+                    />
                   </button>
                 </SwipeableRow>
               </div>

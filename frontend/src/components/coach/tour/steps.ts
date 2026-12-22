@@ -67,7 +67,7 @@ const WEDNESDAY = '.wg-day:nth-child(3)';
 
 // What each step of the week needs in place when someone lands on it from the index.
 const copied = {
-  click: '.week-blank button',
+  click: '[data-tour="copy-all"]',
   until: '.wg-line, [aria-label="Vista previa del bloque"]',
 };
 const editing = {
@@ -377,10 +377,10 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     chapter: 'Planificar la semana',
     title: 'Nunca empiezas de cero',
     body: 'La semana que viene está sin preparar. Lo normal no es escribirla entera, sino partir de la anterior y cambiar solo lo que toque. Debajo ya ves las sesiones de esta semana, listas para copiar una a una si prefieres.',
-    task: 'Pulsa «Copiar la semana pasada».',
+    task: 'Pulsa «Copiar entera».',
     ...EDITOR,
-    target: '.week-blank button',
-    keep: ['.week-blank'],
+    target: '[data-tour="copy-all"]',
+    keep: ['.week-pick'],
     until: '.wg-line',
   },
   {
@@ -562,15 +562,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     title: 'Y lo que es solo para ti',
     body: '«Qué cambias esta semana y por qué» y las notas privadas son tu cuaderno: el atleta nunca las ve. Dentro de un mes te dirán por qué bajaste la carga hoy.',
     ...EDITOR,
-    prepare: [
-      editing,
-      copied,
-      notesOpen,
-      {
-        click: '[data-tour="week-private"]:not([open]) > summary',
-        until: '[data-tour="week-private"][open]',
-      },
-    ],
+    prepare: [editing, copied, notesOpen],
     target: '[data-tour="week-private"]',
   },
 

@@ -17,19 +17,20 @@ const ICONS: Record<ToastType, LucideIcon> = {
  * border and a soft shadow, and the icon in the colour of its type.
  */
 export default function AppToaster() {
-  // The same notice again replaces the one on screen instead of stacking under it.
+  // On the coach's desk the top holds the week bar and the save buttons: notices go to a free corner.
+  const wide = !!window.matchMedia?.('(min-width: 1024px)').matches;
+  // The same notice again replaces the one on screen instead of stacking under it; on a phone the
+  // newest takes the place of any other, or two in a row covered the tabs.
   const { toasts } = useToasterStore();
   useEffect(() => {
     const seen = new Set<string>();
     for (const t of toasts) {
-      if (!t.visible || typeof t.message !== 'string') continue;
-      const key = `${t.type}:${t.message}`;
+      if (!t.visible) continue;
+      const key = !wide ? 'one' : typeof t.message === 'string' ? `${t.type}:${t.message}` : t.id;
       if (seen.has(key)) toast.dismiss(t.id);
       seen.add(key);
     }
-  }, [toasts]);
-  // On the coach's desk the top holds the week bar and the save buttons: notices go to a free corner.
-  const wide = !!window.matchMedia?.('(min-width: 1024px)').matches;
+  }, [toasts, wide]);
   const desk = useLocation().pathname.startsWith('/entrenador') && wide;
   return (
     <Toaster

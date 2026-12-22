@@ -327,8 +327,9 @@ function DayMeals({
       };
       return [...all.slice(0, at + 1), option, ...all.slice(at + 1)];
     });
-  const check = target ? dayCheck(own, target, recipes) : null;
-  const gaps = check ? macroGaps(check) : [];
+  // Without a target yet, what the dishes add up to is still there to start from.
+  const check = dayCheck(own, target ?? { protein: 0, carbs: 0, fat: 0 }, recipes);
+  const gaps = target ? macroGaps(check) : [];
 
   return (
     <div className="plan-edit-meals flex flex-col gap-2 mt-2">
@@ -336,13 +337,16 @@ function DayMeals({
         Comidas pautadas
       </span>
       {/* The day's total first, and it stays at the top while the meals scroll under it. */}
-      {own.length > 0 && target && check && (
+      {own.length > 0 && (target || check.sum.kcal > 0) && (
         <p className="plan-edit-sum" data-off={check.off || gaps.length > 0 || undefined}>
           <b>
-            Platos: {formatNumber(check.sum.kcal)} de {formatNumber(check.goal)} kcal
+            Platos: {formatNumber(check.sum.kcal)}
+            {target && ` de ${formatNumber(check.goal)}`} kcal
           </b>{' '}
-          · P {formatNumber(check.sum.protein)}/{target.protein} · H {formatNumber(check.sum.carbs)}
-          /{target.carbs} · G {formatNumber(check.sum.fat)}/{target.fat} g
+          · P {formatNumber(check.sum.protein)}
+          {target && `/${target.protein}`} · H {formatNumber(check.sum.carbs)}
+          {target && `/${target.carbs}`} · G {formatNumber(check.sum.fat)}
+          {target && `/${target.fat}`} g
           {(check.off || gaps.length > 0) && (
             <span className="plan-edit-warn">
               {check.off &&
@@ -350,7 +354,7 @@ function DayMeals({
               {gaps.map((gap) => ` · ${gap}`).join('')}
             </span>
           )}
-          {canEdit && (check.off || gaps.length > 0) && (
+          {canEdit && (!target || check.off || gaps.length > 0) && (
             <button
               type="button"
               className="plan-edit-match"

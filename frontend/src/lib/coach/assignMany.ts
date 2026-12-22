@@ -1,36 +1,44 @@
-import { parseISO, format } from 'date-fns';
+import { parseISO } from 'date-fns';
 import api from '../../api/client';
 import type { Block } from './blocks';
 import type { Program, ProgramAssignment } from './coachPrograms';
 import type { SavedPowerProfile } from './powerlifting';
 import { rowsOf } from './prescription';
-import { shiftWeek, weekDate } from './weeks';
+import { shiftWeek, weekDate, type SavedWeek } from './weeks';
 import type { CoachRecipe } from './coachRecipes';
 import { nutritionDraft, nutritionRequest } from './nutritionDraft';
-import type { NutritionPlan } from './nutritionPlan';
 import type { NutritionTemplate } from './nutritionTemplates';
 
 const path = (linkId: string) => `/coach/clients/${encodeURIComponent(linkId)}`;
 
-/** The first Monday with nothing planned: after what is assigned and after every week written by hand. */
+/**
+ * The first Monday from which `weeks` weeks in a row have nothing planned: neither assigned nor written
+ * by hand. A gap between two blocks counts, if what is given fits in it.
+ */
 export function firstFreeMonday(
   assignments: ProgramAssignment[],
-  block: Block,
+  written: SavedWeek[],
+  weeks = 1,
   today = new Date(),
 ) {
-  let free = shiftWeek(weekDate(today), 1);
+  const taken = new Set<string>();
   for (const a of assignments) {
     if (a.status === 'ENDED') continue;
-    const last = shiftWeek(weekDate(parseISO(a.startDate)), a.weeks);
+    const first = weekDate(parseISO(a.startDate));
+    const last = shiftWeek(first, a.weeks);
     const end = a.effectiveUntil && a.effectiveUntil < last ? a.effectiveUntil : last;
-    const monday = weekDate(parseISO(end));
-    const next = monday === end ? monday : shiftWeek(monday, 1);
-    if (next > free) free = next;
+    for (let week = first; week < end; week = shiftWeek(week, 1)) taken.add(week);
   }
-  for (const week of block.weeks) {
-    const taken =
-      week.version > 0 && (week.content.program.days.length || week.content.privateNotes);
-    if (taken && week.weekStart >= free) free = shiftWeek(week.weekStart, 1);
+  for (const week of written)
+    if (week.version > 0 && (week.content.program.days.length || week.content.privateNotes))
+      taken.add(week.weekStart);
+  let free = shiftWeek(weekDate(today), 1);
+  for (let run = 0; run < weeks;) {
+    const week = shiftWeek(free, run);
+    if (taken.has(week)) {
+      free = shiftWeek(week, 1);
+      run = 0;
+    } else run++;
   }
   return free;
 }
@@ -48,39 +56,40 @@ const liftsOf = (program: Program) => [
 ];
 
 /**
- * Gives a template to one athlete on their first free Monday, so nothing already planned is touched.
- * Answers the start date, or null when a percentage has no training max to count from.
+ * The Monday a template would start for one athlete, where it touches nothing already planned, or null
+ * when a percentage has no training max to count from.
  */
-export async function assignOnFreeMonday(linkId: string, program: Program) {
+export async function startFor(linkId: string, program: Program) {
   const lifts = liftsOf(program);
   if (lifts.length) {
     const { data } = await api.get<SavedPowerProfile>(`${path(linkId)}/powerlifting`);
     const maxes = data.profile?.trainingMax as Record<string, number | null> | undefined;
     if (lifts.some((lift) => !(maxes?.[lift] && maxes[lift]! > 0))) return null;
   }
-  const from = format(parseISO(shiftWeek(weekDate(), 1)), 'yyyy-MM-dd');
+  const from = shiftWeek(weekDate(), 1);
   const [assignments, block] = await Promise.all([
     api.get<ProgramAssignment[]>(`${path(linkId)}/programs`),
     api.get<Block>(`${path(linkId)}/block`, { params: { from, weeks: 12 } }),
   ]);
-  const startDate = firstFreeMonday(assignments.data, block.data);
-  await api.post(`${path(linkId)}/programs`, {
+  return firstFreeMonday(assignments.data, block.data.weeks, program.weeks);
+}
+
+export const assignTo = (linkId: string, program: Program, startDate: string) =>
+  api.post(`${path(linkId)}/programs`, {
     programId: program.id,
     startDate,
     programUpdatedAt: program.updatedAt,
   });
-  return startDate;
-}
 
-/** Publishes a library plan to one athlete, in place of the one they have. */
+/** Publishes a library plan to one athlete, in place of the one they have (`currentId`). */
 export async function publishNutrition(
   linkId: string,
   content: NutritionTemplate['content'],
   recipes: CoachRecipe[],
+  currentId: string | null,
 ) {
   const plan = nutritionRequest(nutritionDraft(content));
   if (!plan) throw new Error('La pauta está incompleta: ábrela en la biblioteca y termínala.');
-  const current = (await api.get<NutritionPlan | ''>(`${path(linkId)}/nutrition-plan`)).data;
   await api.post(`${path(linkId)}/nutrition-plan/publish`, {
     plan: {
       ...plan,
@@ -89,6 +98,6 @@ export async function publishNutrition(
         expectedRecipeUpdatedAt: recipes.find((recipe) => recipe.id === meal.recipeId)?.updatedAt,
       })),
     },
-    expectedPlanId: current ? current.id : null,
+    expectedPlanId: currentId,
   });
 }

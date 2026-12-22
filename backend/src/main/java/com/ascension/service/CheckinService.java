@@ -165,6 +165,23 @@ public class CheckinService {
                 """.formatted(COLUMNS), checkin(access.body()), reply.strip(), checkinId, access.linkId(),
                 expectedUpdatedAt == null ? null : Timestamp.from(expectedUpdatedAt),
                 expectedUpdatedAt == null ? null : Timestamp.from(expectedUpdatedAt));
+        return onlyReplied(updated, access, checkinId);
+    }
+
+    /** Corrects the coach's last reply while the client has written nothing after it. */
+    @Transactional
+    public Checkin editReply(ClientAccess access, UUID checkinId, String reply, Instant expectedUpdatedAt) {
+        Timestamp expected = expectedUpdatedAt == null ? null : Timestamp.from(expectedUpdatedAt);
+        return onlyReplied(jdbcTemplate.query("""
+                UPDATE checkins c SET coach_reply = ?
+                WHERE c.id = ? AND c.link_id = ? AND c.coach_reply IS NOT NULL AND c.updated_at <= c.replied_at
+                  AND (?::timestamptz IS NULL OR c.updated_at = ?::timestamptz)
+                RETURNING %s
+                """.formatted(COLUMNS), checkin(access.body()), reply.strip(), checkinId, access.linkId(), expected, expected),
+                access, checkinId);
+    }
+
+    private Checkin onlyReplied(List<Checkin> updated, ClientAccess access, UUID checkinId) {
         if (updated.isEmpty()) {
             if (Boolean.TRUE.equals(jdbcTemplate.queryForObject(
                     "SELECT EXISTS(SELECT 1 FROM checkins WHERE id = ? AND link_id = ?)",

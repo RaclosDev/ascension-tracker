@@ -215,11 +215,10 @@ export const TrackingEntryModal: React.FC<TrackingEntryModalProps> = ({
             <AlertDialogTitle
               style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-primary)' }}
             >
-              ¿Eliminar registros del día?
+              ¿Borrar el día?
             </AlertDialogTitle>
             <AlertDialogDescription style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
-              Se eliminarán tanto el peso como los pasos registrados para el {modalData?.fullLabel}.
-              Esta acción no se puede deshacer.
+              Se borran el peso y los pasos del {modalData?.fullLabel}.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter
@@ -239,7 +238,7 @@ export const TrackingEntryModal: React.FC<TrackingEntryModalProps> = ({
                 onDelete();
               }}
             >
-              Eliminar
+              Borrar
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

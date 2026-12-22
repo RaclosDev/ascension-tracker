@@ -1,3 +1,5 @@
+import { isAxiosError } from 'axios';
+import { logFood } from '@/lib/nutrition/logFood';
 import { askField } from '@/utils/askField';
 import React, { useRef, useState } from 'react';
 import api from '../../api/client';
@@ -122,7 +124,8 @@ export default function ManualFoodForm({
     submitting.current = true;
     setPending(true);
     try {
-      await api.post('/nutrition/logs', logEntry);
+      // Its own notice says it is added; if the food itself cannot be kept too, that one follows.
+      await logFood(logEntry, `Añadido a ${mealLabel}`, onLogAdded);
 
       const myFoodDto = {
         name: manualForm.name.trim(),
@@ -136,12 +139,14 @@ export default function ManualFoodForm({
       };
       try {
         await api.post('/nutrition/my-foods', myFoodDto);
-        toast.success(`Añadido a ${mealLabel}`);
-      } catch {
+      } catch (err) {
+        // Without a network the diary entry waits here, and that has been said already.
+        if (isAxiosError(err) && !err.response) return;
         toast.error('Registro guardado en el diario, pero no se pudo guardar en Mis alimentos.');
+      } finally {
+        if (onLogAdded) onLogAdded();
+        onClose();
       }
-      if (onLogAdded) onLogAdded();
-      onClose();
     } catch (err: unknown) {
       console.error(
         'Error al guardar el alimento manualmente:',

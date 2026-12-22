@@ -3285,7 +3285,8 @@
   color: var(--accent-primary);
   box-shadow: inset 0 -2px 0 var(--accent-primary);
 }
-.week-quick button:disabled {
+.week-quick button:disabled,
+.week-bar .week-icons .week-tools .btn:disabled {
   opacity: 0.35;
   cursor: default;
 }
@@ -4929,6 +4930,8 @@
     overflow-wrap: normal;
   }
   .athlete-main .checkin-week-side li > .checkin-day-add {
+    grid-column: 3;
+    grid-row: 1;
     width: 36px;
     min-height: 36px;
     padding: 0;
@@ -5656,4 +5659,34 @@
 .checkin-fact-workout dd:has(> a + a) {
   display: grid;
   gap: 4px;
+}
+
+/* Elegir de qué semana copiar. */
+.week-pick {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.week-pick .btn {
+  margin-left: auto;
+}
+
+/* Lo que casi nunca se usa en la pauta no compite con publicar. */
+html[data-skin='mac'] body .btn.plan-retire:not(:hover, :focus-visible) {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+/* Notas: lo que lee el atleta a un lado, lo que solo ves tú al otro. */
+.week-notes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 16px 24px;
+}
+.week-notes > div {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }

@@ -2,7 +2,7 @@ import { undoToast } from './undoToast';
 import { tidySupersets } from '@/lib/coach/superset';
 import { programTitle } from '../../lib/coach/programTitle';
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
-import { useQueries } from '@tanstack/react-query';
+import { useQueries, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import {
   CalendarDays,
@@ -53,6 +53,7 @@ import {
   INTENTS,
   isSavedWeek,
   shiftWeek,
+  useProgramWeeks,
   useCoachWeek,
   usePublishWeek,
   useSaveWeek,
@@ -62,7 +63,7 @@ import {
   type WeekContent,
 } from '@/lib/coach/weeks';
 import { fetchDone, withDone } from '@/lib/coach/doneWeek';
-import { renameDays, sendDay, sendExercise, weekText } from '@/lib/coach/weekBoard';
+import { renameDays, sendDay, sendExercise, weekChanges, weekText } from '@/lib/coach/weekBoard';
 import { downloadWeekBackup } from '@/lib/coach/weekBackup';
 import { BulkPrescription } from './editor/BulkPrescription';
 import { LastWeek } from './editor/LastWeek';
@@ -83,7 +84,7 @@ const AUTOSAVE_MS = 1500;
 /** How far back the athlete's sessions are read to know what they train and what they last did. */
 const HISTORY_WEEKS = 12;
 const PANELS = [
-  { id: 'previous', label: 'Semana anterior', short: 'Anterior', icon: null },
+  { id: 'previous', label: 'Copiar de otra semana', short: 'Anterior', icon: null },
   { id: 'library', label: 'Biblioteca', short: 'Biblioteca', icon: Library },
   { id: 'notes', label: 'Notas de la semana', short: 'Notas', icon: SquarePen },
   { id: 'adjust', label: 'Ajustar varias pautas', short: 'Ajustar', icon: SlidersHorizontal },
@@ -131,6 +132,7 @@ function lastWeekOf(
 export function WeekEditor({
   saved,
   sources,
+  current,
   canEdit,
   reload,
   lead,
@@ -149,6 +151,8 @@ export function WeekEditor({
   saved: SavedWeek;
   /** What the athlete had the week before: two plans when one gave way to the other midweek. */
   sources: ProgramAssignment[];
+  /** What the athlete has this very week. */
+  current: ProgramAssignment[];
   /** The program this week already belongs to, when it opens with that program's sessions. */
   programWeek?: { name: string; week: number; weeks: number };
   /** The assigned program covers this week: the athlete has it even with nothing published by hand. */
@@ -182,8 +186,9 @@ export function WeekEditor({
   const [followed, setFollowed] = useState({ week: saved.weekStart, from: saved.linkedFrom });
   if (followed.week !== saved.weekStart || (saved.linkedFrom && saved.linkedFrom !== followed.from))
     setFollowed({ week: saved.weekStart, from: saved.linkedFrom });
-  const [panel, setPanel] = useState<Panel | null>(
-    sources.length && !draft.value.content.program.days.length ? 'previous' : null,
+  // An empty week opens beside the one before it, when that one has something to start from.
+  const [chosenPanel, setPanel] = useState<Panel | 'auto' | null>(
+    draft.value.content.program.days.length ? null : 'auto',
   );
   const [dropDay, setDropDay] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -206,6 +211,49 @@ export function WeekEditor({
   const stale = conflict || (!saving && !adopted && value.version !== saved.version);
   const published = saved.publishedVersion === saved.version && saved.version > 0;
   const locked = publish.isPending || !canEdit || stale;
+  const lastWeek = useMemo(
+    () => (previous.data ? lastWeekOf(previous.data, shiftWeek(saved.weekStart, -1)) : null),
+    [previous.data, saved.weekStart],
+  );
+  // The coach's own previous week, published or still a draft: a peaking is drafted weeks ahead.
+  const priorPlan = useCoachWeek(saved.linkId, shiftWeek(saved.weekStart, -1));
+  const priorDraft =
+    isSavedWeek(priorPlan.data) && priorPlan.data.content.program.days.length
+      ? priorPlan.data
+      : null;
+  const previousLoading = sources.length > 0 && !previous.data && previous.isFetching;
+  const priorIsDraft =
+    !!priorDraft &&
+    priorDraft.version !== priorDraft.publishedVersion &&
+    saved.weekStart > weekDate();
+  // Days already gone read as the athlete had them, whatever was edited afterwards.
+  const priorWeek = useMemo<Program | null>(() => {
+    if (!priorDraft) return lastWeek?.days.length ? lastWeek : null;
+    if (!lastWeek?.days.length) return priorDraft.content.program;
+    const today = format(new Date(), 'yyyy-MM-dd');
+    const gone = (day: ProgramDay) =>
+      format(addDays(parseISO(priorDraft.weekStart), day.dayIndex - 1), 'yyyy-MM-dd') < today;
+    return {
+      ...priorDraft.content.program,
+      days: [
+        ...lastWeek.days.filter(gone),
+        ...priorDraft.content.program.days.filter((day) => !gone(day)),
+      ].sort((a, b) => a.dayIndex - b.dayIndex),
+    };
+  }, [priorDraft, lastWeek]);
+  const panel: Panel | null =
+    chosenPanel === 'auto' ? (priorWeek?.days.length ? 'previous' : null) : chosenPanel;
+  // The sessions to pick from: the week before, or any earlier one.
+  const [back, setBack] = useState(1);
+  const pickFrom = shiftWeek(saved.weekStart, -back);
+  const pickSaved = useCoachWeek(saved.linkId, pickFrom);
+  const programWeeks = useProgramWeeks(saved.linkId);
+  const pickWeek =
+    back === 1
+      ? priorWeek
+      : isSavedWeek(pickSaved.data) && pickSaved.data.content.program.days.length
+        ? pickSaved.data.content.program
+        : (programWeeks.find(pickFrom)?.program ?? null);
   // Once per week: a second click would lighten the already lightened week.
   const [deloadedWeek, setDeloadedWeek] = useState<string | null>(null);
 
@@ -307,11 +355,13 @@ export function WeekEditor({
   const view = panel ?? (day ? 'day' : null);
   // An opened panel may land above or below what is on screen: bring it into view and focus it.
   useEffect(() => {
-    if (!panel || focused) return;
-    drawer.current?.scrollIntoView?.({ block: 'nearest' });
-    drawer.current?.querySelector<HTMLButtonElement>('[aria-label="Cerrar panel"]')?.focus({
-      preventScroll: true,
-    });
+    if (!panel) return;
+    if (!focused) drawer.current?.scrollIntoView?.({ block: 'nearest' });
+    // Opened by itself with the week, it does not take the focus from where it was.
+    if (chosenPanel !== 'auto')
+      drawer.current?.querySelector<HTMLButtonElement>('[aria-label="Cerrar panel"]')?.focus({
+        preventScroll: true,
+      });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only a newly opened panel moves focus
   }, [panel]);
   // On a phone the day sits under the month, three screens down: arriving, go straight to it.
@@ -330,6 +380,28 @@ export function WeekEditor({
       panel && document.querySelector<HTMLButtonElement>(`[data-week-panel="${panel}"]`);
     setPanel(null);
     if (opener) opener.focus();
+  };
+  const cache = useQueryClient();
+  /** What the athlete will find different from the week they have now, or nothing if it cannot be read. */
+  const changesFrom = async (next: Program) => {
+    try {
+      const plans = await Promise.all(
+        current.map(async (assignment) =>
+          weekFrom(
+            await cache.fetchQuery(assignedProgramQuery(saved.linkId, assignment.id)),
+            assignment,
+            saved.weekStart,
+          ),
+        ),
+      );
+      const changed = weekChanges(
+        plans.flatMap((plan) => plan.days),
+        next.days,
+      );
+      return changed.length ? `Cambia ${changed.join(', ')}. ` : '';
+    } catch {
+      return '';
+    }
   };
   const autosave = useRef<() => void>(() => undefined);
   useEffect(() => {
@@ -370,36 +442,6 @@ export function WeekEditor({
       ].sort((a, b) => a.dayIndex - b.dayIndex),
     });
   };
-  const lastWeek = useMemo(
-    () => (previous.data ? lastWeekOf(previous.data, shiftWeek(saved.weekStart, -1)) : null),
-    [previous.data, saved.weekStart],
-  );
-  // The coach's own previous week, published or still a draft: a peaking is drafted weeks ahead.
-  const priorPlan = useCoachWeek(saved.linkId, shiftWeek(saved.weekStart, -1));
-  const priorDraft =
-    isSavedWeek(priorPlan.data) && priorPlan.data.content.program.days.length
-      ? priorPlan.data
-      : null;
-  const previousLoading = sources.length > 0 && !previous.data && previous.isFetching;
-  const priorIsDraft =
-    !!priorDraft &&
-    priorDraft.version !== priorDraft.publishedVersion &&
-    saved.weekStart > weekDate();
-  // Days already gone read as the athlete had them, whatever was edited afterwards.
-  const priorWeek = useMemo<Program | null>(() => {
-    if (!priorDraft) return lastWeek?.days.length ? lastWeek : null;
-    if (!lastWeek?.days.length) return priorDraft.content.program;
-    const today = format(new Date(), 'yyyy-MM-dd');
-    const gone = (day: ProgramDay) =>
-      format(addDays(parseISO(priorDraft.weekStart), day.dayIndex - 1), 'yyyy-MM-dd') < today;
-    return {
-      ...priorDraft.content.program,
-      days: [
-        ...lastWeek.days.filter(gone),
-        ...priorDraft.content.program.days.filter((day) => !gone(day)),
-      ].sort((a, b) => a.dayIndex - b.dayIndex),
-    };
-  }, [priorDraft, lastWeek]);
   const priorLabel = formatCoachDate(shiftWeek(saved.weekStart, -1));
   // Already the week before lightened: the button would change nothing.
   const deloaded = useMemo(
@@ -460,8 +502,8 @@ export function WeekEditor({
       });
     });
   };
-  const copyLastDay = (dayIndex: number, to: number) => {
-    const day = lastWeek?.days.find((d) => d.dayIndex === dayIndex);
+  const copyLastDay = (dayIndex: number, to: number, week = priorWeek) => {
+    const day = week?.days.find((d) => d.dayIndex === dayIndex);
     if (day) void insert([{ ...structuredClone(day), week: 1, dayIndex: to }]);
   };
   // Days accept last week's sessions dragged from the side panel.
@@ -490,7 +532,7 @@ export function WeekEditor({
       };
       if (item.kind === 'exercise' && item.id)
         addExercises(dayIndex, [newExercise(item.id, item.name ?? item.id)]);
-      if (item.kind === 'day' && item.dayIndex) copyLastDay(item.dayIndex, dayIndex);
+      if (item.kind === 'day' && item.dayIndex) copyLastDay(item.dayIndex, dayIndex, pickWeek);
       if (item.kind === 'move' && item.dayIndex && item.dayIndex !== dayIndex)
         void sendSession(item.dayIndex, dayIndex, true, 'replace');
     },
@@ -634,77 +676,102 @@ export function WeekEditor({
   const panelBodies = (
     <fieldset disabled={locked} className="cal-fieldset" hidden={!panel}>
       <div hidden={panel !== 'previous'} className="week-panel-body">
-        {lastWeek?.days.length ? (
-          <>
-            <p className="week-panel-hint">
-              {formatCoachDate(shiftWeek(saved.weekStart, -1))}. Arrastra una sesión para llevarla a
-              otro día.
-            </p>
-            <LastWeek
-              week={lastWeek}
-              dragType={DRAG_TYPE}
+        <div className="week-pick">
+          <button
+            type="button"
+            className="set-icon"
+            aria-label="Una semana antes"
+            onClick={() => setBack(back + 1)}
+          >
+            <ChevronLeft size={18} aria-hidden />
+          </button>
+          <strong>{formatCoachDate(pickFrom)}</strong>
+          <button
+            type="button"
+            className="set-icon"
+            aria-label="Una semana después"
+            disabled={back === 1}
+            onClick={() => setBack(back - 1)}
+          >
+            <ChevronRight size={18} aria-hidden />
+          </button>
+          {!!pickWeek?.days.length && (
+            <button
+              type="button"
+              className={program.days.length ? 'btn btn-secondary' : 'btn btn-primary'}
               disabled={locked}
-              onCopy={(day) => copyLastDay(day.dayIndex, day.dayIndex)}
-            />
-          </>
-        ) : previous.isPending ? (
+              data-tour="copy-all"
+              onClick={() => void insert(structuredClone(pickWeek.days)).then(() => setPanel(null))}
+            >
+              Copiar entera
+            </button>
+          )}
+        </div>
+        {pickWeek?.days.length ? (
+          <LastWeek
+            week={pickWeek}
+            dragType={DRAG_TYPE}
+            disabled={locked}
+            onCopy={(day) => copyLastDay(day.dayIndex, day.dayIndex, pickWeek)}
+          />
+        ) : pickSaved.isPending || programWeeks.loading || (back === 1 && previousLoading) ? (
           <p role="status" className="state-loading">
-            Cargando la semana anterior…
+            Cargando…
           </p>
         ) : (
-          <p className="week-panel-hint">
-            {priorIsDraft
-              ? 'La semana anterior aún es un borrador: cópiala entera desde «Copiar».'
-              : 'No hay sesiones publicadas la semana anterior.'}
-          </p>
+          <p className="week-panel-hint">Sin sesiones esa semana.</p>
         )}
       </div>
       <div hidden={panel !== 'library'} className="week-panel-body">
         <LibraryInsert onInsert={(days) => void insert(days)} onAddExercises={addExercises} />
       </div>
       <div hidden={panel !== 'notes'} className="week-panel-body">
-        <div className="grid gap-4">
-          <label className="flex flex-col gap-1 min-w-0">
-            Nombre
-            <input
-              className="form-input min-h-11"
-              maxLength={120}
-              value={programTitle(program.name)}
-              onChange={(e) => editProgram({ ...program, name: e.target.value })}
-            />
-          </label>
-          <label data-tour="week-comment" className="flex flex-col gap-1 min-w-0">
-            Comentario para el {who.one}
-            <textarea
-              className="form-input min-h-11"
-              maxLength={2000}
-              rows={2}
-              value={program.notes ?? ''}
-              onChange={(e) => editProgram({ ...program, notes: e.target.value || null })}
-              placeholder="Por ejemplo: semana de descarga; prioriza técnica y recuperación."
-            />
-          </label>
-          <label className="flex flex-col gap-1 min-w-0">
-            Qué cambias y por qué · solo tú
-            <textarea
-              className="form-input min-h-11"
-              maxLength={2000}
-              rows={2}
-              value={value.content.decision}
-              onChange={(e) => edit({ ...value.content, decision: e.target.value })}
-            />
-          </label>
-          <details data-tour="week-private">
-            <summary className="cursor-pointer">Notas privadas del entrenador</summary>
-            <textarea
-              aria-label="Notas privadas del entrenador"
-              className="w-full mt-2 form-input min-h-11"
-              rows={3}
-              maxLength={4000}
-              value={value.content.privateNotes}
-              onChange={(e) => edit({ ...value.content, privateNotes: e.target.value })}
-            />
-          </details>
+        <div className="week-notes">
+          <div>
+            <label className="flex flex-col gap-1 min-w-0">
+              Nombre
+              <input
+                className="form-input min-h-11"
+                maxLength={120}
+                value={programTitle(program.name)}
+                onChange={(e) => editProgram({ ...program, name: e.target.value })}
+              />
+            </label>
+            <label data-tour="week-comment" className="flex flex-col gap-1 min-w-0">
+              Comentario para el {who.one}
+              <textarea
+                className="form-input min-h-11"
+                maxLength={2000}
+                rows={2}
+                value={program.notes ?? ''}
+                onChange={(e) => editProgram({ ...program, notes: e.target.value || null })}
+                placeholder="Por ejemplo: semana de descarga; prioriza técnica y recuperación."
+              />
+            </label>
+          </div>
+          <div>
+            <label className="flex flex-col gap-1 min-w-0">
+              Qué cambias y por qué · solo tú
+              <textarea
+                className="form-input min-h-11"
+                maxLength={2000}
+                rows={2}
+                value={value.content.decision}
+                onChange={(e) => edit({ ...value.content, decision: e.target.value })}
+              />
+            </label>
+            <label data-tour="week-private" className="flex flex-col gap-1 min-w-0">
+              Notas privadas · solo tú
+              <textarea
+                aria-label="Notas privadas del entrenador"
+                className="form-input min-h-11"
+                rows={2}
+                maxLength={4000}
+                value={value.content.privateNotes}
+                onChange={(e) => edit({ ...value.content, privateNotes: e.target.value })}
+              />
+            </label>
+          </div>
         </div>
       </div>
       <div hidden={panel !== 'adjust'} className="week-panel-body">
@@ -771,7 +838,7 @@ export function WeekEditor({
                 editProgram({ ...structuredClone(priorWeek), name: program.name });
                 if (priorIsDraft)
                   toast(`Copiada la semana del ${priorLabel}, que aún es un borrador`);
-                setPanel((current) => (current === 'previous' ? null : current));
+                if (panel === 'previous') setPanel(null);
               }}
             >
               Copiar semana anterior
@@ -827,11 +894,7 @@ export function WeekEditor({
             >
               {copyingDone ? 'Copiando…' : 'Copiar lo registrado'}
             </button>
-            <button
-              type="button"
-              disabled={locked || !lastWeek?.days.length}
-              onClick={() => setPanel('previous')}
-            >
+            <button type="button" disabled={locked} onClick={() => setPanel('previous')}>
               Elegir sesiones…
             </button>
             <button
@@ -1048,22 +1111,32 @@ export function WeekEditor({
                 }
                 if (toPublish.days.length !== program.days.length) editProgram(toPublish);
                 const sessions = toPublish.days.length;
+                const again = given || saved.publishedVersion != null;
+                const changes = again ? await changesFrom(toPublish) : '';
                 const start =
                   saved.weekStart > format(new Date(), 'yyyy-MM-dd')
                     ? saved.weekStart
                     : format(new Date(), 'yyyy-MM-dd');
                 if (
                   !(await confirmAction({
-                    title: 'Publicar semana',
+                    title: again ? 'Publicar cambios' : 'Publicar semana',
                     description:
-                      `El ${who.one} verá ${sessions} ${sessions === 1 ? 'sesión' : 'sesiones'} (${sets} series)${program.notes?.trim() ? ' y tu comentario' : ''} desde el ${formatCoachDate(start)}. ${programGoesOn ? `Solo cambia esta semana: «${programGoesOn}» sigue el lunes siguiente.` : given || saved.publishedVersion != null ? 'Sustituye lo que tenía pautado esa semana.' : ''}`.trim(),
-                    confirmLabel: 'Publicar semana',
+                      changes +
+                      (changes
+                        ? ''
+                        : `El ${who.one} verá ${sessions} ${sessions === 1 ? 'sesión' : 'sesiones'} (${sets} series)${program.notes?.trim() ? ' y tu comentario' : ''} desde el ${formatCoachDate(start)}. `) +
+                      (programGoesOn
+                        ? `Solo esta semana: «${programGoesOn}» sigue el lunes siguiente.`
+                        : again && !changes
+                          ? 'Sustituye lo que tenía pautado esa semana.'
+                          : ''),
+                    confirmLabel: again ? 'Publicar cambios' : 'Publicar semana',
                   }))
                 )
                   return;
                 try {
-                  const current = await persist();
-                  await publish.mutateAsync(current.version);
+                  const stored = await persist();
+                  await publish.mutateAsync(stored.version);
                   toast.success('Semana publicada');
                 } catch (cause) {
                   fail(cause);
@@ -1193,25 +1266,28 @@ export function WeekEditor({
           </details>
         </div>
       )}
-      {canEdit && !preview && program.days.length === 0 && !!lastWeek?.days.length && (
-        <div className="week-blank" role="note">
-          <p>
-            <strong>Esta semana está sin preparar.</strong> Parte de la anterior y cambia solo lo
-            que toque.
-          </p>
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={locked}
-            onClick={() => {
-              editProgram({ ...structuredClone(lastWeek), name: program.name });
-              setPanel((current) => (current === 'previous' ? null : current));
-            }}
-          >
-            <Copy size={15} aria-hidden /> Copiar la semana pasada
-          </button>
-        </div>
-      )}
+      {canEdit &&
+        !preview &&
+        program.days.length === 0 &&
+        !!priorWeek?.days.length &&
+        panel !== 'previous' && (
+          <div className="week-blank" role="note">
+            <p>
+              <strong>Esta semana está sin preparar.</strong> Parte de la anterior y cambia solo lo
+              que toque.
+            </p>
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={locked}
+              onClick={() => {
+                editProgram({ ...structuredClone(priorWeek), name: program.name });
+              }}
+            >
+              <Copy size={15} aria-hidden /> Copiar la semana pasada
+            </button>
+          </div>
+        )}
       {!gridOpen && context}
       {preview && <ProgramPreview program={program} />}
       <div
@@ -1352,7 +1428,7 @@ export function WeekEditor({
                         date={title}
                         weekday={dayName(day)}
                         day={session}
-                        lastDay={lastWeek?.days.find((d) => d.dayIndex === day)}
+                        lastDay={priorWeek?.days.find((d) => d.dayIndex === day)}
                         others={WEEKDAY_LABELS.flatMap((other, j) =>
                           j === day - 1
                             ? []

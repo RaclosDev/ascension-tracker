@@ -41,7 +41,7 @@ for (const width of [390, 1440]) {
     await page.getByRole('button', { name: /^Press de Banca Plano$/ }).click();
     await page.reload();
     await expect(page.getByLabel('Nombre', { exact: true })).toHaveValue('Fuerza · bloque inicial');
-    await expect(page.getByText('Borrador sin enviar', { exact: false })).toBeVisible();
+    await expect(page.getByText('Borrador sin guardar', { exact: false })).toBeVisible();
     await page.getByRole('button', { name: 'Guardar borrador', exact: true }).click();
     await expect(page).toHaveURL(/programas\/p1$/);
     await expect(

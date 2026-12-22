@@ -216,15 +216,19 @@ export function useReplyCheckin(linkId: string) {
       id,
       reply,
       expectedUpdatedAt,
+      edit = false,
     }: {
       id: string;
       reply: string;
       expectedUpdatedAt: string;
+      /** Corrects the reply already sent instead of adding one. */
+      edit?: boolean;
     }) =>
       (
         await api.put<Checkin>(`/coach/clients/${enc(linkId)}/checkins/${enc(id)}/reply`, {
           reply,
           expectedUpdatedAt,
+          edit,
         })
       ).data,
     onSuccess: (data) => {

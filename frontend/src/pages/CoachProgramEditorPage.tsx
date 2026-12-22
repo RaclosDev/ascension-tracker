@@ -1,3 +1,4 @@
+import { renameDays } from '../lib/coach/weekBoard';
 import { confirmAction } from '../lib/confirmation';
 import { useMemo, useState, type DragEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -119,7 +120,9 @@ export function ProgramEditor({
   const problems = useMemo(() => programProblems(program), [program]);
 
   const edit = (change: (p: Program) => Program) => {
-    draft.setValue(change(program));
+    const next = change(program);
+    // As in the planner: a day is called by its lift until the coach names it. A single session has its own name.
+    draft.setValue(single ? next : renameDays(program, next));
     setSaveError(null);
   };
 
@@ -240,7 +243,7 @@ export function ProgramEditor({
               if (
                 await confirmAction({
                   title: 'Salir del editor',
-                  description: `Tienes cambios sin guardar. ${draft.notice ?? ''}`.trim(),
+                  description: `Tienes cambios sin guardar.`,
                   confirmLabel: 'Salir del editor',
                 })
               ) {
@@ -315,7 +318,7 @@ export function ProgramEditor({
       )}
       {(draft.notice || dirty) && (
         <p role="status" className="text-sm mb-3">
-          {draft.notice}{' '}
+          {draft.notice?.replace('enviar', 'guardar')}{' '}
           {dirty && (
             <button
               type="button"
@@ -519,6 +522,14 @@ export function ProgramEditor({
                       <span>
                         {day.exercises.length} ej · {sets} {sets === 1 ? 'serie' : 'series'}
                       </span>
+                      {day.exercises.slice(0, 5).map((exercise, n) => (
+                        <span key={n} className="pe-day-ex">
+                          {exercise.exerciseName ?? exercise.exerciseId}
+                        </span>
+                      ))}
+                      {day.exercises.length > 5 && (
+                        <span className="pe-day-ex">+{day.exercises.length - 5}</span>
+                      )}
                     </button>
                   ) : (
                     <button

@@ -1,9 +1,9 @@
+import { logFood } from '@/lib/nutrition/logFood';
 import { Fragment, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useQueryClient } from '@tanstack/react-query';
 import { ChevronDown, Plus } from 'lucide-react';
 import { invalidateDiary } from '@/lib/nutrition/invalidateDiary';
-import api from '@/api/client';
 import { apiErrorMessage } from '@/lib/coach/api';
 import { useMyNutritionPlan, type DayType, type PlannedMeal } from '@/lib/coach/nutritionPlan';
 import type { FoodLog, Meal } from '@/types/api';
@@ -82,19 +82,22 @@ export default function PlannedDishes({
     const { index, meal } = targetMeal(planned.slotName, slotIndex, meals);
     setPending(slotIndex);
     try {
-      await api.post('/nutrition/logs', {
-        date,
-        mealIndex: index,
-        mealKey: meal?.mealKey,
-        product: productOf(planned),
-        quantity: planned.grams ?? Math.round(planned.servings * GRAMS_PER_SERVING),
-        kcal: planned.kcal,
-        protein: planned.protein,
-        carbs: planned.carbs,
-        fat: planned.fat,
-      });
+      await logFood(
+        {
+          date,
+          mealIndex: index,
+          mealKey: meal?.mealKey,
+          product: productOf(planned),
+          quantity: planned.grams ?? Math.round(planned.servings * GRAMS_PER_SERVING),
+          kcal: planned.kcal,
+          protein: planned.protein,
+          carbs: planned.carbs,
+          fat: planned.fat,
+        },
+        `${planned.name} registrado en ${meal?.name ?? 'tu diario'}`,
+        () => invalidateDiary(queryClient),
+      );
       setLogged((l) => ({ ...l, [`${date}:${slotIndex}`]: true }));
-      toast.success(`${planned.name} registrado en ${meal?.name ?? 'tu diario'}`);
       void invalidateDiary(queryClient);
     } catch (e) {
       toast.error(apiErrorMessage(e, 'No se pudo registrar la comida'));

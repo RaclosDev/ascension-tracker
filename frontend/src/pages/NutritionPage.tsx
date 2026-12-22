@@ -1,3 +1,4 @@
+import { PendingFoods } from '../components/nutrition/PendingFoods';
 import { groupMealLogs } from '../utils/mealGroups';
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
 import { Suspense, useRef, useMemo, type ReactNode } from 'react';
@@ -197,6 +198,7 @@ export default function NutritionPage() {
             >
               {/* With a coach the planned meals arrive a moment later: the day waits for them and
                   both are drawn at once, instead of the meals dropping under the card. */}
+              <PendingFoods date={selectedDate} />
               <HoldForPlan wait={!!macros.coachName} date={selectedDate}>
                 <div className="pb-16 min-[1025px]:pb-8">
                   <div className="nutrition-meals-grid">

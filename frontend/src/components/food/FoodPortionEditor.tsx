@@ -86,7 +86,7 @@ export function FoodPortionEditor({
       )}
 
       <div className="food-portion-end">
-        <div className="food-portion-total tabular-nums">
+        <div className="food-portion-total tabular-nums" hidden={!validAmount(quantity)}>
           <strong>{formatNumber((selectedProduct.kcal || 0) * factor)} kcal</strong>
           <span data-macro="protein">
             <abbr title="Proteína">P</abbr>{' '}

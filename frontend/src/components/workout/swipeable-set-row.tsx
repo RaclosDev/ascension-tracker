@@ -111,6 +111,8 @@ export const SwipeableSetRow = React.memo(
 
     const { offsetX, swiped, isDragging, closeSwipe, touchHandlers } = useSwipe();
     const [deleteFocused, setDeleteFocused] = useState(false);
+    /** The last key went past the limit and was not taken: the box says so. */
+    const [slipped, setSlipped] = useState(false);
     const blurTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     useEffect(() => {
@@ -320,7 +322,9 @@ export const SwipeableSetRow = React.memo(
               }}
               onChange={(e) => {
                 // Beyond this it is a slip of the finger, not a load.
-                if (Number.parseFloat(e.target.value) > MAX_KG) return;
+                const slip = Number.parseFloat(e.target.value) > MAX_KG;
+                setSlipped(slip);
+                if (slip) return;
                 if (isCardio) {
                   updateSet(rowId, s.id, { distance: e.target.value.replace(',', '.') });
                 } else {
@@ -333,9 +337,11 @@ export const SwipeableSetRow = React.memo(
                 }, 300);
                 const val = e.target.value.replace(',', '.');
                 const clean = cleanDecimal(val);
+                setSlipped(false);
                 if (clean !== val)
                   updateSet(rowId, s.id, isCardio ? { distance: clean } : { weight: clean });
               }}
+              aria-invalid={slipped || undefined}
               className={`set-input ${s.completed ? 'completed' : ''}`}
             />
             <input

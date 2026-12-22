@@ -167,7 +167,7 @@ function TemplateEditor({
       <section className="plan-library card flex flex-col gap-4 min-w-0">
         {(draft.notice || draft.dirty) && (
           <p role="status" className="pe-draft-line">
-            {draft.notice}{' '}
+            {draft.notice?.replace('enviar', 'guardar')}{' '}
             {draft.dirty && (
               <button
                 type="button"
@@ -195,7 +195,7 @@ function TemplateEditor({
               <span className="ml-auto">
                 {!draft.value.name.trim()
                   ? 'Ponle un nombre para poder guardarla.'
-                  : `Para guardarla: ${nutritionProblem(draft.value.fields) ?? 'revisa las cifras.'}`}
+                  : (nutritionProblem(draft.value.fields) ?? 'Revisa las cifras.')}
               </span>
             )}
           </p>

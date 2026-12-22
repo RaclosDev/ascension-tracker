@@ -70,7 +70,10 @@ export function sessionVolume(exercises: RecentExercise[]) {
 export const setsText = (sets: number) => `${sets} ${sets === 1 ? 'serie' : 'series'}`;
 
 export function completedSets(exercises: RecentExercise[]) {
-  return exercises.reduce((n, ex) => n + ex.sets.filter((s) => s.completed).length, 0);
+  return exercises.reduce(
+    (n, ex) => n + ex.sets.filter((s) => s.completed && !missedLift(s)).length,
+    0,
+  );
 }
 
 export function matchVariant(

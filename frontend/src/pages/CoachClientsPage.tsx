@@ -728,7 +728,7 @@ function NextStep({
         <span className="roster-step-text">
           <span>
             {row.status?.nextWeekStatus === 'CHANGED'
-              ? NEXT_WEEK.CHANGED.label
+              ? 'Publicar cambios'
               : `${NEXT_WEEK[row.status?.nextWeekStatus ?? 'MISSING'].action} semana`}
           </span>
         </span>

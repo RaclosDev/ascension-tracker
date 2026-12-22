@@ -521,26 +521,30 @@ export function BlockView({
                 <span>
                   Tipo de semana<span className="sr-only"> · {when}</span>
                 </span>
-                <Select
-                  className="form-input min-h-11"
-                  value={week.content.intent}
-                  disabled={!editable || fromTemplate || setIntent.isPending}
-                  onChange={(event) =>
-                    setIntent.mutate(
-                      { week, intent: event.target.value as keyof typeof INTENTS },
-                      {
-                        onSuccess: () => toast.success('Tipo de semana guardado'),
-                        onError: fail('No se pudo cambiar el tipo de semana.'),
-                      },
-                    )
-                  }
-                >
-                  {Object.entries(INTENTS).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </Select>
+                {!editable || fromTemplate ? (
+                  <b className="block-week-fixed">{INTENTS[week.content.intent]}</b>
+                ) : (
+                  <Select
+                    className="form-input min-h-11"
+                    value={week.content.intent}
+                    disabled={setIntent.isPending}
+                    onChange={(event) =>
+                      setIntent.mutate(
+                        { week, intent: event.target.value as keyof typeof INTENTS },
+                        {
+                          onSuccess: () => toast.success('Tipo de semana guardado'),
+                          onError: fail('No se pudo cambiar el tipo de semana.'),
+                        },
+                      )
+                    }
+                  >
+                    {Object.entries(INTENTS).map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </Select>
+                )}
               </label>
               {sessions.length ? (
                 <ul className="block-days" aria-label={`Sesiones de ${when}`}>

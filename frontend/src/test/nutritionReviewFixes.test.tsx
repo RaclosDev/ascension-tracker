@@ -127,6 +127,7 @@ describe('crear un alimento a mano', () => {
       expect(mockedApi.post).toHaveBeenCalledWith(
         '/nutrition/logs',
         expect.objectContaining({ quantity: 62.5, kcal: 14.5 }),
+        expect.anything(),
       ),
     );
   });
@@ -225,7 +226,7 @@ describe('recetas en Mis alimentos', () => {
     fireEvent.change(screen.getByPlaceholderText('Busca comida, marca…'), {
       target: { value: 'tomate' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Buscar' }));
+    fireEvent.click(screen.getByRole('button', { name: /Buscar «tomate»/ }));
     await waitFor(() =>
       expect(mockedApi.get).toHaveBeenCalledWith(
         '/food-external/search?q=tomate',

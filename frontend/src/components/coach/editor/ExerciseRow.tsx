@@ -186,6 +186,8 @@ function Cell<T>({
   placeholder?: string;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
+  /** Left with something unreadable: the box stays marked until it is touched again. */
+  const [refused, setRefused] = useState(false);
   /** What the cell held when it was entered. */
   const before = useRef('');
   return (
@@ -193,13 +195,14 @@ function Cell<T>({
       className={className}
       aria-label={label}
       placeholder={placeholder}
-      aria-invalid={draft != null && parse(draft) === undefined ? true : undefined}
+      aria-invalid={refused || (draft != null && parse(draft) === undefined) || undefined}
       data-cell={cell}
       inputMode={numeric ? 'decimal' : 'text'}
       autoComplete="off"
       value={draft ?? text}
       onFocus={(event) => {
         before.current = text;
+        setRefused(false);
         event.target.select();
       }}
       onChange={(event) => {
@@ -212,6 +215,7 @@ function Cell<T>({
         // A value that cannot be read is not kept: say so, instead of putting the old one back in silence.
         const rejected = draft != null && parse(draft) === undefined;
         setDraft(null);
+        setRefused(rejected);
         onProblem(rejected ? `«${draft.trim()}» no vale. ${hint}` : null);
       }}
       onKeyDown={(event) => {

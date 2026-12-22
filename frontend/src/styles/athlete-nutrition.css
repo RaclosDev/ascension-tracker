@@ -286,14 +286,15 @@
   }
 }
 
-/* Un registro: lo que se comió y, en la misma línea si cabe, sus macros. */
-.food-log-figures {
+/* Un registro: arriba lo que se comió y cuánto; debajo, siempre, sus macros. */
+.food-log-top {
   display: flex;
-  flex-wrap: wrap;
   align-items: baseline;
-  gap: 2px 12px;
+  justify-content: space-between;
+  gap: 12px;
 }
 .food-log-amount {
+  flex: none;
   font-size: 0.8125rem;
   font-weight: 600;
   color: var(--text-primary);
@@ -470,4 +471,33 @@
 html[data-skin='mac'] body .main-content .meal-group[data-logged] .planned .btn.planned-log {
   background: var(--mac-control, var(--bg-secondary));
   color: var(--text-primary);
+}
+
+/* Lo apuntado sin red, aparte: todavía no cuenta en el día. */
+.pending-foods {
+  margin-bottom: 12px;
+  padding: 12px 8px 4px 16px;
+}
+.pending-foods > p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-family: var(--font-main);
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  text-transform: none;
+}
+.pending-foods li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+.pending-foods li > span:first-child {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

@@ -1158,13 +1158,13 @@
 }
 .pw-e1rm-line {
   fill: none;
-  stroke: var(--text-primary);
+  stroke: var(--accent-primary);
   stroke-width: 2;
   stroke-linejoin: round;
 }
 .pw-e1rm-dot {
   fill: var(--bg-primary, var(--card));
-  stroke: var(--text-primary);
+  stroke: var(--accent-primary);
   stroke-width: 2;
 }
 .pw-e1rm-tm line {
