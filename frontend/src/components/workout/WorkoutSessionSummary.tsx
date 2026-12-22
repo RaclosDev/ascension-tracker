@@ -63,7 +63,7 @@ export function WorkoutSessionSummary({
     <div className="workout-session-summary">
       <h3>{workout.name || 'Entrenamiento'}</h3>
       <p className="workout-session-date">
-        {capitalizeFirst(formatDay(workout.finishedAt))}
+        {capitalizeFirst(formatDay(workout.startedAt))}
         {withTime && ` · ${format(workout.startedAt, 'H:mm')}`}
       </p>
       <WorkoutSessionStats workout={workout} catalog={catalog} />

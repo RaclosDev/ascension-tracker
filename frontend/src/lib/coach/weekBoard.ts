@@ -15,6 +15,7 @@ import { protocolText, rowsOf } from './prescription';
 import { restLabel } from './today';
 import { competitionLiftOf, LIFT_LABELS } from '@/lib/powerlifting';
 import { MUSCLE_LABEL, type MuscleGroup } from '@/lib/workout/types';
+import { doseUnit } from '../workout/hold';
 
 /** What a day is called until the coach names it: its first competition lift, or «Día N». */
 const autoName = (day: ProgramDay) => {
@@ -168,7 +169,8 @@ function exerciseLoad(exercise: ProgramExercise, maxOf?: MaxOf): Load {
         : Math.round((topKg * share.amount) / 100 / (share.increment ?? 2.5)) *
           (share.increment ?? 2.5)
       : setKilos(row.load, maxOf);
-    if (kg != null && row.reps != null) {
+    // A plank with a plate is time under it, not a tonnage.
+    if (kg != null && row.reps != null && !doseUnit(exercise)) {
       weighed += 1;
       // Dumbbells count what is written, each one's kilos: the way the athlete's sessions add up.
       tonnage += kg * row.reps;
@@ -234,7 +236,8 @@ export function weekVolume(
       })
       .sort((a, b) => b.sets - a.sets || a.label.localeCompare(b.label, 'es')),
     sets: sum(now, 'sets'),
-    tonnage: Math.round(sum(now, 'tonnage')),
+    // With most sets still without kilos it would read as the whole week's.
+    tonnage: comparable(now) ? Math.round(sum(now, 'tonnage')) : 0,
     // Weeks with sets still without kilos are not compared: «+7260 %» is a gap, not a jump.
     tonnageBefore:
       before && comparable(now) && comparable(before) ? Math.round(sum(before, 'tonnage')) : null,

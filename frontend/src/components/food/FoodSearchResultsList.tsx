@@ -30,13 +30,18 @@ export type SavedFoodExtended = {
   fat?: number;
 };
 
+/** As it is written down in the diary: «Yogur (Hacendado)». */
+const fullName = ({ name, brand }: SavedFoodExtended) =>
+  brand && brand !== 'Genérico' ? `${name} (${brand})` : name || '';
+
 interface FoodSearchResultsListProps {
   query: string;
   savedFoods: SavedFoodExtended[];
   recentLogs: FoodLog[];
   offResults: Array<Record<string, unknown>>;
   onSelectRecent: (log: FoodLog) => void;
-  onSelectSaved: (food: SavedFoodExtended) => void;
+  /** `amount`: the one of the last time, when it was logged lately. */
+  onSelectSaved: (food: SavedFoodExtended, amount?: number) => void;
   onSelectOff: (product: Record<string, unknown>) => void;
   onOpenManual: () => void;
   /** Mientras llegan los productos de fuera: su sitio, con barras. */
@@ -66,13 +71,20 @@ export function FoodSearchResultsList({
     (l: FoodLog) => !qLower || normalizeString(l.product).includes(qLower),
   );
 
-  // Searching, one just logged is enough once: its row already brings the last amount.
+  // One just logged is enough once: its row already brings the last amount.
   const lately = new Set(
-    qLower ? filteredRecent.map((log) => normalizeString(recentFood(log.product).name)) : [],
+    filteredRecent.map((log) => normalizeString(recentFood(log.product).name)),
+  );
+  // …and what the food carries today: corrected since, the old figures would come back.
+  const known = new Map(
+    [...(GENERIC_FOODS as SavedFoodExtended[]), ...savedFoods].map((food) => [
+      normalizeString(fullName(food)),
+      food,
+    ]),
   );
   const filteredSaved = savedFoods.filter(
     (f: SavedFoodExtended) =>
-      !lately.has(normalizeString(f.brand ? `${f.name} (${f.brand})` : f.name || '')) &&
+      !lately.has(normalizeString(fullName(f))) &&
       (!qLower ||
         normalizeString(f.name || '').includes(qLower) ||
         (f.brand && normalizeString(f.brand).includes(qLower))),
@@ -96,7 +108,13 @@ export function FoodSearchResultsList({
       {filteredRecent.length > 0 && (
         <FoodGroup title="Últimos alimentos">
           {filteredRecent.map((log) => {
-            const per100 = 100 / (Number(log.quantity) || 100);
+            const amount = Number(log.quantity) || 100;
+            const food = known.get(normalizeString(recentFood(log.product).name));
+            if (food && !food.isRecipe)
+              return (
+                <SavedPick key={log.id} food={food} onPick={() => onSelectSaved(food, amount)} />
+              );
+            const per100 = 100 / amount;
             return (
               <FoodPick
                 key={log.id}

@@ -40,6 +40,7 @@ import { confirmAction } from '../../lib/confirmation';
 import toast from 'react-hot-toast';
 import { usePowerProfile } from '../../lib/coach/powerlifting';
 import { AthleteDetails, useAthleteDetails } from './AthleteDetails';
+import { ConfirmOnboarding } from './ClientSchedule';
 import { AthleteNote } from './AthleteNote';
 import { AthleteWarmup } from './AthleteWarmup';
 import { ClientAvatar } from './ClientAvatar';
@@ -326,12 +327,22 @@ export function AthleteShell({
     text: followup.schedule.paused
       ? 'Seguimiento en pausa'
       : // The weekday it repeats on and how soon, on one line; the icon says it is the follow-up.
-        `${REVIEW_DAYS[followup.schedule.day - 1].replace(/o$/, 'os')} · ${nextReviewCountdown(followup)}`,
-    title: followup.schedule.paused
-      ? undefined
-      : `Próximo seguimiento: ${nextReviewLabel(followup)}`,
+        [
+          REVIEW_DAYS[followup.schedule.day - 1].replace(/o$/, 'os'),
+          followup.nextDueAt && nextReviewCountdown(followup),
+        ]
+          .filter(Boolean)
+          .join(' · '),
+    title:
+      followup.schedule.paused || !followup.nextDueAt
+        ? undefined
+        : `Próximo seguimiento: ${nextReviewLabel(followup)}`,
     day: REVIEW_DAYS[followup.schedule.day - 1].replace(/o$/, 'os'),
-    next: followup.schedule.paused ? 'En pausa' : `El próximo, ${nextReviewCountdown(followup)}`,
+    next: followup.schedule.paused
+      ? 'En pausa'
+      : followup.nextDueAt
+        ? `El próximo, ${nextReviewCountdown(followup)}`
+        : '',
   };
   const goBack = back ?? links.back;
   const details = useAthleteDetails();
@@ -341,6 +352,9 @@ export function AthleteShell({
   // The look with a file panel: docked and remembered where there is room, floating and closed elsewhere.
   const panelLook = useMedia('(min-width: 1024px)');
   const roomy = useMedia(ROOMY);
+  // Beside the work wherever it fits; the week needs its whole width on a laptop.
+  const medium = useMedia('(min-width: 1360px)');
+  const beside = roomy || (medium && active !== 'semana');
   const [docked, setDocked] = useState(() => localStorage.getItem(PANEL_KEY) !== '0');
   const [floating, setFloating] = useState(false);
   const panelOpen = roomy ? docked : floating;
@@ -355,8 +369,8 @@ export function AthleteShell({
   const panelClose = useRef<HTMLButtonElement>(null);
   // A floating panel covers the work, so the keyboard moves into it and Escape closes it.
   useEffect(() => {
-    if (floating && !roomy) panelClose.current?.focus();
-  }, [floating, roomy]);
+    if (floating && !beside) panelClose.current?.focus();
+  }, [floating, beside]);
   const pinnedNote = link.notes?.pinnedNote ?? '';
 
   // Fetch the other athlete pages ahead of time so switching tabs never blanks the header.
@@ -589,9 +603,9 @@ export function AthleteShell({
           id="athlete-file"
           className="athlete-file"
           aria-label={`Ficha de ${personName(link.client)}`}
-          data-docked={roomy || undefined}
+          data-docked={beside || undefined}
           onKeyDown={(event) => {
-            if (event.key === 'Escape' && !roomy) setPanel(false);
+            if (event.key === 'Escape' && !beside) setPanel(false);
           }}
         >
           <header>
@@ -641,9 +655,13 @@ export function AthleteShell({
                 <div className="athlete-file-review" title={review.title}>
                   <p>
                     {review.day}
-                    <small>{review.next}</small>
+                    {review.next && <small>{review.next}</small>}
                   </p>
-                  <PauseToggle linkId={link.linkId} schedule={followup.schedule} short />
+                  {setup && !setup.reviewed ? (
+                    <ConfirmOnboarding link={link} />
+                  ) : (
+                    <PauseToggle linkId={link.linkId} schedule={followup.schedule} short />
+                  )}
                 </div>
               </section>
             )}

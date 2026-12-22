@@ -17,11 +17,11 @@ public final class PrescriptionDtos {
                        @DecimalMin("0") @DecimalMax("2000") BigDecimal resolvedKg,
                        LocalDate referenceDate) { }
     public record SetTarget(@NotNull @Pattern(regexp = "WORK|WARMUP|TOP|BACKOFF") String kind,
-                            @Min(1) @Max(100) Integer reps,
+                            @Min(1) @Max(600) Integer reps,
                             @DecimalMin("1") @DecimalMax("10") BigDecimal rpe,
                             @DecimalMin("0") @DecimalMax("10") BigDecimal rir,
                             @Valid Load load,
                             @Size(max = 500) String notes,
-                            @Min(1) @Max(100) Integer repsMax) { }
+                            @Min(1) @Max(600) Integer repsMax) { }
     public record Prescription(@Valid Load load, @Size(max = 20) List<@Valid @NotNull SetTarget> sets) { }
 }

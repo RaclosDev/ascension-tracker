@@ -26,6 +26,7 @@ import { MAX_WEIGHT_KG, MIN_WEIGHT_KG } from '../utils/weightHelper';
 import { macroPercentagesError } from '../utils/macroPercentages';
 import { SettingsCoachSection } from '../components/settings/SettingsCoachSection';
 import { SettingsModulesSection } from '../components/settings/SettingsModulesSection';
+import { useLeaveGuard } from '../hooks/use-leave-guard';
 import { useAuth } from '../context/AuthContext';
 import { useConsents } from '../lib/consents';
 import { settingsQuery, weightDashboardQuery } from '../lib/queries';
@@ -148,6 +149,9 @@ function personalErrors(form: SettingsForm, saved: SettingsForm | null) {
 
 const differs = (a: SettingsForm, b: SettingsForm, fields: readonly string[]) =>
   fields.some((field) => String(a[field] ?? '') !== String(b[field] ?? ''));
+
+/** The sections share one form: going from one to another loses nothing. */
+const inSettings = (to: URL) => to.pathname === window.location.pathname;
 
 export default function SettingsPage() {
   const location = useLocation();
@@ -416,6 +420,8 @@ export default function SettingsPage() {
   const savePersonal = () => void saveOnce(handleSavePersonal);
   const personalDirty = !!savedForm && differs(form, savedForm, PERSONAL_FIELDS);
   const macrosDirty = !!savedForm && differs(form, savedForm, MACRO_FIELDS);
+
+  useLeaveGuard(personalDirty || macrosDirty, inSettings);
 
   // Nothing on the device and nothing on its way: without a network it stayed blank.
   if ((isError || fetchStatus === 'paused') && !effectiveSettings) {

@@ -211,13 +211,6 @@ export function ProgramEditor({
       }));
     });
     setChosenDay(dayIndex);
-    toast.success(
-      single
-        ? `${exercise.name} añadido`
-        : `${exercise.name} añadido al ${WEEKDAY_LABELS[dayIndex - 1].toLowerCase()}`,
-      // One notice that updates: adding five in a row does not pile five over the week.
-      { id: 'exercise-added', duration: 1500 },
-    );
   };
   // Every day, with or without a session, takes exercises dragged from the panel.
   const dropTarget = (dayIndex: number) => ({

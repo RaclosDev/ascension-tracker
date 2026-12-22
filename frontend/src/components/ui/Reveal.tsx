@@ -1,4 +1,5 @@
 import { useId, useState, type ReactNode } from 'react';
+import { ChevronDown } from 'lucide-react';
 
 /**
  * Secondary detail behind a text link that says what it does: «Ver preparación» / «Ocultar
@@ -6,12 +7,15 @@ import { useId, useState, type ReactNode } from 'react';
  */
 export function Reveal({
   show,
-  hide,
+  hide = show,
+  row = false,
   className,
   children,
 }: {
   show: string;
-  hide: string;
+  hide?: string;
+  /** A line of a list of links, with its arrow, instead of a loose link. */
+  row?: boolean;
   className?: string;
   children: ReactNode;
 }) {
@@ -21,12 +25,13 @@ export function Reveal({
     <div className={className}>
       <button
         type="button"
-        className="reveal-link"
+        className={row ? 'settings-coach-row' : 'reveal-link'}
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((v) => !v)}
       >
         {open ? hide : show}
+        {row && <ChevronDown size={18} aria-hidden="true" />}
       </button>
       {open && (
         <div id={id} className="reveal-body">

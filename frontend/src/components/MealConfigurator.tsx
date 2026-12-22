@@ -2,6 +2,7 @@ import '../styles/athlete-home.css';
 import '../styles/meal-configurator.css';
 import { apiErrorMessage } from '../lib/coach/api';
 import { confirmAction } from '../lib/confirmation';
+import { useLeaveGuard } from '../hooks/use-leave-guard';
 import { DecimalInput } from './ui/decimal-input';
 import { useQueryClient } from '@tanstack/react-query';
 import { QueryErrorNotice } from './QueryErrorNotice';
@@ -32,6 +33,8 @@ function MealsSkeleton() {
   );
 }
 
+const sameAddress = (to: URL) => to.href === window.location.href;
+
 export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) {
   const queryClient = useQueryClient();
   const [loadError, setLoadError] = useState(false);
@@ -48,6 +51,7 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
   /** Tried to save with a meal without a name: from then on, those are marked. */
   const [nameless, setNameless] = useState(false);
   const rows = useRef<HTMLDivElement>(null);
+  useLeaveGuard(!loading && JSON.stringify(meals) !== stored, sameAddress);
   // `saving` llega con el siguiente pintado: dos toques seguidos se colaban.
   const busy = useRef(false);
   const run = async (task: () => Promise<void>, fallback: string) => {

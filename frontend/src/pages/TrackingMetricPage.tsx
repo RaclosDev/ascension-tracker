@@ -1,13 +1,14 @@
 import { formatNumber } from '../utils/formatNumber';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Footprints, Scale } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { undoNotice } from '../lib/undoNotice';
 import { bodyWriter } from '../lib/pendingWrites';
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
+import { MetricStepper } from '../components/tracking/MetricStepper';
 import { TrackingNavigation } from '../components/tracking/TrackingNavigation';
 import { ActivityCalendar } from '../components/ui/ActivityCalendar';
 import { useCalendarEntries, withDayValue } from '../hooks/useCalendarEntries';
@@ -15,15 +16,20 @@ import { invalidateBodyViews, weeklyMetricQuery } from '../lib/queries';
 import { confirmAction } from '../lib/confirmation';
 import { capitalizeFirst } from '../utils/dateHelper';
 import { useLocalToday } from '../hooks/use-local-today';
-import { applyTrackingChanges, parseTrackingInputs } from '../utils/trackingMutations';
+import { applyTrackingChanges, parseTrackingInputs, stepInput } from '../utils/trackingMutations';
 
 type Metric = 'weight' | 'steps';
+type Day = Record<Metric, number | null>;
 const numberFormat = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 });
 const weightFormat = new Intl.NumberFormat('es-ES', {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
 });
 const oneDecimal = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
+const lastValue = (values?: ReadonlyMap<string, number>) => {
+  const day = [...(values?.keys() ?? [])].sort().at(-1);
+  return (day && values?.get(day)) || null;
+};
 const NO_VALUES: ReadonlyMap<string, number> = new Map();
 
 export default function TrackingMetricPage({ metric }: { metric: Metric }) {
@@ -35,7 +41,6 @@ export default function TrackingMetricPage({ metric }: { metric: Metric }) {
   const query = useCalendarEntries(metric);
   const isWeight = metric === 'weight';
   const title = isWeight ? 'Peso' : 'Pasos';
-  const Icon = isWeight ? Scale : Footprints;
   const formatValue = (value: number) =>
     isWeight ? `${weightFormat.format(value)} kg` : `${numberFormat.format(value)} pasos`;
 
@@ -79,8 +84,8 @@ export default function TrackingMetricPage({ metric }: { metric: Metric }) {
               date={date}
               metric={metric}
               value={query.data?.get(date) ?? null}
+              last={lastValue(query.data)}
               label={title}
-              icon={<Icon size={18} aria-hidden="true" />}
             />
           </div>
         </div>
@@ -93,14 +98,15 @@ function MetricEntry({
   date,
   metric,
   value,
+  last,
   label,
-  icon,
 }: {
   date: string;
   metric: Metric;
   value: number | null;
+  /** The most recent figure there is, to step from on an empty day. */
+  last: number | null;
   label: string;
-  icon: ReactNode;
 }) {
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState<string | null>(null);
@@ -109,6 +115,10 @@ function MetricEntry({
   const saved =
     value === null ? '' : isWeight ? String(value).replace('.', ',') : formatNumber(value);
   const input = draft ?? saved;
+  const type = (text: string) => {
+    setWrong(null);
+    setDraft(text);
+  };
   const saveRef = useRef<HTMLButtonElement>(null);
   // The line with what is wrong pushes the button under the navigation: both stay in sight.
   useEffect(() => {
@@ -117,23 +127,29 @@ function MetricEntry({
   const dateLabel = capitalizeFirst(
     format(new Date(`${date}T00:00:00`), "EEEE d 'de' MMMM", { locale: es }),
   );
+  const put = (from: Day, to: Day) =>
+    applyTrackingChanges(bodyWriter, date, from, to, (_, savedValue) => {
+      queryClient.setQueryData(weeklyMetricQuery(metric).queryKey, (weeks) =>
+        withDayValue(weeks, date, savedValue),
+      );
+    });
   const update = useMutation({
     networkMode: 'always',
-    mutationFn: (deleting: boolean) => {
+    mutationFn: async (deleting: boolean) => {
       const current = { weight: null, steps: null, [metric]: value };
       const next = deleting
         ? { weight: null, steps: null }
         : parseTrackingInputs(isWeight ? input : '', isWeight ? '' : input, current);
-      return applyTrackingChanges(bodyWriter, date, current, next, (_, savedValue) => {
-        queryClient.setQueryData(weeklyMetricQuery(metric).queryKey, (weeks) =>
-          withDayValue(weeks, date, savedValue),
-        );
-      });
+      return { arrived: await put(current, next), undo: () => put(next, current) };
     },
-    onSuccess: async (arrived, deleting) => {
+    onSuccess: async ({ arrived, undo }, deleting) => {
       if (arrived) await invalidateBodyViews(queryClient);
       setDraft(null);
-      if (arrived) toast.success(deleting ? 'Registro eliminado' : 'Registro guardado');
+      if (arrived)
+        undoNotice(deleting ? 'Registro eliminado' : 'Registro guardado', async () => {
+          await undo();
+          await invalidateBodyViews(queryClient);
+        });
     },
     onError: (error) => {
       // Without a network the notice is the app's own (queryClient); a second one said the same.
@@ -173,28 +189,15 @@ function MetricEntry({
         }}
       >
         <fieldset className="grid gap-3" disabled={update.isPending}>
-          <label htmlFor="tracking-metric-value" className="flex items-center gap-2 font-semibold">
-            {icon} {label}
-          </label>
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              id="tracking-metric-value"
-              className="form-input"
-              style={{ width: '9rem' }}
-              type="text"
-              inputMode={isWeight ? 'decimal' : 'numeric'}
-              value={input}
-              aria-invalid={wrong ? true : undefined}
-              onChange={(event) => {
-                setWrong(null);
-                setDraft(event.target.value);
-              }}
-              required
-            />
-            <span className="text-sm text-[var(--text-secondary)]">
-              {isWeight ? 'kg' : 'pasos'}
-            </span>
-          </div>
+          <MetricStepper
+            id="tracking-metric-value"
+            metric={metric}
+            canStep={!isWeight || last !== null || input.trim() !== ''}
+            invalid={!!wrong}
+            value={input}
+            onChange={type}
+            onDelta={(step) => type(stepInput(metric, input, step, last) ?? input)}
+          />
           {wrong && (
             <p role="alert" className="food-field-error">
               {wrong}

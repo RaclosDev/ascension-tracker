@@ -22,6 +22,7 @@ import {
 import { es } from 'date-fns/locale';
 import { CoachPageHeader } from './CoachWorkspace';
 import { shiftWeek, weekDate } from '../../lib/coach/weeks';
+import { isHold } from '../../lib/workout/hold';
 import { doneText } from '../../lib/coach/exerciseHistory';
 
 export function WeeklyWorkoutList({
@@ -163,7 +164,12 @@ export function WeeklyWorkoutList({
                         <ExerciseThumb src={names.get(exercise.exerciseId)?.gifUrl} />
                         <span>{names.get(exercise.exerciseId)?.name ?? 'Ejercicio'}</span>
                       </span>
-                      <span>{doneText(exercise.sets) || 'sin series'}</span>
+                      <span>
+                        {doneText(
+                          exercise.sets,
+                          isHold(names.get(exercise.exerciseId)?.name) ? 's' : '',
+                        ) || 'sin series'}
+                      </span>
                     </span>
                   ))}
                 </span>
@@ -244,8 +250,8 @@ export function WeeklyWorkoutDetail({ linkId, workoutId }: { linkId: string; wor
     <article className="coach-workout-review-page">
       <CoachPageHeader level={2} title={query.data.name || 'Entrenamiento'}>
         <div className="coach-workout-detail-client">
-          <time dateTime={format(query.data.finishedAt, 'yyyy-MM-dd')}>
-            {formatDay(query.data.finishedAt)}
+          <time dateTime={format(query.data.startedAt, 'yyyy-MM-dd')}>
+            {formatDay(query.data.startedAt)}
           </time>
         </div>
       </CoachPageHeader>

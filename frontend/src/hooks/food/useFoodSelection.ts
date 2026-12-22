@@ -32,6 +32,7 @@ function savedPortions(size: number, servingLabel: string | undefined) {
         ? 'ración'
         : 'ud'
       : portionName(servingLabel) || 'ud';
+  if (unit === 'cda') return multiples(label, size, [1, 2, 3, 4]);
   if (size <= 15) return multiples(label, size, [1, 2, 3, 5, 10, 15]);
   if (size <= 50) return multiples(label, size, [1, 2, 3, 4, 5]);
   return multiples(label, size, [0.5, 1, 2, 3, 4]);
@@ -82,7 +83,7 @@ export function useFoodSelection() {
     setQuantity(roundAmount(q));
   };
 
-  const handleSelectSaved = (food: SavedFoodExtended & { image?: string }) => {
+  const handleSelectSaved = (food: SavedFoodExtended & { image?: string }, amount?: number) => {
     const portions =
       food.servingSize && food.servingSize > 0
         ? savedPortions(food.servingSize, food.servingLabel)
@@ -98,7 +99,13 @@ export function useFoodSelection() {
       portions: portions,
     });
 
-    setQuantity(food.servingSize && food.servingSize > 0 ? food.servingSize : 100);
+    setQuantity(
+      amount
+        ? roundAmount(amount)
+        : food.servingSize && food.servingSize > 0
+          ? food.servingSize
+          : 100,
+    );
   };
 
   return {

@@ -28,7 +28,8 @@ import { useSwipe } from '@/hooks/use-swipe';
 import { formatNumber } from '@/utils/formatNumber';
 
 const MAX_KG = 1500;
-const MAX_REPS = 500;
+const MAX_REPS = 200;
+const MAX_SECONDS = 999;
 
 export interface SwipeableSetRowProps {
   s?: WorkoutSet;
@@ -48,6 +49,8 @@ export interface SwipeableSetRowProps {
   isCardio: boolean;
   /** Done with a bar, dumbbells, a machine…: its kilos are worth asking for. */
   loaded?: boolean;
+  /** Held for a time: the box is seconds, not repetitions. */
+  hold?: boolean;
   cols: string;
   recentWorkouts: RecentWorkout[];
   activeStepper?: { setId: string; field: 'weight' | 'reps' } | null;
@@ -71,6 +74,7 @@ export const SwipeableSetRow = React.memo(
     effortKind = 'RPE',
     isCardio,
     loaded = false,
+    hold = false,
     cols,
     recentWorkouts,
     activeStepper,
@@ -106,6 +110,7 @@ export const SwipeableSetRow = React.memo(
     const repsRef = useRef<HTMLInputElement>(null);
     const weightRef = useRef<HTMLInputElement>(null);
     const askedWeight = useRef(false);
+    const afterComma = useRef(false);
 
     const updateSet = useWorkoutStore((s) => s.updateSet);
     const toggleSet = useWorkoutStore((s) => s.toggleSet);
@@ -381,13 +386,25 @@ export const SwipeableSetRow = React.memo(
                 if (isCardio) {
                   updateSet(rowId, s.id, { duration: e.target.value });
                 } else {
-                  const reps = e.target.value.replace(/[^\d]/g, '');
+                  const typed = e.target.value;
+                  // «8,5» is not 85: what comes after a comma is let go until something is deleted.
+                  if (typed.length < (s.reps ?? '').length) afterComma.current = false;
+                  else if (afterComma.current) return;
+                  if (/[.,]/.test(typed)) {
+                    afterComma.current = true;
+                    toast.error(hold ? 'Segundos enteros' : 'Repeticiones enteras', {
+                      id: 'set-limit',
+                    });
+                  }
+                  const reps = typed.replace(/[.,].*/, '').replace(/[^\d]/g, '');
+                  const max = hold ? MAX_SECONDS : MAX_REPS;
                   setNoReps(false);
-                  if (Number(reps) <= MAX_REPS) updateSet(rowId, s.id, { reps });
-                  else toast.error(`Como mucho, ${MAX_REPS}`, { id: 'set-limit' });
+                  if (Number(reps) <= max) updateSet(rowId, s.id, { reps });
+                  else toast.error(`Como mucho, ${max}`, { id: 'set-limit' });
                 }
               }}
               onBlur={() => {
+                afterComma.current = false;
                 blurTimeoutRef.current = setTimeout(() => {
                   setActiveStepper?.((curr) => (curr?.setId === effectiveSetId ? null : curr));
                 }, 300);

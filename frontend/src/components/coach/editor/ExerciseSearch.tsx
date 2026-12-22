@@ -87,6 +87,7 @@ export function ExerciseSearch({
   shownAside?: string[];
 }) {
   const list = useRef<HTMLUListElement>(null);
+  const box = useRef<HTMLInputElement>(null);
   const avoided = useContext(AthleteAvoided);
   const { data: catalog = [] } = useExerciseCatalog();
   const { data: custom = [] } = useCustomExercises();
@@ -154,6 +155,7 @@ export function ExerciseSearch({
       <label className="exs-field">
         <Search size={16} aria-hidden />
         <input
+          ref={box}
           type="search"
           autoFocus={autoFocus}
           aria-label={`Buscar ejercicio para ${purpose}`}
@@ -235,7 +237,11 @@ export function ExerciseSearch({
                 className="exs-pick"
                 aria-label={ex.name}
                 aria-describedby={`exs-meta-${ex.id}`}
-                onClick={() => pick(ex)}
+                onClick={(e) => {
+                  pick(ex);
+                  // With the keyboard the next one is typed: a second Enter added the same again.
+                  if (e.detail === 0) box.current?.focus();
+                }}
                 onKeyDown={(e) => {
                   if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
                   e.preventDefault();

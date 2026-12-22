@@ -1,5 +1,6 @@
 package com.ascension.dto;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
@@ -7,6 +8,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 /** A recipe in the coach's library: macros per serving, kcal derived as 4P + 4C + 9F. */
@@ -16,7 +18,16 @@ public final class CoachRecipeDtos {
     }
 
     public record Recipe(UUID id, String name, String description, int kcal, double protein, double carbs,
-                         double fat, Instant updatedAt) {
+                         double fat, Instant updatedAt, List<Ingredient> ingredients) {
+    }
+
+    /** One food of the recipe: its grams in a serving and its macros per 100 g. */
+    public record Ingredient(
+            @NotBlank @Size(max = 120) String name,
+            @DecimalMin("0.1") @DecimalMax("5000") double grams,
+            @DecimalMin("0") @DecimalMax("100") double protein,
+            @DecimalMin("0") @DecimalMax("100") double carbs,
+            @DecimalMin("0") @DecimalMax("100") double fat) {
     }
 
     public record RecipeRequest(
@@ -31,7 +42,8 @@ public final class CoachRecipeDtos {
             @DecimalMax(value = "1000", message = "Máximo 1000 g") Double carbs,
             @NotNull(message = "Indica la grasa")
             @DecimalMin(value = "0", message = "Los gramos no pueden ser negativos")
-            @DecimalMax(value = "1000", message = "Máximo 1000 g") Double fat) {
+            @DecimalMax(value = "1000", message = "Máximo 1000 g") Double fat,
+            @Size(max = 40, message = "Demasiados ingredientes") List<@Valid @NotNull Ingredient> ingredients) {
     }
 
     public static int kcal(double protein, double carbs, double fat) {

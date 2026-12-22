@@ -74,7 +74,7 @@ export async function startsFor(linkId: string, program: Program) {
   // The next free Mondays, so the coach can also leave it for later.
   const starts: string[] = [];
   let today = new Date();
-  while (starts.length < 8) {
+  while (starts.length < 16) {
     const start = firstFreeMonday(assignments.data, block.data.weeks, program.weeks, today);
     starts.push(start);
     today = parseISO(start);

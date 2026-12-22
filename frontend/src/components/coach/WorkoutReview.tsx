@@ -8,6 +8,7 @@ import type {
   WorkoutSet,
 } from '@/lib/workout/types';
 import type { ProgramExercise, SetTarget } from '@/lib/coach/coachPrograms';
+import { doseUnit } from '@/lib/workout/hold';
 import { repsText, rowsOf } from '@/lib/coach/prescription';
 import { BASE_EXERCISES, useExerciseCatalog } from '@/lib/workout/exercises';
 import { useClientData } from '@/lib/coach/api';
@@ -34,7 +35,7 @@ const sameVariant = (p: ProgramExercise, e: WorkoutExercise) =>
 const num = (text?: string) => (text?.trim() ? Number(text.replace(',', '.')) : NaN);
 
 /** The prescribed target of one set, in the editor's words: "8-10 · RPE 7 · 60 kg". */
-function goalText(goal?: SetTarget) {
+function goalText(goal?: SetTarget, unit = '') {
   if (!goal) return '—';
   const load = goal.load
     ? goal.load.mode === 'KG'
@@ -49,7 +50,11 @@ function goalText(goal?: SetTarget) {
       : goal.rir != null
         ? `RIR ${formatAmount(goal.rir)}`
         : '';
-  return [repsText(goal), effort, load].filter(Boolean).join(' · ') || '—';
+  return (
+    [repsText(goal) && [repsText(goal), unit].filter(Boolean).join(' '), effort, load]
+      .filter(Boolean)
+      .join(' · ') || '—'
+  );
 }
 
 const YEAR = subDays(new Date().setHours(0, 0, 0, 0), 365).getTime();
@@ -191,6 +196,7 @@ export function WorkoutReview({
           );
           // Work sets count 1, 2, 3… on their own; warm-ups and the rest carry their letter.
           let work = 0;
+          const unit = doseUnit({ exerciseId: exercise.exerciseId, exerciseName: name });
           const cardio =
             exercise.sets.some((set) => set.duration || set.distance) &&
             exercise.sets.every((set) => !set.reps && !set.weight);
@@ -254,7 +260,7 @@ export function WorkoutReview({
                       <span className="sr-only">Serie</span>
                     </th>
                     {target && <th scope="col">Pauta</th>}
-                    <th scope="col">{cardio ? 'Tiempo' : 'Reps'}</th>
+                    <th scope="col">{cardio || unit ? 'Tiempo' : 'Reps'}</th>
                     <th scope="col">Esfuerzo</th>
                     <th scope="col">{cardio ? 'Distancia' : 'Carga'}</th>
                   </tr>
@@ -265,7 +271,9 @@ export function WorkoutReview({
                     const rir = !!set.rir?.trim();
                     const actual = rir ? num(set.rir) : num(set.rpe);
                     const shortReps =
-                      set.completed && goal?.reps != null && num(set.reps) < goal.reps;
+                      set.completed &&
+                      goal?.reps != null &&
+                      num(unit === 'min' ? set.duration?.split(':')[0] : set.reps) < goal.reps;
                     const goalKg =
                       goal?.load?.mode === 'KG' ? goal.load.amount : goal?.load?.resolvedKg;
                     const shortLoad = set.completed && goalKg != null && num(set.weight) < goalKg;
@@ -291,9 +299,13 @@ export function WorkoutReview({
                             {set.completed ? '' : ', sin completar'}
                           </span>
                         </th>
-                        {target && <td className="wr-goal">{goalText(goal)}</td>}
+                        {target && <td className="wr-goal">{goalText(goal, unit)}</td>}
                         <td data-warn={shortReps || undefined}>
-                          {set.reps || set.duration || '—'}
+                          {set.reps
+                            ? `${set.reps}${unit === 's' ? ' s' : ''}`
+                            : set.duration
+                              ? `${set.duration}${set.duration.includes(':') ? '' : ' min'}`
+                              : '—'}
                           {shortReps && <span className="sr-only"> (por debajo del objetivo)</span>}
                         </td>
                         <td>

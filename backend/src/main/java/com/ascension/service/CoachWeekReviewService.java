@@ -146,9 +146,11 @@ public class CoachWeekReviewService {
                            WHERE s.user_email = u.email AND s.date BETWEEN ?::date AND ?::date) ELSE 0 END AS step_days,
                        CAST(cc.coaching_setup ->> 'stepGoal' AS integer) AS step_goal,
                        CASE WHEN cc.can_view_training THEN (SELECT COUNT(*) FROM workouts w, (SELECT extract(epoch FROM d.a::timestamp AT TIME ZONE cc.review_zone)::bigint AS lo, extract(epoch FROM (d.b + 1)::timestamp AT TIME ZONE cc.review_zone)::bigint AS hi FROM (SELECT ?::date AS a, ?::date AS b) d) r
-                           WHERE w.user_email = u.email -- the client's days as epoch numbers, in ms or (old rows) in s, so the index serves it
-                           AND (COALESCE(w.finished_at, w.started_at) >= r.lo * 1000 AND COALESCE(w.finished_at, w.started_at) < r.hi * 1000
-                                OR COALESCE(w.finished_at, w.started_at) >= r.lo AND COALESCE(w.finished_at, w.started_at) < r.hi)) ELSE 0 END AS workouts,
+                           WHERE w.user_email = u.email -- the client's days as epoch numbers, in ms or (old rows) in s, so the index serves it; a session belongs to the day it began
+                           AND (COALESCE(w.finished_at, w.started_at) >= r.lo * 1000 AND COALESCE(w.finished_at, w.started_at) < (r.hi + 86400) * 1000
+                                AND COALESCE(w.started_at, w.finished_at) >= r.lo * 1000 AND COALESCE(w.started_at, w.finished_at) < r.hi * 1000
+                                OR COALESCE(w.finished_at, w.started_at) >= r.lo AND COALESCE(w.finished_at, w.started_at) < r.hi + 86400
+                                AND COALESCE(w.started_at, w.finished_at) >= r.lo AND COALESCE(w.started_at, w.finished_at) < r.hi)) ELSE 0 END AS workouts,
                        CASE WHEN cc.can_view_nutrition THEN (SELECT COUNT(DISTINCT f.log_date) FROM food_logs f
                            WHERE f.user_email = u.email AND f.log_date BETWEEN ?::date AND ?::date) ELSE 0 END AS food_days,
                        GREATEST(

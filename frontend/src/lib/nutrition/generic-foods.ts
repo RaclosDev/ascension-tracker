@@ -206,7 +206,7 @@ export const GENERIC_FOODS = [
     carbs: 0,
     fat: 100,
     servingSize: 10,
-    servingLabel: 'cdta',
+    servingLabel: 'cda',
   },
   {
     id: 'gen-almendras',

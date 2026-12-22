@@ -4,12 +4,13 @@ import { QueryErrorNotice } from '../components/QueryErrorNotice';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useQueries, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
+import { undoNotice } from '../lib/undoNotice';
 import { ChevronRight, MessageSquare, Plus } from 'lucide-react';
 import { format } from 'date-fns';
 import { formatNumber } from '../utils/formatNumber';
 import { showDecimal } from '../utils/decimalText';
 import { es } from 'date-fns/locale';
-import { applyTrackingChanges, parseTrackingInputs, readSteps } from '../utils/trackingMutations';
+import { applyTrackingChanges, parseTrackingInputs, stepInput } from '../utils/trackingMutations';
 import { DayData, WeekData, TrackingModalData, WeeklyMetricResponse } from '../types/tracking';
 import type { WeekSummary } from '../types/api';
 import { invalidateBodyViews, settingsQuery, weeklyMetricQuery } from '../lib/queries';
@@ -133,6 +134,7 @@ export default function TrackingPage() {
 
   const saveModalChanges = async (deleting: boolean) => {
     if (!modalData || savingRef.current) return;
+    const { dateStr, dayData: before } = modalData;
     let next: Pick<DayData, 'weight' | 'steps'>;
     try {
       next = deleting
@@ -165,7 +167,14 @@ export default function TrackingPage() {
         },
       );
       if (changed && arrived)
-        toast.success(deleting ? 'Registros eliminados' : 'Registros guardados');
+        undoNotice(deleting ? 'Registros eliminados' : 'Registros guardados', async () => {
+          await applyTrackingChanges(bodyWriter, dateStr, next, before, (metric, value) =>
+            queryClient.setQueryData(weeklyMetricQuery(metric).queryKey, (weeks) =>
+              withDayValue(weeks, dateStr, value),
+            ),
+          );
+          await invalidateBodyViews(queryClient);
+        });
       setModalData(null);
     } catch {
       toast.error(
@@ -211,20 +220,14 @@ export default function TrackingPage() {
   }, [weeks]);
 
   const handleDeltaAdjust = (metric: 'weight' | 'steps', delta: number) => {
-    if (metric === 'weight') {
-      const normalized = modalWeight.replace(',', '.');
-      let current = parseFloat(normalized);
-      if (isNaN(current)) {
-        if (mostRecentWeight === null) return;
-        current = mostRecentWeight;
-      }
-      const nextWeight = Math.max(0, Math.round((current + delta) * 100) / 100);
-      setModalWeight(showDecimal(nextWeight));
-    } else if (metric === 'steps') {
-      let current = parseInt(readSteps(modalSteps), 10);
-      if (isNaN(current)) current = mostRecentSteps ?? 0;
-      setModalSteps(formatNumber(Math.max(0, Math.round(current + delta))));
-    }
+    const weight = metric === 'weight';
+    const next = stepInput(
+      metric,
+      weight ? modalWeight : modalSteps,
+      delta,
+      weight ? mostRecentWeight : mostRecentSteps,
+    );
+    if (next !== null) (weight ? setModalWeight : setModalSteps)(next);
   };
 
   const goalWeight = useQuery(settingsQuery).data?.goalWeight;

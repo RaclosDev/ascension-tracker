@@ -30,6 +30,10 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+/* Fondo blanco en plena pantalla oscura: deslumbraba. */
+html[data-mode='dark'] :is(.ex-thumb, .exs-thumb) img {
+  filter: brightness(0.86);
+}
 html[data-mode='dark'] .ex-thumb {
   outline-color: oklch(1 0 0 / 0.1);
 }

@@ -1,5 +1,6 @@
 import { QueryErrorNotice } from './QueryErrorNotice';
 import { ThemeToggle } from './ThemeToggle';
+import { leaveTo } from '../hooks/use-leave-guard';
 import { SidebarAttention } from './coach/SidebarAttention';
 import {
   useState,
@@ -223,9 +224,11 @@ export default function Layout() {
     (path: string) => {
       if (`${location.pathname}${location.search}` !== path) {
         haptics.light();
-        startTransition(() => {
-          navigate(path);
-        });
+        leaveTo(path, () =>
+          startTransition(() => {
+            navigate(path);
+          }),
+        );
       }
     },
     [location.pathname, location.search, navigate],
@@ -373,7 +376,9 @@ export default function Layout() {
               );
             })}
             {/* The home page already opens on these same people. */}
-            {isCoach && location.pathname !== '/entrenador' && <SidebarAttention />}
+            {isCoach && !['/entrenador', '/entrenador/atletas'].includes(location.pathname) && (
+              <SidebarAttention />
+            )}
             <div className="sidebar-account">
               {isCoach && (
                 <button

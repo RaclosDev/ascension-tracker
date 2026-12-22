@@ -2492,6 +2492,21 @@ html[data-skin='mac'] input[type='checkbox'].switch:focus-visible {
 .settings-coach-row > svg {
   color: var(--text-secondary);
 }
+button.settings-coach-row {
+  width: 100%;
+  padding: 0;
+  border-width: 1px 0 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+button.settings-coach-row[aria-expanded='true'] > svg {
+  transform: rotate(180deg);
+}
+.settings-coach-row + .reveal-body {
+  padding-bottom: 12px;
+}
 @media (prefers-reduced-motion: reduce) {
   html[data-skin='mac'] input[type='checkbox'].switch,
   html[data-skin='mac'] input[type='checkbox'].switch::after {
@@ -2973,4 +2988,11 @@ html[data-skin='mac'] .main-content .today-program h2 {
 }
 html[data-skin='mac'] .meal-group-copy:disabled {
   opacity: 0.35;
+}
+
+.settings-coach-last {
+  border-top: 1px solid var(--border-subtle);
+}
+html[data-skin='mac'] .main-content .today-program:has(> .today-program-row:last-child) {
+  padding-bottom: 4px !important;
 }

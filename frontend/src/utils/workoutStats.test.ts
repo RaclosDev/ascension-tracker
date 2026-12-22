@@ -59,7 +59,9 @@ describe('exerciseHistoryStats', () => {
 
     expect(stats.maxWeight).toBe(70);
     expect(stats.maxWeightPerRange).toEqual({ '1-5': 70, '6-10': 60, '11-15': 50, '16+': 40 });
-    expect(stats.sessions.map((s) => s.date)).toEqual([3_000, 2_000, 1_000]);
+    expect(stats.sessions.map((s) => s.date)).toEqual(
+      [3_000, 2_000, 1_000].map((at) => at - 3_600_000),
+    );
     expect(stats.sessions[0].name).toBe('Entrenamiento');
     expect(stats.sessions[2].variant).toBe('(Cerrado)');
     expect(stats.sessions[2].sets).toHaveLength(2);

@@ -102,6 +102,9 @@ function RecipeSheet({
       ? recipeForm.description.trim()
       : '';
 
+  const wrongServings =
+    !Number.isInteger(recipeForm.servings) || recipeForm.servings < 1 || recipeForm.servings > 100;
+
   const update = (field: TextField | Partial<RecipeForm>, value?: string) => {
     setDirty(true);
     updateRecipeForm(field, value);
@@ -153,9 +156,9 @@ function RecipeSheet({
       toast.error(`Indica cuántos gramos de ${blank.base.product}`);
       return;
     }
-    if (!(recipeForm.servings >= 1)) {
+    if (wrongServings) {
       event.preventDefault();
-      toast.error('Indica para cuántas raciones es');
+      document.getElementById('recipe-servings')?.focus();
       return;
     }
     handleAddRecipe(event);
@@ -223,9 +226,15 @@ function RecipeSheet({
                 className="form-input"
                 inputMode="numeric"
                 value={recipeForm.servings}
-                onValueChange={(n) => change(rows, Math.min(100, Math.floor(n)))}
+                aria-invalid={wrongServings || undefined}
+                onValueChange={(n) => change(rows, n)}
               />
             </div>
+            {wrongServings && (
+              <p role="alert" className="food-field-error">
+                De 1 a 100, sin decimales
+              </p>
+            )}
             <dl className="food-totals" aria-label="Por ración">
               {TOTALS.map(({ field, label, unit }) => (
                 <div key={field}>

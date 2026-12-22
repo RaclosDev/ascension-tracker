@@ -41,6 +41,9 @@ function wrap(children: ReactNode) {
 const fill = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
+const openMenu = () =>
+  fireEvent.click(screen.getByRole('button', { name: 'Más acciones de la pauta' }));
+
 describe('Pauta de nutrición', () => {
   beforeEach(() => {
     mockedApi.get.mockReset();
@@ -99,7 +102,8 @@ describe('Pauta de nutrición', () => {
       }),
     );
     fireEvent.click(await screen.findByRole('button', { name: 'Editar pauta' }));
-    expect(screen.getByRole('button', { name: 'Retirar pauta' })).toBeTruthy();
+    openMenu();
+    expect(screen.getByRole('menuitem', { name: 'Retirar pauta' })).toBeTruthy();
   });
 
   it('shows the plan read-only without the edit permission', async () => {
@@ -132,7 +136,8 @@ describe('Pauta de nutrición', () => {
     expect(protein).toHaveValue(190);
     expect(screen.getByRole('button', { name: 'Publicar pauta' })).toBeDisabled();
     expect(screen.getByText(/ha cambiado desde que empezaste este borrador/)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Descartar cambios' }));
+    openMenu();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Descartar cambios' }));
     await vi.waitFor(() => expect(protein).toHaveValue(200));
   });
 
@@ -147,11 +152,13 @@ describe('Pauta de nutrición', () => {
     fill('Proteína día de entreno', '190');
     vi.mocked(confirmAction).mockResolvedValue(false);
     fireEvent.click(screen.getByRole('button', { name: 'Publicar pauta' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Retirar pauta' }));
+    openMenu();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Retirar pauta' }));
     expect(mockedApi.post).not.toHaveBeenCalled();
     expect(screen.getByLabelText('Proteína día de entreno')).toHaveValue(190);
     vi.mocked(confirmAction).mockResolvedValue(true);
-    fireEvent.click(screen.getByRole('button', { name: 'Retirar pauta' }));
+    openMenu();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Retirar pauta' }));
     await vi.waitFor(() =>
       expect(mockedApi.post).toHaveBeenCalledWith('/coach/clients/l1/nutrition-plan/p1/end'),
     );

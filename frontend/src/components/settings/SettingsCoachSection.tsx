@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { confirmAction } from '../../lib/confirmation';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -89,17 +89,17 @@ export function SettingsCoachSection() {
             </p>
           )}
           <ul className="flex flex-col gap-4">
-            {coaches.data?.map((link) => (
-              <CoachLink key={link.linkId} link={link} />
+            {coaches.data?.map((link, i, all) => (
+              <CoachLink key={link.linkId} link={link}>
+                {i === all.length - 1 && accessLog.data && accessLog.data.length > 0 && (
+                  <Reveal row show="Qué ha consultado">
+                    <AccessLog entries={accessLog.data} />
+                  </Reveal>
+                )}
+              </CoachLink>
             ))}
           </ul>
         </div>
-
-        {accessLog.data && accessLog.data.length > 0 && (
-          <Reveal show="Qué ha consultado" hide="Ocultar lo consultado">
-            <AccessLog entries={accessLog.data} />
-          </Reveal>
-        )}
 
         <Link to="/entrenador" className="settings-coach-row">
           ¿Eres entrenador? <ChevronRight size={18} aria-hidden="true" />
@@ -109,7 +109,7 @@ export function SettingsCoachSection() {
   );
 }
 
-function CoachLink({ link }: { link: MyCoach }) {
+function CoachLink({ link, children }: { link: MyCoach; children?: ReactNode }) {
   const update = useUpdateCoachPermissions();
   const end = useEndCoach();
   const name = personName(link.coach);
@@ -161,11 +161,12 @@ function CoachLink({ link }: { link: MyCoach }) {
         Seguimiento semanal <ChevronRight size={18} aria-hidden="true" />
       </Link>
       {link.coachPresentation && (
-        <Reveal show={`Sobre ${name}`} hide="Ocultar" className="mb-3">
+        <Reveal row show={`Sobre ${name}`}>
           <p className="m-0 whitespace-pre-wrap break-words">{link.coachPresentation}</p>
         </Reveal>
       )}
-      <div>
+      {children}
+      <div className="settings-coach-last">
         <button
           type="button"
           className="settings-coach-end"

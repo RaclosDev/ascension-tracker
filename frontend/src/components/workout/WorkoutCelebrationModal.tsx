@@ -8,7 +8,7 @@ import { BackCloses } from '@/hooks/use-back-closes';
 import { haptics } from '@/lib/haptics';
 import {
   completedSets,
-  formatKg,
+  formatVolume,
   loadText,
   sessionLoad,
   MAX_SESSION_MIN,
@@ -267,7 +267,7 @@ export function WorkoutCelebrationModal({
                         <small>
                           {item.completedSetsCount}{' '}
                           {item.completedSetsCount === 1 ? 'serie' : 'series'}
-                          {item.volume > 0 && ` · ${formatKg(item.volume)}`}
+                          {item.volume > 0 && ` · ${formatVolume(item.volume)}`}
                         </small>
                       </span>
                       {item.bestSet && (
@@ -306,6 +306,11 @@ export function WorkoutCelebrationModal({
                     min
                   </span>
                 </label>
+                {wrongTime && (
+                  <p role="alert" className="finish-error">
+                    {wrongTime}
+                  </p>
+                )}
                 <textarea
                   id="finish-workout-notes"
                   aria-label="Notas de la sesión"
@@ -317,11 +322,6 @@ export function WorkoutCelebrationModal({
                 />
               </div>
 
-              {wrongTime && (
-                <p role="alert" className="finish-error">
-                  {wrongTime}
-                </p>
-              )}
               {saveError && (
                 <p role="alert" className="finish-error">
                   {saveError}

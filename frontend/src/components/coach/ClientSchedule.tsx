@@ -8,7 +8,33 @@ import {
   REVIEW_DAYS,
   useSaveSchedule,
 } from '../../lib/coach/coachSchedule';
+import { useSaveCoachSetup } from '../../lib/coach/setup';
 import { Select } from '@/components/ui/select';
+
+/** One tap once the coach has gone through what the athlete filled in; follow-ups start from here. */
+export function ConfirmOnboarding({ link }: { link: CoachClient }) {
+  const confirm = useSaveCoachSetup(link.linkId);
+  const setup = link.setup;
+  if (!setup || setup.reviewed) return null;
+  return (
+    <button
+      type="button"
+      className="btn btn-secondary self-start"
+      disabled={confirm.isPending}
+      onClick={() =>
+        confirm.mutate(
+          { ...setup, reviewed: true },
+          {
+            onSuccess: () => toast.success('Incorporación confirmada'),
+            onError: (error) => toast.error(apiErrorMessage(error, 'No se pudo confirmar')),
+          },
+        )
+      }
+    >
+      Confirmar incorporación
+    </button>
+  );
+}
 
 export function ClientSchedule({ link }: { link: CoachClient }) {
   const save = useSaveSchedule(link.linkId);
@@ -105,6 +131,7 @@ export function ClientSchedule({ link }: { link: CoachClient }) {
           Los seguimientos automáticos empezarán cuando confirmes la incorporación.
         </p>
       )}
+      <ConfirmOnboarding link={link} />
       <button
         type="submit"
         className="btn btn-primary self-start"

@@ -83,13 +83,14 @@ function useWeek(history: RecentWorkout[]) {
   return useMemo(() => {
     const start = startOfWeek(new Date(`${today}T12:00:00`), { weekStartsOn: 1 }).getTime();
     const prevStart = addDays(start, -7).getTime();
-    const week = history.filter((w) => w.finishedAt >= start);
-    const prev = history.filter((w) => w.finishedAt >= prevStart && w.finishedAt < start);
+    // A session belongs to the day it began, the same as in the history.
+    const week = history.filter((w) => w.startedAt >= start);
+    const prev = history.filter((w) => w.startedAt >= prevStart && w.startedAt < start);
     const days = DAY_LETTERS.map((letter, i) => {
       const from = addDays(start, i).getTime();
       const to = addDays(start, i + 1).getTime();
       // El más reciente del día: el historial va de nuevo a antiguo.
-      const last = week.find((w) => w.finishedAt >= from && w.finishedAt < to);
+      const last = week.find((w) => w.startedAt >= from && w.startedAt < to);
       return {
         letter,
         date: from,
@@ -382,7 +383,7 @@ function Dashboard() {
                   <li key={w.id}>
                     <SessionRow
                       name={w.name}
-                      detail={`${whenLabel(w.finishedAt)} · ${loadText(sessionLoad(w.exercises, catalog))}`}
+                      detail={`${whenLabel(w.startedAt)} · ${loadText(sessionLoad(w.exercises, catalog))}`}
                       ids={idsOf(w)}
                       onClick={() => {
                         startFromHistory(w);
@@ -472,7 +473,7 @@ function Dashboard() {
                       <li key={w.id}>
                         <SessionRow
                           name={w.name}
-                          detail={`${whenLabel(w.finishedAt)} · ${formatSessionLength(w.finishedAt - w.startedAt)}`}
+                          detail={`${whenLabel(w.startedAt)} · ${formatSessionLength(w.finishedAt - w.startedAt)}`}
                           ids={idsOf(w)}
                           onClick={() => {
                             startFromHistory(w);
@@ -534,7 +535,7 @@ function Dashboard() {
                       <span className="wk-recent-name">
                         <strong>{w.name}</strong>
                         <small>
-                          {whenLabel(w.finishedAt)} ·{' '}
+                          {whenLabel(w.startedAt)} ·{' '}
                           {formatSessionLength(w.finishedAt - w.startedAt)}
                         </small>
                       </span>

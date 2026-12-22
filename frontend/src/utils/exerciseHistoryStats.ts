@@ -62,7 +62,7 @@ export function exerciseHistoryStats(
       }
 
       sessions.push({
-        date: session.finishedAt,
+        date: session.startedAt,
         name: session.name || 'Entrenamiento',
         variant: formatVariant(exData.variant),
         sets: sessionSets,

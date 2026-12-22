@@ -12,6 +12,9 @@ const numberOf = (text?: string) => {
   return text?.trim() && Number.isFinite(value) && value >= 0 ? value : null;
 };
 
+/** «25:30» or «25» minutes, as whole ones. */
+const minutes = (duration?: string) => duration?.split(':')[0];
+
 /** The exercise's targets rewritten with the load and reps the athlete actually completed. */
 function doneRows(exercise: ProgramExercise, logged: WorkoutExercise): SetTarget[] | null {
   const sets = logged.sets.filter((set) => set.completed && set.type !== 'warmup');
@@ -27,7 +30,7 @@ function doneRows(exercise: ProgramExercise, logged: WorkoutExercise): SetTarget
       rpe: plan?.rpe ?? null,
       rir: plan?.rir ?? null,
       notes: plan?.notes ?? null,
-      reps: numberOf(set.reps) ?? plan?.reps ?? null,
+      reps: numberOf(set.reps || minutes(set.duration)) ?? plan?.reps ?? null,
       repsMax: null,
       load: kg != null && kg > 0 ? { mode: 'KG', amount: kg, unit } : (plan?.load ?? null),
     };

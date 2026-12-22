@@ -10,7 +10,7 @@ export function ActivityHeatmap({ history }: { history: RecentWorkout[] }) {
   const volumeByDay = new Map<string, number>();
 
   for (const w of history) {
-    const d = new Date(w.finishedAt);
+    const d = new Date(w.startedAt);
     const dateStr = format(d, 'yyyy-MM-dd');
     const vol = w.exercises.reduce((sum, ex) => {
       return (

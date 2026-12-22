@@ -73,6 +73,8 @@ export interface PrescribedDay {
       top?: boolean;
       fromTop?: { percent: number; increment: number } | null;
     }[];
+    /** Counted in minutes and kilometres instead of repetitions and kilos. */
+    cardio?: { distance: string };
     protocol?: string;
     restSeconds?: number | null;
     notes: string;
@@ -344,14 +346,20 @@ export const useWorkoutStore = create<WorkoutState>()(
             const reps = target?.reps ?? exercise.reps;
             const set = blankSet({
               weight: target?.weight != null ? String(target.weight) : '',
-              reps: reps != null ? String(reps) : '',
+              reps: reps != null && !exercise.cardio ? String(reps) : '',
+              ...(exercise.cardio
+                ? {
+                    distance: exercise.cardio.distance.replace(',', '.'),
+                    duration: reps != null ? String(reps) : '',
+                  }
+                : {}),
             });
             if (target?.label) {
               coachSetTargets[set.id] = target.label;
               coachSetPlan[set.id] = {
                 weight: set.weight,
                 reps: set.reps,
-                repsMax: target.repsMax ?? null,
+                repsMax: exercise.cardio ? null : (target.repsMax ?? null),
                 varies,
                 effort: target.effort ?? null,
                 ...(target.top ? { top: true } : {}),

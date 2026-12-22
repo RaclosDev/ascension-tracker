@@ -306,6 +306,41 @@
   gap: 1rem;
   max-width: 640px;
 }
+.coach-recipe-foods,
+.coach-recipe-side {
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+  min-width: 0;
+}
+.coach-recipe-foods h2 {
+  margin: 0;
+  font-size: var(--fs-body);
+  font-weight: 600;
+}
+.coach-recipe-foods ul:not(.plan-edit-results) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.coach-recipe-foods ul:not(.plan-edit-results) > li {
+  min-height: 52px;
+  border-top: 1px solid var(--border-subtle);
+}
+.coach-recipe-amount small {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 1024px) {
+  .coach-recipe-form {
+    grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr);
+    column-gap: 2rem;
+    max-width: none;
+  }
+  .coach-recipe-form > label {
+    grid-column: 1 / -1;
+  }
+}
 .coach-recipe-form label {
   display: grid;
   gap: 0.3rem;

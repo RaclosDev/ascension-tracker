@@ -193,6 +193,9 @@
   color: var(--color-danger);
   font-size: 14px;
 }
+.finish-fields > .finish-error {
+  margin: 10px 0;
+}
 .finish-foot {
   flex: none;
   padding: 12px 20px calc(16px + env(safe-area-inset-bottom, 0px));

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
+import { undoNotice } from '../../lib/undoNotice';
 import { FoodLog, Macros, Meal } from '../../types/api';
 import { EditingLog } from '../../types/nutrition';
 import { addDaysToDateString } from '../../utils/dateHelper';
@@ -249,7 +250,7 @@ export function useNutritionDiary() {
 
       if (newLogsToCopy.length === 0) {
         toast.dismiss(loadingToast);
-        toast('Los alimentos de ayer ya están registrados en esta comida', { icon: 'ℹ️' });
+        toast('Lo de ayer ya está en esta comida');
         return;
       }
 
@@ -279,11 +280,28 @@ export function useNutritionDiary() {
         );
         return;
       }
-      toast.success(
-        newLogsToCopy.length === logsToCopy.length
-          ? '¡Comida copiada!'
-          : `¡${newLogsToCopy.length} alimento(s) añadidos (los ya existentes se omitieron)!`,
+      const copied = results.flatMap((result) =>
+        result.status === 'fulfilled' && result.value.data?.id != null
+          ? [result.value.data.id as number]
+          : [],
       );
+      const notice =
+        newLogsToCopy.length === logsToCopy.length
+          ? 'Comida copiada'
+          : newLogsToCopy.length === 1
+            ? '1 alimento copiado'
+            : `${newLogsToCopy.length} alimentos copiados`;
+      if (copied.length < newLogsToCopy.length) {
+        toast.success(notice);
+        return;
+      }
+      undoNotice(notice, async () => {
+        try {
+          await Promise.all(copied.map((id) => api.delete(`/nutrition/logs/${id}`)));
+        } finally {
+          await invalidateDiary(queryClient);
+        }
+      });
     } catch (err: unknown) {
       console.error('Error al copiar la comida:', err instanceof Error ? err.message : String(err));
       toast.dismiss(loadingToast);

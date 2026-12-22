@@ -77,17 +77,6 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
   const strength = useShowsStrength();
   const view =
     vista === 'revision' ? 'review' : vista === 'bloque' && strength ? 'block' : 'prepare';
-  const setView = (next: string, replace = true) =>
-    setParams(
-      (current) => {
-        const updated = new URLSearchParams(current);
-        if (next === 'review') updated.set('vista', 'revision');
-        else if (next === 'block') updated.set('vista', 'bloque');
-        else updated.delete('vista');
-        return updated;
-      },
-      { replace },
-    );
   const { recordHref } = useAthleteLinks(link.linkId);
   const power = usePowerProfile(link.linkId, link.permissions.training);
   const maxes = power.data?.profile?.trainingMax ?? NO_MAXES;
@@ -101,13 +90,40 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
   const [reviewOpened, setReviewOpened] = useState(view === 'review');
   if (view === 'review' && !reviewOpened) setReviewOpened(true);
   const [reviewWeek, setReviewWeek] = useState(() =>
-    selected ? shiftWeek(selected, -1) : weekDate(),
+    selected && selected <= weekDate() ? selected : weekDate(),
   );
   const [planningWeek, setPlanningWeek] = useState(() =>
-    selected && selected >= weekDate() && selected <= shiftWeek(weekDate(), 52)
-      ? selected
-      : shiftWeek(weekDate(), 1),
+    selected && selected <= shiftWeek(weekDate(), 52) ? selected : shiftWeek(weekDate(), 1),
   );
+  /** The address always says the week on screen: reloading or sharing it opens the same one. */
+  const show = (next: string, week: string, replace = true) =>
+    setParams(
+      (current) => {
+        const updated = new URLSearchParams(current);
+        if (next === 'review') updated.set('vista', 'revision');
+        else if (next === 'block') updated.set('vista', 'bloque');
+        else updated.delete('vista');
+        updated.set('semana', week);
+        return updated;
+      },
+      { replace },
+    );
+  const review = (week: string) => {
+    setReviewWeek(week);
+    show('review', week);
+  };
+  /** The same week on both sides; one still to come has nothing done, so the review opens on this one. */
+  const setView = (next: string) => {
+    if (next === view) return;
+    if (next === 'review') return review(planningWeek <= weekDate() ? planningWeek : weekDate());
+    const week =
+      view === 'review' && (reviewWeek < weekDate() || planningWeek <= weekDate())
+        ? reviewWeek
+        : planningWeek;
+    setPlanningWeek(week);
+    if (week !== planningWeek) setDay(undefined);
+    show(next, week);
+  };
   // The sections of the same athlete come back to the week left open.
   useEffect(() => {
     rememberWeek(link.linkId, planningWeek);
@@ -129,15 +145,7 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
     if (week > shiftWeek(weekDate(), 52)) return;
     setPlanningWeek(week);
     // In the address too: reloading comes back to the week being written, not to next week's.
-    if (week !== planningWeek)
-      setParams(
-        (current) => {
-          const updated = new URLSearchParams(current);
-          updated.set('semana', week);
-          return updated;
-        },
-        { replace: true },
-      );
+    if (week !== planningWeek) show('prepare', week);
     setDay(week === planningWeek || next ? next : undefined);
   };
   const assignments = useClientAssignments(link.linkId);
@@ -187,15 +195,15 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
         pick(next, null);
         setDay(undefined);
       }
-    : setReviewWeek;
+    : review;
   const max = preparing ? shiftWeek(weekDate(), 52) : undefined;
   const openWeek = (target: string) => {
     if (target < weekDate()) {
       setReviewWeek(target);
-      setView('review', false);
+      show('review', target, false);
     } else {
       setPlanningWeek(target);
-      setView('prepare', false);
+      show('prepare', target, false);
     }
   };
   const ready =
@@ -233,7 +241,7 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
             display={weekOf}
             required
             onChange={(value) => {
-              if (value) setReviewWeek(weekDate(new Date(`${value}T12:00:00`)));
+              if (value) review(weekDate(new Date(`${value}T12:00:00`)));
             }}
           />
         </label>

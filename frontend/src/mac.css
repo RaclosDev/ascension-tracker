@@ -3698,7 +3698,7 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
     grid-template-columns: 248px minmax(0, 1fr);
   }
 }
-@media (min-width: 1720px) {
+@media (min-width: 1360px) {
   html[data-skin='mac'] .athlete-file[data-docked] {
     z-index: 20;
     box-shadow: none;
@@ -3940,7 +3940,7 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
     padding-right: 108px;
   }
 }
-@media (min-width: 1720px) {
+@media (min-width: 1360px) {
   html[data-skin='mac']
     .athlete-frame:has(.athlete-file[data-docked])
     > .athlete-file-button.athlete-file-toggle {
@@ -4303,7 +4303,7 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
     right: -8px;
   }
 }
-@media (min-width: 1720px) {
+@media (min-width: 1360px) {
   html[data-skin='mac']
     .athlete-frame:has(.block-view):has(.athlete-file[data-docked])
     > .athlete-file-button.athlete-file-toggle {
@@ -4480,7 +4480,7 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
     color: var(--accent-primary);
   }
 }
-@media (min-width: 1720px) {
+@media (min-width: 1360px) {
   html[data-skin='mac'] .main-content:has(.athlete-file[data-docked]) {
     padding-right: 336px !important;
   }
@@ -8133,4 +8133,11 @@ html[data-skin='mac'] .metrics-attention li a {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+/* A 1024 la columna del atleta cede sitio al trabajo. */
+@media (min-width: 1024px) and (max-width: 1199px) {
+  html[data-skin='mac'] .athlete-frame {
+    grid-template-columns: 184px minmax(0, 1fr);
+  }
 }

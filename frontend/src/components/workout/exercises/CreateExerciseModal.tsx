@@ -134,28 +134,30 @@ export function CreateExerciseModal({
             handleSubmit();
           }}
         >
-          <label className="ex-create-photo" data-filled={image ? true : undefined}>
-            {image ? <img src={image} alt="" /> : <Camera size={24} aria-hidden="true" />}
-            <span>{image ? 'Cambiar foto' : 'Foto'}</span>
-            <input
-              aria-label="Subir foto del ejercicio o máquina"
-              type="file"
-              accept="image/*"
-              onChange={handleImageUpload}
-            />
-          </label>
-          <label>
-            Nombre
-            <input
-              id="create-exercise-name"
-              aria-label="Nombre del ejercicio"
-              className="form-input"
-              value={name}
-              maxLength={120}
-              onChange={(e) => setName(e.target.value)}
-              autoFocus
-            />
-          </label>
+          <div className="ex-create-head">
+            <label className="ex-create-photo" data-filled={image ? true : undefined}>
+              {image ? <img src={image} alt="" /> : <Camera size={24} aria-hidden="true" />}
+              <span>{image ? 'Cambiar foto' : 'Foto'}</span>
+              <input
+                aria-label="Subir foto del ejercicio o máquina"
+                type="file"
+                accept="image/*"
+                onChange={handleImageUpload}
+              />
+            </label>
+            <label>
+              Nombre
+              <input
+                id="create-exercise-name"
+                aria-label="Nombre del ejercicio"
+                className="form-input"
+                value={name}
+                maxLength={120}
+                onChange={(e) => setName(e.target.value)}
+                autoFocus
+              />
+            </label>
+          </div>
           <div className="ex-create-pair">
             <label>
               Músculo

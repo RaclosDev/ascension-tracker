@@ -90,7 +90,10 @@ export function NutritionPlanFields({
                     // shows then, so typing replaces it instead of adding digits to it.
                     onFocus={(event) => {
                       const box = event.currentTarget;
-                      requestAnimationFrame(() => box.select());
+                      requestAnimationFrame(() => {
+                        // Two quick tabs: select() on a box already left stole the focus back.
+                        if (document.activeElement === box) box.select();
+                      });
                     }}
                     onChange={(event) =>
                       onChange({

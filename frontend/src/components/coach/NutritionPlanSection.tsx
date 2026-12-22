@@ -23,6 +23,7 @@ import {
 } from '@/lib/coach/nutritionPlan';
 import { useSaveNutritionTemplate } from '@/lib/coach/nutritionTemplates';
 import { formatNumber } from '../../utils/formatNumber';
+import { PlanMealMenu } from './PlanMealMenu';
 import { NutritionPlanFields } from './NutritionPlanFields';
 import { NutritionPlanHistory } from './NutritionPlanHistory';
 import { NutritionPlanBrief, NutritionPlanSummary } from './NutritionPlanSummary';
@@ -90,25 +91,13 @@ function forgetTemplate() {
 /** Keeps the plan on screen in the library, so the next athlete starts from it. */
 function SaveAsTemplate({
   plan,
-  disabled,
+  onClose,
 }: {
   plan: NutritionPlanRequest | null;
-  disabled: boolean;
+  onClose: () => void;
 }) {
   const save = useSaveNutritionTemplate();
-  const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
-  if (!open)
-    return (
-      <button
-        type="button"
-        className="btn btn-secondary"
-        disabled={disabled || !plan}
-        onClick={() => setOpen(true)}
-      >
-        Guardar en biblioteca
-      </button>
-    );
   return (
     <form
       className="plan-save-template flex flex-wrap items-center gap-2"
@@ -120,8 +109,7 @@ function SaveAsTemplate({
           {
             onSuccess: () => {
               toast.success('Pauta guardada en tu biblioteca');
-              setOpen(false);
-              setName('');
+              onClose();
             },
             onError: (cause) => toast.error(apiErrorMessage(cause, 'No se pudo guardar la pauta.')),
           },
@@ -140,7 +128,7 @@ function SaveAsTemplate({
       <button type="submit" className="btn btn-secondary" disabled={!name.trim() || save.isPending}>
         Guardar
       </button>
-      <button type="button" className="btn btn-secondary" onClick={() => setOpen(false)}>
+      <button type="button" className="btn btn-secondary" onClick={onClose}>
         Cancelar
       </button>
     </form>
@@ -229,6 +217,22 @@ function PlanForm({
     );
   };
 
+  const [keeping, setKeeping] = useState(false);
+  const discard = async () => {
+    if (
+      !(await confirmAction({
+        title: 'Descartar cambios',
+        description: '¿Descartar los cambios y volver a la pauta publicada?',
+        confirmLabel: 'Descartar cambios',
+        destructive: true,
+      }))
+    )
+      return;
+    draft.clear();
+    forgetTemplate();
+    setPreview(false);
+    setError(null);
+  };
   const remove = async () => {
     if (
       !plan ||
@@ -289,30 +293,6 @@ function PlanForm({
         >
           {preview ? 'Volver al editor' : 'Vista previa'}
         </button>
-        {draft.dirty && (
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={busy}
-            onClick={async () => {
-              if (
-                await confirmAction({
-                  title: 'Descartar cambios',
-                  description: '¿Descartar los cambios y volver a la pauta publicada?',
-                  confirmLabel: 'Descartar cambios',
-                  destructive: true,
-                })
-              ) {
-                draft.clear();
-                forgetTemplate();
-                setPreview(false);
-                setError(null);
-              }
-            }}
-          >
-            Descartar cambios
-          </button>
-        )}
         {plan && !draft.dirty && (
           <button
             type="button"
@@ -327,17 +307,40 @@ function PlanForm({
             Volver a la pauta
           </button>
         )}
-        <SaveAsTemplate plan={ready ? request : null} disabled={busy} />
-        {plan && (
-          <button
-            type="button"
-            className="btn btn-secondary plan-retire"
-            disabled={busy}
-            onClick={remove}
-          >
-            Retirar pauta
-          </button>
-        )}
+        <PlanMealMenu
+          label="Más acciones de la pauta"
+          actions={[
+            {
+              label: 'Guardar en biblioteca',
+              aria: 'Guardar en biblioteca',
+              icon: 'save',
+              disabled: busy || !ready,
+              run: () => setKeeping(true),
+            },
+            ...(draft.dirty
+              ? [
+                  {
+                    label: 'Descartar cambios',
+                    aria: 'Descartar cambios',
+                    icon: 'undo' as const,
+                    disabled: busy,
+                    run: () => void discard(),
+                  },
+                ]
+              : []),
+            ...(plan
+              ? [
+                  {
+                    label: 'Retirar pauta',
+                    aria: 'Retirar pauta',
+                    icon: 'remove' as const,
+                    disabled: busy,
+                    run: () => void remove(),
+                  },
+                ]
+              : []),
+          ]}
+        />
         <button
           type="button"
           className="btn btn-primary plan-publish"
@@ -347,6 +350,9 @@ function PlanForm({
           Publicar pauta
         </button>
       </NutritionTemplatePicker>
+      {keeping && (
+        <SaveAsTemplate plan={ready ? request : null} onClose={() => setKeeping(false)} />
+      )}
       {/* Macros out of range already say so under their own box. */}
       {problem && draft.dirty && !problem.startsWith('Revisa los gramos') && (
         <p className="plan-edit-problem" role="status">

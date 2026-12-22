@@ -2,6 +2,7 @@ import { confirmAction } from '../lib/confirmation';
 import { useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import { ApplyDialog } from '../components/coach/ApplyDialog';
 import { CoachPageHeader, CoachWorkspace } from '../components/coach/CoachWorkspace';
 import { NutritionPlanFields } from '../components/coach/NutritionPlanFields';
 import { NutritionPlanSummary } from '../components/coach/NutritionPlanSummary';
@@ -103,6 +104,7 @@ function TemplateEditor({
   const recipes = useCoachRecipes();
   const save = useSaveNutritionTemplate();
   const [preview, setPreview] = useState(false);
+  const [applying, setApplying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const request = nutritionRequest(draft.value.fields);
   const knownRecipes = recipes.data ?? [];
@@ -155,15 +157,27 @@ function TemplateEditor({
               Guardar como nueva
             </button>
           )}
-          <button
-            className="btn btn-primary"
-            disabled={!ready || save.isPending || stale || (!draft.dirty && !!template)}
-            onClick={() => submit(false)}
-          >
-            Guardar
-          </button>
+          {template && !draft.dirty && ready ? (
+            <button className="btn btn-primary" onClick={() => setApplying(true)}>
+              Aplicar a…
+            </button>
+          ) : (
+            <button
+              className="btn btn-primary"
+              disabled={!ready || save.isPending || stale || (!draft.dirty && !!template)}
+              onClick={() => submit(false)}
+            >
+              Guardar
+            </button>
+          )}
         </div>
       </EditorHeader>
+      {applying && template && (
+        <ApplyDialog
+          applying={{ row: { id: template.id, name: template.name }, kind: 'nutrition' }}
+          onClose={() => setApplying(false)}
+        />
+      )}
       <section className="plan-library card flex flex-col gap-4 min-w-0">
         {(draft.notice || draft.dirty) && (
           <p role="status" className="pe-draft-line">

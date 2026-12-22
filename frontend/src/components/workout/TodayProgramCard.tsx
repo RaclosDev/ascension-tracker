@@ -1,4 +1,5 @@
 import { completedSets, formatSessionLength } from '@/lib/workout/format';
+import { doseUnit } from '@/lib/workout/hold';
 import type { CompletedWorkout } from '@/lib/workout/types';
 import { useWorkoutHistory } from '@/lib/workout/api';
 import { programTitle } from '../../lib/coach/programTitle';
@@ -50,6 +51,18 @@ const n = (value: number) => formatNumber(value, 2);
  * RPE goes as «@8», the lifter's notation; RIR as itself.
  */
 function dose(exercise: ProgramExercise): { main: string; extra: string } {
+  const unit = doseUnit(exercise);
+  const text = plainDose(exercise);
+  if (!unit) return text;
+  const timed = (line: string) => line.replace(/ de ([\d–]+)/g, ` de $1 ${unit}`);
+  return {
+    main: timed(text.main),
+    extra: text.extra === FREE ? (exercise.loadHint ?? '') : timed(text.extra),
+  };
+}
+
+const FREE = 'Carga a tu elección';
+function plainDose(exercise: ProgramExercise): { main: string; extra: string } {
   const sets = workingSets(exercise);
   type Set = (typeof sets)[number];
   const repsOf = (set: Set) =>
@@ -114,7 +127,7 @@ function dose(exercise: ProgramExercise): { main: string; extra: string } {
   const loads = loadsOf(sets);
   const reps = new Set(sets.map(repsOf)).size === 1 ? repsOf(sets[0]) : spanReps(sets);
   if (!loads.length)
-    return result(`${series(sets.length, reps)}${effort(sets)}`, 'Carga a tu elección');
+    return result(`${series(sets.length, reps)}${effort(sets)}`, exercise.loadHint || FREE);
   return result(`${series(sets.length, reps)}${loadLine(loads)}${effort(sets)}`);
 }
 
@@ -163,7 +176,10 @@ function dayStats(exercises: ProgramExercise[]) {
     const rows = rowsOf(exercise);
     sets += rows.filter((row) => row.kind !== 'WARMUP').length;
     // About 40 s under the bar per set, plus the rest the coach set (90 s when none).
-    seconds += rows.length * (40 + (exercise.restSeconds ?? 90));
+    const unit = doseUnit(exercise);
+    const each = (reps: number | null) => (unit && reps ? reps * (unit === 'min' ? 60 : 1) : 40);
+    const rest = exercise.restSeconds ?? (unit === 'min' ? 0 : 90);
+    for (const row of rows) seconds += each(row.reps) + rest;
   }
   const minutes = Math.max(5, Math.round(seconds / 300) * 5);
   return [

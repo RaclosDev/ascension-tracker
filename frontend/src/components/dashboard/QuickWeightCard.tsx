@@ -3,12 +3,13 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import toast from 'react-hot-toast';
-import { Check, Loader2, TrendingDown, TrendingUp, Minus } from 'lucide-react';
+import { Check, CloudUpload, Loader2, TrendingDown, TrendingUp, Minus } from 'lucide-react';
+import { undoNotice } from '../../lib/undoNotice';
 import api from '../../api/client';
 import { haptics } from '../../lib/haptics';
 import { apiErrorMessage } from '../../lib/coach/api';
 import { invalidateBodyViews } from '../../lib/queries';
-import { sendOrKeep } from '../../lib/pendingWrites';
+import { sendOrKeep, usePendingWrites } from '../../lib/pendingWrites';
 import { MAX_WEIGHT_KG, parseSafeWeight, WEIGHT_RANGE } from '../../utils/weightHelper';
 
 interface QuickWeightCardProps {
@@ -23,13 +24,17 @@ interface QuickWeightCardProps {
 
 export const QuickWeightCard = React.memo(function QuickWeightCard({
   todayDateStr,
-  todayWeight,
+  todayWeight: savedWeight,
   recentWeight,
   yesterdayWeight,
-  hasTodayWeight,
+  hasTodayWeight: hasSaved,
   gaining = false,
 }: QuickWeightCardProps) {
   const queryClient = useQueryClient();
+  // Written down without a network: it is today's weight all the same, still to be sent.
+  const waiting = usePendingWrites().find((item) => item.id === `weights:${todayDateStr}`);
+  const todayWeight = waiting ? Number(waiting.body.weight) : savedWeight;
+  const hasTodayWeight = hasSaved || !!waiting;
   const [quickWeight, setQuickWeight] = useState('');
   const [rejected, setRejected] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
@@ -86,25 +91,10 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
       if (undoToastIdRef.current) toast.dismiss(undoToastIdRef.current);
 
       const savedDate = todayDateStr;
-      const previous = todayWeight;
-      const toastId = toast.success(
-        (t) => (
-          <span className="flex items-center gap-3">
-            <span>
-              {hasTodayWeight ? 'Peso actualizado' : 'Peso registrado'}: {formatNumber(val, 2)} kg
-            </span>
-            <button
-              className="undo-notice"
-              onClick={() => {
-                toast.dismiss(t.id);
-                void undoSave(savedDate, previous);
-              }}
-            >
-              Deshacer
-            </button>
-          </span>
-        ),
-        { duration: 5000 },
+      const previous = savedWeight;
+      const toastId = undoNotice(
+        `${hasTodayWeight ? 'Peso actualizado' : 'Peso registrado'}: ${formatNumber(val, 2)} kg`,
+        () => undoSave(savedDate, previous),
       );
       undoToastIdRef.current = toastId;
 
@@ -238,7 +228,11 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
               <Loader2 size={16} className="animate-spin" />
             ) : (
               <>
-                <Check size={16} className="stroke-[2.5]" aria-hidden="true" />
+                {waiting && !isDirty ? (
+                  <CloudUpload size={16} aria-hidden="true" />
+                ) : (
+                  <Check size={16} className="stroke-[2.5]" aria-hidden="true" />
+                )}
                 <span>{justSaved ? 'Guardado' : hasTodayWeight ? 'Actualizar' : 'Registrar'}</span>
               </>
             )}

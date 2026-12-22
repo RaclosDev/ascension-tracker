@@ -145,6 +145,13 @@ export function ApplyDialog({ applying, onClose }: { applying: Applying; onClose
     };
   };
   const ready = Object.values(plans ?? {}).filter((plan) => plan.publish).length;
+  // The Mondays that are free for all of them, to start together with one choice.
+  const dated = Object.values(plans ?? {}).filter((plan) => plan.starts);
+  const together =
+    dated.length > 1
+      ? dated[0].starts!.filter((start) => dated.every((plan) => plan.starts!.includes(start)))
+      : [];
+  const same = dated.every((plan) => plan.start === dated[0].start) ? (dated[0]?.start ?? '') : '';
   const published = Object.values(plans ?? {}).some((plan) => plan.ok !== undefined);
 
   useEffect(() => {
@@ -184,6 +191,35 @@ export function ApplyDialog({ applying, onClose }: { applying: Applying; onClose
         </p>
       ) : plans ? (
         <>
+          {!published && together.length > 0 && (
+            <label className="coach-library-plan">
+              <span className="min-w-0 flex-1">Todos empiezan</span>
+              <Select
+                className="form-input"
+                aria-label="Empiezan todos"
+                disabled={busy}
+                value={same}
+                onChange={(e) => {
+                  if (!e.target.value) return;
+                  setPlans(
+                    Object.fromEntries(
+                      Object.entries(plans).map(([id, plan]) => [
+                        id,
+                        plan.from ? plan.from(e.target.value) : plan,
+                      ]),
+                    ),
+                  );
+                }}
+              >
+                <option value="">Cada uno</option>
+                {together.map((start) => (
+                  <option key={start} value={start}>
+                    Lun {shortDate(start)}
+                  </option>
+                ))}
+              </Select>
+            </label>
+          )}
           <ul>
             {allowed
               .filter((c) => plans[c.linkId])

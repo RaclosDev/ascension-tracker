@@ -525,6 +525,7 @@ export const ExerciseCard = React.memo(function ExerciseCard({
                     effortKind={effortKind}
                     isCardio={isCardio}
                     loaded={!!meta && !isCardio && LOADED.has(meta.equipment)}
+                    hold={isHold(meta?.name)}
                     cols={cols}
                     recentWorkouts={recentWorkouts}
                     activeStepper={activeStepper}

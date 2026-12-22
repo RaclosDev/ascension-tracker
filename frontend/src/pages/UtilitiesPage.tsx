@@ -79,12 +79,13 @@ export default function UtilitiesPage() {
   const numSeconds = parseInt(seconds || '0', 10);
   const totalSeconds = numMinutes * 60 + numSeconds;
 
+  const tooFast = totalSeconds > 0 && numDistance > totalSeconds * 11;
   // Nobody runs at over 40 km/h: a slip in the figures is not a result.
   const metabolicResult = calculateWeyandMetabolic({
     weightKg: numWeight2,
     heightM: numHeight,
     distanceM: numDistance,
-    totalSeconds: numDistance > totalSeconds * 11 ? 0 : totalSeconds,
+    totalSeconds: tooFast ? 0 : totalSeconds,
   });
 
   return (
@@ -168,6 +169,9 @@ export default function UtilitiesPage() {
                 {metabolicResult.kcal > 0 ? kcalFmt.format(metabolicResult.kcal) : '—'}{' '}
                 <small>kcal</small>
               </span>
+              {tooFast && (
+                <span className="util-result-note">Esos datos no cuadran. Revísalos.</span>
+              )}
               {metabolicResult.vo2 > 0 && (
                 <span className="util-result-note tabular-nums">
                   Consumo de oxígeno (VO2): {vo2Fmt.format(metabolicResult.vo2)} ml/kg/min

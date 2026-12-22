@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
 import api from '../api/client';
 import MealConfigurator from '../components/MealConfigurator';
 vi.mock('../api/client', () => ({
@@ -15,14 +16,14 @@ afterEach(() => {
 });
 it('does not recreate meals when the user intentionally has an empty configuration', async () => {
   vi.mocked(api.get).mockResolvedValueOnce({ data: [] });
-  render(<MealConfigurator />);
+  render(<MealConfigurator />, { wrapper: MemoryRouter });
   await screen.findByRole('button', { name: /Restablecer/ });
   expect(api.post).not.toHaveBeenCalled();
 });
 it('does not create duplicate meals as a fallback when reset fails', async () => {
   vi.mocked(api.get).mockResolvedValueOnce({ data: [] });
   vi.mocked(api.post).mockRejectedValueOnce(new Error('offline'));
-  render(<MealConfigurator />);
+  render(<MealConfigurator />, { wrapper: MemoryRouter });
   fireEvent.click(await screen.findByRole('button', { name: /Restablecer/ }));
   await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
   expect(api.post).toHaveBeenCalledWith('/nutrition/meals/reset');
@@ -34,7 +35,7 @@ it('creates an added meal only on saving, once, and keeps it if the rest fails',
     .mockResolvedValueOnce({ data: [] })
     .mockRejectedValueOnce(new Error('offline'))
     .mockResolvedValue({ data: [] });
-  render(<MealConfigurator />);
+  render(<MealConfigurator />, { wrapper: MemoryRouter });
   fireEvent.click(await screen.findByRole('button', { name: 'Añadir comida' }));
   expect(screen.getByDisplayValue('Nueva comida')).toBeInTheDocument();
   expect(api.post).not.toHaveBeenCalled();

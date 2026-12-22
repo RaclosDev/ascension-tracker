@@ -138,7 +138,7 @@ function HistoryView() {
               startFromHistory={startFromHistory}
               deleteHistory={(id) => setDeletingId(id)}
               active={active}
-              withTime={history.some((o) => o.id !== w.id && isSameDay(o.finishedAt, w.finishedAt))}
+              withTime={history.some((o) => o.id !== w.id && isSameDay(o.startedAt, w.startedAt))}
             />
           ))}
 

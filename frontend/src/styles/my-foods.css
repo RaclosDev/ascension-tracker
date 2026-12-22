@@ -337,6 +337,13 @@ button.mf-item-main {
 }
 
 /* A 360 px los macros caben en una línea. */
+/* Con decimales, las grasas caían solas a otra línea. */
+@media (max-width: 430px) {
+  .mf-item .macro-line {
+    gap: 2px 7px;
+    letter-spacing: -0.01em;
+  }
+}
 @media (max-width: 374px) {
   .mf-item .macro-line {
     gap: 2px 7px;

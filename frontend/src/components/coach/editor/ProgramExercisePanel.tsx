@@ -1,4 +1,5 @@
 import '../../../styles/coach-calendar.css';
+import { doseUnit } from '@/lib/workout/hold';
 import { useMemo } from 'react';
 import { Check, Dumbbell, Plus } from 'lucide-react';
 import {
@@ -25,7 +26,7 @@ interface Use {
   /** Times prescribed across the programs read. */
   times: number;
   /** The most recent prescription, to show what it usually looks like. */
-  sample: Pick<ProgramExercise, 'sets' | 'repsMin' | 'repsMax'>;
+  sample: Pick<ProgramExercise, 'sets' | 'repsMin' | 'repsMax' | 'exerciseId' | 'exerciseName'>;
 }
 
 const prescription = (e: Use['sample']) => {
@@ -35,7 +36,8 @@ const prescription = (e: Use['sample']) => {
       : e.repsMax && e.repsMax !== e.repsMin
         ? `${e.repsMin}-${e.repsMax}`
         : `${e.repsMin}`;
-  return reps ? `${e.sets}×${reps}` : `${e.sets} series`;
+  const unit = doseUnit(e);
+  return reps ? `${e.sets}×${reps}${unit && ` ${unit}`}` : `${e.sets} series`;
 };
 
 /**

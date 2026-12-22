@@ -1,8 +1,9 @@
 import { BackCloses } from '@/hooks/use-back-closes';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import React, { useRef, useState, type ReactNode, type Ref } from 'react';
-import { Trash2, Scale, Footprints, Apple, X } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { Trash2, Apple, X } from 'lucide-react';
 import { TrackingModalData } from '../../types/tracking';
+import { MetricStepper } from './MetricStepper';
 import { formatNumber } from '../../utils/formatNumber';
 import { capitalizeFirst } from '../../utils/dateHelper';
 import {
@@ -112,48 +113,20 @@ export const TrackingEntryModal: React.FC<TrackingEntryModalProps> = ({
 
             <MetricStepper
               id="modal-weight-input"
+              metric="weight"
               inputRef={weightInput}
               canStep={canStepWeight}
-              label="Peso"
-              icon={<Scale size={16} aria-hidden="true" />}
-              unit="kg"
-              inputMode="decimal"
-              pattern="[0-9]*[.,]?[0-9]*"
-              placeholder="00,0"
               value={modalWeight}
               onChange={onWeightChange}
               deltas={weightDeltas}
-              format={(step) =>
-                step > 0
-                  ? `+${step.toFixed(2).replace('.', ',')}`
-                  : step.toFixed(2).replace('.', ',')
-              }
-              short={(step) => `${step > 0 ? '+' : '−'}${formatNumber(Math.abs(step), 2)}`}
-              ariaPrefix="Ajustar peso en"
-              ariaUnit=" kg"
               onDelta={(step) => onDeltaAdjust('weight', step)}
             />
             <MetricStepper
               id="modal-steps-input"
-              label="Pasos"
-              icon={<Footprints size={16} aria-hidden="true" />}
-              unit="pasos"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              placeholder="0"
+              metric="steps"
               value={modalSteps}
               onChange={onStepsChange}
               deltas={stepsDeltas}
-              format={(step) => (step > 0 ? `+${step}` : `${step}`)}
-              short={(step) =>
-                Math.abs(step) >= 1000
-                  ? `${step > 0 ? '+' : '−'}${Math.abs(step) / 1000}k`
-                  : step > 0
-                    ? `+${step}`
-                    : `−${Math.abs(step)}`
-              }
-              ariaPrefix="Ajustar pasos en"
-              ariaUnit=""
               onDelta={(step) => onDeltaAdjust('steps', step)}
             />
             <CoachStepGoal goal={stepGoal} />
@@ -247,26 +220,6 @@ export const TrackingEntryModal: React.FC<TrackingEntryModalProps> = ({
   );
 };
 
-type MetricStepperProps = {
-  id: string;
-  inputRef?: Ref<HTMLInputElement>;
-  canStep?: boolean;
-  label: string;
-  icon: ReactNode;
-  unit: string;
-  inputMode: 'decimal' | 'numeric';
-  pattern: string;
-  placeholder: string;
-  value: string;
-  onChange: (value: string) => void;
-  deltas: number[];
-  format: (step: number) => string;
-  short: (step: number) => string;
-  ariaPrefix: string;
-  ariaUnit: string;
-  onDelta: (step: number) => void;
-};
-
 /** The daily steps a coach asked for, under the steps the athlete is logging. */
 function CoachStepGoal({ goal }: { goal?: { steps: number; coach: string } | null }) {
   if (!goal) return null;
@@ -274,67 +227,5 @@ function CoachStepGoal({ goal }: { goal?: { steps: number; coach: string } | nul
     <p className="te-goal">
       Objetivo de {goal.coach}: <strong>{formatNumber(goal.steps)} pasos al día</strong>
     </p>
-  );
-}
-
-/** One metric: the figure in the middle, the small steps down on the left and up on the right. */
-function MetricStepper({
-  id,
-  inputRef,
-  canStep = true,
-  label,
-  icon,
-  unit,
-  inputMode,
-  pattern,
-  placeholder,
-  value,
-  onChange,
-  deltas,
-  format,
-  short,
-  ariaPrefix,
-  ariaUnit,
-  onDelta,
-}: MetricStepperProps) {
-  const down = deltas.filter((d) => d < 0).sort((a, b) => a - b);
-  const up = deltas.filter((d) => d > 0).sort((a, b) => a - b);
-  const chip = (step: number) => (
-    <button
-      key={step}
-      type="button"
-      className="te-chip"
-      disabled={!canStep}
-      onClick={() => onDelta(step)}
-      aria-label={`${ariaPrefix} ${format(step)}${ariaUnit}`}
-    >
-      {short(step)}
-    </button>
-  );
-  return (
-    <section className="te-metric">
-      <label htmlFor={id} className="te-label">
-        {icon} {label}
-      </label>
-      <div className="te-row">
-        <div className="te-chips">{down.map(chip)}</div>
-        <div className="te-field">
-          <input
-            ref={inputRef}
-            id={id}
-            type="text"
-            inputMode={inputMode}
-            pattern={pattern}
-            autoComplete="off"
-            className="te-input"
-            placeholder={placeholder}
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-          />
-          <span className="te-unit">{unit}</span>
-        </div>
-        <div className="te-chips">{up.map(chip)}</div>
-      </div>
-    </section>
   );
 }

@@ -1,4 +1,5 @@
 import type { RecentSet, RecentWorkout } from '@/lib/workout/types';
+import type { DoseUnit } from '@/lib/workout/hold';
 
 interface LastDone {
   /** When the session started, in ms. */
@@ -41,7 +42,7 @@ export const setText = (set: RecentSet) =>
         : cardioText(set);
 
 /** What was done in an exercise on one line: "3 × 5 · 102,5 kg", "12/10/8 · 50–54 kg". */
-export function doneText(all: RecentSet[]) {
+export function doneText(all: RecentSet[], unit: DoseUnit = '') {
   const main = all.filter(worked);
   // Only a warm-up done is still something done.
   const sets = main.length ? main : all.filter((set) => worked({ ...set, type: 'normal' }));
@@ -49,7 +50,9 @@ export function doneText(all: RecentSet[]) {
   if (sets.every((set) => !set.weight && !set.reps)) return sets.map(cardioText).join(' / ');
   const reps = sets.map((set) => set.reps || '–');
   // «4/4/4/3» already counts the sets.
-  const dose = reps.every((r) => r === reps[0]) ? `${sets.length} × ${reps[0]}` : reps.join('/');
+  const dose =
+    (reps.every((r) => r === reps[0]) ? `${sets.length} × ${reps[0]}` : reps.join('/')) +
+    (unit && ` ${unit}`);
   const weights = sets.map((set) => Number(set.weight)).filter((n) => n > 0);
   if (!weights.length) return dose;
   const low = Math.min(...weights);

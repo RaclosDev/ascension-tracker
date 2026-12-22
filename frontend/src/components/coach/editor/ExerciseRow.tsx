@@ -26,7 +26,8 @@ import type { RecentSet } from '@/lib/workout/types';
 import type { ExerciseUse } from '@/lib/coach/exerciseHistory';
 
 type ExerciseUseRecent = ExerciseUse['recent'];
-import { gridText, withKilos, type EffortMethod } from '@/lib/coach/prescription';
+import { doseUnit, type DoseUnit } from '@/lib/workout/hold';
+import { gridText, kmOf, withKilos, type EffortMethod } from '@/lib/coach/prescription';
 import { AthleteHistory, usePrescribing } from './prescribing';
 import { Select } from '@/components/ui/select';
 import { GRIPS, MACHINES, VariantChip } from './VariantChip';
@@ -70,7 +71,7 @@ const parseRest = (text: string) => {
   return Number.isFinite(total) && total <= 900 ? total : undefined;
 };
 /** Figures a coach rarely means: worth a second look before the athlete sees them. */
-function odd(rows: SetTarget[]): string | null {
+function odd(rows: SetTarget[], timed: boolean): string | null {
   const kilos = Math.max(0, ...rows.map((row) => (row.load?.mode === 'KG' ? row.load.amount : 0)));
   const percent = Math.max(
     0,
@@ -81,7 +82,8 @@ function odd(rows: SetTarget[]): string | null {
     return `${comma(kilos)} kg es una carga poco habitual: revísala antes de publicar.`;
   if (percent > 105)
     return `${comma(percent)} % del TM es más que su máximo: revísalo antes de publicar.`;
-  if (reps > 30) return `${reps} repeticiones es mucho para una serie: revísalo antes de publicar.`;
+  if (reps > 30 && !timed)
+    return `${reps} repeticiones es mucho para una serie: revísalo antes de publicar.`;
   return null;
 }
 
@@ -151,12 +153,16 @@ const convert = (rows: SetTarget[], to: 'RPE' | 'RIR'): SetTarget[] =>
 
 const HINTS = {
   reps: 'Repeticiones: un número o un rango de menor a mayor (8-10), hasta 100.',
+  s: 'Segundos: un número (45), un rango (30-45) o minutos (1:30), hasta 10 minutos.',
+  min: 'Minutos: un número (30) o un rango (20-30), hasta 600.',
+  km: 'Distancia en kilómetros, hasta 500.',
   RIR: 'RIR: de 0 a 10, con medios puntos (2,5). Para pautarlo en RPE escribe «RPE 8».',
   RPE: 'RPE: de 1 a 10, con medios puntos (7,5). Para pautarlo en RIR escribe «RIR 2».',
   KG: 'Carga: hasta 2000, de 0,25 en 0,25.',
   PERCENT_TM: 'Porcentaje: solo el número, hasta 200, de 0,25 en 0,25.',
   rest: 'Descanso: segundos (90) o minutos (2:00), hasta 15 minutos.',
 };
+const REPS = { '': 'Reps', s: 'Seg', min: 'Min' } as const;
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 function Cell<T>({
@@ -250,7 +256,17 @@ function Cell<T>({
 const comma = (value: string | number) => String(value).replace('.', ',');
 
 /** What the athlete did in one set, laid out in the same cells as the prescription beside it. */
-function PastSet({ set, effort, index }: { set?: RecentSet; effort: EffortMethod; index: number }) {
+function PastSet({
+  set,
+  effort,
+  index,
+  cardio = false,
+}: {
+  set?: RecentSet;
+  effort: EffortMethod;
+  index: number;
+  cardio?: boolean;
+}) {
   // The other scale read in this column's own: RIR 2 is RPE 8.
   const turned = (value?: string | number | null) => {
     const n = Number(String(value ?? '').replace(',', '.') || NaN);
@@ -258,14 +274,18 @@ function PastSet({ set, effort, index }: { set?: RecentSet; effort: EffortMethod
   };
   const effortValue =
     effort === 'RPE' ? set?.rpe || turned(set?.rir) : set?.rir || turned(set?.rpe);
-  const cells = [set?.reps, ...(effort === 'NONE' ? [] : [effortValue]), set?.weight];
+  const cells = [
+    cardio ? set?.duration : set?.reps,
+    ...(effort === 'NONE' ? [] : [effortValue]),
+    cardio ? set?.distance : set?.weight,
+  ];
   return (
     <span
       className="contents"
       role="group"
       aria-label={
         set
-          ? `Última vez, serie ${index + 1}: ${[set.weight && `${formatAmount(set.weight)} kg`, set.reps && `${set.reps} reps`, set.rpe && `RPE ${set.rpe}`, set.rir && `RIR ${set.rir}`].filter(Boolean).join(', ')}`
+          ? `Última vez, serie ${index + 1}: ${[set.weight && `${formatAmount(set.weight)} kg`, set.reps && `${set.reps} reps`, set.duration && `${set.duration} min`, set.distance && `${set.distance} km`, set.rpe && `RPE ${set.rpe}`, set.rir && `RIR ${set.rir}`].filter(Boolean).join(', ')}`
           : `Última vez, serie ${index + 1}: no la hizo`
       }
     >
@@ -289,19 +309,22 @@ function Trend({
   sessions,
   hidden,
   effort,
+  unit,
 }: {
   sessions: NonNullable<ExerciseUseRecent>;
   hidden: boolean;
   /** The exercise's own effort column, so a past session reads in the same columns as the last one. */
   effort: EffortMethod;
+  unit: DoseUnit;
 }) {
+  const cardio = unit === 'min';
   const rows = sessions.map((session) => {
-    const weights = session.sets.map((set) => Number(set.weight) || 0);
+    const weights = session.sets.map((set) => Number(cardio ? set.distance : set.weight) || 0);
     return {
       date: session.date,
       top: Math.max(0, ...weights),
       low: Math.min(...weights),
-      reps: session.sets.map((set) => set.reps || '–').join(' · '),
+      reps: session.sets.map((set) => (cardio ? set.duration : set.reps) || '–').join(' · '),
     };
   });
   const max = Math.max(...rows.map((row) => row.top));
@@ -331,11 +354,13 @@ function Trend({
                 </span>
                 <b>
                   {row.top > 0
-                    ? `${row.low !== row.top ? `${formatAmount(row.low)}–` : ''}${formatAmount(row.top)} kg`
-                    : 'Sin carga'}
+                    ? `${row.low !== row.top ? `${formatAmount(row.low)}–` : ''}${formatAmount(row.top)} ${cardio ? 'km' : 'kg'}`
+                    : cardio
+                      ? ''
+                      : 'Sin carga'}
                 </b>
                 <small>
-                  {row.reps} {row.reps === '1' ? 'rep' : 'reps'}
+                  {row.reps} {unit || (row.reps === '1' ? 'rep' : 'reps')}
                 </small>
               </button>
             </li>
@@ -355,13 +380,13 @@ function Trend({
             </button>
           </div>
           <div className="set-trend-grid set-trend-head" aria-hidden>
-            <span>Reps</span>
+            <span>{REPS[unit]}</span>
             {effort !== 'NONE' && <span>{effort}</span>}
-            <span>kg</span>
+            <span>{cardio ? 'km' : 'kg'}</span>
           </div>
           {opened.sets.map((set, i) => (
             <div key={i} className="set-trend-grid">
-              <PastSet set={set} effort={effort} index={i} />
+              <PastSet set={set} effort={effort} index={i} cardio={cardio} />
             </div>
           ))}
           {(opened.variant?.grip || opened.variant?.machine) && (
@@ -406,6 +431,10 @@ export function ExerciseRow({
 }) {
   const name = exercise.exerciseName || exercise.exerciseId;
   const prefs = usePrescribing();
+  // A plank is held for seconds and a run lasts minutes: the same boxes, read in their own unit.
+  const unitOfDose = doseUnit(exercise);
+  const cardio = unitOfDose === 'min';
+  const km = kmOf(exercise.loadHint);
   // The same GIF the exercise shows everywhere else: quicker to spot than the name.
   const catalog = useExerciseCatalog().data;
   const gif = [...BASE_EXERCISES, ...(catalog ?? [])].find(
@@ -605,7 +634,7 @@ export function ExerciseRow({
 
   const kilos =
     unit === 'EACH' ? 'kg/manc.' : prefs.pairedLoad(exercise.exerciseId) ? 'kg total' : 'kg';
-  const loadHeader = mode === 'KG' ? kilos : `% ${LIFTS[lift]}`;
+  const loadHeader = cardio ? 'km' : mode === 'KG' ? kilos : `% ${LIFTS[lift]}`;
   const extras = [
     exercise.restSeconds != null && `Descanso ${restLabel(exercise.restSeconds)}`,
     exercise.supersetGroup != null && `Superserie ${exercise.supersetGroup}`,
@@ -627,7 +656,7 @@ export function ExerciseRow({
         reps.length === 1
           ? reps[0]
           : rows.map((row) => repsText(row).replace('-', '–') || '–').join(' · '),
-      unit: 'reps',
+      unit: unitOfDose || 'reps',
     },
     effort !== 'NONE' && {
       lead: effort,
@@ -635,7 +664,9 @@ export function ExerciseRow({
       unit: '',
     },
     {
-      value: spread(rows.map((row) => (fromTop(row) ? null : row.load?.amount))),
+      value: cardio
+        ? comma(km) || null
+        : spread(rows.map((row) => (fromTop(row) ? null : row.load?.amount))),
       unit: loadHeader,
     },
   ];
@@ -854,19 +885,21 @@ export function ExerciseRow({
               </Select>
             </label>
           )}
-          <label>
-            La carga se pauta en
-            <Select
-              className="form-input"
-              value={mode === 'KG' ? 'KG' : lift}
-              onChange={(e) => setLoadMode(e.target.value)}
-            >
-              <option value="KG">Kilos</option>
-              <option value="squat">% del TM de sentadilla</option>
-              <option value="bench">% del TM de banca</option>
-              <option value="deadlift">% del TM de peso muerto</option>
-            </Select>
-          </label>
+          {!cardio && (
+            <label>
+              La carga se pauta en
+              <Select
+                className="form-input"
+                value={mode === 'KG' ? 'KG' : lift}
+                onChange={(e) => setLoadMode(e.target.value)}
+              >
+                <option value="KG">Kilos</option>
+                <option value="squat">% del TM de sentadilla</option>
+                <option value="bench">% del TM de banca</option>
+                <option value="deadlift">% del TM de peso muerto</option>
+              </Select>
+            </label>
+          )}
           {mode !== 'KG' && (
             <label>
               Redondeo de kilos
@@ -891,7 +924,7 @@ export function ExerciseRow({
               </Select>
             </label>
           )}
-          {mode === 'KG' && !shape && (
+          {mode === 'KG' && !shape && !cardio && (
             <label>
               Carga en texto
               <input
@@ -963,14 +996,14 @@ export function ExerciseRow({
         )}
         <div className={`${columns} set-grid-head`} aria-hidden>
           <span />
-          <span>Reps</span>
+          <span>{REPS[unitOfDose]}</span>
           {effort !== 'NONE' && <span>{effort}</span>}
           <span>{loadHeader}</span>
           {versus && (
             <>
-              <span className="set-past-side">Reps</span>
+              <span className="set-past-side">{REPS[unitOfDose]}</span>
               {effort !== 'NONE' && <span>{effort}</span>}
-              <span>kg</span>
+              <span>{cardio ? 'km' : 'kg'}</span>
             </>
           )}
           <span />
@@ -995,10 +1028,10 @@ export function ExerciseRow({
                 <Cell
                   {...cellBasics}
                   cell={`${i}:0`}
-                  label={`Repeticiones de la serie ${i + 1}`}
+                  label={`${unitOfDose === 's' ? 'Segundos' : cardio ? 'Minutos' : 'Repeticiones'} de la serie ${i + 1}`}
                   text={repsText(row)}
-                  hint={HINTS.reps}
-                  parse={parseReps}
+                  hint={HINTS[unitOfDose || 'reps']}
+                  parse={(text) => parseReps(text, unitOfDose)}
                   onCommit={(value) => edit(i, value, true, rowsOf(entered.current))}
                   onKeyDown={keys(i, 0)}
                 />
@@ -1032,7 +1065,22 @@ export function ExerciseRow({
                     onKeyDown={keys(i, 1)}
                   />
                 )}
-                {fromTop(row) ? (
+                {cardio ? (
+                  <Cell
+                    {...cellBasics}
+                    cell={`${i}:2`}
+                    numeric
+                    label={`Kilómetros de la serie ${i + 1}`}
+                    hint={HINTS.km}
+                    text={comma(km)}
+                    parse={(text) => numberIn(0, 500, 0.01)(text.replace(/\s*km$/i, ''))}
+                    // One distance for every set: «6 × 0,4 km».
+                    onCommit={(value) =>
+                      onChange({ ...exercise, loadHint: value ? `${comma(value)} km` : null })
+                    }
+                    onKeyDown={keys(i, 2)}
+                  />
+                ) : fromTop(row) ? (
                   <span
                     className="set-from-top"
                     title="Se calcula con el top set que haga ese día"
@@ -1060,7 +1108,7 @@ export function ExerciseRow({
                     onKeyDown={keys(i, 2)}
                   />
                 )}
-                {versus && <PastSet set={last.sets[i]} effort={effort} index={i} />}
+                {versus && <PastSet set={last.sets[i]} effort={effort} index={i} cardio={cardio} />}
                 <button
                   type="button"
                   className="set-icon"
@@ -1136,15 +1184,17 @@ export function ExerciseRow({
         })}
         {mode !== 'KG' && <Kilos rows={rows} lift={lift} increment={increment} />}
       </div>
-      {detail && use && <Trend sessions={use.recent} hidden={folded} effort={effort} />}
+      {detail && use && (
+        <Trend sessions={use.recent} hidden={folded} effort={effort} unit={unitOfDose} />
+      )}
       {problem ? (
         <p className="set-problem" role="status">
           {problem}
         </p>
       ) : (
-        odd(rows) && (
+        odd(rows, !!unitOfDose) && (
           <p className="set-problem" role="status">
-            {odd(rows)}
+            {odd(rows, !!unitOfDose)}
           </p>
         )
       )}

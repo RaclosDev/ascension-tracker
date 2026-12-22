@@ -316,6 +316,12 @@ export function ExercisePicker({
     filterMuscle === 'ALL' &&
     filterEquip === 'ALL';
 
+  // Already a line above, in «Recientes».
+  const recentIds = new Set(recentExercises.map((r) => r.strKey));
+  const withoutRecents = groupedList.filter(
+    (group) => group.length > 1 || !recentIds.has(getVariantKey(group[0].id)),
+  );
+
   return (
     <>
       <div className="workout-sheet-overlay" aria-hidden="true" onClick={onClose} />
@@ -455,7 +461,7 @@ export function ExercisePicker({
 
           {/* Exercise List */}
           <ExercisePickerList
-            groupedList={groupedList}
+            groupedList={showRecents ? withoutRecents : groupedList}
             aliases={aliases}
             customGifs={customGifs}
             inUse={inUse}
