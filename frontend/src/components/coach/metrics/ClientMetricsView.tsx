@@ -1,3 +1,4 @@
+import { shiftWeek } from '@/lib/coach/weeks';
 import { Suspense, useMemo, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
@@ -244,7 +245,11 @@ function WeightCard({ link, href }: { link: CoachClient; href: string }) {
       ? Math.round((way / (way + Math.abs(remaining) || 1)) * 100)
       : Math.round(Math.max(0, Math.min(100, d?.progress ?? 0)));
   // The backend sends a written-out date, or "--" when there is no pace to project from.
-  const eta = d?.estimatedDate && /\d/.test(d.estimatedDate) ? d.estimatedDate : null;
+  // Neither does a pace that reads «0 kg/sem»: years away is no estimate.
+  const eta =
+    d?.estimatedDate && /\d/.test(d.estimatedDate) && Math.abs(d.avgWeeklyChange ?? 0) >= 0.05
+      ? d.estimatedDate
+      : null;
   const shown = useMemo(() => {
     const days = RANGES.find((r) => r.value === range)?.days ?? 92;
     const from = new Date(Date.now() - days * 86_400_000).toLocaleDateString('sv-SE');
@@ -377,6 +382,15 @@ function StepsCard({ link, href }: { link: CoachClient; href: string }) {
   const query = useClientData<WeekSummary[]>(linkId, 'steps/weekly', true);
   const weeks = (query.data ?? []).filter((w) => w.average != null).slice(-8);
   const latest = weeks.at(-1);
+  // The last eight weeks as they went: one without steps keeps its empty place.
+  const bars = latest
+    ? Array.from({ length: 8 }, (_, i) => shiftWeek(latest.weekStart, i - 7))
+        .map((weekStart) => ({
+          weekStart,
+          average: query.data?.find((w) => w.weekStart === weekStart)?.average ?? null,
+        }))
+        .filter((w, i, all) => all.slice(0, i + 1).some((x) => x.average != null))
+    : [];
   const top = Math.max(...weeks.map((w) => w.average ?? 0), 1);
   const typical =
     weeks.length > 1
@@ -410,15 +424,17 @@ function StepsCard({ link, href }: { link: CoachClient; href: string }) {
             }
           />
           <ol className="metrics-bars" aria-label="Media de pasos al día por semana">
-            {weeks.map((w, i) => (
+            {bars.map((w, i) => (
               <li
                 key={w.weekStart}
-                data-current={i === weeks.length - 1 || undefined}
-                title={`Semana del ${shortDay(w.weekStart)}: ${whole.format(w.average ?? 0)} pasos/día`}
+                data-current={i === bars.length - 1 || undefined}
+                title={`Semana del ${shortDay(w.weekStart)}: ${w.average == null ? 'sin pasos' : `${whole.format(w.average)} pasos/día`}`}
               >
                 <i className="metrics-bars-track">
                   <span style={{ height: `${((w.average ?? 0) / top) * 100}%` }}>
-                    <b>{kg.format(Math.round((w.average ?? 0) / 100) / 10)}k</b>
+                    <b>
+                      {w.average == null ? '–' : `${kg.format(Math.round(w.average / 100) / 10)}k`}
+                    </b>
                   </span>
                 </i>
                 <small>{shortDay(w.weekStart)}</small>

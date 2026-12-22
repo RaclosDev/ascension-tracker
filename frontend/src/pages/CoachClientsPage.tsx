@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { personName } from '../lib/coach/api';
 import { clientTasks, taskHref } from '../lib/coach/tasks';
-import { alertSection, alertSignals, reasonText } from '../lib/coach/weekReview';
+import { alertSection, alertSignals, reasonStep, reasonText } from '../lib/coach/weekReview';
 import { SERVICE_LABELS } from '../lib/coach/setup';
 import {
   activityText,
@@ -758,7 +758,8 @@ function NextStep({
         to={href(row.link.linkId, alertSection(alert))}
       >
         <span className="roster-step-text">
-          <span>{reasonText(alert)}</span>
+          <span>{reasonStep(alert)}</span>
+          <small>{reasonText(alert)}</small>
         </span>
         <ArrowRight size={15} aria-hidden />
       </Link>

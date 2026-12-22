@@ -130,26 +130,19 @@ test.describe('Sesión de Entrenamiento en Vivo (Workout Live)', () => {
     await addSetBtn.click();
     await expect(page.locator('.set-row')).toHaveCount(initialCount + 1);
 
-    // B) Ciclar tipo de serie: normal -> calentamiento [C] -> drop set [D] -> fallo [F] -> normal
+    // B) Elegir el tipo de serie en su menú
     const firstSet = page.locator('.set-row').first();
-    const typeBtn = firstSet.locator('.set-type-btn');
-    await expect(typeBtn).toBeVisible({ timeout: 5000 });
-
-    // Normal inicial -> Calentamiento (C)
-    await typeBtn.click();
-    await expect(typeBtn).toHaveText('C');
-
-    // Calentamiento (C) -> Drop set (D)
-    await typeBtn.click();
-    await expect(typeBtn).toHaveText('D');
-
-    // Drop set (D) -> Fallo (F)
-    await typeBtn.click();
-    await expect(typeBtn).toHaveText('F');
-
-    // Fallo (F) -> Normal (vuelve al índice numérico '1')
-    await typeBtn.click();
-    await expect(typeBtn).toHaveText('1');
+    const type = firstSet.locator('.set-type-pick');
+    for (const [name, letter] of [
+      ['Calentamiento', /^C/],
+      ['Descendente', /^D/],
+      ['Al fallo', /^F/],
+      ['Normal', /^1/],
+    ] as const) {
+      await type.click();
+      await page.getByRole('menuitemradio', { name, exact: true }).click();
+      await expect(firstSet.locator('.set-type-btn')).toHaveText(letter);
+    }
 
     // C) Marcar serie como completada (checkmark)
     const checkBtn = firstSet.getByRole('button').filter({ has: page.locator('svg.lucide-check') });

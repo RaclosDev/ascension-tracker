@@ -1,3 +1,4 @@
+import { undoToast } from './undoToast';
 import { tidySupersets } from '@/lib/coach/superset';
 import { programTitle } from '../../lib/coach/programTitle';
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
@@ -275,9 +276,21 @@ export function WeekEditor({
   // Under the week grid: the exercise open set by set, and whether the exercise picker is out.
   const [openEx, setOpenEx] = useState<number | 'all' | null>(0);
   const [adding, setAdding] = useState(false);
+  /** A day opened and left with nothing in it goes back to rest, instead of blocking the week. */
+  const dropUntouched = (next: number | null) => {
+    const left = day && day !== next ? findDay(program, 1, day) : undefined;
+    if (locked || !left || left.exercises.length || left.notes || left.name !== `Día ${day}`)
+      return;
+    const now = latest.current.value;
+    draft.setValue({
+      ...now,
+      content: { ...now.content, program: removeDay(now.content.program, 1, day!) },
+    });
+  };
   const openDay = (next: number, exercise: number | 'all' | null = 0) => {
     // Picking a day or an exercise takes the screen back from the exercise picker.
     setAdding(false);
+    dropUntouched(next);
     setOpenEx(exercise);
     onSelect(saved.weekStart, next);
   };
@@ -1036,7 +1049,7 @@ export function WeekEditor({
                 if (
                   !(await confirmAction({
                     title: 'Publicar semana',
-                    description: `El ${who.one} verá ${sessions} ${sessions === 1 ? 'sesión' : 'sesiones'} (${sets} series)${program.notes?.trim() ? ' y tu comentario' : ''} desde el ${formatCoachDate(start)}. ${programGoesOn ? `Solo cambia esta semana: «${programGoesOn}» sigue el lunes siguiente.` : 'Sustituye lo que tuviera pautado desde ese día.'}`,
+                    description: `El ${who.one} verá ${sessions} ${sessions === 1 ? 'sesión' : 'sesiones'} (${sets} series)${program.notes?.trim() ? ' y tu comentario' : ''} desde el ${formatCoachDate(start)}. ${programGoesOn ? `Solo cambia esta semana: «${programGoesOn}» sigue el lunes siguiente.` : 'Sustituye lo que tuviera pautado esa semana.'}`,
                     confirmLabel: 'Publicar semana',
                   }))
                 )
@@ -1219,8 +1232,15 @@ export function WeekEditor({
             onMoveExercise={(from, index, to, at) => {
               const place = at ?? findDay(program, 1, to)?.exercises.length ?? 0;
               // Keep the dragged exercise open below, wherever it landed.
-              if (apply(sendExercise(program, from, index, to, true, at), to))
-                openDay(to, openEx === 'all' ? 'all' : place);
+              const before = program;
+              const moved = findDay(program, 1, from)?.exercises[index];
+              if (!apply(sendExercise(program, from, index, to, true, at), to)) return;
+              openDay(to, openEx === 'all' ? 'all' : place);
+              if (from !== to && moved)
+                undoToast(`${moved.exerciseName ?? moved.exerciseId}: al ${dayName(to)}`, () => {
+                  const now = latest.current.value;
+                  draft.setValue({ ...now, content: { ...now.content, program: before } });
+                });
             }}
             drop={dropTarget}
             dragType={DRAG_TYPE}

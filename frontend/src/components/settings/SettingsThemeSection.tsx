@@ -1,4 +1,4 @@
-import { Palette } from 'lucide-react';
+import { Palette, Pipette } from 'lucide-react';
 import { SettingsSectionHeader } from './SettingsSectionHeader';
 import { SegmentedControl } from '../ui/segmented-control';
 import { saveColorMode, useColorMode, type ColorMode } from '../../utils/colorMode';
@@ -56,22 +56,26 @@ export function SettingsThemeSection({
             Color principal
           </h3>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <input
-              type="color"
-              value={customColor}
-              onChange={(e) => onColorChange(e.target.value)}
-              aria-label="Selector de color personalizado"
-              style={{
-                width: '44px',
-                height: '44px',
-                flexShrink: 0,
-                padding: '0',
-                border: 'none',
-                borderRadius: '8px',
-                cursor: 'pointer',
-                background: 'none',
-              }}
-            />
+            <span className="theme-pick-box">
+              <input
+                type="color"
+                value={customColor}
+                onChange={(e) => onColorChange(e.target.value)}
+                aria-label="Selector de color personalizado"
+                style={{
+                  width: '44px',
+                  height: '44px',
+                  flexShrink: 0,
+                  padding: '0',
+                  border: 'none',
+                  borderRadius: '50%',
+                  cursor: 'pointer',
+                  background: 'none',
+                }}
+                className="theme-pick"
+              />
+              <Pipette size={14} aria-hidden="true" />
+            </span>
             <div style={{ display: 'flex', gap: '2px', flexWrap: 'wrap', alignItems: 'center' }}>
               {presets.map((color) => (
                 <button

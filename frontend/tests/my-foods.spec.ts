@@ -530,12 +530,12 @@ test.describe('Mis Alimentos & Recetas (MyFoodsPage)', () => {
     const riceCard = page.locator('li.mf-item').filter({ hasText: 'Arroz Basmati' }).first();
 
     // Seleccionar primer alimento (Pechuga de Pollo)
-    await chickenCard.locator('.mf-item-main').click();
+    await chickenCard.locator('.mf-check').click();
     await expect(bulkToolbar).toBeVisible();
     await expect(bulkToolbar.getByText('1 seleccionado', { exact: true })).toBeVisible();
 
     // Seleccionar segundo alimento (Arroz Basmati)
-    await riceCard.locator('.mf-item-main').click();
+    await riceCard.locator('.mf-check').click();
     await expect(bulkToolbar.getByText('2 seleccionados')).toBeVisible();
 
     // Ejecutar borrado en lote

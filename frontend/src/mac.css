@@ -7791,3 +7791,21 @@ html[data-skin='mac'] .athlete-main .plan-publish-bar .plan-edit-problem {
   flex: 1 1 100%;
   margin: 0;
 }
+/* Buscadores con marco propio: el anillo rodea el campo entero, con su lupa dentro. */
+html[data-skin='mac'] .coach-search:focus-within {
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-primary) 35%, transparent);
+}
+html[data-skin='mac'] .coach-search:focus-within input {
+  border-color: transparent;
+  box-shadow: none;
+}
+/* Con la rejilla estrecha la pauta parte en dos líneas antes que perder el RPE. */
+@media (max-width: 1199px) {
+  html[data-skin='mac'] .athlete-main .week-editor .cal-body .wg-line span {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
+  }
+}

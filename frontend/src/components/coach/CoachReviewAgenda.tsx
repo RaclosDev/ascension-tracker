@@ -26,10 +26,12 @@ export function CoachReviewAgenda({ rows, search }: { rows: CoachRow[]; search: 
       {REVIEW_DAYS.map((day, index) => {
         const entries = visible
           .filter(({ link }) => link.followup?.schedule.day === index + 1)
-          .sort((a, b) =>
-            (a.link.followup?.schedule.time ?? '').localeCompare(
-              b.link.followup?.schedule.time ?? '',
-            ),
+          .sort(
+            (a, b) =>
+              (a.link.followup?.nextDueAt ?? '').localeCompare(b.link.followup?.nextDueAt ?? '') ||
+              (a.link.followup?.schedule.time ?? '').localeCompare(
+                b.link.followup?.schedule.time ?? '',
+              ),
           );
         if (!entries.length) return null;
         // Said once over the day when everyone shares it; on the row only when it is another one.

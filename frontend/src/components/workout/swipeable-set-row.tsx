@@ -1,3 +1,4 @@
+import { Select } from '@/components/ui/select';
 import { SetAdjustmentBar } from './SetAdjustmentBar';
 import React, { useState, useRef, useEffect } from 'react';
 import { Check, Trash2 } from 'lucide-react';
@@ -91,15 +92,16 @@ export const SwipeableSetRow = React.memo(
       const before = sets
         .slice(0, Math.max(0, at))
         .reverse()
-        .find((set) => set.reps && (set.type === 'warmup') === (sets[at].type === 'warmup'));
-      return before ? `${before.weight || ''}×${before.reps}` : '';
+        .filter((set) => (set.type === 'warmup') === (sets[at].type === 'warmup'));
+      const weight = before.find((set) => set.weight)?.weight;
+      const reps = before.find((set) => set.reps)?.reps;
+      return weight || reps ? `${weight ?? ''}×${reps ?? ''}` : '';
     });
     const repsRef = useRef<HTMLInputElement>(null);
     const weightRef = useRef<HTMLInputElement>(null);
     const askedWeight = useRef(false);
 
     const updateSet = useWorkoutStore((s) => s.updateSet);
-    const cycleSetType = useWorkoutStore((s) => s.cycleSetType);
     const toggleSet = useWorkoutStore((s) => s.toggleSet);
     const removeSet = useWorkoutStore((s) => s.removeSet);
 
@@ -123,10 +125,15 @@ export const SwipeableSetRow = React.memo(
       s.type === 'warmup',
     );
     const prev = coachTarget ? '' : last;
+    // More sets than last time: the extra ones follow the last of that day.
+    let lastSets = '';
+    for (let k = previousIndex - 1; k >= 0 && !lastSets; k--)
+      lastSets = previousSetLabel(exerciseId, variant, k, recentWorkouts, s.type === 'warmup');
     // With the load left to the athlete, the kilos box suggests what was lifted last time.
     const lastWeight = last.split('×')[0]?.trim() ?? '';
     /** What the empty boxes suggest in grey, and what ticking the set takes from them. */
-    const hint = prev || (coachTarget || isCardio ? '' : above);
+    const hint =
+      prev || (coachTarget || isCardio ? '' : above.split('×')[0] ? above : lastSets || above);
     const [hintWeight = '', hintReps = ''] = hint.split('×').map((part) => part.trim());
     const pr = s.completed && isPrSet(exerciseId, variant, s.weight, recentWorkouts);
     const typeLabel = SET_TYPE_LABEL[s.type] || String(workingIndex + 1);
@@ -236,18 +243,25 @@ export const SwipeableSetRow = React.memo(
                 gap: '0.05rem',
               }}
             >
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  cycleSetType(rowId, s.id);
-                  haptics.light();
-                }}
-                title="Cambiar tipo de serie"
+              <span
                 className={`set-type-btn ${s.type === 'warmup' ? 'warmup' : s.type === 'failure' ? 'failure' : ''}`}
               >
                 {typeLabel}
-              </button>
+                <Select
+                  className="set-type-pick"
+                  aria-label={`Tipo de la serie ${i + 1}`}
+                  value={s.type}
+                  onChange={(e) => {
+                    updateSet(rowId, s.id, { type: e.target.value as WorkoutSet['type'] });
+                    haptics.light();
+                  }}
+                >
+                  <option value="normal">Normal</option>
+                  <option value="warmup">Calentamiento</option>
+                  <option value="drop">Descendente</option>
+                  <option value="failure">Al fallo</option>
+                </Select>
+              </span>
               {role && (
                 <span
                   className="set-role"
@@ -288,7 +302,7 @@ export const SwipeableSetRow = React.memo(
                     ? coachPlan && !coachPlan.weight
                       ? showDecimal(lastWeight) || 'kg'
                       : undefined
-                    : showDecimal(hintWeight) || '0'
+                    : showDecimal(hintWeight) || '–'
               }
               onFocus={(e) => {
                 if (blurTimeoutRef.current) clearTimeout(blurTimeoutRef.current);
@@ -331,7 +345,7 @@ export const SwipeableSetRow = React.memo(
               aria-label={`${isCardio ? 'Duración' : 'Repeticiones'} de la serie ${i + 1}`}
               value={isCardio ? s.duration || '' : s.reps || ''}
               placeholder={
-                s.completed ? '' : coachTarget ? undefined : hintReps.replace(/[^\d]/g, '') || '0'
+                s.completed ? '' : coachTarget ? undefined : hintReps.replace(/[^\d]/g, '') || '–'
               }
               onFocus={(e) => {
                 if (blurTimeoutRef.current) clearTimeout(blurTimeoutRef.current);

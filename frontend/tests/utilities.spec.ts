@@ -66,8 +66,8 @@ test.describe('Utilities & Biomechanical Calculators Flows', () => {
     await metabolicButton.click();
 
     const weightInput = page.getByLabel(/^peso \(kg\)$/i);
-    const heightInput = page.getByLabel(/altura \(m\)/i);
-    const distanceInput = page.getByLabel(/distancia \(metros\)/i);
+    const heightInput = page.getByLabel(/altura \(cm\)/i);
+    const distanceInput = page.getByLabel(/distancia \(km\)/i);
     const minutesInput = page.getByLabel(/tiempo \(min\)/i);
     const secondsInput = page.getByLabel(/tiempo \(seg\)/i);
 
@@ -76,8 +76,8 @@ test.describe('Utilities & Biomechanical Calculators Flows', () => {
 
     // Introducir parámetros de carrera/caminata
     await weightInput.fill('75');
-    await heightInput.fill('1.75');
-    await distanceInput.fill('1000');
+    await heightInput.fill('175');
+    await distanceInput.fill('1');
     await minutesInput.fill('5');
     await secondsInput.fill('0');
 

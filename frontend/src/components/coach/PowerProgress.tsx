@@ -296,7 +296,12 @@ function E1rmChart({
             key={p.week}
             className="pw-e1rm-value"
             x={x(p.index)}
-            y={y(p.e1rm!) - 10}
+            // Below its dot when the TM line would run through the figure.
+            y={
+              tm && y(tm) < y(p.e1rm!) - 4 && y(tm) > y(p.e1rm!) - 26
+                ? y(p.e1rm!) + 20
+                : y(p.e1rm!) - 10
+            }
             textAnchor={x(p.index) > width - 60 ? 'end' : x(p.index) < 60 ? 'start' : 'middle'}
           >
             {number(p.e1rm!)}

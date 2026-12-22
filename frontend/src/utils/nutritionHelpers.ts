@@ -69,14 +69,16 @@ export const isServing = (portion: BasePortion | null | undefined) =>
   portion?.amount === GRAMS_PER_SERVING &&
   normalizeString(portion.label).replace(/^1\s+/, '') === 'racion';
 
-/** «1,5 raciones», «2 × ud (125 g)» o «150 g». */
+/** «1,5 raciones», «2 ud (125 g)» o «150 g». */
 export function amountText(quantity: number, portion: BasePortion | null): string {
   const grams = `${formatNumber(quantity, 1)} g`;
   if (!portion) return grams;
   const count = quantity / portion.amount;
   const times = formatNumber(count, 2);
   if (isServing(portion)) return `${times} ${roundAmount(count) === 1 ? 'ración' : 'raciones'}`;
-  return `${times} × ${portion.label} (${grams})`;
+  // «1 ud (55 g)», but «2 × rebanada (60 g)»: the names of portions have no plural.
+  const unit = /^ud\.?$/i.test(portion.label);
+  return `${times} ${unit || roundAmount(count) === 1 ? '' : '× '}${portion.label} (${grams})`;
 }
 
 export const getBasePortion = (portionsJson: string | null): BasePortion | null => {

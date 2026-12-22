@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { format } from 'date-fns';
+import { format, startOfWeek } from 'date-fns';
 import { es } from 'date-fns/locale';
 import {
   CartesianGrid,
@@ -31,8 +31,14 @@ export default function MetricsWeightChart({
     const points = [...entries]
       .map((e) => ({ t: new Date(e.date + 'T00:00:00').getTime(), weight: e.weight }))
       .sort((a, b) => a.t - b.t);
+    const last = points.at(-1);
     return points.map((p) => {
-      const week = points.filter((q) => q.t <= p.t && q.t > p.t - 7 * DAY);
+      // Around each day, so the line runs through the dots instead of trailing behind them; the last
+      // one is the week in progress, the same figure as the big number beside it.
+      const monday = startOfWeek(p.t, { weekStartsOn: 1 }).getTime();
+      const week = points.filter((q) =>
+        p === last ? q.t >= monday : Math.abs(q.t - p.t) <= 3 * DAY,
+      );
       return { ...p, avg: week.reduce((sum, q) => sum + q.weight, 0) / week.length };
     });
   }, [entries]);

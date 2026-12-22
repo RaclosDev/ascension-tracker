@@ -19,7 +19,7 @@ public final class PrescriptionDtos {
     public record SetTarget(@NotNull @Pattern(regexp = "WORK|WARMUP|TOP|BACKOFF") String kind,
                             @Min(1) @Max(100) Integer reps,
                             @DecimalMin("1") @DecimalMax("10") BigDecimal rpe,
-                            @Min(0) @Max(10) Integer rir,
+                            @DecimalMin("0") @DecimalMax("10") BigDecimal rir,
                             @Valid Load load,
                             @Size(max = 500) String notes,
                             @Min(1) @Max(100) Integer repsMax) { }

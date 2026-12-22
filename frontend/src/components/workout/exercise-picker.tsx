@@ -334,7 +334,7 @@ export function ExercisePicker({
               key={t}
               type="button"
               className="picker-tab segmented-option"
-              aria-pressed={tab === t}
+              aria-pressed={(query.trim() && tab === 'base' ? 'all' : tab) === t}
               onClick={() => {
                 setTab(t);
                 setExpandedId(null);

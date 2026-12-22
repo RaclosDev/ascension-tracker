@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, Trash2, X } from 'lucide-react';
+import { PencilLine, Plus, Trash2, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import FoodSearchModal from '../FoodSearchModal';
 import { FoodSheet } from '../food/FoodSheet';
@@ -160,23 +160,26 @@ function RecipeSheet({
         onClose={() => void close()}
         onSubmit={submit}
         heading={
-          <input
-            className="food-sheet-name"
-            required
-            maxLength={200}
-            enterKeyHint="done"
-            autoCapitalize="sentences"
-            autoComplete="off"
-            placeholder="Nueva receta"
-            aria-label="Nombre de la receta"
-            value={recipeForm.name}
-            onChange={(event) => update('name', event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key !== 'Enter') return;
-              event.preventDefault();
-              event.currentTarget.blur();
-            }}
-          />
+          <>
+            <input
+              className="food-sheet-name"
+              required
+              maxLength={200}
+              enterKeyHint="done"
+              autoCapitalize="sentences"
+              autoComplete="off"
+              placeholder="Nueva receta"
+              aria-label="Nombre de la receta"
+              value={recipeForm.name}
+              onChange={(event) => update('name', event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key !== 'Enter') return;
+                event.preventDefault();
+                event.currentTarget.blur();
+              }}
+            />
+            <PencilLine className="sheet-name-pen" size={16} aria-hidden="true" />
+          </>
         }
         actions={
           editingRecipeId ? (

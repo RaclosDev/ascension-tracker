@@ -17,13 +17,11 @@ import type {
   RecentWorkout,
   ProgramOrigin,
   ProgramPlanItem,
-  SetType,
   Tab,
   Template,
   WorkoutExercise,
   WorkoutSet,
 } from './types';
-import { SET_TYPE_CYCLE } from './types';
 
 const DEFAULT_SETS = 3;
 
@@ -170,7 +168,6 @@ interface WorkoutState {
   addSet: (exerciseRowId: string, history: RecentWorkout[]) => void;
   removeSet: (exerciseRowId: string, setId: string) => void;
   updateSet: (exerciseRowId: string, setId: string, patch: Partial<WorkoutSet>) => void;
-  cycleSetType: (exerciseRowId: string, setId: string) => void;
   toggleSet: (exerciseRowId: string, setId: string) => void;
 
   skipRest: () => void;
@@ -584,20 +581,6 @@ export const useWorkoutStore = create<WorkoutState>()(
               }),
             };
           }),
-        });
-      },
-
-      cycleSetType: (exerciseRowId, setId) => {
-        set({
-          active: patchActive(get().active, exerciseRowId, (ex) => ({
-            ...ex,
-            sets: ex.sets.map((s) => {
-              if (s.id !== setId) return s;
-              const i = SET_TYPE_CYCLE.indexOf(s.type);
-              const type = SET_TYPE_CYCLE[(i + 1) % SET_TYPE_CYCLE.length] as SetType;
-              return { ...s, type };
-            }),
-          })),
         });
       },
 

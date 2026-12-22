@@ -116,7 +116,9 @@ export function RosterInspector({
               <div>
                 <dt>Entrenos</dt>
                 <dd>
-                  {week.training.done} de {week.training.planned}
+                  {week.training.planned > 0
+                    ? `${week.training.done} de ${week.training.planned}`
+                    : `${week.training.done} sin pauta`}
                 </dd>
               </div>
             )}

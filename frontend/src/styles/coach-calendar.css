@@ -3430,7 +3430,7 @@
 /* While exercises are being added the week keeps its height, so the search stays under the pointer. */
 @media (min-width: 1100px) {
   .week-editor:has(.cal-day-body[data-adding]) .wg-days {
-    height: 212px;
+    height: 226px;
   }
   .week-editor:has(.cal-day-body[data-adding]) .wg-list {
     min-height: 0;

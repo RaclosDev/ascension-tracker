@@ -121,6 +121,8 @@ export default function ExercisesView() {
         },
       });
       setCreating(false);
+      // Where it can be seen: a new one is not among the basics.
+      filterState.setFilter('custom');
     }
   };
 

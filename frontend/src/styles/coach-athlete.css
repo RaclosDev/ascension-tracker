@@ -1470,8 +1470,7 @@
   border-color: var(--success, var(--accent-primary));
   background: var(--success, var(--accent-primary));
 }
-.diary-day[data-state='off'] .diary-day-state::before,
-.diary-day[data-state='today'] .diary-day-state::before {
+.diary-day[data-state='off'] .diary-day-state::before {
   background: linear-gradient(90deg, currentColor 50%, transparent 50%);
 }
 .diary-day[data-state='logged'] .diary-day-state::before,

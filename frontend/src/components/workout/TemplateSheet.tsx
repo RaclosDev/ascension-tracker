@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Play, Plus, Trash2, X } from 'lucide-react';
+import { PencilLine, Play, Plus, Trash2, X } from 'lucide-react';
 import { ExerciseActionsMenu } from '@/components/workout/ExerciseActionsMenu';
 import { ExercisePicker, type PickedExercise } from '@/components/workout/exercise-picker';
 import { ExerciseThumb } from '@/components/workout/ExerciseThumbs';
@@ -87,6 +87,7 @@ export function TemplateSheet({ template, onClose, onStart, onDelete }: Props) {
             }}
             onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
           />
+          <PencilLine className="sheet-name-pen" size={16} aria-hidden="true" />
           {template && (
             <button
               type="button"

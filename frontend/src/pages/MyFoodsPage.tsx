@@ -1,3 +1,4 @@
+import type { SavedFoodExtended } from '../components/food/FoodSearchResultsList';
 import { FoodSheet } from '../components/food/FoodSheet';
 import ErrorBoundary from '../components/ErrorBoundary';
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
@@ -87,11 +88,11 @@ export default function MyFoodsPage() {
   } = useMyFoodsData();
 
   const [searchFilter, setSearchFilter] = useState('all');
-  const [recipeToLog, setRecipeToLog] = useState<Recipe | null>(null);
+  const [foodToLog, setFoodToLog] = useState<SavedFoodExtended | null>(null);
   const queryClient = useQueryClient();
   const today = useLocalToday();
   // The diary has already asked for its day: the meals come from there.
-  const diary = useQuery({ ...nutritionDayQuery(today), enabled: !!recipeToLog });
+  const diary = useQuery({ ...nutritionDayQuery(today), enabled: !!foodToLog });
   const diaryMeals = diary.data?.meals ?? [];
   const addButtonRef = useRef<HTMLButtonElement>(null);
   const filters = useFoodFilters(recentFoods, savedFoods, recipes);
@@ -238,6 +239,7 @@ export default function MyFoodsPage() {
                         food={f}
                         isSelected={f.id !== undefined && meals.selectedFoods.has(Number(f.id))}
                         onToggleSelect={meals.toggleFoodSelection}
+                        onLog={(food) => setFoodToLog(food as SavedFoodExtended)}
                         onEdit={(food) => forms.handleEditFood(food)}
                         onDelete={deleteSavedFood}
                         onDragStart={(e, d) => scanner.handleDragStart(e, d)}
@@ -274,7 +276,7 @@ export default function MyFoodsPage() {
                       key={r.id}
                       recipe={r}
                       onEdit={forms.handleEditRecipe}
-                      onLog={setRecipeToLog}
+                      onLog={(recipe) => setFoodToLog(recipeAsFood(recipe))}
                     />
                   ))}
                 </ul>
@@ -360,15 +362,15 @@ export default function MyFoodsPage() {
       />
 
       <Suspense fallback={null}>
-        {recipeToLog && !diary.isLoading && (
+        {foodToLog && !diary.isLoading && (
           <FoodSearchModal
             isOpen
-            initialFood={recipeAsFood(recipeToLog)}
+            initialFood={foodToLog}
             meals={diaryMeals}
             mealIndex={mealIndexAt(diaryMeals)}
             date={today}
             onLogAdded={() => void invalidateDiary(queryClient)}
-            onClose={() => setRecipeToLog(null)}
+            onClose={() => setFoodToLog(null)}
           />
         )}
       </Suspense>

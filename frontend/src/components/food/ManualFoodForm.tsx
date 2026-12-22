@@ -1,3 +1,4 @@
+import { askField } from '@/utils/askField';
 import React, { useRef, useState } from 'react';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
@@ -62,8 +63,7 @@ export default function ManualFoodForm({
     e.preventDefault();
     if (submitting.current) return;
     if (!manualForm.name.trim()) {
-      toast.error('Ponle un nombre');
-      document.getElementById('food-name')?.focus();
+      askField(document.getElementById('food-name'));
       return;
     }
 

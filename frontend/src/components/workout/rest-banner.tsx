@@ -9,6 +9,10 @@ export function RestBanner() {
   const adjustRest = useWorkoutStore((s) => s.adjustRest);
   const restPreset = useWorkoutStore((s) => s.restPreset);
   const restTotal = useWorkoutStore((s) => s.restTotal);
+  // With every set ticked, «Terminar» is the one action left: skipping steps back.
+  const over = useWorkoutStore(
+    (s) => !!s.active?.exercises.every((ex) => ex.sets.every((set) => set.completed)),
+  );
   const now = useNow(!!restUntil, 200);
 
   // The sound and the notification at the end of the rest come from useRestFinishedAlert, mounted in the app shell.
@@ -39,7 +43,11 @@ export function RestBanner() {
       >
         +15
       </button>
-      <button type="button" className="btn btn-primary" onClick={skipRest}>
+      <button
+        type="button"
+        className={`btn ${over ? 'btn-secondary' : 'btn-primary'}`}
+        onClick={skipRest}
+      >
         Omitir
       </button>
     </div>

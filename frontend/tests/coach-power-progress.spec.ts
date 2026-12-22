@@ -107,7 +107,7 @@ for (const width of [390, 1440]) {
     await expect(squat.getByText('610 kg de volumen', { exact: true })).toBeVisible();
     await expect(squat.getByText('1 de 2 series', { exact: true })).toBeVisible();
     const lifts = page.getByRole('group', { name: 'Levantamiento', exact: true });
-    await lifts.getByRole('button', { name: /^Press banca/ }).click();
+    await lifts.getByRole('button', { name: /^Press de banca/ }).click();
     await expect(page.getByText(/^No hay series válidas de press banca/)).toBeVisible();
     await lifts.getByRole('button', { name: /^Sentadilla/ }).click();
     expect(

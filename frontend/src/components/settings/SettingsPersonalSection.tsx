@@ -123,7 +123,7 @@ export function SettingsPersonalSection({
             </div>
             <div className="form-group">
               <label htmlFor="settings-personal-section-peso-deseado-kg" className="form-label">
-                Peso meta (kg)
+                Peso objetivo (kg)
               </label>
               <DecimalInput
                 id="settings-personal-section-peso-deseado-kg"

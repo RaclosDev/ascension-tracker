@@ -1,3 +1,5 @@
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
 import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
@@ -16,16 +18,18 @@ interface Props {
 
 /** The session of the day leads: its name, its exercises in pictures and one button. */
 function WorkoutToday() {
-  const { name, exerciseIds, done, action, go } = useWorkoutToday();
+  const { name, exerciseIds, done, editing, action, go } = useWorkoutToday();
   return (
     <div className="card today-session">
       <header>
         <div className="min-w-0">
           <h3 className="today-session-name">{name ?? 'Entreno libre'}</h3>
           <p className="today-session-size">
-            {name
-              ? `${exerciseIds.length} ${exerciseIds.length === 1 ? 'ejercicio' : 'ejercicios'}`
-              : 'Hoy no hay sesión'}
+            {editing
+              ? `Entreno del ${format(editing, "d 'de' MMMM", { locale: es })}`
+              : name
+                ? `${exerciseIds.length} ${exerciseIds.length === 1 ? 'ejercicio' : 'ejercicios'}`
+                : 'Hoy no hay sesión'}
           </p>
         </div>
         {done && (

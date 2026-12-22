@@ -31,8 +31,8 @@ export function CreateExerciseModal({
   isSubmitting = false,
 }: CreateExerciseModalProps) {
   const [name, setName] = useState('');
-  const [muscle, setMuscle] = useState<MuscleGroup>('pecho');
-  const [equipment, setEquipment] = useState<Equipment>('barra');
+  const [muscle, setMuscle] = useState<MuscleGroup | ''>('');
+  const [equipment, setEquipment] = useState<Equipment | ''>('');
   const [image, setImage] = useState<string | undefined>(undefined);
 
   const imageGeneration = useRef(0);
@@ -54,8 +54,8 @@ export function CreateExerciseModal({
         setImage(initialData.gifUrl);
       } else {
         setName(initialName || '');
-        setMuscle('pecho');
-        setEquipment('barra');
+        setMuscle('');
+        setEquipment('');
         setImage(undefined);
       }
     }
@@ -110,7 +110,7 @@ export function CreateExerciseModal({
   }
 
   function handleSubmit() {
-    if (!name.trim()) return;
+    if (!name.trim() || !muscle || !equipment) return;
     onSubmit({
       name: name.trim(),
       muscle,
@@ -166,6 +166,9 @@ export function CreateExerciseModal({
                 value={muscle}
                 onChange={(e) => setMuscle(e.target.value as MuscleGroup)}
               >
+                <option value="" hidden>
+                  Elige
+                </option>
                 {MUSCLE_OPTIONS.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.label}
@@ -182,6 +185,9 @@ export function CreateExerciseModal({
                 value={equipment}
                 onChange={(e) => setEquipment(e.target.value as Equipment)}
               >
+                <option value="" hidden>
+                  Elige
+                </option>
                 {availableEquipment.map((eq) => (
                   <option key={eq.id} value={eq.id}>
                     {eq.label}
@@ -192,7 +198,7 @@ export function CreateExerciseModal({
           </div>
           <button
             type="submit"
-            disabled={!name.trim() || isSubmitting}
+            disabled={!name.trim() || !muscle || !equipment || isSubmitting}
             className="btn btn-primary ex-create-save"
           >
             {isEditMode ? 'Actualizar' : 'Guardar'}

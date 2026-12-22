@@ -121,7 +121,7 @@ export function BodyHeatmap({
 
   return (
     <div className="card flex flex-col justify-between items-center h-full min-h-[190px] p-3 sm:p-4">
-      <div className="wk-mini-head w-full flex items-center justify-between px-1 mb-1">
+      <div className="wk-mini-head w-full flex items-center justify-between mb-1">
         <h3
           className="text-xs sm:text-sm font-bold tracking-tight whitespace-nowrap"
           style={{ color: 'var(--text-primary)' }}
@@ -130,7 +130,7 @@ export function BodyHeatmap({
         </h3>
         <span
           className="shrink-0 whitespace-nowrap text-[10px] font-semibold px-1.5 py-0.5 rounded"
-          style={{ color: 'var(--text-secondary)', background: 'rgba(255, 255, 255, 0.05)' }}
+          style={{ color: 'var(--text-secondary)', background: 'var(--bg-glass-strong)' }}
         >
           7 días
         </span>

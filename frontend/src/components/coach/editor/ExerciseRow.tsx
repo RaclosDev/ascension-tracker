@@ -144,18 +144,16 @@ const convert = (rows: SetTarget[], to: 'RPE' | 'RIR'): SetTarget[] =>
         }
       : {
           ...row,
-          rir:
-            row.rir ??
-            (row.rpe == null ? null : Math.min(10, Math.max(0, Math.round(10 - row.rpe)))),
+          rir: row.rir ?? (row.rpe == null ? null : Math.min(10, Math.max(0, 10 - row.rpe))),
           rpe: null,
         },
   );
 
 const HINTS = {
   reps: 'Repeticiones: un número o un rango como 8-10, entre 1 y 100.',
-  RIR: 'RIR: un número entero de 0 a 10. Para pautarlo en RPE escribe «RPE 8».',
+  RIR: 'RIR: de 0 a 10, con medios puntos (2,5). Para pautarlo en RPE escribe «RPE 8».',
   RPE: 'RPE: de 1 a 10, con medios puntos (7,5). Para pautarlo en RIR escribe «RIR 2».',
-  KG: 'Carga: solo el número, por ejemplo 62,5.',
+  KG: 'Carga: un número hasta 2000, por ejemplo 62,5.',
   PERCENT_TM: 'Porcentaje: solo el número, de 0 a 200.',
   rest: 'Descanso: segundos (90) o minutos (2:00), hasta 15 minutos.',
 };
@@ -434,7 +432,7 @@ export function ExerciseRow({
     const scale = (prefixed ? prefixed[1].toUpperCase() : effort) as 'RPE' | 'RIR';
     const rest = prefixed ? prefixed[2] : text;
     if (prefixed && !rest.trim()) return undefined;
-    const value = (scale === 'RPE' ? numberIn(1, 10, 0.5) : numberIn(0, 10, 1))(rest);
+    const value = (scale === 'RPE' ? numberIn(1, 10, 0.5) : numberIn(0, 10, 0.5))(rest);
     if (value === undefined) return undefined;
     return scale === 'RPE' ? { rpe: value, rir: null } : { rir: value, rpe: null };
   };

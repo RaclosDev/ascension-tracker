@@ -130,7 +130,8 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
   // Delta vs yesterday
   const deltaVsYesterday =
     yesterdayWeight !== undefined && parseSafeWeight(quickWeight) !== null
-      ? Math.round((parseSafeWeight(quickWeight)! - yesterdayWeight) * 100) / 100
+      ? // From the figures as they are read, or 139,4 and 139,9 would be 0,4 apart.
+        (Math.round(parseSafeWeight(quickWeight)! * 10) - Math.round(yesterdayWeight * 10)) / 10
       : null;
 
   const DeltaIcon =

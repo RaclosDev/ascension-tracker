@@ -1,3 +1,6 @@
+import { completedSets, formatSessionLength } from '@/lib/workout/format';
+import type { CompletedWorkout } from '@/lib/workout/types';
+import { useWorkoutHistory } from '@/lib/workout/api';
 import { programTitle } from '../../lib/coach/programTitle';
 import { confirmAction } from '../../lib/confirmation';
 import toast from 'react-hot-toast';
@@ -170,6 +173,17 @@ function dayStats(exercises: ProgramExercise[]) {
   ].join(' · ');
 }
 
+/** The same line for a day already trained, with what was really done. */
+function doneStats(workout: CompletedWorkout) {
+  const done = workout.exercises.filter((ex) => ex.sets.some((set) => set.completed));
+  const sets = completedSets(done);
+  return [
+    `${done.length} ${done.length === 1 ? 'ejercicio' : 'ejercicios'}`,
+    `${sets} ${sets === 1 ? 'serie' : 'series'}`,
+    formatSessionLength(workout.finishedAt - workout.startedAt),
+  ].join(' · ');
+}
+
 const PHASE_ORDER = { ACTIVE: 0, UPCOMING: 1, FINISHED: 2 };
 
 export function TodayProgramCard({
@@ -235,6 +249,10 @@ function PlanCard({
   const [allShown, setAllShown] = useState(false);
   const leave = useLeaveProgram();
   const catalog = useExerciseMap();
+  const history = useWorkoutHistory();
+  const done = (history.data?.pages[0]?.content as CompletedWorkout[] | undefined)?.find(
+    (workout) => workout.id === plan.completedWorkoutId,
+  );
 
   const leaveButton = (label: string, confirmText: string) => (
     <button
@@ -285,7 +303,9 @@ function PlanCard({
             </>
           )}
           {plan.phase === 'ACTIVE' && plan.day && (
-            <p className="today-program-stats tabular-nums">{dayStats(plan.day.exercises)}</p>
+            <p className="today-program-stats tabular-nums">
+              {done ? doneStats(done) : dayStats(plan.day.exercises)}
+            </p>
           )}
         </div>
         {plan.completedWorkoutId ? (

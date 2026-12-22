@@ -4,7 +4,7 @@ export type Lift = 'squat' | 'bench' | 'deadlift';
 
 export const LIFT_LABELS: Record<Lift, string> = {
   squat: 'Sentadilla',
-  bench: 'Press banca',
+  bench: 'Press de banca',
   deadlift: 'Peso muerto',
 };
 

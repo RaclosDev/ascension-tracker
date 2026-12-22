@@ -96,7 +96,10 @@
 .mf-chip:focus-visible,
 .mf-item-main:focus-visible,
 .mf-section-head button:focus-visible,
-.mf-create-option:focus-visible,
+.mf-create-option:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
 .mf-chip-count {
   font-size: var(--fs-micro);
   font-weight: 700;
@@ -256,6 +259,7 @@
   border-top: 1px solid var(--border-subtle);
 }
 .mf-item[data-selected] {
+  border-radius: 12px;
   background: var(--bg-glass-strong);
 }
 .mf-item-main {
@@ -282,7 +286,14 @@ button.mf-item-main {
 }
 .mf-check {
   flex: none;
-  display: flex;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
   color: var(--border-strong, var(--text-muted));
 }
 .mf-item[data-selected] .mf-check {

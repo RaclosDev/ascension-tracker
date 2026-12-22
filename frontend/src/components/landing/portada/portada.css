@@ -1989,3 +1989,10 @@ html[data-mode='dark'] .portada {
   background: var(--p-sheet);
   color: var(--p-ink) !important;
 }
+
+/* En el móvil la flecha solo vive en la portada: luego taparía lo que se lee. */
+@media (max-width: 760px) {
+  .p-down.is-raised {
+    display: none;
+  }
+}

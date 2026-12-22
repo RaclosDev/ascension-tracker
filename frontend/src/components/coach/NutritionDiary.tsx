@@ -46,6 +46,9 @@ function onTarget(day: AdherenceDay | undefined, margin: number) {
     day.intake.protein >= day.target.protein * (1 - share)
   );
 }
+/** Food of a meal that no longer exists goes last, not before breakfast. */
+const mealOrder = ({ mealIndex }: FoodLog) =>
+  mealIndex == null || mealIndex < 0 ? Infinity : mealIndex;
 const capital = (text: string) => text.charAt(0).toLocaleUpperCase('es') + text.slice(1);
 
 function sum(logs: FoodLog[]) {
@@ -69,7 +72,8 @@ export function NutritionDiary({ linkId }: { linkId: string }) {
   const adherence = useNutritionAdherence(linkId, WEEKS);
   const weekly = useClientData<WeekSummary[]>(linkId, 'nutrition/calories/weekly', true);
   // Before the coach's plan, a day is read against the athlete's own target, labelled as such.
-  const own = useClientData<CoachTargets>(linkId, 'targets', true).data?.kcal ?? null;
+  const ownTargets = useClientData<CoachTargets>(linkId, 'targets', true).data ?? null;
+  const own = ownTargets?.kcal ?? null;
   const settings = useProfessionalSettings();
   const saveSettings = useSaveProfessionalSettings();
   const margin = settings.data?.kcalMargin ?? 10;
@@ -230,7 +234,7 @@ export function NutritionDiary({ linkId }: { linkId: string }) {
               </span>
               <span className="diary-day-state">{STATES[state]}</span>
               <span className="diary-day-note">
-                {diff !== null && state !== 'on' && state !== 'logged' && (
+                {diff !== null && state !== 'on' && state !== 'logged' && state !== 'today' && (
                   <b className="diary-day-diff">
                     {diff > 0 ? '+' : diff < 0 ? '−' : ''}
                     {Math.abs(diff)} %
@@ -249,7 +253,7 @@ export function NutritionDiary({ linkId }: { linkId: string }) {
         linkId={linkId}
         date={selected.date}
         day={selected.day}
-        own={own}
+        own={ownTargets}
       />
     </div>
   );
@@ -264,7 +268,7 @@ function DiaryDay({
   linkId: string;
   date: string;
   day?: AdherenceDay;
-  own: number | null;
+  own: CoachTargets | null;
 }) {
   const future = date > format(new Date(), 'yyyy-MM-dd');
   const query = useClientData<FoodLog[]>(linkId, `nutrition/logs?date=${date}`, !future);
@@ -275,7 +279,17 @@ function DiaryDay({
     meals.set(key, [...(meals.get(key) ?? []), log]);
   }
   const total = sum(logs);
-  const target = day?.target ?? null;
+  // Without a plan that day, against the athlete's own: only the macros they set have a figure.
+  const target: Partial<Record<(typeof MACROS)[number]['key'], number | null>> | null =
+    day?.target ??
+    (own?.kcal
+      ? {
+          kcal: own.kcal,
+          protein: own.customProteinGrams,
+          carbs: own.customCarbsGrams,
+          fat: own.customFatGrams,
+        }
+      : null);
 
   return (
     <section className="diary-detail" aria-label="Día abierto">
@@ -286,8 +300,8 @@ function DiaryDay({
             ? day.dayType === 'TRAINING'
               ? 'Día de entreno'
               : 'Día de descanso'
-            : own
-              ? `Sin pauta ese día · objetivo propio ${round(own)} kcal`
+            : own?.kcal
+              ? 'Sin pauta ese día · sus propios objetivos'
               : 'Sin pauta ese día'}
         </p>
       </header>
@@ -333,7 +347,7 @@ function DiaryDay({
         <div className="diary-meals">
           {/* In the order of the day's meals, not in the order they were logged. */}
           {[...meals]
-            .sort(([, a], [, b]) => (a[0].mealIndex ?? 0) - (b[0].mealIndex ?? 0))
+            .sort(([, a], [, b]) => mealOrder(a[0]) - mealOrder(b[0]))
             .map(([key, items]) => {
               const subtotal = sum(items);
               return (

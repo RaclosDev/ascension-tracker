@@ -45,13 +45,23 @@ export function useWorkoutToday() {
       store.setStartOpen(true);
     }
   };
-  const action = live ? 'Reanudar' : doneId ? 'Ver entreno' : day ? 'Empezar' : 'Entrenar';
+  const editing = active?.editingId ? active.startedAt : null;
+  const action = editing
+    ? 'Seguir editando'
+    : live
+      ? 'Reanudar'
+      : doneId
+        ? 'Ver entreno'
+        : day
+          ? 'Empezar'
+          : 'Entrenar';
   return {
     plan,
     name: shown ? shown.name || 'Entrenamiento' : null,
     exerciseIds: shown?.exercises.map((e) => e.exerciseId) ?? [],
     done: !!doneId && !live,
     live,
+    editing,
     action,
     go,
   };

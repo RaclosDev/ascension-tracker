@@ -132,7 +132,7 @@ export function BlockView({ link, lead, onOpenWeek, maxes = NO_MAXES }: Props) {
     const n = index + offset + 1;
     return !defined || (n >= 1 && n <= defined.weeks) ? n : null;
   };
-  const title = (index: number) => (number(index) ? `Semana ${number(index)}` : 'Semana');
+  const title = (index: number) => `Semana ${number(index) ?? index + 1}`;
   const starts = [...new Set([visible ? defined.startWeek : null, shown.from])].filter(
     (week): week is string => !!week,
   );
@@ -319,7 +319,7 @@ export function BlockView({ link, lead, onOpenWeek, maxes = NO_MAXES }: Props) {
               aria-expanded={panel === 'block'}
               onClick={() => open('block')}
             >
-              {editing ? 'Editar bloque' : 'Guardar como bloque'}
+              {editing ? 'Editar bloque' : 'Definir bloque'}
             </button>
           )}
           <button
@@ -329,7 +329,7 @@ export function BlockView({ link, lead, onOpenWeek, maxes = NO_MAXES }: Props) {
             disabled={!withSessions.length}
             onClick={() => open('library')}
           >
-            Guardar en la biblioteca
+            Guardar en biblioteca
           </button>
           {incomplete > 0 && (
             <p className="block-hint">

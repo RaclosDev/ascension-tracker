@@ -1,3 +1,4 @@
+import { askField } from '@/utils/askField';
 import { useRef, useState } from 'react';
 import { Recipe, SavedFood } from '../../types/api';
 import api from '../../api/client';
@@ -65,8 +66,7 @@ export function useFoodForms(fetchData: () => void) {
     e.preventDefault();
     if (savingRef.current) return;
     if (!foodForm.name.trim()) {
-      toast.error('Ponle un nombre');
-      document.getElementById('food-form-modal-nombre')?.focus();
+      askField(document.getElementById('food-form-modal-nombre'));
       return;
     }
     const kcal = amount(foodForm.kcal || kcalFromMacros(foodForm));
@@ -151,7 +151,7 @@ export function useFoodForms(fetchData: () => void) {
     e.preventDefault();
     if (savingRef.current) return;
     if (!recipeForm.name.trim()) {
-      toast.error('Ponle un nombre');
+      askField(document.querySelector<HTMLElement>('.food-sheet-name'));
       return;
     }
     const totalKcal = amount(recipeForm.kcal || kcalFromMacros(recipeForm));

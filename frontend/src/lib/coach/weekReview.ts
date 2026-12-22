@@ -171,3 +171,21 @@ export function whatsappUrl(phone: string | null, text: string) {
     digits.length === 9 && !(phone ?? '').trim().startsWith('+') ? `34${digits}` : digits;
   return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
 }
+
+/** What the coach does about it, for a list of next steps: the reason goes under it. */
+export function reasonStep(signal: ReviewSignal): string {
+  switch (alertSection(signal)) {
+    case 'semana':
+      return 'Revisar entrenos';
+    case 'nutricion':
+      return 'Revisar comidas';
+    case 'revisiones':
+      return 'Ver seguimiento';
+    default:
+      return signal.reason === 'FEW_STEPS'
+        ? 'Revisar pasos'
+        : signal.reason === 'NOT_LOGGING'
+          ? 'Ver su último registro'
+          : 'Revisar peso';
+  }
+}

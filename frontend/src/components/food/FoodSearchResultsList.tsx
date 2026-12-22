@@ -218,8 +218,7 @@ export function FoodSearchResultsList({
                           color: 'var(--text-secondary)',
                         }}
                       >
-                        {macroText(food.kcal, food.protein, food.carbs, food.fat)} ·{' '}
-                        {food.servingSize} {food.servingLabel}
+                        {macroText(food.kcal, food.protein, food.carbs, food.fat)} · 100 g
                       </div>
                     </div>
                   </div>

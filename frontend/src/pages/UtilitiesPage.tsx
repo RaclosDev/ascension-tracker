@@ -20,7 +20,7 @@ export default function UtilitiesPage() {
   const [steps, setSteps] = useState('');
 
   const [weight2, setWeight2] = useState('');
-  const [height, setHeight] = useState('1.73');
+  const [height, setHeight] = useState('173');
   const [distance, setDistance] = useState('');
   const [minutes, setMinutes] = useState('');
   const [seconds, setSeconds] = useState('');
@@ -39,7 +39,7 @@ export default function UtilitiesPage() {
 
   useEffect(() => {
     if (settingsData?.heightCm) {
-      setHeight((settingsData.heightCm / 100).toFixed(2));
+      setHeight(String(settingsData.heightCm));
     }
   }, [settingsData?.heightCm]);
 
@@ -50,8 +50,8 @@ export default function UtilitiesPage() {
 
   // Calculations 2: Gasto Metabólico por Tiempo (VO2)
   const numWeight2 = parseFloat(weight2) || 0;
-  const numHeight = parseFloat(height) || 0;
-  const numDistance = parseFloat(distance) || 0;
+  const numHeight = (parseFloat(height) || 0) / 100;
+  const numDistance = (parseFloat(distance) || 0) * 1000;
   const numMinutes = parseInt(minutes || '0', 10);
   const numSeconds = parseInt(seconds || '0', 10);
   const totalSeconds = numMinutes * 60 + numSeconds;
@@ -151,28 +151,28 @@ export default function UtilitiesPage() {
               </div>
               <div className="form-group">
                 <label className="form-label" htmlFor="calc-metabolic-height">
-                  Altura (m)
+                  Altura (cm)
                 </label>
                 <DecimalTextInput
                   id="calc-metabolic-height"
                   className="form-input"
                   value={height}
                   onChange={setHeight}
-                  placeholder="1,73"
+                  placeholder="173"
                 />
               </div>
             </div>
 
             <div className="form-group calc-field-wide">
               <label className="form-label" htmlFor="calc-metabolic-distance">
-                Distancia (metros)
+                Distancia (km)
               </label>
               <DecimalTextInput
                 id="calc-metabolic-distance"
                 className="form-input"
                 value={distance}
                 onChange={setDistance}
-                placeholder="400"
+                placeholder="5"
               />
             </div>
 

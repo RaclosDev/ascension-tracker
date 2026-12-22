@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronDown, Edit3, Calendar, Clock, Plus } from 'lucide-react';
+import { ChevronDown, Edit3, Plus } from 'lucide-react';
 
 import { ExerciseCard } from '@/components/workout/exercise-card';
 
@@ -228,117 +228,29 @@ export function LiveSession() {
 
       {/* Fecha y hora: solo al editar un entreno ya guardado; en uno en curso es la de ahora. */}
       {activeWorkout && isEditing && (
-        <div
-          className="workout-session-details-bar"
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '0.75rem',
-            padding: '0.65rem 0.9rem',
-            background: 'rgba(255, 255, 255, 0.03)',
-            border: '1px solid var(--border-subtle, rgba(255, 255, 255, 0.08))',
-            borderRadius: '12px',
-          }}
-        >
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.6rem',
-              flex: 1,
-              minWidth: '220px',
-            }}
-          >
-            <Calendar
-              size={16}
-              style={{ color: 'var(--accent-primary-light, #38bdf8)', flexShrink: 0 }}
+        <div className="workout-session-details-bar edit-when">
+          <label>
+            Fecha y hora
+            <input
+              type="datetime-local"
+              className="form-input workout-date-input"
+              value={toLocalDatetimeString(activeWorkout.startedAt)}
+              onChange={(e) => setWorkoutDate(fromLocalDatetimeString(e.target.value))}
             />
-            <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <span
-                  style={{
-                    fontSize: '0.75rem',
-                    color: 'var(--text-secondary)',
-                    fontWeight: 700,
-                  }}
-                >
-                  Fecha y hora del entreno
-                </span>
-              </div>
-              <input
-                type="datetime-local"
-                value={toLocalDatetimeString(activeWorkout.startedAt)}
-                onChange={(e) => {
-                  const ts = fromLocalDatetimeString(e.target.value);
-                  setWorkoutDate(ts);
-                }}
-                className="workout-date-input"
-                style={{
-                  background: 'rgba(255, 255, 255, 0.05)',
-                  border: '1px solid rgba(255, 255, 255, 0.12)',
-                  borderRadius: '6px',
-                  color: 'var(--text-primary)',
-                  fontSize: '0.85rem',
-                  fontWeight: 600,
-                  padding: '0.2rem 0.4rem',
-                  cursor: 'pointer',
-                  outline: 'none',
-                  marginTop: '0.2rem',
-                  maxWidth: '240px',
-                }}
-              />
-            </div>
-          </div>
-
-          {isEditing && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Clock size={16} style={{ color: 'var(--text-muted)' }} />
-              <div style={{ display: 'flex', flexDirection: 'column' }}>
-                <span
-                  style={{
-                    fontSize: '0.75rem',
-                    color: 'var(--text-secondary)',
-                    fontWeight: 700,
-                  }}
-                >
-                  Duración
-                </span>
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.25rem',
-                    marginTop: '0.2rem',
-                  }}
-                >
-                  <NumberInput
-                    min="1"
-                    max="999"
-                    value={durationMin}
-                    onValueChange={(n) => {
-                      const min = Math.max(1, Math.round(n));
-                      const newFinishedAt = activeWorkout.startedAt + min * 60000;
-                      setWorkoutDate(activeWorkout.startedAt, newFinishedAt);
-                    }}
-                    style={{
-                      background: 'rgba(255, 255, 255, 0.05)',
-                      border: '1px solid rgba(255, 255, 255, 0.12)',
-                      borderRadius: '6px',
-                      color: 'var(--text-primary)',
-                      fontSize: '0.85rem',
-                      fontWeight: 600,
-                      width: '60px',
-                      textAlign: 'center',
-                      padding: '0.2rem 0.25rem',
-                    }}
-                  />
-                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>min</span>
-                </div>
-              </div>
-            </div>
-          )}
+          </label>
+          <label>
+            Minutos
+            <NumberInput
+              className="form-input"
+              min="1"
+              max="999"
+              value={durationMin}
+              onValueChange={(n) => {
+                const min = Math.max(1, Math.round(n));
+                setWorkoutDate(activeWorkout.startedAt, activeWorkout.startedAt + min * 60000);
+              }}
+            />
+          </label>
         </div>
       )}
 

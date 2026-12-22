@@ -1,3 +1,4 @@
+import { formatSessionLength } from '@/lib/workout/format';
 import { Dumbbell } from 'lucide-react';
 import { WorkoutReview } from './WorkoutReview';
 import { CommentBox } from './ProgramSessions';
@@ -163,7 +164,7 @@ export default function TrainingSection({
           {s && (
             <div className="tr-stats-totals">
               <Stat label="Entrenos en total" value={num(s.totalWorkouts)} />
-              <Stat label="Horas" value={num(s.totalDurationSeconds / 3600)} />
+              <Stat label="Tiempo" value={formatSessionLength(s.totalDurationSeconds * 1000)} />
               <Stat label="Series" value={num(s.totalSets)} />
               <Stat label="Volumen" value={formatVolume(s.totalVolume)} />
             </div>

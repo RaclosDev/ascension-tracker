@@ -95,7 +95,8 @@ export function withRows(exercise: ProgramExercise, rows: SetTarget[]): ProgramE
     repsMin: counted.length ? Math.min(...counted.map((row) => row.reps!)) : null,
     repsMax: counted.length ? Math.max(...counted.map((row) => row.repsMax ?? row.reps!)) : null,
     targetRpe: first?.rpe ?? null,
-    targetRir: first?.rpe != null ? null : (first?.rir ?? null),
+    // The summary column holds whole numbers; each set keeps its half.
+    targetRir: first?.rpe != null || first?.rir == null ? null : Math.round(first.rir),
     prescription: { load: null, sets: rows },
   };
 }
@@ -247,7 +248,7 @@ function gridDose(exercise: ProgramExercise): string {
   const load = !sameMode
     ? ''
     : loads[0].mode === 'KG'
-      ? `${range(loads.map((l) => l.amount))} kg`
+      ? `${range(loads.map((l) => l.amount))} kg${eachText(loads[0], true)}`
       : loads[0].mode === 'PERCENT_TM' && kilos.length === loads.length
         ? `${range(kilos)} kg (${range(loads.map((l) => l.amount))} %)`
         : `${range(loads.map((l) => l.amount))} %`;

@@ -343,7 +343,7 @@ describe('Workout Session & Stepper Anti-Regression Suite', () => {
       </QueryClientProvider>,
     );
 
-    const weightInputs = screen.getAllByPlaceholderText('0');
+    const weightInputs = screen.getAllByPlaceholderText('–');
     expect(weightInputs.length).toBeGreaterThanOrEqual(2);
 
     // 1. Focus Set 1 weight input -> weight stepper appears

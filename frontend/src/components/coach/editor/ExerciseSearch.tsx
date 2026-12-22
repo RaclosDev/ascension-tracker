@@ -143,10 +143,18 @@ export function ExerciseSearch({
       <p className="exs-hint">
         {query.trim() && results[0]
           ? `Intro añade «${results[0].name}» · flecha abajo para recorrer`
-          : 'Favoritos y recientes primero'}
+          : results.length
+            ? 'Favoritos y recientes primero'
+            : ''}
       </p>
       <ul ref={list} className="exs-results" aria-label="Resultados">
-        {!results.length && <li className="exs-none">Nada coincide con esos filtros.</li>}
+        {!results.length && (
+          <li className="exs-none">
+            {query.trim()
+              ? `Nada coincide con «${query.trim()}».`
+              : 'Nada coincide con esos filtros.'}
+          </li>
+        )}
         {results.map((ex, index) => {
           const favorite = itemFor(ex.id)?.favorite ?? false;
           const vetoed = avoided.some((item) => item.exerciseId === ex.id);
