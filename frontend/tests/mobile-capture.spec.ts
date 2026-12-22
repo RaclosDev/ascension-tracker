@@ -143,9 +143,10 @@ test.describe('Visual Screenshots Capture Suite', () => {
       await expect(exerciseItem).toBeVisible({ timeout: 10000 });
       await exerciseItem.click();
 
-      const addBtn = page.getByRole('button', { name: /a[ñn]adir al entreno/i });
+      const addBtn = page.getByRole('button', { name: /^a[ñn]adir$/i });
       await expect(addBtn).toBeVisible({ timeout: 5000 });
       await addBtn.click();
+      await page.getByRole('button', { name: 'Listo' }).click();
 
       await expect(page.locator('.exercise-card-header').first()).toBeVisible({ timeout: 10000 });
 
@@ -342,9 +343,10 @@ test.describe('Visual Screenshots Capture Suite', () => {
       await expect(exerciseItem).toBeVisible({ timeout: 5000 });
       await exerciseItem.click();
 
-      const addBtn = page.getByRole('button', { name: /a[ñn]adir al entreno/i });
+      const addBtn = page.getByRole('button', { name: /^a[ñn]adir$/i });
       await expect(addBtn).toBeVisible({ timeout: 5000 });
       await addBtn.click();
+      await page.getByRole('button', { name: 'Listo' }).click();
 
       const weightInput = page.locator('.set-input').first();
       await weightInput.fill('90');

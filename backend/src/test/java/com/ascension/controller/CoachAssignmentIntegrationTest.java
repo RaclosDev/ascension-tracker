@@ -621,7 +621,7 @@ class CoachAssignmentIntegrationTest {
                 throw new IllegalStateException(e);
             }
         };
-        String after = from.apply(monday.plusWeeks(2));
+        String after = from.apply(monday.plusWeeks(3));
         from.apply(monday.plusWeeks(1));
         // Two weeks from Monday: over the one that began in the second week, up to the one after.
         String block = from.apply(monday);
@@ -631,7 +631,7 @@ class CoachAssignmentIntegrationTest {
                 WHERE coach_link_id = ?::uuid AND status = 'ACTIVE' ORDER BY start_date
                 """, link)).satisfiesExactly(
                 row -> assertThat(row).containsEntry("id", block)
-                        .containsEntry("effective_until", java.sql.Date.valueOf(monday.plusWeeks(2))),
+                        .containsEntry("effective_until", java.sql.Date.valueOf(monday.plusWeeks(3))),
                 row -> assertThat(row).containsEntry("id", after).containsEntry("effective_until", null));
     }
 

@@ -59,8 +59,9 @@ export function TemplateSheet({ template, onClose, onStart, onDelete }: Props) {
     exercises: rows.map(({ exerciseId, variant }) => ({ exerciseId, variant })),
   });
   const store = () => {
-    save.mutate({ ...current(), existing: !!template });
-    onClose();
+    // Closed once it is stored: if it fails, what was changed is still here to send again.
+    if (!save.isPending)
+      save.mutate({ ...current(), existing: !!template }, { onSuccess: onClose });
   };
 
   return (
@@ -158,10 +159,10 @@ export function TemplateSheet({ template, onClose, onStart, onDelete }: Props) {
             <button
               type="button"
               className="btn btn-primary"
-              disabled={rows.length === 0}
+              disabled={rows.length === 0 || save.isPending}
               onClick={store}
             >
-              Guardar plantilla
+              {save.isPending ? 'Guardando…' : 'Guardar plantilla'}
             </button>
           )}
         </footer>

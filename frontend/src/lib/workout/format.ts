@@ -122,6 +122,13 @@ export function cleanDecimal(text: string | number, { per = 100, max = 99_999_99
 }
 
 /** RIR goes in half points, as the server takes it; RPE only needs to be a figure up to 10. */
+/** The numeric keyboard has no colon: «2530» is 25:30, and «25» are minutes. */
+export function cleanDuration(text: string): string {
+  const digits = text.trim();
+  if (!/^\d{1,6}$/.test(digits)) return digits;
+  if (digits.length <= 2) return `${Number(digits)}:00`;
+  return digits.replace(/(\d{2})$/, ':$1').replace(/^(\d+)(\d{2}):/, '$1:$2:');
+}
 export const cleanEffort = (kind: 'RPE' | 'RIR', text: string) =>
   cleanDecimal(text, { per: kind === 'RIR' ? 2 : 100, max: 10 });
 

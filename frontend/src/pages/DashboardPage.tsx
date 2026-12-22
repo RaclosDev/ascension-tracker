@@ -158,12 +158,9 @@ export default function DashboardPage() {
   const consents = useConsents();
   const fillerWeight =
     weights.length === 0 && consents.data?.consents?.HEALTH_DATA?.granted === false;
-  const recentWeight =
-    weights.length > 0
-      ? weights[weights.length - 1].weight
-      : fillerWeight
-        ? undefined
-        : settings?.startWeight;
+  // Never weighed, the field starts empty: the weight typed at sign-up is not today's.
+  const recentWeight = weights.at(-1)?.weight;
+  const gaining = (settings?.goalWeight ?? 0) > (recentWeight ?? settings?.startWeight ?? 0);
 
   // Previous day weight (last entry that is not today)
   const yesterdayWeight = weights.filter((w: WeightEntry) => w.date < todayDateStr).at(-1)?.weight;
@@ -219,7 +216,7 @@ export default function DashboardPage() {
                   recentWeight={recentWeight}
                   yesterdayWeight={yesterdayWeight}
                   hasTodayWeight={hasTodayWeight}
-                  gaining={(settings.goalWeight ?? 0) > (recentWeight ?? 0)}
+                  gaining={gaining}
                 />
                 {/* A line needs two weigh-ins; with fewer there is nothing to draw or filter. */}
                 {weightChartData.length > 1 && (
@@ -229,7 +226,7 @@ export default function DashboardPage() {
                     </Suspense>
                     <Reveal className="home-weight-more" show="Cambio semanal" hide="Ocultar">
                       <Suspense fallback={<DashboardChartsSkeleton />}>
-                        <WeeklyChangeChart data={deltaData} />
+                        <WeeklyChangeChart data={deltaData} gaining={gaining} />
                       </Suspense>
                     </Reveal>
                   </>

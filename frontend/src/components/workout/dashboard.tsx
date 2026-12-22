@@ -48,7 +48,8 @@ const DAY_LETTERS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 function whenLabel(ts: number) {
   if (isToday(ts)) return 'Hoy';
   if (isYesterday(ts)) return 'Ayer';
-  const label = format(ts, 'EEE d', { locale: es });
+  // Past a week a bare «mar 1» could be any month's.
+  const label = format(ts, Date.now() - ts < 6 * 86_400_000 ? 'EEE d' : 'd MMM', { locale: es });
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 

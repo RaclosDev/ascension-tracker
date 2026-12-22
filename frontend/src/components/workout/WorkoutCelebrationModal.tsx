@@ -198,6 +198,7 @@ export function WorkoutCelebrationModal({
                 type="text"
                 aria-label="Nombre del entrenamiento"
                 value={customName}
+                maxLength={120}
                 onChange={(e) => setCustomName(e.target.value)}
                 disabled={isSaving}
                 placeholder="Nombre del entrenamiento"
@@ -277,6 +278,7 @@ export function WorkoutCelebrationModal({
                   </span>
                 </label>
                 <textarea
+                  id="finish-workout-notes"
                   aria-label="Notas de la sesión"
                   rows={2}
                   value={customNotes}

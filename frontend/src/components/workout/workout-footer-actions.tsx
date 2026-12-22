@@ -20,6 +20,7 @@ import type { ActiveWorkout } from '@/lib/workout/types';
 import { useWorkoutStore } from '@/lib/workout/store';
 import {
   useSaveWorkout,
+  refusal,
   useSaveTemplate,
   workoutChangedElsewhere,
   workoutRefused,
@@ -351,7 +352,7 @@ export function FooterActions() {
               onError: (error) => {
                 setSaveError(
                   workoutRefused(error)
-                    ? 'El servidor no ha aceptado el entrenamiento. Sigue guardado en este dispositivo: vuelve a él, revisa los datos de las series e inténtalo de nuevo.'
+                    ? `El servidor no ha aceptado el entrenamiento. ${refusal(error)}`
                     : 'No se ha podido guardar. Tu entrenamiento sigue en este dispositivo: inténtalo de nuevo.',
                 );
               },

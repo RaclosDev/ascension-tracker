@@ -33,6 +33,7 @@ import { useWorkoutComments } from '@/lib/coach/comments';
 import { personName } from '@/lib/coach/api';
 import '../../styles/workout-review.css';
 import '../../styles/workout-history-detail.css';
+import { isHold } from '@/lib/workout/exercises';
 import { exerciseThumb } from '@/lib/workout/exerciseThumb';
 
 type Props = {
@@ -199,7 +200,7 @@ function ExerciseCard({
   best: number;
   showRpe: boolean;
 }) {
-  const name = meta?.name ?? 'Ejercicio';
+  const name = meta?.name ?? 'Ejercicio eliminado';
   const isCardio = meta?.muscle === 'cardio';
   const done = ex.sets.filter((s) => s.completed).length;
   const top = isCardio ? null : topSet(ex);
@@ -238,7 +239,7 @@ function ExerciseCard({
               <span className="sr-only">Serie</span>
             </th>
             <th scope="col">{isCardio ? 'Km' : 'Kg'}</th>
-            <th scope="col">{isCardio ? 'Tiempo' : 'Reps'}</th>
+            <th scope="col">{isCardio ? 'Min' : isHold(meta?.name) ? 'Seg' : 'Reps'}</th>
             {showRpe && <th scope="col">Esfuerzo</th>}
             <th scope="col">
               <span className="sr-only">Récord</span>

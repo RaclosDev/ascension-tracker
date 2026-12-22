@@ -120,6 +120,16 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
   const pick = (week: string, next: number | null) => {
     if (week > shiftWeek(weekDate(), 52)) return;
     setPlanningWeek(week);
+    // In the address too: reloading comes back to the week being written, not to next week's.
+    if (week !== planningWeek)
+      setParams(
+        (current) => {
+          const updated = new URLSearchParams(current);
+          updated.set('semana', week);
+          return updated;
+        },
+        { replace: true },
+      );
     setDay(week === planningWeek || next ? next : undefined);
   };
   const assignments = useClientAssignments(link.linkId);

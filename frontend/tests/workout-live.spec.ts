@@ -75,9 +75,10 @@ async function startWorkoutWithExercise(page: Page) {
   await expect(exerciseItem).toBeVisible({ timeout: 10000 });
   await exerciseItem.click();
 
-  const addBtn = page.getByRole('button', { name: /a[ñn]adir al entreno/i });
+  const addBtn = page.getByRole('button', { name: /^a[ñn]adir$/i });
   await expect(addBtn).toBeVisible({ timeout: 5000 });
   await addBtn.click();
+  await page.getByRole('button', { name: 'Listo' }).click();
 
   // Verify the exercise card is rendered
   await expect(page.locator('.exercise-card-header').first()).toBeVisible({ timeout: 10000 });
@@ -112,9 +113,10 @@ test.describe('Sesión de Entrenamiento en Vivo (Workout Live)', () => {
     await expect(exerciseItem).toBeVisible({ timeout: 10000 });
     await exerciseItem.click();
 
-    const addToWorkoutBtn = page.getByRole('button', { name: /a[ñn]adir al entreno/i });
+    const addToWorkoutBtn = page.getByRole('button', { name: /^a[ñn]adir$/i });
     await expect(addToWorkoutBtn).toBeVisible({ timeout: 5000 });
     await addToWorkoutBtn.click();
+    await page.getByRole('button', { name: 'Listo' }).click();
 
     // 5. Verificar que se añade al entrenamiento con sus series iniciales
     const cardHeader = page.locator('.exercise-card-header').first();
@@ -195,12 +197,12 @@ test.describe('Sesión de Entrenamiento en Vivo (Workout Live)', () => {
     await checkBtn.click();
 
     // Verificar presencia de banner de descanso y formato de tiempo
-    const restLabel = page.getByText('Descanso', { exact: true });
+    const restLabel = page.getByRole('timer', { name: 'Descanso' });
     await expect(restLabel).toBeVisible({ timeout: 5000 });
     await expect(restLabel.locator('..')).toContainText(/\d+:\d{2}|\d+s/);
 
     // Botón de ajuste de tiempo (+15)
-    const adjustBtn = page.getByRole('button', { name: '+15', exact: true });
+    const adjustBtn = page.getByRole('button', { name: 'Añadir 15 segundos' });
     await expect(adjustBtn).toBeVisible({ timeout: 5000 });
     await adjustBtn.click();
 
@@ -297,9 +299,10 @@ test.describe('Sesión de Entrenamiento en Vivo (Workout Live)', () => {
       await expect(exerciseItem).toBeVisible({ timeout: 10000 });
       await exerciseItem.click();
 
-      const addToWorkoutBtn = page.getByRole('button', { name: /a[ñn]adir al entreno/i });
+      const addToWorkoutBtn = page.getByRole('button', { name: /^a[ñn]adir$/i });
       await expect(addToWorkoutBtn).toBeVisible({ timeout: 5000 });
       await addToWorkoutBtn.click();
+      await page.getByRole('button', { name: 'Listo' }).click();
 
       // Marcar al menos una serie completada para que se habilite el guardado real
       const checkBtn = page
@@ -328,19 +331,19 @@ test.describe('Sesión de Entrenamiento en Vivo (Workout Live)', () => {
 
       const review = page.getByRole('dialog', { name: 'Quedan series sin completar' });
       await expect(review).toBeVisible();
-      await expect(review.getByRole('textbox')).toHaveCount(2);
+      await expect(review.getByRole('textbox')).toHaveCount(1);
       expect(postReceived).toBe(false);
       await review.getByRole('button', { name: 'Cerrar', exact: true }).click();
       await expect(page.getByLabel('Nombre del entrenamiento')).toHaveValue('Sesión de descarga');
       await confirmBtn.click();
-      await review.getByRole('button', { name: 'Volver al entrenamiento' }).click();
+      await review.getByRole('button', { name: 'Volver', exact: true }).click();
       await expect(page.getByRole('dialog')).toHaveCount(0);
       await expect(page.locator('.set-row.completed')).toHaveCount(1);
       await finishBtn.click();
       await page.getByLabel('Nombre del entrenamiento').fill('Sesión de descarga');
       await confirmBtn.click();
-      await review.getByLabel('Serie 2 · motivo (opcional)').fill('Ajuste de volumen');
-      await review.getByRole('button', { name: 'Guardar sin completar' }).click();
+      await review.getByLabel('Motivo (opcional)').fill('Ajuste de volumen');
+      await review.getByRole('button', { name: 'Guardar así' }).click();
 
       // Verificar que se realizó el POST /api/workouts con los datos de la sesión
       await expect.poll(() => postReceived, { timeout: 10000 }).toBe(true);

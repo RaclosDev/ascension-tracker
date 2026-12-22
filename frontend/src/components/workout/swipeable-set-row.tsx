@@ -3,6 +3,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Check, Trash2 } from 'lucide-react';
 import {
   cleanDecimal,
+  cleanDuration,
   cleanEffort,
   isPrSet,
   previousSetLabel,
@@ -347,6 +348,10 @@ export const SwipeableSetRow = React.memo(
                 blurTimeoutRef.current = setTimeout(() => {
                   setActiveStepper?.((curr) => (curr?.setId === effectiveSetId ? null : curr));
                 }, 300);
+                if (isCardio) {
+                  const clean = cleanDuration(s.duration ?? '');
+                  if (clean !== (s.duration ?? '')) updateSet(rowId, s.id, { duration: clean });
+                }
               }}
               className={`set-input ${s.completed ? 'completed' : ''}`}
             />

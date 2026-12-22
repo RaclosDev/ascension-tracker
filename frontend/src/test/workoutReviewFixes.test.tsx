@@ -124,7 +124,7 @@ it('keeps the notes of the summary when it closes without saving', () => {
   fireEvent.change(document.getElementById('finish-workout-notes')!, {
     target: { value: 'Molestia en el hombro' },
   });
-  fireEvent.click(screen.getByRole('button', { name: 'Cerrar resumen' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Volver' }));
   fireEvent.click(screen.getByRole('button', { name: 'Terminar entrenamiento' }));
   expect(document.getElementById('finish-workout-notes')).toHaveValue('Molestia en el hombro');
 });

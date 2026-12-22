@@ -47,6 +47,7 @@ import {
   type ProgramExercise,
 } from '@/lib/coach/coachPrograms';
 import {
+  sameContent,
   INTENTS,
   isSavedWeek,
   shiftWeek,
@@ -155,9 +156,7 @@ export function WeekEditor({
   // A save that reached the server but whose answer was lost (a reload in between) is not a conflict.
   const adopted = useMemo(
     () =>
-      draft.dirty &&
-      value.version !== saved.version &&
-      JSON.stringify(value.content) === JSON.stringify(saved.content),
+      draft.dirty && value.version !== saved.version && sameContent(value.content, saved.content),
     [draft.dirty, value, saved],
   );
   const stale = conflict || (!saving && !adopted && value.version !== saved.version);

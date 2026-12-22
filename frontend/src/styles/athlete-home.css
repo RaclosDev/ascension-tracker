@@ -23,85 +23,10 @@
 }
 
 /* Registro del día */
-.weigh-in-head,
 .trend-head {
   display: flex;
   align-items: center;
   gap: 10px;
-}
-.weigh-in-head {
-  justify-content: space-between;
-}
-.weigh-in-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: var(--fs-micro);
-  font-weight: 700;
-  color: var(--color-warning);
-}
-.weigh-in-status.is-done {
-  color: var(--color-success);
-}
-.weigh-in-entry {
-  display: flex;
-  align-items: stretch;
-  gap: 8px;
-  margin-top: 10px;
-}
-.weigh-in-field {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-}
-.weigh-in-input {
-  width: 100%;
-  height: 64px;
-  padding: 0 44px 0 14px;
-  border: 1px solid var(--border-medium);
-  border-radius: 6px;
-  background: var(--bg-input);
-  color: var(--text-primary);
-  font-family: var(--font-display);
-  font-size: 2.6rem;
-  line-height: 1;
-  letter-spacing: 0.01em;
-  outline: none;
-}
-.weigh-in-input[data-dirty] {
-  border-color: var(--accent-primary);
-}
-.weigh-in-input:focus-visible {
-  border-color: var(--text-primary);
-  box-shadow: 0 0 0 2px var(--accent-primary);
-}
-.weigh-in-unit {
-  position: absolute;
-  right: 14px;
-  bottom: 14px;
-  font-size: var(--fs-body);
-  font-weight: 700;
-  color: var(--text-secondary);
-  pointer-events: none;
-}
-.weigh-in-save {
-  height: 64px;
-  padding: 0 18px;
-  font-weight: 700;
-}
-.weigh-in-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  margin: 8px 0 0;
-  font-size: var(--fs-meta);
-  color: var(--text-secondary);
-}
-.weigh-in-delta {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-weight: 700;
 }
 .goal-track-rule {
   position: relative;
@@ -539,6 +464,7 @@
 /* ───────────── Hoy: la sesión manda; debajo, las cifras que se anotan ───────────── */
 .today-card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   margin-bottom: 16px;
 }
@@ -643,6 +569,9 @@
   height: 100%;
   border-radius: 2px;
   background: var(--mac-primary, var(--accent-primary));
+}
+html[data-skin='mac'] :is(.today-tile-bar, .hv-focus .hv-bar)[data-over] > span {
+  background: var(--mac-warn, var(--color-warning));
 }
 .today-notice {
   display: flex;

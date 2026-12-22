@@ -49,7 +49,7 @@
 
 /* La cifra grande se convierte en su propio campo al editar. */
 .hv-edit input {
-  width: 4.2ch;
+  width: 6ch;
   padding: 0;
   border: 0;
   border-bottom: 2px solid var(--accent-primary);
@@ -247,8 +247,10 @@
 button.tv-step {
   cursor: pointer;
 }
-button.tv-step:hover {
-  background: var(--bg-glass-strong);
+@media (hover: hover) {
+  button.tv-step:hover {
+    background: var(--bg-glass-strong);
+  }
 }
 button.tv-step:focus-visible {
   outline: 2px solid var(--accent-primary);
@@ -264,10 +266,11 @@ button.tv-step:focus-visible {
 }
 .tv-step-chevron {
   color: var(--text-muted);
-  transition: transform 0.15s ease;
+  transition: rotate 0.15s ease;
 }
+/* «rotate», the same property as mac-athlete.css: with «transform» the two turns added up to 360°. */
 .tv-step[aria-expanded='true'] .tv-step-chevron {
-  transform: rotate(180deg);
+  rotate: 180deg;
 }
 /* Móviles muy estrechos (320 px): se gana ancho para que 12.235 quepa con letra legible. */
 @media (max-width: 359px) {

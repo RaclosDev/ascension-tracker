@@ -172,7 +172,10 @@ export interface PendingWorkout {
  * calendars, charts, previous-set hints and records read. No notes, videos or set ids; the exercise id,
  * the workout notes, RPE and RIR only come in the coach's version. The full workout is in the history.
  */
-export type RecentSet = Pick<WorkoutSet, 'type' | 'weight' | 'reps' | 'completed' | 'rpe' | 'rir'>;
+export type RecentSet = Pick<
+  WorkoutSet,
+  'type' | 'weight' | 'reps' | 'completed' | 'rpe' | 'rir' | 'distance' | 'duration'
+>;
 
 export interface RecentExercise {
   id?: string;

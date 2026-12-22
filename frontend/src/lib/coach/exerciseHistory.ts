@@ -19,10 +19,16 @@ export interface ExerciseUse {
 
 const RECENT = 5;
 
-const worked = (set: RecentSet) =>
-  set.completed && set.type !== 'warmup' && !!(set.weight || set.reps);
+const kilos = (weight: string) => String(weight).replace('.', ',');
 
-const kilos = (weight: RecentSet['weight']) => String(weight).replace('.', ',');
+const worked = (set: RecentSet) =>
+  set.completed &&
+  set.type !== 'warmup' &&
+  !!(set.weight || set.reps || set.distance || set.duration);
+
+/** «6 km · 25:30»: what a cardio set has instead of kilos and reps. */
+const cardioText = (set: RecentSet) =>
+  [set.distance && `${kilos(set.distance)} km`, set.duration].filter(Boolean).join(' · ');
 
 /** "80 kg × 6", or only the part the athlete logged. */
 export const setText = (set: RecentSet) =>
@@ -30,12 +36,15 @@ export const setText = (set: RecentSet) =>
     ? `${kilos(set.weight)} kg × ${set.reps}`
     : set.weight
       ? `${kilos(set.weight)} kg`
-      : `${set.reps} reps`;
+      : set.reps
+        ? `${set.reps} reps`
+        : cardioText(set);
 
 /** What was done in an exercise on one line: "3 × 5 · 102,5 kg", "3 × 12/10/8 · 50–54 kg". */
 export function doneText(all: RecentSet[]) {
   const sets = all.filter(worked);
   if (!sets.length) return '';
+  if (sets.every((set) => !set.weight && !set.reps)) return sets.map(cardioText).join(' / ');
   const reps = sets.map((set) => set.reps || '–');
   const dose = `${sets.length} × ${reps.every((r) => r === reps[0]) ? reps[0] : reps.join('/')}`;
   const weights = sets.map((set) => Number(set.weight)).filter((n) => n > 0);

@@ -19,11 +19,12 @@ import {
   postWorkout,
   sendPendingExercises,
   serverExerciseIds,
+  refusal,
   withServerIds,
   workoutRefused,
 } from './outbox';
 
-export { workoutRefused };
+export { refusal, workoutRefused };
 import toast from 'react-hot-toast';
 
 /** Nothing to show and nothing on its way: it is not the same as having no workouts. */
@@ -180,7 +181,7 @@ export const useSaveWorkout = () => {
         workoutChangedElsewhere(error)
           ? 'Este entreno se ha cambiado en otro dispositivo.'
           : workoutRefused(error)
-            ? 'El servidor no ha aceptado el entrenamiento. Revisa los datos de las series.'
+            ? `El servidor no ha aceptado el entrenamiento. ${refusal(error)}`
             : workout.id
               ? 'No se han podido guardar los cambios. Siguen aquí: inténtalo de nuevo con conexión.'
               : 'Error al guardar entrenamiento',

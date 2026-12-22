@@ -1,6 +1,7 @@
 import { ExerciseActionsMenu } from './ExerciseActionsMenu';
 import React, { useState, useRef, useEffect } from 'react';
 import { Check, ChevronDown, Plus, Timer } from 'lucide-react';
+import { isHold } from '@/lib/workout/exercises';
 import { useExerciseMap } from '@/lib/workout/use-exercise-map';
 import { formatVariant, formatRestFriendly } from '@/lib/workout/format';
 import { haptics } from '@/lib/haptics';
@@ -461,7 +462,7 @@ export const ExerciseCard = React.memo(function ExerciseCard({
             <div className="set-grid-header" style={{ gridTemplateColumns: cols }}>
               <span>#</span>
               <span>{isCardio ? 'Km' : 'Kg'}</span>
-              <span>{isCardio ? 'Tpo' : 'Reps'}</span>
+              <span>{isCardio ? 'Min' : isHold(meta?.name) ? 'Seg' : 'Reps'}</span>
               {showRpe &&
                 (coachEffortKind ? (
                   <span>{effortKind}</span>

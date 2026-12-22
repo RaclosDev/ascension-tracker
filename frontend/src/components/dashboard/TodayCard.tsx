@@ -15,7 +15,7 @@ import { formatNumber } from '@/utils/formatNumber';
 import { useTodayPlans } from '../../lib/coach/today';
 import { useLocalToday } from '../../hooks/use-local-today';
 import { useMyCoaches, type MyCoach } from '../../lib/coach/api';
-import { useCoachNotice, useStepGoalToday } from './coachToday';
+import { openWorkout, useCoachNotice, useStepGoalToday } from './coachToday';
 import { todayNutritionQuery } from '../../lib/queries';
 import { ExerciseThumbs } from '../workout/ExerciseThumbs';
 
@@ -52,6 +52,7 @@ function WorkoutToday() {
       <Link
         to="/workout"
         className={`btn ${done ? 'btn-secondary' : 'btn-primary'} today-session-go`}
+        onClick={() => active?.completedWorkoutId && openWorkout(active.completedWorkoutId)}
       >
         {!done && <Play size={16} fill="currentColor" aria-hidden="true" />}
         {done ? 'Ver entreno' : active?.day ? 'Empezar' : 'Entrenar'}
@@ -67,6 +68,7 @@ function Tile({
   figure,
   unit,
   share,
+  over,
   to,
 }: {
   icon: ReactNode;
@@ -75,6 +77,8 @@ function Tile({
   figure: string | null;
   unit: string;
   share?: number;
+  /** Past a limit, not past a goal. */
+  over?: boolean;
   to: string | (() => void);
 }) {
   const body = (
@@ -88,7 +92,7 @@ function Tile({
       </span>
       <span className="today-tile-unit">{unit}</span>
       {share !== undefined && (
-        <span className="today-tile-bar" aria-hidden="true">
+        <span className="today-tile-bar" data-over={over || undefined} aria-hidden="true">
           <span style={{ width: `${Math.min(100, share * 100)}%` }} />
         </span>
       )}
@@ -119,6 +123,7 @@ function NutritionTile() {
       figure={data?.eaten ? formatNumber(data.eaten) : null}
       unit={target > 0 ? `de ${formatNumber(target)} kcal` : 'kcal'}
       share={target > 0 ? (data?.eaten ?? 0) / target : undefined}
+      over={target > 0 && (data?.eaten ?? 0) > target * 1.05}
       to="/nutrition"
     />
   );

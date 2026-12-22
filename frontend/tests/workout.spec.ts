@@ -133,9 +133,10 @@ test.describe('Workout Page', () => {
     await expect(exerciseItem).toBeVisible({ timeout: 10000 });
     await exerciseItem.click();
 
-    const addBtn = page.getByRole('button', { name: /Añadir al entreno/i });
+    const addBtn = page.getByRole('button', { name: /^a[ñn]adir$/i });
     await expect(addBtn).toBeVisible({ timeout: 5000 });
     await addBtn.click();
+    await page.getByRole('button', { name: 'Listo' }).click();
 
     // Verificar que la tarjeta de ejercicio se ha montado y la app no crashea con #185
     await expect(page.locator('.exercise-card-header').first()).toBeVisible({ timeout: 10000 });

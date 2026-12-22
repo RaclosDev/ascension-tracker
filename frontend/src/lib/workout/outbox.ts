@@ -39,7 +39,8 @@ export async function postWorkout(record: CompletedWorkout): Promise<CompletedWo
 const sameName = (a: string, b: string) =>
   a.trim().toLocaleLowerCase('es') === b.trim().toLocaleLowerCase('es');
 
-const refusal = (error: unknown): string => {
+/** Why the server did not take it, in its own words. */
+export const refusal = (error: unknown): string => {
   const data = (error as { response?: { data?: { error?: string; message?: string } } }).response
     ?.data;
   return data?.error || data?.message || 'El servidor no lo ha aceptado.';

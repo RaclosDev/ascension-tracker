@@ -47,7 +47,7 @@ function SavedMark() {
   }, [active]);
   return (
     <span className="workout-saved" role="status">
-      {shown ? 'Guardado en este dispositivo' : ''}
+      {shown ? 'Guardado' : ''}
     </span>
   );
 }
@@ -154,6 +154,7 @@ export function LiveSession() {
             <input
               type="text"
               value={titleInput}
+              maxLength={120}
               onChange={(e) => setTitleInput(e.target.value)}
               onBlur={() => {
                 setIsEditingTitle(false);

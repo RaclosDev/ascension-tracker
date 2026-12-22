@@ -1,10 +1,13 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { format } from 'date-fns';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Settings } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useSessionDraft } from '../../hooks/useSessionDraft';
 import { DecimalInput } from '../ui/decimal-input';
-import { apiErrorMessage } from '../../lib/coach/api';
+import { apiErrorMessage, daysAgo, useClientData, YEAR_DAYS } from '../../lib/coach/api';
+import { bestLifts, type Lift } from '../../lib/powerlifting';
+import type { RecentWorkout } from '../../lib/workout/types';
 import {
   isSavedPowerProfile,
   MAX_KEYS,
@@ -431,6 +434,9 @@ function PowerSummary({
 }) {
   const meets = useNextMeet(linkId);
   const { next, planned } = meets;
+  const [since] = useState(() => daysAgo(YEAR_DAYS));
+  const recent = useClientData<RecentWorkout[]>(linkId, `workouts/recent?since=${since}`, true);
+  const estimated = useMemo(() => bestLifts(recent.data ?? []), [recent.data]);
   return (
     <div className="pw-summary">
       <section className="card pw-card pw-summary-tm" aria-labelledby="pw-tm-title">
@@ -478,14 +484,24 @@ function PowerSummary({
             const best = profile.marks
               .filter((m) => m.lift === lift && m.kg > 0)
               .sort((a, b) => b.kg - a.kg || b.date.localeCompare(a.date))[0];
+            // Without a mark, the estimate the athlete already sees on their own screen.
+            const guess = estimated[lift.toLowerCase() as Lift];
             return (
               <div key={lift}>
                 <dt>{POWER_LABELS[lift]}</dt>
-                <dd>{best ? `${formatNumber(best.kg, 2)} kg` : '—'}</dd>
+                <dd>
+                  {best
+                    ? `${formatNumber(best.kg, 2)} kg`
+                    : guess
+                      ? `${formatNumber(guess.e1rm, 1)} kg`
+                      : '—'}
+                </dd>
                 <dd className="pw-best-meta">
                   {best
                     ? `${shortDate(best.date)} · ${best.context === 'COMPETITION' ? 'competición' : 'entreno'}`
-                    : 'Sin marcas'}
+                    : guess
+                      ? `${shortDate(format(guess.date, 'yyyy-MM-dd'))} · estimado`
+                      : 'Sin marcas'}
                 </dd>
               </div>
             );

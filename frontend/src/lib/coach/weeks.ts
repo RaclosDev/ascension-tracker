@@ -38,6 +38,21 @@ export interface SavedWeek {
   /** The week whose sessions this one repeats, until its own are edited by hand. */
   linkedFrom?: string | null;
 }
+/** Null, an empty text and a missing field say the same, and the server trims: none of it is a change. */
+const bare = (value: unknown): unknown => {
+  if (typeof value === 'string') return value.trim() || undefined;
+  if (Array.isArray(value)) return value.map(bare);
+  if (!value || typeof value !== 'object') return value ?? undefined;
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([key]) => key !== 'id' && key !== 'updatedAt')
+      .map(([key, inner]) => [key, bare(inner)] as const)
+      .filter(([, inner]) => inner !== undefined)
+      .sort(([a], [b]) => a.localeCompare(b)),
+  );
+};
+export const sameContent = (a: WeekContent, b: WeekContent) =>
+  JSON.stringify(bare(a)) === JSON.stringify(bare(b));
 export function isSavedWeek(value: unknown): value is SavedWeek {
   if (!value || typeof value !== 'object') return false;
   const v = value as Record<string, unknown>;

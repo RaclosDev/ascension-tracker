@@ -80,9 +80,10 @@ async function startWorkoutWithBenchPress(page: Page) {
   await expect(exerciseItem).toBeVisible({ timeout: 10000 });
   await exerciseItem.click();
 
-  const addBtn = page.getByRole('button', { name: /a[ñn]adir al entreno/i });
+  const addBtn = page.getByRole('button', { name: /^a[ñn]adir$/i });
   await expect(addBtn).toBeVisible({ timeout: 5000 });
   await addBtn.click();
+  await page.getByRole('button', { name: 'Listo' }).click();
 
   // Verify the exercise card is rendered
   await expect(page.locator('.exercise-card-header').first()).toBeVisible({ timeout: 10000 });
@@ -256,7 +257,8 @@ test.describe('Pruebas E2E de Interacción Real en Gimnasio (Interactive Gym Wor
       const emptyOption = page.locator('.ws-empty').filter({ hasText: /entreno vac[ií]o/i });
       await emptyOption.click();
       await page.locator('.picker-exercise-item').first().click();
-      await page.getByRole('button', { name: /a[ñn]adir al entreno/i }).click();
+      await page.getByRole('button', { name: /^a[ñn]adir$/i }).click();
+      await page.getByRole('button', { name: 'Listo' }).click();
     }
 
     const firstSet = page.locator('.set-row').first();

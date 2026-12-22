@@ -6732,7 +6732,6 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
 html[data-skin='mac']
   .main-content
   :is(
-    .weigh-in-input,
     .day-totals-kcal,
     .hv-row-figure,
     .wk-count,
@@ -6746,7 +6745,7 @@ html[data-skin='mac']
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
 }
-html[data-skin='mac'] .main-content :is(.wk-count, .day-totals-kcal, .weigh-in-input) {
+html[data-skin='mac'] .main-content :is(.wk-count, .day-totals-kcal) {
   font-weight: 700;
   letter-spacing: -0.03em;
 }

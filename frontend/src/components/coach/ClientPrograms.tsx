@@ -1,9 +1,9 @@
 import { programTitle } from '@/lib/coach/programTitle';
-import { isLibraryPlan } from '@/lib/coach/weeks';
+import { isLibraryPlan, shiftWeek, weekDate } from '@/lib/coach/weeks';
 import { confirmAction } from '../../lib/confirmation';
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { addWeeks, differenceInCalendarDays, format, parseISO } from 'date-fns';
+import { differenceInCalendarDays, format, parseISO } from 'date-fns';
 import { ChevronDown, Library } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useClientCustomExercises, formatCoachDate, apiErrorMessage } from '../../lib/coach/api';
@@ -36,7 +36,8 @@ import { who } from '@/lib/coach/who';
 /** Where each running or scheduled plan stops: its last week, or the date it was cut short. */
 const planEnd = (a: ProgramAssignment) => {
   // Calendar weeks, not hours: the week the clocks change is an hour longer or shorter.
-  const end = format(addWeeks(parseISO(a.startDate), a.weeks), 'yyyy-MM-dd');
+  // From the Monday of its first week: one begun on a Tuesday still ends on a Sunday.
+  const end = shiftWeek(weekDate(parseISO(a.startDate)), a.weeks);
   return a.effectiveUntil && a.effectiveUntil < end ? a.effectiveUntil : end;
 };
 /** The Monday on or after a date. */
@@ -77,10 +78,16 @@ export default function ProgramsSection({
   const [chosenDate, setStartDate] = useState<string | null>(null);
   const startDate = chosenDate ?? firstFree;
   // Weeks already planned from the chosen start: they would be replaced, so they are counted aloud.
-  const replacedWeeks =
-    plannedUntil > startDate
-      ? Math.ceil(differenceInCalendarDays(parseISO(plannedUntil), parseISO(startDate)) / 7)
-      : 0;
+  // What is under way stops there; of what is scheduled later, only what begins inside the new block.
+  const blockEnd = shiftWeek(weekDate(parseISO(startDate)), selected.data?.weeks ?? 1);
+  const replaced = new Set<string>();
+  for (const a of planned) {
+    if (a.startDate >= blockEnd) continue;
+    const from = a.startDate > startDate ? a.startDate : startDate;
+    for (let week = weekDate(parseISO(from)); week < planEnd(a); week = shiftWeek(week, 1))
+      replaced.add(week);
+  }
+  const replacedWeeks = replaced.size;
   const [openAssignment, setOpenAssignment] = useState<string | null>(null);
   const [showHistory, setShowHistory] = useState(false);
   const power = usePowerProfile(linkId);
@@ -198,7 +205,7 @@ export default function ProgramsSection({
       replacedWeeks > 0 &&
       !(await confirmAction({
         title: `Sustituir ${replacedWeeks} ${replacedWeeks === 1 ? 'semana pautada' : 'semanas pautadas'}`,
-        description: `Desde el ${formatCoachDate(startDate)} hasta el ${formatCoachDate(plannedUntil)} ya hay ${replacedWeeks} ${replacedWeeks === 1 ? 'semana pautada' : 'semanas pautadas'}: la nueva plantilla las sustituye. La primera semana libre es la del ${formatCoachDate(firstFree)}. Los entrenamientos registrados se conservan.`,
+        description: `La primera semana libre es la del ${formatCoachDate(firstFree)}. Los entrenos hechos se conservan.`,
         confirmLabel: `Sustituir ${replacedWeeks} ${replacedWeeks === 1 ? 'semana' : 'semanas'}`,
         destructive: true,
       }))

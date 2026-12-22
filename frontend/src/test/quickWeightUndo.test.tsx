@@ -34,7 +34,6 @@ function mount(todayWeight: number | undefined) {
         todayWeight={todayWeight}
         recentWeight={80}
         hasTodayWeight={todayWeight !== undefined}
-        variant="hero"
       />
     </QueryClientProvider>,
   );

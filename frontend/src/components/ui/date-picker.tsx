@@ -386,6 +386,8 @@ export function DatePicker({
                       data-selected={iso === valid || undefined}
                       data-marked={markedSet.has(iso) || undefined}
                       onKeyDown={onDayKey}
+                      // Focus on press would turn the month and lose the click of a neighbouring day.
+                      onMouseDown={(e) => e.preventDefault()}
                       onFocus={() => iso !== cursor && setCursor(iso)}
                       onClick={() => pick(iso)}
                     >

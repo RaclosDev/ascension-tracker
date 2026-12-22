@@ -10,7 +10,7 @@ import api from '../../api/client';
 import { parseSafeWeight } from '../../utils/weightHelper';
 import { useTodayPlans } from '../../lib/coach/today';
 import { useMyCoaches, type MyCoach } from '../../lib/coach/api';
-import { useCoachNotice, useStepGoalToday } from './coachToday';
+import { openWorkout, useCoachNotice, useStepGoalToday } from './coachToday';
 import { showDecimal } from '../../utils/decimalText';
 import { useLocalToday } from '../../hooks/use-local-today';
 import type { WeightEntry } from '../../types/api';
@@ -36,7 +36,7 @@ export interface HomeOverviewProps {
 
 const LETTERS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 
-function useWeighIn({ todayDateStr, todayWeight, currentWeight }: HomeOverviewProps) {
+function useWeighIn({ todayDateStr, todayWeight, currentWeight, weights }: HomeOverviewProps) {
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState<string | null>(null);
   const save = useMutation({
@@ -62,7 +62,7 @@ function useWeighIn({ todayDateStr, todayWeight, currentWeight }: HomeOverviewPr
     editing: draft !== null,
     draft: draft ?? '',
     setDraft,
-    open: () => setDraft(showDecimal(todayWeight ?? currentWeight)),
+    open: () => setDraft(weights.length ? showDecimal(todayWeight ?? currentWeight) : ''),
     cancel: () => setDraft(null),
     submit,
     pending: save.isPending,
@@ -119,9 +119,9 @@ function WeighButtons({ w }: { w: WeighIn }) {
 function vsPrevious({ todayWeight, previousWeight }: HomeOverviewProps) {
   if (todayWeight === undefined) return 'Sin pesar hoy';
   if (previousWeight === undefined) return 'Tu primer registro';
-  const d = Math.round((todayWeight - previousWeight) * 100) / 100;
+  const d = Math.round((todayWeight - previousWeight) * 10) / 10;
   if (d === 0) return 'Igual que el anterior';
-  return `${d < 0 ? '−' : '+'}${formatNumber(Math.abs(d), 2)} kg`;
+  return `${d < 0 ? '−' : '+'}${formatNumber(Math.abs(d), 1)} kg`;
 }
 
 /** Monday to Sunday of this week, marking the days with a weigh-in. */
@@ -188,10 +188,20 @@ function useToday(showNutrition: boolean) {
   const { data: food } = useQuery({ ...todayNutritionQuery(date), enabled: showNutrition });
   const active = plans?.find((p) => p.phase === 'ACTIVE' && p.day);
   const workout = active?.completedWorkoutId
-    ? { title: 'Hecho', detail: active.day?.name ?? '', action: 'Ver' }
+    ? {
+        title: 'Hecho',
+        detail: active.day?.name ?? '',
+        action: 'Ver',
+        id: active.completedWorkoutId,
+      }
     : active?.day
-      ? { title: active.day.name, detail: programTitle(active.programName), action: 'Empezar' }
-      : { title: 'Libre', detail: 'Sin sesión programada', action: 'Entrenar' };
+      ? {
+          title: active.day.name,
+          detail: programTitle(active.programName),
+          action: 'Empezar',
+          id: null,
+        }
+      : { title: 'Libre', detail: 'Sin sesión programada', action: 'Entrenar', id: null };
   return { food, workout };
 }
 
@@ -273,7 +283,11 @@ function TodayRows({ p, w }: { p: HomeOverviewProps; w?: WeighIn }) {
               </small>
             </span>
             {food && food.target > 0 && (
-              <span className="hv-bar" aria-hidden="true">
+              <span
+                className="hv-bar"
+                data-over={food.eaten > food.target * 1.05 || undefined}
+                aria-hidden="true"
+              >
                 <span style={{ width: `${pct}%` }} />
               </span>
             )}
@@ -290,7 +304,11 @@ function TodayRows({ p, w }: { p: HomeOverviewProps; w?: WeighIn }) {
           <span className="hv-row-figure">{workout.title}</span>
           <span className="hv-row-note">{workout.detail}</span>
         </div>
-        <Link to="/workout" className="btn btn-secondary">
+        <Link
+          to="/workout"
+          className="btn btn-secondary"
+          onClick={() => workout.id && openWorkout(workout.id)}
+        >
           {workout.action}
         </Link>
       </li>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bestLifts, dotsScore, estimateOneRepMax } from '../lib/powerlifting';
 import { hasBodyTracking, hasNutrition, isPathEnabled, normalizeModules } from '../lib/appModules';
-import { weightGoal } from '../components/calculators/WeightLossPlan';
+import { weightGoal } from '../utils/weightGoal';
 import type { CompletedWorkout, WorkoutSet } from '../lib/workout/types';
 
 const set = (weight: string, reps: string, extra: Partial<WorkoutSet> = {}): WorkoutSet => ({
