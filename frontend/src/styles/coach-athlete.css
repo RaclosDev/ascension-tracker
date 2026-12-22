@@ -5651,3 +5651,9 @@
 .week-editor[data-readonly] .cal-day-main :is(.set-add, .day-add) {
   display: none;
 }
+
+/* Dos entrenos el mismo día: uno debajo del otro, no pegados en la misma línea. */
+.checkin-fact-workout dd:has(> a + a) {
+  display: grid;
+  gap: 4px;
+}

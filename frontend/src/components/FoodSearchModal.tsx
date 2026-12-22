@@ -91,6 +91,7 @@ export default function FoodSearchModal({
   const {
     search: searchExternal,
     searching,
+    searched,
     cancel: cancelSearch,
   } = useExternalFoodSearch(query, setOffResults);
   const scanRequest = useRef(0);
@@ -569,6 +570,8 @@ export default function FoodSearchModal({
               recentLogs={recentLogs}
               offResults={offResults}
               searching={searching || lookingUpCode}
+              onSearch={searched === query.trim() ? undefined : () => void searchExternal()}
+              nothingFound={searched === query.trim() && !!searched && offResults.length === 0}
               onSelectRecent={handleSelectRecent}
               onSelectSaved={handleSelectSaved}
               onSelectOff={handleSelectOff}

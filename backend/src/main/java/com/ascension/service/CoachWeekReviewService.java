@@ -71,7 +71,7 @@ public class CoachWeekReviewService {
     }
 
     /** What the query reads per link; numbers are null when the client does not share them. */
-    private record Facts(UUID linkId, String email, boolean paused, LocalDate since, boolean viewTraining,
+    private record Facts(UUID linkId, String email, boolean paused, LocalDate joined, LocalDate since, boolean viewTraining,
                          boolean viewNutrition, boolean viewBody, Double weight, Double previousWeight,
                          int weightDays, Double goalWeight, Integer steps, int stepDays, Integer stepGoal,
                          int workouts, int foodDays, LocalDate lastActivity, String checkin, boolean checkinDue, int missedCheckins,
@@ -126,7 +126,7 @@ public class CoachWeekReviewService {
     private List<Facts> facts(UUID coachId, LocalDate monday, LocalDate lastDay) {
         Instant now = Instant.now();
         return jdbc.query("""
-                SELECT cc.id, u.email, cc.followup_paused,
+                SELECT cc.id, u.email, cc.followup_paused, (cc.created_at AT TIME ZONE cc.review_zone)::date AS joined,
                        (GREATEST(cc.created_at, cc.setup_started_at, cc.followup_started_at) AT TIME ZONE cc.review_zone)::date AS since,
                        cc.can_view_training AND COALESCE(cc.coaching_setup #>> '{services,training}', 'true') <> 'false' AS view_training,
                        cc.can_view_nutrition AND COALESCE(cc.coaching_setup #>> '{services,nutrition}', 'false') = 'true' AS view_nutrition,
@@ -168,7 +168,7 @@ public class CoachWeekReviewService {
                 FROM coach_clients cc JOIN users u ON u.id = cc.client_user_id
                 WHERE cc.coach_user_id = ? AND cc.status = 'ACTIVE'
                 """.formatted(CoachScheduleService.COLUMNS), (rs, n) -> new Facts(rs.getObject("id", UUID.class), rs.getString("email"),
-                        rs.getBoolean("followup_paused"), rs.getObject("since", LocalDate.class),
+                        rs.getBoolean("followup_paused"), rs.getObject("joined", LocalDate.class), rs.getObject("since", LocalDate.class),
                         rs.getBoolean("view_training"), rs.getBoolean("view_nutrition"), rs.getBoolean("view_body"),
                         rs.getObject("weight", Double.class), rs.getObject("previous_weight", Double.class),
                         rs.getInt("weight_days"), rs.getObject("goal_weight", Double.class),
@@ -216,7 +216,9 @@ public class CoachWeekReviewService {
 
     private Row row(Facts f, Batch batch, LocalDate monday, LocalDate lastDay, int days, LocalDate today) {
         // Linked on the week's Monday or later: it is their first week, so it is not judged yet.
-        boolean starting = f.since() != null && !f.since().isBefore(monday);
+        boolean starting = !f.joined().isBefore(monday);
+        // Changing the follow-up's day or resuming it starts its count again: none is owed for a week before that.
+        boolean owed = f.since() == null || f.since().isBefore(monday);
         boolean latest = monday.equals(today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).minusWeeks(1));
         List<Signal> signals = new ArrayList<>();
 
@@ -277,7 +279,7 @@ public class CoachWeekReviewService {
         }
 
         String checkin = f.checkin();
-        if (checkin == null && f.checkinDue() && !f.paused() && !starting && days == 7) {
+        if (checkin == null && f.checkinDue() && !f.paused() && !starting && owed && days == 7) {
             checkin = "MISSING";
             // Another one sent since then settles it: there is nothing left to ask for.
             boolean settled = latest && f.lastCheckinWeek() != null && f.lastCheckinWeek().isAfter(monday);

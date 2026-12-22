@@ -115,15 +115,8 @@ public class ClientStatusService {
                              AND (pa.effective_until IS NULL OR pa.effective_until > clock.today)
                              AND date_trunc('week', pa.start_date)::date + p.weeks * 7 > clock.today) AS needs_program,
                        CASE WHEN NOT cc.can_view_training THEN NULL
-                         WHEN EXISTS (SELECT 1 FROM coach_week_plans wp WHERE wp.link_id = cc.id
-                           AND wp.week_start = date_trunc('week', clock.today)::date + 7
-                           AND wp.version > COALESCE(wp.published_version, 0)) THEN 'DRAFT'
-                         WHEN EXISTS (SELECT 1 FROM program_assignments pa JOIN programs p ON p.id = pa.program_id
-                           WHERE pa.coach_link_id = cc.id AND pa.status = 'ACTIVE'
-                             AND pa.start_date < date_trunc('week', clock.today)::date + 14
-                             AND (pa.effective_until IS NULL OR pa.effective_until > date_trunc('week', clock.today)::date + 7)
-                             AND date_trunc('week', pa.start_date)::date + p.weeks * 7 > date_trunc('week', clock.today)::date + 7)
-                           THEN 'SCHEDULED' ELSE 'MISSING' END AS next_week_status,
+                         WHEN next.drafted THEN CASE WHEN next.covered THEN 'CHANGED' ELSE 'DRAFT' END
+                         WHEN next.covered THEN 'SCHEDULED' ELSE 'MISSING' END AS next_week_status,
                        cc.can_edit_training AND EXISTS (SELECT 1 FROM coach_week_plans wp WHERE wp.link_id = cc.id
                            AND wp.week_start = date_trunc('week', clock.today)::date
                            AND jsonb_array_length(wp.content::jsonb #> '{program,days}') > 0) AS repeatable_week,
@@ -132,6 +125,15 @@ public class ClientStatusService {
                            WHERE np.coach_link_id = cc.id AND np.status = 'ACTIVE') AS needs_nutrition_plan
                 FROM coach_clients cc JOIN users u ON u.id = cc.client_user_id
                 CROSS JOIN LATERAL (SELECT (?::timestamptz AT TIME ZONE cc.review_zone)::date AS today) clock
+                CROSS JOIN LATERAL (SELECT
+                    EXISTS (SELECT 1 FROM coach_week_plans wp WHERE wp.link_id = cc.id
+                        AND wp.week_start = date_trunc('week', clock.today)::date + 7
+                        AND wp.version > COALESCE(wp.published_version, 0)) AS drafted,
+                    EXISTS (SELECT 1 FROM program_assignments pa JOIN programs p ON p.id = pa.program_id
+                        WHERE pa.coach_link_id = cc.id AND pa.status = 'ACTIVE'
+                          AND pa.start_date < date_trunc('week', clock.today)::date + 14
+                          AND (pa.effective_until IS NULL OR pa.effective_until > date_trunc('week', clock.today)::date + 7)
+                          AND date_trunc('week', pa.start_date)::date + p.weeks * 7 > date_trunc('week', clock.today)::date + 7) AS covered) next
                 WHERE cc.coach_user_id = ? AND cc.status = 'ACTIVE'
                   AND (?::uuid IS NULL OR cc.id = ?)
                 """.formatted(CoachScheduleService.COLUMNS),

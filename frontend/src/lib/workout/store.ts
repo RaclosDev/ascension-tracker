@@ -22,8 +22,7 @@ import type {
   WorkoutExercise,
   WorkoutSet,
 } from './types';
-
-const DEFAULT_SETS = 3;
+import { defaultSets } from './types';
 
 /** A set coming from the server: bodyweight and cardio sets carry null fields that the editor handles as text. */
 function withoutNulls(set: WorkoutSet): WorkoutSet {
@@ -106,6 +105,7 @@ export function programOrigin(
 export type ExerciseSelection = {
   exerciseId: string;
   variant?: { grip?: string; machine?: string };
+  sets?: number | null;
 };
 
 function exercisesFromIds(
@@ -113,16 +113,14 @@ function exercisesFromIds(
   history: RecentWorkout[],
 ): WorkoutExercise[] {
   return selections.map((sel) => {
-    const obj = typeof sel === 'string' ? { exerciseId: sel, variant: undefined } : sel;
+    const obj = typeof sel === 'string' ? { exerciseId: sel, variant: undefined, sets: null } : sel;
     return {
       id: uid(),
       exerciseId: obj.exerciseId,
       variant: obj.variant,
       notes: '',
-      // A run is one go, not three sets.
-      sets: Array.from(
-        { length: obj.exerciseId.startsWith('base-cardio-') ? 1 : DEFAULT_SETS },
-        (_, i) => blankSet(previousFill(obj.exerciseId, obj.variant, i, history)),
+      sets: Array.from({ length: obj.sets ?? defaultSets(obj.exerciseId) }, (_, i) =>
+        blankSet(previousFill(obj.exerciseId, obj.variant, i, history)),
       ),
     };
   });
@@ -308,7 +306,7 @@ export const useWorkoutStore = create<WorkoutState>()(
             clientSessionId: uid(),
             startedAt: Date.now(),
             exercises: exercisesFromIds(
-              tpl.exercises.map((e) => ({ exerciseId: e.exerciseId, variant: e.variant })),
+              tpl.exercises.map(({ exerciseId, variant, sets }) => ({ exerciseId, variant, sets })),
               history,
             ),
           },
@@ -867,6 +865,7 @@ export const useWorkoutStore = create<WorkoutState>()(
           exercises: active.exercises.map((e) => ({
             exerciseId: e.exerciseId,
             variant: e.variant,
+            sets: Math.min(50, Math.max(1, e.sets.length)),
           })),
         };
         return tpl;

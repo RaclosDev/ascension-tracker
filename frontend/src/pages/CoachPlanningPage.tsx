@@ -5,7 +5,7 @@ import { ArrowRight, Plus, Search, Star, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useQueryClient } from '@tanstack/react-query';
 import api from '../api/client';
-import { assignOnFreeMonday } from '../lib/coach/assignMany';
+import { assignOnFreeMonday, publishNutrition } from '../lib/coach/assignMany';
 import { CoachPageHeader, CoachWorkspace } from '../components/coach/CoachWorkspace';
 import { apiErrorMessage, personName, useCoachClients } from '../lib/coach/api';
 import { ClientAvatar } from '../components/coach/ClientAvatar';
@@ -23,8 +23,13 @@ import {
   useSaveLibraryItem,
   type LibraryItem,
 } from '../lib/coach/library';
-import { useDeleteNutritionTemplate, useNutritionTemplates } from '../lib/coach/nutritionTemplates';
-import { useCoachRecipes, useDeleteRecipe } from '../lib/coach/coachRecipes';
+import {
+  useDeleteNutritionTemplate,
+  useNutritionTemplates,
+  type NutritionTemplate,
+} from '../lib/coach/nutritionTemplates';
+import { shortDate } from '../lib/coach/home';
+import { useCoachRecipes, useDeleteRecipe, type CoachRecipe } from '../lib/coach/coachRecipes';
 import { PlanMealMenu } from '../components/coach/PlanMealMenu';
 import { LibraryItemFields } from '../components/coach/LibraryItemFields';
 import { confirmAction } from '../lib/confirmation';
@@ -120,43 +125,62 @@ function ApplyDialog({ applying, onClose }: { applying: Applying; onClose: () =>
 
   const [chosen, setChosen] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  // What happened with each one, on their own row: a notice would open behind this dialog.
+  const [outcome, setOutcome] = useState<Record<string, { ok: boolean; text: string }>>({});
   const cache = useQueryClient();
-  const assignAll = async () => {
+  const publishAll = async () => {
     setBusy(true);
     try {
-      const { data: program } = await api.get<Program>(
-        `/coach/programs/${encodeURIComponent(applying.row.id)}`,
+      const publish = training ? await trainingPublisher() : await nutritionPublisher();
+      const results = await Promise.all(
+        chosen.map(async (linkId) => {
+          try {
+            return [linkId, await publish(linkId)] as const;
+          } catch (e) {
+            return [
+              linkId,
+              { ok: false, text: apiErrorMessage(e, 'No se pudo publicar') },
+            ] as const;
+          }
+        }),
       );
-      const results = await Promise.allSettled(
-        chosen.map((linkId) => assignOnFreeMonday(linkId, program)),
-      );
-      const named = (wanted: (r: PromiseSettledResult<string | null>) => boolean) =>
-        results.flatMap((r, i) => {
-          const client = allowed.find((c) => c.linkId === chosen[i]);
-          return wanted(r) && client ? [personName(client.client)] : [];
-        });
-      const done = named((r) => r.status === 'fulfilled' && !!r.value);
-      const noMax = named((r) => r.status === 'fulfilled' && !r.value);
-      const failed = named((r) => r.status === 'rejected');
-      if (done.length) toast.success(`Asignada a ${plural(done.length, who.one, who.many)}`);
-      if (noMax.length) toast.error(`Sin máximos para los porcentajes: ${noMax.join(', ')}`);
-      if (failed.length) toast.error(`No se pudo asignar a ${failed.join(', ')}`);
-      void cache.invalidateQueries({ queryKey: ['coach', 'clients'] });
-      if (!noMax.length && !failed.length) onClose();
-      else
-        setChosen(
-          chosen.filter(
-            (_, i) =>
-              results[i].status === 'rejected' ||
-              !(results[i] as PromiseFulfilledResult<string | null>).value,
-          ),
-        );
+      setOutcome((all) => ({ ...all, ...Object.fromEntries(results) }));
+      setChosen([]);
+      void cache.invalidateQueries({ queryKey: ['coach'] });
     } catch (e) {
-      toast.error(apiErrorMessage(e, 'No se pudo cargar la plantilla'));
+      const text = apiErrorMessage(e, 'No se pudo cargar la plantilla');
+      setOutcome((all) => ({
+        ...all,
+        ...Object.fromEntries(chosen.map((id) => [id, { ok: false, text }])),
+      }));
     } finally {
       setBusy(false);
     }
   };
+  const trainingPublisher = async () => {
+    const { data: program } = await api.get<Program>(
+      `/coach/programs/${encodeURIComponent(applying.row.id)}`,
+    );
+    return async (linkId: string) => {
+      const start = await assignOnFreeMonday(linkId, program);
+      return start
+        ? { ok: true, text: `Desde el ${shortDate(start)}` }
+        : { ok: false, text: 'Faltan sus máximos' };
+    };
+  };
+  const nutritionPublisher = async () => {
+    const [template, recipes] = await Promise.all([
+      api.get<NutritionTemplate>(
+        `/coach/nutrition-templates/${encodeURIComponent(applying.row.id)}`,
+      ),
+      api.get<CoachRecipe[]>('/coach/recipes'),
+    ]);
+    return async (linkId: string) => {
+      await publishNutrition(linkId, template.data.content, recipes.data);
+      return { ok: true, text: 'Publicada' };
+    };
+  };
+  const finished = Object.keys(outcome).length > 0 && chosen.length === 0;
 
   useEffect(() => {
     const dialog = ref.current;
@@ -211,11 +235,11 @@ function ApplyDialog({ applying, onClose }: { applying: Applying; onClose: () =>
           <ul>
             {found.map((c) => (
               <li key={c.linkId}>
-                {training && allowed.length > 1 && (
+                {allowed.length > 1 && (
                   <input
                     type="checkbox"
                     aria-label={`Elegir a ${personName(c.client)}`}
-                    disabled={busy}
+                    disabled={busy || outcome[c.linkId]?.ok}
                     checked={chosen.includes(c.linkId)}
                     onChange={(e) =>
                       setChosen((all) =>
@@ -236,22 +260,39 @@ function ApplyDialog({ applying, onClose }: { applying: Applying; onClose: () =>
                 >
                   <ClientAvatar client={c.client} />
                   <span className="min-w-0 flex-1 text-left">{personName(c.client)}</span>
-                  <ArrowRight size={16} aria-hidden />
+                  {outcome[c.linkId] ? (
+                    <small role="status" data-ok={outcome[c.linkId].ok || undefined}>
+                      {outcome[c.linkId].text}
+                    </small>
+                  ) : (
+                    <ArrowRight size={16} aria-hidden />
+                  )}
                 </button>
               </li>
             ))}
           </ul>
-          {chosen.length > 0 && (
+          {finished ? (
             <footer>
-              <button
-                type="button"
-                className="btn btn-primary"
-                disabled={busy}
-                onClick={() => void assignAll()}
-              >
-                {busy ? 'Asignando…' : `Asignar a ${chosen.length} en su primera semana libre`}
+              <button type="button" className="btn btn-primary" onClick={onClose}>
+                Listo
               </button>
             </footer>
+          ) : (
+            chosen.length > 0 && (
+              <footer>
+                <small>
+                  {training ? 'En su primera semana libre' : 'Sustituye a la pauta que tengan'}
+                </small>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={busy}
+                  onClick={() => void publishAll()}
+                >
+                  {busy ? 'Publicando…' : `Publicar a ${chosen.length}`}
+                </button>
+              </footer>
+            )
           )}
         </>
       )}

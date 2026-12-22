@@ -217,6 +217,25 @@ class CoachAssignmentIntegrationTest {
     }
 
     @Test
+    void aTemplateArrivesInTheEffortScaleItsAthleteTrainsWith() throws Exception {
+        String coach = coach(); String link = accept(user(), invite(coach), EDIT);
+        jdbc.update("UPDATE coach_clients SET coaching_setup = COALESCE(coaching_setup, '{}'::jsonb) || '{\"effortMethod\":\"RIR\"}'::jsonb WHERE id = ?::uuid", link);
+        String inRpe = PROGRAM.replace("\"sets\":4", """
+                "sets":1,"targetRpe":8.5,"prescription":{"load":null,"sets":[{"kind":"WORK","reps":5,"rpe":8.5,"load":null}]}
+                """);
+        String program = json.readTree(mvc.perform(as(post("/api/coach/programs"), coach).contentType("application/json").content(inRpe))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asString();
+        String assignment = assign(coach, link, program).get("id").asString();
+        mvc.perform(as(get("/api/coach/clients/{link}/programs/{id}/plan", link, assignment), coach)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.days[0].exercises[0].targetRpe").doesNotExist())
+                .andExpect(jsonPath("$.days[0].exercises[0].targetRir").value(2))
+                .andExpect(jsonPath("$.days[0].exercises[0].prescription.sets[0].rpe").doesNotExist())
+                .andExpect(jsonPath("$.days[0].exercises[0].prescription.sets[0].rir").value(1.5));
+        mvc.perform(as(get("/api/coach/programs/{id}", program), coach))
+                .andExpect(jsonPath("$.days[0].exercises[0].prescription.sets[0].rpe").value(8.5));
+    }
+
+    @Test
     void aNewTrainingMaxCanRefreshThePublishedPercentageWeeksOnRequest() throws Exception {
         String coach = coach(); String client = user(); String link = accept(client, invite(coach), EDIT);
         String profile = """
@@ -594,6 +613,11 @@ class CoachAssignmentIntegrationTest {
         String copy = mvc.perform(as(get("/api/coach/clients/{link}/programs/{id}/plan", link, assignment), coach))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat(copy).doesNotContain("Solo entrenador", "Reducir fatiga");
+        // Delivered; written again without publishing it is «changed», never a draft the client lacks.
+        mvc.perform(as(get("/api/coach/clients/status"), coach)).andExpect(jsonPath("$[0].nextWeekStatus").value("SCHEDULED"));
+        jdbc.update("UPDATE coach_week_plans SET version = 2 WHERE link_id = ?::uuid", link);
+        mvc.perform(as(get("/api/coach/clients/status"), coach)).andExpect(jsonPath("$[0].nextWeekStatus").value("CHANGED"));
+        jdbc.update("UPDATE coach_week_plans SET version = 1 WHERE link_id = ?::uuid", link);
         mvc.perform(as(post(path + "/publish"), coach).contentType("application/json").content("{\"expectedVersion\":1}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.assignmentId").value(assignment));
         mvc.perform(as(get("/api/user/export"), coach)).andExpect(jsonPath("$.coachWeekPlans[0].content.privateNotes").value("Solo entrenador"));

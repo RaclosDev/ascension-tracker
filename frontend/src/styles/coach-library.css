@@ -405,9 +405,26 @@
   margin-inline: 8px 4px;
   accent-color: var(--accent-primary);
 }
+.coach-library-dialog li small {
+  flex: none;
+  max-width: 45%;
+  color: var(--color-danger);
+  font-size: var(--fs-meta);
+  text-align: right;
+}
+.coach-library-dialog li small[data-ok] {
+  color: var(--text-secondary);
+}
+.coach-library-dialog footer small {
+  margin-right: auto;
+  color: var(--text-secondary);
+  font-size: var(--fs-meta);
+}
 .coach-library-dialog footer {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
+  gap: 12px;
   padding-top: 1rem;
 }
 

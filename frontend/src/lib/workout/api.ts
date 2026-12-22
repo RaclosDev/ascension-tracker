@@ -166,9 +166,7 @@ export const useSaveWorkout = () => {
         }
       } else if (result.queued) store.queueWorkout(workout);
       if (result.queued) {
-        toast('Entreno guardado en este dispositivo. Se enviará al volver la conexión.', {
-          duration: 6000,
-        });
+        // The list of pending workouts says it and stays: a notice over it said the same twice.
         return;
       }
       queryClient.invalidateQueries({ queryKey: ['workoutHistory'] });

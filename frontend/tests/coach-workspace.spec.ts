@@ -20,7 +20,7 @@ async function setupCoach(page: Page, empty = false) {
     followup: {
       schedule: { day: i + 1, time: '18:00', timeZone: 'Europe/Madrid', paused: false },
       startedAt: '2026-11-01T10:00:00Z',
-      nextDueAt: '2026-11-16T17:00:00Z',
+      nextDueAt: `2026-11-${16 + i}T17:00:00Z`,
     },
     setup: {
       services: { training: true, nutrition: i === 2, progress: false },

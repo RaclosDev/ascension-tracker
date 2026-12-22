@@ -47,7 +47,7 @@ export function NutritionTemplatePicker({
   }, [sent, failed]);
   return (
     <section className="flex flex-col gap-3">
-      <div className="flex flex-wrap gap-2">
+      <div className="plan-publish-bar">
         <button
           type="button"
           className="btn btn-secondary"

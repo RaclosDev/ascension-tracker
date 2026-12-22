@@ -58,7 +58,11 @@ public class CheckinService {
     };
 
     private static final String COLUMNS = """
-            c.id, c.link_id, c.week_start, c.weight_avg, c.energy, c.sleep, c.training_adherence,
+            c.id, c.link_id, c.week_start,
+            -- The week's own weigh-ins, also those logged after sending it; what was sent stays if they are gone.
+            COALESCE((SELECT ROUND(AVG(w.weight)::numeric, 2) FROM coach_clients wl JOIN users wu ON wu.id = wl.client_user_id
+                JOIN weight_entries w ON w.user_email = wu.email AND w.date BETWEEN c.week_start AND c.week_start + 6
+                WHERE wl.id = c.link_id AND wl.can_view_body), c.weight_avg) AS weight_avg, c.energy, c.sleep, c.training_adherence,
             c.diet_adherence, c.answers::text AS answers, c.notes, c.coach_reply, c.replied_at, c.created_at,
             c.updated_at, c.updates::text AS updates, c.submission_status
             """;

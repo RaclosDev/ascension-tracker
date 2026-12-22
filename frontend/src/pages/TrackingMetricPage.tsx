@@ -1,3 +1,4 @@
+import { formatNumber } from '../utils/formatNumber';
 import { useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
@@ -103,8 +104,11 @@ function MetricEntry({
 }) {
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState<string | null>(null);
+  const [wrong, setWrong] = useState<string | null>(null);
   const isWeight = metric === 'weight';
-  const input = draft ?? (value === null ? '' : String(value).replace('.', ','));
+  const input =
+    draft ??
+    (value === null ? '' : isWeight ? String(value).replace('.', ',') : formatNumber(value));
   const dateLabel = capitalizeFirst(
     format(new Date(`${date}T00:00:00`), "EEEE d 'de' MMMM", { locale: es }),
   );
@@ -129,11 +133,9 @@ function MetricEntry({
     onError: (error) => {
       // Without a network the notice is the app's own (queryClient); a second one said the same.
       if (isAxiosError(error) && !error.response) return;
-      toast.error(
-        error instanceof Error && !isAxiosError(error)
-          ? error.message
-          : 'No se ha podido actualizar el registro. Vuelve a intentarlo.',
-      );
+      // What is wrong with the figure is said under it.
+      if (error instanceof Error && !isAxiosError(error)) return setWrong(error.message);
+      toast.error('No se ha podido actualizar el registro. Vuelve a intentarlo.');
     },
   });
 
@@ -172,13 +174,22 @@ function MetricEntry({
               type="text"
               inputMode={isWeight ? 'decimal' : 'numeric'}
               value={input}
-              onChange={(event) => setDraft(event.target.value)}
+              aria-invalid={wrong ? true : undefined}
+              onChange={(event) => {
+                setWrong(null);
+                setDraft(event.target.value);
+              }}
               required
             />
             <span className="text-sm text-[var(--text-secondary)]">
               {isWeight ? 'kg' : 'pasos'}
             </span>
           </div>
+          {wrong && (
+            <p role="alert" className="food-field-error">
+              {wrong}
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
             <button type="submit" className="btn btn-primary min-h-11">
               Guardar

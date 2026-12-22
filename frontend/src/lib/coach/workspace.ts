@@ -18,11 +18,19 @@ const followupLevel = (status: ClientStatus | undefined) =>
     'GREEN',
   );
 
-/** Next week is still to be written, or written and not delivered. */
+/** Next week is still to be written, or something in it is not delivered yet. */
 export const weekPending = ({ link, status }: CoachRow) =>
   link.setup?.services.training === true &&
   link.permissions.training &&
-  (status?.nextWeekStatus === 'MISSING' || status?.nextWeekStatus === 'DRAFT');
+  ['MISSING', 'DRAFT', 'CHANGED'].includes(status?.nextWeekStatus ?? '');
+
+/** The same words for the same week in every list. */
+export const NEXT_WEEK = {
+  MISSING: { label: 'Sin preparar', action: 'Preparar' },
+  DRAFT: { label: 'Borrador', action: 'Terminar' },
+  CHANGED: { label: 'Cambios sin publicar', action: 'Publicar' },
+  SCHEDULED: { label: 'Publicada', action: 'Ver' },
+} as const;
 
 /** What to look at first: a reply owed, the week in red, a week to prepare, the other alerts. */
 function urgency(row: CoachRow) {

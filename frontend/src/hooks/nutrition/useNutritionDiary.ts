@@ -328,7 +328,7 @@ export function useNutritionDiary() {
                       portionsJson: log.portionsJson || null,
                     });
                     void invalidateDiary(queryClient);
-                    toast.success('¡Alimento restaurado!');
+                    toast.success('Alimento restaurado');
                   } catch (error) {
                     toast.error(apiErrorMessage(error, 'No se ha podido restaurar el alimento'));
                   }

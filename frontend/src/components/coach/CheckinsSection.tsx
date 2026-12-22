@@ -35,7 +35,8 @@ import { Select } from '@/components/ui/select';
 import { who } from '@/lib/coach/who';
 
 /** How many weeks the bar shows; the older ones wait in «Más». */
-const SHOWN = 5;
+/** How many weeks fit in the bar; the rest are one tap away in «Más». */
+const weeksInBar = () => (window.matchMedia?.('(max-width: 1279px)').matches ? 4 : 5);
 const stamp = (iso: string) => format(new Date(iso), 'EEE d MMM, HH:mm', { locale: es });
 
 /** «9 – 15 nov»: the week as a coach says it, with the year only when it is not this one. */
@@ -76,6 +77,7 @@ function NextPending({ linkId, fallback }: { linkId: string; fallback: string })
 /** One week on screen: the bar picks which, this one by default or the first that waits for an answer. */
 export function CheckinsSection({ link }: { link: CoachClient }) {
   const linkId = link.linkId;
+  const [inBar] = useState(weeksInBar);
   const checkins = useClientCheckins(linkId);
   // The athlete header already asks for this; here it is only read.
   const missing = useClientStatus(false, linkId).data?.[0]?.signals.find(
@@ -106,7 +108,7 @@ export function CheckinsSection({ link }: { link: CoachClient }) {
     const item = sent.get(start);
     return item ? statusText(item) : 'Sin enviar';
   };
-  const older = weeks.slice(SHOWN);
+  const older = weeks.slice(inBar);
 
   return (
     <section className="athlete-checkins">
@@ -116,7 +118,7 @@ export function CheckinsSection({ link }: { link: CoachClient }) {
           <button type="button" aria-pressed={week === current} onClick={() => setPicked(current)}>
             Esta semana
           </button>
-          {weeks.slice(1, SHOWN).map((start) => {
+          {weeks.slice(1, inBar).map((start) => {
             const item = sent.get(start);
             return (
               <button

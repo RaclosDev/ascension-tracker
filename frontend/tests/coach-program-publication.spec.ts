@@ -52,7 +52,7 @@ for (const width of [390, 1440]) {
       'Press de Banca Plano',
     );
     await page.screenshot({ path: info.outputPath('program-preview.png'), fullPage: true });
-    await page.getByRole('button', { name: 'Guardar listo para asignar' }).click();
+    await page.getByRole('button', { name: 'Guardar', exact: true }).click();
     await expect(page.getByText('Lista para asignar', { exact: false })).toBeVisible();
     await page.getByRole('link', { name: 'Volver a la biblioteca' }).click();
     await expect(page.getByText('Fuerza · bloque inicial', { exact: true })).toBeVisible();

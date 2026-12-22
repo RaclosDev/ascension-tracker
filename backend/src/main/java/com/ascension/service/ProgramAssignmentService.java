@@ -83,7 +83,7 @@ public class ProgramAssignmentService {
         if (request.programUpdatedAt() != null && !request.programUpdatedAt().equals(original.updatedAt())) {
             throw new OptimisticLockingFailureException("El programa ha cambiado. Revisa la vista previa antes de asignarlo.");
         }
-        UUID copyId = programService.insertProgram(access.clientUserId(), prescriptions.snapshot(original, access.linkId()), false, original.id());
+        UUID copyId = programService.insertProgram(access.clientUserId(), prescriptions.snapshot(prescriptions.inEffortOf(original, access.linkId()), access.linkId()), false, original.id());
         if (Boolean.TRUE.equals(request.replaceWeeks())) clearWeeks(access.linkId(), request.startDate(), original.weeks());
         return createAssignment(access, copyId, request.startDate());
     }

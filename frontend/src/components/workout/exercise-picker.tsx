@@ -561,7 +561,7 @@ export function ExercisePicker({
               {added > 0 && (
                 <button type="button" onClick={onClose} className="btn btn-primary picker-done">
                   <Check size={18} aria-hidden="true" />
-                  Listo
+                  Listo · {added}
                 </button>
               )}
             </div>

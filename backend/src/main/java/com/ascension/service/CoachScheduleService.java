@@ -77,8 +77,11 @@ public class CoachScheduleService {
 
     /** The next one still to send: a week already answered before its deadline is not due again. */
     static Instant nextDue(Schedule schedule, Instant started, Instant now, LocalDate sentWeek) {
-        Instant due = nextDue(schedule, started, now);
-        if (due == null || sentWeek == null) return due;
+        if (schedule.paused() || sentWeek == null) return nextDue(schedule, started, now);
+        // Someone who already sends them has no first week to wait for, even if the day has just changed.
+        LocalDate today = now.atZone(ZoneId.of(schedule.timeZone())).toLocalDate();
+        Instant due = deadline(schedule, CheckinService.weekOf(today)).toInstant();
+        if (due.isBefore(now)) due = deadline(schedule, CheckinService.weekOf(today).plusWeeks(1)).toInstant();
         LocalDate week = CheckinService.weekOf(due.atZone(ZoneId.of(schedule.timeZone())).toLocalDate());
         return sentWeek.isBefore(week) ? due : deadline(schedule, sentWeek.plusWeeks(1)).toInstant();
     }

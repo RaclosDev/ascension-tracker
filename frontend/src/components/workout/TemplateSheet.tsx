@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { PencilLine, Play, Plus, Trash2, X } from 'lucide-react';
+import { Select } from '@/components/ui/select';
 import { ExerciseActionsMenu } from '@/components/workout/ExerciseActionsMenu';
 import { ExercisePicker, type PickedExercise } from '@/components/workout/exercise-picker';
 import { ExerciseThumb } from '@/components/workout/ExerciseThumbs';
@@ -7,7 +8,7 @@ import { useSheetDismiss } from '@/hooks/use-sheet-dismiss';
 import { useSaveTemplate } from '@/lib/workout/api';
 import { confirmAction } from '@/lib/confirmation';
 import { formatVariant } from '@/lib/workout/format';
-import { MUSCLE_LABEL, type Template } from '@/lib/workout/types';
+import { defaultSets, MUSCLE_LABEL, type Template } from '@/lib/workout/types';
 import { useExerciseMap } from '@/lib/workout/use-exercise-map';
 import '@/styles/workout-sheets.css';
 
@@ -19,9 +20,13 @@ interface Props {
   onDelete: (template: Template) => void;
 }
 
-type Row = PickedExercise & { key: string };
+type Row = PickedExercise & { key: string; sets: number };
 
-const row = (exercise: PickedExercise): Row => ({ ...exercise, key: crypto.randomUUID() });
+const row = (exercise: PickedExercise & { sets?: number | null }): Row => ({
+  ...exercise,
+  sets: exercise.sets ?? defaultSets(exercise.exerciseId),
+  key: crypto.randomUUID(),
+});
 
 /** A template open: what it has inside, ready to start or to change without starting anything. */
 export function TemplateSheet({ template, onClose, onStart, onDelete }: Props) {
@@ -66,7 +71,7 @@ export function TemplateSheet({ template, onClose, onStart, onDelete }: Props) {
   const current = (): Template => ({
     id: template?.id ?? crypto.randomUUID(),
     name: name.trim() || suggested,
-    exercises: rows.map(({ exerciseId, variant }) => ({ exerciseId, variant })),
+    exercises: rows.map(({ exerciseId, variant, sets }) => ({ exerciseId, variant, sets })),
   });
   const store = () => {
     // Closed once it is stored: if it fails, what was changed is still here to send again.
@@ -134,6 +139,23 @@ export function TemplateSheet({ template, onClose, onStart, onDelete }: Props) {
                         .join(' · ')}
                     </small>
                   </span>
+                  <Select
+                    className="tpl-sets"
+                    aria-label={`Series de ${exercise?.name ?? 'este ejercicio'}`}
+                    value={item.sets}
+                    onChange={(event) => {
+                      const sets = Number(event.target.value);
+                      change((list) => list.map((x) => (x.key === item.key ? { ...x, sets } : x)));
+                    }}
+                  >
+                    {[...new Set([...Array.from({ length: 10 }, (_, n) => n + 1), item.sets])]
+                      .sort((a, b) => a - b)
+                      .map((n) => (
+                        <option key={n} value={n}>
+                          {n} {n === 1 ? 'serie' : 'series'}
+                        </option>
+                      ))}
+                  </Select>
                   <ExerciseActionsMenu
                     index={index}
                     total={rows.length}
@@ -187,7 +209,9 @@ export function TemplateSheet({ template, onClose, onStart, onDelete }: Props) {
           onPick={(exercise) => {
             if (picking === 'add') change((list) => [...list, row(exercise)]);
             else {
-              change((list) => list.map((x) => (x.key === picking ? row(exercise) : x)));
+              change((list) =>
+                list.map((x) => (x.key === picking ? { ...row(exercise), sets: x.sets } : x)),
+              );
               setPicking(null);
             }
           }}

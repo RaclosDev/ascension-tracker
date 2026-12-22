@@ -146,6 +146,13 @@ class CoachCheckinIntegrationTest {
                 .andExpect(jsonPath("$[0].coachReply").value("Buen trabajo"))
                 .andExpect(jsonPath("$[0].energy").value(2));
 
+        // The average is the week's own, also with what is weighed after sending it.
+        mvc.perform(as(post("/api/weights"), client).contentType("application/json")
+                        .content("{\"date\":\"" + monday + "\",\"weight\":81.2}"))
+                .andExpect(status().isOk());
+        mvc.perform(as(get(COACH_PATH, linkId), coach))
+                .andExpect(jsonPath("$[0].weightAvg").value(81.2));
+
         // Without body consent the coach no longer sees the weight.
         mvc.perform(as(patch("/api/coaching/coaches/{linkId}", linkId), client).contentType("application/json")
                         .content(WITHOUT_BODY))

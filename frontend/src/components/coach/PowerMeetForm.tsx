@@ -1,3 +1,4 @@
+import { ArrowLeft } from 'lucide-react';
 import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { useSessionDraft } from '../../hooks/useSessionDraft';
@@ -24,12 +25,15 @@ export function PowerMeetForm({
   canEdit,
   reload,
   onSaved,
+  onBack,
   others = [],
 }: {
   saved: PowerMeet;
   canEdit: boolean;
   reload: () => void;
   onSaved: (id: string | null) => void;
+  /** Back to the list of meets. */
+  onBack: () => void;
   /** The athlete's other meets, to catch a second one on the same day before saving. */
   others?: PowerMeet[];
 }) {
@@ -84,6 +88,15 @@ export function PowerMeetForm({
       }}
     >
       <div className="pw-meet-top">
+        <button
+          type="button"
+          className="btn btn-secondary"
+          aria-label="Volver a competiciones"
+          title="Volver a competiciones"
+          onClick={onBack}
+        >
+          <ArrowLeft size={16} aria-hidden />
+        </button>
         <h3 className="pw-meet-title">{saved.id ? saved.content.name : 'Nueva competición'}</h3>
         <nav aria-label="Vista de la competición">
           <SegmentedControl

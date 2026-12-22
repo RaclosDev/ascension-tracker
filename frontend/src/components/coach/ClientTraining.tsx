@@ -79,7 +79,6 @@ export default function TrainingSection({
                 type="search"
                 aria-label="Buscar por nombre"
                 placeholder="Buscar entreno"
-                className="form-input min-h-11"
                 maxLength={120}
                 value={search}
                 onChange={(e) => {

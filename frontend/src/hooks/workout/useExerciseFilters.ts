@@ -9,7 +9,10 @@ export interface UseExerciseFiltersParams {
   customExercises: Exercise[];
   hiddenEquipments?: string[];
   aliases?: Record<string, string>;
-  recentWorkouts?: Array<{ exercises: Array<{ exerciseId: string }>; startedAt: number }>;
+  recentWorkouts?: Array<{
+    exercises: Array<{ exerciseId: string; sets?: Array<{ completed?: boolean }> }>;
+    startedAt: number;
+  }>;
 }
 
 export interface UseExerciseFiltersReturn {
@@ -52,6 +55,8 @@ export function useExerciseFilters({
 
     for (const w of recentWorkouts) {
       for (const ex of w.exercises) {
+        // Planned but never done: it does not count as a time.
+        if (ex.sets && !ex.sets.some((set) => set.completed)) continue;
         const current = lastUsed.get(ex.exerciseId) || 0;
         if (w.startedAt > current) {
           lastUsed.set(ex.exerciseId, w.startedAt);

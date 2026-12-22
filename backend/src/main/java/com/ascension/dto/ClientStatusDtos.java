@@ -25,7 +25,8 @@ public final class ClientStatusDtos {
      * {@code lastActivity} only counts what the client shares with this coach. {@code weightChange} is the
      * average weight of the last week minus the one three weeks earlier, in kg to one decimal; null when the
      * client does not share body data or has no weights in either week. {@code repeatableWeek}: this week was
-     * planned with sessions, so it can be repeated into the next one.
+     * planned with sessions, so it can be repeated into the next one. {@code nextWeekStatus}: MISSING, DRAFT
+     * (written, never delivered), CHANGED (delivered, with changes the client does not see yet) or SCHEDULED.
      */
     public record ClientStatus(UUID linkId, Level level, LocalDate lastActivity, int pendingReplies,
                                List<Signal> signals, Double weightChange, LocalDate lastWorkout,

@@ -95,7 +95,8 @@ export default function ClientPowerlifting({
           ))}
         </EdgeTabs>
         <div className="pw-head-side">
-          {meet.next && (
+          {/* Resumen and Competiciones already have it on the page. */}
+          {meet.next && view !== 'resumen' && view !== 'competiciones' && (
             <p className="pw-head-next">
               Próxima: <b>{meet.next.content.name}</b> · {formatShortDate(meet.next.content.date)} ·{' '}
               {daysUntilText(meet.next.content.date).toLocaleLowerCase('es')}

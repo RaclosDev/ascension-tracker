@@ -143,11 +143,14 @@ function trendScale(shown: TrendPoint[], goalWeight?: number) {
   const hi = Math.max(...weights);
   const reach = Math.max(2, hi - lo);
   const goalInView = goalWeight != null && goalWeight >= lo - reach && goalWeight <= hi + reach;
-  return {
-    goalInView,
-    low: Math.floor(Math.min(lo, goalInView ? goalWeight : lo) - 0.3),
-    high: Math.ceil(Math.max(hi, goalInView ? goalWeight : hi) + 0.3),
-  };
+  const from = Math.floor(Math.min(lo, goalInView ? goalWeight : lo) - 0.3);
+  const to = Math.ceil(Math.max(hi, goalInView ? goalWeight : hi) + 0.3);
+  // Even steps: «149, 145, 142» at the same distance is not a scale.
+  const step = [1, 2, 5, 10, 20, 50].find((s) => (to - from) / s <= 4) ?? 100;
+  const low = Math.floor(from / step) * step;
+  const high = Math.ceil(to / step) * step;
+  const scale = Array.from({ length: (high - low) / step + 1 }, (_, i) => low + i * step);
+  return { goalInView, low, high, scale };
 }
 
 function TrendInfo({ goalInView }: { goalInView: boolean }) {
@@ -211,7 +214,7 @@ function TrendBody({
   goalWeight?: number;
   height: number;
 }) {
-  const { goalInView, low, high } = trendScale(shown, goalWeight);
+  const { goalInView, low, high, scale } = trendScale(shown, goalWeight);
   // Each weight on its real day: three weeks without the scale take the room of three weeks.
   const { points, waits } = withBreaks(shown);
   const ticks = spread(points[0]?.t ?? 0, points.at(-1)?.t ?? 0);
@@ -248,6 +251,7 @@ function TrendBody({
               tickLine={false}
               axisLine={false}
               domain={[low, high]}
+              ticks={scale}
               allowDecimals={false}
             />
             <Tooltip

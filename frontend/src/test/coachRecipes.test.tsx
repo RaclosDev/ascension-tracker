@@ -61,7 +61,7 @@ describe('Editor de recetas del entrenador', () => {
     mockedApi.post.mockResolvedValue({ data: bowl });
     renderPage('/entrenador/recetas?nueva=1');
 
-    const save = screen.getByRole('button', { name: 'Guardar receta' }) as HTMLButtonElement;
+    const save = screen.getByRole('button', { name: 'Guardar' }) as HTMLButtonElement;
     expect(save.disabled).toBe(true);
 
     fill('Nombre', '  Bowl de pollo ');
@@ -93,7 +93,7 @@ describe('Editor de recetas del entrenador', () => {
       '12.5',
     );
     fill('Grasa por ración', '10');
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar receta' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
     await vi.waitFor(() =>
       expect(mockedApi.put).toHaveBeenCalledWith('/coach/recipes/r1', {
         name: 'Bowl de pollo',

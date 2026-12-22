@@ -10,7 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import type { Template } from '@/lib/workout/types';
+import { defaultSets, type Template } from '@/lib/workout/types';
 import '@/styles/workout-session-summary.css';
 import { EmptyCard } from '@/components/workout/dashboard';
 import { useExerciseMap } from '@/lib/workout/use-exercise-map';
@@ -99,12 +99,17 @@ export default function TemplatesView() {
                 catalog.get(e.exerciseId)?.name ?? 'Ejercicio eliminado',
             );
             const count = tpl.exercises.length;
+            const sets = tpl.exercises.reduce(
+              (sum, e) => sum + (e.sets ?? defaultSets(e.exerciseId)),
+              0,
+            );
             return (
               <li key={tpl.id} className="card wk-session wk-tpl">
                 <button type="button" className="wk-tpl-body" onClick={() => setOpened(tpl)}>
                   <h2 className="wk-tpl-name">{tpl.name}</h2>
                   <p className="workout-session-date">
-                    {count} {count === 1 ? 'ejercicio' : 'ejercicios'}
+                    {count} {count === 1 ? 'ejercicio' : 'ejercicios'} · {sets}{' '}
+                    {sets === 1 ? 'serie' : 'series'}
                   </p>
                   <span className="sr-only">{names.join(', ')}</span>
                   <ExerciseThumbs ids={tpl.exercises.map((e) => e.exerciseId)} max={6} />

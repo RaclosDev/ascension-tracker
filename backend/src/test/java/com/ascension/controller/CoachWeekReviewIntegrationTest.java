@@ -179,6 +179,13 @@ class CoachWeekReviewIntegrationTest {
                         .value((int) java.time.temporal.ChronoUnit.DAYS.between(today.minusDays(30), older.plusDays(7))))
                 .andExpect(jsonPath("$.rows[0].signals[?(@.reason == 'CHECKIN_MISSING')].value").value(1));
 
+        // A new follow-up day starts its count again, but a client of two months is not in their first week.
+        jdbc.update("UPDATE coach_clients SET followup_started_at = now() WHERE id = ?::uuid", linkId);
+        mvc.perform(as(get("/api/coach/clients/week"), coach))
+                .andExpect(jsonPath("$.rows[0].starting").value(false))
+                .andExpect(jsonPath("$.rows[0].checkin").doesNotExist());
+        jdbc.update("UPDATE coach_clients SET followup_started_at = now() - interval '60 days' WHERE id = ?::uuid", linkId);
+
         // Once a later one arrives there is nothing left to ask for, whatever the full week lacked.
         LocalDate thisWeek = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
         jdbc.update("""

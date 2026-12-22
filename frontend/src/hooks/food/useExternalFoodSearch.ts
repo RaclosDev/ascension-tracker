@@ -20,6 +20,8 @@ export function useExternalFoodSearch(
   const searchRequestId = useRef(0);
   const controllerRef = useRef<AbortController | null>(null);
   const [searching, setSearching] = useState(false);
+  /** The text whose search is over: it is not offered again. */
+  const [searched, setSearched] = useState<string | null>(null);
   useEffect(
     () => () => {
       searchRequestId.current++;
@@ -32,6 +34,7 @@ export function useExternalFoodSearch(
     searchRequestId.current++;
     controllerRef.current?.abort();
     setSearching(false);
+    setSearched(null);
   };
   const search = async (e?: FormEvent) => {
     if (e) e.preventDefault();
@@ -95,10 +98,7 @@ export function useExternalFoodSearch(
 
       if (!successfulResponses) throw lastError ?? new Error('Food search unavailable');
       setOffResults(allCleanProducts);
-
-      if (allCleanProducts.length === 0) {
-        toast('No se encontraron resultados exactos', { icon: 'ℹ️' });
-      }
+      setSearched(q);
     } catch (err) {
       if (currentRequestId !== searchRequestId.current) return;
       console.error(
@@ -111,5 +111,5 @@ export function useExternalFoodSearch(
     }
   };
 
-  return { search, searching, cancel };
+  return { search, searching, searched, cancel };
 }

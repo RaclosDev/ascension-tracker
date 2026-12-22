@@ -43,11 +43,9 @@ export function PowerMeets({
     <div className="flex flex-col gap-5">
       {selected ? (
         <>
-          <button className="btn btn-secondary self-start" onClick={() => choose(null)}>
-            Volver a competiciones
-          </button>
           {saved ? (
             <PowerMeetForm
+              onBack={() => choose(null)}
               key={`${saved.id}:${canEdit}`}
               saved={saved}
               canEdit={canEdit}
@@ -56,7 +54,12 @@ export function PowerMeets({
               others={meets.data}
             />
           ) : (
-            <p role="alert">Competición no disponible.</p>
+            <>
+              <button className="btn btn-secondary self-start" onClick={() => choose(null)}>
+                Volver a competiciones
+              </button>
+              <p role="alert">Competición no disponible.</p>
+            </>
           )}
         </>
       ) : (

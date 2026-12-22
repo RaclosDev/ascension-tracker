@@ -201,7 +201,7 @@ describe('CoachProgramEditorPage', () => {
     renderAt('/entrenador/programas/nuevo');
     fireEvent.change(screen.getByLabelText('Nombre'), { target: { value: 'Listo' } });
     fireEvent.click(screen.getByRole('button', { name: 'Añadir entrenamiento el lunes' }));
-    expect(screen.getByRole('button', { name: 'Guardar listo para asignar' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled();
     fireEvent.change(screen.getByLabelText('Buscar ejercicio para añadir'), {
       target: { value: 'press' },
     });
@@ -210,7 +210,7 @@ describe('CoachProgramEditorPage', () => {
     expect(screen.getByRole('region', { name: 'Vista previa del bloque' })).toHaveTextContent(
       'Press banca',
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar listo para asignar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
     await waitFor(() =>
       expect(mockedApi.post).toHaveBeenCalledWith(
         '/coach/programs',

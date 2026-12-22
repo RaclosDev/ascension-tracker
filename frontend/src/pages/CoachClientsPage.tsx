@@ -23,6 +23,7 @@ import {
   clientHref,
   searchName,
   useCoachRoster,
+  NEXT_WEEK,
   weekPending,
   type CoachRow,
 } from '../lib/coach/workspace';
@@ -100,7 +101,7 @@ const SERVICE_FILTERS: Filter[] = Object.entries(SERVICE_LABELS).map(([key, labe
 const FILTERS = [ALL, ...STATE_FILTERS, ...SERVICE_FILTERS];
 
 /** What the list can be ordered by: the page's own priority, or any column of the table. */
-const WEEK_RANK = { MISSING: 0, DRAFT: 1, SCHEDULED: 2 } as const;
+const WEEK_RANK = { MISSING: 0, DRAFT: 1, CHANGED: 2, SCHEDULED: 3 } as const;
 const checkinRank = ({ status }: CoachRow) =>
   !status
     ? 4
@@ -122,8 +123,8 @@ const SORTS: { value: string; label: string; compare?: (a: CoachRow, b: CoachRow
     value: 'week',
     label: 'Semana siguiente',
     compare: (a, b) =>
-      (a.status?.nextWeekStatus ? WEEK_RANK[a.status.nextWeekStatus] : 3) -
-      (b.status?.nextWeekStatus ? WEEK_RANK[b.status.nextWeekStatus] : 3),
+      (a.status?.nextWeekStatus ? WEEK_RANK[a.status.nextWeekStatus] : 4) -
+      (b.status?.nextWeekStatus ? WEEK_RANK[b.status.nextWeekStatus] : 4),
   },
   {
     value: 'activity',
@@ -726,7 +727,9 @@ function NextStep({
       <Link className="roster-step" data-owner="coach" to={href(row.link.linkId, 'semana')}>
         <span className="roster-step-text">
           <span>
-            {row.status?.nextWeekStatus === 'DRAFT' ? 'Terminar semana' : 'Preparar semana'}
+            {row.status?.nextWeekStatus === 'CHANGED'
+              ? NEXT_WEEK.CHANGED.label
+              : `${NEXT_WEEK[row.status?.nextWeekStatus ?? 'MISSING'].action} semana`}
           </span>
         </span>
         <ArrowRight size={15} aria-hidden />
@@ -800,8 +803,7 @@ function Checkin({ row: { status } }: { row: CoachRow }) {
   );
 }
 
-const weekText = (state: NonNullable<NonNullable<CoachRow['status']>['nextWeekStatus']>) =>
-  state === 'SCHEDULED' ? 'Publicada' : state === 'DRAFT' ? 'Borrador' : 'Sin preparar';
+const weekText = (state: keyof typeof NEXT_WEEK) => NEXT_WEEK[state].label;
 
 const signedKg = new Intl.NumberFormat('es-ES', {
   maximumFractionDigits: 1,

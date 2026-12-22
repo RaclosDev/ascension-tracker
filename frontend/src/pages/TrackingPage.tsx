@@ -5,6 +5,7 @@ import api from '../api/client';
 import toast from 'react-hot-toast';
 import { ChevronRight, MessageSquare, Plus } from 'lucide-react';
 import { format } from 'date-fns';
+import { formatNumber } from '../utils/formatNumber';
 import { showDecimal } from '../utils/decimalText';
 import { es } from 'date-fns/locale';
 import { applyTrackingChanges, parseTrackingInputs, readSteps } from '../utils/trackingMutations';
@@ -126,7 +127,7 @@ export default function TrackingPage() {
       fullLabel: format(dateObj, "EEEE d 'de' MMMM", { locale: es }),
     });
     setModalWeight(showDecimal(dayData.weight));
-    setModalSteps(dayData.steps !== null ? dayData.steps.toString() : '');
+    setModalSteps(dayData.steps !== null ? formatNumber(dayData.steps) : '');
   };
 
   const saveModalChanges = async (deleting: boolean) => {
@@ -215,7 +216,7 @@ export default function TrackingPage() {
     } else if (metric === 'steps') {
       let current = parseInt(readSteps(modalSteps), 10);
       if (isNaN(current)) current = mostRecentSteps ?? 0;
-      setModalSteps(Math.max(0, Math.round(current + delta)).toString());
+      setModalSteps(formatNumber(Math.max(0, Math.round(current + delta))));
     }
   };
 
@@ -239,12 +240,12 @@ export default function TrackingPage() {
 
   return (
     <div className="track">
-      {isError && <QueryErrorNotice retry={fetchData} pending={isFetching} />}
       <header className="track-head">
         <h1 className="page-title-desktop">Seguimiento</h1>
         <TrackingNavigation />
       </header>
-      {weeks.length === 0 && !isError ? (
+      {isError && <QueryErrorNotice retry={fetchData} pending={isFetching} />}
+      {weeks.length === 0 && isError ? null : weeks.length === 0 ? (
         <div className="card track-empty">
           <button
             type="button"
@@ -290,7 +291,7 @@ export default function TrackingPage() {
           </Link>
         ))}
 
-      {photos && <photos.default />}
+      {photos && !(isError && weeks.length === 0) && <photos.default />}
 
       <TrackingEntryModal
         modalData={modalData}

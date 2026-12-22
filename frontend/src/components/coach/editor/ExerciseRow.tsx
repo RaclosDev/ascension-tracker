@@ -576,7 +576,9 @@ export function ExerciseRow({
     );
   };
 
-  const loadHeader = mode === 'KG' ? (unit === 'EACH' ? 'kg/manc.' : 'kg') : `% ${LIFTS[lift]}`;
+  const kilos =
+    unit === 'EACH' ? 'kg/manc.' : prefs.pairedLoad(exercise.exerciseId) ? 'kg total' : 'kg';
+  const loadHeader = mode === 'KG' ? kilos : `% ${LIFTS[lift]}`;
   const extras = [
     exercise.restSeconds != null && `Descanso ${restLabel(exercise.restSeconds)}`,
     exercise.supersetGroup != null && `Superserie ${exercise.supersetGroup}`,

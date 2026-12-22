@@ -1,8 +1,11 @@
 import { timeZoneLabel } from '@/lib/coach/timeZones';
+import { format, parseISO } from 'date-fns';
+import { es } from 'date-fns/locale';
 import { Link } from 'react-router-dom';
+import { weeksWithoutCheckin } from '../../lib/coach/clientStatus';
 import { personName } from '../../lib/coach/api';
 import { ClientAvatar } from './ClientAvatar';
-import { nextReviewLabel, REVIEW_DAYS } from '../../lib/coach/coachSchedule';
+import { REVIEW_DAYS } from '../../lib/coach/coachSchedule';
 import { clientHref, searchName, type CoachRow } from '../../lib/coach/workspace';
 import { who } from '@/lib/coach/who';
 
@@ -14,8 +17,32 @@ export function CoachReviewAgenda({ rows, search }: { rows: CoachRow[]; search: 
     searchName(personName(link.client)).includes(searchName(search.trim())),
   );
   const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const time = ({ link }: CoachRow) => {
+    const schedule = link.followup!.schedule;
+    const zone = schedule.timeZone === localZone ? '' : ` (${timeZoneLabel(schedule.timeZone)})`;
+    return `${schedule.time.slice(0, 5)}${zone}`;
+  };
+  // By the date each one is due next, not by weekday: two Mondays are two different days.
+  const dateKey = ({ link: { followup } }: CoachRow) =>
+    followup!.nextDueAt
+      ? new Intl.DateTimeFormat('en-CA', { timeZone: followup!.schedule.timeZone }).format(
+          new Date(followup!.nextDueAt),
+        )
+      : '';
+  const dayName = (row: CoachRow) => {
+    const key = dateKey(row);
+    if (!key) return REVIEW_DAYS[row.link.followup!.schedule.day - 1];
+    const text = format(parseISO(key), "EEEE d 'de' MMMM", { locale: es });
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  };
+  const days = new Map<string, CoachRow[]>();
+  for (const row of [...visible].sort(
+    (a, b) =>
+      (dateKey(a) || '9').localeCompare(dateKey(b) || '9') || time(a).localeCompare(time(b)),
+  ))
+    days.set(dateKey(row), [...(days.get(dateKey(row)) ?? []), row]);
   return (
-    <section aria-label="Agenda semanal" className="flex flex-col gap-4">
+    <section aria-label="Agenda semanal" className="coach-agenda">
       {visible.length === 0 && (
         <div className="card coach-empty-inline">
           <h2>{search ? 'No hay coincidencias' : 'Sin seguimientos programados'}</h2>
@@ -23,38 +50,19 @@ export function CoachReviewAgenda({ rows, search }: { rows: CoachRow[]; search: 
           <Link to="/entrenador/atletas">Ver {who.many}</Link>
         </div>
       )}
-      {REVIEW_DAYS.map((day, index) => {
-        const entries = visible
-          .filter(({ link }) => link.followup?.schedule.day === index + 1)
-          .sort(
-            (a, b) =>
-              (a.link.followup?.nextDueAt ?? '').localeCompare(b.link.followup?.nextDueAt ?? '') ||
-              (a.link.followup?.schedule.time ?? '').localeCompare(
-                b.link.followup?.schedule.time ?? '',
-              ),
-          );
-        if (!entries.length) return null;
+      {[...days].map(([key, entries]) => {
         // Said once over the day when everyone shares it; on the row only when it is another one.
-        const when = ({ link }: CoachRow) => {
-          const schedule = link.followup!.schedule;
-          const zone =
-            schedule.timeZone === localZone ? '' : ` (${timeZoneLabel(schedule.timeZone)})`;
-          return `${schedule.time.slice(0, 5)}${zone}`;
-        };
-        const usual = when(entries[0]);
-        const date = ({ link }: CoachRow) => nextReviewLabel(link.followup!).split(',')[0];
-        const next = date(entries[0]);
+        const usual = time(entries[0]);
         return (
-          <section className="card" key={day}>
+          <section className="card" key={key}>
             <h2>
-              {day} · {next}, {usual}{' '}
-              <span className="coach-agenda-count">
-                · {entries.length} {entries.length === 1 ? who.one : who.many}
-              </span>
+              {dayName(entries[0])} · {usual}
+              <span className="coach-agenda-count">{entries.length}</span>
             </h2>
             <ul className="coach-action-list">
               {entries.map((row) => {
                 const { link } = row;
+                const late = weeksWithoutCheckin(row.status);
                 return (
                   <li key={link.linkId}>
                     <Link
@@ -63,9 +71,13 @@ export function CoachReviewAgenda({ rows, search }: { rows: CoachRow[]; search: 
                       <ClientAvatar client={link.client} />
                       <span>
                         <strong>{personName(link.client)}</strong>
-                        {when(row) !== usual && <small>A las {when(row)}</small>}
+                        {time(row) !== usual && <small>A las {time(row)}</small>}
                       </span>
-                      {date(row) !== next && <span className="coach-row-action">{date(row)}</span>}
+                      {row.status?.pendingReplies ? (
+                        <span className="coach-row-action">Por responder</span>
+                      ) : late > 0 ? (
+                        <span className="coach-agenda-late">Falta el anterior</span>
+                      ) : null}
                     </Link>
                   </li>
                 );

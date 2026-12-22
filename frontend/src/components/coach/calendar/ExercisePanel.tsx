@@ -116,7 +116,7 @@ export function ExercisePanel({
           dragType={dragType}
           onPick={onAdd}
           added={current}
-          shownAside={wide ? [...paired, ...rest].map((use) => use.exerciseId) : undefined}
+          shownAside={[...paired, ...rest].map((use) => use.exerciseId)}
         />
       </fieldset>
       <div className="ex-own">

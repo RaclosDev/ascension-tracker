@@ -2879,8 +2879,7 @@ html[data-skin='mac'] .main-content .set-grid-header > span:first-child {
 }
 html[data-skin='mac'] body:not([data-workspace='coach']) .query-error.p-4 {
   display: grid;
-  max-width: 480px;
-  margin-inline: auto;
+  margin: 16px 0;
   gap: 12px;
   border: 0;
   border-radius: 20px;
@@ -2904,4 +2903,31 @@ html[data-skin='mac'] .edit-notes {
 }
 .btn.settings-coach-end {
   color: var(--color-danger);
+}
+
+html[data-skin='mac'] .main-content .set-grid-header {
+  padding-inline: 0.25rem;
+}
+html[data-skin='mac'] body:not([data-workspace='coach']) .settings-nav-item.is-active {
+  font-weight: 400;
+}
+html[data-skin='mac'] body:not([data-workspace='coach']) .passkey-strip button {
+  min-height: 44px;
+}
+.food-results-none {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+  text-align: center;
+}
+.lifts-name {
+  white-space: nowrap;
+}
+@media (max-width: 380px) {
+  .lifts {
+    gap: 8px;
+  }
+  .lifts-name {
+    font-size: 12px;
+  }
 }

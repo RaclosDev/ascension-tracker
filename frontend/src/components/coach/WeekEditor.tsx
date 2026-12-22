@@ -114,6 +114,10 @@ function usePreviousPlans(linkId: string, sources: ProgramAssignment[]) {
   };
 }
 
+/** A day opened and left as it came: no exercises, no notes, its default name. */
+const untouched = (day: ProgramDay) =>
+  !day.exercises.length && !day.notes && day.name === `Día ${day.dayIndex}`;
+
 /** A week that changed hands midweek keeps the days each plan really had. */
 function lastWeekOf(
   previous: { plan: Program; assignment: ProgramAssignment }[],
@@ -285,8 +289,7 @@ export function WeekEditor({
   /** A day opened and left with nothing in it goes back to rest, instead of blocking the week. */
   const dropUntouched = (next: number | null) => {
     const left = day && day !== next ? findDay(program, 1, day) : undefined;
-    if (locked || !left || left.exercises.length || left.notes || left.name !== `Día ${day}`)
-      return;
+    if (locked || !left || !untouched(left)) return;
     const now = latest.current.value;
     draft.setValue({
       ...now,
@@ -319,7 +322,10 @@ export function WeekEditor({
     requestAnimationFrame(() => drawer.current?.scrollIntoView?.({ block: 'start' }));
   }, [landing, day, focused, onLanded]);
   const closePanel = () => {
-    if (!panel) return onSelect(saved.weekStart, null);
+    if (!panel) {
+      dropUntouched(null);
+      return onSelect(saved.weekStart, null);
+    }
     const opener =
       panel && document.querySelector<HTMLButtonElement>(`[data-week-panel="${panel}"]`);
     setPanel(null);
@@ -329,7 +335,15 @@ export function WeekEditor({
   useEffect(() => {
     autosave.current = () => void persist().catch(fail);
   });
-  const waiting = draft.dirty && canEdit && !stale && !saving && !publish.isPending && !failed;
+  // A session just opened is saved once it has something: left empty it goes, and nothing changed.
+  const waiting =
+    draft.dirty &&
+    canEdit &&
+    !stale &&
+    !saving &&
+    !publish.isPending &&
+    !failed &&
+    !program.days.some(untouched);
   useEffect(() => {
     if (!waiting) return;
     const timer = window.setTimeout(() => autosave.current(), AUTOSAVE_MS);
@@ -1022,14 +1036,18 @@ export function WeekEditor({
                     : undefined
               }
               onClick={async () => {
-                const problems = publishProblems(program);
+                // A day opened by mistake and never written in is a rest day, not a problem.
+                const days = program.days.filter((d) => !untouched(d));
+                const toPublish = days.length ? { ...program, days } : program;
+                const problems = publishProblems(toPublish);
                 if (problems.length) {
                   setError(problems[0]);
-                  const empty = program.days.find((d) => !d.exercises.length);
+                  const empty = toPublish.days.find((d) => !d.exercises.length);
                   if (empty) openDay(empty.dayIndex);
                   return;
                 }
-                const sessions = program.days.length;
+                if (toPublish.days.length !== program.days.length) editProgram(toPublish);
+                const sessions = toPublish.days.length;
                 const start =
                   saved.weekStart > format(new Date(), 'yyyy-MM-dd')
                     ? saved.weekStart
@@ -1379,7 +1397,10 @@ export function WeekEditor({
                         <button
                           type="button"
                           className="week-support-back"
-                          onClick={() => setAdding(false)}
+                          onClick={() => {
+                            setAdding(false);
+                            dropUntouched(null);
+                          }}
                         >
                           Listo
                         </button>

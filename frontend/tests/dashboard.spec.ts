@@ -163,7 +163,7 @@ test.describe('Dashboard Page & KPI Metrics Suite', () => {
     await weightInput(page).fill('-5');
     await submitButton.click();
 
-    await expect(page.getByText(/introduce un peso v[áa]lido en kg/i).first()).toBeVisible({
+    await expect(page.getByText(/introduce un peso entre/i).first()).toBeVisible({
       timeout: 5000,
     });
     expect(mutationTriggered).toBe(false);
@@ -172,7 +172,7 @@ test.describe('Dashboard Page & KPI Metrics Suite', () => {
     await weightInput(page).fill('abc');
     await submitButton.click();
 
-    await expect(page.getByText(/introduce un peso v[áa]lido en kg/i).first()).toBeVisible({
+    await expect(page.getByText(/introduce un peso entre/i).first()).toBeVisible({
       timeout: 5000,
     });
     expect(mutationTriggered).toBe(false);

@@ -294,7 +294,7 @@ export function ProgramEditor({
             }
             onClick={() => onSave('READY')}
           >
-            {publication ? 'Publicar adaptación' : 'Guardar listo para asignar'}
+            {publication ? 'Publicar adaptación' : 'Guardar'}
           </button>
         </div>
       </header>

@@ -1,3 +1,4 @@
+import { isSameDay } from 'date-fns';
 import toast from 'react-hot-toast';
 import React from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -137,6 +138,7 @@ function HistoryView() {
               startFromHistory={startFromHistory}
               deleteHistory={(id) => setDeletingId(id)}
               active={active}
+              withTime={history.some((o) => o.id !== w.id && isSameDay(o.finishedAt, w.finishedAt))}
             />
           ))}
 

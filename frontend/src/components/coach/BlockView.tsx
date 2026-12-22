@@ -339,12 +339,6 @@ export function BlockView({
           >
             Guardar en biblioteca
           </button>
-          {incomplete > 0 && (
-            <p className="block-hint">
-              {plural(incomplete, 'semana incompleta', 'semanas incompletas')}: ábrela para ver qué
-              le falta antes de publicarla.
-            </p>
-          )}
         </div>
       )}
 

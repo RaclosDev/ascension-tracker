@@ -25,6 +25,9 @@ import '@/styles/workout-live.css';
 import { useSwipe } from '@/hooks/use-swipe';
 import { formatNumber } from '@/utils/formatNumber';
 
+const MAX_KG = 1500;
+const MAX_REPS = 500;
+
 export interface SwipeableSetRowProps {
   s?: WorkoutSet;
   setId?: string;
@@ -299,7 +302,7 @@ export const SwipeableSetRow = React.memo(
                     ? coachPlan && !coachPlan.weight
                       ? showDecimal(lastWeight) || '–'
                       : undefined
-                    : showDecimal(hintWeight) || '–'
+                    : showDecimal(Number(hintWeight) === 0 ? '' : hintWeight) || '–'
               }
               onFocus={(e) => {
                 if (blurTimeoutRef.current) clearTimeout(blurTimeoutRef.current);
@@ -316,8 +319,8 @@ export const SwipeableSetRow = React.memo(
                 e.currentTarget.select();
               }}
               onChange={(e) => {
-                // Beyond four figures it is a slip of the finger, not a load.
-                if (/^\d{5}/.test(e.target.value)) return;
+                // Beyond this it is a slip of the finger, not a load.
+                if (Number.parseFloat(e.target.value) > MAX_KG) return;
                 if (isCardio) {
                   updateSet(rowId, s.id, { distance: e.target.value.replace(',', '.') });
                 } else {
@@ -362,7 +365,8 @@ export const SwipeableSetRow = React.memo(
                 if (isCardio) {
                   updateSet(rowId, s.id, { duration: e.target.value });
                 } else {
-                  updateSet(rowId, s.id, { reps: e.target.value.replace(/[^\d]/g, '') });
+                  const reps = e.target.value.replace(/[^\d]/g, '');
+                  if (Number(reps) <= MAX_REPS) updateSet(rowId, s.id, { reps });
                 }
               }}
               onBlur={() => {

@@ -59,7 +59,9 @@ public class WorkoutTemplateService {
                         .map(e -> new TemplateExercise(
                                 e.getExerciseId(),
                                 e.getVariant() != null ? e.getVariant().getGrip() : null,
-                                e.getVariant() != null ? e.getVariant().getMachine() : null))
+                                e.getVariant() != null ? e.getVariant().getMachine() : null,
+                                null,
+                                e.getSets()))
                         .collect(Collectors.toList())
                 : new ArrayList<>();
 
@@ -83,7 +85,7 @@ public class WorkoutTemplateService {
                     if (e.getVariantGrip() != null || e.getVariantMachine() != null) {
                         var = new WorkoutExerciseDTO.VariantDTO(e.getVariantGrip(), e.getVariantMachine());
                     }
-                    return new TemplateExerciseDTO(e.getExerciseId(), var);
+                    return new TemplateExerciseDTO(e.getExerciseId(), var, e.getSetCount());
                 }).collect(Collectors.toList())
                 : new ArrayList<>();
 

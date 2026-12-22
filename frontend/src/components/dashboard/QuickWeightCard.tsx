@@ -1,6 +1,7 @@
 import { formatNumber } from '../../utils/formatNumber';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
 import toast from 'react-hot-toast';
 import { Check, Loader2, TrendingDown, TrendingUp, Minus } from 'lucide-react';
 import api from '../../api/client';
@@ -29,6 +30,7 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
 }: QuickWeightCardProps) {
   const queryClient = useQueryClient();
   const [quickWeight, setQuickWeight] = useState('');
+  const [rejected, setRejected] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
   const undoToastIdRef = useRef<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -106,6 +108,8 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
     },
     onError: (err: unknown) => {
       haptics.error();
+      // Without a network the notice is the app's own (queryClient).
+      if (isAxiosError(err) && !err.response) return;
       toast.error(apiErrorMessage(err, 'No se ha podido registrar el peso. Inténtalo de nuevo.'));
     },
   });
@@ -115,7 +119,7 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
       const val = parseSafeWeight(valueStr ?? quickWeight);
       if (val === null) {
         haptics.error();
-        toast.error(WEIGHT_RANGE);
+        setRejected(true);
         return;
       }
       haptics.medium();
@@ -154,7 +158,7 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
     (todayWeight === undefined || Math.abs(parsedCurrent - todayWeight) > 0.001);
 
   // Only once it can no longer become a valid figure: «8» is on its way to «80».
-  const outOfRange = Number(quickWeight.replace(',', '.')) > MAX_WEIGHT_KG;
+  const outOfRange = rejected || Number(quickWeight.replace(',', '.')) > MAX_WEIGHT_KG;
 
   // The weight is the one daily action, so it is the key sheet of the page.
   return (
@@ -201,7 +205,10 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
                 borderColor: isDirty ? 'var(--accent-primary)' : 'var(--border-medium)',
               }}
               value={quickWeight}
-              onChange={(e) => setQuickWeight(e.target.value)}
+              onChange={(e) => {
+                setRejected(false);
+                setQuickWeight(e.target.value);
+              }}
               onKeyDown={(e) => e.key === 'Enter' && saveWeight()}
               placeholder={(todayWeight ?? recentWeight)?.toString().replace('.', ',') ?? '00,0'}
               disabled={isPending}
@@ -217,7 +224,7 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
           <button
             type="button"
             onClick={() => saveWeight()}
-            disabled={isPending || !isDirty}
+            disabled={isPending || (!isDirty && (parsedCurrent !== null || !quickWeight.trim()))}
             className={`btn ${isDirty ? 'btn-primary' : 'btn-secondary'} btn-press h-11 px-3.5 text-xs font-semibold flex items-center gap-1.5`}
             aria-label={
               hasTodayWeight ? 'Actualizar peso corporal de hoy' : 'Registrar peso corporal de hoy'

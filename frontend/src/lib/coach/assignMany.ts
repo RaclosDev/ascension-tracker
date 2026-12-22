@@ -5,6 +5,10 @@ import type { Program, ProgramAssignment } from './coachPrograms';
 import type { SavedPowerProfile } from './powerlifting';
 import { rowsOf } from './prescription';
 import { shiftWeek, weekDate } from './weeks';
+import type { CoachRecipe } from './coachRecipes';
+import { nutritionDraft, nutritionRequest } from './nutritionDraft';
+import type { NutritionPlan } from './nutritionPlan';
+import type { NutritionTemplate } from './nutritionTemplates';
 
 const path = (linkId: string) => `/coach/clients/${encodeURIComponent(linkId)}`;
 
@@ -66,4 +70,25 @@ export async function assignOnFreeMonday(linkId: string, program: Program) {
     programUpdatedAt: program.updatedAt,
   });
   return startDate;
+}
+
+/** Publishes a library plan to one athlete, in place of the one they have. */
+export async function publishNutrition(
+  linkId: string,
+  content: NutritionTemplate['content'],
+  recipes: CoachRecipe[],
+) {
+  const plan = nutritionRequest(nutritionDraft(content));
+  if (!plan) throw new Error('La pauta está incompleta: ábrela en la biblioteca y termínala.');
+  const current = (await api.get<NutritionPlan | ''>(`${path(linkId)}/nutrition-plan`)).data;
+  await api.post(`${path(linkId)}/nutrition-plan/publish`, {
+    plan: {
+      ...plan,
+      meals: plan.meals.map((meal) => ({
+        ...meal,
+        expectedRecipeUpdatedAt: recipes.find((recipe) => recipe.id === meal.recipeId)?.updatedAt,
+      })),
+    },
+    expectedPlanId: current ? current.id : null,
+  });
 }

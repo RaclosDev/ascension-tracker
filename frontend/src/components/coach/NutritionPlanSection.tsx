@@ -313,7 +313,45 @@ function PlanForm({
             Descartar cambios
           </button>
         )}
+        {plan && !draft.dirty && (
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={busy}
+            onClick={() => {
+              setEditing(false);
+              setPreview(false);
+              setError(null);
+            }}
+          >
+            Volver a la pauta
+          </button>
+        )}
+        <SaveAsTemplate plan={ready ? request : null} disabled={busy} />
+        {plan && (
+          <button
+            type="button"
+            className="btn btn-secondary plan-retire"
+            disabled={busy}
+            onClick={remove}
+          >
+            Retirar pauta
+          </button>
+        )}
+        <button
+          type="button"
+          className="btn btn-primary plan-publish"
+          disabled={busy || !ready || stale || (!draft.dirty && !!plan)}
+          onClick={submit}
+        >
+          Publicar pauta
+        </button>
       </NutritionTemplatePicker>
+      {problem && draft.dirty && (
+        <p className="plan-edit-problem" role="status">
+          Para publicar: {problem}
+        </p>
+      )}
       {draft.notice && (
         <p role="status" className="text-sm">
           {draft.notice}
@@ -372,47 +410,6 @@ function PlanForm({
           disabled={busy}
         />
       )}
-      {/* Always in view: with four meals a day the button to publish fell below the screen. */}
-      <div className="plan-publish-bar">
-        {problem && draft.dirty && (
-          <p className="plan-edit-problem" role="status">
-            Para publicar: {problem}
-          </p>
-        )}
-        <button
-          type="button"
-          className="btn btn-primary"
-          disabled={busy || !ready || stale || (!draft.dirty && !!plan)}
-          onClick={submit}
-        >
-          Publicar pauta
-        </button>
-        {plan && !draft.dirty && (
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={busy}
-            onClick={() => {
-              setEditing(false);
-              setPreview(false);
-              setError(null);
-            }}
-          >
-            Volver a la pauta
-          </button>
-        )}
-        <SaveAsTemplate plan={ready ? request : null} disabled={busy} />
-        {plan && (
-          <button
-            type="button"
-            className="btn btn-secondary plan-retire"
-            disabled={busy}
-            onClick={remove}
-          >
-            Retirar pauta
-          </button>
-        )}
-      </div>
     </div>
   );
 }

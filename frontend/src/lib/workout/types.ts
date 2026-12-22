@@ -200,8 +200,16 @@ export interface RecentWorkout {
 export interface Template {
   id: string;
   name: string;
-  exercises: { exerciseId: string; variant?: { grip?: string; machine?: string } }[];
+  exercises: {
+    exerciseId: string;
+    variant?: { grip?: string; machine?: string };
+    /** How many sets; missing in templates saved before it was kept. */
+    sets?: number | null;
+  }[];
 }
+
+/** What an exercise opens with when nobody said how many: a run is one go, not three sets. */
+export const defaultSets = (exerciseId: string) => (exerciseId.startsWith('base-cardio-') ? 1 : 3);
 
 export const SET_TYPE_LABEL: Record<SetType, string> = {
   normal: '',

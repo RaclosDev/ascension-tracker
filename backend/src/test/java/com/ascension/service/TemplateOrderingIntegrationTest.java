@@ -31,7 +31,7 @@ class TemplateOrderingIntegrationTest {
         String email = "template-order@example.com";
         users.ensureUserExists(email, "Order", null);
         var saved = templates.saveTemplate(email, WorkoutTemplateDTO.builder().name("Ordered")
-                .exercises(List.of(new TemplateExerciseDTO("first", null),
+                .exercises(List.of(new TemplateExerciseDTO("first", null, 5),
                         new TemplateExerciseDTO("second", null), new TemplateExerciseDTO("third", null))).build());
         entityManager.flush();
         jdbc.execute("CREATE INDEX template_order_test_idx ON workout_template_exercises (template_id, exercise_id DESC)");
@@ -41,6 +41,8 @@ class TemplateOrderingIntegrationTest {
         entityManager.clear();
         assertThat(templates.getTemplates(email).get(0).getExercises())
                 .extracting(TemplateExerciseDTO::getExerciseId).containsExactly("first", "second", "third");
+        assertThat(templates.getTemplates(email).get(0).getExercises())
+                .extracting(TemplateExerciseDTO::getSets).containsExactly(5, null, null);
     }
 
     @Test

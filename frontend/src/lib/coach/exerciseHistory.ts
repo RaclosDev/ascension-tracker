@@ -40,7 +40,7 @@ export const setText = (set: RecentSet) =>
         ? `${set.reps} reps`
         : cardioText(set);
 
-/** What was done in an exercise on one line: "3 × 5 · 102,5 kg", "3 × 12/10/8 · 50–54 kg". */
+/** What was done in an exercise on one line: "3 × 5 · 102,5 kg", "12/10/8 · 50–54 kg". */
 export function doneText(all: RecentSet[]) {
   const main = all.filter(worked);
   // Only a warm-up done is still something done.
@@ -48,7 +48,8 @@ export function doneText(all: RecentSet[]) {
   if (!sets.length) return '';
   if (sets.every((set) => !set.weight && !set.reps)) return sets.map(cardioText).join(' / ');
   const reps = sets.map((set) => set.reps || '–');
-  const dose = `${sets.length} × ${reps.every((r) => r === reps[0]) ? reps[0] : reps.join('/')}`;
+  // «4/4/4/3» already counts the sets.
+  const dose = reps.every((r) => r === reps[0]) ? `${sets.length} × ${reps[0]}` : reps.join('/');
   const weights = sets.map((set) => Number(set.weight)).filter((n) => n > 0);
   if (!weights.length) return dose;
   const low = Math.min(...weights);

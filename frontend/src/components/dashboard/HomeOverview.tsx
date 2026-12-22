@@ -4,10 +4,11 @@ import { useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Check, Dumbbell, Footprints, MessageSquare, Plus, Scale, Utensils } from 'lucide-react';
+import { isAxiosError } from 'axios';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
 import api from '../../api/client';
-import { parseSafeWeight } from '../../utils/weightHelper';
+import { parseSafeWeight, WEIGHT_RANGE } from '../../utils/weightHelper';
 import { useMyCoaches, type MyCoach } from '../../lib/coach/api';
 import { useCoachNotice, useStepGoalToday, useWorkoutToday } from './coachToday';
 import { shownDiff } from '../../utils/trackingHelpers';
@@ -49,12 +50,15 @@ function useWeighIn({ todayDateStr, todayWeight, currentWeight, weights }: HomeO
       setDraft(null);
       void invalidateBodyViews(queryClient);
     },
-    onError: () => toast.error('No se pudo guardar el peso'),
+    onError: (error) => {
+      if (isAxiosError(error) && !error.response) return;
+      toast.error('No se pudo guardar el peso');
+    },
   });
   const submit = () => {
     const val = parseSafeWeight(draft ?? '');
     if (val === null) {
-      toast.error('Introduce un peso válido en kg (por ejemplo, 80,5)');
+      toast.error(WEIGHT_RANGE);
       return;
     }
     save.mutate(val);

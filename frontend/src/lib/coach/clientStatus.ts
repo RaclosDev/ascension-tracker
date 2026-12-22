@@ -23,7 +23,8 @@ export interface ClientStatus {
   lastActivity: string | null;
   lastWorkout?: string | null;
   lastCheckin?: string | null;
-  nextWeekStatus?: 'DRAFT' | 'SCHEDULED' | 'MISSING' | null;
+  /** CHANGED: delivered, with changes the athlete does not see yet. */
+  nextWeekStatus?: 'DRAFT' | 'CHANGED' | 'SCHEDULED' | 'MISSING' | null;
   /** This week has sessions to copy into the next one. */
   repeatableWeek?: boolean;
   pendingReplies: number;

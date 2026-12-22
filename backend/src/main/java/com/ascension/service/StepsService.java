@@ -90,7 +90,8 @@ public class StepsService {
                     .entries(validValues.size())
                     .build());
 
-            if (average != null) previousAvg = average;
+            // Against the week just before, never one from before a gap.
+            previousAvg = average;
             monday = monday.plusWeeks(1);
         }
 

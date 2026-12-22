@@ -47,6 +47,14 @@ const ALL: TrackingMetric[] = ['weight', 'steps', 'calories'];
 const MIN_SPAN: Record<TrackingMetric, number> = { weight: 3, steps: 6000, calories: 800 };
 const average = (m: TrackingMetric, w: WeekData) =>
   m === 'weight' ? w.averageWeight : m === 'steps' ? w.averageSteps : w.averageCalories;
+/** With only today logged there is no mean yet: this week's own days say more than a dash. */
+const soFar = (m: TrackingMetric, w: WeekData | undefined) => {
+  if (!w) return null;
+  const mean = average(m, w);
+  if (mean !== null || w.weekStart !== getMondayStr()) return mean;
+  const days = w.days.flatMap((day) => day[m] ?? []);
+  return days.length ? days.reduce((sum, v) => sum + v, 0) / days.length : null;
+};
 const between = (m: TrackingMetric, now: number, before: number) =>
   m === 'weight' ? shownDiff(now, before) : Math.round(now) - Math.round(before);
 /** The change from the last week with data before this one, between the averages as they are read. */
@@ -334,9 +342,9 @@ export function TrackingLadder({
           <TrackingMetricToggle
             value={metrics}
             figures={{
-              weight: showAvg('weight', latest ? average('weight', latest) : null),
-              steps: showAvg('steps', latest ? average('steps', latest) : null),
-              calories: showAvg('calories', latest ? average('calories', latest) : null),
+              weight: showAvg('weight', soFar('weight', latest)),
+              steps: showAvg('steps', soFar('steps', latest)),
+              calories: showAvg('calories', soFar('calories', latest)),
             }}
             onToggle={onToggleMetric}
           />

@@ -57,7 +57,17 @@ export const ExerciseCard = React.memo(function ExerciseCard({
   const storeRow = useWorkoutStore((s) => s.active?.exercises.find((e) => e.id === targetId));
   const row = storeRow ?? propRow;
 
-  const { data: recentWorkouts = [] } = useRecentWorkouts(RECORD_DAYS);
+  const recent = useRecentWorkouts(RECORD_DAYS).data;
+  const editing = useWorkoutStore((s) => s.active?.editingId);
+  const editedAt = useWorkoutStore((s) => (s.active?.editingId ? s.active.startedAt : null));
+  // A past workout being edited is set against the ones before it, never against itself.
+  const recentWorkouts = React.useMemo(
+    () =>
+      editing && editedAt
+        ? (recent ?? []).filter((w) => w.id !== editing && w.startedAt < editedAt)
+        : (recent ?? []),
+    [recent, editing, editedAt],
+  );
   const addSet = useWorkoutStore((s) => s.addSet);
   const removeExercise = useWorkoutStore((s) => s.removeExercise);
   const openSwap = useWorkoutStore((s) => s.openSwap);

@@ -987,7 +987,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     title: 'El editor de plantillas',
     body: 'Le pones nombre, eliges cuántas semanas dura y vas día por día añadiendo ejercicios desde el buscador de la derecha. Funciona igual que el editor de la semana, pero sin atleta: es un molde.',
     points: [
-      '«Guardar borrador» la deja a medias; «Guardar listo para asignar» la da por terminada.',
+      '«Guardar borrador» la deja a medias; «Guardar» la da por terminada.',
       'Guardar aquí nunca cambia lo que ya tienen tus atletas.',
     ],
     path: '/entrenador/programas/nuevo?tipo=semana',

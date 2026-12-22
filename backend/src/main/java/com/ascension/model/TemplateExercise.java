@@ -25,7 +25,10 @@ public class TemplateExercise {
     @Column(name = "order_index")
     private Integer orderIndex;
 
+    @Column(name = "set_count")
+    private Integer setCount;
+
     public TemplateExercise(String exerciseId, String variantGrip, String variantMachine) {
-        this(exerciseId, variantGrip, variantMachine, null);
+        this(exerciseId, variantGrip, variantMachine, null, null);
     }
 }

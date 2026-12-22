@@ -282,9 +282,10 @@ function WeightCard({ link, href }: { link: CoachClient; href: string }) {
                 <strong>{formatBodyAverage(figure ?? d.currentWeight)}</strong> kg
               </p>
               <p className="metrics-caption">
-                Media semanal
-                {last &&
-                  ` · último, ${formatBodyAverage(last.weight)} kg el ${shortDay(last.date)}`}
+                {/* Without a weigh-in this week or the last, the figure is that old weigh-in. */}
+                {last && last.date < shiftWeek(weekDate(), -1)
+                  ? `Último pesaje, el ${shortDay(last.date)}`
+                  : `Media semanal${last ? ` · último, ${formatBodyAverage(last.weight)} kg el ${shortDay(last.date)}` : ''}`}
               </p>
             </div>
             <dl className="metrics-facts">
@@ -394,9 +395,11 @@ function StepsCard({ link, href }: { link: CoachClient; href: string }) {
   const query = useClientData<WeekSummary[]>(linkId, 'steps/weekly', true);
   const weeks = (query.data ?? []).filter((w) => w.average != null).slice(-8);
   const latest = weeks.at(-1);
+  // Someone who stopped logging has no steps now: weeks-old ones are not today's figure.
+  const stale = !!latest && latest.weekStart < shiftWeek(weekDate(), -1);
   // The last eight weeks as they went: one without steps keeps its empty place.
   const bars = latest
-    ? Array.from({ length: 8 }, (_, i) => shiftWeek(latest.weekStart, i - 7))
+    ? Array.from({ length: 8 }, (_, i) => shiftWeek(stale ? weekDate() : latest.weekStart, i - 7))
         .map((weekStart) => ({
           weekStart,
           average: query.data?.find((w) => w.weekStart === weekStart)?.average ?? null,
@@ -416,11 +419,12 @@ function StepsCard({ link, href }: { link: CoachClient; href: string }) {
       {latest && (
         <>
           <p className="metrics-figure">
-            <strong>{whole.format(latest.average ?? 0)}</strong> al día
+            <strong>{stale ? '—' : whole.format(latest.average ?? 0)}</strong> al día
           </p>
           <p className="metrics-caption">
-            Semana del {shortDay(latest.weekStart)}
-            {typical != null && <> · antes, {whole.format(typical)} de media</>}
+            {stale
+              ? `Sin pasos desde la semana del ${shortDay(latest.weekStart)}`
+              : `Semana del ${shortDay(latest.weekStart)}${typical != null ? ` · antes, ${whole.format(typical)} de media` : ''}`}
           </p>
           <GoalEdit
             link={link}
@@ -431,7 +435,7 @@ function StepsCard({ link, href }: { link: CoachClient; href: string }) {
             max={50000}
             shown={
               goal != null
-                ? `Objetivo ${whole.format(goal)} al día · ${(latest.average ?? 0) >= goal ? 'cumplido esta semana' : `faltan ${whole.format(goal - (latest.average ?? 0))}`}`
+                ? `Objetivo ${whole.format(goal)} al día${stale ? '' : ' · '}${stale ? '' : (latest.average ?? 0) >= goal ? 'cumplido esta semana' : `faltan ${whole.format(goal - (latest.average ?? 0))}`}`
                 : 'Sin objetivo de pasos'
             }
           />

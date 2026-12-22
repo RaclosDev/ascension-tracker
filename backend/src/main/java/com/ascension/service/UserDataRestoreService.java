@@ -342,7 +342,7 @@ public class UserDataRestoreService {
 
                     String grip = teDTO.getVariant() != null ? teDTO.getVariant().getGrip() : null;
                     String machine = teDTO.getVariant() != null ? teDTO.getVariant().getMachine() : null;
-                    exercises.add(new TemplateExercise(resolvedExId, grip, machine, exercises.size()));
+                    exercises.add(new TemplateExercise(resolvedExId, grip, machine, exercises.size(), teDTO.getSets()));
                 }
             }
 

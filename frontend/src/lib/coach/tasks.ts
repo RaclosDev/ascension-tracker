@@ -98,7 +98,11 @@ export function clientTasks({ link, status }: CoachRow): CoachTask[] {
     if (signal.reason === 'NO_PROGRAM' && (!services.training || !link.permissions.editTraining))
       continue;
     // Next week is already published: there is nothing to prepare.
-    if (signal.reason === 'NO_PROGRAM' && status?.nextWeekStatus === 'SCHEDULED') continue;
+    if (
+      signal.reason === 'NO_PROGRAM' &&
+      ['SCHEDULED', 'CHANGED'].includes(status?.nextWeekStatus ?? '')
+    )
+      continue;
     const draft = signal.reason === 'NO_PROGRAM' && status?.nextWeekStatus === 'DRAFT';
     if (['NO_NUTRITION_PLAN', 'FEW_FOOD_LOGS'].includes(signal.reason) && !services.nutrition)
       continue;

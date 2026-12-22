@@ -1,3 +1,4 @@
+import { format } from 'date-fns';
 import type { CompletedWorkout, Exercise } from '../../lib/workout/types';
 import {
   completedSets,
@@ -36,9 +37,12 @@ export function WorkoutSessionStats({ workout }: { workout: CompletedWorkout }) 
 export function WorkoutSessionSummary({
   workout,
   catalog,
+  withTime = false,
 }: {
   workout: CompletedWorkout;
   catalog: Map<string, Exercise>;
+  /** There is another one that day: the hour tells them apart. */
+  withTime?: boolean;
 }) {
   // What was really done; a session with nothing ticked still shows what it had.
   const done = workout.exercises.filter((e) => e.sets.some((s) => s.completed));
@@ -51,7 +55,10 @@ export function WorkoutSessionSummary({
   return (
     <div className="workout-session-summary">
       <h3>{workout.name || 'Entrenamiento'}</h3>
-      <p className="workout-session-date">{capitalizeFirst(formatDay(workout.finishedAt))}</p>
+      <p className="workout-session-date">
+        {capitalizeFirst(formatDay(workout.finishedAt))}
+        {withTime && ` · ${format(workout.startedAt, 'H:mm')}`}
+      </p>
       <WorkoutSessionStats workout={workout} />
       <div className="workout-session-exercises">
         <span className="sr-only">{names.join(' · ')}</span>

@@ -194,7 +194,12 @@ function RecipeSheet({
           ) : undefined
         }
         footer={
-          <button type="submit" className="btn btn-primary" disabled={saving} aria-busy={saving}>
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={saving || !recipeForm.name.trim()}
+            aria-busy={saving}
+          >
             Guardar receta
           </button>
         }

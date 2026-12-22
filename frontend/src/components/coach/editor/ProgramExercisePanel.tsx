@@ -137,6 +137,7 @@ export function ProgramExercisePanel({
           limit={5}
           dragType={PROGRAM_DRAG_TYPE}
           onPick={(exercise) => !disabled && onAdd(exercise)}
+          shownAside={shown.map((use) => use.id)}
         />
       </fieldset>
       {shown.length > 0 ? (

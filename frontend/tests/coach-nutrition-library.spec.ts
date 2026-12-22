@@ -100,6 +100,8 @@ for (const width of [390, 1440]) {
     }))
       await page.getByLabel(label, { exact: true }).fill(value);
     await page.getByRole('textbox', { name: /^Notas/ }).fill('Adaptar al horario del atleta');
+    // The browser hands session storage over in the background: a reload milliseconds later misses it.
+    await page.waitForTimeout(500);
     await page.reload();
     await expect(page.getByLabel('Nombre de la pauta')).toHaveValue('Base de entrenamiento');
     await expect(page.getByLabel('Proteína día de entreno', { exact: true })).toHaveValue('180');
@@ -112,9 +114,9 @@ for (const width of [390, 1440]) {
     );
     await page.getByRole('region', { name: 'Vista previa de la pauta' }).scrollIntoViewIfNeeded();
     await page.screenshot({ path: info.outputPath('library-preview.png'), animations: 'disabled' });
-    await page.getByRole('button', { name: 'Guardar en biblioteca' }).click();
+    await page.getByRole('button', { name: 'Guardar', exact: true }).click();
     await expect(page).toHaveURL(/\/entrenador\/pautas\/t1$/);
-    await expect(page.getByRole('button', { name: 'Guardar en biblioteca' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Guardar', exact: true })).toBeDisabled();
     expect(publications).toBe(0);
     await page.goto('/entrenador/atletas/l1?seccion=pauta');
     await page.getByRole('button', { name: 'Usar pauta de biblioteca' }).click();

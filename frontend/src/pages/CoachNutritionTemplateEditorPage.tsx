@@ -160,7 +160,7 @@ function TemplateEditor({
             disabled={!ready || save.isPending || stale || (!draft.dirty && !!template)}
             onClick={() => submit(false)}
           >
-            Guardar en biblioteca
+            Guardar
           </button>
         </div>
       </EditorHeader>

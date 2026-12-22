@@ -33,7 +33,7 @@ export default function AppToaster() {
   const desk = useLocation().pathname.startsWith('/entrenador') && wide;
   return (
     <Toaster
-      position={desk ? 'bottom-right' : wide ? 'top-center' : 'top-left'}
+      position={desk ? 'bottom-right' : 'top-center'}
       gutter={8}
       containerStyle={
         desk
@@ -43,8 +43,8 @@ export default function AppToaster() {
             : // On a phone, over the wordmark: the only strip without tabs, buttons or the navigation.
               {
                 top: 'calc(env(safe-area-inset-top, 0px) + 6px)',
-                left: 'var(--toast-left, 8px)',
-                right: 104,
+                left: 'var(--toast-left, 12px)',
+                right: 'var(--toast-left, 12px)',
               }
       }
       toastOptions={{

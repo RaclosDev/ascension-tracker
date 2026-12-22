@@ -64,6 +64,10 @@ export function WeekReview({
   const previous = current.length ? relevant.filter((a) => a.status === 'ENDED') : [];
   const visible = current.length ? current : relevant;
   const checkin = checkins.data?.find((c) => c.weekStart === week);
+  // The comment is already above: an answer that repeats it word for word is not shown twice.
+  const said = (checkin?.answers ?? []).filter(
+    ({ answer }) => answer.trim() && answer.trim() !== checkin?.notes?.trim(),
+  );
   // The day belongs to the week it was picked in: moving to another week opens that week whole.
   // The strip and the list below read the same plans: what the athlete had, not what was edited later.
   const names = useSessionNames(
@@ -209,20 +213,18 @@ export function WeekReview({
                       ))}
                     </dl>
                     {checkin.notes && <p className="whitespace-pre-wrap">{checkin.notes}</p>}
-                    {(checkin.answers.some((answer) => answer.answer.trim()) ||
+                    {(said.length > 0 ||
                       checkin.coachReply ||
                       checkin.updates?.some((update) => update.role === 'CLIENT')) && (
                       <div className="coach-review-conversation-box">
                         <details className="coach-review-conversation">
                           <summary>Respuestas y conversación</summary>
-                          {checkin.answers
-                            .filter((a) => a.answer.trim())
-                            .map((a, i) => (
-                              <div key={i}>
-                                <strong>{a.question}</strong>
-                                <p className="whitespace-pre-wrap">{a.answer}</p>
-                              </div>
-                            ))}
+                          {said.map((a, i) => (
+                            <div key={i}>
+                              <strong>{a.question}</strong>
+                              <p className="whitespace-pre-wrap">{a.answer}</p>
+                            </div>
+                          ))}
                           {checkin.coachReply && (
                             <blockquote className="border-l-2 pl-3">
                               <strong>Tu respuesta</strong>

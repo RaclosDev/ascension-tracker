@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 import { normalizeString } from '../../lib/workout/format';
 import { GENERIC_FOODS } from '../../lib/nutrition/generic-foods';
 import { getSanitizedKcal } from '../../utils/portionHelper';
@@ -40,6 +40,10 @@ interface FoodSearchResultsListProps {
   onOpenManual: () => void;
   /** Mientras llegan los productos de fuera: su sitio, con barras. */
   searching?: boolean;
+  /** Looks beyond what is saved; missing once it has been done for this text. */
+  onSearch?: () => void;
+  /** The search is over and brought nothing. */
+  nothingFound?: boolean;
 }
 
 export function FoodSearchResultsList({
@@ -52,6 +56,8 @@ export function FoodSearchResultsList({
   onSelectOff,
   onOpenManual,
   searching = false,
+  onSearch,
+  nothingFound = false,
 }: FoodSearchResultsListProps) {
   const qLower = normalizeString(query.trim());
 
@@ -138,6 +144,13 @@ export function FoodSearchResultsList({
           })}
         </FoodGroup>
       )}
+      {onSearch && query.trim() && !searching && (
+        <button type="button" className="btn btn-primary food-results-new" onClick={onSearch}>
+          <Search size={18} aria-hidden="true" />
+          <span>Buscar «{query.trim()}»</span>
+        </button>
+      )}
+      {nothingFound && <p className="food-results-none">Sin resultados</p>}
       <button type="button" className="btn btn-secondary food-results-new" onClick={onOpenManual}>
         <Plus size={18} aria-hidden="true" />
         <span>{query.trim() ? `Crear «${query.trim()}»` : 'Crear alimento'}</span>

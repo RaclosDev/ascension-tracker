@@ -10,7 +10,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { personName, type CoachPerson } from '../../lib/coach/api';
 import { ClientAvatar } from './ClientAvatar';
-import { clientHref, type CoachRow } from '../../lib/coach/workspace';
+import { clientHref, NEXT_WEEK, type CoachRow } from '../../lib/coach/workspace';
 import { clientTasks } from '../../lib/coach/tasks';
 import { weeksWithoutCheckin } from '../../lib/coach/clientStatus';
 import { daysUntilText, nextWeekDeadline, shortDate, useCoachHome } from '../../lib/coach/home';
@@ -27,11 +27,13 @@ const SHOWN = 6;
 export function CoachHomeBoard({ rows }: { rows: CoachRow[] }) {
   const showsTraining = useShowsTraining();
   const deadline = nextWeekDeadline();
-  const weeks = rows.filter(
+  // Who has nothing yet goes before who only has changes to send.
+  const undelivered = rows.filter(
     (row) =>
-      row.link.permissions.training &&
-      (row.status?.nextWeekStatus === 'MISSING' || row.status?.nextWeekStatus === 'DRAFT'),
+      row.link.permissions.training && (row.status?.nextWeekStatus ?? 'SCHEDULED') !== 'SCHEDULED',
   );
+  const changed = undelivered.filter((row) => row.status?.nextWeekStatus === 'CHANGED');
+  const weeks = [...undelivered.filter((row) => !changed.includes(row)), ...changed];
   const replies = rows.filter((row) => (row.status?.pendingReplies ?? 0) > 0);
   const late = rows
     .filter(
@@ -92,7 +94,9 @@ export function CoachHomeBoard({ rows }: { rows: CoachRow[] }) {
                     />
                     <PublishDrafts
                       people={weeks
-                        .filter((row) => row.status?.nextWeekStatus === 'DRAFT')
+                        .filter((row) =>
+                          ['DRAFT', 'CHANGED'].includes(row.status?.nextWeekStatus ?? ''),
+                        )
                         .map((row) => ({ id: row.link.linkId, name: personName(row.link.client) }))}
                       week={deadline.weekStart}
                     />
@@ -107,8 +111,8 @@ export function CoachHomeBoard({ rows }: { rows: CoachRow[] }) {
                 key={row.link.linkId}
                 to={`${clientHref(row.link.linkId, 'semana')}&semana=${deadline.weekStart}`}
                 client={row.link.client}
-                detail={row.status?.nextWeekStatus === 'DRAFT' ? 'Borrador' : 'Sin preparar'}
-                action={row.status?.nextWeekStatus === 'DRAFT' ? 'Terminar' : 'Preparar'}
+                detail={NEXT_WEEK[row.status?.nextWeekStatus ?? 'MISSING'].label}
+                action={NEXT_WEEK[row.status?.nextWeekStatus ?? 'MISSING'].action}
               />
             ))}
           </Column>
@@ -194,11 +198,7 @@ function WatchColumn({ rows }: { rows: CoachRow[] }) {
   return (
     <Column
       title="Por vigilar"
-      note={
-        watched.length === 0
-          ? 'Última semana completa'
-          : `${watched.length} ${watched.length === 1 ? who.one : who.many} · última semana completa`
-      }
+      note="Última semana completa"
       empty={
         rows.length === 0
           ? `Aún no hay ${who.many}.`
@@ -208,11 +208,7 @@ function WatchColumn({ rows }: { rows: CoachRow[] }) {
               ? 'No se ha podido cargar la semana.'
               : 'Nadie necesita atención.'
       }
-      more={
-        watched.length > SHOWN && (
-          <Link to="/entrenador/atletas?vista=semana">Ver los {watched.length}</Link>
-        )
-      }
+      more={watched.length > SHOWN && <Link to="/entrenador/atletas?vista=semana">Ver todos</Link>}
     >
       {watched.slice(0, SHOWN).map(({ client, signal, linkId }) => (
         <Item
@@ -391,9 +387,7 @@ function WeekReviewSummary() {
       <span>
         {red + amber === 0
           ? `Todos tus ${who.many} van bien`
-          : [red > 0 && `${red} en rojo`, amber > 0 && `${amber} por vigilar`]
-              .filter(Boolean)
-              .join(' · ')}
+          : [`${red + amber} con alertas`, red > 0 && `${red} en rojo`].filter(Boolean).join(' · ')}
       </span>
       <ArrowRight size={16} aria-hidden />
     </Link>

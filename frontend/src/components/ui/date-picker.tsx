@@ -165,7 +165,9 @@ export function DatePicker({
     const vh = window.innerHeight;
     const below = vh - b.bottom - GAP - EDGE;
     const up = p.offsetHeight > below && b.top > below;
-    p.style.left = `${Math.max(EDGE, Math.min(b.left, vw - p.offsetWidth - EDGE))}px`;
+    // On a phone the date is usually centred: the calendar opens centred under it.
+    const left = vw < 640 ? b.left + (b.width - p.offsetWidth) / 2 : b.left;
+    p.style.left = `${Math.max(EDGE, Math.min(left, vw - p.offsetWidth - EDGE))}px`;
     p.style.top = up ? `${Math.max(EDGE, b.top - GAP - p.offsetHeight)}px` : `${b.bottom + GAP}px`;
   }, []);
 

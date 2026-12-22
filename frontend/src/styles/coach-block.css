@@ -25,7 +25,6 @@
 }
 .block-head p,
 .block-load > p,
-.block-hint,
 .block-panel p,
 .block-week-foot p,
 .block-days-empty {
@@ -55,9 +54,6 @@
 }
 .block-actions .btn {
   min-height: 44px;
-}
-.block-hint {
-  flex: 1 1 240px;
 }
 .block-link {
   min-height: 44px;

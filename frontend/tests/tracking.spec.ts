@@ -146,7 +146,7 @@ test.describe('Tracking Page - Seguimiento Semanal & Deltas', () => {
     await expect(stepsInput).toBeVisible();
 
     await expect(weightInput).toHaveValue('81,2');
-    await expect(stepsInput).toHaveValue('8500');
+    await expect(stepsInput).toHaveValue('8.500');
 
     // Ajustes delta de peso (+0.1, -0.1, +0.5, -0.5)
     const plus01 = modal.getByRole('button', { name: /ajustar peso en \+0[.,]1/i });
@@ -170,12 +170,12 @@ test.describe('Tracking Page - Seguimiento Semanal & Deltas', () => {
     const plus1000 = modal.getByRole('button', { name: /ajustar pasos en \+1000/i });
     await expect(plus1000).toBeVisible();
     await plus1000.click();
-    await expect(stepsInput).toHaveValue('9500');
+    await expect(stepsInput).toHaveValue('9.500');
 
     const plus100 = modal.getByRole('button', { name: 'Ajustar pasos en +100', exact: true });
     await expect(plus100).toBeVisible();
     await plus100.click();
-    await expect(stepsInput).toHaveValue('9600');
+    await expect(stepsInput).toHaveValue('9.600');
 
     // Cancelar cierra el modal sin alterar los datos
     await modal.getByRole('button', { name: 'Cancelar', exact: true }).click();

@@ -1,5 +1,5 @@
 import type { DayData } from '../types/tracking';
-import { MAX_WEIGHT_KG, MIN_WEIGHT_KG, parseSafeWeight } from './weightHelper';
+import { parseSafeWeight, WEIGHT_RANGE } from './weightHelper';
 
 const MAX_STEPS = 100_000;
 
@@ -24,7 +24,7 @@ export function parseTrackingInputs(
       ? null
       : parseSafeWeight(weightText);
   if (weightText !== '' && (weight === null || !/^\d+(?:[.,]\d+)?$/.test(weightText))) {
-    throw new Error(`Introduce un peso entre ${MIN_WEIGHT_KG} y ${MAX_WEIGHT_KG} kg.`);
+    throw new Error(WEIGHT_RANGE);
   }
   // «8.000» son ocho mil pasos.
   const stepsText = readSteps(stepsInput);

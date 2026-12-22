@@ -51,7 +51,7 @@ export default function CoachRecipesPage() {
             Cancelar
           </Link>
           <button type="submit" form="coach-recipe" className="btn btn-primary" disabled={!ready}>
-            Guardar receta
+            Guardar
           </button>
         </div>
       </CoachPageHeader>
@@ -126,7 +126,14 @@ function RecipeForm({
   );
   const started = name.trim() !== '' || MACROS.some(({ key }) => grams[key].trim() !== '');
   const valid = name.trim() !== '' && protein != null && carbs != null && fat != null;
-  const ready = valid && !save.isPending;
+  const changed =
+    !recipe ||
+    name.trim() !== recipe.name ||
+    description.trim() !== (recipe.description ?? '') ||
+    protein !== recipe.protein ||
+    carbs !== recipe.carbs ||
+    fat !== recipe.fat;
+  const ready = valid && changed && !save.isPending;
   useEffect(() => onReady(ready), [onReady, ready]);
 
   return (
