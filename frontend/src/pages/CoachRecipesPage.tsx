@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { ArrowLeft } from 'lucide-react';
 import { CoachPageHeader } from '../components/coach/CoachWorkspace';
 import { apiErrorMessage } from '../lib/coach/api';
 import {
@@ -39,10 +38,8 @@ export default function CoachRecipesPage() {
 
   return (
     <div className="fade-in coach-page coach-workspace">
-      <Link to={LIBRARY} className="coach-back-link">
-        <ArrowLeft size={16} aria-hidden /> Volver a biblioteca
-      </Link>
       <CoachPageHeader
+        back={{ to: LIBRARY, label: 'Volver a biblioteca' }}
         title={id ? 'Editar receta' : 'Nueva receta'}
         description={`Un plato con sus macros por ración, para pautar comidas a tus ${who.many}.`}
       />

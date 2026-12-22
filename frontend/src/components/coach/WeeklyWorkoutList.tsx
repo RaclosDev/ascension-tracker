@@ -25,6 +25,7 @@ import {
 import { es } from 'date-fns/locale';
 import { ClientAvatar } from './ClientAvatar';
 import { CoachPageHeader } from './CoachWorkspace';
+import { shiftWeek, weekDate } from '../../lib/coach/weeks';
 import { doneText } from '../../lib/coach/exerciseHistory';
 
 export function WeeklyWorkoutList({
@@ -32,12 +33,14 @@ export function WeeklyWorkoutList({
   week,
   current = false,
   workoutHref,
+  onOpenWeek,
 }: {
   linkId: string;
   week: string;
   /** The week being looked at, marked like Tracking semanal marks the current one. */
   current?: boolean;
   workoutHref: (workoutId: string) => string;
+  onOpenWeek: (week: string) => void;
 }) {
   const monday = parseISO(week);
   const query = useClientData<RecentWorkout[]>(
@@ -140,7 +143,7 @@ export function WeeklyWorkoutList({
         </dl>
       </header>
       {workouts.length === 0 ? (
-        <p className="ew-empty">Sin entrenos registrados esta semana.</p>
+        <LastTrainedWeek linkId={linkId} week={week} onOpen={onOpenWeek} />
       ) : (
         <ol className="ew-sessions">
           {workouts.map((workout) => (
@@ -171,6 +174,42 @@ export function WeeklyWorkoutList({
         </ol>
       )}
     </>
+  );
+}
+
+/** How far back an empty week looks for the last session. */
+const LOOK_BACK_WEEKS = 26;
+
+/** An empty week is a dead end: it says when they last trained and takes the coach there. */
+function LastTrainedWeek({
+  linkId,
+  week,
+  onOpen,
+}: {
+  linkId: string;
+  week: string;
+  onOpen: (week: string) => void;
+}) {
+  const since = parseISO(shiftWeek(week, -LOOK_BACK_WEEKS)).getTime();
+  const query = useClientData<RecentWorkout[]>(
+    linkId,
+    `workouts/recent?since=${since}&until=${parseISO(week).getTime()}`,
+    true,
+  );
+  const last = Math.max(0, ...(query.data ?? []).map((workout) => workout.startedAt));
+  return (
+    <div className="week-empty">
+      <p>Sin entrenos registrados esta semana.</p>
+      {last > 0 && (
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={() => onOpen(weekDate(new Date(last)))}
+        >
+          Ver el último, del {format(last, "d 'de' MMMM", { locale: es })}
+        </button>
+      )}
+    </div>
   );
 }
 

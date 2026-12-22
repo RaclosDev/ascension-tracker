@@ -375,7 +375,8 @@ function PlanForm({
           Para publicar: {problem}
         </p>
       )}
-      <div className="flex flex-wrap items-start gap-2">
+      {/* Always in view: with four meals a day the button to publish fell below the screen. */}
+      <div className="plan-publish-bar">
         <button
           type="button"
           className="btn btn-primary"
@@ -400,14 +401,18 @@ function PlanForm({
         )}
         <SaveAsTemplate plan={ready ? request : null} disabled={busy} />
         {plan && (
-          <button type="button" className="btn btn-secondary" disabled={busy} onClick={remove}>
+          <button
+            type="button"
+            className="btn btn-secondary plan-retire"
+            disabled={busy}
+            onClick={remove}
+          >
             Retirar pauta
           </button>
         )}
       </div>
       <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-        Hasta que publiques, los cambios son un borrador que solo ves tú. Las comidas se copian de
-        tus recetas actuales.
+        Las comidas se copian de tus recetas actuales.
       </p>
     </div>
   );

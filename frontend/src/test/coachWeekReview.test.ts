@@ -12,7 +12,9 @@ describe('Monday review texts', () => {
     expect(reasonText({ reason: 'FEW_WORKOUTS', level: 'AMBER', value: 1 })).toBe(
       'Le falta 1 entreno',
     );
-    expect(reasonText({ reason: 'KCAL_OFF', level: 'RED', value: -36 })).toBe('−36 % de kcal');
+    expect(reasonText({ reason: 'KCAL_OFF', level: 'RED', value: -36 })).toBe(
+      'Come un 36 % de menos',
+    );
     expect(reasonText({ reason: 'WEIGHT_UP', level: 'RED', value: 12 })).toBe(
       'Se aleja del objetivo (+1,2 %)',
     );

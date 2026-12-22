@@ -1,6 +1,7 @@
 import { format } from 'date-fns';
 import { useState } from 'react';
 import { useClientData } from '../../lib/coach/api';
+import { formatNumber } from '../../utils/formatNumber';
 import type { FoodLog } from '../../types/api';
 import { getLocalDateString } from '../../utils/dateHelper';
 import { useNutritionAdherence } from '../../lib/coach/nutritionAdherence';
@@ -8,7 +9,9 @@ import { ClientFoodDay } from './ClientFoodDay';
 import { QueryErrorNotice } from '../QueryErrorNotice';
 import { Skeleton } from '../ui/skeleton';
 
-const LABELS = { kcal: 'kcal', protein: 'Proteínas', carbs: 'Hidratos', fat: 'Grasas' };
+const LABELS = { kcal: 'kcal', protein: 'Proteína', carbs: 'Hidratos', fat: 'Grasa' };
+/** What fits beside the figures when seven days share the row. */
+const SHORT = { kcal: 'kcal', protein: 'P', carbs: 'H', fat: 'G' };
 
 /** The day's food while it loads: the same summary and rows, with the figures still to come. */
 export function FoodSummarySkeleton() {
@@ -69,9 +72,15 @@ export function CoachFoodSummary({ linkId, date }: { linkId: string; date: strin
           <dl>
             {(Object.keys(labels) as Array<keyof typeof labels>).map((key) => (
               <div key={key}>
-                <dt>{labels[key]}</dt>
+                <dt>
+                  <span className="coach-food-long">{labels[key]}</span>
+                  <abbr className="coach-food-short" title={labels[key]}>
+                    {SHORT[key]}
+                  </abbr>
+                </dt>
                 <dd>
-                  {Math.round(intake[key])} / {day?.target ? Math.round(day.target[key]) : '—'}
+                  {formatNumber(Math.round(intake[key]))}/
+                  {day?.target ? formatNumber(Math.round(day.target[key])) : '—'}
                   {key === 'kcal' ? '' : ' g'}
                 </dd>
               </div>

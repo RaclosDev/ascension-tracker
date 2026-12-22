@@ -38,7 +38,10 @@ export function CoachReviewAgenda({ rows, search }: { rows: CoachRow[]; search: 
         return (
           <section className="card" key={day}>
             <h2>
-              {day} <span className="coach-chip-count">{entries.length}</span>
+              {day}{' '}
+              <span className="coach-agenda-count">
+                · {entries.length} {entries.length === 1 ? who.one : who.many}
+              </span>
             </h2>
             <ul className="coach-action-list">
               {entries.map(({ link }) => {

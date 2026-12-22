@@ -44,7 +44,7 @@ import java.util.stream.Stream;
  *   <li>Average kcal of the days logged against the plan: green within 10 %, amber within 25 %, red beyond.
  *       A day without food is a day without data, not a bad day.</li>
  *   <li>Weight, when there is a goal more than 1 kg away: green when it moves towards it 0.25-1 % of the weight a
- *       week; amber when flat or faster than 1 %; red when it moves away.</li>
+ *       week; amber when flat, faster than 1 % or up to 0.5 % away from it; red when it moves away more.</li>
  *   <li>Check-in due that week and not sent: amber.</li>
  * </ul>
  * Like the client list's traffic light, it is a summary and is not written to the access log.
@@ -53,6 +53,8 @@ import java.util.stream.Stream;
 public class CoachWeekReviewService {
 
     static final double SLOW_PERCENT = 0.25;
+    /** Under this a wrong turn is within what the scale swings on its own: 0.2 kg on 60 kg is not an alarm. */
+    static final double AWAY_PERCENT = 0.5;
     static final double FAST_PERCENT = 1.0;
     static final double NEAR_GOAL_KG = 1.0;
 
@@ -100,7 +102,8 @@ public class CoachWeekReviewService {
     /** The review shows each client's own figures, so it appears in what the client sees as consulted. */
     private void recordAccess(UUID coachId, List<Facts> facts) {
         List<Object[]> rows = new ArrayList<>();
-        for (Facts f : facts) {
+        // Always in the same order: two pages asking at once would otherwise lock each other's rows.
+        for (Facts f : facts.stream().sorted(Comparator.comparing(Facts::linkId)).toList()) {
             if (f.viewTraining()) rows.add(new Object[]{CoachAccessPolicy.Action.VIEW_WORKOUTS.name(), f.linkId(), coachId});
             if (f.viewNutrition()) rows.add(new Object[]{CoachAccessPolicy.Action.VIEW_NUTRITION.name(), f.linkId(), coachId});
             if (f.viewBody()) {
@@ -276,14 +279,15 @@ public class CoachWeekReviewService {
                 f.lastActivity(), weight, steps, training, food, checkin, f.phone(), f.contactedAt());
     }
 
-    /** Moving away from the goal is red; flat or too fast is amber. Without a goal over 1 kg away there is nothing to judge. */
+    /** Moving clearly away from the goal is red; a little away, flat or too fast is amber. Without a goal over 1 kg away there is nothing to judge. */
     private static java.util.Optional<Signal> weightSignal(Facts f, Double percent) {
         if (percent == null || f.goalWeight() == null || Math.abs(f.goalWeight() - f.weight()) <= NEAR_GOAL_KG) {
             return java.util.Optional.empty();
         }
         double towards = percent * Math.signum(f.goalWeight() - f.weight());
         int shown = (int) Math.round(percent * 10);
-        if (towards < -SLOW_PERCENT) return java.util.Optional.of(new Signal(Reason.WEIGHT_UP, Level.RED, shown));
+        if (towards < -SLOW_PERCENT) return java.util.Optional.of(new Signal(Reason.WEIGHT_UP,
+                towards < -AWAY_PERCENT ? Level.RED : Level.AMBER, shown));
         if (towards < SLOW_PERCENT) return java.util.Optional.of(new Signal(Reason.WEIGHT_FLAT, Level.AMBER, shown));
         if (towards > FAST_PERCENT) return java.util.Optional.of(new Signal(Reason.WEIGHT_TOO_FAST, Level.AMBER, shown));
         return java.util.Optional.empty();

@@ -11,6 +11,10 @@ export const STEPS_DELTAS = [-1000, -100, 100, 1000];
 export const formatBodyKg = (w: number) =>
   (Math.round(w * 100) % 10 ? w.toFixed(2) : w.toFixed(1)).replace('.', ',');
 
+/** A week's average or its change: one decimal, which is all several weigh-ins can tell. */
+export const formatBodyAverage = (w: number) =>
+  (Math.round(w * 10) / 10 || 0).toFixed(1).replace('.', ',');
+
 export function getMondayStr(date: Date = new Date()): string {
   const d = new Date(date);
   const day = d.getDay();

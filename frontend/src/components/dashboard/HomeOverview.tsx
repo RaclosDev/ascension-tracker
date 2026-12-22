@@ -1,3 +1,4 @@
+import { programTitle } from '@/lib/coach/programTitle';
 import { formatNumber } from '../../utils/formatNumber';
 import { useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -189,7 +190,7 @@ function useToday(showNutrition: boolean) {
   const workout = active?.completedWorkoutId
     ? { title: 'Hecho', detail: active.day?.name ?? '', action: 'Ver' }
     : active?.day
-      ? { title: active.day.name, detail: active.programName, action: 'Empezar' }
+      ? { title: active.day.name, detail: programTitle(active.programName), action: 'Empezar' }
       : { title: 'Libre', detail: 'Sin sesión programada', action: 'Entrenar' };
   return { food, workout };
 }

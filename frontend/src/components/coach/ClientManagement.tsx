@@ -40,7 +40,9 @@ export function ClientManagement({ link }: { link: CoachClient }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const asked = params.get('ajuste') ?? '';
-  const tab = TABS.find(([id]) => id === (MOVED[asked] ?? asked))?.[0] ?? 'objetivo';
+  // Banned exercises mean nothing when training is not part of the deal.
+  const tabs = TABS.filter(([id]) => id !== 'vetados' || link.setup?.services.training !== false);
+  const tab = tabs.find(([id]) => id === (MOVED[asked] ?? asked))?.[0] ?? 'objetivo';
   const href = (id: string) => {
     const next = new URLSearchParams(params);
     next.set('ajuste', id);
@@ -48,23 +50,25 @@ export function ClientManagement({ link }: { link: CoachClient }) {
   };
   return (
     <div className="athlete-manage">
-      <EdgeTabs className="athlete-manage-tabs" label="Apartados de los ajustes">
-        {TABS.map(([id, label]) => (
-          <Link
-            key={id}
-            to={href(id)}
-            replace
-            aria-current={id === tab ? 'page' : undefined}
-            ref={
-              id === tab
-                ? (node) => node?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
-                : undefined
-            }
-          >
-            {label}
-          </Link>
-        ))}
-      </EdgeTabs>
+      <div className="athlete-bar">
+        <EdgeTabs className="athlete-manage-tabs" label="Apartados de los ajustes">
+          {tabs.map(([id, label]) => (
+            <Link
+              key={id}
+              to={href(id)}
+              replace
+              aria-current={id === tab ? 'page' : undefined}
+              ref={
+                id === tab
+                  ? (node) => node?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+                  : undefined
+              }
+            >
+              {label}
+            </Link>
+          ))}
+        </EdgeTabs>
+      </div>
       <div className="athlete-manage-panel" data-cols={tab === 'vetados' ? undefined : tab}>
         {tab === 'objetivo' && (
           <>

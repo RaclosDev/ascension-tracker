@@ -80,7 +80,7 @@ const AUTOSAVE_MS = 1500;
 /** How far back the athlete's sessions are read to know what they train and what they last did. */
 const HISTORY_WEEKS = 12;
 const PANELS = [
-  { id: 'previous', label: 'Semana anterior', short: 'Semana pasada', icon: History },
+  { id: 'previous', label: 'Semana anterior', short: 'Anterior', icon: History },
   { id: 'library', label: 'Biblioteca', short: 'Biblioteca', icon: Library },
   { id: 'notes', label: 'Notas de la semana', short: 'Notas', icon: SquarePen },
 ] as const;
@@ -579,7 +579,8 @@ export function WeekEditor({
         {lastWeek?.days.length ? (
           <>
             <p className="week-panel-hint">
-              {source?.programName}. Copia una sesión a su mismo día o arrástrala a otro.
+              {programTitle(source?.programName)}. Copia una sesión a su mismo día o arrástrala a
+              otro.
             </p>
             <LastWeek
               week={lastWeek}
@@ -695,7 +696,7 @@ export function WeekEditor({
       className="btn btn-secondary"
       disabled={locked}
       data-tour="student-preview"
-      data-short={preview ? 'Editor' : 'Vista atleta'}
+      data-short={preview ? 'Editor' : 'Vista'}
       aria-pressed={preview}
       title={preview ? 'Volver al editor' : `Vista del ${who.one}`}
       onClick={() => setPreview(!preview)}
@@ -862,8 +863,16 @@ export function WeekEditor({
               : null
         }
       />
-      <span className="week-intent" title="Tipo de semana">
-        {INTENTS[value.content.intent]}
+      <span className="week-intent">
+        Tipo de semana:
+        <button
+          type="button"
+          title="Cambiar el tipo de semana"
+          disabled={locked || preview}
+          onClick={() => setPanel('notes')}
+        >
+          {INTENTS[value.content.intent]}
+        </button>
       </span>
       {/* Marking a deload changes nothing by itself: lightening the sessions is one click. */}
       {/* From the week before, so a second click gives the same week and never a lighter one. */}

@@ -555,7 +555,7 @@
 .coach-quick-foods .coach-muted {
   display: block;
 }
-.coach-utilities {
+.coach-utilities > :not(.coach-page-heading) {
   max-width: 860px;
 }
 
@@ -638,6 +638,9 @@
     a
     > span:not(.coach-client-avatar, .coach-row-action, .coach-row-scores) {
     flex: 0 0 260px;
+  }
+  .coach-worklist .coach-action-list .coach-row-action {
+    margin-left: auto;
   }
   .coach-worklist .coach-action-list .coach-row-scores {
     flex: 1;

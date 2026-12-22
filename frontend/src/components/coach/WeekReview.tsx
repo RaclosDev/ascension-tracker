@@ -1,3 +1,4 @@
+import { programTitle } from '@/lib/coach/programTitle';
 import { Link } from 'react-router-dom';
 import { useMemo, useState } from 'react';
 import { formatCoachDate, useClientCustomExercises, type CoachClient } from '@/lib/coach/api';
@@ -109,7 +110,7 @@ export function WeekReview({
                       assignmentId={a.id}
                       weekStart={week}
                       exerciseName={exerciseName}
-                      title={a.programName}
+                      title={programTitle(a.programName)}
                       quiet
                     />
                   ))}

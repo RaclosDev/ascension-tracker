@@ -100,11 +100,11 @@ export function reasonText({ reason, level, value }: ReviewSignal): string {
     case 'FEW_FOOD_DAYS':
       return `${value} ${value === 1 ? 'día' : 'días'} sin apuntar comidas`;
     case 'KCAL_OFF':
-      return `${value > 0 ? '+' : '−'}${Math.abs(value)} % de kcal`;
+      return `Come un ${Math.abs(value)} % ${value > 0 ? 'de más' : 'de menos'}`;
     case 'WEIGHT_UP':
       return `Se aleja del objetivo (${value > 0 ? '+' : '−'}${percent(value)})`;
     case 'WEIGHT_FLAT':
-      return 'Peso estancado';
+      return 'Peso sin cambios';
     case 'WEIGHT_TOO_FAST':
       return `Cambia demasiado rápido (${value > 0 ? '+' : '−'}${percent(value)})`;
     case 'CHECKIN_MISSING':
