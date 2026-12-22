@@ -142,7 +142,7 @@ function CoachLink({ link }: { link: MyCoach }) {
         </div>
       </div>
       <fieldset className="switch-list mb-3">
-        <legend className="sr-only">Qué compartes con {name}</legend>
+        <legend className="settings-coach-legend">Puede ver y pautar</legend>
         {SCOPES.map((scope) => (
           <label key={scope} className="switch-row">
             <span>{PERMISSION_LABELS[scope].title}</span>
@@ -168,7 +168,7 @@ function CoachLink({ link }: { link: MyCoach }) {
         </Link>
         <button
           type="button"
-          className="btn btn-secondary"
+          className="btn btn-secondary settings-coach-end"
           disabled={end.isPending}
           onClick={async () => {
             if (

@@ -287,7 +287,10 @@ public class CoachWeekReviewService {
         // Worst first; at the same level, someone who stopped logging comes before any figure.
         signals.sort(Comparator.comparing((Signal s) -> s.level().ordinal()).reversed()
                 .thenComparing(s -> s.reason() == Reason.NOT_LOGGING ? 0 : 1));
-        Level level = f.paused() || starting ? Level.GREY
+        // A quiet week is only in order when there is something to look at.
+        boolean unknown = signals.isEmpty() && f.weight() == null && f.stepDays() == 0
+                && f.workouts() == 0 && training == null && f.foodDays() == 0;
+        Level level = f.paused() || starting || unknown ? Level.GREY
                 : signals.stream().map(Signal::level).max(Comparator.naturalOrder()).orElse(Level.GREEN);
         return new Row(f.linkId(), level, f.paused() || starting ? List.of() : signals, f.paused(), starting,
                 f.lastActivity(), weight, steps, training, food, checkin, f.phone(), f.contactedAt());

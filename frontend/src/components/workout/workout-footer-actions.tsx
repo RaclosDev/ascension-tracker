@@ -18,7 +18,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { WorkoutCelebrationModal } from '@/components/workout/WorkoutCelebrationModal';
 import { IncompleteSetsDialog } from './IncompleteSetsDialog';
 import type { ActiveWorkout } from '@/lib/workout/types';
-import { useWorkoutStore } from '@/lib/workout/store';
+import { editSignature, useWorkoutStore } from '@/lib/workout/store';
 import {
   useSaveWorkout,
   refusal,
@@ -180,7 +180,15 @@ export function FooterActions() {
           {saveWorkoutMutation.isPending ? 'Guardando cambios…' : 'Guardar cambios'}
         </button>
 
-        <button className="workout-secondary-btn btn-press" onClick={() => setCancelEditOpen(true)}>
+        <button
+          className="workout-secondary-btn btn-press"
+          onClick={() => {
+            // Nothing touched, nothing to lose.
+            if (activeWorkout?.editingFrom === (activeWorkout && editSignature(activeWorkout)))
+              cancelEditWorkout();
+            else setCancelEditOpen(true);
+          }}
+        >
           <X size={16} />
           Cancelar edición
         </button>

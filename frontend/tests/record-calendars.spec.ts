@@ -30,7 +30,7 @@ test('Pasos permite guardar cero y borrar el registro del día', async ({ page }
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
   await expect(page.getByRole('button', { name: /lunes 12 de octubre.*0 pasos/i })).toBeVisible();
   await page.getByRole('button', { name: 'Borrar registro' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Eliminar', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Borrar', exact: true }).click();
   await expect(
     page.getByRole('button', { name: /lunes 12 de octubre.*sin registro/i }),
   ).toBeVisible();

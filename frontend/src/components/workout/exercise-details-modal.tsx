@@ -1,3 +1,4 @@
+import { ExerciseTrend } from './ExerciseTrend';
 import { exerciseHistoryStats } from '../../utils/exerciseHistoryStats';
 import { VariantSelector } from './variant-selector';
 import { useMemo, useState } from 'react';
@@ -232,6 +233,7 @@ export function ExerciseDetailsModal({ exercise, onClose }: Props) {
                 {stats?.maxWeight ? formatNumber(stats.maxWeight, 2) : stats?.maxReps || '—'}
                 <span>{stats?.maxWeight ? 'kg máximo' : 'repeticiones máximo'}</span>
               </p>
+              {stats && <ExerciseTrend sessions={stats.sessions} weighted={stats.maxWeight > 0} />}
               {!!stats?.maxWeight && (
                 <dl>
                   {Object.entries(stats?.maxWeightPerRange || {}).map(([range, weight]) => (

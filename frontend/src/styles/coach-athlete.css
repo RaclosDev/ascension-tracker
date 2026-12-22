@@ -2059,6 +2059,11 @@
   background: var(--bg-secondary);
   box-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
 }
+.week-menu-items hr {
+  margin: 4px 0;
+  border: 0;
+  border-top: 1px solid var(--border-medium);
+}
 .week-menu-items button {
   display: grid;
   gap: 2px;
@@ -5627,4 +5632,22 @@
 .coach-tracking-week ~ .btn,
 .calendar-week ~ .btn {
   margin-top: 12px;
+}
+
+/* Una semana pasada se lee, no se edita: sin campos ni controles que no hacen nada. */
+.week-editor[data-readonly] .cal-day-main :is(input, .form-input) {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+  color: var(--text-primary);
+  opacity: 1;
+  -webkit-text-fill-color: currentColor;
+}
+.week-editor[data-readonly]
+  .cal-day-main
+  :is(.set-icon, .set-add, .day-add, .set-options, .day-session-head button) {
+  visibility: hidden;
+}
+.week-editor[data-readonly] .cal-day-main :is(.set-add, .day-add) {
+  display: none;
 }

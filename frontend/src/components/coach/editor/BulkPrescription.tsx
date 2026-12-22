@@ -46,9 +46,8 @@ export function BulkPrescription({
     setPreview(false);
   };
   return (
-    <details className="card">
-      <summary className="cursor-pointer font-semibold">Ajustar varias pautas a la vez</summary>
-      <div className="flex flex-wrap gap-3 mt-3">
+    <div>
+      <div className="flex flex-wrap gap-3">
         <label className="flex flex-col gap-1 min-w-0">
           Sesión
           <Select
@@ -82,7 +81,7 @@ export function BulkPrescription({
         {(
           [
             { key: 'kg', label: 'Cambio de kg', step: 0.25 },
-            { key: 'percent', label: 'Cambio de puntos % TM', step: 0.5 },
+            { key: 'percent', label: 'Cambio de % TM', step: 0.5 },
             { key: 'reps', label: 'Cambio de reps', step: 1 },
             { key: 'rpe', label: 'Cambio de RPE', step: 0.5 },
             { key: 'rir', label: 'Cambio de RIR', step: 1 },
@@ -102,10 +101,7 @@ export function BulkPrescription({
           </label>
         ))}
       </div>
-      <p className="text-sm mt-2">
-        Solo cambia valores ya pautados; el texto libre y los campos vacíos se conservan. Se
-        respetan los límites de cada campo. Los porcentajes se recalculan con el TM al publicar.
-      </p>
+      <p className="text-sm mt-2">Solo cambia los valores ya pautados.</p>
       <button
         type="button"
         className="btn btn-secondary mt-2"
@@ -163,6 +159,6 @@ export function BulkPrescription({
           </button>
         </div>
       )}
-    </details>
+    </div>
   );
 }

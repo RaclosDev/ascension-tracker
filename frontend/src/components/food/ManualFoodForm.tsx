@@ -67,6 +67,11 @@ export default function ManualFoodForm({
   const blank = [manualForm.kcal, manualForm.protein, manualForm.carbs, manualForm.fat].every(
     (value) => !value.trim(),
   );
+  const overflow = macrosOverflow(
+    Number(manualForm.protein || 0),
+    Number(manualForm.carbs || 0),
+    Number(manualForm.fat || 0),
+  );
   const handleManualSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitting.current) return;
@@ -91,10 +96,7 @@ export default function ManualFoodForm({
       toast.error('Los valores nutricionales deben ser positivos o cero.');
       return;
     }
-    if (macrosOverflow(pPer100, cPer100, fPer100)) {
-      toast.error(MACROS_OVERFLOW);
-      return;
-    }
+    if (overflow) return;
     const productName =
       manualForm.name.trim() + (manualForm.brand.trim() ? ` (${manualForm.brand.trim()})` : '');
 
@@ -182,6 +184,11 @@ export default function ManualFoodForm({
         onChange={updateManualForm}
         disabled={ocrLoading}
       />
+      {overflow && (
+        <p role="alert" className="food-field-error">
+          {MACROS_OVERFLOW}
+        </p>
+      )}
 
       <div className="food-field-short">
         <label className="form-label" htmlFor="food-portion">
@@ -197,7 +204,7 @@ export default function ManualFoodForm({
 
       <button
         type="submit"
-        disabled={pending || blank || !validAmount(Number(quantity))}
+        disabled={pending || blank || overflow || !validAmount(Number(quantity))}
         aria-busy={pending}
         className="btn btn-primary"
       >

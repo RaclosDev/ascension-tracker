@@ -193,7 +193,9 @@ function Dish({
       </button>
       {open && (
         <div className="planned-detail">
+          {/* The kcal are on the line above already. */}
           <MacroLine
+            only="macros"
             kcal={planned.kcal}
             protein={planned.protein}
             carbs={planned.carbs}

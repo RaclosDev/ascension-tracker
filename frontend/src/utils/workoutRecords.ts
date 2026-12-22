@@ -1,3 +1,4 @@
+import { missedLift } from '../lib/workout/format';
 import type { CompletedWorkout, WorkoutExercise } from '../lib/workout/types';
 
 export function workoutVariantKey(exerciseId: string, variant?: WorkoutExercise['variant']) {
@@ -17,7 +18,7 @@ export function buildWorkoutRecords(history: CompletedWorkout[], excludeWorkoutI
       const key = workoutVariantKey(exercise.exerciseId, exercise.variant);
       let best = records.get(key) ?? 0;
       for (const set of exercise.sets) {
-        if (!set.completed) continue;
+        if (!set.completed || missedLift(set)) continue;
         const weight = Number.parseFloat(set.weight);
         if (Number.isFinite(weight) && weight > best) best = weight;
       }
@@ -26,6 +27,12 @@ export function buildWorkoutRecords(history: CompletedWorkout[], excludeWorkoutI
   }
   return records;
 }
+
+/** Whether this set beats the best so far. */
+export const isRecordSet = (
+  set: { completed: boolean; weight: string; reps: string },
+  best: number,
+) => set.completed && !missedLift(set) && beatsWorkoutRecord(set.weight, best);
 
 export function beatsWorkoutRecord(weight: string, best: number) {
   const parsed = Number.parseFloat(weight);

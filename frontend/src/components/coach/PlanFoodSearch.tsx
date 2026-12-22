@@ -61,10 +61,12 @@ export function PlanFoodSearch({
   label,
   onPick,
   onCancel,
+  cancelLabel = 'Volver a receta',
 }: {
   label: string;
   onPick: (food: PlannedFood) => void;
   onCancel: () => void;
+  cancelLabel?: string;
 }) {
   const [query, setQuery] = useState('');
   const [state, setState] = useState<'idle' | 'loading' | 'error'>('idle');
@@ -218,7 +220,7 @@ export function PlanFoodSearch({
           Escribirlo a mano
         </button>
         <button type="button" className="btn btn-secondary" onClick={onCancel}>
-          Volver a receta
+          {cancelLabel}
         </button>
       </div>
       {state === 'loading' && <p className="text-xs">Buscando marcas…</p>}

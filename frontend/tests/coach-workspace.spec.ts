@@ -188,7 +188,7 @@ for (const width of [1440, 390]) {
     });
     await page.getByRole('link', { name: 'Volver a seguimientos' }).click();
     await expect(page.getByRole('heading', { name: 'Todo respondido' })).toBeVisible();
-    await page.getByRole('link', { name: 'Ver atletas' }).click();
+    await page.getByRole('button', { name: 'Atletas', exact: true }).last().click();
     await page
       .getByRole('combobox', { name: 'Filtrar atletas' })
       .selectOption('servicio-nutrition');

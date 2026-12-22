@@ -130,6 +130,10 @@ export interface ActiveWorkout {
   coachExerciseNotes?: Record<string, string>;
   /** The coach's protocol line per exercise, as the coach wrote it. */
   coachExerciseProtocols?: Record<string, string>;
+  /** What the coach called each exercise, for one that is no longer in the catalogue. */
+  coachExerciseNames?: Record<string, string>;
+  /** What was being edited, as it was opened: leaving without changes asks nothing. */
+  editingFrom?: string;
   /** What each prescribed set was preloaded with; `varies` when the sets of its exercise differ. */
   coachSetPlan?: Record<
     string,

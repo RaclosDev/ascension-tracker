@@ -169,10 +169,10 @@ export default function Layout() {
   } = useQuery(settingsQuery);
   const needsOnboarding = !loadingConfig && !configError && settings === null;
   const coachProfile = useCoachProfile();
-  // While the profile loads, a coach screen keeps the coach's menu instead of flashing the athlete's.
+  // While the profile loads, or when it cannot, a coach screen keeps the coach's menu.
   const isCoach =
     coachProfile.data?.coach ??
-    (coachProfile.isPending && location.pathname.startsWith('/entrenador'));
+    (!coachProfile.isSuccess && location.pathname.startsWith('/entrenador'));
   const clientTerm = useClientTerm(isCoach);
 
   useEffect(() => {

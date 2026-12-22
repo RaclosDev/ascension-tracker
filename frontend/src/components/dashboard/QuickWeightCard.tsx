@@ -7,7 +7,7 @@ import api from '../../api/client';
 import { haptics } from '../../lib/haptics';
 import { apiErrorMessage } from '../../lib/coach/api';
 import { invalidateBodyViews } from '../../lib/queries';
-import { parseSafeWeight } from '../../utils/weightHelper';
+import { MAX_WEIGHT_KG, parseSafeWeight, WEIGHT_RANGE } from '../../utils/weightHelper';
 
 interface QuickWeightCardProps {
   todayDateStr: string;
@@ -115,7 +115,7 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
       const val = parseSafeWeight(valueStr ?? quickWeight);
       if (val === null) {
         haptics.error();
-        toast.error('Introduce un peso válido en kg (por ejemplo, 80,5)');
+        toast.error(WEIGHT_RANGE);
         return;
       }
       haptics.medium();
@@ -152,6 +152,9 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
   const isDirty =
     parsedCurrent !== null &&
     (todayWeight === undefined || Math.abs(parsedCurrent - todayWeight) > 0.001);
+
+  // Only once it can no longer become a valid figure: «8» is on its way to «80».
+  const outOfRange = Number(quickWeight.replace(',', '.')) > MAX_WEIGHT_KG;
 
   // The weight is the one daily action, so it is the key sheet of the page.
   return (
@@ -231,6 +234,11 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
           </button>
         </div>
       </div>
+      {outOfRange && (
+        <p role="alert" className="mt-2 text-sm" style={{ color: 'var(--color-danger)' }}>
+          {WEIGHT_RANGE}
+        </p>
+      )}
     </div>
   );
 });

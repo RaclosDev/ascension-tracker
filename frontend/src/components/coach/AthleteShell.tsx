@@ -163,6 +163,8 @@ export function useAthleteViews(link: CoachClient) {
   const trainingLog = training;
   const nutritionService = link.setup?.services.nutrition !== false;
   const nutrition = link.permissions.nutrition && nutritionService;
+  // With nothing shared both pages would be empty: they leave the menu until there is something.
+  const shared = link.permissions.body || nutrition || training;
   const every = [
     {
       id: 'entrenamiento',
@@ -195,8 +197,8 @@ export function useAthleteViews(link: CoachClient) {
       icon: TrendingUp,
       // The weekly tracking as the athlete sees it, and the numbers drawn from it.
       views: [
-        { id: 'progreso', label: 'Tracking semanal', visible: true },
-        { id: 'metricas', label: 'Métricas', visible: true },
+        { id: 'progreso', label: 'Tracking semanal', visible: shared },
+        { id: 'metricas', label: 'Métricas', visible: shared },
       ],
     },
     {

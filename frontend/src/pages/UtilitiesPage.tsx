@@ -2,7 +2,8 @@ import { formatNumber } from '../utils/formatNumber';
 import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ChefHat, Footprints, Activity } from 'lucide-react';
-import { settingsQuery, weightDashboardQuery } from '../lib/queries';
+import { addDaysToDateString, getLocalDateString } from '../utils/dateHelper';
+import { settingsQuery, weeklyMetricQuery, weightDashboardQuery } from '../lib/queries';
 import { DecimalTextInput } from '../components/ui/decimal-input';
 import CalculatorCard from '../components/calculators/CalculatorCard';
 import NutritionCalculators from '../components/calculators/NutritionCalculators';
@@ -42,6 +43,16 @@ export default function UtilitiesPage() {
       setHeight(String(settingsData.heightCm));
     }
   }, [settingsData?.heightCm]);
+
+  const { data: stepWeeks } = useQuery({ ...weeklyMetricQuery('steps'), enabled: !coach });
+  const stepsToday = stepWeeks
+    ?.flatMap((week) =>
+      week.days.map((value, i) => ({ value, date: addDaysToDateString(week.weekStart, i) })),
+    )
+    .find((day) => day.date === getLocalDateString())?.value;
+  useEffect(() => {
+    if (stepsToday) setSteps(String(Math.round(stepsToday)));
+  }, [stepsToday]);
 
   // Calculations 1: Gasto por Pasos (Weyand)
   const numWeight1 = parseFloat(weight1) || 0;

@@ -7891,7 +7891,7 @@ html[data-skin='mac']
     .day-fact-links a,
     .week-toolbar-link,
     .coach-empty a,
-    .coach-inbox-empty a,
+    .coach-empty-inline a,
     .metrics-goal-edit
   ) {
   color: var(--accent-primary);
@@ -7903,7 +7903,7 @@ html[data-skin='mac']
     .day-fact-links a,
     .week-toolbar-link,
     .coach-empty a,
-    .coach-inbox-empty a,
+    .coach-empty-inline a,
     .metrics-goal-edit
   ):hover {
   text-decoration: underline;

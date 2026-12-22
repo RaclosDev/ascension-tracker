@@ -104,8 +104,9 @@ export function AthleteCalendar({
               onClick={() => onSelect(week.weekStart, null)}
             >
               <strong>{weekRange(week.weekStart)}</strong>
-              {/* The week being trained is «En curso», whatever its plan was saved as. */}
-              {week.days.some((day) => day.date === today) ? (
+              {/* Nothing is said of a week until its plan arrives. The week being trained is «En curso»,
+                  whatever its plan was saved as. */}
+              {loading ? null : week.days.some((day) => day.date === today) ? (
                 <span className="cal-state" data-state="current">
                   En curso
                 </span>

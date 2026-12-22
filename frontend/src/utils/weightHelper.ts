@@ -12,3 +12,5 @@ export const parseSafeWeight = (val: string | number | null | undefined): number
   }
   return Math.round(parsed * 100) / 100;
 };
+
+export const WEIGHT_RANGE = `El peso va de ${MIN_WEIGHT_KG} a ${MAX_WEIGHT_KG} kg`;

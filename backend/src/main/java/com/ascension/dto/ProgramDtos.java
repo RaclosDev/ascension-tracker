@@ -74,7 +74,8 @@ public final class ProgramDtos {
     public record AssignRequest(
             @NotNull(message = "Elige un programa") UUID programId,
             @NotNull(message = "Elige la fecha de inicio") LocalDate startDate,
-            Instant programUpdatedAt) {
+            Instant programUpdatedAt,
+            Boolean replaceWeeks) {
     }
 
     public record AdaptRequest(

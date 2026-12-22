@@ -140,9 +140,9 @@ function MetricEntry({
   const removeEntry = async () => {
     if (
       await confirmAction({
-        title: '¿Eliminar el registro?',
-        description: `Se eliminará el registro de ${label.toLocaleLowerCase('es-ES')} de este día.`,
-        confirmLabel: 'Eliminar',
+        title: '¿Borrar el registro?',
+        description: `Se borrará el registro de ${label.toLocaleLowerCase('es-ES')} de este día.`,
+        confirmLabel: 'Borrar',
         destructive: true,
       })
     )

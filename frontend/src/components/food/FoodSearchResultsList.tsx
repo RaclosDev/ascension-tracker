@@ -66,9 +66,15 @@ export function FoodSearchResultsList({
     (l: FoodLog) => !qLower || normalizeString(l.product).includes(qLower),
   );
 
+  // The same food once: what the user already has goes before the basic one.
+  const listed = new Set([
+    ...filteredRecent.map((log) => normalizeString(recentFood(log.product).name)),
+    ...filteredSaved.map((food) => normalizeString(food.name || '')),
+  ]);
   const filteredGeneric = GENERIC_FOODS.filter(
     (f: { name: string; brand?: string }) =>
       qLower.length > 0 &&
+      !listed.has(normalizeString(f.name)) &&
       (normalizeString(f.name).includes(qLower) ||
         (f.brand && normalizeString(f.brand).includes(qLower))),
   );

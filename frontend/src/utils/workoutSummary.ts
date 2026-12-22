@@ -1,4 +1,4 @@
-import { isPrSet } from '../lib/workout/format';
+import { isPrSet, missedLift } from '../lib/workout/format';
 import type { getExerciseMap } from '../lib/workout/exercises';
 import type { WorkoutExercise, WorkoutSet, RecentWorkout } from '../lib/workout/types';
 
@@ -22,7 +22,9 @@ export function summarizeWorkoutExercises(
       let bestSet: WorkoutSet | null = null;
       let maxWeight = -1;
       let maxReps = -1;
-      for (const s of doneSets) {
+      // A missed lift only stands for the exercise when there is nothing else.
+      const made = doneSets.filter((s) => !missedLift(s));
+      for (const s of made.length ? made : doneSets) {
         const w = parseFloat(String(s.weight || '0').replace(',', '.')) || 0;
         const r = parseInt(String(s.reps || '0'), 10) || 0;
         if (w > maxWeight || (w === maxWeight && r > maxReps)) {
@@ -32,8 +34,8 @@ export function summarizeWorkoutExercises(
         }
       }
 
-      const hasPr = doneSets.some((s) =>
-        isPrSet(ex.exerciseId, ex.variant, s.weight, recentWorkouts),
+      const hasPr = doneSets.some(
+        (s) => !missedLift(s) && isPrSet(ex.exerciseId, ex.variant, s.weight, recentWorkouts),
       );
 
       return {

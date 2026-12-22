@@ -4,14 +4,14 @@ import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import api from '../../api/client';
 import { confirmAction } from '../../lib/confirmation';
-import { useWeekReview } from '@/lib/coach/weekReview';
+import { alertSection, alertSignals, reasonText, useWeekReview } from '@/lib/coach/weekReview';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { personName, type CoachPerson } from '../../lib/coach/api';
 import { ClientAvatar } from './ClientAvatar';
-import { activityText, clientHref, type CoachRow } from '../../lib/coach/workspace';
-import { clientTasks, lastRecordPath } from '../../lib/coach/tasks';
+import { clientHref, type CoachRow } from '../../lib/coach/workspace';
+import { clientTasks } from '../../lib/coach/tasks';
 import { weeksWithoutCheckin } from '../../lib/coach/clientStatus';
 import { daysUntilText, nextWeekDeadline, shortDate, useCoachHome } from '../../lib/coach/home';
 import { who } from '@/lib/coach/who';
@@ -31,9 +31,6 @@ export function CoachHomeBoard({ rows }: { rows: CoachRow[] }) {
     (row) =>
       row.link.permissions.training &&
       (row.status?.nextWeekStatus === 'MISSING' || row.status?.nextWeekStatus === 'DRAFT'),
-  );
-  const logs = [...rows].sort((a, b) =>
-    (a.status?.lastActivity ?? '').localeCompare(b.status?.lastActivity ?? ''),
   );
   const replies = rows.filter((row) => (row.status?.pendingReplies ?? 0) > 0);
   const late = rows
@@ -116,24 +113,7 @@ export function CoachHomeBoard({ rows }: { rows: CoachRow[] }) {
             ))}
           </Column>
         )}
-        <Column
-          title="Registro al día"
-          note={`Último registro de cada ${who.one}`}
-          empty={`Aún no hay ${who.many}.`}
-          more={
-            rows.length > SHOWN && <Link to="/entrenador/atletas">Ver todos los {who.many}</Link>
-          }
-        >
-          {logs.slice(0, SHOWN).map((row) => (
-            <Item
-              key={row.link.linkId}
-              to={`/entrenador/atletas/${encodeURIComponent(row.link.linkId)}/${lastRecordPath(row.status)}`}
-              client={row.link.client}
-              detail={activityText(row.status?.lastActivity)}
-              warn={row.status?.signals.find((signal) => signal.reason === 'INACTIVE')?.level}
-            />
-          ))}
-        </Column>
+        <WatchColumn rows={rows} />
         <Column
           title="Seguimientos"
           note={pending === 1 ? '1 por responder' : `${pending} por responder`}
@@ -196,6 +176,54 @@ export function CoachHomeBoard({ rows }: { rows: CoachRow[] }) {
         <KeyLifts rows={rows} />
       </div>
     </>
+  );
+}
+
+/** Who the last full week marks, worst first, and why. A missing follow-up is in its own column. */
+function WatchColumn({ rows }: { rows: CoachRow[] }) {
+  const review = useWeekReview(null);
+  const showsTraining = useShowsTraining();
+  const people = new Map(rows.map((row) => [row.link.linkId, row.link.client]));
+  const watched = (Array.isArray(review.data?.rows) ? review.data.rows : []).flatMap((row) => {
+    const client = people.get(row.linkId);
+    const signal = alertSignals(row).find(
+      ({ reason }) => reason !== 'CHECKIN_MISSING' && (showsTraining || reason !== 'FEW_WORKOUTS'),
+    );
+    return client && signal ? [{ client, signal, linkId: row.linkId }] : [];
+  });
+  return (
+    <Column
+      title="Por vigilar"
+      note={
+        watched.length === 0
+          ? 'Última semana completa'
+          : `${watched.length} ${watched.length === 1 ? who.one : who.many} · última semana completa`
+      }
+      empty={
+        rows.length === 0
+          ? `Aún no hay ${who.many}.`
+          : review.isPending
+            ? 'Cargando…'
+            : review.isError
+              ? 'No se ha podido cargar la semana.'
+              : 'Nadie necesita atención.'
+      }
+      more={
+        watched.length > SHOWN && (
+          <Link to="/entrenador/atletas?vista=semana">Ver los {watched.length}</Link>
+        )
+      }
+    >
+      {watched.slice(0, SHOWN).map(({ client, signal, linkId }) => (
+        <Item
+          key={linkId}
+          to={clientHref(linkId, alertSection(signal))}
+          client={client}
+          detail={reasonText(signal)}
+          warn={signal.level}
+        />
+      ))}
+    </Column>
   );
 }
 
@@ -342,7 +370,7 @@ export function CoachHomeSkeleton() {
         <Skeleton className="h-4 w-56" />
       </div>
       <div className="coach-home-columns" data-columns={2}>
-        {column('Registro al día')}
+        {column('Por vigilar')}
         {column('Seguimientos')}
       </div>
     </div>

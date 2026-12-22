@@ -31,3 +31,22 @@
   place-items: center;
   padding: 48px 16px;
 }
+.card.track-checkin {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  margin-top: 16px;
+  padding: 12px 16px;
+  color: var(--text-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+.track-checkin > span {
+  flex: 1;
+  min-width: 0;
+}
+.track-checkin > svg {
+  flex: none;
+  color: var(--text-secondary);
+}

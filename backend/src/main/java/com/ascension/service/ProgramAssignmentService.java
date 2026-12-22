@@ -84,7 +84,20 @@ public class ProgramAssignmentService {
             throw new OptimisticLockingFailureException("El programa ha cambiado. Revisa la vista previa antes de asignarlo.");
         }
         UUID copyId = programService.insertProgram(access.clientUserId(), prescriptions.snapshot(original, access.linkId()), false, original.id());
+        if (Boolean.TRUE.equals(request.replaceWeeks())) clearWeeks(access.linkId(), request.startDate(), original.weeks());
         return createAssignment(access, copyId, request.startDate());
+    }
+
+    /** Weeks written by hand are shown before the program they fall in: left there, they would hide it. */
+    private void clearWeeks(UUID linkId, LocalDate startDate, int weeks) {
+        LocalDate first = startDate.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate current = AppClock.today().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate from = first.isBefore(current) ? current : first;
+        LocalDate until = first.plusWeeks(weeks);
+        jdbcTemplate.update("DELETE FROM coach_week_plans WHERE link_id = ? AND week_start >= ? AND week_start < ?",
+                linkId, from, until);
+        jdbcTemplate.update("UPDATE coach_week_plans SET linked_from = NULL WHERE link_id = ? AND linked_from >= ? AND linked_from < ?",
+                linkId, from, until);
     }
 
     @Transactional(readOnly = true)

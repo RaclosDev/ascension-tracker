@@ -73,6 +73,7 @@ export function LiveSession() {
   const navigate = useNavigate();
   const activeWorkout = useWorkoutStore((s) => s.active);
   const setWorkoutName = useWorkoutStore((s) => s.setWorkoutName);
+  const setWorkoutNotes = useWorkoutStore((s) => s.setWorkoutNotes);
   const setWorkoutDate = useWorkoutStore((s) => s.setWorkoutDate);
   const isEditing = Boolean(activeWorkout?.editingId);
   const workoutName = activeWorkout?.name?.trim() || 'Entrenamiento';
@@ -232,6 +233,17 @@ export function LiveSession() {
             />
           </label>
         </div>
+      )}
+
+      {activeWorkout && isEditing && (
+        <textarea
+          className="form-input edit-notes"
+          aria-label="Notas de la sesión"
+          placeholder="Notas"
+          rows={2}
+          value={activeWorkout.notes ?? ''}
+          onChange={(e) => setWorkoutNotes(e.target.value)}
+        />
       )}
 
       {!isEditing && <RestBanner />}

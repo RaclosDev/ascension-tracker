@@ -98,6 +98,7 @@ export function toPrescribedDay(day: TodayDay): PrescribedDay {
     name: day.name,
     exercises: day.exercises.map((e) => ({
       exerciseId: e.exerciseId,
+      name: e.exerciseName,
       variant:
         e.variantGrip || e.variantMachine
           ? { grip: e.variantGrip ?? undefined, machine: e.variantMachine ?? undefined }

@@ -129,7 +129,15 @@ function Reviews() {
                         ? 'Nadie se ha retrasado'
                         : 'Todo respondido'}
                   </h2>
-                  <Link to="/entrenador/atletas">Ver {who.many}</Link>
+                  {!search && !waiting && missing.length > 0 ? (
+                    <Link to="?vista=esperando">
+                      {missing.length === 1
+                        ? 'Falta 1 por enviar'
+                        : `Faltan ${missing.length} por enviar`}
+                    </Link>
+                  ) : (
+                    <Link to="/entrenador/atletas">Ver {who.many}</Link>
+                  )}
                 </div>
               ) : (
                 <ul className="coach-action-list">

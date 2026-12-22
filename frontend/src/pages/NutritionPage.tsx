@@ -272,6 +272,16 @@ export default function NutritionPage() {
             <LogEditSheet
               log={editingLog}
               mealName={editingMeal?.name ?? ''}
+              meals={meals}
+              onMealChange={(mealIndex) =>
+                setEditingLog({
+                  ...editingLog,
+                  mealIndex,
+                  mealKey: meals[mealIndex]?.mealKey,
+                  mealName: meals[mealIndex]?.name,
+                  mealIcon: meals[mealIndex]?.icon,
+                })
+              }
               mode={editInputMode}
               onModeChange={setEditInputMode}
               onQuantityChange={handleEditQuantityChange}

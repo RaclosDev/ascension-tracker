@@ -1,6 +1,8 @@
 import { Trash2 } from 'lucide-react';
 import type { EditingLog } from '../../types/nutrition';
 import { isServing, logName, logPortion, validAmount } from '../../utils/nutritionHelpers';
+import type { Meal } from '../../types/api';
+import { Select } from '../ui/select';
 import { AmountEditor } from '../food/AmountEditor';
 import { FoodSheet } from '../food/FoodSheet';
 import { MacroLine } from './MacroLine';
@@ -8,6 +10,9 @@ import { MacroLine } from './MacroLine';
 interface Props {
   log: EditingLog;
   mealName: string;
+  /** The day's meals, to move the food to another one. */
+  meals: Meal[];
+  onMealChange: (index: number) => void;
   mode: 'grams' | 'portions';
   onModeChange: (mode: 'grams' | 'portions') => void;
   onQuantityChange: (quantity: number) => void;
@@ -22,6 +27,8 @@ interface Props {
 export function LogEditSheet({
   log,
   mealName,
+  meals,
+  onMealChange,
   mode,
   onModeChange,
   onQuantityChange,
@@ -68,6 +75,25 @@ export function LogEditSheet({
           mode={mode}
           onModeChange={onModeChange}
         />
+        {meals.length > 1 && (
+          <Select
+            className="form-input"
+            aria-label="Comida del registro"
+            value={meals.findIndex((meal, i) =>
+              log.mealKey ? meal.mealKey === log.mealKey : i === log.mealIndex,
+            )}
+            onChange={(e) => onMealChange(Number(e.target.value))}
+          >
+            {!meals.some((meal, i) =>
+              log.mealKey ? meal.mealKey === log.mealKey : i === log.mealIndex,
+            ) && <option value={-1}>Sin asignar</option>}
+            {meals.map((meal, i) => (
+              <option key={meal.mealKey ?? meal.id ?? i} value={i}>
+                {meal.name}
+              </option>
+            ))}
+          </Select>
+        )}
         <MacroLine kcal={log.kcal} protein={log.protein} carbs={log.carbs} fat={log.fat} />
       </div>
     </FoodSheet>

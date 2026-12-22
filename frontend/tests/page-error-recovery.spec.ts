@@ -16,12 +16,12 @@ for (const scenario of [
     });
     await page.goto(scenario.page);
     await expect(
-      page.getByRole('alert').filter({ hasText: 'No se han podido actualizar' }),
+      page.getByRole('alert').filter({ hasText: 'No se han podido cargar' }),
     ).toBeVisible({ timeout: 20000 });
     failing = false;
     await page.getByRole('button', { name: 'Reintentar', exact: true }).click();
     await expect(
-      page.getByRole('alert').filter({ hasText: 'No se han podido actualizar' }),
+      page.getByRole('alert').filter({ hasText: 'No se han podido cargar' }),
     ).toHaveCount(0);
     await expect(page.locator('h1')).toBeAttached();
   });

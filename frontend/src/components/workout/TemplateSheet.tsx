@@ -53,9 +53,19 @@ export function TemplateSheet({ template, onClose, onStart, onDelete }: Props) {
   };
   useSheetDismiss(() => void close(), picking === null);
 
+  // Left unnamed, it is called after what it trains: «Pecho y tríceps».
+  const muscles = rows
+    .map(({ exerciseId }) => catalog.get(exerciseId)?.muscle)
+    .filter((muscle) => muscle !== undefined)
+    .map((muscle) => MUSCLE_LABEL[muscle]);
+  const suggested =
+    [...new Set(muscles)]
+      .slice(0, 2)
+      .map((label, i) => (i ? label.toLowerCase() : label))
+      .join(' y ') || 'Nueva plantilla';
   const current = (): Template => ({
     id: template?.id ?? crypto.randomUUID(),
-    name: name.trim() || 'Mi plantilla',
+    name: name.trim() || suggested,
     exercises: rows.map(({ exerciseId, variant }) => ({ exerciseId, variant })),
   });
   const store = () => {
@@ -79,7 +89,7 @@ export function TemplateSheet({ template, onClose, onStart, onDelete }: Props) {
             maxLength={120}
             enterKeyHint="done"
             autoCapitalize="sentences"
-            placeholder="Nueva plantilla"
+            placeholder={suggested}
             aria-label="Nombre de la plantilla"
             onChange={(event) => {
               setDirty(true);

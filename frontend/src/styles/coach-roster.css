@@ -723,3 +723,16 @@
   width: 24px;
   height: 24px;
 }
+
+/* Atletas · Semana: los nombres de las columnas siguen a la vista al bajar. */
+@media (min-width: 1024px) {
+  .roster-review .coach-table-wrap {
+    overflow: visible;
+  }
+  .roster-review-table thead th {
+    position: sticky;
+    top: 52px;
+    z-index: 1;
+    background: var(--bg-card);
+  }
+}

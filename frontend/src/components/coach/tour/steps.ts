@@ -110,7 +110,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     body: 'Es lo primero que ves al entrar. Cada columna es una lista de trabajo pendiente, y cada fila te lleva directo al sitio donde se resuelve.',
     points: [
       'Semanas por entregar: a quién le falta la semana que viene, y si está sin preparar o en borrador.',
-      'Registro al día: cuándo apuntó algo cada atleta por última vez. Arriba, quien lleva más días callado.',
+      'Por vigilar: quién se ha salido del plan la última semana completa y por qué. Arriba, lo más urgente.',
       'Seguimientos: los que te han enviado y esperan tu respuesta.',
     ],
     path: '/entrenador',

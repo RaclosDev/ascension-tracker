@@ -3,6 +3,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Plus, Search, Star, X } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { useQueryClient } from '@tanstack/react-query';
+import api from '../api/client';
+import { assignOnFreeMonday } from '../lib/coach/assignMany';
 import { CoachPageHeader, CoachWorkspace } from '../components/coach/CoachWorkspace';
 import { apiErrorMessage, personName, useCoachClients } from '../lib/coach/api';
 import { ClientAvatar } from '../components/coach/ClientAvatar';
@@ -10,6 +13,7 @@ import {
   useCoachPrograms,
   useDeleteProgram,
   useDuplicateProgram,
+  type Program,
   type ProgramSummary,
 } from '../lib/coach/coachPrograms';
 import {
@@ -114,6 +118,46 @@ function ApplyDialog({ applying, onClose }: { applying: Applying; onClose: () =>
     searchName(personName(c.client)).includes(searchName(search.trim())),
   );
 
+  const [chosen, setChosen] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const cache = useQueryClient();
+  const assignAll = async () => {
+    setBusy(true);
+    try {
+      const { data: program } = await api.get<Program>(
+        `/coach/programs/${encodeURIComponent(applying.row.id)}`,
+      );
+      const results = await Promise.allSettled(
+        chosen.map((linkId) => assignOnFreeMonday(linkId, program)),
+      );
+      const named = (wanted: (r: PromiseSettledResult<string | null>) => boolean) =>
+        results.flatMap((r, i) => {
+          const client = allowed.find((c) => c.linkId === chosen[i]);
+          return wanted(r) && client ? [personName(client.client)] : [];
+        });
+      const done = named((r) => r.status === 'fulfilled' && !!r.value);
+      const noMax = named((r) => r.status === 'fulfilled' && !r.value);
+      const failed = named((r) => r.status === 'rejected');
+      if (done.length) toast.success(`Asignada a ${plural(done.length, who.one, who.many)}`);
+      if (noMax.length) toast.error(`Sin máximos para los porcentajes: ${noMax.join(', ')}`);
+      if (failed.length) toast.error(`No se pudo asignar a ${failed.join(', ')}`);
+      void cache.invalidateQueries({ queryKey: ['coach', 'clients'] });
+      if (!noMax.length && !failed.length) onClose();
+      else
+        setChosen(
+          chosen.filter(
+            (_, i) =>
+              results[i].status === 'rejected' ||
+              !(results[i] as PromiseFulfilledResult<string | null>).value,
+          ),
+        );
+    } catch (e) {
+      toast.error(apiErrorMessage(e, 'No se pudo cargar la plantilla'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog || dialog.open) return;
@@ -167,6 +211,19 @@ function ApplyDialog({ applying, onClose }: { applying: Applying; onClose: () =>
           <ul>
             {found.map((c) => (
               <li key={c.linkId}>
+                {training && allowed.length > 1 && (
+                  <input
+                    type="checkbox"
+                    aria-label={`Elegir a ${personName(c.client)}`}
+                    disabled={busy}
+                    checked={chosen.includes(c.linkId)}
+                    onChange={(e) =>
+                      setChosen((all) =>
+                        e.target.checked ? [...all, c.linkId] : all.filter((id) => id !== c.linkId),
+                      )
+                    }
+                  />
+                )}
                 <button
                   type="button"
                   onClick={() =>
@@ -184,6 +241,18 @@ function ApplyDialog({ applying, onClose }: { applying: Applying; onClose: () =>
               </li>
             ))}
           </ul>
+          {chosen.length > 0 && (
+            <footer>
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={busy}
+                onClick={() => void assignAll()}
+              >
+                {busy ? 'Asignando…' : `Asignar a ${chosen.length} en su primera semana libre`}
+              </button>
+            </footer>
+          )}
         </>
       )}
     </dialog>

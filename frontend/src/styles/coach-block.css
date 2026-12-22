@@ -804,15 +804,21 @@ html[data-mode='light'] .block-days li:not([data-empty]) {
   }
 }
 
-/* Bloque en pantallas estrechas: la carga del primer ejercicio, en dos líneas como mucho. */
+/* Lo que no cabe en la celda de un día se recorta dentro de ella. */
+.block-week .block-days .block-day-lead {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+}
 @media (max-width: 1199px) {
   .block-week .block-days .block-day-lead {
-    display: block;
-    overflow: hidden;
     font-size: 11px;
   }
 }
 .block-week .block-days strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   hyphens: none;
   overflow-wrap: normal;
 }

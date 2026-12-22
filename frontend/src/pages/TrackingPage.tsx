@@ -3,7 +3,7 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { useQueries, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import api from '../api/client';
 import toast from 'react-hot-toast';
-import { Plus } from 'lucide-react';
+import { ChevronRight, MessageSquare, Plus } from 'lucide-react';
 import { format } from 'date-fns';
 import { showDecimal } from '../utils/decimalText';
 import { es } from 'date-fns/locale';
@@ -15,7 +15,8 @@ import { WEIGHT_DELTAS, STEPS_DELTAS, mergeWeeksData } from '../utils/trackingHe
 import { TrackingNavigation } from '../components/tracking/TrackingNavigation';
 import { TrackingEntryModal } from '../components/tracking/TrackingEntryModal';
 import { isUnavailable } from '../lib/workout/api';
-import { useMyCoaches } from '../lib/coach/api';
+import { Link } from 'react-router-dom';
+import { personName, useMyCoaches } from '../lib/coach/api';
 import { weightGoal } from '../utils/weightGoal';
 import { useRetryingImport } from '../hooks/use-retrying-import';
 import '../styles/athlete-tracking.css';
@@ -272,6 +273,22 @@ export default function TrackingPage() {
           />
         </div>
       )}
+
+      {Array.isArray(coaches) &&
+        coaches.map(({ linkId, coach }) => (
+          <Link
+            key={linkId}
+            to={`/checkin/${encodeURIComponent(linkId)}`}
+            className="card track-checkin"
+          >
+            <MessageSquare size={18} aria-hidden="true" />
+            <span>
+              Seguimiento semanal
+              {coaches.length > 1 && ` · ${personName(coach)}`}
+            </span>
+            <ChevronRight size={18} aria-hidden="true" />
+          </Link>
+        ))}
 
       {photos && <photos.default />}
 

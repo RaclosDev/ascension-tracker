@@ -112,6 +112,36 @@ class CoachAssignmentIntegrationTest {
     }
 
     @Test
+    void aTemplateClearsTheDraftsItReplacesOnlyWhenAsked() throws Exception {
+        String coach = coach();
+        String link = accept(user(), invite(coach), EDIT);
+        String other = accept(user(), invite(coach), EDIT);
+        LocalDate monday = LocalDate.now().with(java.time.temporal.TemporalAdjusters.next(java.time.DayOfWeek.MONDAY));
+        String content = "{\"expectedVersion\":0,\"content\":{\"program\":%s,\"privateNotes\":\"\",\"intent\":\"BUILD\",\"decision\":\"\"}}"
+                .formatted(PROGRAM.replace("\"weeks\":2", "\"weeks\":1"));
+        for (String client : List.of(link, other))
+            for (int week : new int[]{0, 1, 2})
+                mvc.perform(as(put("/api/coach/clients/" + client + "/weeks/" + monday.plusWeeks(week)), coach)
+                        .contentType("application/json").content(content)).andExpect(status().isOk());
+        String program = createProgram(coach);
+        String request = "{\"programId\":\"%s\",\"startDate\":\"%s\"%s}";
+        mvc.perform(as(post("/api/coach/clients/" + link + "/programs"), coach).contentType("application/json")
+                .content(request.formatted(program, monday, ""))).andExpect(status().is2xxSuccessful());
+        mvc.perform(as(get("/api/coach/clients/" + link + "/weeks/" + monday), coach)).andExpect(jsonPath("$.version").value(1));
+
+        mvc.perform(as(post("/api/coach/clients/" + link + "/programs"), coach).contentType("application/json")
+                .content(request.formatted(program, monday, ",\"replaceWeeks\":true"))).andExpect(status().is2xxSuccessful());
+        // The template lasts two weeks: those drafts go, the third and the other client's stay.
+        int[] expected = {0, 0, 1};
+        for (int week = 0; week < 3; week++) {
+            mvc.perform(as(get("/api/coach/clients/" + link + "/weeks/" + monday.plusWeeks(week)), coach))
+                    .andExpect(jsonPath("$.version").value(expected[week]));
+            mvc.perform(as(get("/api/coach/clients/" + other + "/weeks/" + monday.plusWeeks(week)), coach))
+                    .andExpect(jsonPath("$.version").value(1));
+        }
+    }
+
+    @Test
     void aClientMarkedToRepeatGetsNextWeekOnItsOwnAndTheOthersDoNot() throws Exception {
         String coach = coach();
         String repeating = accept(user(), invite(coach), EDIT);

@@ -50,6 +50,7 @@ export interface PrescribedDay {
   name: string;
   exercises: {
     exerciseId: string;
+    name?: string | null;
     variant?: { grip?: string; machine?: string };
     sets: number;
     reps?: number | null;
@@ -69,6 +70,15 @@ export interface PrescribedDay {
     notes: string;
   }[];
 }
+
+/** Everything an edited workout can change, to tell whether it did. */
+export const editSignature = ({
+  name,
+  notes,
+  startedAt,
+  editingFinishedAt,
+  exercises,
+}: ActiveWorkout) => JSON.stringify([name, notes ?? '', startedAt, editingFinishedAt, exercises]);
 
 /** A back-off's kilos from the top set's, rounded to the coach's step; blank until the top set has some. */
 export function backOffKilos(top: string, share: { percent: number; increment: number }) {
@@ -109,8 +119,10 @@ function exercisesFromIds(
       exerciseId: obj.exerciseId,
       variant: obj.variant,
       notes: '',
-      sets: Array.from({ length: DEFAULT_SETS }, (_, i) =>
-        blankSet(previousFill(obj.exerciseId, obj.variant, i, history)),
+      // A run is one go, not three sets.
+      sets: Array.from(
+        { length: obj.exerciseId.startsWith('base-cardio-') ? 1 : DEFAULT_SETS },
+        (_, i) => blankSet(previousFill(obj.exerciseId, obj.variant, i, history)),
       ),
     };
   });
@@ -162,6 +174,7 @@ interface WorkoutState {
 
   addExercises: (selections: (ExerciseSelection | string)[], history: RecentWorkout[]) => void;
   removeExercise: (id: string) => void;
+  setWorkoutNotes: (notes: string) => void;
   setExerciseNotes: (id: string, notes: string) => void;
   moveExercise: (id: string, dir: -1 | 1) => void;
 
@@ -308,11 +321,13 @@ export const useWorkoutStore = create<WorkoutState>()(
         const coachSetTargets: Record<string, string> = {};
         const coachExerciseNotes: Record<string, string> = {};
         const coachExerciseProtocols: Record<string, string> = {};
+        const coachExerciseNames: Record<string, string> = {};
         const coachSetPlan: NonNullable<ActiveWorkout['coachSetPlan']> = {};
         const coachRest: Record<string, number> = {};
         const exercises = day.exercises.map((exercise) => {
           const id = uid();
           if (exercise.notes) coachExerciseNotes[id] = exercise.notes;
+          if (exercise.name) coachExerciseNames[id] = exercise.name;
           if (exercise.protocol) coachExerciseProtocols[id] = exercise.protocol;
           if (exercise.restSeconds) coachRest[id] = exercise.restSeconds;
           const labels = (exercise.targets ?? []).slice(0, exercise.sets).map((t) => t.label);
@@ -369,6 +384,7 @@ export const useWorkoutStore = create<WorkoutState>()(
             coachSetTargets,
             coachExerciseNotes,
             coachExerciseProtocols,
+            coachExerciseNames,
             coachSetPlan,
             coachRest,
           },
@@ -379,21 +395,22 @@ export const useWorkoutStore = create<WorkoutState>()(
 
       editWorkout: (w: import('./types').CompletedWorkout) => {
         if (!w) return;
+        const active: ActiveWorkout = {
+          name: w.name,
+          startedAt: w.startedAt,
+          editingId: w.id,
+          editingVersion: w.version ?? undefined,
+          editingFinishedAt: w.finishedAt,
+          notes: w.notes,
+          programDayId: w.programDayId ?? undefined,
+          programOrigin: w.programOrigin ?? undefined,
+          exercises: w.exercises.map((ex: import('./types').WorkoutExercise) => ({
+            ...ex,
+            sets: ex.sets.map((s: import('./types').WorkoutSet) => withoutNulls(s)),
+          })),
+        };
         set({
-          active: {
-            name: w.name,
-            startedAt: w.startedAt,
-            editingId: w.id,
-            editingVersion: w.version ?? undefined,
-            editingFinishedAt: w.finishedAt,
-            notes: w.notes,
-            programDayId: w.programDayId ?? undefined,
-            programOrigin: w.programOrigin ?? undefined,
-            exercises: w.exercises.map((ex: import('./types').WorkoutExercise) => ({
-              ...ex,
-              sets: ex.sets.map((s: import('./types').WorkoutSet) => withoutNulls(s)),
-            })),
-          },
+          active: { ...active, editingFrom: editSignature(active) },
           restUntil: null,
           tab: 'train',
           detailId: null,
@@ -506,6 +523,11 @@ export const useWorkoutStore = create<WorkoutState>()(
             exercises: active.exercises.filter((e) => e.id !== id),
           },
         });
+      },
+
+      setWorkoutNotes: (notes) => {
+        const active = get().active;
+        if (active) set({ active: { ...active, notes } });
       },
 
       setExerciseNotes: (id, notes) => {

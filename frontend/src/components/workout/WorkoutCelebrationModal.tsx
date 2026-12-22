@@ -248,8 +248,11 @@ export function WorkoutCelebrationModal({
                       {item.bestSet && (
                         <span className="finish-best" data-pr={item.hasPr || undefined}>
                           {item.hasPr && <Medal size={14} aria-label="Récord" />}
-                          {item.bestSet.weight ? `${formatAmount(item.bestSet.weight)} × ` : ''}
+                          {Number(item.bestSet.weight) > 0
+                            ? `${formatAmount(item.bestSet.weight)} × `
+                            : ''}
                           {item.bestSet.reps || '—'}
+                          {Number(item.bestSet.weight) > 0 ? '' : ' reps'}
                         </span>
                       )}
                     </li>

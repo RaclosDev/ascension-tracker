@@ -347,7 +347,7 @@ function ChangeBody({
               {shown.map((d, i) => (
                 <Cell
                   key={i}
-                  fill={toward(d.delta) ? 'var(--color-success)' : 'var(--color-danger)'}
+                  fill={toward(d.delta) ? 'var(--color-success)' : 'var(--border-strong, #a1a1aa)'}
                   fillOpacity={0.85}
                 />
               ))}

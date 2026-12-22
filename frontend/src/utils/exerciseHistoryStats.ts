@@ -47,7 +47,7 @@ export function exerciseHistoryStats(
         sessionSets.push({ weight: set.weight, reps: set.reps });
 
         if (Number.isFinite(r) && r > maxReps) maxReps = r;
-        if (Number.isFinite(w) && w > maxWeight) {
+        if (Number.isFinite(w) && w > maxWeight && r !== 0) {
           maxWeight = w;
         }
 

@@ -93,6 +93,7 @@ for (const width of [390, 1440]) {
     await expect(page.getByText('510 kg', { exact: true })).toBeVisible();
     await expect(page.getByText('500 kg', { exact: true })).toBeVisible();
     await page.reload();
+    await page.getByRole('button', { name: /^Preparación específica/ }).click();
     await expect(page.getByLabel('Nombre del bloque')).toHaveValue('Preparación específica');
     await page.getByRole('button', { name: 'Guardar competición', exact: true }).click();
     await expect(page.getByText('Competición guardada', { exact: true })).toBeVisible();

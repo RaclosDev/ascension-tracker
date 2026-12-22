@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { CoachPageHeader } from '../components/coach/CoachWorkspace';
 import { apiErrorMessage } from '../lib/coach/api';
@@ -9,6 +10,9 @@ import {
   useSaveRecipe,
   type CoachRecipe,
 } from '../lib/coach/coachRecipes';
+import { PlanFoodSearch } from '../components/coach/PlanFoodSearch';
+import type { PlannedFood } from '../lib/coach/nutritionPlan';
+import '../styles/coach-athlete.css';
 import '../styles/coach-library.css';
 
 const LIBRARY = '/entrenador/planificacion?pestana=recetas';
@@ -89,6 +93,30 @@ function RecipeForm({
     fat: recipe ? String(recipe.fat) : '',
   });
   const save = useSaveRecipe();
+  const [searching, setSearching] = useState(false);
+  const [picked, setPicked] = useState<PlannedFood | null>(null);
+  const [amount, setAmount] = useState('100');
+  const amountGrams = parseGrams(amount);
+  /** Writes the ingredient down and adds what it brings to the macros. */
+  const addIngredient = () => {
+    if (!picked || !amountGrams) return;
+    setDescription((text) =>
+      `${text.trimEnd()}${text.trim() ? '\n' : ''}${amount.trim()} g · ${picked.name}`.slice(
+        0,
+        2000,
+      ),
+    );
+    setGrams((all) => {
+      const sum = (key: MacroKey) =>
+        String(
+          Math.round(((parseGrams(all[key]) ?? 0) + (picked[key] * amountGrams) / 100) * 10) / 10,
+        );
+      return { protein: sum('protein'), carbs: sum('carbs'), fat: sum('fat') };
+    });
+    setPicked(null);
+    setAmount('100');
+    setSearching(true);
+  };
   const protein = parseGrams(grams.protein);
   const carbs = parseGrams(grams.carbs);
   const fat = parseGrams(grams.fat);
@@ -148,6 +176,53 @@ function RecipeForm({
           onChange={(e) => setDescription(e.target.value)}
         />
       </label>
+      {picked ? (
+        <div className="coach-recipe-amount">
+          <strong>{picked.name}</strong>
+          <input
+            type="text"
+            inputMode="decimal"
+            className="form-input"
+            aria-label={`Gramos de ${picked.name} por ración`}
+            autoFocus
+            value={amount}
+            onFocus={(e) => e.target.select()}
+            onChange={(e) => setAmount(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter') return;
+              e.preventDefault();
+              addIngredient();
+            }}
+          />
+          <span>g</span>
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={!amountGrams}
+            onClick={addIngredient}
+          >
+            Añadir
+          </button>
+          <button type="button" className="btn btn-secondary" onClick={() => setPicked(null)}>
+            Quitar
+          </button>
+        </div>
+      ) : searching ? (
+        <PlanFoodSearch
+          label="Buscar ingrediente"
+          cancelLabel="Listo"
+          onPick={setPicked}
+          onCancel={() => setSearching(false)}
+        />
+      ) : (
+        <button
+          type="button"
+          className="btn btn-secondary coach-recipe-add"
+          onClick={() => setSearching(true)}
+        >
+          <Plus size={16} aria-hidden /> Añadir ingrediente
+        </button>
+      )}
       <fieldset>
         <legend>Macros por ración (g)</legend>
         {MACROS.map((macro) => (

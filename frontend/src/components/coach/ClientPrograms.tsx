@@ -1,5 +1,6 @@
 import { programTitle } from '@/lib/coach/programTitle';
-import { isLibraryPlan, shiftWeek, weekDate } from '@/lib/coach/weeks';
+import { isLibraryPlan, shiftWeek, weekDate, type SavedWeek } from '@/lib/coach/weeks';
+import { useCoachBlock } from '@/lib/coach/blocks';
 import { confirmAction } from '../../lib/confirmation';
 import { Fragment, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -91,7 +92,17 @@ export default function ProgramsSection({
   const nextMonday = mondayFrom(format(new Date(), 'yyyy-MM-dd'));
   // The first Monday nothing is planned yet: a new block goes after what is published, not over it.
   const planned = (assignments.data ?? []).filter((a) => a.status !== 'ENDED');
-  const plannedUntil = planned.reduce((last, a) => (planEnd(a) > last ? planEnd(a) : last), '');
+  // Weeks written by hand, sent or not, cover whatever a template brings: they count as taken too.
+  const ahead = useCoachBlock(linkId, nextMonday, 12);
+  const written = (weeks: SavedWeek[] | undefined) =>
+    (weeks ?? []).filter(
+      (week) =>
+        week.version > 0 && (week.content.program.days.length > 0 || !!week.content.privateNotes),
+    );
+  const plannedUntil = [
+    ...planned.map(planEnd),
+    ...written(ahead.data?.weeks).map((week) => shiftWeek(week.weekStart, 1)),
+  ].reduce((last, end) => (end > last ? end : last), '');
   const firstFree = plannedUntil > nextMonday ? mondayFrom(plannedUntil) : nextMonday;
   const [chosenDate, setStartDate] = useState<string | null>(null);
   const startDate = chosenDate ?? firstFree;
@@ -105,6 +116,12 @@ export default function ProgramsSection({
     for (let week = weekDate(parseISO(from)); week < planEnd(a); week = shiftWeek(week, 1))
       replaced.add(week);
   }
+  const startWeek = weekDate(parseISO(startDate));
+  const inside = useCoachBlock(linkId, startWeek, Math.min(12, selected.data?.weeks ?? 1));
+  const covering = (inside.data?.weeks ?? []).filter(
+    (week) => week.version > 0 && week.weekStart >= startWeek && week.weekStart < blockEnd,
+  );
+  for (const week of written(covering)) replaced.add(week.weekStart);
   const replacedWeeks = replaced.size;
   const [openAssignment, setOpenAssignment] = useState<string | null>(null);
   const [showHistory, setShowHistory] = useState(false);
@@ -227,14 +244,19 @@ export default function ProgramsSection({
       replacedWeeks > 0 &&
       !(await confirmAction({
         title: `Sustituir ${replacedWeeks} ${replacedWeeks === 1 ? 'semana pautada' : 'semanas pautadas'}`,
-        description: `La primera semana libre es la del ${formatCoachDate(firstFree)}. Los entrenos hechos se conservan.`,
+        description: `La primera semana libre es la del ${formatCoachDate(firstFree)}. Los entrenos hechos se conservan; los borradores de esas semanas, no.`,
         confirmLabel: `Sustituir ${replacedWeeks} ${replacedWeeks === 1 ? 'semana' : 'semanas'}`,
         destructive: true,
       }))
     )
       return;
     assign.mutate(
-      { programId, startDate, programUpdatedAt: selected.data.updatedAt },
+      {
+        programId,
+        startDate,
+        programUpdatedAt: selected.data.updatedAt,
+        ...(covering.length > 0 && { replaceWeeks: true }),
+      },
       {
         onSuccess: () => {
           setProgramId('');
@@ -361,6 +383,9 @@ export default function ProgramsSection({
                 selected.isFetching ||
                 assignments.isError ||
                 assignments.isPending ||
+                ahead.isPending ||
+                inside.isPending ||
+                inside.isPlaceholderData ||
                 missingMax.length > 0
               }
               onClick={submit}

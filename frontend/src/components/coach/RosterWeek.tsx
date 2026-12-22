@@ -220,7 +220,8 @@ export function RosterWeek({
 /** Why the row has its colour. A coach who does not train anyone never reads about workouts. */
 function whyText(row: ReviewRow, training = true) {
   if (row.paused) return 'En pausa';
-  if (row.starting) return 'Empieza esta semana';
+  if (row.starting) return 'Primera semana';
+  if (row.level === 'GREY') return 'Sin datos';
   const signals = row.signals.filter((signal) => training || signal.reason !== 'FEW_WORKOUTS');
   if (signals.length === 0) return 'Todo en orden';
   // The one that weighs most; the rest waits in the tooltip and in the athlete's file.

@@ -6,7 +6,7 @@ import { format } from 'date-fns';
 import { Dumbbell, MessageSquareQuote, Pencil, Repeat2, Trash2, X } from 'lucide-react';
 import { TechniqueVideoLink } from './TechniqueVideo';
 import { WorkoutExerciseVariant } from './WorkoutExerciseDetail';
-import { buildWorkoutRecords, beatsWorkoutRecord, workoutVariantKey } from '@/utils/workoutRecords';
+import { buildWorkoutRecords, isRecordSet, workoutVariantKey } from '@/utils/workoutRecords';
 import {
   Dialog,
   DialogClose,
@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/dialog';
 import {
   completedSets,
+  missedLift,
   formatDayLong,
   formatSessionLength,
   formatVolume,
@@ -63,7 +64,7 @@ const kgNum = (v: unknown) => {
 function topSet(ex: WorkoutExercise) {
   let best: WorkoutSet | null = null;
   for (const s of ex.sets) {
-    if (!s.completed || s.type === 'warmup' || kgNum(s.weight) <= 0) continue;
+    if (!s.completed || s.type === 'warmup' || missedLift(s) || kgNum(s.weight) <= 0) continue;
     if (!best || kgNum(s.weight) > kgNum(best.weight)) best = s;
   }
   return best ? `${formatAmount(best.weight)} kg × ${best.reps || '—'}` : null;
@@ -92,7 +93,7 @@ export function WorkoutHistoryDetail({
   const prs = detail
     ? detail.exercises.reduce((n, ex) => {
         const best = records.get(workoutVariantKey(ex.exerciseId, ex.variant)) ?? 0;
-        return n + (ex.sets.some((s) => s.completed && beatsWorkoutRecord(s.weight, best)) ? 1 : 0);
+        return n + (ex.sets.some((s) => isRecordSet(s, best)) ? 1 : 0);
       }, 0)
     : 0;
 
@@ -158,7 +159,9 @@ export function WorkoutHistoryDetail({
               </div>
               <div>
                 <dt>Ejercicios</dt>
-                <dd>{detail.exercises.length}</dd>
+                <dd>
+                  {detail.exercises.filter((ex) => ex.sets.some((set) => set.completed)).length}
+                </dd>
               </div>
               {prs > 0 && (
                 <div data-pr="">
@@ -217,7 +220,7 @@ function ExerciseCard({
   const isCardio = meta?.muscle === 'cardio';
   const done = ex.sets.filter((s) => s.completed).length;
   const top = isCardio ? null : topSet(ex);
-  const pr = ex.sets.some((s) => s.completed && beatsWorkoutRecord(s.weight, best));
+  const pr = ex.sets.some((s) => isRecordSet(s, best));
   let work = 0;
   return (
     <li className="wr-card hd-card">
@@ -263,7 +266,7 @@ function ExerciseCard({
           {ex.sets.map((s, i) => {
             const tag = TAGS[s.type];
             const number = tag ? tag.tag : ++work;
-            const isPr = s.completed && beatsWorkoutRecord(s.weight, best);
+            const isPr = isRecordSet(s, best);
             return (
               <tr key={s.id} data-skipped={s.completed ? undefined : ''}>
                 <th scope="row">
@@ -276,7 +279,9 @@ function ExerciseCard({
                     {s.completed ? '' : ', sin completar'}
                   </span>
                 </th>
-                <td>{formatAmount((isCardio ? s.distance : s.weight) || '—')}</td>
+                <td>
+                  {formatAmount((isCardio ? s.distance : kgNum(s.weight) > 0 && s.weight) || '—')}
+                </td>
                 <td>{(isCardio ? s.duration : s.reps) || '—'}</td>
                 {showRpe && (
                   <td className="hd-effort">

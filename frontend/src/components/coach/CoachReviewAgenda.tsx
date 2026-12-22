@@ -42,10 +42,12 @@ export function CoachReviewAgenda({ rows, search }: { rows: CoachRow[]; search: 
           return `${schedule.time.slice(0, 5)}${zone}`;
         };
         const usual = when(entries[0]);
+        const date = ({ link }: CoachRow) => nextReviewLabel(link.followup!).split(',')[0];
+        const next = date(entries[0]);
         return (
           <section className="card" key={day}>
             <h2>
-              {day} {usual}{' '}
+              {day} · {next}, {usual}{' '}
               <span className="coach-agenda-count">
                 · {entries.length} {entries.length === 1 ? who.one : who.many}
               </span>
@@ -53,8 +55,6 @@ export function CoachReviewAgenda({ rows, search }: { rows: CoachRow[]; search: 
             <ul className="coach-action-list">
               {entries.map((row) => {
                 const { link } = row;
-                const followup = link.followup;
-                if (!followup) return null;
                 return (
                   <li key={link.linkId}>
                     <Link
@@ -65,7 +65,7 @@ export function CoachReviewAgenda({ rows, search }: { rows: CoachRow[]; search: 
                         <strong>{personName(link.client)}</strong>
                         {when(row) !== usual && <small>A las {when(row)}</small>}
                       </span>
-                      <span className="coach-row-action">{nextReviewLabel(followup)}</span>
+                      {date(row) !== next && <span className="coach-row-action">{date(row)}</span>}
                     </Link>
                   </li>
                 );

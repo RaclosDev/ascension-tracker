@@ -2877,3 +2877,31 @@ html[data-skin='mac'] body :is(input, textarea)[aria-invalid='true']:not(.food-s
 html[data-skin='mac'] .main-content .set-grid-header > span:first-child {
   letter-spacing: 0;
 }
+html[data-skin='mac'] body:not([data-workspace='coach']) .query-error.p-4 {
+  display: grid;
+  max-width: 480px;
+  margin-inline: auto;
+  gap: 12px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--bg-card);
+  box-shadow: inset 0 0 0 1px var(--mac-ring);
+  text-align: center;
+  text-wrap: balance;
+}
+html[data-skin='mac'] body:not([data-workspace='coach']) .query-error.p-4 .btn {
+  justify-self: center;
+  margin-top: 0;
+}
+.settings-coach-legend {
+  margin-bottom: 4px;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+html[data-skin='mac'] .edit-notes {
+  width: 100%;
+  margin-bottom: 12px;
+}
+.btn.settings-coach-end {
+  color: var(--color-danger);
+}

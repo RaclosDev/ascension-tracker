@@ -550,9 +550,7 @@ function DayMeals({
                       aria-label={`Recetas que coinciden, comida ${i + 1}`}
                     >
                       {matches(meal.id).length === 0 ? (
-                        <li className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-                          Ninguna receta se llama así.
-                        </li>
+                        <li className="plan-edit-none">Ninguna receta se llama así.</li>
                       ) : (
                         matches(meal.id).map((r) => (
                           <li key={r.id}>

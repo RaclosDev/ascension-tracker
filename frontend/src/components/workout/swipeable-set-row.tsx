@@ -7,6 +7,7 @@ import {
   cleanDuration,
   cleanEffort,
   isPrSet,
+  missedLift,
   previousSetLabel,
   matchVariant,
 } from '@/lib/workout/format';
@@ -135,7 +136,8 @@ export const SwipeableSetRow = React.memo(
     const hint =
       prev || (coachTarget || isCardio ? '' : above.split('×')[0] ? above : lastSets || above);
     const [hintWeight = '', hintReps = ''] = hint.split('×').map((part) => part.trim());
-    const pr = s.completed && isPrSet(exerciseId, variant, s.weight, recentWorkouts);
+    const pr =
+      s.completed && !missedLift(s) && isPrSet(exerciseId, variant, s.weight, recentWorkouts);
     const typeLabel = SET_TYPE_LABEL[s.type] || String(workingIndex + 1);
 
     const isWeightStepperOpen =
@@ -275,7 +277,11 @@ export const SwipeableSetRow = React.memo(
                 <span className="set-pr">Récord</span>
               ) : prev !== '' ? (
                 <span className="set-prev" title="La última vez">
-                  {prev.replace(/(\d)\.(\d)/g, '$1,$2').replace(/\s*×\s*/, '×')}
+                  {prev
+                    .replace(/(\d)\.(\d)/g, '$1,$2')
+                    .replace(/\s*×\s*/, '×')
+                    // Bodyweight: only the repetitions say something.
+                    .replace(/^0?×/, '×')}
                 </span>
               ) : null}
             </div>

@@ -375,3 +375,50 @@
   letter-spacing: 0;
   text-transform: none;
 }
+
+.coach-recipe-add {
+  justify-self: start;
+  align-self: flex-start;
+}
+.coach-recipe-amount {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.coach-recipe-amount strong {
+  flex: 1;
+  min-width: 0;
+}
+.coach-recipe-amount input {
+  width: 88px;
+  text-align: right;
+}
+/* Varios atletas a la vez: la casilla delante del nombre y la acción al pie. */
+.coach-library-dialog li {
+  display: flex;
+  align-items: center;
+}
+.coach-library-dialog li input[type='checkbox'] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-inline: 8px 4px;
+  accent-color: var(--accent-primary);
+}
+.coach-library-dialog footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 1rem;
+}
+
+.pe-draft-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.plan-edit-results .plan-edit-none {
+  padding: 12px;
+  color: var(--text-secondary);
+  font-size: var(--fs-body);
+  white-space: nowrap;
+}

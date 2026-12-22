@@ -393,6 +393,8 @@ export function useAssignProgram(linkId: string) {
       programId: string;
       startDate: string;
       programUpdatedAt?: string | null;
+      /** Clears the weeks written by hand where the template goes: they would cover it. */
+      replaceWeeks?: boolean;
     }) => (await api.post<ProgramAssignment>(assignmentsPath(linkId), request)).data,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['coach', 'clients'] }),
   });

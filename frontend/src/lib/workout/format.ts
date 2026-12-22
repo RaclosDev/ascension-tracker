@@ -84,6 +84,10 @@ export function matchVariant(
   return g1 === g2 && m1 === m2;
 }
 
+/** A lift written down with 0 repetitions was not made: it is no record nor best weight. */
+export const missedLift = (set: { reps?: string | number | null }) =>
+  Number.parseFloat(String(set.reps ?? '')) === 0;
+
 export function isPrSet(
   exerciseId: string,
   variant: { grip?: string | null; machine?: string | null } | undefined,
@@ -100,7 +104,7 @@ export function isPrSet(
       if (ex.exerciseId !== exerciseId) continue;
       if (!matchVariant(ex.variant, variant)) continue;
       for (const set of ex.sets) {
-        if (!set.completed) continue;
+        if (!set.completed || missedLift(set)) continue;
         const sw = Number.parseFloat(set.weight);
         if (Number.isFinite(sw) && sw > best) best = sw;
       }

@@ -97,6 +97,7 @@
   align-items: center;
   gap: 12px;
   min-height: 68px;
+  padding-block: 10px;
 }
 .finish-list li + li {
   border-top: 1px solid var(--border-subtle);

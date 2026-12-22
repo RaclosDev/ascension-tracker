@@ -178,6 +178,20 @@ describe('preparación semanal', () => {
       screen.getByRole('button', { name: 'Descargar ambas versiones completas (JSON)' }),
     ).toBeInTheDocument();
   }, 15000);
+  it('does not read a change made while a dialog was open as someone else’s', async () => {
+    show();
+    await screen.findByLabelText('Comentario para el atleta');
+    fireEvent.change(screen.getByLabelText('Comentario para el atleta'), {
+      target: { value: 'Uno' },
+    });
+    await waitFor(() => expect(mocked.put).toHaveBeenCalledTimes(1), { timeout: 4000 });
+    fireEvent.change(screen.getByLabelText('Comentario para el atleta'), {
+      target: { value: 'Dos' },
+    });
+    await waitFor(() => expect(mocked.put).toHaveBeenCalledTimes(2), { timeout: 4000 });
+    expect(mocked.put.mock.calls[1][1]).toMatchObject({ expectedVersion: 1 });
+    expect(screen.queryByText(/Esta semana cambió en otra sesión/)).not.toBeInTheDocument();
+  }, 15000);
   it('adjusts typed doses without parsing free text or altering the copied week', () => {
     const next = adjustProgram(previous, {
       day: null,

@@ -11,15 +11,19 @@ interface Props {
   /** Text after "kcal", e.g. "/ 100 g". */
   per?: ReactNode;
   className?: string;
+  /** Without the kcal, where they are already on screen. */
+  only?: 'macros';
 }
 
 /** Calories and the three macros on one line, always in the same order and wording. */
-export function MacroLine({ kcal, protein, carbs, fat, per, className }: Props) {
+export function MacroLine({ kcal, protein, carbs, fat, per, className, only }: Props) {
   return (
     <span className={`macro-line tabular-nums${className ? ` ${className}` : ''}`}>
-      <span className="macro-line-kcal">
-        <strong>{formatNumber(Number(kcal) || 0)}</strong> kcal{per ? <> {per}</> : null}
-      </span>
+      {only !== 'macros' && (
+        <span className="macro-line-kcal">
+          <strong>{formatNumber(Number(kcal) || 0)}</strong> kcal{per ? <> {per}</> : null}
+        </span>
+      )}
       <span data-macro="protein">
         <abbr title="Proteína">P</abbr> {one(protein)} g
       </span>

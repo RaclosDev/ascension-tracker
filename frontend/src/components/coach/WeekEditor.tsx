@@ -14,6 +14,7 @@ import {
   Eye,
   Library,
   Maximize2,
+  SlidersHorizontal,
   SquarePen,
   X,
 } from 'lucide-react';
@@ -85,6 +86,7 @@ const PANELS = [
   { id: 'previous', label: 'Semana anterior', short: 'Anterior', icon: null },
   { id: 'library', label: 'Biblioteca', short: 'Biblioteca', icon: Library },
   { id: 'notes', label: 'Notas de la semana', short: 'Notas', icon: SquarePen },
+  { id: 'adjust', label: 'Ajustar varias pautas', short: 'Ajustar', icon: SlidersHorizontal },
 ] as const;
 type Panel = (typeof PANELS)[number]['id'];
 
@@ -215,7 +217,8 @@ export function WeekEditor({
   }, [adopted, clearDraft]);
 
   const edit = (content: WeekContent) => {
-    draft.setValue({ ...value, content });
+    // The version always comes from the last save: the one on screen may be older after a dialog.
+    draft.setValue({ ...latest.current.value, content });
     setError(null);
     setFailed(false);
   };
@@ -517,7 +520,13 @@ export function WeekEditor({
     () => [...(recent.data ?? [])].sort((a, b) => b.startedAt - a.startedAt),
     [recent.data],
   );
-  const history = useMemo(() => exerciseUse(workouts), [workouts]);
+  // A day already gone is set against what was logged by then, not against today's latest session.
+  const gone = !!day && dateOf(day, 'yyyy-MM-dd') < format(new Date(), 'yyyy-MM-dd');
+  const until = gone ? addDays(parseISO(saved.weekStart), day).getTime() : null;
+  const history = useMemo(
+    () => exerciseUse(until ? workouts.filter((w) => w.startedAt < until) : workouts),
+    [workouts, until],
+  );
   const openWeek = calendar.weeks.find((week) => week.weekStart === saved.weekStart);
   /** Opens the session wide with the cursor ready to look for an exercise. */
   const search = () => {
@@ -581,7 +590,8 @@ export function WeekEditor({
   // Nothing new for the athlete: the button steps back so "publish" is only loud when it does something.
   const upToDate = published && !draft.dirty && !saving;
   // The week the assigned block already gives them, untouched: they have it without publishing.
-  const fromBlock = !!programWeek && !draft.dirty && !saving && saved.version === 0;
+  const fromBlock =
+    !!programWeek && !draft.dirty && !saving && saved.version === 0 && program.days.length > 0;
   const nothingToPublish = program.days.length === 0 && saved.publishedVersion == null;
   const panelTabs = (
     // In the bar they are three icons next to the week they support.
@@ -629,8 +639,9 @@ export function WeekEditor({
           </p>
         ) : (
           <p className="week-panel-hint">
-            No hay sesiones publicadas la semana anterior. Parte de una plantilla o añade ejercicios
-            a cada día.
+            {priorIsDraft
+              ? 'La semana anterior aún es un borrador: cópiala entera desde «Copiar».'
+              : 'No hay sesiones publicadas la semana anterior.'}
           </p>
         )}
       </div>
@@ -681,6 +692,8 @@ export function WeekEditor({
             />
           </details>
         </div>
+      </div>
+      <div hidden={panel !== 'adjust'} className="week-panel-body">
         <BulkPrescription program={program} onChange={editProgram} />
       </div>
     </fieldset>
@@ -824,6 +837,7 @@ export function WeekEditor({
             >
               Copiar como texto
             </button>
+            {program.days.length > 0 && <hr />}
             {program.days.length > 0 && (
               <button
                 type="button"
@@ -945,14 +959,21 @@ export function WeekEditor({
         )}
       {value.content.decision && (
         <p className="week-decision" title={value.content.decision}>
-          <b>Tu nota de la semana{published && !draft.dirty ? '' : ' (sin publicar)'}:</b>{' '}
+          <b>
+            Tu nota de la semana
+            {(published && !draft.dirty) || saved.weekStart < weekDate() ? '' : ' (sin publicar)'}:
+          </b>{' '}
           {value.content.decision}
         </p>
       )}
     </div>
   );
   return (
-    <section className="week-editor min-w-0" aria-label="Preparar semana">
+    <section
+      className="week-editor min-w-0"
+      aria-label="Preparar semana"
+      data-readonly={saved.weekStart < weekDate() ? '' : undefined}
+    >
       <header className="week-bar">
         {lead}
         <div className="week-bar-info">
@@ -1016,7 +1037,8 @@ export function WeekEditor({
                 if (
                   !(await confirmAction({
                     title: 'Publicar semana',
-                    description: `El ${who.one} verá ${sessions} ${sessions === 1 ? 'sesión' : 'sesiones'} (${sets} series)${program.notes?.trim() ? ' y tu comentario' : ''} desde el ${formatCoachDate(start)}. ${programGoesOn ? `Solo cambia esta semana: «${programGoesOn}» sigue el lunes siguiente.` : 'Sustituye lo que tuviera pautado esa semana.'}`,
+                    description:
+                      `El ${who.one} verá ${sessions} ${sessions === 1 ? 'sesión' : 'sesiones'} (${sets} series)${program.notes?.trim() ? ' y tu comentario' : ''} desde el ${formatCoachDate(start)}. ${programGoesOn ? `Solo cambia esta semana: «${programGoesOn}» sigue el lunes siguiente.` : given || saved.publishedVersion != null ? 'Sustituye lo que tenía pautado esa semana.' : ''}`.trim(),
                     confirmLabel: 'Publicar semana',
                   }))
                 )

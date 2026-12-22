@@ -70,7 +70,8 @@ public class StepsService {
                 LocalDate day = monday.plusDays(d);
                 Integer steps = entryMap.get(day);
                 days.add(steps != null ? steps.doubleValue() : null);
-                if (steps != null) validValues.add(steps);
+                // Today is not over: counted now, it would drag the week down.
+                if (steps != null && !day.equals(AppClock.today())) validValues.add(steps);
             }
 
             Double average = validValues.isEmpty() ? null :

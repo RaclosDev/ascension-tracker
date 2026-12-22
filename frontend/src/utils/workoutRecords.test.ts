@@ -1,9 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { isPrSet } from '../lib/workout/format';
 import type { CompletedWorkout } from '../lib/workout/types';
-import { buildWorkoutRecords, beatsWorkoutRecord, workoutVariantKey } from './workoutRecords';
+import {
+  buildWorkoutRecords,
+  beatsWorkoutRecord,
+  isRecordSet,
+  workoutVariantKey,
+} from './workoutRecords';
 
 describe('workout record index', () => {
+  it('never takes a lift written down with 0 repetitions as a record', () => {
+    const set = { completed: true, weight: '100', reps: '5' };
+    expect(isRecordSet(set, 90)).toBe(true);
+    expect(isRecordSet({ ...set, reps: '0' }, 90)).toBe(false);
+  });
+
   it('preserves reference results for variants, invalid weights, incomplete sets and exclusions', () => {
     const history: CompletedWorkout[] = Array.from({ length: 4 }, (_, i) => ({
       id: String(i),

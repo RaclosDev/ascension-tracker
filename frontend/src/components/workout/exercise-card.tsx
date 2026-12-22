@@ -143,6 +143,7 @@ export const ExerciseCard = React.memo(function ExerciseCard({
   const prescribed = useWorkoutStore((state) => !!state.active?.programDayId);
   const coachNotes = useWorkoutStore((state) => state.active?.coachExerciseNotes?.[row?.id ?? '']);
   const coachRest = useWorkoutStore((state) => state.active?.coachRest?.[row?.id ?? '']);
+  const coachName = useWorkoutStore((state) => state.active?.coachExerciseNames?.[row?.id ?? '']);
   const editingPast = useWorkoutStore((s) => Boolean(s.active?.editingId));
   const coachProtocol = useWorkoutStore(
     (state) => state.active?.coachExerciseProtocols?.[row?.id ?? ''],
@@ -243,7 +244,7 @@ export const ExerciseCard = React.memo(function ExerciseCard({
           <div style={{ minWidth: 0 }}>
             <h3 className="exercise-card-name">
               <span className="exercise-card-name-text" title={meta?.name}>
-                {meta?.name ?? 'Ejercicio eliminado'}
+                {meta?.name ?? coachName ?? 'Ejercicio eliminado'}
               </span>
             </h3>
             <div className="exercise-card-meta">

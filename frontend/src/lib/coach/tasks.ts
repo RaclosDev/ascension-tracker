@@ -15,7 +15,7 @@ export interface CoachTask {
 }
 
 /** Where the last thing they logged is: that session's week, or that week of weight, steps and food. */
-export function lastRecordPath(status: ClientStatus | undefined): string {
+function lastRecordPath(status: ClientStatus | undefined): string {
   const { lastActivity, lastWorkout } = status ?? {};
   if (!lastActivity) return 'registro';
   const page = lastWorkout === lastActivity ? 'entrenos' : 'registro';

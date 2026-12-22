@@ -1271,3 +1271,54 @@
   stroke-width: 6px;
   stroke-linejoin: round;
 }
+
+/* Un bloque ya escrito ocupa una línea: nombre, fechas y la flecha que lo abre. */
+.pw-block-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  font-size: var(--fs-body);
+  text-align: left;
+  cursor: pointer;
+}
+.pw-block-line strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pw-block-line span {
+  margin-left: auto;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pw-block-line svg {
+  flex: none;
+  color: var(--text-secondary);
+}
+.pw-block-line:hover {
+  background: var(--bg-glass);
+}
+.pw-block > legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+.pw-block-fold {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: -6px -6px -6px auto;
+  cursor: pointer;
+}
+.pw-block-fold svg {
+  transform: rotate(180deg);
+}

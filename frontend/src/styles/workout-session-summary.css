@@ -72,8 +72,10 @@
   text-align: left;
   cursor: pointer;
 }
-.wk-session-main:hover {
-  background: var(--bg-glass-strong);
+@media (hover: hover) {
+  .wk-session-main:hover h3 {
+    color: var(--accent-primary);
+  }
 }
 .wk-session-main:focus-visible {
   outline: 2px solid var(--accent-primary);
@@ -327,5 +329,12 @@
   }
   html[data-skin='mac'] body:not([data-workspace='coach']) .wk-session .wk-session-map {
     width: 48px;
+  }
+}
+/* A 360 px la figura cede sitio a «1 h 16 min». */
+@media (max-width: 380px) {
+  .wk-session-map {
+    width: 72px;
+    padding-right: 8px;
   }
 }

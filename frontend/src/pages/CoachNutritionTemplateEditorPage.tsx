@@ -166,7 +166,7 @@ function TemplateEditor({
       </EditorHeader>
       <section className="plan-library card flex flex-col gap-4 min-w-0">
         {(draft.notice || draft.dirty) && (
-          <p role="status">
+          <p role="status" className="pe-draft-line">
             {draft.notice}{' '}
             {draft.dirty && (
               <button
