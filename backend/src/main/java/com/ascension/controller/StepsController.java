@@ -4,6 +4,7 @@ import com.ascension.dto.StepsEntryDTO;
 import com.ascension.dto.WeekSummaryDTO;
 import com.ascension.service.StepsService;
 import com.ascension.util.SecurityUtils;
+import com.ascension.util.WrittenAt;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -30,17 +31,17 @@ public class StepsController {
     }
 
     @PostMapping
-    public ResponseEntity<StepsEntryDTO> saveSteps(@Valid @RequestBody StepsEntryDTO dto, @AuthenticationPrincipal Jwt jwt) {
+    public ResponseEntity<StepsEntryDTO> saveSteps(@Valid @RequestBody StepsEntryDTO dto, @RequestParam(defaultValue = "0") long ago, @AuthenticationPrincipal Jwt jwt) {
         String userEmail = SecurityUtils.extractEmail(jwt);
         if (userEmail == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        return ResponseEntity.ok(stepsService.saveEntry(userEmail, dto));
+        return ResponseEntity.ok(stepsService.saveEntry(userEmail, dto, WrittenAt.ago(ago)));
     }
 
     @DeleteMapping("/{date}")
-    public ResponseEntity<Void> deleteSteps(@PathVariable LocalDate date, @AuthenticationPrincipal Jwt jwt) {
+    public ResponseEntity<Void> deleteSteps(@PathVariable LocalDate date, @RequestParam(defaultValue = "0") long ago, @AuthenticationPrincipal Jwt jwt) {
         String userEmail = SecurityUtils.extractEmail(jwt);
         if (userEmail == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        stepsService.deleteEntry(userEmail, date);
+        stepsService.deleteEntry(userEmail, date, WrittenAt.ago(ago));
         return ResponseEntity.noContent().build();
     }
 
