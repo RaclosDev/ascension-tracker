@@ -1,5 +1,6 @@
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { yearFormat } from '../../utils/dateHelper';
 import { formatNumber } from '../../utils/formatNumber';
 import { useMemo, useState } from 'react';
 import { ChartFrame } from '../ui/chart/ChartFrame';
@@ -190,7 +191,10 @@ function TrendBody({
           points={shown.map((p) => time(p.date))}
           tip={(i) => (
             <>
-              <strong>{dayLabel(time(shown[i].date))}</strong>
+              <strong>
+                {dayLabel(time(shown[i].date))}
+                {yearFormat(shown[i].date) && ` ${shown[i].date.slice(0, 4)}`}
+              </strong>
               <span>Media 7 días: {formatNumber(shown[i].mean, 1)} kg</span>
               <span>Peso: {formatNumber(shown[i].weight, 2)} kg</span>
             </>

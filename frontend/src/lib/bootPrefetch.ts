@@ -22,7 +22,6 @@ import {
   settingsQuery,
   todayNutritionQuery,
   weeklyMetricQuery,
-  weightDashboardQuery,
   weightsQuery,
 } from './queries';
 
@@ -157,9 +156,7 @@ export function prefetchEntryData(queryClient: QueryClient, pathname: string): v
             void queryClient.prefetchQuery(recentWorkoutsQuery);
         })
         .catch(() => {});
-      void queryClient.prefetchQuery(weightDashboardQuery);
       void queryClient.prefetchQuery(weightsQuery);
-      void queryClient.prefetchQuery(weeklyMetricQuery('weight'));
       const today = localIsoDate();
       void queryClient.prefetchQuery(todayPlansQuery(today));
       // Whether today's session is already done decides what the card of the day says.

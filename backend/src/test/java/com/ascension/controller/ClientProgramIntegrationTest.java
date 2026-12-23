@@ -206,6 +206,14 @@ class ClientProgramIntegrationTest {
                 .andExpect(jsonPath("$[0].programId").value(secondCopy))
                 .andExpect(jsonPath("$[0].completedWorkoutId").value(done))
                 .andExpect(jsonPath("$[0].otherDays.length()").value(0));
+        // Their coach reads each one once, in the copy it was done under.
+        String assignment = "SELECT id::text FROM program_assignments WHERE program_id = ?::uuid";
+        String sessions = "/api/coach/clients/{link}/programs/{id}/sessions";
+        mvc.perform(as(get(sessions, link, jdbc.queryForObject(assignment, String.class, firstCopy)), coach))
+                .andExpect(jsonPath("$.length()").value(2));
+        mvc.perform(as(get(sessions, link, jdbc.queryForObject(assignment, String.class, secondCopy)), coach))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].week").value(2));
         // Only for its own date: done the week before, today's is still to do.
         jdbc.update("UPDATE program_assignments SET start_date = start_date - 7 WHERE program_id = ?::uuid", firstCopy);
         mvc.perform(as(get("/api/coaching/today").param("date", today.toString()), client))

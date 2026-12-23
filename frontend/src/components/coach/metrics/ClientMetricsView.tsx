@@ -14,6 +14,7 @@ import {
   reasonText,
   useWeekReview,
 } from '../../../lib/coach/weekReview';
+import { yearFormat } from '../../../utils/dateHelper';
 import { formatBodyAverage } from '../../../utils/trackingHelpers';
 import type { PhotoList } from '../../../lib/progressPhotos';
 import type { DashboardData, WeekSummary, WeightEntry } from '../../../types/api';
@@ -42,7 +43,7 @@ const signed = new Intl.NumberFormat('es-ES', {
 const kgSigned = (value: number | null | undefined) =>
   value == null || !Number.isFinite(value) ? '—' : `${signed.format(value).replace('-', '−')} kg`;
 const whole = esNumber(0);
-const shortDay = (iso: string) => format(parseISO(iso), 'd MMM', { locale: es });
+const shortDay = (iso: string) => format(parseISO(iso), `d MMM${yearFormat(iso)}`, { locale: es });
 
 type Range = '1M' | '3M' | '6M' | '1A';
 const RANGES: { value: Range; label: string; days: number }[] = [

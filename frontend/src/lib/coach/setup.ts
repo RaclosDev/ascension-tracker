@@ -21,6 +21,8 @@ export interface CoachSetup {
   kcalGoal?: number | null;
   /** Weight agreed with the athlete; the coach's progress reads against it. */
   goalWeight?: number | null;
+  /** Where that goal counts from when it is not the athlete's own start. The server sets it. */
+  goalStart?: number | null;
   /** From Friday on, an unprepared next week is this one repeated and published. */
   repeatWeeks?: boolean | null;
 }

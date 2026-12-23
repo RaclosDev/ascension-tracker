@@ -96,6 +96,35 @@ describe('TrackingLadder', () => {
     expect(screen.queryByRole('img')).toBeNull();
   });
 
+  it('says the year of another year and puts a long stretch without records in one row', () => {
+    const from = new Date(new Date().getFullYear() - 1, 9, 6);
+    const mondays = Array.from({ length: 6 }, (_, i) =>
+      getMondayStr(new Date(from.getFullYear(), 9, 6 + 7 * i)),
+    );
+    const year = from.getFullYear();
+    render(
+      <TrackingLadder
+        weeks={[
+          week(mondays[0], 82),
+          ...mondays.slice(1).map((monday) => bare(monday, {})),
+          week(getMondayStr(), 80),
+        ]}
+        metrics={['weight']}
+        onOpenDay={vi.fn()}
+      />,
+    );
+    const gap = screen.getByRole('button', { name: /5 semanas sin registros/ });
+    expect(gap).toHaveTextContent(String(year));
+    expect(screen.queryByText('Sin registros')).toBeNull();
+    fireEvent.click(gap);
+    expect(screen.getAllByText('Sin registros')).toHaveLength(5);
+    fireEvent.click(gap);
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`${year}.*82,0`) }));
+    expect(screen.getAllByRole('button', { name: new RegExp(`lunes .* de ${year}`) })).toHaveLength(
+      1,
+    );
+  });
+
   it('a week with steps but no weigh-in lacks only the weight', () => {
     const past = [bare('2026-01-05', { averageSteps: 9762 }), bare('2026-01-12', {})];
     render(

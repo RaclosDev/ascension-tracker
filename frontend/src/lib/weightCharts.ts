@@ -11,9 +11,11 @@ export const toWeightChartData = (weights: WeightEntry[]) =>
   weights.map((w) => ({ date: w.date, weight: w.weight, label: shortDay(w.date) }));
 
 /** Weekly change bars: green when the average went down, red when it went up. */
-export const toWeeklyDeltaData = (weeks: WeekSummary[]) =>
+export const toWeeklyDeltaData = <T extends Pick<WeekSummary, 'weekStart' | 'average' | 'delta'>>(
+  weeks: T[],
+) =>
   weeks
-    .filter((w): w is WeekSummary & { delta: number } => w.delta !== null)
+    .filter((w): w is T & { delta: number } => w.delta !== null)
     .map((w) => ({
       date: w.weekStart,
       week: shortDay(w.weekStart),

@@ -18,10 +18,12 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -124,6 +126,16 @@ public class CoachSessionService {
                     rs.getInt("completed_sets"), rs.getInt("recorded_sets")));
         }, access.coachUserId(), programId, access.clientEmail());
 
+        // Publishing again gives the days new ids. A date already trained under an earlier copy is told there, with
+        // its workout: here it would read as missed.
+        Set<LocalDate> elsewhere = new HashSet<>(jdbcTemplate.queryForList("""
+                SELECT DISTINCT date_trunc('week', a.start_date)::date + (d.week - 1) * 7 + d.day_index - 1
+                FROM program_assignments a
+                JOIN program_days d ON d.program_id = a.program_id
+                JOIN workouts w ON w.program_day_id = d.id
+                WHERE a.coach_link_id = ? AND a.id <> ? AND w.user_email = ?
+                """, LocalDate.class, access.linkId(), assignmentId, access.clientEmail()));
+
         return days.stream().map(d -> {
             Done w = done.get(d.id());
             return new Session(d.id(), d.week(), d.dayIndex(),
@@ -132,7 +144,7 @@ public class CoachSessionService {
                     w == null ? null : w.id(), w == null ? null : w.name(), w == null ? null : w.finishedAt(),
                     w == null ? null : w.origin(), w == null ? null : w.comment(),
                     w == null ? null : w.completedSets(), w == null ? null : w.recordedSets());
-        }).filter(session -> session.workoutId() != null || (!session.date().isBefore(starts) &&
+        }).filter(session -> session.workoutId() != null || (!elsewhere.contains(session.date()) && !session.date().isBefore(starts) &&
                 (cutoff == null || session.date().isBefore(cutoff)))).toList();
     }
 

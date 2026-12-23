@@ -4,20 +4,21 @@ import WeightLossPlan from '@/components/calculators/WeightLossPlan';
 import { calcBmr } from '@/utils/nutritionCalculators';
 import { leastHealthyKg, LEAST_KCAL, lossPlan, MOST_STEPS } from '@/utils/weightLossPlan';
 
+const planFor = (weight: string, goal: string, onSave = vi.fn()) => (
+  <WeightLossPlan
+    initialWeightKg={weight}
+    initialGoalWeight={goal}
+    age="30"
+    heightCm="165"
+    sex="F"
+    activityFactor="1.2"
+    onSave={onSave}
+    saveButtonText="Aplicar"
+  />
+);
 const plan = (weight: string, goal: string) => {
   const onSave = vi.fn();
-  render(
-    <WeightLossPlan
-      initialWeightKg={weight}
-      initialGoalWeight={goal}
-      age="30"
-      heightCm="165"
-      sex="F"
-      activityFactor="1.2"
-      onSave={onSave}
-      saveButtonText="Aplicar"
-    />,
-  );
+  render(planFor(weight, goal, onSave));
   return onSave;
 };
 const weeks = (value: string) =>
@@ -106,6 +107,14 @@ describe('límites', () => {
                 );
               }
   });
+});
+
+it('los pasos diarios que se escriben siguen ahí al volver a abrir el plan', () => {
+  const { unmount } = render(planFor('80', '70'));
+  fireEvent.change(screen.getByLabelText('Pasos diarios'), { target: { value: '9.000' } });
+  unmount();
+  render(planFor('80', '70'));
+  expect(screen.getByLabelText('Pasos diarios')).toHaveValue('9.000');
 });
 
 it('los pasos diarios se pueden borrar y escribir de nuevo sin saltarse ningún límite', () => {

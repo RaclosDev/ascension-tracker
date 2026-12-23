@@ -33,7 +33,14 @@ public final class CoachSetupDtos {
                         /** From Friday on, an unprepared next week is this one repeated and published. */
                         Boolean repeatWeeks,
                         /** Daily kcal agreed at sign-up; the first meal plan starts from it. */
-                        @Min(800) @Max(6000) Integer kcalGoal) { }
+                        @Min(800) @Max(6000) Integer kcalGoal,
+                        /** Weight the agreed goal counts from, when it is not the athlete's own start. Set by the server. */
+                        Double goalStart) {
+        public Setup withGoalStart(Double start) {
+            return new Setup(services, goal, experience, trainingDays, equipment, reviewed, goalFocus, effortMethod,
+                    stepGoal, goalWeight, repeatWeeks, kcalGoal, start);
+        }
+    }
 
     /** An exercise the coach does not want to prescribe to this athlete, with the reason if any. */
     public record Avoided(@jakarta.validation.constraints.NotBlank @Size(max = 80) String exerciseId,
