@@ -600,6 +600,7 @@ public class UserDataRestoreService {
         s.setHeightCm(dto.getHeightCm());
         s.setSex(dto.getSex());
         s.setActivityFactor(dto.getActivityFactor());
+        s.setStepGoal(dto.getStepGoal() == null || dto.getStepGoal() == 0 ? null : dto.getStepGoal());
         s.setAppModules(dto.getAppModules() == null || dto.getAppModules().isEmpty() ? null : dto.getAppModules());
         s.setWorkoutData(dto.getWorkoutData());
 

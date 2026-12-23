@@ -139,6 +139,17 @@ class SettingsServiceTest {
         assertThat(saved.getStartWeight()).isEqualTo(82.0);
     }
 
+    @Test
+    void theStepGoalStaysWhenItIsNotSentAndGoesWithAZero() {
+        UserSettings saved = savedGoal(80, 75, 80);
+        settingsService.updateSettings(USER_EMAIL, UserSettingsDTO.builder().stepGoal(8000).build());
+        assertThat(settingsService.updateSettings(USER_EMAIL, UserSettingsDTO.builder().kcal(2100).build()).getStepGoal())
+                .isEqualTo(8000);
+
+        settingsService.updateSettings(USER_EMAIL, UserSettingsDTO.builder().stepGoal(0).build());
+        assertThat(saved.getStepGoal()).isNull();
+    }
+
     private UserSettings savedGoal(double start, double goal, double current) {
         UserSettings saved = new UserSettings();
         saved.setStartWeight(start);

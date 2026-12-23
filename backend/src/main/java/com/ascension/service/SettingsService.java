@@ -67,6 +67,7 @@ public class SettingsService {
         if (dto.getHeightCm() != null) settings.setHeightCm(dto.getHeightCm());
         if (dto.getSex() != null) settings.setSex(dto.getSex());
         if (dto.getActivityFactor() != null) settings.setActivityFactor(dto.getActivityFactor());
+        if (dto.getStepGoal() != null) settings.setStepGoal(dto.getStepGoal() == 0 ? null : dto.getStepGoal());
         if (dto.getAppModules() != null) settings.setAppModules(dto.getAppModules().isEmpty() ? null : dto.getAppModules());
         if (dto.getWorkoutData() != null) settings.setWorkoutData(dto.getWorkoutData());
 
@@ -149,6 +150,7 @@ public class SettingsService {
                 .heightCm(s.getHeightCm())
                 .sex(s.getSex())
                 .activityFactor(s.getActivityFactor())
+                .stepGoal(s.getStepGoal())
                 .appModules(s.getAppModules())
                 .workoutData(s.getWorkoutData())
                 .photosAvailable(photoStorage.enabled())

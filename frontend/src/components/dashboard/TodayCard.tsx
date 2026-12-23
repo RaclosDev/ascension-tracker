@@ -125,7 +125,7 @@ function NutritionTile() {
   );
 }
 
-/** Today's steps against the goal a coach set; nothing when nobody asked for steps. */
+/** Today's steps against their goal; nothing without one. */
 function StepsTile() {
   const steps = useStepGoalToday();
   if (!steps) return null;

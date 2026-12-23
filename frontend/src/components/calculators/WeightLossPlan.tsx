@@ -12,7 +12,7 @@ import {
 } from '../../utils/nutritionCalculators';
 import { MAINTAIN_MARGIN_KG, weightGoal } from '../../utils/weightGoal';
 import { parseSafeWeight, WEIGHT_RANGE } from '../../utils/weightHelper';
-import { lossPlan, MOST_STEPS, type PlanNotice } from '../../utils/weightLossPlan';
+import { LEAST_STEP_GOAL, lossPlan, MOST_STEPS, type PlanNotice } from '../../utils/weightLossPlan';
 import '../../styles/weight-plan.css';
 
 interface WeightLossPlanProps {
@@ -33,8 +33,11 @@ interface WeightLossPlanProps {
   /** Con una pauta en vigor las calorías son las del entrenador, no las de esta cuenta. */
   coachKcal?: { training: number; rest: number } | null;
 
-  /** Las calorías, la meta con la que se han calculado y el ritmo (kg por semana) que salen a la vista. */
-  onSave?: (totalKcal: number, goalWeight: string, weeklyGoal: number) => void;
+  /**
+   * Las calorías, la meta con la que se han calculado, el ritmo (kg por semana) y los pasos diarios
+   * con los que cuentan; 0 si no cuentan con ninguno.
+   */
+  onSave?: (totalKcal: number, goalWeight: string, weeklyGoal: number, stepGoal: number) => void;
   saveButtonText?: string;
 }
 
@@ -297,6 +300,7 @@ export default function WeightLossPlan({
                   Math.round(altPlan.dailyIntake),
                   goalWeight,
                   altPlan.weeklyRate && paceOf(altPlan.weeklyRate),
+                  0,
                 )
               }
             >
@@ -404,7 +408,12 @@ export default function WeightLossPlan({
               className="btn btn-primary"
               style={{ width: '100%', marginTop: '1rem' }}
               onClick={() =>
-                onSave(Math.round(plan.dailyIntake), goalWeight, paceOf(plan.weeklyRate))
+                onSave(
+                  Math.round(plan.dailyIntake),
+                  goalWeight,
+                  paceOf(plan.weeklyRate),
+                  plan.stepsNeeded < LEAST_STEP_GOAL ? 0 : plan.stepsNeeded,
+                )
               }
             >
               {saveButtonText}

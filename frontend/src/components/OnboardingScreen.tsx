@@ -85,6 +85,7 @@ interface Answers {
   modules: AppModules;
   form: OnboardingForm;
   weeklyGoal: number;
+  stepGoal?: number;
   mealOption: 'default' | 'custom';
   customMealsCount: number;
   reviewing: boolean;
@@ -138,6 +139,7 @@ export default function OnboardingScreen({
   const withNutrition = !isCoach && hasNutrition(modules);
   const [form, setForm] = useState<OnboardingForm>(kept?.form ?? EMPTY_FORM);
   const [weeklyGoal, setWeeklyGoal] = useState(kept?.weeklyGoal ?? USUAL_PACE);
+  const [stepGoal, setStepGoal] = useState(kept?.stepGoal ?? 0);
 
   if (prefill && prefill !== appliedPrefill && !(prefilled && appliedPrefill === null)) {
     setAppliedPrefill(prefill);
@@ -176,6 +178,7 @@ export default function OnboardingScreen({
     modules,
     form,
     weeklyGoal,
+    stepGoal,
     mealOption,
     customMealsCount,
     reviewing,
@@ -210,9 +213,10 @@ export default function OnboardingScreen({
     else void save(false, about.heightCm);
   };
 
-  const handleSavePlan = (kcal: number, goalWeight: string, pace: number) => {
+  const handleSavePlan = (kcal: number, goalWeight: string, pace: number, steps: number) => {
     setForm({ ...form, kcal, goalWeight });
     setWeeklyGoal(pace);
+    setStepGoal(steps);
     goTo(4);
   };
 
@@ -285,7 +289,7 @@ export default function OnboardingScreen({
                 goalWeight: parseFloat(String(form.goalWeight)) || null,
                 activityFactor: parseFloat(form.activityFactor),
                 ...(withNutrition && !quick
-                  ? macroGoals(form)
+                  ? { ...macroGoals(form), stepGoal }
                   : { kcal: maintenanceKcal(heightCm), macroStrategy: form.macroStrategy }),
                 weeklyGoal: withNutrition && !quick ? weeklyGoal : USUAL_PACE,
                 startDate: getLocalDateString(),

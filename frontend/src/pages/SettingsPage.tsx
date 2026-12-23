@@ -74,6 +74,7 @@ export interface SettingsForm {
   startWeight?: string | number;
   goalWeight?: string | number;
   weeklyGoal?: string | number;
+  stepGoal?: number | null;
   currentWeight?: number;
   [key: string]: unknown;
 }
@@ -97,6 +98,7 @@ function formFrom(saved: Partial<SettingsForm>, healthDenied: boolean): Settings
     heightCm: saved.heightCm || '',
     sex: saved.sex || 'M',
     activityFactor: saved.activityFactor || '1.2',
+    stepGoal: saved.stepGoal ?? 0,
   };
 }
 
@@ -121,6 +123,7 @@ const MACRO_FIELDS = [
   'customCarbsPct',
   'goalWeight',
   'weeklyGoal',
+  'stepGoal',
 ] as const;
 
 type PersonalField = 'age' | 'heightCm' | 'startWeight' | 'goalWeight' | 'weeklyGoal';
@@ -185,7 +188,7 @@ const isTyped = (value: unknown): value is Typed =>
       DRAFT_FIELDS.includes(field) && (typeof typed === 'string' || typeof typed === 'number'),
   );
 
-const WEIGHT_GOAL_FIELDS = ['goalWeight', 'weeklyGoal'] as const;
+const WEIGHT_PLAN_FIELDS = ['goalWeight', 'weeklyGoal', 'stepGoal'] as const;
 const WHOLE_FIELDS: readonly string[] = ['age', 'heightCm'];
 const TEXT_FIELDS: readonly string[] = ['sex', 'startDate'];
 
@@ -471,8 +474,8 @@ export default function SettingsPage() {
       }
     }
     try {
-      // The goal and the pace only go if «Plan de peso» has changed them here.
-      const goal = savedForm ? differing(form, savedForm, WEIGHT_GOAL_FIELDS) : [];
+      // The goal, the pace and the steps only go if «Plan de peso» has changed them here.
+      const goal = savedForm ? differing(form, savedForm, WEIGHT_PLAN_FIELDS) : [];
       await api.put('/settings', { ...toSend(form, goal), ...payload });
       toast.success('Objetivos de macros guardados');
       settle(MACRO_FIELDS);
@@ -620,8 +623,8 @@ export default function SettingsPage() {
                   ? personalDirty
                     ? savePersonal
                     : undefined
-                  : (kcal, goalWeight) => {
-                      setForm({ ...form, kcal, goalWeight });
+                  : (kcal, goalWeight, _pace, stepGoal) => {
+                      setForm({ ...form, kcal, goalWeight, stepGoal });
                       goToSection('macros');
                       toast.success(
                         `Calorías aplicadas (${formatNumber(kcal)} kcal). Recuerda pulsar «Guardar macros» para confirmar los cambios.`,
