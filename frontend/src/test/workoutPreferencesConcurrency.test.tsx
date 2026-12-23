@@ -72,6 +72,18 @@ it('pins a note, joins it on a merge and says when it could not be kept', async 
   await act(() => result.current.movePinnedNote('fly', 'press'));
   expect(saved.exerciseNotes).toEqual({ press: 'Asiento en 4 · Codos altos' });
 
+  // Pinned from another device meanwhile: neither a rest change nor another pin takes it off.
+  saved = { ...saved, exerciseNotes: { ...saved.exerciseNotes, row: 'Agarre neutro' } };
+  vi.mocked(api.put).mockClear();
+  act(() => result.current.setExerciseRestTimerPref('press', 120));
+  await waitFor(() => expect(api.put).toHaveBeenCalled());
+  expect(vi.mocked(api.put).mock.calls[0][1]).toMatchObject({ exerciseNotes: undefined });
+  saved = { exerciseNotes: { press: 'Asiento en 4 · Codos altos', row: 'Agarre neutro' } };
+  await act(() => result.current.pinExerciseNote('fly', 'Codos'));
+  expect(saved.exerciseNotes).toMatchObject({ row: 'Agarre neutro', fly: 'Codos' });
+  await act(() => result.current.pinExerciseNote('fly', ''));
+  await act(() => result.current.pinExerciseNote('row', ''));
+
   vi.mocked(api.put).mockRejectedValueOnce(new Error('sin red'));
   expect(await act(() => result.current.pinExerciseNote('press', ''))).toBe(false);
   expect(saved.exerciseNotes).toEqual({ press: 'Asiento en 4 · Codos altos' });

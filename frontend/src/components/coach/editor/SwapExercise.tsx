@@ -1,7 +1,8 @@
 import { useContext, useState } from 'react';
 import { ArrowLeftRight } from 'lucide-react';
+import toast from 'react-hot-toast';
 import type { ProgramExercise } from '@/lib/coach/coachPrograms';
-import { sessionsWith, swapEverywhere, swapped } from '@/lib/coach/swapExercise';
+import { sessionsWith, swapIn, swapped } from '@/lib/coach/swapExercise';
 import {
   Dialog,
   DialogContent,
@@ -10,7 +11,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { SegmentedControl } from '@/components/ui/segmented-control';
-import { undoToast } from '../undoToast';
+import { doseUnit } from '@/lib/workout/hold';
 import { ExerciseSearch } from './ExerciseSearch';
 import { EditedProgram } from './prescribing';
 
@@ -59,14 +60,28 @@ export function SwapExercise({
           )}
           <ExerciseSearch
             autoFocus
+            swaps
             purpose={`cambiar ${name}`}
             onPick={(to) => {
               setOpen(false);
               if (to.id === exercise.exerciseId) return;
-              if (!everywhere || !edited) return onChange(swapped(exercise, to));
-              const { program, undo } = swapEverywhere(edited.program, exercise, to);
+              if (!edited) return onChange(swapped(exercise, to));
+              const { program, undo } = swapIn(edited.program, exercise, to, everywhere);
               edited.change(() => program);
-              undoToast(`Cambiado en ${sessions} sesiones`, () => edited.change(undo));
+              const where = everywhere ? `en ${sessions} sesiones` : `por ${to.name}`;
+              const redose = doseUnit(exercise) !== doseUnit(swapped(exercise, to));
+              edited.undoToast(`Cambiado ${where}${redose ? '. Revisa las series' : ''}`, () =>
+                edited.change((now) => {
+                  const back = undo(now);
+                  if (back.left)
+                    toast(
+                      back.left === 1
+                        ? 'Uno ya estaba editado y se ha quedado como está'
+                        : `${back.left} ya estaban editados y se han quedado como están`,
+                    );
+                  return back.program;
+                }),
+              );
             }}
           />
         </DialogContent>

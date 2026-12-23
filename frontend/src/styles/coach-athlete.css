@@ -2418,6 +2418,8 @@
 }
 .set-options {
   display: grid;
+  /* A label on two lines must not push its field below the others. */
+  align-items: end;
   grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
   gap: 8px;
   padding: 10px;

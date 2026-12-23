@@ -1,4 +1,5 @@
 import { EditedProgram } from '@/components/coach/editor/prescribing';
+import { useUndoToast } from '@/components/coach/undoToast';
 import { defaultItem, useLibraryItems, useSaveLibraryItem } from '../lib/coach/library';
 import { renameDays } from '../lib/coach/weekBoard';
 import { confirmAction } from '../lib/confirmation';
@@ -139,6 +140,7 @@ export function ProgramEditor({
   const [saveError, setSaveError] = useState<string | null>(null);
   const problems = useMemo(() => programProblems(program), [program]);
 
+  const undoToast = useUndoToast();
   const latest = useRef(program);
   useEffect(() => {
     latest.current = program;
@@ -584,7 +586,7 @@ export function ProgramEditor({
             })}
           </ol>
 
-          <EditedProgram.Provider value={{ program, change: edit }}>
+          <EditedProgram.Provider value={{ program, change: edit, undoToast }}>
             <div className="program-editor-body">
               <div className="flex flex-col gap-3 min-w-0">
                 {!weekDays.length && (

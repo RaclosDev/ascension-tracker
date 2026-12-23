@@ -1485,6 +1485,12 @@ html[data-skin='mac'] .main-content .exercise-card-note input {
   border-radius: 10px;
   font-size: 14px;
 }
+@media (max-width: 1023px) {
+  html[data-skin='mac'] .main-content .exercise-card-note input {
+    min-height: 44px;
+    font-size: 16px;
+  }
+}
 html[data-skin='mac'] .main-content :is(.exercise-card-note, .exercise-card-pinned) {
   display: flex;
   align-items: center;

@@ -198,6 +198,9 @@ export const ExerciseCard = React.memo(function ExerciseCard({
       );
   };
   const [noteOpen, setNoteOpen] = useState(false);
+  /** The session's note as it is now: it may have been written on while the pin was being saved. */
+  const noteNow = (rowId: string) =>
+    useWorkoutStore.getState().active?.exercises.find((e) => e.id === rowId)?.notes ?? '';
   const pinnedNote = (rowExerciseId && !editingPast && prefs?.exerciseNotes?.[rowExerciseId]) || '';
   // Sets that differ (warm-ups, a top set and its back-offs) are read in the rows themselves: the
   // protocol then says only how many of each, not a paragraph of every load.
@@ -479,10 +482,11 @@ export const ExerciseCard = React.memo(function ExerciseCard({
                 onClick={() => {
                   haptics.light();
                   // Back to this session's note, where it can be corrected and pinned again.
-                  const note = [pinnedNote, row.notes].filter(Boolean).join(' · ');
-                  void pinExerciseNote(row.exerciseId, '').then(
-                    (off) => off && setExerciseNotes(row.id, note),
-                  );
+                  void pinExerciseNote(row.exerciseId, '').then((off) => {
+                    if (!off) return;
+                    const note = [pinnedNote, noteNow(row.id)].filter(Boolean).join(' · ');
+                    setExerciseNotes(row.id, note);
+                  });
                 }}
               >
                 <Pin size={18} fill="currentColor" aria-hidden />
@@ -510,6 +514,8 @@ export const ExerciseCard = React.memo(function ExerciseCard({
                 className="form-input"
               />
               {prefs &&
+                // The one already pinned is not seen while a past session is edited.
+                !editingPast &&
                 row.notes.trim() &&
                 pinnedNote.length + row.notes.trim().length + 3 <= MAX_PINNED_NOTE && (
                   <button
@@ -520,13 +526,16 @@ export const ExerciseCard = React.memo(function ExerciseCard({
                     onPointerDown={(e) => e.preventDefault()}
                     onClick={() => {
                       haptics.light();
+                      const written = row.notes;
                       void pinExerciseNote(
                         row.exerciseId,
                         [pinnedNote, row.notes.trim()].filter(Boolean).join(' · '),
                       ).then((pinned) => {
                         if (!pinned) return;
-                        setExerciseNotes(row.id, '');
-                        setNoteOpen(false);
+                        const now = noteNow(row.id);
+                        if (!now.startsWith(written)) return;
+                        setExerciseNotes(row.id, now.slice(written.length).trimStart());
+                        if (now === written) setNoteOpen(false);
                       });
                     }}
                   >

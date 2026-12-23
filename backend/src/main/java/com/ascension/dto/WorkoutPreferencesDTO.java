@@ -36,7 +36,7 @@ public class WorkoutPreferencesDTO {
 
     /** What the athlete keeps written on an exercise («asiento en 4»); null when the app that sends it has none. */
     @Size(max = 500, message = "No se pueden fijar más de 500 notas")
-    private Map<String, @Size(max = 200) String> exerciseNotes;
+    private Map<String, @Size(max = 500) String> exerciseNotes;
 
     @Data @NoArgsConstructor @AllArgsConstructor @Builder
     public static class ExerciseVariantDTO {

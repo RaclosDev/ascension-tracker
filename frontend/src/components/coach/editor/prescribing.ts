@@ -25,6 +25,7 @@ export const EditedProgram = createContext<{
   program: Program;
   /** The change goes over the program as it is by then. */
   change: (next: (program: Program) => Program) => void;
+  undoToast: (message: string, onUndo: () => void) => void;
 } | null>(null);
 
 /** How this coach prescribes: effort method and the unit each exercise's load is written in. */

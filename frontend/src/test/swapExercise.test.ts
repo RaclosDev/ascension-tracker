@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { newExercise, type Program, type ProgramExercise } from '../lib/coach/coachPrograms';
-import { sessionsWith, swapEverywhere, swapped } from '../lib/coach/swapExercise';
+import { sessionsWith, swapIn, swapped } from '../lib/coach/swapExercise';
 
 const press = (extra: Partial<ProgramExercise> = {}): ProgramExercise => ({
   ...newExercise('press', 'Press inclinado'),
@@ -76,7 +76,7 @@ it('changes every session with that same exercise and grip, and only those', () 
     [newExercise('row', 'Remo')],
   );
   expect(sessionsWith(p, press())).toBe(2);
-  const { program: next } = swapEverywhere(p, press(), to);
+  const { program: next } = swapIn(p, press(), to, true);
   expect(next.days.map((d) => d.exercises.map((e) => e.exerciseId))).toEqual([
     ['dips'],
     ['dips', 'press'],
@@ -86,10 +86,33 @@ it('changes every session with that same exercise and grip, and only those', () 
 
 it('undoes over what is there by then, also after being saved and read again', () => {
   const p = program([press({ loadHint: '60 kg' })], [press()]);
-  const { program: next, undo } = swapEverywhere(p, p.days[0].exercises[0], to);
+  const { program: next, undo } = swapIn(p, p.days[0].exercises[0], to, true);
   const later = structuredClone(next);
   later.days[1].exercises[0] = newExercise('row', 'Remo');
-  const back = undo(later);
-  expect(back.days[0].exercises[0]).toEqual(p.days[0].exercises[0]);
+  later.days[0].exercises.unshift(newExercise('row', 'Remo'));
+  const { program: back, left } = undo(later);
+  expect(left).toBe(1);
+  expect(back.days[0].exercises[1]).toEqual(p.days[0].exercises[0]);
   expect(back.days[1].exercises[0].exerciseId).toBe('row');
+});
+
+it('undoes only what the swap left: not the twin that was there nor what was edited since', () => {
+  const twin = newExercise('dips', 'Fondos');
+  const p = program([press(), twin], [press()]);
+  const { program: next, undo } = swapIn(p, p.days[0].exercises[0], to, true);
+  const later = structuredClone(next);
+  later.days[0].exercises.reverse();
+  later.days[1].exercises[0].sets = 9;
+  const { program: back, left } = undo(later);
+  expect(back.days[0].exercises).toEqual([twin, press()]);
+  expect(back.days[1].exercises[0]).toMatchObject({ exerciseId: 'dips', sets: 9 });
+  expect(left).toBe(1);
+});
+
+it('changes a single one of two alike, and keeps the kilometres of a run', () => {
+  const p = program([press()], [press()]);
+  const { program: next } = swapIn(p, p.days[1].exercises[0], to, false);
+  expect(next.days.map((d) => d.exercises[0].exerciseId)).toEqual(['press', 'dips']);
+  const run = { ...newExercise('running', 'Correr en Cinta'), loadHint: '5 km' };
+  expect(swapped(run, { id: 'bike', name: 'Bicicleta' }).loadHint).toBe('5 km');
 });

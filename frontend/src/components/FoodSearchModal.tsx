@@ -61,7 +61,11 @@ export default function FoodSearchModal({
   const [activeOverlay, setActiveOverlay] = useState<'none' | 'scanner' | 'ai' | 'manual'>('none');
   const [query, setQuery] = useState('');
   const [offResults, setOffResults] = useState<Array<Record<string, unknown>>>([]);
-  const { recentLogs, savedFoods, isError, isFetching, refetch } = useFoodSearchLists(isOpen);
+  const lists = useFoodSearchLists(isOpen);
+  const { isError, isFetching, refetch } = lists;
+  // While adding one after another nothing moves: the next tap would land on another food.
+  const [held, setHeld] = useState<Pick<typeof lists, 'recentLogs' | 'savedFoods'> | null>(null);
+  const { recentLogs, savedFoods } = held ?? lists;
   const {
     selectedProduct,
     setSelectedProduct,
@@ -109,6 +113,7 @@ export default function FoodSearchModal({
   // Lo encontrado es de la consulta anterior: al cambiar el texto se retira, y lo que aún venía se corta.
   const handleQueryChange = (val: string) => {
     setQuery(val);
+    setHeld(null);
     setOffResults([]);
     cancelSearch();
     scanRequest.current++;
@@ -168,6 +173,7 @@ export default function FoodSearchModal({
   useEffect(() => {
     if (isOpen) {
       setQuery('');
+      setHeld(null);
       setSelectedImage(null);
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
@@ -310,6 +316,7 @@ export default function FoodSearchModal({
 
   /** Straight to the diary with the amount of the row; the search stays, for the next one. */
   const quickAdd = async (picked: Picked) => {
+    setHeld((before) => before ?? { recentLogs, savedFoods });
     try {
       await logFood(
         { ...inThisMeal, ...diaryEntry(picked) },

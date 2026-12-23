@@ -1,5 +1,5 @@
 import { WeekNav } from './WeekNav';
-import { undoToast } from './undoToast';
+import { useUndoToast } from './undoToast';
 import { tidySupersets } from '@/lib/coach/superset';
 import { programTitle } from '../../lib/coach/programTitle';
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
@@ -258,6 +258,7 @@ export function WeekEditor({
   // Once per week: a second click would lighten the already lightened week.
   const [deloadedWeek, setDeloadedWeek] = useState<string | null>(null);
 
+  const undoToast = useUndoToast();
   // What is on screen right now, for work that finishes after later edits.
   const latest = useRef({ value, dirty: draft.dirty });
   const inflight = useRef<Promise<SavedWeek> | null>(null);
@@ -1413,7 +1414,7 @@ export function WeekEditor({
               </button>
             </header>
             {view === 'day' && day && (
-              <EditedProgram.Provider value={{ program, change: changeProgram }}>
+              <EditedProgram.Provider value={{ program, change: changeProgram, undoToast }}>
                 <AthleteHistory.Provider value={history}>
                   <div
                     className="week-panel-body cal-day-body"

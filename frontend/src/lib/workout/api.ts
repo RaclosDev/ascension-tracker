@@ -515,41 +515,56 @@ export interface WorkoutPreferences {
   exerciseNotes?: Record<string, string>;
 }
 
+const readPreferences = async (signal?: AbortSignal): Promise<WorkoutPreferences> => {
+  const { data } = await api.get('/workout-preferences', { signal });
+  return {
+    globalMachines: data.globalMachines || [],
+    globalGrips: data.globalGrips || [],
+    exerciseAliases: data.exerciseAliases || {},
+    exerciseVariants: data.exerciseVariants || {},
+    hiddenEquipments: data.hiddenEquipments || [],
+    exerciseGifs: data.exerciseGifs || {},
+    restTimers: data.restTimers || {},
+    restPreset: data.restPreset ?? 90,
+    exerciseNotes: data.exerciseNotes || {},
+  };
+};
+
 export const useWorkoutPreferences = () => {
   return useQuery<WorkoutPreferences, Error>({
     queryKey: ['workoutPreferences'],
-    queryFn: async ({ signal }): Promise<WorkoutPreferences> => {
-      const { data } = await api.get('/workout-preferences', { signal });
-      return {
-        globalMachines: data.globalMachines || [],
-        globalGrips: data.globalGrips || [],
-        exerciseAliases: data.exerciseAliases || {},
-        exerciseVariants: data.exerciseVariants || {},
-        hiddenEquipments: data.hiddenEquipments || [],
-        exerciseGifs: data.exerciseGifs || {},
-        restTimers: data.restTimers || {},
-        restPreset: data.restPreset ?? 90,
-        exerciseNotes: data.exerciseNotes || {},
-      };
-    },
+    queryFn: ({ signal }) => readPreferences(signal),
   });
 };
 
 type PreferencesUpdate = WorkoutPreferences | ((current: WorkoutPreferences) => WorkoutPreferences);
+interface PreferencesChange {
+  update: PreferencesUpdate;
+  revision: number;
+  /** It is about the pinned notes: written over what the server has now, not over this device's copy. */
+  notes?: boolean;
+}
 
 export const useUpdateWorkoutPreferences = () => {
   const queryClient = useQueryClient();
   const mutation = useMutation({
     mutationKey: PREFERENCES_KEY,
     scope: { id: 'workout-preferences' },
-    mutationFn: async ({ update, revision }: { update: PreferencesUpdate; revision: number }) => {
+    mutationFn: async ({ update, revision, notes }: PreferencesChange) => {
       if (revision !== getWorkoutAccountRevision()) throw new Error('La cuenta ha cambiado');
       await queryClient.cancelQueries({ queryKey: ['workoutPreferences'] });
-      const current = queryClient.getQueryData<WorkoutPreferences>(['workoutPreferences']);
+      const current = notes
+        ? await readPreferences()
+        : queryClient.getQueryData<WorkoutPreferences>(['workoutPreferences']);
+      if (revision !== getWorkoutAccountRevision()) throw new Error('La cuenta ha cambiado');
       if (typeof update === 'function' && !current)
         throw new Error('Las preferencias aún no están disponibles');
       const prefs = typeof update === 'function' ? update(current!) : update;
-      const { data } = await api.put<WorkoutPreferences>('/workout-preferences', prefs);
+      // Without them the server keeps its own: another device may have pinned one meanwhile.
+      const { data } = await api.put<WorkoutPreferences>(
+        '/workout-preferences',
+        notes ? prefs : { ...prefs, exerciseNotes: undefined },
+      );
       if (revision === getWorkoutAccountRevision())
         queryClient.setQueryData(['workoutPreferences'], data);
       return data;
@@ -560,12 +575,14 @@ export const useUpdateWorkoutPreferences = () => {
     ...mutation,
     mutate: (update: PreferencesUpdate) =>
       mutation.mutate({ update, revision: getWorkoutAccountRevision() }),
-    mutateAsync: (update: PreferencesUpdate) =>
-      mutation.mutateAsync({ update, revision: getWorkoutAccountRevision() }),
+    mutateNotes: (update: PreferencesUpdate) =>
+      mutation.mutateAsync({ update, revision: getWorkoutAccountRevision(), notes: true }),
   };
 };
 
 export const MAX_PINNED_NOTE = 200;
+/** Two of them joined, when their exercises become one. */
+const MAX_JOINED_NOTE = 500;
 
 /** What the server said last time it was copied to the store; every exercise card runs that copy. */
 let syncedPreferences: { prefs: WorkoutPreferences; revision: number } | null = null;
@@ -573,7 +590,7 @@ let syncedPreferences: { prefs: WorkoutPreferences; revision: number } | null = 
 export const useWorkoutPreferencesActions = () => {
   const queryClient = useQueryClient();
   const { data: prefs } = useWorkoutPreferences();
-  const { mutate: updatePrefs, mutateAsync: updatePrefsAsync } = useUpdateWorkoutPreferences();
+  const { mutate: updatePrefs, mutateNotes } = useUpdateWorkoutPreferences();
   const syncFromPreferences = useWorkoutStore((s) => s.syncFromPreferences);
 
   useEffect(() => {
@@ -687,7 +704,7 @@ export const useWorkoutPreferencesActions = () => {
     if (!moved) return;
     await updateNotes(({ [from]: note, ...rest }) => ({
       ...rest,
-      [to]: [rest[to], note].filter(Boolean).join(' · ').slice(0, MAX_PINNED_NOTE),
+      [to]: [rest[to], note].filter(Boolean).join(' · ').slice(0, MAX_JOINED_NOTE),
     }));
   };
 
@@ -696,7 +713,7 @@ export const useWorkoutPreferencesActions = () => {
   ): Promise<boolean> => {
     if (!prefs) return false;
     try {
-      await updatePrefsAsync((current) => ({
+      await mutateNotes((current) => ({
         ...current,
         exerciseNotes: change(current.exerciseNotes ?? {}),
       }));

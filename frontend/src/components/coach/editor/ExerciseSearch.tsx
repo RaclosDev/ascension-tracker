@@ -2,7 +2,7 @@ import { CreateExerciseModal } from '@/components/workout/exercises/CreateExerci
 import { competitionLiftOf } from '@/lib/powerlifting';
 import '../../../styles/exercise-search.css';
 import { useContext, useMemo, useRef, useState } from 'react';
-import { Check, Dumbbell, Plus, Search, Star } from 'lucide-react';
+import { ArrowLeftRight, Check, Dumbbell, Plus, Search, Star } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useExerciseCatalog } from '@/lib/workout/catalog-query';
 import { BASE_EXERCISES } from '@/lib/workout/exercises';
@@ -70,6 +70,7 @@ export function ExerciseSearch({
   dragType,
   autoFocus,
   purpose = 'añadir',
+  swaps,
   added = NONE,
   shownAside = NONE,
 }: {
@@ -81,6 +82,8 @@ export function ExerciseSearch({
   autoFocus?: boolean;
   /** What picking a result does, for the label of the search box. */
   purpose?: string;
+  /** Picking puts it in another's place instead of adding it. */
+  swaps?: boolean;
   /** Already in the session: marked, and still there to add again. */
   added?: string[];
   /** Listed beside the search: not repeated until something is typed. */
@@ -201,7 +204,7 @@ export function ExerciseSearch({
       </div>
       <p className="exs-hint">
         {query.trim() && results[0]
-          ? `Intro añade «${results[0].name}» · flecha abajo para recorrer`
+          ? `Intro ${swaps ? 'pone' : 'añade'} «${results[0].name}» · flecha abajo para recorrer`
           : results.length
             ? 'Favoritos y recientes primero'
             : ''}
@@ -265,6 +268,8 @@ export function ExerciseSearch({
                 </span>
                 {added.includes(ex.id) ? (
                   <Check size={16} aria-hidden className="exs-added" />
+                ) : swaps ? (
+                  <ArrowLeftRight size={16} aria-hidden />
                 ) : (
                   <Plus size={16} aria-hidden />
                 )}

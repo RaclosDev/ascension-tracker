@@ -1,4 +1,5 @@
 import { doseUnit } from '../workout/hold';
+import { kmOf } from './prescription';
 import {
   newExercise,
   type PrescribedLoad,
@@ -24,7 +25,8 @@ export function swapped(exercise: ProgramExercise, to: Picked): ProgramExercise 
     ...next,
     variantGrip: null,
     variantMachine: null,
-    loadHint: null,
+    // Kilometres are the work of a cardio exercise, not its load.
+    loadHint: kmOf(exercise.loadHint) ? exercise.loadHint : null,
     prescription: prescription && {
       ...prescription,
       load: keptLoad(prescription.load),
@@ -42,29 +44,59 @@ const same = (a: ProgramExercise, b: ProgramExercise) =>
 export const sessionsWith = (program: Program, exercise: ProgramExercise) =>
   program.days.filter((day) => day.exercises.some((e) => same(e, exercise))).length;
 
+/** The same content, whatever the order of its keys or how "nothing" is written: it may have been saved. */
+const content = (value: unknown): string =>
+  JSON.stringify(value, (_key, v: unknown) =>
+    v && typeof v === 'object' && !Array.isArray(v)
+      ? Object.fromEntries(
+          Object.entries(v)
+            .filter(([, inner]) => inner != null)
+            .sort(([a], [b]) => a.localeCompare(b)),
+        )
+      : v,
+  );
+
 /**
- * Swaps it in every session. `undo` works on the program as it is by then, which may have been saved and
- * read again: it puts back those still in their place and leaves the rest alone.
+ * Swaps it in every session, or only that one. `undo` works on the program as it is by then: it puts
+ * back those left as the swap left them, wherever they are in their day. The ones worked on since stay.
  */
-export function swapEverywhere(program: Program, from: ProgramExercise, to: Picked) {
-  const before = new Map<string, ProgramExercise>();
-  const each = (
-    p: Program,
-    change: (e: ProgramExercise, place: string) => ProgramExercise,
-  ): Program => ({
-    ...p,
-    days: p.days.map((day) => ({
-      ...day,
-      exercises: day.exercises.map((e, i) => change(e, `${day.week}:${day.dayIndex}:${i}`)),
-    })),
-  });
+export function swapIn(program: Program, from: ProgramExercise, to: Picked, everywhere: boolean) {
+  const done: { week: number; dayIndex: number; at: number; was: ProgramExercise; now: string }[] =
+    [];
   return {
-    program: each(program, (e, place) => {
-      if (!same(e, from)) return e;
-      before.set(place, e);
-      return swapped(e, to);
-    }),
-    undo: (now: Program) =>
-      each(now, (e, place) => (e.exerciseId === to.id && before.get(place)) || e),
+    program: {
+      ...program,
+      days: program.days.map((day) => ({
+        ...day,
+        exercises: day.exercises.map((e, at) => {
+          if (everywhere ? !same(e, from) : e !== from) return e;
+          const next = swapped(e, to);
+          done.push({
+            week: day.week,
+            dayIndex: day.dayIndex,
+            at,
+            was: e,
+            now: content(next),
+          });
+          return next;
+        }),
+      })),
+    } satisfies Program,
+    undo: (now: Program): { program: Program; left: number } => {
+      let left = done.length;
+      const days = now.days.map((day) => {
+        const exercises = [...day.exercises];
+        for (const { week, dayIndex, at, was, now: put } of done) {
+          if (week !== day.week || dayIndex !== day.dayIndex) continue;
+          const still = (e?: ProgramExercise) => !!e && content(e) === put;
+          const index = still(exercises[at]) ? at : exercises.findIndex(still);
+          if (index < 0) continue;
+          exercises[index] = was;
+          left--;
+        }
+        return { ...day, exercises };
+      });
+      return { program: { ...now, days }, left };
+    },
   };
 }
