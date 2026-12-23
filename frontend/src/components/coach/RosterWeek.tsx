@@ -1,3 +1,4 @@
+import { isText, useKept } from '@/hooks/useSessionDraft';
 import { WeekNav } from './WeekNav';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -335,7 +336,15 @@ function WriteDialog({
   close: () => void;
 }) {
   const name = personName(client.client).split(' ')[0];
-  const [text, setText] = useState(() => contactMessage(name, row.signals[0], hadGoodWeek(row)));
+  // Closed by accident, what was written is there when it opens again; «Cancelar» does drop it.
+  const kept = useKept(`message:${row.linkId}`, isText);
+  const [text, setText] = useState(
+    () => kept.read() ?? contactMessage(name, row.signals[0], hadGoodWeek(row)),
+  );
+  const drop = () => {
+    kept.keep(null);
+    close();
+  };
   const [phone, setPhone] = useState(row.phone ?? '');
   const contact = useContactClient();
   // WhatsApp se abre en el mismo toque (si no, el navegador lo bloquea). El diálogo espera a que se
@@ -346,7 +355,7 @@ function WriteDialog({
     contact.mutate(
       { linkId: row.linkId, phone: phone.trim() === (row.phone ?? '') ? null : phone.trim() },
       {
-        onSuccess: close,
+        onSuccess: drop,
         onError: (e) => toast.error(apiErrorMessage(e, 'No se pudo guardar el teléfono.')),
       },
     );
@@ -364,7 +373,10 @@ function WriteDialog({
             className="form-input"
             rows={4}
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => {
+              setText(e.target.value);
+              kept.keep(e.target.value);
+            }}
           />
         </label>
         <label className="roster-review-field">
@@ -380,7 +392,7 @@ function WriteDialog({
           <small>Sin teléfono, WhatsApp te deja elegir el chat. Solo lo ves tú.</small>
         </label>
         <DialogFooter>
-          <button type="button" className="btn btn-secondary" onClick={close}>
+          <button type="button" className="btn btn-secondary" onClick={drop}>
             Cancelar
           </button>
           <button

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { MessageSquarePlus } from 'lucide-react';
+import { isText, useKept } from '../../hooks/useSessionDraft';
 import { useClientData } from '../../lib/coach/api';
 import { useSaveComment, useSaveDayComment, type DayComment } from '../../lib/coach/sessions';
 import { shiftWeek, weekDate } from '../../lib/coach/weeks';
@@ -29,13 +30,22 @@ export function WorkoutComment({
   const saved = comment.data?.text?.trim() ?? '';
   // A later read that fails must not take away what is being written.
   if (comment.data === undefined || (!saved && !add)) return null;
-  return <CommentBox id={workoutId} label={label} saved={saved} last={last} send={save} />;
+  return (
+    <CommentBox
+      id={workoutId}
+      linkId={linkId}
+      label={label}
+      saved={saved}
+      last={last}
+      send={save}
+    />
+  );
 }
 
 /** The coach's comment on a day without a session; the athlete reads it in their weekly check-in. */
 export function DayNote({ linkId, date, saved }: { linkId: string; date: string; saved: string }) {
   const { save, last } = useSaveDayComment(linkId, date);
-  return <CommentBox id={date} saved={saved} last={last} send={save} />;
+  return <CommentBox id={date} linkId={linkId} saved={saved} last={last} send={save} />;
 }
 
 /** The same comment from the food diary of that day; only that day is read. */
@@ -51,19 +61,24 @@ export function DayNoteOf({ linkId, date }: { linkId: string; date: string }) {
 
 function CommentBox({
   id,
+  linkId,
   label = 'Comentar el día',
   saved: stored,
   last,
   send: save,
 }: {
   id: string;
+  linkId: string;
   /** What the button offers, where the comment is not on the day but on its session. */
   label?: string;
   saved: string;
   last: ReturnType<typeof useSaveDayComment>['last'];
   send: (text: string | null) => void;
 }) {
-  const [typed, setTyped] = useState<string | null>(null);
+  // Leaving the section with it half written, it is still there on the way back.
+  const kept = useKept(`comment:${id}:${linkId}`, isText);
+  const [typed, setTyped] = useState(kept.read);
+  const [opened, setOpened] = useState(false);
   /** Since when what was typed is no longer a draft: the write takes over once it shows as on its way. */
   const [sentAt, setSentAt] = useState(Infinity);
   /** The refused one the coach chose not to keep. */
@@ -76,12 +91,15 @@ function CommentBox({
   const draft = (last && last.at >= sentAt ? null : typed) ?? refused;
   const setDraft = (text: string | null) => {
     setTyped(text);
+    setOpened(true);
+    kept.keep(text);
     setSentAt(Infinity);
     if (text === null && last) setDropped(last.at);
   };
 
   const send = (text: string | null) => {
     setSentAt(Date.now());
+    kept.keep(null);
     save(text);
   };
 
@@ -122,7 +140,7 @@ function CommentBox({
         className="form-input"
         rows={2}
         maxLength={COMMENT_MAX}
-        autoFocus
+        autoFocus={opened}
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
       />

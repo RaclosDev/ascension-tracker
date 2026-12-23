@@ -2,9 +2,15 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { apiErrorMessage, type CoachClient } from '../../lib/coach/api';
-import { emptySetup, serviceNames, useSaveCoachSetup } from '../../lib/coach/setup';
+import {
+  emptySetup,
+  serviceNames,
+  useSaveCoachSetup,
+  type CoachSetup,
+} from '../../lib/coach/setup';
 import { CoachSetupFields } from './CoachSetupFields';
 import { who } from '@/lib/coach/who';
+import { useKept } from '@/hooks/useSessionDraft';
 
 const PARTS = {
   all: { title: 'Servicio e incorporación', save: 'Guardar servicio', saved: 'Servicio guardado' },
@@ -20,6 +26,9 @@ const PARTS = {
   },
 };
 
+const isChanges = (value: unknown): value is Partial<CoachSetup> =>
+  !!value && typeof value === 'object' && !Array.isArray(value);
+
 /** The agreement with the athlete; `part` shows one half of it, and saving always sends it whole. */
 export function ClientSetupForm({
   link,
@@ -28,15 +37,33 @@ export function ClientSetupForm({
   link: CoachClient;
   part?: 'servicio' | 'objetivo';
 }) {
-  const [value, setValue] = useState(() => link.setup ?? emptySetup());
-  const dirty = !link.setup || JSON.stringify(value) !== JSON.stringify(link.setup);
+  const saved = link.setup ?? emptySetup();
+  // Only what changes is held here, so that one half never sends back an old copy of the other. Leaving the
+  // section with it half written, it is still there on the way back.
+  const kept = useKept(`setup:${link.linkId}`, isChanges);
+  const [changes, setChanges] = useState(() => (part === 'servicio' ? null : kept.read()) ?? {});
+  const value: CoachSetup = { ...saved, ...changes };
+  const dirty = !link.setup || Object.keys(changes).length > 0;
+  const setValue = (next: CoachSetup) => {
+    const now = Object.fromEntries(
+      Object.entries(next).filter(
+        ([key, v]) => JSON.stringify(v) !== JSON.stringify(saved[key as keyof CoachSetup]),
+      ),
+    ) as Partial<CoachSetup>;
+    setChanges(now);
+    if (part !== 'servicio') kept.keep(Object.keys(now).length ? now : null);
+  };
   const save = useSaveCoachSetup(link.linkId);
   const text = PARTS[part ?? 'all'];
   const send = (next: typeof value) =>
     save.mutate(next, {
-      onSuccess: () => toast.success(text.saved),
+      onSuccess: () => {
+        setChanges({});
+        if (part !== 'servicio') kept.keep(null);
+        toast.success(text.saved);
+      },
       onError: (error) => {
-        if (part === 'servicio') setValue(link.setup ?? emptySetup());
+        if (part === 'servicio') setChanges({});
         toast.error(apiErrorMessage(error, 'No se pudo guardar el servicio'));
       },
     });

@@ -3,6 +3,7 @@ import { Pin } from 'lucide-react';
 import type { CoachClient } from '../../lib/coach/api';
 import { useSaveCoachNotes } from '../../lib/coach/setup';
 import { undoToast } from './undoToast';
+import { isText, useKept } from '@/hooks/useSessionDraft';
 import { who } from '@/lib/coach/who';
 
 export const NOTE_MAX = 600;
@@ -18,7 +19,10 @@ export function AthleteNote({
 }) {
   const { save, lastNote: last } = useSaveCoachNotes(link);
   const note = link.notes?.pinnedNote ?? '';
-  const [typed, setTyped] = useState<string | null>(null);
+  // Leaving with it half written, it is still there on the way back.
+  const kept = useKept(`note:${link.linkId}`, isText);
+  const [typed, setTyped] = useState(kept.read);
+  const [opened, setOpened] = useState(false);
   /** Since when what was typed is no longer a draft: the write takes over once it shows as on its way. */
   const [sentAt, setSentAt] = useState(Infinity);
   /** The refused one the coach chose not to keep. */
@@ -29,11 +33,14 @@ export function AthleteNote({
   const draft = (last && last.at >= sentAt ? null : typed) ?? refused;
   const setDraft = (text: string | null) => {
     setTyped(text);
+    setOpened(true);
+    kept.keep(text);
     setSentAt(Infinity);
     if (text === null && last) setDropped(last.at);
   };
   const store = (text: string) => {
     setSentAt(Date.now());
+    kept.keep(null);
     save({ pinnedNote: text.trim() || null });
     if (!text.trim() && note) undoToast('Nota quitada', () => save({ pinnedNote: note }));
   };
@@ -53,7 +60,7 @@ export function AthleteNote({
           className="form-input"
           rows={3}
           maxLength={NOTE_MAX}
-          autoFocus
+          autoFocus={opened}
           value={draft}
           onKeyDown={(e) => {
             if (e.key !== 'Escape') return;

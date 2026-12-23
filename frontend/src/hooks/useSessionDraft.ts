@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { readDraft, removeDraft, writeDraft } from '../lib/sessionDrafts';
+import { getWorkoutAccount } from '../lib/workout/accountIdentity';
 import { isCoachTourFrame } from '../components/coach/tour/frame';
 
 export function useSessionDraft<T>(
@@ -51,5 +52,21 @@ export function useSessionDraft<T>(
         ? 'Borrador sin enviar'
         : 'Borrador sin guardar: no cierres la app'
       : null,
+  };
+}
+
+export const isText = (value: unknown): value is string => typeof value === 'string';
+
+/** Where a box that opens and closes leaves what was being written in it; `keep(null)` forgets it. */
+export function useKept<T>(scope: string, validate: (value: unknown) => value is T) {
+  const account = getWorkoutAccount();
+  const key = `${account ?? 'anonymous'}:${scope}`;
+  const active = !!account && !isCoachTourFrame();
+  return {
+    read: () => (active ? (readDraft(key, validate)?.value ?? null) : null),
+    keep: (value: T | null) => {
+      if (value === null) removeDraft(key);
+      else if (active) writeDraft(key, value);
+    },
   };
 }
