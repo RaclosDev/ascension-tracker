@@ -3,11 +3,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 const refresh = vi.hoisted(() => vi.fn());
+const valid = vi.hoisted(() => vi.fn(() => false));
+const setMemoryToken = vi.hoisted(() => vi.fn());
 vi.mock('../api/client', () => ({
   default: { defaults: { headers: { common: {} } } },
   memoryToken: null,
-  isTokenValid: () => false,
-  setMemoryToken: vi.fn(),
+  isTokenValid: valid,
+  setMemoryToken,
   refreshAccessToken: refresh,
   authBroadcast: null,
   logoutSession: vi.fn(),
@@ -67,4 +69,15 @@ it('takes the session as soon as the slow answer comes', async () => {
     await vi.advanceTimersByTimeAsync(0);
   });
   expect(screen.getByText(`Ana ${token}`)).toBeInTheDocument();
+});
+
+it('does not write the waiting mark over a session that has just arrived', async () => {
+  refresh.mockReturnValue(new Promise(() => {}));
+  // Not there when the app decides to open with the saved profile, there when it is drawn.
+  valid.mockReturnValueOnce(false).mockReturnValue(true);
+  setMemoryToken.mockClear();
+  open();
+  await act(() => vi.advanceTimersByTimeAsync(2_600));
+  expect(screen.getByText('Ana offline-session')).toBeInTheDocument();
+  expect(setMemoryToken).not.toHaveBeenCalledWith('offline-session');
 });

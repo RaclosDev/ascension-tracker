@@ -383,7 +383,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (token) {
-      setMemoryToken(token);
+      // The session may arrive between drawing with the saved profile and this effect: it stays, and
+      // token_refresh, already on its way, puts it here. Written over, every request was cancelled and
+      // only left again a second later.
+      if (token !== 'offline-session' || !isTokenValid(memoryToken)) setMemoryToken(token);
       if (token !== 'offline-session') {
         api.defaults.headers.common['Authorization'] = 'Bearer ' + token;
       }
