@@ -170,12 +170,9 @@ export const usePendingWrites = () => useSyncExternalStore(subscribe, shown, non
 /** Also the foods taken back: the server may go on giving them for a while. */
 export const useAllPendingWrites = () => useSyncExternalStore(subscribe, () => read(), none);
 /** Whether there is anything to send, also what was taken back. */
+export const hasPendingWrites = () => read().length > 0;
 export const useHasPendingWrites = () =>
-  useSyncExternalStore(
-    subscribe,
-    () => read().length > 0,
-    () => false,
-  );
+  useSyncExternalStore(subscribe, hasPendingWrites, () => false);
 
 /** Another tab got something to the server: what this one has read is old. */
 export const sentElsewhere = ({ key, oldValue, newValue }: StorageEvent) => {

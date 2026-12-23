@@ -1,5 +1,6 @@
 package com.ascension.service.auth;
 
+import com.ascension.service.PushNotificationService;
 import com.ascension.service.RefreshTokenService;
 import com.ascension.service.UserService;
 import com.ascension.service.auth.AuthAccounts.Account;
@@ -22,8 +23,8 @@ import java.util.UUID;
 
 /**
  * Password reset by a one-use link sent by email. Asking for it answers the same whether the email
- * has an account or not. Using it closes every session and removes the passkeys of the account,
- * in case someone else had got in.
+ * has an account or not. Using it closes every session, removes the passkeys of the account and
+ * stops the notifications of every device, in case someone else had got in.
  */
 @Service
 public class PasswordResetService {
@@ -40,11 +41,13 @@ public class PasswordResetService {
     private final PasswordAuthService passwords;
     private final UserService userService;
     private final RefreshTokenService refreshTokenService;
+    private final PushNotificationService pushService;
     private final String publicBaseUrl;
 
     public PasswordResetService(JdbcTemplate jdbc, AuthAccounts accounts, EmailSender emailSender,
                                 AccountEmailThrottle throttle, PasswordAuthService passwords,
                                 UserService userService, RefreshTokenService refreshTokenService,
+                                PushNotificationService pushService,
                                 @Value("${app.public-base-url:https://ascension.raclos.es}") String publicBaseUrl) {
         this.jdbc = jdbc;
         this.accounts = accounts;
@@ -53,6 +56,7 @@ public class PasswordResetService {
         this.passwords = passwords;
         this.userService = userService;
         this.refreshTokenService = refreshTokenService;
+        this.pushService = pushService;
         this.publicBaseUrl = PasswordAuthService.stripTrailingSlash(publicBaseUrl);
     }
 
@@ -62,7 +66,7 @@ public class PasswordResetService {
         String email = PasswordAuthService.validEmail(rawEmail);
         passwords.requireEmailProvider();
         Account account = accounts.findByEmail(email).orElse(null);
-        if (account == null || !throttle.tryAcquire(email)) {
+        if (account == null || !throttle.tryAcquire(AccountEmailThrottle.Kind.RESET, email)) {
             return;
         }
         if (account.passwordHash() == null) {
@@ -79,7 +83,7 @@ public class PasswordResetService {
     }
 
     /**
-     * Sets the new password with a valid link, closes every session and removes the passkeys.
+     * Sets the new password with a valid link, closes every session and removes the passkeys and push devices.
      *
      * @return the account, to open a new session
      */
@@ -109,7 +113,11 @@ public class PasswordResetService {
         jdbc.update("DELETE FROM passkeys WHERE user_id = ?", account.id());
         jdbc.update("DELETE FROM passkey_challenges WHERE user_id = ?", account.id());
         userService.updateTokensValidAfter(account.email(), Instant.now());
-        refreshTokenService.deleteByEmail(Emails.normalize(account.email()));
+        String email = Emails.normalize(account.email());
+        refreshTokenService.deleteByEmail(email);
+        // As when signing out everywhere: a device with its session closed stops getting the account's notices.
+        pushService.removeSubscription(email);
+        pushService.cancelRestNotification(email);
         String masked = PiiMasker.maskEmail(account.email());
         log.info("Password reset for {}", masked);
         return account;

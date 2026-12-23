@@ -365,7 +365,10 @@ export function HevyImportModal({ isOpen, onClose, customExercises = [] }: HevyI
                 }}
               >
                 <CheckCircle2 size={16} />
-                {parsedData.newCustomExercises.length} ejercicios nuevos a registrar en tu catálogo
+                {parsedData.newCustomExercises.length === 1
+                  ? '1 ejercicio nuevo'
+                  : `${parsedData.newCustomExercises.length} ejercicios nuevos`}{' '}
+                a registrar en tu catálogo
               </div>
               <div
                 style={{

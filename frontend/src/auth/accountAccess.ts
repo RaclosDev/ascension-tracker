@@ -65,6 +65,8 @@ export interface EmailStatus {
   verified: boolean;
   /** Left when the real owner of the address took the account over; shown until dismissed. */
   notice: string | null;
+  /** False for the accounts that only sign in with Google. */
+  hasPassword?: boolean;
 }
 
 export async function getEmailStatus(): Promise<EmailStatus> {

@@ -1,0 +1,100 @@
+import { beforeEach, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { BrowserRouter } from 'react-router-dom';
+
+vi.mock('../api/client', () => ({
+  default: { get: vi.fn(), put: vi.fn(), post: vi.fn(), delete: vi.fn() },
+}));
+vi.mock('../context/AuthContext', () => ({
+  useAuth: () => ({ user: { email: 'a@test' }, logout: vi.fn() }),
+}));
+
+import api from '../api/client';
+import SettingsPage from '../pages/SettingsPage';
+
+let server: Record<string, unknown>;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  server = {
+    startWeight: 80,
+    goalWeight: 75,
+    weeklyGoal: 0.5,
+    startDate: '2026-11-01',
+    kcal: 2000,
+    macroStrategy: 'BALANCED',
+    age: 30,
+    heightCm: 180,
+    sex: 'M',
+    activityFactor: 1.2,
+    appModules: 'FULL',
+  };
+  vi.mocked(api.get).mockImplementation(async (url) => {
+    if (url === '/settings') return { data: { ...server } };
+    if (url.startsWith('/weights')) return { data: [] };
+    return { data: null };
+  });
+  vi.mocked(api.put).mockImplementation(async (_url, body) => {
+    Object.assign(server, body);
+    return { data: server };
+  });
+});
+
+const open = (section: string) => {
+  window.history.replaceState(null, '', `/settings?section=${section}`);
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <BrowserRouter>
+        <SettingsPage />
+      </BrowserRouter>
+    </QueryClientProvider>,
+  );
+};
+const save = (name: string) =>
+  act(async () => fireEvent.click(screen.getByRole('button', { name })));
+const elsewhere = { goalWeight: 88, weeklyGoal: 0.2, startDate: '2026-12-20', startWeight: 84 };
+
+it('changing the modules sends nothing else', async () => {
+  open('modules');
+  await waitFor(() => expect(screen.getByRole('radio', { name: /Todo/ })).toBeChecked());
+  Object.assign(server, elsewhere, { kcal: 2900 });
+  await act(async () => fireEvent.click(screen.getByRole('radio', { name: /Solo entreno/ })));
+  expect(api.put).toHaveBeenCalledWith('/settings', { appModules: 'TRAINING' });
+  expect(server).toMatchObject({ ...elsewhere, kcal: 2900 });
+});
+
+it('the personal data keeps the goal and the calories saved on another device', async () => {
+  open('personal');
+  fireEvent.change(await screen.findByLabelText(/altura/i), { target: { value: '181' } });
+  Object.assign(server, elsewhere, { kcal: 2900 });
+  await save('Guardar cambios');
+  expect(api.put).toHaveBeenCalledWith('/settings', { heightCm: 181 });
+  expect(server).toMatchObject({ ...elsewhere, kcal: 2900 });
+});
+
+it('the macros keep the goal saved on another device', async () => {
+  open('macros');
+  await screen.findByLabelText(/calor/i);
+  // The editor is mounted again once it is known that no coach sets the macros.
+  await waitFor(() => {
+    const kcal = screen.getByLabelText(/calor/i);
+    fireEvent.change(kcal, { target: { value: '2300' } });
+    fireEvent.blur(kcal);
+    expect(screen.getByRole('button', { name: 'Guardar macros' })).toBeEnabled();
+  });
+  Object.assign(server, elsewhere);
+  await save('Guardar macros');
+  expect(api.put).toHaveBeenCalledWith('/settings', { macroStrategy: 'BALANCED', kcal: 2300 });
+  expect(server).toMatchObject(elsewhere);
+});
+
+it('a sex shown but never saved goes with the first save', async () => {
+  delete server.sex;
+  open('personal');
+  fireEvent.change(await screen.findByLabelText(/edad/i), { target: { value: '31' } });
+  await save('Guardar cambios');
+  expect(api.put).toHaveBeenCalledWith('/settings', { age: 31, sex: 'M' });
+});

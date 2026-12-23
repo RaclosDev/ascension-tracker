@@ -6,6 +6,7 @@ const restore = vi.hoisted(() =>
   vi.fn().mockResolvedValue({ mode: 'OVERWRITE', workoutsRestored: 0, foodLogsRestored: 0 }),
 );
 vi.mock('../api/client', () => ({ restoreUserData: restore }));
+vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: { email: 'Ana@test' } }) }));
 vi.mock('@tanstack/react-query', () => ({
   useQueryClient: () => ({ invalidateQueries: vi.fn() }),
 }));
@@ -21,8 +22,8 @@ class DeferredReader {
   constructor() {
     DeferredReader.instances.push(this);
   }
-  finish(marker: string) {
-    this.onload?.({ target: { result: JSON.stringify({ version: '1.0', marker, workouts: [] }) } });
+  finish(marker: string, rest: object = { workouts: [{}] }) {
+    this.onload?.({ target: { result: JSON.stringify({ version: '1.0', marker, ...rest }) } });
   }
 }
 function setup() {
@@ -52,11 +53,7 @@ it('restores only the latest selected file when older reads finish last', async 
   await act(async () =>
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar restauraci\u00f3n de copia' })),
   );
-  expect(restore).toHaveBeenCalledWith(
-    expect.objectContaining({ marker: 'latest' }),
-    'OVERWRITE',
-    true,
-  );
+  expect(restore).toHaveBeenCalledWith(expect.objectContaining({ marker: 'latest' }), 'OVERWRITE');
 });
 
 it('requires a fresh overwrite confirmation after changing file', () => {
@@ -100,4 +97,31 @@ it('«Atrás» on a phone closes the window and not the page under it', () => {
   render(<RestoreBackupModal isOpen onClose={onClose} />);
   watchers[0].onclose?.();
   expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+it('an empty copy cannot be restored, and one from the phone in capitals can', () => {
+  setup();
+  select('COPIA.JSON');
+  act(() => DeferredReader.instances[0].finish('vacía', { workouts: [], userSettings: null }));
+  expect(screen.getByText(/Esta copia está vacía/)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Confirmar restauración de copia' })).toBeNull();
+});
+
+it('tells a copy of another account, and a broken date is an unknown one', () => {
+  setup();
+  select('copia.json');
+  act(() =>
+    DeferredReader.instances[0].finish('otra', {
+      workouts: [{}],
+      userEmail: 'luis@test',
+      exportedAt: 'ayer',
+    }),
+  );
+  expect(screen.getByRole('alert')).toHaveTextContent('Esta copia es de otra cuenta: luis@test');
+  expect(screen.getByText(/Copia creada: Desconocida/)).toBeInTheDocument();
+  fireEvent.click(screen.getByText('Cambiar archivo'));
+
+  select('mia.json');
+  act(() => DeferredReader.instances[1].finish('mia', { workouts: [{}], userEmail: 'ana@test' }));
+  expect(screen.queryByRole('alert')).toBeNull();
 });

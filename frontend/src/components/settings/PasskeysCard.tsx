@@ -3,9 +3,15 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { Fingerprint, Trash2 } from 'lucide-react';
-import { addPasskeyOnThisDevice, deletePasskey, listPasskeys } from '../../auth/accountAccess';
+import {
+  addPasskeyOnThisDevice,
+  deletePasskey,
+  listPasskeys,
+  type PasskeySummary,
+} from '../../auth/accountAccess';
 import { reauthMessage, type Reauth } from '../../auth/reauth';
 import { apiErrorMessage } from '../../lib/coach/api';
+import { confirmAction } from '../../lib/confirmation';
 import { isDuplicatePasskey, isPasskeyCancel, passkeysSupported } from '../../utils/webauthn';
 import { QueryErrorNotice } from '../QueryErrorNotice';
 import ReauthDialog from '../ReauthDialog';
@@ -13,7 +19,12 @@ import { Button } from '../ui/button';
 
 const PASSKEYS_KEY = ['passkeys'] as const;
 
-const dateFormat = new Intl.DateTimeFormat('es-ES', { dateStyle: 'medium' });
+// With the time: two keys of the same day from two phones alike are told apart by it.
+const dateFormat = new Intl.DateTimeFormat('es-ES', { dateStyle: 'medium', timeStyle: 'short' });
+const moment = (value: string) => dateFormat.format(new Date(value));
+
+const datesOf = ({ createdAt, lastUsedAt }: PasskeySummary) =>
+  `Creada el ${moment(createdAt)} · ${lastUsedAt ? `usada el ${moment(lastUsedAt)}` : 'sin usar'}`;
 
 /** Passkeys of the account: sign in with the fingerprint, face or PIN of each device. */
 export function PasskeysCard() {
@@ -54,6 +65,16 @@ export function PasskeysCard() {
     onError: (err) => toast.error(apiErrorMessage(err, 'No se ha podido borrar la llave.')),
   });
 
+  const askToRemove = async (passkey: PasskeySummary) => {
+    const sure = await confirmAction({
+      title: `¿Borrar la llave «${passkey.name}»?`,
+      description: `${datesOf(passkey)}. Ya no podrás entrar con ella.`,
+      confirmLabel: 'Borrar',
+      destructive: true,
+    });
+    if (sure) remove.mutate(passkey.id);
+  };
+
   return (
     <div className="card mb-4">
       <div className="mb-3">
@@ -72,17 +93,15 @@ export function PasskeysCard() {
               <span>
                 <span className="font-bold">{passkey.name}</span>
                 <span className="block text-sm" style={{ color: 'var(--text-secondary)' }}>
-                  Creada el {dateFormat.format(new Date(passkey.createdAt))}
-                  {passkey.lastUsedAt &&
-                    ` · usada el ${dateFormat.format(new Date(passkey.lastUsedAt))}`}
+                  {datesOf(passkey)}
                 </span>
               </span>
               <Button
                 type="button"
                 variant="ghost"
-                aria-label={`Borrar la llave ${passkey.name}`}
+                aria-label={`Borrar la llave ${passkey.name}, creada el ${moment(passkey.createdAt)}`}
                 disabled={remove.isPending}
-                onClick={() => remove.mutate(passkey.id)}
+                onClick={() => void askToRemove(passkey)}
               >
                 <Trash2 size={18} aria-hidden="true" />
               </Button>

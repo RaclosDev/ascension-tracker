@@ -135,7 +135,8 @@ test.describe('Onboarding Flow', () => {
 
     // Verify PUT /api/settings was invoked with weeklyGoal and startDate
     await expect.poll(() => submittedSettingsPayload !== null, { timeout: 10000 }).toBeTruthy();
-    expect(submittedSettingsPayload?.weeklyGoal).toBe(0.5);
+    // 7,5 kg in the 16 weeks the plan starts with.
+    expect(submittedSettingsPayload?.weeklyGoal).toBe(0.46);
     expect(submittedSettingsPayload?.startDate).toBeDefined();
     expect(submittedSettingsPayload?.sex).toBe('M');
     expect(submittedSettingsPayload?.age).toBe(28);

@@ -629,6 +629,21 @@ class AuthControllerTest {
     }
 
     @Test
+    void logout_WhenAllDevicesTrueAndTheAccountIsUnknown_ClosesNothingAndSaysSo() throws Exception {
+        when(refreshTokenService.findByToken(anyString())).thenReturn(Optional.empty());
+
+        mockMvc.perform(post("/api/auth/logout")
+                .header("Origin", "http://localhost:5173")
+                .param("allDevices", "true")
+                .with(csrf())
+                .cookie(new jakarta.servlet.http.Cookie("refreshToken", "gone")))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().doesNotExist("Set-Cookie"));
+
+        verify(refreshTokenService, org.mockito.Mockito.never()).deleteByEmail(anyString());
+    }
+
+    @Test
     void logout_WhenAllDevicesTrue_RemovesPushSubscriptionsAndRestTimer() throws Exception {
         RefreshToken rt = new RefreshToken();
         rt.setEmail("user@example.com");
