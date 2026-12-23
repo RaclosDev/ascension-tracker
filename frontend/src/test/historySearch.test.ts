@@ -24,13 +24,15 @@ it('tells the heaviest set done of what was looked for', () => {
         exerciseId: 'b',
         sets: [
           { weight: '100', reps: '5', completed: true },
-          { weight: '102,5'.replace(',', '.'), reps: '3', completed: true },
+          { weight: '102.5', reps: '3', completed: true },
           { weight: '140', reps: '1', completed: false },
         ],
       },
       { exerciseId: 'c', sets: [{ weight: '200', reps: '1', completed: true }] },
     ],
   } as unknown as CompletedWorkout;
-  expect(bestOf(workout, ['b'], catalog)).toBe('Sentadilla con Barra · 102,5 kg × 3');
+  expect(bestOf(workout, ['b'], catalog)).toBe(
+    'Sentadilla con Barra · 102,5\u00a0kg\u00a0×\u00a03',
+  );
   expect(bestOf(workout, [], catalog)).toBeUndefined();
 });

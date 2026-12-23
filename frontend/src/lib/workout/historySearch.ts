@@ -42,5 +42,7 @@ export function bestOf(
     }
   }
   const name = best && catalog.get(best.id)?.name;
-  return best && name ? `${name} · ${formatNumber(best.kg, 2)} kg × ${best.reps}` : undefined;
+  return best && name
+    ? `${name} · ${formatNumber(best.kg, 2)}\u00a0kg\u00a0×\u00a0${best.reps}`
+    : undefined;
 }
