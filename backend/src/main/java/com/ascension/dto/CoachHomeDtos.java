@@ -24,6 +24,7 @@ public final class CoachHomeDtos {
     public record Meet(UUID linkId, UUID id, String name, LocalDate date) {
     }
 
-    public record Home(List<KeyLift> lifts, List<Meet> meets) {
+    /** {@code replies} are the athletes' answers the coach has not read. */
+    public record Home(List<KeyLift> lifts, List<Meet> meets, List<CoachDtos.CommentReply> replies) {
     }
 }

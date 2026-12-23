@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.UUID;
 
 public final class PowerliftingDtos {
+    private static final String KILOS = "Pon un peso de 0,01 a 1.500 kg.";
     private PowerliftingDtos() { }
 
     public enum Lift { SQUAT, BENCH, DEADLIFT }
@@ -20,14 +21,14 @@ public final class PowerliftingDtos {
             @Size(max=100) String machine, @NotNull Lift lift, @NotNull MappingKind kind) { }
 
     public record Maxes(
-            @DecimalMin("0.01") @DecimalMax("1500") BigDecimal squat,
-            @DecimalMin("0.01") @DecimalMax("1500") BigDecimal bench,
-            @DecimalMin("0.01") @DecimalMax("1500") BigDecimal deadlift) { }
+            @DecimalMin(value = "0.01", message = KILOS) @DecimalMax(value = "1500", message = KILOS) BigDecimal squat,
+            @DecimalMin(value = "0.01", message = KILOS) @DecimalMax(value = "1500", message = KILOS) BigDecimal bench,
+            @DecimalMin(value = "0.01", message = KILOS) @DecimalMax(value = "1500", message = KILOS) BigDecimal deadlift) { }
 
     public record Mark(
             @NotNull UUID id,
             @NotNull Lift lift,
-            @NotNull @DecimalMin("0.01") @DecimalMax("1500") BigDecimal kg,
+            @NotNull @DecimalMin(value = "0.01", message = KILOS) @DecimalMax(value = "1500", message = KILOS) BigDecimal kg,
             @NotNull @PastOrPresent LocalDate date,
             @NotNull Context context,
             @NotNull @Size(max = 200) String reference) { }

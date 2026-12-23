@@ -35,6 +35,7 @@ public class CoachController {
     private final com.ascension.service.CoachScheduleService scheduleService;
     private final com.ascension.service.CoachAccessService accessService;
     private final com.ascension.service.CoachWeekReviewService weekReviewService;
+    private final com.ascension.service.CommentReplyService commentReplyService;
 
     @GetMapping("/profile")
     public ResponseEntity<CoachStatus> profile(@AuthenticationPrincipal Jwt jwt) {
@@ -170,6 +171,17 @@ public class CoachController {
         String email = SecurityUtils.extractEmail(jwt);
         if (email == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         return ResponseEntity.ok(homeService.home(email, Instant.now()));
+    }
+
+    /** The athlete's answer just read, so that it is no longer news. */
+    @PutMapping("/comments/{commentId}/reply-read")
+    public ResponseEntity<Void> commentReplyRead(@PathVariable UUID commentId,
+            @Valid @RequestBody com.ascension.dto.CoachDtos.CommentReplyRead request,
+            @AuthenticationPrincipal Jwt jwt) {
+        String email = SecurityUtils.extractEmail(jwt);
+        if (email == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        commentReplyService.markRead(email, commentId, request.repliedAt());
+        return ResponseEntity.noContent().build();
     }
 
     @PutMapping("/clients/{linkId}/setup")

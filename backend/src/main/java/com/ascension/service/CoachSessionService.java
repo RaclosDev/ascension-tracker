@@ -1,6 +1,7 @@
 package com.ascension.service;
 
 import com.ascension.util.Emails;
+import com.ascension.dto.CoachDtos.OwnComment;
 import com.ascension.dto.CoachDtos.Person;
 import com.ascension.dto.CoachDtos.WorkoutComment;
 import com.ascension.dto.ProgramDtos.Exercise;
@@ -145,10 +146,13 @@ public class CoachSessionService {
     }
 
     @Transactional(readOnly = true)
-    public String comment(ClientAccess access, String workoutId) {
+    public OwnComment comment(ClientAccess access, String workoutId) {
         requireClientWorkout(access, workoutId);
-        return jdbcTemplate.queryForList("SELECT body FROM workout_comments WHERE workout_id = ? AND coach_user_id = ?",
-                String.class, workoutId, access.coachUserId()).stream().findFirst().orElse("");
+        return jdbcTemplate.query("""
+                SELECT id, body, reply, replied_at FROM workout_comments WHERE workout_id = ? AND coach_user_id = ?
+                """, (rs, n) -> new OwnComment(rs.getString("body"), rs.getObject("id", UUID.class),
+                rs.getString("reply"), toInstant(rs.getTimestamp("replied_at"))),
+                workoutId, access.coachUserId()).stream().findFirst().orElse(new OwnComment("", null, null, null));
     }
 
     @Transactional
@@ -162,7 +166,10 @@ public class CoachSessionService {
     @Transactional(readOnly = true)
     public List<WorkoutComment> commentsFor(String email, String workoutId) {
         return jdbcTemplate.query("""
-                SELECT c.body, c.updated_at, u.name, u.email, u.picture
+                SELECT c.id, c.body, c.updated_at, c.reply, u.name, u.email, u.picture,
+                       EXISTS (SELECT 1 FROM coach_clients cc JOIN users cu ON cu.id = cc.client_user_id
+                               WHERE cu.email = w.user_email AND cc.coach_user_id = c.coach_user_id
+                                 AND cc.status = 'ACTIVE') AS can_reply
                 FROM workout_comments c
                 JOIN workouts w ON w.id = c.workout_id
                 JOIN coach_public_profiles u ON u.id = c.coach_user_id
@@ -171,7 +178,8 @@ public class CoachSessionService {
                 """,
                 (rs, n) -> new WorkoutComment(
                         new Person(rs.getString("name"), rs.getString("email"), rs.getString("picture")),
-                        rs.getString("body"), toInstant(rs.getTimestamp("updated_at"))),
+                        rs.getString("body"), toInstant(rs.getTimestamp("updated_at")), rs.getObject("id", UUID.class),
+                        rs.getString("reply"), rs.getBoolean("can_reply")),
                 workoutId, Emails.normalize(email));
     }
 

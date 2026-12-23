@@ -366,6 +366,94 @@ class CoachSessionIntegrationTest {
         mvc.perform(as(delete(comment, linkId, workoutId), coach)).andExpect(status().isNotFound());
     }
 
+    /** One answer per comment, from its athlete only, and news for the coach until they read that very one. */
+    @Test
+    void theAthleteAnswersACommentAndOnlyTheirCoachHears() throws Exception {
+        String coach = coach();
+        String client = user();
+        String link = accept(client, invite(coach), EDIT);
+        String workout = saveWorkout(client, null);
+        String own = "/api/coach/clients/{link}/workouts/{id}/comment";
+        String reply = "/api/coaching/comments/{id}/reply";
+        LocalDate rest = start.minusDays(1);
+        mvc.perform(as(put(own, link, workout), coach).contentType("application/json").content("{\"text\":\"¿Qué tal el hombro?\"}"))
+                .andExpect(status().isNoContent());
+        mvc.perform(as(put("/api/coach/clients/{link}/day-comments/{day}", link, rest), coach)
+                .contentType("application/json").content("{\"text\":\"Descansa\"}")).andExpect(status().isNoContent());
+        String onWorkout = first(mvc.perform(as(get("/api/coaching/workouts/{id}/comments", workout), client))
+                .andExpect(jsonPath("$[0].canReply").value(true)).andReturn(), "id");
+        String onDay = first(mvc.perform(as(get("/api/coaching/coaches/{link}/day-comments", link)
+                .param("from", rest.toString()).param("to", rest.toString()), client)).andReturn(), "id");
+
+        // Nobody else can answer, not even the coach, and it has a limit.
+        for (String other : List.of(coach, user())) {
+            mvc.perform(as(put(reply, onWorkout), other).contentType("application/json").content("{\"text\":\"Hola\"}"))
+                    .andExpect(status().isNotFound());
+            mvc.perform(as(put(reply, onDay), other).contentType("application/json").content("{\"text\":\"Hola\"}"))
+                    .andExpect(status().isNotFound());
+        }
+        mvc.perform(as(put(reply, onWorkout), client).contentType("application/json")
+                .content("{\"text\":\"" + "a".repeat(501) + "\"}")).andExpect(status().isBadRequest());
+        mvc.perform(as(put(reply, onWorkout), client).contentType("application/json").content("{\"text\":\" Mejor \"}"))
+                .andExpect(status().isNoContent());
+        mvc.perform(as(put(reply, onDay), client).contentType("application/json").content("{\"text\":\"Vale\"}"))
+                .andExpect(status().isNoContent());
+
+        mvc.perform(as(get(own, link, workout), coach)).andExpect(jsonPath("$.reply").value("Mejor"));
+        mvc.perform(as(get("/api/coach/home"), coach)).andExpect(jsonPath("$.replies.length()").value(2))
+                .andExpect(jsonPath("$.replies[0].day").value(rest.toString()))
+                .andExpect(jsonPath("$.replies[1].workoutId").value(workout));
+        mvc.perform(as(get("/api/coach/home"), coach())).andExpect(jsonPath("$.replies.length()").value(0));
+
+        // Read as it was; another coach saying so changes nothing, and changed afterwards it is news again.
+        String seen = json.readTree(mvc.perform(as(get(own, link, workout), coach)).andReturn().getResponse()
+                .getContentAsString()).get("repliedAt").asString();
+        String read = "/api/coach/comments/{id}/reply-read";
+        mvc.perform(as(put(read, onWorkout), coach()).contentType("application/json").content("{\"repliedAt\":\"" + seen + "\"}"))
+                .andExpect(status().isNoContent());
+        mvc.perform(as(get("/api/coach/home"), coach)).andExpect(jsonPath("$.replies.length()").value(2));
+        mvc.perform(as(put(read, onWorkout), coach).contentType("application/json").content("{\"repliedAt\":\"" + seen + "\"}"))
+                .andExpect(status().isNoContent());
+        mvc.perform(as(get("/api/coach/home"), coach)).andExpect(jsonPath("$.replies.length()").value(1));
+        mvc.perform(as(put(reply, onWorkout), client).contentType("application/json").content("{\"text\":\"Peor\"}"))
+                .andExpect(status().isNoContent());
+        mvc.perform(as(put(read, onWorkout), coach).contentType("application/json").content("{\"repliedAt\":\"" + seen + "\"}"))
+                .andExpect(status().isNoContent());
+        mvc.perform(as(get("/api/coach/home"), coach)).andExpect(jsonPath("$.replies.length()").value(2));
+
+        // The coach changing the comment keeps the answer. So do undoing a deletion and restoring a backup.
+        mvc.perform(as(put(own, link, workout), coach).contentType("application/json").content("{\"text\":\"¿Y el hombro?\"}"))
+                .andExpect(status().isNoContent());
+        String whole = mvc.perform(as(get("/api/workouts/{id}", workout), client)).andReturn().getResponse()
+                .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        mvc.perform(as(delete("/api/workouts/{id}", workout), client)).andExpect(status().is2xxSuccessful());
+        savedId(client, whole);
+        assertThat(json.readTree(export(client)).at("/coaching/workoutComments/0/reply").asString()).isEqualTo("Peor");
+        mvc.perform(as(post("/api/user/restore").param("mode", "OVERWRITE"), client)
+                .contentType("application/json").content(export(client))).andExpect(status().isOk());
+        assertThat(json.readTree(export(client)).at("/coaching/workoutComments/0/reply").asString()).isEqualTo("Peor");
+        assertThat(json.readTree(export(client)).at("/coaching/dayComments/0/reply").asString()).isEqualTo("Vale");
+        assertThat(json.readTree(export(coach)).at("/coaching/workoutComments/0/reply").asString("")).isEmpty();
+
+        // Without the training permission the coach hears only of the day; once it is over, nothing is sent or told.
+        mvc.perform(as(patch("/api/coaching/coaches/{link}", link), client).contentType("application/json").content(NO_TRAINING))
+                .andExpect(status().isNoContent());
+        mvc.perform(as(get("/api/coach/home"), coach)).andExpect(jsonPath("$.replies.length()").value(1));
+        mvc.perform(as(put(reply, onDay), client).contentType("application/json").content("{\"text\":null}"))
+                .andExpect(status().isNoContent());
+        mvc.perform(as(get("/api/coach/home"), coach)).andExpect(jsonPath("$.replies.length()").value(0));
+        mvc.perform(as(put(reply, onDay), client).contentType("application/json").content("{\"text\":\"Ok\"}"))
+                .andExpect(status().isNoContent());
+        mvc.perform(as(post("/api/coaching/coaches/{link}/end", link), client)).andExpect(status().is2xxSuccessful());
+        mvc.perform(as(put(reply, onDay), client).contentType("application/json").content("{\"text\":\"Hola\"}"))
+                .andExpect(status().isNotFound());
+        mvc.perform(as(get("/api/coach/home"), coach)).andExpect(jsonPath("$.replies.length()").value(0));
+    }
+
+    private String first(org.springframework.test.web.servlet.MvcResult result, String field) throws Exception {
+        return json.readTree(result.getResponse().getContentAsString()).get(0).get(field).asString();
+    }
+
     @Test
     void commentsAnyDayOfTheWeekWithinTheLink() throws Exception {
         String coach = coach();

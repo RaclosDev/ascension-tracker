@@ -19,6 +19,7 @@ public class SettingsService {
 
     private final UserSettingsRepository settingsRepository;
     private final WeightEntryRepository weightEntryRepository;
+    private final PhotoStorage photoStorage;
 
     public UserSettingsDTO getSettings(String userEmail) {
         return settingsRepository.findSettings(userEmail)
@@ -125,6 +126,7 @@ public class SettingsService {
                 .activityFactor(s.getActivityFactor())
                 .appModules(s.getAppModules())
                 .workoutData(s.getWorkoutData())
+                .photosAvailable(photoStorage.enabled())
                 .build();
     }
 }

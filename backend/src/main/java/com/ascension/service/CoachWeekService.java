@@ -161,8 +161,8 @@ public class CoachWeekService {
             LocalDate start = week.isBefore(AppClock.today()) ? AppClock.today() : week;
             var assigned = assignments.publishWeek(client, saved.content().program(), start);
             // Publishing again ends the old copy, which clears the week's published state: set it back.
-            jdbc.update("UPDATE coach_week_plans SET assignment_id = ?, published_version = version, updated_at = NOW() WHERE link_id = ? AND week_start = ?",
-                    assigned.id(), link, week);
+            jdbc.update("UPDATE coach_week_plans SET assignment_id = ?, published_version = version, published_content = " + given("content", "CAST(? AS uuid)")
+                    + ", updated_at = NOW() WHERE link_id = ? AND week_start = ?", assigned.id(), assigned.id(), link, week);
         }
         return weeks;
     }
@@ -216,18 +216,39 @@ public class CoachWeekService {
         // Days already elapsed are retained in the draft for review, but never republished as overdue work.
         var assigned = assignments.publishWeek(client, draft.content().program(), start);
         jdbc.update("""
-                UPDATE coach_week_plans SET assignment_id = ?, published_version = version, updated_at = NOW()
+                UPDATE coach_week_plans SET assignment_id = ?, published_version = version,
+                    published_content = %s, updated_at = NOW()
                 WHERE link_id = ? AND week_start = ?
-                """, assigned.id(), link, week);
+                """.formatted(given("content", "CAST(? AS uuid)")), assigned.id(), assigned.id(), link, week);
         return current(link, week);
     }
 
+    /** What the athlete was given: the week, the copy that carried it and how their effort was asked for then. */
+    private static String given(String content, String assignment) {
+        return content + " || jsonb_build_object('assignment', " + assignment + ", 'effortMethod', "
+                + "(SELECT cc.coaching_setup ->> 'effortMethod' FROM coach_clients cc WHERE cc.id = coach_week_plans.link_id))";
+    }
+
+    /**
+     * Undoing the edits of a published week leaves it published: the athlete already has exactly that.
+     * Not so with percentages once the training max has moved: their kilos came from the older one.
+     */
     private void write(UUID link, LocalDate week, Content content, LocalDate linkedFrom) {
         jdbc.update("""
                 INSERT INTO coach_week_plans (link_id, week_start, content, linked_from) VALUES (?, ?, CAST(? AS jsonb), ?)
                 ON CONFLICT (link_id, week_start) DO UPDATE SET content = EXCLUDED.content,
-                    linked_from = EXCLUDED.linked_from, version = coach_week_plans.version + 1, updated_at = NOW()
-                """, link, week, JSON.writeValueAsString(content), linkedFrom);
+                    linked_from = EXCLUDED.linked_from, version = coach_week_plans.version + 1, updated_at = NOW(),
+                    published_version = CASE
+                        WHEN coach_week_plans.published_version IS NOT NULL
+                            AND coach_week_plans.published_content = %s
+                            AND (NOT jsonb_path_exists(EXCLUDED.content,
+                                    '$.program.days[*].exercises[*].prescription.**.mode ? (@ == "PERCENT_TM")')
+                                OR NOT EXISTS (SELECT 1 FROM coach_powerlifting_profiles pp
+                                    JOIN program_assignments pa ON pa.id = coach_week_plans.assignment_id
+                                    WHERE pp.link_id = coach_week_plans.link_id AND pp.updated_at > pa.created_at))
+                        THEN coach_week_plans.version + 1 ELSE coach_week_plans.published_version END
+                """.formatted(given("EXCLUDED.content", "coach_week_plans.assignment_id")),
+                link, week, JSON.writeValueAsString(content), linkedFrom);
     }
 
     /** The source's sessions under the target week's own name, notes and intent. */
