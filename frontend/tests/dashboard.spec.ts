@@ -187,7 +187,7 @@ test.describe('Dashboard Page & KPI Metrics Suite', () => {
 
     const evolutionCard = page.getByRole('region', { name: 'Evolución del peso' });
     await expect(evolutionCard).toBeVisible();
-    await expect(evolutionCard.locator('.recharts-surface').first()).toBeVisible();
+    await expect(evolutionCard.locator('.chart-frame svg')).toBeVisible();
 
     const today = page.getByRole('region', { name: 'Hoy', exact: true });
     await expect(today.getByText('Entreno', { exact: true })).toBeVisible();

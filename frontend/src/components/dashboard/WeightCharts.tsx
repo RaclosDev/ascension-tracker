@@ -2,20 +2,8 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { formatNumber } from '../../utils/formatNumber';
 import { useMemo, useState } from 'react';
-import {
-  Area,
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  ComposedChart,
-  Line,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
+import { ChartFrame } from '../ui/chart/ChartFrame';
+import { smoothPath, spreadDays, stretches } from '../ui/chart/chartMath';
 import { SegmentedControl } from '../ui/segmented-control';
 import { InfoTip } from '../ui/InfoTip';
 
@@ -31,19 +19,6 @@ export interface DeltaPoint {
   delta: number;
 }
 
-const tick = { fill: 'var(--text-muted)', fontSize: 11 };
-const grid = 'var(--border-subtle)';
-const tooltipStyle = {
-  contentStyle: {
-    background: 'var(--bg-card)',
-    border: '1px solid var(--border-medium)',
-    borderRadius: 6,
-    fontSize: 12,
-  },
-  labelStyle: { color: 'var(--text-primary)', fontWeight: 600 },
-  itemStyle: { color: 'var(--text-secondary)' },
-};
-
 const RANGES = [
   { value: '30', label: '1M' },
   { value: '90', label: '3M' },
@@ -54,24 +29,6 @@ const RANGES = [
 const DAY = 86_400_000;
 const time = (iso: string) => new Date(`${iso}T00:00:00`).getTime();
 const dayLabel = (t: number) => format(new Date(t), 'd MMM', { locale: es });
-
-/** Up to five dates evenly spread between the first and the last. */
-function spread(from: number, to: number) {
-  const days = Math.round((to - from) / DAY);
-  const steps = Math.min(4, days);
-  return [
-    ...new Set(
-      Array.from({ length: steps + 1 }, (_, i) =>
-        new Date(from + (steps ? Math.round((i * days) / steps) : 0) * DAY + DAY / 2).setHours(
-          0,
-          0,
-          0,
-          0,
-        ),
-      ),
-    ),
-  ];
-}
 
 /** Mean of the entries in the seven days up to each one: the line to read, over the daily noise. */
 function withWeeklyMean(points: WeightPoint[]) {
@@ -217,89 +174,99 @@ function TrendBody({
   const { goalInView, low, high, scale } = trendScale(shown, goalWeight);
   // Each weight on its real day: three weeks without the scale take the room of three weeks.
   const { points, waits } = withBreaks(shown);
-  const ticks = spread(points[0]?.t ?? 0, points.at(-1)?.t ?? 0);
+  const from = points[0]?.t ?? 0;
+  const to = points.at(-1)?.t ?? 0;
   return (
     <div style={{ height }}>
       {shown.length === 0 ? (
         <p className="chart-empty">Registra tu peso para ver la evolución.</p>
       ) : (
-        <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={points} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
-            <defs>
-              <linearGradient id="trendFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--accent-primary)" stopOpacity={0.22} />
-                <stop offset="100%" stopColor="var(--accent-primary)" stopOpacity={0} />
-              </linearGradient>
-            </defs>
-            <CartesianGrid vertical={false} stroke={grid} />
-            <XAxis
-              dataKey="t"
-              type="number"
-              scale="time"
-              domain={['dataMin', 'dataMax']}
-              ticks={ticks}
-              tickFormatter={dayLabel}
-              tick={tick}
-              tickLine={false}
-              axisLine={false}
-              interval="preserveStartEnd"
-              minTickGap={28}
-            />
-            <YAxis
-              width={44}
-              tick={tick}
-              tickLine={false}
-              axisLine={false}
-              domain={[low, high]}
-              ticks={scale}
-              allowDecimals={false}
-            />
-            <Tooltip
-              {...tooltipStyle}
-              labelFormatter={(t) => dayLabel(Number(t))}
-              formatter={(v, name) => [
-                `${formatNumber(Number(v), 2)} kg`,
-                name === 'mean' ? 'Media 7 días' : 'Peso',
-              ]}
-            />
-            {goalInView && (
-              <ReferenceLine
-                y={goalWeight}
-                stroke="var(--color-success)"
-                strokeDasharray="6 4"
-                strokeOpacity={0.7}
-              />
-            )}
-            {waits.map((segment) => (
-              <ReferenceLine
-                key={segment[0].x}
-                segment={segment}
-                stroke="var(--accent-primary)"
-                strokeWidth={1.5}
-                strokeDasharray="3 5"
-                strokeOpacity={0.5}
-              />
-            ))}
-            <Area
-              type="monotone"
-              dataKey="weight"
-              stroke="var(--text-muted)"
-              strokeOpacity={0.45}
-              strokeWidth={1}
-              fill="url(#trendFill)"
-              dot={shown.length < 40 ? { r: 2, fill: 'var(--text-muted)', strokeWidth: 0 } : false}
-              activeDot={{ r: 3 }}
-            />
-            <Line
-              type="monotone"
-              dataKey="mean"
-              stroke="var(--accent-primary)"
-              strokeWidth={2.5}
-              dot={false}
-              activeDot={{ r: 4, fill: 'var(--accent-primary)' }}
-            />
-          </ComposedChart>
-        </ResponsiveContainer>
+        <ChartFrame
+          label="Evolución del peso"
+          xDomain={[from, to]}
+          yDomain={[low, high]}
+          yTicks={scale}
+          xTicks={() => spreadDays(from, to).map((t) => ({ at: t, text: dayLabel(t) }))}
+          points={shown.map((p) => time(p.date))}
+          tip={(i) => (
+            <>
+              <strong>{dayLabel(time(shown[i].date))}</strong>
+              <span>Media 7 días: {formatNumber(shown[i].mean, 1)} kg</span>
+              <span>Peso: {formatNumber(shown[i].weight, 1)} kg</span>
+            </>
+          )}
+          mark={(i, { x, y }) => {
+            const at = x(time(shown[i].date));
+            return (
+              <>
+                <circle className="trend-day-on" cx={at} cy={y(shown[i].weight)} r={3.5} />
+                <circle className="trend-mean-on" cx={at} cy={y(shown[i].mean)} r={4.5} />
+              </>
+            );
+          }}
+        >
+          {({ x, y, left, right, bottom }) => (
+            <>
+              <defs>
+                <linearGradient id="trendFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="var(--accent-primary)" stopOpacity={0.22} />
+                  <stop offset="100%" stopColor="var(--accent-primary)" stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              {goalInView && goalWeight != null && (
+                <line
+                  className="trend-goal"
+                  x1={left}
+                  x2={right}
+                  y1={y(goalWeight)}
+                  y2={y(goalWeight)}
+                />
+              )}
+              {waits.map(([start, end]) => (
+                <line
+                  key={start.x}
+                  className="trend-wait"
+                  x1={x(start.x)}
+                  y1={y(start.y)}
+                  x2={x(end.x)}
+                  y2={y(end.y)}
+                />
+              ))}
+              {stretches(points, (p) => p.weight == null).map((run) => {
+                const line = (of: 'weight' | 'mean') =>
+                  smoothPath(run.map((p) => ({ x: x(p.t), y: y(p[of]!) })));
+                const daily = line('weight');
+                return (
+                  <g key={run[0].t}>
+                    {daily ? (
+                      <>
+                        <path
+                          d={`${daily}L${x(run.at(-1)!.t)},${bottom}L${x(run[0].t)},${bottom}Z`}
+                          fill="url(#trendFill)"
+                        />
+                        <path className="trend-day" d={daily} />
+                        <path className="trend-mean" d={line('mean')} />
+                      </>
+                    ) : (
+                      // A weight on its own between two long waits has no line to be on.
+                      <circle className="trend-lone" cx={x(run[0].t)} cy={y(run[0].mean!)} r={3} />
+                    )}
+                  </g>
+                );
+              })}
+              {shown.length < 40 &&
+                shown.map((p) => (
+                  <circle
+                    key={p.date}
+                    className="trend-dot"
+                    cx={x(time(p.date))}
+                    cy={y(p.weight)}
+                    r={2}
+                  />
+                ))}
+            </>
+          )}
+        </ChartFrame>
       )}
     </div>
   );
@@ -321,43 +288,44 @@ function ChangeBody({
       {shown.length === 0 ? (
         <p className="chart-empty">Hace falta más de una semana con registros.</p>
       ) : (
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={shown} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
-            <CartesianGrid vertical={false} stroke={grid} />
-            <XAxis
-              dataKey="week"
-              tick={tick}
-              tickLine={false}
-              axisLine={false}
-              interval="preserveStartEnd"
-              minTickGap={20}
-            />
-            <YAxis
-              width={44}
-              tick={tick}
-              tickLine={false}
-              axisLine={false}
-              domain={[ticks[0], ticks.at(-1)!]}
-              ticks={ticks}
-              tickFormatter={signed}
-            />
-            <Tooltip
-              {...tooltipStyle}
-              cursor={{ fill: 'var(--bg-glass)' }}
-              formatter={(v) => [`${signed(Number(v))} kg`, 'Cambio']}
-            />
-            <ReferenceLine y={0} stroke="var(--border-medium)" />
-            <Bar dataKey="delta" radius={[3, 3, 3, 3]} maxBarSize={28}>
-              {shown.map((d, i) => (
-                <Cell
-                  key={i}
-                  fill={toward(d.delta) ? 'var(--color-success)' : 'var(--border-strong, #a1a1aa)'}
-                  fillOpacity={0.85}
-                />
-              ))}
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
+        <ChartFrame
+          label="Cambio semanal del peso"
+          xDomain={[-0.5, shown.length - 0.5]}
+          yDomain={[ticks[0], ticks.at(-1)!]}
+          yTicks={ticks}
+          yText={signed}
+          xTicks={() => shown.map((d, i) => ({ at: i, text: d.week }))}
+          points={shown.map((_, i) => i)}
+          tip={(i) => (
+            <>
+              <strong>{shown[i].week}</strong>
+              <span>Cambio: {signed(shown[i].delta)} kg</span>
+            </>
+          )}
+        >
+          {({ x, y, left, right }) => {
+            const wide = Math.min(28, (x(1) - x(0)) * 0.8);
+            return (
+              <>
+                {shown.map((d, i) => {
+                  const top = Math.min(y(0), y(d.delta));
+                  return (
+                    <rect
+                      key={i}
+                      className={toward(d.delta) ? 'change-toward' : 'change-away'}
+                      x={x(i) - wide / 2}
+                      y={top}
+                      width={wide}
+                      height={Math.abs(y(d.delta) - y(0))}
+                      rx={3}
+                    />
+                  );
+                })}
+                <line className="chart-zero" x1={left} x2={right} y1={y(0)} y2={y(0)} />
+              </>
+            );
+          }}
+        </ChartFrame>
       )}
     </div>
   );
