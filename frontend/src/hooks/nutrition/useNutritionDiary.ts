@@ -16,14 +16,14 @@ import { useLocalToday } from '../use-local-today';
 import { belongsToMeal } from '../../utils/mealGroups';
 import { isUnavailable } from '../../lib/workout/api';
 import { pageScroller } from '../../lib/pageScroll';
-import { isMoving } from '../../lib/pendingWrites';
+import { changeKey, correct, isMoving } from '../../lib/pendingWrites';
 import {
   asLeftHere,
   changeFood,
-  changeKey,
   deleteFood,
-  logFood,
+  logAgain,
   logFoods,
+  takeOut,
   useSavedFood,
   useUnconfirmedFood,
 } from '../../lib/nutrition/logFood';
@@ -330,32 +330,18 @@ export function useNutritionDiary() {
   // does not send it again.
   const deletingIds = useRef(new Set<string>());
   const handleDeleteLog = (id: number | string) => {
+    // By its key too: it may have been sent while it was open.
+    const log = foodLogs.find((l) => l.id === id || l.clientKey === id);
+    if (log?.pending) return takeOut(log, foodSaved(queryClient));
+    id = log?.id ?? id;
     if (deletingIds.current.has(String(id))) return;
     deletingIds.current.add(String(id));
-    const log = foodLogs.find((l) => l.id === id);
     const food = { id: id as number, date: log?.date ?? selectedDate, clientKey: log?.clientKey };
     let takeCopyBack: (() => Promise<unknown>) | undefined;
     const shown = log
       ? undoNotice('Alimento eliminado', async () => {
           // Written down again, without waiting to know whether the deletion got there.
-          takeCopyBack = logFood(
-            {
-              date: log.date,
-              mealIndex: log.mealIndex,
-              mealKey: log.mealKey,
-              mealName: log.mealName,
-              mealIcon: log.mealIcon,
-              product: log.product,
-              quantity: log.quantity,
-              kcal: log.kcal,
-              protein: log.protein,
-              carbs: log.carbs,
-              fat: log.fat,
-              portionsJson: log.portionsJson || null,
-            },
-            'Alimento restaurado',
-            foodSaved(queryClient),
-          );
+          takeCopyBack = logAgain(log, foodSaved(queryClient));
         })
       : undefined;
     void deleteFood(food, () => foodConfirmed(queryClient, food, null))
@@ -377,6 +363,7 @@ export function useNutritionDiary() {
     const isZeroQty = log.quantity <= 0;
     setEditingLog({
       id: log.id,
+      pending: log.pending,
       date: log.date,
       mealIndex: log.mealIndex,
       mealKey: log.mealKey,
@@ -441,11 +428,7 @@ export function useNutritionDiary() {
       toast.error('Indica una cantidad mayor que 0');
       return;
     }
-    setEditingLog(null);
-    const before = savedLogs?.find((log) => log.id === editingLog.id);
-    if (!before) return;
-    void saveEdit({
-      ...before,
+    const change = {
       date: editingLog.date,
       mealIndex: editingLog.mealIndex,
       mealKey: editingLog.mealKey,
@@ -458,7 +441,18 @@ export function useNutritionDiary() {
       carbs: editingLog.carbs,
       fat: editingLog.fat,
       portionsJson: editingLog.portionsJson,
-    });
+    };
+    const { pending } = editingLog;
+    const before = savedLogs?.find((log) =>
+      pending ? log.clientKey === pending : log.id === editingLog.id,
+    );
+    // Sent from another tab and not read here yet: what was typed stays until it can be saved.
+    if (pending && !before && !correct(pending, change)) {
+      toast.error('Este alimento se acaba de enviar. Guarda otra vez.');
+      return;
+    }
+    setEditingLog(null);
+    if (before) void saveEdit({ ...before, ...change });
   };
 
   const consumed = useMemo(() => {

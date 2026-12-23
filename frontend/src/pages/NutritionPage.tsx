@@ -305,7 +305,8 @@ export default function NutritionPage() {
               onKcalChange={handleEditKcal}
               onSave={handleUpdateLog}
               onDelete={() => {
-                if (editingLog.id !== undefined) handleDeleteLog(editingLog.id);
+                const id = editingLog.id ?? editingLog.pending;
+                if (id !== undefined) handleDeleteLog(id);
                 setEditingLog(null);
               }}
               onClose={() => setEditingLog(null)}

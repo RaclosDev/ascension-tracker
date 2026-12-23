@@ -107,3 +107,28 @@ describe('límites', () => {
               }
   });
 });
+
+it('los pasos diarios se pueden borrar y escribir de nuevo sin saltarse ningún límite', () => {
+  plan('80', '70');
+  weeks('14');
+  const steps = () => screen.getByLabelText<HTMLInputElement>('Pasos diarios');
+  const type = (value: string) => fireEvent.change(steps(), { target: { value } });
+  const shown = () => Number(steps().value.replace(/\D/g, ''));
+  type('1');
+  fireEvent.blur(steps());
+  const least = shown();
+  expect(least).toBeGreaterThan(1000);
+  type('');
+  expect(steps()).toHaveValue('');
+  type('1');
+  expect(steps()).toHaveValue('1');
+  type('15000');
+  fireEvent.blur(steps());
+  expect(shown()).toBe(15_000);
+  type('90000');
+  fireEvent.blur(steps());
+  expect(shown()).toBeLessThanOrEqual(MOST_STEPS);
+  type('');
+  fireEvent.blur(steps());
+  expect(shown()).toBeGreaterThanOrEqual(least);
+});

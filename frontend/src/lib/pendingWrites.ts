@@ -4,6 +4,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import api, { memoryToken } from '../api/client';
 import { getWorkoutAccount, getWorkoutAccountRevision } from './workout/accountIdentity';
+import { PENDING_NOTICE } from './undoNotice';
 import { foodAdded, foodConfirmed, invalidateDiary } from './nutrition/invalidateDiary';
 import type { FoodLog } from '../types/api';
 import { bodyConfirmed, invalidateBodyViews } from './queries';
@@ -28,6 +29,13 @@ export interface PendingWrite {
   at?: number;
   /** A food taken back before knowing whether it arrived: it is found by its key and deleted. */
   undone?: true;
+  /** That deletion has set off: whatever its answer, the food is no longer sure to be there. */
+  erasing?: true;
+  /**
+   * How a new food was corrected while it waited. Apart from `body`: it may have got there without an
+   * answer, and the server refuses another body under the same key. It follows the food as a change.
+   */
+  change?: Record<string, unknown>;
 }
 
 export const PENDING_WRITES = 'ascension_pending_writes:';
@@ -110,9 +118,22 @@ export const takeBack = (id: string) => {
     write(list.map((item) => (item.id === id ? { ...item, undone: true } : item)));
 };
 
-/** The food taken back is wanted after all: it goes on waiting to be sent. */
-export const bringBack = (id: string) =>
-  write(read().map((item) => (item.id === id ? { ...item, undone: undefined } : item)));
+/** The food taken back is wanted after all: it goes on waiting. False when it is too late, and it has to be written down again. */
+export const bringBack = (id: string) => {
+  const list = read();
+  if (!list.some((item) => item.id === id && !item.erasing)) return false;
+  write(list.map((item) => (item.id === id ? { ...item, undone: undefined } : item)));
+  return true;
+};
+
+/** Corrects a food that still waits. False when it no longer does. */
+export const correct = (id: string, change: Record<string, unknown>) => {
+  const list = read();
+  if (!list.some((item) => item.id === id && !item.undone)) return false;
+  const stamp = crypto.randomUUID();
+  write(list.map((item) => (item.id === id ? { ...item, change, stamp } : item)));
+  return true;
+};
 
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
@@ -262,17 +283,60 @@ function request({ id, method, url: path, body, at }: PendingWrite): Promise<{ d
     : api.post(url, body);
 }
 
-/** Sends it, and if it is a food that was taken back meanwhile, here or in another tab, deletes it. */
+/** The changes and the deletion of a food are one after another, and only the last one waits. */
+export const changeKey = (id: number | string) => `food-log:${id}`;
+
+/**
+ * Sends it, and if it is a food that was corrected or taken back meanwhile, here or in another tab,
+ * changes or deletes it. `done` is the entry as it was when all of it had arrived.
+ */
 async function deliver(item: PendingWrite, key: string | null) {
-  const { data } = await request(item).finally(() => ended.set(turnOf(item.id), Date.now()));
-  const taken = read(key).some((other) => other.id === item.id && other.undone);
-  const food = (data as FoodLog | undefined)?.id;
-  if (taken && food != null) {
-    // With the session of someone else it would not be found: it waits for its own.
+  let { data } = await request(item).finally(() => ended.set(turnOf(item.id), Date.now()));
+  const now = () => read(key).find((other) => other.id === item.id);
+  const food = item.method ? undefined : (data as FoodLog | undefined)?.id;
+  let taken = !!now()?.undone;
+  let done = item;
+  if (food == null) return { data, taken, done };
+
+  const url = `/nutrition/logs/${food}`;
+  const turn = changeKey(food);
+  // With the session of someone else it would not be found: it waits for its own.
+  const mine = () => {
     if (storageKey() !== key) throw new CanceledError();
-    await erase(`/nutrition/logs/${food}`);
+  };
+  let changed: string | undefined;
+  const change = async () => {
+    mine();
+    const latest = now();
+    if (!latest?.change || latest.undone) return;
+    try {
+      const answer = await api.put(url, { ...(data as FoodLog), ...latest.change });
+      data = answer.data ?? data;
+    } catch (error) {
+      // Deleted meanwhile from another device: there is nothing left to correct.
+      if (!isAxiosError(error) || error.response?.status !== 404) throw error;
+      data = undefined;
+    } finally {
+      ended.set(turnOf(turn), Date.now());
+    }
+    changed = latest.stamp;
+    done = latest;
+  };
+  // Corrected again while the change was on its way: the last one is the one that stays. In the turn of
+  // the changes made from the diary, where the food may be already.
+  for (let next = now(); next?.change && !next.undone && next.stamp !== changed; next = now())
+    await inTurn(turn, change);
+
+  taken = !!now()?.undone;
+  if (taken) {
+    mine();
+    write(
+      read(key).map((other) => (other.id === item.id ? { ...other, erasing: true } : other)),
+      key,
+    );
+    await erase(url);
   }
-  return { data, taken };
+  return { data, taken, done };
 }
 
 interface HowToSend {
@@ -301,9 +365,9 @@ export async function sendOrKeep<T>(
     // Never with the session of whoever came in meanwhile: it waits for its own.
     if (storageKey() !== key) return null;
     try {
-      const { data, taken } = await deliver(item, key);
+      const { data, taken, done } = await deliver(item, key);
       if (storageKey() === key && !taken) await confirmed?.(data);
-      drop(item, key);
+      drop(done, key);
       return { data: (taken ? undefined : data) as T };
     } catch (error) {
       if (!kept || !(unanswered(error) || notNow(error))) {
@@ -314,7 +378,7 @@ export async function sendOrKeep<T>(
         unanswered(error)
           ? 'Sin conexión: se enviará cuando vuelva.'
           : 'Guardado en este dispositivo: se enviará más tarde.',
-        { id: 'offline-write' },
+        { id: PENDING_NOTICE },
       );
       return null;
     }
@@ -371,10 +435,11 @@ export async function flushPendingWrites(queryClient: QueryClient): Promise<void
       if (isMoving(id)) continue;
       const goOn = await inTurn(id, async () => {
         // As it is now: it may have been taken back or changed while the ones before were sent.
-        const item = read().find((other) => other.id === id);
+        let item = read().find((other) => other.id === id);
         if (!item) return true;
         try {
-          const { data, taken } = await deliver(item, storageKey());
+          const { data, taken, done } = await deliver(item, storageKey());
+          item = done;
           if (taken || item.method === 'delete') removed++;
           else sent++;
           if (!taken && !stale()) await showSent(queryClient, item, data);
@@ -391,9 +456,12 @@ export async function flushPendingWrites(queryClient: QueryClient): Promise<void
   } finally {
     running = false;
     // Also what was deleted: until it is read again the diary would show it.
-    if ((sent || removed) && !stale()) readAll(queryClient);
+    // And what was refused: of a corrected food, the first version is there.
+    if ((sent || removed || refused) && !stale()) readAll(queryClient);
     if (sent && !stale()) {
-      toast.success(sent === 1 ? 'Registro pendiente enviado' : `${sent} registros enviados`);
+      toast.success(sent === 1 ? 'Registro pendiente enviado' : `${sent} registros enviados`, {
+        id: PENDING_NOTICE,
+      });
     }
     if (refused && !stale())
       toast.error(
