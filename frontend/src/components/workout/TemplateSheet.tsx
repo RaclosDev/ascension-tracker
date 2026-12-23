@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { PencilLine, Play, Plus, Trash2, X } from 'lucide-react';
 import { Select } from '@/components/ui/select';
 import { ExerciseActionsMenu } from '@/components/workout/ExerciseActionsMenu';
@@ -73,10 +73,16 @@ export function TemplateSheet({ template, onClose, onStart, onDelete }: Props) {
     name: name.trim() || suggested,
     exercises: rows.map(({ exerciseId, variant, sets }) => ({ exerciseId, variant, sets })),
   });
+  const sending = useRef(false);
   const store = () => {
     // Closed once it is stored: if it fails, what was changed is still here to send again.
-    if (!save.isPending)
-      save.mutate({ ...current(), existing: !!template }, { onSuccess: onClose });
+    // The ref and not `isPending`: two quick taps come before that is known.
+    if (sending.current) return;
+    sending.current = true;
+    save.mutate(
+      { ...current(), existing: !!template },
+      { onSuccess: onClose, onSettled: () => (sending.current = false) },
+    );
   };
 
   return (

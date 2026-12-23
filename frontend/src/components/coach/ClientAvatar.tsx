@@ -1,3 +1,4 @@
+import '../../styles/coach-avatar.css';
 import { personName, type CoachPerson } from '../../lib/coach/api';
 import { initialsOf, ProfilePhoto } from '../ProfilePhoto';
 

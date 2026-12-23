@@ -1,3 +1,4 @@
+import '@/styles/exercise-library.css';
 import { isSameDay } from 'date-fns';
 import { Search } from 'lucide-react';
 import { bestOf, exercisesNamed } from '@/lib/workout/historySearch';

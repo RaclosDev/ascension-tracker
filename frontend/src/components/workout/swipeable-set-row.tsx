@@ -340,7 +340,7 @@ export const SwipeableSetRow = React.memo(
                 const slip = Number.parseFloat(e.target.value) > MAX_KG;
                 setSlipped(slip);
                 if (slip) {
-                  toast.error('Como mucho, 1.500 kg', { id: 'set-limit' });
+                  toast.error(`Como mucho, 1.500 ${isCardio ? 'km' : 'kg'}`, { id: 'set-limit' });
                   return;
                 }
                 if (isCardio) {
@@ -614,6 +614,9 @@ export const SwipeableSetRow = React.memo(
       prev.previousIndex === next.previousIndex &&
       prev.only === next.only &&
       prev.showRpe === next.showRpe &&
+      prev.effortKind === next.effortKind &&
+      prev.loaded === next.loaded &&
+      prev.hold === next.hold &&
       prev.isCardio === next.isCardio &&
       prev.cols === next.cols &&
       prev.exerciseId === next.exerciseId &&

@@ -8,6 +8,7 @@ import { QueryErrorNotice } from '../QueryErrorNotice';
 import { Skeleton } from '../ui/skeleton';
 import '../../styles/coach-workspace.css';
 import '../../styles/coach-primitives.css';
+import '../../styles/coach-avatar.css';
 
 // Its own module: athlete screens (Utilidades) use the header without loading the workspace.
 export { CoachPageHeader } from './CoachPageHeader';

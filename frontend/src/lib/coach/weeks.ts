@@ -174,6 +174,8 @@ export const useCoachWeek = (id: string, week: string) =>
 export function useSaveWeek(id: string, week: string) {
   const cache = useQueryClient();
   return useMutation({
+    // The week keeps what is not saved and tries again on its own.
+    meta: { ownNotice: true },
     mutationFn: async (value: SavedWeek) =>
       (
         await api.put<SavedWeek>(path(id, week), {

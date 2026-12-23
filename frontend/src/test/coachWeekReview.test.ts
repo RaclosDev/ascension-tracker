@@ -42,6 +42,8 @@ describe('Monday review texts', () => {
       'llevas 9 días sin apuntar',
     );
     expect(contactMessage('Ana', undefined)).toBe('Hola Ana, buena semana la pasada. ¡Sigue así!');
+    // Without alerts because there is nothing to judge: no congratulations.
+    expect(contactMessage('Ana', undefined, false)).toBe('Hola Ana, ¿cómo vas?');
   });
 
   it('opens WhatsApp with the number, adding +34 to a bare Spanish one', () => {

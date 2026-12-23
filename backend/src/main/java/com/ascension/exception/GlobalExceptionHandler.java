@@ -182,7 +182,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiErrorResponse> handleOptimisticLockingFailureException(OptimisticLockingFailureException ex) {
         String traceId = RequestTraceFilter.currentId();
         log.warn("Optimistic locking conflict [trace_id: {}]: {}", traceId, ex.getMessage());
-        return buildErrorResponse("Conflicto de concurrencia: el recurso fue modificado por otra solicitud. Intentalo de nuevo.", HttpStatus.CONFLICT, traceId);
+        return buildErrorResponse("Se ha cambiado desde otra pestaña o dispositivo. Recárgalo antes de guardar.", HttpStatus.CONFLICT, traceId);
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)

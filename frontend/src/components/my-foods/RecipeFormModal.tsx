@@ -140,6 +140,11 @@ function RecipeSheet({
     if (!dirty || (await confirmLeave())) onClose();
   };
   const submit = (event: React.FormEvent) => {
+    if (!rows.length && !(Number(recipeForm.kcal) > 0)) {
+      event.preventDefault();
+      toast.error('Añade ingredientes o las kcal por ración');
+      return;
+    }
     const blank = rows.find((row) => !(row.quantity > 0));
     if (blank) {
       event.preventDefault();

@@ -148,8 +148,19 @@ function plainReason({ reason, level, value }: ReviewSignal): string {
   }
 }
 
+/** They sent the check-in, if it was due, and logged something: no alerts alone is not a good week. */
+export const hadGoodWeek = (row: ReviewRow) =>
+  !row.starting &&
+  row.checkin !== 'MISSING' &&
+  !!(row.training?.done || row.food?.days || row.weight?.days || row.steps?.days);
+
 /** A first message for WhatsApp after the main reason, for the coach to edit before sending. */
-export function contactMessage(name: string, signal: ReviewSignal | undefined): string {
+export function contactMessage(
+  name: string,
+  signal: ReviewSignal | undefined,
+  /** There is something logged to congratulate them for. */
+  goodWeek = true,
+): string {
   const hi = `Hola ${name}`;
   switch (signal?.reason) {
     case 'NOT_LOGGING':
@@ -173,7 +184,7 @@ export function contactMessage(name: string, signal: ReviewSignal | undefined): 
     case 'WEIGHT_TOO_FAST':
       return `${hi}, la semana pasada el peso cambió más rápido de lo que buscamos. ¿Cómo te encuentras de energía? Puede que toque subir un poco la comida.`;
     case undefined:
-      return `${hi}, buena semana la pasada. ¡Sigue así!`;
+      return goodWeek ? `${hi}, buena semana la pasada. ¡Sigue así!` : `${hi}, ¿cómo vas?`;
   }
 }
 

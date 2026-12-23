@@ -5,7 +5,7 @@ const statusOf = (error: unknown) =>
   (error as { response?: { status?: number } } | null)?.response?.status;
 
 /** The request never got an answer: no coverage, a server that is down or one that takes too long. */
-const isNetworkError = (error: unknown) => {
+export const isNetworkError = (error: unknown) => {
   const err = error as { isAxiosError?: boolean; code?: string } | null;
   return !!err?.isAxiosError && statusOf(error) === undefined && err.code !== 'ERR_CANCELED';
 };

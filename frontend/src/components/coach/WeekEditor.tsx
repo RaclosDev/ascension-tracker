@@ -79,9 +79,11 @@ import { AthleteHistory, EditedProgram } from './editor/prescribing';
 import { ProgramPreview } from './ProgramPreview';
 import { Select } from '@/components/ui/select';
 import { who } from '@/lib/coach/who';
+import { isNetworkError } from '@/lib/queryClient';
 
 const DRAG_TYPE = 'application/x-ascension-week-item';
 const AUTOSAVE_MS = 1500;
+const OFFLINE_RETRY_MS = 10_000;
 /** How far back the athlete's sessions are read to know what they train and what they last did. */
 const HISTORY_WEEKS = 12;
 const PANELS = [
@@ -197,6 +199,8 @@ export function WeekEditor({
   const [saving, setSaving] = useState(false);
   const [copyingDone, setCopyingDone] = useState(false);
   const [failed, setFailed] = useState(false);
+  /** It failed for want of a network, not because the server refused it. */
+  const [offline, setOffline] = useState(false);
   const save = useSaveWeek(saved.linkId, saved.weekStart);
   const publish = usePublishWeek(saved.linkId, saved.weekStart);
   const library = useSaveProgram();
@@ -310,6 +314,7 @@ export function WeekEditor({
   const fail = (cause: unknown) => {
     setError(apiErrorMessage(cause, 'No se pudo guardar. Conservamos tus cambios.'));
     setFailed(true);
+    setOffline(isNetworkError(cause));
     if (cause && typeof cause === 'object' && 'response' in cause) {
       const response = cause.response as { status?: number };
       if (response?.status === 409) {
@@ -433,6 +438,22 @@ export function WeekEditor({
     const timer = window.setTimeout(() => autosave.current(), AUTOSAVE_MS);
     return () => window.clearTimeout(timer);
   }, [waiting, value]);
+
+  // Back on the network, or trying now and then: some come back without a word.
+  const retrying = failed && offline && draft.dirty && !stale;
+  useEffect(() => {
+    if (!retrying) return;
+    const again = () => {
+      setFailed(false);
+      setError(null);
+    };
+    const timer = window.setTimeout(again, OFFLINE_RETRY_MS);
+    window.addEventListener('online', again);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('online', again);
+    };
+  }, [retrying]);
 
   const insert = async (days: ProgramDay[]) => {
     if (

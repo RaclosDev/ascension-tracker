@@ -9,6 +9,7 @@ import {
   SlidersHorizontal,
   Trash2,
 } from 'lucide-react';
+import { useBackCloses } from '@/hooks/use-back-closes';
 import { haptics } from '@/lib/haptics';
 
 interface Props {
@@ -44,6 +45,7 @@ export function ExerciseActionsMenu({
     buttonRef.current?.focus();
   };
 
+  useBackCloses(!!rect);
   useEffect(() => {
     if (!rect) return;
     menuRef.current?.querySelector<HTMLButtonElement>('button:not([disabled])')?.focus();
@@ -62,14 +64,18 @@ export function ExerciseActionsMenu({
       }
     };
     const reposition = () => setRect(null);
+    // A note that loses the cursor scrolls inside itself: the button has not moved.
+    const scrolled = (event: Event) => {
+      if ((event.target as Node).contains(buttonRef.current)) setRect(null);
+    };
     document.addEventListener('mousedown', outside);
     document.addEventListener('keydown', escape);
-    window.addEventListener('scroll', reposition, true);
+    window.addEventListener('scroll', scrolled, true);
     window.addEventListener('resize', reposition);
     return () => {
       document.removeEventListener('mousedown', outside);
       document.removeEventListener('keydown', escape);
-      window.removeEventListener('scroll', reposition, true);
+      window.removeEventListener('scroll', scrolled, true);
       window.removeEventListener('resize', reposition);
     };
   }, [rect]);
