@@ -8,6 +8,7 @@ import { useWorkoutHistory } from '../../lib/workout/api';
 import type { CompletedWorkout } from '../../lib/workout/types';
 import { getLocalDateString } from '../../utils/dateHelper';
 import { useQuery } from '@tanstack/react-query';
+import { settingsQuery } from '../../lib/queries';
 import { homeCheckinQuery, isReplyRead, unreadComment } from '../../lib/coach/checkins';
 
 /**
@@ -91,14 +92,24 @@ export function useWorkoutTodayPending() {
 }
 
 /**
- * Los pasos de hoy y el objetivo que ha puesto un entrenador; null si nadie los pide. Sin respuesta
- * todavía, `done` es null: un 0 sería inventado.
+ * Los pasos diarios que pide un entrenador, con su nombre; si no los pide ninguno, los del plan de
+ * peso propio. Sin saber si hay entrenador no se dice nada: el suyo manda.
  */
-export function useStepGoalToday(): { done: number | null; goal: number } | null {
+export function useStepGoal(): { steps: number; coach?: string } | null {
   const coaches = useMyCoaches().data;
+  const own = useQuery(settingsQuery).data?.stepGoal;
+  if (!Array.isArray(coaches)) return null;
+  const link = coaches.find((c) => c.setup?.stepGoal);
+  if (link?.setup?.stepGoal)
+    return { steps: link.setup.stepGoal, coach: link.coach.name || 'tu entrenador' };
+  return own ? { steps: own } : null;
+}
+
+/** Los pasos de hoy y su objetivo. Sin respuesta todavía, `done` es null: un 0 sería inventado. */
+export function useStepGoalToday(): { done: number | null; goal: number } | null {
+  const goal = useStepGoal()?.steps;
   const date = useLocalToday();
   const steps = useCalendarEntries('steps');
-  const goal = coaches?.find((link) => link.setup?.stepGoal)?.setup?.stepGoal;
   return goal ? { done: steps.data ? (steps.data.get(date) ?? 0) : null, goal } : null;
 }
 

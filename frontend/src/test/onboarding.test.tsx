@@ -109,6 +109,19 @@ it('finishes on a second try after one of the meals failed, and keeps the grams 
   expect(meals).toEqual(['Comida 1', 'Comida 2', 'Comida 3']);
 });
 
+it('saves the steps the plan counts on, also after a reload', async () => {
+  await aboutYou();
+  await press('Continuar');
+  await press('Continuar');
+  type('Pasos diarios', '4000');
+  await press('Guardar y continuar');
+  cleanup();
+  open();
+  await press('Finalizar y empezar');
+  await waitFor(() => expect(onComplete).toHaveBeenCalled());
+  expect(api.put).toHaveBeenCalledWith('/settings', expect.objectContaining({ stepGoal: 4000 }));
+});
+
 const back = () =>
   act(async () => {
     const arrived = new Promise((resolve) =>

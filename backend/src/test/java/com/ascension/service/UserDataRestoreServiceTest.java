@@ -261,6 +261,7 @@ class UserDataRestoreServiceTest {
                 .startWeight(82.0)
                 .goalWeight(75.0)
                 .kcal(2400)
+                .stepGoal(8000)
                 .macroStrategy("BALANCED")
                 .build();
 
@@ -322,7 +323,7 @@ class UserDataRestoreServiceTest {
         verify(savedFoodRepository).save(any(SavedFood.class));
         verify(stepsEntryRepository).save(any(StepsEntry.class));
         verify(weightEntryRepository).save(any(WeightEntry.class));
-        verify(userSettingsRepository).save(any(UserSettings.class));
+        verify(userSettingsRepository).save(argThat(saved -> Integer.valueOf(8000).equals(saved.getStepGoal())));
 
         // Summary assertions
         assertThat(summary.getMode()).isEqualTo("OVERWRITE");

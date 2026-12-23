@@ -50,6 +50,8 @@ export interface UserSettings {
   heightCm?: number;
   sex?: string;
   activityFactor?: number;
+  /** The daily steps their own weight plan counts on; 0 takes it away. */
+  stepGoal?: number | null;
   /** TRAINING | TRAINING_NUTRITION | TRAINING_BODY | FULL; ausente = FULL. */
   appModules?: string | null;
   /** Whether the server keeps progress photos. */

@@ -244,6 +244,7 @@ public class UserDataExportService {
                 .heightCm(s.getHeightCm())
                 .sex(s.getSex())
                 .activityFactor(s.getActivityFactor())
+                .stepGoal(s.getStepGoal())
                 .appModules(s.getAppModules())
                 .workoutData(s.getWorkoutData())
                 .build();

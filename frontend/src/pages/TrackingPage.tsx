@@ -22,6 +22,7 @@ import { TrackingEntryModal } from '../components/tracking/TrackingEntryModal';
 import { isUnavailable } from '../lib/workout/api';
 import { Link } from 'react-router-dom';
 import { personName, useMyCoaches } from '../lib/coach/api';
+import { useStepGoal } from '../components/dashboard/coachToday';
 import { weightGoal } from '../utils/weightGoal';
 import '../styles/athlete-tracking.css';
 import {
@@ -95,12 +96,9 @@ export default function TrackingPage() {
     clearDoubt();
     writeModalWeight(text);
   };
-  // A coach who asks for a number of daily steps: the athlete sees it while logging theirs.
   const coaches = useMyCoaches().data;
-  const coachWithGoal = Array.isArray(coaches) ? coaches.find((c) => c.setup?.stepGoal) : undefined;
-  const stepGoal = coachWithGoal?.setup?.stepGoal
-    ? { steps: coachWithGoal.setup.stepGoal, coach: coachWithGoal.coach.name || 'tu entrenador' }
-    : null;
+  // Seen while logging the steps.
+  const stepGoal = useStepGoal();
 
   // Las mismas claves que el calendario de cada métrica y el Inicio: una sola descarga por endpoint.
   const {

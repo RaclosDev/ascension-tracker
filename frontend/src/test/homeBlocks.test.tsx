@@ -101,6 +101,36 @@ it('lo que no se ha podido cargar no se inventa: ni «Libre» ni 0 pasos', async
   await waitFor(() => expect(day).toHaveTextContent('Sin sesión programada'));
 });
 
+it('los pasos del plan propio son el objetivo, salvo que un entrenador pida otros', async () => {
+  answers['/settings'] = { ...(answers['/settings'] as object), stepGoal: 7500 };
+  answers['/coaching/coaches'] = coach({});
+  show();
+  await waitFor(() =>
+    expect(screen.getByRole('region', { name: 'Hoy' })).toHaveTextContent('0 de 7.500'),
+  );
+  cleanup();
+  answers['/coaching/coaches'] = coach({ stepGoal: 9000 });
+  show();
+  await waitFor(() =>
+    expect(screen.getByRole('region', { name: 'Hoy' })).toHaveTextContent('0 de 9.000'),
+  );
+  cleanup();
+  // Whether a coach asks for others is not known: theirs would be the one to follow.
+  answers['/coaching/coaches'] = refused();
+  show();
+  const day = await screen.findByRole('region', { name: 'Hoy' });
+  await waitFor(() => expect(client.getQueryState(['settings'])?.status).toBe('success'));
+  expect(day).not.toHaveTextContent('Pasos');
+});
+
+it('sin pasos en el plan no hay fila de pasos', async () => {
+  answers['/settings'] = { ...(answers['/settings'] as object), stepGoal: 0 };
+  show();
+  const day = await screen.findByRole('region', { name: 'Hoy' });
+  expect(day).toHaveTextContent('Entreno');
+  expect(day).not.toHaveTextContent('Pasos');
+});
+
 it('la meta del entrenador empieza donde se fijó, lo dice y tiene fecha aunque la propia vaya al revés', async () => {
   answers['/settings'] = { ...(answers['/settings'] as object), startWeight: 72, goalWeight: 85 };
   answers['/coaching/coaches'] = coach({ goalWeight: 74.5, goalStart: 82.4 });

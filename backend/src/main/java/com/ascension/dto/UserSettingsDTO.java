@@ -1,6 +1,7 @@
 package com.ascension.dto;
 
 import lombok.*;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.DecimalMin;
@@ -66,6 +67,9 @@ public class UserSettingsDTO {
     @DecimalMax(value = "3.0", message = "El factor de actividad no puede superar 3.0")
     private Double activityFactor;
 
+    /** 0 takes it away: a missing one leaves it as it was. */
+    private Integer stepGoal;
+
     @Pattern(regexp = "^(TRAINING|TRAINING_NUTRITION|TRAINING_BODY|FULL)?$",
             message = "Módulos no válidos")
     private String appModules;
@@ -76,4 +80,10 @@ public class UserSettingsDTO {
     /** Whether this server keeps progress photos: without it the app does not offer them. Only told. */
     @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
     private Boolean photosAvailable;
+
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @AssertTrue(message = "El objetivo de pasos debe estar entre 1.000 y 50.000")
+    public boolean isStepGoalValid() {
+        return stepGoal == null || stepGoal == 0 || (stepGoal >= 1000 && stepGoal <= 50000);
+    }
 }

@@ -222,7 +222,7 @@ function useToday(showNutrition: boolean) {
   return { food, workout };
 }
 
-/** Los pasos de hoy frente a los que pide el entrenador; sin objetivo no sale. */
+/** Los pasos de hoy frente a su objetivo; sin objetivo no sale. */
 function StepsGoalRow() {
   const steps = useStepGoalToday();
   if (!steps) return null;
