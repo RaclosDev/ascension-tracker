@@ -317,10 +317,7 @@ html[data-skin='mac'] body:not([data-workspace='coach']) .ex-kind {
 }
 
 @media (max-width: 359px) {
-  .ex-kinds {
-    gap: 4px;
-  }
-  .ex-kind {
-    padding: 0 8px;
+  html[data-skin='mac'] body:not([data-workspace='coach']) .ex-kind {
+    padding: 0 4px;
   }
 }

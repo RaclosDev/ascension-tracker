@@ -105,7 +105,7 @@ export function MuscleRecovery({
               </h3>
               <ChevronRight
                 size={13}
-                className="text-muted-foreground transition-transform group-hover:translate-x-0.5"
+                className="text-muted-foreground transition-transform group-hover:translate-x-0.5 max-[359px]:hidden"
               />
             </button>
             <span

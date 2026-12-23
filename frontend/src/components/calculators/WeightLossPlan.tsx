@@ -411,15 +411,15 @@ export default function WeightLossPlan({
           {coachKcal ? (
             <CoachKcal {...coachKcal} />
           ) : (
-            <div className="plan-result">
-              <div className="plan-result-value">
-                {plan.tooLittle ? '—' : `${formatNumber(plan.dailyIntake)} kcal`}
+            !plan.tooLittle && (
+              <div className="plan-result">
+                <div className="plan-result-value">{formatNumber(plan.dailyIntake)} kcal</div>
+                <div className="plan-label">Calorías diarias a comer</div>
+                <div className="plan-note">
+                  Gasto diario {formatNumber(tdee)} − recorte {formatNumber(plan.dietDeficit)} kcal
+                </div>
               </div>
-              <div className="plan-label">Calorías diarias a comer</div>
-              <div className="plan-note">
-                Gasto diario {formatNumber(tdee)} − recorte {formatNumber(plan.dietDeficit)} kcal
-              </div>
-            </div>
+            )
           )}
 
           {/* The most serious one: three at once were a wall nobody read. */}
