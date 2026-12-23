@@ -14,6 +14,7 @@ import { useEditHistory } from '../hooks/use-edit-history';
 import { ProgramPreview } from '../components/coach/ProgramPreview';
 import { doseText, rowsOf } from '../lib/coach/prescription';
 import { ApplyDialog } from '../components/coach/ApplyDialog';
+import { DraftNote } from '../components/coach/DraftNote';
 import {
   MAX_WEEKS,
   WEEKDAY_LABELS,
@@ -102,6 +103,8 @@ interface IndividualPublication {
   returnTo: string;
   pending: boolean;
   controls: React.ReactNode;
+  /** What is kept of the controls themselves. */
+  notice: string | null;
   publish: (program: Program) => Promise<boolean>;
 }
 
@@ -325,6 +328,28 @@ export function ProgramEditor({
                 : `${sizeName === 'bloque' ? 'Nuevo' : 'Nueva'} ${sizeName}`}
           </h1>
         </div>
+        <DraftNote
+          notice={
+            draft.notice?.replace('enviar', 'guardar') ??
+            (publication
+              ? publication.notice
+              : program.id && initial.status !== 'READY'
+                ? 'Borrador'
+                : null)
+          }
+          hint={
+            dirty && !saveError && problems.length > 0
+              ? `${problems[0]}${problems.length > 1 ? ` Y ${problems.length - 1} más.` : ''}`
+              : null
+          }
+          dirty={dirty}
+          disabled={pending}
+          question="¿Descartar los cambios locales y volver a la versión guardada?"
+          onDiscard={() => {
+            draft.clear();
+            setSaveError(null);
+          }}
+        />
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
@@ -377,40 +402,7 @@ export function ProgramEditor({
           onClose={() => setApplying(false)}
         />
       )}
-      {publication ? (
-        <section className="card mb-3">{publication.controls}</section>
-      ) : (
-        !dirty &&
-        program.id &&
-        initial.status !== 'READY' && <p className="text-sm mb-3">Borrador</p>
-      )}
-      {(draft.notice || dirty) && (
-        <p role="status" className="text-sm mb-3">
-          {draft.notice?.replace('enviar', 'guardar')}{' '}
-          {dirty && (
-            <button
-              type="button"
-              className="pe-discard"
-              disabled={pending}
-              onClick={async () => {
-                if (
-                  await confirmAction({
-                    title: 'Descartar cambios',
-                    description: '¿Descartar los cambios locales y volver a la versión guardada?',
-                    confirmLabel: 'Descartar cambios',
-                    destructive: true,
-                  })
-                ) {
-                  draft.clear();
-                  setSaveError(null);
-                }
-              }}
-            >
-              Descartar cambios locales
-            </button>
-          )}
-        </p>
-      )}
+      {publication && <section className="card mb-3">{publication.controls}</section>}
       {saveError && (
         <p role="alert" className="card mb-3">
           {saveError}
@@ -525,19 +517,6 @@ export function ProgramEditor({
               />
             </label>
           </section>
-
-          {problems.length > 0 && dirty && !saveError && (
-            <ul
-              className="card mb-4 text-sm flex flex-col gap-1"
-              aria-label="Problemas de la plantilla"
-            >
-              {problems.slice(0, 5).map((problem) => (
-                <li key={problem} style={{ color: 'var(--danger, #f87171)' }}>
-                  {problem}
-                </li>
-              ))}
-            </ul>
-          )}
 
           {program.weeks > 1 && (
             <WeekBar

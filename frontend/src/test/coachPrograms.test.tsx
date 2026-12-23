@@ -1,7 +1,7 @@
 import { confirmAction } from '../lib/confirmation';
 vi.mock('../lib/confirmation', () => ({ confirmAction: vi.fn().mockResolvedValue(true) }));
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import api from '../api/client';
@@ -278,6 +278,19 @@ describe('CoachProgramEditorPage', () => {
       ),
     );
     expect(mockedApi.put).not.toHaveBeenCalled();
+  });
+
+  it('keeps the draft and its problems in the bar, so typing does not push the form down', async () => {
+    const { container } = renderAt('/entrenador/programas/nuevo');
+    const editor = container.querySelector('.program-editor')!;
+    const before = editor.children.length;
+    fireEvent.change(screen.getByLabelText(/^Notas para/), { target: { value: 'Calienta' } });
+    const bar = editor.querySelector<HTMLElement>(':scope > header')!;
+    expect(within(bar).getByText('Borrador sin guardar')).toBeTruthy();
+    expect(within(bar).getByText('Ponle un nombre.')).toBeTruthy();
+    expect(editor.children.length).toBe(before);
+    fireEvent.click(within(bar).getByRole('button', { name: 'Descartar cambios locales' }));
+    await waitFor(() => expect(within(bar).queryByText('Borrador sin guardar')).toBeNull());
   });
 
   it('does not save an invalid program', async () => {

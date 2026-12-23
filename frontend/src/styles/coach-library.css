@@ -463,10 +463,29 @@
   padding-top: 1rem;
 }
 
-.pe-draft-line {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
+/* El estado del borrador, en la barra: su hueco existe siempre y escribir no mueve nada. */
+.pe-draft {
+  flex: 1 1 0;
+  min-width: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 18px;
+  text-align: right;
+}
+.pe-draft p {
+  margin: 0;
+}
+html[data-skin='mac'] .coach-workspace > .coach-page-heading:has(> .pe-draft) > div:first-child {
+  flex: none;
+}
+.pe-draft .pe-discard {
+  margin-left: 10px;
+  white-space: nowrap;
+}
+.pe-draft-hint {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .plan-edit-results .plan-edit-none {
   padding: 12px;

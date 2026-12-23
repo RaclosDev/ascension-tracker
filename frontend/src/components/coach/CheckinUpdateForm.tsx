@@ -92,13 +92,15 @@ export function CheckinUpdateForm({ linkId, checkin }: { linkId: string; checkin
           </button>
         </div>
       )}
-      {draft.notice && <p role="status">{draft.notice}</p>}
-      <button
-        className="btn btn-primary self-start"
-        disabled={stale || update.isPending || !draft.value.body.trim()}
-      >
-        Enviar
-      </button>
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          className="btn btn-primary"
+          disabled={stale || update.isPending || !draft.value.body.trim()}
+        >
+          Enviar
+        </button>
+        {draft.notice && <p role="status">{draft.notice}</p>}
+      </div>
     </form>
   );
 }

@@ -283,11 +283,6 @@ function SettingsForm({
         </label>
       </fieldset>
 
-      {draft.notice && (
-        <p role="status" className="coach-description">
-          {draft.notice}
-        </p>
-      )}
       {stale && (
         <p role="alert">
           Hay una versión más reciente. Conservamos tu borrador para que puedas copiarlo antes de
@@ -302,7 +297,7 @@ function SettingsForm({
           </button>
         </div>
       )}
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <button
           className="btn btn-primary"
           type="submit"
@@ -339,6 +334,11 @@ function SettingsForm({
           >
             Descartar borrador
           </button>
+        )}
+        {draft.notice && (
+          <p role="status" className="coach-description !m-0">
+            {draft.notice}
+          </p>
         )}
       </div>
     </form>

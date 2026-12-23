@@ -1273,3 +1273,65 @@ html[data-skin='mac'] .coach-home-more .coach-home-actions:empty {
   padding: 0;
   line-height: 24px;
 }
+
+/* Inicio en el PC: cabe entero. Lo que no quepa se desplaza dentro de su lista. */
+@media (min-width: 1024px) {
+  html[data-skin='mac'] .coach-workspace.coach-page:has(> .coach-home-columns) {
+    height: calc(var(--view-h) - 24px);
+  }
+  .coach-workspace:has(> .coach-home-columns) > * {
+    flex: none;
+  }
+  .coach-workspace > .coach-home-columns {
+    flex: 0 1 auto;
+    grid-template-rows: minmax(0, 1fr);
+    min-height: 330px;
+  }
+  .coach-home-column {
+    min-height: 0;
+  }
+  html[data-skin='mac'] .coach-workspace :is(.coach-home-column, .coach-home-rest) ul {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  .coach-home-column > :is(header, .coach-home-more) {
+    flex: none;
+  }
+  html[data-skin='mac'] .coach-workspace .coach-home-rest ul {
+    max-height: 112px;
+  }
+  .coach-home-column .coach-home-more {
+    justify-content: space-between;
+  }
+  .coach-home-column .coach-home-more > :is(a, .coach-home-repeat) {
+    flex-basis: auto;
+  }
+  .coach-home-column .coach-home-repeat {
+    min-height: 0;
+    padding-bottom: 0;
+  }
+  .coach-home-column .coach-home-actions {
+    order: 1;
+    flex-basis: 100%;
+  }
+}
+@media (min-width: 1024px) and (min-height: 1000px) {
+  html[data-skin='mac'] .coach-workspace .coach-home-rest ul {
+    max-height: 276px;
+  }
+}
+@media (min-width: 1200px) {
+  .coach-home-meets:not([data-setup]) ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+  }
+  .coach-home-meets:not([data-setup]) li:nth-child(2) {
+    border-top: 0;
+  }
+  .coach-home-meets:not([data-setup]) li:only-child {
+    grid-column: 1 / -1;
+  }
+}
