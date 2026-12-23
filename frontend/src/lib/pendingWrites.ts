@@ -36,6 +36,8 @@ export interface PendingWrite {
    * answer, and the server refuses another body under the same key. It follows the food as a change.
    */
   change?: Record<string, unknown>;
+  /** When it was corrected: later than `at`, which is when it was written down. */
+  changedAt?: number;
 }
 
 export const PENDING_WRITES = 'ascension_pending_writes:';
@@ -131,7 +133,8 @@ export const correct = (id: string, change: Record<string, unknown>) => {
   const list = read();
   if (!list.some((item) => item.id === id && !item.undone)) return false;
   const stamp = crypto.randomUUID();
-  write(list.map((item) => (item.id === id ? { ...item, change, stamp } : item)));
+  const changedAt = Date.now();
+  write(list.map((item) => (item.id === id ? { ...item, change, changedAt, stamp } : item)));
   return true;
 };
 
@@ -310,7 +313,11 @@ async function deliver(item: PendingWrite, key: string | null) {
     const latest = now();
     if (!latest?.change || latest.undone) return;
     try {
-      const answer = await api.put(url, { ...(data as FoodLog), ...latest.change });
+      // The food may be there from before, and changed since on another device.
+      const answer = await api.put(late(url, turn, latest.changedAt), {
+        ...(data as FoodLog),
+        ...latest.change,
+      });
       data = answer.data ?? data;
     } catch (error) {
       // Deleted meanwhile from another device: there is nothing left to correct.

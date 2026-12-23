@@ -316,3 +316,22 @@ it('taken out while waiting and wanted back before it is sent, goes on waiting',
   expect(screen.getByText('Avena espera')).toBeInTheDocument();
   expect(waits()).toHaveLength(1);
 });
+
+it('a correction that arrives late says when it was made, not to replace a newer one', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  try {
+    vi.setSystemTime('2026-12-23T10:00:00Z');
+    const id = await lost();
+    vi.setSystemTime('2026-12-23T11:00:00Z');
+    act(() => void correct(id, { kcal: 333 }));
+    vi.setSystemTime('2026-12-23T12:00:00Z');
+    post.mockResolvedValueOnce({ data: { id: 77, ...entry } });
+    put().mockResolvedValueOnce({ data: { id: 77, ...entry, kcal: 600 } });
+    await act(() => flushPendingWrites(new QueryClient()));
+    // An hour, less the margin; the food itself is told apart by its key.
+    expect(put().mock.calls[0][0]).toBe('/nutrition/logs/77?ago=3540');
+    expect(waits()).toEqual([]);
+  } finally {
+    vi.useRealTimers();
+  }
+});

@@ -12,6 +12,7 @@ vi.mock('../context/AuthContext', () => ({
 
 import api from '../api/client';
 import SettingsPage from '../pages/SettingsPage';
+import { chooseOption } from './selectMenu';
 
 let server: Record<string, unknown>;
 
@@ -167,4 +168,26 @@ it('lists only the sections of the modules in use, and a link still opens the ot
   open('macros');
   expect(await screen.findByLabelText(/calor/i)).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Macros' })).toHaveAttribute('aria-current', 'page');
+});
+
+it('saving what the server already had leaves nothing to save', async () => {
+  window.history.replaceState(null, '', '/settings?section=macros');
+  server.macroStrategy = 'BALANCED';
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <BrowserRouter>
+        <SettingsPage />
+      </BrowserRouter>
+    </QueryClientProvider>,
+  );
+  const save = () => screen.getByRole('button', { name: 'Guardar macros' });
+  const mode = await screen.findByLabelText(/modo de cálculo/i);
+  chooseOption(mode, 'CUSTOM_GRAMS');
+  fireEvent.change(await screen.findByLabelText(/proteínas/i), { target: { value: '' } });
+  chooseOption(mode, 'BALANCED');
+  await act(async () => fireEvent.click(save()));
+  expect(api.put).toHaveBeenCalledTimes(1);
+  await waitFor(() => expect(save()).toBeDisabled());
 });

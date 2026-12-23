@@ -364,6 +364,16 @@ export default function SettingsPage() {
     }
   }, [querySettings, healthDenied]);
 
+  /** After a save: what did not change on the server gives no new answer, and the form would stay as it was. */
+  const reread = async () => {
+    const before = settled.current;
+    const { data } = await refetchSettings();
+    if (!data || !before) return;
+    const now = formFrom(data, healthDenied);
+    settled.current = now;
+    setForm((typed) => keepTyped(typed, before, now));
+  };
+
   const parseSafeFloat = (val: string | number | null | undefined, fallback: number = 0) => {
     if (val === null || val === undefined || val === '') return fallback;
     const normalized = String(val).replace(',', '.').trim();
@@ -395,7 +405,7 @@ export default function SettingsPage() {
       });
       toast.success('Datos personales guardados');
       settle(PERSONAL_FIELDS);
-      await refetchSettings();
+      await reread();
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       void invalidateDiary(queryClient);
     } catch (err: unknown) {
@@ -438,7 +448,7 @@ export default function SettingsPage() {
       });
       toast.success('Objetivos de macros guardados');
       settle(MACRO_FIELDS);
-      await refetchSettings();
+      await reread();
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       void invalidateDiary(queryClient);
     } catch (err: unknown) {
