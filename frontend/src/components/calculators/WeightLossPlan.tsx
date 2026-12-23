@@ -82,6 +82,8 @@ export default function WeightLossPlan({
   const [typedGoal, setTypedGoal] = useState<string | null>(null);
   const goalWeight = onGoalChange ? initialGoalWeight : (typedGoal ?? initialGoalWeight);
   const [typedWeeks, setWeeks] = useState<string | null>(null);
+  // What is being typed: the plan may ask for more, or allow less, and rewrote it at every key.
+  const [typedSteps, setTypedSteps] = useState<string | null>(null);
   const [stepsPct, setStepsPct] = useState<number>(savedPlan.stepsPct ?? 50); // % of deficit from steps
 
   const pAge = parseNumber(age);
@@ -358,8 +360,13 @@ export default function WeightLossPlan({
                   className="form-input"
                   inputMode="numeric"
                   aria-label="Pasos diarios"
-                  value={formatNumber(plan.stepsNeeded)}
-                  onChange={(e) => handleManualSteps(Number(e.target.value.replace(/\D/g, '')))}
+                  value={typedSteps ?? formatNumber(plan.stepsNeeded)}
+                  onChange={(e) => {
+                    const digits = e.target.value.replace(/\D/g, '');
+                    setTypedSteps(digits && formatNumber(Number(digits)));
+                    if (digits) handleManualSteps(Number(digits));
+                  }}
+                  onBlur={() => setTypedSteps(null)}
                 />
               </div>
             </div>

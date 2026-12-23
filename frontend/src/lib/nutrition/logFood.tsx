@@ -4,10 +4,13 @@ import type { QueryClient } from '@tanstack/react-query';
 import type { FoodLog } from '../../types/api';
 import { apiErrorMessage } from '../coach/api';
 import {
+  bringBack,
+  changeKey,
   forget,
   pendingNow,
   sendOrKeep,
   takeBack,
+  type PendingWrite,
   useAllPendingWrites,
   usePendingWrites,
 } from '../pendingWrites';
@@ -52,17 +55,16 @@ export function useUnconfirmedFood(date: string, saved: Keyed[] = NOTHING): Food
     const kept = waiting.filter(
       ({ id, url }) => url === '/nutrition/logs' && !moving.some((food) => food.id === id),
     );
-    const row = ({ id, body }: { id: string; body: Record<string, unknown> }, isSending: boolean) =>
-      ({ ...body, pending: id, sending: isSending }) as unknown as FoodLog;
+    const row = (
+      { id, body, change }: Pick<PendingWrite, 'id' | 'body' | 'change'>,
+      isSending: boolean,
+    ) => ({ ...body, ...change, pending: id, sending: isSending }) as unknown as FoodLog;
     return [
       ...kept.map((food) => row(food, false)),
       ...moving.map((food) => row(food, true)),
     ].filter((log) => log.date === date && !saved.some((s) => s.clientKey === log.pending));
   }, [waiting, onTheWay, account, date, saved]);
 }
-
-/** The changes and the deletion of a food are one after another, and only the last one waits. */
-export const changeKey = (id: number | string) => `food-log:${id}`;
 
 type Saved = Pick<FoodLog, 'id' | 'clientKey'>;
 
@@ -72,10 +74,11 @@ export function asLeftHere<T extends Saved>(saved: T[], writes = pendingNow()): 
   const now = saved.flatMap((log) => {
     const change =
       writes.find(({ id }) => id === changeKey(log.id!)) ??
-      writes.find(({ id, undone }) => undone && id === log.clientKey);
+      writes.find((item) => (item.undone || item.change) && item.id === log.clientKey);
     if (!change) return [log];
     touched = true;
-    return change.method === 'put' ? [{ ...log, ...change.body }] : [];
+    const left = change.method === 'put' ? change.body : change.undone ? null : change.change;
+    return left ? [{ ...log, ...left }] : [];
   });
   return touched ? now : saved;
 }
@@ -86,11 +89,14 @@ export function useSavedFood<T extends Saved>(saved: T[] | undefined): T[] | und
 }
 
 /** Null when it stays here until there is a network. */
-export const changeFood = (queryClient: QueryClient, food: FoodLog) =>
-  sendOrKeep(`/nutrition/logs/${food.id}`, { ...food }, changeKey(food.id!), {
+export const changeFood = (queryClient: QueryClient, food: FoodLog) => {
+  // Saved, it is known: a correction still waiting under its key is older than this one.
+  if (food.clientKey) forget(food.clientKey);
+  return sendOrKeep(`/nutrition/logs/${food.id}`, { ...food }, changeKey(food.id!), {
     method: 'put',
     confirmed: () => foodConfirmed(queryClient, food, food),
   });
+};
 
 export const deleteFood = (
   { id, date, clientKey }: { id: number | string; date: string; clientKey?: string | null },
@@ -175,3 +181,32 @@ export const logFood = (
   notice: string,
   refresh?: (saved?: FoodLog[], gone?: FoodLog) => unknown,
 ) => logFoods([entry], notice, refresh);
+
+/** Writes down again a food taken out of the diary, as it was. */
+export const logAgain = (log: FoodLog, refresh?: Parameters<typeof logFood>[2]) =>
+  logFood(
+    {
+      date: log.date,
+      mealIndex: log.mealIndex,
+      mealKey: log.mealKey,
+      mealName: log.mealName,
+      mealIcon: log.mealIcon,
+      product: log.product,
+      quantity: log.quantity,
+      kcal: log.kcal,
+      protein: log.protein,
+      carbs: log.carbs,
+      fat: log.fat,
+      portionsJson: log.portionsJson || null,
+    },
+    'Alimento restaurado',
+    refresh,
+  );
+
+/** Takes out a food that still waits. If it gets there and is deleted before «Deshacer», it is written down again. */
+export function takeOut(log: FoodLog, refresh?: Parameters<typeof logFood>[2]) {
+  takeBack(log.pending!);
+  undoNotice('Alimento quitado', async () => {
+    if (!bringBack(log.pending!)) logAgain(log, refresh);
+  });
+}
