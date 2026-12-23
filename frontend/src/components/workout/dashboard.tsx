@@ -9,6 +9,7 @@ import { MuscleRecovery } from '@/components/workout/muscle-recovery';
 import { BodyHeatmap } from '@/components/workout/body-heatmap';
 import { useExerciseMap } from '@/lib/workout/use-exercise-map';
 import { useLocalToday } from '@/hooks/use-local-today';
+import { useSheetDrag } from '@/hooks/use-sheet-drag';
 import { useShortcut } from '@/hooks/use-shortcut';
 import { QueryErrorNotice } from '@/components/QueryErrorNotice';
 import {
@@ -148,6 +149,8 @@ function Dashboard() {
     coachDay ? startFromProgramDay(toPrescribedDay(coachDay)) : setStartModalOpen(true),
   );
   const [repeatOpen, setRepeatOpen] = useState(false);
+  const startSheet = useSheetDrag(() => setStartModalOpen(false));
+  const repeatSheet = useSheetDrag(() => setRepeatOpen(false));
   // With no templates and nothing to repeat there is nothing to choose: straight to the exercises.
   const nothingToChoose =
     recent.isSuccess && templatesKnown && history.length === 0 && templates.length === 0;
@@ -361,7 +364,12 @@ function Dashboard() {
             aria-hidden="true"
             onClick={() => setRepeatOpen(false)}
           />
-          <div className="workout-sheet ws" role="dialog" aria-labelledby="ws-repeat-title">
+          <div
+            ref={repeatSheet}
+            className="workout-sheet ws"
+            role="dialog"
+            aria-labelledby="ws-repeat-title"
+          >
             <div className="workout-sheet-handle" />
             <header className="workout-sheet-header ws-head">
               <div>
@@ -406,7 +414,12 @@ function Dashboard() {
             aria-hidden="true"
             onClick={() => setStartModalOpen(false)}
           />
-          <div className="workout-sheet ws" role="dialog" aria-labelledby="ws-start-title">
+          <div
+            ref={startSheet}
+            className="workout-sheet ws"
+            role="dialog"
+            aria-labelledby="ws-start-title"
+          >
             <div className="workout-sheet-handle" />
             <header className="workout-sheet-header ws-head">
               <div>
