@@ -65,6 +65,26 @@ class CoachAssignmentIntegrationTest {
     }
 
     @Test
+    void savedRepliesBelongToTheCoachAndGoWithTheAccount() throws Exception {
+        String coach = coach(); String other = coach(); String path = "/api/coach/saved-replies";
+        String body = "{\"body\":\"  Buen trabajo esta semana  \"}";
+        mvc.perform(as(post(path), coach).contentType("application/json").content(body)).andExpect(status().isOk());
+        String saved = mvc.perform(as(post(path), coach).contentType("application/json").content(body))
+                .andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].body").value("Buen trabajo esta semana"))
+                .andReturn().getResponse().getContentAsString();
+        String id = json.readTree(saved).get(0).get("id").asString();
+        mvc.perform(as(get(path), other)).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(as(delete(path + "/" + id), other)).andExpect(status().isNotFound());
+        mvc.perform(as(get(path), user())).andExpect(status().isForbidden());
+        mvc.perform(as(post(path), coach).contentType("application/json").content("{\"body\":\" \"}")).andExpect(status().isBadRequest());
+        mvc.perform(as(get("/api/user/export"), coach)).andExpect(jsonPath("$.coachSavedReplies[0].body").value("Buen trabajo esta semana"));
+        mvc.perform(as(delete(path + "/" + id), coach)).andExpect(status().isNoContent());
+        mvc.perform(as(get(path), coach)).andExpect(jsonPath("$.length()").value(0));
+        jdbc.update("INSERT INTO coach_saved_replies (id, coach_user_id, body) SELECT gen_random_uuid(), u.id, 'n' || i FROM users u, generate_series(1, 50) i WHERE u.email = ?", coach);
+        mvc.perform(as(post(path), coach).contentType("application/json").content(body)).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void structuredLoadsSnapshotTrainingMaxAndDoNotTrustClientSuppliedReferences() throws Exception {
         String coach = coach(); String client = user(); String link = accept(client,invite(coach),EDIT);
         String profile = """

@@ -24,6 +24,7 @@ import {
 import type { Program, ProgramAssignment } from '../../../lib/coach/coachPrograms';
 import type { SavedWeek } from '../../../lib/coach/weeks';
 import type { LibraryItem } from '../../../lib/coach/library';
+import type { SavedReply } from '../../../lib/coach/savedReplies';
 import type { ReviewRow } from '../../../lib/coach/weekReview';
 import type { FoodLog, WeekSummary } from '../../../types/api';
 import { who } from '@/lib/coach/who';
@@ -81,6 +82,7 @@ function createWorld() {
     },
     programs: tourPrograms,
     library: tourLibrary,
+    savedReplies: [] as SavedReply[],
     assignments: tourAssignments as Record<string, ProgramAssignment[]>,
     weeks: preparedWeeks(),
     power: {} as Record<string, { version: number; profile: unknown }>,
@@ -471,6 +473,7 @@ function tourRead(world: World, path: string, params = new URLSearchParams()): u
   if (path === '/coach/invitations') return world.invitations;
   if (path === '/coach/programs') return world.programs.map(tourProgramSummary);
   if (path === '/coach/library-items') return world.library;
+  if (path === '/coach/saved-replies') return world.savedReplies;
   if (path === '/coach/subscription')
     return {
       plan: 'TRIAL',
@@ -538,6 +541,20 @@ function tourWrite(world: World, method: string, path: string, body: unknown): u
       return null;
     }
     if (found) return { ...found, token: 'demo-del-tour' };
+  }
+  if (path === '/coach/saved-replies' && method === 'post') {
+    const body = String(data.body ?? '').trim();
+    if (!world.savedReplies.some((reply) => reply.body === body))
+      world.savedReplies = [
+        { id: `tour-reply-${++world.serial}`, body, createdAt: now() },
+        ...world.savedReplies,
+      ];
+    return world.savedReplies;
+  }
+  const savedReply = /^\/coach\/saved-replies\/([^/]+)$/.exec(path);
+  if (savedReply && method === 'delete') {
+    world.savedReplies = world.savedReplies.filter((reply) => reply.id !== savedReply[1]);
+    return null;
   }
   if (path === '/coach/library-items' && method === 'put') {
     const item = data as unknown as LibraryItem;
