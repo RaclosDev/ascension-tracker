@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PasskeysCard } from './PasskeysCard';
 import { PasskeyPrompt } from '../PasskeyPrompt';
+import { ConfirmationDialog } from '../ui/ConfirmationDialog';
 
 const mocks = vi.hoisted(() => ({
   listPasskeys: vi.fn(),
@@ -53,6 +54,7 @@ const withQueries = (ui: React.ReactNode) =>
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
       {ui}
+      <ConfirmationDialog />
     </QueryClientProvider>,
   );
 
@@ -90,7 +92,17 @@ describe('PasskeysCard', () => {
     expect(mocks.addPasskeyOnThisDevice).toHaveBeenCalledWith({ password: 'una-clave' });
     await waitFor(() => expect(screen.queryByLabelText('Contraseña')).not.toBeInTheDocument());
 
-    fireEvent.click(screen.getByRole('button', { name: 'Borrar la llave iPhone' }));
+    const bin = screen.getByRole('button', {
+      name: /^Borrar la llave iPhone, creada el 1 nov 2026/,
+    });
+    fireEvent.click(bin);
+    expect(await screen.findByRole('dialog')).toHaveTextContent(/iPhone.*Creada el 1 nov 2026/);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(mocks.deletePasskey).not.toHaveBeenCalled();
+
+    fireEvent.click(bin);
+    fireEvent.click(await screen.findByRole('button', { name: 'Borrar' }));
     await waitFor(() => expect(mocks.deletePasskey).toHaveBeenCalledWith(7));
     await waitFor(() =>
       expect(mocks.toast.success).toHaveBeenCalledWith('Llave de acceso borrada'),
