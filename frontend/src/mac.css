@@ -4262,10 +4262,6 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
     border: 0;
     background: none;
   }
-  /* El estado de la semana cierra la barra, junto a «Ficha». */
-  html[data-skin='mac'] .athlete-main .week-bar > .week-bar-publish {
-    order: 9;
-  }
   html[data-skin='mac'] .athlete-main .week-bar .week-published {
     border-radius: 14px;
     background: transparent;
@@ -8113,6 +8109,50 @@ html[data-skin='mac'] td > .roster-step {
   width: 20px;
   color: var(--text-secondary);
 }
+@media (min-width: 1180px) {
+  /* El estado de la semana cierra la barra, junto a «Ficha». */
+  html[data-skin='mac'] .athlete-main .week-bar > .week-bar-publish {
+    order: 9;
+  }
+}
+@media (min-width: 1100px) and (max-width: 1260px) {
+  /* La carga de un ejercicio plegado caía sobre su flecha y su X. */
+  html[data-skin='mac']
+    .athlete-main
+    .week-editor
+    .cal-body[data-panel='wide']
+    .set-card[data-compact]:not([data-open])
+    .set-card-name {
+    flex-basis: 25%;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1180px) {
+  html[data-skin='mac'] .athlete-main .block-head-title > p {
+    white-space: normal;
+  }
+}
+@media (min-width: 1241px) and (max-width: 1359px) {
+  /* Con el menú abierto la tabla no llega: cede el motivo, que se lee entero al pasar por encima. */
+  html[data-skin='mac'] .coach-workspace .roster-review-table td.roster-review-why {
+    min-width: 0;
+    max-width: 150px;
+  }
+}
+.week-save small {
+  display: none;
+  font-size: var(--fs-meta);
+}
+@media (min-width: 1440px) {
+  html[data-skin='mac'] .athlete-main .week-bar .week-save {
+    grid-auto-flow: column;
+    gap: 6px;
+    width: auto;
+  }
+  html[data-skin='mac'] .athlete-main .week-bar .week-save small {
+    display: inline;
+    min-width: 5.2em;
+  }
+}
 .week-save[data-saving] {
   opacity: 0.55;
 }
@@ -8284,7 +8324,7 @@ html[data-skin='mac'] .metrics-attention li a {
   html[data-skin='mac'] .program-editor {
     display: flex;
     flex-direction: column;
-    height: calc(var(--view-h) - 12px);
+    height: calc(var(--view-h) - 24px);
   }
   html[data-skin='mac'] .program-editor > fieldset {
     display: flex;

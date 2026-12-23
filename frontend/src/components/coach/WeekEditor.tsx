@@ -1171,6 +1171,7 @@ export function WeekEditor({
                 aria-hidden
               >
                 {saving || draft.dirty ? <CloudUpload size={17} /> : <CloudCheck size={17} />}
+                <small>{saving || draft.dirty ? 'Guardando…' : 'Guardado'}</small>
               </span>
             )}
             <button
