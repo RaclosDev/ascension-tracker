@@ -4,7 +4,7 @@ import { setupAuthMocks } from './helpers/auth';
 import type { Program } from '../src/lib/coach/coachPrograms';
 import type { SavedWeek } from '../src/lib/coach/weeks';
 
-for (const width of [390, 1920]) {
+for (const width of [390, 1440, 1920]) {
   test(`coach copies, personalizes, recovers and publishes a week at ${width}px`, async ({
     page,
   }, info) => {
@@ -171,6 +171,8 @@ for (const width of [390, 1920]) {
         .locator('.athlete-context')
         .getByText('Recuperar rendimiento y mejorar la técnica durante la descarga.'),
     ).toBeVisible();
+    // On a laptop the file floats over the work until it is closed.
+    if (width === 1440) await page.locator('.athlete-file-close').click();
     await expect(
       page.getByText('He dormido peor por los turnos. Necesito ajustar la próxima semana.'),
     ).toBeVisible();

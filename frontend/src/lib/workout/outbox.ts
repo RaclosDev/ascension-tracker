@@ -5,6 +5,7 @@ import { getWorkoutAccountRevision } from './accountIdentity';
 import { markDayDone } from '../coach/today';
 import { invalidateDiary } from '../nutrition/invalidateDiary';
 import { useWorkoutStore } from './store';
+import type { WorkoutPreferences } from './api';
 import type { CompletedWorkout, Exercise } from './types';
 
 /**
@@ -49,7 +50,7 @@ export const refusal = (error: unknown): string => {
 };
 
 /** The picture is a preference of its own; without it the exercise is still good. */
-async function saveGif(id: string, gifUrl: string) {
+async function saveGif(queryClient: QueryClient, id: string, gifUrl: string) {
   try {
     const { data } = await api.get<{ exerciseGifs?: Record<string, string> }>(
       '/workout-preferences',
@@ -60,6 +61,11 @@ async function saveGif(id: string, gifUrl: string) {
       exerciseNotes: undefined,
       exerciseGifs: { ...data.exerciseGifs, [id]: gifUrl },
     });
+    // The next preference changed here goes with the pictures of this copy.
+    queryClient.setQueryData<WorkoutPreferences>(
+      ['workoutPreferences'],
+      (prefs) => prefs && { ...prefs, exerciseGifs: { ...prefs.exerciseGifs, [id]: gifUrl } },
+    );
   } catch {
     // It can be chosen again in Ejercicios.
   }
@@ -77,7 +83,10 @@ export const withServerIds = <T extends { exerciseId: string }>(exercises: T[]):
   });
 
 /** Creates on the server the exercises made offline and puts their real id wherever they are used. */
-async function sendPendingExercises(stale: () => boolean): Promise<boolean> {
+async function sendPendingExercises(
+  queryClient: QueryClient,
+  stale: () => boolean,
+): Promise<boolean> {
   const pending = useWorkoutStore.getState().pendingExercises;
   if (pending.length === 0) return false;
   // A creation whose answer was lost is already there: it is found by name instead of made twice.
@@ -97,7 +106,7 @@ async function sendPendingExercises(stale: () => boolean): Promise<boolean> {
       continue;
     }
     if (stale()) return true;
-    if (exercise.gifUrl && saved?.id) await saveGif(saved.id, exercise.gifUrl);
+    if (exercise.gifUrl && saved?.id) await saveGif(queryClient, saved.id, exercise.gifUrl);
     if (stale()) return true;
     const store = useWorkoutStore.getState();
     if (saved?.id && saved.id !== exercise.id) {
@@ -154,7 +163,7 @@ async function flush(queryClient: QueryClient): Promise<void> {
     )?.record;
   };
   try {
-    if (await sendPendingExercises(stale))
+    if (await sendPendingExercises(queryClient, stale))
       void queryClient.invalidateQueries({ queryKey: ['customExercises'] });
     for (let record = next(); record && !stale(); record = next()) {
       const id = record.clientSessionId;

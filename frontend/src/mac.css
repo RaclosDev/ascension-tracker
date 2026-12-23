@@ -8353,23 +8353,54 @@ html[data-skin='mac'] .metrics-attention li a {
     max-height: none !important;
   }
 }
-/* Con el guardado escrito la barra no cabía y «Publicar» quedaba debajo de «Ficha»: cede el nombre de la
-   sección, que ya lo dice el menú. */
-@media (min-width: 1600px) and (max-width: 1799px) {
-  html[data-skin='mac'] .athlete-main .week-bar::before {
+/* Barra de la semana: una línea pase lo que pase. `useFittedRow` la mide y marca cuánto hay que ceder, de lo
+   menos necesario a lo más: el nombre de la sección (ya lo dice el menú), el estado escrito, los nombres de
+   las herramientas y «Hoy». */
+@media (min-width: 1180px) {
+  html[data-skin='mac'] .athlete-main .week-bar > * {
+    flex-shrink: 0;
+  }
+  html[data-skin='mac'] .athlete-main .week-bar > .week-bar-info {
+    flex: 1 0 auto;
+  }
+  /* Measured as it will be, not half way to it. */
+  html[data-skin='mac'] .athlete-main .week-bar[data-fitting] * {
+    transition: none !important;
+  }
+  html[data-skin='mac'] .athlete-main .week-bar .week-bar-meta {
+    flex-flow: row nowrap;
+    white-space: nowrap;
+  }
+  html[data-skin='mac'] .athlete-main .week-bar[data-tight~='1']::before {
     content: none;
   }
-}
-@media (min-width: 1600px) and (max-width: 2139px) {
+  html[data-skin='mac'] .athlete-main .week-bar[data-tight~='2'] .week-save small {
+    display: none;
+  }
+  html[data-skin='mac'] .athlete-main .week-bar[data-tight~='2'] .week-bar-meta > [role='status'] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  html[data-skin='mac'] .athlete-main .week-bar[data-tight~='3'] [data-short]::after {
+    content: none;
+  }
+  html[data-skin='mac'] .athlete-main .week-bar[data-tight~='3'] .week-quick button,
   html[data-skin='mac']
-    .athlete-frame:has(.athlete-file[data-docked])
     .athlete-main
-    .week-bar::before {
-    content: none;
+    .week-bar[data-tight~='3']
+    .week-icons
+    .week-tools-group
+    :is(summary.btn, button.btn) {
+    min-width: 32px;
   }
-}
-@media (min-width: 1360px) and (max-width: 1879px) {
-  html[data-skin='mac'] .athlete-frame:has(.athlete-file[data-docked]) .week-bar .week-save small {
+  html[data-skin='mac']
+    .athlete-main
+    .week-bar[data-tight~='4']
+    .week-toolbar-picker
+    > .btn:last-child {
     display: none;
   }
 }

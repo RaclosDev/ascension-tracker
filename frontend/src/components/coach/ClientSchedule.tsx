@@ -13,7 +13,7 @@ import { Select } from '@/components/ui/select';
 
 /** One tap once the coach has gone through what the athlete filled in; follow-ups start from here. */
 export function ConfirmOnboarding({ link }: { link: CoachClient }) {
-  const confirm = useSaveCoachSetup(link.linkId);
+  const confirm = useSaveCoachSetup(link);
   const setup = link.setup;
   if (!setup || setup.reviewed) return null;
   return (
@@ -23,7 +23,7 @@ export function ConfirmOnboarding({ link }: { link: CoachClient }) {
       disabled={confirm.isPending}
       onClick={() =>
         confirm.mutate(
-          { ...setup, reviewed: true },
+          { reviewed: true },
           {
             onSuccess: () => toast.success('Incorporación confirmada'),
             onError: (error) => toast.error(apiErrorMessage(error, 'No se pudo confirmar')),
