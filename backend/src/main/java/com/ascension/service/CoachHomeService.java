@@ -21,11 +21,12 @@ import java.util.UUID;
 public class CoachHomeService {
 
     private final JdbcTemplate jdbc;
+    private final CommentReplyService replies;
 
     @Transactional(readOnly = true)
     public Home home(String coachEmail, Instant now) {
         UUID coachId = requireCoachId(coachEmail);
-        return new Home(lifts(coachId, now), meets(coachId, now));
+        return new Home(lifts(coachId, now), meets(coachId, now), replies.news(coachEmail));
     }
 
     /**
