@@ -1,26 +1,25 @@
 import { formatNumber } from '../../utils/formatNumber';
 import { normalizeString } from './format';
-import type { CompletedWorkout, Exercise, RecentWorkout } from './types';
+import type { CompletedWorkout, Exercise } from './types';
 
 /** As many as the server takes. */
-const MAX_IDS = 40;
+const MAX_IDS = 100;
 
-/** The exercises whose name has every word of the text, those done lately first. */
+/** The exercises done at some point whose name has every word of the text. */
 export function exercisesNamed(
   text: string,
   catalog: Map<string, Exercise>,
-  recent: RecentWorkout[],
+  done: Set<string>,
 ): string[] {
   const words = normalizeString(text).split(/\s+/).filter(Boolean);
   if (!words.length) return [];
-  const done = new Set(recent.flatMap((workout) => workout.exercises.map((e) => e.exerciseId)));
   return [...catalog]
-    .filter(([, exercise]) => {
+    .filter(([id, exercise]) => {
+      if (!done.has(id)) return false;
       const name = normalizeString(exercise.name);
       return words.every((word) => name.includes(word));
     })
     .map(([id]) => id)
-    .sort((a, b) => Number(done.has(b)) - Number(done.has(a)))
     .slice(0, MAX_IDS);
 }
 

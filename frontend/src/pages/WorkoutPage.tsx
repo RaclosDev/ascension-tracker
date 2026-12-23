@@ -1,4 +1,5 @@
 import { useWorkoutPersistenceError, useUnclaimedWorkoutBackup } from '../lib/workout/storage';
+import { useSearchParams } from 'react-router-dom';
 import { useDeferredValue, Suspense, useEffect, useRef, useState } from 'react';
 import { scrollPageToTop } from '../lib/pageScroll';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
@@ -50,15 +51,14 @@ export default function WorkoutPage() {
     shownTab.current = view;
     scrollPageToTop();
   }, [view]);
-  useShortcut(hydrated, () => {
-    const store = useWorkoutStore.getState();
-    // One under way is gone back to, never replaced.
-    if (store.active) store.setTab('train');
-    else {
-      store.setTab('home');
-      store.setStartOpen(true);
-    }
-  });
+  // The icon's «Empezar entreno»: one under way is gone back to, never replaced; without one, Resumen
+  // starts what its own button would.
+  const underWay = useWorkoutStore((s) => !!s.active);
+  const asked = useSearchParams()[0].has('abrir');
+  useShortcut(hydrated && underWay, () => useWorkoutStore.getState().setTab('train'));
+  useEffect(() => {
+    if (asked && hydrated && !underWay) useWorkoutStore.getState().setTab('home');
+  }, [asked, hydrated, underWay]);
   const [actionSlot, setActionSlot] = useState<HTMLDivElement | null>(null);
   const { data: exercises, isLoading, isError, refetch } = useExerciseCatalog();
   const pageTitle = <h1 className="page-title-desktop">Entreno</h1>;

@@ -67,6 +67,15 @@ export const useWorkoutHistory = (search?: { text: string; exerciseIds: string[]
   return search ? found : all;
 };
 
+/** Every exercise ever done, asked for once something is looked for in the history. */
+export const useDoneExercises = (enabled: boolean) =>
+  useQuery({
+    queryKey: ['doneExercises'],
+    queryFn: async ({ signal }) =>
+      (await api.get<string[]>('/workouts/done-exercises', { signal })).data,
+    enabled,
+  });
+
 export const recentWorkoutsQuery = queryOptions<RecentWorkout[], Error>({
   queryKey: ['recentWorkouts'],
   queryFn: async ({ signal }): Promise<RecentWorkout[]> => {

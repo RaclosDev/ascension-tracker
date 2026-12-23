@@ -104,6 +104,9 @@ class WorkoutPerformanceIntegrationTest {
         assertThat(workoutService.searchWorkoutHistory(email, "press banca", List.of("bench-press"), 0).getTotalElements())
                 .isEqualTo(25);
         assertThat(workoutService.searchWorkoutHistory(email, "press banca", List.of("squat"), 0).getTotalElements()).isZero();
+        assertThat(workoutService.searchWorkoutHistory(email, "  ", null, 0).getTotalElements()).isZero();
+        assertThat(workoutService.getDoneExerciseIds(email)).containsExactly("bench-press");
+        assertThat(workoutService.getDoneExerciseIds("someone-else@example.com")).isEmpty();
 
         // Verify DTO formatting preserves string representation
         WorkoutSetDTO setDto = page1.getContent().get(0).getExercises().get(0).getSets().get(0);

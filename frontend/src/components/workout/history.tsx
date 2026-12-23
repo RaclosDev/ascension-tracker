@@ -25,6 +25,7 @@ import { WorkoutHistoryDetail } from './history-detail';
 import {
   isUnavailable,
   RECORD_DAYS,
+  useDoneExercises,
   useWorkoutHistory,
   useDeleteWorkout,
   useCustomExercises,
@@ -40,12 +41,24 @@ function HistoryView() {
   const { data: recent = NO_WORKOUTS } = useRecentWorkouts(RECORD_DAYS);
   const [typed, setTyped] = React.useState('');
   const text = useSettled(typed.trim(), SEARCH_WAIT_MS);
+  const done = useDoneExercises(typed.trim().length >= 2);
+  // The year at hand has what was done since that list was read, and stands in if it cannot be.
+  const doneIds = React.useMemo(
+    () =>
+      new Set([
+        ...(done.data ?? []),
+        ...recent.flatMap((workout) => workout.exercises.map((e) => e.exerciseId)),
+      ]),
+    [done.data, recent],
+  );
   const search = React.useMemo(
     () =>
-      text.length < 2 ? undefined : { text, exerciseIds: exercisesNamed(text, catalog, recent) },
-    [text, catalog, recent],
+      text.length < 2 ? undefined : { text, exerciseIds: exercisesNamed(text, catalog, doneIds) },
+    [text, catalog, doneIds],
   );
   const query = useWorkoutHistory(search);
+  // The results of the search before, while this one is on its way.
+  const stale = query.isPlaceholderData || (!!search && done.isLoading);
   const { data, isLoading, hasNextPage, fetchNextPage, isFetchingNextPage } = query;
   // Ten or fewer are in sight: there is nothing to look for.
   const [many, setMany] = React.useState(false);
@@ -88,7 +101,7 @@ function HistoryView() {
           />
         </div>
       )}
-      {isLoading ? (
+      {isLoading || (stale && !history.length && query.fetchStatus !== 'paused') ? (
         <ul
           style={{
             display: 'flex',
@@ -135,7 +148,7 @@ function HistoryView() {
             </li>
           ))}
         </ul>
-      ) : isUnavailable(query) ? (
+      ) : isUnavailable(query) || (query.isPlaceholderData && query.fetchStatus === 'paused') ? (
         <QueryErrorNotice pending={query.isFetching} retry={() => void query.refetch()} />
       ) : history.length === 0 && search ? (
         <p className="food-results-none">Sin resultados</p>
@@ -151,7 +164,7 @@ function HistoryView() {
           }
         />
       ) : (
-        <ul className="wk-history">
+        <ul className="wk-history" data-stale={stale || undefined}>
           <li className="wk-history-head" aria-hidden="true">
             <span>Sesión</span>
             <span>Ejercicios</span>

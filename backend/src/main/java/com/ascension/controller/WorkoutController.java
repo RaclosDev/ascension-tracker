@@ -43,11 +43,18 @@ public class WorkoutController {
     public ResponseEntity<org.springframework.data.domain.Page<WorkoutDTO>> searchHistory(
             @AuthenticationPrincipal Jwt jwt,
             @RequestParam @Size(min = 2, max = 60, message = "Escribe entre 2 y 60 caracteres") String q,
-            @RequestParam(required = false) @Size(max = 40, message = "Demasiados ejercicios") List<@Size(max = 255) String> exercise,
+            @RequestParam(required = false) @Size(max = 100, message = "Demasiados ejercicios") List<@Size(max = 255) String> exercise,
             @RequestParam(defaultValue = "0") @Min(value = 0, message = "La página debe ser mayor o igual a 0") int page) {
         String userEmail = SecurityUtils.extractEmail(jwt);
         if (userEmail == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         return ResponseEntity.ok(workoutService.searchWorkoutHistory(userEmail, q, exercise, page));
+    }
+
+    @GetMapping("/done-exercises")
+    public ResponseEntity<List<String>> getDoneExercises(@AuthenticationPrincipal Jwt jwt) {
+        String userEmail = SecurityUtils.extractEmail(jwt);
+        if (userEmail == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        return ResponseEntity.ok(workoutService.getDoneExerciseIds(userEmail));
     }
 
     /** Workouts started in [since, until), at most a year, with only what calendars and charts read. */

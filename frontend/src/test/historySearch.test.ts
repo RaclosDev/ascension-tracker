@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { bestOf, exercisesNamed } from '../lib/workout/historySearch';
-import type { CompletedWorkout, Exercise, RecentWorkout } from '../lib/workout/types';
+import type { CompletedWorkout, Exercise } from '../lib/workout/types';
 
 const catalog = new Map(
   [
@@ -9,12 +9,12 @@ const catalog = new Map(
     ['c', 'Press de Banca'],
   ].map(([id, name]) => [id, { id, name } as Exercise]),
 );
-const done = [{ exercises: [{ exerciseId: 'b' }] }] as unknown as RecentWorkout[];
+const done = new Set(['a', 'b']);
 
-it('finds the exercises by any of their words, without accents, those done first', () => {
-  expect(exercisesNamed('sentadilla', catalog, done)).toEqual(['b', 'a']);
-  expect(exercisesNamed('bulgara sent', catalog, [])).toEqual(['a']);
-  expect(exercisesNamed('remo', catalog, [])).toEqual([]);
+it('finds the exercises done by any of their words, without accents', () => {
+  expect(exercisesNamed('sentadilla', catalog, done)).toEqual(['a', 'b']);
+  expect(exercisesNamed('bulgara sent', catalog, done)).toEqual(['a']);
+  expect(exercisesNamed('press', catalog, done)).toEqual([]);
 });
 
 it('tells the heaviest set done of what was looked for', () => {

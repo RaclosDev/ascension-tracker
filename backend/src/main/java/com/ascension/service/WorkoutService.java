@@ -51,9 +51,16 @@ public class WorkoutService {
     public Page<WorkoutDTO> searchWorkoutHistory(String userEmail, String text, List<String> exerciseIds, int page) {
         String plain = java.text.Normalizer.normalize(text.strip(), java.text.Normalizer.Form.NFD)
                 .replaceAll("\\p{M}", "").toLowerCase(java.util.Locale.ROOT);
+        if (plain.isBlank()) return Page.empty(PageRequest.of(page, 10));
         String pattern = "%" + plain.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
         List<String> ids = exerciseIds == null || exerciseIds.isEmpty() ? List.of("") : exerciseIds;
         return workoutRepository.searchHistory(userEmail, pattern, ids, PageRequest.of(page, 10)).map(this::toFullDTO);
+    }
+
+    /** Every exercise the account has ever done: what a search in the history can find. */
+    @Transactional(readOnly = true)
+    public List<String> getDoneExerciseIds(String userEmail) {
+        return workoutRepository.findDoneExerciseIds(userEmail);
     }
 
     /** Longest span one "recent" request returns: the screens ask for a year at most. */
