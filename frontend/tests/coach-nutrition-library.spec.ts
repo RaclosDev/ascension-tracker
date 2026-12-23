@@ -116,7 +116,7 @@ for (const width of [390, 1440]) {
     await page.screenshot({ path: info.outputPath('library-preview.png'), animations: 'disabled' });
     await page.getByRole('button', { name: 'Guardar', exact: true }).click();
     await expect(page).toHaveURL(/\/entrenador\/pautas\/t1$/);
-    await expect(page.getByRole('button', { name: 'Guardar', exact: true })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Aplicar a…', exact: true })).toBeVisible();
     expect(publications).toBe(0);
     await page.goto('/entrenador/atletas/l1?seccion=pauta');
     await page.getByRole('button', { name: 'Usar pauta de biblioteca' }).click();
