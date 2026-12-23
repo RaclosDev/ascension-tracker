@@ -19,10 +19,6 @@ const NO_WORKOUTS: RecentWorkout[] = [];
 const NO_WEIGHTS: WeightEntry[] = [];
 /** The app reads a year of sessions: with ten months back, the one before is whole too. */
 const MONTHS_BACK = 10;
-const RECORDS_SHOWN = 6;
-
-const signed = (value: number, digits = 0) =>
-  `${value > 0 ? '+' : value < 0 ? '−' : ''}${formatNumber(Math.abs(value), digits)}`;
 
 /** A month of training in figures, against the one before. */
 export function MonthSheet({ onClose }: { onClose: () => void }) {
@@ -62,7 +58,12 @@ export function MonthSheet({ onClose }: { onClose: () => void }) {
   return (
     <>
       <div className="workout-sheet-overlay" aria-hidden="true" onClick={onClose} />
-      <div ref={sheet} className="workout-sheet ws" role="dialog" aria-labelledby={title}>
+      <div
+        ref={sheet}
+        className="workout-sheet ws month-sheet"
+        role="dialog"
+        aria-labelledby={title}
+      >
         <div className="workout-sheet-handle" />
         <header className="workout-sheet-header ws-head month-head">
           <button
@@ -119,7 +120,7 @@ export function MonthSheet({ onClose }: { onClose: () => void }) {
                 <tr>
                   <th scope="row">Peso</th>
                   <td>{formatNumber(weight.last, 1)} kg</td>
-                  <td>{weight.change !== null && `${signed(weight.change, 1)} kg`}</td>
+                  <td>{weight.before === null ? '—' : `${formatNumber(weight.before, 1)} kg`}</td>
                 </tr>
               )}
             </tbody>
@@ -130,11 +131,11 @@ export function MonthSheet({ onClose }: { onClose: () => void }) {
                 Marcas <span>{records.length}</span>
               </h3>
               <ul className="month-records">
-                {records.slice(0, RECORDS_SHOWN).map((record) => (
+                {records.map((record) => (
                   <li key={`${record.exerciseId}${JSON.stringify(record.variant ?? '')}`}>
                     <span>{catalog.get(record.exerciseId)?.name ?? 'Ejercicio'}</span>
                     <strong>{formatNumber(record.kg, 2)} kg</strong>
-                    <small>{signed(record.kg - record.before, 2)}</small>
+                    <small>+{formatNumber(record.kg - record.before, 2)}</small>
                   </li>
                 ))}
               </ul>

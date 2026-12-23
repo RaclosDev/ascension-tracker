@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { CalendarDays, Check, ChevronRight, Plus, Search } from 'lucide-react';
+import { CalendarDays, Check, ChevronRight, Flame, Plus, Search } from 'lucide-react';
 import { normalizeString } from '../../lib/workout/format';
 import { GENERIC_FOODS } from '../../lib/nutrition/generic-foods';
 import { getSanitizedKcal } from '../../utils/portionHelper';
@@ -121,12 +121,23 @@ export function FoodSearchResultsList({
 
   return (
     <div className="food-results">
-      {onCopyDay && !qLower && (
-        <button type="button" className="food-copy-day" onClick={onCopyDay}>
-          <CalendarDays size={20} aria-hidden="true" />
-          <span>Copiar de otro día</span>
-          <ChevronRight size={18} aria-hidden="true" />
-        </button>
+      {!qLower && (onCopyDay || onOpenQuick) && (
+        <div className="food-other-ways">
+          {onCopyDay && (
+            <button type="button" onClick={onCopyDay}>
+              <CalendarDays size={20} aria-hidden="true" />
+              <span>Copiar de otro día</span>
+              <ChevronRight size={18} aria-hidden="true" />
+            </button>
+          )}
+          {onOpenQuick && (
+            <button type="button" onClick={onOpenQuick}>
+              <Flame size={20} aria-hidden="true" />
+              <span>Solo kcal</span>
+              <ChevronRight size={18} aria-hidden="true" />
+            </button>
+          )}
+        </div>
       )}
       {filteredRecent.length > 0 && (
         <FoodGroup title="Últimos alimentos">
@@ -208,21 +219,10 @@ export function FoodSearchResultsList({
         </button>
       )}
       {nothingFound && <p className="food-results-none">Sin resultados</p>}
-      <div className="food-results-own">
-        <button type="button" className="btn btn-secondary food-results-new" onClick={onOpenManual}>
-          <Plus size={18} aria-hidden="true" />
-          <span>{query.trim() ? `Crear «${query.trim()}»` : 'Crear alimento'}</span>
-        </button>
-        {onOpenQuick && (
-          <button
-            type="button"
-            className="btn btn-secondary food-results-new"
-            onClick={onOpenQuick}
-          >
-            Solo kcal
-          </button>
-        )}
-      </div>
+      <button type="button" className="btn btn-secondary food-results-new" onClick={onOpenManual}>
+        <Plus size={18} aria-hidden="true" />
+        <span>{query.trim() ? `Crear «${query.trim()}»` : 'Crear alimento'}</span>
+      </button>
     </div>
   );
 }

@@ -69,13 +69,13 @@ export function monthSummary(history: RecentWorkout[], month: Date, now = new Da
   };
 }
 
-/** What the weight changed: the last one of the month against the last one before it, or its first. */
+/** The last weight of the month and the last one before it. */
 export function monthWeight(weights: WeightEntry[], month: Date) {
   const key = format(month, 'yyyy-MM');
   const sorted = [...weights].sort((a, b) => a.date.localeCompare(b.date));
   const own = sorted.filter((entry) => entry.date.startsWith(key));
   const last = own.at(-1);
   if (!last) return null;
-  const from = sorted.filter((entry) => entry.date < `${key}-01`).at(-1) ?? own[0];
-  return { last: last.weight, change: from === last ? null : last.weight - from.weight };
+  const before = sorted.filter((entry) => entry.date < `${key}-01`).at(-1);
+  return { last: last.weight, before: before?.weight ?? null };
 }

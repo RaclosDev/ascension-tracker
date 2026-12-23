@@ -644,6 +644,10 @@ html[data-skin='mac'] body .tpl-sheet input.tpl-name {
 }
 
 /* ---- Tu mes ---- */
+/* One height for every month: the arrows stay under the finger. */
+.month-sheet {
+  height: min(640px, 82dvh);
+}
 .month-head {
   gap: 8px;
 }

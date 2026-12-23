@@ -62,7 +62,7 @@ it('takes the weight from the last one before the month', () => {
     { date: '2026-11-28', weight: 80 },
     { date: '2026-12-01', weight: 79.8 },
   ];
-  expect(monthWeight(weights, now)).toEqual({ last: 79, change: -1 });
-  expect(monthWeight(weights.slice(0, 1), now)).toEqual({ last: 79, change: null });
+  expect(monthWeight(weights, now)).toEqual({ last: 79, before: 80 });
+  expect(monthWeight(weights.slice(0, 1), now)).toEqual({ last: 79, before: null });
   expect(monthWeight(weights, new Date('2026-10-05T12:00:00'))).toBeNull();
 });
