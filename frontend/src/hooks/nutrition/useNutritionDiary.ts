@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useEffectEvent } from 'react';
 import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
@@ -14,6 +14,7 @@ import { isUnavailable } from '../../lib/workout/api';
 import { pageScroller } from '../../lib/pageScroll';
 import { usePendingWrites } from '../../lib/pendingWrites';
 import { invalidateDiary } from '../../lib/nutrition/invalidateDiary';
+import { myNutritionPlanQuery } from '../../lib/coach/nutritionPlan';
 import { nutritionDayQuery, settingsQuery, type DiaryDay } from '../../lib/queries';
 
 type DiaryKey = ReturnType<typeof nutritionDayQuery>['queryKey'];
@@ -86,12 +87,25 @@ export function useNutritionDiary() {
   );
   const settings = settingsResult.data ?? null;
   const yesterday = addDaysToDateString(selectedDate, -1);
-  const yesterdayLogs = useQuery({
-    queryKey: ['nutritionLogs', yesterday],
-    queryFn: async ({ signal }) =>
-      (await api.get<FoodLog[]>(`/nutrition/logs?date=${yesterday}`, { signal })).data,
-    staleTime: 60_000,
-  }).data;
+  // The day before is read once this one is in: the arrow finds it ready, and the meals know what there
+  // is to copy. Only looked at here (`enabled: false`), so that logging something does not read it again.
+  const yesterdayLogs = useQuery({ ...nutritionDayQuery(yesterday), enabled: false }).data
+    ?.foodLogs;
+  const settled = !!data && !dayLoading && !fetchingDay;
+  const readDayBefore = useEffectEvent(() => {
+    const net = (navigator as { connection?: { saveData?: boolean } }).connection;
+    if (net?.saveData) return;
+    void queryClient.prefetchQuery({
+      ...nutritionDayQuery(yesterday, data?.meals),
+      staleTime: 60_000,
+    });
+    // With a coach the day is not drawn until its plan is in.
+    if (data?.macros?.coachName)
+      void queryClient.prefetchQuery({ ...myNutritionPlanQuery(yesterday), staleTime: 60_000 });
+  });
+  useEffect(() => {
+    if (settled) readDayBefore();
+  }, [settled, yesterday]);
   /** False only once it is known that this meal had nothing yesterday. */
   const canCopy = (meal: Meal, index: number) =>
     !Array.isArray(yesterdayLogs) || yesterdayLogs.some((log) => belongsToMeal(log, meal, index));

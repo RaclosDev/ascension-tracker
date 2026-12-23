@@ -137,10 +137,11 @@ export default function MacroSummaryHeader({
 
       <div className="day-totals-row">
         <p className="day-totals-kcal tabular-nums">
-          {formatNumber(kcal)}
+          {/* A zero would be read as a day without food. */}
+          {loadingDay ? '–' : formatNumber(kcal)}
           <span>{kcalTarget > 0 ? ` / ${formatNumber(kcalTarget)} kcal` : ' kcal'}</span>
         </p>
-        {kcalTarget > 0 && (
+        {kcalTarget > 0 && !loadingDay && (
           <span className="day-totals-pct tabular-nums">
             {kcalTarget > 0 ? Math.round((kcal / kcalTarget) * 100) : 0} %
           </span>
@@ -152,11 +153,13 @@ export default function MacroSummaryHeader({
         </div>
       )}
       <p className="day-totals-left" data-over={over || undefined}>
-        {kcalTarget > 0
-          ? left < 0
-            ? `${formatNumber(Math.abs(left))} kcal de más`
-            : `Quedan ${formatNumber(left)} kcal`
-          : 'Configura tu objetivo en Ajustes'}
+        {loadingDay
+          ? '\u00a0'
+          : kcalTarget > 0
+            ? left < 0
+              ? `${formatNumber(Math.abs(left))} kcal de más`
+              : `Quedan ${formatNumber(left)} kcal`
+            : 'Configura tu objetivo en Ajustes'}
       </p>
       <dl className="day-macros">
         {MACROS.map((m) => {
@@ -171,7 +174,7 @@ export default function MacroSummaryHeader({
             >
               <dt>{m.label}</dt>
               <dd className="tabular-nums">
-                {done}
+                {loadingDay ? '–' : done}
                 <span>{target > 0 ? ` / ${target} g` : ' g'}</span>
               </dd>
               <div className="macro-bar" aria-hidden>

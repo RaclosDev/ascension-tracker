@@ -12,7 +12,7 @@ const LIVE_KEYS = new Set([
   'coaching',
   'recentWorkouts',
 ]);
-const AWAY_MS = 5 * 60 * 1000;
+const AWAY_MS = 60 * 1000;
 
 /**
  * La app instalada no se recarga al volver a ella: horas después seguía enseñando la racha, la media y
