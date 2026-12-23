@@ -252,6 +252,7 @@ describe('recetas en Mis alimentos', () => {
     const name = screen.getByLabelText('Nombre de la receta');
     expect(name).toHaveValue('');
     fireEvent.change(name, { target: { value: 'Ensalada' } });
+    fireEvent.change(screen.getByLabelText('Kcal'), { target: { value: '120' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar receta' }));
     await waitFor(() =>
       expect(mockedApi.post).toHaveBeenCalledWith(
