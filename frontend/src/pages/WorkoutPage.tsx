@@ -54,11 +54,22 @@ export default function WorkoutPage() {
   // The icon's «Empezar entreno»: one under way is gone back to, never replaced; without one, Resumen
   // starts what its own button would.
   const underWay = useWorkoutStore((s) => !!s.active);
-  const asked = useSearchParams()[0].has('abrir');
+  const [params, setParams] = useSearchParams();
+  const asked = params.has('abrir');
+  const sentHome = useRef(false);
   useShortcut(hydrated && underWay, () => useWorkoutStore.getState().setTab('train'));
   useEffect(() => {
-    if (asked && hydrated && !underWay) useWorkoutStore.getState().setTab('home');
-  }, [asked, hydrated, underWay]);
+    if (!asked || !hydrated || underWay) {
+      sentHome.current = false;
+      return;
+    }
+    const sent = sentHome.current;
+    sentHome.current = true;
+    if (tab === 'home') return; // already there: setting it again would close the sheet just opened
+    if (!sent) useWorkoutStore.getState().setTab('home');
+    // Another tab was picked while it waited: the shortcut is dropped, not kept for later.
+    else setParams({}, { replace: true });
+  }, [asked, hydrated, underWay, tab, setParams]);
   const [actionSlot, setActionSlot] = useState<HTMLDivElement | null>(null);
   const { data: exercises, isLoading, isError, refetch } = useExerciseCatalog();
   const pageTitle = <h1 className="page-title-desktop">Entreno</h1>;

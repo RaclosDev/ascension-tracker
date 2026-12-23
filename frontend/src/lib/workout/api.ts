@@ -830,6 +830,7 @@ export const useImportWorkouts = () => {
       queryClient.invalidateQueries({ queryKey: ['recentWorkouts'] });
       queryClient.invalidateQueries({ queryKey: ['workoutHistory'] });
       queryClient.invalidateQueries({ queryKey: ['customExercises'] });
+      queryClient.invalidateQueries({ queryKey: ['doneExercises'] });
       toast.success(
         `Importados con éxito ${data.importedWorkouts} entrenamientos (${data.totalSets} series).`,
       );
