@@ -50,9 +50,11 @@ export default function InvitationPage() {
     setRequested(preview.data.requested);
     setPermissions(preview.data.requested);
   }
-  // The server said no to this link. Anything else (no network, a server fault) says nothing about it.
+  // The server said no to this link. Anything else says nothing about it: no network, a server
+  // fault, or an answer that is about the moment (session, wait, too many requests).
   const answer = (preview.error as { response?: { status?: number } } | null)?.response;
-  const refused = preview.isError && !!answer && !((answer.status ?? 0) >= 500);
+  const status = answer?.status ?? 0;
+  const refused = preview.isError && !!answer && status < 500 && ![401, 408, 429].includes(status);
   const unreachable = (preview.isError && !refused) || preview.fetchStatus === 'paused';
   // Once answered it must not reopen on the next sign-in; until then it is not lost.
   const answered = !token || !!preview.data || refused;

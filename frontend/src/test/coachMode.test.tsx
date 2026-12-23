@@ -250,8 +250,8 @@ describe('pending invitation across sign-in', () => {
     expect(peekPendingInvitation()).toBeNull();
   });
 
-  it('keeps the invitation and offers to retry when the server cannot be asked', async () => {
-    mockedApi.post.mockRejectedValueOnce({ response: { status: 503, data: {} } });
+  it.each([503, 429, 408])('keeps the invitation and offers to retry on a %i', async (status) => {
+    mockedApi.post.mockRejectedValueOnce({ response: { status, data: {} } });
     renderAt(
       `/invitacion/${TOKEN}`,
       <Route path="/invitacion/:token?" element={<InvitationPage />} />,

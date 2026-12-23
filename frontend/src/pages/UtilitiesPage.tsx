@@ -39,8 +39,9 @@ export default function UtilitiesPage() {
   // A coach works out figures for an athlete, so nothing is filled in from the coach's own data.
   const profile = useCoachProfile();
   const coach = profile.data?.coach === true;
-  // Until it is known who this is there is nothing to fill in; without a network it is not waited for.
-  const own = !coach && (!profile.isPending || profile.fetchStatus === 'paused');
+  // Until it is known who this is there is nothing to fill in; without an answer it is not waited for.
+  const own =
+    !coach && (!profile.isPending || profile.fetchStatus === 'paused' || profile.failureCount > 0);
   const dashboard = useQuery({ ...weightDashboardQuery, enabled: own });
   const settings = useQuery({ ...settingsQuery, enabled: own });
   // The menu and the entry screen may have left them in the cache.

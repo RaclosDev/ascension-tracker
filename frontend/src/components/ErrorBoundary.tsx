@@ -13,6 +13,8 @@ interface Props {
   children: ReactNode;
   /** Inside the app's frame: the menu stays, and going to another screen (a new key) clears the error. */
   resetKey?: string;
+  /** Around one piece of a screen, such as the camera: the screen itself is still there. */
+  piece?: boolean;
 }
 
 interface State {
@@ -67,14 +69,13 @@ class ErrorBoundary extends Component<Props, State> {
     if (this.state.hasError) {
       const isChunkOrMimeError = isChunkLoadError(this.state.error);
 
+      const alone = this.props.resetKey === undefined && !this.props.piece;
+
       if (isChunkOrMimeError) {
         // Not a new version: this screen's code is not on the device and the network did not bring it.
         return (
-          <section
-            className={`card chunk-missing${this.props.resetKey === undefined ? ' is-alone' : ''}`}
-            role="alert"
-          >
-            <h2>Esta pantalla necesita conexión</h2>
+          <section className={`card chunk-missing${alone ? ' is-alone' : ''}`} role="alert">
+            <h2>{this.props.piece ? 'Esto' : 'Esta pantalla'} necesita conexión</h2>
             <p>
               No se ha podido descargar. En cuanto vuelva la cobertura se abrirá sola; el resto de
               la app sigue funcionando.
@@ -83,7 +84,7 @@ class ErrorBoundary extends Component<Props, State> {
               Reintentar
             </button>
             {/* Outside the app's frame there is no menu to leave by. */}
-            {this.props.resetKey === undefined && (
+            {alone && (
               <a href="/" className="btn btn-secondary">
                 Ir al inicio
               </a>
@@ -97,7 +98,7 @@ class ErrorBoundary extends Component<Props, State> {
           style={{
             display: 'flex',
             flexDirection: 'column',
-            height: this.props.resetKey === undefined ? '100vh' : 'auto',
+            height: alone ? '100vh' : 'auto',
             justifyContent: 'center',
             alignItems: 'center',
             color: 'var(--ink)',

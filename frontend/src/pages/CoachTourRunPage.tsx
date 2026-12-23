@@ -155,7 +155,8 @@ function useTourStep(
       }
       const target = step.target ? visibleTarget(doc, step.target) : null;
       if (step.target && !target) {
-        if (!settled && step.target.includes('data-tour-nav'))
+        // The sheet can close under the step when the screen behind it finishes loading.
+        if ((!settled || now - lastSeen > 700) && step.target.includes('data-tour-nav'))
           visibleTarget(doc, '[aria-label="Más opciones"][aria-expanded="false"]')?.click();
         // The athlete's sections are a row that slides: the one asked for may be past the edge.
         if (step.target.includes('data-athlete-nav'))

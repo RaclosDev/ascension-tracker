@@ -59,6 +59,7 @@ describe('señal de sesión', () => {
       expect(isUnknownEntry(path)).toBe(true);
     for (const path of [
       '/',
+      '/index.html',
       '/entrenadores/',
       '/dashboard',
       '/entrenador/atletas/l1',

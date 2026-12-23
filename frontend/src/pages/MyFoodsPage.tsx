@@ -557,7 +557,7 @@ export default function MyFoodsPage() {
               </div>
             </div>
           ) : (
-            <ErrorBoundary>
+            <ErrorBoundary piece>
               <Suspense
                 fallback={
                   <div className="flex justify-center p-8">

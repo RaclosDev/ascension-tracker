@@ -13,7 +13,14 @@ const SIGNAL = 'ascension_session';
 const CACHED_USER_KEY = 'ascension_cached_user';
 
 const LEGAL_ENTRIES = new Set(LEGAL_DOCS.map((doc) => `/${doc}`));
-const PUBLIC_ENTRIES = new Set(['/', '/entrenadores', '/login', '/registro', ...LEGAL_ENTRIES]);
+const PUBLIC_ENTRIES = new Set([
+  '/',
+  '/index.html',
+  '/entrenadores',
+  '/login',
+  '/registro',
+  ...LEGAL_ENTRIES,
+]);
 
 // Vuelta de entrar con Google por redirección: la sesión acaba de crearse aunque aún no haya señal
 // (por ejemplo, si el servidor todavía no la emite). Se lee al cargar, antes de que

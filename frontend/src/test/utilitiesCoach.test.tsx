@@ -14,14 +14,18 @@ vi.mock('../components/calculators/CalculatorCard', () => ({
 const mockedApi = vi.mocked(api);
 
 /** The menu has already read the person's own figures; whether they coach is still on its way. */
-function open(coach: boolean) {
+function open(coach: boolean | 'unknown') {
   const client = new QueryClient({
-    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+    defaultOptions: {
+      queries: { retry: coach === 'unknown' ? 1 : false, retryDelay: 60_000, staleTime: Infinity },
+    },
   });
   client.setQueryData(weightDashboardQuery.queryKey, { currentWeight: 80 } as never);
   client.setQueryData(settingsQuery.queryKey, { heightCm: 178, age: 40 } as never);
   mockedApi.get.mockImplementation((url: string) =>
-    Promise.resolve({ data: url === '/coach/profile' ? { coach } : [] }),
+    url === '/coach/profile' && coach === 'unknown'
+      ? Promise.reject(new Error('timeout'))
+      : Promise.resolve({ data: url === '/coach/profile' ? { coach } : [] }),
   );
   render(
     <QueryClientProvider client={client}>
@@ -38,6 +42,11 @@ afterEach(cleanup);
 describe('UtilitiesPage', () => {
   it('starts from the figures of an athlete', async () => {
     open(false);
+    expect(await screen.findByText('80 kg · 178 cm')).toBeDefined();
+  });
+
+  it('does not wait for a role that fails to arrive', async () => {
+    open('unknown');
     expect(await screen.findByText('80 kg · 178 cm')).toBeDefined();
   });
 

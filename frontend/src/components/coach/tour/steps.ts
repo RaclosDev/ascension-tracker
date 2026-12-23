@@ -136,7 +136,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     path: '/entrenador',
     mobile: {
       title: 'El menú, abajo',
-      body: 'En el móvil el menú es la barra de abajo: Inicio, Atletas, Seguimientos y Biblioteca, y en «Más» lo demás.',
+      body: 'En el móvil el menú es la barra de abajo: Inicio, Atletas y Seguimientos, y en «Más» lo demás.',
       task: 'Pulsa «Atletas» en la barra de abajo.',
     },
     target: '[data-tour-nav="/entrenador/atletas"]',
@@ -185,6 +185,16 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     at: onPage('/entrenador/atletas'),
     prepare: [noFilter],
     target: '.coach-roster-table',
+    mobile: {
+      title: 'Tus atletas, por prioridad',
+      body: 'Arriba queda siempre quien más te necesita. Puedes buscar por nombre, filtrar y cambiar el orden.',
+      points: [
+        'Pulsar un atleta abre su ficha.',
+        'Debajo de su nombre, cuándo apuntó algo por última vez y cómo está su semana siguiente.',
+        'El botón es lo más urgente con ese atleta.',
+      ],
+      target: '.coach-roster-cards li',
+    },
   },
   {
     id: 'invite-open',
@@ -278,6 +288,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     at: onPage('/entrenador/atletas'),
     prepare: [noFilter],
     target: 'a.coach-row-link[href*="tour-lucia"]',
+    mobile: { target: 'a.coach-card-link[href*="tour-lucia"]' },
     pad: 10,
     untilPath: /^\/entrenador\/atletas\/tour-lucia/,
   },
@@ -948,6 +959,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     path: section('gestion'),
     at: (path) => path.startsWith(LUCIA),
     target: '[data-tour-nav="/entrenador/planificacion"]',
+    mobile: { task: 'Pulsa «Biblioteca», dentro de «Más».' },
     untilPath: /^\/entrenador\/planificacion/,
   },
   {
@@ -1034,6 +1046,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     path: '/entrenador/revisiones',
     at: () => true,
     target: '[data-tour-nav="/entrenador/ajustes"]',
+    mobile: { task: 'Pulsa «Ajustes», dentro de «Más».' },
     untilPath: /^\/entrenador\/ajustes/,
   },
   {
