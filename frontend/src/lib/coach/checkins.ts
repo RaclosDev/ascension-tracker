@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/client';
 import type { CoachPerson } from './api';
+import { lastSeenCheckin } from '../lastSeen';
 import type { CoachFollowup } from './coachSchedule';
 
 /** Mirrors the backend CheckinDtos records. */
@@ -257,6 +258,12 @@ export const myCheckinQuery = (linkId: string) =>
   });
 
 export const useMyCheckin = (linkId: string) => useQuery(myCheckinQuery(linkId));
+
+/** For the row of Home, which can show the one of the last visit while this one arrives. */
+export const homeCheckinQuery = (linkId: string) => ({
+  ...myCheckinQuery(linkId),
+  placeholderData: () => lastSeenCheckin(linkId),
+});
 
 export const useMyCheckinHistory = (linkId: string) =>
   useQuery({

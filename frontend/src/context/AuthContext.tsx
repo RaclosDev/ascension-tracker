@@ -28,6 +28,7 @@ import {
   markSessionLogoutPending,
 } from '@/auth/sessionBoundary';
 import { clearIdempotencyIntents } from '@/api/idempotency';
+import { forgetLastSeen, opensOnLastSeen, restoreLastSeen } from '@/lib/lastSeen';
 import { clearSessionDrafts } from '@/lib/sessionDrafts';
 import { noteSessionExpired } from '@/auth/sessionExpired';
 import { clearSessionSignal, hasSessionSignal, isPublicEntry } from '@/auth/sessionSignal';
@@ -71,6 +72,12 @@ const BOOT_WAIT_MS = 2_500;
 
 class SlowBoot extends Error {}
 
+/** Whose data is on screen or about to be: the account in use or, while the app opens, the saved profile. */
+const isOtherAccount = (email?: string) => {
+  const current = getWorkoutAccount() ?? getCachedUser()?.email.trim().toLowerCase() ?? null;
+  return current !== email?.trim().toLowerCase();
+};
+
 const clearLocalSessionData = async () => {
   clearSessionSignal();
   clearSessionDrafts();
@@ -95,6 +102,7 @@ const clearLocalSessionData = async () => {
       /* Continue clearing remaining stores when one storage is blocked. */
     }
   }
+  await forgetLastSeen();
   await purgeAllCaches();
 };
 
@@ -213,11 +221,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           // With bad coverage the request hangs: the app opens with the saved profile and the refresh,
           // still on its way, puts the session in place when it arrives (token_refresh, auth_failed).
           const refresh = refreshAccessToken();
+          // With what this account last saw at hand there is nothing to wait for: the screen is drawn on
+          // it and its requests, held by the client, leave as soon as the session is back.
+          const known = attempt === 0 ? getCachedUser() : null;
+          const ready =
+            !!known &&
+            opensOnLastSeen(window.location.pathname) &&
+            (await restoreLastSeen(queryClient, known.email));
+          if (cancelled || isSessionLogoutPending()) return;
           const freshToken = getCachedUser()
             ? await Promise.race([
                 refresh,
                 new Promise<never>((_, reject) => {
-                  window.setTimeout(() => reject(new SlowBoot()), BOOT_WAIT_MS);
+                  window.setTimeout(() => reject(new SlowBoot()), ready ? 0 : BOOT_WAIT_MS);
                 }),
               ])
             : await refresh;
@@ -318,9 +334,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (freshToken && !cancelled) {
           const payload = jwtDecode<{ email: string }>(freshToken);
           const revision = ++activationRevision.current;
-          if (getWorkoutAccount() !== payload.email?.trim().toLowerCase()) {
+          if (isOtherAccount(payload.email)) {
             setIsReady(false);
             queryClient.clear();
+            void forgetLastSeen();
           }
           await switchWorkoutAccount(payload.email);
           if (cancelled || revision !== activationRevision.current || isSessionLogoutPending())
@@ -353,7 +370,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const previousToken = useRef(token);
   useEffect(() => {
     if (previousToken.current === 'offline-session' && token && token !== 'offline-session')
-      void queryClient.invalidateQueries();
+      // What is already on its way waited for the session: it is not asked for twice.
+      void queryClient.invalidateQueries(undefined, { cancelRefetch: false });
     previousToken.current = token;
   }, [token, queryClient]);
 
@@ -392,9 +410,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         try {
           const payload = jwtDecode<{ email: string }>(e.detail);
           const revision = ++activationRevision.current;
-          if (getWorkoutAccount() !== payload.email?.trim().toLowerCase()) {
+          if (isOtherAccount(payload.email)) {
             setIsReady(false);
             queryClient.clear();
+            void forgetLastSeen();
           }
           await switchWorkoutAccount(payload.email);
           if (revision !== activationRevision.current || isSessionLogoutPending()) return;
@@ -418,6 +437,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(null);
       setCachedUser(null);
       queryClient.clear();
+      void forgetLastSeen();
       if (event instanceof CustomEvent && event.detail?.reason === 'logout') {
         markSessionLogoutPending();
         void beginSessionCleanup();
@@ -447,6 +467,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (typeof payload.email !== 'string' || !payload.email.trim()) return;
     clearSessionLogoutPending();
     queryClient.clear();
+    await forgetLastSeen();
+    if (revision !== activationRevision.current) return;
     setMemoryToken(jwtToken);
     api.defaults.headers.common['Authorization'] = 'Bearer ' + jwtToken;
     await switchWorkoutAccount(payload.email);
@@ -479,9 +501,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await cleanupInFlight.current;
     if (revision !== activationRevision.current || isSessionLogoutPending()) return;
     const payload = jwtDecode<{ email: string }>(newToken);
-    if (getWorkoutAccount() !== payload.email?.trim().toLowerCase()) {
+    if (isOtherAccount(payload.email)) {
       setIsReady(false);
       queryClient.clear();
+      void forgetLastSeen();
     }
     await switchWorkoutAccount(payload.email);
     if (revision !== activationRevision.current || isSessionLogoutPending()) return;
