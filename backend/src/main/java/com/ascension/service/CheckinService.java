@@ -6,6 +6,7 @@ import com.ascension.dto.CheckinDtos.Checkin;
 import com.ascension.dto.CheckinDtos.CheckinExport;
 import com.ascension.dto.CheckinDtos.CheckinRequest;
 import com.ascension.dto.CheckinDtos.ClientCheckin;
+import com.ascension.dto.CheckinDtos.CoachComment;
 import com.ascension.dto.CheckinDtos.PendingCheckin;
 import com.ascension.dto.CheckinDtos.Template;
 import com.ascension.dto.CheckinDtos.TemplateRequest;
@@ -204,7 +205,24 @@ public class CheckinService {
         List<String> questions = sent == null
                 ? questionsFor(link, week)
                 : sent.answers().stream().map(Answer::question).toList();
-        return new ClientCheckin(linkId, link.coach(), week, questions, sent, link.followup(), scoreKeys(link, sent));
+        return new ClientCheckin(linkId, link.coach(), week, questions, sent, link.followup(), scoreKeys(link, sent),
+                recentComments(link, week, now));
+    }
+
+    /** The latest first: those of a workout for two weeks, those of a day while the app shows its week. */
+    private List<CoachComment> recentComments(Link link, LocalDate week, Instant now) {
+        return jdbcTemplate.query("""
+                SELECT c.workout_id, NULL::date AS day, c.body, c.updated_at
+                FROM workout_comments c JOIN workouts w ON w.id = c.workout_id
+                WHERE c.coach_user_id = ? AND w.user_email = ? AND c.updated_at > ?
+                UNION ALL
+                SELECT NULL, d.day, d.body, d.updated_at FROM coach_day_comments d
+                WHERE d.coach_client_id = ? AND d.day >= ? AND d.day < ?
+                ORDER BY updated_at DESC LIMIT 10
+                """, (rs, n) -> new CoachComment(rs.getString("workout_id"), rs.getObject("day", LocalDate.class),
+                rs.getString("body"), rs.getTimestamp("updated_at").toInstant()),
+                link.coachUserId(), link.clientEmail(), java.sql.Timestamp.from(now.minus(java.time.Duration.ofDays(14))),
+                link.linkId(), week.minusWeeks(1), week.plusWeeks(1));
     }
 
     @Transactional

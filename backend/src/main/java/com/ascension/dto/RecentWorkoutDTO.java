@@ -14,7 +14,8 @@ public record RecentWorkoutDTO(String id, String name, Long startedAt, Long fini
                                List<Exercise> exercises) {
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record Exercise(String id, String exerciseId, Variant variant, List<Set> sets) {
+    public record Exercise(String id, String exerciseId, Variant variant, String supersetId,
+                           List<Set> sets) {
     }
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -29,12 +30,13 @@ public record RecentWorkoutDTO(String id, String name, Long startedAt, Long fini
 
     /**
      * The athlete's own screens read dates, exercises, variants and the weight, reps, distance, time, type and
-     * state of each set. A coach also reads the workout notes (calendar), RPE and RIR (editor and powerlifting charts) and
+     * state of each set; the turns are for "repeat workout". A coach also reads the workout notes (calendar), RPE and RIR (editor and powerlifting charts) and
      * the exercise id, which keys the rows of the week list.
      */
     public static RecentWorkoutDTO of(WorkoutDTO w, boolean forCoach) {
         List<Exercise> exercises = w.getExercises() == null ? List.of() : w.getExercises().stream()
                 .map(e -> new Exercise(forCoach ? e.getId() : null, e.getExerciseId(), variant(e.getVariant()),
+                        e.getSupersetId(),
                         e.getSets() == null ? List.of() : e.getSets().stream()
                                 .map(s -> new Set(s.getType(), s.getWeight(), s.getReps(), s.getDistance(), s.getDuration(),
                                         forCoach ? s.getRpe() : null, forCoach ? s.getRir() : null, s.getCompleted()))

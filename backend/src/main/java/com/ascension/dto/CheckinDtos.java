@@ -58,7 +58,12 @@ public final class CheckinDtos {
 
     /** This week's check-in for one coach: the questions to answer and what was sent, if anything. */
     public record ClientCheckin(UUID linkId, Person coach, LocalDate weekStart, List<String> questions,
-                                Checkin current, CoachScheduleDtos.Followup followup, List<String> scoreKeys) {
+                                Checkin current, CoachScheduleDtos.Followup followup, List<String> scoreKeys,
+                                List<CoachComment> comments) {
+    }
+
+    /** What the coach said lately about one workout or, without one, about a day. */
+    public record CoachComment(String workoutId, LocalDate day, String text, Instant updatedAt) {
     }
 
     /** {@code role} is CLIENT for check-ins the exporting user sent, COACH for ones they received. */
