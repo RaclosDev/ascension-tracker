@@ -1,4 +1,9 @@
-import { hashKey, type FetchQueryOptions, type QueryClient } from '@tanstack/react-query';
+import {
+  hashKey,
+  type FetchQueryOptions,
+  type QueryClient,
+  type QueryKey,
+} from '@tanstack/react-query';
 import { preloadRoute } from '../utils/routePreload';
 import { getLocalDateString } from '../utils/dateHelper';
 import { hasNutrition, isPathEnabled } from './appModules';
@@ -50,9 +55,12 @@ export function preloadEntryChunk(pathname: string): Promise<unknown> {
 export const entryScreen = (pathname: string): string =>
   isPublicEntry(pathname) && !isLegalEntry(pathname) ? '/dashboard' : pathname;
 
+/** Of any shape: they are only asked for, nobody here reads them. */
+type EntryQuery = FetchQueryOptions<unknown, Error, unknown, QueryKey>;
+
 /** What each of the athlete's tabs reads first. Home, which decides as it goes, is below. */
-function screenQueries(pathname: string): FetchQueryOptions<never, Error, never, never>[] {
-  const of = (...queries: unknown[]) => queries as FetchQueryOptions<never, Error, never, never>[];
+function screenQueries(pathname: string): EntryQuery[] {
+  const of = (...queries: unknown[]) => queries as EntryQuery[];
   switch (pathname) {
     case '/nutrition': {
       const today = getLocalDateString();
