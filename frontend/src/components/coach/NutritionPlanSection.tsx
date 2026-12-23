@@ -1,5 +1,5 @@
 import { confirmAction } from '../../lib/confirmation';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useEditHistory } from '@/hooks/use-edit-history';
 import { useSessionDraft } from '@/hooks/useSessionDraft';
@@ -69,14 +69,18 @@ export function NutritionPlanSection({ linkId, canEdit }: { linkId: string; canE
           plan={plan.data ?? null}
           reload={() => void plan.refetch()}
         />
-      ) : plan.data ? (
-        <NutritionPlanBrief plan={plan.data} />
       ) : (
-        <p className="text-sm">
-          Sin pauta de nutrición. Tu {who.one} no te ha dado permiso para pautarla.
-        </p>
+        <>
+          {plan.data ? (
+            <NutritionPlanBrief plan={plan.data} />
+          ) : (
+            <p className="text-sm">
+              Sin pauta de nutrición. Tu {who.one} no te ha dado permiso para pautarla.
+            </p>
+          )}
+          <NutritionPlanHistory key={linkId} linkId={linkId} />
+        </>
       )}
-      <NutritionPlanHistory key={linkId} linkId={linkId} />
     </div>
   );
 }
@@ -228,6 +232,29 @@ function PlanForm({
     );
   };
 
+  const top = useRef<HTMLDivElement>(null);
+  /** An earlier version as a draft over the plan in force: nothing changes for the athlete until it is published. */
+  const reuse = async (version: NutritionPlan) => {
+    if (
+      draft.dirty &&
+      !(await confirmAction({
+        title: 'Sustituir borrador',
+        description: '¿Sustituir tu borrador por esta versión?',
+        confirmLabel: 'Sustituir borrador',
+        destructive: true,
+      }))
+    )
+      return;
+    draft.setValue({ baseId: plan?.id ?? null, fields: nutritionDraft(version) });
+    forgetTemplate();
+    setEditing(true);
+    setPreview(false);
+    setError(null);
+    toast.success('Versión cargada: ajústala y publícala');
+    requestAnimationFrame(() => top.current?.scrollIntoView?.({ block: 'start' }));
+  };
+  const history = <NutritionPlanHistory linkId={linkId} onUse={reuse} disabled={busy} />;
+
   const [keeping, setKeeping] = useState(false);
   const discard = async () => {
     if (
@@ -268,165 +295,171 @@ function PlanForm({
 
   if (plan && !editing)
     return (
-      <div className="plan-view">
-        <div className="plan-view-head">
-          <p>Activa desde el {formatCoachDate(plan.createdAt)}</p>
-          <button type="button" className="btn btn-secondary" onClick={() => setEditing(true)}>
-            Editar pauta
-          </button>
+      <>
+        <div className="plan-view">
+          <div className="plan-view-head">
+            <p>Activa desde el {formatCoachDate(plan.createdAt)}</p>
+            <button type="button" className="btn btn-secondary" onClick={() => setEditing(true)}>
+              Editar pauta
+            </button>
+          </div>
+          {error && <p role="alert">{error}</p>}
+          <NutritionPlanBrief plan={plan} />
         </div>
-        {error && <p role="alert">{error}</p>}
-        <NutritionPlanBrief plan={plan} />
-      </div>
+        {history}
+      </>
     );
 
   return (
-    <div className="flex flex-col gap-3">
-      {/* What the draft has to say shares this line: under the bar it would push the boxes down. */}
-      <div className="flex flex-wrap justify-between gap-x-4 text-sm">
-        <p>{plan ? `Tu ${who.one} ve la publicada hasta que publiques.` : 'Sin pauta todavía'}</p>
-        <p role="status">
-          {/* Macros out of range already say so under their own box. */}
-          {[
-            draft.notice,
-            problem && draft.dirty && !problem.startsWith('Revisa los gramos') && problem,
-          ]
-            .filter(Boolean)
-            .join(' · ')}
-        </p>
-      </div>
-      <NutritionTemplatePicker
-        dirty={draft.dirty}
-        disabled={busy || stale}
-        onCopy={(fields) => {
-          draft.setValue({ ...draft.value, fields });
-          forgetTemplate();
-          setPreview(false);
-          setError(null);
-        }}
-      >
-        <button
-          type="button"
-          className="btn btn-secondary"
-          disabled={!ready}
-          aria-pressed={preview}
-          onClick={() => setPreview(!preview)}
+    <>
+      <div ref={top} className="flex flex-col gap-3">
+        {/* What the draft has to say shares this line: under the bar it would push the boxes down. */}
+        <div className="flex flex-wrap justify-between gap-x-4 text-sm">
+          <p>{plan ? `Tu ${who.one} ve la publicada hasta que publiques.` : 'Sin pauta todavía'}</p>
+          <p role="status">
+            {/* Macros out of range already say so under their own box. */}
+            {[
+              draft.notice,
+              problem && draft.dirty && !problem.startsWith('Revisa los gramos') && problem,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
+        </div>
+        <NutritionTemplatePicker
+          dirty={draft.dirty}
+          disabled={busy || stale}
+          onCopy={(fields) => {
+            draft.setValue({ ...draft.value, fields });
+            forgetTemplate();
+            setPreview(false);
+            setError(null);
+          }}
         >
-          {preview ? 'Volver al editor' : 'Vista previa'}
-        </button>
-        {plan && !draft.dirty && (
           <button
             type="button"
             className="btn btn-secondary"
-            disabled={busy}
-            onClick={() => {
-              setEditing(false);
-              setPreview(false);
-              setError(null);
-            }}
+            disabled={!ready}
+            aria-pressed={preview}
+            onClick={() => setPreview(!preview)}
           >
-            Volver a la pauta
+            {preview ? 'Volver al editor' : 'Vista previa'}
           </button>
+          {plan && !draft.dirty && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={busy}
+              onClick={() => {
+                setEditing(false);
+                setPreview(false);
+                setError(null);
+              }}
+            >
+              Volver a la pauta
+            </button>
+          )}
+          <PlanMealMenu
+            label="Más acciones de la pauta"
+            actions={[
+              {
+                label: 'Guardar en biblioteca',
+                aria: 'Guardar en biblioteca',
+                icon: 'save',
+                disabled: busy || !ready,
+                run: () => setKeeping(true),
+              },
+              ...(draft.dirty
+                ? [
+                    {
+                      label: 'Descartar cambios',
+                      aria: 'Descartar cambios',
+                      icon: 'undo' as const,
+                      disabled: busy,
+                      run: () => void discard(),
+                    },
+                  ]
+                : []),
+              ...(plan
+                ? [
+                    {
+                      label: 'Retirar pauta',
+                      aria: 'Retirar pauta',
+                      icon: 'remove' as const,
+                      disabled: busy,
+                      run: () => void remove(),
+                    },
+                  ]
+                : []),
+            ]}
+          />
+          <button
+            type="button"
+            className="btn btn-primary plan-publish"
+            disabled={busy || !ready || stale || (!draft.dirty && !!plan)}
+            onClick={submit}
+          >
+            Publicar pauta
+          </button>
+        </NutritionTemplatePicker>
+        {keeping && (
+          <SaveAsTemplate plan={ready ? request : null} onClose={() => setKeeping(false)} />
         )}
-        <PlanMealMenu
-          label="Más acciones de la pauta"
-          actions={[
-            {
-              label: 'Guardar en biblioteca',
-              aria: 'Guardar en biblioteca',
-              icon: 'save',
-              disabled: busy || !ready,
-              run: () => setKeeping(true),
-            },
-            ...(draft.dirty
-              ? [
-                  {
-                    label: 'Descartar cambios',
-                    aria: 'Descartar cambios',
-                    icon: 'undo' as const,
-                    disabled: busy,
-                    run: () => void discard(),
-                  },
-                ]
-              : []),
-            ...(plan
-              ? [
-                  {
-                    label: 'Retirar pauta',
-                    aria: 'Retirar pauta',
-                    icon: 'remove' as const,
-                    disabled: busy,
-                    run: () => void remove(),
-                  },
-                ]
-              : []),
-          ]}
-        />
-        <button
-          type="button"
-          className="btn btn-primary plan-publish"
-          disabled={busy || !ready || stale || (!draft.dirty && !!plan)}
-          onClick={submit}
-        >
-          Publicar pauta
-        </button>
-      </NutritionTemplatePicker>
-      {keeping && (
-        <SaveAsTemplate plan={ready ? request : null} onClose={() => setKeeping(false)} />
-      )}
-      {stale && (
-        <p role="alert">
-          La pauta publicada ha cambiado desde que empezaste este borrador. Revisa la versión actual
-          y descarta los cambios para empezar desde ella.
-        </p>
-      )}
-      {error && (
-        <div role="alert" className="query-error">
-          <p>{error}</p>
-          <button
-            type="button"
-            className="btn btn-secondary"
+        {stale && (
+          <p role="alert">
+            La pauta publicada ha cambiado desde que empezaste este borrador. Revisa la versión
+            actual y descarta los cambios para empezar desde ella.
+          </p>
+        )}
+        {error && (
+          <div role="alert" className="query-error">
+            <p>{error}</p>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={busy}
+              onClick={() => {
+                reload();
+                void recipes.refetch();
+                setPreview(false);
+              }}
+            >
+              Actualizar pauta y recetas
+            </button>
+          </div>
+        )}
+        {recipes.isError && (
+          <div role="alert" className="query-error">
+            No se pudieron cargar tus recetas.{' '}
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => void recipes.refetch()}
+            >
+              Reintentar recetas
+            </button>
+          </div>
+        )}
+        {missingRecipe && !recipes.isPending && !recipes.isError && (
+          <p role="alert">
+            Hay comidas sin receta disponible. Elige otra receta o quita esas comidas antes de
+            publicar.
+          </p>
+        )}
+        {preview && request && ready ? (
+          <section aria-label="Vista previa de la pauta">
+            <NutritionPlanSummary plan={previewNutrition(request, knownRecipes)} />
+          </section>
+        ) : (
+          <NutritionPlanFields
+            value={draft.value.fields}
+            onChange={(fields) => draft.setValue({ ...draft.value, fields })}
+            recipes={knownRecipes}
             disabled={busy}
-            onClick={() => {
-              reload();
-              void recipes.refetch();
-              setPreview(false);
-            }}
-          >
-            Actualizar pauta y recetas
-          </button>
-        </div>
-      )}
-      {recipes.isError && (
-        <div role="alert" className="query-error">
-          No se pudieron cargar tus recetas.{' '}
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => void recipes.refetch()}
-          >
-            Reintentar recetas
-          </button>
-        </div>
-      )}
-      {missingRecipe && !recipes.isPending && !recipes.isError && (
-        <p role="alert">
-          Hay comidas sin receta disponible. Elige otra receta o quita esas comidas antes de
-          publicar.
-        </p>
-      )}
-      {preview && request && ready ? (
-        <section aria-label="Vista previa de la pauta">
-          <NutritionPlanSummary plan={previewNutrition(request, knownRecipes)} />
-        </section>
-      ) : (
-        <NutritionPlanFields
-          value={draft.value.fields}
-          onChange={(fields) => draft.setValue({ ...draft.value, fields })}
-          recipes={knownRecipes}
-          disabled={busy}
-        />
-      )}
-    </div>
+          />
+        )}
+      </div>
+      {history}
+    </>
   );
 }
