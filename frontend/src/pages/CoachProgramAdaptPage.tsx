@@ -10,6 +10,10 @@ import {
   useClientAssignments,
   type Program,
 } from '../lib/coach/coachPrograms';
+import { AthleteShell } from '../components/coach/AthleteShell';
+import '../styles/coach-workspace.css';
+import '../styles/coach-primitives.css';
+import '../styles/coach-student.css';
 import { ProgramEditor } from './CoachProgramEditorPage';
 import { DatePicker } from '@/components/ui/date-picker';
 import { who } from '@/lib/coach/who';
@@ -137,19 +141,18 @@ export default function CoachProgramAdaptPage() {
     return true;
   };
 
-  return (
+  const editor = (
     <ProgramEditor
       key={remaining.id}
       scope={skipped > 0 ? `${remaining.id}:${skipped}` : undefined}
       initial={remaining}
       publication={{
         returnTo,
-        clientName: personName(client.data.client),
         pending: publish.isPending,
         publish: submit,
         controls: (
           <>
-            <label className="coach-schedule-field flex flex-col gap-1 mt-3 max-w-sm">
+            <label className="coach-schedule-field flex flex-col gap-1 max-w-sm">
               Empieza la nueva versión el
               <DatePicker
                 className="form-input min-h-11"
@@ -180,5 +183,14 @@ export default function CoachProgramAdaptPage() {
         ),
       }}
     />
+  );
+
+  // Inside the athlete's file: their week and their notes are one click away, and the draft waits here.
+  return (
+    <div className="coach-page coach-workspace coach-student athlete-page">
+      <AthleteShell link={client.data} active="entrenamiento">
+        {editor}
+      </AthleteShell>
+    </div>
   );
 }

@@ -99,7 +99,6 @@ function Shell({ children }: { children: React.ReactNode }) {
 
 interface IndividualPublication {
   returnTo: string;
-  clientName: string;
   pending: boolean;
   controls: React.ReactNode;
   publish: (program: Program) => Promise<boolean>;
@@ -295,7 +294,9 @@ export function ProgramEditor({
 
   return (
     <div className="fade-in pb-16 program-editor">
-      <header className="mb-4 pb-2 border-b border-white/5 flex flex-wrap items-center justify-between gap-3">
+      <header
+        className={`mb-4 pb-2 border-b border-white/5 flex flex-wrap items-center justify-between gap-3${publication ? ' athlete-bar' : ''}`}
+      >
         <div className="flex items-center gap-3 min-w-0">
           <Link
             to={publication?.returnTo ?? library}
@@ -378,12 +379,7 @@ export function ProgramEditor({
         />
       )}
       {publication ? (
-        <section className="card mb-3">
-          <p>
-            Solo para <strong>{publication.clientName}</strong>
-          </p>
-          {publication.controls}
-        </section>
+        <section className="card mb-3">{publication.controls}</section>
       ) : (
         !dirty &&
         program.id &&

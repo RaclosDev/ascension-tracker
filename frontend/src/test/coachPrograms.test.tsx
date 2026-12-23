@@ -40,7 +40,7 @@ vi.mock('../lib/workout/catalog-query', () => ({
 vi.mock('../lib/workout/api', () => ({
   useWorkoutPreferences: () => ({ data: undefined }),
   useCustomExercises: () => ({
-  useNamedExercises: () => [],
+    useNamedExercises: () => [],
     data: [
       {
         id: 'c-1',
@@ -320,11 +320,13 @@ describe('individual program adaptation', () => {
           ? plan
           : url.endsWith('/programs')
             ? [{ id: 'a1', weeks: plan.weeks, startDate, status: 'ACTIVE' }]
-            : {
-                linkId: 'l1',
-                client: { name: 'Ana', email: 'ana@example.test' },
-                permissions: { training: true, editTraining },
-              },
+            : url.endsWith('/powerlifting')
+              ? { profile: { enabled: false } }
+              : {
+                  linkId: 'l1',
+                  client: { name: 'Ana', email: 'ana@example.test' },
+                  permissions: { training: true, editTraining },
+                },
       }),
     );
   }

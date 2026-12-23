@@ -6981,6 +6981,14 @@ html[data-skin='mac'][data-mode='light']
     border-bottom: 1px solid var(--border-subtle);
     background: var(--mac-bar);
   }
+  /* Dentro de la ficha, su barra es la de la ficha y dice lo que se hace. */
+  html[data-skin='mac'] .athlete-main .program-editor > .athlete-bar {
+    justify-content: space-between;
+    padding-bottom: 0;
+  }
+  html[data-skin='mac'] .athlete-main .program-editor > .athlete-bar::before {
+    content: none;
+  }
   html[data-skin='mac'] .route-fade:has(> .program-editor) {
     padding-top: 0;
   }
