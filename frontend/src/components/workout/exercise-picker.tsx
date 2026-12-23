@@ -15,12 +15,13 @@ import {
   useWorkoutPreferencesActions,
 } from '@/lib/workout/api';
 import { Select } from '@/components/ui/select';
+import { NameTaken } from './exercises/NameTaken';
 import { useSheetDismiss } from '@/hooks/use-sheet-dismiss';
 import '@/styles/workout-sheets.css';
 import { haptics } from '@/lib/haptics';
 import { undoNotice } from '@/lib/undoNotice';
 import { useExerciseMap } from '@/lib/workout/use-exercise-map';
-import { exerciseThumb } from '@/lib/workout/exerciseThumb';
+import { ExerciseStill } from '@/components/workout/ExerciseStill';
 
 export type PickedExercise = {
   exerciseId: string;
@@ -456,18 +457,15 @@ export function ExercisePicker<Row extends PickedExercise>({
                           mine ? unpick(mine) : pick({ exerciseId: r.exId, variant: r.variant })
                         }
                       >
-                        {thumb ? (
-                          <img
-                            src={exerciseThumb(thumb)}
-                            alt=""
-                            loading="lazy"
-                            className="picker-exercise-thumb"
-                          />
-                        ) : (
-                          <div className="picker-exercise-thumb-placeholder">
-                            <Dumbbell size={18} />
-                          </div>
-                        )}
+                        <ExerciseStill
+                          src={thumb}
+                          fallback={
+                            <div className="picker-exercise-thumb-placeholder">
+                              <Dumbbell size={18} />
+                            </div>
+                          }
+                          className="picker-exercise-thumb"
+                        />
                         <div className="picker-exercise-info">
                           <div className="picker-exercise-name">
                             {r.nameStr}
@@ -535,6 +533,7 @@ export function ExercisePicker<Row extends PickedExercise>({
                 placeholder="Nombre del ejercicio"
                 autoFocus
               />
+              <NameTaken name={newName} />
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
                 <Select
                   value={newMuscle}

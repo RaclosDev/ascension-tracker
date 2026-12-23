@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CalendarDays, Check, ChevronRight, Flame, Plus, Search } from 'lucide-react';
 import { normalizeString } from '../../lib/workout/format';
+import { foodQuery, matchFoods } from '@/lib/foodSearch';
 import { GENERIC_FOODS } from '../../lib/nutrition/generic-foods';
+import { EVERYDAY_FOODS } from '../../lib/nutrition/everyday-foods';
 import { getSanitizedKcal } from '../../utils/portionHelper';
 import { FoodLog } from '../../types/api';
 import { offBrand, offName } from '../../utils/searchHelper';
@@ -36,6 +38,8 @@ export type SavedFoodExtended = {
   carbs?: number;
   fat?: number;
 };
+
+const BASIC_FOODS: SavedFoodExtended[] = [...GENERIC_FOODS, ...EVERYDAY_FOODS];
 
 /** As it is written down in the diary: «Yogur (Hacendado)». */
 const fullName = ({ name, brand }: SavedFoodExtended) =>
@@ -86,8 +90,20 @@ export function FoodSearchResultsList({
 }: FoodSearchResultsListProps) {
   const qLower = normalizeString(query.trim());
 
+  const asked = foodQuery(query);
+  const recentName = (log: FoodLog) => log.product;
+  const foodName = (food: { name?: string; brand?: string }) =>
+    `${food.name ?? ''} ${food.brand ?? ''}`.trim();
+  const direct =
+    !qLower ||
+    recentLogs.some((log) => asked.score(recentName(log))) ||
+    [...savedFoods, ...BASIC_FOODS].some((food) => asked.score(foodName(food)));
+  /** As it was typed; only when nothing at all matches, forgiving a slip. */
+  const matching = <T,>(list: T[], nameOf: (item: T) => string) =>
+    direct ? matchFoods(list, nameOf, asked) : list.filter((item) => asked.close(nameOf(item)));
+
   const filteredRecent = qLower
-    ? recentLogs.filter((l: FoodLog) => normalizeString(l.product).includes(qLower))
+    ? matching(recentLogs, recentName)
     : recentLogs.slice(0, RECENT_SHOWN);
 
   // One just logged is enough once: its row already brings the last amount.
@@ -96,31 +112,27 @@ export function FoodSearchResultsList({
   );
   // …and what the food carries today: corrected since, the old figures would come back.
   const known = new Map(
-    [...(GENERIC_FOODS as SavedFoodExtended[]), ...savedFoods].map((food) => [
-      normalizeString(fullName(food)),
-      food,
-    ]),
+    [...BASIC_FOODS, ...savedFoods].map((food) => [normalizeString(fullName(food)), food]),
   );
-  const filteredSaved = savedFoods.filter(
-    (f: SavedFoodExtended) =>
-      !lately.has(normalizeString(fullName(f))) &&
-      (!qLower ||
-        normalizeString(f.name || '').includes(qLower) ||
-        (f.brand && normalizeString(f.brand).includes(qLower))),
-  );
+  const unlisted = savedFoods.filter((f) => !lately.has(normalizeString(fullName(f))));
+  const filteredSaved = qLower ? matching(unlisted, foodName) : unlisted;
+
+  // A plate written down by its kcal that is called like a basic food is not that food.
+  const byServing = (log: FoodLog) => isServing(logPortion(log));
 
   // The same food once: what the user already has goes before the basic one.
   const listed = new Set([
-    ...filteredRecent.map((log) => normalizeString(recentFood(log.product).name)),
+    ...filteredRecent
+      .filter((log) => !byServing(log))
+      .map((log) => normalizeString(recentFood(log.product).name)),
     ...filteredSaved.map((food) => normalizeString(food.name || '')),
   ]);
-  const filteredGeneric = GENERIC_FOODS.filter(
-    (f: { name: string; brand?: string }) =>
-      qLower.length > 0 &&
-      !listed.has(normalizeString(f.name)) &&
-      (normalizeString(f.name).includes(qLower) ||
-        (f.brand && normalizeString(f.brand).includes(qLower))),
-  );
+  const filteredGeneric = qLower
+    ? matching(
+        BASIC_FOODS.filter((f) => !listed.has(normalizeString(f.name))),
+        foodName,
+      )
+    : [];
 
   return (
     <div className="food-results">
@@ -147,7 +159,7 @@ export function FoodSearchResultsList({
           {filteredRecent.map((log) => {
             const amount = Number(log.quantity) || 100;
             const food = known.get(normalizeString(recentFood(log.product).name));
-            if (food && !food.isRecipe)
+            if (food && !food.isRecipe && !(byServing(log) && BASIC_FOODS.includes(food)))
               return (
                 <SavedPick
                   key={log.id}
@@ -166,7 +178,7 @@ export function FoodSearchResultsList({
                 protein={(Number(log.protein) || 0) * per100}
                 carbs={(Number(log.carbs) || 0) * per100}
                 fat={(Number(log.fat) || 0) * per100}
-                per={isServing(logPortion(log)) ? 'ración' : '100 g'}
+                per={byServing(log) ? 'ración' : '100 g'}
                 onPick={() => onSelectRecent(log)}
                 quick={pickedRecent(log)}
                 onQuickAdd={onQuickAdd}

@@ -102,3 +102,22 @@ it('opens a part of an athlete by its name after theirs, and only what they have
   expect(found('ana gil semana')).toEqual([]);
   expect(found('mariana pa')).toEqual([]);
 });
+
+it('finds what is in the library by its name, after the athletes, and reads it only once typing', async () => {
+  const go = open('/entrenador');
+  const reads = vi.mocked(api.get).getMockImplementation()!;
+  vi.mocked(api.get).mockImplementation(async (url, ...rest) =>
+    url === '/coach/recipes'
+      ? { data: [{ id: 'r1', name: 'Marinado de pollo' }] }
+      : url === '/coach/programs' || url === '/coach/nutrition-templates'
+        ? { data: [] }
+        : reads(url, ...rest),
+  );
+  await screen.findByText('Ana Gil');
+  expect(vi.mocked(api.get).mock.calls.some(([url]) => url === '/coach/recipes')).toBe(false);
+  fireEvent.change(screen.getByRole('combobox'), { target: { value: 'mari' } });
+  await screen.findByText('Marinado de pollo');
+  expect(screen.getAllByRole('option')[0]?.textContent).toContain('Mariana Ruiz');
+  fireEvent.click(screen.getByText('Marinado de pollo'));
+  expect(go).toHaveBeenCalledWith('/entrenador/recetas?editar=r1');
+});

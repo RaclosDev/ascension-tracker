@@ -599,6 +599,15 @@ html[data-skin='mac'] .main-content .tv-day-name {
 }
 
 /* ───────────── Entreno ───────────── */
+/* En los móviles más estrechos la cifra y sus dos botones no caben en una línea. */
+@media (max-width: 359px) {
+  html[data-skin='mac'] .main-content .wk-hero:not(.hv-today, .hv-stack) .wk-count span {
+    display: none;
+  }
+  html[data-skin='mac'] .main-content .wk-eyebrow {
+    white-space: nowrap;
+  }
+}
 html[data-skin='mac'] .main-content .wk-week-head {
   flex-wrap: wrap;
   gap: 12px;
@@ -1026,6 +1035,11 @@ html[data-skin='mac'] .tv-focus .wk-panel-head {
   justify-content: space-between;
   gap: 12px;
   margin: 0 0 12px;
+}
+html[data-skin='mac'] .tv-now-note {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
 }
 html[data-skin='mac'] .tv-focus .wk-note {
   color: var(--text-muted);

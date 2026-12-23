@@ -439,6 +439,17 @@ html[data-skin='mac'] .food-describe textarea.form-input {
   display: grid;
   gap: 20px;
 }
+.food-log-kcal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+}
+.food-log-kcal .form-input {
+  width: 7em;
+  text-align: right;
+}
 .food-log-edit .macro-line {
   justify-content: center;
 }
@@ -590,6 +601,14 @@ html[data-skin='mac'] body .food-search-fullscreen .food-search-body {
 .food-other-ways > button > svg {
   color: var(--text-secondary);
 }
+.copy-scope {
+  display: flex;
+  margin-bottom: 12px;
+}
+.copy-scope > .segmented-option {
+  flex: 1;
+  min-height: 44px;
+}
 .copy-days {
   display: grid;
   gap: 8px;
@@ -718,12 +737,6 @@ html[data-skin='mac'] body .food-search-fullscreen .food-search-body {
     color: var(--accent-primary);
   }
 }
-.food-field-error {
-  margin: 0;
-  color: var(--color-danger);
-  font-size: 14px;
-}
-
 /* Kcal que no cuadran con los macros: la otra cifra, a un toque. */
 .food-macros .food-macros-fix {
   grid-column: 1 / -1;

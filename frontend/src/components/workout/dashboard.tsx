@@ -9,6 +9,7 @@ import { MonthSheet } from '@/components/workout/MonthSheet';
 import { MuscleRecovery } from '@/components/workout/muscle-recovery';
 import { BodyHeatmap } from '@/components/workout/body-heatmap';
 import { useExerciseMap } from '@/lib/workout/use-exercise-map';
+import { sessionName } from '@/lib/workout/sessionName';
 import { useLocalToday } from '@/hooks/use-local-today';
 import { useSheetDrag } from '@/hooks/use-sheet-drag';
 import { useShortcut } from '@/hooks/use-shortcut';
@@ -133,12 +134,31 @@ function Dashboard() {
   const setDetailId = useWorkoutStore((s) => s.setDetailId);
   const active = useWorkoutStore((s) => s.active);
   const catalog = useExerciseMap();
+  const nameOf = (w: RecentWorkout) => sessionName(w, (id) => catalog.get(id)?.name);
   const week = useWeek(history);
+  // The same exercises under the same name are one thing to repeat: its latest time.
+  const repeatable = useMemo(() => {
+    const seen = new Set<string>();
+    return history
+      .filter((w) => {
+        const what = JSON.stringify([
+          w.name,
+          w.exercises.map((ex) => [ex.exerciseId, ex.variant?.grip, ex.variant?.machine]),
+        ]);
+        return !seen.has(what) && !!seen.add(what);
+      })
+      .slice(0, 10);
+  }, [history]);
 
   const startModalOpen = useWorkoutStore((s) => s.startOpen);
   const setStartModalOpen = useWorkoutStore((s) => s.setStartOpen);
   // With the coach's session waiting today, that is the button that leads; this one starts a free one.
   const today = useTodayPlans();
+  // Waited for once: the card below asks again for what failed, and going back to grey each time would
+  // take it away, bring it back and ask again, for ever.
+  const [knowsToday, setKnowsToday] = useState(false);
+  const waitingToday = !knowsToday && today.isLoading && today.failureCount === 0;
+  if (!knowsToday && !waitingToday) setKnowsToday(true);
   const todayPlans = today.data;
   const coachDay = Array.isArray(todayPlans)
     ? todayPlans.find((plan) => plan.phase === 'ACTIVE' && !!plan.day && !plan.completedWorkoutId)
@@ -185,8 +205,7 @@ function Dashboard() {
   const activity = useMemo(() => <ActivityHeatmap history={history} />, [history]);
 
   // The coach's day comes in the middle of the page: shown late, it would push the rest down.
-  if (recent.isLoading || (today.isLoading && today.failureCount === 0))
-    return <WorkoutHomeSkeleton />;
+  if (recent.isLoading || waitingToday) return <WorkoutHomeSkeleton />;
 
   return (
     <div className="wk">
@@ -392,10 +411,10 @@ function Dashboard() {
             </header>
             <div className="workout-sheet-body">
               <ul className="ws-list">
-                {history.slice(0, 10).map((w: RecentWorkout) => (
+                {repeatable.map((w: RecentWorkout) => (
                   <li key={w.id}>
                     <SessionRow
-                      name={w.name}
+                      name={nameOf(w)}
                       detail={`${whenLabel(w.startedAt)} · ${loadText(sessionLoad(w.exercises, catalog))}`}
                       ids={idsOf(w)}
                       onClick={() => {
@@ -490,7 +509,7 @@ function Dashboard() {
                     {history.slice(0, 3).map((w: RecentWorkout) => (
                       <li key={w.id}>
                         <SessionRow
-                          name={w.name}
+                          name={nameOf(w)}
                           detail={`${whenLabel(w.startedAt)} · ${formatSessionLength(w.finishedAt - w.startedAt)}`}
                           ids={idsOf(w)}
                           onClick={() => {
@@ -554,7 +573,7 @@ function Dashboard() {
                     >
                       <ExerciseThumb src={catalog.get(w.exercises[0]?.exerciseId)?.gifUrl} />
                       <span className="wk-recent-name">
-                        <strong>{w.name}</strong>
+                        <strong>{nameOf(w)}</strong>
                         <small>
                           {whenLabel(w.startedAt)} ·{' '}
                           {formatSessionLength(w.finishedAt - w.startedAt)}

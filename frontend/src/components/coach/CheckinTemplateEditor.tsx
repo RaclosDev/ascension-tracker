@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useKept, useSessionDraft } from '../../hooks/useSessionDraft';
 import toast from 'react-hot-toast';
 import { MessageSquareText, Plus, Trash2 } from 'lucide-react';
 import { apiErrorMessage } from '../../lib/coach/api';
@@ -12,11 +13,14 @@ import { who } from '@/lib/coach/who';
 
 const MAX_QUESTIONS = 10;
 const MAX_LENGTH = 200;
+const draftOf = (linkId?: string) => `checkin-questions:${linkId ?? 'all'}`;
 
 /** The questions every client of this coach answers in the weekly seguimiento. */
 export function CheckinTemplateEditor({ linkId }: { linkId?: string }) {
   const template = useCheckinTemplate(true, linkId);
   const reset = useResetClientCheckinTemplate(linkId ?? '');
+  const [restored, setRestored] = useState(0);
+  const kept = useKept(draftOf(linkId), isQuestions);
   return (
     <section data-tour="checkin-template" className="card">
       <h2 className="card-title flex items-center gap-2">
@@ -31,7 +35,7 @@ export function CheckinTemplateEditor({ linkId }: { linkId?: string }) {
       )}
       {template.data && (
         <Editor
-          key={template.data.questions.join('\n')}
+          key={`${restored}\n${template.data.questions.join('\n')}`}
           initial={template.data.questions}
           linkId={linkId}
         />
@@ -43,6 +47,11 @@ export function CheckinTemplateEditor({ linkId }: { linkId?: string }) {
           disabled={reset.isPending}
           onClick={() =>
             reset.mutate(undefined, {
+              // The questions half changed were of the ones just taken away.
+              onSuccess: () => {
+                kept.keep(null);
+                setRestored((times) => times + 1);
+              },
               onError: (error) =>
                 toast.error(apiErrorMessage(error, 'No se pudieron restaurar las preguntas')),
             })
@@ -55,9 +64,14 @@ export function CheckinTemplateEditor({ linkId }: { linkId?: string }) {
   );
 }
 
+const isQuestions = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((q) => typeof q === 'string');
+
 function Editor({ initial, linkId }: { initial: string[]; linkId?: string }) {
   const save = useSaveCheckinTemplate(linkId);
-  const [questions, setQuestions] = useState(initial);
+  const draft = useSessionDraft(draftOf(linkId), initial, isQuestions);
+  const questions = draft.value;
+  const setQuestions = draft.setValue;
   const valid = questions.every((q) => q.trim()) && questions.length <= MAX_QUESTIONS;
 
   return (
@@ -67,7 +81,10 @@ function Editor({ initial, linkId }: { initial: string[]; linkId?: string }) {
         e.preventDefault();
         if (!valid) return;
         save.mutate(questions, {
-          onSuccess: () => toast.success('Preguntas guardadas'),
+          onSuccess: () => {
+            draft.clear();
+            toast.success('Preguntas guardadas');
+          },
           onError: (err) =>
             toast.error(apiErrorMessage(err, 'No se pudieron guardar las preguntas')),
         });
@@ -123,6 +140,11 @@ function Editor({ initial, linkId }: { initial: string[]; linkId?: string }) {
         >
           Guardar preguntas
         </button>
+        {JSON.stringify(questions) !== JSON.stringify(initial) && (
+          <button type="button" className="btn btn-secondary" onClick={draft.clear}>
+            Descartar
+          </button>
+        )}
       </div>
       {(questions.length >= MAX_QUESTIONS || !valid) && (
         <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>

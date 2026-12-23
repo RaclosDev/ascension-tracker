@@ -315,3 +315,9 @@ html[data-skin='mac'] body:not([data-workspace='coach']) .ex-kind {
   color: var(--text-muted);
   cursor: default;
 }
+
+@media (max-width: 359px) {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .ex-kind {
+    padding: 0 4px;
+  }
+}

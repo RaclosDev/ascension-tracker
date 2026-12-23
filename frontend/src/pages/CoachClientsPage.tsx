@@ -1,14 +1,13 @@
 import { useWarmCode } from '../hooks/use-warm-code';
 import { athleteEntry } from '../utils/routePreload';
-import { useState, useSyncExternalStore, type HTMLAttributes } from 'react';
+import { useEffect, useState, useSyncExternalStore, type HTMLAttributes } from 'react';
 import { useShowsTraining } from '@/lib/coach/terms';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCoachFilters } from '../lib/coach/useCoachFilters';
+import { keepWalk } from '../lib/coach/rosterWalk';
 import {
   AlertTriangle,
-  ArrowDown,
   ArrowRight,
-  ArrowUp,
   CalendarClock,
   Check,
   Clock3,
@@ -17,8 +16,8 @@ import {
   Search,
 } from 'lucide-react';
 import { personName } from '../lib/coach/api';
-import { clientTasks, taskHref } from '../lib/coach/tasks';
-import { alertSection, alertSignals, reasonStep, reasonText } from '../lib/coach/weekReview';
+import { alertHref, clientTasks, taskHref } from '../lib/coach/tasks';
+import { alertSignals, reasonStep, reasonText } from '../lib/coach/weekReview';
 import { SERVICE_LABELS } from '../lib/coach/setup';
 import {
   activityText,
@@ -39,6 +38,7 @@ import { useFormerClients } from '../lib/coach/api';
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
 import { ClientAvatar } from '../components/coach/ClientAvatar';
 import { RosterWeek } from '../components/coach/RosterWeek';
+import { SortHead } from '../components/coach/SortHead';
 import { RosterInspector } from '../components/coach/RosterInspector';
 import { useClientTerm } from '../lib/coach/terms';
 import { SegmentedControl } from '../components/ui/segmented-control';
@@ -214,23 +214,16 @@ function Clients() {
   /** A column head orders by its column; pressed again, it turns the order round. */
   const column = (value: string, label: string) => {
     const active = sort.value === value;
-    const Arrow = active && reversed ? ArrowDown : ArrowUp;
     return (
-      <th scope="col" aria-sort={active ? (reversed ? 'descending' : 'ascending') : undefined}>
-        <button
-          type="button"
-          className="roster-sort"
-          data-active={active || undefined}
-          title={active ? 'Invertir el orden' : `Ordenar por ${label.toLowerCase()}`}
-          onClick={() => {
-            update('orden', value);
-            update('sentido', active && !reversed ? 'desc' : '');
-          }}
-        >
-          <span>{label}</span>
-          <Arrow size={12} aria-hidden />
-        </button>
-      </th>
+      <SortHead
+        label={label}
+        active={active}
+        reversed={reversed}
+        onSort={() => {
+          update('orden', value);
+          update('sentido', active && !reversed ? 'desc' : '');
+        }}
+      />
     );
   };
   const navigate = useNavigate();
@@ -279,6 +272,10 @@ function Clients() {
       },
     }) as HTMLAttributes<HTMLTableRowElement>;
   const listQuery = params.toString();
+  const onScreen = holding || weekView ? '' : visible.map((row) => row.link.linkId).join(' ');
+  useEffect(() => {
+    if (onScreen) keepWalk(listQuery, onScreen.split(' '));
+  }, [listQuery, onScreen]);
   const href = (linkId: string, section?: string) =>
     `${clientHref(linkId, section)}${section ? '&' : '?'}lista=${encodeURIComponent(listQuery)}`;
   const registerHref = (linkId: string) =>
@@ -311,7 +308,11 @@ function Clients() {
           <p>Invita a tu primer {who.one} para empezar a trabajar juntos.</p>
         </section>
       ) : weekView ? (
-        <RosterWeek clients={rows.map((r) => r.link)} href={href} />
+        <RosterWeek
+          clients={rows.map((r) => r.link)}
+          statuses={new Map(rows.map((r) => [r.link.linkId, r.status]))}
+          href={href}
+        />
       ) : (
         <>
           {/* The tiles hold their place while the status loads: the list below does not drop. */}
@@ -763,7 +764,7 @@ function NextStep({
       <Link
         className="roster-step"
         data-owner="client"
-        to={href(row.link.linkId, alertSection(alert))}
+        to={alertHref(row.link.linkId, alert, href, { status: row.status })}
       >
         <span className="roster-step-text">
           <span>{reasonStep(alert)}</span>

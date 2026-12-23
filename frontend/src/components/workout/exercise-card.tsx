@@ -29,7 +29,7 @@ import { MUSCLE_LABEL, type WorkoutExercise } from '@/lib/workout/types';
 
 import { SwipeableSetRow } from './swipeable-set-row';
 import { Select } from '@/components/ui/select';
-import { exerciseThumb } from '@/lib/workout/exerciseThumb';
+import { ExerciseStill } from '@/components/workout/ExerciseStill';
 import { partnersOf, plannedRest, restRowOf } from '@/lib/workout/supersets';
 import { readCollapsed, writeCollapsed } from '@/lib/workout/collapsed';
 
@@ -276,16 +276,13 @@ export const ExerciseCard = React.memo(function ExerciseCard({
         style={{ cursor: 'pointer' }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', minWidth: 0, flex: 1 }}>
-          {meta &&
-            customGifs[meta.id] !== 'none' &&
-            ((meta && customGifs[meta.id]) || meta?.gifUrl) && (
-              <img
-                src={exerciseThumb(meta ? customGifs[meta.id] || meta.gifUrl : undefined)}
-                alt=""
-                className="exercise-card-thumb"
-                loading="lazy"
-              />
-            )}
+          {meta && customGifs[meta.id] !== 'none' && (
+            <ExerciseStill
+              src={customGifs[meta.id] || meta.gifUrl}
+              className="exercise-card-thumb"
+              fallback={null}
+            />
+          )}
           <div style={{ minWidth: 0 }}>
             <h3 className="exercise-card-name">
               <span className="exercise-card-name-text" title={meta?.name}>

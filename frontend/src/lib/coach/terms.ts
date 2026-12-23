@@ -1,3 +1,4 @@
+import { useCoachClients } from './api';
 import { useProfessionalSettings, type ProfessionalSettings } from './professionalSettings';
 
 import { setClientTerm, who, type ClientTerm } from './who';
@@ -11,9 +12,15 @@ export function useClientTerm(enabled = true) {
   return { one: who.one, many: who.many, One: who.One, Many: who.Many };
 }
 
-/** Weeks of training to deliver mean nothing to a coach who only does nutrition. */
+/** Weeks of training to deliver mean nothing to a coach who only does nutrition: until they train someone. */
 export function useShowsTraining() {
-  return useProfessionalSettings().data?.specialty !== 'NUTRITION';
+  const nutrition = useProfessionalSettings().data?.specialty === 'NUTRITION';
+  const clients = useCoachClients(nutrition).data;
+  return (
+    !nutrition ||
+    (Array.isArray(clients) &&
+      clients.some((link) => link.permissions?.training && link.setup?.services.training))
+  );
 }
 
 /** Strength tools only for coaches who do strength, or who have not said what they do. */

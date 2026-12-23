@@ -73,12 +73,13 @@ const weekOf = (day: string) => weekRange(weekDate(new Date(`${day}T12:00:00`)))
 export default function ClientWeek({ link }: { link: CoachClient }) {
   const [params, setParams] = useSearchParams();
   const vista = params.get('vista');
-  // The multi-week block is a strength tool; other coaches plan week by week.
-  const strength = useShowsStrength();
-  const view =
-    vista === 'revision' ? 'review' : vista === 'bloque' && strength ? 'block' : 'prepare';
   const { recordHref } = useAthleteLinks(link.linkId);
   const power = usePowerProfile(link.linkId, link.permissions.training);
+  // The multi-week block is a strength tool; other coaches plan week by week, but for who competes.
+  const strengthCoach = useShowsStrength();
+  const strength = strengthCoach || !!power.data?.profile?.enabled;
+  const view =
+    vista === 'revision' ? 'review' : vista === 'bloque' && strength ? 'block' : 'prepare';
   const maxes = power.data?.profile?.trainingMax ?? NO_MAXES;
   const requested = params.get('semana');
   const selected =
@@ -292,6 +293,7 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
           <BlockView
             link={link}
             lead={bar}
+            week={planningWeek}
             onOpenWeek={openWeek}
             maxes={maxes}
             powerlifting={power.data?.profile?.enabled !== false}

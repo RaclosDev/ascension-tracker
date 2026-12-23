@@ -144,7 +144,10 @@ describe('Espacio del entrenador', () => {
     const watched = screen.getByRole('region', { name: 'Por vigilar' });
     expect(
       await within(watched).findByRole('link', { name: /Bruno.*Ningún entreno de 3/ }),
-    ).toHaveAttribute('href', '/entrenador/atletas/l1?seccion=semana');
+    ).toHaveAttribute(
+      'href',
+      expect.stringMatching(/l1\?seccion=semana&vista=revision&semana=\d{4}-\d{2}-\d{2}$/),
+    );
     expect(within(watched).queryByRole('link', { name: /Ángela/ })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Ángela.*Configurar servicio/ })).toHaveAttribute(
       'href',

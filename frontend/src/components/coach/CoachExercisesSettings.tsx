@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Dumbbell, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { HiddenEquipmentGroup } from '@/components/settings/SettingsExercisesSection';
 import { CreateExerciseModal } from '@/components/workout/exercises/CreateExerciseModal';
@@ -13,7 +13,7 @@ import {
 } from '@/lib/workout/api';
 import { confirmAction } from '@/lib/confirmation';
 import { equipmentLabel } from '@/lib/workout/equipmentOptions';
-import { exerciseThumb } from '@/lib/workout/exerciseThumb';
+import { ExerciseStill } from '@/components/workout/ExerciseStill';
 import { useWorkoutStore } from '@/lib/workout/store';
 import { MUSCLE_LABEL, type Exercise } from '@/lib/workout/types';
 import '@/styles/exercise-search.css';
@@ -44,11 +44,7 @@ function OwnExercises({ hiddenEquipments }: { hiddenEquipments: string[] }) {
             .map((exercise) => (
               <li key={exercise.id}>
                 <span className="exs-thumb" aria-hidden="true">
-                  {exercise.gifUrl ? (
-                    <img src={exerciseThumb(exercise.gifUrl)} alt="" loading="lazy" />
-                  ) : (
-                    <Dumbbell size={15} />
-                  )}
+                  <ExerciseStill src={exercise.gifUrl} size={15} />
                 </span>
                 <span className="exs-name">
                   {exercise.name}

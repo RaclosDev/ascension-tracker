@@ -79,7 +79,8 @@ export default function TrackingMetricPage({ metric }: { metric: Metric }) {
                       `${(value < 10_000 ? oneDecimal : numberFormat).format(value / 1000)}k`
               }
               selectedDate={date}
-              onMonth={(day) => void pick(day)}
+              // With something typed the day stays: looking at another month loses nothing.
+              onMonth={(day) => !typed && void pick(day)}
               onSelect={(day) => void pick(day).then((moved) => moved && entryRef.current?.focus())}
             />
           </section>

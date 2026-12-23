@@ -1,6 +1,7 @@
 import { differenceInCalendarDays, parseISO } from 'date-fns';
 import { personName, useCoachClients, type CoachClient } from './api';
 import { useWeekReview, type ReviewRow } from './weekReview';
+import { clientTasks } from './tasks';
 import { LEVEL_ORDER, useClientStatus, type ClientStatus } from './clientStatus';
 
 export interface CoachRow {
@@ -32,13 +33,13 @@ export const NEXT_WEEK = {
   SCHEDULED: { label: 'Publicada', action: 'Ver' },
 } as const;
 
-/** What to look at first: a reply owed, the week in red, a week to prepare, the other alerts. */
+/** What to look at first: a reply owed, the week in red, something of the coach's to do, the other alerts. */
 function urgency(row: CoachRow) {
   if (row.status?.pendingReplies) return 0;
   const levels = [followupLevel(row.status), row.review?.level];
   if (row.review?.level === 'RED') return 1;
   if (levels.includes('RED')) return 2;
-  if (weekPending(row)) return 3;
+  if (weekPending(row) || clientTasks(row).some((task) => task.owner === 'coach')) return 3;
   return levels.includes('AMBER') ? 4 : 5;
 }
 

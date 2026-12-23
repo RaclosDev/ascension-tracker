@@ -44,6 +44,8 @@ interface Props {
   link: CoachClient;
   /** The switch between preparing, the block and the review. */
   lead: ReactNode;
+  /** The week open before coming here: the ones on screen are around it. */
+  week: string;
   onOpenWeek: (week: string) => void;
   /** The athlete's training maxes, to show each percentage in kilos. */
   maxes?: Partial<Record<string, number | null>>;
@@ -56,6 +58,7 @@ const NO_MAXES = {};
 export function BlockView({
   link,
   lead,
+  week: opened,
   onOpenWeek,
   maxes = NO_MAXES,
   powerlifting = true,
@@ -73,12 +76,15 @@ export function BlockView({
   const [name, setName] = useState('');
   const [start, setStart] = useState('');
   const [length, setLength] = useState(4);
-  const fallback = { from: today, count: 4 };
+  const fallback = { from: opened, count: 4 };
   const first = useCoachBlock(id, (range ?? fallback).from, (range ?? fallback).count);
   const defined = first.data?.block ?? null;
   // Until the coach moves the range, the athlete's own block decides which weeks are on screen.
   // A block already over gives way to the weeks ahead: they are the ones being planned.
-  const running = defined && shiftWeek(defined.startWeek, defined.weeks) > today;
+  const running =
+    defined &&
+    shiftWeek(defined.startWeek, defined.weeks) > opened &&
+    (opened === today || defined.startWeek <= opened);
   const shown = range ?? (running ? { from: defined.startWeek, count: defined.weeks } : fallback);
   const block = useCoachBlock(id, shown.from, shown.count);
   // The library keeps the athlete's block whole while any of it is on screen; otherwise, what is.
@@ -196,6 +202,7 @@ export function BlockView({
           : ''
       }`,
       confirmLabel: 'Publicar',
+      enterAccepts: true,
     });
     if (!accepted) return;
     publish.mutate(ready, {

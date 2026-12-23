@@ -135,6 +135,11 @@ html[data-skin='mac'] body {
 html[data-skin='mac'] ::selection {
   background: color-mix(in srgb, var(--accent-primary) 45%, transparent);
 }
+html[data-mode-switching] *,
+html[data-mode-switching] *::before,
+html[data-mode-switching] *::after {
+  transition: none !important;
+}
 html[data-skin='mac'] * {
   scrollbar-width: thin;
   scrollbar-color: var(--border-medium) transparent;
@@ -3810,6 +3815,13 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
   html[data-skin='mac'] .athlete-pinned p {
     -webkit-line-clamp: 4;
     line-clamp: 4;
+  }
+  /* En un portátil bajo, el menú entero antes que la nota entera: está completa en la ficha. */
+  @media (max-height: 780px) {
+    html[data-skin='mac'] .athlete-pinned p {
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+    }
   }
 
   /* «Ficha» vive al final de la barra de la ventana, en todas las secciones. */

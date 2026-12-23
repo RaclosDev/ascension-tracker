@@ -2,7 +2,7 @@ import '@/styles/exercise-library.css';
 import { useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { useNearEnd } from '@/hooks/use-near-end';
 import { Search } from 'lucide-react';
-import { bestOf, exercisesNamed } from '@/lib/workout/historySearch';
+import { bestOf, exercisesNamed, noteWith } from '@/lib/workout/historySearch';
 import { useSettled } from '@/hooks/use-settled';
 import toast from 'react-hot-toast';
 import React from 'react';
@@ -118,6 +118,13 @@ function HistoryView() {
   const showRpe = settings?.showRpe ?? false;
   const listed = history.find((w) => w.id === detailId);
   const elsewhere = useWorkout(detailId && data && !listed ? detailId : null);
+  const at = listed ? history.indexOf(listed) : -1;
+  // Going back workout by workout, the next page is there before the last one is reached.
+  const nearLast = at >= 0 && at >= history.length - 2;
+  React.useEffect(() => {
+    if (nearLast && hasNextPage && !stale && !query.isFetching && !query.isError)
+      void fetchNextPage();
+  }, [nearLast, hasNextPage, stale, query.isFetching, query.isError, fetchNextPage]);
   const detail = listed ?? (detailId && elsewhere?.id === detailId ? elsewhere : null);
   // Records compare against the whole last year, not the pages loaded so far; an older workout has
   // nothing to compare with and claims none.
@@ -132,7 +139,7 @@ function HistoryView() {
             type="search"
             className="form-input"
             aria-label="Buscar en el historial"
-            placeholder="Buscar entreno o ejercicio"
+            placeholder="Buscar entreno, ejercicio o nota"
             enterKeyHint="search"
             autoCorrect="off"
             maxLength={60}
@@ -216,7 +223,7 @@ function HistoryView() {
             <HistoryItem
               key={w.id}
               w={w}
-              match={search && bestOf(w, search.exerciseIds, catalog)}
+              match={search && (bestOf(w, search.exerciseIds, catalog) ?? noteWith(w, search.text))}
               catalog={catalog}
               customExercises={customExercises}
               setDetailId={setDetailId}
@@ -261,6 +268,7 @@ function HistoryView() {
         setDetailId={setDetailId}
         setDeletingId={setDeletingId}
         startFromHistory={startFromHistory}
+        beside={at >= 0 ? { older: history[at + 1]?.id, newer: history[at - 1]?.id } : undefined}
         onEdit={(workout) => {
           if (active) {
             toast.error('Termina el entreno actual primero');

@@ -1,20 +1,10 @@
 /* El entreno en marcha: descanso, ajuste de kilos y lo que queda por hacer. */
+/* Its place and size are the ones of the navigation, in index.css. */
 .rest-bar {
-  position: fixed;
-  inset: auto 12px calc(12px + env(safe-area-inset-bottom));
-  z-index: 110;
   display: flex;
   align-items: center;
-  gap: 8px;
-  max-width: 560px;
-  margin-inline: auto;
-  padding: 10px 10px 10px 18px;
+  gap: 4px;
   overflow: hidden;
-  border-radius: 20px;
-  background: var(--mac-popover, var(--bg-card));
-  box-shadow:
-    0 0 0 1px var(--mac-ring, var(--border-medium)),
-    0 12px 32px rgba(0, 0, 0, 0.28);
 }
 .rest-bar > i {
   position: absolute;
@@ -26,6 +16,7 @@
 .rest-bar > strong {
   position: relative;
   flex: 1;
+  padding-left: 16px;
   color: var(--text-primary);
   font-family: var(--mac-figure, var(--font-display));
   font-size: 30px;
@@ -33,13 +24,18 @@
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
-.rest-bar > .btn {
+html[data-skin] .rest-bar > .btn {
   position: relative;
   min-width: 48px;
-  min-height: 44px;
+  height: 100%;
+  min-height: 0;
   padding: 0 12px;
-  border-radius: 12px;
+  /* Over the corners every button of the page takes: here they follow the capsule. */
+  border-radius: 999px !important;
   font-size: 15px;
+}
+html[data-skin] .rest-bar > .btn:last-child {
+  padding: 0 16px;
 }
 
 .set-adjust {

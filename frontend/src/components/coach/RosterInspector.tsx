@@ -2,12 +2,12 @@ import { AlertTriangle } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { personName } from '../../lib/coach/api';
 import { SERVICE_LABELS } from '../../lib/coach/setup';
-import { clientTasks, taskHref, type CoachTask } from '../../lib/coach/tasks';
+import { alertHref, clientTasks, taskHref, type CoachTask } from '../../lib/coach/tasks';
 import {
   alertSignals,
   reasonText,
+  trainingText,
   useWeekReview,
-  alertSection,
   reasonStep,
 } from '../../lib/coach/weekReview';
 import { activityText, type CoachRow } from '../../lib/coach/workspace';
@@ -121,11 +121,7 @@ export function RosterInspector({
             {trains && week.training && (
               <div>
                 <dt>Entrenos</dt>
-                <dd>
-                  {week.training.planned > 0
-                    ? `${week.training.done} de ${week.training.planned}`
-                    : `${week.training.done} sin pauta`}
-                </dd>
+                <dd>{trainingText(week.training)}</dd>
               </div>
             )}
             {week.weight && (
@@ -199,7 +195,9 @@ export function RosterInspector({
           <li>
             <button
               type="button"
-              onClick={() => navigate(href(link.linkId, alertSection(signals[0])))}
+              onClick={() =>
+                navigate(alertHref(link.linkId, signals[0], href, { status: row.status }))
+              }
             >
               <span>{reasonStep(signals[0])}</span>
               <small>{reasonText(signals[0])}</small>

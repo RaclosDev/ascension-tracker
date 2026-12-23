@@ -20,6 +20,7 @@ export function isChunkLoadError(error: unknown): boolean {
     msg.includes('failed to load module script') ||
     msg.includes('loading chunk') ||
     msg.includes('load chunk') ||
+    msg.includes('unable to preload') ||
     msg.includes('_result.default') ||
     msg.includes("reading 'default'") ||
     msg.includes('missing default export') ||

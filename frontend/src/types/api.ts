@@ -52,6 +52,8 @@ export interface UserSettings {
   activityFactor?: number;
   /** TRAINING | TRAINING_NUTRITION | TRAINING_BODY | FULL; ausente = FULL. */
   appModules?: string | null;
+  /** Whether the server keeps progress photos. */
+  photosAvailable?: boolean;
   workoutData?: string;
 }
 

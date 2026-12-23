@@ -1,5 +1,6 @@
 const CoachClientRegisterPage = lazyWithRetry(athletePages.register);
 import { watchKeyboard } from './lib/keyboardOpen';
+import { watchNumbers } from './lib/selectNumbers';
 import React, { Component, useEffect, useRef, useState, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { authBackground } from './components/landing/authOverlay';
@@ -447,6 +448,7 @@ export default function App() {
   }, []);
 
   useEffect(watchKeyboard, []);
+  useEffect(watchNumbers, []);
 
   return (
     <GlobalErrorBoundary>

@@ -492,3 +492,8 @@ html[data-skin='mac'] body .main-content .meal-group[data-logged] .planned .btn.
   flex: 1;
   min-width: 0;
 }
+.food-log-waiting small {
+  margin-left: 8px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}

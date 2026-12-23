@@ -271,3 +271,51 @@ it('copies a meal as it was left here, not as the server still has it', async ()
   localStorage.clear();
   setWorkoutAccountIdentity(null);
 });
+
+it('copies a whole day in one go, each food into its meal and without what is there', async () => {
+  const { result } = setup();
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  const today = result.current.selectedDate;
+  const food = (
+    id: number,
+    date: string,
+    product: string,
+    mealKey: string | null,
+    mealIndex = 0,
+  ) => ({
+    ...logFor(date),
+    id,
+    product,
+    mealKey,
+    mealIndex,
+  });
+  mockedApi.get.mockImplementation(async (url: string) => ({
+    data:
+      url === '/nutrition/meals'
+        ? [
+            { mealKey: 'm0', name: 'Desayuno' },
+            { mealKey: 'm1', name: 'Cena' },
+          ]
+        : !url.startsWith('/nutrition/logs')
+          ? []
+          : url.includes(today)
+            ? [food(1, today, 'Avena', 'm0')]
+            : [
+                food(2, '2020-01-01', 'avena', 'm0'),
+                food(3, '2020-01-01', 'Avena', 'm1'),
+                food(4, '2020-01-01', 'Arroz', null, 1),
+                food(5, '2020-01-01', 'Pan', 'gone'),
+              ],
+  }));
+  await act(async () => void (await result.current.fetchData()));
+  await waitFor(() => expect(result.current.meals).toHaveLength(2));
+  mockedApi.post.mockResolvedValue({ data: {} });
+  await act(async () => void (await result.current.copyMeal('2020-01-01', 'all')));
+  const sent = mockedApi.post.mock.calls.map(([, body]) => body as FoodLog);
+  expect(sent.map((l) => [l.product, l.mealIndex, l.mealKey, l.date])).toEqual([
+    ['Avena', 1, 'm1', today],
+    ['Arroz', 1, 'm1', today],
+  ]);
+  // One notice, with one way back for all of it.
+  expect(toast.success).toHaveBeenCalledTimes(1);
+});

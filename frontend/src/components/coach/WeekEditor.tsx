@@ -292,8 +292,13 @@ export function WeekEditor({
       ].sort((a, b) => a.dayIndex - b.dayIndex),
     };
   }, [priorDraft, lastWeek]);
+  // While it is being read its place is already there, or the page would change shape under the coach.
   const panel: Panel | null =
-    chosenPanel === 'auto' ? (priorWeek?.days.length ? 'previous' : null) : chosenPanel;
+    chosenPanel === 'auto'
+      ? priorWeek?.days.length || previousLoading
+        ? 'previous'
+        : null
+      : chosenPanel;
   // The sessions to pick from: the week before, or any earlier one.
   const [picked, setPicked] = useState<string | null>(null);
   const pickFrom = picked ?? shiftWeek(saved.weekStart, -1);
@@ -1268,6 +1273,7 @@ export function WeekEditor({
                           ? ' Sustituye lo que tenía pautado esa semana.'
                           : ''),
                     confirmLabel: again ? 'Publicar cambios' : 'Publicar semana',
+                    enterAccepts: true,
                   }))
                 )
                   return setPublishing(null);

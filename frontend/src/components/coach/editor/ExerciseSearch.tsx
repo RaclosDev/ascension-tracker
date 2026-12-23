@@ -2,7 +2,7 @@ import { CreateExerciseModal } from '@/components/workout/exercises/CreateExerci
 import { competitionLiftOf } from '@/lib/powerlifting';
 import '../../../styles/exercise-search.css';
 import { useContext, useMemo, useRef, useState } from 'react';
-import { ArrowLeftRight, Check, Dumbbell, Plus, Search, Star } from 'lucide-react';
+import { ArrowLeftRight, Check, Plus, Search, Star } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useExerciseCatalog } from '@/lib/workout/catalog-query';
 import { BASE_EXERCISES } from '@/lib/workout/exercises';
@@ -18,7 +18,7 @@ import { apiErrorMessage } from '@/lib/coach/api';
 import { AthleteAvoided } from './prescribing';
 import { Select } from '@/components/ui/select';
 import { who } from '@/lib/coach/who';
-import { exerciseThumb } from '@/lib/workout/exerciseThumb';
+import { ExerciseStill } from '@/components/workout/ExerciseStill';
 
 const EQUIPMENT_LABEL: Record<string, string> = { maquina: 'máquina' };
 const equipmentLabel = (value: string) => {
@@ -252,11 +252,7 @@ export function ExerciseSearch({
                 }}
               >
                 <span className="exs-thumb" aria-hidden="true">
-                  {ex.gifUrl ? (
-                    <img src={exerciseThumb(ex.gifUrl)} alt="" loading="lazy" />
-                  ) : (
-                    <Dumbbell size={15} />
-                  )}
+                  <ExerciseStill src={ex.gifUrl} size={15} />
                 </span>
                 <span className="exs-name">
                   {ex.name}

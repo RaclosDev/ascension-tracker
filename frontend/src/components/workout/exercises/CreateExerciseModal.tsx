@@ -5,6 +5,7 @@ import { Dialog, DialogContentFullScreen, DialogTitle } from '@/components/ui/di
 import { EQUIPMENT_OPTIONS, MUSCLE_OPTIONS } from '@/lib/workout/equipmentOptions';
 import type { Equipment, Exercise, MuscleGroup } from '@/lib/workout/types';
 import { Select } from '@/components/ui/select';
+import { NameTaken } from './NameTaken';
 import '@/styles/workout-sheets.css';
 
 /** What a set of it counts; it can only be chosen when it is made. */
@@ -169,6 +170,7 @@ export function CreateExerciseModal({
               />
             </label>
           </div>
+          <NameTaken name={name} except={initialData?.id} />
           <div className="ex-create-pair">
             <label>
               Músculo

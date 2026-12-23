@@ -118,7 +118,7 @@ html[data-skin] input.plan-range::-moz-range-thumb {
   font-size: 14px;
 }
 .plan-steps .form-input {
-  width: 100px;
+  width: 7em;
   text-align: right;
 }
 .plan-result {
@@ -138,6 +138,17 @@ html[data-skin] input.plan-range::-moz-range-thumb {
 .plan-result-value small {
   color: var(--text-muted);
   font-size: 18px;
+}
+.plan-notice {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+.plan-notice .btn {
+  min-height: 44px;
+}
+.plan-notice .plan-warning {
+  margin-bottom: 0;
 }
 .plan-warning {
   margin-top: 12px;

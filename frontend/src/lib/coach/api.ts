@@ -369,10 +369,14 @@ export function useClientData<T>(
     placeholderData: options.keepPrevious ? keepPreviousData : undefined,
     // A part that mounts twice in a row (the calendar while the planning loads) reuses an answer of a
     // few seconds ago instead of asking again.
-    refetchOnMount: options.reuseRecent
-      ? (query: { state: { dataUpdatedAt: number } }) =>
-          Date.now() - query.state.dataUpdatedAt > 5_000
-      : true,
+    refetchOnMount: /(^|\/)(day-)?comments?(\?|$)/.test(path)
+      ? // The athlete may have answered since: Inicio says so, and opening it must show it.
+        (query: { state: { dataUpdatedAt: number } }) =>
+          Date.now() - query.state.dataUpdatedAt > 5_000 ? ('always' as const) : false
+      : options.reuseRecent
+        ? (query: { state: { dataUpdatedAt: number } }) =>
+            Date.now() - query.state.dataUpdatedAt > 5_000
+        : true,
     queryFn: async ({ signal }) =>
       (await api.get<T>(`/coach/clients/${encodeURIComponent(linkId)}/${path}`, { signal })).data,
   });

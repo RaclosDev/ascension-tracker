@@ -21,6 +21,8 @@ interface HomeMeet {
 
 interface CoachHome {
   meets: HomeMeet[];
+  /** Answers of the athletes to the coach's comments, still to be read. */
+  replies?: { id: string; linkId: string; workoutId: string | null; day: string | null }[];
 }
 
 export const useCoachHome = (enabled: boolean) =>

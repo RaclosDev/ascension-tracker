@@ -111,10 +111,13 @@ export const SwipeableSetRow = React.memo(
     });
     const repsRef = useRef<HTMLInputElement>(null);
     const weightRef = useRef<HTMLInputElement>(null);
+    /** The kilos as they were when the box was opened. */
+    const openedAt = useRef('');
     const askedWeight = useRef(false);
     const afterComma = useRef(false);
 
     const updateSet = useWorkoutStore((s) => s.updateSet);
+    const carryWeight = useWorkoutStore((s) => s.carryWeight);
     const toggleSet = useWorkoutStore((s) => s.toggleSet);
     const removeSet = useWorkoutStore((s) => s.removeSet);
 
@@ -165,6 +168,12 @@ export const SwipeableSetRow = React.memo(
       !s.completed &&
       activeStepper?.setId === effectiveSetId &&
       activeStepper?.field === 'reps';
+
+    /** Once per opening: 80 written again further down on purpose is not carried over. */
+    const carry = () => {
+      if (!isCardio) carryWeight(rowId, s.id, openedAt.current);
+      openedAt.current = '';
+    };
 
     const adjustWeight = (delta: number) => {
       haptics.step();
@@ -326,6 +335,7 @@ export const SwipeableSetRow = React.memo(
                 if (!s.completed) {
                   setActiveStepper?.({ setId: effectiveSetId, field: 'weight' });
                 }
+                openedAt.current = s.weight;
                 e.currentTarget.select();
               }}
               onClick={(e) => {
@@ -362,6 +372,7 @@ export const SwipeableSetRow = React.memo(
                 setSlipped(false);
                 if (clean !== val)
                   updateSet(rowId, s.id, isCardio ? { distance: clean } : { weight: clean });
+                carry();
               }}
               aria-invalid={slipped || undefined}
               className={`set-input ${s.completed ? 'completed' : ''}`}
@@ -508,6 +519,8 @@ export const SwipeableSetRow = React.memo(
                   }
                   if (patch.weight || patch.reps) updateSet(rowId, s.id, patch);
                 }
+                // Safari keeps the box open while a button is pressed: it has not said its last word yet.
+                carry();
                 toggleSet(rowId, s.id);
                 if (!s.completed) {
                   haptics.success();

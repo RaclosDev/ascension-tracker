@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import {
-  Dumbbell,
   MoreVertical,
   Pencil,
   Plus,
@@ -10,7 +9,7 @@ import {
 } from 'lucide-react';
 import { MUSCLE_LABEL, type Exercise } from '@/lib/workout/types';
 import { equipmentLabel } from '@/lib/workout/equipmentOptions';
-import { exerciseThumb } from '@/lib/workout/exerciseThumb';
+import { ExerciseStill } from '@/components/workout/ExerciseStill';
 
 export interface ExerciseCardItemProps {
   exercise: Exercise;
@@ -85,11 +84,7 @@ export const ExerciseCardItem = React.memo(function ExerciseCardItem({
     <li className="ex-row">
       <button type="button" onClick={() => onSelect(exercise)} className="ex-row-main">
         <span className="ex-thumb" aria-hidden="true">
-          {displayGif ? (
-            <img src={exerciseThumb(displayGif)} alt="" loading="lazy" decoding="async" />
-          ) : (
-            <Dumbbell size={18} />
-          )}
+          <ExerciseStill src={displayGif} />
         </span>
         <span className="ex-text">
           <span className="ex-name">

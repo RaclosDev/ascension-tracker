@@ -630,7 +630,8 @@ html:not([data-mode='light']) .kpi-card:not(.landing *) {
   border: 0;
   box-shadow: 3px 4px 0 var(--wall-shadow);
 }
-.mobile-bottom-nav {
+.mobile-bottom-nav,
+.rest-bar {
   background: var(--bg-card);
   box-shadow: 0 4px 16px var(--wall-shadow);
 }

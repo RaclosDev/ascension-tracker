@@ -2,15 +2,7 @@ import { SwapExercise } from './SwapExercise';
 import { useContext, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import {
-  ChevronDown,
-  Dumbbell,
-  GripVertical,
-  MoreHorizontal,
-  Plus,
-  TriangleAlert,
-  X,
-} from 'lucide-react';
+import { ChevronDown, GripVertical, MoreHorizontal, Plus, TriangleAlert, X } from 'lucide-react';
 import type { DraggableProvided } from '@hello-pangea/dnd';
 import '../../../styles/coach-athlete.css';
 import type { PrescribedLoad, ProgramExercise, SetTarget } from '@/lib/coach/coachPrograms';
@@ -35,7 +27,7 @@ import { GRIPS, MACHINES, VariantChip } from './VariantChip';
 import { BASE_EXERCISES, useExerciseCatalog } from '@/lib/workout/exercises';
 import { formatAmount } from '../../../utils/formatNumber';
 import { who } from '@/lib/coach/who';
-import { exerciseThumb } from '@/lib/workout/exerciseThumb';
+import { ExerciseStill } from '@/components/workout/ExerciseStill';
 
 const MAX_SETS = 20;
 const KINDS: { value: SetTarget['kind']; label: string; tag: string }[] = [
@@ -90,11 +82,13 @@ function odd(rows: SetTarget[], timed: boolean): string | null {
 
 /** What each percentage comes to in kilos with the athlete's training max, as it will be published. */
 function Kilos({ rows, lift, increment }: { rows: SetTarget[]; lift: Lift; increment: number }) {
-  const max = usePrescribing().maxOf(lift);
+  const { maxOf, planningSomeone } = usePrescribing();
+  const max = maxOf(lift);
   const name = { squat: 'sentadilla', bench: 'banca', deadlift: 'peso muerto' }[lift] ?? lift;
   const percents = [
     ...new Set(rows.flatMap((row) => (row.load?.mode === 'PERCENT_TM' ? [row.load.amount] : []))),
   ];
+  if (max == null && !planningSomeone) return null;
   if (max == null)
     return (
       <p className="set-kilos" data-missing>
@@ -738,7 +732,7 @@ export function ExerciseRow({
           <GripVertical size={16} aria-hidden />
         </span>
         <span className="set-card-media" aria-hidden="true">
-          {gif ? <img src={exerciseThumb(gif)} alt="" loading="lazy" /> : <Dumbbell size={16} />}
+          <ExerciseStill src={gif} size={16} />
         </span>
         <span className="set-card-name">
           <span className="set-card-index">{index + 1}.</span> {name}

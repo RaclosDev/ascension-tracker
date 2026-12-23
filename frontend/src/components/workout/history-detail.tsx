@@ -3,7 +3,15 @@ import { BackCloses } from '@/hooks/use-back-closes';
 import { useEffect, useMemo } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { format } from 'date-fns';
-import { Dumbbell, MessageSquareQuote, Pencil, Repeat2, Trash2, X } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  MessageSquareQuote,
+  Pencil,
+  Repeat2,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { TechniqueVideoLink } from './TechniqueVideo';
 import { WorkoutExerciseVariant } from './WorkoutExerciseDetail';
 import { buildWorkoutRecords, isRecordSet, workoutVariantKey } from '@/utils/workoutRecords';
@@ -24,6 +32,7 @@ import {
   setDone,
   clockText,
 } from '@/lib/workout/format';
+import { sessionName } from '@/lib/workout/sessionName';
 import type {
   CompletedWorkout,
   Exercise,
@@ -38,7 +47,8 @@ import { personName } from '@/lib/coach/api';
 import '../../styles/workout-review.css';
 import '../../styles/workout-history-detail.css';
 import { doseUnit } from '@/lib/workout/hold';
-import { exerciseThumb } from '@/lib/workout/exerciseThumb';
+import { CommentReply } from '@/components/coach/CommentReply';
+import { ExerciseStill } from '@/components/workout/ExerciseStill';
 
 type Props = {
   detail: CompletedWorkout | null;
@@ -50,6 +60,8 @@ type Props = {
   setDeletingId: (id: string) => void;
   startFromHistory: (workout: CompletedWorkout) => void;
   onEdit?: (workout: CompletedWorkout) => void;
+  /** The ones beside it in the list it was opened from; missing when it is not in it. */
+  beside?: { older?: string; newer?: string };
 };
 
 const TAGS: Partial<Record<WorkoutSet['type'], { tag: string; label: string }>> = {
@@ -83,6 +95,7 @@ export function WorkoutHistoryDetail({
   setDeletingId,
   startFromHistory,
   onEdit,
+  beside,
 }: Props) {
   const records = useMemo(
     () =>
@@ -108,7 +121,9 @@ export function WorkoutHistoryDetail({
           <DialogPrimitive.Content className="hd" aria-describedby={undefined}>
             <BackCloses />
             <header className="hd-head">
-              <DialogTitle className="hd-name">{detail.name}</DialogTitle>
+              <DialogTitle className="hd-name">
+                {sessionName(detail, (id) => catalog.get(id)?.name)}
+              </DialogTitle>
               <p className="hd-date">
                 {capitalizeFirst(formatDayLong(detail.startedAt))} ·{' '}
                 {format(detail.startedAt, 'HH:mm')}
@@ -143,9 +158,30 @@ export function WorkoutHistoryDetail({
                 <Trash2 size={18} aria-hidden />
               </button>
             </div>
-            <DialogClose className="hd-icon hd-close" aria-label="Cerrar">
-              <X size={20} aria-hidden />
-            </DialogClose>
+            <div className="hd-tools">
+              {beside &&
+                (
+                  [
+                    ['Entreno anterior', beside.older, ChevronLeft],
+                    ['Entreno siguiente', beside.newer, ChevronRight],
+                  ] as const
+                ).map(([label, id, Icon]) => (
+                  <button
+                    key={label}
+                    type="button"
+                    className="hd-icon"
+                    aria-label={label}
+                    title={label}
+                    disabled={!id}
+                    onClick={() => id && setDetailId(id)}
+                  >
+                    <Icon size={20} aria-hidden />
+                  </button>
+                ))}
+              <DialogClose className="hd-icon" aria-label="Cerrar">
+                <X size={20} aria-hidden />
+              </DialogClose>
+            </div>
 
             <dl className="hd-stats">
               <div>
@@ -172,7 +208,7 @@ export function WorkoutHistoryDetail({
               )}
             </dl>
 
-            <div className="hd-body">
+            <div className="hd-body" key={detail.id}>
               {(detail.notes || null) && (
                 <blockquote className="wr-quote">
                   <MessageSquareQuote size={16} aria-hidden />
@@ -236,11 +272,7 @@ function ExerciseCard({
     <li className="wr-card hd-card">
       <header className="wr-head">
         <span className="wr-media" aria-hidden="true">
-          {meta?.gifUrl ? (
-            <img src={exerciseThumb(meta.gifUrl)} alt="" loading="lazy" decoding="async" />
-          ) : (
-            <Dumbbell size={16} />
-          )}
+          <ExerciseStill src={meta?.gifUrl} size={16} />
         </span>
         <span className="wr-name">
           <strong>
@@ -329,6 +361,7 @@ function CoachComments({ workoutId }: { workoutId: string }) {
           <div>
             <strong>Comentario de {personName(c.coach)}</strong>
             <p>{c.text}</p>
+            {c.id && <CommentReply id={c.id} reply={c.reply} open={c.canReply} />}
           </div>
         </blockquote>
       ))}

@@ -89,6 +89,12 @@ export interface TodayFood {
   foods?: Pick<FoodLog, 'id' | 'kcal' | 'clientKey'>[];
 }
 
+export const dayFood = (logs: FoodLog[], macros: Macros): TodayFood => ({
+  eaten: Math.round(logs.reduce((sum, log) => sum + log.kcal, 0)),
+  target: Math.round(macros.kcal),
+  foods: logs.map(({ id, kcal, clientKey }) => ({ id, kcal, clientKey })),
+});
+
 /** Lo comido hoy frente al objetivo, para el Inicio. */
 export const todayNutritionQuery = (date: string) =>
   queryOptions({
@@ -98,12 +104,7 @@ export const todayNutritionQuery = (date: string) =>
         api.get<Macros>(`/nutrition/macros?date=${date}`, { signal }),
         api.get<FoodLog[]>(`/nutrition/logs?date=${date}`, { signal }),
       ]);
-      const eaten = logs.data.reduce((sum, log) => sum + log.kcal, 0);
-      return {
-        eaten: Math.round(eaten),
-        target: Math.round(macros.data.kcal),
-        foods: logs.data.map(({ id, kcal, clientKey }) => ({ id, kcal, clientKey })),
-      };
+      return dayFood(logs.data, macros.data);
     },
     staleTime: 60 * 1000,
   });

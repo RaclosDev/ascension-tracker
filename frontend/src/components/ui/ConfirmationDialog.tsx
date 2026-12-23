@@ -12,6 +12,7 @@ import { getConfirmation, settleConfirmation, subscribeConfirmation } from '../.
 export function ConfirmationDialog({ scope }: { scope?: string }) {
   const request = useSyncExternalStore(subscribeConfirmation, getConfirmation, () => null);
   const cancelRef = useRef<HTMLButtonElement>(null);
+  const acceptRef = useRef<HTMLButtonElement>(null);
 
   // Navigation, logout and unmount cancel an unanswered request instead of applying it later.
   useEffect(() => () => settleConfirmation(false), [scope]);
@@ -28,7 +29,7 @@ export function ConfirmationDialog({ scope }: { scope?: string }) {
           className="overflow-y-auto"
           onOpenAutoFocus={(event) => {
             event.preventDefault();
-            cancelRef.current?.focus();
+            (request.enterAccepts ? acceptRef : cancelRef).current?.focus();
           }}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
@@ -51,8 +52,11 @@ export function ConfirmationDialog({ scope }: { scope?: string }) {
               {request.cancelLabel ?? 'Cancelar'}
             </button>
             <button
+              ref={acceptRef}
               type="button"
               className={request.destructive ? 'btn btn-danger' : 'btn btn-primary'}
+              // Enter still held down from the button that asked is not an answer.
+              onKeyDown={(event) => event.repeat && event.preventDefault()}
               onClick={() => settleConfirmation(true)}
             >
               {request.confirmLabel}

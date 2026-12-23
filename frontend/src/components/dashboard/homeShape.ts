@@ -9,11 +9,13 @@ export function rememberHomeShape(shape: 'focus' | 'weight') {
   }
 }
 
-export function wasFocusHome(): boolean {
+/** Nada si en este dispositivo aún no se ha visto. */
+export function lastHomeShape(): 'focus' | 'weight' | null {
   try {
-    return localStorage.getItem(SHAPE_KEY) === 'focus';
+    const shape = localStorage.getItem(SHAPE_KEY);
+    return shape === 'focus' || shape === 'weight' ? shape : null;
   } catch {
-    return false;
+    return null;
   }
 }
 

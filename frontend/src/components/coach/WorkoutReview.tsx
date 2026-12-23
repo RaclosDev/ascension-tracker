@@ -1,7 +1,7 @@
 import { setDone, clockMinutes, clockText } from '@/lib/workout/format';
 import { useState } from 'react';
 import { subDays } from 'date-fns';
-import { ChartLine, Dumbbell, MessageSquareQuote } from 'lucide-react';
+import { ChartLine, MessageSquareQuote } from 'lucide-react';
 import type {
   CompletedWorkout,
   RecentWorkout,
@@ -20,7 +20,7 @@ import { PrescriptionSummary } from './PrescriptionSummary';
 import '../../styles/workout-review.css';
 import { formatAmount } from '../../utils/formatNumber';
 import { who } from '@/lib/coach/who';
-import { exerciseThumb } from '@/lib/workout/exerciseThumb';
+import { ExerciseStill } from '@/components/workout/ExerciseStill';
 
 const TAGS: Partial<Record<WorkoutSet['type'], { tag: string; label: string }>> = {
   warmup: { tag: 'C', label: 'calentamiento' },
@@ -211,11 +211,7 @@ export function WorkoutReview({
             <li key={exercise.id} className="wr-card" hidden={paged && index !== shown}>
               <header className="wr-head">
                 <span className="wr-media" aria-hidden="true">
-                  {gif ? (
-                    <img src={exerciseThumb(gif)} alt="" loading="lazy" />
-                  ) : (
-                    <Dumbbell size={16} />
-                  )}
+                  <ExerciseStill src={gif} size={16} />
                 </span>
                 <span className="wr-name">
                   <strong>
@@ -386,7 +382,7 @@ function PlannedCard({
     <li className="wr-card" data-skipped={badge ? '' : undefined} hidden={hidden}>
       <header className="wr-head">
         <span className="wr-media" aria-hidden="true">
-          {gif ? <img src={exerciseThumb(gif)} alt="" loading="lazy" /> : <Dumbbell size={16} />}
+          <ExerciseStill src={gif} size={16} />
         </span>
         <span className="wr-name">
           <strong>

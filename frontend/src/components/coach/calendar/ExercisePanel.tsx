@@ -1,7 +1,7 @@
 import { useContext, useMemo } from 'react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Check, Dumbbell, Plus } from 'lucide-react';
+import { Check, Plus } from 'lucide-react';
 import { useClientCustomExercises } from '@/lib/coach/api';
 import { bestSet, companions, setText, type ExerciseUse } from '@/lib/coach/exerciseHistory';
 import { useCustomExercises } from '@/lib/workout/api';
@@ -9,7 +9,7 @@ import { getExerciseMap, useExerciseCatalog } from '@/lib/workout/exercises';
 import type { Exercise, RecentWorkout } from '@/lib/workout/types';
 import { ExerciseSearch } from '../editor/ExerciseSearch';
 import { AthleteHistory } from '../editor/prescribing';
-import { exerciseThumb } from '@/lib/workout/exerciseThumb';
+import { ExerciseStill } from '@/components/workout/ExerciseStill';
 
 const SHOWN = 8;
 
@@ -83,11 +83,7 @@ export function ExercisePanel({
                   onClick={() => onAdd({ id: use.exerciseId, name })}
                 >
                   <span className="exs-thumb" aria-hidden="true">
-                    {info?.gifUrl ? (
-                      <img src={exerciseThumb(info.gifUrl)} alt="" loading="lazy" />
-                    ) : (
-                      <Dumbbell size={15} />
-                    )}
+                    <ExerciseStill src={info?.gifUrl} size={15} />
                   </span>
                   <span className="ex-item-text">
                     <strong>{name}</strong>

@@ -1,6 +1,6 @@
 import { useWorkoutPreferencesActions } from '@/lib/workout/api';
 import { useState, useEffect, useMemo, useDeferredValue } from 'react';
-import { Search, AlertTriangle, Plus, Image as ImageIcon } from 'lucide-react';
+import { Search, AlertTriangle, Plus } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { mergeExerciseReferences } from '../../../utils/mergeExerciseReferences';
@@ -16,7 +16,7 @@ import { normalizeString } from '@/lib/workout/format';
 import { MUSCLE_LABEL, type Equipment, type Exercise, type MuscleGroup } from '@/lib/workout/types';
 import { calculateMergeMatchScore } from '@/utils/stringMetrics';
 import { Select } from '@/components/ui/select';
-import { exerciseThumb } from '@/lib/workout/exerciseThumb';
+import { ExerciseThumb } from '@/components/workout/ExerciseThumbs';
 import { useProgressiveList } from '@/hooks/useProgressiveList';
 
 export interface MergeExerciseModalProps {
@@ -313,35 +313,11 @@ export function MergeExerciseModal({
                         }}
                       >
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                          {customGifs[ex.id] !== 'none' && (customGifs[ex.id] || ex.gifUrl) ? (
-                            <img
-                              src={exerciseThumb(customGifs[ex.id] || ex.gifUrl)}
-                              alt={ex.name}
-                              loading="lazy"
-                              decoding="async"
-                              style={{
-                                width: '40px',
-                                height: '40px',
-                                borderRadius: '8px',
-                                objectFit: 'cover',
-                                background: 'var(--bg-primary)',
-                              }}
-                            />
-                          ) : (
-                            <div
-                              style={{
-                                width: '40px',
-                                height: '40px',
-                                borderRadius: '8px',
-                                background: 'var(--bg-primary)',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                              }}
-                            >
-                              <ImageIcon size={18} style={{ color: 'var(--text-secondary)' }} />
-                            </div>
-                          )}
+                          <ExerciseThumb
+                            src={
+                              customGifs[ex.id] === 'none' ? null : customGifs[ex.id] || ex.gifUrl
+                            }
+                          />
                           <div>
                             <p
                               style={{

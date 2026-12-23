@@ -60,8 +60,8 @@ function useNextMeet(linkId: string) {
           86400000,
       )
     : 0;
-  const planned = next ? meetTotals(next.content.attempts).planned : null;
-  return { isPending: meets.isPending, next, days, planned };
+  const { planned = null, actual = null } = next ? meetTotals(next.content.attempts) : {};
+  return { isPending: meets.isPending, next, days, planned, actual };
 }
 
 export default function ClientPowerlifting({
@@ -206,12 +206,28 @@ function PowerForm({
   return (
     <form
       className="pw-form"
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault();
         if (!canEdit || stale || save.isPending) return;
         setError(null);
+        const cleared = POWER_LIFTS.filter(
+          (lift) =>
+            saved.profile.trainingMax[MAX_KEYS[lift]] != null &&
+            value.profile.trainingMax[MAX_KEYS[lift]] == null,
+        );
+        if (
+          cleared.length > 0 &&
+          !(await confirmAction({
+            title: 'Quitar el training max',
+            description: `Sin TM de ${cleared.map((lift) => POWER_LABELS[lift].toLocaleLowerCase('es')).join(' ni de ')}, no podrás publicar semanas con sus porcentajes.`,
+            confirmLabel: 'Quitar',
+            destructive: true,
+          }))
+        )
+          return;
         const maxChanged = POWER_LIFTS.some(
           (lift) =>
+            value.profile.trainingMax[MAX_KEYS[lift]] != null &&
             value.profile.trainingMax[MAX_KEYS[lift]] !== saved.profile.trainingMax[MAX_KEYS[lift]],
         );
         save.mutate(value, {
@@ -434,7 +450,7 @@ function PowerSummary({
   progressHref: string;
 }) {
   const meets = useNextMeet(linkId);
-  const { next, planned } = meets;
+  const { next, planned, actual } = meets;
   const [since] = useState(() => daysAgo(YEAR_DAYS));
   const recent = useClientData<RecentWorkout[]>(linkId, `workouts/recent?since=${since}`, true);
   const estimated = useMemo(() => bestLifts(recent.data ?? []), [recent.data]);
@@ -529,7 +545,11 @@ function PowerSummary({
               {next.content.targetTotal
                 ? `Objetivo de total: ${formatAmount(next.content.targetTotal)} kg`
                 : 'Sin total objetivo'}
-              {planned ? ` · Intentos previstos: ${formatAmount(planned)} kg` : ''}
+              {actual
+                ? ` · Total: ${formatAmount(actual)} kg`
+                : planned
+                  ? ` · Intentos previstos: ${formatAmount(planned)} kg`
+                  : ''}
             </span>
           </div>
         ) : (

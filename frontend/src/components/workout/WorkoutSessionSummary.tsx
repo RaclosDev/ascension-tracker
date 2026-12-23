@@ -8,6 +8,7 @@ import {
   loadText,
   sessionLoad,
 } from '../../lib/workout/format';
+import { sessionName } from '../../lib/workout/sessionName';
 import { ExerciseThumbs } from './ExerciseThumbs';
 import { capitalizeFirst } from '../../utils/dateHelper';
 import '../../styles/workout-session-summary.css';
@@ -61,7 +62,7 @@ export function WorkoutSessionSummary({
   });
   return (
     <div className="workout-session-summary">
-      <h3>{workout.name || 'Entrenamiento'}</h3>
+      <h3>{sessionName(workout, (id) => catalog.get(id)?.name)}</h3>
       <p className="workout-session-date">
         {capitalizeFirst(formatDay(workout.startedAt))}
         {withTime && ` · ${format(workout.startedAt, 'H:mm')}`}

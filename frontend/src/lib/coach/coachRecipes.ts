@@ -51,8 +51,9 @@ export function preparationOf(recipe: CoachRecipe | null) {
 
 const key = ['coach', 'recipes'] as const;
 
-export const useCoachRecipes = () =>
+export const useCoachRecipes = (enabled = true) =>
   useQuery({
+    enabled,
     queryKey: key,
     queryFn: async () => (await api.get<CoachRecipe[]>('/coach/recipes')).data,
   });

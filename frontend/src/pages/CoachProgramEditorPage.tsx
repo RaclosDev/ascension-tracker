@@ -31,6 +31,7 @@ import {
   setWeeks,
   updateDay,
   useCoachProgram,
+  weekHasPercent,
   useSaveProgram,
   type Program,
 } from '../lib/coach/coachPrograms';
@@ -470,6 +471,8 @@ export function ProgramEditor({
                 style={inputStyle}
                 min={1}
                 max={MAX_WEEKS}
+                // «12» goes through «1», which would drop every other week.
+                whenLeft
                 value={program.weeks}
                 onValueChange={async (n) => {
                   const weeks = Math.min(MAX_WEEKS, Math.max(1, Math.round(n)));
@@ -479,7 +482,7 @@ export function ProgramEditor({
                     dropped > 0 &&
                     !(await confirmAction({
                       title: 'Reducir semanas',
-                      description: `Se borrarán ${dropped} días de las semanas que quitas. ¿Seguir?`,
+                      description: `${dropped === 1 ? 'Se borrará 1 día' : `Se borrarán ${dropped} días`} de las semanas que quitas. ¿Seguir?`,
                       confirmLabel: 'Reducir semanas',
                       destructive: true,
                     }))
@@ -541,11 +544,13 @@ export function ProgramEditor({
               weeks={program.weeks}
               current={currentWeek}
               onSelect={setWeek}
-              onCopy={async (to) => {
+              hasPercent={weekHasPercent(program, currentWeek)}
+              onCopy={async (to, step) => {
                 const targets =
                   to === 'all'
                     ? Array.from({ length: program.weeks }, (_, i) => i + 1).filter(
-                        (w) => w !== currentWeek,
+                        // A progression goes forward: the weeks before stay as they are.
+                        (w) => (step ? w > currentWeek : w !== currentWeek),
                       )
                     : [to];
                 const filled = targets.filter((w) => program.days.some((d) => d.week === w));
@@ -562,8 +567,11 @@ export function ProgramEditor({
                   }))
                 )
                   return;
-                edit((p) => targets.reduce((next, w) => copyWeek(next, currentWeek, w), p));
-                if (to === 'all') toast.success(`Semana ${currentWeek} copiada a todas las demás`);
+                edit((p) => targets.reduce((next, w) => copyWeek(next, currentWeek, w, step), p));
+                if (to === 'all')
+                  toast.success(
+                    `Semana ${currentWeek} copiada a ${step ? 'las siguientes' : 'todas las demás'}`,
+                  );
                 else setWeek(to);
               }}
             />
@@ -666,7 +674,7 @@ export function ProgramEditor({
                             day.exercises.length > 0 &&
                             !(await confirmAction({
                               title: 'Quitar día de entrenamiento',
-                              description: `¿Quitar «${day.name}» y sus ${day.exercises.length} ejercicios?`,
+                              description: `¿Quitar «${day.name}» y ${day.exercises.length === 1 ? 'su ejercicio' : `sus ${day.exercises.length} ejercicios`}?`,
                               confirmLabel: 'Quitar día',
                               destructive: true,
                             }))

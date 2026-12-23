@@ -26,6 +26,7 @@ import {
   TrendingUp,
   Utensils,
   X,
+  type LucideIcon,
 } from 'lucide-react';
 import { personName, type CoachClient } from '../../lib/coach/api';
 import { useClientStatus } from '../../lib/coach/clientStatus';
@@ -54,6 +55,7 @@ import '../../styles/coach-athlete.css';
 import '../../styles/coach-primitives.css';
 import { athleteParts } from '@/lib/coach/workspace';
 import { who } from '@/lib/coach/who';
+import { TO_HAND_IN, useWalk } from '@/lib/coach/rosterWalk';
 
 const RECORD_ROUTES = ['registro', 'entrenos', 'comidas', 'pasos', 'peso'];
 /** Pages reached from inside Progreso light up its entry. */
@@ -100,6 +102,8 @@ export function useAthleteLinks(linkId: string) {
     return `${base}/${path}${next.size ? `?${next}` : ''}`;
   };
   return {
+    /** Their file, on whatever it opens on. */
+    fileHref: () => `${base}?${carried()}`,
     sectionHref,
     recordHref,
     viewHref: (view: string) =>
@@ -109,6 +113,63 @@ export function useAthleteLinks(linkId: string) {
       label: fromReviews ? 'Volver a seguimientos' : `Volver a ${term.many}`,
     },
   };
+}
+
+/** Whether there is something of this athlete to see there; what is not known counts as no. */
+function shares(link: CoachClient, view: string) {
+  const { training, nutrition, shared } = athleteParts(link);
+  if (['semana', 'entrenamiento', 'entrenos'].includes(view)) return training;
+  if (['nutricion', 'pauta', 'comidas'].includes(view)) return nutrition;
+  if (['peso', 'pasos'].includes(view)) return link.permissions.body;
+  if (['progreso', 'metricas', 'resumen', 'registro'].includes(view)) return shared;
+  return view === 'revisiones' || view === 'gestion';
+}
+
+/** One athlete to the next in the list they were opened from, on the same section when they have it. */
+function WalkArrows({ linkId, active }: { linkId: string; active: string }) {
+  const walk = useWalk();
+  const [params] = useSearchParams();
+  // Preparing the same week for one athlete after another.
+  const week =
+    active === 'semana' && params.get('lista') === TO_HAND_IN ? params.get('semana') : null;
+  const at = walk.findIndex((link) => link.linkId === linkId);
+  const before = walk[at - 1];
+  const after = walk[at + 1];
+  const linksBefore = useAthleteLinks(before?.linkId ?? linkId);
+  const linksAfter = useAthleteLinks(after?.linkId ?? linkId);
+  if (at < 0 || walk.length < 2) return null;
+  const arrow = (
+    link: CoachClient | undefined,
+    links: typeof linksAfter,
+    label: string,
+    Icon: LucideIcon,
+  ) =>
+    link ? (
+      <Link
+        to={
+          shares(link, active)
+            ? `${links.viewHref(active)}${week ? `&semana=${week}` : ''}`
+            : links.fileHref()
+        }
+        aria-label={`${label}: ${personName(link.client)}`}
+        title={personName(link.client)}
+      >
+        <Icon size={16} aria-hidden />
+      </Link>
+    ) : (
+      <span aria-hidden="true">
+        <Icon size={16} />
+      </span>
+    );
+  return (
+    <nav className="athlete-walk" aria-label="Lista">
+      {arrow(before, linksBefore, 'Anterior', ChevronLeft)}
+      <small>
+        {at + 1} de {walk.length}
+      </small>
+      {arrow(after, linksAfter, 'Siguiente', ChevronRight)}
+    </nav>
+  );
 }
 
 /**
@@ -367,6 +428,20 @@ export function AthleteShell({
   useEffect(() => {
     if (floating && !beside) panelClose.current?.focus();
   }, [floating, beside]);
+  // Working outside of it puts it away: what it covers could not be reached.
+  useEffect(() => {
+    if (!floating || beside) return;
+    const away = (event: PointerEvent) => {
+      const at = event.target as Element | null;
+      if (
+        at?.closest('.athlete-main') &&
+        !at.closest('#athlete-file, [aria-controls="athlete-file"]')
+      )
+        setFloating(false);
+    };
+    document.addEventListener('pointerdown', away);
+    return () => document.removeEventListener('pointerdown', away);
+  }, [floating, beside]);
   const pinnedNote = link.notes?.pinnedNote ?? '';
 
   // Fetch the other athlete pages ahead of time so switching tabs never blanks the header.
@@ -400,17 +475,20 @@ export function AthleteShell({
   return (
     <div className="athlete-frame">
       <aside className="athlete-rail" aria-label={`Ficha del ${who.one}`}>
-        {panelLook ? (
-          <Link to={goBack.to} className="athlete-back" aria-label={goBack.label}>
-            <ChevronLeft size={16} aria-hidden />
-            {goBack.label.replace(/^Volver a (.)/, (_, first: string) => first.toUpperCase())}
-          </Link>
-        ) : (
-          <Link to={goBack.to} className="athlete-back">
-            <ArrowLeft size={16} aria-hidden />
-            {goBack.label}
-          </Link>
-        )}
+        <div className="athlete-top">
+          {panelLook ? (
+            <Link to={goBack.to} className="athlete-back" aria-label={goBack.label}>
+              <ChevronLeft size={16} aria-hidden />
+              {goBack.label.replace(/^Volver a (.)/, (_, first: string) => first.toUpperCase())}
+            </Link>
+          ) : (
+            <Link to={goBack.to} className="athlete-back">
+              <ArrowLeft size={16} aria-hidden />
+              {goBack.label}
+            </Link>
+          )}
+          <WalkArrows linkId={link.linkId} active={active} />
+        </div>
         {panelLook ? (
           <header className="athlete-header athlete-header-slim">
             <div className="athlete-identity">
@@ -425,9 +503,10 @@ export function AthleteShell({
             <div className="athlete-actions">
               <WriteToClient client={link} />
             </div>
-            {pending > 0 && active !== 'revisiones' && (
+            {pending > 0 && (
               <Link
                 to={links.sectionHref('revisiones')}
+                style={active === 'revisiones' ? { visibility: 'hidden' } : undefined}
                 className="btn btn-primary athlete-followup"
               >
                 Responder {pending}
@@ -500,9 +579,10 @@ export function AthleteShell({
                 </button>
               )}
             </div>
-            {pending > 0 && active !== 'revisiones' && (
+            {pending > 0 && (
               <Link
                 to={links.sectionHref('revisiones')}
+                style={active === 'revisiones' ? { visibility: 'hidden' } : undefined}
                 className="btn btn-primary athlete-followup"
               >
                 Responder {pending}

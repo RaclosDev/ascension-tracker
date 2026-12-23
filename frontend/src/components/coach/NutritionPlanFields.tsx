@@ -90,7 +90,13 @@ export function NutritionPlanFields({
                     // shows then, so typing replaces it instead of adding digits to it.
                     onFocus={(event) => {
                       const box = event.currentTarget;
+                      let typed = false;
+                      const type = () => (typed = true);
+                      box.addEventListener('beforeinput', type, { once: true });
                       requestAnimationFrame(() => {
+                        box.removeEventListener('beforeinput', type);
+                        // Selecting again what was typed in between would eat its first digit.
+                        if (typed) return;
                         // Two quick tabs: select() on a box already left stole the focus back.
                         if (document.activeElement === box) box.select();
                       });

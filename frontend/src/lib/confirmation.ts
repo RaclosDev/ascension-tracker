@@ -5,6 +5,8 @@ export interface ConfirmationOptions {
   /** «Cancelar» unless that is what is being confirmed. */
   cancelLabel?: string;
   destructive?: boolean;
+  /** Enter accepts it. Said one by one: only for what the button just pressed already asked for. */
+  enterAccepts?: boolean;
 }
 
 interface PendingConfirmation extends ConfirmationOptions {

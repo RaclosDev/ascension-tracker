@@ -2,7 +2,6 @@ import { QueryErrorNotice } from './QueryErrorNotice';
 import toast from 'react-hot-toast';
 import { ThemeToggle } from './ThemeToggle';
 import { leaveTo } from '../hooks/use-leave-guard';
-import { SidebarAttention } from './coach/SidebarAttention';
 import {
   useState,
   useCallback,
@@ -27,6 +26,8 @@ import { PageLoader } from './PageLoader';
 // Only a new account sees it, once: it (and its calculators) stays out of everyone's first load.
 const OnboardingScreen = lazyWithRetry(() => import('./OnboardingScreen'));
 const QuickJump = lazyWithRetry(quickJump);
+// Only a coach sees it, and it brings the whole review of the week with it.
+const SidebarAttention = lazyWithRetry(() => import('./coach/SidebarAttention'));
 const COACH_OPENS = [quickJump];
 const NOTHING: typeof COACH_OPENS = [];
 import { PasskeyPrompt } from './PasskeyPrompt';
@@ -444,7 +445,9 @@ export default function Layout() {
             )}
             {/* The home page already opens on these same people. */}
             {isCoach && !['/entrenador', '/entrenador/atletas'].includes(location.pathname) && (
-              <SidebarAttention />
+              <Suspense fallback={null}>
+                <SidebarAttention />
+              </Suspense>
             )}
             <div className="sidebar-account">
               {isCoach && (

@@ -70,12 +70,19 @@
 .hd-icon:hover {
   background: var(--bg-glass-strong);
 }
-.hd-close {
+.hd-tools {
   grid-area: close;
-  border-radius: 50%;
+  display: flex;
   align-self: start;
   margin: calc(env(safe-area-inset-top) + 10px) 10px 0 8px;
+}
+.hd-tools .hd-icon {
+  border-radius: 50%;
   border-color: transparent;
+}
+.hd-tools .hd-icon:disabled {
+  opacity: 0.3;
+  cursor: default;
 }
 .hd-delete:hover {
   border-color: color-mix(in srgb, var(--color-danger) 50%, transparent);
@@ -203,7 +210,8 @@
 @media (min-width: 1025px) {
   .hd {
     inset: auto;
-    top: 50%;
+    /* Held by the top: going through the workouts, the arrows stay under the pointer. */
+    top: 6dvh;
     left: 50%;
     width: min(1080px, calc(100vw - 64px));
     max-height: 88dvh;
@@ -216,13 +224,13 @@
     border: 1px solid var(--border-subtle);
     border-radius: 14px;
     box-shadow: var(--shadow-elevated);
-    transform: translate(-50%, -50%);
+    transform: translateX(-50%);
     overflow: hidden;
   }
   @keyframes hd-in-desk {
     from {
       opacity: 0;
-      transform: translate(-50%, calc(-50% + 12px));
+      transform: translate(-50%, 12px);
     }
   }
   .hd[data-state='open'] {
@@ -247,8 +255,11 @@
     flex: none;
     padding: 0 18px;
   }
-  .hd-close {
+  .hd-tools {
+    gap: 8px;
     margin: 24px 24px 0 8px;
+  }
+  .hd-tools .hd-icon {
     border-color: var(--border-subtle);
   }
   .hd-stats {

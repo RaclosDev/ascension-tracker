@@ -206,6 +206,8 @@ interface WorkoutState {
   addSet: (exerciseRowId: string, history: RecentWorkout[]) => void;
   removeSet: (exerciseRowId: string, setId: string) => void;
   updateSet: (exerciseRowId: string, setId: string, patch: Partial<WorkoutSet>) => void;
+  /** The kilos just written in a set reach the ones after it that were still at `from`. */
+  carryWeight: (exerciseRowId: string, setId: string, from: string) => void;
   toggleSet: (exerciseRowId: string, setId: string) => void;
 
   skipRest: () => void;
@@ -714,6 +716,27 @@ export const useWorkoutStore = create<WorkoutState>()(
               }),
             };
           }),
+        });
+      },
+
+      carryWeight: (exerciseRowId, setId, from) => {
+        const active = get().active;
+        const row = active?.exercises.find((ex) => ex.id === exerciseRowId);
+        const at = row?.sets.findIndex((s) => s.id === setId) ?? -1;
+        const source = row?.sets[at];
+        if (!active || !source?.weight || !from || source.weight === from) return;
+        const follows = (s: WorkoutSet, i: number) =>
+          i > at &&
+          !s.completed &&
+          s.type === source.type &&
+          s.weight === from &&
+          !active.coachSetPlan?.[s.id];
+        if (!row!.sets.some(follows)) return;
+        set({
+          active: patchActive(active, exerciseRowId, (ex) => ({
+            ...ex,
+            sets: ex.sets.map((s, i) => (follows(s, i) ? { ...s, weight: source.weight } : s)),
+          })),
         });
       },
 

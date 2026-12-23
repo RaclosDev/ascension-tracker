@@ -1,7 +1,7 @@
 import '../../../styles/coach-calendar.css';
 import { doseUnit } from '@/lib/workout/hold';
 import { useMemo } from 'react';
-import { Check, Dumbbell, Plus } from 'lucide-react';
+import { Check, Plus } from 'lucide-react';
 import {
   useExerciseUsage,
   type ExerciseUse,
@@ -14,7 +14,7 @@ import { getExerciseMap, useExerciseCatalog } from '@/lib/workout/exercises';
 import type { Exercise } from '@/lib/workout/types';
 import { Select } from '@/components/ui/select';
 import { ExerciseSearch } from './ExerciseSearch';
-import { exerciseThumb } from '@/lib/workout/exerciseThumb';
+import { ExerciseStill } from '@/components/workout/ExerciseStill';
 
 const SHOWN = 10;
 
@@ -170,11 +170,7 @@ export function ProgramExercisePanel({
                     onClick={() => !disabled && onAdd({ id: use.id, name })}
                   >
                     <span className="exs-thumb" aria-hidden="true">
-                      {info?.gifUrl ? (
-                        <img src={exerciseThumb(info.gifUrl)} alt="" loading="lazy" />
-                      ) : (
-                        <Dumbbell size={15} />
-                      )}
+                      <ExerciseStill src={info?.gifUrl} size={15} />
                     </span>
                     <span className="ex-item-text">
                       <strong>{name}</strong>

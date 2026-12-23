@@ -35,7 +35,7 @@ import {
 import {
   rememberFocusHeights,
   rememberHomeShape,
-  wasFocusHome,
+  lastHomeShape,
 } from '../components/dashboard/homeShape';
 import { Target } from 'lucide-react';
 import { Reveal } from '../components/ui/Reveal';
@@ -149,7 +149,9 @@ export default function DashboardPage() {
       settings.startWeight === settings.goalWeight ||
       performance ||
       maintenance);
-  const [focusSkeleton] = useState(wasFocusHome);
+  // On a device that has not seen it yet, as soon as what decides it is in.
+  const [lastShape] = useState(lastHomeShape);
+  const focusSkeleton = lastShape ? lastShape === 'focus' : focusHome && !waitingCoaches;
   const focusRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!isLoading && settings) rememberHomeShape(focusHome ? 'focus' : 'weight');
@@ -199,6 +201,9 @@ export default function DashboardPage() {
     return (
       <div className="home-focus" ref={focusRef}>
         <h1 className="page-title-desktop">Inicio</h1>
+        {hasBodyTracking(settings.appModules) && !savedWeights && errorWeights && (
+          <QueryErrorNotice retry={retry} pending={isFetching} />
+        )}
         {/* What to do today leads; the numbers that explain how it is going come after. */}
         <div className="dashboard-focus">
           <aside className="dashboard-today" aria-label="Plan de hoy">

@@ -407,7 +407,6 @@ export default function CoachPlanningPage() {
                 </div>
                 {row.program && organizing === row.id && (
                   <LibraryItemFields
-                    key={JSON.stringify(itemFor(row.id))}
                     item={itemOf(row.program)}
                     onDone={() => setOrganizing(null)}
                   />

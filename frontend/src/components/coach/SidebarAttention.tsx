@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom';
 import { personName, useCoachClients } from '../../lib/coach/api';
 import { clientHref } from '../../lib/coach/workspace';
-import { alertSection, alertSignals, reasonText, useWeekReview } from '../../lib/coach/weekReview';
+import { alertHref } from '../../lib/coach/tasks';
+import { alertSignals, reasonText, useWeekReview } from '../../lib/coach/weekReview';
 import { ClientAvatar } from './ClientAvatar';
 
 const SHOWN = 5;
@@ -11,7 +12,7 @@ const SHOWN = 5;
  * reads the review the home page counts from, so both always name the same people: red first,
  * then the ones to watch. Only the look with a wide side menu has room for it.
  */
-export function SidebarAttention() {
+export default function SidebarAttention() {
   const clients = useCoachClients(true);
   const review = useWeekReview(null);
   const byId = new Map((clients.data ?? []).map((link) => [link.linkId, link]));
@@ -26,7 +27,7 @@ export function SidebarAttention() {
               link,
               level: row.level,
               why: why ? reasonText(why) : '',
-              section: why && alertSection(why),
+              to: why ? alertHref(row.linkId, why, clientHref) : clientHref(row.linkId),
             },
           ]
         : [];
@@ -39,9 +40,9 @@ export function SidebarAttention() {
         Revisión de la semana
       </p>
       <ul aria-labelledby="sidebar-attention-title">
-        {flagged.slice(0, SHOWN).map(({ link, level, why, section }) => (
+        {flagged.slice(0, SHOWN).map(({ link, level, why, to }) => (
           <li key={link.linkId}>
-            <Link className="nav-item" to={clientHref(link.linkId, section)}>
+            <Link className="nav-item" to={to}>
               <ClientAvatar client={link.client} />
               <span className="nav-label">
                 {personName(link.client)}

@@ -6,7 +6,10 @@ import { Select } from '@/components/ui/select';
 
 /** How a library resource is filed: its type, tags, equipment and length. */
 export function LibraryItemFields({ item, onDone }: { item: LibraryItem; onDone: () => void }) {
-  const [value, setValue] = useState(item);
+  // Only what was touched: starring the resource meanwhile is kept, and so is what was typed.
+  const [edits, setEdits] = useState<Partial<LibraryItem>>({});
+  const value = { ...item, ...edits };
+  const setValue = (next: Partial<LibraryItem>) => setEdits({ ...edits, ...next });
   const save = useSaveLibraryItem();
   return (
     <form
@@ -31,9 +34,7 @@ export function LibraryItemFields({ item, onDone }: { item: LibraryItem; onDone:
         <Select
           className="form-input"
           value={value.category}
-          onChange={(e) =>
-            setValue({ ...value, category: e.target.value as LibraryItem['category'] })
-          }
+          onChange={(e) => setValue({ category: e.target.value as LibraryItem['category'] })}
         >
           {Object.entries(CATEGORIES)
             .filter(([id]) => id !== 'EXERCISE')
@@ -50,7 +51,7 @@ export function LibraryItemFields({ item, onDone }: { item: LibraryItem; onDone:
           className="form-input"
           maxLength={491}
           value={value.tags.join(',')}
-          onChange={(e) => setValue({ ...value, tags: e.target.value.split(',').slice(0, 12) })}
+          onChange={(e) => setValue({ tags: e.target.value.split(',').slice(0, 12) })}
         />
       </label>
       <label>
@@ -59,7 +60,7 @@ export function LibraryItemFields({ item, onDone }: { item: LibraryItem; onDone:
           className="form-input"
           maxLength={120}
           value={value.equipment}
-          onChange={(e) => setValue({ ...value, equipment: e.target.value })}
+          onChange={(e) => setValue({ equipment: e.target.value })}
         />
       </label>
       <label>
@@ -70,9 +71,7 @@ export function LibraryItemFields({ item, onDone }: { item: LibraryItem; onDone:
           min={1}
           max={300}
           value={value.minutes ?? ''}
-          onChange={(e) =>
-            setValue({ ...value, minutes: e.target.value ? Number(e.target.value) : null })
-          }
+          onChange={(e) => setValue({ minutes: e.target.value ? Number(e.target.value) : null })}
         />
       </label>
       <div>
