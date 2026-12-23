@@ -620,7 +620,7 @@
 
 .roster-review-card {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
   align-items: start;
   gap: 10px;
   padding: 12px 14px;
