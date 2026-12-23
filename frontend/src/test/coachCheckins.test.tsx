@@ -389,8 +389,13 @@ describe('Check-ins en la ficha del entrenador', () => {
   });
 
   it('keeps the weeks without a check-in in reach, the last five on the bar and the rest in «Más»', async () => {
+    // jsdom answers media queries as a 1024px screen, where the bar holds one week less.
+    const media = vi
+      .spyOn(window, 'matchMedia')
+      .mockReturnValue({ matches: false } as MediaQueryList);
     mockedApi.get.mockResolvedValue({ data: [] });
     wrap(<CheckinsSection link={link} />);
+    media.mockRestore();
 
     const bar = await screen.findByRole('group', { name: 'Semana del seguimiento' });
     expect(within(bar).getAllByRole('button')).toHaveLength(5);
