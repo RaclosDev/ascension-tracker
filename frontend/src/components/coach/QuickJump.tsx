@@ -3,7 +3,7 @@ import { useId, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Library, Search } from 'lucide-react';
 import { personName, useCoachClients } from '@/lib/coach/api';
-import { clientHref } from '@/lib/coach/workspace';
+import { athleteParts, clientHref } from '@/lib/coach/workspace';
 import { libraryTabs } from '@/lib/coach/libraryTabs';
 import { useClientTerm, useShowsTraining } from '@/lib/coach/terms';
 import { normalizeText } from '@/utils/searchHelper';
@@ -11,6 +11,31 @@ import { Dialog, DialogContent, DialogTitle } from '../ui/dialog';
 import { ClientAvatar } from './ClientAvatar';
 
 const SHOWN = 8;
+
+/** «diego pauta» opens that part of Diego's file: each by the words it answers to. */
+const PARTS: {
+  id: string;
+  label: string;
+  words: string;
+  of?: keyof ReturnType<typeof athleteParts>;
+}[] = [
+  { id: 'semana', label: 'Planificación', words: 'semana planificacion', of: 'training' },
+  { id: 'entrenamiento', label: 'Plantillas de entreno', words: 'plantillas', of: 'training' },
+  { id: 'entrenos', label: 'Entrenos hechos', words: 'entrenos', of: 'training' },
+  { id: 'pauta', label: 'Pauta de nutrición', words: 'pauta dieta', of: 'nutritionService' },
+  {
+    id: 'nutricion',
+    label: 'Diario de comidas',
+    words: 'nutricion diario comidas',
+    of: 'nutritionService',
+  },
+  { id: 'progreso', label: 'Tracking semanal', words: 'progreso tracking', of: 'shared' },
+  { id: 'metricas', label: 'Métricas', words: 'metricas peso pasos', of: 'shared' },
+  { id: 'revisiones', label: 'Seguimientos', words: 'seguimientos revisiones' },
+  { id: 'gestion', label: 'Ajustes', words: 'ajustes permisos' },
+];
+/** Shorter, half the parts would answer to any surname. */
+const PART_LETTERS = 3;
 
 interface Place {
   to: string;
@@ -72,6 +97,27 @@ export default function QuickJump({
           .sort((a, b) => a.order - b.order)
           .map(({ item }) => item)
       : list;
+  const words = typed.split(/\s+/);
+  const last = words.at(-1) ?? '';
+  const asked = words.length > 1 && last.length >= PART_LETTERS ? words.slice(0, -1).join(' ') : '';
+  // With two athletes of that name both are there, to choose.
+  const inside: Place[] = !asked
+    ? []
+    : clients
+        .filter((link) => [0, 1].includes(rank(personName(link.client), asked)))
+        .flatMap((link) =>
+          PARTS.filter(
+            (part) =>
+              (!part.of || athleteParts(link)[part.of]) &&
+              part.words.split(' ').some((word) => word.startsWith(last)),
+          ).map((part) => ({
+            to: clientHref(link.linkId, part.id),
+            name: personName(link.client),
+            inside: part.label,
+            icon: <ClientAvatar client={link.client} />,
+          })),
+        )
+        .slice(0, SHOWN);
   const places = [
     ...pick(
       clients
@@ -82,6 +128,7 @@ export default function QuickJump({
           icon: <ClientAvatar client={link.client} />,
         })),
     ).slice(0, SHOWN),
+    ...inside,
     ...pick(typed ? [...screens, ...shelves] : screens),
   ];
   const chosen = Math.min(at, places.length - 1);

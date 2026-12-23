@@ -10,6 +10,7 @@ vi.mock('../api/client', () => ({ default: { get: vi.fn() } }));
 const client = (linkId: string, name: string) => ({
   linkId,
   client: { name, email: `${linkId}@test`, picture: null },
+  permissions: { training: linkId !== 'b', nutrition: true, body: true },
 });
 
 function open(path: string) {
@@ -82,4 +83,22 @@ it('finds the shelves of the library by what they hold, only once something is t
     fireEvent.keyDown(box, { key: 'Enter' });
     expect(go).toHaveBeenLastCalledWith(`/entrenador/planificacion?pestana=${tab}`);
   }
+});
+
+it('opens a part of an athlete by its name after theirs, and only what they have', async () => {
+  const go = open('/entrenador/atletas/c?seccion=metricas');
+  await screen.findByText('Ana Gil');
+  const box = screen.getByRole('combobox');
+  const found = (text: string) => {
+    fireEvent.change(box, { target: { value: text } });
+    return names();
+  };
+  expect(found('mariana pauta')).toHaveLength(1);
+  fireEvent.keyDown(box, { key: 'Enter' });
+  expect(go).toHaveBeenLastCalledWith('/entrenador/atletas/a?seccion=pauta');
+  // The one on screen too: it is somewhere else in the same file.
+  expect(found('oscar semana')).toHaveLength(1);
+  // Nothing of training is shared with Ana's coach, and two letters are not a part yet.
+  expect(found('ana gil semana')).toEqual([]);
+  expect(found('mariana pa')).toEqual([]);
 });

@@ -11,7 +11,7 @@ import {
   type ProgramExercise,
   type SetTarget,
 } from './coachPrograms';
-import { protocolText, rowsOf } from './prescription';
+import { protocolText, rowsOf, withRows } from './prescription';
 import { restLabel } from './today';
 import { competitionLiftOf, LIFT_LABELS } from '@/lib/powerlifting';
 import { MUSCLE_LABEL, type MuscleGroup } from '@/lib/workout/types';
@@ -315,35 +315,73 @@ export function restoreDays(
   };
 }
 
-/** What differs between two versions of a week, in the names the coach uses; past four, the rest counted. */
-export function weekChanges(before: ProgramDay[], after: ProgramDay[]): string[] {
-  const names = new Set<string>();
-  const label = (day: ProgramDay) =>
-    `el ${WEEKDAY_LABELS[day.dayIndex - 1].toLocaleLowerCase('es')}`;
-  for (const day of after) {
+/** The dose in short, without the kilos a percentage works out to: only one of the two may have them. */
+const asked = (exercise: ProgramExercise) =>
+  protocolText(
+    withRows(
+      exercise,
+      rowsOf(exercise).map((row) => ({
+        ...row,
+        load: row.load && { ...row.load, resolvedKg: null },
+      })),
+    ),
+    true,
+  );
+
+/** What separates two versions of the same exercise: what is asked for, or else what goes with it. */
+function exerciseDiff(was: ProgramExercise, now: ProgramExercise): string {
+  const [before, after] = [asked(was), asked(now)];
+  if (before !== after) return `${before} → ${after}`;
+  const rest = (e: ProgramExercise) => (e.restSeconds == null ? 'libre' : restLabel(e.restSeconds));
+  if (was.restSeconds !== now.restSeconds) return `descanso ${rest(was)} → ${rest(now)}`;
+  if (
+    (was.variantGrip ?? '') !== (now.variantGrip ?? '') ||
+    (was.variantMachine ?? '') !== (now.variantMachine ?? '')
+  )
+    return 'otra variante';
+  if ((was.supersetGroup == null) !== (now.supersetGroup == null))
+    return now.supersetGroup == null ? 'sin superserie' : 'en superserie';
+  if ((was.notes ?? '') !== (now.notes ?? '')) return 'otra nota';
+  return 'otra pauta';
+}
+
+/** What differs between two versions of a week, a line each: «Curl: 3 × 10 → 3 × 12». */
+export function weekDiff(before: ProgramDay[], after: ProgramDay[]): string[] {
+  const lines = new Set<string>();
+  const name = (exercise: ProgramExercise) => exercise.exerciseName ?? exercise.exerciseId;
+  const label = (day: ProgramDay) => WEEKDAY_LABELS[day.dayIndex - 1];
+  for (const day of byDay(after)) {
     const was = before.find((d) => d.dayIndex === day.dayIndex);
     if (!was) {
-      names.add(label(day));
+      lines.add(`${label(day)}: sesión nueva`);
       continue;
     }
     const had = was.exercises.map(prescribed);
     const has = day.exercises.map(prescribed);
-    for (const list of [
-      day.exercises.filter((_, i) => !had.includes(has[i])),
-      was.exercises.filter((_, i) => !has.includes(had[i])),
-    ])
-      for (const exercise of list) names.add(exercise.exerciseName ?? exercise.exerciseId);
+    // The same exercise twice in a day is set against itself, the untouched one apart.
+    const left = was.exercises.filter((_, i) => !has.includes(had[i]));
+    day.exercises.forEach((exercise, i) => {
+      if (had.includes(has[i])) return;
+      const at = left.findIndex((e) => e.exerciseId === exercise.exerciseId);
+      if (at < 0) lines.add(`${name(exercise)}: nuevo`);
+      else lines.add(`${name(exercise)}: ${exerciseDiff(left.splice(at, 1)[0], exercise)}`);
+    });
+    for (const exercise of left) lines.add(`${name(exercise)}: quitado`);
     if (had.join() !== has.join() && [...had].sort().join() === [...has].sort().join())
-      names.add(`el orden d${label(day)}`);
+      lines.add(`${label(day)}: otro orden`);
     // The name follows the exercises by itself: it counts only when nothing else changed.
-    if (
-      had.join() === has.join() &&
-      (was.name !== day.name || (was.notes ?? '') !== (day.notes ?? ''))
-    )
-      names.add(label(day));
+    if (had.join() === has.join() && was.name !== day.name)
+      lines.add(`${label(day)}: ahora «${day.name}»`);
+    if ((was.notes ?? '') !== (day.notes ?? '')) lines.add(`${label(day)}: otra nota`);
   }
-  for (const day of before)
-    if (!after.some((d) => d.dayIndex === day.dayIndex)) names.add(label(day));
-  const all = [...names];
-  return all.length > 5 ? [...all.slice(0, 4), `${all.length - 4} más`] : all;
+  for (const day of byDay(before))
+    if (!after.some((d) => d.dayIndex === day.dayIndex)) lines.add(`${label(day)}: sin sesión`);
+  return [...lines];
 }
+
+/** The first of a list, a line each, and how many more there are. */
+export const firstLines = (lines: string[], most = 4) =>
+  (lines.length > most + 1
+    ? [...lines.slice(0, most), `y ${lines.length - most} cambios más`]
+    : lines
+  ).join('\n');

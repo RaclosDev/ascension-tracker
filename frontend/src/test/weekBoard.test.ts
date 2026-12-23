@@ -9,7 +9,8 @@ import {
   restoreDays,
   sendDay,
   sendExercise,
-  weekChanges,
+  firstLines,
+  weekDiff,
   weekText,
   weekVolume,
 } from '@/lib/coach/weekBoard';
@@ -140,15 +141,40 @@ describe('weekBoard', () => {
     const pair = (group: number | null) =>
       ['press', 'remo'].map((id) => ({ ...exercise(id), supersetGroup: group }));
     const with1 = week([1, 'Torso', pair(1)]).days;
-    expect(weekChanges(week([1, 'Torso', pair(null)]).days, with1)).toEqual(['press', 'remo']);
-    expect(weekChanges(with1, week([1, 'Torso', pair(2)]).days)).toEqual([]);
+    expect(weekDiff(week([1, 'Torso', pair(null)]).days, with1)).toEqual([
+      'press: en superserie',
+      'remo: en superserie',
+    ]);
+    expect(weekDiff(with1, week([1, 'Torso', pair(2)]).days)).toEqual([]);
     expect(
-      weekChanges(
+      weekDiff(
         with1,
         week([1, 'Torso', [{ ...pair(1)[0], variantGrip: 'neutro' }, pair(1)[1]]]).days,
       ),
-    ).toEqual(['press']);
-    expect(weekChanges(with1, [{ ...with1[0], notes: 'Con calma' }])).toEqual(['el lunes']);
+    ).toEqual(['press: otra variante']);
+    expect(weekDiff(with1, [{ ...with1[0], notes: 'Con calma' }])).toEqual(['Lunes: otra nota']);
+  });
+
+  it('says what each exercise asked for and what it asks for now', () => {
+    const next = week(
+      [1, 'Torso', [exercise('press', 4), { ...exercise('remo'), restSeconds: 180 }]],
+      [5, 'Brazo', [exercise('curl')]],
+    );
+    const lines = weekDiff(base.days, next.days);
+    expect(lines[0]).toMatch(/^press: 3 × 8–10.* → 4 × 8–10/);
+    expect(lines[1]).toMatch(/^remo: descanso .+ → .+/);
+    expect(lines.slice(2)).toEqual(['Viernes: sesión nueva', 'Miércoles: sin sesión']);
+    expect(weekDiff(base.days, week([1, 'Torso', [exercise('fondos')]]).days)).toEqual([
+      'fondos: nuevo',
+      'press: quitado',
+      'remo: quitado',
+      'Miércoles: sin sesión',
+    ]);
+  });
+
+  it('shows four lines and counts the rest', () => {
+    expect(firstLines(['a', 'b', 'c', 'd', 'e'])).toBe('a\nb\nc\nd\ne');
+    expect(firstLines(['a', 'b', 'c', 'd', 'e', 'f'])).toBe('a\nb\nc\nd\ny 2 cambios más');
   });
 
   it('does not count the kilos the server works out as a change', () => {
@@ -165,8 +191,8 @@ describe('weekBoard', () => {
       referenceKg: 150,
       referenceDate: '2026-12-23',
     };
-    expect(weekChanges(day({}), day(resolved))).toEqual([]);
-    expect(weekChanges(day({}), day({ amount: 85 }))).toEqual(['squat']);
+    expect(weekDiff(day({}), day(resolved))).toEqual([]);
+    expect(weekDiff(day({}), day({ amount: 85 }))[0]).toMatch(/^squat: .*80.* → .*85/);
   });
 
   it('takes back a move without what was written elsewhere, and not over later edits', () => {

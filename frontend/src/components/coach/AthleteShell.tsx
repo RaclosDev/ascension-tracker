@@ -52,6 +52,7 @@ import '../../styles/coach-workspace.css';
 import '../../styles/coach-student.css';
 import '../../styles/coach-athlete.css';
 import '../../styles/coach-primitives.css';
+import { athleteParts } from '@/lib/coach/workspace';
 import { who } from '@/lib/coach/who';
 
 const RECORD_ROUTES = ['registro', 'entrenos', 'comidas', 'pasos', 'peso'];
@@ -161,13 +162,7 @@ function PauseToggle({
 /** Which views the coach can open with the athlete's current permissions and agreed services. */
 export function useAthleteViews(link: CoachClient) {
   const power = usePowerProfile(link.linkId, link.permissions.training);
-  // Someone coached only on nutrition has no training in the file, whatever they share.
-  const training = link.permissions.training && link.setup?.services.training !== false;
-  const trainingLog = training;
-  const nutritionService = link.setup?.services.nutrition !== false;
-  const nutrition = link.permissions.nutrition && nutritionService;
-  // With nothing shared both pages would be empty: they leave the menu until there is something.
-  const shared = link.permissions.body || nutrition || training;
+  const { training, nutritionService, nutrition, shared } = athleteParts(link);
   const every = [
     {
       id: 'entrenamiento',
@@ -181,7 +176,7 @@ export function useAthleteViews(link: CoachClient) {
           label: 'Powerlifting',
           visible: training && !!power.data?.profile.enabled,
         },
-        { id: 'entrenos', label: 'Entrenos hechos', visible: trainingLog },
+        { id: 'entrenos', label: 'Entrenos hechos', visible: training },
       ],
     },
     {

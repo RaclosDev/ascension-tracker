@@ -1,3 +1,4 @@
+import * as confirmation from '../lib/confirmation';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -177,7 +178,24 @@ describe('preparación semanal', () => {
     expect(
       screen.getByRole('button', { name: 'Descargar ambas versiones completas (JSON)' }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/^Las sesiones son iguales en las dos versiones/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Tu comentario: otro texto\s+Notas privadas: otro texto$/),
+    ).toBeInTheDocument();
+
+    // Keeping one's own goes on top of the version compared, never forced; and publishes nothing.
+    mocked.put.mockReset().mockImplementation(async (_url, body) => ({
+      data: { ...saved, version: 3, content: (body as typeof saved).content },
+    }));
+    const confirm = vi.spyOn(confirmation, 'confirmAction').mockResolvedValue(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Quedarme con lo mío' }));
+    await waitFor(() => expect(mocked.put).toHaveBeenCalledTimes(1), { timeout: 4000 });
+    expect(confirm.mock.calls[0][0].description).toContain('Notas privadas: otro texto');
+    expect(mocked.put.mock.calls[0][1]).toMatchObject({
+      expectedVersion: 2,
+      content: { program: { notes: 'Mi descarga' } },
+    });
+    expect(screen.queryByText(/Esta semana cambió en otra sesión/)).toBeNull();
+    confirm.mockRestore();
   }, 15000);
   it('does not read a change made while a dialog was open as someone else’s', async () => {
     show();

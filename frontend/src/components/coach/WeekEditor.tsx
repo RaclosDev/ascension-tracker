@@ -72,7 +72,8 @@ import {
   restoreDays,
   sendDay,
   sendExercise,
-  weekChanges,
+  firstLines,
+  weekDiff,
   weekText,
 } from '@/lib/coach/weekBoard';
 import { downloadWeekBackup } from '@/lib/coach/weekBackup';
@@ -231,7 +232,21 @@ export function WeekEditor({
   // Nor is one of ours on which more was written: the next save goes on top of it.
   const behind = !saving && !adopted && value.version !== saved.version;
   const stale = conflict || (behind && !isOurs(saved.content));
-  const conflictChanges = stale ? weekChanges(saved.content.program.days, program.days) : [];
+  /** What this version has different from the one saved, line by line. */
+  const conflictChanges = stale
+    ? [
+        ...weekDiff(saved.content.program.days, program.days),
+        ...(
+          [
+            ['Tu comentario', saved.content.program.notes, program.notes],
+            ['Notas privadas', saved.content.privateNotes, value.content.privateNotes],
+            ['Qué cambias y por qué', saved.content.decision, value.content.decision],
+          ] as const
+        )
+          .filter(([, theirs, mine]) => (theirs ?? '') !== (mine ?? ''))
+          .map(([part]) => `${part}: otro texto`),
+      ]
+    : [];
   const published = saved.publishedVersion === saved.version && saved.version > 0;
   const locked = publish.isPending || !canEdit || stale;
   const lastWeek = useMemo(
@@ -353,6 +368,8 @@ export function WeekEditor({
     if (cause && typeof cause === 'object' && 'response' in cause) {
       const response = cause.response as { status?: number };
       if (response?.status === 409) {
+        // The box that asks which version stays says it, and what can be done.
+        setError(null);
         setConflict(true);
         void reload();
       }
@@ -454,8 +471,7 @@ export function WeekEditor({
       const today = format(new Date(), 'yyyy-MM-dd');
       const ahead = (days: ProgramDay[]) =>
         days.filter((d) => dateOf(d.dayIndex, 'yyyy-MM-dd') >= today);
-      const changed = weekChanges(ahead(plans.flatMap((plan) => plan.days)), ahead(next.days));
-      return changed.length ? `Cambia ${changed.join(', ')}. ` : '';
+      return firstLines(weekDiff(ahead(plans.flatMap((plan) => plan.days)), ahead(next.days)));
     } catch {
       return '';
     }
@@ -1222,14 +1238,12 @@ export function WeekEditor({
                   !(await confirmAction({
                     title: again ? 'Publicar cambios' : 'Publicar semana',
                     description:
-                      changes +
-                      (changes
-                        ? ''
-                        : `El ${who.one} verá ${sessions} ${sessions === 1 ? 'sesión' : 'sesiones'} (${sets} series)${program.notes?.trim() ? ' y tu comentario' : ''} desde el ${formatCoachDate(start)}. `) +
+                      (changes ||
+                        `El ${who.one} verá ${sessions} ${sessions === 1 ? 'sesión' : 'sesiones'} (${sets} series)${program.notes?.trim() ? ' y tu comentario' : ''} desde el ${formatCoachDate(start)}.`) +
                       (programGoesOn
-                        ? `Solo esta semana: «${programGoesOn}» sigue el lunes siguiente.`
+                        ? `${changes ? '\n\n' : ' '}Solo esta semana: «${programGoesOn}» sigue el lunes siguiente.`
                         : again && !changes
-                          ? 'Sustituye lo que tenía pautado esa semana.'
+                          ? ' Sustituye lo que tenía pautado esa semana.'
                           : ''),
                     confirmLabel: again ? 'Publicar cambios' : 'Publicar semana',
                   }))
@@ -1297,10 +1311,31 @@ export function WeekEditor({
       {stale && (
         <div className="week-conflict" role="alert">
           <div className="week-conflict-main">
-            <p>
-              Esta semana cambió en otra sesión. Conservamos tu borrador local. Compara con la
-              versión guardada antes de continuar.
-            </p>
+            <p>Esta semana cambió en otra sesión. Lo tuyo sigue aquí: elige con cuál te quedas.</p>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              // Until the other version is in there is nothing to weigh it against.
+              disabled={!behind}
+              onClick={async () => {
+                if (
+                  await confirmAction({
+                    title: 'Quedarme con lo mío',
+                    description: `Tu versión sustituye a la guardada. Cambia:\n\n${firstLines(conflictChanges)}\n\nNo se publica nada.`,
+                    confirmLabel: 'Quedarme con lo mío',
+                    destructive: true,
+                  })
+                ) {
+                  // On top of the version just compared: if it changed again, the server says so.
+                  draft.setValue({ ...latest.current.value, version: saved.version });
+                  setConflict(false);
+                  setFailed(false);
+                  setError(null);
+                }
+              }}
+            >
+              Quedarme con lo mío
+            </button>
             <button
               type="button"
               className="btn btn-primary"
@@ -1325,13 +1360,14 @@ export function WeekEditor({
             </button>
           </div>
           <details>
-            <summary>Comparar o conservar mi borrador antes</summary>
+            <summary>Comparar</summary>
             <div className="week-conflict-more">
-              <p>
+              <p className="whitespace-pre-line">
                 {conflictChanges.length
-                  ? `Difieren ${conflictChanges.join(', ')}. Esta es la versión guardada:`
-                  : 'Las sesiones son iguales en las dos versiones. Esta es la guardada:'}
+                  ? `De la guardada a la tuya:\n${conflictChanges.join('\n')}`
+                  : 'Las dos versiones son iguales.'}
               </p>
+              <p>Esta es la guardada:</p>
               <ProgramPreview program={saved.content.program} />
               <p>Notas privadas: {saved.content.privateNotes || 'Sin notas'}</p>
               <p>Decisión: {saved.content.decision || 'Sin decisión'}</p>
