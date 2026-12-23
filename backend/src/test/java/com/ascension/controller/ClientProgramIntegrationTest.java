@@ -174,6 +174,45 @@ class ClientProgramIntegrationTest {
                 .isEqualTo(1);
     }
 
+    @Test
+    void aSessionDoneStaysDoneWhenTheCoachPublishesTheWeekAgain() throws Exception {
+        String coach = coach();
+        String client = user();
+        String link = accept(client, invite(coach));
+        int other = weekday % 7 + 1;
+        String week = """
+                {"name":"Fuerza","status":"READY","weeks":2,"days":[
+                  {"week":1,"dayIndex":%d,"name":"Torso","exercises":[{"exerciseId":"bench-press","exerciseName":"Press banca","sets":4,"repsMin":6}]},
+                  {"week":1,"dayIndex":%d,"name":"Pierna","exercises":[{"exerciseId":"squat","exerciseName":"Sentadilla","sets":4,"repsMin":6}]},
+                  {"week":2,"dayIndex":%d,"name":"Torso","exercises":[{"exerciseId":"bench-press","exerciseName":"Press banca","sets":4,"repsMin":6}]}]}
+                """.formatted(weekday, other, weekday);
+        String library = json.readTree(mvc.perform(as(post("/api/coach/programs"), coach)
+                        .contentType("application/json").content(week))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asString();
+        LocalDate monday = today.with(java.time.temporal.TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        String firstCopy = assign(coach, link, library, monday);
+        String torso = "SELECT id::text FROM program_days WHERE program_id = ?::uuid AND week = 1 AND day_index = ?";
+        String done = json.readTree(mvc.perform(saveWorkout(client,
+                        jdbc.queryForObject(torso, String.class, firstCopy, weekday), "PRESCRIBED"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get("id").asString();
+        // The other day brought forward: it was done too.
+        mvc.perform(saveWorkout(client, jdbc.queryForObject(torso, String.class, firstCopy, other), "PRESCRIBED"))
+                .andExpect(status().isOk());
+
+        String secondCopy = assign(coach, link, library, monday);
+        assertThat(secondCopy).isNotEqualTo(firstCopy);
+        mvc.perform(as(get("/api/coaching/today").param("date", today.toString()), client))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].programId").value(secondCopy))
+                .andExpect(jsonPath("$[0].completedWorkoutId").value(done))
+                .andExpect(jsonPath("$[0].otherDays.length()").value(0));
+        // Only for its own date: done the week before, today's is still to do.
+        jdbc.update("UPDATE program_assignments SET start_date = start_date - 7 WHERE program_id = ?::uuid", firstCopy);
+        mvc.perform(as(get("/api/coaching/today").param("date", today.toString()), client))
+                .andExpect(jsonPath("$[0].day.name").value("Torso"))
+                .andExpect(jsonPath("$[0].completedWorkoutId").doesNotExist());
+    }
+
     private MockHttpServletRequestBuilder saveWorkout(String email, String dayId, String origin) {
         String link = (dayId == null ? "" : ",\"programDayId\":\"" + dayId + "\"")
                 + (origin == null ? "" : ",\"programOrigin\":\"" + origin + "\"");

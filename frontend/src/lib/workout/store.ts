@@ -1,3 +1,4 @@
+import toast from 'react-hot-toast';
 import { create } from 'zustand';
 import { plannedRest, restRowOf, roundGoesOn } from './supersets';
 import { freshGroups, groupNumbers, joinNext, moveRow, removeRow, split } from './supersetGroups';
@@ -174,7 +175,12 @@ interface WorkoutState {
   openSwap: (exerciseRowId: string) => void;
   /** Puts another exercise in its place: same position, same sets; what is done stays as done. */
   /** Answers the new row when the sets already done stayed with the exercise they were of. */
-  swapExercise: (selection: ExerciseSelection, history: RecentWorkout[]) => string | null;
+  swapExercise: (
+    selection: ExerciseSelection,
+    history: RecentWorkout[],
+    /** Counted in something else (repetitions, seconds, minutes): no figure of the old one stands. */
+    otherUnit?: boolean,
+  ) => string | null;
   /** Those sets were of the other exercise after all: they go to its row and theirs disappears. */
   moveDoneSets: (from: string, to: string) => void;
   /** Puts back an exercise just taken out, where it was. */
@@ -267,6 +273,13 @@ function patchActive(
 const withExerciseId = (exercises: WorkoutExercise[], from: string, to: string) =>
   exercises.map((ex) => (ex.exerciseId === from ? { ...ex, exerciseId: to } : ex));
 
+/** One session at a time: starting or opening another never replaces what the one under way holds. */
+function busy(active: ActiveWorkout | null) {
+  if (!active || (!active.editingId && !active.exercises.length && !active.notes)) return false;
+  toast.error('Termina el entreno actual primero', { id: 'workout-under-way' });
+  return true;
+}
+
 /** The empty set a changed exercise starts with when all of the old one were done; with those, it is not needed. */
 let fillerSet: string | null = null;
 
@@ -293,14 +306,24 @@ export const useWorkoutStore = create<WorkoutState>()(
       setTab: (tab) => set({ tab, startOpen: false }),
       setPickerOpen: (pickerOpen) => set({ pickerOpen, swapRowId: null }),
       openSwap: (swapRowId) => set({ swapRowId, pickerOpen: true }),
-      swapExercise: (selection, history) => {
+      swapExercise: (selection, history, otherUnit = false) => {
         const { active, swapRowId } = get();
         const row = active?.exercises.find((ex) => ex.id === swapRowId);
         if (!active || !swapRowId || !row) return null;
         const filled = (s: WorkoutSet, i: number): WorkoutSet => {
           const last = previousFill(selection.exerciseId, selection.variant, i, history);
-          // The kilos were for the other exercise; the reps asked for still stand.
-          return { ...s, weight: last.weight, reps: s.reps || last.reps };
+          // A new id too: the coach's target for that set was in the other unit.
+          if (otherUnit) return { ...blankSet(last), type: s.type };
+          // The kilos were for the other exercise; the reps, time or distance asked for still stand.
+          const distance = s.distance || last.distance;
+          const duration = s.duration || last.duration;
+          return {
+            ...s,
+            weight: last.weight,
+            reps: s.reps || last.reps,
+            ...(distance ? { distance } : {}),
+            ...(duration ? { duration } : {}),
+          };
         };
         const done = row.sets.filter((s) => s.completed);
         // Correcting a session already saved, the exercise was another one: its sets go with it.
@@ -386,6 +409,7 @@ export const useWorkoutStore = create<WorkoutState>()(
       setHiddenEquipments: (hiddenEquipments) => set({ hiddenEquipments }),
 
       startEmpty: (name?: string) => {
+        if (busy(get().active)) return;
         set({
           active: {
             name: name?.trim() || 'Entrenamiento',
@@ -401,7 +425,7 @@ export const useWorkoutStore = create<WorkoutState>()(
       },
 
       startFromTemplate: (tpl, history) => {
-        if (!tpl) return;
+        if (!tpl || busy(get().active)) return;
         set({
           active: {
             name: tpl.name,
@@ -423,6 +447,7 @@ export const useWorkoutStore = create<WorkoutState>()(
       },
 
       startFromProgramDay: (day) => {
+        if (busy(get().active)) return;
         const coachSetTargets: Record<string, string> = {};
         const coachExerciseNotes: Record<string, string> = {};
         const coachExerciseProtocols: Record<string, string> = {};
@@ -508,7 +533,7 @@ export const useWorkoutStore = create<WorkoutState>()(
       },
 
       editWorkout: (w: import('./types').CompletedWorkout) => {
-        if (!w) return;
+        if (!w || busy(get().active)) return;
         const active: ActiveWorkout = {
           name: w.name,
           startedAt: w.startedAt,
@@ -532,7 +557,7 @@ export const useWorkoutStore = create<WorkoutState>()(
       },
 
       startFromHistory: (w: import('./types').RecentWorkout) => {
-        if (!w) return;
+        if (!w || busy(get().active)) return;
         const turns = freshGroups();
         set({
           active: {
@@ -546,7 +571,6 @@ export const useWorkoutStore = create<WorkoutState>()(
               ...turns(ex.supersetId),
               notes: '',
               sets: ex.sets.map((s: import('./types').RecentSet) => {
-                // Only the full workout of the history brings distance and time.
                 const { distance, duration } = s as Partial<WorkoutSet>;
                 return {
                   ...blankSet({ weight: s.weight ?? '', reps: s.reps ?? '' }),
@@ -1065,9 +1089,27 @@ export const useWorkoutStore = create<WorkoutState>()(
 );
 
 // Another tab saved this account's session: follow it instead of overwriting it with a stale copy.
-onRemoteWorkoutChange((name) => {
-  if (useWorkoutStore.persist.getOptions().name === name) void useWorkoutStore.persist.rehydrate();
+onRemoteWorkoutChange(async (name) => {
+  if (useWorkoutStore.persist.getOptions().name !== name) return;
+  const before = useWorkoutStore.getState().active;
+  await useWorkoutStore.persist.rehydrate();
+  if (before && !useWorkoutStore.getState().active) whenSeen(closedElsewhere);
 });
+
+const closedElsewhere = () => {
+  if (!useWorkoutStore.getState().active) toast('El entreno se ha cerrado en otra pestaña');
+};
+
+/** Now, or once this tab is looked at again: a notice in a hidden one is gone before anybody reads it. */
+function whenSeen(say: () => void) {
+  if (!document.hidden) return say();
+  const onVisible = () => {
+    if (document.hidden) return;
+    document.removeEventListener('visibilitychange', onVisible);
+    say();
+  };
+  document.addEventListener('visibilitychange', onVisible);
+}
 
 const subscribeHydration = (listener: () => void) => {
   const unsubscribeStart = useWorkoutStore.persist.onHydrate(listener);

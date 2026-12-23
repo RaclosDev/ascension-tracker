@@ -1,7 +1,7 @@
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import type { RecentExercise, RecentWorkout, WorkoutSet } from './types';
-import { doseUnit } from './hold';
+import { doseUnit, type DoseUnit } from './hold';
 import { formatAmount, formatNumber } from '@/utils/formatNumber';
 
 // es-ES only groups from five digits by default; "always" keeps 6.295 kg consistent with 13.300 kg.
@@ -111,8 +111,16 @@ export const sessionMinutes = (startedAt: number, finishedAt: number) => {
   return ms < 0 ? -1 : Math.max(1, Math.round(ms / 60_000));
 };
 
+/** A moment as a date and time field holds it. */
+export const toDatetimeField = (timestamp: number) => format(timestamp, "yyyy-MM-dd'T'HH:mm");
+
+/** What a date and time field says; NaN while it is empty or half written. */
+export const fromDatetimeField = (text: string) => new Date(text || NaN).getTime();
+
 /** What is wrong with when a session was, to say it under its fields. */
 export function sessionTimeProblem(startedAt: number, minutes: number): string | null {
+  // A year half written («0202») is a date too, long before any session.
+  if (!(startedAt >= 0)) return 'Pon la fecha y la hora del entreno';
   if (!(minutes >= 1 && minutes <= MAX_SESSION_MIN))
     return `La duración, entre 1 y ${MAX_SESSION_MIN} minutos`;
   // Two devices may be some minutes apart.
@@ -195,6 +203,23 @@ export const clockText = (duration?: string | null) => {
   const text = String(duration ?? '').trim();
   return /^\d+([.,]\d+)?$/.test(text) ? clockOf(Number(text.replace(',', '.'))) : text;
 };
+
+/** A set as it is done: «100 × 5», «12 reps», «60 s» or «5 km · 25:00». */
+export function setText(
+  set: Pick<WorkoutSet, 'weight' | 'reps' | 'distance' | 'duration'>,
+  unit: DoseUnit,
+) {
+  if (set.distance || set.duration)
+    return [
+      Number(set.distance) > 0 && `${formatAmount(set.distance ?? 0)} km`,
+      clockText(set.duration),
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  if (Number(set.weight) > 0)
+    return `${formatAmount(set.weight)} × ${set.reps || '—'}${unit === 's' ? ' s' : ''}`;
+  return set.reps ? `${set.reps} ${unit === 's' ? 's' : 'reps'}` : '—';
+}
 
 /** «25:30» in minutes; NaN when it says nothing. */
 export function clockMinutes(duration?: string | null): number {

@@ -68,13 +68,17 @@ export function useExerciseFilters({
     return { lastUsedMap: lastUsed, usageCountMap: usageCount };
   }, [recentWorkouts]);
 
+  // Searching from the basics looks everywhere, and the tabs say so.
+  const everywhere = (text: string) => filter === 'basicos' && text.trim().length > 0;
+  const searchingAll = everywhere(deferredQuery);
+
   // Selección de colección base según pestaña
   const sourceList = useMemo(() => {
     if (filter === 'custom') return customExercises;
-    if (filter === 'basicos') return BASE_EXERCISES;
+    if (filter === 'basicos' && !searchingAll) return BASE_EXERCISES;
     // "Todos": their own, the basics and the catalogue (its rare entries stay out until searched).
     return [...customExercises, ...BASE_EXERCISES, ...EXERCISE_CATALOG];
-  }, [filter, customExercises]);
+  }, [filter, searchingAll, customExercises]);
 
   // Filtrado compuesto y ordenación por última fecha de uso
   const filteredExercises = useMemo(() => {
@@ -99,7 +103,7 @@ export function useExerciseFilters({
   return {
     query,
     setQuery,
-    filter,
+    filter: everywhere(query) ? 'todos' : filter,
     setFilter,
     filterMuscle,
     setFilterMuscle,

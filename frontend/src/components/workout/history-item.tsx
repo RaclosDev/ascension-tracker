@@ -1,6 +1,5 @@
 import React from 'react';
 import { Repeat2, Trash2, Edit3 } from 'lucide-react';
-import toast from 'react-hot-toast';
 import { BodyHeatmap } from './body-heatmap';
 import { WorkoutSessionSummary } from './WorkoutSessionSummary';
 
@@ -12,7 +11,6 @@ export const HistoryItem = React.memo(function HistoryItem({
   editWorkout,
   startFromHistory,
   deleteHistory,
-  active,
   withTime,
   match,
 }: {
@@ -23,19 +21,12 @@ export const HistoryItem = React.memo(function HistoryItem({
   editWorkout: (w: import('@/lib/workout/types').CompletedWorkout) => void;
   startFromHistory: (w: import('@/lib/workout/types').CompletedWorkout) => void;
   deleteHistory: (id: string) => void;
-  active: import('@/lib/workout/types').ActiveWorkout | null;
   withTime?: boolean;
   /** Of the exercise looked for, the best set of the day. */
   match?: string;
 }) {
   const handleSetDetail = React.useCallback(() => setDetailId(w.id), [setDetailId, w.id]);
-  const handleEdit = React.useCallback(() => {
-    if (active) {
-      toast.error('Termina el entreno actual primero');
-      return;
-    }
-    editWorkout(w);
-  }, [active, editWorkout, w]);
+  const handleEdit = React.useCallback(() => editWorkout(w), [editWorkout, w]);
   const handleStart = React.useCallback(() => startFromHistory(w), [startFromHistory, w]);
   const handleDelete = React.useCallback(() => deleteHistory(w.id), [deleteHistory, w.id]);
 
