@@ -32,7 +32,7 @@ it('tells the heaviest set done of what was looked for', () => {
     ],
   } as unknown as CompletedWorkout;
   expect(bestOf(workout, ['b'], catalog)).toBe(
-    'Sentadilla con Barra · 102,5\u00a0kg\u00a0×\u00a03',
+    '102,5\u00a0kg\u00a0×\u00a03\u00a0· Sentadilla con Barra',
   );
   expect(bestOf(workout, [], catalog)).toBeUndefined();
 });

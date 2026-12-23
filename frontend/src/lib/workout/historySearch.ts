@@ -23,7 +23,7 @@ export function exercisesNamed(
     .slice(0, MAX_IDS);
 }
 
-/** «Sentadilla · 120 kg × 5»: the heaviest set done of what was looked for. */
+/** «120 kg × 5 · Sentadilla»: the heaviest set done of what was looked for. */
 export function bestOf(
   workout: CompletedWorkout,
   exerciseIds: string[],
@@ -42,6 +42,6 @@ export function bestOf(
   }
   const name = best && catalog.get(best.id)?.name;
   return best && name
-    ? `${name} · ${formatNumber(best.kg, 2)}\u00a0kg\u00a0×\u00a0${best.reps}`
+    ? `${formatNumber(best.kg, 2)}\u00a0kg\u00a0×\u00a0${best.reps}\u00a0· ${name}`
     : undefined;
 }
