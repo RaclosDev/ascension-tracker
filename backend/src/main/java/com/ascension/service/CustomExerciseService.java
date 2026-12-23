@@ -38,16 +38,24 @@ public class CustomExerciseService {
                 .collect(Collectors.toList());
     }
 
-    /** Somebody else's exercises the user was prescribed: only what is needed to read their own sessions. */
+    /**
+     * Somebody else's exercises the user was prescribed: only what is needed to read their own sessions. One
+     * already deleted keeps the name their own programs were written with; its muscle went with it. Only an own
+     * exercise has a UUID for an id, so the ones of the catalogue stay out.
+     */
     @Transactional(readOnly = true)
     public List<CustomExerciseDTO> getGivenExercises(String userEmail) {
         return jdbc.query("""
-                SELECT c.id, c.name, c.muscle, c.equipment FROM custom_exercises c
-                WHERE c.user_email <> ? AND c.id IN (
-                    SELECT e.exercise_id FROM program_exercises e JOIN program_days d ON d.id = e.program_day_id
+                SELECT g.id, COALESCE(c.name, g.name) AS name, c.muscle, c.equipment FROM (
+                    SELECT e.exercise_id AS id, MAX(e.exercise_name) AS name
+                    FROM program_exercises e JOIN program_days d ON d.id = e.program_day_id
                     JOIN programs p ON p.id = d.program_id JOIN users u ON u.id = p.owner_user_id
-                    WHERE u.email = ? AND NOT p.is_library)
-                ORDER BY c.name
+                    WHERE u.email = ? AND NOT p.is_library
+                    GROUP BY e.exercise_id) g
+                LEFT JOIN custom_exercises c ON c.id = g.id
+                WHERE c.user_email <> ? OR (c.id IS NULL AND g.name IS NOT NULL
+                    AND g.id ~ '^(|reps-|s-|min-)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
+                ORDER BY name
                 """, (rs, n) -> CustomExerciseDTO.builder().id(rs.getString("id")).name(rs.getString("name"))
                 .muscle(rs.getString("muscle")).equipment(rs.getString("equipment")).build(), userEmail, userEmail);
     }

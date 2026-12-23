@@ -14,6 +14,7 @@ import {
   type QueryClient,
   type QueryKey,
 } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
 import api from '@/api/client';
 import { CompletedWorkout, RecentWorkout, Template, Exercise } from './types';
 import { invalidateDiary } from '../nutrition/invalidateDiary';
@@ -47,16 +48,30 @@ export const workoutHistoryQuery = infiniteQueryOptions({
     return undefined;
   },
 });
-/** The whole history, or what is looked for in it; `exerciseIds` are the exercises the text names. */
-export const useWorkoutHistory = (search?: { text: string; exerciseIds: string[] }) => {
+/** The whole history, or what is looked for in it; `exerciseIds` and `dates` are what the text names. */
+export const useWorkoutHistory = (search?: {
+  text: string;
+  exerciseIds: string[];
+  dates?: { since: number; until: number };
+}) => {
   const all = useInfiniteQuery({ ...workoutHistoryQuery, enabled: !search });
   const found = useInfiniteQuery({
-    queryKey: ['workoutHistory', 'search', search?.text, search?.exerciseIds] as const,
+    queryKey: [
+      'workoutHistory',
+      'search',
+      search?.text,
+      search?.exerciseIds,
+      search?.dates,
+    ] as const,
     enabled: !!search,
     initialPageParam: 0,
     queryFn: async ({ pageParam, signal }) => {
       const params = new URLSearchParams({ q: search!.text, page: String(pageParam) });
       for (const id of search!.exerciseIds) params.append('exercise', id);
+      if (search!.dates) {
+        params.set('since', String(search!.dates.since));
+        params.set('until', String(search!.dates.until));
+      }
       return (await api.get(`/workouts/search?${params}`, { signal })).data;
     },
     getNextPageParam: workoutHistoryQuery.getNextPageParam,
@@ -212,13 +227,16 @@ export const useDeleteWorkout = () => {
   >({
     mutationKey: DELETE_WORKOUT_KEY,
     mutationFn: async (id) => {
-      // Whole, to put it back if it was a slip; without it, it is deleted all the same.
-      const whole = await api
-        .get<CompletedWorkout>(`/workouts/${id}`)
-        .then(({ data }) => data)
-        .catch(() => null);
-      await api.delete(`/workouts/${id}`);
-      return whole;
+      // Whole, to put it back if it was a slip: if it cannot be read it is not deleted, unless it is
+      // already gone.
+      try {
+        const { data: whole } = await api.get<CompletedWorkout>(`/workouts/${id}`);
+        await api.delete(`/workouts/${id}`);
+        return whole;
+      } catch (error) {
+        if (isAxiosError(error) && error.response?.status === 404) return null;
+        throw error;
+      }
     },
     onMutate: async (id) => {
       await Promise.all([

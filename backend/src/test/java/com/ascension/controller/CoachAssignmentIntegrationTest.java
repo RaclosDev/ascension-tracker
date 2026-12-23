@@ -314,6 +314,16 @@ class CoachAssignmentIntegrationTest {
                 .andExpect(jsonPath("$[0].muscle").value("pecho")).andExpect(jsonPath("$[0].userEmail").doesNotExist());
         mvc.perform(as(get("/api/workouts/given-exercises"), user())).andExpect(jsonPath("$.length()").value(0));
         mvc.perform(as(get("/api/workouts/given-exercises"), coach)).andExpect(jsonPath("$.length()").value(0));
+
+        // Deleted by the coach, what was done with it keeps its name; the catalogue is still left out.
+        assign(coach, link, json.readTree(mvc.perform(as(post("/api/coach/programs"), coach).contentType("application/json")
+                .content(PROGRAM)).andReturn().getResponse().getContentAsString()).get("id").asString());
+        String prescribed = jdbc.queryForObject("SELECT MAX(exercise_name) FROM program_exercises WHERE exercise_id = ?", String.class, given);
+        mvc.perform(as(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/workouts/custom-exercises/{id}", given), coach))
+                .andExpect(status().isNoContent());
+        mvc.perform(as(get("/api/workouts/given-exercises"), athlete)).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(given)).andExpect(jsonPath("$[0].name").value(prescribed));
+        mvc.perform(as(get("/api/workouts/given-exercises"), user())).andExpect(jsonPath("$.length()").value(0));
     }
 
     @Test

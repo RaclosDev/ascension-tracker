@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider, type InfiniteData } from '@tanstack/r
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import toast from 'react-hot-toast';
+import { AxiosError } from 'axios';
 import api from '../api/client';
 import { useNutritionDiary } from '../hooks/nutrition/useNutritionDiary';
 import {
@@ -124,6 +125,44 @@ describe('borrar un entreno', () => {
     );
     expect(historyIds(client)).toEqual(['w1', 'w2']);
     expect(client.getQueryData(['recentWorkouts'])).toEqual([{ id: 'w1' }, { id: 'w2' }]);
+  });
+});
+
+describe('borrar un entreno que no se ha podido leer antes', () => {
+  const remove = (status?: number) => {
+    mockedApi.get.mockRejectedValue(
+      new AxiosError(
+        'x',
+        undefined,
+        undefined,
+        undefined,
+        status ? ({ status } as never) : undefined,
+      ),
+    );
+    mockedApi.delete.mockResolvedValue({} as never);
+    const client = newClient();
+    client.setQueryData(['recentWorkouts'], [{ id: 'w1' }]);
+    const { result } = renderHook(() => useDeleteWorkout(), { wrapper: wrapperWith(client) });
+    act(() => result.current.mutate('w1'));
+    return client;
+  };
+
+  it.each([undefined, 500])('no lo borra y lo dice (%s)', async (status) => {
+    const client = remove(status);
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        'No se pudo borrar el entrenamiento. Sigue en tu historial.',
+      ),
+    );
+    expect(mockedApi.delete).not.toHaveBeenCalled();
+    expect(client.getQueryData(['recentWorkouts'])).toEqual([{ id: 'w1' }]);
+  });
+
+  it('si ya no existe, lo da por borrado', async () => {
+    const client = remove(404);
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Entrenamiento eliminado'));
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(client.getQueryData(['recentWorkouts'])).toEqual([]);
   });
 });
 

@@ -3,6 +3,7 @@ package com.ascension.service;
 import com.ascension.dto.*;
 import com.ascension.exception.CodedException;
 import com.ascension.exception.EntityNotFoundException;
+import com.ascension.exception.InvalidInputException;
 import com.ascension.model.*;
 import com.ascension.repository.*;
 import lombok.RequiredArgsConstructor;
@@ -46,16 +47,22 @@ public class WorkoutService {
 
     /**
      * The history that has {@code text} in its name or any of these exercises. The names of the exercises
-     * live in the app and not here, so it is the app that says which ones the text means.
+     * live in the app and not here, so it is the app that says which ones the text means; the same goes for a
+     * date, which comes as the moments [since, until) of the days it names where the user is.
      */
     @Transactional(readOnly = true)
-    public Page<WorkoutDTO> searchWorkoutHistory(String userEmail, String text, List<String> exerciseIds, int page) {
+    public Page<WorkoutDTO> searchWorkoutHistory(String userEmail, String text, List<String> exerciseIds,
+                                                 Long since, Long until, int page) {
+        if ((since == null) != (until == null) || (since != null && since >= until)) {
+            throw new InvalidInputException("El intervalo de fechas no es válido");
+        }
         String plain = java.text.Normalizer.normalize(text.strip(), java.text.Normalizer.Form.NFD)
                 .replaceAll("\\p{M}", "").toLowerCase(java.util.Locale.ROOT);
         if (plain.isBlank()) return Page.empty(PageRequest.of(page, 10));
         String pattern = "%" + plain.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
         List<String> ids = exerciseIds == null || exerciseIds.isEmpty() ? List.of("") : exerciseIds;
-        return workoutRepository.searchHistory(userEmail, pattern, ids, PageRequest.of(page, 10)).map(this::toFullDTO);
+        return workoutRepository.searchHistory(userEmail, pattern, ids,
+                since == null ? 0 : since, until == null ? 0 : until, PageRequest.of(page, 10)).map(this::toFullDTO);
     }
 
     /** Every exercise the account has ever done: what a search in the history can find. */

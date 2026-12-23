@@ -520,10 +520,13 @@ async function route(
       const size = Number(query.get('size') ?? 10);
       const wanted = normalizeString(query.get('q') ?? '');
       const ids = query.getAll('exercise');
+      const since = Number(query.get('since') ?? 0);
+      const until = Number(query.get('until') ?? 0);
       const found = sorted().filter(
         (workout) =>
           b !== 'search' ||
           normalizeString(workout.name ?? '').includes(wanted) ||
+          (workout.startedAt >= since && workout.startedAt < until) ||
           workout.exercises.some((exercise) => ids.includes(exercise.exerciseId)),
       );
       return {

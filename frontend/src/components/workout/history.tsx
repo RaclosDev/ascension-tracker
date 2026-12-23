@@ -2,7 +2,7 @@ import '@/styles/exercise-library.css';
 import { useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { useNearEnd } from '@/hooks/use-near-end';
 import { Search } from 'lucide-react';
-import { bestOf, exercisesNamed, noteWith } from '@/lib/workout/historySearch';
+import { bestOf, datesNamed, exercisesNamed, noteWith } from '@/lib/workout/historySearch';
 import { useSettled } from '@/hooks/use-settled';
 import toast from 'react-hot-toast';
 import React from 'react';
@@ -78,7 +78,9 @@ function HistoryView() {
   );
   const search = React.useMemo(
     () =>
-      text.length < 2 ? undefined : { text, exerciseIds: exercisesNamed(text, catalog, doneIds) },
+      text.length < 2
+        ? undefined
+        : { text, exerciseIds: exercisesNamed(text, catalog, doneIds), dates: datesNamed(text) },
     [text, catalog, doneIds],
   );
   const query = useWorkoutHistory(search);
@@ -139,7 +141,7 @@ function HistoryView() {
             type="search"
             className="form-input"
             aria-label="Buscar en el historial"
-            placeholder="Buscar entreno, ejercicio o nota"
+            placeholder="Entreno, ejercicio, nota o fecha"
             enterKeyHint="search"
             autoCorrect="off"
             maxLength={60}
