@@ -53,3 +53,26 @@ it('serializes preference writes and combines rapid changes using the latest com
   expect(saved.globalGrips).toEqual(['Prono']);
   expect(saved.globalMachines).toEqual(['Cable']);
 });
+
+it('pins a note, joins it on a merge and says when it could not be kept', async () => {
+  let saved: Partial<WorkoutPreferences> = { exerciseNotes: { fly: 'Codos altos' } };
+  vi.mocked(api.get).mockImplementation(async () => ({ data: saved }));
+  vi.mocked(api.put).mockImplementation(async (_url, body: unknown) => ({
+    data: (saved = body as WorkoutPreferences),
+  }));
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  );
+  const { result } = renderHook(() => useWorkoutPreferencesActions(), { wrapper });
+  await waitFor(() => expect(result.current.prefs).toBeDefined());
+
+  expect(await act(() => result.current.pinExerciseNote('press', ' Asiento en 4 '))).toBe(true);
+  expect(saved.exerciseNotes).toEqual({ fly: 'Codos altos', press: 'Asiento en 4' });
+  await act(() => result.current.movePinnedNote('fly', 'press'));
+  expect(saved.exerciseNotes).toEqual({ press: 'Asiento en 4 · Codos altos' });
+
+  vi.mocked(api.put).mockRejectedValueOnce(new Error('sin red'));
+  expect(await act(() => result.current.pinExerciseNote('press', ''))).toBe(false);
+  expect(saved.exerciseNotes).toEqual({ press: 'Asiento en 4 · Codos altos' });
+});

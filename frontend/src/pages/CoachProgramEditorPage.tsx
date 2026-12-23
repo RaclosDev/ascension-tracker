@@ -1,7 +1,8 @@
+import { EditedProgram } from '@/components/coach/editor/prescribing';
 import { defaultItem, useLibraryItems, useSaveLibraryItem } from '../lib/coach/library';
 import { renameDays } from '../lib/coach/weekBoard';
 import { confirmAction } from '../lib/confirmation';
-import { useMemo, useState, type DragEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ArrowLeft, Plus, Save } from 'lucide-react';
@@ -138,10 +139,16 @@ export function ProgramEditor({
   const [saveError, setSaveError] = useState<string | null>(null);
   const problems = useMemo(() => programProblems(program), [program]);
 
+  const latest = useRef(program);
+  useEffect(() => {
+    latest.current = program;
+  });
   const edit = (change: (p: Program) => Program) => {
-    const next = change(program);
+    const next = change(latest.current);
     // As in the planner: a day is called by its lift until the coach names it. A single session has its own name.
-    draft.setValue(single ? next : renameDays(program, next));
+    const value = single ? next : renameDays(latest.current, next);
+    latest.current = value;
+    draft.setValue(value);
     setSaveError(null);
   };
 
@@ -577,93 +584,95 @@ export function ProgramEditor({
             })}
           </ol>
 
-          <div className="program-editor-body">
-            <div className="flex flex-col gap-3 min-w-0">
-              {!weekDays.length && (
-                <p className="pe-empty">
-                  Esta semana no tiene sesiones todavía. Añade una desde el día que toque.
-                </p>
-              )}
-              {single && (
-                <p className="pe-to-week">
-                  ¿Son varios días?{' '}
-                  <button type="button" onClick={() => setAsWeek(true)}>
-                    Convertir en semana
-                  </button>
-                </p>
-              )}
-              {WEEKDAY_LABELS.map((label, i) => {
-                const dayIndex = i + 1;
-                const day = findDay(program, currentWeek, dayIndex);
-                if (!day || dayIndex !== targetDay) return null;
-                return (
-                  <div
-                    key={dayIndex}
-                    className="program-day-drop"
-                    data-target={targetDay === dayIndex ? '' : undefined}
-                    onPointerDownCapture={() => setChosenDay(dayIndex)}
-                    onFocusCapture={() => setChosenDay(dayIndex)}
-                    {...dropTarget(dayIndex)}
-                  >
-                    <DayEditor
-                      key={`${currentWeek}-${dayIndex}`}
-                      label={label}
-                      fold
-                      flat
-                      single={single}
-                      onAddExercise={() => focusSearch(dayIndex)}
-                      day={day}
-                      weeks={program.weeks}
-                      onChange={(change) =>
-                        edit((p) => updateDay(p, currentWeek, dayIndex, change))
-                      }
-                      onRemove={async () => {
-                        if (
-                          day.exercises.length > 0 &&
-                          !(await confirmAction({
-                            title: 'Quitar día de entrenamiento',
-                            description: `¿Quitar «${day.name}» y sus ${day.exercises.length} ejercicios?`,
-                            confirmLabel: 'Quitar día',
-                            destructive: true,
-                          }))
-                        )
-                          return;
-                        edit((p) => removeDay(p, currentWeek, dayIndex));
-                      }}
-                      onCopy={async (to) => {
-                        if (
-                          findDay(program, to.week, to.dayIndex) &&
-                          !(await confirmAction({
-                            title: 'Sustituir entrenamiento',
-                            description: `Se copiará «${day.name}» al ${WEEKDAY_LABELS[to.dayIndex - 1].toLowerCase()} de la semana ${to.week}. Se sustituirán los ejercicios, cargas y notas de ese día. El entrenamiento de origen se conserva.`,
-                            confirmLabel: 'Sustituir entrenamiento',
-                            destructive: true,
-                          }))
-                        )
-                          return;
-                        edit((p) => copyDay(p, { week: currentWeek, dayIndex }, to));
-                        toast.success(
-                          `Copiado a semana ${to.week}, ${WEEKDAY_LABELS[to.dayIndex - 1]}`,
-                        );
-                      }}
-                    />
-                  </div>
-                );
-              })}
+          <EditedProgram.Provider value={{ program, change: edit }}>
+            <div className="program-editor-body">
+              <div className="flex flex-col gap-3 min-w-0">
+                {!weekDays.length && (
+                  <p className="pe-empty">
+                    Esta semana no tiene sesiones todavía. Añade una desde el día que toque.
+                  </p>
+                )}
+                {single && (
+                  <p className="pe-to-week">
+                    ¿Son varios días?{' '}
+                    <button type="button" onClick={() => setAsWeek(true)}>
+                      Convertir en semana
+                    </button>
+                  </p>
+                )}
+                {WEEKDAY_LABELS.map((label, i) => {
+                  const dayIndex = i + 1;
+                  const day = findDay(program, currentWeek, dayIndex);
+                  if (!day || dayIndex !== targetDay) return null;
+                  return (
+                    <div
+                      key={dayIndex}
+                      className="program-day-drop"
+                      data-target={targetDay === dayIndex ? '' : undefined}
+                      onPointerDownCapture={() => setChosenDay(dayIndex)}
+                      onFocusCapture={() => setChosenDay(dayIndex)}
+                      {...dropTarget(dayIndex)}
+                    >
+                      <DayEditor
+                        key={`${currentWeek}-${dayIndex}`}
+                        label={label}
+                        fold
+                        flat
+                        single={single}
+                        onAddExercise={() => focusSearch(dayIndex)}
+                        day={day}
+                        weeks={program.weeks}
+                        onChange={(change) =>
+                          edit((p) => updateDay(p, currentWeek, dayIndex, change))
+                        }
+                        onRemove={async () => {
+                          if (
+                            day.exercises.length > 0 &&
+                            !(await confirmAction({
+                              title: 'Quitar día de entrenamiento',
+                              description: `¿Quitar «${day.name}» y sus ${day.exercises.length} ejercicios?`,
+                              confirmLabel: 'Quitar día',
+                              destructive: true,
+                            }))
+                          )
+                            return;
+                          edit((p) => removeDay(p, currentWeek, dayIndex));
+                        }}
+                        onCopy={async (to) => {
+                          if (
+                            findDay(program, to.week, to.dayIndex) &&
+                            !(await confirmAction({
+                              title: 'Sustituir entrenamiento',
+                              description: `Se copiará «${day.name}» al ${WEEKDAY_LABELS[to.dayIndex - 1].toLowerCase()} de la semana ${to.week}. Se sustituirán los ejercicios, cargas y notas de ese día. El entrenamiento de origen se conserva.`,
+                              confirmLabel: 'Sustituir entrenamiento',
+                              destructive: true,
+                            }))
+                          )
+                            return;
+                          edit((p) => copyDay(p, { week: currentWeek, dayIndex }, to));
+                          toast.success(
+                            `Copiado a semana ${to.week}, ${WEEKDAY_LABELS[to.dayIndex - 1]}`,
+                          );
+                        }}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+              <ProgramExercisePanel
+                program={program}
+                disabled={!!pending}
+                target={{
+                  days: weekDays,
+                  labels: WEEKDAY_LABELS,
+                  dayIndex: targetDay,
+                  onTarget: setChosenDay,
+                  single,
+                }}
+                onAdd={(exercise) => addTo(targetDay ?? 1, exercise)}
+              />
             </div>
-            <ProgramExercisePanel
-              program={program}
-              disabled={!!pending}
-              target={{
-                days: weekDays,
-                labels: WEEKDAY_LABELS,
-                dayIndex: targetDay,
-                onTarget: setChosenDay,
-                single,
-              }}
-              onAdd={(exercise) => addTo(targetDay ?? 1, exercise)}
-            />
-          </div>
+          </EditedProgram.Provider>
         </fieldset>
       )}
     </div>

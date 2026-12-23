@@ -198,3 +198,10 @@
 .exs-results .exs-new {
   padding-block: 8px;
 }
+
+/* Another exercise in this one's place, under the options of its row. */
+.set-options > .set-swap {
+  grid-column: 1 / -1;
+  justify-self: start;
+  padding-inline: 14px;
+}

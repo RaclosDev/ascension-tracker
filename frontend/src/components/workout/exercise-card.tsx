@@ -1,6 +1,6 @@
 import { ExerciseActionsMenu } from './ExerciseActionsMenu';
 import React, { useState, useRef, useEffect } from 'react';
-import { Check, ChevronDown, Plus, Timer } from 'lucide-react';
+import { Check, ChevronDown, Pin, Plus, Timer } from 'lucide-react';
 import { doseUnit } from '@/lib/workout/hold';
 import { useExerciseMap } from '@/lib/workout/use-exercise-map';
 import { formatVariant, formatRestFriendly, setDone } from '@/lib/workout/format';
@@ -17,7 +17,12 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { VariantSelector } from './variant-selector';
-import { RECORD_DAYS, useRecentWorkouts, useWorkoutPreferencesActions } from '@/lib/workout/api';
+import {
+  MAX_PINNED_NOTE,
+  RECORD_DAYS,
+  useRecentWorkouts,
+  useWorkoutPreferencesActions,
+} from '@/lib/workout/api';
 import { MUSCLE_LABEL, type WorkoutExercise } from '@/lib/workout/types';
 
 import { SwipeableSetRow } from './swipeable-set-row';
@@ -78,7 +83,7 @@ export const ExerciseCard = React.memo(function ExerciseCard({
   const restPreset = useWorkoutStore((s) => s.restPreset);
   const setExerciseRestTimer = useWorkoutStore((s) => s.setExerciseRestTimer);
   const updateExerciseVariant = useWorkoutStore((s) => s.updateExerciseVariant);
-  const { prefs, addGripOption, addMachineOption, setExerciseRestTimerPref } =
+  const { prefs, addGripOption, addMachineOption, setExerciseRestTimerPref, pinExerciseNote } =
     useWorkoutPreferencesActions();
   const globalMachines = prefs?.globalMachines || [];
   const globalGrips = prefs?.globalGrips || [];
@@ -193,6 +198,7 @@ export const ExerciseCard = React.memo(function ExerciseCard({
       );
   };
   const [noteOpen, setNoteOpen] = useState(false);
+  const pinnedNote = (rowExerciseId && !editingPast && prefs?.exerciseNotes?.[rowExerciseId]) || '';
   // Sets that differ (warm-ups, a top set and its back-offs) are read in the rows themselves: the
   // protocol then says only how many of each, not a paragraph of every load.
   const plannedSets = useWorkoutStore(
@@ -463,6 +469,27 @@ export const ExerciseCard = React.memo(function ExerciseCard({
             </div>
           )}
 
+          {pinnedNote && (
+            <div className="exercise-card-pinned">
+              <p>{pinnedNote}</p>
+              <button
+                type="button"
+                aria-label="Dejar de fijar la nota"
+                title="Dejar de fijar"
+                onClick={() => {
+                  haptics.light();
+                  // Back to this session's note, where it can be corrected and pinned again.
+                  const note = [pinnedNote, row.notes].filter(Boolean).join(' · ');
+                  void pinExerciseNote(row.exerciseId, '').then(
+                    (off) => off && setExerciseNotes(row.id, note),
+                  );
+                }}
+              >
+                <Pin size={18} fill="currentColor" aria-hidden />
+              </button>
+            </div>
+          )}
+
           {(row.notes || noteOpen) && (
             <div className="exercise-card-note">
               <input
@@ -482,6 +509,30 @@ export const ExerciseCard = React.memo(function ExerciseCard({
                 }
                 className="form-input"
               />
+              {prefs &&
+                row.notes.trim() &&
+                pinnedNote.length + row.notes.trim().length + 3 <= MAX_PINNED_NOTE && (
+                  <button
+                    type="button"
+                    aria-label="Fijar la nota en este ejercicio"
+                    title="Fijar para todas las sesiones"
+                    // The box must not close before the tap gets here.
+                    onPointerDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      haptics.light();
+                      void pinExerciseNote(
+                        row.exerciseId,
+                        [pinnedNote, row.notes.trim()].filter(Boolean).join(' · '),
+                      ).then((pinned) => {
+                        if (!pinned) return;
+                        setExerciseNotes(row.id, '');
+                        setNoteOpen(false);
+                      });
+                    }}
+                  >
+                    <Pin size={18} aria-hidden />
+                  </button>
+                )}
             </div>
           )}
 

@@ -511,6 +511,8 @@ export interface WorkoutPreferences {
   exerciseGifs: Record<string, string>;
   restTimers?: Record<string, number>;
   restPreset?: number;
+  /** What the athlete keeps written on an exercise: it is there every session. */
+  exerciseNotes?: Record<string, string>;
 }
 
 export const useWorkoutPreferences = () => {
@@ -527,6 +529,7 @@ export const useWorkoutPreferences = () => {
         exerciseGifs: data.exerciseGifs || {},
         restTimers: data.restTimers || {},
         restPreset: data.restPreset ?? 90,
+        exerciseNotes: data.exerciseNotes || {},
       };
     },
   });
@@ -562,13 +565,15 @@ export const useUpdateWorkoutPreferences = () => {
   };
 };
 
+export const MAX_PINNED_NOTE = 200;
+
 /** What the server said last time it was copied to the store; every exercise card runs that copy. */
 let syncedPreferences: { prefs: WorkoutPreferences; revision: number } | null = null;
 
 export const useWorkoutPreferencesActions = () => {
   const queryClient = useQueryClient();
   const { data: prefs } = useWorkoutPreferences();
-  const { mutate: updatePrefs } = useUpdateWorkoutPreferences();
+  const { mutate: updatePrefs, mutateAsync: updatePrefsAsync } = useUpdateWorkoutPreferences();
   const syncFromPreferences = useWorkoutStore((s) => s.syncFromPreferences);
 
   useEffect(() => {
@@ -666,6 +671,39 @@ export const useWorkoutPreferencesActions = () => {
     }));
   };
 
+  /** An empty one takes it off. False when it could not be kept: what was written must not be lost. */
+  const pinExerciseNote = (exerciseId: string, note: string) =>
+    updateNotes((notes) => {
+      const { [exerciseId]: _, ...rest } = notes;
+      const text = note.trim().slice(0, MAX_PINNED_NOTE);
+      return text ? { ...rest, [exerciseId]: text } : rest;
+    });
+
+  /** Two exercises become one: what was pinned on the first goes with it. */
+  const movePinnedNote = async (from: string, to: string) => {
+    const moved = prefs?.exerciseNotes?.[from];
+    if (!moved) return;
+    await updateNotes(({ [from]: note, ...rest }) => ({
+      ...rest,
+      [to]: [rest[to], note].filter(Boolean).join(' · ').slice(0, MAX_PINNED_NOTE),
+    }));
+  };
+
+  const updateNotes = async (
+    change: (notes: Record<string, string>) => Record<string, string>,
+  ): Promise<boolean> => {
+    if (!prefs) return false;
+    try {
+      await updatePrefsAsync((current) => ({
+        ...current,
+        exerciseNotes: change(current.exerciseNotes ?? {}),
+      }));
+      return true;
+    } catch {
+      return false; // The mutation has already said so.
+    }
+  };
+
   const setRestPresetPref = (seconds: number) => {
     if (!prefs) return;
     updatePrefs((current) => ({
@@ -708,6 +746,8 @@ export const useWorkoutPreferencesActions = () => {
     addMachineOption,
     setExerciseRestTimerPref,
     setRestPresetPref,
+    pinExerciseNote,
+    movePinnedNote,
     setExerciseAlias,
     setExerciseGif,
     toggleHiddenEquipment,

@@ -1,3 +1,4 @@
+import { SwapExercise } from './SwapExercise';
 import { useContext, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -824,7 +825,7 @@ export function ExerciseRow({
             aria-label={`Más opciones de ${name}`}
             aria-expanded={options}
             aria-controls={optionsId}
-            title="Descanso, superserie y tipo de carga"
+            title="Descanso, superserie, tipo de carga y cambiar ejercicio"
             onClick={() => setOptions((shown) => !shown)}
           >
             <MoreHorizontal size={16} aria-hidden />
@@ -940,6 +941,7 @@ export function ExerciseRow({
               />
             </label>
           )}
+          <SwapExercise exercise={exercise} onChange={onChange} />
           {send && (
             <div className="set-send">
               <label>

@@ -21,9 +21,10 @@ public class WorkoutPreferencesService {
     private final ObjectMapper objectMapper;
 
     public WorkoutPreferencesDTO getPreferences(String email) {
-        UserSettings settings = userSettingsRepository.findByUserEmail(email)
-                .orElse(null);
-        
+        return getPreferences(userSettingsRepository.findByUserEmail(email).orElse(null));
+    }
+
+    private WorkoutPreferencesDTO getPreferences(UserSettings settings) {
         if (settings == null || settings.getWorkoutData() == null) {
             return getDefaultPreferences();
         }
@@ -41,6 +42,8 @@ public class WorkoutPreferencesService {
         UserSettings settings = userSettingsRepository.findByUserEmail(email)
                 .orElseThrow(() -> new EntityNotFoundException("Ajustes de usuario no encontrados"));
 
+        // An app from before the pinned notes sends the rest without them: they are not its to delete.
+        if (dto.getExerciseNotes() == null) dto.setExerciseNotes(getPreferences(settings).getExerciseNotes());
         try {
             String json = objectMapper.writeValueAsString(ensureDefaults(dto));
             settings.setWorkoutData(json);
@@ -61,6 +64,7 @@ public class WorkoutPreferencesService {
                 .exerciseGifs(new HashMap<>())
                 .restTimers(new HashMap<>())
                 .restPreset(90)
+                .exerciseNotes(new HashMap<>())
                 .build();
     }
 
@@ -73,6 +77,7 @@ public class WorkoutPreferencesService {
         if (dto.getExerciseGifs() == null) dto.setExerciseGifs(new HashMap<>());
         if (dto.getRestTimers() == null) dto.setRestTimers(new HashMap<>());
         if (dto.getRestPreset() == null) dto.setRestPreset(90);
+        if (dto.getExerciseNotes() == null) dto.setExerciseNotes(new HashMap<>());
         return dto;
     }
 }

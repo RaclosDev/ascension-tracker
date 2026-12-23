@@ -34,6 +34,10 @@ public class WorkoutPreferencesDTO {
     @Max(value = 3600, message = "El temporizador por defecto no puede superar 3600 segundos")
     private Integer restPreset;
 
+    /** What the athlete keeps written on an exercise («asiento en 4»); null when the app that sends it has none. */
+    @Size(max = 500, message = "No se pueden fijar más de 500 notas")
+    private Map<String, @Size(max = 200) String> exerciseNotes;
+
     @Data @NoArgsConstructor @AllArgsConstructor @Builder
     public static class ExerciseVariantDTO {
         @Size(max = 50)
