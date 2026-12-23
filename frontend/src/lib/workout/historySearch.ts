@@ -23,6 +23,46 @@ export function exercisesNamed(
     .slice(0, MAX_IDS);
 }
 
+const MONTHS =
+  'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre'.split(
+    ' ',
+  );
+const monthNamed = (word: string) =>
+  word === 'sept' || word === 'setiembre'
+    ? 8
+    : MONTHS.findIndex((month) => word === month || word === month.slice(0, 3));
+
+/**
+ * The day or month a text names, «21 dic», «21/12» or «diciembre 2025», as the moments [since, until)
+ * it lasts here. Without a year, the last one there has been.
+ */
+export function datesNamed(
+  text: string,
+  now = new Date(),
+): { since: number; until: number } | undefined {
+  const plain = normalizeString(text).trim();
+  const figures = /^(\d{1,2})[/-](\d{1,2})(?:[/-](20\d\d|\d\d))?$/.exec(plain);
+  const words = /^(?:(\d{1,2})\s+(?:de\s+)?)?([a-z]+)\.?(?:\s+(?:del?\s+)?(20\d\d))?$/.exec(plain);
+  const [, dayText, monthText, yearText] = figures ?? words ?? [];
+  if (!monthText) return undefined;
+  const month = figures ? Number(monthText) - 1 : monthNamed(monthText);
+  if (month < 0 || month > 11) return undefined;
+  const day = dayText ? Number(dayText) : undefined;
+  const span = (year: number) => {
+    const since = new Date(year, month, day ?? 1);
+    if (since.getMonth() !== month || since.getDate() !== (day ?? 1)) return undefined;
+    const until = day ? new Date(year, month, day + 1) : new Date(year, month + 1, 1);
+    return { since: since.getTime(), until: until.getTime() };
+  };
+  if (yearText) return span((Number(yearText) % 2000) + 2000);
+  // Eight years back there has always been a 29 February.
+  for (let back = 0; back <= 8; back++) {
+    const found = span(now.getFullYear() - back);
+    if (found && found.since <= now.getTime()) return found;
+  }
+  return undefined;
+}
+
 /** «120 kg × 5 · Sentadilla»: the heaviest set done of what was looked for. */
 export function bestOf(
   workout: CompletedWorkout,

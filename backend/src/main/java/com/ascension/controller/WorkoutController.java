@@ -44,10 +44,12 @@ public class WorkoutController {
             @AuthenticationPrincipal Jwt jwt,
             @RequestParam @Size(min = 2, max = 60, message = "Escribe entre 2 y 60 caracteres") String q,
             @RequestParam(required = false) @Size(max = 100, message = "Demasiados ejercicios") List<@Size(max = 255) String> exercise,
+            @RequestParam(required = false) @Min(value = 0, message = "El parámetro 'since' no puede ser negativo") Long since,
+            @RequestParam(required = false) @Min(value = 0, message = "El parámetro 'until' no puede ser negativo") Long until,
             @RequestParam(defaultValue = "0") @Min(value = 0, message = "La página debe ser mayor o igual a 0") int page) {
         String userEmail = SecurityUtils.extractEmail(jwt);
         if (userEmail == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        return ResponseEntity.ok(workoutService.searchWorkoutHistory(userEmail, q, exercise, page));
+        return ResponseEntity.ok(workoutService.searchWorkoutHistory(userEmail, q, exercise, since, until, page));
     }
 
     @GetMapping("/done-exercises")
