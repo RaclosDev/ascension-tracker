@@ -1,6 +1,7 @@
 package com.ascension.service;
 
 import com.ascension.util.AppClock;
+import com.ascension.util.WrittenAt;
 import com.ascension.dto.*;
 import com.ascension.model.WeightEntry;
 import com.ascension.repository.WeightEntryRepository;
@@ -9,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.DayOfWeek;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.TemporalAdjusters;
@@ -41,6 +43,12 @@ public class WeightService {
 
     @Transactional
     public WeightEntryDTO saveEntry(String userEmail, WeightEntryDTO dto) {
+        return saveEntry(userEmail, dto, Instant.now());
+    }
+
+    /** {@code writtenAt}: a figure that arrives late does not replace one written after it. */
+    @Transactional
+    public WeightEntryDTO saveEntry(String userEmail, WeightEntryDTO dto, Instant writtenAt) {
         userDataQuotaService.acquireUserQuotaLock(userEmail);
         WeightEntry entry = weightEntryRepository.findByUserEmailAndDate(userEmail, dto.getDate())
                 .orElse(null);
@@ -48,6 +56,8 @@ public class WeightService {
             userDataQuotaService.checkWeightEntryQuota(userEmail, 1);
             entry = new WeightEntry();
         }
+        if (WrittenAt.isNewer(entry.getWrittenAt(), writtenAt)) return toDTO(entry);
+        entry.setWrittenAt(writtenAt);
         entry.setUserEmail(userEmail);
         entry.setDate(dto.getDate());
         entry.setWeight(dto.getWeight());
@@ -56,7 +66,14 @@ public class WeightService {
 
     @Transactional
     public void deleteEntry(String userEmail, LocalDate date) {
-        weightEntryRepository.findByUserEmailAndDate(userEmail, date).ifPresent(weightEntryRepository::delete);
+        deleteEntry(userEmail, date, Instant.now());
+    }
+
+    @Transactional
+    public void deleteEntry(String userEmail, LocalDate date, Instant writtenAt) {
+        weightEntryRepository.findByUserEmailAndDate(userEmail, date)
+                .filter(entry -> !WrittenAt.isNewer(entry.getWrittenAt(), writtenAt))
+                .ifPresent(weightEntryRepository::delete);
     }
 
     // Dashboard

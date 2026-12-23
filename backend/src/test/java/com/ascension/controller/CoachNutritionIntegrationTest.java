@@ -56,6 +56,38 @@ class CoachNutritionIntegrationTest {
     private final LocalDate monday = LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
 
     @Test
+    void whatArrivesLateDoesNotReplaceWhatWasWrittenAfterIt() throws Exception {
+        String me = user();
+        for (String metric : List.of("weight", "steps")) {
+            String path = metric.equals("weight") ? "/api/weights" : "/api/steps";
+            String body = "{\"date\":\"" + monday + "\",\"" + metric + "\":%d}";
+            mvc.perform(as(post(path), me).contentType("application/json").content(body.formatted(79))).andExpect(status().isOk());
+            // Written down an hour ago on a device without a network.
+            mvc.perform(as(post(path + "?ago=3600"), me).contentType("application/json").content(body.formatted(80)))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$." + metric).value(79));
+            mvc.perform(as(delete(path + "/" + monday + "?ago=3600"), me)).andExpect(status().isNoContent());
+            mvc.perform(as(post(path), me).contentType("application/json").content(body.formatted(78)))
+                    .andExpect(jsonPath("$." + metric).value(78));
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM " + (metric.equals("weight") ? "weight_entries" : "steps_entries")
+                    + " WHERE user_email = ?", Integer.class, me)).isEqualTo(1);
+            mvc.perform(as(delete(path + "/" + monday), me)).andExpect(status().isNoContent());
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM " + (metric.equals("weight") ? "weight_entries" : "steps_entries")
+                    + " WHERE user_email = ?", Integer.class, me)).isZero();
+        }
+        String food = "{\"date\":\"" + monday + "\",\"mealIndex\":0,\"product\":\"Arroz\",\"quantity\":%d,\"kcal\":100,"
+                + "\"protein\":10,\"carbs\":10,\"fat\":5}";
+        String log = "/api/nutrition/logs/" + json.readTree(mvc.perform(as(post("/api/nutrition/logs"), me)
+                .contentType("application/json").content(food.formatted(100))).andReturn().getResponse().getContentAsString()).get("id").asText();
+        mvc.perform(as(put(log), me).contentType("application/json").content(food.formatted(200))).andExpect(status().isOk());
+        mvc.perform(as(put(log + "?ago=60"), me).contentType("application/json").content(food.formatted(300)))
+                .andExpect(jsonPath("$.quantity").value(200));
+        mvc.perform(as(delete(log + "?ago=60"), me)).andExpect(status().isOk());
+        mvc.perform(as(get("/api/nutrition/logs?date=" + monday), me)).andExpect(jsonPath("$.length()").value(1));
+        mvc.perform(as(delete(log), me)).andExpect(status().isOk());
+        mvc.perform(as(get("/api/nutrition/logs?date=" + monday), me)).andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
     void theCoachPlanReplacesTheClientTargetsByDayType() throws Exception {
         String coach = coach();
         String client = user();

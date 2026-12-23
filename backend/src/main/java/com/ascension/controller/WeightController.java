@@ -5,6 +5,7 @@ import com.ascension.dto.WeekSummaryDTO;
 import com.ascension.dto.WeightEntryDTO;
 import com.ascension.service.WeightService;
 import com.ascension.util.SecurityUtils;
+import com.ascension.util.WrittenAt;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -31,17 +32,17 @@ public class WeightController {
     }
 
     @PostMapping
-    public ResponseEntity<WeightEntryDTO> saveWeight(@Valid @RequestBody WeightEntryDTO dto, @AuthenticationPrincipal Jwt jwt) {
+    public ResponseEntity<WeightEntryDTO> saveWeight(@Valid @RequestBody WeightEntryDTO dto, @RequestParam(defaultValue = "0") long ago, @AuthenticationPrincipal Jwt jwt) {
         String userEmail = SecurityUtils.extractEmail(jwt);
         if (userEmail == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        return ResponseEntity.ok(weightService.saveEntry(userEmail, dto));
+        return ResponseEntity.ok(weightService.saveEntry(userEmail, dto, WrittenAt.ago(ago)));
     }
 
     @DeleteMapping("/{date}")
-    public ResponseEntity<Void> deleteWeight(@PathVariable LocalDate date, @AuthenticationPrincipal Jwt jwt) {
+    public ResponseEntity<Void> deleteWeight(@PathVariable LocalDate date, @RequestParam(defaultValue = "0") long ago, @AuthenticationPrincipal Jwt jwt) {
         String userEmail = SecurityUtils.extractEmail(jwt);
         if (userEmail == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        weightService.deleteEntry(userEmail, date);
+        weightService.deleteEntry(userEmail, date, WrittenAt.ago(ago));
         return ResponseEntity.noContent().build();
     }
 

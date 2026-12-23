@@ -23,6 +23,10 @@ public class WeightEntry {
     @Column(nullable = false)
     private Double weight;
 
+    /** When it was written down, which may be before it got here. */
+    @Column(name = "written_at")
+    private java.time.Instant writtenAt;
+
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 

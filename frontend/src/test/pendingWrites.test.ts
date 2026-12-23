@@ -242,6 +242,41 @@ describe('lo apuntado sin red', () => {
     expect(waiting().map((w: { id: string }) => w.id)).toEqual(['steps:2026-12-21']);
   });
 
+  it('lo que ha esperado dice cuánto, para no pisar lo escrito después en otro móvil', async () => {
+    const date = '2026-12-22';
+    post.mockRejectedValue(offline());
+    const now = vi.spyOn(Date, 'now');
+    now.mockReturnValue(1_000_000);
+    await sendOrKeep('/weights', { date, weight: 80 });
+    now.mockReturnValue(1_000_000 + 150_000);
+    post.mockReset().mockResolvedValue({ data: { date, weight: 79.5 } });
+    const client = new QueryClient();
+    client.setQueryData(weightsQuery.queryKey, [{ date, weight: 79 }]);
+    await flushPendingWrites(client);
+    now.mockRestore();
+    expect(post).toHaveBeenCalledExactlyOnceWith('/weights?ago=90', { date, weight: 80 });
+    expect(client.getQueryData(weightsQuery.queryKey)).toEqual([{ date, weight: 79.5 }]);
+  });
+
+  it.each([30_000, 300_000])(
+    'corregido mientras el anterior tardaba %i ms, no cuenta como más viejo que él',
+    async (took) => {
+      const date = '2026-12-22';
+      const now = vi.spyOn(Date, 'now');
+      now.mockReturnValue(1_000_000);
+      let answer!: (value: unknown) => void;
+      post.mockReset().mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+      post.mockResolvedValue({ data: {} });
+      const first = sendOrKeep('/weights', { date, weight: 79 });
+      const second = sendOrKeep('/weights', { date, weight: 78 });
+      now.mockReturnValue(1_000_000 + took);
+      answer({ data: {} });
+      await Promise.all([first, second]);
+      now.mockRestore();
+      expect(post).toHaveBeenLastCalledWith('/weights', { date, weight: 78 });
+    },
+  );
+
   it('uno que el servidor no sabe guardar no retiene a los demás', async () => {
     post.mockRejectedValue(offline());
     await sendOrKeep('/steps', { date: '2026-12-21', steps: 1 });

@@ -24,6 +24,8 @@ export interface PendingWrite {
   body: Record<string, unknown>;
   /** Which time it was written: the same figure again is another write. */
   stamp?: string;
+  /** When, by the clock of this device. */
+  at?: number;
   /** A food taken back before knowing whether it arrived: it is found by its key and deleted. */
   undone?: true;
 }
@@ -149,8 +151,16 @@ export const useHasPendingWrites = () =>
 
 /** Another tab got something to the server: what this one has read is old. */
 export const sentElsewhere = ({ key, oldValue, newValue }: StorageEvent) => {
-  const count = (raw: string | null) => (JSON.parse(raw ?? '[]') as unknown[]).length;
-  return key !== null && key === storageKey() && count(newValue) < count(oldValue);
+  if (key === null || key !== storageKey()) return false;
+  const count = (raw: string | null) => {
+    try {
+      const list: unknown = JSON.parse(raw ?? '[]');
+      return Array.isArray(list) ? list.length : 0;
+    } catch {
+      return 0;
+    }
+  };
+  return count(newValue) < count(oldValue);
 };
 
 /** What is written under the same id goes one at a time: the last figure written is the last to arrive. */
@@ -224,7 +234,22 @@ async function erase(url: string): Promise<{ data?: unknown }> {
   return {};
 }
 
-function request({ id, method, url, body }: PendingWrite): Promise<{ data?: unknown }> {
+/**
+ * What has waited says for how long, so that it does not replace what was written later on another device.
+ * Not at what time: this clock may be wrong. A minute less than it was: the one before it from this same
+ * device may have been still on its way, and has to stay before.
+ */
+const MARGIN_SECONDS = 60;
+/** When the last try under each id ended: with the phone locked half way, long after it was written. */
+const ended = new Map<string, number>();
+const late = (url: string, id: string, at?: number) => {
+  const since = Math.max(at ?? Infinity, ended.get(turnOf(id)) ?? 0);
+  const seconds = Math.floor((Date.now() - since) / 1000) - MARGIN_SECONDS;
+  return seconds > 0 ? `${url}?ago=${seconds}` : url;
+};
+
+function request({ id, method, url: path, body, at }: PendingWrite): Promise<{ data?: unknown }> {
+  const url = path === '/nutrition/logs' ? path : late(path, id, at);
   if (method === 'delete') return erase(url);
   if (method === 'put') return api.put(url, body);
   // Weights and steps are one per day; a food sent twice is told apart by its key.
@@ -235,7 +260,7 @@ function request({ id, method, url, body }: PendingWrite): Promise<{ data?: unkn
 
 /** Sends it, and if it is a food that was taken back meanwhile, here or in another tab, deletes it. */
 async function deliver(item: PendingWrite, key: string | null) {
-  const { data } = await request(item);
+  const { data } = await request(item).finally(() => ended.set(turnOf(item.id), Date.now()));
   const taken = read(key).some((other) => other.id === item.id && other.undone);
   const food = (data as FoodLog | undefined)?.id;
   if (taken && food != null) {
@@ -266,7 +291,7 @@ export async function sendOrKeep<T>(
   const key = storageKey();
   // The server gives the key back with the food: while its answer is unknown it is not counted twice.
   const body = url === '/nutrition/logs' ? { ...entry, clientKey: id } : entry;
-  const item: PendingWrite = { id, method, url, body, stamp: crypto.randomUUID() };
+  const item: PendingWrite = { id, method, url, body, stamp: crypto.randomUUID(), at: Date.now() };
   const kept = write([...read(key).filter((other) => other.id !== id), item], key);
   return inTurn(id, async () => {
     // Never with the session of whoever came in meanwhile: it waits for its own.
@@ -305,12 +330,17 @@ export const forget = (id: string) => {
 function showSent(queryClient: QueryClient, { url, method, body }: PendingWrite, data: unknown) {
   if (url.startsWith('/nutrition/')) {
     const food = body as unknown as FoodLog;
-    if (method) return foodConfirmed(queryClient, food, method === 'delete' ? null : food);
+    if (method) {
+      // With what the server answers: a newer change from another device stays.
+      const now = (data as FoodLog | undefined)?.id != null ? (data as FoodLog) : food;
+      return foodConfirmed(queryClient, food, method === 'delete' ? null : now);
+    }
     if (data) foodAdded(queryClient, data as FoodLog);
     return;
   }
   const metric = url.startsWith('/weights') ? 'weight' : 'steps';
-  const value = method === 'delete' ? null : Number(body[metric]);
+  const answered = (data as Partial<Record<string, unknown>> | undefined)?.[metric];
+  const value = method === 'delete' ? null : Number(answered ?? body[metric]);
   return bodyConfirmed(queryClient, metric, String(body.date), value);
 }
 

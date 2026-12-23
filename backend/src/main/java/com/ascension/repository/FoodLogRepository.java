@@ -14,7 +14,6 @@ public interface FoodLogRepository extends JpaRepository<FoodLog, Long> {
     List<FoodLog> findTop200ByUserEmailOrderByDateDescIdDesc(String userEmail);
     List<FoodLog> findAllByUserEmailOrderByDateAscIdAsc(String userEmail);
     void deleteAllByUserEmail(String userEmail);
-    void deleteByIdAndUserEmail(Long id, String userEmail);
     java.util.Optional<FoodLog> findByIdAndUserEmail(Long id, String userEmail);
 
     @org.springframework.data.jpa.repository.Query("SELECT f.date, SUM(f.kcal) FROM FoodLog f WHERE f.userEmail = ?1 GROUP BY f.date ORDER BY f.date ASC")
