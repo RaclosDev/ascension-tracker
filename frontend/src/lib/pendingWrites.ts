@@ -17,6 +17,8 @@ export interface PendingWrite {
   id: string;
   url: PendingUrl;
   body: Record<string, unknown>;
+  /** Which time it was written: the same figure again is another write. */
+  stamp?: string;
   /** A food taken back before knowing whether it arrived: it is found by its key and deleted. */
   undone?: true;
 }
@@ -77,10 +79,9 @@ function write(list: PendingWrite[], key = storageKey()): boolean {
   return true;
 }
 
-/** With a body, only while that is still what waits: a newer figure of the same day stays. */
-function drop(id: string, body?: PendingWrite['body'], key = storageKey()) {
-  const sent = (item: PendingWrite) =>
-    item.id === id && (!body || JSON.stringify(item.body) === JSON.stringify(body));
+/** Only while that write is still the one that waits: a newer figure of the same day stays. */
+function drop({ id, stamp }: Pick<PendingWrite, 'id' | 'stamp'>, key = storageKey()) {
+  const sent = (item: PendingWrite) => item.id === id && item.stamp === stamp;
   const list = read(key);
   if (list.some(sent))
     write(
@@ -123,17 +124,30 @@ const turns = new Map<string, Promise<unknown>>();
 const turnOf = (id: string) => `${storageKey()}:${id}`;
 export const isMoving = (id: string) => turns.has(turnOf(id));
 
+/**
+ * Neither at the same time as another tab, which sends what waits here too. One frozen with the turn in
+ * its hands does not hold the rest for ever.
+ */
+function alone<T>(turn: string, job: () => Promise<T>): Promise<T> {
+  if (typeof navigator.locks?.request !== 'function') return job();
+  let started = false;
+  const run = () => {
+    started = true;
+    return job();
+  };
+  return navigator.locks
+    .request(`ascension_write:${turn}`, { signal: AbortSignal.timeout(15_000) }, run)
+    .catch((error: unknown) => {
+      if (started) throw error;
+      return job();
+    }) as Promise<T>;
+}
+
 export function inTurn<T>(id: string, job: () => Promise<T>): Promise<T> {
   const turn = turnOf(id);
   const before = turns.get(turn);
-  const mine: Promise<T> = (
-    before
-      ? before.then(
-          () => job(),
-          () => job(),
-        )
-      : job()
-  ).finally(() => {
+  const next = () => alone(turn, job);
+  const mine: Promise<T> = (before ? before.then(next, next) : next()).finally(() => {
     if (turns.get(turn) === mine) turns.delete(turn);
   });
   turns.set(turn, mine);
@@ -143,6 +157,11 @@ export function inTurn<T>(id: string, job: () => Promise<T>): Promise<T> {
 /** The request never got an answer, so nobody knows whether it arrived. */
 const unanswered = (error: unknown) =>
   isAxiosError(error) && !error.response && error.code !== 'ERR_CANCELED';
+/** Nothing wrong with what was written: the session is over or the server cannot take it now. */
+const notNow = (error: unknown) =>
+  isAxiosError(error) &&
+  (error.code === 'ERR_CANCELED' ||
+    [401, 408, 429, 502, 503, 504].includes(error.response?.status ?? 0));
 
 const post = ({ id, url, body }: Omit<PendingWrite, 'undone'>) =>
   // Weights and steps are one per day; a food sent twice is told apart by its key.
@@ -163,21 +182,26 @@ export async function sendOrKeep<T>(
   const key = storageKey();
   // The server gives the key back with the food: while its answer is unknown it is not counted twice.
   const body = url === '/nutrition/logs' ? { ...entry, clientKey: id } : entry;
-  const item = { id, url, body };
+  const item = { id, url, body, stamp: crypto.randomUUID() };
   const kept = write([...read(key).filter((other) => other.id !== id), item], key);
   return inTurn(id, async () => {
     // Never with the session of whoever came in meanwhile: it waits for its own.
     if (storageKey() !== key) return null;
     try {
       const { data } = await post(item);
-      drop(id, body, key);
+      drop(item, key);
       return { data: data as T };
     } catch (error) {
-      if (!unanswered(error) || !kept) {
-        drop(id, body, key);
+      if (!kept || !(unanswered(error) || notNow(error))) {
+        drop(item, key);
         throw error;
       }
-      toast('Sin conexión: se enviará cuando vuelva.', { id: 'offline-write' });
+      toast(
+        unanswered(error)
+          ? 'Sin conexión: se enviará cuando vuelva.'
+          : 'Guardado en este dispositivo: se enviará más tarde.',
+        { id: 'offline-write' },
+      );
       return null;
     }
   });
@@ -202,6 +226,7 @@ export async function flushPendingWrites(queryClient: QueryClient): Promise<void
   const revision = getWorkoutAccountRevision();
   const stale = () => revision !== getWorkoutAccountRevision();
   let sent = 0;
+  let removed = 0;
   let refused = 0;
   try {
     for (const { id } of read()) {
@@ -215,24 +240,29 @@ export async function flushPendingWrites(queryClient: QueryClient): Promise<void
         try {
           const { data } = await post(item);
           const taken = item.undone ?? read().find((other) => other.id === id)?.undone;
-          if (taken && !stale()) await removeFood(data);
-          else sent++;
+          if (taken && !stale()) {
+            await removeFood(data);
+            removed++;
+          } else sent++;
         } catch (error) {
           const status = isAxiosError(error) ? error.response?.status : undefined;
           // Only what the server read and refused is given up; anything else waits for the next try.
           if (!status || status >= 500 || [401, 403, 408, 429].includes(status)) return false;
           if (!item.undone) refused++;
         }
-        if (!stale()) drop(id, item.body);
+        if (!stale()) drop(item);
         return true;
       });
       if (!goOn) break;
     }
   } finally {
     running = false;
-    if (sent && !stale()) {
+    // Also what was deleted: until it is read again the diary would show it.
+    if ((sent || removed) && !stale()) {
       void invalidateBodyViews(queryClient);
       void invalidateDiary(queryClient);
+    }
+    if (sent && !stale()) {
       toast.success(sent === 1 ? 'Registro pendiente enviado' : `${sent} registros enviados`);
     }
     if (refused && !stale())
@@ -260,7 +290,7 @@ export const bodyWriter = {
         // Already gone, or the figure being taken back never got there.
         if (!isAxiosError(error) || error.response?.status !== 404) throw error;
       }
-      if (waiting) drop(id, waiting.body, key);
+      if (waiting) drop(waiting, key);
     });
   },
 };

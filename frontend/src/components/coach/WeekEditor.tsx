@@ -376,9 +376,16 @@ export function WeekEditor({
         // The box that asks which version stays says it, and what can be done.
         setError(null);
         setConflict(true);
-        void reload().then(() => {
+        void reload().then((read) => {
           // Nothing of theirs here to choose: the one that came in is the one on screen.
           if (latest.current.dirty) return;
+          if ((read as { isError?: boolean } | undefined)?.isError) {
+            setConflict(false);
+            setError(
+              'La semana ha cambiado en otra sesión y no se ha podido cargar. Recarga la página.',
+            );
+            return;
+          }
           setConflict(false);
           setFailed(false);
           setError('La semana ha cambiado en otra sesión. Revísala y vuelve a publicar.');

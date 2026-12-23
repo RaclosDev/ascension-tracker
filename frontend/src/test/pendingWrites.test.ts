@@ -117,9 +117,55 @@ describe('lo apuntado sin red', () => {
     remove.mockRejectedValueOnce(offline()).mockResolvedValue({});
     await flushPendingWrites(new QueryClient());
     expect(waiting()).toHaveLength(1);
-    await flushPendingWrites(new QueryClient());
+    const client = new QueryClient();
+    const reread = vi.spyOn(client, 'invalidateQueries');
+    await flushPendingWrites(client);
+    await vi.waitFor(() => expect(reread).toHaveBeenCalledWith({ queryKey: ['nutritionData'] }));
     expect(post.mock.calls[1][2].headers['Idempotency-Key']).toBe('food:1');
     expect(remove).toHaveBeenLastCalledWith('/nutrition/logs/7');
     expect(waiting()).toEqual([]);
+  });
+
+  it('con la sesión caducada o el servidor caído se queda aquí', async () => {
+    for (const error of [new AxiosError('x', 'ERR_CANCELED'), refused(401), refused(502)]) {
+      post.mockRejectedValue(error);
+      expect(await sendOrKeep('/nutrition/logs', { date: '2026-12-22' })).toBeNull();
+    }
+    expect(waiting()).toHaveLength(3);
+  });
+
+  it('la misma cifra escrita otra vez no se da por enviada con la primera', async () => {
+    const answers: { ok: (value: unknown) => void; no: (reason: unknown) => void }[] = [];
+    post.mockImplementation(() => new Promise((ok, no) => answers.push({ ok, no })));
+    const sent = [80, 81, 80].map((weight) =>
+      sendOrKeep('/weights', { date: '2026-12-22', weight }),
+    );
+    answers[0].ok({ data: {} });
+    await sent[0];
+    await vi.waitFor(() => expect(answers).toHaveLength(2));
+    answers[1].ok({ data: {} });
+    await sent[1];
+    await vi.waitFor(() => expect(answers).toHaveLength(3));
+    answers[2].no(offline());
+    await sent[2];
+    expect(waiting()[0].body.weight).toBe(80);
+  });
+
+  it('no reenvía lo que otra pestaña está enviando', async () => {
+    post.mockRejectedValue(offline());
+    await sendOrKeep('/weights', { date: '2026-12-22', weight: 80 });
+    post.mockReset().mockResolvedValue({ data: {} });
+    let free!: () => void;
+    const other = new Promise<void>((resolve) => (free = resolve));
+    vi.stubGlobal('navigator', {
+      locks: { request: (_: string, __: object, job: () => unknown) => other.then(job) },
+    });
+    const flushing = flushPendingWrites(new QueryClient());
+    // The other tab gets its answer while this one waits for its turn.
+    localStorage.clear();
+    free();
+    await flushing;
+    vi.unstubAllGlobals();
+    expect(post).not.toHaveBeenCalled();
   });
 });
