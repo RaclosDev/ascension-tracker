@@ -386,6 +386,7 @@ describe('Workout Session & Stepper Anti-Regression Suite', () => {
       ],
     };
 
+    useWorkoutStore.setState({ active: null });
     useWorkoutStore.getState().startFromHistory(historicalWorkout);
 
     const active = useWorkoutStore.getState().active;

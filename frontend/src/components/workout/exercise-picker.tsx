@@ -15,7 +15,8 @@ import {
   useWorkoutPreferencesActions,
 } from '@/lib/workout/api';
 import { Select } from '@/components/ui/select';
-import { NameTaken } from './exercises/NameTaken';
+import { NameTaken, useNameTaken } from './exercises/NameTaken';
+import { doseUnit } from '@/lib/workout/hold';
 import { useSheetDismiss } from '@/hooks/use-sheet-dismiss';
 import '@/styles/workout-sheets.css';
 import { haptics } from '@/lib/haptics';
@@ -75,7 +76,15 @@ export function SessionExercisePicker() {
   const { data: history = [] } = useRecentWorkouts(180);
   const swap = (exercise: PickedExercise) => {
     const from = exercises?.find((e) => e.id === swapRowId);
-    const added = swapExercise(exercise, history);
+    const unit = (id: string) => {
+      const known = names.get(id);
+      return doseUnit({ exerciseId: id, exerciseName: known?.name, muscle: known?.muscle });
+    };
+    const added = swapExercise(
+      exercise,
+      history,
+      !!from && unit(from.exerciseId) !== unit(exercise.exerciseId),
+    );
     if (!from || !added) return;
     undoNotice(
       `Lo ya hecho se queda en ${names.get(from.exerciseId)?.name ?? 'el anterior'}`,
@@ -143,6 +152,7 @@ export function ExercisePicker<Row extends PickedExercise>({
 
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState('');
+  const nameTaken = useNameTaken(newName) === 'own';
   const [newMuscle, setNewMuscle] = useState<MuscleGroup>('pecho');
   const [newEquip, setNewEquip] = useState<Equipment>('barra');
 
@@ -259,18 +269,26 @@ export function ExercisePicker<Row extends PickedExercise>({
 
   const groupedList = useMemo(() => {
     const catalog = catalogExercises ?? EXERCISE_CATALOG;
+    const searching = deferredQuery.trim().length > 0;
+    // Searching looks everywhere: not finding their own exercise, the athlete would make it again.
     const all =
-      tab === 'base'
+      tab === 'base' && !searching
         ? BASE_EXERCISES
         : tab === 'custom'
           ? customExercises
           : [...customExercises, ...BASE_EXERCISES, ...catalog];
-    const searching = deferredQuery.trim().length > 0;
     const candidates = all
       .filter((ex) => !hiddenEquipments.includes(ex.equipment))
       .filter((ex) => filterMuscle === 'ALL' || ex.muscle === filterMuscle)
       .filter((ex) => filterEquip === 'ALL' || ex.equipment === filterEquip);
-    const filtered = searchExercises(candidates, deferredQuery, { aliases });
+    const place = new Map(BASE_EXERCISES.map((ex, i) => [ex.id, i]));
+    // Equal matches: the basics first.
+    const filtered = searchExercises(candidates, deferredQuery, {
+      aliases,
+      ...(searching && {
+        tieBreak: (a: Exercise, b: Exercise) => Number(place.has(b.id)) - Number(place.has(a.id)),
+      }),
+    });
 
     const groups = new Map<string, Exercise[]>();
     for (const ex of filtered) {
@@ -289,7 +307,6 @@ export function ExercisePicker<Row extends PickedExercise>({
     // Otherwise what most people train, then alphabetical. The basics come already in that order
     // within each muscle.
     const muscle = filterMuscle === 'ALL' ? wanted : filterMuscle;
-    const place = new Map(BASE_EXERCISES.map((ex, i) => [ex.id, i]));
     const rank = ({ id, muscle: own }: Exercise) => {
       if (muscle) return own === muscle ? (place.get(id) ?? 1_000) : 2_000;
       const common = COMMON_EXERCISES.indexOf(id);
@@ -571,7 +588,7 @@ export function ExercisePicker<Row extends PickedExercise>({
                 <button
                   className="btn btn-primary"
                   style={{ flex: 1, borderRadius: '12px' }}
-                  disabled={!newName.trim()}
+                  disabled={!newName.trim() || nameTaken}
                   onClick={() => {
                     const id = crypto.randomUUID();
                     saveExerciseMutation.mutate({

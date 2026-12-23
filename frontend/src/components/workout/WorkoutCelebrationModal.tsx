@@ -1,5 +1,4 @@
 import { summarizeWorkoutExercises } from '../../utils/workoutSummary';
-import { formatAmount } from '../../utils/formatNumber';
 import { useState, useEffect, useMemo } from 'react';
 import toast from 'react-hot-toast';
 import { Medal, Share2, X } from 'lucide-react';
@@ -13,18 +12,15 @@ import {
   sessionLoad,
   MAX_SESSION_MIN,
   sessionTimeProblem,
-  clockText,
+  fromDatetimeField,
+  toDatetimeField,
+  setText,
 } from '@/lib/workout/format';
 import { doseUnit } from '@/lib/workout/hold';
 import { formatNumber } from '@/utils/formatNumber';
 import { RECORD_DAYS, useRecentWorkouts } from '@/lib/workout/api';
 import { useExerciseMap } from '@/lib/workout/use-exercise-map';
-import type {
-  CompletedWorkout,
-  ActiveWorkout,
-  WorkoutExercise,
-  WorkoutSet,
-} from '@/lib/workout/types';
+import type { CompletedWorkout, ActiveWorkout, WorkoutExercise } from '@/lib/workout/types';
 import { NumberInput } from '@/components/ui/number-input';
 import { ExerciseThumb } from './ExerciseThumbs';
 import '@/styles/workout-finish.css';
@@ -43,36 +39,6 @@ interface Props {
   ) => Promise<void> | void;
   // Viewing a previously completed workout.
   workout?: CompletedWorkout | null;
-}
-
-function toLocalDatetimeString(timestamp: number): string {
-  const d = new Date(timestamp);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  const yyyy = d.getFullYear();
-  const mm = pad(d.getMonth() + 1);
-  const dd = pad(d.getDate());
-  const hh = pad(d.getHours());
-  const min = pad(d.getMinutes());
-  return `${yyyy}-${mm}-${dd}T${hh}:${min}`;
-}
-
-function fromLocalDatetimeString(str: string): number {
-  if (!str) return Date.now();
-  const d = new Date(str);
-  return isNaN(d.getTime()) ? Date.now() : d.getTime();
-}
-
-/** The best set of an exercise as it is done: «100 × 5», «12 reps», «60 s» or «5 km · 25:00». */
-function setText(set: WorkoutSet, exerciseId: string, exerciseName: string) {
-  if (set.distance || set.duration)
-    return [
-      Number(set.distance) > 0 && `${formatAmount(set.distance ?? 0)} km`,
-      clockText(set.duration),
-    ]
-      .filter(Boolean)
-      .join(' · ');
-  if (Number(set.weight) > 0) return `${formatAmount(set.weight)} × ${set.reps || '—'}`;
-  return `${set.reps || '—'} ${doseUnit({ exerciseId, exerciseName }) === 's' ? 's' : 'reps'}`;
 }
 
 export function WorkoutCelebrationModal({ open, onClose, activeWorkout, onSave, workout }: Props) {
@@ -113,7 +79,7 @@ export function WorkoutCelebrationModal({ open, onClose, activeWorkout, onSave, 
     setCustomDuration(initialDurationMin);
     setCustomNotes(currentWorkout.notes || '');
     setCustomDateTime(
-      toLocalDatetimeString(
+      toDatetimeField(
         'startedAt' in currentWorkout && currentWorkout.startedAt
           ? currentWorkout.startedAt
           : new Date().getTime(),
@@ -136,7 +102,7 @@ export function WorkoutCelebrationModal({ open, onClose, activeWorkout, onSave, 
   // One per exercise, as in the history: three sets at a new weight are one record.
   const totalPrsCount = completedExercisesList.filter((ex) => ex.hasPr).length;
 
-  const wrongTime = sessionTimeProblem(fromLocalDatetimeString(customDateTime), customDuration);
+  const wrongTime = sessionTimeProblem(fromDatetimeField(customDateTime), customDuration);
 
   const handleShare = async () => {
     haptics.light();
@@ -166,7 +132,7 @@ export function WorkoutCelebrationModal({ open, onClose, activeWorkout, onSave, 
 
   const handleSave = () => {
     if (onSave) {
-      const selectedStartedAt = fromLocalDatetimeString(customDateTime);
+      const selectedStartedAt = fromDatetimeField(customDateTime);
       onSave(customName, customDuration, customNotes, selectedStartedAt);
     } else {
       handleClose();
@@ -265,7 +231,10 @@ export function WorkoutCelebrationModal({ open, onClose, activeWorkout, onSave, 
                       {item.bestSet && (
                         <span className="finish-best" data-pr={item.hasPr || undefined}>
                           {item.hasPr && <Medal size={14} aria-label="Récord" />}
-                          {setText(item.bestSet, item.exerciseId, item.name)}
+                          {setText(
+                            item.bestSet,
+                            doseUnit({ exerciseId: item.exerciseId, exerciseName: item.name }),
+                          )}
                         </span>
                       )}
                     </li>

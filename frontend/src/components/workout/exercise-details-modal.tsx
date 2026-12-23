@@ -1,5 +1,7 @@
 import { ExerciseTrend } from './ExerciseTrend';
 import { exerciseHistoryStats } from '../../utils/exerciseHistoryStats';
+import { clockOf, setText } from '@/lib/workout/format';
+import { doseUnit } from '@/lib/workout/hold';
 import { VariantSelector } from './variant-selector';
 import { useMemo, useState } from 'react';
 import { format } from 'date-fns';
@@ -15,8 +17,25 @@ import { Dumbbell } from 'lucide-react';
 import { useRecentWorkouts, useWorkoutPreferencesActions } from '@/lib/workout/api';
 
 import { MUSCLE_LABEL, type Exercise } from '@/lib/workout/types';
-import { formatAmount, formatNumber } from '@/utils/formatNumber';
+import { formatNumber } from '@/utils/formatNumber';
 import { equipmentLabel } from '@/lib/workout/equipmentOptions';
+
+/** The best mark, in what the exercise is measured by. */
+function best(stats: NonNullable<ReturnType<typeof exerciseHistoryStats>>): [string, string] {
+  if (!stats.sessions.length) return ['—', ''];
+  switch (stats.measure) {
+    case 'weight':
+      return [formatNumber(stats.maxWeight, 2), 'kg máximo'];
+    case 'distance':
+      return [formatNumber(stats.maxDistance, 2), 'km máximo'];
+    case 'time':
+      return [clockOf(stats.maxTime), 'tiempo máximo'];
+    case 'seconds':
+      return [String(stats.maxReps || '—'), 'segundos máximo'];
+    case 'reps':
+      return [String(stats.maxReps || '—'), 'repeticiones máximo'];
+  }
+}
 
 interface Props {
   exercise: Exercise | null;
@@ -65,9 +84,16 @@ export function ExerciseDetailsModal({ exercise, onClose }: Props) {
     };
   }, [exercise, history, customGripsArray, customMachinesArray]);
 
+  const unit = exercise
+    ? doseUnit({
+        exerciseId: exercise.id,
+        exerciseName: exercise.name,
+        muscle: exercise.muscle,
+      })
+    : '';
   const stats = useMemo(
-    () => exerciseHistoryStats(exercise?.id, history, filterGrip, filterMachine),
-    [exercise, history, filterGrip, filterMachine],
+    () => exerciseHistoryStats(exercise?.id, history, filterGrip, filterMachine, unit),
+    [exercise, history, filterGrip, filterMachine, unit],
   );
 
   const everDone = useMemo(
@@ -76,6 +102,7 @@ export function ExerciseDetailsModal({ exercise, onClose }: Props) {
   );
 
   if (!exercise) return null;
+  const [mark, markOf] = stats ? best(stats) : ['—', ''];
 
   return (
     <Dialog
@@ -182,21 +209,27 @@ export function ExerciseDetailsModal({ exercise, onClose }: Props) {
               exercise.equipment === 'polea' ||
               exercise.equipment === 'multipower') && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                  <span
-                    style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', fontWeight: 600 }}
-                  >
-                    Filtrar por agarre
-                  </span>
-                  <VariantSelector
-                    type="grip"
-                    value={filterGrip === 'ALL' ? undefined : filterGrip}
-                    onChange={(val) => setFilterGrip(val || 'ALL')}
-                    historicalOptions={historicalGrips}
-                    globalOptions={globalGrips}
-                    onAddOption={(value) => addGripOption(exercise.id, value)}
-                  />
-                </div>
+                {(unit !== 'min' || historicalGrips.length > 0) && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                    <span
+                      style={{
+                        fontSize: '0.75rem',
+                        color: 'var(--text-secondary)',
+                        fontWeight: 600,
+                      }}
+                    >
+                      Filtrar por agarre
+                    </span>
+                    <VariantSelector
+                      type="grip"
+                      value={filterGrip === 'ALL' ? undefined : filterGrip}
+                      onChange={(val) => setFilterGrip(val || 'ALL')}
+                      historicalOptions={historicalGrips}
+                      globalOptions={globalGrips}
+                      onAddOption={(value) => addGripOption(exercise.id, value)}
+                    />
+                  </div>
+                )}
 
                 {(historicalMachines.length > 0 ||
                   exercise.equipment === 'maquina' ||
@@ -230,11 +263,25 @@ export function ExerciseDetailsModal({ exercise, onClose }: Props) {
             <section className="card ex-best">
               <h3 className="sr-only">Récords</h3>
               <p className="ex-best-max">
-                {stats?.maxWeight ? formatNumber(stats.maxWeight, 2) : stats?.maxReps || '—'}
-                <span>{stats?.maxWeight ? 'kg máximo' : 'repeticiones máximo'}</span>
+                {mark}
+                <span>{markOf}</span>
               </p>
-              {stats && <ExerciseTrend sessions={stats.sessions} weighted={stats.maxWeight > 0} />}
-              {!!stats?.maxWeight && (
+              {stats && (
+                <ExerciseTrend
+                  sessions={stats.sessions}
+                  measure={stats.measure}
+                  held={unit === 's'}
+                />
+              )}
+              {stats?.measure === 'distance' && stats.maxTime > 0 && (
+                <dl>
+                  <div>
+                    <dt>Tiempo máximo</dt>
+                    <dd>{clockOf(stats.maxTime)}</dd>
+                  </div>
+                </dl>
+              )}
+              {stats?.measure === 'weight' && unit !== 's' && (
                 <dl>
                   {Object.entries(stats?.maxWeightPerRange || {}).map(([range, weight]) => (
                     <div key={range}>
@@ -359,11 +406,7 @@ export function ExerciseDetailsModal({ exercise, onClose }: Props) {
                       </p>
                       <p>
                         {session.sets
-                          .map((set) =>
-                            set.weight
-                              ? `${formatAmount(set.weight)}\u00a0×\u00a0${set.reps || '—'}`
-                              : `${set.reps || '—'}\u00a0reps`,
-                          )
+                          .map((set) => setText(set, unit).replaceAll(' ', '\u00a0'))
                           .join('   ')}
                       </p>
                       {session.variant && <small>{session.variant}</small>}

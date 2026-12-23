@@ -9,7 +9,7 @@ import type {
   WorkoutSet,
 } from '@/lib/workout/types';
 import type { ProgramExercise, SetTarget } from '@/lib/coach/coachPrograms';
-import { doseUnit } from '@/lib/workout/hold';
+import { doseUnit, type DoseUnit } from '@/lib/workout/hold';
 import { repsText, rowsOf } from '@/lib/coach/prescription';
 import { BASE_EXERCISES, useExerciseCatalog } from '@/lib/workout/exercises';
 import { useClientData } from '@/lib/coach/api';
@@ -61,9 +61,17 @@ function goalText(goal?: SetTarget, unit = '') {
 const YEAR = subDays(new Date().setHours(0, 0, 0, 0), 365).getTime();
 
 /** How the exercise has gone over the year: its best set of each session. */
-function ExerciseCurve({ linkId, exerciseId }: { linkId: string; exerciseId: string }) {
+function ExerciseCurve({
+  linkId,
+  exerciseId,
+  unit,
+}: {
+  linkId: string;
+  exerciseId: string;
+  unit: DoseUnit;
+}) {
   const history = useClientData<RecentWorkout[]>(linkId, `workouts/recent?since=${YEAR}`, true);
-  const stats = exerciseHistoryStats(exerciseId, history.data ?? [], 'ALL', 'ALL');
+  const stats = exerciseHistoryStats(exerciseId, history.data ?? [], 'ALL', 'ALL', unit);
   const enough = (stats?.sessions.length ?? 0) >= 3;
   return (
     <div className="wr-curve">
@@ -72,7 +80,7 @@ function ExerciseCurve({ linkId, exerciseId }: { linkId: string; exerciseId: str
       ) : history.isError ? (
         <p role="alert">No se pudo cargar.</p>
       ) : stats && enough ? (
-        <ExerciseTrend sessions={stats.sessions} weighted={stats.maxWeight > 0} />
+        <ExerciseTrend sessions={stats.sessions} measure={stats.measure} held={unit === 's'} />
       ) : (
         <p>Menos de 3 sesiones este año</p>
       )}
@@ -245,7 +253,7 @@ export function WorkoutReview({
                 )}
               </header>
               {linkId && curve === exercise.id && (
-                <ExerciseCurve linkId={linkId} exerciseId={exercise.exerciseId} />
+                <ExerciseCurve linkId={linkId} exerciseId={exercise.exerciseId} unit={unit} />
               )}
               {exercise.notes && <p className="wr-note">{exercise.notes}</p>}
               <TechniqueVideoLink exercise={exercise} />

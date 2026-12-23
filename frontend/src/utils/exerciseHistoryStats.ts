@@ -1,16 +1,25 @@
-import type { RecentWorkout } from '../lib/workout/types';
-import { formatVariant } from '../lib/workout/format';
+import type { RecentSet, RecentWorkout } from '../lib/workout/types';
+import { clockMinutes, formatVariant } from '../lib/workout/format';
+import type { DoseUnit } from '../lib/workout/hold';
+
+export type HistorySet = Pick<RecentSet, 'weight' | 'reps' | 'distance' | 'duration'>;
+/** What the exercise is best at: the figure of its record and of its curve. */
+export type Measure = 'weight' | 'reps' | 'seconds' | 'distance' | 'time';
 
 export function exerciseHistoryStats(
   exerciseId: string | undefined,
   history: RecentWorkout[],
   filterGrip: string,
   filterMachine: string,
+  unit: DoseUnit = '',
 ) {
   if (!exerciseId) return null;
 
   let maxWeight = 0;
   let maxReps = 0;
+  let maxDistance = 0;
+  /** In minutes. */
+  let maxTime = 0;
   const maxWeightPerRange = {
     '1-5': 0,
     '6-10': 0,
@@ -21,7 +30,7 @@ export function exerciseHistoryStats(
     date: number;
     name: string;
     variant?: string;
-    sets: Array<{ weight: string; reps: string }>;
+    sets: HistorySet[];
   }> = [];
 
   for (const session of history) {
@@ -38,13 +47,17 @@ export function exerciseHistoryStats(
       );
       if (validSets.length === 0) continue;
 
-      const sessionSets: Array<{ weight: string; reps: string }> = [];
+      const sessionSets: HistorySet[] = [];
 
       for (const set of validSets) {
         const w = Number.parseFloat(set.weight);
         const r = Number.parseFloat(set.reps);
 
-        sessionSets.push({ weight: set.weight, reps: set.reps });
+        const { weight, reps, distance, duration } = set;
+        sessionSets.push({ weight, reps, distance, duration });
+
+        maxDistance = Math.max(maxDistance, Number(distance) || 0);
+        maxTime = Math.max(maxTime, clockMinutes(duration) || 0);
 
         if (Number.isFinite(r) && r > maxReps) maxReps = r;
         if (Number.isFinite(w) && w > maxWeight && r !== 0) {
@@ -70,9 +83,16 @@ export function exerciseHistoryStats(
     }
   }
 
+  const run = maxDistance > 0 ? 'distance' : maxTime > 0 ? 'time' : null;
+  const lift = maxWeight > 0 ? 'weight' : unit === 's' ? 'seconds' : 'reps';
+  const measure: Measure = run && (unit === 'min' || (!maxWeight && !maxReps)) ? run : lift;
+
   return {
+    measure,
     maxWeight,
     maxReps,
+    maxDistance,
+    maxTime,
     maxWeightPerRange,
     sessions: sessions.sort((a, b) => b.date - a.date),
   };

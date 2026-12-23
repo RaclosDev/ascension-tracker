@@ -67,6 +67,31 @@ describe('exerciseHistoryStats', () => {
     expect(stats.sessions[2].sets).toHaveLength(2);
   });
 
+  it('measures a run in kilometres or time, and a plank in seconds', () => {
+    const run = (distance: string, duration: string) => ({ ...set('', ''), distance, duration });
+    const log = [
+      workout('r1', 1_000, [
+        exercise('run', [run('5', '25:00'), run('7.5', '')]),
+        exercise('bike', [run('', '1:10:00')]),
+        exercise('plank', [set('', '60'), set('', '45')]),
+      ]),
+    ];
+    expect(exerciseHistoryStats('run', log, 'ALL', 'ALL', 'min')).toMatchObject({
+      measure: 'distance',
+      maxDistance: 7.5,
+      maxTime: 25,
+    });
+    expect(exerciseHistoryStats('bike', log, 'ALL', 'ALL', 'min')).toMatchObject({
+      measure: 'time',
+      maxTime: 70,
+    });
+    expect(exerciseHistoryStats('plank', log, 'ALL', 'ALL', 's')).toMatchObject({
+      measure: 'seconds',
+      maxReps: 60,
+    });
+    expect(exerciseHistoryStats('bench', history, 'ALL', 'ALL')?.measure).toBe('weight');
+  });
+
   it('only counts sessions that match the grip filter', () => {
     const stats = exerciseHistoryStats(bench.id, history, 'Cerrado', 'ALL')!;
 

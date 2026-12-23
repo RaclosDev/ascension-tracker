@@ -73,6 +73,7 @@ it('rests as always once the partner has no sets left, or is being skipped', () 
   tick(0, 1);
   expect(resting()).toBe(true);
 
+  store().discardWorkout();
   start([3, 3, 2]);
   tick(0, 0);
   tick(0, 1);
@@ -124,12 +125,14 @@ it('keeps the athlete’s own turns from the session to the template and to the 
   const template = store().saveAsTemplate()!;
   expect(template.exercises.map((e) => e.supersetGroup)).toEqual([null, 1, 1]);
   const before = row(1).supersetId;
+  store().discardWorkout();
   store().startFromTemplate(template, []);
   expect(row(0).supersetId).toBeUndefined();
   expect(row(1).supersetId).toBe(row(2).supersetId);
   expect(row(1).supersetId).not.toBe(before);
 
   const done = { ...store().active!, id: 'w', finishedAt: 2 };
+  store().discardWorkout();
   store().startFromHistory(done);
   expect(row(1).supersetId).toBe(row(2).supersetId);
   store().removeExercise(row(1).id);
