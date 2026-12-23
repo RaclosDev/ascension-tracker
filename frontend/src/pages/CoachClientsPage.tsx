@@ -622,9 +622,9 @@ function RosterSkeleton({ showsTraining }: { showsTraining: boolean }) {
         ))}
       </ul>
       <div className="coach-list-controls coach-roster-toolbar" aria-hidden="true">
-        <Skeleton className="h-8 w-64" />
-        <Skeleton className="h-8 w-80" />
-        <Skeleton className="h-8 w-52" />
+        <Skeleton className="h-11 w-64" />
+        <Skeleton className="h-[41px] w-80" />
+        <Skeleton className="h-[41px] w-52" />
       </div>
       <div className="roster-split" aria-hidden="true">
         <div className="card coach-table-wrap coach-roster-wrap">
