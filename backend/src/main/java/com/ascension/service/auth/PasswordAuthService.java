@@ -100,7 +100,7 @@ public class PasswordAuthService {
             log.info("Account created with a password: {}", PiiMasker.maskEmail(email));
             Account account = accounts.findByEmail(email).orElseThrow();
             verification.sendLink(account.id(), account.email());
-        } else if (throttle.tryAcquire(email)) {
+        } else if (throttle.tryAcquire(AccountEmailThrottle.Kind.NOTICE, email)) {
             emailSender.send(AccountEmails.alreadyRegistered(email, publicBaseUrl));
             log.info("Sign-up for an existing account: {}", PiiMasker.maskEmail(email));
         }

@@ -258,6 +258,23 @@ class PasswordAuthIntegrationTest {
     }
 
     @Test
+    void aFailedSignInDoesNotUseUpTheResetLinkAskedForNext() throws Exception {
+        String email = registeredWithoutEmail();
+        // What «Continuar» does with a wrong password: sign in, then sign up.
+        call("/api/auth/password/login", body(email, "no-es-esta-clave")).andExpect(status().isUnauthorized());
+        call("/api/auth/password/register", body(email, "no-es-esta-clave")).andExpect(status().isAccepted());
+        assertThat(mail.sent).hasSize(1);
+
+        call("/api/auth/password/reset-request", "{\"email\":\"" + email + "\"}").andExpect(status().isAccepted());
+        call("/api/auth/password/reset", reset(lastResetTokenFor(email), "nueva-clave-segura-7")).andExpect(status().isOk());
+
+        // Each kind still goes out once a minute.
+        call("/api/auth/password/register", body(email, "no-es-esta-clave")).andExpect(status().isAccepted());
+        call("/api/auth/password/reset-request", "{\"email\":\"" + email + "\"}").andExpect(status().isAccepted());
+        assertThat(mail.sent).hasSize(2);
+    }
+
+    @Test
     void resetRequestsDoNotRevealAccounts() throws Exception {
         mail.sent.clear();
         call("/api/auth/password/reset-request", "{\"email\":\"" + email() + "\"}")

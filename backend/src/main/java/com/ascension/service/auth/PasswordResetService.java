@@ -62,7 +62,7 @@ public class PasswordResetService {
         String email = PasswordAuthService.validEmail(rawEmail);
         passwords.requireEmailProvider();
         Account account = accounts.findByEmail(email).orElse(null);
-        if (account == null || !throttle.tryAcquire(email)) {
+        if (account == null || !throttle.tryAcquire(AccountEmailThrottle.Kind.RESET, email)) {
             return;
         }
         if (account.passwordHash() == null) {
