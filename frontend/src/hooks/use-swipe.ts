@@ -13,9 +13,9 @@ const OPENS_AT = 40;
 const OPEN_PX = 72;
 
 /**
- * A row pulled to the left to uncover the button behind it. `holder` is the box with both: it is told how
- * far the row is with `--swipe`, straight on its style, so following the finger renders nothing. React
- * only hears where it ended. With `off` there is nothing behind it, and it goes back to its place.
+ * A row pulled to the left to uncover the button behind it. `holder` is the box with both, the
+ * row first. The row is moved straight on its style, so following the finger renders nothing: React only
+ * hears where it ended. With `off` there is nothing behind it, and it goes back to its place.
  */
 export function useSwipe(off = false) {
   const [swiped, setSwiped] = useState(false);
@@ -28,7 +28,7 @@ export function useSwipe(off = false) {
   const place = useCallback((px: number, held: boolean) => {
     const box = holder.current;
     if (!box) return;
-    box.style.setProperty('--swipe', `${px}px`);
+    (box.firstElementChild as HTMLElement).style.transform = `translateX(${px}px)`;
     box.toggleAttribute('data-dragging', held);
     box.toggleAttribute('data-uncovered', px <= -OPENS_AT);
   }, []);

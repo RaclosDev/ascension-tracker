@@ -2332,7 +2332,6 @@ textarea,
   border-radius: 8px;
 }
 .set-swipe > .set-row {
-  transform: translateX(var(--swipe, 0));
   transition: transform 0.2s ease;
 }
 .set-swipe[data-dragging] > .set-row {
