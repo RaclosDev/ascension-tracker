@@ -22,19 +22,22 @@ export async function invalidateDiary(queryClient: QueryClient) {
   return Promise.all(DIARY_KEYS.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
 }
 
-/** Puts a food just saved in its day at once, and reads the diary again behind it. */
-export const foodSaved = (queryClient: QueryClient) => (saved?: FoodLog) => {
-  if (saved?.id != null) {
-    queryClient.setQueryData(nutritionDayQuery(saved.date).queryKey, (day) =>
-      day && !day.foodLogs.some((log) => log.id === saved.id)
-        ? { ...day, foodLogs: [...day.foodLogs, saved] }
-        : day,
-    );
-    queryClient.setQueryData(todayNutritionQuery(saved.date).queryKey, (day) =>
-      day?.ids && !day.ids.includes(saved.id)
-        ? { ...day, ids: [...day.ids, saved.id], eaten: Math.round(day.eaten + saved.kcal) }
-        : day,
-    );
-  }
-  void invalidateDiary(queryClient);
-};
+/** Puts the foods just saved in their day at once, and reads the diary again behind them. */
+export const foodSaved =
+  (queryClient: QueryClient) =>
+  (foods: FoodLog[] = []) => {
+    for (const saved of foods) {
+      if (saved.id == null) continue;
+      queryClient.setQueryData(nutritionDayQuery(saved.date).queryKey, (day) =>
+        day && !day.foodLogs.some((log) => log.id === saved.id)
+          ? { ...day, foodLogs: [...day.foodLogs, saved] }
+          : day,
+      );
+      queryClient.setQueryData(todayNutritionQuery(saved.date).queryKey, (day) =>
+        day?.ids && !day.ids.includes(saved.id)
+          ? { ...day, ids: [...day.ids, saved.id], eaten: Math.round(day.eaten + saved.kcal) }
+          : day,
+      );
+    }
+    void invalidateDiary(queryClient);
+  };

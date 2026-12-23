@@ -1,11 +1,10 @@
-import { withDayValue, withWaiting } from '../hooks/useCalendarEntries';
+import { withWaiting } from '../hooks/useCalendarEntries';
 import { confirmLeave } from '../hooks/use-leave-guard';
-import { bodyWriter, usePendingWrites } from '../lib/pendingWrites';
+import { useBodyWrites, writeDay } from '../lib/bodyWrites';
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useQueries, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { undoNotice } from '../lib/undoNotice';
 import { ChevronRight, MessageSquare, Plus } from 'lucide-react';
 import { format } from 'date-fns';
 import { formatNumber } from '../utils/formatNumber';
@@ -13,10 +12,10 @@ import { showDecimal } from '../utils/decimalText';
 import { es } from 'date-fns/locale';
 import { useWeightDoubt } from '../hooks/use-weight-doubt';
 import { addDaysToDateString } from '../utils/dateHelper';
-import { applyTrackingChanges, parseTrackingInputs, stepInput } from '../utils/trackingMutations';
+import { parseTrackingInputs, stepInput } from '../utils/trackingMutations';
 import { DayData, WeekData, TrackingModalData, WeeklyMetricResponse } from '../types/tracking';
 import type { WeekSummary } from '../types/api';
-import { invalidateBodyViews, settingsQuery, weeklyMetricQuery } from '../lib/queries';
+import { settingsQuery, weeklyMetricQuery } from '../lib/queries';
 import { WEIGHT_DELTAS, STEPS_DELTAS, mergeWeeksData } from '../utils/trackingHelpers';
 import { TrackingNavigation } from '../components/tracking/TrackingNavigation';
 import { TrackingEntryModal } from '../components/tracking/TrackingEntryModal';
@@ -96,8 +95,6 @@ export default function TrackingPage() {
     clearDoubt();
     writeModalWeight(text);
   };
-  const [isSaving, setIsSaving] = useState(false);
-  const savingRef = useRef(false);
   // A coach who asks for a number of daily steps: the athlete sees it while logging theirs.
   const coaches = useMyCoaches().data;
   const coachWithGoal = Array.isArray(coaches) ? coaches.find((c) => c.setup?.stepGoal) : undefined;
@@ -117,7 +114,7 @@ export default function TrackingPage() {
     combine: combineWeeks,
   });
 
-  const waiting = usePendingWrites();
+  const waiting = useBodyWrites();
   const weeks = useMemo<WeekData[]>(() => {
     if (!byMetric) return [];
     const [weight, steps, meals] = byMetric;
@@ -150,14 +147,14 @@ export default function TrackingPage() {
   };
 
   const closeModal = async () => {
-    if (savingRef.current || !modalData) return;
+    if (!modalData) return;
     const { weight, steps } = shownDay(modalData.dayData);
     if ((modalWeight === weight && modalSteps === steps) || (await confirmLeave()))
       setModalData(null);
   };
 
-  const saveModalChanges = async (deleting: boolean) => {
-    if (!modalData || savingRef.current) return;
+  const saveModalChanges = (deleting: boolean) => {
+    if (!modalData) return;
     const { dateStr, dayData: before } = modalData;
     let next: Pick<DayData, 'weight' | 'steps'>;
     try {
@@ -176,53 +173,14 @@ export default function TrackingPage() {
       );
       if (!passes(next.weight, dateStr, known)) return;
     }
-    savingRef.current = true;
-    setIsSaving(true);
-    let changed = false;
-    // Kept on the device without a network: there is nothing new to ask the server for.
-    let arrived = true;
-    try {
-      arrived = await applyTrackingChanges(
-        bodyWriter,
-        modalData.dateStr,
-        modalData.dayData,
-        next,
-        (metric, value) => {
-          changed = true;
-          queryClient.setQueryData(weeklyMetricQuery(metric).queryKey, (weeks) =>
-            withDayValue(weeks, modalData.dateStr, value),
-          );
-          setModalData(
-            (current) =>
-              current && { ...current, dayData: { ...current.dayData, [metric]: value } },
-          );
-        },
-      );
-      if (changed && arrived)
-        undoNotice(deleting ? 'Registros eliminados' : 'Registros guardados', async () => {
-          await applyTrackingChanges(bodyWriter, dateStr, next, before, (metric, value) =>
-            queryClient.setQueryData(weeklyMetricQuery(metric).queryKey, (weeks) =>
-              withDayValue(weeks, dateStr, value),
-            ),
-          );
-          await invalidateBodyViews(queryClient);
-        });
-      setModalData(null);
-    } catch {
-      toast.error(
-        changed
-          ? 'Parte de los cambios se ha guardado. Reintenta para completar el resto.'
-          : deleting
-            ? 'Error al eliminar. Puedes reintentarlo.'
-            : 'Error al guardar. Puedes reintentarlo.',
-      );
-    } finally {
-      if (changed && arrived) {
-        await invalidateBodyViews(queryClient);
-      }
-      savingRef.current = false;
-      setIsSaving(false);
-    }
+    setModalData(null);
+    writeDay(
+      queryClient,
+      dateStr,
+      { weight: before.weight, steps: before.steps },
+      next,
+      deleting ? 'Registros eliminados' : 'Registros guardados',
+    );
   };
 
   const mostRecentWeight = useMemo(() => {
@@ -326,7 +284,6 @@ export default function TrackingPage() {
         onStepsChange={setModalSteps}
         onDeltaAdjust={handleDeltaAdjust}
         hasWeight={mostRecentWeight !== null}
-        pending={isSaving}
         onSave={() => void saveModalChanges(false)}
         onDelete={() => void saveModalChanges(true)}
         onClose={() => void closeModal()}

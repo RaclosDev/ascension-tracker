@@ -19,7 +19,7 @@ export function QuickKcalForm({
   /** Where it goes: day and meal. */
   meal: Record<string, unknown>;
   mealLabel: string;
-  onLogAdded?: (saved?: FoodLog) => void;
+  onLogAdded?: (saved?: FoodLog[]) => void;
   onClose: () => void;
 }) {
   const [name, setName] = useState('');

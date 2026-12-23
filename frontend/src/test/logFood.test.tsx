@@ -68,7 +68,7 @@ it('is in the diary from the tap, and gives way to what the server saved', async
   expect(screen.getByText('Avena va')).toBeInTheDocument();
   await server.resolve({ data: { id: 5, ...entry } });
   expect(screen.queryByText('Avena va')).toBeNull();
-  expect(refresh).toHaveBeenCalledExactlyOnceWith({ id: 5, ...entry });
+  expect(refresh).toHaveBeenCalledExactlyOnceWith([{ id: 5, ...entry }]);
 });
 
 it('refused, goes away saying why and is sent again under the same key', async () => {
@@ -121,8 +121,8 @@ it('counts once what was saved, even if the day already had it', () => {
   client.setQueryData(day, { foodLogs: [], macros: {} as never, meals: [] });
   client.setQueryData(today, { eaten: 100, target: 2000, ids: [1] });
   const saved = { id: 5, ...entry } as never;
-  foodSaved(client)(saved);
-  foodSaved(client)(saved);
+  foodSaved(client)([saved]);
+  foodSaved(client)([saved]);
   expect(client.getQueryData(day)?.foodLogs).toHaveLength(1);
   expect(client.getQueryData(today)?.eaten).toBe(322);
 });

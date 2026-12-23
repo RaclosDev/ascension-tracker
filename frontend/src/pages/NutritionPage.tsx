@@ -90,7 +90,6 @@ export default function NutritionPage() {
     handleEditLog,
     handleEditQuantityChange,
     handleUpdateLog,
-    updatingLog,
     dayLoading,
     setEditingLog,
   } = useNutritionDiary();
@@ -303,7 +302,6 @@ export default function NutritionPage() {
               onModeChange={setEditInputMode}
               onQuantityChange={handleEditQuantityChange}
               onSave={handleUpdateLog}
-              saving={updatingLog}
               onDelete={() => {
                 if (editingLog.id !== undefined) handleDeleteLog(editingLog.id);
                 setEditingLog(null);

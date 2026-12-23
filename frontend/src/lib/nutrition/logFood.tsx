@@ -26,7 +26,7 @@ const subscribe = (listener: () => void) => {
   listeners.add(listener);
   return () => void listeners.delete(listener);
 };
-const landed = (id: string) => setSending(sending.filter((food) => food.id !== id));
+const landed = (ids: string[]) => setSending(sending.filter((food) => !ids.includes(food.id)));
 
 /** What was eaten that day and the server has not confirmed: on its way, or waiting for a network. */
 export function useUnconfirmedFood(date: string): FoodLog[] {
@@ -48,50 +48,67 @@ export function useUnconfirmedFood(date: string): FoodLog[] {
 }
 
 /**
- * Writes a food down in the diary without making anyone wait: it is there from the tap, with a notice
- * that takes it back. Without a network it waits on this device; refused, it goes away and says why.
+ * Writes foods down in the diary without making anyone wait: they are there from the tap, with a notice
+ * that takes them back. Without a network they wait on this device; the ones refused go away, saying why.
  */
-export function logFood(
-  entry: Record<string, unknown>,
+export function logFoods(
+  entries: Record<string, unknown>[],
   notice: string,
   /** Reads the diary again: with what was saved, or with nothing once taken back. */
-  refresh?: (saved?: FoodLog) => unknown,
-  id = `food:${crypto.randomUUID()}`,
+  refresh?: (saved?: FoodLog[]) => unknown,
+  ids = entries.map(() => `food:${crypto.randomUUID()}`),
 ): void {
   const account = getWorkoutAccount();
-  const sameAccount = () => account === getWorkoutAccount();
   let undone = false;
-  setSending([...sending, { id, account, body: entry }]);
+  setSending([...sending, ...entries.map((body, i) => ({ id: ids[i], account, body }))]);
 
-  const request = sendOrKeep<FoodLog | undefined>('/nutrition/logs', entry, id);
+  const requests = Promise.allSettled(
+    entries.map((entry, i) => sendOrKeep<FoodLog | undefined>('/nutrition/logs', entry, ids[i])),
+  );
+  const savedOf = (answers: Awaited<typeof requests>) =>
+    answers.flatMap((a) => (a.status === 'fulfilled' && a.value?.data ? [a.value.data] : []));
+
   const shown = undoNotice(notice, async () => {
     undone = true;
-    landed(id);
-    const answer = await request.catch(() => undefined);
-    if (answer === null) dropPending(id);
-    if (answer?.data?.id == null) return;
+    landed(ids);
+    const answers = await requests;
+    answers.forEach((a, i) => a.status === 'fulfilled' && !a.value && dropPending(ids[i]));
+    const saved = savedOf(answers).filter(({ id }) => id != null);
+    if (!saved.length) return;
     try {
-      await api.delete(`/nutrition/logs/${answer.data.id}`);
+      await Promise.all(saved.map(({ id }) => api.delete(`/nutrition/logs/${id}`)));
     } finally {
       refresh?.();
     }
   });
 
-  void request.then(
-    (answer) => {
-      if (!sameAccount() || undone) return landed(id);
-      if (answer) refresh?.(answer.data);
-      // It waits here now, with its own notice; from its row it can be taken out.
-      else toast.dismiss(shown);
-      landed(id);
-    },
-    (error: unknown) => {
-      landed(id);
-      if (!sameAccount() || undone) return;
-      toast.dismiss(shown);
-      retryNotice(apiErrorMessage(error, 'No se ha podido guardar el alimento'), () =>
-        logFood(entry, notice, refresh, id),
-      );
-    },
-  );
+  void requests.then((answers) => {
+    if (account !== getWorkoutAccount() || undone) return landed(ids);
+    const refused = answers.flatMap((a, i) => (a.status === 'rejected' ? [i] : []));
+    const arrived = answers.some((a) => a.status === 'fulfilled' && a.value);
+    // What waits here has its own notice; from its row it can be taken out.
+    if (!arrived || refused.length) toast.dismiss(shown);
+    if (arrived) refresh?.(savedOf(answers));
+    landed(ids);
+    if (!refused.length) return;
+    const { reason } = answers[refused[0]] as PromiseRejectedResult;
+    retryNotice(
+      entries.length === 1
+        ? apiErrorMessage(reason, 'No se ha podido guardar el alimento')
+        : `No se han podido guardar ${refused.length} de ${entries.length} alimentos`,
+      () =>
+        logFoods(
+          refused.map((i) => entries[i]),
+          notice,
+          refresh,
+          refused.map((i) => ids[i]),
+        ),
+    );
+  });
 }
+
+export const logFood = (
+  entry: Record<string, unknown>,
+  notice: string,
+  refresh?: (saved?: FoodLog[]) => unknown,
+) => logFoods([entry], notice, refresh);

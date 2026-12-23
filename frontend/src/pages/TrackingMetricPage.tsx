@@ -1,28 +1,24 @@
 import { formatNumber } from '../utils/formatNumber';
 import { useEffect, useRef, useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { isAxiosError } from 'axios';
+import { useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import toast from 'react-hot-toast';
-import { undoNotice } from '../lib/undoNotice';
-import { bodyWriter } from '../lib/pendingWrites';
+import { writeDay, type BodyDay } from '../lib/bodyWrites';
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
 import { MetricStepper } from '../components/tracking/MetricStepper';
 import { TrackingNavigation } from '../components/tracking/TrackingNavigation';
 import { ActivityCalendar } from '../components/ui/ActivityCalendar';
-import { useCalendarEntries, withDayValue } from '../hooks/useCalendarEntries';
-import { invalidateBodyViews, weeklyMetricQuery } from '../lib/queries';
+import { useCalendarEntries } from '../hooks/useCalendarEntries';
 import { confirmAction } from '../lib/confirmation';
 import { capitalizeFirst } from '../utils/dateHelper';
 import { useLocalToday } from '../hooks/use-local-today';
 import { confirmLeave, useLeaveGuard } from '../hooks/use-leave-guard';
 import { useWeightDoubt } from '../hooks/use-weight-doubt';
 import { parseSafeWeight } from '../utils/weightHelper';
-import { applyTrackingChanges, parseTrackingInputs, stepInput } from '../utils/trackingMutations';
+import { parseTrackingInputs, stepInput } from '../utils/trackingMutations';
 
 type Metric = 'weight' | 'steps';
-type Day = Record<Metric, number | null>;
 const numberFormat = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 });
 const weightFormat = new Intl.NumberFormat('es-ES', {
   minimumFractionDigits: 1,
@@ -149,48 +145,30 @@ function MetricEntry({
   const dateLabel = capitalizeFirst(
     format(new Date(`${date}T00:00:00`), "EEEE d 'de' MMMM", { locale: es }),
   );
-  const put = (from: Day, to: Day) =>
-    applyTrackingChanges(bodyWriter, date, from, to, (_, savedValue) => {
-      queryClient.setQueryData(weeklyMetricQuery(metric).queryKey, (weeks) =>
-        withDayValue(weeks, date, savedValue),
-      );
-    });
-  const update = useMutation({
-    networkMode: 'always',
-    mutationFn: async (deleting: boolean) => {
-      const current = { weight: null, steps: null, [metric]: value };
-      const next = deleting
-        ? { weight: null, steps: null }
-        : parseTrackingInputs(isWeight ? input : '', isWeight ? '' : input, current);
-      return { arrived: await put(current, next), undo: () => put(next, current) };
-    },
-    onSuccess: async ({ arrived, undo }, deleting) => {
-      if (arrived) await invalidateBodyViews(queryClient);
-      setDraft(null);
-      if (arrived)
-        undoNotice(deleting ? 'Registro eliminado' : 'Registro guardado', async () => {
-          await undo();
-          await invalidateBodyViews(queryClient);
-        });
-    },
-    onError: (error) => {
-      // Without a network the notice is the app's own (queryClient); a second one said the same.
-      if (isAxiosError(error) && !error.response) return;
-      // What is wrong with the figure is said under it.
-      if (error instanceof Error && !isAxiosError(error)) {
-        // «Guardado», from the one before, would contradict it.
-        toast.dismiss();
-        return setWrong(error.message);
-      }
-      toast.error('No se ha podido actualizar el registro. Vuelve a intentarlo.');
-    },
-  });
+  const current = { weight: null, steps: null, [metric]: value };
+  const write = (next: BodyDay, notice: string) => {
+    setDraft(null);
+    writeDay(queryClient, date, current, next, notice);
+  };
 
   const save = () => {
     const weight = isWeight ? parseSafeWeight(input) : null;
     const days = () => Array.from(known, ([day, value]) => ({ date: day, weight: value }));
     if (weight !== null && !passes(weight, date, days())) return;
-    update.mutate(false);
+    try {
+      const next = parseTrackingInputs(isWeight ? input : '', isWeight ? '' : input, current);
+      const figure = next[metric];
+      write(
+        next,
+        isWeight
+          ? `Peso: ${formatNumber(figure ?? 0, 2)} kg`
+          : `${formatNumber(figure ?? 0)} pasos`,
+      );
+    } catch (error) {
+      // What is wrong with the figure is said under it; the notice of the one before would contradict it.
+      toast.dismiss();
+      setWrong(error instanceof Error ? error.message : 'Revisa la cifra');
+    }
   };
 
   const removeEntry = async () => {
@@ -202,7 +180,7 @@ function MetricEntry({
         destructive: true,
       })
     )
-      update.mutate(true);
+      write({ weight: null, steps: null }, 'Registro eliminado');
   };
 
   return (
@@ -217,7 +195,7 @@ function MetricEntry({
           save();
         }}
       >
-        <fieldset className="grid gap-3" disabled={update.isPending}>
+        <fieldset className="grid gap-3">
           <MetricStepper
             id="tracking-metric-value"
             metric={metric}

@@ -87,19 +87,31 @@ it('asks for the settings once, not again with every day', async () => {
   expect(settingsCalls).toHaveLength(1);
 });
 
-it('blocks a second save of the same edit while the first is on its way', async () => {
-  let finish: (value: unknown) => void = () => {};
-  mockedApi.put.mockImplementation(() => new Promise((resolve) => (finish = resolve)));
+it('shows an edit at once, sends the next one after it, and refused puts back that row alone', async () => {
+  const answers: { ok: (value: unknown) => void; no: (reason: unknown) => void }[] = [];
+  mockedApi.put.mockImplementation(() => new Promise((ok, no) => answers.push({ ok, no })));
   const { result } = setup();
   await waitFor(() => expect(result.current.loading).toBe(false));
-  act(() => result.current.handleEditLog(result.current.foodLogs[0]));
-  act(() => result.current.handleEditQuantityChange('150'));
-  act(() => result.current.handleUpdateLog());
-  await waitFor(() => expect(result.current.updatingLog).toBe(true));
-  act(() => result.current.handleUpdateLog());
+  const was = result.current.foodLogs[0].quantity;
+  const edit = async (grams: string) => {
+    act(() => result.current.handleEditLog(result.current.foodLogs[0]));
+    act(() => result.current.handleEditQuantityChange(grams));
+    await act(async () => result.current.handleUpdateLog());
+    expect(result.current.editingLog).toBeNull();
+    await waitFor(() => expect(result.current.foodLogs[0].quantity).toBe(Number(grams)));
+  };
+  await edit('150');
+  await edit('175');
   expect(mockedApi.put).toHaveBeenCalledTimes(1);
-  await act(async () => finish({ data: {} }));
-  await waitFor(() => expect(result.current.updatingLog).toBe(false));
+  await act(async () => answers[0].ok({ data: {} }));
+  expect(mockedApi.put).toHaveBeenLastCalledWith(
+    expect.any(String),
+    expect.objectContaining({ quantity: 175 }),
+  );
+  await act(async () => answers[1].no({ response: { status: 500 } }));
+  await waitFor(() => expect(result.current.foodLogs[0].quantity).not.toBe(175));
+  expect(was).not.toBe(175);
+  expect(toast.error).toHaveBeenCalled();
 });
 
 it('invalidateDiary refreshes every query that depends on the diary', async () => {

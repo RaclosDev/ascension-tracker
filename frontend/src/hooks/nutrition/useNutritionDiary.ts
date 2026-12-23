@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef, useEffectEvent } from 'rea
 import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
-import { undoNotice } from '../../lib/undoNotice';
+import { retryNotice } from '../../lib/undoNotice';
 import { FoodLog, Macros, Meal } from '../../types/api';
 import { EditingLog } from '../../types/nutrition';
 import { addDaysToDateString } from '../../utils/dateHelper';
@@ -12,8 +12,8 @@ import { useLocalToday } from '../use-local-today';
 import { belongsToMeal } from '../../utils/mealGroups';
 import { isUnavailable } from '../../lib/workout/api';
 import { pageScroller } from '../../lib/pageScroll';
-import { useUnconfirmedFood } from '../../lib/nutrition/logFood';
-import { invalidateDiary } from '../../lib/nutrition/invalidateDiary';
+import { logFoods, useUnconfirmedFood } from '../../lib/nutrition/logFood';
+import { foodSaved, invalidateDiary } from '../../lib/nutrition/invalidateDiary';
 import { myNutritionPlanQuery } from '../../lib/coach/nutritionPlan';
 import { foodListsQuery } from '../food/useFoodSearchLists';
 import { nutritionDayQuery, settingsQuery, type DiaryDay } from '../../lib/queries';
@@ -232,24 +232,27 @@ export function useNutritionDiary() {
     const copyKey = `${selectedDate}:${mealIndex}`;
     if (copyingMeals.current.has(copyKey)) return;
     copyingMeals.current.add(copyKey);
-    const loadingToast = toast.loading(fromYesterday ? 'Copiando de ayer…' : 'Copiando…');
+    // With both days already read there is nothing to wait for.
+    let loadingToast: string | undefined;
+    const slow = window.setTimeout(() => {
+      loadingToast = toast.loading(fromYesterday ? 'Copiando de ayer…' : 'Copiando…');
+    }, 250);
     try {
-      const [res, current] = await Promise.all([
-        api.get<FoodLog[]>(`/nutrition/logs?date=${source}`),
-        api.get<FoodLog[]>(`/nutrition/logs?date=${selectedDate}`),
+      const read = (day: string, staleTime: number) =>
+        queryClient.fetchQuery({ ...nutritionDayQuery(day, data?.meals), staleTime });
+      const [there, here] = await Promise.all([
+        read(source, 5 * 60_000),
+        read(selectedDate, 60_000),
       ]);
       const meal = meals[mealIndex];
       const matchesMeal = (log: FoodLog) =>
         meal ? belongsToMeal(log, meal, mealIndex) : !log.mealKey && log.mealIndex === mealIndex;
-      const logsToCopy = res.data.filter(matchesMeal);
+      const logsToCopy = there.foodLogs.filter(matchesMeal);
 
-      if (logsToCopy.length === 0) {
-        toast.dismiss(loadingToast);
-        return 'nothing';
-      }
+      if (logsToCopy.length === 0) return 'nothing';
 
       // Filter out items already logged in this meal to prevent duplicates
-      const currentLogsInMeal = current.data.filter(matchesMeal);
+      const currentLogsInMeal = [...here.foodLogs, ...unconfirmed].filter(matchesMeal);
       const newLogsToCopy = logsToCopy.filter(
         (other: FoodLog) =>
           !currentLogsInMeal.some(
@@ -259,64 +262,36 @@ export function useNutritionDiary() {
       );
 
       if (newLogsToCopy.length === 0) {
-        toast.dismiss(loadingToast);
         toast(`Lo de ${fromYesterday ? 'ayer' : 'ese día'} ya está en esta comida`);
         return;
       }
 
-      const results = await Promise.allSettled(
-        newLogsToCopy.map((log: FoodLog) =>
-          api.post('/nutrition/logs', {
-            date: selectedDate,
-            mealIndex: mealIndex,
-            mealKey: meal?.mealKey,
-            product: log.product,
-            quantity: log.quantity,
-            kcal: log.kcal,
-            protein: log.protein,
-            carbs: log.carbs,
-            fat: log.fat,
-            portionsJson: log.portionsJson || null,
-          }),
-        ),
-      );
-
-      await invalidateDiary(queryClient);
-      toast.dismiss(loadingToast);
-      const failures = results.filter((result) => result.status === 'rejected').length;
-      if (failures > 0) {
-        toast.error(
-          `Se han copiado ${results.length - failures} alimentos; ${failures} no se pudieron copiar. Puedes reintentarlo.`,
-        );
-        return;
-      }
-      const copied = results.flatMap((result) =>
-        result.status === 'fulfilled' && result.value.data?.id != null
-          ? [result.value.data.id as number]
-          : [],
-      );
-      const notice =
+      logFoods(
+        newLogsToCopy.map((log) => ({
+          date: selectedDate,
+          mealIndex: mealIndex,
+          mealKey: meal?.mealKey,
+          product: log.product,
+          quantity: log.quantity,
+          kcal: log.kcal,
+          protein: log.protein,
+          carbs: log.carbs,
+          fat: log.fat,
+          portionsJson: log.portionsJson || null,
+        })),
         newLogsToCopy.length === logsToCopy.length
           ? 'Comida copiada'
           : newLogsToCopy.length === 1
             ? '1 alimento copiado'
-            : `${newLogsToCopy.length} alimentos copiados`;
-      if (copied.length < newLogsToCopy.length) {
-        toast.success(notice);
-        return;
-      }
-      undoNotice(notice, async () => {
-        try {
-          await Promise.all(copied.map((id) => api.delete(`/nutrition/logs/${id}`)));
-        } finally {
-          await invalidateDiary(queryClient);
-        }
-      });
+            : `${newLogsToCopy.length} alimentos copiados`,
+        foodSaved(queryClient),
+      );
     } catch (err: unknown) {
       console.error('Error al copiar la comida:', err instanceof Error ? err.message : String(err));
-      toast.dismiss(loadingToast);
       toast.error(apiErrorMessage(err, 'No se ha podido copiar la comida'));
     } finally {
+      window.clearTimeout(slow);
+      if (loadingToast) toast.dismiss(loadingToast);
       copyingMeals.current.delete(copyKey);
     }
   };
@@ -449,48 +424,57 @@ export function useNutritionDiary() {
     );
   };
 
-  // `isPending` llega con el siguiente pintado: dos toques seguidos se colaban.
-  const updating = useRef(false);
-  const updateLogMutation = useMutation({
-    mutationFn: (data: Partial<FoodLog>) => api.put(`/nutrition/logs/${data.id}`, data),
-    onSuccess: (_response, saved) => {
-      // La fila enseña ya lo guardado: sin esto volvía la cifra de antes hasta recargar el día.
-      if (saved.date) {
-        const key = nutritionDayQuery(saved.date).queryKey;
-        queryClient.setQueryData(
-          key,
-          (day) =>
-            day && {
-              ...day,
-              foodLogs: day.foodLogs.map((log) =>
-                log.id === saved.id ? { ...log, ...saved } : log,
-              ),
-            },
+  /** The last change of each food still on its way: they arrive in the order they were made. */
+  const edits = useRef(new Map<number, Promise<unknown>>());
+  /** The row shows the change at once; refused, that row alone goes back and it can be sent again. */
+  const saveEdit = async (before: FoodLog, after: FoodLog) => {
+    const id = after.id!;
+    const key = nutritionDayQuery(after.date).queryKey;
+    const show = (row: FoodLog) =>
+      queryClient.setQueryData(
+        key,
+        (day) => day && { ...day, foodLogs: day.foodLogs.map((l) => (l.id === id ? row : l)) },
+      );
+    const ahead = edits.current.get(id);
+    const request = (async () => {
+      await queryClient.cancelQueries({ queryKey: key });
+      show(after);
+      await ahead?.catch(() => undefined);
+      await api.put(`/nutrition/logs/${id}`, after);
+    })();
+    edits.current.set(id, request);
+    const isLast = () => edits.current.get(id) === request;
+    try {
+      await request;
+    } catch (error) {
+      // A later change of the same food says for itself how it went.
+      if (isLast()) {
+        show(before);
+        retryNotice(
+          apiErrorMessage(error, 'No se ha podido guardar el cambio'),
+          () => void saveEdit(before, after),
         );
       }
-      void invalidateDiary(queryClient);
-      setEditingLog(null);
-      toast.success('Registro actualizado');
-    },
-    onError: (error) => {
-      toast.error(apiErrorMessage(error, 'No se ha podido guardar el cambio'));
-    },
-    onSettled: () => {
-      updating.current = false;
-    },
-  });
+    } finally {
+      if (isLast()) {
+        edits.current.delete(id);
+        void invalidateDiary(queryClient);
+      }
+    }
+  };
 
   const handleUpdateLog = () => {
-    // Mientras se guarda, otro toque en «Guardar» no manda un segundo PUT.
-    if (!editingLog || updating.current) return;
+    if (!editingLog) return;
     // A blank or zero amount would save 0 g and wipe the macros of the entry.
     if (!(Number(editingLog.quantity) > 0)) {
       toast.error('Indica una cantidad mayor que 0');
       return;
     }
-    updating.current = true;
-    updateLogMutation.mutate({
-      id: editingLog.id,
+    setEditingLog(null);
+    const before = data?.foodLogs.find((log) => log.id === editingLog.id);
+    if (!before) return;
+    void saveEdit(before, {
+      ...before,
       date: editingLog.date,
       mealIndex: editingLog.mealIndex,
       mealKey: editingLog.mealKey,
@@ -554,7 +538,6 @@ export function useNutritionDiary() {
     handleEditLog,
     handleEditQuantityChange,
     handleUpdateLog,
-    updatingLog: updateLogMutation.isPending,
     dayLoading,
     setEditingLog,
   };

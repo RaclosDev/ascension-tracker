@@ -161,8 +161,9 @@ export function WorkoutCelebrationModal({
           text: shareText,
         });
         return;
-      } catch {
-        // Fallback to clipboard
+      } catch (error) {
+        // Closed without choosing: nothing was asked for. Anything else falls back to the clipboard.
+        if (error instanceof DOMException && error.name === 'AbortError') return;
       }
     }
     if (typeof navigator !== 'undefined' && navigator.clipboard) {

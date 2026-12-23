@@ -31,7 +31,7 @@ interface ManualFoodFormProps {
   selectedMealKey?: string;
   /** The meal it is logged in, to say so. */
   mealLabel: string;
-  onLogAdded?: (saved?: FoodLog) => void;
+  onLogAdded?: (saved?: FoodLog[]) => void;
   onCustomAdd?: (foodObj: {
     product: string;
     quantity: number;

@@ -1,4 +1,4 @@
-import { usePendingWrites } from '../lib/pendingWrites';
+import { useBodyWrites } from '../lib/bodyWrites';
 import { formatNumber } from '../utils/formatNumber';
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
 import { useEffect, useMemo, useRef, useState, Suspense, type ComponentProps } from 'react';
@@ -84,17 +84,16 @@ export default function DashboardPage() {
     refetch: refetchWeights,
   } = useQuery(weightsQuery);
 
-  const waiting = usePendingWrites();
-  // A weight written down without a network is a weight all the same.
+  const waiting = useBodyWrites();
+  // A weight the server has not confirmed yet is a weight all the same.
   const weights = useMemo(() => {
-    const kept = waiting
-      .filter((item) => item.url === '/weights')
-      .map(({ body }) => ({ date: String(body.date), weight: Number(body.weight) }));
+    const kept = waiting.filter((item) => item.metric === 'weight');
     const saved = savedWeights ?? [];
     if (!kept.length) return saved;
-    return [...saved.filter((w) => !kept.some((k) => k.date === w.date)), ...kept].sort((a, b) =>
-      a.date.localeCompare(b.date),
-    );
+    return [
+      ...saved.filter((w) => !kept.some((k) => k.date === w.date)),
+      ...kept.flatMap(({ date, value }) => (value === null ? [] : [{ date, weight: value }])),
+    ].sort((a, b) => a.date.localeCompare(b.date));
   }, [savedWeights, waiting]);
 
   const {

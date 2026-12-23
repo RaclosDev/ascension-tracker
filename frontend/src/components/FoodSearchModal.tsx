@@ -52,7 +52,7 @@ export default function FoodSearchModal({
   onClose?: () => void;
   mealIndex?: number;
   date?: string;
-  onLogAdded?: (saved?: FoodLog) => void;
+  onLogAdded?: (saved?: FoodLog[]) => void;
   meals?: Meal[];
   onCustomAdd?: (foodObj: Partial<FoodLog>) => void;
   /** Goes on to bring this meal from another day. */
