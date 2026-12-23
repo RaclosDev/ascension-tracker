@@ -363,6 +363,40 @@ describe('Atletas', () => {
     await waitFor(() => expect(names()).toEqual(['Ana', 'Bea', 'Carla']));
   });
 
+  it('searches and filters the week as the list, with its columns still', async () => {
+    answers['/coach/clients/status'] = [
+      status('a'),
+      status('b', { pendingReplies: 1 }),
+      status('c'),
+    ];
+    answers['/coach/clients/week'] = {
+      start: '2026-12-14',
+      days: 7,
+      rows: people.map(({ linkId }) => ({
+        linkId,
+        level: 'GREEN',
+        signals: [],
+        steps: linkId === 'c' ? { average: 8000, goal: null } : null,
+      })),
+    };
+    wrap(<CoachClientsPage />, '/entrenador/atletas?vista=semana&semana=2026-12-14');
+    await waitFor(() => expect(names()).toHaveLength(3));
+    expect(screen.queryByLabelText('Ordenar')).toBeNull();
+    const search = screen.getByRole('searchbox');
+    fireEvent.change(search, { target: { value: 'an' } });
+    await waitFor(() => expect(names()).toEqual(['Ana']));
+    expect(screen.getByRole('button', { name: 'Pasos' })).toBeTruthy();
+
+    fireEvent.change(search, { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Filtrar atletas'), { target: { value: 'checkin' } });
+    await waitFor(() => expect(names()).toEqual(['Bea']));
+    fireEvent.change(search, { target: { value: 'zzz' } });
+    expect(await screen.findByText(/Ningún atleta coincide con «zzz»/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }));
+    await waitFor(() => expect(names()).toHaveLength(3));
+    expect(screen.getByRole('region', { name: 'Revisión de la semana' })).toBeTruthy();
+  });
+
   it('says once that a follow-up waits for the athlete', async () => {
     const signals = [{ reason: 'CHECKIN_MISSING', level: 'AMBER', value: 2 }];
     answers['/coach/clients/week'] = { rows: [{ linkId: 'a', level: 'AMBER', signals }] };

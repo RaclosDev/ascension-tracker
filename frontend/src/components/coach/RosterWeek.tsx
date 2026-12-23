@@ -1,6 +1,6 @@
 import { isText, useKept } from '@/hooks/useSessionDraft';
 import { WeekNav } from './WeekNav';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -68,10 +68,16 @@ function sorted(rows: ReviewRow[], by: Column, reversed: boolean) {
  */
 export function RosterWeek({
   clients,
+  everyone,
+  instead,
   statuses,
   href,
 }: {
   clients: CoachClient[];
+  /** All of the coach's, searched for or not: they decide the columns, so these stay put. */
+  everyone: string[];
+  /** What goes in place of the table when the search leaves nobody. */
+  instead?: ReactNode;
   statuses?: ReadonlyMap<string, ClientStatus | undefined>;
   href: (linkId: string, section?: string) => string;
 }) {
@@ -120,11 +126,12 @@ export function RosterWeek({
   const listed = week?.rows.filter((r) => byId.has(r.linkId)) ?? [];
   const rows = by ? sorted(listed, by, reversed) : listed;
   const showsTraining = useShowsTraining();
+  const all = week?.rows.filter((r) => everyone.includes(r.linkId)) ?? [];
   const shows = {
-    weight: rows.some((r) => r.weight),
-    steps: rows.some((r) => r.steps),
-    training: showsTraining && rows.some((r) => r.training),
-    food: rows.some((r) => r.food),
+    weight: all.some((r) => r.weight),
+    steps: all.some((r) => r.steps),
+    training: showsTraining && all.some((r) => r.training),
+    food: all.some((r) => r.food),
   };
 
   /** Each row opens where its reason is seen. */
@@ -147,6 +154,8 @@ export function RosterWeek({
         </p>
       ) : review.isError ? (
         <QueryErrorNotice retry={() => void review.refetch()} pending={review.isFetching} />
+      ) : instead ? (
+        instead
       ) : (
         <div className="card coach-table-wrap">
           <table className="coach-table roster-review-table">
@@ -221,7 +230,7 @@ export function RosterWeek({
           </table>
         </div>
       )}
-      {!review.isPending && !review.isError && (
+      {!review.isPending && !review.isError && !instead && (
         // Narrow screens: one card per person, the reason under the name and the button beside it.
         <ul className="card coach-cards roster-review-cards">
           {rows.map((row) => {

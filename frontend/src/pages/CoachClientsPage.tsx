@@ -292,6 +292,120 @@ function Clients() {
   const registerHref = (linkId: string) =>
     `/entrenador/atletas/${encodeURIComponent(linkId)}/registro?${new URLSearchParams({ lista: listQuery })}`;
   const count = (f: Filter) => (f === ALL || known(f) ? ` (${rows.filter(f.matches).length})` : '');
+  /** Everybody again, without leaving the view or the week at hand. */
+  const showAll = () => {
+    if (!weekView) return clear();
+    update('q', '');
+    update('filtro', '');
+  };
+  // Shared by the two views: the same search and the same filter, whichever is open.
+  const toolbar = (
+    <>
+      <div className="coach-list-controls coach-roster-toolbar">
+        <label className="coach-search">
+          <Search size={18} aria-hidden />
+          <span className="sr-only">Buscar {who.one}</span>
+          <input
+            type="search"
+            placeholder="Buscar por nombre"
+            value={search}
+            onChange={(e) => update('q', e.target.value)}
+          />
+        </label>
+        <label className="coach-sort">
+          <span>Mostrar</span>
+          <select
+            aria-label={`Filtrar ${who.many}`}
+            data-tour="roster-filter"
+            value={filter.value}
+            onChange={(e) => update('filtro', e.target.value)}
+          >
+            <option value="">
+              {ALL.label}
+              {count(ALL)}
+            </option>
+            <optgroup label="Por estado">
+              {STATE_FILTERS.filter(
+                (f) => showsTraining || (f.value !== 'nextWeek' && f.value !== 'noProgram'),
+              ).map((f) => (
+                <option key={f.value} value={f.value} disabled={!known(f)}>
+                  {f.label}
+                  {count(f)}
+                </option>
+              ))}
+            </optgroup>
+            <optgroup label="Por servicio">
+              {SERVICE_FILTERS.map((f) => (
+                <option key={f.value} value={f.value}>
+                  {f.label}
+                  {count(f)}
+                </option>
+              ))}
+            </optgroup>
+          </select>
+        </label>
+        {/* The week has its own order, by its columns. */}
+        {!weekView && (
+          <label className="coach-sort">
+            <span>Ordenar</span>
+            <Select
+              value={sort.value}
+              onChange={(e) => {
+                update('orden', e.target.value);
+                update('sentido', '');
+              }}
+            >
+              {SORTS.map((s) => (
+                <option key={s.value} value={s.value}>
+                  {s.label}
+                </option>
+              ))}
+            </Select>
+          </label>
+        )}
+      </div>
+      {status.isError && (
+        <QueryErrorNotice retry={() => void status.refetch()} pending={status.isFetching} />
+      )}
+      {/* Loading is announced, not drawn: a line here pushed the table down when it went away. */}
+      {!ready && !status.isError && status.isPending && (
+        <p role="status" className="sr-only">
+          Cargando seguimiento…
+        </p>
+      )}
+      {!ready && !status.isError && !status.isPending && (
+        <p role="status">El seguimiento de algunos {who.many} no está disponible.</p>
+      )}
+      {filter.value === 'noProgram' && (
+        <p className="coach-description">
+          {who.Many} con servicio de entrenamiento acordado, permiso para pautarlo y sin programa
+          activo.
+        </p>
+      )}
+    </>
+  );
+  const unknown = !known(filter) && STATE_FILTERS.includes(filter) && (
+    <p>
+      Espera a que cargue el seguimiento o{' '}
+      <button type="button" className="coach-text-button" onClick={() => update('filtro', '')}>
+        ver todos los {who.many}
+      </button>
+      .
+    </p>
+  );
+  // A small sentence that repeats what was looked for, not a headline.
+  const none = visible.length === 0 && (
+    <div className="card coach-empty-inline">
+      <p>
+        {search.trim()
+          ? `Ningún ${who.one} coincide con «${search.trim()}»${filter !== ALL ? ' en este filtro' : ''}.`
+          : `No hay ${who.many} en este filtro.`}
+      </p>
+      <button type="button" className="btn btn-secondary" onClick={showAll}>
+        {search.trim() && filter === ALL ? 'Limpiar búsqueda' : 'Limpiar filtros'}
+      </button>
+    </div>
+  );
 
   return (
     <>
@@ -319,11 +433,16 @@ function Clients() {
           <p>Invita a tu primer {who.one} para empezar a trabajar juntos.</p>
         </section>
       ) : weekView ? (
-        <RosterWeek
-          clients={rows.map((r) => r.link)}
-          statuses={new Map(rows.map((r) => [r.link.linkId, r.status]))}
-          href={href}
-        />
+        <>
+          {toolbar}
+          <RosterWeek
+            clients={visible.map((r) => r.link)}
+            everyone={rows.map((r) => r.link.linkId)}
+            instead={unknown || none}
+            statuses={new Map(rows.map((r) => [r.link.linkId, r.status]))}
+            href={href}
+          />
+        </>
       ) : (
         <>
           {/* The tiles hold their place while the status loads: the list below does not drop. */}
@@ -358,110 +477,11 @@ function Clients() {
               )}
             </ul>
           }
-          <div className="coach-list-controls coach-roster-toolbar">
-            <label className="coach-search">
-              <Search size={18} aria-hidden />
-              <span className="sr-only">Buscar {who.one}</span>
-              <input
-                type="search"
-                placeholder="Buscar por nombre"
-                value={search}
-                onChange={(e) => update('q', e.target.value)}
-              />
-            </label>
-            <label className="coach-sort">
-              <span>Mostrar</span>
-              <select
-                aria-label={`Filtrar ${who.many}`}
-                data-tour="roster-filter"
-                value={filter.value}
-                onChange={(e) => update('filtro', e.target.value)}
-              >
-                <option value="">
-                  {ALL.label}
-                  {count(ALL)}
-                </option>
-                <optgroup label="Por estado">
-                  {STATE_FILTERS.filter(
-                    (f) => showsTraining || (f.value !== 'nextWeek' && f.value !== 'noProgram'),
-                  ).map((f) => (
-                    <option key={f.value} value={f.value} disabled={!known(f)}>
-                      {f.label}
-                      {count(f)}
-                    </option>
-                  ))}
-                </optgroup>
-                <optgroup label="Por servicio">
-                  {SERVICE_FILTERS.map((f) => (
-                    <option key={f.value} value={f.value}>
-                      {f.label}
-                      {count(f)}
-                    </option>
-                  ))}
-                </optgroup>
-              </select>
-            </label>
-            <label className="coach-sort">
-              <span>Ordenar</span>
-              <Select
-                value={sort.value}
-                onChange={(e) => {
-                  update('orden', e.target.value);
-                  update('sentido', '');
-                }}
-              >
-                {SORTS.map((s) => (
-                  <option key={s.value} value={s.value}>
-                    {s.label}
-                  </option>
-                ))}
-              </Select>
-            </label>
-          </div>
-          {status.isError && (
-            <QueryErrorNotice retry={() => void status.refetch()} pending={status.isFetching} />
-          )}
-          {/* Loading is announced, not drawn: a line here pushed the table down when it went away. */}
-          {!ready && !status.isError && status.isPending && (
-            <p role="status" className="sr-only">
-              Cargando seguimiento…
-            </p>
-          )}
-          {!ready && !status.isError && !status.isPending && (
-            <p role="status">El seguimiento de algunos {who.many} no está disponible.</p>
-          )}
-          {filter.value === 'noProgram' && (
-            <p className="coach-description">
-              {who.Many} con servicio de entrenamiento acordado, permiso para pautarlo y sin
-              programa activo.
-            </p>
-          )}
-          {!known(filter) && STATE_FILTERS.includes(filter) ? (
-            <p>
-              Espera a que cargue el seguimiento o{' '}
-              <button
-                type="button"
-                className="coach-text-button"
-                onClick={() => update('filtro', '')}
-              >
-                ver todos los {who.many}
-              </button>
-              .
-            </p>
-          ) : visible.length === 0 ? (
-            // A small sentence that repeats what was looked for, not a headline.
-            <div className="roster-split">
-              <div className="card coach-empty-inline">
-                <p>
-                  {search.trim()
-                    ? `Ningún ${who.one} coincide con «${search.trim()}»${filter !== ALL ? ' en este filtro' : ''}.`
-                    : `No hay ${who.many} en este filtro.`}
-                </p>
-                <button type="button" className="btn btn-secondary" onClick={clear}>
-                  {search.trim() && filter === ALL ? 'Limpiar búsqueda' : 'Limpiar filtros'}
-                </button>
-              </div>
-            </div>
+          {toolbar}
+          {unknown ? (
+            unknown
+          ) : none ? (
+            <div className="roster-split">{none}</div>
           ) : (
             <>
               {/* With nothing filtered the count repeats «Todos los clientes (10)»: only a screen reader hears it. */}
