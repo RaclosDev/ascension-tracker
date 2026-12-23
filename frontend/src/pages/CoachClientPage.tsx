@@ -1,7 +1,7 @@
 import { SectionUnavailable } from '@/components/coach/SectionUnavailable';
 import '../styles/coach-quick-view.css';
 import { useProfessionalSettings } from '../lib/coach/professionalSettings';
-import { Suspense, useEffect } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import {
@@ -95,15 +95,17 @@ function AthleteSections({ link }: { link: CoachClient }) {
       : specialty === 'WEIGHT_LOSS'
         ? ['progreso', 'nutricion', 'semana']
         : ['semana', 'nutricion', 'progreso'];
-  // Until it is known (or fails once), no section: the wrong one would open for a moment and ask for all its data.
-  const undecided = !params.get('seccion') && settings.isPending && !settings.failureCount;
+  // Until it is known, no section: the wrong one would open for a moment and ask for all its data.
+  // Decided once: failed, it is asked for again by the sections themselves, which must not close.
+  const [decided, setDecided] = useState(false);
+  if (!decided && (params.get('seccion') || !settings.isPending)) setDecided(true);
   const asked =
     params.get('seccion') ?? order.find((id) => views.has(id) && !views.locked(id)) ?? 'progreso';
   // The summary now opens inside Progreso; old links keep working.
   const section = asked === 'resumen' ? 'metricas' : asked;
   const open = (id: string) => section === id && views.has(id) && !views.locked(id);
   // Entrenos hechos y los registros tienen ruta propia; un ?seccion= a ellos no debe quedar en blanco.
-  if (undecided) return <AthleteShellSkeleton linkId={linkId} />;
+  if (!decided) return <AthleteShellSkeleton linkId={linkId} />;
   if (viewHref(section) !== sectionHref(section))
     return <Navigate to={viewHref(section)} replace />;
 
