@@ -18,5 +18,7 @@ export function useAudience(coachesAllowed: boolean): Audience {
   useEffect(() => {
     if (legacy && coachesAllowed) navigate({ pathname: COACH_PATH, hash }, { replace: true });
   }, [legacy, coachesAllowed, navigate, hash]);
-  return coachesAllowed && (pathname === COACH_PATH || legacy) ? 'coach' : 'athlete';
+  return coachesAllowed && (pathname.replace(/\/+$/, '') === COACH_PATH || legacy)
+    ? 'coach'
+    : 'athlete';
 }

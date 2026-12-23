@@ -78,7 +78,13 @@ export default function EmailAccess({
     try {
       await action();
     } catch (err) {
-      setError(err instanceof AccessError ? err.message : apiErrorMessage(err, fallback));
+      setError(
+        err instanceof AccessError
+          ? err.message
+          : navigator.onLine
+            ? apiErrorMessage(err, fallback)
+            : 'Sin conexión. Inténtalo cuando vuelva la red.',
+      );
     } finally {
       setBusy(false);
     }

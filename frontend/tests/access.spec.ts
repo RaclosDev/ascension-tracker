@@ -29,6 +29,7 @@ test('«Entrar» opens the access over the landing, and Esc closes it back', asy
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await expect(page).toHaveURL(/:\d+\/$/);
+  await expect(page.getByRole('link', { name: 'Entrar', exact: true })).toBeFocused();
 });
 
 test('«Crear mi cuenta» opens the same door as /registro', async ({ page }) => {
@@ -76,4 +77,14 @@ test('signed out, any app address goes to the landing', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Entrar', exact: true })).toBeVisible({
     timeout: 15000,
   });
+});
+
+test('signed out, an address that is nowhere says so and leads home', async ({ page }) => {
+  await page.goto('/no-existe');
+  await expect(page.getByRole('heading', { name: 'Esta página no existe' })).toBeVisible({
+    timeout: 15000,
+  });
+  await page.getByRole('link', { name: 'Ir al inicio' }).click();
+  await expect(page).toHaveURL(/:\d+\/$/);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Deja de adivinar');
 });

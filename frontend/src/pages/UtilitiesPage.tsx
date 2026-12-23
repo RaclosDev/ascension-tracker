@@ -37,9 +37,15 @@ export default function UtilitiesPage() {
   const [seconds, setSeconds] = useState('');
 
   // A coach works out figures for an athlete, so nothing is filled in from the coach's own data.
-  const coach = useCoachProfile().data?.coach === true;
-  const { data: dashboardData } = useQuery({ ...weightDashboardQuery, enabled: !coach });
-  const { data: settingsData } = useQuery({ ...settingsQuery, enabled: !coach });
+  const profile = useCoachProfile();
+  const coach = profile.data?.coach === true;
+  // Until it is known who this is there is nothing to fill in; without a network it is not waited for.
+  const own = !coach && (!profile.isPending || profile.fetchStatus === 'paused');
+  const dashboard = useQuery({ ...weightDashboardQuery, enabled: own });
+  const settings = useQuery({ ...settingsQuery, enabled: own });
+  // The menu and the entry screen may have left them in the cache.
+  const dashboardData = own ? dashboard.data : undefined;
+  const settingsData = own ? settings.data : undefined;
 
   useEffect(() => {
     if (dashboardData?.currentWeight) {
@@ -54,7 +60,8 @@ export default function UtilitiesPage() {
     }
   }, [settingsData?.heightCm]);
 
-  const { data: stepWeeks } = useQuery({ ...weeklyMetricQuery('steps'), enabled: !coach });
+  const steppedWeeks = useQuery({ ...weeklyMetricQuery('steps'), enabled: own });
+  const stepWeeks = own ? steppedWeeks.data : undefined;
   const stepsToday = stepWeeks
     ?.flatMap((week) =>
       week.days.map((value, i) => ({ value, date: addDaysToDateString(week.weekStart, i) })),
@@ -261,7 +268,7 @@ export default function UtilitiesPage() {
         </div>
       </section>
       <section className="util-section">
-        <NutritionCalculators />
+        <NutritionCalculators own={own} />
       </section>
       <p className="util-disclaimer">Estimaciones orientativas; no sustituyen a un profesional.</p>
     </div>

@@ -2252,8 +2252,10 @@ textarea,
   gap: 2px;
 }
 /* The page says it too: once is enough. */
-.main-content-inner > .query-error:has(~ .route-fade .query-error) {
-  display: none;
+.main-content-inner > .query-error:has(~ .route-fade .query-error),
+.main-content-inner:has(.chunk-missing, .not-found) > .query-error {
+  /* The athlete's skin lays the notice out as a grid with a stronger rule. */
+  display: none !important;
 }
 .query-offline {
   margin: 0 0 12px;
@@ -3396,6 +3398,12 @@ dd {
   margin: 2rem auto;
   padding: 1.5rem;
   text-align: center;
+}
+.chunk-missing.is-alone {
+  width: min(32rem, 100% - 2rem);
+}
+.chunk-missing.is-alone .btn {
+  margin: 0 4px 8px;
 }
 .chunk-missing h2 {
   margin: 0 0 0.5rem;

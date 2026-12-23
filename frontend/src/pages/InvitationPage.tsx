@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useQueryClient } from '@tanstack/react-query';
+import { QueryErrorNotice } from '../components/QueryErrorNotice';
 import { initialsOf, ProfilePhoto } from '../components/ProfilePhoto';
 import { hasBodyTracking, hasNutrition } from '../lib/appModules';
 import { serviceNames } from '../lib/coach/setup';
@@ -16,6 +17,7 @@ import {
   invitationPath,
   invitationTokenFrom,
   personName,
+  rememberPendingInvitation,
   useAcceptInvitation,
   useInvitationPreview,
   type CoachPermissions,
@@ -48,8 +50,16 @@ export default function InvitationPage() {
     setRequested(preview.data.requested);
     setPermissions(preview.data.requested);
   }
-  // The invitation is now on screen, so it must not reopen on the next sign-in.
-  useEffect(clearPendingInvitation, []);
+  // The server said no to this link. Anything else (no network, a server fault) says nothing about it.
+  const answer = (preview.error as { response?: { status?: number } } | null)?.response;
+  const refused = preview.isError && !!answer && !((answer.status ?? 0) >= 500);
+  const unreachable = (preview.isError && !refused) || preview.fetchStatus === 'paused';
+  // Once answered it must not reopen on the next sign-in; until then it is not lost.
+  const answered = !token || !!preview.data || refused;
+  useEffect(() => {
+    if (answered) clearPendingInvitation();
+    else if (unreachable) rememberPendingInvitation(token);
+  }, [answered, unreachable, token]);
   const anySelected = SCOPES.some((scope) => permissions[scope]);
   // Si comparte algo de un módulo que tiene apagado, no verá lo que le paute el entrenador.
   const modules = useQueryClient().getQueryData<UserSettings | null>(['settings'])?.appModules;
@@ -83,7 +93,11 @@ export default function InvitationPage() {
 
       {preview.isLoading && <p style={{ color: 'var(--text-secondary)' }}>Cargando…</p>}
 
-      {preview.isError && (
+      {unreachable && !preview.data && (
+        <QueryErrorNotice retry={() => void preview.refetch()} pending={preview.isFetching} />
+      )}
+
+      {refused && (
         <section className="card" role="alert">
           <p className="mb-4">
             {apiErrorMessage(preview.error, 'Esta invitación no es válida o ha caducado.')}

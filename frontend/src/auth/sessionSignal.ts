@@ -47,6 +47,29 @@ const trimSlash = (pathname: string) =>
 /** Los textos legales: se ven igual con sesión y sin ella. */
 export const isLegalEntry = (pathname: string): boolean => LEGAL_ENTRIES.has(trimSlash(pathname));
 
+/** Direcciones de la app: sin sesión llevan a la puerta. Van por su primer tramo. */
+const APP_ENTRIES = new Set([
+  'dashboard',
+  'tracking',
+  'nutrition',
+  'workout',
+  'utilities',
+  'settings',
+  'entrenador',
+  'admin',
+  'checkin',
+  'invitacion',
+  'restablecer-contrasena',
+  'verificar-email',
+  'demo',
+]);
+
+/** Una dirección que no es de la web ni de la app: con sesión o sin ella, no existe. */
+export const isUnknownEntry = (pathname: string): boolean =>
+  !DEMO &&
+  !PUBLIC_ENTRIES.has(trimSlash(pathname)) &&
+  !APP_ENTRIES.has(pathname.split('/')[1].toLowerCase());
+
 /** Páginas que se pueden ver sin sesión: en ellas, sin señal, no se intenta recuperar ninguna. */
 export function isPublicEntry(pathname: string): boolean {
   // La demo entra sola con su sesión de ejemplo: ahí no se ahorra nada.
