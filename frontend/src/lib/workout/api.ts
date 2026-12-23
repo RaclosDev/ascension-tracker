@@ -674,9 +674,11 @@ export const useWorkoutPreferencesActions = () => {
   /** An empty one takes it off. False when it could not be kept: what was written must not be lost. */
   const pinExerciseNote = (exerciseId: string, note: string) =>
     updateNotes((notes) => {
-      const { [exerciseId]: _, ...rest } = notes;
+      const next = { ...notes };
       const text = note.trim().slice(0, MAX_PINNED_NOTE);
-      return text ? { ...rest, [exerciseId]: text } : rest;
+      if (text) next[exerciseId] = text;
+      else delete next[exerciseId];
+      return next;
     });
 
   /** Two exercises become one: what was pinned on the first goes with it. */
