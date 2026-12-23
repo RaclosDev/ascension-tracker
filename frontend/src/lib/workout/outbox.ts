@@ -55,6 +55,8 @@ async function saveGif(id: string, gifUrl: string) {
     );
     await api.put('/workout-preferences', {
       ...data,
+      // Left out, the server keeps the ones it has.
+      exerciseNotes: undefined,
       exerciseGifs: { ...data.exerciseGifs, [id]: gifUrl },
     });
   } catch {

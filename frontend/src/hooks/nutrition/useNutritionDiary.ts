@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useEffectEvent } from 'react';
 import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
@@ -14,6 +14,7 @@ import { isUnavailable } from '../../lib/workout/api';
 import { pageScroller } from '../../lib/pageScroll';
 import { usePendingWrites } from '../../lib/pendingWrites';
 import { invalidateDiary } from '../../lib/nutrition/invalidateDiary';
+import { myNutritionPlanQuery } from '../../lib/coach/nutritionPlan';
 import { nutritionDayQuery, settingsQuery, type DiaryDay } from '../../lib/queries';
 
 type DiaryKey = ReturnType<typeof nutritionDayQuery>['queryKey'];
@@ -86,12 +87,31 @@ export function useNutritionDiary() {
   );
   const settings = settingsResult.data ?? null;
   const yesterday = addDaysToDateString(selectedDate, -1);
-  const yesterdayLogs = useQuery({
-    queryKey: ['nutritionLogs', yesterday],
-    queryFn: async ({ signal }) =>
-      (await api.get<FoodLog[]>(`/nutrition/logs?date=${yesterday}`, { signal })).data,
-    staleTime: 60_000,
-  }).data;
+  // The day before is read once this one is in: the arrow finds it ready, and the meals know what there
+  // is to copy. Read once per day shown, and only looked at here (`enabled: false`): logging something
+  // does not read it again.
+  const yesterdayLogs = useQuery({ ...nutritionDayQuery(yesterday), enabled: false }).data
+    ?.foodLogs;
+  // Fresh, not left as it was by a failed or paused read: its meals serve for the other day.
+  const settled = !!data && !dayLoading && !fetchingDay && !dayError && dayStatus === 'idle';
+  const readFor = useRef('');
+  const readDayBefore = useEffectEvent(() => {
+    const net = (navigator as { connection?: { saveData?: boolean } }).connection;
+    if (net?.saveData || readFor.current === yesterday) return;
+    readFor.current = yesterday;
+    const query = nutritionDayQuery(yesterday, data?.meals);
+    void queryClient.prefetchQuery({ ...query, staleTime: 60_000 }).then(() => {
+      // Cut off by a change in the diary, or failed: it is asked for again with the day.
+      if (!queryClient.getQueryData(query.queryKey) && readFor.current === yesterday)
+        readFor.current = '';
+    });
+    // With a coach the day is not drawn until its plan is in.
+    if (data?.macros?.coachName)
+      void queryClient.prefetchQuery({ ...myNutritionPlanQuery(yesterday), staleTime: 60_000 });
+  });
+  useEffect(() => {
+    if (settled) readDayBefore();
+  }, [settled, yesterday]);
   /** False only once it is known that this meal had nothing yesterday. */
   const canCopy = (meal: Meal, index: number) =>
     !Array.isArray(yesterdayLogs) || yesterdayLogs.some((log) => belongsToMeal(log, meal, index));
@@ -211,20 +231,16 @@ export function useNutritionDiary() {
     }
   };
 
-  // Copy from Yesterday
-  const handleCopyFromYesterday = async (
-    e: React.MouseEvent<HTMLButtonElement>,
-    mealIndex: number,
-  ) => {
-    e.stopPropagation();
+  /** Copies what this meal had on another day, leaving out what is already in it; says if it had none. */
+  const copyMeal = async (source: string, mealIndex: number) => {
+    const fromYesterday = source === addDaysToDateString(selectedDate, -1);
     const copyKey = `${selectedDate}:${mealIndex}`;
     if (copyingMeals.current.has(copyKey)) return;
     copyingMeals.current.add(copyKey);
-    const loadingToast = toast.loading('Copiando de ayer…');
+    const loadingToast = toast.loading(fromYesterday ? 'Copiando de ayer…' : 'Copiando…');
     try {
-      const yesterday = addDaysToDateString(selectedDate, -1);
       const [res, current] = await Promise.all([
-        api.get<FoodLog[]>(`/nutrition/logs?date=${yesterday}`),
+        api.get<FoodLog[]>(`/nutrition/logs?date=${source}`),
         api.get<FoodLog[]>(`/nutrition/logs?date=${selectedDate}`),
       ]);
       const meal = meals[mealIndex];
@@ -234,23 +250,22 @@ export function useNutritionDiary() {
 
       if (logsToCopy.length === 0) {
         toast.dismiss(loadingToast);
-        toast('Ayer no anotaste nada en esta comida');
-        return;
+        return 'nothing';
       }
 
-      // Filter out items already logged in this meal today to prevent duplicates
+      // Filter out items already logged in this meal to prevent duplicates
       const currentLogsInMeal = current.data.filter(matchesMeal);
       const newLogsToCopy = logsToCopy.filter(
-        (yesterdayLog: FoodLog) =>
+        (other: FoodLog) =>
           !currentLogsInMeal.some(
-            (todayLog: FoodLog) =>
-              todayLog.product?.trim().toLowerCase() === yesterdayLog.product?.trim().toLowerCase(),
+            (logged: FoodLog) =>
+              logged.product?.trim().toLowerCase() === other.product?.trim().toLowerCase(),
           ),
       );
 
       if (newLogsToCopy.length === 0) {
         toast.dismiss(loadingToast);
-        toast('Lo de ayer ya está en esta comida');
+        toast(`Lo de ${fromYesterday ? 'ayer' : 'ese día'} ya está en esta comida`);
         return;
       }
 
@@ -309,6 +324,10 @@ export function useNutritionDiary() {
     } finally {
       copyingMeals.current.delete(copyKey);
     }
+  };
+  const handleCopyFromYesterday = (e: React.MouseEvent<HTMLButtonElement>, mealIndex: number) => {
+    e.stopPropagation();
+    return copyMeal(addDaysToDateString(selectedDate, -1), mealIndex);
   };
 
   // Borrar es optimista: la fila desaparece al momento y vuelve, con aviso, si el servidor falla.
@@ -533,6 +552,7 @@ export function useNutritionDiary() {
     handleDragOver,
     handleDragLeave,
     handleDropOnMeal,
+    copyMeal,
     handleCopyFromYesterday,
     canCopy,
     handleDeleteLog,

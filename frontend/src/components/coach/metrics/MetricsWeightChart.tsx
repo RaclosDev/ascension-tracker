@@ -1,16 +1,8 @@
 import { useMemo } from 'react';
 import { format, startOfWeek } from 'date-fns';
 import { es } from 'date-fns/locale';
-import {
-  CartesianGrid,
-  ComposedChart,
-  Line,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
+import { ChartFrame } from '../../ui/chart/ChartFrame';
+import { smoothPath, spreadDays, stretches } from '../../ui/chart/chartMath';
 import type { WeightEntry } from '../../../types/api';
 import { esNumber } from '../../../utils/formatNumber';
 
@@ -48,84 +40,68 @@ export default function MetricsWeightChart({
         : [p],
     );
   }, [entries]);
-  const weights = data.flatMap((p) => (p.weight == null ? [] : [p.weight]));
+  const weighed = data.filter(
+    (p): p is { t: number; weight: number; avg: number } => p.weight != null,
+  );
+  const last = weighed[weighed.length - 1];
   // A goal far below the weigh-ins would flatten them into a line: only drawn within 15 kg.
-  const near = goal != null && Math.abs(goal - weights[weights.length - 1]) <= 15;
-  if (near) weights.push(goal);
+  const near = goal != null && Math.abs(goal - last.weight) <= 15 ? goal : null;
+  const weights = [...weighed.map((p) => p.weight), ...(near == null ? [] : [near])];
   const lo = Math.floor(Math.min(...weights) - 0.3);
   const hi = Math.ceil(Math.max(...weights) + 0.3);
   const step = Math.max(1, Math.ceil((hi - lo) / 5));
-  const ticks = Array.from({ length: Math.floor((hi - lo) / step) + 1 }, (_, i) => lo + i * step);
+  // Up to the step that covers the highest one: ending on the one below cut it off the frame.
+  const ticks = Array.from({ length: Math.ceil((hi - lo) / step) + 1 }, (_, i) => lo + i * step);
 
   return (
-    <ResponsiveContainer width="100%" height="100%">
-      <ComposedChart data={data} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
-        <CartesianGrid vertical={false} stroke="var(--border-subtle)" />
-        <XAxis
-          dataKey="t"
-          type="number"
-          scale="time"
-          domain={['dataMin', 'dataMax']}
-          tickFormatter={day}
-          tick={{ fill: 'var(--text-secondary)', fontSize: 11 }}
-          axisLine={false}
-          tickLine={false}
-          minTickGap={28}
-        />
-        <YAxis
-          domain={[lo, ticks.at(-1) ?? hi]}
-          ticks={ticks}
-          tickFormatter={(v: number) => kg.format(v)}
-          tick={{ fill: 'var(--text-secondary)', fontSize: 11 }}
-          axisLine={false}
-          tickLine={false}
-          width={44}
-        />
-        <Tooltip
-          cursor={{ stroke: 'var(--border-medium)' }}
-          content={({ active, payload }) => {
-            const point = active && payload?.[0]?.payload;
-            if (point?.weight == null) return null;
-            return (
-              <div className="metrics-tip">
-                <span>{format(point.t, "EEEE d 'de' MMM", { locale: es })}</span>
-                <strong>{kg.format(point.weight)} kg</strong>
-                <small>Media 7 días · {kg.format(point.avg)} kg</small>
-              </div>
-            );
-          }}
-        />
-        {near && (
-          <ReferenceLine
-            y={goal}
-            stroke="var(--text-secondary)"
-            strokeDasharray="4 4"
-            ifOverflow="extendDomain"
-            label={{
-              value: `Objetivo ${kg.format(goal)} kg`,
-              position: 'insideTopRight',
-              fill: 'var(--text-secondary)',
-              fontSize: 11,
-            }}
-          />
-        )}
-        <Line
-          dataKey="weight"
-          stroke="none"
-          isAnimationActive={false}
-          dot={{ r: 2.5, fill: 'var(--text-secondary)', strokeWidth: 0, fillOpacity: 0.55 }}
-          activeDot={{ r: 4, fill: 'var(--text-primary)', strokeWidth: 0 }}
-        />
-        <Line
-          dataKey="avg"
-          type="monotone"
-          stroke="var(--accent-primary)"
-          strokeWidth={2.5}
-          dot={false}
-          activeDot={false}
-          isAnimationActive={false}
-        />
-      </ComposedChart>
-    </ResponsiveContainer>
+    <ChartFrame
+      label="Peso y media de 7 días"
+      xDomain={[weighed[0].t, last.t]}
+      yDomain={[lo, ticks[ticks.length - 1]]}
+      yTicks={ticks}
+      yText={(v) => kg.format(v)}
+      xTicks={(width) =>
+        spreadDays(weighed[0].t, last.t, Math.max(2, Math.round(width / 95))).map((t) => ({
+          at: t,
+          text: day(t),
+        }))
+      }
+      points={weighed.map((p) => p.t)}
+      tip={(i) => (
+        <>
+          <span className="chart-tip-day">
+            {format(weighed[i].t, "EEEE d 'de' MMM", { locale: es })}
+          </span>
+          <strong>{kg.format(weighed[i].weight)} kg</strong>
+          <span>Media 7 días: {kg.format(weighed[i].avg)} kg</span>
+        </>
+      )}
+      mark={(i, { x, y }) => (
+        <circle cx={x(weighed[i].t)} cy={y(weighed[i].weight)} r={4} fill="var(--text-primary)" />
+      )}
+    >
+      {({ x, y, left, right }) => (
+        <>
+          {near != null && (
+            <>
+              <line className="metrics-goal-line" x1={left} x2={right} y1={y(near)} y2={y(near)} />
+              <text x={right - 5} y={y(near) + 14} textAnchor="end">
+                Objetivo {kg.format(near)} kg
+              </text>
+            </>
+          )}
+          {weighed.map((p) => (
+            <circle key={p.t} className="metrics-dot" cx={x(p.t)} cy={y(p.weight)} r={2.5} />
+          ))}
+          {stretches(data, (p) => p.avg == null).map((run) => (
+            <path
+              key={run[0].t}
+              className="trend-mean"
+              d={smoothPath(run.map((p) => ({ x: x(p.t), y: y(p.avg!) })))}
+            />
+          ))}
+        </>
+      )}
+    </ChartFrame>
   );
 }

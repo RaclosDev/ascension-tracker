@@ -1,0 +1,83 @@
+/* Ir a un atleta o a una pantalla con el teclado: un campo y la lista, nada más. */
+.quick-jump {
+  top: 14vh;
+  max-width: 520px;
+  gap: 0;
+  padding: 0;
+  translate: -50% 0;
+}
+.quick-jump > .close-btn {
+  display: none;
+}
+.quick-jump-field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 56px;
+  padding: 0 18px;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+}
+.quick-jump-field input,
+.quick-jump-field input:focus,
+.quick-jump-field input:focus-visible {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 16px;
+}
+html .quick-jump .quick-jump-list[role='listbox'] {
+  max-height: min(56vh, 480px);
+  margin: 0;
+  padding: 6px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  overflow-y: auto;
+  list-style: none;
+}
+.quick-jump-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: var(--text-primary);
+  font-size: 14px;
+  cursor: pointer;
+}
+.quick-jump-list li[aria-selected='true'] {
+  background: var(--mac-control, var(--bg-glass));
+}
+.quick-jump-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: var(--accent-primary);
+}
+.quick-jump-icon .coach-client-avatar {
+  width: 28px;
+  height: 28px;
+  font-size: 11px;
+}
+.quick-jump-icon svg {
+  width: 18px;
+  height: 18px;
+}
+.quick-jump-none {
+  margin: 0;
+  padding: 14px 18px 18px;
+  color: var(--text-secondary);
+  font-size: 14px;
+}

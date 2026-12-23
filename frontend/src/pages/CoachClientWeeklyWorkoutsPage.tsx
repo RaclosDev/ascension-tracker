@@ -13,8 +13,9 @@ import { QueryErrorNotice } from '../components/QueryErrorNotice';
 import { useCoachClient } from '../lib/coach/api';
 import { CoachWeekNavigation } from '../components/coach/CoachWeekCalendar';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
+import { athleteSections } from '../utils/routePreload';
 
-const ClientTraining = lazyWithRetry(() => import('../components/coach/ClientTraining'));
+const ClientTraining = lazyWithRetry(athleteSections.training);
 
 export default function CoachClientWeeklyWorkoutsPage() {
   const { workoutId } = useParams();

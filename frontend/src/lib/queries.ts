@@ -61,13 +61,14 @@ export interface DiaryDay {
 }
 
 /** El diario de un día. Los ajustes no van aquí: los da `settingsQuery`. */
-export const nutritionDayQuery = (date: string) =>
+/** `known` are the meals another day already brought: they are the same every day. */
+export const nutritionDayQuery = (date: string, known?: Meal[]) =>
   queryOptions({
     queryKey: ['nutritionData', date] as const,
     queryFn: async ({ signal }): Promise<DiaryDay> => {
       const [macros, meals, logs] = await Promise.all([
         api.get<Macros>(`/nutrition/macros?date=${date}`, { signal }),
-        api.get<Meal[]>('/nutrition/meals', { signal }),
+        known ? { data: known } : api.get<Meal[]>('/nutrition/meals', { signal }),
         api.get<FoodLog[]>(`/nutrition/logs?date=${date}`, { signal }),
       ]);
       return { foodLogs: logs.data, macros: macros.data, meals: meals.data };

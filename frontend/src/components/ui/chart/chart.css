@@ -1,0 +1,111 @@
+/* Ejes, rejilla y lectura con el dedo de las gráficas de peso. */
+.chart-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: pan-y;
+}
+/* Out of the flow: its width would hold the box open and it would never shrink. */
+.chart-frame svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.chart-frame:focus-visible {
+  border-radius: 8px;
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 4px;
+}
+.chart-frame text {
+  fill: var(--text-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.chart-grid {
+  stroke: var(--border-subtle);
+}
+.chart-cursor {
+  stroke: var(--border-medium);
+}
+.chart-tip {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-medium);
+  border-radius: 8px;
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 17px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.chart-tip strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.chart-tip-day::first-letter {
+  text-transform: uppercase;
+}
+.chart-zero {
+  stroke: var(--border-medium);
+}
+.trend-day {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-opacity: 0.45;
+}
+.trend-mean {
+  fill: none;
+  stroke: var(--accent-primary);
+  stroke-width: 2.5;
+}
+.trend-dot {
+  fill: var(--text-muted);
+}
+.trend-lone {
+  fill: var(--accent-primary);
+}
+.trend-day-on,
+.trend-mean-on {
+  fill: var(--text-muted);
+  stroke: var(--bg-card);
+  stroke-width: 1.5;
+}
+.trend-mean-on {
+  fill: var(--accent-primary);
+}
+.trend-goal {
+  stroke: var(--color-success);
+  stroke-dasharray: 6 4;
+  stroke-opacity: 0.7;
+}
+.trend-wait {
+  stroke: var(--accent-primary);
+  stroke-dasharray: 3 5;
+  stroke-opacity: 0.5;
+  stroke-width: 1.5;
+}
+.change-toward {
+  fill: var(--color-success);
+  fill-opacity: 0.85;
+}
+.change-away {
+  fill: var(--border-strong, #a1a1aa);
+  fill-opacity: 0.85;
+}
+.metrics-goal-line {
+  stroke: var(--text-secondary);
+  stroke-dasharray: 4 4;
+}
+.metrics-dot {
+  fill: var(--text-secondary);
+  fill-opacity: 0.55;
+}

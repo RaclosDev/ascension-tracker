@@ -134,10 +134,10 @@ export default defineConfig({
           // A new account's first steps save to the server: online only.
           '**/OnboardingScreen-*',
           '**/BarcodeScanner*',
-          '**/CategoricalChart*',
           // Coach pages need the network anyway and most users never open them.
           '**/Coach*Page*',
           '**/CoachWorkspace-*',
+          '**/QuickJump-*',
           '**/CoachTour*',
           '**/coach-tour-*',
           '**/ClientTraining-*',

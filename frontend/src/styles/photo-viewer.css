@@ -1,0 +1,43 @@
+/* Una foto de progreso, o dos de la misma pose una al lado de la otra. */
+.photo-viewer {
+  gap: 14px;
+  max-width: 520px;
+  padding: 16px;
+}
+.photo-viewer[data-pair] {
+  max-width: min(980px, calc((88dvh - 140px) * 1.5));
+}
+.photo-single-img {
+  display: block;
+  width: 100%;
+  max-height: calc(88dvh - 150px);
+  border-radius: 12px;
+  object-fit: contain;
+}
+.photo-viewer-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  color: var(--text-secondary);
+  font-size: 15px;
+}
+.photo-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.photo-pair figure {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+}
+/* Same frame for both: a change of size between the two would read as a change of body. */
+.photo-pair-img {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  border-radius: 12px;
+  background: var(--bg-glass);
+  object-fit: cover;
+}

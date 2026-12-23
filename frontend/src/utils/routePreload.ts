@@ -20,6 +20,41 @@ export const screens = {
 /** Entreno es una cáscara con pestañas: su Resumen va en otro trozo. */
 export const workoutHome = remembered(() => import('../components/workout/dashboard'));
 
+/** Entreno's other views, and the session in progress. */
+export const workoutViews = {
+  active: remembered(() => import('../components/workout/active-workout')),
+  history: remembered(() => import('../components/workout/history')),
+  templates: remembered(() => import('../components/workout/templates')),
+  exercises: remembered(() => import('../components/workout/exercises-view')),
+};
+
+export const foodSearch = remembered(() => import('../components/FoodSearchModal'));
+
+/** The pages of an athlete's file. */
+export const athletePages = {
+  file: remembered(() => import('../pages/CoachClientPage')),
+  register: remembered(() => import('../pages/CoachClientRegisterPage')),
+  workouts: remembered(() => import('../pages/CoachClientWeeklyWorkoutsPage')),
+  records: remembered(() => import('../pages/CoachClientWeeklyRecordsPage')),
+};
+
+/** …and its sections. */
+export const athleteSections = {
+  week: remembered(() => import('../components/coach/ClientWeek')),
+  programs: remembered(() => import('../components/coach/ClientPrograms')),
+  training: remembered(() => import('../components/coach/ClientTraining')),
+  nutrition: remembered(() => import('../components/coach/ClientNutrition')),
+  powerlifting: remembered(() => import('../components/coach/ClientPowerlifting')),
+  progress: remembered(() => import('../components/coach/ClientProgress')),
+  metrics: remembered(() => import('../components/coach/ClientMetrics')),
+  metricsChart: remembered(() => import('../components/coach/metrics/MetricsWeightChart')),
+};
+
+export const quickJump = remembered(() => import('../components/coach/QuickJump'));
+
+/** What an athlete's name opens, from any list of them. */
+export const athleteEntry = [athletePages.file, athleteSections.week, athleteSections.nutrition];
+
 export const preloadRoute = (path: string): Promise<unknown> => {
   const loader = (screens as Record<string, Loader<unknown> | undefined>)[path];
   if (path === '/workout') return Promise.all([screens[path](), workoutHome()]).catch(() => {});

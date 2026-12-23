@@ -4,7 +4,7 @@ import {
   type QueryClient,
   type QueryKey,
 } from '@tanstack/react-query';
-import { preloadRoute } from '../utils/routePreload';
+import { athletePages, athleteSections, preloadRoute } from '../utils/routePreload';
 import { getLocalDateString } from '../utils/dateHelper';
 import { hasNutrition, isPathEnabled } from './appModules';
 import { coachClientQuery, coachProfileQuery, myCoachesQuery } from './coach/api';
@@ -13,7 +13,7 @@ import { localIsoDate, todayPlansQuery } from './coach/today';
 import { myCheckinQuery } from './coach/checkins';
 import { myNutritionPlanQuery } from './coach/nutritionPlan';
 import { getWorkoutAccountRevision } from './workout/accountIdentity';
-import { recentWorkoutsQuery } from './workout/api';
+import { recentWorkoutsQuery, workoutHistoryQuery } from './workout/api';
 import { exerciseCatalogQuery } from './workout/catalog-query';
 import { isLegalEntry, isPublicEntry } from '../auth/sessionSignal';
 import {
@@ -43,9 +43,8 @@ const COACH_CLIENT = /^\/entrenador\/atletas\/([^/]+)\/?$/;
 export function preloadEntryChunk(pathname: string): Promise<unknown> {
   if (COACH_CLIENT.test(pathname)) {
     // The week is what the file opens on, unless the address asks for another section.
-    if (!window.location.search.includes('seccion='))
-      void import('../components/coach/ClientWeek').catch(() => {});
-    return import('../pages/CoachClientPage').catch(() => {});
+    if (!window.location.search.includes('seccion=')) void athleteSections.week().catch(() => {});
+    return athletePages.file().catch(() => {});
   }
   if (pathname === '/nutrition') void import('../components/coach/PlannedDishes').catch(() => {});
   return preloadRoute(pathname);
@@ -163,6 +162,8 @@ export function prefetchEntryData(queryClient: QueryClient, pathname: string): v
       void queryClient.prefetchQuery(weeklyMetricQuery('weight'));
       const today = localIsoDate();
       void queryClient.prefetchQuery(todayPlansQuery(today));
+      // Whether today's session is already done decides what the card of the day says.
+      void queryClient.prefetchInfiniteQuery(workoutHistoryQuery);
       // Lo comido hoy solo sale si el módulo de nutrición está activo: se decide con los ajustes.
       void queryClient
         .fetchQuery(settingsQuery)

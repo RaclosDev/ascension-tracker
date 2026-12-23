@@ -1,3 +1,4 @@
+import { SwapExercise } from './SwapExercise';
 import { useContext, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -413,6 +414,7 @@ export function ExerciseRow({
   compact,
   detail,
   expanded,
+  onSwapped,
 }: {
   drag: DraggableProvided;
   index: number;
@@ -431,6 +433,8 @@ export function ExerciseRow({
   detail?: boolean;
   /** Open while it is the one being worked on; the coach can still fold or unfold it by hand. */
   expanded?: boolean;
+  /** Another exercise is about to take its place. */
+  onSwapped?: () => void;
 }) {
   const name = exercise.exerciseName || exercise.exerciseId;
   const prefs = usePrescribing();
@@ -824,7 +828,7 @@ export function ExerciseRow({
             aria-label={`Más opciones de ${name}`}
             aria-expanded={options}
             aria-controls={optionsId}
-            title="Descanso, superserie y tipo de carga"
+            title="Descanso, superserie, tipo de carga y cambiar ejercicio"
             onClick={() => setOptions((shown) => !shown)}
           >
             <MoreHorizontal size={16} aria-hidden />
@@ -940,6 +944,7 @@ export function ExerciseRow({
               />
             </label>
           )}
+          <SwapExercise exercise={exercise} onChange={onChange} onSwapped={onSwapped} />
           {send && (
             <div className="set-send">
               <label>

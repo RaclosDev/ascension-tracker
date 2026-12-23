@@ -1,5 +1,5 @@
 import { WeekNav } from './WeekNav';
-import { undoToast } from './undoToast';
+import { useUndoToast } from './undoToast';
 import { tidySupersets } from '@/lib/coach/superset';
 import { programTitle } from '../../lib/coach/programTitle';
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
@@ -75,7 +75,7 @@ import { DayFacts } from './calendar/DayFacts';
 import { DaySession } from './calendar/DaySession';
 import { ExercisePanel } from './calendar/ExercisePanel';
 import { WeekGrid } from './calendar/WeekGrid';
-import { AthleteHistory } from './editor/prescribing';
+import { AthleteHistory, EditedProgram } from './editor/prescribing';
 import { ProgramPreview } from './ProgramPreview';
 import { Select } from '@/components/ui/select';
 import { who } from '@/lib/coach/who';
@@ -258,6 +258,7 @@ export function WeekEditor({
   // Once per week: a second click would lighten the already lightened week.
   const [deloadedWeek, setDeloadedWeek] = useState<string | null>(null);
 
+  const undoToast = useUndoToast();
   // What is on screen right now, for work that finishes after later edits.
   const latest = useRef({ value, dirty: draft.dirty });
   const inflight = useRef<Promise<SavedWeek> | null>(null);
@@ -277,6 +278,10 @@ export function WeekEditor({
   };
   const editProgram = (next: Program) =>
     edit({ ...value.content, program: renameDays(value.content.program, next) });
+  const changeProgram = (change: (p: Program) => Program) => {
+    const now = latest.current.value.content;
+    edit({ ...now, program: renameDays(now.program, change(now.program)) });
+  };
   /** Saves what is on screen; edits made while the request travels stay as the next draft. */
   const persist = async (): Promise<SavedWeek> => {
     while (inflight.current) await inflight.current.catch(() => undefined);
@@ -1409,103 +1414,114 @@ export function WeekEditor({
               </button>
             </header>
             {view === 'day' && day && (
-              <AthleteHistory.Provider value={history}>
-                <div
-                  className="week-panel-body cal-day-body"
-                  data-adding={focused && adding ? '' : undefined}
-                >
+              <EditedProgram.Provider value={{ program, change: changeProgram, undoToast }}>
+                <AthleteHistory.Provider value={history}>
                   <div
-                    className="cal-day-main"
-                    {...(focused ? dropTarget(day) : {})}
-                    onFocusCapture={(e) => {
-                      const card = e.target.closest('.set-card');
-                      if (!card) return;
-                      const cards = e.currentTarget.querySelectorAll('.set-card');
-                      setTouched([...cards].indexOf(card));
-                    }}
+                    className="week-panel-body cal-day-body"
+                    data-adding={focused && adding ? '' : undefined}
                   >
-                    <fieldset disabled={locked} className="cal-fieldset">
-                      <DaySession
-                        key={day}
-                        wide={focused}
-                        only={openEx}
-                        onShowAll={focused ? (all) => setOpenEx(all ? 'all' : null) : undefined}
-                        onSearch={search}
-                        label={`${WEEKDAY_LABELS[day - 1]} ${dateOf(day, 'dd/MM')}`}
-                        date={title}
-                        weekday={dayName(day)}
-                        day={session}
-                        lastDay={priorWeek?.days.find((d) => d.dayIndex === day)}
-                        others={WEEKDAY_LABELS.flatMap((other, j) =>
-                          j === day - 1
-                            ? []
-                            : [{ value: j + 1, label: other, busy: !!findDay(program, 1, j + 1) }],
-                        )}
-                        readOnly={!canEdit}
-                        onChange={(change) => editProgram(updateDay(program, 1, day, change))}
-                        onAdd={() => editProgram(addDay(program, 1, day))}
-                        onRepeat={() => copyLastDay(day, day)}
-                        onRemove={async () => {
-                          if (
-                            !session?.exercises.length ||
-                            (await confirmAction({
-                              title: 'Quitar sesión',
-                              description: `¿Quitar «${session.name}» del borrador?`,
-                              confirmLabel: 'Quitar sesión',
-                              destructive: true,
-                            }))
-                          )
-                            editProgram(removeDay(program, 1, day));
-                        }}
-                        onSendDay={(to, move, clash) => void sendSession(day, to, move, clash)}
-                        onSendExercise={(index, to, move) => {
-                          const name = session?.exercises[index]?.exerciseName ?? 'Ejercicio';
-                          if (apply(sendExercise(program, day, index, to, move), to))
-                            toast.success(
-                              `${name}: ${move ? 'movido' : 'copiado'} al ${dayName(to)}`,
-                            );
-                        }}
-                        onRemoveExercise={(index) => removeExercise(day, index)}
-                        onReorder={(from, to) =>
-                          apply(sendExercise(program, day, from, day, true, to), day)
-                        }
-                      />
-                    </fieldset>
-                    {facts && <DayFacts day={facts} link={link} only="training" />}
-                  </div>
-                  {focused && adding && (
-                    <div className="week-support">
-                      <div className="week-support-head">
-                        <strong>Añadir ejercicio</strong>
-                        <button
-                          type="button"
-                          className="week-support-back"
-                          onClick={() => {
-                            setAdding(false);
-                            dropUntouched(null);
+                    <div
+                      className="cal-day-main"
+                      {...(focused ? dropTarget(day) : {})}
+                      onFocusCapture={(e) => {
+                        const card = e.target.closest('.set-card');
+                        if (!card) return;
+                        const cards = e.currentTarget.querySelectorAll('.set-card');
+                        setTouched([...cards].indexOf(card));
+                      }}
+                    >
+                      <fieldset disabled={locked} className="cal-fieldset">
+                        <DaySession
+                          key={day}
+                          wide={focused}
+                          only={openEx}
+                          onSwapped={(i) => openEx !== 'all' && setOpenExercise(i)}
+                          onShowAll={focused ? (all) => setOpenEx(all ? 'all' : null) : undefined}
+                          onSearch={search}
+                          label={`${WEEKDAY_LABELS[day - 1]} ${dateOf(day, 'dd/MM')}`}
+                          date={title}
+                          weekday={dayName(day)}
+                          day={session}
+                          lastDay={priorWeek?.days.find((d) => d.dayIndex === day)}
+                          others={WEEKDAY_LABELS.flatMap((other, j) =>
+                            j === day - 1
+                              ? []
+                              : [
+                                  {
+                                    value: j + 1,
+                                    label: other,
+                                    busy: !!findDay(program, 1, j + 1),
+                                  },
+                                ],
+                          )}
+                          readOnly={!canEdit}
+                          onChange={(change) => editProgram(updateDay(program, 1, day, change))}
+                          onAdd={() => editProgram(addDay(program, 1, day))}
+                          onRepeat={() => copyLastDay(day, day)}
+                          onRemove={async () => {
+                            if (
+                              !session?.exercises.length ||
+                              (await confirmAction({
+                                title: 'Quitar sesión',
+                                description: `¿Quitar «${session.name}» del borrador?`,
+                                confirmLabel: 'Quitar sesión',
+                                destructive: true,
+                              }))
+                            )
+                              editProgram(removeDay(program, 1, day));
                           }}
-                        >
-                          Listo
-                        </button>
-                      </div>
-                      <div>
-                        <ExercisePanel
-                          linkId={link.linkId}
-                          athlete={personName(link.client).split(' ')[0]}
-                          workouts={workouts}
-                          current={session?.exercises.map((exercise) => exercise.exerciseId) ?? []}
-                          disabled={locked}
-                          dragType={DRAG_TYPE}
-                          wide
-                          onAdd={(exercise) => {
-                            addExercises(day, [newExercise(exercise.id, exercise.name)]);
+                          onSendDay={(to, move, clash) => void sendSession(day, to, move, clash)}
+                          onSendExercise={(index, to, move) => {
+                            const name = session?.exercises[index]?.exerciseName ?? 'Ejercicio';
+                            if (apply(sendExercise(program, day, index, to, move), to))
+                              toast.success(
+                                `${name}: ${move ? 'movido' : 'copiado'} al ${dayName(to)}`,
+                              );
                           }}
+                          onRemoveExercise={(index) => removeExercise(day, index)}
+                          onReorder={(from, to) =>
+                            apply(sendExercise(program, day, from, day, true, to), day)
+                          }
                         />
-                      </div>
+                      </fieldset>
+                      {facts && <DayFacts day={facts} link={link} only="training" />}
                     </div>
-                  )}
-                </div>
-              </AthleteHistory.Provider>
+                    {focused && adding && (
+                      <div className="week-support">
+                        <div className="week-support-head">
+                          <strong>Añadir ejercicio</strong>
+                          <button
+                            type="button"
+                            className="week-support-back"
+                            onClick={() => {
+                              setAdding(false);
+                              dropUntouched(null);
+                            }}
+                          >
+                            Listo
+                          </button>
+                        </div>
+                        <div>
+                          <ExercisePanel
+                            linkId={link.linkId}
+                            athlete={personName(link.client).split(' ')[0]}
+                            workouts={workouts}
+                            current={
+                              session?.exercises.map((exercise) => exercise.exerciseId) ?? []
+                            }
+                            disabled={locked}
+                            dragType={DRAG_TYPE}
+                            wide
+                            onAdd={(exercise) => {
+                              addExercises(day, [newExercise(exercise.id, exercise.name)]);
+                            }}
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </AthleteHistory.Provider>
+              </EditedProgram.Provider>
             )}
             {panelBodies}
           </div>

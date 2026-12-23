@@ -110,7 +110,8 @@ class JsonContractTest {
         assertMatchesGolden("workout-preferences", WorkoutPreferencesDTO.builder()
                 .globalMachines(List.of("smith")).globalGrips(List.of("wide")).exerciseAliases(Map.of("bench", "Banca"))
                 .exerciseVariants(Map.of("bench", new WorkoutPreferencesDTO.ExerciseVariantDTO(List.of("wide"), List.of("smith"))))
-                .hiddenEquipments(List.of()).exerciseGifs(Map.of()).restTimers(restTimers).restPreset(90).build());
+                .hiddenEquipments(List.of()).exerciseGifs(Map.of()).restTimers(restTimers).restPreset(90)
+                .exerciseNotes(Map.of("bench", "Asiento en 4")).build());
     }
 
     @Test

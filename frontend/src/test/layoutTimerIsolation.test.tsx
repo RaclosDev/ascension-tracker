@@ -17,6 +17,7 @@ vi.mock('@tanstack/react-query', () => ({
   useQuery: querySpy,
   useQueryClient: () => ({ invalidateQueries: vi.fn() }),
   queryOptions: (options: unknown) => options,
+  infiniteQueryOptions: (options: unknown) => options,
 }));
 vi.mock('../components/workout/ActiveWorkoutBanner', () => ({ ActiveWorkoutBanner: () => null }));
 vi.mock('../hooks/workout/use-workout-outbox', () => ({ useWorkoutOutbox: () => undefined }));

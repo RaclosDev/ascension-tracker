@@ -43,6 +43,7 @@ import { AthleteDetails, useAthleteDetails } from './AthleteDetails';
 import { ConfirmOnboarding } from './ClientSchedule';
 import { AthleteNote } from './AthleteNote';
 import { AthleteWarmup } from './AthleteWarmup';
+import { athletePages } from '../../utils/routePreload';
 import { ClientAvatar } from './ClientAvatar';
 import { SectionSkeleton } from './SectionSkeleton';
 import { Skeleton } from '../ui/skeleton';
@@ -376,10 +377,7 @@ export function AthleteShell({
   // Fetch the other athlete pages ahead of time so switching tabs never blanks the header.
   useEffect(() => {
     if (import.meta.env.MODE === 'test') return;
-    void import('../../pages/CoachClientPage');
-    void import('../../pages/CoachClientRegisterPage');
-    void import('../../pages/CoachClientWeeklyWorkoutsPage');
-    void import('../../pages/CoachClientWeeklyRecordsPage');
+    for (const load of Object.values(athletePages)) void load().catch(() => {});
   }, []);
 
   // On a phone the menu scrolls sideways: keep the entry you are on in sight.

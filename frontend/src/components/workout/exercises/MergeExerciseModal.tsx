@@ -1,3 +1,4 @@
+import { useWorkoutPreferencesActions } from '@/lib/workout/api';
 import { useState, useEffect, useMemo, useDeferredValue } from 'react';
 import { Search, AlertTriangle, Plus, Image as ImageIcon } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -40,6 +41,7 @@ export function MergeExerciseModal({
   aliases = {},
 }: MergeExerciseModalProps) {
   const queryClient = useQueryClient();
+  const { movePinnedNote } = useWorkoutPreferencesActions();
   const [targetQuery, setTargetQuery] = useState('');
   const [filterMuscle, setFilterMuscle] = useState<MuscleGroup | 'ALL'>('ALL');
   const [filterEquip, setFilterEquip] = useState<Equipment | 'ALL'>('ALL');
@@ -139,6 +141,7 @@ export function MergeExerciseModal({
 
     try {
       await mergeExerciseReferences(sourceExercise.id, confirmTargetId);
+      await movePinnedNote(sourceExercise.id, confirmTargetId);
 
       toast.success('Fusión completada con éxito', { id: toastId });
       onClose();

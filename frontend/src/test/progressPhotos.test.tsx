@@ -1,7 +1,8 @@
 import { confirmAction } from '../lib/confirmation';
 vi.mock('../lib/confirmation', () => ({ confirmAction: vi.fn().mockResolvedValue(true) }));
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { chooseOption } from './selectMenu';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 
@@ -118,7 +119,42 @@ describe('PhotoGallery', () => {
   it('is read-only without a delete handler', () => {
     render(<PhotoGallery photos={[photo()]} />);
     expect(screen.getByRole('img', { name: /Frente, 2 de noviembre 2026/ })).toBeTruthy();
-    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Borrar/ })).toBeNull();
+  });
+
+  it('puts a photo beside the first of its pose, and either side can be another day', async () => {
+    const shot = (id: string, takenOn: string, pose: 'FRONT' | 'BACK' = 'FRONT') => ({
+      ...photo(),
+      id,
+      takenOn,
+      pose,
+    });
+    render(
+      <PhotoGallery
+        photos={[
+          shot('c', '2026-11-02'),
+          shot('x', '2026-10-01', 'BACK'),
+          shot('b', '2026-10-01'),
+          shot('a', '2026-09-01'),
+        ]}
+      />,
+    );
+    // Only one of the back: nothing to set it against.
+    fireEvent.click(screen.getByRole('button', { name: /Espalda/ }));
+    const alone = await screen.findByRole('dialog', {}, { timeout: 10000 });
+    expect(within(alone).queryByRole('button', { name: 'Comparar' })).toBeNull();
+    fireEvent.click(within(alone).getByRole('button', { name: 'Cerrar' }));
+
+    fireEvent.click(screen.getByRole('button', { name: /Frente, 2 de noviembre/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Frente' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Comparar' }));
+    const seen = () =>
+      within(dialog)
+        .getAllByRole('img')
+        .map((img) => (img as HTMLImageElement).alt);
+    expect(seen()).toEqual(['Frente, 1 sep 2026', 'Frente, 2 nov 2026']);
+    chooseOption(within(dialog).getByRole('button', { name: 'Fecha de la izquierda' }), 'b');
+    expect(seen()).toEqual(['Frente, 1 oct 2026', 'Frente, 2 nov 2026']);
   });
 });
 

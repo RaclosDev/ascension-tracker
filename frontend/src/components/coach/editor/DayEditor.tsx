@@ -58,6 +58,8 @@ export function DayEditor({
   const setExercises = (change: (list: ProgramExercise[]) => ProgramExercise[]) =>
     onChange((d) => ({ ...d, exercises: change(d.exercises) }));
 
+  // Another exercise is another row: it opens as the one it replaces, its kilos are still to be set.
+  const [swappedAt, setSwappedAt] = useState<number | null>(null);
   const body = (
     <section
       className={`flex flex-col gap-4 ${flat ? '' : 'pt-4'}`}
@@ -96,8 +98,9 @@ export function DayEditor({
       {day.exercises.length > 0 && (
         <DragDropContext
           onDragEnd={({ source, destination }) => {
-            if (destination)
-              setExercises((list) => moveItem(list, source.index, destination.index));
+            if (!destination) return;
+            setSwappedAt(null);
+            setExercises((list) => moveItem(list, source.index, destination.index));
           }}
         >
           <Droppable droppableId={`day-${day.week}-${day.dayIndex}`}>
@@ -114,6 +117,8 @@ export function DayEditor({
                         drag={drag}
                         index={i}
                         compact={fold}
+                        expanded={swappedAt === i || undefined}
+                        onSwapped={() => setSwappedAt(i)}
                         exercise={exercise}
                         onChange={(next) =>
                           setExercises((list) => list.map((e, j) => (j === i ? next : e)))
@@ -122,9 +127,10 @@ export function DayEditor({
                         onSuperset={(partner) =>
                           setExercises((list) => withSuperset(list, i, partner))
                         }
-                        onRemove={() =>
-                          setExercises((list) => tidySupersets(list.filter((_, j) => j !== i)))
-                        }
+                        onRemove={() => {
+                          setSwappedAt(null);
+                          setExercises((list) => tidySupersets(list.filter((_, j) => j !== i)));
+                        }}
                       />
                     )}
                   </Draggable>

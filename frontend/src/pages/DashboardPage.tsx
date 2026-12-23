@@ -20,6 +20,7 @@ import { RatePicker } from '../components/dashboard/RatePicker';
 import { useRatePreference, calcEstimatedDate, formatEstimate } from '../hooks/useRatePreference';
 import { hasBodyTracking, hasNutrition } from '../lib/appModules';
 import { TodayCard } from '../components/dashboard/TodayCard';
+import { useWorkoutTodayPending } from '../components/dashboard/coachToday';
 import { useMyCoaches } from '../lib/coach/api';
 import { useConsents } from '../lib/consents';
 import { homeCheckinQuery } from '../lib/coach/checkins';
@@ -133,13 +134,14 @@ export default function DashboardPage() {
   // Si la petición falla no se espera a sus reintentos: el Inicio no depende de tener entrenador.
   const waitingCoaches = coaches.isLoading && coaches.failureCount === 0;
   // Los entrenadores deciden qué Inicio toca: sin esperarlos, la pantalla cambiaba de forma al llegar.
+  const waitingWorkout = useWorkoutTodayPending();
+  // Waited for once. The cards below ask again for what failed: going back to grey each time that starts
+  // would take them away, bring them back and ask again, for ever.
+  const deciding = waitingWorkout || waitingCoaches || loadingCheckins;
+  const [settled, setSettled] = useState(false);
+  if (!deciding && !settled) setSettled(true);
   const isLoading =
-    loadingDash ||
-    loadingWeights ||
-    loadingWeekly ||
-    loadingSettings ||
-    waitingCoaches ||
-    loadingCheckins;
+    (deciding && !settled) || loadingDash || loadingWeights || loadingWeekly || loadingSettings;
 
   const focusHome =
     !!settings &&

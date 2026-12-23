@@ -1,3 +1,4 @@
+import type { Program } from '@/lib/coach/coachPrograms';
 import { createContext, useContext, useMemo } from 'react';
 import { useProfessionalSettings } from '@/lib/coach/professionalSettings';
 import { useCustomExercises } from '@/lib/workout/api';
@@ -18,6 +19,14 @@ export const AthleteAvoided = createContext<AvoidedExercise[]>([]);
 
 /** What the athlete being planned has logged of each exercise, most trained first. */
 export const AthleteHistory = createContext<ExerciseUse[]>([]);
+
+/** The program being edited, for what an exercise's row changes beyond its own session. */
+export const EditedProgram = createContext<{
+  program: Program;
+  /** The change goes over the program as it is by then. */
+  change: (next: (program: Program) => Program) => void;
+  undoToast: (message: string, onUndo: () => void) => void;
+} | null>(null);
 
 /** How this coach prescribes: effort method and the unit each exercise's load is written in. */
 export function usePrescribing() {

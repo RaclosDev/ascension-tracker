@@ -101,6 +101,22 @@ class NutritionLogServiceTest {
     }
 
     @Test
+    @DisplayName("getFoodLogsBetween reads the account's days in one go, a week at most")
+    void getFoodLogsBetween_readsUpToAWeek() {
+        LocalDate from = LocalDate.of(2026, 5, 14);
+        LocalDate to = LocalDate.of(2026, 5, 20);
+        when(foodLogRepository.findByUserEmailAndDateBetweenOrderByDateDescIdAsc(USER_EMAIL, from, to))
+                .thenReturn(List.of(createFoodLog(100L, USER_EMAIL, to, 0, "Leche", 200.0, 120.0)));
+
+        assertThat(nutritionLogService.getFoodLogsBetween(USER_EMAIL, from, to))
+                .extracting(FoodLogDTO::getProduct).containsExactly("Leche");
+        assertThatThrownBy(() -> nutritionLogService.getFoodLogsBetween(USER_EMAIL, from, to.plusDays(1)))
+                .isInstanceOf(InvalidInputException.class);
+        assertThatThrownBy(() -> nutritionLogService.getFoodLogsBetween(USER_EMAIL, to, from))
+                .isInstanceOf(InvalidInputException.class);
+    }
+
+    @Test
     @DisplayName("addFoodLog saves entity and updates lastUsedAt on SavedFood if present")
     void addFoodLog_savesAndUpdatesSavedFood() {
         LocalDate date = LocalDate.of(2026, 5, 20);

@@ -23,6 +23,8 @@ interface MealFoodGroupProps {
   /** Yesterday had something in this meal. */
   canCopy?: boolean;
   onCopyFromYesterday: (e: React.MouseEvent<HTMLButtonElement>, index: number) => void;
+  /** Yesterday being empty, the same button offers the days before. */
+  onCopyFromAnotherDay?: (index: number) => void;
   onOpenAddFoodModal: (mealIndex: number) => void;
   onDragStart: (e: React.DragEvent<HTMLDivElement>, log: FoodLog) => void;
   onDrag: (e: React.DragEvent<HTMLDivElement>) => void;
@@ -44,6 +46,7 @@ export const MealFoodGroup: React.FC<MealFoodGroupProps> = ({
   onToggleCollapse,
   canCopy = true,
   onCopyFromYesterday,
+  onCopyFromAnotherDay,
   onOpenAddFoodModal,
   onDragStart,
   onDrag,
@@ -145,10 +148,12 @@ export const MealFoodGroup: React.FC<MealFoodGroupProps> = ({
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
-              disabled={!canCopy}
-              title={canCopy ? 'Copiar comida de ayer' : 'Ayer no anotaste nada'}
-              aria-label={`Copiar comida ${meal.name} de ayer`}
-              onClick={(e) => onCopyFromYesterday(e, mealIndex)}
+              data-copy-meal={mealIndex}
+              title={canCopy ? 'Copiar comida de ayer' : 'Copiar comida de otro día'}
+              aria-label={`Copiar comida ${meal.name} de ${canCopy ? 'ayer' : 'otro día'}`}
+              onClick={(e) =>
+                canCopy ? onCopyFromYesterday(e, mealIndex) : onCopyFromAnotherDay?.(mealIndex)
+              }
             >
               <Copy size={16} aria-hidden="true" />
             </button>

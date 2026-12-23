@@ -14,6 +14,7 @@ import { lazyWithRetry } from '../utils/lazyWithRetry';
 import { shrinkAiImage } from '../utils/aiImage';
 import toast from 'react-hot-toast';
 import { logFood } from '../lib/nutrition/logFood';
+import { diaryEntry, type Picked } from '../lib/nutrition/pickFood';
 import api from '../api/client';
 import { apiErrorMessage } from '../lib/coach/api';
 import { useSpeechToText } from '../hooks/useSpeechToText';
@@ -42,6 +43,7 @@ export default function FoodSearchModal({
   onLogAdded,
   meals = [],
   onCustomAdd,
+  onCopyDay,
   initialFood,
   initialLog,
 }: {
@@ -52,6 +54,8 @@ export default function FoodSearchModal({
   onLogAdded?: () => void;
   meals?: Meal[];
   onCustomAdd?: (foodObj: Partial<FoodLog>) => void;
+  /** Goes on to bring this meal from another day. */
+  onCopyDay?: (mealIndex: number) => void;
   /** Opens straight on how much of this food, without the search. */
   initialFood?: SavedFoodExtended;
   /** The same, with one logged before. */
@@ -60,7 +64,11 @@ export default function FoodSearchModal({
   const [activeOverlay, setActiveOverlay] = useState<'none' | 'scanner' | 'ai' | 'manual'>('none');
   const [query, setQuery] = useState('');
   const [offResults, setOffResults] = useState<Array<Record<string, unknown>>>([]);
-  const { recentLogs, savedFoods, isError, isFetching, refetch } = useFoodSearchLists(isOpen);
+  const lists = useFoodSearchLists(isOpen);
+  const { isError, isFetching, refetch } = lists;
+  // While adding one after another nothing moves: the next tap would land on another food.
+  const [held, setHeld] = useState<Pick<typeof lists, 'recentLogs' | 'savedFoods'> | null>(null);
+  const { recentLogs, savedFoods } = held ?? lists;
   const {
     selectedProduct,
     setSelectedProduct,
@@ -108,6 +116,7 @@ export default function FoodSearchModal({
   // Lo encontrado es de la consulta anterior: al cambiar el texto se retira, y lo que aún venía se corta.
   const handleQueryChange = (val: string) => {
     setQuery(val);
+    setHeld(null);
     setOffResults([]);
     cancelSearch();
     scanRequest.current++;
@@ -167,6 +176,7 @@ export default function FoodSearchModal({
   useEffect(() => {
     if (isOpen) {
       setQuery('');
+      setHeld(null);
       setSelectedImage(null);
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
@@ -301,26 +311,38 @@ export default function FoodSearchModal({
     }
   };
 
+  const inThisMeal = {
+    date,
+    mealIndex: Number(selectedMealIndex) || 0,
+    mealKey: selectedMealKey,
+  };
+
+  /** Straight to the diary with the amount of the row; the search stays, for the next one. */
+  const quickAdd = async (picked: Picked) => {
+    // Not while still on their way: they would stay empty.
+    if (recentLogs.length || savedFoods.length)
+      setHeld((before) => before ?? { recentLogs, savedFoods });
+    try {
+      await logFood(
+        { ...inThisMeal, ...diaryEntry(picked) },
+        `${picked.product.name} · ${mealLabel}`,
+        onLogAdded,
+      );
+      onLogAdded?.();
+      return true;
+    } catch (err) {
+      toast.error(apiErrorMessage(err, 'No se ha podido guardar el alimento'));
+      return false;
+    }
+  };
+
   const handleConfirmAdd = async () => {
     if (addingRef.current) return;
     if (!selectedProduct || !validAmount(quantity)) return;
 
-    const qty = Number(quantity);
-    const factor = qty / 100.0;
     const logEntry = {
-      date: date,
-      mealIndex: Number(selectedMealIndex) || 0,
-      mealKey: selectedMealKey,
-      product: selectedProduct.name,
-      quantity: qty,
-      kcal: Math.round((selectedProduct.kcal || 0) * factor * 10) / 10,
-      protein: Math.round((selectedProduct.protein || 0) * factor * 10) / 10,
-      carbs: Math.round((selectedProduct.carbs || 0) * factor * 10) / 10,
-      fat: Math.round((selectedProduct.fat || 0) * factor * 10) / 10,
-      portionsJson:
-        selectedProduct.portions && selectedProduct.portions.length > 0
-          ? JSON.stringify(selectedProduct.portions)
-          : undefined,
+      ...inThisMeal,
+      ...diaryEntry({ product: selectedProduct, quantity: Number(quantity) }),
     };
 
     if (onCustomAdd) {
@@ -576,6 +598,12 @@ export default function FoodSearchModal({
               onSelectRecent={handleSelectRecent}
               onSelectSaved={handleSelectSaved}
               onSelectOff={handleSelectOff}
+              onQuickAdd={onCustomAdd ? undefined : quickAdd}
+              onCopyDay={
+                onCopyDay && meals[displayedMealIndex]
+                  ? () => onCopyDay(displayedMealIndex)
+                  : undefined
+              }
               onOpenManual={() => {
                 setManualForm((prev) => ({ ...prev, name: query }));
                 setActiveOverlay('manual');

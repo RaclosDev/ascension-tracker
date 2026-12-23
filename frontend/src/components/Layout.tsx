@@ -1,4 +1,5 @@
 import { QueryErrorNotice } from './QueryErrorNotice';
+import toast from 'react-hot-toast';
 import { ThemeToggle } from './ThemeToggle';
 import { leaveTo } from '../hooks/use-leave-guard';
 import { SidebarAttention } from './coach/SidebarAttention';
@@ -25,16 +26,20 @@ import { lazyWithRetry } from '../utils/lazyWithRetry';
 import { PageLoader } from './PageLoader';
 // Only a new account sees it, once: it (and its calculators) stays out of everyone's first load.
 const OnboardingScreen = lazyWithRetry(() => import('./OnboardingScreen'));
+const QuickJump = lazyWithRetry(quickJump);
+const COACH_OPENS = [quickJump];
+const NOTHING: typeof COACH_OPENS = [];
 import { PasskeyPrompt } from './PasskeyPrompt';
 import { EmailVerificationNotice } from './EmailVerificationNotice';
 import { AndroidUpdatePrompt } from './android/AndroidUpdatePrompt';
 import { reportAndroidAppVersion } from '../lib/android/app';
 import { prefetchTabs } from '../lib/bootPrefetch';
-import { preloadRoute, preloadRoutesFor } from '../utils/routePreload';
+import { preloadRoute, preloadRoutesFor, quickJump } from '../utils/routePreload';
 import { useSendPendingWrites } from '../hooks/use-pending-writes';
 import { useWorkoutOutbox } from '../hooks/workout/use-workout-outbox';
 import ErrorBoundary from './ErrorBoundary';
 import { ReauthGate } from './ReauthGate';
+import { useWarmCode } from '../hooks/use-warm-code';
 import { usePageScroll } from '../hooks/use-page-scroll';
 import { useRefreshOnReturn } from '../hooks/use-refresh-on-return';
 
@@ -51,6 +56,7 @@ import {
   ChevronDown,
   GraduationCap,
   ChevronRight,
+  Search,
 } from 'lucide-react';
 import { ActiveWorkoutBanner } from './workout/ActiveWorkoutBanner';
 import { haptics } from '@/lib/haptics';
@@ -281,6 +287,30 @@ export default function Layout() {
     return () => document.removeEventListener('click', handleGlobalClick);
   }, [navigateTo]);
 
+  const [jumping, setJumping] = useState(false);
+  // Shown once its code is here: failing to arrive it would take the whole screen down with it.
+  const jump = () =>
+    quickJump().then(
+      () => setJumping(true),
+      () => toast.error('El buscador necesita conexión la primera vez'),
+    );
+  useWarmCode(isCoach ? COACH_OPENS : NOTHING);
+  useEffect(() => {
+    if (!isCoach) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== 'k' || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey)
+        return;
+      e.preventDefault();
+      // Over another dialog it would leave what is being done there half way.
+      if (
+        !document.querySelector('[role*=dialog][data-state=open], [aria-modal=true], dialog[open]')
+      )
+        void jump();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [isCoach]);
+
   const closeSidebar = () => setSidebarOpen(false);
   // Hide the sections of the modules the user switched off (Ajustes › Módulos).
   // «Entrenador» solo aparece a quien tiene activado el modo entrenador (y entonces es lo único).
@@ -391,6 +421,27 @@ export default function Layout() {
                 </button>
               );
             })}
+            {isCoach && (
+              <button
+                type="button"
+                className="nav-item nav-jump"
+                title="Buscar (Ctrl K)"
+                aria-keyshortcuts="Control+K"
+                onMouseEnter={() => void quickJump().catch(() => {})}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  railRef.current?.setAttribute('data-shut', '');
+                  void jump();
+                }}
+              >
+                <span className="nav-icon">
+                  <Search className="w-5 h-5" />
+                </span>
+                <span className="nav-label">
+                  Buscar <kbd>Ctrl K</kbd>
+                </span>
+              </button>
+            )}
             {/* The home page already opens on these same people. */}
             {isCoach && !['/entrenador', '/entrenador/atletas'].includes(location.pathname) && (
               <SidebarAttention />
@@ -665,6 +716,19 @@ export default function Layout() {
           </button>
         </nav>
       </BottomSheet>
+      {jumping && (
+        <Suspense fallback={null}>
+          <QuickJump
+            screens={[...visibleNav, ...accountItems].map((item) => ({
+              to: item.path,
+              name: item.label,
+              icon: item.icon,
+            }))}
+            onGo={navigateTo}
+            onClose={() => setJumping(false)}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }
