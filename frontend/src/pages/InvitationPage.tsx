@@ -124,7 +124,10 @@ export default function InvitationPage() {
           <p className="mb-1 text-foreground">
             <strong>{personName(preview.data.coach)}</strong> quiere ser tu entrenador.
           </p>
-          <p className="text-sm mb-4" style={{ color: 'var(--text-secondary)' }}>
+          <p
+            className="text-sm mb-4 [overflow-wrap:anywhere]"
+            style={{ color: 'var(--text-secondary)' }}
+          >
             {preview.data.coach.email}
           </p>
           <span className="invitation-photo" aria-hidden="true">

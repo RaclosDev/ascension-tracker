@@ -1120,6 +1120,14 @@ html:not([data-mode='light']) .kpi-card:not(.landing *) {
  * Modo claro: la pared pasa a ser un escritorio claro y lo que va sobre ella se escribe en tinta.
  * Las hojas no cambian; el acento se oscurece como en el papel para leerse sobre fondo claro.
  */
+/* The colour the app opens on, before mac.css arrives, so the screen does not change shade while loading. */
+html[data-skin='mac'][data-mode='light'] {
+  --wall: #f5f5f7;
+  --bg-main: #f5f5f7;
+  --bg-primary: #f5f5f7;
+  --bg-secondary: #ececee;
+}
+
 html[data-mode='light'] {
   --card-edge: #788076;
   --wall: #e6e0d3;

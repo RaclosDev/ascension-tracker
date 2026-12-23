@@ -88,13 +88,20 @@ export default function UtilitiesPage() {
   const numSeconds = parseInt(seconds || '0', 10);
   const totalSeconds = numMinutes * 60 + numSeconds;
 
-  const tooFast = totalSeconds > 0 && numDistance > totalSeconds * 11;
-  // Nobody runs at over 40 km/h: a slip in the figures is not a result.
+  // A slip in the figures is not a result: nobody runs at over 40 km/h, or for more than a day.
+  const odd =
+    (totalSeconds > 0 && numDistance > totalSeconds * 11) ||
+    numMinutes < 0 ||
+    numMinutes > 1440 ||
+    numSeconds < 0 ||
+    numSeconds > 59 ||
+    (numHeight > 0 && (numHeight < 1 || numHeight > 2.5)) ||
+    (numWeight2 > 0 && (numWeight2 < 25 || numWeight2 > 350));
   const metabolicResult = calculateWeyandMetabolic({
     weightKg: numWeight2,
     heightM: numHeight,
     distanceM: numDistance,
-    totalSeconds: tooFast ? 0 : totalSeconds,
+    totalSeconds: odd ? 0 : totalSeconds,
   });
 
   return (
@@ -181,9 +188,7 @@ export default function UtilitiesPage() {
                 {metabolicResult.kcal > 0 ? kcalFmt.format(metabolicResult.kcal) : '—'}{' '}
                 <small>kcal</small>
               </span>
-              {tooFast && (
-                <span className="util-result-note">Esos datos no cuadran. Revísalos.</span>
-              )}
+              {odd && <span className="util-result-note">Esos datos no cuadran. Revísalos.</span>}
               {metabolicResult.vo2 > 0 && (
                 <span className="util-result-note tabular-nums">
                   Consumo de oxígeno (VO2): {vo2Fmt.format(metabolicResult.vo2)} ml/kg/min
@@ -269,7 +274,7 @@ export default function UtilitiesPage() {
         </div>
       </section>
       <section className="util-section">
-        <NutritionCalculators own={own} />
+        <NutritionCalculators own={own} coach={coach} />
       </section>
       <p className="util-disclaimer">Estimaciones orientativas; no sustituyen a un profesional.</p>
     </div>
