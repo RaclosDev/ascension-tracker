@@ -7,6 +7,7 @@ import { useClientCustomExercises, useClientData } from '../../lib/coach/api';
 import { useExerciseCatalog, getExerciseMap } from '../../lib/workout/exercises';
 import type { CompletedWorkout, RecentWorkout } from '../../lib/workout/types';
 import { WorkoutReview } from './WorkoutReview';
+import { WorkoutComment } from './DayComments';
 import type { TodayDay } from '../../lib/coach/today';
 import { QueryErrorNotice } from '../QueryErrorNotice';
 import { ExerciseThumb } from '../workout/ExerciseThumbs';
@@ -261,6 +262,13 @@ export function WeeklyWorkoutDetail({ linkId, workoutId }: { linkId: string; wor
       <div className="card coach-workout-review-stats">
         <WorkoutSessionStats workout={query.data} catalog={names} />
       </div>
+      <WorkoutComment
+        key={workoutId}
+        linkId={linkId}
+        workoutId={workoutId}
+        add
+        label="Comentar el entreno"
+      />
       <div className="coach-quick-workout-detail">
         {hasProgram && prescription.isPending ? (
           <p role="status" className="state-loading">

@@ -9,6 +9,7 @@ import { assignTo, publishNutrition, startsFor } from '@/lib/coach/assignMany';
 import { useClientStatus } from '@/lib/coach/clientStatus';
 import type { Program } from '@/lib/coach/coachPrograms';
 import type { CoachRecipe } from '@/lib/coach/coachRecipes';
+import { emptyWeeks } from '@/lib/coach/emptyWeeks';
 import { shortDate } from '@/lib/coach/home';
 import type { NutritionPlan } from '@/lib/coach/nutritionPlan';
 import type { NutritionTemplate } from '@/lib/coach/nutritionTemplates';
@@ -65,6 +66,8 @@ export function ApplyDialog({ applying, onClose }: { applying: Applying; onClose
   /** What each one would get, looked at before anything is published; null while still choosing. */
   const [plans, setPlans] = useState<Record<string, Plan> | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  /** Weeks of the block without a session: published all the same, but never by surprise. */
+  const [empty, setEmpty] = useState<string | null>(null);
   const cache = useQueryClient();
   const prepare = async () => {
     setBusy(true);
@@ -109,6 +112,7 @@ export function ApplyDialog({ applying, onClose }: { applying: Applying; onClose
     const { data: program } = await api.get<Program>(
       `/coach/programs/${encodeURIComponent(applying.row.id)}`,
     );
+    setEmpty(emptyWeeks(program));
     return async (linkId: string): Promise<Plan> => {
       const starts = await startsFor(linkId, program);
       if (!starts) return { text: 'Faltan sus máximos' };
@@ -191,6 +195,11 @@ export function ApplyDialog({ applying, onClose }: { applying: Applying; onClose
         </p>
       ) : plans ? (
         <>
+          {!published && empty && (
+            <p role="status" className="coach-library-warn">
+              {empty}
+            </p>
+          )}
           {!published && together.length > 0 && (
             <label className="coach-library-plan">
               <span className="min-w-0 flex-1">Todos empiezan</span>

@@ -898,9 +898,7 @@
 .checkin-fact-number {
   color: var(--text-secondary);
 }
-.checkin-day-add,
-.checkin-day-comment,
-.checkin-day-form {
+.checkin-days :is(.checkin-day-add, .checkin-day-comment, .checkin-day-form) {
   grid-column: 2;
 }
 .checkin-day-add {
@@ -1014,13 +1012,12 @@
     white-space: nowrap;
     justify-content: flex-end;
   }
-  .checkin-day-add {
+  .checkin-days .checkin-day-add {
     grid-column: 3;
     justify-self: end;
     margin: 0;
   }
-  .checkin-day-comment,
-  .checkin-day-form {
+  .checkin-days :is(.checkin-day-comment, .checkin-day-form) {
     grid-column: 2 / -1;
   }
 }

@@ -11,6 +11,7 @@ import {
   AthleteShellSkeleton,
   useAthleteLinks,
 } from '../components/coach/AthleteShell';
+import { DayNoteOf } from '../components/coach/DayComments';
 import { ClientFoodDay } from '../components/coach/ClientFoodDay';
 import { CoachWorkspace } from '../components/coach/CoachWorkspace';
 import { CoachWeekGrid, CoachWeekNavigation } from '../components/coach/CoachWeekCalendar';
@@ -89,6 +90,7 @@ function WeeklyRecords({ metric }: { metric: Metric }) {
             validDate ? (
               <section className="coach-weekly-workouts-list" aria-label={`Diario del ${who.one}`}>
                 <h2>{format(parsedDate, "EEEE d 'de' MMMM", { locale: es })}</h2>
+                <DayNoteOf key={date} linkId={linkId} date={date} />
                 <ClientFoodDay linkId={linkId} date={date} />
               </section>
             ) : (

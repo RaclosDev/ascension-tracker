@@ -47,6 +47,20 @@ class TemplateOrderingIntegrationTest {
 
     @Test
     @Transactional
+    void listsTemplatesByName() {
+        String email = "template-names@example.com";
+        users.ensureUserExists(email, "Names", null);
+        for (String name : List.of("Pierna", "\u00c9lite", "empuje", "Torso"))
+            templates.saveTemplate(email, WorkoutTemplateDTO.builder().name(name)
+                    .exercises(List.of(new TemplateExerciseDTO("first", null))).build());
+        entityManager.flush();
+        entityManager.clear();
+        assertThat(templates.getTemplates(email)).extracting(WorkoutTemplateDTO::getName)
+                .containsExactly("\u00c9lite", "empuje", "Pierna", "Torso");
+    }
+
+    @Test
+    @Transactional
     void updatesTheOwnersTemplateAndNobodyElses() {
         String owner = "template-owner@example.com";
         String other = "template-other@example.com";

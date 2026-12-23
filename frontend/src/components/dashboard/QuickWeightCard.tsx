@@ -10,23 +10,34 @@ import { haptics } from '../../lib/haptics';
 import { apiErrorMessage } from '../../lib/coach/api';
 import { invalidateBodyViews } from '../../lib/queries';
 import { sendOrKeep, usePendingWrites } from '../../lib/pendingWrites';
-import { MAX_WEIGHT_KG, parseSafeWeight, WEIGHT_RANGE } from '../../utils/weightHelper';
+import {
+  askWeight,
+  farFromLast,
+  MAX_WEIGHT_KG,
+  parseSafeWeight,
+  WEIGHT_RANGE,
+} from '../../utils/weightHelper';
+import type { WeightEntry } from '../../types/api';
 
 interface QuickWeightCardProps {
   todayDateStr: string;
   todayWeight?: number;
   recentWeight?: number;
   yesterdayWeight?: number;
+  weights?: readonly WeightEntry[];
   hasTodayWeight: boolean;
   /** With a gain goal, going up is the good direction. */
   gaining?: boolean;
 }
+
+const NO_WEIGHTS: readonly WeightEntry[] = [];
 
 export const QuickWeightCard = React.memo(function QuickWeightCard({
   todayDateStr,
   todayWeight: savedWeight,
   recentWeight,
   yesterdayWeight,
+  weights = NO_WEIGHTS,
   hasTodayWeight: hasSaved,
   gaining = false,
 }: QuickWeightCardProps) {
@@ -37,6 +48,7 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
   const hasTodayWeight = hasSaved || !!waiting;
   const [quickWeight, setQuickWeight] = useState('');
   const [rejected, setRejected] = useState(false);
+  const [doubt, setDoubt] = useState<string | null>(null);
   const [justSaved, setJustSaved] = useState(false);
   const undoToastIdRef = useRef<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -116,11 +128,18 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
         setRejected(true);
         return;
       }
+      const last = doubt ? null : farFromLast(val, todayDateStr, weights);
+      if (last !== null) {
+        haptics.error();
+        setDoubt(askWeight(val, last));
+        return;
+      }
+      setDoubt(null);
       haptics.medium();
       inputRef.current?.blur();
       addWeightMutation.mutate(val);
     },
-    [quickWeight, addWeightMutation],
+    [quickWeight, addWeightMutation, doubt, todayDateStr, weights],
   );
 
   const isPending = addWeightMutation.isPending;
@@ -201,6 +220,7 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
               value={quickWeight}
               onChange={(e) => {
                 setRejected(false);
+                setDoubt(null);
                 setQuickWeight(e.target.value);
               }}
               onKeyDown={(e) => e.key === 'Enter' && saveWeight()}
@@ -221,7 +241,11 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
             disabled={isPending || (!isDirty && (parsedCurrent !== null || !quickWeight.trim()))}
             className={`btn ${isDirty ? 'btn-primary' : 'btn-secondary'} btn-press h-11 px-3.5 text-xs font-semibold flex items-center gap-1.5`}
             aria-label={
-              hasTodayWeight ? 'Actualizar peso corporal de hoy' : 'Registrar peso corporal de hoy'
+              doubt
+                ? 'Guardar igual'
+                : hasTodayWeight
+                  ? 'Actualizar peso corporal de hoy'
+                  : 'Registrar peso corporal de hoy'
             }
           >
             {isPending ? (
@@ -233,12 +257,25 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
                 ) : (
                   <Check size={16} className="stroke-[2.5]" aria-hidden="true" />
                 )}
-                <span>{justSaved ? 'Guardado' : hasTodayWeight ? 'Actualizar' : 'Registrar'}</span>
+                <span>
+                  {doubt
+                    ? 'Guardar igual'
+                    : justSaved
+                      ? 'Guardado'
+                      : hasTodayWeight
+                        ? 'Actualizar'
+                        : 'Registrar'}
+                </span>
               </>
             )}
           </button>
         </div>
       </div>
+      {doubt && (
+        <p role="alert" className="mt-2 text-sm font-semibold">
+          {doubt}
+        </p>
+      )}
       {outOfRange && (
         <p role="alert" className="mt-2 text-sm" style={{ color: 'var(--color-danger)' }}>
           {WEIGHT_RANGE}

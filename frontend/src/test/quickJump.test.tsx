@@ -67,3 +67,19 @@ it('goes to a screen with the arrows, and Enter does nothing without results', a
   fireEvent.keyDown(box, { key: 'Enter' });
   expect(go).toHaveBeenCalledTimes(1);
 });
+
+it('finds the shelves of the library by what they hold, only once something is typed', async () => {
+  const go = open('/entrenador');
+  await screen.findByText('Ana Gil');
+  expect(screen.queryByText('Recetas')).toBeNull();
+  const box = screen.getByRole('combobox');
+  for (const [text, tab] of [
+    ['receta', 'recetas'],
+    ['pautas', 'nutricion'],
+    ['bloques', 'programas'],
+  ]) {
+    fireEvent.change(box, { target: { value: text } });
+    fireEvent.keyDown(box, { key: 'Enter' });
+    expect(go).toHaveBeenLastCalledWith(`/entrenador/planificacion?pestana=${tab}`);
+  }
+});

@@ -27,31 +27,10 @@ import { confirmAction } from '../lib/confirmation';
 import { formatNumber } from '../utils/formatNumber';
 import '../styles/coach-library.css';
 import { who } from '@/lib/coach/who';
+import { LIBRARY_TABS, libraryTabs } from '@/lib/coach/libraryTabs';
 import { useScrollEdges } from '../hooks/use-scroll-edges';
 
-const TABS = [
-  {
-    id: 'sesiones',
-    label: 'Sesiones',
-    create: 'Nueva sesión',
-    to: '/entrenador/programas/nuevo?tipo=sesion',
-  },
-  {
-    id: 'semanas',
-    label: 'Semanas',
-    create: 'Nueva semana',
-    to: '/entrenador/programas/nuevo?tipo=semana',
-  },
-  {
-    id: 'programas',
-    label: 'Bloques',
-    create: 'Nuevo bloque',
-    to: '/entrenador/programas/nuevo',
-  },
-  { id: 'nutricion', label: 'Nutrición', create: 'Nueva pauta', to: '/entrenador/pautas/nueva' },
-  { id: 'recetas', label: 'Recetas', create: 'Nueva receta', to: '/entrenador/recetas?nueva=1' },
-] as const;
-type TabId = (typeof TABS)[number]['id'];
+type TabId = (typeof LIBRARY_TABS)[number]['id'];
 
 const EMPTY: Record<TabId, string> = {
   sesiones: 'Aún no has guardado ninguna sesión suelta.',
@@ -102,11 +81,10 @@ export default function CoachPlanningPage() {
   // A nutrition coach opens the library on what they use: plans and recipes.
   const tabsRef = useRef<HTMLDivElement>(null);
   useScrollEdges(tabsRef);
-  const home: TabId = useShowsTraining() ? 'sesiones' : 'nutricion';
-  // A dietitian's library holds diets and recipes only: no empty training shelves.
-  const tabs = home === 'nutricion' ? TABS.slice(3) : TABS;
+  const tabs = libraryTabs(useShowsTraining());
+  const home: TabId = tabs[0].id;
   const tab: TabId = tabs.find((t) => t.id === params.get('pestana'))?.id ?? home;
-  const current = TABS.find((t) => t.id === tab)!;
+  const current = LIBRARY_TABS.find((t) => t.id === tab)!;
   const training = tab === 'sesiones' || tab === 'semanas' || tab === 'programas';
   const [search, setSearch] = useState('');
   const [favorites, setFavorites] = useState(false);

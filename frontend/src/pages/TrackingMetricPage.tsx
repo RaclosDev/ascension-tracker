@@ -16,6 +16,7 @@ import { invalidateBodyViews, weeklyMetricQuery } from '../lib/queries';
 import { confirmAction } from '../lib/confirmation';
 import { capitalizeFirst } from '../utils/dateHelper';
 import { useLocalToday } from '../hooks/use-local-today';
+import { askWeight, farFromLast, parseSafeWeight } from '../utils/weightHelper';
 import { applyTrackingChanges, parseTrackingInputs, stepInput } from '../utils/trackingMutations';
 
 type Metric = 'weight' | 'steps';
@@ -85,6 +86,7 @@ export default function TrackingMetricPage({ metric }: { metric: Metric }) {
               metric={metric}
               value={query.data?.get(date) ?? null}
               last={lastValue(query.data)}
+              known={query.data ?? NO_VALUES}
               label={title}
             />
           </div>
@@ -99,6 +101,7 @@ function MetricEntry({
   metric,
   value,
   last,
+  known,
   label,
 }: {
   date: string;
@@ -106,24 +109,27 @@ function MetricEntry({
   value: number | null;
   /** The most recent figure there is, to step from on an empty day. */
   last: number | null;
+  known: ReadonlyMap<string, number>;
   label: string;
 }) {
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState<string | null>(null);
   const [wrong, setWrong] = useState<string | null>(null);
+  const [doubt, setDoubt] = useState<string | null>(null);
   const isWeight = metric === 'weight';
   const saved =
     value === null ? '' : isWeight ? String(value).replace('.', ',') : formatNumber(value);
   const input = draft ?? saved;
   const type = (text: string) => {
     setWrong(null);
+    setDoubt(null);
     setDraft(text);
   };
   const saveRef = useRef<HTMLButtonElement>(null);
   // The line with what is wrong pushes the button under the navigation: both stay in sight.
   useEffect(() => {
-    if (wrong) saveRef.current?.scrollIntoView?.({ block: 'center' });
-  }, [wrong]);
+    if (wrong || doubt) saveRef.current?.scrollIntoView?.({ block: 'center' });
+  }, [wrong, doubt]);
   const dateLabel = capitalizeFirst(
     format(new Date(`${date}T00:00:00`), "EEEE d 'de' MMMM", { locale: es }),
   );
@@ -164,6 +170,21 @@ function MetricEntry({
     },
   });
 
+  const save = () => {
+    const weight = isWeight && !doubt ? parseSafeWeight(input) : null;
+    const before =
+      weight === null
+        ? null
+        : farFromLast(
+            weight,
+            date,
+            Array.from(known, ([day, value]) => ({ date: day, weight: value })),
+          );
+    if (weight !== null && before !== null) return setDoubt(askWeight(weight, before));
+    setDoubt(null);
+    update.mutate(false);
+  };
+
   const removeEntry = async () => {
     if (
       await confirmAction({
@@ -185,7 +206,7 @@ function MetricEntry({
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
-          update.mutate(false);
+          save();
         }}
       >
         <fieldset className="grid gap-3" disabled={update.isPending}>
@@ -203,6 +224,11 @@ function MetricEntry({
               {wrong}
             </p>
           )}
+          {doubt && (
+            <p role="alert" className="text-sm font-semibold">
+              {doubt}
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
             <button
               ref={saveRef}
@@ -210,7 +236,7 @@ function MetricEntry({
               className="btn btn-primary min-h-11"
               disabled={!input.trim() || input.trim() === saved}
             >
-              Guardar
+              {doubt ? 'Guardar igual' : 'Guardar'}
             </button>
             {value !== null && (
               <button

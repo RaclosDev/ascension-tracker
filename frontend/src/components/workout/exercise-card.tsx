@@ -506,7 +506,14 @@ export const ExerciseCard = React.memo(function ExerciseCard({
 
           {(row.notes || noteOpen) && (
             <div className="exercise-card-note">
-              <input
+              <textarea
+                rows={1}
+                enterKeyHint="done"
+                onKeyDown={(e) => {
+                  if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+                  e.preventDefault();
+                  e.currentTarget.blur();
+                }}
                 value={row.notes}
                 // Emptying a note to write another must not take the box away mid-typing.
                 onFocus={() => setNoteOpen(true)}

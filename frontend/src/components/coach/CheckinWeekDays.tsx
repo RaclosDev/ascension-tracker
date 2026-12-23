@@ -1,18 +1,14 @@
-import { useState } from 'react';
 import { addDays, format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Link } from 'react-router-dom';
-import { MessageSquarePlus } from 'lucide-react';
-import toast from 'react-hot-toast';
-import { apiErrorMessage, useClientData, type CoachClient } from '../../lib/coach/api';
-import { SavedReplies } from './SavedReplies';
-import { useSaveComment, useSaveDayComment, type DayComment } from '../../lib/coach/sessions';
+import { useClientData, type CoachClient } from '../../lib/coach/api';
+import type { DayComment } from '../../lib/coach/sessions';
+import { DayNote, WorkoutComment } from './DayComments';
 import type { RecentWorkout } from '../../lib/workout/types';
 import type { WeekSummary } from '../../types/api';
 import { formatNumber } from '../../utils/formatNumber';
 import { formatBodyAverage } from '../../utils/trackingHelpers';
 
-const COMMENT_MAX = 1000;
 const capital = (text: string) => text.charAt(0).toLocaleUpperCase('es') + text.slice(1);
 
 /**
@@ -142,146 +138,5 @@ export function CheckinWeekDays({ link, week }: { link: CoachClient; week: strin
         })}
       </ol>
     </section>
-  );
-}
-
-/** The coach's comment on the session of one day; the athlete reads it with that workout. */
-function WorkoutComment({
-  linkId,
-  workoutId,
-  add,
-}: {
-  linkId: string;
-  workoutId: string;
-  /** Offers to write one; without it only a comment already there shows. */
-  add: boolean;
-}) {
-  const comment = useClientData<{ text: string }>(
-    linkId,
-    `workouts/${encodeURIComponent(workoutId)}/comment`,
-    true,
-  );
-  const save = useSaveComment(linkId, 'history');
-  const saved = comment.data?.text?.trim() ?? '';
-  if (!comment.isSuccess || (!saved && !add)) return null;
-  return (
-    <CommentBox
-      id={workoutId}
-      saved={saved}
-      pending={save.isPending}
-      send={(text, options) => save.mutate({ workoutId, text }, options)}
-    />
-  );
-}
-
-/** The coach's comment on a day without a session; the athlete reads it in their weekly check-in. */
-function DayNote({ linkId, date, saved }: { linkId: string; date: string; saved: string }) {
-  const save = useSaveDayComment(linkId);
-  return (
-    <CommentBox
-      id={date}
-      saved={saved}
-      pending={save.isPending}
-      send={(text, options) => save.mutate({ date, text }, options)}
-    />
-  );
-}
-
-type SendOptions = { onSuccess: () => void; onError: (error: unknown) => void };
-
-function CommentBox({
-  id,
-  saved,
-  pending,
-  send: mutate,
-}: {
-  id: string;
-  saved: string;
-  pending: boolean;
-  send: (text: string | null, options: SendOptions) => void;
-}) {
-  const [draft, setDraft] = useState<string | null>(null);
-
-  const send = (text: string | null) =>
-    mutate(text, {
-      onSuccess: () => {
-        setDraft(null);
-        toast.success(text == null ? 'Comentario quitado' : 'Comentario guardado');
-      },
-      onError: (e) => toast.error(apiErrorMessage(e, 'No se pudo guardar el comentario')),
-    });
-
-  const insert = (text: string) => {
-    setDraft(text);
-    document.getElementById(`day-comment-${id}`)?.focus();
-  };
-
-  if (draft === null)
-    return saved ? (
-      <div className="checkin-day-comment">
-        <p>{saved}</p>
-        <button type="button" className="checkin-day-add" onClick={() => setDraft(saved)}>
-          Editar
-        </button>
-      </div>
-    ) : (
-      <button
-        type="button"
-        className="checkin-day-add"
-        title="Comentar el día"
-        onClick={() => setDraft('')}
-      >
-        <MessageSquarePlus size={15} aria-hidden /> <span>Comentar el día</span>
-      </button>
-    );
-
-  return (
-    <form
-      className="checkin-day-form"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (draft.trim() && !pending) send(draft.trim());
-      }}
-    >
-      <label htmlFor={`day-comment-${id}`}>Comentario del día</label>
-      <textarea
-        id={`day-comment-${id}`}
-        className="form-input"
-        rows={2}
-        maxLength={COMMENT_MAX}
-        autoFocus
-        disabled={pending}
-        value={draft}
-        onChange={(event) => setDraft(event.target.value)}
-      />
-      <div>
-        <button
-          type="submit"
-          className="btn btn-primary"
-          disabled={pending || !draft.trim() || draft.trim() === saved}
-        >
-          Guardar
-        </button>
-        <button
-          type="button"
-          className="btn btn-secondary"
-          disabled={pending}
-          onClick={() => setDraft(null)}
-        >
-          Cancelar
-        </button>
-        {saved && (
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={pending}
-            onClick={() => send(null)}
-          >
-            Quitar
-          </button>
-        )}
-        <SavedReplies text={draft} max={COMMENT_MAX} disabled={pending} onInsert={insert} />
-      </div>
-    </form>
   );
 }

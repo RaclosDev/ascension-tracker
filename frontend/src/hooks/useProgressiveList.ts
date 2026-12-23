@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 /** The nearest ancestor that scrolls, so the list grows before its end comes into view there. */
-function scrollParent(node: Element | null): Element | null {
+export function scrollParent(node: Element | null): Element | null {
   for (let el = node?.parentElement; el; el = el.parentElement) {
     const { overflowY } = getComputedStyle(el);
     if (overflowY === 'auto' || overflowY === 'scroll') return el;

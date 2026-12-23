@@ -1,10 +1,11 @@
 import '../../styles/quick-jump.css';
 import { useId, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Search } from 'lucide-react';
+import { Library, Search } from 'lucide-react';
 import { personName, useCoachClients } from '@/lib/coach/api';
 import { clientHref } from '@/lib/coach/workspace';
-import { useClientTerm } from '@/lib/coach/terms';
+import { libraryTabs } from '@/lib/coach/libraryTabs';
+import { useClientTerm, useShowsTraining } from '@/lib/coach/terms';
 import { normalizeText } from '@/utils/searchHelper';
 import { Dialog, DialogContent, DialogTitle } from '../ui/dialog';
 import { ClientAvatar } from './ClientAvatar';
@@ -15,6 +16,9 @@ interface Place {
   to: string;
   name: string;
   icon: ReactNode;
+  /** Other names it answers to, and where it is; only looked into once something is typed. */
+  words?: string;
+  inside?: string;
 }
 
 /** How well a name answers what is typed: a word that starts with it before one that only has it inside. */
@@ -40,6 +44,13 @@ export default function QuickJump({
 }) {
   const clients = useCoachClients(true).data ?? [];
   const term = useClientTerm();
+  const shelves: Place[] = libraryTabs(useShowsTraining()).map((tab) => ({
+    to: `/entrenador/planificacion?pestana=${tab.id}`,
+    name: tab.label,
+    words: tab.words,
+    inside: 'Biblioteca',
+    icon: <Library />,
+  }));
   const { pathname, search } = useLocation();
   const [query, setQuery] = useState('');
   const [at, setAt] = useState(0);
@@ -49,11 +60,12 @@ export default function QuickJump({
     ? (new URLSearchParams(search).get('seccion') ?? undefined)
     : undefined;
   const typed = normalizeText(query);
-  const pick = <T extends { name: string }>(list: T[]) =>
+  // A shelf of the library answers only to how its words start: «ana» is not «semanas».
+  const pick = (list: Place[]) =>
     typed
       ? list
-          .map((item) => ({ item, order: rank(item.name, typed) }))
-          .filter(({ order }) => order >= 0)
+          .map((item) => ({ item, order: rank(`${item.name} ${item.words ?? ''}`, typed) }))
+          .filter(({ item, order }) => order >= 0 && (order < 2 || !item.inside))
           .sort((a, b) => a.order - b.order)
           .map(({ item }) => item)
       : list;
@@ -67,7 +79,7 @@ export default function QuickJump({
           icon: <ClientAvatar client={link.client} />,
         })),
     ).slice(0, SHOWN),
-    ...pick(screens),
+    ...pick(typed ? [...screens, ...shelves] : screens),
   ];
   const chosen = Math.min(at, places.length - 1);
   const go = (place: Place | undefined) => {
@@ -125,6 +137,7 @@ export default function QuickJump({
                 {place.icon}
               </span>
               {place.name}
+              {place.inside && <small>{place.inside}</small>}
             </li>
           ))}
         </ul>

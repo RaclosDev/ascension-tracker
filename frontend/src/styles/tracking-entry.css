@@ -145,6 +145,13 @@
   font-variant-numeric: tabular-nums;
 }
 
+.te-doubt {
+  margin: 0;
+  padding: 10px 0 4px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
 .te-foot {
   display: flex;
   align-items: center;
@@ -228,6 +235,11 @@
   }
   .te-foot .btn {
     flex: 1;
+  }
+  .te-foot .te-save {
+    flex-grow: 1.5;
+    padding-inline: 8px;
+    white-space: nowrap;
   }
   .te-delete {
     flex: none;
