@@ -271,6 +271,25 @@ class CoachAssignmentIntegrationTest {
     }
 
     @Test
+    void theAthleteReadsTheCoachExercisesTheyWereGivenAndNoOther() throws Exception {
+        String coach = coach(); String athlete = user(); String link = accept(athlete, invite(coach), EDIT);
+        String body = "{\"name\":\"%s\",\"muscle\":\"pecho\",\"equipment\":\"barra\"}";
+        String given = json.readTree(mvc.perform(as(post("/api/workouts/custom-exercises"), coach).contentType("application/json")
+                .content(body.formatted("Press Larsen"))).andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get("id").asString();
+        mvc.perform(as(post("/api/workouts/custom-exercises"), coach).contentType("application/json")
+                .content(body.formatted("Solo del entrenador"))).andExpect(status().isOk());
+        mvc.perform(as(get("/api/workouts/given-exercises"), athlete)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        String program = json.readTree(mvc.perform(as(post("/api/coach/programs"), coach).contentType("application/json")
+                .content(PROGRAM.replace("bench-press", given))).andReturn().getResponse().getContentAsString()).get("id").asString();
+        assign(coach, link, program);
+        mvc.perform(as(get("/api/workouts/given-exercises"), athlete)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].name").value("Press Larsen"))
+                .andExpect(jsonPath("$[0].muscle").value("pecho")).andExpect(jsonPath("$[0].userEmail").doesNotExist());
+        mvc.perform(as(get("/api/workouts/given-exercises"), user())).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(as(get("/api/workouts/given-exercises"), coach)).andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
     void anAthleteTrainedWithoutAnEffortTargetGetsNoRpeOrRir() throws Exception {
         String coach = coach(); String link = accept(user(), invite(coach), EDIT);
         jdbc.update("UPDATE coach_clients SET coaching_setup = COALESCE(coaching_setup, '{}'::jsonb) || '{\"effortMethod\":\"NONE\"}'::jsonb WHERE id = ?::uuid", link);

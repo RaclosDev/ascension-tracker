@@ -6,6 +6,7 @@ import {
 } from '@/lib/coach/coachPrograms';
 import {
   renameDays,
+  restoreDays,
   sendDay,
   sendExercise,
   weekChanges,
@@ -148,5 +149,37 @@ describe('weekBoard', () => {
       ),
     ).toEqual(['press']);
     expect(weekChanges(with1, [{ ...with1[0], notes: 'Con calma' }])).toEqual(['el lunes']);
+  });
+
+  it('does not count the kilos the server works out as a change', () => {
+    const load = { mode: 'PERCENT_TM', amount: 80, unit: 'TOTAL', lift: 'squat' };
+    const day = (extra: object) =>
+      week([
+        1,
+        'A',
+        [{ ...exercise('squat'), prescription: { load: { ...load, ...extra } } as never }],
+      ]).days;
+    const resolved = {
+      increment: 2.5,
+      resolvedKg: 120,
+      referenceKg: 150,
+      referenceDate: '2026-12-23',
+    };
+    expect(weekChanges(day({}), day(resolved))).toEqual([]);
+    expect(weekChanges(day({}), day({ amount: 85 }))).toEqual(['squat']);
+  });
+
+  it('takes back a move without what was written elsewhere, and not over later edits', () => {
+    const moved = sendDay(base, 1, 5, true, 'replace')!;
+    const note = (p: Program, day: number) => ({
+      ...p,
+      days: p.days.map((d) => (d.dayIndex === day ? { ...d, notes: 'Nueva' } : d)),
+    });
+    const back = restoreDays(note(moved, 3), base, moved, [1, 5])!;
+    expect(back.days.map((d) => [d.dayIndex, d.notes])).toEqual([
+      [1, null],
+      [3, 'Nueva'],
+    ]);
+    expect(restoreDays(note(moved, 5), base, moved, [1, 5])).toBeNull();
   });
 });

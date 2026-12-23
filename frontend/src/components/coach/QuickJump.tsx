@@ -25,7 +25,10 @@ interface Place {
 const rank = (name: string, typed: string) => {
   const text = normalizeText(name);
   if (text.startsWith(typed)) return 0;
-  if (text.split(/\s+/).some((word) => word.startsWith(typed))) return 1;
+  const words = text.split(/\s+/);
+  if (words.some((word) => word.startsWith(typed))) return 1;
+  // «maria angeles» is «María de los Ángeles».
+  if (typed.split(/\s+/).every((part) => words.some((word) => word.startsWith(part)))) return 1;
   return text.includes(typed) ? 2 : -1;
 };
 

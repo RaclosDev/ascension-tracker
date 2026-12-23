@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus, X } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { useSessionDraft } from '../hooks/useSessionDraft';
+import { confirmAction } from '../lib/confirmation';
 import { CoachPageHeader } from '../components/coach/CoachWorkspace';
 import { apiErrorMessage } from '../lib/coach/api';
 import {
@@ -41,6 +43,24 @@ interface Row {
   food: PlannedFood;
   grams: string;
 }
+/** What is written of a recipe, kept when leaving halfway. */
+interface Written {
+  name: string;
+  preparation: string;
+  rows: Row[];
+  grams: Record<MacroKey, string>;
+}
+const isWritten = (value: unknown): value is Written => {
+  const v = value as Written | null;
+  return (
+    !!v &&
+    typeof v.name === 'string' &&
+    typeof v.preparation === 'string' &&
+    Array.isArray(v.rows) &&
+    v.rows.every((row) => typeof row?.grams === 'string' && typeof row.food?.name === 'string') &&
+    MACROS.every(({ key }) => typeof v.grams?.[key] === 'string')
+  );
+};
 const totalOf = (rows: Row[], key: MacroKey) =>
   rows.reduce((sum, row) => sum + (row.food[key] * (amountOf(row.grams) ?? 0)) / 100, 0);
 
@@ -101,33 +121,44 @@ function RecipeForm({
   onReady: (ready: boolean) => void;
   onDone: () => void;
 }) {
-  const [name, setName] = useState(recipe?.name ?? '');
-  const [preparation, setPreparation] = useState(() => preparationOf(recipe));
-  const [rows, setRows] = useState<Row[]>(() =>
-    (recipe?.ingredients ?? []).map((food, key) => ({ key, food, grams: comma(food.grams) })),
+  const [initial] = useState<Written>(() => ({
+    name: recipe?.name ?? '',
+    preparation: preparationOf(recipe),
+    rows: (recipe?.ingredients ?? []).map((food, key) => ({ key, food, grams: comma(food.grams) })),
+    grams: {
+      protein: recipe ? comma(recipe.protein) : '',
+      carbs: recipe ? comma(recipe.carbs) : '',
+      fat: recipe ? comma(recipe.fat) : '',
+    },
+  }));
+  // Saved by somebody else meanwhile, the recipe starts again from its new version.
+  const draft = useSessionDraft(
+    `recipe:${recipe ? `${recipe.id}:${recipe.updatedAt}` : 'new'}`,
+    initial,
+    isWritten,
   );
-  const [nextKey, setNextKey] = useState(rows.length);
-  const [grams, setGrams] = useState<Record<MacroKey, string>>({
-    protein: recipe ? comma(recipe.protein) : '',
-    carbs: recipe ? comma(recipe.carbs) : '',
-    fat: recipe ? comma(recipe.fat) : '',
-  });
+  const { name, preparation, rows, grams } = draft.value;
+  const write = (part: Partial<Written>) => draft.setValue({ ...draft.value, ...part });
+  const [restored] = useState(draft.dirty);
+  const [fresh, setFresh] = useState(() => Math.max(0, ...rows.map((row) => row.key + 1)));
+  /** Rows with a later key were added here: they take the focus. */
+  const [opened] = useState(fresh);
   const save = useSaveRecipe();
-  const [searching, setSearching] = useState(!recipe);
+  const [searching, setSearching] = useState(!recipe && !rows.length);
   /** The macros follow the ingredients; what the coach added by hand on top stays added. */
   const change = (next: Row[]) => {
-    setGrams((all) => {
+    const followed = (all: Written['grams']) => {
       const follow = (key: MacroKey) => {
         const extra = (parseGrams(all[key]) ?? 0) - totalOf(rows, key);
         return comma(oneDecimal(totalOf(next, key) + (Math.abs(extra) < 0.15 ? 0 : extra)));
       };
       return { protein: follow('protein'), carbs: follow('carbs'), fat: follow('fat') };
-    });
-    setRows(next);
+    };
+    write({ rows: next, grams: followed(grams) });
   };
   const add = (food: PlannedFood) => {
-    change([...rows, { key: nextKey, food, grams: '100' }]);
-    setNextKey(nextKey + 1);
+    change([...rows, { key: fresh, food, grams: '100' }]);
+    setFresh(fresh + 1);
     setSearching(false);
   };
   const ingredients = rows.map(({ food, grams: amount }) => ({
@@ -189,6 +220,7 @@ function RecipeForm({
           },
           {
             onSuccess: () => {
+              draft.clear();
               toast.success('Receta guardada');
               onDone();
             },
@@ -197,13 +229,35 @@ function RecipeForm({
         );
       }}
     >
+      {restored && draft.dirty && (
+        <p role="status" className="coach-recipe-draft">
+          Recuperamos lo que dejaste a medias.{' '}
+          <button
+            type="button"
+            className="pe-discard"
+            onClick={async () => {
+              if (
+                await confirmAction({
+                  title: 'Descartar cambios',
+                  description: '¿Descartar lo que dejaste escrito en esta receta?',
+                  confirmLabel: 'Descartar cambios',
+                  destructive: true,
+                })
+              )
+                draft.clear();
+            }}
+          >
+            Descartar
+          </button>
+        </p>
+      )}
       <label>
         Nombre
         <input
           className="form-input"
           maxLength={120}
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={(e) => write({ name: e.target.value })}
         />
       </label>
       <section className="coach-recipe-foods" aria-label="Ingredientes">
@@ -227,7 +281,7 @@ function RecipeForm({
                   className="form-input"
                   aria-label={`Gramos de ${row.food.name} por ración`}
                   aria-invalid={!amountOf(row.grams) || undefined}
-                  autoFocus={row.key >= (recipe?.ingredients?.length ?? 0)}
+                  autoFocus={row.key >= opened}
                   value={row.grams}
                   onFocus={(e) => e.target.select()}
                   onChange={(e) =>
@@ -290,7 +344,7 @@ function RecipeForm({
                 className="form-input"
                 aria-label={`${macro.label} por ración`}
                 value={grams[macro.key]}
-                onChange={(e) => setGrams((g) => ({ ...g, [macro.key]: e.target.value }))}
+                onChange={(e) => write({ grams: { ...grams, [macro.key]: e.target.value } })}
               />
             </label>
           ))}
@@ -318,7 +372,7 @@ function RecipeForm({
             rows={5}
             maxLength={2000}
             value={preparation}
-            onChange={(e) => setPreparation(e.target.value)}
+            onChange={(e) => write({ preparation: e.target.value })}
           />
         </label>
       </div>

@@ -271,12 +271,49 @@ const prescribed = (exercise: ProgramExercise, _: number, all: ProgramExercise[]
     exercise.exerciseId,
     exercise.variantGrip ?? '',
     exercise.variantMachine ?? '',
-    rowsOf(exercise),
+    // The kilos a percentage works out to are the server's, not something the coach changed.
+    rowsOf(exercise).map(({ kind, reps, repsMax, rpe, rir, notes, load }) => [
+      kind,
+      reps,
+      repsMax ?? null,
+      rpe,
+      rir,
+      notes ?? '',
+      load && [load.mode, load.amount, load.unit, load.lift ?? null, load.increment ?? 2.5],
+    ]),
+    exercise.restSeconds,
+    exercise.loadHint ?? '',
     exercise.notes ?? '',
     exercise.supersetGroup == null
       ? []
       : all.filter((e) => e.supersetGroup === exercise.supersetGroup).map((e) => e.exerciseId),
   ]);
+
+const sameDay = (a?: ProgramDay, b?: ProgramDay) =>
+  !a || !b
+    ? a === b
+    : (a.notes ?? '') === (b.notes ?? '') &&
+      a.exercises.map(prescribed).join() === b.exercises.map(prescribed).join();
+
+/**
+ * Takes back a change that went from `before` to `after` in some days, leaving the rest as it is now.
+ * Null when one of those days was written in since: undoing would take that with it.
+ */
+export function restoreDays(
+  now: Program,
+  before: Program,
+  after: Program,
+  days: number[],
+): Program | null {
+  if (days.some((day) => !sameDay(findDay(now, 1, day), findDay(after, 1, day)))) return null;
+  return {
+    ...now,
+    days: byDay([
+      ...now.days.filter((day) => !days.includes(day.dayIndex)),
+      ...before.days.filter((day) => days.includes(day.dayIndex)),
+    ]),
+  };
+}
 
 /** What differs between two versions of a week, in the names the coach uses; past four, the rest counted. */
 export function weekChanges(before: ProgramDay[], after: ProgramDay[]): string[] {

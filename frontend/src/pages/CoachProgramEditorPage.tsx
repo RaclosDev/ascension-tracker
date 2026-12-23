@@ -2,6 +2,7 @@ import { EditedProgram } from '@/components/coach/editor/prescribing';
 import { useUndoToast } from '@/components/coach/undoToast';
 import { defaultItem, useLibraryItems, useSaveLibraryItem } from '../lib/coach/library';
 import { renameDays } from '../lib/coach/weekBoard';
+import { tidySupersets } from '../lib/coach/superset';
 import { confirmAction } from '../lib/confirmation';
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -9,6 +10,7 @@ import toast from 'react-hot-toast';
 import { ArrowLeft, Plus, Save } from 'lucide-react';
 import { apiErrorMessage } from '../lib/coach/api';
 import { useSessionDraft } from '../hooks/useSessionDraft';
+import { useEditHistory } from '../hooks/use-edit-history';
 import { ProgramPreview } from '../components/coach/ProgramPreview';
 import { doseText, rowsOf } from '../lib/coach/prescription';
 import { ApplyDialog } from '../components/coach/ApplyDialog';
@@ -81,6 +83,7 @@ interface Place {
   week: number;
   day: number | null;
 }
+const sameProgram = (a: Program, b: Program) => JSON.stringify(a) === JSON.stringify(b);
 const isSession = (program: Program) => program.weeks === 1 && program.days.length === 1;
 
 function Shell({ children }: { children: React.ReactNode }) {
@@ -104,12 +107,15 @@ interface IndividualPublication {
 
 export function ProgramEditor({
   initial,
+  scope,
   session = false,
   publication,
   place,
   onPlace,
 }: {
   initial: Program;
+  /** Tells apart what is kept of the same program opened from another point. */
+  scope?: string;
   /** A single session: the editor leaves out weeks, weekdays and everything that copies between them. */
   session?: boolean;
   publication?: IndividualPublication;
@@ -120,7 +126,7 @@ export function ProgramEditor({
   const save = useSaveProgram();
   const pending = save.isPending || publication?.pending;
   const draft = useSessionDraft(
-    `program:${initial.id ?? `new:${initial.weeks}:${initial.days.length}`}`,
+    `program:${scope ?? initial.id ?? `new:${initial.weeks}:${initial.days.length}`}`,
     initial,
     isProgramDraft,
   );
@@ -152,6 +158,39 @@ export function ProgramEditor({
     latest.current = value;
     draft.setValue(value);
     setSaveError(null);
+  };
+
+  useEditHistory({
+    content: program,
+    version: 0,
+    same: sameProgram,
+    enabled: !pending && !preview,
+    apply: (next) => {
+      latest.current = next;
+      draft.setValue(next);
+      setSaveError(null);
+    },
+  });
+  const removeExercise = (dayIndex: number, index: number) => {
+    const removed = findDay(program, currentWeek, dayIndex)?.exercises[index];
+    if (!removed) return;
+    edit((p) =>
+      updateDay(p, currentWeek, dayIndex, (d) => ({
+        ...d,
+        exercises: tidySupersets(d.exercises.filter((_, i) => i !== index)),
+      })),
+    );
+    undoToast(`${removed.exerciseName ?? removed.exerciseId}: quitado`, () =>
+      edit((p) =>
+        updateDay(p, currentWeek, dayIndex, (d) => ({
+          ...d,
+          exercises: [...d.exercises.slice(0, index), removed, ...d.exercises.slice(index)].slice(
+            0,
+            MAX_EXERCISES_PER_DAY,
+          ),
+        })),
+      ),
+    );
   };
 
   const onSave = (status: 'DRAFT' | 'READY', asCopy = false) => {
@@ -627,6 +666,7 @@ export function ProgramEditor({
                         onChange={(change) =>
                           edit((p) => updateDay(p, currentWeek, dayIndex, change))
                         }
+                        onRemoveExercise={(index) => removeExercise(dayIndex, index)}
                         onRemove={async () => {
                           if (
                             day.exercises.length > 0 &&

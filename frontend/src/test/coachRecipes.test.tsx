@@ -1,8 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { clearSessionDrafts } from '../lib/sessionDrafts';
+import { confirmAction } from '../lib/confirmation';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
+vi.mock('../lib/confirmation', () => ({ confirmAction: vi.fn() }));
+vi.mock('../context/AuthContext', () => ({
+  useAuth: () => ({ user: { email: 'coach@example.test' } }),
+}));
 vi.mock('../api/client', () => ({
   default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() },
 }));
@@ -48,7 +54,23 @@ describe('Editor de recetas del entrenador', () => {
     mockedApi.post.mockReset();
     mockedApi.put.mockReset();
   });
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    sessionStorage.clear();
+    clearSessionDrafts();
+  });
+
+  it('keeps a recipe left halfway, and lets it go', async () => {
+    mockedApi.get.mockResolvedValue({ data: [] });
+    vi.mocked(confirmAction).mockResolvedValue(true);
+    renderPage('/entrenador/recetas?nueva');
+    fireEvent.change(await screen.findByLabelText('Nombre'), { target: { value: 'Lentejas' } });
+    cleanup();
+    renderPage('/entrenador/recetas?nueva');
+    expect(await screen.findByLabelText('Nombre')).toHaveValue('Lentejas');
+    fireEvent.click(screen.getByRole('button', { name: 'Descartar' }));
+    await waitFor(() => expect(screen.getByLabelText('Nombre')).toHaveValue(''));
+  });
 
   it('sends the coach back to the library when no recipe is named', async () => {
     mockedApi.get.mockResolvedValue({ data: [] });

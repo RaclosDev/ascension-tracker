@@ -29,6 +29,7 @@ export function DayEditor({
   weeks,
   onChange,
   onRemove,
+  onRemoveExercise,
   onCopy,
   onAddExercise,
 }: {
@@ -44,6 +45,8 @@ export function DayEditor({
   weeks: number;
   onChange: (change: (day: ProgramDay) => ProgramDay) => void;
   onRemove: () => void;
+  /** When set, the screen takes the exercise out and offers to put it back. */
+  onRemoveExercise?: (index: number) => void;
   onCopy: (to: { week: number; dayIndex: number }) => void;
   /** When set, adding exercises is delegated to the caller's own search. */
   onAddExercise?: () => void;
@@ -129,7 +132,9 @@ export function DayEditor({
                         }
                         onRemove={() => {
                           setSwappedAt(null);
-                          setExercises((list) => tidySupersets(list.filter((_, j) => j !== i)));
+                          if (onRemoveExercise) onRemoveExercise(i);
+                          else
+                            setExercises((list) => tidySupersets(list.filter((_, j) => j !== i)));
                         }}
                       />
                     )}

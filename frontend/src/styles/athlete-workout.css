@@ -647,7 +647,7 @@
     max-width: none;
     padding: 20px 16px calc(16px + env(safe-area-inset-bottom, 0px));
     border-radius: 24px 24px 0 0;
-    translate: none;
-    transform: none;
+    /* «none» se pierde al compilar junto a transform: la hoja se iba fuera de la pantalla. */
+    translate: 0 0;
   }
 }

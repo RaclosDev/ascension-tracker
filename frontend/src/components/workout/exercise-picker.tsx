@@ -18,6 +18,8 @@ import { Select } from '@/components/ui/select';
 import { useSheetDismiss } from '@/hooks/use-sheet-dismiss';
 import '@/styles/workout-sheets.css';
 import { haptics } from '@/lib/haptics';
+import { undoNotice } from '@/lib/undoNotice';
+import { useExerciseMap } from '@/lib/workout/use-exercise-map';
 import { exerciseThumb } from '@/lib/workout/exerciseThumb';
 
 export type PickedExercise = {
@@ -64,16 +66,26 @@ export function SessionExercisePicker() {
   const setPickerOpen = useWorkoutStore((s) => s.setPickerOpen);
   const addExercises = useWorkoutStore((s) => s.addExercises);
   const swapExercise = useWorkoutStore((s) => s.swapExercise);
+  const moveDoneSets = useWorkoutStore((s) => s.moveDoneSets);
+  const names = useExerciseMap();
   const { data: history = [] } = useRecentWorkouts(180);
+  const swap = (exercise: PickedExercise) => {
+    const from = exercises?.find((e) => e.id === swapRowId);
+    const added = swapExercise(exercise, history);
+    if (!from || !added) return;
+    undoNotice(
+      `Lo ya hecho se queda en ${names.get(from.exerciseId)?.name ?? 'el anterior'}`,
+      async () => moveDoneSets(from.id, added),
+      'Pasarlo también',
+    );
+  };
   if (!open || !exercises) return null;
   return (
     <ExercisePicker
       title={swapRowId ? 'Cambiar ejercicio' : undefined}
       inUse={exercises}
       insteadOf={exercises.find((e) => e.id === swapRowId)?.exerciseId}
-      onPick={(exercise) =>
-        swapRowId ? swapExercise(exercise, history) : addExercises([exercise], history)
-      }
+      onPick={(exercise) => (swapRowId ? swap(exercise) : addExercises([exercise], history))}
       onClose={() => setPickerOpen(false)}
     />
   );

@@ -21,6 +21,7 @@ vi.mock('@/lib/workout/api', () => ({
   useSaveWorkout: () => ({ mutate: save, isPending: false }),
   useSaveTemplate: () => ({ mutate: vi.fn() }),
   useCustomExercises: () => ({ data: [] }),
+  useNamedExercises: () => [],
   useWorkoutPreferences: () => ({ data: undefined }),
   workoutRefused: () => false,
   workoutChangedElsewhere: () => false,

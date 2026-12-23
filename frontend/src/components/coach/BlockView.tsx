@@ -89,7 +89,10 @@ export function BlockView({
   const saved = inSight ? { from: defined.startWeek, count: defined.weeks } : shown;
   const whole = useCoachBlock(id, saved.from, saved.count);
   const { muscleOf } = usePrescribing();
-  const { find: programWeek } = useProgramWeeks(id, link.permissions.training);
+  const { find: programWeek, loading: loadingAssigned } = useProgramWeeks(
+    id,
+    link.permissions.training,
+  );
   const saveBlock = useSaveBlock(id);
   const deleteBlock = useDeleteBlock(id);
   const publish = usePublishBlock(id);
@@ -112,13 +115,18 @@ export function BlockView({
     );
 
   // A week nobody has touched holds what its library template says, as Planificación shows it.
-  const assigned = new Set<string>();
-  const weeks = block.data.weeks.map((week) => {
-    const covered = week.version === 0 ? programWeek(week.weekStart) : null;
-    if (!covered?.program.days.length) return week;
-    assigned.add(week.weekStart);
-    return { ...week, content: { ...week.content, program: covered.program } };
-  });
+  const covered = (week: SavedWeek): SavedWeek => {
+    const plan = week.version === 0 ? programWeek(week.weekStart) : null;
+    return plan?.program.days.length
+      ? { ...week, content: { ...week.content, program: plan.program } }
+      : week;
+  };
+  const weeks = block.data.weeks.map(covered);
+  const assigned = new Set(
+    weeks.filter((week, i) => week !== block.data.weeks[i]).map((week) => week.weekStart),
+  );
+  // The copy for the library is what the coach sees, assigned template included.
+  const wholeWeeks = loadingAssigned ? null : whole.data?.weeks.map(covered);
   const last = shiftWeek(shown.from, shown.count - 1);
   const blockEnd = defined ? shiftWeek(defined.startWeek, defined.weeks - 1) : null;
   const matchesBlock = defined?.startWeek === shown.from && defined.weeks === shown.count;
@@ -441,8 +449,8 @@ export function BlockView({
           onClose={() => setPanel(null)}
           onSubmit={(event) => {
             event.preventDefault();
-            if (!whole.data) return;
-            saveProgram.mutate(blockProgram(name.trim(), whole.data.weeks), {
+            if (!wholeWeeks) return;
+            saveProgram.mutate(blockProgram(name.trim(), wholeWeeks), {
               onSuccess: () => {
                 toast.success(
                   `Guardado en Biblioteca › Bloques. Desde allí puedes aplicarlo a otro ${who.one}.`,
@@ -469,9 +477,9 @@ export function BlockView({
               {day(
                 format(addDays(parseISO(shiftWeek(saved.from, saved.count - 1)), 6), 'yyyy-MM-dd'),
               )}
-              {whole.data &&
+              {wholeWeeks &&
                 `, ${plural(
-                  whole.data.weeks.reduce((sum, week) => sum + week.content.program.days.length, 0),
+                  wholeWeeks.reduce((sum, week) => sum + week.content.program.days.length, 0),
                   'sesión',
                   'sesiones',
                 )}`}
@@ -481,7 +489,7 @@ export function BlockView({
             <button
               type="submit"
               className="btn btn-primary"
-              disabled={!name.trim() || saveProgram.isPending || !whole.data}
+              disabled={!name.trim() || saveProgram.isPending || !wholeWeeks}
             >
               Guardar copia
             </button>
@@ -759,10 +767,15 @@ export function BlockView({
                 <tr className="block-load-tonnage">
                   <th scope="row">Tonelaje estimado (kg)</th>
                   {load.weeks.map((week, index) => (
-                    <td key={weeks[index].weekStart}>
+                    <td
+                      key={weeks[index].weekStart}
+                      title={week.sets && !week.tonnage ? 'Faltan cargas por poner' : undefined}
+                    >
                       {week.tonnage
                         ? String(Math.round(week.tonnage)).replace(/\B(?=(\d{3})+$)/g, '.')
-                        : '·'}
+                        : week.sets
+                          ? 'faltan cargas'
+                          : '·'}
                     </td>
                   ))}
                 </tr>

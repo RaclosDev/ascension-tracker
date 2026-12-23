@@ -174,6 +174,13 @@ public class WorkoutController {
         return ResponseEntity.ok(customExerciseService.getCustomExercises(userEmail));
     }
 
+    @GetMapping("/given-exercises")
+    public ResponseEntity<List<CustomExerciseDTO>> getGivenExercises(@AuthenticationPrincipal Jwt jwt) {
+        String userEmail = SecurityUtils.extractEmail(jwt);
+        if (userEmail == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        return ResponseEntity.ok(customExerciseService.getGivenExercises(userEmail));
+    }
+
     @PostMapping("/custom-exercises")
     public ResponseEntity<CustomExerciseDTO> saveCustomExercise(
             @Valid @RequestBody CustomExerciseDTO dto,

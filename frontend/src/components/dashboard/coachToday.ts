@@ -15,7 +15,8 @@ import { homeCheckinQuery, isReplyRead, unreadComment } from '../../lib/coach/ch
  * en marcha manda ese; sin sesión pautada, el que ya se haya hecho hoy.
  */
 export function useWorkoutToday() {
-  const { data: plans } = useTodayPlans();
+  const planned = useTodayPlans();
+  const plans = planned.data;
   const active = useWorkoutStore((s) => s.active);
   const today = useLocalToday();
   const plan = plans?.find((p) => p.phase === 'ACTIVE' && p.day);
@@ -56,8 +57,17 @@ export function useWorkoutToday() {
         : day
           ? 'Empezar'
           : 'Entrenar';
+  // Asked and not answered: «Hoy no hay sesión» would be made up.
+  const missing = (query: { data?: unknown; isError: boolean; failureCount: number }) =>
+    query.data === undefined && (query.isError || query.failureCount > 0);
+  const unknown = !shown && (missing(planned) || missing(history));
   return {
     plan,
+    unknown,
+    retry: () => {
+      if (missing(planned)) void planned.refetch();
+      if (missing(history)) void history.refetch();
+    },
     name: shown ? shown.name || 'Entrenamiento' : null,
     exerciseIds: shown?.exercises.map((e) => e.exerciseId) ?? [],
     done: !!doneId && !live,

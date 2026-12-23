@@ -1,0 +1,59 @@
+import { beforeEach, expect, it } from 'vitest';
+import { useWorkoutStore } from '@/lib/workout/store';
+import type { WorkoutExercise, WorkoutSet } from '@/lib/workout/types';
+
+const set = (id: string, completed: boolean, weight = '95'): WorkoutSet => ({
+  id,
+  type: 'normal',
+  weight,
+  reps: '6',
+  completed,
+});
+const row = (id: string, sets: WorkoutSet[], supersetId?: string): WorkoutExercise => ({
+  id,
+  exerciseId: `ex-${id}`,
+  notes: '',
+  sets,
+  ...(supersetId && { supersetId }),
+});
+const start = (exercises: WorkoutExercise[], editingId?: string) =>
+  useWorkoutStore.setState({
+    active: { name: 'A', startedAt: 1, notes: '', exercises, ...(editingId && { editingId }) },
+    swapRowId: 'a',
+  });
+const now = () => useWorkoutStore.getState().active!.exercises;
+const swap = () => useWorkoutStore.getState().swapExercise({ exerciseId: 'curl' }, []);
+
+beforeEach(() => useWorkoutStore.setState({ active: null, swapRowId: null }));
+
+it('leaves the sets already done with the exercise they were of', () => {
+  start([row('a', [set('1', true), set('2', false)])]);
+  const added = swap();
+  expect(now().map((ex) => [ex.exerciseId, ex.sets.map((s) => s.id)])).toEqual([
+    ['ex-a', ['1']],
+    ['curl', ['2']],
+  ]);
+  expect(now()[1].sets[0].weight).toBe('');
+  useWorkoutStore.getState().moveDoneSets('a', added!);
+  expect(now().map((ex) => [ex.exerciseId, ex.sets.map((s) => s.id)])).toEqual([
+    ['curl', ['1', '2']],
+  ]);
+});
+
+it('changes it whole with nothing done, or when correcting a saved session', () => {
+  start([row('a', [set('1', false)])]);
+  expect(swap()).toBeNull();
+  expect(now().map((ex) => ex.exerciseId)).toEqual(['curl']);
+  start([row('a', [set('1', true)])], 'w1');
+  expect(swap()).toBeNull();
+  expect(now()[0]).toMatchObject({ exerciseId: 'curl', sets: [{ id: '1', weight: '95' }] });
+});
+
+it('puts back an exercise taken out, with whoever it did turns with', () => {
+  const [a, b] = [row('a', [set('1', false)], 's'), row('b', [set('2', false)], 's')];
+  start([a, b]);
+  useWorkoutStore.getState().removeExercise('a');
+  expect(now()[0].supersetId).toBeUndefined();
+  useWorkoutStore.getState().restoreExercise(a, 0, ['b']);
+  expect(now()).toEqual([a, b]);
+});

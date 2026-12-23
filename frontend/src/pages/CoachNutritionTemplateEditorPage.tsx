@@ -6,6 +6,7 @@ import { ApplyDialog } from '../components/coach/ApplyDialog';
 import { CoachPageHeader, CoachWorkspace } from '../components/coach/CoachWorkspace';
 import { NutritionPlanFields } from '../components/coach/NutritionPlanFields';
 import { NutritionPlanSummary } from '../components/coach/NutritionPlanSummary';
+import { useEditHistory } from '../hooks/use-edit-history';
 import { useSessionDraft } from '../hooks/useSessionDraft';
 import { apiErrorMessage } from '../lib/coach/api';
 import { useCoachRecipes } from '../lib/coach/coachRecipes';
@@ -43,6 +44,8 @@ const isTemplateDraft = (value: unknown): value is TemplateDraft =>
   value.name.length <= 120 &&
   'fields' in value &&
   isNutritionDraft(value.fields);
+
+const sameDraft = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 export default function CoachNutritionTemplateEditorPage() {
   const { templateId } = useParams<{ templateId: string }>();
@@ -114,6 +117,13 @@ function TemplateEditor({
       meal.recipeId !== null && !knownRecipes.some((recipe) => recipe.id === meal.recipeId),
   );
   const ready = !!request && !missing && !!draft.value.name.trim();
+  useEditHistory({
+    content: draft.value,
+    version: 0,
+    same: sameDraft,
+    enabled: !save.isPending && !preview,
+    apply: draft.setValue,
+  });
   const stale = draft.value.baseVersion !== (template?.version ?? null);
   const submit = (copy: boolean) => {
     if (!request || !ready || save.isPending || (!copy && stale)) return;

@@ -16,6 +16,7 @@ import { invalidateBodyViews, weeklyMetricQuery } from '../lib/queries';
 import { confirmAction } from '../lib/confirmation';
 import { capitalizeFirst } from '../utils/dateHelper';
 import { useLocalToday } from '../hooks/use-local-today';
+import { confirmLeave, useLeaveGuard } from '../hooks/use-leave-guard';
 import { useWeightDoubt } from '../hooks/use-weight-doubt';
 import { parseSafeWeight } from '../utils/weightHelper';
 import { applyTrackingChanges, parseTrackingInputs, stepInput } from '../utils/trackingMutations';
@@ -32,6 +33,7 @@ const lastValue = (values?: ReadonlyMap<string, number>) => {
   const day = [...(values?.keys() ?? [])].sort().at(-1);
   return (day && values?.get(day)) || null;
 };
+const elsewhere = (to: URL) => to.pathname === window.location.pathname;
 const NO_VALUES: ReadonlyMap<string, number> = new Map();
 
 export default function TrackingMetricPage({ metric }: { metric: Metric }) {
@@ -40,6 +42,14 @@ export default function TrackingMetricPage({ metric }: { metric: Metric }) {
   // Sin elegir otro día es siempre hoy, aunque la pantalla se quedara abierta desde ayer.
   const date = picked ?? today;
   const entryRef = useRef<HTMLDivElement>(null);
+  // Something typed and not saved: another day or another screen would take it away.
+  const [typed, setTyped] = useState(false);
+  useLeaveGuard(typed, elsewhere);
+  const pick = async (day: string) => {
+    if (day !== date && typed && !(await confirmLeave())) return false;
+    setDate(day === today ? null : day);
+    return true;
+  };
   const query = useCalendarEntries(metric);
   const isWeight = metric === 'weight';
   const title = isWeight ? 'Peso' : 'Pasos';
@@ -73,11 +83,8 @@ export default function TrackingMetricPage({ metric }: { metric: Metric }) {
                       `${(value < 10_000 ? oneDecimal : numberFormat).format(value / 1000)}k`
               }
               selectedDate={date}
-              onMonth={(day) => setDate(day === today ? null : day)}
-              onSelect={(selectedDate) => {
-                setDate(selectedDate === today ? null : selectedDate);
-                entryRef.current?.focus();
-              }}
+              onMonth={(day) => void pick(day)}
+              onSelect={(day) => void pick(day).then((moved) => moved && entryRef.current?.focus())}
             />
           </section>
           <div ref={entryRef} tabIndex={-1} aria-label="Registro del día">
@@ -89,6 +96,7 @@ export default function TrackingMetricPage({ metric }: { metric: Metric }) {
               last={lastValue(query.data)}
               known={query.data ?? NO_VALUES}
               label={title}
+              onTyped={setTyped}
             />
           </div>
         </div>
@@ -104,6 +112,7 @@ function MetricEntry({
   last,
   known,
   label,
+  onTyped,
 }: {
   date: string;
   metric: Metric;
@@ -112,6 +121,7 @@ function MetricEntry({
   last: number | null;
   known: ReadonlyMap<string, number>;
   label: string;
+  onTyped: (typed: boolean) => void;
 }) {
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState<string | null>(null);
@@ -121,6 +131,11 @@ function MetricEntry({
   const saved =
     value === null ? '' : isWeight ? String(value).replace('.', ',') : formatNumber(value);
   const input = draft ?? saved;
+  const unsaved = draft !== null && draft.trim() !== '' && draft.trim() !== saved;
+  useEffect(() => {
+    onTyped(unsaved);
+    return () => onTyped(false);
+  }, [onTyped, unsaved]);
   const type = (text: string) => {
     setWrong(null);
     clearDoubt();

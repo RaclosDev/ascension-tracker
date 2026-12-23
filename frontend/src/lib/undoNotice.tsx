@@ -1,7 +1,11 @@
 import toast from 'react-hot-toast';
 
 /** Says what was just done and offers to take it back for a few seconds. */
-export function undoNotice(notice: string, undo: () => Promise<unknown>): string {
+export function undoNotice(
+  notice: string,
+  undo: () => Promise<unknown>,
+  label = 'Deshacer',
+): string {
   return toast.success(
     (t) => (
       <span className="flex items-center gap-3">
@@ -14,7 +18,7 @@ export function undoNotice(notice: string, undo: () => Promise<unknown>): string
             void undo().catch(() => toast.error('No se ha podido deshacer'));
           }}
         >
-          Deshacer
+          {label}
         </button>
       </span>
     ),

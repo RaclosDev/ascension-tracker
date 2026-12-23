@@ -1,10 +1,15 @@
 import { confirmAction } from '../lib/confirmation';
 import { Link, useParams } from 'react-router-dom';
-import { useState } from 'react';
-import { addDays, format } from 'date-fns';
+import { useMemo, useState } from 'react';
+import { addDays, differenceInCalendarWeeks, format, parseISO } from 'date-fns';
 import { useSessionDraft } from '../hooks/useSessionDraft';
-import { apiErrorMessage, personName, useCoachClient } from '../lib/coach/api';
-import { useAdaptProgram, useAssignedProgram, type Program } from '../lib/coach/coachPrograms';
+import { apiErrorMessage, formatCoachDate, personName, useCoachClient } from '../lib/coach/api';
+import {
+  useAdaptProgram,
+  useAssignedProgram,
+  useClientAssignments,
+  type Program,
+} from '../lib/coach/coachPrograms';
 import { ProgramEditor } from './CoachProgramEditorPage';
 import { DatePicker } from '@/components/ui/date-picker';
 import { who } from '@/lib/coach/who';
@@ -12,42 +17,75 @@ import { who } from '@/lib/coach/who';
 const isDate = (value: unknown): value is string =>
   typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
 
+const weeksBetween = (from: string, to: string) =>
+  differenceInCalendarWeeks(parseISO(to), parseISO(from), { weekStartsOn: 1 });
+
+/** The program from its week `skip + 1` on; past its end there is nothing to leave out. */
+const fromWeek = (program: Program, skip: number): Program =>
+  skip <= 0 || skip >= program.weeks
+    ? program
+    : {
+        ...program,
+        weeks: program.weeks - skip,
+        days: program.days
+          .filter((day) => day.week > skip)
+          .map((day) => ({ ...day, week: day.week - skip })),
+      };
+
 export default function CoachProgramAdaptPage() {
   const { linkId = '', assignmentId = '' } = useParams();
   const client = useCoachClient(linkId);
   const program = useAssignedProgram(linkId, assignmentId);
   const publish = useAdaptProgram(linkId, assignmentId);
   const [dateError, setDateError] = useState<string | null>(null);
-  const date = useSessionDraft(
-    `adapt-date:${linkId}:${assignmentId}`,
-    format(new Date(), 'yyyy-MM-dd'),
-    isDate,
+  const today = format(new Date(), 'yyyy-MM-dd');
+  const assignments = useClientAssignments(linkId);
+  const assignment = assignments.data?.find((a) => a.id === assignmentId);
+  // One already running goes on from the week it is in; one still to come keeps its day.
+  const scheduled = !!assignment && assignment.startDate > today;
+  const skipped = assignment && !scheduled ? weeksBetween(assignment.startDate, today) : 0;
+  const remaining = useMemo(
+    () => (program.data ? fromWeek(program.data, skipped) : null),
+    [program.data, skipped],
   );
+  const from = scheduled ? assignment.startDate : today;
+  const date = useSessionDraft(`adapt-date:${linkId}:${assignmentId}:${from}`, from, isDate);
   const returnTo = `/entrenador/atletas/${encodeURIComponent(linkId)}?seccion=entrenamiento`;
   const allowed = client.data?.permissions.training && client.data.permissions.editTraining;
 
-  if (client.isPending || program.isPending)
+  if (client.isPending || program.isPending || assignments.isPending)
     return (
       <p role="status" className="state-loading">
         Cargando programa del {who.one}…
       </p>
     );
-  if (client.isError || program.isError || !client.data || !program.data || !allowed) {
+  if (
+    client.isError ||
+    program.isError ||
+    assignments.isError ||
+    !client.data ||
+    !remaining ||
+    !allowed
+  ) {
     return (
       <section className="card">
         <h1>Adaptación no disponible</h1>
         <p role="alert">
           {!allowed && client.data
             ? 'Necesitas permiso para pautar entrenamiento.'
-            : apiErrorMessage(client.error ?? program.error, 'No se pudo cargar el bloque.')}
+            : apiErrorMessage(
+                client.error ?? program.error ?? assignments.error,
+                'No se pudo cargar el bloque.',
+              )}
         </p>
-        {(client.isError || program.isError) && (
+        {(client.isError || program.isError || assignments.isError) && (
           <button
             type="button"
             className="btn btn-secondary"
             onClick={() => {
               void client.refetch();
               void program.refetch();
+              void assignments.refetch();
             }}
           >
             Reintentar
@@ -70,24 +108,40 @@ export default function CoachProgramAdaptPage() {
       return false;
     }
     setDateError(null);
+    // Published for later, what the athlete does until then is not repeated.
+    const later = scheduled ? 0 : weeksBetween(today, date.value);
+    const next = fromWeek(adapted, later);
+    if (!next.days.some((day) => day.exercises.length)) {
+      setDateError('Desde esa fecha no queda ninguna sesión en la adaptación.');
+      return false;
+    }
+    const when = formatCoachDate(date.value);
+    const total = skipped + later;
     if (
       !(await confirmAction({
         title: 'Publicar adaptación',
-        description: `¿Publicar solo para ${personName(client.data.client)} a partir del ${date.value}? Su programa actual continúa hasta esa fecha. Si ya hay una versión para ese día, se sustituirá. Se conserva el historial.`,
+        description: `Solo para ${personName(client.data.client)}, desde el ${when}. ${
+          !scheduled
+            ? `${total > 0 && total < (program.data?.weeks ?? 0) ? `Sigue por la semana ${total + 1}. ` : ''}Su programa actual continúa hasta esa fecha.`
+            : date.value === from
+              ? 'Sustituye al que iba a empezar ese día.'
+              : `Iba a empezar el ${formatCoachDate(from)}: se ${date.value < from ? 'adelanta' : 'retrasa'} entero.`
+        } Si ya hay una versión para ese día, se sustituirá. Se conserva el historial.`,
         confirmLabel: 'Publicar adaptación',
         destructive: false,
       }))
     )
       return false;
-    await publish.mutateAsync({ program: adapted, startDate: date.value });
+    await publish.mutateAsync({ program: next, startDate: date.value });
     date.clear();
     return true;
   };
 
   return (
     <ProgramEditor
-      key={program.data.id}
-      initial={program.data}
+      key={remaining.id}
+      scope={skipped > 0 ? `${remaining.id}:${skipped}` : undefined}
+      initial={remaining}
       publication={{
         returnTo,
         clientName: personName(client.data.client),

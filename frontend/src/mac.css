@@ -6244,8 +6244,11 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
 }
 
 /* ───────────── Día abierto: opciones y variantes del ejercicio ───────────── */
-@media (min-width: 1024px) and (max-width: 1599px) {
-  /* Con cambios sin publicar la barra se partía en dos: el botón ya lo dice. */
+@media (min-width: 1024px) {
+  /* En PC el guardado es el icono junto a «Publicar»: escrito, la barra se partía en dos. */
+  html[data-skin='mac'] .athlete-main .week-bar .week-save {
+    display: grid;
+  }
   html[data-skin='mac'] .athlete-main .week-bar .week-bar-meta > [role='status'] {
     position: absolute;
     width: 1px;
@@ -7064,6 +7067,9 @@ html[data-skin='mac'][data-mode='light']
   border-bottom: 1px solid var(--border-subtle);
   background: var(--bg-card);
 }
+:has(> .contents > .plan-publish-bar) .plan-edit-sum {
+  top: 60px;
+}
 .plan-publish-bar .plan-publish {
   margin-left: auto;
 }
@@ -7122,21 +7128,6 @@ html[data-skin='mac'][data-mode='light']
   }
   html[data-skin='mac'] .coach-roster-table tr:not(:has(> :nth-child(6))) > th:nth-child(5) {
     width: 26%;
-  }
-}
-@media (min-width: 1180px) {
-  /* El estado de guardado solo se escribe si cabe entero; nunca debajo de «Publicar». */
-  html[data-skin='mac'] .athlete-main .week-bar > .week-bar-info {
-    container-type: inline-size;
-  }
-  @container (max-width: 130px) {
-    html[data-skin='mac'] .athlete-main .week-bar .week-bar-meta > [role='status'] {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-    }
   }
 }
 @media (min-width: 1024px) and (max-width: 1179px) {
@@ -8115,6 +8106,15 @@ html[data-skin='mac'] td > .roster-step {
   letter-spacing: 0;
   text-overflow: ellipsis;
   text-transform: none;
+}
+.week-save {
+  display: none;
+  place-items: center;
+  width: 20px;
+  color: var(--text-secondary);
+}
+.week-save[data-saving] {
+  opacity: 0.55;
 }
 .week-saved {
   display: inline;

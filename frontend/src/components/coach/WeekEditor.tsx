@@ -13,6 +13,8 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  CloudCheck,
+  CloudUpload,
   Copy,
   Eye,
   Library,
@@ -65,7 +67,14 @@ import {
   type WeekContent,
 } from '@/lib/coach/weeks';
 import { fetchDone, withDone } from '@/lib/coach/doneWeek';
-import { renameDays, sendDay, sendExercise, weekChanges, weekText } from '@/lib/coach/weekBoard';
+import {
+  renameDays,
+  restoreDays,
+  sendDay,
+  sendExercise,
+  weekChanges,
+  weekText,
+} from '@/lib/coach/weekBoard';
 import { downloadWeekBackup } from '@/lib/coach/weekBackup';
 import { BulkPrescription } from './editor/BulkPrescription';
 import { LastWeek } from './editor/LastWeek';
@@ -84,6 +93,8 @@ import { isNetworkError } from '@/lib/queryClient';
 
 const DRAG_TYPE = 'application/x-ascension-week-item';
 const AUTOSAVE_MS = 1500;
+/** What the athlete has now is only set against when publishing; any publication makes it old. */
+const PLAN_FRESH_MS = 5 * 60_000;
 const OFFLINE_RETRY_MS = 10_000;
 /** How far back the athlete's sessions are read to know what they train and what they last did. */
 const HISTORY_WEEKS = 12;
@@ -205,6 +216,8 @@ export function WeekEditor({
   const cache = useQueryClient();
   const { send, isOurs } = useSendWeek(saved.linkId, saved.weekStart);
   const publish = usePublishWeek(saved.linkId, saved.weekStart);
+  /** From the click to the answer, the question in between included. */
+  const [publishing, setPublishing] = useState(false);
   const library = useSaveProgram();
   const previous = usePreviousPlans(saved.linkId, sources);
   const value = draft.value;
@@ -236,6 +249,10 @@ export function WeekEditor({
     !!priorDraft &&
     priorDraft.version !== priorDraft.publishedVersion &&
     saved.weekStart > weekDate();
+  const priorState =
+    priorDraft?.publishedVersion != null
+      ? 'con cambios sin publicar'
+      : 'que aún es un borrador sin publicar';
   // Days already gone read as the athlete had them, whatever was edited afterwards.
   const priorWeek = useMemo<Program | null>(() => {
     if (!priorDraft) return lastWeek?.days.length ? lastWeek : null;
@@ -416,22 +433,28 @@ export function WeekEditor({
     setPanel(null);
     if (opener) opener.focus();
   };
+  const currentPlans = () =>
+    Promise.all(
+      current.map(async (assignment) =>
+        weekFrom(
+          await cache.fetchQuery({
+            ...assignedProgramQuery(saved.linkId, assignment.id),
+            staleTime: PLAN_FRESH_MS,
+          }),
+          assignment,
+          saved.weekStart,
+        ),
+      ),
+    );
   /** What the athlete will find different from the week they have now, or nothing if it cannot be read. */
   const changesFrom = async (next: Program) => {
     try {
-      const plans = await Promise.all(
-        current.map(async (assignment) =>
-          weekFrom(
-            await cache.fetchQuery(assignedProgramQuery(saved.linkId, assignment.id)),
-            assignment,
-            saved.weekStart,
-          ),
-        ),
-      );
-      const changed = weekChanges(
-        plans.flatMap((plan) => plan.days),
-        next.days,
-      );
+      const plans = await currentPlans();
+      // A day already gone reached the athlete as it was: nothing in it can change now.
+      const today = format(new Date(), 'yyyy-MM-dd');
+      const ahead = (days: ProgramDay[]) =>
+        days.filter((d) => dateOf(d.dayIndex, 'yyyy-MM-dd') >= today);
+      const changed = weekChanges(ahead(plans.flatMap((plan) => plan.days)), ahead(next.days));
       return changed.length ? `Cambia ${changed.join(', ')}. ` : '';
     } catch {
       return '';
@@ -509,6 +532,13 @@ export function WeekEditor({
     if (next) editProgram(next);
     else tooMany(dayIndex);
     return !!next;
+  };
+  /** «Deshacer» of a move: only the days it touched go back, and what was written elsewhere stays. */
+  const takeBack = (before: Program, after: Program, days: number[]) => () => {
+    const now = latest.current.value;
+    const back = restoreDays(now.content.program, before, after, days);
+    if (back) draft.setValue({ ...now, content: { ...now.content, program: back } });
+    else toast('Ese día ha cambiado después. Usa Ctrl+Z para volver paso a paso.');
   };
   const addExercises = (dayIndex: number, exercises: ProgramExercise[]) => {
     const base = addDay(program, 1, dayIndex);
@@ -608,11 +638,12 @@ export function WeekEditor({
       }))
     )
       return;
-    if (!apply(sendDay(program, origin, to, move, clash), to)) return;
-    undoToast(`${sent?.name || 'Sesión'}: ${move ? 'movida' : 'copiada'} al ${dayName(to)}`, () => {
-      const now = latest.current.value;
-      draft.setValue({ ...now, content: { ...now.content, program: before } });
-    });
+    const next = sendDay(program, origin, to, move, clash);
+    if (!apply(next, to) || !next) return;
+    undoToast(
+      `${sent?.name || 'Sesión'}: ${move ? 'movida' : 'copiada'} al ${dayName(to)}`,
+      takeBack(before, next, move ? [origin, to] : [to]),
+    );
   }
   const calendar = useAthleteCalendar(link, from, 4, { weekStart: saved.weekStart, program });
   const session = day ? findDay(program, 1, day) : undefined;
@@ -870,15 +901,14 @@ export function WeekEditor({
                   program.days.length &&
                   !(await confirmAction({
                     title: 'Copiar semana anterior',
-                    description: `Se sustituirán los días y notas públicas del borrador por la semana del ${priorLabel}${priorIsDraft ? ', que aún es un borrador sin publicar' : ''}. Tus notas y «Qué cambias y por qué» se conservan.`,
+                    description: `Se sustituirán los días y notas públicas del borrador por la semana del ${priorLabel}${priorIsDraft ? `, ${priorState}` : ''}. Tus notas y «Qué cambias y por qué» se conservan.`,
                     confirmLabel: 'Copiar semana',
                     destructive: true,
                   }))
                 )
                   return;
                 editProgram({ ...structuredClone(priorWeek), name: program.name });
-                if (priorIsDraft)
-                  toast(`Copiada la semana del ${priorLabel}, que aún es un borrador`);
+                if (priorIsDraft) toast(`Copiada la semana del ${priorLabel}, ${priorState}`);
                 if (panel === 'previous') setPanel(null);
               }}
             >
@@ -1059,7 +1089,7 @@ export function WeekEditor({
                 program.days.length &&
                 !(await confirmAction({
                   title: 'Descarga desde la semana anterior',
-                  description: `Los días de esta semana se sustituyen por los de la semana del ${priorLabel}${priorIsDraft ? ' (borrador sin publicar)' : ''} con ${DELOAD_RULE}. Tus notas y «Qué cambias y por qué» se conservan.`,
+                  description: `Los días de esta semana se sustituyen por los de la semana del ${priorLabel}${priorIsDraft ? `, ${priorState},` : ''} con ${DELOAD_RULE}. Tus notas y «Qué cambias y por qué» se conservan.`,
                   confirmLabel: 'Aplicar descarga',
                 }))
               )
@@ -1133,12 +1163,29 @@ export function WeekEditor({
         </div>
         {canEdit && (
           <span className="week-bar-publish" data-tour="week-publish">
+            {!upToDate && !fromBlock && !failed && (saved.version > 0 || draft.dirty) && (
+              <span
+                className="week-save"
+                data-saving={saving || draft.dirty ? '' : undefined}
+                title={saving || draft.dirty ? 'Guardando…' : statusTitle}
+                aria-hidden
+              >
+                {saving || draft.dirty ? <CloudUpload size={17} /> : <CloudCheck size={17} />}
+              </span>
+            )}
             <button
               type="button"
               className={
                 upToDate || fromBlock ? 'btn btn-secondary week-published' : 'btn btn-primary'
               }
-              disabled={publish.isPending || stale || upToDate || fromBlock || nothingToPublish}
+              disabled={
+                publishing ||
+                publish.isPending ||
+                stale ||
+                upToDate ||
+                fromBlock ||
+                nothingToPublish
+              }
               title={
                 fromBlock
                   ? statusTitle
@@ -1146,6 +1193,7 @@ export function WeekEditor({
                     ? 'Añade al menos una sesión para poder publicar'
                     : undefined
               }
+              onPointerEnter={() => void currentPlans().catch(() => undefined)}
               onClick={async () => {
                 // A day opened by mistake and never written in is a rest day, not a problem.
                 const days = program.days.filter((d) => !untouched(d));
@@ -1157,7 +1205,11 @@ export function WeekEditor({
                   if (empty) openDay(empty.dayIndex);
                   return;
                 }
-                if (toPublish.days.length !== program.days.length) editProgram(toPublish);
+                if (toPublish.days.length !== program.days.length) {
+                  setAdding(false);
+                  editProgram(toPublish);
+                }
+                setPublishing(true);
                 const sessions = toPublish.days.length;
                 const again = given || saved.publishedVersion != null;
                 const changes = again ? await changesFrom(toPublish) : '';
@@ -1181,17 +1233,19 @@ export function WeekEditor({
                     confirmLabel: again ? 'Publicar cambios' : 'Publicar semana',
                   }))
                 )
-                  return;
+                  return setPublishing(false);
                 try {
                   const stored = await persist();
                   await publish.mutateAsync(stored.version);
                   toast.success('Semana publicada');
                 } catch (cause) {
                   fail(cause);
+                } finally {
+                  setPublishing(false);
                 }
               }}
             >
-              {publish.isPending ? (
+              {publishing || publish.isPending ? (
                 'Publicando…'
               ) : upToDate ? (
                 <>
@@ -1370,13 +1424,14 @@ export function WeekEditor({
               // Keep the dragged exercise open below, wherever it landed.
               const before = program;
               const moved = findDay(program, 1, from)?.exercises[index];
-              if (!apply(sendExercise(program, from, index, to, true, at), to)) return;
+              const next = sendExercise(program, from, index, to, true, at);
+              if (!apply(next, to) || !next) return;
               openDay(to, openEx === 'all' ? 'all' : place);
               if (from !== to && moved)
-                undoToast(`${moved.exerciseName ?? moved.exerciseId}: al ${dayName(to)}`, () => {
-                  const now = latest.current.value;
-                  draft.setValue({ ...now, content: { ...now.content, program: before } });
-                });
+                undoToast(
+                  `${moved.exerciseName ?? moved.exerciseId}: al ${dayName(to)}`,
+                  takeBack(before, next, [from, to]),
+                );
             }}
             drop={dropTarget}
             dragType={DRAG_TYPE}
@@ -1517,8 +1572,10 @@ export function WeekEditor({
                                 confirmLabel: 'Quitar sesión',
                                 destructive: true,
                               }))
-                            )
+                            ) {
+                              setAdding(false);
                               editProgram(removeDay(program, 1, day));
+                            }
                           }}
                           onSendDay={(to, move, clash) => void sendSession(day, to, move, clash)}
                           onSendExercise={(index, to, move) => {

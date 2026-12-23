@@ -207,7 +207,7 @@ export function RestoreBackupModal({ isOpen, onClose }: RestoreBackupModalProps)
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-200"
+      className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-200"
       role="dialog"
       aria-modal="true"
       aria-labelledby="restore-modal-title"
@@ -274,10 +274,7 @@ export function RestoreBackupModal({ isOpen, onClose }: RestoreBackupModalProps)
                   aria-label="Seleccionar archivo de copia de seguridad JSON"
                 />
                 <FileText className="w-12 h-12 mx-auto mb-3 text-neutral-400" />
-                <p className="font-semibold text-white mb-1">Arrastra aquí tu copia de seguridad</p>
-                <p className="text-sm text-neutral-400 mb-3">
-                  o haz clic para explorar tus archivos
-                </p>
+                <p className="font-semibold text-white mb-1">Elige tu copia de seguridad</p>
                 <span className="inline-block px-3 py-1 text-xs rounded-full bg-white/5 text-neutral-300 border border-white/10">
                   El archivo se llama ascension-backup-….json
                 </span>

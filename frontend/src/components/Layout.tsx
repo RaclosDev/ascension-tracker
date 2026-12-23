@@ -560,7 +560,9 @@ export default function Layout() {
             </div>
           </header>
           <div id="contenido" ref={contentRef} tabIndex={-1} className="main-content-inner">
-            {configError && <QueryErrorNotice retry={retryConfig} pending={fetchingConfig} />}
+            {configError && !settings && (
+              <QueryErrorNotice retry={retryConfig} pending={fetchingConfig} />
+            )}
             <Suspense fallback={null}>
               {user?.email && !isCoachTourFrame() && <EmailVerificationNotice />}
               {!isCoachTourFrame() && <AndroidUpdatePrompt />}

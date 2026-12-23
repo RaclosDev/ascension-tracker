@@ -1,6 +1,7 @@
 import { confirmAction } from '../../lib/confirmation';
 import { useState } from 'react';
 import toast from 'react-hot-toast';
+import { useEditHistory } from '@/hooks/use-edit-history';
 import { useSessionDraft } from '@/hooks/useSessionDraft';
 import { apiErrorMessage, formatCoachDate, useCoachClient } from '@/lib/coach/api';
 import { useCoachRecipes } from '@/lib/coach/coachRecipes';
@@ -79,6 +80,8 @@ export function NutritionPlanSection({ linkId, canEdit }: { linkId: string; canE
     </div>
   );
 }
+
+const sameDraft = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /** «Aplicar a…» arrives with ?pauta=<id>; once used, it must not reopen the library over the result. */
 function forgetTemplate() {
@@ -171,6 +174,13 @@ function PlanForm({
   );
   const problem = nutritionProblem(draft.value.fields);
   const ready = request !== null && !missingRecipe;
+  useEditHistory({
+    content: draft.value,
+    version: 0,
+    same: sameDraft,
+    enabled: !busy && editing && !preview,
+    apply: draft.setValue,
+  });
 
   const submit = async () => {
     if (!request || !ready || stale || busy) return;

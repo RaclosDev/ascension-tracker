@@ -25,7 +25,7 @@ import '../../../styles/coach-metrics.css';
 import { InfoTip } from '@/components/ui/InfoTip';
 import { DecimalInput } from '@/components/ui/decimal-input';
 import { useSaveCoachSetup, type CoachSetup } from '../../../lib/coach/setup';
-import { apiErrorMessage } from '../../../lib/coach/api';
+import { apiErrorMessage, formatCoachDate } from '../../../lib/coach/api';
 import { esNumber } from '../../../utils/formatNumber';
 import { who } from '@/lib/coach/who';
 
@@ -270,7 +270,9 @@ function WeightCard({ link, href }: { link: CoachClient; href: string }) {
     d?.estimatedDate &&
     /\d/.test(d.estimatedDate) &&
     Math.abs(d.avgWeeklyChange ?? 0) >= 0.05
-      ? d.estimatedDate
+      ? /^\d{4}-\d{2}-\d{2}$/.test(d.estimatedDate)
+        ? formatCoachDate(d.estimatedDate)
+        : d.estimatedDate
       : null;
   const shown = useMemo(() => {
     const days = RANGES.find((r) => r.value === range)?.days ?? 92;

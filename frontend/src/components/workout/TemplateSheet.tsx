@@ -17,7 +17,7 @@ import {
   moveRow,
   removeRow,
   split,
-  supersetAction,
+  supersetActions,
 } from '@/lib/workout/supersetGroups';
 import { useExerciseMap } from '@/lib/workout/use-exercise-map';
 import '@/styles/workout-sheets.css';
@@ -192,7 +192,7 @@ export function TemplateSheet({ template, onClose, onStart, onDelete }: Props) {
                     total={rows.length}
                     onSwap={() => setPicking(item.key)}
                     onMove={(delta) => change((list) => moveRow(list, index, delta))}
-                    superset={supersetAction(rows, index)}
+                    superset={supersetActions(rows, index)}
                     onSuperset={(action) =>
                       change((list) => (action === 'join' ? joinNext : split)(list, index))
                     }

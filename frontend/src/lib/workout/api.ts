@@ -426,6 +426,20 @@ export const useDeleteTemplate = () => {
   return { ...mutation, mutate: useDeleteOnce(DELETE_TEMPLATE_KEY, mutation) };
 };
 
+const NONE: Exercise[] = [];
+/** The athlete's own exercises and the ones their coach made for them: to put a name to what is logged. */
+export function useNamedExercises(): Exercise[] {
+  const own = useCustomExercises().data ?? NONE;
+  const given =
+    useQuery({
+      queryKey: ['givenExercises'],
+      queryFn: async ({ signal }) =>
+        (await api.get<Exercise[]>('/workouts/given-exercises', { signal })).data,
+      staleTime: 5 * 60_000,
+    }).data ?? NONE;
+  return useMemo(() => (given.length ? [...given, ...own] : own), [given, own]);
+}
+
 export const useCustomExercises = () => {
   const pending = useWorkoutStore((s) => s.pendingExercises);
   const query = useQuery<Exercise[], Error>({

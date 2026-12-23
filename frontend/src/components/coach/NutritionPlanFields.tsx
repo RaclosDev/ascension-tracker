@@ -136,7 +136,10 @@ export function NutritionPlanFields({
                     latest.current.onChange({ ...latest.current.value, [day.key]: before }),
                   );
                 }}
-                onChange={(update) => onChange({ ...value, meals: update(value.meals) })}
+                onChange={(update) => {
+                  const now = latest.current;
+                  now.onChange({ ...now.value, meals: update(now.value.meals) });
+                }}
                 onCopyTraining={
                   day.type === 'REST' && value.meals.some((meal) => meal.dayType === 'TRAINING')
                     ? () =>
@@ -327,7 +330,8 @@ function DayMeals({
     setFoodFor(id);
   };
   // «O bien»: another option for the whole meal, after its dishes and options.
-  const addOption = (meal: MealDraft, i: number) =>
+  const addOption = (meal: MealDraft, i: number) => {
+    const id = crypto.randomUUID();
     onChange((all) => {
       let at = all.findIndex((m) => m.id === meal.id);
       while (
@@ -336,7 +340,7 @@ function DayMeals({
       )
         at++;
       const option: MealDraft = {
-        id: crypto.randomUUID(),
+        id,
         dayType: meal.dayType,
         slotName: meal.slotName.trim() || defaultMealName(i),
         recipeId: null,
@@ -346,6 +350,8 @@ function DayMeals({
       };
       return [...all.slice(0, at + 1), option, ...all.slice(at + 1)];
     });
+    setChoosing(id);
+  };
   // Without a target yet, what the dishes add up to is still there to start from.
   const check = dayCheck(own, target ?? { protein: 0, carbs: 0, fat: 0 }, recipes);
   const gaps = target ? macroGaps(check) : [];
@@ -502,7 +508,15 @@ function DayMeals({
                       label: 'Quitar',
                       aria: `Quitar la comida ${i + 1} ${dayLabel}`,
                       icon: 'remove' as const,
-                      run: () => onChange((all) => removeMeal(all, meal)),
+                      run: () => {
+                        const before = meals;
+                        const after = removeMeal(before, meal);
+                        onChange((all) => removeMeal(all, meal));
+                        undoToast(
+                          `${headOf(before, meal).slotName.trim() || defaultMealName(i)}: ${meal.part || meal.alternative ? 'plato quitado' : 'quitada'}`,
+                          () => onChange((all) => putMealBack(all, before, after, meal)),
+                        );
+                      },
                     },
                   ]}
                 />
@@ -731,9 +745,27 @@ function moveMeal(all: MealDraft[], meal: MealDraft, step: -1 | 1): MealDraft[] 
 }
 
 /** Removing a meal's first dish leaves the next one as the meal, never under the meal before. */
+/** Undoes `removeMeal`: the meal goes back after the one it followed, and the next to its old place. */
+function putMealBack(
+  now: MealDraft[],
+  before: MealDraft[],
+  after: MealDraft[],
+  meal: MealDraft,
+): MealDraft[] {
+  if (now.length >= MAX_MEALS || now.some((m) => m.id === meal.id)) return now;
+  const promoted = after.find((m) => !before.includes(m));
+  const was = before.find((m) => m.id === promoted?.id);
+  const rest = now.map((m) =>
+    was && m.id === was.id ? { ...m, part: was.part, alternative: was.alternative } : m,
+  );
+  const earlier = before.slice(0, before.indexOf(meal)).map((m) => m.id);
+  const at = rest.map((m) => earlier.includes(m.id)).lastIndexOf(true) + 1;
+  return [...rest.slice(0, at), meal, ...rest.slice(at)];
+}
+
 function removeMeal(all: MealDraft[], meal: MealDraft): MealDraft[] {
   const own = all.filter((m) => m.dayType === meal.dayType);
-  const next = own[own.indexOf(meal) + 1];
+  const next = own[own.findIndex((m) => m.id === meal.id) + 1];
   const promote = !meal.part && !meal.alternative && (next?.part || next?.alternative);
   return all
     .filter((m) => m.id !== meal.id)

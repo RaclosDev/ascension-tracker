@@ -20,6 +20,7 @@ import {
   updateDay,
   type Program,
 } from '../lib/coach/coachPrograms';
+import { addDays, format } from 'date-fns';
 import { chooseDate, chooseOption } from './selectMenu';
 
 vi.mock('../api/client', () => ({
@@ -39,6 +40,7 @@ vi.mock('../lib/workout/catalog-query', () => ({
 vi.mock('../lib/workout/api', () => ({
   useWorkoutPreferences: () => ({ data: undefined }),
   useCustomExercises: () => ({
+  useNamedExercises: () => [],
     data: [
       {
         id: 'c-1',
@@ -310,16 +312,19 @@ describe('individual program adaptation', () => {
       },
     ],
   };
-  function setup(editTraining = true) {
+  const local = (days: number) => format(addDays(new Date(), days), 'yyyy-MM-dd');
+  function setup(editTraining = true, plan = program, startDate = local(0)) {
     mockedApi.get.mockImplementation((url: string) =>
       Promise.resolve({
         data: url.endsWith('/plan')
-          ? program
-          : {
-              linkId: 'l1',
-              client: { name: 'Ana', email: 'ana@example.test' },
-              permissions: { training: true, editTraining },
-            },
+          ? plan
+          : url.endsWith('/programs')
+            ? [{ id: 'a1', weeks: plan.weeks, startDate, status: 'ACTIVE' }]
+            : {
+                linkId: 'l1',
+                client: { name: 'Ana', email: 'ana@example.test' },
+                permissions: { training: true, editTraining },
+              },
       }),
     );
   }
@@ -368,6 +373,44 @@ describe('individual program adaptation', () => {
       chooseDate(screen.getByLabelText(/^Empieza la nueva versión el/), '2000-01-01'),
     ).toThrow(/fuera del selector/);
     expect(mockedApi.post).not.toHaveBeenCalled();
+  });
+
+  const long: Program = {
+    ...program,
+    weeks: 3,
+    days: [1, 2, 3].map((week) => ({ ...program.days[0], week, dayIndex: 7, name: `S${week}` })),
+  };
+  it('goes on from the week it is in instead of starting again', async () => {
+    setup(true, long, local(-7));
+    const confirm = vi.mocked(confirmAction).mockResolvedValue(true);
+    mockedApi.post.mockResolvedValueOnce({ data: { id: 'a2' } });
+    renderAt(path);
+    await screen.findByDisplayValue('Fuerza original');
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar adaptación' }));
+    await screen.findByText('Ficha del atleta');
+    expect(confirm).toHaveBeenCalledWith(
+      expect.objectContaining({ description: expect.stringContaining('Sigue por la semana 2') }),
+    );
+    const sent = mockedApi.post.mock.lastCall![1] as { program: Program };
+    expect(sent.program.weeks).toBe(2);
+    expect(sent.program.days.map((day) => [day.week, day.name])).toEqual([
+      [1, 'S2'],
+      [2, 'S3'],
+    ]);
+  });
+
+  it('keeps the start of a program still to come, whole', async () => {
+    setup(true, long, local(9));
+    vi.mocked(confirmAction).mockResolvedValue(true);
+    mockedApi.post.mockResolvedValueOnce({ data: { id: 'a2' } });
+    renderAt(path);
+    await screen.findByDisplayValue('Fuerza original');
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar adaptación' }));
+    await screen.findByText('Ficha del atleta');
+    expect(mockedApi.post).toHaveBeenLastCalledWith('/coach/clients/l1/programs/a1/adapt', {
+      program: expect.objectContaining({ weeks: 3 }),
+      startDate: local(9),
+    });
   });
 
   it('hides the editor when prescribing permission has been revoked', async () => {

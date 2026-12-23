@@ -297,11 +297,12 @@ button.mf-item-main {
   gap: 2px;
 }
 .mf-item-name {
+  display: -webkit-box;
   overflow: hidden;
   font-size: var(--fs-strong);
   font-weight: 600;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   color: var(--text-primary);
 }
 .mf-item-meta {

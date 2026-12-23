@@ -27,7 +27,7 @@ import {
   isUnavailable,
   useRecentWorkouts,
   useWorkoutTemplates,
-  useCustomExercises,
+  useNamedExercises,
 } from '@/lib/workout/api';
 import { WorkoutHomeSkeleton } from '@/components/workout/skeletons/WorkoutPageSkeleton';
 import { PowerliftingCard } from '@/components/workout/PowerliftingCard';
@@ -124,8 +124,7 @@ function Dashboard() {
   // Without an answer there are no figures: zeros would say the athlete has not trained.
   const unavailable = isUnavailable(recent);
   const { data: templates = NO_TEMPLATES, isSuccess: templatesKnown } = useWorkoutTemplates();
-  const { data: customData } = useCustomExercises();
-  const customExercises = useMemo(() => customData ?? [], [customData]);
+  const customExercises = useNamedExercises();
 
   const startEmpty = useWorkoutStore((s) => s.startEmpty);
   const startFromTemplate = useWorkoutStore((s) => s.startFromTemplate);
@@ -276,7 +275,9 @@ function Dashboard() {
                   ) : (
                     <>
                       <span aria-hidden="true">{d.letter}</span>
-                      <span className="sr-only">{dayName}: sin entreno</span>
+                      <span className="sr-only">
+                        {dayName}: {unavailable ? 'sin datos' : 'sin entreno'}
+                      </span>
                     </>
                   )}
                 </li>
