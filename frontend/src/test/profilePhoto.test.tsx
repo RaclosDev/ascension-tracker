@@ -20,6 +20,12 @@ describe('ProfilePhoto', () => {
     expect(container.querySelector('img')).not.toBeNull();
   });
 
+  it.each([null, undefined, ''])('stands on the initials when there is no photo (%s)', (src) => {
+    const { container } = render(<ProfilePhoto src={src}>AG</ProfilePhoto>);
+    expect(screen.getByText('AG')).toBeInTheDocument();
+    expect(container.querySelector('img')).toBeNull();
+  });
+
   it('asks again when the address changes after a failure', () => {
     const { container, rerender } = render(
       <ProfilePhoto src="https://x.test/a.jpg">A</ProfilePhoto>,

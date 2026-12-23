@@ -19,7 +19,7 @@ export function ProfilePhoto({ src, children }: { src?: string | null; children:
   const [shown, setShown] = useState<string | null>(null);
   return (
     <>
-      {shown !== src && children}
+      {(!src || shown !== src) && children}
       {src && src !== failed && (
         <img
           className="profile-photo"
