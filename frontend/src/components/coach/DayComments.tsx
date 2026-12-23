@@ -109,6 +109,11 @@ function CommentBox({
     save,
   );
   useReplyRead(sending ? undefined : answer);
+  const answered = answer?.reply && (
+    <p className="checkin-day-answer">
+      <Reply size={14} aria-label="Te respondió:" /> {answer.reply}
+    </p>
+  );
   const remove = async () => {
     // Taking the comment back takes the answer with it.
     if (
@@ -140,11 +145,7 @@ function CommentBox({
             Editar
           </button>
         )}
-        {answer?.reply && (
-          <p className="checkin-day-answer">
-            <Reply size={14} aria-label="Te respondió:" /> {answer.reply}
-          </p>
-        )}
+        {answered}
       </div>
     ) : (
       <button type="button" className="checkin-day-add" title={label} onClick={() => setDraft('')}>
@@ -170,6 +171,7 @@ function CommentBox({
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
       />
+      {answered}
       <div>
         <button
           type="submit"

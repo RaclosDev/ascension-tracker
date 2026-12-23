@@ -236,10 +236,15 @@ class CoachAssignmentIntegrationTest {
         mvc.perform(as(put(path), coach).contentType("application/json").content(content.formatted(2, week, "")))
                 .andExpect(jsonPath("$.version").value(3)).andExpect(jsonPath("$.publishedVersion").value(3));
 
+        // Asked for the effort another way since: what the athlete has is not what publishing would give now.
+        jdbc.update("UPDATE coach_clients SET coaching_setup = COALESCE(coaching_setup, '{}'::jsonb) || '{\"effortMethod\":\"NONE\"}'::jsonb WHERE id = ?::uuid", link);
+        mvc.perform(as(put(path), coach).contentType("application/json").content(content.formatted(3, week, "")))
+                .andExpect(jsonPath("$.version").value(4)).andExpect(jsonPath("$.publishedVersion").value(3));
+
         // The published copy ended: the same content is no longer in the athlete's hands.
         jdbc.update("UPDATE coach_week_plans SET published_version = NULL, assignment_id = NULL WHERE link_id = ?::uuid", link);
-        mvc.perform(as(put(path), coach).contentType("application/json").content(content.formatted(3, week, "")))
-                .andExpect(jsonPath("$.version").value(4)).andExpect(jsonPath("$.publishedVersion").doesNotExist());
+        mvc.perform(as(put(path), coach).contentType("application/json").content(content.formatted(4, week, "")))
+                .andExpect(jsonPath("$.version").value(5)).andExpect(jsonPath("$.publishedVersion").doesNotExist());
     }
 
     private static String everyDay(String name) {

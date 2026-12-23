@@ -49,7 +49,7 @@ const FIGURE: Record<Column, (row: ReviewRow) => number | null> = {
   pasos: (row) => row.steps?.average ?? null,
   // Those who trained least first and, among them, who had more to do.
   entrenos: ({ training }) =>
-    training ? training.done - Math.min(training.planned, 99) / 100 : null,
+    training ? training.done - (training.free ?? 0) - Math.min(training.planned, 99) / 100 : null,
   comidas: (row) => row.food?.days ?? null,
 };
 function sorted(rows: ReviewRow[], by: Column, reversed: boolean) {

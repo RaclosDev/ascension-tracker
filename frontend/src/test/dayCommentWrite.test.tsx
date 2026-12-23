@@ -38,3 +38,20 @@ it('shows the comment from the tap and opens it again, as written, if it is refu
   expect(screen.getByText('Antes')).toBeInTheDocument();
   client.clear();
 });
+
+it('la respuesta del atleta se ve aunque el comentario esté a medio corregir', () => {
+  const client = new QueryClient();
+  render(
+    <QueryClientProvider client={client}>
+      <DayNote
+        linkId="l1"
+        date="2026-12-21"
+        note={{ date: '2026-12-21', text: 'Bien', updatedAt: '', reply: 'Me costó' }}
+      />
+    </QueryClientProvider>,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+  expect(screen.getByRole('textbox')).toHaveValue('Bien');
+  expect(screen.getByText('Me costó')).toBeInTheDocument();
+  client.clear();
+});

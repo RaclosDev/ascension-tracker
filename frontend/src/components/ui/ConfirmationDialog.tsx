@@ -55,6 +55,8 @@ export function ConfirmationDialog({ scope }: { scope?: string }) {
               ref={acceptRef}
               type="button"
               className={request.destructive ? 'btn btn-danger' : 'btn btn-primary'}
+              // Enter still held down from the button that asked is not an answer.
+              onKeyDown={(event) => event.repeat && event.preventDefault()}
               onClick={() => settleConfirmation(true)}
             >
               {request.confirmLabel}
