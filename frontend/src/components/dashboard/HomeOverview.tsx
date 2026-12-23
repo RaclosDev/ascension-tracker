@@ -7,7 +7,8 @@ import { Check, Dumbbell, Footprints, MessageSquare, Plus, Scale, Utensils } fro
 import { isAxiosError } from 'axios';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
-import { askWeight, farFromLast, parseSafeWeight, WEIGHT_RANGE } from '../../utils/weightHelper';
+import { useWeightDoubt } from '../../hooks/use-weight-doubt';
+import { parseSafeWeight, WEIGHT_RANGE } from '../../utils/weightHelper';
 import { useMyCoaches, type MyCoach } from '../../lib/coach/api';
 import { useCoachNotice, useStepGoalToday, useWorkoutToday } from './coachToday';
 import { shownDiff } from '../../utils/trackingHelpers';
@@ -42,9 +43,9 @@ const LETTERS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 function useWeighIn({ todayDateStr, todayWeight, currentWeight, weights }: HomeOverviewProps) {
   const queryClient = useQueryClient();
   const [draft, writeDraft] = useState<string | null>(null);
-  const [doubt, setDoubt] = useState<string | null>(null);
+  const { doubt, clear, passes } = useWeightDoubt();
   const setDraft = (text: string | null) => {
-    setDoubt(null);
+    clear();
     writeDraft(text);
   };
   const save = useMutation({
@@ -72,11 +73,7 @@ function useWeighIn({ todayDateStr, todayWeight, currentWeight, weights }: HomeO
       toast.error(WEIGHT_RANGE);
       return;
     }
-    const last = doubt ? null : farFromLast(val, todayDateStr, weights);
-    if (last !== null) {
-      setDoubt(askWeight(val, last));
-      return;
-    }
+    if (!passes(val, todayDateStr, weights)) return;
     save.mutate(val);
   };
   return {

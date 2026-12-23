@@ -57,6 +57,8 @@ import {
   useProgramWeeks,
   useCoachWeek,
   usePublishWeek,
+  keepWeek,
+  readWeek,
   useSaveWeek,
   weekDate,
   weekFrom,
@@ -201,6 +203,7 @@ export function WeekEditor({
   const [failed, setFailed] = useState(false);
   /** It failed for want of a network, not because the server refused it. */
   const [offline, setOffline] = useState(false);
+  const cache = useQueryClient();
   const save = useSaveWeek(saved.linkId, saved.weekStart);
   const publish = usePublishWeek(saved.linkId, saved.weekStart);
   const library = useSaveProgram();
@@ -286,13 +289,37 @@ export function WeekEditor({
     const now = latest.current.value.content;
     edit({ ...now, program: renameDays(now.program, change(now.program)) });
   };
+  /** Sent without hearing back: it may well have been saved. */
+  const unheard = useRef<SavedWeek | null>(null);
+  /** Saves it; if the last try got lost on its way back, on top of what it did save. */
+  const send = async (value: SavedWeek): Promise<SavedWeek> => {
+    let version = value.version;
+    if (unheard.current) {
+      const now = await readWeek(saved.linkId, saved.weekStart);
+      if (now.version !== version && sameContent(now.content, unheard.current.content)) {
+        if (sameContent(now.content, value.content)) {
+          unheard.current = null;
+          keepWeek(cache, saved.linkId, now);
+          return now;
+        }
+        version = now.version;
+      }
+      unheard.current = null;
+    }
+    try {
+      return await save.mutateAsync({ ...value, version });
+    } catch (cause) {
+      if (isNetworkError(cause)) unheard.current = value;
+      throw cause;
+    }
+  };
   /** Saves what is on screen; edits made while the request travels stay as the next draft. */
   const persist = async (): Promise<SavedWeek> => {
     while (inflight.current) await inflight.current.catch(() => undefined);
     const { value: sent, dirty } = latest.current;
     if (!dirty && sent.version > 0) return sent;
     setSaving(true);
-    const job = save.mutateAsync(sent);
+    const job = send(sent);
     inflight.current = job;
     try {
       const result = await job;
@@ -398,7 +425,6 @@ export function WeekEditor({
     setPanel(null);
     if (opener) opener.focus();
   };
-  const cache = useQueryClient();
   /** What the athlete will find different from the week they have now, or nothing if it cannot be read. */
   const changesFrom = async (next: Program) => {
     try {
@@ -641,7 +667,10 @@ export function WeekEditor({
   useEffect(() => {
     leave.current = () => {
       if (waiting && !inflight.current)
-        void save.mutateAsync(latest.current.value).catch(() => undefined);
+        void save.mutateAsync(latest.current.value).catch((cause: unknown) => {
+          if (isNetworkError(cause))
+            toast.error('Sin conexión: la semana se queda guardada en este equipo.');
+        });
     };
   });
   useEffect(() => () => leave.current(), []);

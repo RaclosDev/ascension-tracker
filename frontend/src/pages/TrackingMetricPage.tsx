@@ -16,7 +16,8 @@ import { invalidateBodyViews, weeklyMetricQuery } from '../lib/queries';
 import { confirmAction } from '../lib/confirmation';
 import { capitalizeFirst } from '../utils/dateHelper';
 import { useLocalToday } from '../hooks/use-local-today';
-import { askWeight, farFromLast, parseSafeWeight } from '../utils/weightHelper';
+import { useWeightDoubt } from '../hooks/use-weight-doubt';
+import { parseSafeWeight } from '../utils/weightHelper';
 import { applyTrackingChanges, parseTrackingInputs, stepInput } from '../utils/trackingMutations';
 
 type Metric = 'weight' | 'steps';
@@ -115,14 +116,14 @@ function MetricEntry({
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState<string | null>(null);
   const [wrong, setWrong] = useState<string | null>(null);
-  const [doubt, setDoubt] = useState<string | null>(null);
+  const { doubt, clear: clearDoubt, passes } = useWeightDoubt();
   const isWeight = metric === 'weight';
   const saved =
     value === null ? '' : isWeight ? String(value).replace('.', ',') : formatNumber(value);
   const input = draft ?? saved;
   const type = (text: string) => {
     setWrong(null);
-    setDoubt(null);
+    clearDoubt();
     setDraft(text);
   };
   const saveRef = useRef<HTMLButtonElement>(null);
@@ -171,17 +172,9 @@ function MetricEntry({
   });
 
   const save = () => {
-    const weight = isWeight && !doubt ? parseSafeWeight(input) : null;
-    const before =
-      weight === null
-        ? null
-        : farFromLast(
-            weight,
-            date,
-            Array.from(known, ([day, value]) => ({ date: day, weight: value })),
-          );
-    if (weight !== null && before !== null) return setDoubt(askWeight(weight, before));
-    setDoubt(null);
+    const weight = isWeight ? parseSafeWeight(input) : null;
+    const days = () => Array.from(known, ([day, value]) => ({ date: day, weight: value }));
+    if (weight !== null && !passes(weight, date, days())) return;
     update.mutate(false);
   };
 

@@ -131,7 +131,7 @@ export function CheckinWeekDays({ link, week }: { link: CoachClient; week: strin
               {/* One «Comentar el día» per day: with two sessions it goes on the day, not on each. */}
               {(done.length !== 1 || dayNote) &&
                 date <= today &&
-                notes.isSuccess &&
+                notes.data !== undefined &&
                 !workouts.isLoading && <DayNote linkId={linkId} date={date} saved={dayNote} />}
             </li>
           );

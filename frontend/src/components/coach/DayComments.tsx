@@ -3,6 +3,7 @@ import { MessageSquarePlus } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { apiErrorMessage, useClientData } from '../../lib/coach/api';
 import { useSaveComment, useSaveDayComment, type DayComment } from '../../lib/coach/sessions';
+import { shiftWeek, weekDate } from '../../lib/coach/weeks';
 import { SavedReplies } from './SavedReplies';
 
 const COMMENT_MAX = 1000;
@@ -27,7 +28,8 @@ export function WorkoutComment({
   );
   const save = useSaveComment(linkId, 'history');
   const saved = comment.data?.text?.trim() ?? '';
-  if (!comment.isSuccess || (!saved && !add)) return null;
+  // A later read that fails must not take away what is being written.
+  if (comment.data === undefined || (!saved && !add)) return null;
   return (
     <CommentBox
       id={workoutId}
@@ -56,8 +58,10 @@ export function DayNote({ linkId, date, saved }: { linkId: string; date: string;
 export function DayNoteOf({ linkId, date }: { linkId: string; date: string }) {
   const notes = useClientData<DayComment[]>(linkId, `day-comments?from=${date}&to=${date}`, true);
   // Without knowing what is written there, writing would go over it unseen.
-  if (!notes.isSuccess) return null;
+  if (notes.data === undefined) return null;
   const saved = notes.data.find((note) => note.date === date)?.text ?? '';
+  // The athlete reads the days of this week and the last one: on an older day it would reach nobody.
+  if (!saved && date < shiftWeek(weekDate(), -1)) return null;
   return <DayNote linkId={linkId} date={date} saved={saved} />;
 }
 

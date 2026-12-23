@@ -45,6 +45,10 @@ it('asks once about a slip, forgets it when the figure is edited and saves on th
   expect(screen.queryByRole('alert')).toBeNull();
   fireEvent.keyDown(field, { key: 'Enter' });
   expect(post).not.toHaveBeenCalled();
+  // The second half of a double tap is not an answer.
+  fireEvent.click(screen.getByRole('button', { name: 'Guardar igual' }));
+  expect(post).not.toHaveBeenCalled();
+  await new Promise((done) => setTimeout(done, 650));
   fireEvent.click(screen.getByRole('button', { name: 'Guardar igual' }));
   await waitFor(() =>
     expect(post).toHaveBeenCalledWith('/weights', { date: '2026-11-27', weight: 97.6 }),

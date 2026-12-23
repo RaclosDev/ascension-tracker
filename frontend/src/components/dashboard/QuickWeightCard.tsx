@@ -10,13 +10,8 @@ import { haptics } from '../../lib/haptics';
 import { apiErrorMessage } from '../../lib/coach/api';
 import { invalidateBodyViews } from '../../lib/queries';
 import { sendOrKeep, usePendingWrites } from '../../lib/pendingWrites';
-import {
-  askWeight,
-  farFromLast,
-  MAX_WEIGHT_KG,
-  parseSafeWeight,
-  WEIGHT_RANGE,
-} from '../../utils/weightHelper';
+import { useWeightDoubt } from '../../hooks/use-weight-doubt';
+import { MAX_WEIGHT_KG, parseSafeWeight, WEIGHT_RANGE } from '../../utils/weightHelper';
 import type { WeightEntry } from '../../types/api';
 
 interface QuickWeightCardProps {
@@ -48,7 +43,7 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
   const hasTodayWeight = hasSaved || !!waiting;
   const [quickWeight, setQuickWeight] = useState('');
   const [rejected, setRejected] = useState(false);
-  const [doubt, setDoubt] = useState<string | null>(null);
+  const { doubt, clear: clearDoubt, passes } = useWeightDoubt();
   const [justSaved, setJustSaved] = useState(false);
   const undoToastIdRef = useRef<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -128,18 +123,15 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
         setRejected(true);
         return;
       }
-      const last = doubt ? null : farFromLast(val, todayDateStr, weights);
-      if (last !== null) {
+      if (!passes(val, todayDateStr, weights)) {
         haptics.error();
-        setDoubt(askWeight(val, last));
         return;
       }
-      setDoubt(null);
       haptics.medium();
       inputRef.current?.blur();
       addWeightMutation.mutate(val);
     },
-    [quickWeight, addWeightMutation, doubt, todayDateStr, weights],
+    [quickWeight, addWeightMutation, passes, todayDateStr, weights],
   );
 
   const isPending = addWeightMutation.isPending;
@@ -220,7 +212,7 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
               value={quickWeight}
               onChange={(e) => {
                 setRejected(false);
-                setDoubt(null);
+                clearDoubt();
                 setQuickWeight(e.target.value);
               }}
               onKeyDown={(e) => e.key === 'Enter' && saveWeight()}
