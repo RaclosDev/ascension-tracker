@@ -79,11 +79,11 @@ public class WeightService {
     // Dashboard
 
     public DashboardDTO getDashboard(String userEmail) {
-        return getDashboard(userEmail, null);
+        return getDashboard(userEmail, null, null);
     }
 
-    /** {@code goalOverride}: the goal the coach agreed with the athlete, read instead of the athlete's own. */
-    public DashboardDTO getDashboard(String userEmail, Double goalOverride) {
+    /** The overrides: the goal the coach agreed with the athlete and where it counts from, instead of the athlete's own. */
+    public DashboardDTO getDashboard(String userEmail, Double goalOverride, Double startOverride) {
         UserSettingsDTO settings = settingsService.getSettings(userEmail);
         if (settings == null) {
             settings = UserSettingsDTO.builder()
@@ -96,7 +96,7 @@ public class WeightService {
         }
         List<WeightEntry> allEntries = weightEntryRepository.findAllByUserEmailOrderByDateAsc(userEmail);
 
-        Double startWeight = settings.getStartWeight() != null ? settings.getStartWeight() : 80.0;
+        Double startWeight = startOverride != null ? startOverride : settings.getStartWeight() != null ? settings.getStartWeight() : 80.0;
         Double goalWeight = goalOverride != null ? goalOverride : settings.getGoalWeight() != null ? settings.getGoalWeight() : 75.0;
 
         if (allEntries.isEmpty()) {

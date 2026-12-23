@@ -17,6 +17,9 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class SettingsService {
 
+    /** This close to the current weight, a goal is to keep it. */
+    private static final double KEEP_MARGIN_KG = 0.5;
+
     private final UserSettingsRepository settingsRepository;
     private final WeightEntryRepository weightEntryRepository;
     private final PhotoStorage photoStorage;
@@ -47,6 +50,7 @@ public class SettingsService {
             return s;
         });
 
+        if (!isNew) startNewGoalFromNow(userEmail, settings, dto);
         if (dto.getStartWeight() != null) settings.setStartWeight(dto.getStartWeight());
         if (dto.getGoalWeight() != null) settings.setGoalWeight(dto.getGoalWeight());
         if (dto.getWeeklyGoal() != null) settings.setWeeklyGoal(dto.getWeeklyGoal());
@@ -96,7 +100,28 @@ public class SettingsService {
         return toDTO(settingsRepository.save(settings));
     }
 
+    /**
+     * A new goal that goes the other way counts from the weight there is now. The form sends the start back
+     * as it was, so only one that is different has been typed.
+     */
+    private void startNewGoalFromNow(String userEmail, UserSettings saved, UserSettingsDTO dto) {
+        if (!changes(dto.getGoalWeight(), saved.getGoalWeight()) || changes(dto.getStartWeight(), saved.getStartWeight())) return;
+        Double current = weightEntryRepository.findTopByUserEmailOrderByDateDesc(userEmail)
+                .map(WeightEntry::getWeight).orElse(null);
+        if (!goalTurns(saved.getStartWeight(), current, dto.getGoalWeight())) return;
+        dto.setStartWeight(current);
+        if (!changes(dto.getStartDate(), saved.getStartDate())) dto.setStartDate(AppClock.today());
+    }
 
+    /** Whether, seen from the current weight, the goal is on the other side than from the start. */
+    static boolean goalTurns(Double start, Double current, Double goal) {
+        if (start == null || current == null || goal == null || Math.abs(goal - current) < KEEP_MARGIN_KG) return false;
+        return Math.signum(goal - current) != Math.signum(goal - start);
+    }
+
+    private static boolean changes(Object sent, Object saved) {
+        return sent != null && !sent.equals(saved);
+    }
 
     private static double orZero(Double value) {
         return value != null ? value : 0.0;

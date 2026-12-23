@@ -3,6 +3,7 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { ChevronDown } from 'lucide-react';
 import { DAY_NAMES, formatBodyAverage, getMondayStr, shownDiff } from '../../utils/trackingHelpers';
+import { yearFormat } from '../../utils/dateHelper';
 import type { DayData, WeekData } from '../../types/tracking';
 import type { WeightGoal } from '../../utils/weightGoal';
 import { TrackingMetricToggle } from './TrackingMetricToggle';
@@ -89,6 +90,25 @@ const tone = (m: TrackingMetric, value: number, goal?: WeightGoal | null) => {
   return (goal === 'gain' ? n > 0 : n < 0) ? 'good' : undefined;
 };
 
+const shortDate = (iso: string) =>
+  format(new Date(iso + 'T00:00:00'), `d MMM${yearFormat(iso)}`, { locale: es });
+
+/** From this many weeks in a row without a single record, one row says it for all of them. */
+const LONG_GAP = 4;
+const isEmptyWeek = (week: WeekData) =>
+  week.days.every((day) => ALL.every((m) => day[m] === null)) &&
+  ALL.every((m) => average(m, week) === null);
+/** The weeks as they are listed: each on its own, the long runs without records together. */
+function listed(weeks: WeekData[]): WeekData[][] {
+  const runs: WeekData[][] = [];
+  for (const week of weeks) {
+    const run = runs.at(-1);
+    if (run && isEmptyWeek(week) && isEmptyWeek(run[0])) run.push(week);
+    else runs.push([week]);
+  }
+  return runs.flatMap((run) => (run.length < LONG_GAP ? run.map((week) => [week]) : [run]));
+}
+
 /** The seven days of a week as tappable cells, one line per metric shown. */
 function DayCells({
   week,
@@ -117,7 +137,7 @@ function DayCells({
           >
             {/* The visible text is part of the name, so voice control finds the day by what it shows. */}
             <span className="sr-only">
-              {format(date, "EEEE d 'de' MMMM", { locale: es })}
+              {format(date, `EEEE d 'de' MMMM${yearFormat(dateStr, " 'de'")}`, { locale: es })}
               {empty ? ': sin dato' : ':'}{' '}
             </span>
             <span className="tv-day-name">
@@ -315,6 +335,54 @@ export function TrackingLadder({
     .replace(/^./, (letter) => letter.toUpperCase());
   const past = ordered.filter((w) => w.weekStart !== currentMonday);
   const leadDeltaNow = latest && lead !== 'calories' ? delta(lead, latest, weeks) : null;
+  const row = (week: WeekData) => {
+    const expanded = open.has(week.weekStart);
+    const leadAvg = average(lead, week);
+    const leadDelta = lead === 'calories' ? null : delta(lead, week, weeks);
+    const others = ALL.filter((m) => m !== lead);
+    return (
+      <li key={week.weekStart}>
+        <button
+          type="button"
+          className="tv-step"
+          aria-expanded={expanded}
+          onClick={() => toggle(week.weekStart)}
+        >
+          <span className="tv-step-when">{shortDate(week.weekStart)}</span>
+          <span className="tv-step-main tabular-nums">
+            {leadAvg === null ? (
+              <span className="tv-step-none">{missing(lead, week)}</span>
+            ) : (
+              <strong>
+                {showAvg(lead, leadAvg)}
+                <em>{UNIT[lead]}</em>
+              </strong>
+            )}
+            <span className="tv-step-sub">
+              {others.map((m) => (
+                <span
+                  key={m}
+                  data-off={!metrics.includes(m) || average(m, week) === null || undefined}
+                >
+                  <b>{showAvg(m, average(m, week))}</b> {UNIT[m]}
+                </span>
+              ))}
+            </span>
+          </span>
+          {/* Always there, so the arrows stay in one column. */}
+          <span className="tv-step-change">
+            {leadDelta !== null && (
+              <span className="hv-chip" data-tone={tone(lead, leadDelta, weightGoal)}>
+                {signed(lead, leadDelta)}
+              </span>
+            )}
+          </span>
+          <ChevronDown size={16} aria-hidden="true" className="tv-step-chevron" />
+        </button>
+        {expanded && <DayCells week={week} metrics={metrics} onOpenDay={onOpenDay} />}
+      </li>
+    );
+  };
   return (
     <div className="tv-focus">
       <section className="card wk-hero hv-stack" aria-label="Medias semanales">
@@ -324,7 +392,7 @@ export function TrackingLadder({
               <h2 className="wk-eyebrow">
                 {latest?.weekStart === currentMonday || !latest
                   ? `${LABEL[lead]} de esta semana`
-                  : `${LABEL[lead]} · semana del ${format(new Date(latest.weekStart + 'T00:00:00'), 'd MMM', { locale: es })}`}
+                  : `${LABEL[lead]} · semana del ${shortDate(latest.weekStart)}`}
               </h2>
               <p className="wk-count">
                 {showAvg(lead, latest ? average(lead, latest) : null)}
@@ -384,56 +452,28 @@ export function TrackingLadder({
             </h3>
           </header>
           <ul className="tv-ladder" data-metrics={metrics.length}>
-            {past.map((week) => {
-              const monday = new Date(week.weekStart + 'T00:00:00');
-              const expanded = open.has(week.weekStart);
-              const leadAvg = average(lead, week);
-              const leadDelta = lead === 'calories' ? null : delta(lead, week, weeks);
-              const others = ALL.filter((m) => m !== lead);
-              return (
-                <li key={week.weekStart}>
+            {listed(past).flatMap((run) => {
+              if (run.length === 1) return row(run[0]);
+              // Newest first: the last of the run is where it starts.
+              const from = run[run.length - 1].weekStart;
+              const key = `gap:${from}`;
+              const expanded = open.has(key);
+              const gap = (
+                <li key={key}>
                   <button
                     type="button"
                     className="tv-step"
                     aria-expanded={expanded}
-                    onClick={() => toggle(week.weekStart)}
+                    onClick={() => toggle(key)}
                   >
-                    <span className="tv-step-when">{format(monday, 'd MMM', { locale: es })}</span>
-                    <span className="tv-step-main tabular-nums">
-                      {leadAvg === null ? (
-                        <span className="tv-step-none">{missing(lead, week)}</span>
-                      ) : (
-                        <strong>
-                          {showAvg(lead, leadAvg)}
-                          <em>{UNIT[lead]}</em>
-                        </strong>
-                      )}
-                      <span className="tv-step-sub">
-                        {others.map((m) => (
-                          <span
-                            key={m}
-                            data-off={
-                              !metrics.includes(m) || average(m, week) === null || undefined
-                            }
-                          >
-                            <b>{showAvg(m, average(m, week))}</b> {UNIT[m]}
-                          </span>
-                        ))}
-                      </span>
-                    </span>
-                    {/* Always there, so the arrows stay in one column. */}
-                    <span className="tv-step-change">
-                      {leadDelta !== null && (
-                        <span className="hv-chip" data-tone={tone(lead, leadDelta, weightGoal)}>
-                          {signed(lead, leadDelta)}
-                        </span>
-                      )}
-                    </span>
+                    <span className="tv-step-when">{shortDate(from)}</span>
+                    <span className="tv-step-none">{run.length} semanas sin registros</span>
+                    <span className="tv-step-change" />
                     <ChevronDown size={16} aria-hidden="true" className="tv-step-chevron" />
                   </button>
-                  {expanded && <DayCells week={week} metrics={metrics} onOpenDay={onOpenDay} />}
                 </li>
               );
+              return expanded ? [gap, ...run.map(row)] : [gap];
             })}
           </ul>
         </section>

@@ -365,6 +365,12 @@ public class CoachService {
                     review_day = i.review_day, review_time = i.review_time, review_zone = i.review_zone
                 FROM coach_invitations i WHERE coach_clients.id = ? AND i.id = ?
                 """, linkId, invitation.id());
+        Double goalStart = setupService.startOfNewGoal(linkId, setupService.agreedGoal(linkId).weight());
+        jdbcTemplate.update("""
+                UPDATE coach_clients SET coaching_setup = jsonb_set(coaching_setup, '{goalStart}',
+                    COALESCE(to_jsonb(CAST(? AS double precision)), 'null'::jsonb))
+                WHERE id = ?
+                """, goalStart, linkId);
         jdbcTemplate.update("UPDATE coach_invitations SET accepted_at = NOW(), accepted_by = ?, " + CLEAR_PREFILL
                 + " WHERE id = ?", clientId, invitation.id());
         return listMyCoaches(clientEmail).stream()

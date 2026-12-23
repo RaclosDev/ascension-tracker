@@ -28,6 +28,11 @@ export function isTodayLocal(dateStr: string) {
   return dateStr === getLocalDateString();
 }
 
+/** What to add to a date-fns format to say the year (`before` goes first), only when it is not this one. */
+export function yearFormat(isoDate: string, before = '') {
+  return isoDate.slice(0, 4) === String(new Date().getFullYear()) ? '' : `${before} yyyy`;
+}
+
 /**
  * Uppercases only the first letter, as Spanish dates require: "Viernes, 30 de octubre de 2026".
  * Use it instead of CSS `capitalize`, which uppercases every word ("30 De Octubre").
