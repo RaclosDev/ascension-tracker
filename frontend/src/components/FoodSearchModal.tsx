@@ -14,6 +14,7 @@ import { lazyWithRetry } from '../utils/lazyWithRetry';
 import { shrinkAiImage } from '../utils/aiImage';
 import toast from 'react-hot-toast';
 import { logFood } from '../lib/nutrition/logFood';
+import { diaryEntry, type Picked } from '../lib/nutrition/pickFood';
 import api from '../api/client';
 import { apiErrorMessage } from '../lib/coach/api';
 import { useSpeechToText } from '../hooks/useSpeechToText';
@@ -301,26 +302,35 @@ export default function FoodSearchModal({
     }
   };
 
+  const inThisMeal = {
+    date,
+    mealIndex: Number(selectedMealIndex) || 0,
+    mealKey: selectedMealKey,
+  };
+
+  /** Straight to the diary with the amount of the row; the search stays, for the next one. */
+  const quickAdd = async (picked: Picked) => {
+    try {
+      await logFood(
+        { ...inThisMeal, ...diaryEntry(picked) },
+        `${picked.product.name} · ${mealLabel}`,
+        onLogAdded,
+      );
+      onLogAdded?.();
+      return true;
+    } catch (err) {
+      toast.error(apiErrorMessage(err, 'No se ha podido guardar el alimento'));
+      return false;
+    }
+  };
+
   const handleConfirmAdd = async () => {
     if (addingRef.current) return;
     if (!selectedProduct || !validAmount(quantity)) return;
 
-    const qty = Number(quantity);
-    const factor = qty / 100.0;
     const logEntry = {
-      date: date,
-      mealIndex: Number(selectedMealIndex) || 0,
-      mealKey: selectedMealKey,
-      product: selectedProduct.name,
-      quantity: qty,
-      kcal: Math.round((selectedProduct.kcal || 0) * factor * 10) / 10,
-      protein: Math.round((selectedProduct.protein || 0) * factor * 10) / 10,
-      carbs: Math.round((selectedProduct.carbs || 0) * factor * 10) / 10,
-      fat: Math.round((selectedProduct.fat || 0) * factor * 10) / 10,
-      portionsJson:
-        selectedProduct.portions && selectedProduct.portions.length > 0
-          ? JSON.stringify(selectedProduct.portions)
-          : undefined,
+      ...inThisMeal,
+      ...diaryEntry({ product: selectedProduct, quantity: Number(quantity) }),
     };
 
     if (onCustomAdd) {
@@ -576,6 +586,7 @@ export default function FoodSearchModal({
               onSelectRecent={handleSelectRecent}
               onSelectSaved={handleSelectSaved}
               onSelectOff={handleSelectOff}
+              onQuickAdd={onCustomAdd ? undefined : quickAdd}
               onOpenManual={() => {
                 setManualForm((prev) => ({ ...prev, name: query }));
                 setActiveOverlay('manual');

@@ -1,12 +1,19 @@
-import type { ReactNode } from 'react';
-import { Plus, Search } from 'lucide-react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Check, Plus, Search } from 'lucide-react';
 import { normalizeString } from '../../lib/workout/format';
 import { GENERIC_FOODS } from '../../lib/nutrition/generic-foods';
 import { getSanitizedKcal } from '../../utils/portionHelper';
 import { FoodLog } from '../../types/api';
 import { offBrand, offName } from '../../utils/searchHelper';
 import { formatNumber } from '../../utils/formatNumber';
-import { isServing, logPortion, recentFood } from '../../utils/nutritionHelpers';
+import { GRAMS_PER_SERVING, isServing, logPortion, recentFood } from '../../utils/nutritionHelpers';
+import {
+  diaryEntry,
+  pickedOff,
+  pickedRecent,
+  pickedSaved,
+  type Picked,
+} from '../../lib/nutrition/pickFood';
 import { Skeleton } from '../ui/skeleton';
 
 /** «360 kcal · P 7 g · H 79 g · G 0,6 g», como en el resto de la app. */
@@ -44,6 +51,8 @@ interface FoodSearchResultsListProps {
   onSelectSaved: (food: SavedFoodExtended, amount?: number) => void;
   onSelectOff: (product: Record<string, unknown>) => void;
   onOpenManual: () => void;
+  /** Writes it down as it is, without leaving the list. False when it could not. */
+  onQuickAdd?: (picked: Picked) => Promise<boolean>;
   /** Mientras llegan los productos de fuera: su sitio, con barras. */
   searching?: boolean;
   /** Looks beyond what is saved; missing once it has been done for this text. */
@@ -61,6 +70,7 @@ export function FoodSearchResultsList({
   onSelectSaved,
   onSelectOff,
   onOpenManual,
+  onQuickAdd,
   searching = false,
   onSearch,
   nothingFound = false,
@@ -112,7 +122,13 @@ export function FoodSearchResultsList({
             const food = known.get(normalizeString(recentFood(log.product).name));
             if (food && !food.isRecipe)
               return (
-                <SavedPick key={log.id} food={food} onPick={() => onSelectSaved(food, amount)} />
+                <SavedPick
+                  key={log.id}
+                  food={food}
+                  amount={amount}
+                  onPick={onSelectSaved}
+                  onQuickAdd={onQuickAdd}
+                />
               );
             const per100 = 100 / amount;
             return (
@@ -125,6 +141,8 @@ export function FoodSearchResultsList({
                 fat={(Number(log.fat) || 0) * per100}
                 per={isServing(logPortion(log)) ? 'ración' : '100 g'}
                 onPick={() => onSelectRecent(log)}
+                quick={pickedRecent(log)}
+                onQuickAdd={onQuickAdd}
               />
             );
           })}
@@ -133,14 +151,14 @@ export function FoodSearchResultsList({
       {filteredSaved.length > 0 && (
         <FoodGroup title="Mis alimentos">
           {filteredSaved.map((food) => (
-            <SavedPick key={food.id} food={food} onPick={onSelectSaved} />
+            <SavedPick key={food.id} food={food} onPick={onSelectSaved} onQuickAdd={onQuickAdd} />
           ))}
         </FoodGroup>
       )}
       {filteredGeneric.length > 0 && (
         <FoodGroup title="Alimentos básicos">
           {filteredGeneric.map((food: SavedFoodExtended) => (
-            <SavedPick key={food.id} food={food} onPick={onSelectSaved} />
+            <SavedPick key={food.id} food={food} onPick={onSelectSaved} onQuickAdd={onQuickAdd} />
           ))}
         </FoodGroup>
       )}
@@ -163,6 +181,8 @@ export function FoodSearchResultsList({
                 fat={per100('fat')}
                 per="100 g"
                 onPick={() => onSelectOff(p)}
+                quick={pickedOff(p)}
+                onQuickAdd={onQuickAdd}
               />
             );
           })}
@@ -202,10 +222,15 @@ function FoodGroup({
 
 function SavedPick({
   food,
+  amount,
   onPick,
+  onQuickAdd,
 }: {
   food: SavedFoodExtended;
-  onPick: (food: SavedFoodExtended) => void;
+  /** What was had of it the last time. */
+  amount?: number;
+  onPick: (food: SavedFoodExtended, amount?: number) => void;
+  onQuickAdd?: (picked: Picked) => Promise<boolean>;
 }) {
   return (
     <FoodPick
@@ -216,7 +241,9 @@ function SavedPick({
       carbs={food.carbsPer100g ?? food.carbs}
       fat={food.fatPer100g ?? food.fat}
       per={food.isRecipe ? 'ración' : '100 g'}
-      onPick={() => onPick(food)}
+      onPick={() => onPick(food, amount)}
+      quick={pickedSaved(food, amount)}
+      onQuickAdd={onQuickAdd}
     />
   );
 }
@@ -231,6 +258,8 @@ function FoodPick({
   fat,
   per,
   onPick,
+  quick,
+  onQuickAdd,
 }: {
   name: string;
   brand?: string;
@@ -240,16 +269,74 @@ function FoodPick({
   fat?: number;
   per: string;
   onPick: () => void;
+  quick: Picked;
+  onQuickAdd?: (picked: Picked) => Promise<boolean>;
 }) {
+  const now = diaryEntry(quick);
   return (
-    <button type="button" className="food-pick" onClick={onPick}>
-      <span className="food-pick-name">
-        {name} {brand && <small>{brand}</small>}
-      </span>
-      <span className="food-pick-facts">
-        {macroText(kcal, protein, carbs, fat)}
-        <span>{per}</span>
-      </span>
+    <div className="food-row">
+      <button type="button" className="food-pick" onClick={onPick}>
+        <span className="food-pick-name">
+          {name} {brand && <small>{brand}</small>}
+        </span>
+        <span className="food-pick-facts">
+          {/* With the amount beside the «+», the figures are the ones it adds. */}
+          {onQuickAdd
+            ? macroText(now.kcal, now.protein, now.carbs, now.fat)
+            : macroText(kcal, protein, carbs, fat)}
+          {!onQuickAdd && <span>{per}</span>}
+        </span>
+      </button>
+      {onQuickAdd && (
+        <QuickAdd
+          name={name}
+          amount={per === 'ración' ? servings(quick.quantity) : `${formatNumber(quick.quantity)} g`}
+          add={() => onQuickAdd(quick)}
+        />
+      )}
+    </div>
+  );
+}
+
+const servings = (quantity: number) => {
+  const count = quantity / GRAMS_PER_SERVING;
+  return `${formatNumber(count, 2)} ${count === 1 ? 'ración' : 'rac.'}`;
+};
+
+/** Adds the food with one tap, in the amount it shows; the tick says it is in. */
+function QuickAdd({
+  name,
+  amount,
+  add,
+}: {
+  name: string;
+  amount: string;
+  add: () => Promise<boolean>;
+}) {
+  const [state, setState] = useState<'idle' | 'sending' | 'done'>('idle');
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  return (
+    <button
+      type="button"
+      className="food-quick"
+      data-done={state === 'done' || undefined}
+      disabled={state !== 'idle'}
+      aria-label={`Añadir ${amount} de ${name}`}
+      onClick={async () => {
+        setState('sending');
+        const added = await add();
+        setState(added ? 'done' : 'idle');
+        // The same again is another helping: the button comes back.
+        if (added) timer.current = window.setTimeout(() => setState('idle'), 1_500);
+      }}
+    >
+      {state === 'done' ? (
+        <Check size={20} strokeWidth={3} aria-hidden="true" />
+      ) : (
+        <Plus size={20} aria-hidden="true" />
+      )}
+      <span>{amount}</span>
     </button>
   );
 }
