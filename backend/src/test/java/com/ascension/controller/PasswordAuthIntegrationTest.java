@@ -242,6 +242,7 @@ class PasswordAuthIntegrationTest {
         mail.sent.clear();
         call("/api/auth/password/reset-request", "{\"email\":\"" + email + "\"}").andExpect(status().isAccepted());
         String token = lastResetTokenFor(email);
+        pushDevice(email);
 
         call("/api/auth/password/reset", reset(token, "123456789")).andExpect(status().isBadRequest());
         call("/api/auth/password/reset", reset(token, "nueva-clave-segura-7"))
@@ -255,6 +256,7 @@ class PasswordAuthIntegrationTest {
                 "SELECT COUNT(*) FROM password_reset_tokens t JOIN users u ON u.id = t.user_id WHERE u.email = ?",
                 Integer.class, email);
         assertThat(tokens).isZero();
+        assertThat(pushDevices(email)).isZero();
     }
 
     @Test
@@ -292,6 +294,15 @@ class PasswordAuthIntegrationTest {
         assertThat(mail.sent).hasSize(1);
 
         call("/api/auth/password/reset", reset("no-existe", "nueva-clave-segura-7")).andExpect(status().isBadRequest());
+    }
+
+    private void pushDevice(String email) {
+        jdbc.update("INSERT INTO push_subscriptions (user_email, endpoint, p256dh, auth) VALUES (?, ?, 'k', 'a')",
+                email, "https://push.example/" + UUID.randomUUID());
+    }
+
+    private int pushDevices(String email) {
+        return jdbc.queryForObject("SELECT COUNT(*) FROM push_subscriptions WHERE user_email = ?", Integer.class, email);
     }
 
     /** An account created without going through the sign-up endpoint. */
