@@ -316,7 +316,9 @@ export default function FoodSearchModal({
 
   /** Straight to the diary with the amount of the row; the search stays, for the next one. */
   const quickAdd = async (picked: Picked) => {
-    setHeld((before) => before ?? { recentLogs, savedFoods });
+    // Not while still on their way: they would stay empty.
+    if (recentLogs.length || savedFoods.length)
+      setHeld((before) => before ?? { recentLogs, savedFoods });
     try {
       await logFood(
         { ...inThisMeal, ...diaryEntry(picked) },

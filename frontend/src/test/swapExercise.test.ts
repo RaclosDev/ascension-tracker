@@ -116,3 +116,13 @@ it('changes a single one of two alike, and keeps the kilometres of a run', () =>
   const run = { ...newExercise('running', 'Correr en Cinta'), loadHint: '5 km' };
   expect(swapped(run, { id: 'bike', name: 'Bicicleta' }).loadHint).toBe('5 km');
 });
+
+it('leaves alone a twin that was already the same as what the swap put', () => {
+  const p = program([press(), swapped(press(), to)]);
+  const { program: next, undo } = swapIn(p, p.days[0].exercises[0], to, false);
+  const later = structuredClone(next);
+  later.days[0].exercises[0].sets = 9;
+  const { program: back, left } = undo(later);
+  expect(back.days[0].exercises.map((e) => e.exerciseId)).toEqual(['dips', 'dips']);
+  expect(left).toBe(1);
+});

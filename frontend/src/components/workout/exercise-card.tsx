@@ -83,8 +83,14 @@ export const ExerciseCard = React.memo(function ExerciseCard({
   const restPreset = useWorkoutStore((s) => s.restPreset);
   const setExerciseRestTimer = useWorkoutStore((s) => s.setExerciseRestTimer);
   const updateExerciseVariant = useWorkoutStore((s) => s.updateExerciseVariant);
-  const { prefs, addGripOption, addMachineOption, setExerciseRestTimerPref, pinExerciseNote } =
-    useWorkoutPreferencesActions();
+  const {
+    prefs,
+    addGripOption,
+    addMachineOption,
+    setExerciseRestTimerPref,
+    pinExerciseNote,
+    unpinExerciseNote,
+  } = useWorkoutPreferencesActions();
   const globalMachines = prefs?.globalMachines || [];
   const globalGrips = prefs?.globalGrips || [];
   const exerciseVariants = React.useMemo(
@@ -198,6 +204,7 @@ export const ExerciseCard = React.memo(function ExerciseCard({
       );
   };
   const [noteOpen, setNoteOpen] = useState(false);
+  const [pinning, setPinning] = useState(false);
   /** The session's note as it is now: it may have been written on while the pin was being saved. */
   const noteNow = (rowId: string) =>
     useWorkoutStore.getState().active?.exercises.find((e) => e.id === rowId)?.notes ?? '';
@@ -479,12 +486,15 @@ export const ExerciseCard = React.memo(function ExerciseCard({
                 type="button"
                 aria-label="Dejar de fijar la nota"
                 title="Dejar de fijar"
+                disabled={pinning}
                 onClick={() => {
                   haptics.light();
                   // Back to this session's note, where it can be corrected and pinned again.
-                  void pinExerciseNote(row.exerciseId, '').then((off) => {
-                    if (!off) return;
-                    const note = [pinnedNote, noteNow(row.id)].filter(Boolean).join(' · ');
+                  setPinning(true);
+                  void unpinExerciseNote(row.exerciseId).then((was) => {
+                    setPinning(false);
+                    if (was == null) return;
+                    const note = [was, noteNow(row.id)].filter(Boolean).join(' · ');
                     setExerciseNotes(row.id, note);
                   });
                 }}
@@ -522,15 +532,15 @@ export const ExerciseCard = React.memo(function ExerciseCard({
                     type="button"
                     aria-label="Fijar la nota en este ejercicio"
                     title="Fijar para todas las sesiones"
+                    disabled={pinning}
                     // The box must not close before the tap gets here.
                     onPointerDown={(e) => e.preventDefault()}
                     onClick={() => {
                       haptics.light();
                       const written = row.notes;
-                      void pinExerciseNote(
-                        row.exerciseId,
-                        [pinnedNote, row.notes.trim()].filter(Boolean).join(' · '),
-                      ).then((pinned) => {
+                      setPinning(true);
+                      void pinExerciseNote(row.exerciseId, written).then((pinned) => {
+                        setPinning(false);
                         if (!pinned) return;
                         const now = noteNow(row.id);
                         if (!now.startsWith(written)) return;

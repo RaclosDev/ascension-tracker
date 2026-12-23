@@ -1435,6 +1435,7 @@ export function WeekEditor({
                           key={day}
                           wide={focused}
                           only={openEx}
+                          onSwapped={(i) => openEx !== 'all' && setOpenExercise(i)}
                           onShowAll={focused ? (all) => setOpenEx(all ? 'all' : null) : undefined}
                           onSearch={search}
                           label={`${WEEKDAY_LABELS[day - 1]} ${dateOf(day, 'dd/MM')}`}

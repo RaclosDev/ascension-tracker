@@ -688,30 +688,39 @@ export const useWorkoutPreferencesActions = () => {
     }));
   };
 
-  /** An empty one takes it off. False when it could not be kept: what was written must not be lost. */
+  /** Goes after what is pinned there. False when it could not be kept: what was written must not be lost. */
   const pinExerciseNote = (exerciseId: string, note: string) =>
-    updateNotes((notes) => {
+    updateNotes((notes) => ({
+      ...notes,
+      [exerciseId]: [notes[exerciseId], note.trim()]
+        .filter(Boolean)
+        .join(' · ')
+        .slice(0, MAX_JOINED_NOTE),
+    }));
+
+  /** What was pinned, now off; null when it still is. */
+  const unpinExerciseNote = async (exerciseId: string) => {
+    let was = '';
+    const off = await updateNotes((notes) => {
       const next = { ...notes };
-      const text = note.trim().slice(0, MAX_PINNED_NOTE);
-      if (text) next[exerciseId] = text;
-      else delete next[exerciseId];
+      was = next[exerciseId] ?? '';
+      delete next[exerciseId];
       return next;
     });
+    return off ? was : null;
+  };
 
   /** Two exercises become one: what was pinned on the first goes with it. */
-  const movePinnedNote = async (from: string, to: string) => {
-    const moved = prefs?.exerciseNotes?.[from];
-    if (!moved) return;
-    await updateNotes(({ [from]: note, ...rest }) => ({
-      ...rest,
-      [to]: [rest[to], note].filter(Boolean).join(' · ').slice(0, MAX_JOINED_NOTE),
-    }));
-  };
+  const movePinnedNote = (from: string, to: string) =>
+    updateNotes(({ [from]: note, ...rest }) =>
+      note
+        ? { ...rest, [to]: [rest[to], note].filter(Boolean).join(' · ').slice(0, MAX_JOINED_NOTE) }
+        : rest,
+    );
 
   const updateNotes = async (
     change: (notes: Record<string, string>) => Record<string, string>,
   ): Promise<boolean> => {
-    if (!prefs) return false;
     try {
       await mutateNotes((current) => ({
         ...current,
@@ -766,6 +775,7 @@ export const useWorkoutPreferencesActions = () => {
     setExerciseRestTimerPref,
     setRestPresetPref,
     pinExerciseNote,
+    unpinExerciseNote,
     movePinnedNote,
     setExerciseAlias,
     setExerciseGif,

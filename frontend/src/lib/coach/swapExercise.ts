@@ -61,8 +61,14 @@ const content = (value: unknown): string =>
  * back those left as the swap left them, wherever they are in their day. The ones worked on since stay.
  */
 export function swapIn(program: Program, from: ProgramExercise, to: Picked, everywhere: boolean) {
-  const done: { week: number; dayIndex: number; at: number; was: ProgramExercise; now: string }[] =
-    [];
+  const done: {
+    week: number;
+    dayIndex: number;
+    at: number;
+    was: ProgramExercise;
+    now: string;
+    twins: number;
+  }[] = [];
   return {
     program: {
       ...program,
@@ -77,6 +83,8 @@ export function swapIn(program: Program, from: ProgramExercise, to: Picked, ever
             at,
             was: e,
             now: content(next),
+            // Already there and just the same: they are not the swap's to undo.
+            twins: day.exercises.filter((other) => content(other) === content(next)).length,
           });
           return next;
         }),
@@ -86,11 +94,11 @@ export function swapIn(program: Program, from: ProgramExercise, to: Picked, ever
       let left = done.length;
       const days = now.days.map((day) => {
         const exercises = [...day.exercises];
-        for (const { week, dayIndex, at, was, now: put } of done) {
+        for (const { week, dayIndex, at, was, now: put, twins } of done) {
           if (week !== day.week || dayIndex !== day.dayIndex) continue;
           const still = (e?: ProgramExercise) => !!e && content(e) === put;
+          if (exercises.filter(still).length <= twins) continue;
           const index = still(exercises[at]) ? at : exercises.findIndex(still);
-          if (index < 0) continue;
           exercises[index] = was;
           left--;
         }

@@ -81,10 +81,10 @@ it('pins a note, joins it on a merge and says when it could not be kept', async 
   saved = { exerciseNotes: { press: 'Asiento en 4 · Codos altos', row: 'Agarre neutro' } };
   await act(() => result.current.pinExerciseNote('fly', 'Codos'));
   expect(saved.exerciseNotes).toMatchObject({ row: 'Agarre neutro', fly: 'Codos' });
-  await act(() => result.current.pinExerciseNote('fly', ''));
-  await act(() => result.current.pinExerciseNote('row', ''));
+  await act(() => result.current.unpinExerciseNote('fly'));
+  expect(await act(() => result.current.unpinExerciseNote('row'))).toBe('Agarre neutro');
 
   vi.mocked(api.put).mockRejectedValueOnce(new Error('sin red'));
-  expect(await act(() => result.current.pinExerciseNote('press', ''))).toBe(false);
+  expect(await act(() => result.current.unpinExerciseNote('press'))).toBeNull();
   expect(saved.exerciseNotes).toEqual({ press: 'Asiento en 4 · Codos altos' });
 });

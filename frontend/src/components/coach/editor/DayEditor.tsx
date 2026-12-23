@@ -98,8 +98,9 @@ export function DayEditor({
       {day.exercises.length > 0 && (
         <DragDropContext
           onDragEnd={({ source, destination }) => {
-            if (destination)
-              setExercises((list) => moveItem(list, source.index, destination.index));
+            if (!destination) return;
+            setSwappedAt(null);
+            setExercises((list) => moveItem(list, source.index, destination.index));
           }}
         >
           <Droppable droppableId={`day-${day.week}-${day.dayIndex}`}>
@@ -126,9 +127,10 @@ export function DayEditor({
                         onSuperset={(partner) =>
                           setExercises((list) => withSuperset(list, i, partner))
                         }
-                        onRemove={() =>
-                          setExercises((list) => tidySupersets(list.filter((_, j) => j !== i)))
-                        }
+                        onRemove={() => {
+                          setSwappedAt(null);
+                          setExercises((list) => tidySupersets(list.filter((_, j) => j !== i)));
+                        }}
                       />
                     )}
                   </Draggable>

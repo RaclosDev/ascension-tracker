@@ -24,6 +24,7 @@ export function DaySession({
   readOnly,
   wide,
   only = 'all',
+  onSwapped,
   onShowAll,
   onSearch,
   onChange,
@@ -50,6 +51,8 @@ export function DaySession({
   wide: boolean;
   /** Under the week grid the whole session is listed, unfolded where the coach is working; 'all' unfolds it entirely. */
   only?: number | 'all' | null;
+  /** Another exercise takes that place: its row stays open. */
+  onSwapped?: (index: number) => void;
   onShowAll?: (all: boolean) => void;
   /** Opens the session wide and takes the cursor to the exercise search. */
   onSearch: () => void;
@@ -279,6 +282,7 @@ export function DaySession({
                       compact
                       detail={wide}
                       expanded={only === 'all' || only === i}
+                      onSwapped={() => onSwapped?.(i)}
                       drag={drag}
                       index={i}
                       exercise={exercise}
