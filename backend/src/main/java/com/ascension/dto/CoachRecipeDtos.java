@@ -43,7 +43,9 @@ public final class CoachRecipeDtos {
             @NotNull(message = "Indica la grasa")
             @DecimalMin(value = "0", message = "Los gramos no pueden ser negativos")
             @DecimalMax(value = "1000", message = "Máximo 1000 g") Double fat,
-            @Size(max = 40, message = "Demasiados ingredientes") List<@Valid @NotNull Ingredient> ingredients) {
+            @Size(max = 40, message = "Demasiados ingredientes") List<@Valid @NotNull Ingredient> ingredients,
+            /* The version the edit started from; a client that does not send it saves without the check. */
+            Instant updatedAt) {
     }
 
     public static int kcal(double protein, double carbs, double fat) {
