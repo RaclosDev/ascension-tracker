@@ -3364,3 +3364,14 @@ dd {
 .route-fade:has([role='status'][aria-busy='true']) > .passkey-strip {
   display: none;
 }
+
+/* Opening a panel (Radix) sets two inherited properties on the body, and every element of the page was
+   styled again: 120 ms of a tap on a slow phone. Every panel here has a scrim over the whole screen, which
+   is what stops the taps outside; nothing reads the bar's width further down. */
+@property --removed-body-scroll-bar-size {
+  syntax: '*';
+  inherits: false;
+}
+body {
+  pointer-events: auto !important;
+}
