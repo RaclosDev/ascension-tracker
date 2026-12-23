@@ -27,6 +27,11 @@ export default function PhotoViewer({
     .filter((p) => p.pose === photo.pose)
     .sort((a, b) => a.takenOn.localeCompare(b.takenOn) || a.createdAt.localeCompare(b.createdAt));
   const [pair, setPair] = useState<[string, string] | null>(null);
+  /** Two of the same day are told apart by their order. */
+  const dated = (p: ProgressPhoto) => {
+    const same = pose.filter((other) => other.takenOn === p.takenOn);
+    return same.length > 1 ? `${day(p.takenOn)} (${same.indexOf(p) + 1})` : day(p.takenOn);
+  };
   const find = (id: string) => pose.find((p) => p.id === id) ?? photo;
   const compare = () => {
     const first = pose[0];
@@ -55,7 +60,7 @@ export default function PhotoViewer({
                   >
                     {pose.map((p) => (
                       <option key={p.id} value={p.id}>
-                        {day(p.takenOn)}
+                        {dated(p)}
                       </option>
                     ))}
                   </Select>

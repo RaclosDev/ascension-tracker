@@ -1,4 +1,5 @@
 import { QueryErrorNotice } from './QueryErrorNotice';
+import toast from 'react-hot-toast';
 import { ThemeToggle } from './ThemeToggle';
 import { leaveTo } from '../hooks/use-leave-guard';
 import { SidebarAttention } from './coach/SidebarAttention';
@@ -26,6 +27,8 @@ import { PageLoader } from './PageLoader';
 // Only a new account sees it, once: it (and its calculators) stays out of everyone's first load.
 const OnboardingScreen = lazyWithRetry(() => import('./OnboardingScreen'));
 const QuickJump = lazyWithRetry(quickJump);
+const COACH_OPENS = [quickJump];
+const NOTHING: typeof COACH_OPENS = [];
 import { PasskeyPrompt } from './PasskeyPrompt';
 import { EmailVerificationNotice } from './EmailVerificationNotice';
 import { AndroidUpdatePrompt } from './android/AndroidUpdatePrompt';
@@ -36,6 +39,7 @@ import { useSendPendingWrites } from '../hooks/use-pending-writes';
 import { useWorkoutOutbox } from '../hooks/workout/use-workout-outbox';
 import ErrorBoundary from './ErrorBoundary';
 import { ReauthGate } from './ReauthGate';
+import { useWarmCode } from '../hooks/use-warm-code';
 import { usePageScroll } from '../hooks/use-page-scroll';
 import { useRefreshOnReturn } from '../hooks/use-refresh-on-return';
 
@@ -284,6 +288,13 @@ export default function Layout() {
   }, [navigateTo]);
 
   const [jumping, setJumping] = useState(false);
+  // Shown once its code is here: failing to arrive it would take the whole screen down with it.
+  const jump = () =>
+    quickJump().then(
+      () => setJumping(true),
+      () => toast.error('El buscador necesita conexión la primera vez'),
+    );
+  useWarmCode(isCoach ? COACH_OPENS : NOTHING);
   useEffect(() => {
     if (!isCoach) return;
     const onKey = (e: KeyboardEvent) => {
@@ -291,8 +302,10 @@ export default function Layout() {
         return;
       e.preventDefault();
       // Over another dialog it would leave what is being done there half way.
-      if (!document.querySelector('[role*=dialog][data-state=open], [aria-modal=true]'))
-        setJumping(true);
+      if (
+        !document.querySelector('[role*=dialog][data-state=open], [aria-modal=true], dialog[open]')
+      )
+        void jump();
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
@@ -418,7 +431,7 @@ export default function Layout() {
                 onClick={(e) => {
                   e.stopPropagation();
                   railRef.current?.setAttribute('data-shut', '');
-                  setJumping(true);
+                  void jump();
                 }}
               >
                 <span className="nav-icon">
@@ -706,7 +719,7 @@ export default function Layout() {
       {jumping && (
         <Suspense fallback={null}>
           <QuickJump
-            screens={visibleNav.map((item) => ({
+            screens={[...visibleNav, ...accountItems].map((item) => ({
               to: item.path,
               name: item.label,
               icon: item.icon,

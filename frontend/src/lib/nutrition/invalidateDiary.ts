@@ -14,6 +14,8 @@ const DIARY_KEYS: string[][] = [
 ];
 
 /** One place to refresh every view that depends on the food diary after logging, editing or deleting food. */
-export function invalidateDiary(queryClient: QueryClient) {
+export async function invalidateDiary(queryClient: QueryClient) {
+  // A day read ahead and still on its way left before this change: arriving, it would pass for fresh.
+  await queryClient.cancelQueries({ queryKey: ['nutritionData'], type: 'inactive' });
   return Promise.all(DIARY_KEYS.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
 }

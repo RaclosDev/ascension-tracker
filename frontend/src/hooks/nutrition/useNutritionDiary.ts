@@ -88,13 +88,17 @@ export function useNutritionDiary() {
   const settings = settingsResult.data ?? null;
   const yesterday = addDaysToDateString(selectedDate, -1);
   // The day before is read once this one is in: the arrow finds it ready, and the meals know what there
-  // is to copy. Only looked at here (`enabled: false`), so that logging something does not read it again.
+  // is to copy. Read once per day shown, and only looked at here (`enabled: false`): logging something
+  // does not read it again.
   const yesterdayLogs = useQuery({ ...nutritionDayQuery(yesterday), enabled: false }).data
     ?.foodLogs;
-  const settled = !!data && !dayLoading && !fetchingDay;
+  // Fresh, not left as it was by a failed or paused read: its meals serve for the other day.
+  const settled = !!data && !dayLoading && !fetchingDay && !dayError && dayStatus === 'idle';
+  const readFor = useRef('');
   const readDayBefore = useEffectEvent(() => {
     const net = (navigator as { connection?: { saveData?: boolean } }).connection;
-    if (net?.saveData) return;
+    if (net?.saveData || readFor.current === yesterday) return;
+    readFor.current = yesterday;
     void queryClient.prefetchQuery({
       ...nutritionDayQuery(yesterday, data?.meals),
       staleTime: 60_000,
