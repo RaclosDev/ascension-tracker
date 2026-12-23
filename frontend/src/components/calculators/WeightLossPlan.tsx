@@ -33,13 +33,16 @@ interface WeightLossPlanProps {
   /** Con una pauta en vigor las calorías son las del entrenador, no las de esta cuenta. */
   coachKcal?: { training: number; rest: number } | null;
 
-  /** Las calorías y la meta con la que se han calculado. */
-  onSave?: (totalKcal: number, goalWeight: string) => void;
+  /** Las calorías, la meta con la que se han calculado y el ritmo (kg por semana) que salen a la vista. */
+  onSave?: (totalKcal: number, goalWeight: string, weeklyGoal: number) => void;
   saveButtonText?: string;
 }
 
 /** Above this what is gained is mostly fat. */
 const MOST_SURPLUS = 500;
+
+/** Never faster than asked: rounded up, the same deadline read back could fall short. */
+const paceOf = (kgPerWeek: number) => Math.max(0.01, Math.floor(kgPerWeek * 100 + 1e-6) / 100);
 
 /** What the coach's plan asks to eat, by type of day. */
 function CoachKcal({ training, rest }: { training: number; rest: number }) {
@@ -173,8 +176,7 @@ export default function WeightLossPlan({
     if (!onGoalChange) persistWeightPlan({ weeks: next });
     else if (value && value >= 1 && pWeight && pGoal)
       onGoalChange({
-        // Never faster than asked: rounded up, the same deadline read back could fall short.
-        weeklyGoal: Math.max(0.01, Math.floor((Math.abs(pWeight - pGoal) / value) * 100) / 100),
+        weeklyGoal: paceOf(Math.abs(pWeight - pGoal) / value),
       });
   };
 
@@ -290,7 +292,13 @@ export default function WeightLossPlan({
               type="button"
               className="btn btn-primary"
               style={{ width: '100%', marginTop: '1rem' }}
-              onClick={() => onSave(Math.round(altPlan.dailyIntake), goalWeight)}
+              onClick={() =>
+                onSave(
+                  Math.round(altPlan.dailyIntake),
+                  goalWeight,
+                  altPlan.weeklyRate && paceOf(altPlan.weeklyRate),
+                )
+              }
             >
               {saveButtonText}
             </button>
@@ -395,7 +403,9 @@ export default function WeightLossPlan({
               type="button"
               className="btn btn-primary"
               style={{ width: '100%', marginTop: '1rem' }}
-              onClick={() => onSave(Math.round(plan.dailyIntake), goalWeight)}
+              onClick={() =>
+                onSave(Math.round(plan.dailyIntake), goalWeight, paceOf(plan.weeklyRate))
+              }
             >
               {saveButtonText}
             </button>
