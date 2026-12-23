@@ -566,10 +566,7 @@ export default function MyFoodsPage() {
                   </div>
                 }
               >
-                <BarcodeScanner
-                  onScanSuccess={scanner.handleScanBarcode}
-                  onScanError={(err: string) => console.warn('Barcode scan:', err)}
-                />
+                <BarcodeScanner onScanSuccess={scanner.handleScanBarcode} />
               </Suspense>
             </ErrorBoundary>
           )}

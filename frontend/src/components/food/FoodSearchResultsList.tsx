@@ -51,6 +51,8 @@ interface FoodSearchResultsListProps {
   onSelectSaved: (food: SavedFoodExtended, amount?: number) => void;
   onSelectOff: (product: Record<string, unknown>) => void;
   onOpenManual: () => void;
+  /** Writes down kcal alone; a recipe has no use for it. */
+  onOpenQuick?: () => void;
   /** Writes it down as it is, without leaving the list. False when it could not. */
   onQuickAdd?: (picked: Picked) => Promise<boolean>;
   /** Brings the whole meal from another day. */
@@ -72,6 +74,7 @@ export function FoodSearchResultsList({
   onSelectSaved,
   onSelectOff,
   onOpenManual,
+  onOpenQuick,
   onQuickAdd,
   onCopyDay,
   searching = false,
@@ -205,10 +208,21 @@ export function FoodSearchResultsList({
         </button>
       )}
       {nothingFound && <p className="food-results-none">Sin resultados</p>}
-      <button type="button" className="btn btn-secondary food-results-new" onClick={onOpenManual}>
-        <Plus size={18} aria-hidden="true" />
-        <span>{query.trim() ? `Crear «${query.trim()}»` : 'Crear alimento'}</span>
-      </button>
+      <div className="food-results-own">
+        <button type="button" className="btn btn-secondary food-results-new" onClick={onOpenManual}>
+          <Plus size={18} aria-hidden="true" />
+          <span>{query.trim() ? `Crear «${query.trim()}»` : 'Crear alimento'}</span>
+        </button>
+        {onOpenQuick && (
+          <button
+            type="button"
+            className="btn btn-secondary food-results-new"
+            onClick={onOpenQuick}
+          >
+            Solo kcal
+          </button>
+        )}
+      </div>
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { MessageSquarePlus } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { apiErrorMessage, useClientData, type CoachClient } from '../../lib/coach/api';
+import { SavedReplies } from './SavedReplies';
 import { useSaveComment, useSaveDayComment, type DayComment } from '../../lib/coach/sessions';
 import type { RecentWorkout } from '../../lib/workout/types';
 import type { WeekSummary } from '../../types/api';
@@ -210,6 +211,11 @@ function CommentBox({
       onError: (e) => toast.error(apiErrorMessage(e, 'No se pudo guardar el comentario')),
     });
 
+  const insert = (text: string) => {
+    setDraft(text);
+    document.getElementById(`day-comment-${id}`)?.focus();
+  };
+
   if (draft === null)
     return saved ? (
       <div className="checkin-day-comment">
@@ -274,6 +280,7 @@ function CommentBox({
             Quitar
           </button>
         )}
+        <SavedReplies text={draft} max={COMMENT_MAX} disabled={pending} onInsert={insert} />
       </div>
     </form>
   );

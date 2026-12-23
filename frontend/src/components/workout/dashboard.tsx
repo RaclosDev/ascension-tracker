@@ -5,6 +5,7 @@ import { addDays, format, isToday, isYesterday, startOfWeek } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { ArrowRight, Play, Repeat2, X } from 'lucide-react';
 import { ActivityHeatmap } from '@/components/workout/heatmap';
+import { MonthSheet } from '@/components/workout/MonthSheet';
 import { MuscleRecovery } from '@/components/workout/muscle-recovery';
 import { BodyHeatmap } from '@/components/workout/body-heatmap';
 import { useExerciseMap } from '@/lib/workout/use-exercise-map';
@@ -149,6 +150,7 @@ function Dashboard() {
     coachDay ? startFromProgramDay(toPrescribedDay(coachDay)) : setStartModalOpen(true),
   );
   const [repeatOpen, setRepeatOpen] = useState(false);
+  const [monthOpen, setMonthOpen] = useState(false);
   const startSheet = useSheetDrag(() => setStartModalOpen(false));
   const repeatSheet = useSheetDrag(() => setRepeatOpen(false));
   // With no templates and nothing to repeat there is nothing to choose: straight to the exercises.
@@ -357,6 +359,7 @@ function Dashboard() {
         />
       )}
 
+      {monthOpen && <MonthSheet onClose={() => setMonthOpen(false)} />}
       {repeatOpen && (
         <>
           <div
@@ -517,6 +520,9 @@ function Dashboard() {
                 <h3 id="wk-activity-title" className="wk-title">
                   Actividad
                 </h3>
+                <button type="button" className="wk-link" onClick={() => setMonthOpen(true)}>
+                  Tu mes <ArrowRight size={14} aria-hidden />
+                </button>
               </header>
               {activity}
             </section>

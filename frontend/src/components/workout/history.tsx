@@ -250,7 +250,7 @@ function HistoryView() {
             <AlertDialogDescription
               style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: '0.5rem' }}
             >
-              No se puede deshacer.
+              Tendrás unos segundos para deshacerlo.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter

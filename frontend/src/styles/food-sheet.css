@@ -697,6 +697,13 @@ html[data-skin='mac'] body .food-search-fullscreen .food-search-body {
 .food-quick:disabled:not([data-done]) {
   opacity: 0.5;
 }
+.food-results-own {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  min-width: 0;
+}
 .food-results-new {
   justify-self: center;
   max-width: 100%;

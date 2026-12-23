@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import api from '../../api/client';
+import { recentFood, UNNAMED_FOOD } from '../../utils/nutritionHelpers';
 import type { FoodListsData, Recipe } from '../../types/api';
 
 /** A recipe as one more food of the search, counted in servings. */
@@ -34,7 +35,10 @@ export function useFoodSearchLists(isOpen: boolean | undefined) {
       return { recent: recentRes.data, saved: savedRes.data, recipes: recipesRes.data };
     },
   });
-  const recentLogs = foodLists?.recent || [];
+  // Kcal written down without a name are of that meal alone: nothing to pick again.
+  const recentLogs = (foodLists?.recent || []).filter(
+    (log) => recentFood(log.product).name !== UNNAMED_FOOD,
+  );
   const mappedRecipes = (foodLists?.recipes || []).map(recipeAsFood);
   const savedFoods = [...(foodLists?.saved || []), ...mappedRecipes];
   return { recentLogs, savedFoods, isError, isFetching, refetch };

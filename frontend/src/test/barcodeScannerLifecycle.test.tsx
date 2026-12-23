@@ -10,12 +10,11 @@ const scanner = vi.hoisted(() => {
     stop: ReturnType<typeof vi.fn>;
     clear: ReturnType<typeof vi.fn>;
   }[] = [];
-  return { instances, getCameras: vi.fn(), begin: vi.fn() };
+  return { instances, begin: vi.fn() };
 });
 vi.mock('html5-qrcode', () => ({
   Html5QrcodeSupportedFormats: {},
   Html5Qrcode: class {
-    static getCameras = scanner.getCameras;
     isScanning = false;
     start = vi.fn(async () => {
       await scanner.begin();
@@ -25,6 +24,7 @@ vi.mock('html5-qrcode', () => ({
       this.isScanning = false;
     });
     clear = vi.fn();
+    getRunningTrackSettings = () => ({ deviceId: 'back' });
     constructor() {
       scanner.instances.push(this);
     }
@@ -32,7 +32,6 @@ vi.mock('html5-qrcode', () => ({
 }));
 beforeEach(() => {
   scanner.instances.length = 0;
-  scanner.getCameras.mockResolvedValue([]);
   scanner.begin.mockResolvedValue(undefined);
 });
 afterEach(() => {
@@ -64,10 +63,10 @@ it('does not start or clear the replacement scanner from a discarded StrictMode 
       <BarcodeScanner />
     </StrictMode>,
   );
-  await waitFor(() => expect(scanner.instances[1].start).toHaveBeenCalledOnce());
-  expect(scanner.instances[0].start).not.toHaveBeenCalled();
+  await waitFor(() => expect(scanner.instances[0].start).toHaveBeenCalledOnce());
+  // The discarded effect opens nothing at all.
+  expect(scanner.instances).toHaveLength(1);
   expect(scanner.instances[0].clear).not.toHaveBeenCalled();
-  expect(scanner.instances[1].clear).not.toHaveBeenCalled();
   view.unmount();
-  await waitFor(() => expect(scanner.instances[1].stop).toHaveBeenCalledOnce());
+  await waitFor(() => expect(scanner.instances[0].stop).toHaveBeenCalledOnce());
 });

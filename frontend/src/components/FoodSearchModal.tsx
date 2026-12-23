@@ -25,6 +25,7 @@ import { useFoodSelection } from '../hooks/food/useFoodSelection';
 import { Select } from '@/components/ui/select';
 const BarcodeScanner = lazyWithRetry(() => import('./BarcodeScanner'));
 import ManualFoodForm from './food/ManualFoodForm';
+import { QuickKcalForm } from './food/QuickKcalForm';
 import { FoodPortionEditor } from './food/FoodPortionEditor';
 import { FoodSearchResultsList, SavedFoodExtended } from './food/FoodSearchResultsList';
 
@@ -61,7 +62,9 @@ export default function FoodSearchModal({
   /** The same, with one logged before. */
   initialLog?: FoodLog;
 }) {
-  const [activeOverlay, setActiveOverlay] = useState<'none' | 'scanner' | 'ai' | 'manual'>('none');
+  const [activeOverlay, setActiveOverlay] = useState<
+    'none' | 'scanner' | 'ai' | 'manual' | 'quick'
+  >('none');
   const [query, setQuery] = useState('');
   const [offResults, setOffResults] = useState<Array<Record<string, unknown>>>([]);
   const lists = useFoodSearchLists(isOpen);
@@ -382,7 +385,9 @@ export default function FoodSearchModal({
         ? 'Asistente IA'
         : activeOverlay === 'manual'
           ? 'Crear alimento'
-          : 'Buscar alimento';
+          : activeOverlay === 'quick'
+            ? 'Solo kcal'
+            : 'Buscar alimento';
   const mealSelect = (withAuto: boolean) => (
     <div style={{ marginBottom: '1rem' }}>
       <Select
@@ -460,6 +465,13 @@ export default function FoodSearchModal({
             mealLabel={mealLabel}
             onClose={() => onClose?.()}
           />
+        ) : activeOverlay === 'quick' ? (
+          <QuickKcalForm
+            meal={inThisMeal}
+            mealLabel={mealLabel}
+            onLogAdded={onLogAdded}
+            onClose={() => onClose?.()}
+          />
         ) : activeOverlay === 'scanner' ? (
           <ErrorBoundary>
             <Suspense
@@ -470,10 +482,7 @@ export default function FoodSearchModal({
                 </Skeleton>
               }
             >
-              <BarcodeScanner
-                onScanSuccess={handleScanSuccess}
-                onScanError={(err: string) => console.warn('Barcode scan:', err)}
-              />
+              <BarcodeScanner onScanSuccess={handleScanSuccess} />
             </Suspense>
           </ErrorBoundary>
         ) : activeOverlay === 'ai' ? (
@@ -604,6 +613,7 @@ export default function FoodSearchModal({
                   ? () => onCopyDay(displayedMealIndex)
                   : undefined
               }
+              onOpenQuick={onCustomAdd ? undefined : () => setActiveOverlay('quick')}
               onOpenManual={() => {
                 setManualForm((prev) => ({ ...prev, name: query }));
                 setActiveOverlay('manual');

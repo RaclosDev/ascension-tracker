@@ -10,10 +10,7 @@ const scanner = vi.hoisted(() => ({
 }));
 vi.mock('html5-qrcode', () => ({
   Html5Qrcode: class {
-    static getCameras = vi.fn().mockResolvedValue([
-      { id: 'back', label: 'Back' },
-      { id: 'front', label: 'Front' },
-    ]);
+    getRunningTrackSettings = () => ({ deviceId: 'back' });
     start = async (...args: unknown[]) => {
       await scanner.start(...args);
       this.isScanning = true;
@@ -27,6 +24,15 @@ vi.mock('html5-qrcode', () => ({
   },
   Html5QrcodeSupportedFormats: {},
 }));
+vi.stubGlobal('navigator', {
+  mediaDevices: {
+    enumerateDevices: async () => [
+      { kind: 'videoinput', deviceId: 'front' },
+      { kind: 'audioinput', deviceId: 'mic' },
+      { kind: 'videoinput', deviceId: 'back' },
+    ],
+  },
+});
 vi.mock('../lib/haptics', () => ({ haptics: { success: vi.fn() } }));
 
 it('uses the latest scan callback without restarting the camera on a parent render', async () => {
@@ -35,11 +41,11 @@ it('uses the latest scan callback without restarting the camera on a parent rend
   const { rerender } = render(<BarcodeScanner onScanSuccess={first} />);
   await waitFor(() => expect(scanner.start).toHaveBeenCalledTimes(1));
   rerender(<BarcodeScanner onScanSuccess={latest} />);
-  const callback = scanner.start.mock.calls[0][2] as (text: string, result: unknown) => void;
+  const callback = scanner.start.mock.calls[0][2] as (text: string) => void;
   await act(async () => {
-    callback('12345678', {});
+    callback('12345678');
   });
-  expect(latest).toHaveBeenCalledWith('12345678', {});
+  expect(latest).toHaveBeenCalledWith('12345678');
   expect(first).not.toHaveBeenCalled();
   expect(scanner.start).toHaveBeenCalledTimes(1);
 });
@@ -68,16 +74,18 @@ it.each(['resume', 'switch'])(
       });
     } else {
       await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: 'Cambiar de cámara' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'Cambiar de cámara' }));
       });
+      // The one in use was the back one, the last of the list: the next is the front one.
+      expect(scanner.start.mock.calls[1][0]).toBe('front');
     }
     expect(scanner.start).toHaveBeenCalledTimes(2);
     rerender(<BarcodeScanner onScanSuccess={latest} />);
-    const callback = scanner.start.mock.calls[1][2] as (text: string, result: unknown) => void;
+    const callback = scanner.start.mock.calls[1][2] as (text: string) => void;
     await act(async () => {
-      callback('12345678', {});
+      callback('12345678');
     });
-    expect(latest).toHaveBeenCalledWith('12345678', {});
+    expect(latest).toHaveBeenCalledWith('12345678');
     expect(first).not.toHaveBeenCalled();
     expect(scanner.start).toHaveBeenCalledTimes(2);
   },

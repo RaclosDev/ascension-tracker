@@ -1,113 +1,94 @@
-import { useState, useEffect, useRef, useLayoutEffect, ChangeEvent } from 'react';
-import { Html5Qrcode, Html5QrcodeResult, Html5QrcodeSupportedFormats } from 'html5-qrcode';
+import {
+  useState,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useLayoutEffect,
+  type ChangeEvent,
+} from 'react';
 import { RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { haptics } from '@/lib/haptics';
+import { listCameras, openReader, type Camera, type CodeReader } from '@/lib/nutrition/codeReader';
 
-const SCANNER_CONFIG = {
-  fps: 10,
-  qrbox: { width: 260, height: 150 },
-  aspectRatio: 1.333,
-  formatsToSupport: [
-    Html5QrcodeSupportedFormats.EAN_13,
-    Html5QrcodeSupportedFormats.EAN_8,
-    Html5QrcodeSupportedFormats.UPC_A,
-    Html5QrcodeSupportedFormats.UPC_E,
-    Html5QrcodeSupportedFormats.CODE_128,
-    Html5QrcodeSupportedFormats.CODE_39,
-    Html5QrcodeSupportedFormats.QR_CODE,
-  ],
-};
-
-interface CameraDevice {
-  id: string;
-  label: string;
+interface Session {
+  reader: CodeReader | null;
+  disposed: boolean;
+  pending: Promise<void>;
 }
 
 interface BarcodeScannerProps {
-  onScanSuccess?: (decodedText: string, decodedResult?: Html5QrcodeResult) => void;
-  onScanError?: (errorMessage: string) => void;
+  onScanSuccess?: (decodedText: string) => void;
 }
 
-export default function BarcodeScanner({ onScanSuccess, onScanError }: BarcodeScannerProps) {
+export default function BarcodeScanner({ onScanSuccess }: BarcodeScannerProps) {
   const [isScanning, setIsScanning] = useState(false);
   const [isStarting, setIsStarting] = useState(true);
   const [cameraError, setCameraError] = useState<string | null>(null);
-  const [cameras, setCameras] = useState<CameraDevice[]>([]);
-  const [currentCameraIndex, setCurrentCameraIndex] = useState(0);
+  const [cameras, setCameras] = useState<string[]>([]);
+  const [camera, setCamera] = useState<string>();
   const [scanningFile, setScanningFile] = useState(false);
 
-  const sessionRef = useRef<{
-    scanner: Html5Qrcode;
-    disposed: boolean;
-    pending: Promise<void>;
-  } | null>(null);
+  const sessionRef = useRef<Session | null>(null);
+  const hostRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const callbacksRef = useRef({ onScanSuccess, onScanError });
+  const onFound = useRef(onScanSuccess);
   useLayoutEffect(() => {
-    callbacksRef.current = { onScanSuccess, onScanError };
-  }, [onScanSuccess, onScanError]);
+    onFound.current = onScanSuccess;
+  }, [onScanSuccess]);
+
+  const startCamera = async (session: Session, which: Camera) => {
+    session.reader ??= await openReader(hostRef.current!);
+    if (session.disposed) return;
+    await session.reader.start(which, (text) => {
+      if (session.disposed) return;
+      haptics.success();
+      onFound.current?.(text);
+    });
+    if (session.disposed) return;
+    setIsScanning(true);
+    setCamera(session.reader.camera());
+    const all = await listCameras().catch(() => []);
+    if (!session.disposed) setCameras(all);
+  };
+  const startFirst = useEffectEvent(async (session: Session) => {
+    try {
+      await startCamera(session, { facingMode: 'environment' });
+    } catch (error) {
+      if (session.disposed) return;
+      setIsScanning(false);
+      const denied =
+        (error instanceof Error && error.name === 'NotAllowedError') ||
+        String(error).includes('Permission');
+      setCameraError(
+        denied
+          ? 'Permiso de cámara denegado. Puedes habilitarlo en los ajustes del navegador o subir una foto directamente.'
+          : 'No se encontró una cámara activa o no se pudo iniciar.',
+      );
+    } finally {
+      if (!session.disposed) setIsStarting(false);
+    }
+  });
 
   useEffect(() => {
-    const session = {
-      scanner: new Html5Qrcode('ascension-barcode-reader'),
-      disposed: false,
-      pending: Promise.resolve(),
-    };
+    const session: Session = { reader: null, disposed: false, pending: Promise.resolve() };
     sessionRef.current = session;
-    session.pending = (async () => {
-      setIsStarting(true);
-      setCameraError(null);
-      try {
-        try {
-          const devices = await Html5Qrcode.getCameras();
-          if (!session.disposed) setCameras(devices);
-        } catch {
-          // A facing-mode request can still work when device enumeration fails.
-        }
-        if (session.disposed) return;
-        await session.scanner.start(
-          { facingMode: 'environment' },
-          SCANNER_CONFIG,
-          (text, result) => {
-            if (!session.disposed) {
-              haptics.success();
-              callbacksRef.current.onScanSuccess?.(text, result);
-            }
-          },
-          (error) => {
-            if (!session.disposed) callbacksRef.current.onScanError?.(error);
-          },
-        );
-        if (!session.disposed) setIsScanning(true);
-      } catch (error) {
-        if (!session.disposed) {
-          setIsScanning(false);
-          const denied =
-            error instanceof Error &&
-            (error.name === 'NotAllowedError' || error.message.includes('Permission'));
-          setCameraError(
-            denied
-              ? 'Permiso de c\u00e1mara denegado. Puedes habilitarlo en los ajustes del navegador o subir una foto directamente.'
-              : 'No se encontr\u00f3 una c\u00e1mara activa o no se pudo iniciar.',
-          );
-        }
-      } finally {
-        if (!session.disposed) setIsStarting(false);
-      }
-    })();
+    // One turn later: an effect StrictMode discards at once opens nothing.
+    session.pending = Promise.resolve().then(() => {
+      if (!session.disposed) return startFirst(session);
+    });
     return () => {
       session.disposed = true;
-      // start() may resolve after unmount: wait for it before releasing its stream.
+      // The camera may open after unmount: wait for it before letting it go.
       void session.pending.finally(async () => {
         try {
-          if (session.scanner.isScanning) await session.scanner.stop();
+          if (session.reader?.isScanning) await session.reader.stop();
         } catch {
-          // clear may still release the scanner's DOM after stop fails.
+          // clear may still release the reader's DOM after stop fails.
         }
         if (sessionRef.current === session) {
           try {
-            session.scanner.clear();
+            session.reader?.clear();
           } catch {
             /* The host may already be detached. */
           }
@@ -117,9 +98,7 @@ export default function BarcodeScanner({ onScanSuccess, onScanError }: BarcodeSc
     };
   }, []);
 
-  const runCameraOperation = (
-    operation: (session: NonNullable<typeof sessionRef.current>) => Promise<void>,
-  ) => {
+  const runCameraOperation = (operation: (session: Session) => Promise<void>) => {
     const session = sessionRef.current;
     if (!session || session.disposed) return;
     session.pending = session.pending.then(async () => {
@@ -127,38 +106,20 @@ export default function BarcodeScanner({ onScanSuccess, onScanError }: BarcodeSc
     });
   };
 
-  const startCamera = async (
-    session: NonNullable<typeof sessionRef.current>,
-    cameraIndex: number,
-  ) => {
-    await session.scanner.start(
-      cameras[cameraIndex]?.id ?? { facingMode: 'environment' },
-      SCANNER_CONFIG,
-      (text, result) => {
-        if (!session.disposed) {
-          haptics.success();
-          callbacksRef.current.onScanSuccess?.(text, result);
-        }
-      },
-      () => {},
-    );
-    if (!session.disposed) setIsScanning(true);
-  };
-
   const handleToggleCamera = () => {
     setIsStarting(true);
     runCameraOperation(async (session) => {
       try {
-        if (session.scanner.isScanning) {
-          await session.scanner.stop();
+        if (session.reader?.isScanning) {
+          await session.reader.stop();
           if (!session.disposed) setIsScanning(false);
         } else {
           setCameraError(null);
-          await startCamera(session, currentCameraIndex);
+          await startCamera(session, camera ?? { facingMode: 'environment' });
         }
       } catch {
         if (!session.disposed)
-          setCameraError('Error al cambiar el estado de la c\u00e1mara. Revisa los permisos.');
+          setCameraError('Error al cambiar el estado de la cámara. Revisa los permisos.');
       } finally {
         if (!session.disposed) setIsStarting(false);
       }
@@ -167,17 +128,16 @@ export default function BarcodeScanner({ onScanSuccess, onScanError }: BarcodeSc
 
   const handleSwitchCamera = () => {
     if (cameras.length <= 1) return;
-    const nextIndex = (currentCameraIndex + 1) % cameras.length;
+    const next = cameras[(cameras.indexOf(camera ?? '') + 1) % cameras.length];
     setIsStarting(true);
     runCameraOperation(async (session) => {
       try {
-        if (session.scanner.isScanning) await session.scanner.stop();
+        if (session.reader?.isScanning) await session.reader.stop();
         if (session.disposed) return;
         setIsScanning(false);
-        await startCamera(session, nextIndex);
-        if (!session.disposed) setCurrentCameraIndex(nextIndex);
+        await startCamera(session, next);
       } catch {
-        if (!session.disposed) setCameraError('No se pudo cambiar de c\u00e1mara.');
+        if (!session.disposed) setCameraError('No se pudo cambiar de cámara.');
       } finally {
         if (!session.disposed) setIsStarting(false);
       }
@@ -190,18 +150,19 @@ export default function BarcodeScanner({ onScanSuccess, onScanError }: BarcodeSc
     setScanningFile(true);
     runCameraOperation(async (session) => {
       try {
-        if (session.scanner.isScanning) await session.scanner.stop();
+        if (session.reader?.isScanning) await session.reader.stop();
         if (session.disposed) return;
         setIsScanning(false);
-        const text = await session.scanner.scanFile(file, true);
+        session.reader ??= await openReader(hostRef.current!);
+        const text = await session.reader.readFile(file);
         if (!session.disposed && text) {
           haptics.success();
-          callbacksRef.current.onScanSuccess?.(text);
+          onFound.current?.(text);
         }
       } catch {
         if (!session.disposed)
           toast.error(
-            'No se detect\u00f3 un c\u00f3digo de barras claro en la foto. Intenta con otra imagen.',
+            'No se detectó un código de barras claro en la foto. Intenta con otra imagen.',
             { duration: 4000 },
           );
       } finally {
@@ -216,8 +177,7 @@ export default function BarcodeScanner({ onScanSuccess, onScanError }: BarcodeSc
   return (
     <div className="barcode-scanner-wrapper">
       <div className="barcode-viewport-frame">
-        {/* Contenedor del video de Html5Qrcode */}
-        <div id="ascension-barcode-reader"></div>
+        <div id="ascension-barcode-reader" ref={hostRef}></div>
 
         {isScanning && (
           <>
