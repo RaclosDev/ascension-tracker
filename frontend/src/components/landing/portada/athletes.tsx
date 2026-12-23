@@ -541,7 +541,7 @@ function ThreeGestures() {
             >
               {/* 1 December 2026 is a Tuesday. */}
               <span className="is-blank" />
-              {Array.from({ length: 21 }, (_, i) => i + 1).map((day) => (
+              {Array.from({ length: 31 }, (_, i) => i + 1).map((day) => (
                 <span
                   key={day}
                   className={[WEIGHED.has(day) ? 'is-weighed' : '', day === 12 ? 'is-today' : '']

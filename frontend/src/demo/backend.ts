@@ -7,6 +7,7 @@ import {
 import type { FoodLog, Meal, Recipe, SavedFood, UserSettings } from '../types/api';
 import type { CompletedWorkout, Exercise, Template } from '../lib/workout/types';
 import { normalizeString } from '../lib/workout/format';
+import { balancedMacros } from '../utils/nutritionCalculators';
 import { DEMO_COACH, DEMO_TOKEN } from './mode';
 import { dayAt, daysAgo, round, seeded, weekly, weightDashboard, weightList } from './series';
 
@@ -54,7 +55,32 @@ let workoutPreferences: Json = {
   restTimers: {},
 };
 
+/** What the demo opens with; its landing page and its stills show these same figures. */
 const MACROS = { kcal: 2300, protein: 165, carbs: 250, fat: 72 };
+
+/** The day's targets with whatever was changed in Settings, worked out as the server does. */
+const target = () => {
+  const { macroStrategy: strategy } = settings;
+  const kcal = settings.kcal ?? 2000;
+  if (strategy === 'CUSTOM_GRAMS') {
+    const protein = settings.customProteinGrams ?? 150;
+    const fat = settings.customFatGrams ?? 60;
+    const carbs = settings.customCarbsGrams ?? 150;
+    return { kcal: Math.round(protein * 4 + fat * 9 + carbs * 4), protein, carbs, fat };
+  }
+  if (strategy === 'CUSTOM_PCT') {
+    const part = (pct: number, perGram: number) => Math.round((kcal * pct) / 100 / perGram);
+    return {
+      kcal,
+      protein: part(settings.customProteinPct ?? 30, 4),
+      carbs: part(settings.customCarbsPct ?? 35, 4),
+      fat: part(settings.customFatPct ?? 35, 9),
+    };
+  }
+  if (kcal === MACROS.kcal) return MACROS;
+  const { bP, bC, bF } = balancedMacros(kcal, [...weights.values()].at(-1) ?? 80);
+  return { kcal, protein: bP, carbs: bC, fat: bF };
+};
 
 // ── Peso y pasos ───────────────────────────────────────────────────────────
 
@@ -442,20 +468,20 @@ async function route(
 
   if (a === 'nutrition') {
     if (b === 'calories') return weekly(caloriesByDay(), 0);
-    if (b === 'macros') return MACROS;
+    if (b === 'macros') return target();
     if (b === 'ai') {
       if (c === 'assistant-summary') {
         const date = query.get('date') ?? daysAgo(0);
         const eaten = consumed(date);
         return {
           date,
-          target: MACROS,
+          target: target(),
           consumed: eaten,
           remaining: {
-            kcal: MACROS.kcal - eaten.kcal,
-            protein: round(MACROS.protein - eaten.protein),
-            carbs: round(MACROS.carbs - eaten.carbs),
-            fat: round(MACROS.fat - eaten.fat),
+            kcal: target().kcal - eaten.kcal,
+            protein: round(target().protein - eaten.protein),
+            carbs: round(target().carbs - eaten.carbs),
+            fat: round(target().fat - eaten.fat),
           },
           meals,
         };

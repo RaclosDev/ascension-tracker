@@ -1,4 +1,4 @@
-import { EMBED } from './demo/mode';
+import { DEMO, EMBED } from './demo/mode';
 import React, { StrictMode } from 'react';
 import ReactDOM from 'react-dom';
 import { createRoot } from 'react-dom/client';
@@ -56,7 +56,11 @@ applyColorMode(readColorMode());
 
 // TanStack da por hecho que hay red al arrancar: abierta ya sin cobertura, el aviso de vuelta de la red
 // no le cambiaba nada y las pantallas no se rellenaban solas.
-onlineManager.setOnline(navigator.onLine !== false);
+if (DEMO) {
+  // The demo answers itself: without a network it works just the same.
+  onlineManager.setEventListener(() => undefined);
+  onlineManager.setOnline(true);
+} else onlineManager.setOnline(navigator.onLine !== false);
 
 const queryClient = createAppQueryClient();
 if (!EMBED && !isCoachTourFrame()) watchLastSeen(queryClient);
