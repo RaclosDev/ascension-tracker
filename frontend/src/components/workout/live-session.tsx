@@ -10,7 +10,13 @@ import { ExerciseCard } from '@/components/workout/exercise-card';
 import { RestBanner } from '@/components/workout/rest-banner';
 import { useWorkoutStore } from '@/lib/workout/store';
 
-import { completedSets, sessionMinutes, sessionTimeProblem } from '@/lib/workout/format';
+import {
+  completedSets,
+  fromDatetimeField,
+  sessionMinutes,
+  sessionTimeProblem,
+  toDatetimeField,
+} from '@/lib/workout/format';
 import { haptics } from '@/lib/haptics';
 
 import type { WorkoutExercise } from '@/lib/workout/types';
@@ -55,23 +61,6 @@ function SavedMark() {
   );
 }
 
-function toLocalDatetimeString(timestamp: number): string {
-  const d = new Date(timestamp);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  const yyyy = d.getFullYear();
-  const mm = pad(d.getMonth() + 1);
-  const dd = pad(d.getDate());
-  const hh = pad(d.getHours());
-  const min = pad(d.getMinutes());
-  return `${yyyy}-${mm}-${dd}T${hh}:${min}`;
-}
-
-function fromLocalDatetimeString(str: string): number {
-  if (!str) return Date.now();
-  const d = new Date(str);
-  return isNaN(d.getTime()) ? Date.now() : d.getTime();
-}
-
 export function LiveSession() {
   const setPickerOpen = useWorkoutStore((s) => s.setPickerOpen);
   const navigate = useNavigate();
@@ -87,6 +76,8 @@ export function LiveSession() {
 
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [titleInput, setTitleInput] = useState(workoutName);
+  /** The date as it is being written; left empty, the field goes back to the one the workout has. */
+  const [whenDraft, setWhenDraft] = useState<string | null>(null);
 
   const totalSetsCount = exercises.reduce((acc, ex) => acc + ex.sets.length, 0);
   const completedSetsCount = completedSets(exercises);
@@ -216,8 +207,13 @@ export function LiveSession() {
             <input
               type="datetime-local"
               className="form-input workout-date-input"
-              value={toLocalDatetimeString(activeWorkout.startedAt)}
-              onChange={(e) => setWorkoutDate(fromLocalDatetimeString(e.target.value))}
+              value={whenDraft ?? toDatetimeField(activeWorkout.startedAt)}
+              onChange={(e) => {
+                setWhenDraft(e.target.value);
+                const startedAt = fromDatetimeField(e.target.value);
+                if (!Number.isNaN(startedAt)) setWorkoutDate(startedAt);
+              }}
+              onBlur={() => setWhenDraft(null)}
             />
           </label>
           <label>

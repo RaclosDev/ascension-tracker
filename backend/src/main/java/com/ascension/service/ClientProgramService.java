@@ -237,32 +237,52 @@ public class ClientProgramService {
                     a.weeks(), "FINISHED", null, null, null, null, List.of(), a.notes());
         }
         int dayIndex = date.getDayOfWeek().getValue();
+        LocalDate monday = firstMonday.plusWeeks(week - 1L);
+        Map<LocalDate, String> done = done(email, a, monday);
         TodayDay day = jdbcTemplate.query("""
                 SELECT id, name, notes FROM program_days WHERE program_id = ? AND week = ? AND day_index = ?
                 """,
                 (rs, n) -> new TodayDay(rs.getObject("id", UUID.class), week, dayIndex, rs.getString("name"),
                         rs.getString("notes"), exercises(rs.getObject("id", UUID.class))),
                 a.programId(), week, dayIndex).stream().findFirst().orElse(null);
-        String completed = day == null ? null : jdbcTemplate.queryForList("""
-                SELECT id FROM workouts WHERE program_day_id = ? AND user_email = ?
-                ORDER BY started_at DESC LIMIT 1
-                """, String.class, day.id(), email).stream().findFirst().orElse(null);
+        String completed = day == null ? null : done.get(date);
         List<TodayDay> otherDays = jdbcTemplate.query("""
                 SELECT d.id, d.day_index, d.name, d.notes FROM program_days d
                 WHERE d.program_id = ? AND d.week = ? AND d.day_index <> ?
-                  AND NOT EXISTS (SELECT 1 FROM workouts w WHERE w.program_day_id = d.id AND w.user_email = ?)
                 ORDER BY d.day_index
                 """,
                 (rs, n) -> new TodayDay(rs.getObject("id", UUID.class), week, rs.getInt("day_index"),
-                        rs.getString("name"), rs.getString("notes"), exercises(rs.getObject("id", UUID.class))),
-                a.programId(), week, dayIndex, email);
+                        rs.getString("name"), rs.getString("notes"), List.of()),
+                a.programId(), week, dayIndex);
         List<TodayDay> validDays = otherDays.stream().filter(d -> {
-            LocalDate scheduled = firstMonday.plusWeeks(d.week() - 1L).plusDays(d.dayIndex() - 1L);
-            return !scheduled.isBefore(a.startDate()) &&
+            LocalDate scheduled = monday.plusDays(d.dayIndex() - 1L);
+            return !done.containsKey(scheduled) && !scheduled.isBefore(a.startDate()) &&
                     (a.effectiveUntil() == null || scheduled.isBefore(a.effectiveUntil()));
-        }).toList();
+        }).map(d -> new TodayDay(d.id(), d.week(), d.dayIndex(), d.name(), d.notes(), exercises(d.id()))).toList();
         return new TodayPlan(a.assignmentId(), a.programId(), a.programName(), a.coachName(), a.startDate(),
                 a.weeks(), "ACTIVE", week, dayIndex, day, completed, validDays, a.notes());
+    }
+
+    /**
+     * The latest workout that carried out each scheduled day of the week of {@code monday}. Publishing again gives
+     * the days new ids: what was done under an earlier copy from the same coach counts for the same date.
+     */
+    private Map<LocalDate, String> done(String email, Active a, LocalDate monday) {
+        Map<LocalDate, String> done = new HashMap<>();
+        jdbcTemplate.query("""
+                SELECT s.day, s.id FROM (
+                    SELECT date_trunc('week', p.start_date)::date + (d.week - 1) * 7 + d.day_index - 1 AS day,
+                           w.id, w.started_at, p.id = ? AS own
+                    FROM program_assignments p
+                    JOIN program_days d ON d.program_id = p.program_id
+                    JOIN workouts w ON w.program_day_id = d.id
+                    WHERE (p.id = ? OR p.coach_link_id = ?) AND w.user_email = ?) s
+                WHERE s.day >= ? AND s.day < ?
+                ORDER BY s.own DESC, s.started_at DESC
+                """, rs -> {
+            done.putIfAbsent(rs.getObject("day", LocalDate.class), rs.getString("id"));
+        }, a.assignmentId(), a.assignmentId(), a.linkId(), Emails.normalize(email), monday, monday.plusWeeks(1));
+        return done;
     }
 
     private List<Exercise> exercises(UUID programDayId) {

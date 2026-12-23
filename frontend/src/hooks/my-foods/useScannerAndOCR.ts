@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import api from '../../api/client';
 import { apiErrorMessage } from '../../lib/coach/api';
 import toast from 'react-hot-toast';
+import { offerNotice } from '../../lib/undoNotice';
 import { shrinkAiImage } from '../../utils/aiImage';
 import {
   isPlainAmount,
@@ -39,12 +40,21 @@ export interface ScannedFoodFormUpdate {
 }
 
 export function useScannerAndOCR(
-  fetchData: () => void,
+  fetchData: () => unknown,
   setIsActionMenuOpen: (v: boolean) => void,
   setEditingFoodId: (v: string | null) => void,
   setFoodForm: (form: ScannedFoodFormUpdate) => void,
   setIsFoodFormOpen: (v: boolean) => void,
+  /** Something else is being written down. */
+  formOpen = false,
 ) {
+  const busy = useRef(formOpen);
+  useEffect(() => {
+    busy.current = formOpen;
+  }, [formOpen]);
+  // The second tap of a double one comes before the screen says it is saved.
+  const saving = useRef(new Set<string>());
+  const [savingScan, setSavingScan] = useState(false);
   const ocrFileRef = useRef<HTMLInputElement>(null);
   const barcodeRequest = useRef<AbortController | null>(null);
   const ocrRequest = useRef<AbortController | null>(null);
@@ -103,10 +113,7 @@ export function useScannerAndOCR(
       if (controller.signal.aborted) return;
 
       toast.dismiss(loadingToast);
-      toast.success('¡Datos extraídos correctamente!');
-
-      setEditingFoodId(null);
-      setFoodForm({
+      const form = {
         name: data.name || '',
         brand: data.brand || '',
         protein: data.proteinPer100g !== undefined ? String(data.proteinPer100g) : '',
@@ -118,8 +125,16 @@ export function useScannerAndOCR(
             ? String(data.servingSize)
             : '',
         servingLabel: data.servingLabel || '',
-      });
-      setIsFoodFormOpen(true);
+      };
+      const open = () => {
+        setEditingFoodId(null);
+        setFoodForm(form);
+        setIsFoodFormOpen(true);
+      };
+      // What was opened meanwhile is not taken away.
+      if (busy.current) return void offerNotice('Etiqueta leída', 'Abrir', open);
+      toast.success('¡Datos extraídos correctamente!');
+      open();
     } catch (err: unknown) {
       if (controller.signal.aborted) return;
       toast.dismiss(loadingToast);
@@ -205,19 +220,17 @@ export function useScannerAndOCR(
           return;
         }
       }
-      setLookupError(
-        `No se encontró ningún producto para el código "${code}". Puedes añadirlo manualmente.`,
-      );
+      setLookupError(`No se encontró ningún producto para el código "${code}".`);
     } catch {
       if (controller.signal.aborted) return;
-      setLookupError('Error al consultar la base de datos de alimentos.');
+      setLookupError('No se ha podido consultar el código.');
     } finally {
       if (!controller.signal.aborted) setIsLookingUpCode(false);
     }
   };
 
   const handleSaveScannedProduct = async () => {
-    if (!scannedProduct) return;
+    if (!scannedProduct || saving.current.has('scan')) return;
     const dto = {
       name: scannedProduct.name,
       brand: scannedProduct.brand || '',
@@ -229,6 +242,8 @@ export function useScannerAndOCR(
       servingLabel: scannedProduct.servingLabel || null,
     };
 
+    saving.current.add('scan');
+    setSavingScan(true);
     try {
       await api.post('/nutrition/my-foods', dto);
       toast.success(`"${scannedProduct.name}" añadido a Mis alimentos`);
@@ -236,6 +251,9 @@ export function useScannerAndOCR(
       fetchData();
     } catch (error) {
       toast.error(apiErrorMessage(error, 'No se ha podido guardar el alimento'));
+    } finally {
+      saving.current.delete('scan');
+      setSavingScan(false);
     }
   };
 
@@ -269,26 +287,6 @@ export function useScannerAndOCR(
 
   const handleDragLeave = () => setDragOverTarget(null);
 
-  const handleDropOnFoods = async (e: React.DragEvent) => {
-    e.preventDefault();
-    setDragOverTarget(null);
-    try {
-      const data = JSON.parse(e.dataTransfer.getData('application/json'));
-      await api.post('/nutrition/my-foods', {
-        name: data.name,
-        brand: data.brand || '',
-        kcalPer100g: data.kcal,
-        proteinPer100g: data.protein,
-        carbsPer100g: data.carbs,
-        fatPer100g: data.fat,
-      });
-      toast.success(`"${data.name}" añadido a Mis alimentos`);
-      fetchData();
-    } catch (error) {
-      toast.error(apiErrorMessage(error, 'No se ha podido añadir el alimento'));
-    }
-  };
-
   const handleDropOnRecipes = async (e: React.DragEvent) => {
     e.preventDefault();
     setDragOverTarget(null);
@@ -314,6 +312,8 @@ export function useScannerAndOCR(
     const match = f.product?.match(/^(.+?)\s*\((.+?)\)$/);
     const name = match ? match[1].trim() : f.product;
     const brand = match ? match[2].trim() : '';
+    if (saving.current.has(f.product)) return;
+    saving.current.add(f.product);
     try {
       // A recipe is counted in servings: per 100 g its figures would be false.
       if (isServing(logPortion(f))) {
@@ -329,7 +329,7 @@ export function useScannerAndOCR(
           servings: 1,
         });
         toast.success(`"${name}" añadida a Mis recetas`);
-        fetchData();
+        await fetchData();
         return;
       }
       await api.post('/nutrition/my-foods', {
@@ -341,9 +341,12 @@ export function useScannerAndOCR(
         fatPer100g: Math.round(((f.fat || 0) / q) * 100 * 10) / 10,
       });
       toast.success(`"${name}" añadido a Mis alimentos`);
-      fetchData();
+      // Until it is read again its mark is still there to be tapped.
+      await fetchData();
     } catch (error) {
       toast.error(apiErrorMessage(error, 'No se ha podido guardar el alimento'));
+    } finally {
+      saving.current.delete(f.product);
     }
   };
 
@@ -353,6 +356,7 @@ export function useScannerAndOCR(
     setIsScannerOpen,
     isLookingUpCode,
     scannedProduct,
+    savingScan,
     lookupError,
     dragOverTarget,
     setDragOverTarget,
@@ -363,7 +367,6 @@ export function useScannerAndOCR(
     handleDragStart,
     handleDragOver,
     handleDragLeave,
-    handleDropOnFoods,
     handleDropOnRecipes,
     saveRecentAsFood,
   };

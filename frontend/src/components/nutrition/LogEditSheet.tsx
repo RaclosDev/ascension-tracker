@@ -1,6 +1,7 @@
 import { Trash2 } from 'lucide-react';
 import type { EditingLog } from '../../types/nutrition';
 import { isServing, logName, logPortion, validAmount } from '../../utils/nutritionHelpers';
+import { formatNumber } from '../../utils/formatNumber';
 import type { Meal } from '../../types/api';
 import { Select } from '../ui/select';
 import { AmountEditor } from '../food/AmountEditor';
@@ -41,6 +42,15 @@ export function LogEditSheet({
   onClose,
 }: Props) {
   const portion = logPortion(log);
+  const amount = validAmount(Number(log.quantity));
+  const problem = !amount
+    ? null
+    : log.kcal > MAX_LOG_KCAL
+      ? `Como mucho, ${formatNumber(MAX_LOG_KCAL)} kcal`
+      : // Left blank, it is not a plate of 0 kcal.
+        isServing(portion) && !(log.kcal > 0)
+        ? 'Indica las kcal'
+        : null;
   return (
     <FoodSheet
       title={logName(log.product, mealName)}
@@ -60,12 +70,7 @@ export function LogEditSheet({
           type="button"
           className="btn btn-primary"
           onClick={onSave}
-          disabled={
-            !validAmount(Number(log.quantity)) ||
-            !(log.kcal <= MAX_LOG_KCAL) ||
-            // Left blank, it is not a plate of 0 kcal.
-            (isServing(portion) && !(log.kcal > 0))
-          }
+          disabled={!amount || !!problem}
         >
           Guardar
         </button>
@@ -88,8 +93,14 @@ export function LogEditSheet({
               className="form-input"
               value={Math.round(log.kcal)}
               onValueChange={onKcalChange}
+              aria-invalid={!!problem || undefined}
             />
           </label>
+        )}
+        {problem && (
+          <p role="alert" className="food-field-error">
+            {problem}
+          </p>
         )}
         {meals.length > 1 && (
           <Select

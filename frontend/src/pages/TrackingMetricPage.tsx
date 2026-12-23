@@ -11,7 +11,7 @@ import { TrackingNavigation } from '../components/tracking/TrackingNavigation';
 import { ActivityCalendar } from '../components/ui/ActivityCalendar';
 import { useCalendarEntries } from '../hooks/useCalendarEntries';
 import { confirmAction } from '../lib/confirmation';
-import { capitalizeFirst } from '../utils/dateHelper';
+import { capitalizeFirst, yearFormat } from '../utils/dateHelper';
 import { useLocalToday } from '../hooks/use-local-today';
 import { confirmLeave, useLeaveGuard } from '../hooks/use-leave-guard';
 import { useWeightDoubt } from '../hooks/use-weight-doubt';
@@ -36,13 +36,15 @@ export default function TrackingMetricPage({ metric }: { metric: Metric }) {
   const today = useLocalToday();
   const [picked, setDate] = useState<string | null>(null);
   // Sin elegir otro día es siempre hoy, aunque la pantalla se quedara abierta desde ayer.
-  const date = picked ?? today;
+  // Something typed and not saved keeps its day: midnight, another day or another screen would take it away.
+  const [typedDay, setTypedDay] = useState<string | null>(null);
+  const typed = typedDay !== null;
+  const date = picked ?? typedDay ?? today;
   const entryRef = useRef<HTMLDivElement>(null);
-  // Something typed and not saved: another day or another screen would take it away.
-  const [typed, setTyped] = useState(false);
   useLeaveGuard(typed, elsewhere);
   const pick = async (day: string) => {
     if (day !== date && typed && !(await confirmLeave())) return false;
+    if (day !== date) setTypedDay(null);
     setDate(day === today ? null : day);
     return true;
   };
@@ -93,7 +95,7 @@ export default function TrackingMetricPage({ metric }: { metric: Metric }) {
               last={lastValue(query.data)}
               known={query.data ?? NO_VALUES}
               label={title}
-              onTyped={setTyped}
+              onTyped={setTypedDay}
             />
           </div>
         </div>
@@ -118,7 +120,8 @@ function MetricEntry({
   last: number | null;
   known: ReadonlyMap<string, number>;
   label: string;
-  onTyped: (typed: boolean) => void;
+  /** The day with something typed and not saved; null, none. */
+  onTyped: (day: string | null) => void;
 }) {
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState<string | null>(null);
@@ -130,9 +133,9 @@ function MetricEntry({
   const input = draft ?? saved;
   const unsaved = draft !== null && draft.trim() !== '' && draft.trim() !== saved;
   useEffect(() => {
-    onTyped(unsaved);
-    return () => onTyped(false);
-  }, [onTyped, unsaved]);
+    onTyped(unsaved ? date : null);
+    return () => onTyped(null);
+  }, [onTyped, unsaved, date]);
   const type = (text: string) => {
     setWrong(null);
     clearDoubt();
@@ -144,7 +147,9 @@ function MetricEntry({
     if (wrong || doubt) saveRef.current?.scrollIntoView?.({ block: 'center' });
   }, [wrong, doubt]);
   const dateLabel = capitalizeFirst(
-    format(new Date(`${date}T00:00:00`), "EEEE d 'de' MMMM", { locale: es }),
+    format(new Date(`${date}T00:00:00`), `EEEE d 'de' MMMM${yearFormat(date, " 'de'")}`, {
+      locale: es,
+    }),
   );
   const current = { weight: null, steps: null, [metric]: value };
   const write = (next: BodyDay, notice: string) => {

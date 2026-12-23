@@ -5,7 +5,7 @@ import { Dialog, DialogContentFullScreen, DialogTitle } from '@/components/ui/di
 import { EQUIPMENT_OPTIONS, MUSCLE_OPTIONS } from '@/lib/workout/equipmentOptions';
 import type { Equipment, Exercise, MuscleGroup } from '@/lib/workout/types';
 import { Select } from '@/components/ui/select';
-import { NameTaken } from './NameTaken';
+import { NameTaken, useNameTaken } from './NameTaken';
 import '@/styles/workout-sheets.css';
 
 /** What a set of it counts; it can only be chosen when it is made. */
@@ -43,6 +43,9 @@ export function CreateExerciseModal({
   /** Null while it follows the name and the muscle. */
   const [chosenMeasure, setChosenMeasure] = useState<Measure | null>(null);
   const guess = doseUnit({ exerciseId: '', exerciseName: name, muscle });
+  // One that already shared its name can still be corrected without changing it.
+  const taken =
+    useNameTaken(name, initialData?.id) === 'own' && name.trim() !== initialData?.name.trim();
   const measure = chosenMeasure ?? (guess === 's' ? 'SECONDS' : guess ? 'MINUTES' : 'REPS');
 
   const imageGeneration = useRef(0);
@@ -121,7 +124,7 @@ export function CreateExerciseModal({
   }
 
   function handleSubmit() {
-    if (!name.trim() || !muscle || !equipment) return;
+    if (!name.trim() || !muscle || !equipment || taken) return;
     onSubmit({
       name: name.trim(),
       muscle,
@@ -227,7 +230,7 @@ export function CreateExerciseModal({
           )}
           <button
             type="submit"
-            disabled={!name.trim() || !muscle || !equipment || isSubmitting}
+            disabled={!name.trim() || !muscle || !equipment || taken || isSubmitting}
             className="btn btn-primary ex-create-save"
           >
             {isEditMode ? 'Actualizar' : 'Guardar'}

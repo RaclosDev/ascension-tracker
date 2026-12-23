@@ -7,12 +7,8 @@ import { lazyWithRetry } from '../utils/lazyWithRetry';
 import { toWeeklyDeltaData, toWeightChartData } from '../lib/weightCharts';
 import type { WeightEntry } from '../types/api';
 import { useQueries, useQuery } from '@tanstack/react-query';
-import {
-  settingsQuery,
-  weeklyMetricQuery,
-  weightDashboardQuery,
-  weightsQuery,
-} from '../lib/queries';
+import { settingsQuery, weightsQuery } from '../lib/queries';
+import { mondayOf, weeklyPace, weighInStreak, weightWeeks } from '../lib/weightFacts';
 import { Skeleton } from '../components/ui/skeleton';
 import { DashboardChartsSkeleton } from '../components/workout/skeletons/DashboardChartsSkeleton';
 import { QuickWeightCard } from '../components/dashboard/QuickWeightCard';
@@ -26,9 +22,9 @@ import { useConsents } from '../lib/consents';
 import { homeCheckinQuery } from '../lib/coach/checkins';
 import '../styles/athlete-home.css';
 import { useLocalToday } from '../hooks/use-local-today';
-import { getLocalDateString } from '../utils/dateHelper';
-import { HomeOverview } from '../components/dashboard/HomeOverview';
+import { HomeOverview, type HomeOverviewProps } from '../components/dashboard/HomeOverview';
 import {
+  FocusWeightWait,
   HomeFocusSkeleton,
   HomeOverviewSkeleton,
 } from '../components/dashboard/HomeOverviewSkeleton';
@@ -50,13 +46,6 @@ const WeeklyChangeChart = lazyWithRetry<ComponentProps<typeof Charts.WeeklyChang
   import('../components/dashboard/WeightCharts').then((m) => ({ default: m.WeeklyChangeChart })),
 );
 
-/** El lunes de la semana de una fecha yyyy-MM-dd. */
-function mondayOf(iso: string) {
-  const day = new Date(`${iso}T00:00:00`);
-  day.setDate(day.getDate() - ((day.getDay() + 6) % 7));
-  return getLocalDateString(day);
-}
-
 export default function DashboardPage() {
   const { pref, update: updateRatePref } = useRatePreference();
   const coaches = useMyCoaches();
@@ -67,14 +56,6 @@ export default function DashboardPage() {
         (coach.powerliftingEnabled && coach.setup?.services.nutrition === false),
     ) ?? false;
   const maintenance = coaches.data?.some((coach) => coach.setup?.goalFocus === 'MAINTAIN') ?? false;
-
-  const {
-    data: dashboard,
-    isLoading: loadingDash,
-    isError: errorDash,
-    isFetching: fetchingDash,
-    refetch: refetchDash,
-  } = useQuery(weightDashboardQuery);
 
   const {
     data: savedWeights,
@@ -97,14 +78,6 @@ export default function DashboardPage() {
   }, [savedWeights, waiting]);
 
   const {
-    data: weekSummaries = [],
-    isLoading: loadingWeekly,
-    isError: errorWeekly,
-    isFetching: fetchingWeekly,
-    refetch: refetchWeekly,
-  } = useQuery(weeklyMetricQuery('weight'));
-
-  const {
     data: ownSettings,
     isLoading: loadingSettings,
     isError: errorSettings,
@@ -113,22 +86,37 @@ export default function DashboardPage() {
     refetch: refetchSettings,
   } = useQuery(settingsQuery);
   // The goal weight a coach set wins over the one the user typed at sign-up: it is the one they work to.
-  const coachGoal = coaches.data?.find((coach) => coach.setup?.goalWeight)?.setup?.goalWeight;
+  const coachSetup = coaches.data?.find((coach) => coach.setup?.goalWeight)?.setup;
+  const coachGoal = coachSetup?.goalWeight;
+  const coachStart = coachSetup?.goalStart;
   const settings = useMemo(
-    () => (ownSettings && coachGoal ? { ...ownSettings, goalWeight: coachGoal } : ownSettings),
-    [ownSettings, coachGoal],
+    () =>
+      ownSettings && coachGoal
+        ? {
+            ...ownSettings,
+            goalWeight: coachGoal,
+            startWeight: coachStart ?? ownSettings.startWeight,
+          }
+        : ownSettings,
+    [ownSettings, coachGoal, coachStart],
   );
 
-  const hasError = errorDash || errorWeights || errorWeekly || errorSettings;
-  const isFetching = fetchingDash || fetchingWeights || fetchingWeekly || fetchingSettings;
+  // Without weigh-ins to show, their own cards say it.
+  const hasError = (errorWeights && !!savedWeights) || errorSettings;
+  const isFetching = fetchingWeights || fetchingSettings;
   const retry = () => {
-    void Promise.all([refetchDash(), refetchWeights(), refetchWeekly(), refetchSettings()]);
+    void Promise.all([refetchWeights(), refetchSettings()]);
   };
+  const missingWeights: HomeOverviewProps['missing'] = savedWeights
+    ? null
+    : loadingWeights
+      ? 'loading'
+      : 'failed';
 
   // El aviso de su seguimiento es una fila más de «Hoy»: se espera para que la tarjeta no crezca al llegar.
   const loadingCheckins = useQueries({
     queries: (coaches.data ?? []).map((coach) => homeCheckinQuery(coach.linkId)),
-    combine: (results) => results.some((result) => result.isLoading),
+    combine: (results) => results.some((r) => r.isLoading && r.failureCount === 0),
   });
   // Si la petición falla no se espera a sus reintentos: el Inicio no depende de tener entrenador.
   const waitingCoaches = coaches.isLoading && coaches.failureCount === 0;
@@ -139,8 +127,8 @@ export default function DashboardPage() {
   const deciding = waitingWorkout || waitingCoaches || loadingCheckins;
   const [settled, setSettled] = useState(false);
   if (!deciding && !settled) setSettled(true);
-  const isLoading =
-    (deciding && !settled) || loadingDash || loadingWeights || loadingWeekly || loadingSettings;
+  // The weigh-ins are not waited for: only their cards need them.
+  const isLoading = (deciding && !settled) || loadingSettings;
 
   const focusHome =
     !!settings &&
@@ -153,10 +141,12 @@ export default function DashboardPage() {
   const [lastShape] = useState(lastHomeShape);
   const focusSkeleton = lastShape ? lastShape === 'focus' : focusHome && !waitingCoaches;
   const focusRef = useRef<HTMLDivElement>(null);
+  const tracksBody = hasBodyTracking(settings?.appModules);
+  const whole = !isLoading && (!tracksBody || !missingWeights);
   useEffect(() => {
     if (!isLoading && settings) rememberHomeShape(focusHome ? 'focus' : 'weight');
-    if (!isLoading && focusHome) rememberFocusHeights(focusRef.current);
-  }, [isLoading, settings, focusHome]);
+    if (whole && focusHome) rememberFocusHeights(focusRef.current);
+  }, [isLoading, whole, settings, focusHome]);
 
   const todayDateStr = useLocalToday();
   // La media de esta semana, de lunes a hoy. La del servidor es la de la última semana con datos.
@@ -180,7 +170,8 @@ export default function DashboardPage() {
   const yesterdayWeight = weights.filter((w: WeightEntry) => w.date < todayDateStr).at(-1)?.weight;
 
   const weightChartData = useMemo(() => toWeightChartData(weights), [weights]);
-  const deltaData = useMemo(() => toWeeklyDeltaData(weekSummaries), [weekSummaries]);
+  const weeks = useMemo(() => weightWeeks(weights), [weights]);
+  const deltaData = useMemo(() => toWeeklyDeltaData(weeks), [weeks]);
 
   // Offline the queries wait without failing: with nothing saved, say it instead of a blank home.
   const unavailable = !settings && fetchStatus === 'paused';
@@ -201,16 +192,18 @@ export default function DashboardPage() {
     return (
       <div className="home-focus" ref={focusRef}>
         <h1 className="page-title-desktop">Inicio</h1>
-        {hasBodyTracking(settings.appModules) && !savedWeights && errorWeights && (
-          <QueryErrorNotice retry={retry} pending={isFetching} />
-        )}
         {/* What to do today leads; the numbers that explain how it is going come after. */}
         <div className="dashboard-focus">
           <aside className="dashboard-today" aria-label="Plan de hoy">
             <TodayCard showNutrition={showNutrition} />
           </aside>
           <div className="dashboard-focus-main">
-            {hasBodyTracking(settings.appModules) && (
+            {tracksBody && missingWeights && (
+              <FocusWeightWait failed={missingWeights === 'failed'}>
+                <QueryErrorNotice retry={retry} pending={isFetching} />
+              </FocusWeightWait>
+            )}
+            {tracksBody && !missingWeights && (
               <section className="card home-weight" id="peso-hoy">
                 <header>
                   <h2>Peso</h2>
@@ -259,7 +252,7 @@ export default function DashboardPage() {
     );
   }
 
-  if (!dashboard || !settings)
+  if (!settings)
     return (
       <div className="home">
         <h1 className="page-title-desktop">Inicio</h1>
@@ -267,30 +260,32 @@ export default function DashboardPage() {
       </div>
     );
 
-  const historyRate = Math.abs(dashboard.avgWeeklyChange ?? 0);
+  const currentWeight = recentWeight ?? settings.startWeight;
+  const pace = weeklyPace(weeks);
   const effectiveRate =
     pref.mode === 'goal'
       ? Math.abs(settings.weeklyGoal ?? 0.5)
       : pref.mode === 'custom'
         ? Math.abs(pref.customRate)
-        : historyRate;
-  // The backend says «--» when the real pace goes away from the goal; otherwise every mode is
-  // projected here so the date always reads the same way.
+        : Math.abs(pace);
+  // At a real pace that goes away from the goal there is no date.
   const arrival =
-    pref.mode === 'history' && dashboard.estimatedDate === '--'
+    pref.mode === 'history' && pace * (settings.goalWeight - currentWeight) < 0
       ? ''
-      : formatEstimate(
-          calcEstimatedDate(dashboard.currentWeight, settings.goalWeight, effectiveRate),
-        );
+      : formatEstimate(calcEstimatedDate(currentWeight, settings.goalWeight, effectiveRate));
 
   const props = {
     todayDateStr,
     todayWeight: todayEntry?.weight,
     previousWeight: yesterdayWeight,
-    currentWeight: dashboard.currentWeight,
+    currentWeight,
     weights,
     start: settings.startWeight,
     goal: settings.goalWeight,
+    ownGoal: ownSettings?.goalWeight,
+    missing: missingWeights,
+    retry,
+    retrying: isFetching,
     arrival,
     ratePicker: (
       <RatePicker
@@ -301,7 +296,7 @@ export default function DashboardPage() {
       />
     ),
     weeklyAverage: weekAverage,
-    streak: dashboard.streak,
+    streak: weighInStreak(weights, todayDateStr),
     showNutrition,
     chart: (
       <Suspense fallback={<Skeleton className="h-[300px] w-full" />}>

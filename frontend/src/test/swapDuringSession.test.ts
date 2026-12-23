@@ -49,6 +49,37 @@ it('changes it whole with nothing done, or when correcting a saved session', () 
   expect(now()[0]).toMatchObject({ exerciseId: 'curl', sets: [{ id: '1', weight: '95' }] });
 });
 
+it('takes the figures of last time when the new one is counted in something else', () => {
+  const past = (exerciseId: string, extra: object) => ({
+    id: exerciseId,
+    name: 'A',
+    startedAt: 1,
+    finishedAt: 2,
+    exercises: [
+      { exerciseId, sets: [{ ...set('x', true, ''), reps: '', ...extra }] as WorkoutSet[] },
+    ],
+  });
+  start([row('a', [set('1', false)])]);
+  const { swapExercise } = useWorkoutStore.getState();
+  swapExercise({ exerciseId: 'plancha' }, [past('plancha', { reps: '60' })], true);
+  expect(now()[0].sets[0]).toMatchObject({ weight: '', reps: '60' });
+  // The coach's target was for that set, in the other unit.
+  expect(now()[0].sets[0].id).not.toBe('1');
+
+  useWorkoutStore.setState({ swapRowId: 'a' });
+  swapExercise(
+    { exerciseId: 'correr' },
+    [past('correr', { distance: '5', duration: '25:00' })],
+    true,
+  );
+  expect(now()[0].sets[0]).toMatchObject({ reps: '', distance: '5', duration: '25:00' });
+
+  useWorkoutStore.setState({ swapRowId: 'a' });
+  swapExercise({ exerciseId: 'press' }, [], true);
+  expect(now()[0].sets[0]).toMatchObject({ weight: '', reps: '' });
+  expect(now()[0].sets[0].distance).toBeUndefined();
+});
+
 it('puts back an exercise taken out, with whoever it did turns with', () => {
   const [a, b] = [row('a', [set('1', false)], 's'), row('b', [set('2', false)], 's')];
   start([a, b]);

@@ -378,7 +378,21 @@ async function route(
       },
     };
   if (a === 'settings') {
-    if (!read) settings = { ...settings, ...(data as Partial<UserSettings>) };
+    if (!read) {
+      const next = { ...settings, ...(data as Partial<UserSettings>) };
+      // As the server does: a new goal the other way counts from the weight there is now.
+      const now = weightList(weights).at(-1)?.weight;
+      const { startWeight, goalWeight } = next;
+      if (
+        now &&
+        goalWeight !== settings.goalWeight &&
+        startWeight === settings.startWeight &&
+        Math.abs(goalWeight - now) >= 0.5 &&
+        Math.sign(goalWeight - now) !== Math.sign(goalWeight - startWeight)
+      )
+        next.startWeight = now;
+      settings = next;
+    }
     return settings;
   }
   if (a === 'workout-preferences') {

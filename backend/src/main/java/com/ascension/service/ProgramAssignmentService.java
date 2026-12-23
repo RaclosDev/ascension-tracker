@@ -34,8 +34,8 @@ import java.util.UUID;
 @Service
 public class ProgramAssignmentService {
 
-    /** Copies a client may accumulate; old ones are theirs to delete. */
-    static final int MAX_COPIES_PER_CLIENT = 200;
+    /** Copies one athlete may be given in a month. Every publication makes one and none is deleted: a lifetime limit would one day stop their coach. */
+    static final int MAX_COPIES_PER_MONTH = 200;
     private static final int MAX_START_OFFSET_DAYS = 365;
 
     private static final String SELECT = """
@@ -239,9 +239,9 @@ public class ProgramAssignmentService {
 
     private void requireCopyCapacity(UUID clientId) {
         Integer copies = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM programs WHERE owner_user_id = ? AND NOT is_library", Integer.class, clientId);
-        if (copies != null && copies >= MAX_COPIES_PER_CLIENT) {
-            throw new InvalidInputException("Tu atleta ya tiene demasiados programas guardados");
+                "SELECT COUNT(*) FROM programs WHERE owner_user_id = ? AND NOT is_library AND created_at > now() - INTERVAL '30 days'", Integer.class, clientId);
+        if (copies != null && copies >= MAX_COPIES_PER_MONTH) {
+            throw new InvalidInputException("Has publicado demasiadas veces para este atleta este mes. Inténtalo más adelante.");
         }
     }
 

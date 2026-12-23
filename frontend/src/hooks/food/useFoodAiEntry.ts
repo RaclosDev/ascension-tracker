@@ -1,6 +1,14 @@
-import { useState, useRef, type ChangeEvent, type Dispatch, type SetStateAction } from 'react';
+import {
+  useState,
+  useRef,
+  useEffect,
+  type ChangeEvent,
+  type Dispatch,
+  type SetStateAction,
+} from 'react';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
+import { aiErrorMessage } from '../../utils/aiError';
 import { readAiImage } from '../../utils/aiImage';
 
 type Options = {
@@ -12,6 +20,8 @@ type Options = {
   stopListening: () => void;
   onLogAdded?: () => void;
   onClose?: () => void;
+  /** Whether what is sent from here is still what is being looked at. */
+  onScreen?: boolean;
 };
 
 export function useFoodAiEntry({
@@ -23,7 +33,16 @@ export function useFoodAiEntry({
   stopListening,
   onLogAdded,
   onClose,
+  onScreen = true,
 }: Options) {
+  // Each time it is left counts: the answer only closes the visit that asked for it.
+  const visit = useRef(0);
+  useEffect(
+    () => () => {
+      visit.current++;
+    },
+    [onScreen],
+  );
   const [selectedImage, setSelectedImage] = useState<string | ArrayBuffer | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [aiSubmitting, setAiSubmitting] = useState(false);
@@ -50,6 +69,7 @@ export function useFoodAiEntry({
     if (!query.trim() && !selectedImage)
       return toast.error('Escribe algo o adjunta una foto primero');
     submitting.current = true;
+    const asked = visit.current;
     stopListening();
     const queryText = query.trim();
     setAiSubmitting(true);
@@ -80,29 +100,21 @@ export function useFoodAiEntry({
       const res = await api.post('/nutrition/ai/log', payload, { timeout: 45000 });
       const count = Array.isArray(res.data) ? res.data.length : 1;
       toast.dismiss(loadingToast);
-      if (selectedMealIndex === -1) {
-        toast.success(`¡${count} alimento(s) repartidos en tus comidas por IA!`);
-      } else {
-        toast.success(`¡${count} alimento(s) añadidos por IA!`);
+      if (!count) {
+        toast.error('La IA no ha reconocido ningún alimento');
+        return;
       }
-      setQuery('');
-      setSelectedImage(null);
-      if (onLogAdded) onLogAdded();
-      if (onClose) onClose();
+      const where = selectedMealIndex === -1 ? ' en tus comidas' : '';
+      toast.success(
+        count === 1 ? `1 alimento añadido${where}` : `${count} alimentos añadidos${where}`,
+      );
+      setQuery((current) => (current.trim() === queryText ? '' : current));
+      setSelectedImage((current) => (current === selectedImage ? null : current));
+      onLogAdded?.();
+      if (visit.current === asked) onClose?.();
     } catch (e: unknown) {
       toast.dismiss(loadingToast);
-      const axiosError = e as {
-        code?: string;
-        message?: string;
-        response?: { data?: { error?: string; message?: string } };
-      };
-      const msg =
-        axiosError.response?.data?.error ||
-        axiosError.response?.data?.message ||
-        (axiosError.code === 'ECONNABORTED' || axiosError.message?.toLowerCase().includes('timeout')
-          ? 'La IA tardó más de lo esperado en responder. Intenta de nuevo o divide los alimentos.'
-          : 'Error procesando texto con IA');
-      toast.error(msg);
+      toast.error(aiErrorMessage(e, 'No se han podido apuntar los alimentos'));
       console.error('Error procesando texto con IA:', e instanceof Error ? e.message : String(e));
       // El texto y la imagen se conservan para que el usuario no pierda su entrada
     } finally {

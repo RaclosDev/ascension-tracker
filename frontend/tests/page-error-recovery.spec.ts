@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { setupAuthMocks } from './helpers/auth';
 
 for (const scenario of [
-  { page: '/dashboard', endpoint: '**/api/weights/dashboard', heading: 'Inicio' },
+  { page: '/dashboard', endpoint: '**/api/weights', heading: 'Inicio' },
   { page: '/tracking', endpoint: '**/api/steps/weekly', heading: 'Seguimiento' },
 ]) {
   test(`${scenario.page} preserves an explicit failure state and allows retry`, async ({

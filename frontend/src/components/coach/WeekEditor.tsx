@@ -213,6 +213,9 @@ export function WeekEditor({
   const [saving, setSaving] = useState(false);
   const [copyingDone, setCopyingDone] = useState(false);
   const [failed, setFailed] = useState(false);
+  /** What failed was publishing: trying again has to publish, not only save. */
+  const [unpublished, setUnpublished] = useState(false);
+  const publishButton = useRef<HTMLButtonElement>(null);
   /** It failed for want of a network, not because the server refused it. */
   const [offline, setOffline] = useState(false);
   const cache = useQueryClient();
@@ -375,9 +378,15 @@ export function WeekEditor({
       setSaving(false);
     }
   };
-  const fail = (cause: unknown) => {
-    setError(apiErrorMessage(cause, 'No se pudo guardar. Conservamos tus cambios.'));
+  const fail = (cause: unknown, publishing = false) => {
+    setError(
+      apiErrorMessage(
+        cause,
+        `No se pudo ${publishing ? 'publicar' : 'guardar'}. Conservamos tus cambios.`,
+      ),
+    );
     setFailed(true);
+    setUnpublished(publishing);
     setOffline(isNetworkError(cause));
     if (cause && typeof cause === 'object' && 'response' in cause) {
       const response = cause.response as { status?: number };
@@ -743,7 +752,9 @@ export function WeekEditor({
     : saved.weekStart < weekDate()
       ? 'Solo lectura'
       : failed
-        ? 'No se pudo guardar'
+        ? unpublished
+          ? 'No se pudo publicar'
+          : 'No se pudo guardar'
         : draft.dirty
           ? 'Cambios sin guardar'
           : published
@@ -1196,7 +1207,8 @@ export function WeekEditor({
                 onClick={() => {
                   setFailed(false);
                   setError(null);
-                  void persist().catch(fail);
+                  if (unpublished) publishButton.current?.click();
+                  else void persist().catch(fail);
                 }}
               >
                 Reintentar
@@ -1218,6 +1230,7 @@ export function WeekEditor({
               </span>
             )}
             <button
+              ref={publishButton}
               type="button"
               className={
                 upToDate || fromBlock ? 'btn btn-secondary week-published' : 'btn btn-primary'
@@ -1283,7 +1296,7 @@ export function WeekEditor({
                   await publish.mutateAsync(stored.version);
                   toast.success('Semana publicada');
                 } catch (cause) {
-                  fail(cause);
+                  fail(cause, true);
                 } finally {
                   setPublishing(null);
                 }
@@ -1432,7 +1445,7 @@ export function WeekEditor({
                       {
                         onSuccess: () =>
                           toast.success('Tu programación se ha guardado como otra plantilla'),
-                        onError: fail,
+                        onError: (cause) => fail(cause),
                       },
                     )
                   }

@@ -12,6 +12,7 @@ import {
   getMondayStr,
   mergeWeeksData,
 } from '../../utils/trackingHelpers';
+import { yearFormat } from '../../utils/dateHelper';
 import { weightGoal } from '../../utils/weightGoal';
 import { TrackingWeeklyStats } from '../tracking/TrackingWeeklyStats';
 import { QueryState } from './ClientSection';
@@ -87,7 +88,13 @@ export function CoachTracking({
         >
           <div className="calendar-week-header">
             <Link className="calendar-week-title" to={weekHref(week.weekStart)}>
-              {format(new Date(week.weekStart + 'T00:00:00'), 'd MMM', { locale: es })}
+              {format(
+                new Date(week.weekStart + 'T00:00:00'),
+                `d MMM${yearFormat(week.weekStart)}`,
+                {
+                  locale: es,
+                },
+              )}
               {week.weekStart === currentMonday && (
                 <span className="current-week-label"> ACTUAL</span>
               )}

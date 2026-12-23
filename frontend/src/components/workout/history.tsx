@@ -4,7 +4,6 @@ import { useNearEnd } from '@/hooks/use-near-end';
 import { Search } from 'lucide-react';
 import { bestOf, datesNamed, exercisesNamed, noteWith } from '@/lib/workout/historySearch';
 import { useSettled } from '@/hooks/use-settled';
-import toast from 'react-hot-toast';
 import React from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
@@ -232,7 +231,6 @@ function HistoryView() {
               editWorkout={editWorkout}
               startFromHistory={startFromHistory}
               deleteHistory={(id) => setDeletingId(id)}
-              active={active}
               withTime={(perDay.get(dayOf(w.startedAt)) ?? 0) > 1}
             />
           ))}
@@ -272,11 +270,6 @@ function HistoryView() {
         startFromHistory={startFromHistory}
         beside={at >= 0 ? { older: history[at + 1]?.id, newer: history[at - 1]?.id } : undefined}
         onEdit={(workout) => {
-          if (active) {
-            toast.error('Termina el entreno actual primero');
-            return;
-          }
-          setDetailId(null);
           editWorkout(workout);
         }}
       />

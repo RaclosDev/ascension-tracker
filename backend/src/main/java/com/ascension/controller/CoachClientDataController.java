@@ -80,8 +80,8 @@ public class CoachClientDataController {
 
     @GetMapping("/weights/dashboard")
     public ResponseEntity<DashboardDTO> weightDashboard(@PathVariable UUID linkId, @AuthenticationPrincipal Jwt jwt) {
-        Double agreed = setupService.agreedGoalWeight(linkId);
-        return read(jwt, linkId, Action.VIEW_WEIGHT, email -> weightService.getDashboard(email, agreed));
+        var agreed = setupService.agreedGoal(linkId);
+        return read(jwt, linkId, Action.VIEW_WEIGHT, email -> weightService.getDashboard(email, agreed.weight(), agreed.start()));
     }
 
     @GetMapping("/weights/weekly")
