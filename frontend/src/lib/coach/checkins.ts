@@ -47,6 +47,8 @@ export interface ClientCheckin {
   current: Checkin | null;
   /** The latest first. Missing from a server that does not send them yet. */
   comments?: CoachComment[];
+  /** When the last reply they read was written, on whichever device. */
+  replyReadAt?: string | null;
 }
 
 /** What the coach said lately about one workout or, without one, about a day. */
@@ -71,8 +73,13 @@ export const needsReply = (checkin: Checkin) =>
 const readKey = (linkId: string) => `ascension_checkin_read:${linkId}`;
 const replyMark = (checkin: Checkin) => `${checkin.id}:${checkin.repliedAt ?? checkin.updatedAt}`;
 
-/** Si ya se abrió esta respuesta del entrenador en este dispositivo. */
-export function isReplyRead(linkId: string, checkin: Checkin): boolean {
+/** Si ya se abrió esta respuesta del entrenador, en este dispositivo o en otro. */
+export function isReplyRead(
+  linkId: string,
+  checkin: Checkin,
+  replyReadAt?: string | null,
+): boolean {
+  if (isReadUpTo(checkin, replyReadAt)) return true;
   try {
     return localStorage.getItem(readKey(linkId)) === replyMark(checkin);
   } catch {
@@ -80,7 +87,15 @@ export function isReplyRead(linkId: string, checkin: Checkin): boolean {
   }
 }
 
-export function markReplyRead(linkId: string, checkin: Checkin): void {
+const isReadUpTo = ({ repliedAt }: Checkin, replyReadAt?: string | null) =>
+  !!repliedAt && !!replyReadAt && new Date(replyReadAt) >= new Date(repliedAt);
+
+export function markReplyRead(linkId: string, checkin: Checkin, replyReadAt?: string | null): void {
+  // Without an answer it is tried again the next time it is opened; here it is read all the same.
+  if (checkin.repliedAt && !isReadUpTo(checkin, replyReadAt))
+    void api
+      .put(`/coaching/coaches/${enc(linkId)}/reply-read`, { repliedAt: checkin.repliedAt })
+      .catch(() => undefined);
   try {
     localStorage.setItem(readKey(linkId), replyMark(checkin));
   } catch {

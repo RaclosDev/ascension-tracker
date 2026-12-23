@@ -120,7 +120,7 @@ export function useCoachNotice(link: MyCoach): CoachNotice | null {
       to,
       action: 'Rellenar',
     };
-  if (data.current?.coachReply && !isReplyRead(link.linkId, data.current))
+  if (data.current?.coachReply && !isReplyRead(link.linkId, data.current, data.replyReadAt))
     return {
       title: `${coach.split(' ')[0]} te ha respondido`,
       detail: data.current.coachReply,

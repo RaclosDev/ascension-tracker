@@ -83,6 +83,38 @@ class CoachCheckinIntegrationTest {
     }
 
     @Test
+    void aReplyReadOnOneDeviceIsReadOnAllAndOnlyItsClientCanSaySo() throws Exception {
+        String coach = coach();
+        String client = user();
+        String link = accept(client, invite(coach), WITH_BODY);
+        String id = json.readTree(mvc.perform(as(put(CLIENT_PATH, link), client).contentType("application/json")
+                .content(CHECKIN)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString())
+                .get("id").asString();
+        String repliedAt = json.readTree(mvc.perform(as(put(COACH_PATH + "/{id}/reply", link, id), coach)
+                .contentType("application/json").content("{\"reply\":\"Bien\"}"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get("repliedAt").asString();
+        String read = json.writeValueAsString(Map.of("repliedAt", repliedAt));
+        String path = "/api/coaching/coaches/{linkId}/reply-read";
+
+        // Neither somebody else, nor the coach, nor with the date of a reply that does not exist.
+        for (String other : new String[] {user(), coach}) {
+            mvc.perform(as(put(path, link), other).contentType("application/json").content(read))
+                    .andExpect(status().isNoContent());
+        }
+        mvc.perform(as(put(path, link), client).contentType("application/json")
+                .content("{\"repliedAt\":\"2099-01-01T00:00:00Z\"}")).andExpect(status().isNoContent());
+        mvc.perform(as(get(CLIENT_PATH, link), client)).andExpect(jsonPath("$.replyReadAt").doesNotExist());
+
+        mvc.perform(as(put(path, link), client).contentType("application/json").content(read))
+                .andExpect(status().isNoContent());
+        mvc.perform(as(get(CLIENT_PATH, link), client)).andExpect(jsonPath("$.replyReadAt").value(repliedAt))
+                .andExpect(jsonPath("$.current.updatedAt").exists());
+        // What the coach is told does not change.
+        assertThat(mvc.perform(as(get(COACH_PATH, link), coach)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString()).doesNotContain("replyRead");
+    }
+
+    @Test
     void theClientAnswersTheCoachQuestionsAndTheCoachReplies() throws Exception {
         String coach = coach();
         String client = user();

@@ -206,7 +206,20 @@ public class CheckinService {
                 ? questionsFor(link, week)
                 : sent.answers().stream().map(Answer::question).toList();
         return new ClientCheckin(linkId, link.coach(), week, questions, sent, link.followup(), scoreKeys(link, sent),
-                recentComments(link, week, now));
+                recentComments(link, week, now), link.replyReadAt());
+    }
+
+    /** Keeps which reply the client has read. An older one, or one this coach never wrote, changes nothing. */
+    @Transactional
+    public void markReplyRead(String clientEmail, UUID linkId, Instant repliedAt) {
+        Timestamp read = Timestamp.from(repliedAt);
+        jdbcTemplate.update("""
+                UPDATE coach_clients cc SET reply_read_at = ?
+                WHERE cc.id = ? AND cc.status = 'ACTIVE'
+                  AND cc.client_user_id = (SELECT id FROM users WHERE email = ?)
+                  AND (cc.reply_read_at IS NULL OR cc.reply_read_at < ?)
+                  AND EXISTS (SELECT 1 FROM checkins c WHERE c.link_id = cc.id AND c.replied_at = ?)
+                """, read, linkId, Emails.normalizeRequired(clientEmail), read, read);
     }
 
     /** The latest first: those of a workout for two weeks, those of a day while the app shows its week. */
@@ -309,7 +322,9 @@ public class CheckinService {
         return jdbcTemplate.query("""
                 SELECT %s, CASE WHEN c.client_user_id = ? THEN 'CLIENT' ELSE 'COACH' END AS role,
                        (c.client_user_id = ? OR cc.can_view_body) AS show_weight,
-                       COALESCE(cp.name, u.name) AS name, u.email, CASE WHEN cp.id IS NULL THEN u.picture ELSE cp.picture END AS picture
+                       COALESCE(cp.name, u.name) AS name, u.email, CASE WHEN cp.id IS NULL THEN u.picture ELSE cp.picture END AS picture,
+                       CASE WHEN c.client_user_id = ? AND c.replied_at IS NOT NULL
+                            THEN COALESCE(cc.reply_read_at >= c.replied_at, false) END AS reply_read
                 FROM checkins c
                 LEFT JOIN coach_clients cc ON cc.id = c.link_id
                 LEFT JOIN users u ON u.id = CASE WHEN c.client_user_id = ? THEN c.coach_user_id
@@ -321,20 +336,23 @@ public class CheckinService {
                 (rs, n) -> new CheckinExport(rs.getString("role"),
                         rs.getString("email") == null ? null
                                 : new Person(rs.getString("name"), rs.getString("email"), rs.getString("picture")),
-                        checkin(rs.getBoolean("show_weight")).mapRow(rs, n)),
-                userId, userId, userId, userId, userId);
+                        checkin(rs.getBoolean("show_weight")).mapRow(rs, n),
+                        rs.getObject("reply_read", Boolean.class)),
+                userId, userId, userId, userId, userId, userId);
     }
 
     // ---- Helpers ----
 
     private record Link(UUID linkId, UUID coachUserId, UUID clientUserId, String clientEmail, boolean body, Person coach,
-                        com.ascension.dto.CoachScheduleDtos.Followup followup, Setup setup) {
+                        com.ascension.dto.CoachScheduleDtos.Followup followup, Setup setup,
+                        Instant replyReadAt) {
     }
 
     private Link activeLink(String clientEmail, UUID linkId, Instant now) {
         List<Link> found = jdbcTemplate.query("""
                 SELECT %s, cc.id, cc.coach_user_id, cc.client_user_id, cu.email AS client_email, cc.can_view_body,
-                       co.name, co.email, co.picture, cc.coaching_setup::text AS setup
+                       co.name, co.email, co.picture, cc.coaching_setup::text AS setup,
+                       cc.reply_read_at
                 FROM coach_clients cc
                 JOIN users cu ON cu.id = cc.client_user_id
                 JOIN coach_public_profiles co ON co.id = cc.coach_user_id
@@ -345,7 +363,8 @@ public class CheckinService {
                         rs.getBoolean("can_view_body"),
                         new Person(rs.getString("name"), rs.getString("email"), rs.getString("picture")),
                         CoachScheduleService.read(rs, now),
-                        rs.getString("setup") == null ? null : JSON.readValue(rs.getString("setup"), Setup.class)),
+                        rs.getString("setup") == null ? null : JSON.readValue(rs.getString("setup"), Setup.class),
+                        instant(rs.getTimestamp("reply_read_at"))),
                 linkId, Emails.normalizeRequired(clientEmail));
         if (found.isEmpty()) {
             throw new EntityNotFoundException("Entrenador no encontrado");
