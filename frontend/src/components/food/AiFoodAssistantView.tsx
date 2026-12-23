@@ -41,7 +41,7 @@ export const AiFoodAssistantView: React.FC<AiFoodAssistantViewProps> = ({
           placeholder="Haz una foto al plato o descríbelo. Ej: 'Me he comido una hamburguesa con queso y patatas fritas' o '150g de pechuga de pollo y 200g de arroz'"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          style={{ display: 'block', resize: 'none', paddingBottom: '3.5rem' }}
+          style={{ display: 'block', resize: 'none', paddingBottom: '4rem' }}
           autoFocus
         />
 
@@ -61,16 +61,18 @@ export const AiFoodAssistantView: React.FC<AiFoodAssistantViewProps> = ({
               <button
                 type="button"
                 onClick={() => setSelectedImage(null)}
+                aria-label="Quitar la foto"
+                className="after:absolute after:-inset-2.5"
                 style={{
                   position: 'absolute',
-                  top: '-5px',
-                  right: '-5px',
+                  top: '-10px',
+                  right: '-14px',
                   background: 'var(--bg-card)',
                   color: 'var(--text-primary)',
                   border: '1px solid var(--border-medium)',
                   borderRadius: '50%',
-                  width: '16px',
-                  height: '16px',
+                  width: '24px',
+                  height: '24px',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -78,7 +80,7 @@ export const AiFoodAssistantView: React.FC<AiFoodAssistantViewProps> = ({
                   cursor: 'pointer',
                 }}
               >
-                <X size={12} />
+                <X size={14} aria-hidden />
               </button>
             </div>
           </div>
@@ -108,14 +110,14 @@ export const AiFoodAssistantView: React.FC<AiFoodAssistantViewProps> = ({
               background: 'var(--bg-secondary)',
               border: '1px solid var(--border-color)',
               borderRadius: '999px',
-              height: '34px',
-              padding: '0 0.75rem',
+              height: '44px',
+              padding: '0 1rem',
               display: 'flex',
               alignItems: 'center',
               gap: '0.4rem',
               cursor: 'pointer',
               color: 'var(--text-primary)',
-              fontSize: '0.8rem',
+              fontSize: '0.875rem',
               fontWeight: 600,
             }}
           >
@@ -126,20 +128,21 @@ export const AiFoodAssistantView: React.FC<AiFoodAssistantViewProps> = ({
             type="button"
             className={isListening ? 'recording-pulse-btn' : ''}
             onClick={() => toggleListening(query)}
+            aria-label={isListening ? 'Dejar de dictar' : 'Dictar'}
             style={{
               background: isListening ? 'rgba(239, 68, 68, 0.2)' : 'var(--bg-secondary)',
               border: isListening
                 ? '1px solid var(--color-danger)'
                 : '1px solid var(--border-color)',
               borderRadius: '50%',
-              width: '34px',
-              height: '34px',
+              width: '44px',
+              height: '44px',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               cursor: 'pointer',
               color: isListening ? 'var(--color-danger)' : 'var(--text-primary)',
-              transition: 'all 0.2s ease',
+              transition: 'background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease',
             }}
           >
             <Mic size={16} color={isListening ? 'var(--color-danger)' : undefined} />
@@ -176,8 +179,9 @@ export const AiFoodAssistantView: React.FC<AiFoodAssistantViewProps> = ({
               border: 'none',
               color: 'var(--color-danger)',
               borderRadius: '6px',
-              padding: '0.2rem 0.5rem',
-              fontSize: '0.75rem',
+              minHeight: '44px',
+              padding: '0 1rem',
+              fontSize: '0.875rem',
               fontWeight: 600,
               cursor: 'pointer',
             }}
