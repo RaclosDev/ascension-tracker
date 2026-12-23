@@ -33,6 +33,7 @@ public class WorkoutService {
     private final WorkoutMapper workoutMapper;
     private final UserDataQuotaService userDataQuotaService;
     private final ClientProgramService programDayOwnership;
+    private final DeletedWorkoutComments deletedComments;
 
     @Transactional(readOnly = true)
     public Page<WorkoutDTO> getWorkoutHistory(String userEmail, int page, int size) {
@@ -122,7 +123,12 @@ public class WorkoutService {
 
         applyProgramDay(userEmail, workout, dto);
         WorkoutAssembly.addExercises(workout, dto.getExercises(), Map.of());
-        return toFullDTO(workoutRepository.save(workout));
+        Workout saved = workoutRepository.save(workout);
+        if (dto.getId() != null) { // One that was deleted and is wanted back.
+            workoutRepository.flush();
+            deletedComments.putBack(userEmail, dto.getId(), saved.getId());
+        }
+        return toFullDTO(saved);
     }
 
     @Transactional
@@ -172,6 +178,7 @@ public class WorkoutService {
     public void deleteWorkout(String userEmail, String id) {
         Workout workout = workoutRepository.findByIdAndUserEmail(id, userEmail)
                 .orElseThrow(() -> new EntityNotFoundException("Entreno no encontrado"));
+        deletedComments.keep(userEmail, id);
         workoutRepository.delete(workout);
     }
 

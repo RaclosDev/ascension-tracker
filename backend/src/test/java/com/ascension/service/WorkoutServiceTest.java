@@ -64,6 +64,9 @@ class WorkoutServiceTest {
     @Mock
     private UserDataQuotaService userDataQuotaService;
 
+    @Mock
+    private DeletedWorkoutComments deletedComments;
+
     @InjectMocks
     private WorkoutService workoutService;
 
