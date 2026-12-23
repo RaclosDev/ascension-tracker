@@ -164,6 +164,8 @@ interface WorkoutState {
   hiddenEquipments: string[];
   /** Finished workouts waiting to reach the server (see outbox.ts). */
   outbox: PendingWorkout[];
+  /** Of those, the one finished a moment ago and on its way: it has its own notice. Not persisted. */
+  justFinished: string | null;
   /** Exercises created without a connection; the server gives them their real id. */
   pendingExercises: Exercise[];
 
@@ -227,7 +229,8 @@ interface WorkoutState {
   /** The athlete chose to keep their edit over the one made elsewhere. */
   forgetEditingVersion: () => void;
   replaceExerciseId: (from: string, to: string) => void;
-  queueWorkout: (record: CompletedWorkout) => void;
+  /** Answers with the id it waits under. */
+  queueWorkout: (record: CompletedWorkout) => string;
   removePendingWorkout: (clientSessionId: string) => void;
   refusePendingWorkout: (clientSessionId: string, reason: string | undefined) => void;
   /** Opens a pending workout again to correct it; it leaves the queue. */
@@ -279,6 +282,7 @@ export const useWorkoutStore = create<WorkoutState>()(
       settings: { showRpe: false },
       hiddenEquipments: [],
       outbox: [],
+      justFinished: null,
       pendingExercises: [],
 
       setTab: (tab) => set({ tab, startOpen: false }),
@@ -893,6 +897,7 @@ export const useWorkoutStore = create<WorkoutState>()(
             { record: { ...record, clientSessionId } },
           ],
         }));
+        return clientSessionId;
       },
 
       removePendingWorkout: (id) =>

@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { MessageSquarePlus } from 'lucide-react';
-import toast from 'react-hot-toast';
-import { apiErrorMessage, useClientData } from '../../lib/coach/api';
+import { useClientData } from '../../lib/coach/api';
 import { useSaveComment, useSaveDayComment, type DayComment } from '../../lib/coach/sessions';
 import { shiftWeek, weekDate } from '../../lib/coach/weeks';
 import { SavedReplies } from './SavedReplies';
@@ -26,32 +25,17 @@ export function WorkoutComment({
     `workouts/${encodeURIComponent(workoutId)}/comment`,
     true,
   );
-  const save = useSaveComment(linkId, 'history');
+  const { save, last } = useSaveComment(linkId, 'history', workoutId);
   const saved = comment.data?.text?.trim() ?? '';
   // A later read that fails must not take away what is being written.
   if (comment.data === undefined || (!saved && !add)) return null;
-  return (
-    <CommentBox
-      id={workoutId}
-      label={label}
-      saved={saved}
-      pending={save.isPending}
-      send={(text, options) => save.mutate({ workoutId, text }, options)}
-    />
-  );
+  return <CommentBox id={workoutId} label={label} saved={saved} last={last} send={save} />;
 }
 
 /** The coach's comment on a day without a session; the athlete reads it in their weekly check-in. */
 export function DayNote({ linkId, date, saved }: { linkId: string; date: string; saved: string }) {
-  const save = useSaveDayComment(linkId);
-  return (
-    <CommentBox
-      id={date}
-      saved={saved}
-      pending={save.isPending}
-      send={(text, options) => save.mutate({ date, text }, options)}
-    />
-  );
+  const { save, last } = useSaveDayComment(linkId, date);
+  return <CommentBox id={date} saved={saved} last={last} send={save} />;
 }
 
 /** The same comment from the food diary of that day; only that day is read. */
@@ -65,32 +49,41 @@ export function DayNoteOf({ linkId, date }: { linkId: string; date: string }) {
   return <DayNote linkId={linkId} date={date} saved={saved} />;
 }
 
-type SendOptions = { onSuccess: () => void; onError: (error: unknown) => void };
-
 function CommentBox({
   id,
   label = 'Comentar el día',
-  saved,
-  pending,
-  send: mutate,
+  saved: stored,
+  last,
+  send: save,
 }: {
   id: string;
   /** What the button offers, where the comment is not on the day but on its session. */
   label?: string;
   saved: string;
-  pending: boolean;
-  send: (text: string | null, options: SendOptions) => void;
+  last: ReturnType<typeof useSaveDayComment>['last'];
+  send: (text: string | null) => void;
 }) {
-  const [draft, setDraft] = useState<string | null>(null);
+  const [typed, setTyped] = useState<string | null>(null);
+  /** Since when what was typed is no longer a draft: the write takes over once it shows as on its way. */
+  const [sentAt, setSentAt] = useState(Infinity);
+  /** The refused one the coach chose not to keep. */
+  const [dropped, setDropped] = useState(0);
+  const sending = last?.status === 'pending';
+  const saved = sending ? (last.variables ?? '') : stored;
+  // Refused, it is where it was written, still to be sent.
+  const refused =
+    last?.status === 'error' && last.at !== dropped ? (last.variables ?? stored) : null;
+  const draft = (last && last.at >= sentAt ? null : typed) ?? refused;
+  const setDraft = (text: string | null) => {
+    setTyped(text);
+    setSentAt(Infinity);
+    if (text === null && last) setDropped(last.at);
+  };
 
-  const send = (text: string | null) =>
-    mutate(text, {
-      onSuccess: () => {
-        setDraft(null);
-        toast.success(text == null ? 'Comentario quitado' : 'Comentario guardado');
-      },
-      onError: (e) => toast.error(apiErrorMessage(e, 'No se pudo guardar el comentario')),
-    });
+  const send = (text: string | null) => {
+    setSentAt(Date.now());
+    save(text);
+  };
 
   const insert = (text: string) => {
     setDraft(text);
@@ -101,9 +94,13 @@ function CommentBox({
     return saved ? (
       <div className="checkin-day-comment">
         <p>{saved}</p>
-        <button type="button" className="checkin-day-add" onClick={() => setDraft(saved)}>
-          Editar
-        </button>
+        {sending ? (
+          <span className="checkin-day-sending">Enviando…</span>
+        ) : (
+          <button type="button" className="checkin-day-add" onClick={() => setDraft(saved)}>
+            Editar
+          </button>
+        )}
       </div>
     ) : (
       <button type="button" className="checkin-day-add" title={label} onClick={() => setDraft('')}>
@@ -116,7 +113,7 @@ function CommentBox({
       className="checkin-day-form"
       onSubmit={(event) => {
         event.preventDefault();
-        if (draft.trim() && !pending) send(draft.trim());
+        if (draft.trim()) send(draft.trim());
       }}
     >
       <label htmlFor={`day-comment-${id}`}>{label.replace('Comentar el', 'Comentario del')}</label>
@@ -126,7 +123,6 @@ function CommentBox({
         rows={2}
         maxLength={COMMENT_MAX}
         autoFocus
-        disabled={pending}
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
       />
@@ -134,29 +130,19 @@ function CommentBox({
         <button
           type="submit"
           className="btn btn-primary"
-          disabled={pending || !draft.trim() || draft.trim() === saved}
+          disabled={!draft.trim() || draft.trim() === saved}
         >
           Guardar
         </button>
-        <button
-          type="button"
-          className="btn btn-secondary"
-          disabled={pending}
-          onClick={() => setDraft(null)}
-        >
+        <button type="button" className="btn btn-secondary" onClick={() => setDraft(null)}>
           Cancelar
         </button>
         {saved && (
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={pending}
-            onClick={() => send(null)}
-          >
+          <button type="button" className="btn btn-secondary" onClick={() => send(null)}>
             Quitar
           </button>
         )}
-        <SavedReplies text={draft} max={COMMENT_MAX} disabled={pending} onInsert={insert} />
+        <SavedReplies text={draft} max={COMMENT_MAX} onInsert={insert} />
       </div>
     </form>
   );

@@ -1,7 +1,14 @@
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMemo } from 'react';
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
 import api from '../../api/client';
 import type { ProgramExercise } from './coachPrograms';
-import type { PrescribedDay } from '../workout/store';
+import { useWorkoutStore, type PrescribedDay } from '../workout/store';
 import { useLocalToday } from '../../hooks/use-local-today';
 import { doseUnit } from '../workout/hold';
 import { kmOf, loadText, prescribedSet, protocolText } from './prescription';
@@ -49,8 +56,34 @@ export const todayPlansQuery = (date: string) =>
     staleTime: 5 * 60 * 1000,
   });
 
+/** In place of a workout's id: done, and still on this device. */
+export const WAITING_WORKOUT = 'waiting';
+
+const withDayDone = (plans: TodayPlan[], dayId: string, workoutId: string) =>
+  plans.map((plan) => ({
+    ...plan,
+    completedWorkoutId:
+      plan.day?.id === dayId ? (plan.completedWorkoutId ?? workoutId) : plan.completedWorkoutId,
+    otherDays: plan.otherDays.filter((day) => day.id !== dayId),
+  }));
+
+/** The server has the workout of that day: it stops being offered without reading the plan again. */
+export const markDayDone = (queryClient: QueryClient, dayId: string, workoutId: string) =>
+  queryClient.setQueriesData<TodayPlan[]>({ queryKey: ['coaching', 'today'] }, (plans) =>
+    Array.isArray(plans) ? withDayDone(plans, dayId, workoutId) : plans,
+  );
+
+/** Today's plans, counting as done the sessions that are finished and not sent yet. */
 export function useTodayPlans() {
-  return useQuery(todayPlansQuery(useLocalToday()));
+  const plans = useQuery(todayPlansQuery(useLocalToday()));
+  const outbox = useWorkoutStore((s) => s.outbox);
+  const data = useMemo(() => {
+    const days = outbox?.flatMap(({ record }) => record.programDayId ?? []) ?? [];
+    return Array.isArray(plans.data)
+      ? days.reduce((list, day) => withDayDone(list, day, WAITING_WORKOUT), plans.data)
+      : plans.data;
+  }, [plans.data, outbox]);
+  return { ...plans, data };
 }
 
 export function useLeaveProgram() {

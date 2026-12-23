@@ -1,7 +1,9 @@
 import { useEffect } from 'react';
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/client';
-import type { CoachPerson } from './api';
+import toast from 'react-hot-toast';
+import { apiErrorMessage, toClient, type CoachPerson } from './api';
+import type { ClientStatus } from './clientStatus';
 import { lastSeenCheckin } from '../lastSeen';
 import type { CoachFollowup } from './coachSchedule';
 
@@ -57,6 +59,8 @@ export interface CoachComment {
   day: string | null;
   text: string;
   updatedAt: string;
+  /** Read on whichever device. */
+  read?: boolean;
 }
 
 export type Scores = Pick<Checkin, 'energy' | 'sleep' | 'trainingAdherence' | 'dietAdherence'>;
@@ -118,11 +122,18 @@ function readComments(): string[] {
 /** By the moment it was written, to the microsecond: changed later it is news again, moved it is not. */
 export function unreadComment(comments: CoachComment[] = []): CoachComment | undefined {
   const read = new Set(readComments());
-  return comments.find((c) => !read.has(c.updatedAt));
+  return comments.find((c) => !c.read && !read.has(c.updatedAt));
 }
 
 export function markCommentsRead(shown: { updatedAt: string }[]): void {
-  const marks = [...new Set([...readComments(), ...shown.map((c) => c.updatedAt)])];
+  const known = readComments();
+  const updatedAt = shown.map((c) => c.updatedAt).filter((mark) => !known.includes(mark));
+  if (!updatedAt.length) return;
+  // Without an answer it is still read here.
+  void api
+    .put('/coaching/comments-read', { updatedAt: updatedAt.slice(-READ_COMMENTS_MAX) })
+    .catch(() => undefined);
+  const marks = [...known, ...new Set(updatedAt)];
   try {
     localStorage.setItem(READ_COMMENTS_KEY, JSON.stringify(marks.slice(-READ_COMMENTS_MAX)));
   } catch {
@@ -140,6 +151,7 @@ export const SCORE_LABELS: Record<keyof Scores, string> = {
 export const SCORE_KEYS = Object.keys(SCORE_LABELS) as (keyof Scores)[];
 
 const enc = encodeURIComponent;
+export const replyKey = (linkId: string) => ['coach', 'checkin-reply', linkId];
 const keys = {
   template: ['coach', 'checkin-template'] as const,
   client: (linkId: string) => ['coach', 'client', linkId, 'checkins'] as const,
@@ -262,9 +274,68 @@ export const usePendingCheckins = (enabled = true) =>
     select: (list) => new Map(list.map((checkin) => [checkin.linkId, checkin])),
   });
 
-export function useReplyCheckin(linkId: string) {
+/**
+ * Sends the coach's reply, or corrects it: it shows as sent from the tap and is taken back if refused.
+ * `onSent` forgets the draft, which until then keeps what was written.
+ */
+export function useReplyCheckin(linkId: string, onSent: () => void) {
   const queryClient = useQueryClient();
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: keys.client(linkId) });
+    // The pending replies count on the client list, and the review list.
+    void queryClient.invalidateQueries({ queryKey: ['coach', 'clients', 'status'] });
+    void queryClient.invalidateQueries({ queryKey: keys.pending });
+  };
   return useMutation({
+    mutationKey: replyKey(linkId),
+    meta: { ownNotice: true },
+    onMutate: async ({ id, reply, edit }) => {
+      await queryClient.cancelQueries({ queryKey: keys.client(linkId) });
+      const before = queryClient
+        .getQueryData<Checkin[]>(keys.client(linkId))
+        ?.find((item) => item.id === id);
+      queryClient.setQueryData<Checkin[]>(keys.client(linkId), (list) =>
+        list?.map((item) =>
+          item.id === id
+            ? {
+                ...item,
+                coachReply: reply.trim(),
+                // Never before what it answers, whatever this device's clock says.
+                repliedAt: edit
+                  ? item.repliedAt
+                  : [new Date().toISOString(), item.updatedAt].sort().at(-1)!,
+                // The one before stays in the conversation.
+                updates:
+                  !edit && item.coachReply
+                    ? [
+                        ...(item.updates ?? []),
+                        {
+                          role: 'COACH' as const,
+                          body: item.coachReply,
+                          createdAt: item.repliedAt ?? item.updatedAt,
+                        },
+                      ]
+                    : item.updates,
+              }
+            : item,
+        ),
+      );
+      if (!edit) {
+        await queryClient.cancelQueries({ queryKey: ['coach', 'clients', 'status'] });
+        queryClient.setQueriesData<ClientStatus[]>(
+          { queryKey: ['coach', 'clients', 'status'] },
+          (list) =>
+            Array.isArray(list)
+              ? list.map((status) =>
+                  status.linkId === linkId
+                    ? { ...status, pendingReplies: Math.max(0, status.pendingReplies - 1) }
+                    : status,
+                )
+              : list,
+        );
+      }
+      return before;
+    },
     mutationFn: async ({
       id,
       reply,
@@ -288,10 +359,18 @@ export function useReplyCheckin(linkId: string) {
       queryClient.setQueryData<Checkin[]>(keys.client(linkId), (previous) =>
         previous?.map((item) => (item.id === data.id ? data : item)),
       );
-      queryClient.invalidateQueries({ queryKey: keys.client(linkId) });
-      // The pending replies count on the client list, and the review list.
-      queryClient.invalidateQueries({ queryKey: ['coach', 'clients', 'status'] });
-      queryClient.invalidateQueries({ queryKey: keys.pending });
+      onSent();
+      refresh();
+    },
+    onError: (error, { id, edit }, before) => {
+      if (before)
+        queryClient.setQueryData<Checkin[]>(keys.client(linkId), (list) =>
+          list?.map((item) => (item.id === id ? before : item)),
+        );
+      refresh();
+      toast.error(
+        `Tu ${edit ? 'corrección' : 'respuesta'}${toClient(queryClient, linkId)} no se ha enviado. ${apiErrorMessage(error, 'Se conserva el borrador.')}`,
+      );
     },
   });
 }

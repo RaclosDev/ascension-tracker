@@ -2,7 +2,7 @@ import { summarizeWorkoutExercises } from '../../utils/workoutSummary';
 import { formatAmount } from '../../utils/formatNumber';
 import { useState, useEffect, useMemo } from 'react';
 import toast from 'react-hot-toast';
-import { Loader2, Medal, Share2, X } from 'lucide-react';
+import { Medal, Share2, X } from 'lucide-react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { BackCloses } from '@/hooks/use-back-closes';
 import { haptics } from '@/lib/haptics';
@@ -41,8 +41,6 @@ interface Props {
     notes?: string,
     startedAtMs?: number,
   ) => Promise<void> | void;
-  isSaving?: boolean;
-  saveError?: string | null;
   // Viewing a previously completed workout.
   workout?: CompletedWorkout | null;
 }
@@ -77,15 +75,7 @@ function setText(set: WorkoutSet, exerciseId: string, exerciseName: string) {
   return `${set.reps || '—'} ${doseUnit({ exerciseId, exerciseName }) === 's' ? 's' : 'reps'}`;
 }
 
-export function WorkoutCelebrationModal({
-  open,
-  onClose,
-  activeWorkout,
-  onSave,
-  isSaving = false,
-  saveError = null,
-  workout,
-}: Props) {
+export function WorkoutCelebrationModal({ open, onClose, activeWorkout, onSave, workout }: Props) {
   const { data: recentWorkouts = [] } = useRecentWorkouts(RECORD_DAYS);
   const catalog = useExerciseMap();
 
@@ -187,7 +177,7 @@ export function WorkoutCelebrationModal({
     <DialogPrimitive.Root
       open
       onOpenChange={(next) => {
-        if (!next && !isSaving) handleClose();
+        if (!next) handleClose();
       }}
     >
       <DialogPrimitive.Portal>
@@ -208,7 +198,6 @@ export function WorkoutCelebrationModal({
               <button
                 type="button"
                 onClick={handleClose}
-                disabled={isSaving}
                 className="finish-icon"
                 aria-label="Volver"
               >
@@ -218,7 +207,6 @@ export function WorkoutCelebrationModal({
               <button
                 type="button"
                 onClick={handleShare}
-                disabled={isSaving}
                 className="finish-icon"
                 aria-label="Compartir"
               >
@@ -233,7 +221,6 @@ export function WorkoutCelebrationModal({
                 value={customName}
                 maxLength={120}
                 onChange={(e) => setCustomName(e.target.value)}
-                disabled={isSaving}
                 placeholder="Nombre del entrenamiento"
                 className="finish-name"
               />
@@ -294,7 +281,6 @@ export function WorkoutCelebrationModal({
                     aria-label="Fecha y hora del entrenamiento"
                     value={customDateTime}
                     onChange={(e) => setCustomDateTime(e.target.value)}
-                    disabled={isSaving}
                   />
                 </label>
                 <label>
@@ -306,7 +292,6 @@ export function WorkoutCelebrationModal({
                       value={customDuration}
                       onValueChange={(n) => setCustomDuration(Math.round(n))}
                       aria-invalid={wrongTime ? true : undefined}
-                      disabled={isSaving}
                     />
                     min
                   </span>
@@ -322,32 +307,19 @@ export function WorkoutCelebrationModal({
                   rows={2}
                   value={customNotes}
                   onChange={(e) => setCustomNotes(e.target.value)}
-                  disabled={isSaving}
                   placeholder="Notas"
                 />
               </div>
-
-              {saveError && (
-                <p role="alert" className="finish-error">
-                  {saveError}
-                </p>
-              )}
             </div>
 
             <footer className="finish-foot">
               <button
                 type="button"
                 onClick={handleSave}
-                disabled={isSaving || !!wrongTime}
+                disabled={!!wrongTime}
                 className="btn btn-primary"
               >
-                {isSaving ? (
-                  <>
-                    <Loader2 size={18} className="animate-spin" aria-hidden /> Guardando…
-                  </>
-                ) : (
-                  'Guardar'
-                )}
+                Guardar
               </button>
             </footer>
           </DialogPrimitive.Content>

@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Pin } from 'lucide-react';
-import toast from 'react-hot-toast';
-import { apiErrorMessage, type CoachClient } from '../../lib/coach/api';
+import type { CoachClient } from '../../lib/coach/api';
 import { useSaveCoachNotes } from '../../lib/coach/setup';
 import { undoToast } from './undoToast';
 import { who } from '@/lib/coach/who';
@@ -17,21 +16,27 @@ export function AthleteNote({
   /** Opens the full note beside the rail. */
   onShow?: (trigger: HTMLElement) => void;
 }) {
-  const save = useSaveCoachNotes(link.linkId);
+  const { save, last } = useSaveCoachNotes(link);
   const note = link.notes?.pinnedNote ?? '';
-  const [draft, setDraft] = useState<string | null>(null);
-  const store = (text: string) =>
-    save.mutate(
-      { pinnedNote: text.trim() || null, avoidedExercises: link.notes?.avoidedExercises ?? [] },
-      {
-        onSuccess: () => {
-          setDraft(null);
-          if (text.trim() || !note) toast.success('Nota fijada');
-          else undoToast('Nota quitada', () => store(note));
-        },
-        onError: (e) => toast.error(apiErrorMessage(e, 'No se pudo guardar la nota')),
-      },
-    );
+  const [typed, setTyped] = useState<string | null>(null);
+  /** Since when what was typed is no longer a draft: the write takes over once it shows as on its way. */
+  const [sentAt, setSentAt] = useState(Infinity);
+  /** The refused one the coach chose not to keep. */
+  const [dropped, setDropped] = useState(0);
+  // Refused, it is where it was written, still to be saved.
+  const refused =
+    last?.status === 'error' && last.at !== dropped ? (last.variables.pinnedNote ?? null) : null;
+  const draft = (last && last.at >= sentAt ? null : typed) ?? refused;
+  const setDraft = (text: string | null) => {
+    setTyped(text);
+    setSentAt(Infinity);
+    if (text === null && last) setDropped(last.at);
+  };
+  const store = (text: string) => {
+    setSentAt(Date.now());
+    save({ pinnedNote: text.trim() || null });
+    if (!text.trim() && note) undoToast('Nota quitada', () => save({ pinnedNote: note }));
+  };
 
   if (draft != null)
     return (
@@ -63,20 +68,15 @@ export function AthleteNote({
             {draft.length}/{NOTE_MAX}
           </span>
           {note && (
-            <button
-              type="button"
-              className="btn btn-secondary"
-              disabled={save.isPending}
-              onClick={() => store('')}
-            >
+            <button type="button" className="btn btn-secondary" onClick={() => store('')}>
               Quitar nota
             </button>
           )}
           <button type="button" className="btn btn-secondary" onClick={() => setDraft(null)}>
             Cancelar
           </button>
-          <button type="submit" className="btn btn-primary" disabled={save.isPending}>
-            {save.isPending ? 'Guardando…' : 'Guardar nota'}
+          <button type="submit" className="btn btn-primary">
+            Guardar nota
           </button>
         </div>
       </form>

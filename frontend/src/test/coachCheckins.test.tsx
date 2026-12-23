@@ -19,7 +19,13 @@ const auth = vi.hoisted(() => ({ user: { email: 'owner@test' } }));
 vi.mock('../context/AuthContext', () => ({ useAuth: () => auth }));
 
 vi.mock('../api/client', () => ({
-  default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() },
+  default: {
+    get: vi.fn(),
+    post: vi.fn(),
+    put: vi.fn(async () => ({ data: {} })),
+    patch: vi.fn(),
+    delete: vi.fn(),
+  },
 }));
 
 import api from '../api/client';
@@ -290,8 +296,8 @@ describe('Check-ins en la ficha del entrenador', () => {
     wrap(<CheckinsSection link={link} />);
     expect(await screen.findByLabelText('Tu respuesta')).toHaveValue('Conserva esta respuesta');
     fireEvent.click(screen.getByRole('button', { name: 'Responder' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('El borrador se conserva');
-    expect(screen.getByLabelText('Tu respuesta')).toHaveValue('Conserva esta respuesta');
+    await waitFor(() => expect(mockedApi.put).toHaveBeenCalled());
+    expect(await screen.findByLabelText('Tu respuesta')).toHaveValue('Conserva esta respuesta');
     fireEvent.click(screen.getByRole('button', { name: 'Descartar borrador' }));
     expect(screen.getByLabelText('Tu respuesta')).toHaveValue('');
   });

@@ -222,18 +222,35 @@ public class CheckinService {
                 """, read, linkId, Emails.normalizeRequired(clientEmail), read, read);
     }
 
+    /** Keeps which comments the client has read; one changed since then is not the one they read. */
+    @Transactional
+    public void markCommentsRead(String clientEmail, List<Instant> written) {
+        String email = Emails.normalizeRequired(clientEmail);
+        List<Object[]> rows = written.stream().map(Timestamp::from).map(at -> new Object[]{at, email}).toList();
+        jdbcTemplate.batchUpdate("""
+                UPDATE workout_comments c SET read_at = c.updated_at FROM workouts w
+                WHERE w.id = c.workout_id AND c.updated_at = ? AND w.user_email = ?
+                """, rows);
+        jdbcTemplate.batchUpdate("""
+                UPDATE coach_day_comments d SET read_at = d.updated_at
+                FROM coach_clients cc JOIN users u ON u.id = cc.client_user_id
+                WHERE cc.id = d.coach_client_id AND d.updated_at = ? AND u.email = ?
+                """, rows);
+    }
+
     /** The latest first: those of a workout for two weeks, those of a day while the app shows its week. */
     private List<CoachComment> recentComments(Link link, LocalDate week, Instant now) {
         return jdbcTemplate.query("""
-                SELECT c.workout_id, NULL::date AS day, c.body, c.updated_at
+                SELECT c.workout_id, NULL::date AS day, c.body, c.updated_at, c.read_at
                 FROM workout_comments c JOIN workouts w ON w.id = c.workout_id
                 WHERE c.coach_user_id = ? AND w.user_email = ? AND c.updated_at > ?
                 UNION ALL
-                SELECT NULL, d.day, d.body, d.updated_at FROM coach_day_comments d
+                SELECT NULL, d.day, d.body, d.updated_at, d.read_at FROM coach_day_comments d
                 WHERE d.coach_client_id = ? AND d.day >= ? AND d.day < ?
                 ORDER BY updated_at DESC LIMIT 10
                 """, (rs, n) -> new CoachComment(rs.getString("workout_id"), rs.getObject("day", LocalDate.class),
-                rs.getString("body"), rs.getTimestamp("updated_at").toInstant()),
+                rs.getString("body"), rs.getTimestamp("updated_at").toInstant(),
+                rs.getTimestamp("read_at") != null && !rs.getTimestamp("read_at").before(rs.getTimestamp("updated_at"))),
                 link.coachUserId(), link.clientEmail(), java.sql.Timestamp.from(now.minus(java.time.Duration.ofDays(14))),
                 link.linkId(), week.minusWeeks(1), week.plusWeeks(1));
     }

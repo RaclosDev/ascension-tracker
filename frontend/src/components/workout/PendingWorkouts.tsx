@@ -9,12 +9,14 @@ import { confirmAction } from '@/lib/confirmation';
 export function PendingWorkouts() {
   const queryClient = useQueryClient();
   const outbox = useWorkoutStore((s) => s.outbox);
+  const justFinished = useWorkoutStore((s) => s.justFinished);
   const active = useWorkoutStore((s) => s.active !== null);
   const retry = useWorkoutStore((s) => s.refusePendingWorkout);
   const reopen = useWorkoutStore((s) => s.reopenPendingWorkout);
   const remove = useWorkoutStore((s) => s.removePendingWorkout);
   const [sending, setSending] = useState(false);
-  if (outbox.length === 0) return null;
+  const waiting = outbox.filter(({ record }) => record.clientSessionId !== justFinished);
+  if (waiting.length === 0) return null;
 
   const send = async (id: string) => {
     retry(id, undefined);
@@ -34,7 +36,7 @@ export function PendingWorkouts() {
 
   return (
     <ul className="wk-pending" aria-label="Entrenos pendientes de enviar">
-      {outbox.map(({ record, refused }) => (
+      {waiting.map(({ record, refused }) => (
         <li key={record.clientSessionId} className="card" role="status">
           {refused ? (
             <TriangleAlert size={20} aria-hidden />

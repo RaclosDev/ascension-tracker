@@ -69,8 +69,12 @@ public final class CheckinDtos {
                                 List<CoachComment> comments, Instant replyReadAt) {
     }
 
+    /** The comments the client has just had in front of them, by when each was written. */
+    public record CommentsReadRequest(@NotNull @Size(max = 60) List<@NotNull Instant> updatedAt) {
+    }
+
     /** What the coach said lately about one workout or, without one, about a day. */
-    public record CoachComment(String workoutId, LocalDate day, String text, Instant updatedAt) {
+    public record CoachComment(String workoutId, LocalDate day, String text, Instant updatedAt, boolean read) {
     }
 
     /**

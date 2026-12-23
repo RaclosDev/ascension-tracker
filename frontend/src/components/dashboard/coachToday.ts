@@ -2,7 +2,7 @@ import { useCalendarEntries } from '../../hooks/useCalendarEntries';
 import { useLocalToday } from '../../hooks/use-local-today';
 import { personName, useMyCoaches, type MyCoach } from '../../lib/coach/api';
 import { isDueInWeek } from '../../lib/coach/coachSchedule';
-import { toPrescribedDay, useTodayPlans } from '../../lib/coach/today';
+import { WAITING_WORKOUT, toPrescribedDay, useTodayPlans } from '../../lib/coach/today';
 import { useWorkoutStore } from '../../lib/workout/store';
 import { useWorkoutHistory } from '../../lib/workout/api';
 import type { CompletedWorkout } from '../../lib/workout/types';
@@ -38,6 +38,7 @@ export function useWorkoutToday() {
   const go = () => {
     const store = useWorkoutStore.getState();
     if (store.active) store.setTab('train');
+    else if (doneId === WAITING_WORKOUT) store.setTab('home');
     else if (doneId) {
       store.setDetailId(doneId);
       store.setTab('history');
