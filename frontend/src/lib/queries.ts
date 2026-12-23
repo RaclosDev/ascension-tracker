@@ -1,4 +1,11 @@
-import { queryOptions, type QueryClient } from '@tanstack/react-query';
+import {
+  queryOptions,
+  type DataTag,
+  type Query,
+  type QueryClient,
+  type QueryKey,
+} from '@tanstack/react-query';
+import { withDayValue } from '../utils/trackingHelpers';
 import api from '../api/client';
 import { getEmailStatus } from '../auth/accountAccess';
 import type {
@@ -111,9 +118,42 @@ export const accountEmailQuery = queryOptions({
 
 /** Todo lo que enseña el peso o los pasos de un día: tras guardarlos o borrarlos. */
 export function invalidateBodyViews(queryClient: QueryClient) {
-  return Promise.all(
-    [['weights'], ['dashboard'], ['trackingWeeks']].map((queryKey) =>
-      queryClient.invalidateQueries({ queryKey }),
+  return readAgain(queryClient, [['weights'], ['dashboard'], ['trackingWeeks']]);
+}
+
+/**
+ * Reads again what a change has left old. Also what was being read for the first time: invalidating does
+ * not start that one over, and what left before the change would pass for fresh.
+ */
+export async function readAgain(queryClient: QueryClient, keys: string[][]) {
+  const first = { predicate: ({ state }: Query) => state.data === undefined };
+  await Promise.all(
+    keys.map((queryKey) =>
+      queryClient.cancelQueries({ queryKey, fetchStatus: 'fetching', ...first }),
     ),
   );
+  await Promise.all(keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+}
+
+/** Puts the figure the server has just confirmed in its day; null, deleted. */
+export async function bodyConfirmed(
+  queryClient: QueryClient,
+  metric: 'weight' | 'steps',
+  date: string,
+  value: number | null,
+) {
+  // A read that left before the change would put the old figure back.
+  const update = async <T>(queryKey: DataTag<QueryKey, T, Error>, change: (was: T) => T) => {
+    if (queryClient.getQueryData(queryKey) === undefined) return;
+    await queryClient.cancelQueries({ queryKey });
+    queryClient.setQueryData<T>(queryKey, (was) => was && change(was));
+  };
+  await update(weeklyMetricQuery(metric).queryKey, (weeks) => withDayValue(weeks, date, value)!);
+  if (metric === 'weight')
+    await update(weightsQuery.queryKey, (weights) => {
+      const others = weights.filter((w) => w.date !== date);
+      return value === null
+        ? others
+        : [...others, { date, weight: value }].sort((a, b) => a.date.localeCompare(b.date));
+    });
 }

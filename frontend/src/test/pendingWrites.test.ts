@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AxiosError, type AxiosResponse } from 'axios';
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient, QueryObserver } from '@tanstack/react-query';
 
 const { post, put, remove, account } = vi.hoisted(() => ({
   post: vi.fn(),
@@ -13,14 +13,10 @@ vi.mock('../lib/workout/accountIdentity', () => ({
   getWorkoutAccount: () => account.name,
   getWorkoutAccountRevision: () => account.name,
 }));
-import {
-  bodyWriter,
-  flushPendingWrites,
-  sendOrKeep,
-  takeBack,
-  takeOut,
-} from '../lib/pendingWrites';
-import { changeFood, changeKey, deleteFood } from '../lib/nutrition/logFood';
+import { bodyWriter, flushPendingWrites, sendOrKeep, takeBack } from '../lib/pendingWrites';
+import { invalidateDiary } from '../lib/nutrition/invalidateDiary';
+import { nutritionDayQuery, weightsQuery } from '../lib/queries';
+import { changeFood, deleteFood } from '../lib/nutrition/logFood';
 import type { FoodLog } from '../types/api';
 
 const offline = () => new AxiosError('Network Error', 'ERR_NETWORK');
@@ -189,8 +185,52 @@ describe('lo apuntado sin red', () => {
     await changeFood(new QueryClient(), { id: 7, date: '2026-12-22' } as FoodLog);
     await deleteFood({ id: 7, date: '2026-12-22' }, vi.fn());
     expect(waiting().map((w: { method: string }) => w.method)).toEqual(['delete']);
-    expect(await takeOut(changeKey(7))).toBe(true);
-    expect(await takeOut(changeKey(7))).toBe(false);
+  });
+
+  it('borrada la comida, lo que quedaba por reenviar de ella ya no vuelve a salir', async () => {
+    post.mockRejectedValue(offline());
+    await sendOrKeep('/nutrition/logs', { date: '2026-12-22', product: 'Arroz' }, 'food:1');
+    remove.mockReset().mockResolvedValue({});
+    await deleteFood({ id: 7, date: '2026-12-22', clientKey: 'food:1' }, vi.fn());
+    expect(waiting()).toEqual([]);
+  });
+
+  it('lo ya reenviado se queda a la vista aunque la red caiga después', async () => {
+    const date = '2026-12-22';
+    post.mockRejectedValue(offline());
+    await sendOrKeep('/nutrition/logs', { date, product: 'Arroz' });
+    await sendOrKeep('/weights', { date, weight: 81 });
+    await sendOrKeep('/steps', { date, steps: 9 });
+    const client = new QueryClient();
+    client.setQueryData(nutritionDayQuery(date).queryKey, {
+      foodLogs: [],
+      macros: {} as never,
+      meals: [],
+    });
+    client.setQueryData(weightsQuery.queryKey, [{ date, weight: 80 }]);
+    post
+      .mockReset()
+      .mockResolvedValueOnce({ data: { id: 7, date, kcal: 100 } })
+      .mockResolvedValueOnce({ data: {} })
+      .mockRejectedValue(offline());
+    await flushPendingWrites(client);
+    expect(waiting()).toHaveLength(1);
+    expect(client.getQueryData(nutritionDayQuery(date).queryKey)?.foodLogs).toHaveLength(1);
+    expect(client.getQueryData(weightsQuery.queryKey)).toEqual([{ date, weight: 81 }]);
+  });
+
+  it('la primera lectura del diario, si salió antes del cambio, empieza de nuevo', async () => {
+    const client = new QueryClient();
+    const answers: ((value: string) => void)[] = [];
+    const queryFn = vi.fn(() => new Promise<string>((resolve) => answers.push(resolve)));
+    const seen = new QueryObserver(client, { queryKey: ['nutritionData', 'x'], queryFn });
+    const stop = seen.subscribe(() => {});
+    void invalidateDiary(client);
+    await vi.waitFor(() => expect(queryFn).toHaveBeenCalledTimes(2));
+    answers[1]('nuevo');
+    answers[0]('viejo');
+    await vi.waitFor(() => expect(seen.getCurrentResult().data).toBe('nuevo'));
+    stop();
   });
 
   it('uno que el servidor no sabe guardar no retiene a los demás', async () => {

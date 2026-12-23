@@ -11,7 +11,7 @@ import { useLocalToday } from '../use-local-today';
 import { belongsToMeal } from '../../utils/mealGroups';
 import { isUnavailable } from '../../lib/workout/api';
 import { pageScroller } from '../../lib/pageScroll';
-import { isMoving, takeOut, usePendingWrites } from '../../lib/pendingWrites';
+import { isMoving } from '../../lib/pendingWrites';
 import {
   changeFood,
   changeKey,
@@ -305,21 +305,16 @@ export function useNutritionDiary() {
   // The row goes at the tap and comes back, saying so, if the server refuses. A second tap meanwhile
   // does not send it again.
   const deletingIds = useRef(new Set<string>());
-  const pendingWrites = usePendingWrites();
   const handleDeleteLog = (id: number | string) => {
     if (deletingIds.current.has(String(id))) return;
     deletingIds.current.add(String(id));
     const log = foodLogs.find((l) => l.id === id);
-    const food = { id: id as number, date: log?.date ?? selectedDate };
-    const change = pendingWrites.find((item) => item.id === changeKey(id));
-    let refused = false;
+    const food = { id: id as number, date: log?.date ?? selectedDate, clientKey: log?.clientKey };
+    let takeCopyBack: (() => Promise<unknown>) | undefined;
     const shown = log
       ? undoNotice('Alimento eliminado', async () => {
-          const neverLeft = await takeOut(changeKey(id));
-          if (refused) return;
-          // Still here, it only has to come back, with the change it had on its way.
-          if (neverLeft) return change && saveEdit(log);
-          logFood(
+          // Written down again, without waiting to know whether the deletion got there.
+          takeCopyBack = logFood(
             {
               date: log.date,
               mealIndex: log.mealIndex,
@@ -344,8 +339,9 @@ export function useNutritionDiary() {
         if (sent) void invalidateDiary(queryClient);
       })
       .catch(() => {
-        refused = true;
         if (shown) toast.dismiss(shown);
+        // The one that was going to be deleted stays: not twice.
+        void takeCopyBack?.();
         toast.error('No se pudo eliminar el alimento. Sigue en tu diario.');
       })
       .finally(() => deletingIds.current.delete(String(id)));

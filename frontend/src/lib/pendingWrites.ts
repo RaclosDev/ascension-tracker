@@ -1,12 +1,12 @@
 import { useSyncExternalStore } from 'react';
-import { isAxiosError } from 'axios';
+import { CanceledError, isAxiosError } from 'axios';
 import type { QueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import api, { memoryToken } from '../api/client';
 import { getWorkoutAccount, getWorkoutAccountRevision } from './workout/accountIdentity';
-import { foodConfirmed, invalidateDiary } from './nutrition/invalidateDiary';
+import { foodAdded, foodConfirmed, invalidateDiary } from './nutrition/invalidateDiary';
 import type { FoodLog } from '../types/api';
-import { invalidateBodyViews } from './queries';
+import { bodyConfirmed, invalidateBodyViews } from './queries';
 
 /**
  * Weights, steps and food written down, changed or deleted: they are kept on this device, one list per
@@ -223,6 +223,19 @@ function request({ id, method, url, body }: PendingWrite): Promise<{ data?: unkn
     : api.post(url, body);
 }
 
+/** Sends it, and if it is a food that was taken back meanwhile, here or in another tab, deletes it. */
+async function deliver(item: PendingWrite, key: string | null) {
+  const { data } = await request(item);
+  const taken = read(key).some((other) => other.id === item.id && other.undone);
+  const food = (data as FoodLog | undefined)?.id;
+  if (taken && food != null) {
+    // With the session of someone else it would not be found: it waits for its own.
+    if (storageKey() !== key) throw new CanceledError();
+    await erase(`/nutrition/logs/${food}`);
+  }
+  return { data, taken };
+}
+
 interface HowToSend {
   method?: PendingWrite['method'];
   /** With the server's answer, before it stops counting as written here. */
@@ -249,10 +262,10 @@ export async function sendOrKeep<T>(
     // Never with the session of whoever came in meanwhile: it waits for its own.
     if (storageKey() !== key) return null;
     try {
-      const { data } = await request(item);
-      if (storageKey() === key) await confirmed?.(data);
+      const { data, taken } = await deliver(item, key);
+      if (storageKey() === key && !taken) await confirmed?.(data);
       drop(item, key);
-      return { data: data as T };
+      return { data: (taken ? undefined : data) as T };
     } catch (error) {
       if (!kept || !(unanswered(error) || notNow(error))) {
         drop(item, key);
@@ -269,13 +282,24 @@ export async function sendOrKeep<T>(
   });
 }
 
-/** Takes out what has not been sent yet, once whatever is on its way has its answer. False if there was nothing. */
-export const takeOut = (id: string) =>
-  inTurn(id, async () => {
-    const waiting = read().find((item) => item.id === id);
-    if (waiting) drop(waiting);
-    return !!waiting;
-  });
+/** A food already known by what the server saved: what was still waiting to be sent of it no longer matters. */
+export const forget = (id: string) => {
+  const list = read();
+  if (list.some((item) => item.id === id)) write(list.filter((item) => item.id !== id));
+};
+
+/** Leaves in sight what has just arrived, before it stops waiting: the next read may take long, or fail. */
+function showSent(queryClient: QueryClient, { url, method, body }: PendingWrite, data: unknown) {
+  if (url.startsWith('/nutrition/')) {
+    const food = body as unknown as FoodLog;
+    if (method) return foodConfirmed(queryClient, food, method === 'delete' ? null : food);
+    if (data) foodAdded(queryClient, data as FoodLog);
+    return;
+  }
+  const metric = url.startsWith('/weights') ? 'weight' : 'steps';
+  const value = method === 'delete' ? null : Number(body[metric]);
+  return bodyConfirmed(queryClient, metric, String(body.date), value);
+}
 
 let running = false;
 
@@ -298,20 +322,10 @@ export async function flushPendingWrites(queryClient: QueryClient): Promise<void
         const item = read().find((other) => other.id === id);
         if (!item) return true;
         try {
-          const { data } = await request(item);
-          const taken = item.undone ?? read().find((other) => other.id === id)?.undone;
-          const food = (data as FoodLog | undefined)?.id;
-          if (item.method === 'delete') removed++;
-          else if (taken && !stale()) {
-            if (food != null) await erase(`/nutrition/logs/${food}`);
-            removed++;
-          } else sent++;
-          if (item.method && item.url.startsWith('/nutrition/') && !stale())
-            await foodConfirmed(
-              queryClient,
-              item.body as unknown as FoodLog,
-              item.method === 'delete' ? null : (item.body as unknown as FoodLog),
-            );
+          const { data, taken } = await deliver(item, storageKey());
+          if (taken || item.method === 'delete') removed++;
+          else sent++;
+          if (!taken && !stale()) await showSent(queryClient, item, data);
         } catch (error) {
           // Only what the server read and refused is given up; anything else waits for the next try.
           if (unanswered(error) || notNow(error)) return !nothingGoes(error);
@@ -343,8 +357,11 @@ export async function flushPendingWrites(queryClient: QueryClient): Promise<void
 
 /** Writes or deletes the figures of a day: without a network they wait here. */
 export const bodyWriter = {
-  post: (url: '/weights' | '/steps', data: Record<string, number | string>) =>
-    sendOrKeep(url, data),
-  delete: (url: '/weights' | '/steps', date: string) =>
-    sendOrKeep(`${url}/${date}`, { date }, undefined, { method: 'delete' }),
+  post: (
+    url: '/weights' | '/steps',
+    data: Record<string, number | string>,
+    confirmed?: () => unknown,
+  ) => sendOrKeep(url, data, undefined, { confirmed }),
+  delete: (url: '/weights' | '/steps', date: string, confirmed?: () => unknown) =>
+    sendOrKeep(`${url}/${date}`, { date }, undefined, { method: 'delete', confirmed }),
 };

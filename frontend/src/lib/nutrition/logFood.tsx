@@ -3,7 +3,13 @@ import toast from 'react-hot-toast';
 import type { QueryClient } from '@tanstack/react-query';
 import type { FoodLog } from '../../types/api';
 import { apiErrorMessage } from '../coach/api';
-import { sendOrKeep, takeBack, useAllPendingWrites, usePendingWrites } from '../pendingWrites';
+import {
+  forget,
+  sendOrKeep,
+  takeBack,
+  useAllPendingWrites,
+  usePendingWrites,
+} from '../pendingWrites';
 import { retryNotice, undoNotice } from '../undoNotice';
 import { getWorkoutAccount } from '../workout/accountIdentity';
 import { foodConfirmed } from './invalidateDiary';
@@ -84,17 +90,19 @@ export const changeFood = (queryClient: QueryClient, food: FoodLog) =>
   });
 
 export const deleteFood = (
-  { id, date }: { id: number | string; date: string },
+  { id, date, clientKey }: { id: number | string; date: string; clientKey?: string | null },
   confirmed: () => unknown,
-) =>
-  sendOrKeep(`/nutrition/logs/${id}`, { id, date }, changeKey(id), {
+) => {
+  if (clientKey) forget(clientKey);
+  return sendOrKeep(`/nutrition/logs/${id}`, { id, date }, changeKey(id), {
     method: 'delete',
     confirmed,
   });
+};
 
 /**
  * Writes foods down in the diary without making anyone wait: they are there from the tap, with a notice
- * that takes them back. Without a network they wait on this device; the ones refused go away, saying why.
+ * that takes them back, the same as the answer of this. Without a network they wait on this device; the ones refused go away, saying why.
  */
 export function logFoods(
   entries: Record<string, unknown>[],
@@ -102,36 +110,41 @@ export function logFoods(
   /** Reads the diary again: with what was saved, or without what was taken back. */
   refresh?: (saved?: FoodLog[], gone?: FoodLog) => unknown,
   ids = entries.map(() => `food:${crypto.randomUUID()}`),
-): void {
+): () => Promise<unknown> {
   const account = getWorkoutAccount();
   let undone = false;
   setSending([...sending, ...entries.map((body, i) => ({ id: ids[i], account, body }))]);
 
+  const saved: FoodLog[] = [];
   const requests = Promise.allSettled(
-    entries.map((entry, i) => sendOrKeep<FoodLog | undefined>('/nutrition/logs', entry, ids[i])),
+    entries.map(async (entry, i) => {
+      const sent = await sendOrKeep<FoodLog | undefined>('/nutrition/logs', entry, ids[i]);
+      if (sent?.data) saved.push(sent.data);
+      return !!sent;
+    }),
   );
-  const savedOf = (answers: Awaited<typeof requests>) =>
-    answers.flatMap((a) => (a.status === 'fulfilled' && a.value?.data ? [a.value.data] : []));
 
-  const shown = undoNotice(notice, async () => {
+  // All of it at once, so that closing the app does not leave half: what has no answer yet is deleted
+  // when it gets there, by `pendingWrites`.
+  const undo = () => {
     undone = true;
-    // Before knowing how it went: without an answer, `pendingWrites` finds out and deletes it.
     ids.forEach(takeBack);
     landed(ids);
-    const answers = await requests;
-    const saved = savedOf(answers).filter(({ id }) => id != null);
-    await Promise.all(
-      saved.map((food) => deleteFood({ id: food.id!, date: food.date }, () => refresh?.([], food))),
+    return Promise.all(
+      saved.flatMap(({ id, date }) =>
+        id == null ? [] : [deleteFood({ id, date }, () => refresh?.([], { id, date } as FoodLog))],
+      ),
     );
-  });
+  };
+  const shown = undoNotice(notice, undo);
 
   void requests.then((answers) => {
-    if (account !== getWorkoutAccount() || undone) return landed(ids);
+    if (account !== getWorkoutAccount()) return landed(ids);
+    if (undone) return refresh?.();
     const refused = answers.flatMap((a, i) => (a.status === 'rejected' ? [i] : []));
-    const arrived = answers.some((a) => a.status === 'fulfilled' && a.value);
     // What waits here has its own notice; from its row it can be taken out.
-    if (!arrived || refused.length) toast.dismiss(shown);
-    if (arrived) refresh?.(savedOf(answers));
+    if (!answers.every((a) => a.status === 'fulfilled' && a.value)) toast.dismiss(shown);
+    if (saved.length || answers.some((a) => a.status === 'fulfilled' && a.value)) refresh?.(saved);
     landed(ids);
     if (!refused.length) return;
     const { reason } = answers[refused[0]] as PromiseRejectedResult;
@@ -148,6 +161,7 @@ export function logFoods(
         ),
     );
   });
+  return undo;
 }
 
 export const logFood = (

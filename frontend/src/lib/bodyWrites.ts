@@ -1,10 +1,9 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import toast from 'react-hot-toast';
 import type { QueryClient } from '@tanstack/react-query';
-import { withDayValue } from '../utils/trackingHelpers';
 import { apiErrorMessage } from './coach/api';
 import { bodyWriter, isMoving, usePendingWrites } from './pendingWrites';
-import { invalidateBodyViews, weeklyMetricQuery, weightsQuery } from './queries';
+import { bodyConfirmed, invalidateBodyViews } from './queries';
 import { retryNotice, undoNotice } from './undoNotice';
 import { getWorkoutAccount } from './workout/accountIdentity';
 
@@ -73,31 +72,13 @@ async function send(
   const id = idOf(metric, date);
   const item: Moving = { id, metric, date, value, account: getWorkoutAccount() };
   setMoving([...moving.filter((m) => m.id !== id || m.account !== item.account), item]);
-  const mine = () => item.account === getWorkoutAccount();
+  const confirmed = () => bodyConfirmed(queryClient, metric, date, value);
   try {
     const answer =
       value === null
-        ? await bodyWriter.delete(urlOf(metric), date)
-        : await bodyWriter.post(urlOf(metric), { date, [metric]: value });
-    const arrived = answer !== null;
-    if (arrived && mine()) {
-      // A read that left before the change would put the old figure back.
-      await queryClient.cancelQueries({ queryKey: ['trackingWeeks', metric] });
-      queryClient.setQueryData(weeklyMetricQuery(metric).queryKey, (weeks) =>
-        withDayValue(weeks, date, value),
-      );
-      if (metric === 'weight') {
-        await queryClient.cancelQueries({ queryKey: weightsQuery.queryKey });
-        queryClient.setQueryData(weightsQuery.queryKey, (weights) => {
-          const others = weights?.filter((w) => w.date !== date);
-          return value === null
-            ? others
-            : others &&
-                [...others, { date, weight: value }].sort((a, b) => a.date.localeCompare(b.date));
-        });
-      }
-    }
-    return arrived;
+        ? await bodyWriter.delete(urlOf(metric), date, confirmed)
+        : await bodyWriter.post(urlOf(metric), { date, [metric]: value }, confirmed);
+    return answer !== null;
   } finally {
     setMoving(moving.filter((m) => m !== item));
   }

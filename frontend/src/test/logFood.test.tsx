@@ -24,7 +24,7 @@ vi.mock('../lib/workout/accountIdentity', () => ({
 
 import api from '../api/client';
 import { foodSaved } from '../lib/nutrition/invalidateDiary';
-import { logFood, useSavedFood, useUnconfirmedFood } from '../lib/nutrition/logFood';
+import { logFood, logFoods, useSavedFood, useUnconfirmedFood } from '../lib/nutrition/logFood';
 import { flushPendingWrites } from '../lib/pendingWrites';
 import { nutritionDayQuery, todayNutritionQuery } from '../lib/queries';
 
@@ -107,6 +107,26 @@ it('taken back before the answer, is deleted when it comes', async () => {
   expect(screen.queryByText('Avena va')).toBeNull();
   await server.resolve({ data: { id: 5, ...entry } });
   await waitFor(() => expect(api.delete).toHaveBeenCalledExactlyOnceWith('/nutrition/logs/5'));
+});
+
+it('taken back half way, nothing is left to do once the app is closed', async () => {
+  post.mockResolvedValueOnce({ data: { id: 6, ...entry } });
+  answer();
+  await act(async () => logFoods([entry, { ...entry, product: 'Té' }], '2 alimentos copiados'));
+  vi.mocked(api.delete).mockReturnValue(new Promise(() => {}));
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Deshacer' })));
+  expect(JSON.parse(localStorage.getItem('ascension_pending_writes:leo%40test')!)).toMatchObject([
+    { body: { product: 'Té' }, undone: true },
+    { method: 'delete', body: { id: 6 } },
+  ]);
+});
+
+it('with another account in, a notice of the one before does nothing', async () => {
+  post.mockResolvedValueOnce({ data: { id: 5, ...entry } });
+  await act(async () => logFood(entry, 'Avena · Desayuno'));
+  account.name = 'mia@test';
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Deshacer' })));
+  expect(api.delete).not.toHaveBeenCalled();
 });
 
 it('taken back once saved, without a network, waits to be deleted and is out of the diary', async () => {

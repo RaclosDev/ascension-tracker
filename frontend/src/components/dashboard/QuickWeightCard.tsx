@@ -89,8 +89,9 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
   const addWeightMutation = useMutation({
     // Sin red falla y avisa; en pausa, el botón giraba sin fin y el peso se perdía al cerrar.
     networkMode: 'always',
-    mutationFn: (val: number) => sendOrKeep('/weights', { date: todayDateStr, weight: val }),
-    onSuccess: (sent, val) => {
+    mutationFn: ({ val }: { val: number; previous?: number }) =>
+      sendOrKeep('/weights', { date: todayDateStr, weight: val }),
+    onSuccess: (sent, { val, previous }) => {
       haptics.success();
       setQuickWeight(String(val).replace('.', ','));
       setJustSaved(true);
@@ -102,9 +103,8 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
       if (undoToastIdRef.current) toast.dismiss(undoToastIdRef.current);
 
       const savedDate = todayDateStr;
-      const previous = savedWeight;
       const toastId = undoNotice(
-        `${hasTodayWeight ? 'Peso actualizado' : 'Peso registrado'}: ${formatNumber(val, 2)} kg`,
+        `${previous === undefined ? 'Peso registrado' : 'Peso actualizado'}: ${formatNumber(val, 2)} kg`,
         () => undoSave(savedDate, previous),
       );
       undoToastIdRef.current = toastId;
@@ -133,9 +133,10 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
       }
       haptics.medium();
       inputRef.current?.blur();
-      addWeightMutation.mutate(val);
+      // As it was here, whether or not the server had it yet.
+      addWeightMutation.mutate({ val, previous: todayWeight });
     },
-    [quickWeight, addWeightMutation, passes, todayDateStr, weights],
+    [quickWeight, addWeightMutation, passes, todayDateStr, weights, todayWeight],
   );
 
   const isPending = addWeightMutation.isPending;

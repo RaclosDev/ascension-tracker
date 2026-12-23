@@ -1,20 +1,28 @@
 import toast, { type Toast } from 'react-hot-toast';
+import { getWorkoutAccount } from './workout/accountIdentity';
 
-const withAction = (notice: string, label: string, action: () => void) => (t: Toast) => (
-  <span className="flex items-center gap-3">
-    <span>{notice}</span>
-    <button
-      type="button"
-      className="undo-notice"
-      onClick={() => {
-        toast.dismiss(t.id);
-        action();
-      }}
-    >
-      {label}
-    </button>
-  </span>
-);
+const withAction = (notice: string, label: string, action: () => void) => {
+  // A notice may outlast the session: what it offers is only for the account it was shown to.
+  const account = getWorkoutAccount();
+  const act = () => {
+    if (account === getWorkoutAccount()) action();
+  };
+  return (t: Toast) => (
+    <span className="flex items-center gap-3">
+      <span>{notice}</span>
+      <button
+        type="button"
+        className="undo-notice"
+        onClick={() => {
+          toast.dismiss(t.id);
+          act();
+        }}
+      >
+        {label}
+      </button>
+    </span>
+  );
+};
 
 /** Says what was just done and offers what follows from it; it goes away on its own. */
 export const offerNotice = (notice: string, label: string, action: () => void): string =>

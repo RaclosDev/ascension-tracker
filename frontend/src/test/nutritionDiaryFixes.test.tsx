@@ -183,13 +183,14 @@ async function undo() {
   view.unmount();
 }
 
-it('changed and deleted without a network, stays that way; undone, comes back with its change', async () => {
+it('changed and deleted without a network, stays that way; undone, is written down again as it was', async () => {
   setWorkoutAccountIdentity('leo@test');
   const { result } = setup();
   await waitFor(() => expect(result.current.loading).toBe(false));
   const offline = () => new AxiosError('Network Error', 'ERR_NETWORK');
   mockedApi.put.mockRejectedValue(offline());
   mockedApi.delete.mockRejectedValue(offline());
+  mockedApi.post.mockRejectedValue(offline());
   act(() => result.current.handleEditLog(result.current.foodLogs[0]));
   act(() => result.current.handleEditQuantityChange('200'));
   await act(async () => result.current.handleUpdateLog());
@@ -200,16 +201,10 @@ it('changed and deleted without a network, stays that way; undone, comes back wi
   expect(toast.error).not.toHaveBeenCalled();
   await undo();
   await waitFor(() => expect(result.current.foodLogs[0]?.quantity).toBe(200));
-  expect(mockedApi.post).not.toHaveBeenCalled();
-
-  // Deleted for real, it is written down again, and without a network that waits too.
-  mockedApi.delete.mockResolvedValue({});
-  mockedApi.get.mockImplementation(async () => ({ data: [] }));
-  await act(async () => result.current.handleDeleteLog(7));
-  mockedApi.post.mockRejectedValue(offline());
-  await undo();
-  await waitFor(() => expect(result.current.foodLogs).toHaveLength(1));
-  expect(result.current.foodLogs[0]).toMatchObject({ quantity: 200, pending: expect.any(String) });
+  // Whether the deletion got there is not known: both wait, and closing the app loses neither.
+  const kept = JSON.parse(localStorage.getItem('ascension_pending_writes:leo%40test')!);
+  expect(kept).toMatchObject([{ method: 'delete' }, { url: '/nutrition/logs' }]);
+  expect(result.current.foodLogs).toHaveLength(1);
   localStorage.clear();
   setWorkoutAccountIdentity(null);
 });
