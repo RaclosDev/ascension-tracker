@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { partnersOf, roundGoesOn } from './supersets';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { useSyncExternalStore } from 'react';
 import { workoutStorage, UNBOUND_WORKOUT_KEY, onRemoteWorkoutChange } from './storage';
@@ -77,6 +78,8 @@ export interface PrescribedDay {
     cardio?: { distance: string };
     protocol?: string;
     restSeconds?: number | null;
+    /** Exercises with the same number are done in turns. */
+    supersetGroup?: number | null;
     notes: string;
   }[];
 }
@@ -378,6 +381,9 @@ export const useWorkoutStore = create<WorkoutState>()(
             id,
             exerciseId: exercise.exerciseId,
             variant: exercise.variant,
+            ...(exercise.supersetGroup != null && {
+              supersetId: `superset_${exercise.supersetGroup}`,
+            }),
             notes: '',
             sets: sets.map((set) => {
               const share = coachSetPlan[set.id]?.fromTop;
@@ -648,7 +654,17 @@ export const useWorkoutStore = create<WorkoutState>()(
           if (over || (!completing && restSetId === setId)) get().skipRest();
           return;
         }
-        const delay = active.coachRest?.[exerciseRowId] ?? restTimers[exerciseId] ?? restPreset;
+        const row = next?.exercises.find((ex) => ex.id === exerciseRowId);
+        if (next && row && roundGoesOn(next.exercises, row)) {
+          set({ active: next });
+          get().skipRest();
+          return;
+        }
+        // The rest after a round may be written on any of its exercises.
+        const coachRest = [row, ...(next && row ? partnersOf(next.exercises, row) : [])]
+          .map((ex) => ex && active.coachRest?.[ex.id])
+          .find(Boolean);
+        const delay = coachRest ?? restTimers[exerciseId] ?? restPreset;
         set({
           active: next,
           restUntil: Date.now() + delay * 1000,

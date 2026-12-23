@@ -123,6 +123,7 @@ export function toPrescribedDay(day: TodayDay): PrescribedDay {
       }),
       protocol: protocolText(e),
       restSeconds: e.restSeconds,
+      supersetGroup: e.supersetGroup,
       // The rest has its own control in the session; the note is only what the coach wrote.
       notes: e.notes ?? '',
     })),

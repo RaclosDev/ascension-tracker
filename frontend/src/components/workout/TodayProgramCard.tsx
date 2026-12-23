@@ -375,7 +375,15 @@ function PlanCard({
           {!plan.completedWorkoutId && (
             <ol className="today-program-list flex flex-col gap-1">
               {plan.day.exercises.slice(0, allShown ? undefined : SHOWN).map((e, i) => (
-                <li key={i} className="text-sm">
+                <li
+                  key={i}
+                  className="text-sm"
+                  data-joined={
+                    (e.supersetGroup != null &&
+                      plan.day!.exercises[i + 1]?.supersetGroup === e.supersetGroup) ||
+                    undefined
+                  }
+                >
                   <ExerciseThumb src={catalog.get(e.exerciseId)?.gifUrl} />
                   <span className="today-program-name">
                     {e.exerciseName ?? exerciseName(e.exerciseId)}

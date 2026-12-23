@@ -25,6 +25,8 @@ export function createAppQueryClient(): QueryClient {
     defaultOptions: {
       queries: {
         staleTime: 1000 * 60 * 5,
+        // A tab left for a while comes back with what it had, and is brought up to date behind.
+        gcTime: 1000 * 60 * 30,
         refetchOnWindowFocus: false,
         // Each try can hang for 10 s: with bad coverage, one more and the screen says what happens.
         // What the server refuses will be refused again.

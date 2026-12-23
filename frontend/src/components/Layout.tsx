@@ -19,7 +19,7 @@ import BottomSheet from './BottomSheet';
 import { isCoachTourFrame } from './coach/tour/frame';
 import '../styles/sidebar-rail.css';
 import { useWorkoutStore } from '@/lib/workout/store';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { WorkoutElapsedTimer } from './workout/WorkoutElapsedTimer';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import { PageLoader } from './PageLoader';
@@ -29,6 +29,7 @@ import { PasskeyPrompt } from './PasskeyPrompt';
 import { EmailVerificationNotice } from './EmailVerificationNotice';
 import { AndroidUpdatePrompt } from './android/AndroidUpdatePrompt';
 import { reportAndroidAppVersion } from '../lib/android/app';
+import { prefetchTabs } from '../lib/bootPrefetch';
 import { preloadRoute, preloadRoutesFor } from '../utils/routePreload';
 import { useSendPendingWrites } from '../hooks/use-pending-writes';
 import { useWorkoutOutbox } from '../hooks/workout/use-workout-outbox';
@@ -190,6 +191,14 @@ export default function Layout() {
   useEffect(() => {
     if (roleKnown) preloadRoutesFor(isCoach ? 'coach' : 'athlete');
   }, [roleKnown, isCoach]);
+  const queryClient = useQueryClient();
+  const modules = settings?.appModules;
+  const settingsKnown = !!settings;
+  useEffect(() => {
+    if (!roleKnown || isCoach || !settingsKnown || DEMO) return;
+    const timer = window.setTimeout(() => void prefetchTabs(queryClient, modules), 1_500);
+    return () => window.clearTimeout(timer);
+  }, [roleKnown, isCoach, settingsKnown, modules, queryClient]);
 
   usePageScroll();
   useRefreshOnReturn(!!coachProfile.data && !isCoach);
