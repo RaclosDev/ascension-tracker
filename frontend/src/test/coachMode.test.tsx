@@ -355,7 +355,10 @@ describe('CoachClientPage', () => {
     name: 'Pecho',
     startedAt: Date.parse('2026-11-03T10:00:00Z'),
     finishedAt: Date.parse('2026-11-03T11:00:00Z'),
-    exercises: [{ id: 'we-1', exerciseId: 'custom-1', sets: [] }],
+    exercises: [
+      { id: 'we-1', exerciseId: 'custom-1', sets: [] },
+      { id: 'we-2', exerciseId: 'given-1', sets: [] },
+    ],
   };
 
   function mockClient(permissions = clientLink.permissions) {
@@ -381,6 +384,7 @@ describe('CoachClientPage', () => {
         totalSets: 0,
       },
       'workouts/custom-exercises': [{ id: 'custom-1', name: 'Press inclinado en polea' }],
+      'workouts/given-exercises': [{ id: 'given-1', name: 'Press Larsen', muscle: null }],
       targets: { kcal: 2200 },
       'nutrition/calories/weekly': [],
       programs: [
@@ -433,7 +437,7 @@ describe('CoachClientPage', () => {
 
   const routes = <Route path="/entrenador/atletas/:linkId" element={<CoachClientPage />} />;
 
-  it('shows the real charts and the client custom exercise names', async () => {
+  it('shows the real charts and the names of the exercises of the client and of the coach', async () => {
     mockClient();
     // The history and its charts sit under «Entrenos hechos», beside the weeks it summarises.
     renderAt(
@@ -458,9 +462,10 @@ describe('CoachClientPage', () => {
     expect(
       await screen.findByText('1. Press inclinado en polea', {}, { timeout: 10000 }),
     ).toBeDefined();
+    expect(screen.getByText('2. Press Larsen')).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Estadísticas' }));
     expect((await screen.findByTestId('activity-heatmap')).dataset.workouts).toBe('1');
-    expect((await screen.findByTestId('body-heatmap')).dataset.custom).toBe('1');
+    expect((await screen.findByTestId('body-heatmap')).dataset.custom).toBe('2');
     expect(mockedApi.get.mock.calls.some(([url]) => url.includes('/weights'))).toBe(false);
     expect(mockedApi.get.mock.calls.some(([url]) => url.includes('/nutrition/'))).toBe(false);
     fireEvent.click(screen.getByRole('link', { name: 'Nutrición' }));

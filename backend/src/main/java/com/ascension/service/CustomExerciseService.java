@@ -45,19 +45,30 @@ public class CustomExerciseService {
      */
     @Transactional(readOnly = true)
     public List<CustomExerciseDTO> getGivenExercises(String userEmail) {
+        return given("", "c.user_email <> ?", userEmail, userEmail);
+    }
+
+    /** The same for the coach who prescribed them: only what they gave this athlete, nothing of another coach's. */
+    @Transactional(readOnly = true)
+    public List<CustomExerciseDTO> getExercisesGivenBy(String coachEmail, String athleteEmail) {
+        return given(" AND EXISTS (SELECT 1 FROM program_assignments a JOIN users o ON o.id = a.coach_user_id "
+                + "WHERE a.program_id = p.id AND o.email = ?)", "c.user_email = ?", athleteEmail, coachEmail, coachEmail);
+    }
+
+    private List<CustomExerciseDTO> given(String programs, String owner, Object... args) {
         return jdbc.query("""
                 SELECT g.id, COALESCE(c.name, g.name) AS name, c.muscle, c.equipment FROM (
                     SELECT e.exercise_id AS id, MAX(e.exercise_name) AS name
                     FROM program_exercises e JOIN program_days d ON d.id = e.program_day_id
                     JOIN programs p ON p.id = d.program_id JOIN users u ON u.id = p.owner_user_id
-                    WHERE u.email = ? AND NOT p.is_library
+                    WHERE u.email = ? AND NOT p.is_library%s
                     GROUP BY e.exercise_id) g
                 LEFT JOIN custom_exercises c ON c.id = g.id
-                WHERE c.user_email <> ? OR (c.id IS NULL AND g.name IS NOT NULL
+                WHERE %s OR (c.id IS NULL AND g.name IS NOT NULL
                     AND g.id ~ '^(|reps-|s-|min-)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
                 ORDER BY name
-                """, (rs, n) -> CustomExerciseDTO.builder().id(rs.getString("id")).name(rs.getString("name"))
-                .muscle(rs.getString("muscle")).equipment(rs.getString("equipment")).build(), userEmail, userEmail);
+                """.formatted(programs, owner), (rs, n) -> CustomExerciseDTO.builder().id(rs.getString("id"))
+                .name(rs.getString("name")).muscle(rs.getString("muscle")).equipment(rs.getString("equipment")).build(), args);
     }
 
     @Transactional

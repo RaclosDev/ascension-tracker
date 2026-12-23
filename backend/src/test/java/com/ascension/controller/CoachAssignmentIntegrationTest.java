@@ -327,6 +327,43 @@ class CoachAssignmentIntegrationTest {
     }
 
     @Test
+    void theCoachReadsTheNamesOfTheirOwnExercisesInWhatTheAthleteDidAndNoOtherCoachs() throws Exception {
+        String coach = coach(); String other = coach(); String athlete = user();
+        String link = accept(athlete, invite(coach), EDIT); String otherLink = accept(athlete, invite(other), EDIT);
+        String mine = given(coach, link, "Press Larsen"); String theirs = given(other, otherLink, "Remo del otro");
+        String gone = given(coach, link, "Press Banco"); String goneToo = given(other, otherLink, "Borrado del otro");
+        for (String[] deleted : new String[][]{{coach, gone}, {other, goneToo}})
+            mvc.perform(as(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/workouts/custom-exercises/{id}", deleted[1]), deleted[0]))
+                    .andExpect(status().isNoContent());
+        // The athlete's own list has none of them: with it alone the coach reads «Ejercicio».
+        mvc.perform(as(get("/api/coach/clients/{link}/workouts/custom-exercises", link), coach)).andExpect(jsonPath("$.length()").value(0));
+        String path = "/api/coach/clients/{link}/workouts/given-exercises";
+        mvc.perform(as(get(path, link), coach)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].id").value(gone)).andExpect(jsonPath("$[0].name").value("Press Banco"))
+                .andExpect(jsonPath("$[1].id").value(mine)).andExpect(jsonPath("$[1].name").value("Press Larsen"))
+                .andExpect(jsonPath("$[1].muscle").value("pecho")).andExpect(jsonPath("$[1].userEmail").doesNotExist());
+        mvc.perform(as(get(path, otherLink), other)).andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[1].id").value(theirs));
+
+        mvc.perform(as(get(path, link), other)).andExpect(status().isNotFound());
+        mvc.perform(as(patch("/api/coaching/coaches/{id}", link).contentType("application/json").content(EDIT_WITHOUT_VIEW), athlete))
+                .andExpect(status().isNoContent());
+        mvc.perform(as(get(path, link), coach)).andExpect(status().isForbidden());
+        jdbc.update("UPDATE coach_clients SET status = 'ENDED', ended_at = now() WHERE id = ?::uuid", otherLink);
+        mvc.perform(as(get(path, otherLink), other)).andExpect(status().is4xxClientError());
+    }
+
+    /** An exercise of the coach, prescribed to the athlete under its name. */
+    private String given(String coach, String link, String name) throws Exception {
+        String id = json.readTree(mvc.perform(as(post("/api/workouts/custom-exercises"), coach).contentType("application/json")
+                .content("{\"name\":\"%s\",\"muscle\":\"pecho\",\"equipment\":\"barra\"}".formatted(name))).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString()).get("id").asString();
+        assign(coach, link, json.readTree(mvc.perform(as(post("/api/coach/programs"), coach).contentType("application/json")
+                .content(PROGRAM.replace("bench-press", id).replace("Press banca", name))).andReturn().getResponse().getContentAsString()).get("id").asString());
+        return id;
+    }
+
+    @Test
     void anAthleteTrainedWithoutAnEffortTargetGetsNoRpeOrRir() throws Exception {
         String coach = coach(); String link = accept(user(), invite(coach), EDIT);
         jdbc.update("UPDATE coach_clients SET coaching_setup = COALESCE(coaching_setup, '{}'::jsonb) || '{\"effortMethod\":\"NONE\"}'::jsonb WHERE id = ?::uuid", link);

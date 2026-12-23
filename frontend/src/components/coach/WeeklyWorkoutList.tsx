@@ -3,7 +3,7 @@ import { Skeleton } from '../ui/skeleton';
 import { addDays, format, parseISO } from 'date-fns';
 import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { useClientCustomExercises, useClientData } from '../../lib/coach/api';
+import { useClientNamedExercises, useClientData } from '../../lib/coach/api';
 import { useExerciseCatalog, getExerciseMap } from '../../lib/workout/exercises';
 import type { CompletedWorkout, RecentWorkout } from '../../lib/workout/types';
 import { WorkoutReview } from './WorkoutReview';
@@ -46,7 +46,7 @@ export function WeeklyWorkoutList({
     `workouts/recent?since=${monday.getTime()}&until=${addDays(monday, 7).getTime()}`,
     true,
   );
-  const custom = useClientCustomExercises(linkId);
+  const custom = useClientNamedExercises(linkId);
   const catalog = useExerciseCatalog();
   const names = useMemo(
     () => getExerciseMap(custom.data ?? [], catalog.data ?? []),
@@ -227,7 +227,7 @@ export function WeeklyWorkoutDetail({ linkId, workoutId }: { linkId: string; wor
   const query = useClientData<CompletedWorkout>(linkId, path, true);
   const hasProgram = Boolean(query.data?.programDayId);
   const prescription = useClientData<TodayDay | null>(linkId, `${path}/prescription`, hasProgram);
-  const custom = useClientCustomExercises(linkId);
+  const custom = useClientNamedExercises(linkId);
   const catalog = useExerciseCatalog();
   const names = useMemo(
     () => getExerciseMap(custom.data ?? [], catalog.data ?? []),

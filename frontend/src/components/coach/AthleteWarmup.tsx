@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useClientCustomExercises, type CoachClient } from '../../lib/coach/api';
+import { useClientNamedExercises, type CoachClient } from '../../lib/coach/api';
 import { usePrefetchClientCheckins } from '../../lib/coach/checkins';
 import { useClientAssignments, useCoachPrograms } from '../../lib/coach/coachPrograms';
 import { useLibraryItems } from '../../lib/coach/library';
@@ -13,7 +13,7 @@ function WarmTraining({ linkId }: { linkId: string }) {
   useCoachWeek(linkId, shiftWeek(weekDate(), 1));
   useCoachPrograms();
   useLibraryItems();
-  useClientCustomExercises(linkId);
+  useClientNamedExercises(linkId);
   return null;
 }
 
