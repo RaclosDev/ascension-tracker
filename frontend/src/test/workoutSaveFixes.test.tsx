@@ -18,9 +18,15 @@ vi.mock('@/lib/workout/notifications', () => ({
   dismissRestNotifications: vi.fn(),
 }));
 vi.mock('react-hot-toast', () => ({
-  default: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }),
+  default: Object.assign(vi.fn(), {
+    error: vi.fn(),
+    success: vi.fn(),
+    loading: vi.fn(),
+    dismiss: vi.fn(),
+  }),
 }));
 vi.mock('@/api/client', () => ({
+  memoryToken: 'token',
   default: { get: vi.fn(), post: vi.fn(), put: vi.fn() },
 }));
 vi.mock('@/lib/workout/catalog-query', () => ({

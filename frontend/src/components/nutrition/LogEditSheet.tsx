@@ -19,8 +19,6 @@ interface Props {
   onSave: () => void;
   onDelete: () => void;
   onClose: () => void;
-  /** Mientras se guarda, «Guardar» queda desactivado. */
-  saving?: boolean;
 }
 
 /** A food of the diary, open to change how much of it was eaten or to take it out. */
@@ -35,20 +33,17 @@ export function LogEditSheet({
   onSave,
   onDelete,
   onClose,
-  saving = false,
 }: Props) {
   const portion = logPortion(log);
   return (
     <FoodSheet
       title={logName(log.product, mealName)}
-      pending={saving}
       onClose={onClose}
       actions={
         <button
           type="button"
           className="workout-sheet-close"
           aria-label="Eliminar"
-          disabled={saving}
           onClick={onDelete}
         >
           <Trash2 size={18} aria-hidden="true" />
@@ -59,8 +54,7 @@ export function LogEditSheet({
           type="button"
           className="btn btn-primary"
           onClick={onSave}
-          disabled={saving || !validAmount(Number(log.quantity))}
-          aria-busy={saving || undefined}
+          disabled={!validAmount(Number(log.quantity))}
         >
           Guardar
         </button>

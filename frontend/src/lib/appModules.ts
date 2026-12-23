@@ -1,6 +1,6 @@
 /**
  * Qué partes de la app quiere usar cada persona. El entreno siempre está; nutrición y
- * «peso y medidas» (tracking) son opcionales. Sin valor guardado = todo, como antes.
+ * «peso y pasos» (tracking) son opcionales. Sin valor guardado = todo, como antes.
  */
 export type AppModules = 'TRAINING' | 'TRAINING_NUTRITION' | 'TRAINING_BODY' | 'FULL';
 
@@ -13,11 +13,11 @@ export const APP_MODULE_OPTIONS: { value: AppModules; label: string; description
   {
     value: 'TRAINING_NUTRITION',
     label: 'Entreno + nutrición',
-    description: 'Sin peso ni medidas',
+    description: 'Sin peso ni pasos',
   },
   {
     value: 'TRAINING_BODY',
-    label: 'Entreno + peso y medidas',
+    label: 'Entreno + peso y pasos',
     description: 'Sin dieta',
   },
   {

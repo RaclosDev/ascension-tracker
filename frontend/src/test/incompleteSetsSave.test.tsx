@@ -6,7 +6,10 @@ import { FooterActions } from '@/components/workout/workout-footer-actions';
 import { useWorkoutStore } from '@/lib/workout/store';
 import type { ActiveWorkout, CompletedWorkout } from '@/lib/workout/types';
 
-const { save } = vi.hoisted(() => ({ save: vi.fn() }));
+const { save, saveEdit } = vi.hoisted(() => ({ save: vi.fn(), saveEdit: vi.fn() }));
+vi.mock('@/lib/workout/outbox', () => ({
+  finishSession: (_client: unknown, record: unknown) => save(record),
+}));
 vi.mock('idb-keyval', () => ({
   get: vi.fn().mockResolvedValue(null),
   set: vi.fn().mockResolvedValue(undefined),
@@ -18,9 +21,10 @@ vi.mock('@/lib/workout/notifications', () => ({
   dismissRestNotifications: vi.fn(),
 }));
 vi.mock('@/lib/workout/api', () => ({
-  useSaveWorkout: () => ({ mutate: save, isPending: false }),
+  useSaveWorkout: () => ({ mutate: saveEdit, isPending: false }),
   useSaveTemplate: () => ({ mutate: vi.fn() }),
   useCustomExercises: () => ({ data: [] }),
+  useNamedExercises: () => [],
   useWorkoutPreferences: () => ({ data: undefined }),
   workoutRefused: () => false,
   workoutChangedElsewhere: () => false,
@@ -86,6 +90,7 @@ function review() {
 describe('Review incomplete sets only when saving', () => {
   beforeEach(() => {
     save.mockReset();
+    saveEdit.mockReset();
     useWorkoutStore.setState({ active: session(), restUntil: null, pickerOpen: false });
   });
 
@@ -153,41 +158,13 @@ describe('Review incomplete sets only when saving', () => {
     expect(screen.getByLabelText('Nombre del entrenamiento')).toHaveValue('Personalizado');
   });
 
-  it('preserves metadata and reasons when a failed save is retried', () => {
-    save.mockImplementationOnce((_record: CompletedWorkout, callbacks: { onError: () => void }) =>
-      callbacks.onError(),
-    );
-    render(<FooterActions />, { wrapper });
-    finish();
-    fireEvent.change(screen.getByLabelText('Nombre del entrenamiento'), {
-      target: { value: 'Reintento' },
-    });
-    fireEvent.change(screen.getByLabelText(/Notas de la sesión/), {
-      target: { value: 'Conservar esta nota' },
-    });
-    requestSave();
-    fireEvent.change(within(review()).getByLabelText('Motivo (opcional)'), {
-      target: { value: 'Descarga' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar así' }));
-    expect(screen.getByText(/No se ha podido guardar/)).toBeInTheDocument();
-    expect(screen.getByLabelText('Nombre del entrenamiento')).toHaveValue('Reintento');
-    requestSave();
-    expect(within(review()).getByLabelText('Motivo (opcional)')).toHaveValue('Descarga');
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar así' }));
-    expect(save.mock.calls[1][0]).toMatchObject({
-      name: 'Reintento',
-      notes: 'Conservar esta nota',
-    });
-  });
-
   it('does not ask again about sets that were already empty in the session being edited', () => {
     useWorkoutStore.setState({
       active: { ...session(), editingId: 'saved-session', editingFinishedAt: Date.now() },
     });
     render(<FooterActions />, { wrapper });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
-    expect(save.mock.calls[0][0]).toMatchObject({ id: 'saved-session' });
+    expect(saveEdit.mock.calls[0][0]).toMatchObject({ id: 'saved-session' });
   });
 
   it('reviews the sets left empty while editing, with reasons optional', () => {
@@ -197,12 +174,12 @@ describe('Review incomplete sets only when saving', () => {
     render(<FooterActions />, { wrapper });
     act(() => useWorkoutStore.getState().addSet('bench-row', []));
     fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
-    expect(save).not.toHaveBeenCalled();
+    expect(saveEdit).not.toHaveBeenCalled();
     fireEvent.click(within(review()).getByRole('button', { name: 'Guardar así' }));
-    expect(save.mock.calls[0][0]).toMatchObject({ id: 'saved-session' });
-    expect(save.mock.calls[0][0].exercises[0].sets[1]).toMatchObject({ completed: false });
+    expect(saveEdit.mock.calls[0][0]).toMatchObject({ id: 'saved-session' });
+    expect(saveEdit.mock.calls[0][0].exercises[0].sets[1]).toMatchObject({ completed: false });
     // Untouched, each set keeps the reason it already had.
-    expect(save.mock.calls[0][0].exercises[1].sets[0].skipReason).toBe('Falta de tiempo');
+    expect(saveEdit.mock.calls[0][0].exercises[1].sets[0].skipReason).toBe('Falta de tiempo');
   });
 
   it('still blocks saving an entirely uncompleted workout', () => {

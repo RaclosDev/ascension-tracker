@@ -24,6 +24,7 @@ vi.mock('@/lib/workout/notifications', () => ({
   initAudioAndNotifications: vi.fn(),
 }));
 vi.mock('@/api/client', () => ({
+  memoryToken: 'token',
   default: { get: vi.fn(), post: vi.fn(), put: vi.fn() },
 }));
 vi.mock('@/lib/workout/catalog-query', () => ({
@@ -68,53 +69,25 @@ afterEach(() => {
   client.clear();
 });
 
-describe('a session that changes while it is being saved', () => {
+it('stays open with its new version when an edit changes while it is being saved', async () => {
   let answer!: () => void;
-  beforeEach(() => {
-    vi.mocked(api.post).mockImplementation(
-      () =>
-        new Promise((resolve) => (answer = () => resolve({ data: { id: 'saved-1', version: 1 } }))),
-    );
+  vi.mocked(api.put).mockImplementation(
+    () =>
+      new Promise((resolve) => (answer = () => resolve({ data: { id: 'saved-1', version: 2 } }))),
+  );
+  useWorkoutStore.setState({
+    active: { ...session([set('a')]), editingId: 'saved-1', editingVersion: 1 },
   });
-
-  it('stays open as an edit of the saved workout, with the new set', async () => {
-    useWorkoutStore.setState({ active: session([set('a')]) });
-    render(<FooterActions />, { wrapper });
-    fireEvent.click(screen.getByRole('button', { name: 'Terminar entrenamiento' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
-    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
-
-    act(() => {
-      store().addSet('row', []);
-      store().toggleSet('row', sets()[1].id);
-    });
-    await act(async () => answer());
-
-    await waitFor(() => expect(store().active?.editingId).toBe('saved-1'));
-    expect(sets()).toHaveLength(2);
-
-    vi.mocked(api.put).mockResolvedValue({ data: { id: 'saved-1' } });
-    fireEvent.click(await screen.findByRole('button', { name: 'Guardar cambios' }));
-    await waitFor(() => expect(store().active).toBeNull());
-    expect(api.post).toHaveBeenCalledTimes(1);
-    const [url, body] = vi.mocked(api.put).mock.calls[0];
-    expect(url).toBe('/workouts/saved-1');
-    expect(body).toMatchObject({ version: 1 });
-    expect((body as ActiveWorkout).exercises[0].sets).toHaveLength(2);
+  render(<FooterActions />, { wrapper });
+  fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+  await waitFor(() => expect(answer).toBeDefined());
+  act(() => {
+    store().addSet('row', []);
+    store().toggleSet('row', sets()[1].id);
   });
-
-  it('closes when only the notes of the summary were added', async () => {
-    useWorkoutStore.setState({ active: session([set('a')]) });
-    render(<FooterActions />, { wrapper });
-    fireEvent.click(screen.getByRole('button', { name: 'Terminar entrenamiento' }));
-    fireEvent.change(document.getElementById('finish-workout-notes')!, {
-      target: { value: 'Buenas sensaciones ' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
-    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
-    await act(async () => answer());
-    await waitFor(() => expect(store().active).toBeNull());
-  });
+  await act(async () => answer());
+  await waitFor(() => expect(store().active?.editingVersion).toBe(2));
+  expect(sets()).toHaveLength(2);
 });
 
 it('keeps the notes of the summary when it closes without saving', () => {
@@ -181,9 +154,7 @@ describe('figures left half typed', () => {
     render(<FooterActions />, { wrapper });
     fireEvent.click(screen.getByRole('button', { name: 'Terminar entrenamiento' }));
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
-    expect(await screen.findByText(/El servidor no ha aceptado/)).toBeInTheDocument();
-    expect(screen.queryByText(/recuperes conexión/)).toBeNull();
-    expect(store().active).not.toBeNull();
+    await waitFor(() => expect(store().outbox[0]?.refused).toBe('El servidor no lo ha aceptado.'));
   });
 });
 

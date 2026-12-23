@@ -1,5 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
 import api from '../../api/client';
+import { unsentUntil } from '../unsent';
+import { KEPT_WRITE_MS, useLastWrite } from '../lastWrite';
+import { apiErrorMessage, type CoachClient } from './api';
 
 export interface CoachSetup {
   goalFocus?: 'GENERAL' | 'PERFORMANCE' | 'MAINTAIN' | 'WEIGHT_CHANGE' | null;
@@ -63,11 +67,64 @@ export function useSaveCoachSetup(linkId: string) {
   });
 }
 
-export function useSaveCoachNotes(linkId: string) {
+const NO_NOTES: CoachNotes = { pinnedNote: null, avoidedExercises: [] };
+
+/**
+ * Saves only what changes of the coach's notes. The note and the exercises to avoid go in one request,
+ * so each waits for the one before and is completed with what there is by then: neither undoes the other.
+ */
+export function useSaveCoachNotes(link: CoachClient) {
   const cache = useQueryClient();
-  return useMutation({
-    mutationFn: async (notes: CoachNotes) =>
-      (await api.put<CoachNotes>(`/coach/clients/${encodeURIComponent(linkId)}/notes`, notes)).data,
-    onSuccess: () => cache.invalidateQueries({ queryKey: ['coach', 'clients'] }),
+  const { linkId } = link;
+  const mutationKey = ['coach', 'notes', linkId];
+  const current = () =>
+    cache.getQueryData<CoachClient>(['coach', 'clients', linkId])?.notes ?? link.notes ?? NO_NOTES;
+  const put = (change: (notes: CoachNotes) => CoachNotes) => {
+    const changed = (item: CoachClient) =>
+      item.linkId === linkId ? { ...item, notes: change(item.notes ?? NO_NOTES) } : item;
+    cache.setQueryData<CoachClient>(['coach', 'clients', linkId], (item) => item && changed(item));
+    cache.setQueryData<CoachClient[]>(['coach', 'clients'], (list) => list?.map(changed));
+  };
+  const write = useMutation({
+    mutationKey,
+    scope: { id: mutationKey.join(':') },
+    gcTime: KEPT_WRITE_MS,
+    meta: { ownNotice: true },
+    onMutate: async (change: Partial<CoachNotes>) => {
+      await cache.cancelQueries({ queryKey: ['coach', 'clients'], exact: true });
+      await cache.cancelQueries({ queryKey: ['coach', 'clients', linkId], exact: true });
+      const before = current();
+      put((notes) => ({ ...notes, ...change }));
+      return before;
+    },
+    mutationFn: async (change: Partial<CoachNotes>) => {
+      const { pinnedNote, avoidedExercises } = { ...current(), ...change };
+      await unsentUntil(
+        api.put(`/coach/clients/${encodeURIComponent(linkId)}/notes`, {
+          pinnedNote: pinnedNote ?? null,
+          avoidedExercises: avoidedExercises ?? [],
+        }),
+      );
+    },
+    // A read that left before may have put the old ones back, and the next write starts from here.
+    onSuccess: (_answer, change) => put((notes) => ({ ...notes, ...change })),
+    onError: (error, change, before) => {
+      // Only what was refused goes back to what it was.
+      if (before)
+        put((notes) => ({
+          ...notes,
+          ...('pinnedNote' in change && { pinnedNote: before.pinnedNote }),
+          ...(change.avoidedExercises && { avoidedExercises: before.avoidedExercises }),
+        }));
+      toast.error(apiErrorMessage(error, 'No se pudo guardar'));
+    },
+    onSettled: () => {
+      if (cache.isMutating({ mutationKey }) === 1)
+        void cache.invalidateQueries({ queryKey: ['coach', 'clients'] });
+    },
   });
+  return {
+    save: write.mutate,
+    lastNote: useLastWrite<Partial<CoachNotes>>(mutationKey, (change) => 'pinnedNote' in change),
+  };
 }

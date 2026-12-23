@@ -92,12 +92,13 @@ describe('saving a workout without a connection', () => {
   it('repeats the same key for the same content, so a lost answer does not make a second workout', async () => {
     screenWith(client);
     finish();
-    await waitFor(() => expect(store().outbox).toHaveLength(1));
+    await waitFor(() => expect(store().justFinished).toBeNull());
+    await flushWorkoutOutbox(client);
     await flushWorkoutOutbox(client);
     const keys = vi
       .mocked(api.post)
       .mock.calls.map((call) => call[2]?.headers?.['Idempotency-Key'] as string);
-    expect(keys).toHaveLength(2);
+    expect(keys.length).toBeGreaterThan(1);
     expect(keys[0]).toMatch(/^workout:session-1:[0-9a-f]{24}$/);
     expect(keys[1]).toBe(keys[0]);
     expect(store().outbox).toHaveLength(1);
@@ -176,13 +177,55 @@ describe('saving a workout without a connection', () => {
     expect(store().pendingExercises).toHaveLength(0);
   });
 
-  it('does not queue anything when the server refuses it: the session stays open', async () => {
-    vi.mocked(api.post).mockRejectedValue({ response: { status: 400 } });
+  it('closes at the tap and marks the day as done, without the list of pending ones meanwhile', async () => {
+    let answer!: (value: unknown) => void;
+    vi.mocked(api.post).mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    const key = ['coaching', 'today', '2026-12-23'];
+    client.setQueryData(key, [{ day: { id: 'day-1' }, completedWorkoutId: null, otherDays: [] }]);
+    useWorkoutStore.setState({
+      active: { ...session(1_000), clientSessionId: 'session-1', programDayId: 'day-1' },
+    });
+    screenWith(client);
+    render(
+      <QueryClientProvider client={client}>
+        <PendingWorkouts />
+      </QueryClientProvider>,
+    );
+    finish();
+    expect(store().active).toBeNull();
+    expect(store().outbox).toHaveLength(1);
+    expect(screen.queryByRole('list', { name: 'Entrenos pendientes de enviar' })).toBeNull();
+    await waitFor(() => expect(answer).toBeDefined());
+    await act(async () => answer({ data: { id: 'saved-1' } }));
+    await waitFor(() => expect(store().outbox).toHaveLength(0));
+    expect(client.getQueryData(key)).toMatchObject([{ completedWorkoutId: 'saved-1' }]);
+  });
+
+  it('keeps on the device, with the reason, the one the server refuses', async () => {
+    vi.mocked(api.post).mockRejectedValue({
+      response: { status: 400, data: { error: 'No vale' } },
+    });
     screenWith(client);
     finish();
-    expect(await screen.findByText(/El servidor no ha aceptado/)).toBeInTheDocument();
-    expect(store().outbox).toHaveLength(0);
-    expect(store().active).not.toBeNull();
+    await waitFor(() => expect(store().outbox[0]?.refused).toBe('No vale'));
+    expect(store().justFinished).toBeNull();
+  });
+
+  it('sends in the same pass the one finished while another was on its way', async () => {
+    let answer!: (value: unknown) => void;
+    vi.mocked(api.post)
+      .mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)))
+      .mockResolvedValue({ data: { id: 'saved-2' } });
+    screenWith(client);
+    finish();
+    await waitFor(() => expect(answer).toBeDefined());
+    act(() => {
+      useWorkoutStore.setState({ active: { ...session(2_000), clientSessionId: 'session-2' } });
+    });
+    finish();
+    await act(async () => answer({ data: { id: 'saved-1' } }));
+    await waitFor(() => expect(store().outbox).toHaveLength(0));
+    expect(api.post).toHaveBeenCalledTimes(2);
   });
 });
 

@@ -5,11 +5,10 @@ import { isAxiosError } from 'axios';
 import toast from 'react-hot-toast';
 import { Check, CloudUpload, Loader2, TrendingDown, TrendingUp, Minus } from 'lucide-react';
 import { undoNotice } from '../../lib/undoNotice';
-import api from '../../api/client';
 import { haptics } from '../../lib/haptics';
 import { apiErrorMessage } from '../../lib/coach/api';
-import { invalidateBodyViews } from '../../lib/queries';
-import { sendOrKeep, usePendingWrites } from '../../lib/pendingWrites';
+import { bodyConfirmed, invalidateBodyViews } from '../../lib/queries';
+import { bodyWriter, isMoving, usePendingWrites } from '../../lib/pendingWrites';
 import { useWeightDoubt } from '../../hooks/use-weight-doubt';
 import { MAX_WEIGHT_KG, parseSafeWeight, WEIGHT_RANGE } from '../../utils/weightHelper';
 import type { WeightEntry } from '../../types/api';
@@ -37,10 +36,11 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
   gaining = false,
 }: QuickWeightCardProps) {
   const queryClient = useQueryClient();
-  // Written down without a network: it is today's weight all the same, still to be sent.
+  // Written down or deleted without a network: it is today's weight all the same, still to be sent.
   const waiting = usePendingWrites().find((item) => item.id === `weights:${todayDateStr}`);
-  const todayWeight = waiting ? Number(waiting.body.weight) : savedWeight;
-  const hasTodayWeight = hasSaved || !!waiting;
+  const deleted = waiting?.method === 'delete';
+  const todayWeight = deleted ? undefined : waiting ? Number(waiting.body.weight) : savedWeight;
+  const hasTodayWeight = !deleted && (hasSaved || !!waiting);
   const [quickWeight, setQuickWeight] = useState('');
   const [rejected, setRejected] = useState(false);
   const { doubt, clear: clearDoubt, passes } = useWeightDoubt();
@@ -68,9 +68,17 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
   /** Puts the day back as it was before the save: no weight at all, or the one it had. */
   const undoSave = async (date: string, previous: number | undefined) => {
     try {
-      if (previous === undefined) await api.delete(`/weights/${date}`);
-      else await api.post('/weights', { date, weight: previous });
+      const sent =
+        previous === undefined
+          ? await bodyWriter.delete('/weights', date, () =>
+              bodyConfirmed(queryClient, 'weight', date, null),
+            )
+          : await bodyWriter.post('/weights', { date, weight: previous }, () =>
+              bodyConfirmed(queryClient, 'weight', date, previous),
+            );
       setQuickWeight(previous === undefined ? '' : previous.toString().replace('.', ','));
+      // Kept on this device it has its own notice.
+      if (!sent) return;
       invalidateQueries();
       toast.success(
         previous === undefined
@@ -85,8 +93,11 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
   const addWeightMutation = useMutation({
     // Sin red falla y avisa; en pausa, el botón giraba sin fin y el peso se perdía al cerrar.
     networkMode: 'always',
-    mutationFn: (val: number) => sendOrKeep('/weights', { date: todayDateStr, weight: val }),
-    onSuccess: (sent, val) => {
+    mutationFn: ({ val }: { val: number; previous?: number }) =>
+      bodyWriter.post('/weights', { date: todayDateStr, weight: val }, () =>
+        bodyConfirmed(queryClient, 'weight', todayDateStr, val),
+      ),
+    onSuccess: (sent, { val, previous }) => {
       haptics.success();
       setQuickWeight(String(val).replace('.', ','));
       setJustSaved(true);
@@ -98,9 +109,8 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
       if (undoToastIdRef.current) toast.dismiss(undoToastIdRef.current);
 
       const savedDate = todayDateStr;
-      const previous = savedWeight;
       const toastId = undoNotice(
-        `${hasTodayWeight ? 'Peso actualizado' : 'Peso registrado'}: ${formatNumber(val, 2)} kg`,
+        `${previous === undefined ? 'Peso registrado' : 'Peso actualizado'}: ${formatNumber(val, 2)} kg`,
         () => undoSave(savedDate, previous),
       );
       undoToastIdRef.current = toastId;
@@ -129,9 +139,10 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
       }
       haptics.medium();
       inputRef.current?.blur();
-      addWeightMutation.mutate(val);
+      // As it was here, whether or not the server had it yet.
+      addWeightMutation.mutate({ val, previous: todayWeight });
     },
-    [quickWeight, addWeightMutation, passes, todayDateStr, weights],
+    [quickWeight, addWeightMutation, passes, todayDateStr, weights, todayWeight],
   );
 
   const isPending = addWeightMutation.isPending;
@@ -244,7 +255,7 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
               <Loader2 size={16} className="animate-spin" />
             ) : (
               <>
-                {waiting && !isDirty ? (
+                {waiting && !isMoving(waiting.id) && !isDirty ? (
                   <CloudUpload size={16} aria-hidden="true" />
                 ) : (
                   <Check size={16} className="stroke-[2.5]" aria-hidden="true" />

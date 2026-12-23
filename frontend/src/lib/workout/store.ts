@@ -164,6 +164,8 @@ interface WorkoutState {
   hiddenEquipments: string[];
   /** Finished workouts waiting to reach the server (see outbox.ts). */
   outbox: PendingWorkout[];
+  /** Of those, the one finished a moment ago and on its way: it has its own notice. Not persisted. */
+  justFinished: string | null;
   /** Exercises created without a connection; the server gives them their real id. */
   pendingExercises: Exercise[];
 
@@ -171,7 +173,12 @@ interface WorkoutState {
   setPickerOpen: (open: boolean) => void;
   openSwap: (exerciseRowId: string) => void;
   /** Puts another exercise in its place: same position, same sets; what is done stays as done. */
-  swapExercise: (selection: ExerciseSelection, history: RecentWorkout[]) => void;
+  /** Answers the new row when the sets already done stayed with the exercise they were of. */
+  swapExercise: (selection: ExerciseSelection, history: RecentWorkout[]) => string | null;
+  /** Those sets were of the other exercise after all: they go to its row and theirs disappears. */
+  moveDoneSets: (from: string, to: string) => void;
+  /** Puts back an exercise just taken out, where it was. */
+  restoreExercise: (row: WorkoutExercise, index: number, partners: string[]) => void;
   setDetailId: (id: string | null) => void;
   setStartOpen: (open: boolean) => void;
   setSettings: (settings: { showRpe: boolean }) => void;
@@ -222,7 +229,8 @@ interface WorkoutState {
   /** The athlete chose to keep their edit over the one made elsewhere. */
   forgetEditingVersion: () => void;
   replaceExerciseId: (from: string, to: string) => void;
-  queueWorkout: (record: CompletedWorkout) => void;
+  /** Answers with the id it waits under. */
+  queueWorkout: (record: CompletedWorkout) => string;
   removePendingWorkout: (clientSessionId: string) => void;
   refusePendingWorkout: (clientSessionId: string, reason: string | undefined) => void;
   /** Opens a pending workout again to correct it; it leaves the queue. */
@@ -257,6 +265,9 @@ function patchActive(
 const withExerciseId = (exercises: WorkoutExercise[], from: string, to: string) =>
   exercises.map((ex) => (ex.exerciseId === from ? { ...ex, exerciseId: to } : ex));
 
+/** The empty set a changed exercise starts with when all of the old one were done; with those, it is not needed. */
+let fillerSet: string | null = null;
+
 export const useWorkoutStore = create<WorkoutState>()(
   persist(
     (set, get) => ({
@@ -274,6 +285,7 @@ export const useWorkoutStore = create<WorkoutState>()(
       settings: { showRpe: false },
       hiddenEquipments: [],
       outbox: [],
+      justFinished: null,
       pendingExercises: [],
 
       setTab: (tab) => set({ tab, startOpen: false }),
@@ -281,22 +293,90 @@ export const useWorkoutStore = create<WorkoutState>()(
       openSwap: (swapRowId) => set({ swapRowId, pickerOpen: true }),
       swapExercise: (selection, history) => {
         const { active, swapRowId } = get();
-        if (!active || !swapRowId) return;
+        const row = active?.exercises.find((ex) => ex.id === swapRowId);
+        if (!active || !swapRowId || !row) return null;
+        const filled = (s: WorkoutSet, i: number): WorkoutSet => {
+          const last = previousFill(selection.exerciseId, selection.variant, i, history);
+          // The kilos were for the other exercise; the reps asked for still stand.
+          return { ...s, weight: last.weight, reps: s.reps || last.reps };
+        };
+        const done = row.sets.filter((s) => s.completed);
+        // Correcting a session already saved, the exercise was another one: its sets go with it.
+        if (done.length && !active.editingId) {
+          const left = row.sets.filter((s) => !s.completed);
+          const id = uid();
+          const next: WorkoutExercise = {
+            id,
+            exerciseId: selection.exerciseId,
+            variant: selection.variant,
+            ...(row.supersetId && { supersetId: row.supersetId }),
+            notes: '',
+            sets: (left.length ? left : [blankSet()]).map(filled),
+          };
+          fillerSet = left.length ? null : next.sets[0].id;
+          const rest = active.coachRest?.[row.id];
+          const protocol = active.coachExerciseProtocols?.[row.id];
+          set({
+            active: {
+              ...active,
+              exercises: active.exercises.flatMap((ex) =>
+                ex.id === row.id ? [{ ...ex, sets: done }, next] : [ex],
+              ),
+              ...(rest && { coachRest: { ...active.coachRest, [id]: rest } }),
+              ...(protocol && {
+                coachExerciseProtocols: { ...active.coachExerciseProtocols, [id]: protocol },
+              }),
+            },
+            pickerOpen: false,
+            swapRowId: null,
+          });
+          return id;
+        }
         set({
           active: patchActive(active, swapRowId, (ex) => ({
             ...ex,
             exerciseId: selection.exerciseId,
             variant: selection.variant,
-            sets: ex.sets.map((s, i) => {
-              if (s.completed) return s;
-              const last = previousFill(selection.exerciseId, selection.variant, i, history);
-              // The kilos were for the other exercise; the reps asked for still stand.
-              return { ...s, weight: last.weight, reps: s.reps || last.reps };
-            }),
+            sets: ex.sets.map((s, i) => (s.completed ? s : filled(s, i))),
           })),
           pickerOpen: false,
           swapRowId: null,
         });
+        return null;
+      },
+      moveDoneSets: (from, to) => {
+        const active = get().active;
+        const old = active?.exercises.find((ex) => ex.id === from);
+        if (!active || !old || !active.exercises.some((ex) => ex.id === to)) return;
+        set({
+          active: {
+            ...active,
+            exercises: active.exercises
+              .filter((ex) => ex.id !== from)
+              .map((ex) =>
+                ex.id === to
+                  ? {
+                      ...ex,
+                      notes: ex.notes || old.notes,
+                      sets: [
+                        ...old.sets,
+                        ...ex.sets.filter((set) => set.completed || set.id !== fillerSet),
+                      ],
+                    }
+                  : ex,
+              ),
+          },
+        });
+      },
+      restoreExercise: (row, index, partners) => {
+        const active = get().active;
+        if (!active || active.exercises.some((ex) => ex.id === row.id)) return;
+        // Left alone when it went, whoever did turns with it has them again.
+        const exercises = active.exercises.map((ex) =>
+          partners.includes(ex.id) && !ex.supersetId ? { ...ex, supersetId: row.supersetId } : ex,
+        );
+        exercises.splice(index, 0, row);
+        set({ active: { ...active, exercises } });
       },
       setDetailId: (detailId) => set({ detailId }),
       setStartOpen: (startOpen) => set({ startOpen }),
@@ -832,6 +912,7 @@ export const useWorkoutStore = create<WorkoutState>()(
             { record: { ...record, clientSessionId } },
           ],
         }));
+        return clientSessionId;
       },
 
       removePendingWorkout: (id) =>

@@ -406,7 +406,6 @@ html[data-skin='mac'] [role='dialog'] h3.picker-section-label:first-of-type {
   scale: 0.96;
 }
 .picker-add[data-added] {
-  cursor: default;
   opacity: 1;
 }
 .picker-recent-add[data-added],

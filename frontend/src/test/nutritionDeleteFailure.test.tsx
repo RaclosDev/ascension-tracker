@@ -11,7 +11,9 @@ vi.mock('../api/client', () => ({
     delete: vi.fn().mockRejectedValue(new Error('offline')),
   },
 }));
-vi.mock('react-hot-toast', () => ({ default: { error: vi.fn(), success: vi.fn() } }));
+vi.mock('react-hot-toast', () => ({
+  default: { error: vi.fn(), success: vi.fn(), dismiss: vi.fn() },
+}));
 
 it('reports a failed deletion even when the log is absent from the current list', async () => {
   const client = new QueryClient({

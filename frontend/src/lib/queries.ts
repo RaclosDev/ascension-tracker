@@ -1,4 +1,11 @@
-import { queryOptions, type QueryClient } from '@tanstack/react-query';
+import {
+  queryOptions,
+  type DataTag,
+  type Query,
+  type QueryClient,
+  type QueryKey,
+} from '@tanstack/react-query';
+import { withDayValue } from '../utils/trackingHelpers';
 import api from '../api/client';
 import { getEmailStatus } from '../auth/accountAccess';
 import type {
@@ -75,17 +82,28 @@ export const nutritionDayQuery = (date: string, known?: Meal[]) =>
     },
   });
 
+export interface TodayFood {
+  eaten: number;
+  target: number;
+  /** Which foods are already in the sum. */
+  foods?: Pick<FoodLog, 'id' | 'kcal' | 'clientKey'>[];
+}
+
 /** Lo comido hoy frente al objetivo, para el Inicio. */
 export const todayNutritionQuery = (date: string) =>
   queryOptions({
     queryKey: ['nutrition', 'today-summary', date] as const,
-    queryFn: async ({ signal }) => {
+    queryFn: async ({ signal }): Promise<TodayFood> => {
       const [macros, logs] = await Promise.all([
         api.get<Macros>(`/nutrition/macros?date=${date}`, { signal }),
         api.get<FoodLog[]>(`/nutrition/logs?date=${date}`, { signal }),
       ]);
       const eaten = logs.data.reduce((sum, log) => sum + log.kcal, 0);
-      return { eaten: Math.round(eaten), target: Math.round(macros.data.kcal) };
+      return {
+        eaten: Math.round(eaten),
+        target: Math.round(macros.data.kcal),
+        foods: logs.data.map(({ id, kcal, clientKey }) => ({ id, kcal, clientKey })),
+      };
     },
     staleTime: 60 * 1000,
   });
@@ -100,9 +118,42 @@ export const accountEmailQuery = queryOptions({
 
 /** Todo lo que enseña el peso o los pasos de un día: tras guardarlos o borrarlos. */
 export function invalidateBodyViews(queryClient: QueryClient) {
-  return Promise.all(
-    [['weights'], ['dashboard'], ['trackingWeeks']].map((queryKey) =>
-      queryClient.invalidateQueries({ queryKey }),
+  return readAgain(queryClient, [['weights'], ['dashboard'], ['trackingWeeks']]);
+}
+
+/**
+ * Reads again what a change has left old. Also what was being read for the first time: invalidating does
+ * not start that one over, and what left before the change would pass for fresh.
+ */
+export async function readAgain(queryClient: QueryClient, keys: string[][]) {
+  const first = { predicate: ({ state }: Query) => state.data === undefined };
+  await Promise.all(
+    keys.map((queryKey) =>
+      queryClient.cancelQueries({ queryKey, fetchStatus: 'fetching', ...first }),
     ),
   );
+  await Promise.all(keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+}
+
+/** Puts the figure the server has just confirmed in its day; null, deleted. */
+export async function bodyConfirmed(
+  queryClient: QueryClient,
+  metric: 'weight' | 'steps',
+  date: string,
+  value: number | null,
+) {
+  // A read that left before the change would put the old figure back.
+  const update = async <T>(queryKey: DataTag<QueryKey, T, Error>, change: (was: T) => T) => {
+    if (queryClient.getQueryData(queryKey) === undefined) return;
+    await queryClient.cancelQueries({ queryKey });
+    queryClient.setQueryData<T>(queryKey, (was) => was && change(was));
+  };
+  await update(weeklyMetricQuery(metric).queryKey, (weeks) => withDayValue(weeks, date, value)!);
+  if (metric === 'weight')
+    await update(weightsQuery.queryKey, (weights) => {
+      const others = weights.filter((w) => w.date !== date);
+      return value === null
+        ? others
+        : [...others, { date, weight: value }].sort((a, b) => a.date.localeCompare(b.date));
+    });
 }

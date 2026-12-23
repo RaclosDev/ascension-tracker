@@ -1,10 +1,8 @@
 import { logFood } from '@/lib/nutrition/logFood';
 import { Fragment, useState } from 'react';
-import toast from 'react-hot-toast';
 import { useQueryClient } from '@tanstack/react-query';
 import { ChevronDown, Plus } from 'lucide-react';
-import { invalidateDiary } from '@/lib/nutrition/invalidateDiary';
-import { apiErrorMessage } from '@/lib/coach/api';
+import { foodSaved } from '@/lib/nutrition/invalidateDiary';
 import { useMyNutritionPlan, type DayType, type PlannedMeal } from '@/lib/coach/nutritionPlan';
 import type { FoodLog, Meal } from '@/types/api';
 import { formatNumber } from '../../utils/formatNumber';
@@ -48,7 +46,6 @@ export default function PlannedDishes({
   // The plan in force that day: a plan published today does not rewrite yesterday's.
   const plan = useMyNutritionPlan(date);
   const queryClient = useQueryClient();
-  const [pending, setPending] = useState<number | null>(null);
   // Slots just logged, until the diary brings them: from then on the diary has the last word, so a
   // meal deleted there can be logged again.
   const [logged, setLogged] = useState<Record<string, true>>({});
@@ -78,32 +75,24 @@ export default function PlannedDishes({
   }
   const isDone = (k: number) => !!logged[`${date}:${k}`] || inDiary(k);
 
-  const log = async (planned: PlannedMeal, slotIndex: number) => {
+  const log = (planned: PlannedMeal, slotIndex: number) => {
     const { index, meal } = targetMeal(planned.slotName, slotIndex, meals);
-    setPending(slotIndex);
-    try {
-      await logFood(
-        {
-          date,
-          mealIndex: index,
-          mealKey: meal?.mealKey,
-          product: productOf(planned),
-          quantity: planned.grams ?? Math.round(planned.servings * GRAMS_PER_SERVING),
-          kcal: planned.kcal,
-          protein: planned.protein,
-          carbs: planned.carbs,
-          fat: planned.fat,
-        },
-        `${planned.name} registrado en ${meal?.name ?? 'tu diario'}`,
-        () => invalidateDiary(queryClient),
-      );
-      setLogged((l) => ({ ...l, [`${date}:${slotIndex}`]: true }));
-      void invalidateDiary(queryClient);
-    } catch (e) {
-      toast.error(apiErrorMessage(e, 'No se pudo registrar la comida'));
-    } finally {
-      setPending(null);
-    }
+    logFood(
+      {
+        date,
+        mealIndex: index,
+        mealKey: meal?.mealKey,
+        product: productOf(planned),
+        quantity: planned.grams ?? Math.round(planned.servings * GRAMS_PER_SERVING),
+        kcal: planned.kcal,
+        protein: planned.protein,
+        carbs: planned.carbs,
+        fat: planned.fat,
+      },
+      `${planned.name} registrado en ${meal?.name ?? 'tu diario'}`,
+      foodSaved(queryClient),
+    );
+    setLogged((l) => ({ ...l, [`${date}:${slotIndex}`]: true }));
   };
 
   // Dishes of one slot go together; an «o bien» replaces them, so eating one option closes the meal.
@@ -126,23 +115,15 @@ export default function PlannedDishes({
         <Fragment key={slotName}>
           {slots.length > 1 && <li className="planned-slot">{slotName}</li>}
           {[...left, ...options].map((k) => (
-            <Dish
-              key={k}
-              planned={day[k]}
-              disabled={pending !== null}
-              onLog={() => void log(day[k], k)}
-            />
+            <Dish key={k} planned={day[k]} onLog={() => log(day[k], k)} />
           ))}
           {left.length > 1 && options.length === 0 && (
             <li>
               <button
                 type="button"
                 className="btn btn-secondary planned-all"
-                disabled={pending !== null}
                 aria-label={`Registrar toda la comida (${left.length})`}
-                onClick={async () => {
-                  for (const k of left) await log(day[k], k);
-                }}
+                onClick={() => left.forEach((k) => log(day[k], k))}
               >
                 <Plus size={16} aria-hidden /> Añadir los {left.length}
               </button>
@@ -159,15 +140,7 @@ const slotIndexOf = (day: PlannedMeal[], k: number, meals: Meal[]) =>
   targetMeal(day[k].slotName, k, meals).index;
 
 /** A dish: its name and kcal; the amounts and how to make it wait behind a tap. */
-function Dish({
-  planned,
-  disabled,
-  onLog,
-}: {
-  planned: PlannedMeal;
-  disabled: boolean;
-  onLog: () => void;
-}) {
+function Dish({ planned, onLog }: { planned: PlannedMeal; onLog: () => void }) {
   const [open, setOpen] = useState(false);
   return (
     <li className="planned-dish">
@@ -189,7 +162,6 @@ function Dish({
         className="btn planned-log"
         data-meal-actions
         aria-label={`Registrar ${planned.name}`}
-        disabled={disabled}
         onClick={onLog}
       >
         <Plus size={20} aria-hidden />

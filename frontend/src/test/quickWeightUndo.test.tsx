@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, expect, it, vi } from 'vitest';
+import { AxiosError } from 'axios';
 
 const { toastSuccess, toastError, toastDismiss, post, del } = vi.hoisted(() => ({
   toastSuccess: vi.fn(),
@@ -23,6 +24,7 @@ vi.mock('../lib/haptics', () => ({
   haptics: { success: vi.fn(), error: vi.fn(), medium: vi.fn() },
 }));
 
+import { setWorkoutAccountIdentity } from '../lib/workout/accountIdentity';
 import { QuickWeightCard } from '../components/dashboard/QuickWeightCard';
 
 function mount(todayWeight: number | undefined) {
@@ -88,4 +90,22 @@ it('says so when the undo fails', async () => {
   mount(undefined);
   await saveAndUndo();
   await waitFor(() => expect(toastError).toHaveBeenCalledWith('No se pudo deshacer el peso'));
+});
+
+it('undoing goes back to the weight that was still waiting to be sent', async () => {
+  setWorkoutAccountIdentity('leo@test');
+  post.mockRejectedValueOnce(new AxiosError('Network Error', 'ERR_NETWORK'));
+  mount(undefined);
+  const input = screen.getByLabelText('Peso corporal de hoy en kilogramos');
+  fireEvent.change(input, { target: { value: '80' } });
+  fireEvent.click(screen.getByRole('button', { name: /peso corporal de hoy/i }));
+  await waitFor(() => expect(localStorage.length).toBe(1));
+  await waitFor(() => expect(input).toBeEnabled());
+  await saveAndUndo();
+  await waitFor(() =>
+    expect(post).toHaveBeenLastCalledWith('/weights', { date: '2026-11-27', weight: 80 }),
+  );
+  expect(del).not.toHaveBeenCalled();
+  localStorage.clear();
+  setWorkoutAccountIdentity(null);
 });

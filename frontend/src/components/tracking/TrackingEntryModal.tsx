@@ -19,7 +19,6 @@ import {
 import '../../styles/tracking-entry.css';
 
 interface TrackingEntryModalProps {
-  pending?: boolean;
   modalData: TrackingModalData | null;
   modalWeight: string;
   modalSteps: string;
@@ -40,7 +39,6 @@ interface TrackingEntryModalProps {
 }
 
 export const TrackingEntryModal: React.FC<TrackingEntryModalProps> = ({
-  pending = false,
   modalData,
   modalWeight,
   modalSteps,
@@ -69,7 +67,7 @@ export const TrackingEntryModal: React.FC<TrackingEntryModalProps> = ({
     <DialogPrimitive.Root
       open
       onOpenChange={(open) => {
-        if (!open && !pending) onClose();
+        if (!open) onClose();
       }}
     >
       <DialogPrimitive.Portal>
@@ -88,12 +86,6 @@ export const TrackingEntryModal: React.FC<TrackingEntryModalProps> = ({
               event.preventDefault();
               previousFocus.current?.focus();
             }}
-            onEscapeKeyDown={(event) => {
-              if (pending) event.preventDefault();
-            }}
-            onPointerDownOutside={(event) => {
-              if (pending) event.preventDefault();
-            }}
           >
             <BackCloses />
             <header className="te-head">
@@ -107,7 +99,6 @@ export const TrackingEntryModal: React.FC<TrackingEntryModalProps> = ({
                 type="button"
                 className="close-btn"
                 onClick={onClose}
-                disabled={pending}
                 aria-label="Cerrar modal de edición"
               >
                 <X size={18} aria-hidden="true" />
@@ -155,25 +146,14 @@ export const TrackingEntryModal: React.FC<TrackingEntryModalProps> = ({
                   type="button"
                   className="te-delete"
                   onClick={() => setConfirmDeleteOpen(true)}
-                  disabled={pending}
                 >
                   <Trash2 size={16} aria-hidden="true" /> Borrar día
                 </button>
               )}
-              <button
-                type="button"
-                className="btn btn-secondary te-cancel"
-                onClick={onClose}
-                disabled={pending}
-              >
+              <button type="button" className="btn btn-secondary te-cancel" onClick={onClose}>
                 Cancelar
               </button>
-              <button
-                type="button"
-                className="btn btn-primary te-save"
-                disabled={pending}
-                onClick={onSave}
-              >
+              <button type="button" className="btn btn-primary te-save" onClick={onSave}>
                 {doubt ? 'Guardar igual' : 'Guardar'}
               </button>
             </footer>
@@ -212,7 +192,6 @@ export const TrackingEntryModal: React.FC<TrackingEntryModalProps> = ({
           >
             <AlertDialogCancel className="btn btn-secondary">Cancelar</AlertDialogCancel>
             <AlertDialogAction
-              disabled={pending}
               className="btn btn-danger btn-press"
               onClick={() => {
                 setConfirmDeleteOpen(false);

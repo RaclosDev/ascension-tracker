@@ -1,19 +1,17 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useState, useRef } from 'react';
-import { invalidateDiary } from '../../lib/nutrition/invalidateDiary';
-import api from '../../api/client';
+import { useState } from 'react';
+import { foodSaved } from '../../lib/nutrition/invalidateDiary';
+import { logFoods } from '../../lib/nutrition/logFood';
 import toast from 'react-hot-toast';
 import { SavedFood } from '../../types/api';
 import { getLocalDateString } from '../../utils/dateHelper';
 
 export function useMealSelection(savedFoods: SavedFood[]) {
   const queryClient = useQueryClient();
-  const addingRef = useRef(false);
   const [selectedFoods, setSelectedFoods] = useState<Set<number>>(new Set());
   const [isMealSelectorOpen, setIsMealSelectorOpen] = useState(false);
   const [mealSelectorDate, setMealSelectorDate] = useState(getLocalDateString());
   const [bulkQuantities, setBulkQuantities] = useState<Record<number, number>>({});
-  const [isAddingToMeal, setIsAddingToMeal] = useState(false);
 
   const toggleFoodSelection = (id: number) => {
     const next = new Set(selectedFoods);
@@ -33,8 +31,8 @@ export function useMealSelection(savedFoods: SavedFood[]) {
     setIsMealSelectorOpen(true);
   };
 
-  const handleBulkAddToMeal = async (mealIndex: number, mealKey?: string) => {
-    if (selectedFoods.size === 0 || addingRef.current) return;
+  const handleBulkAddToMeal = (mealIndex: number, mealKey?: string) => {
+    if (selectedFoods.size === 0) return;
     const foodsToAdd = savedFoods.filter((f) => f.id !== undefined && selectedFoods.has(f.id));
     const quantityOf = (id: number) => bulkQuantities[id] ?? 100;
     const blank = foodsToAdd.find((food) => !(quantityOf(food.id!) > 0));
@@ -42,13 +40,11 @@ export function useMealSelection(savedFoods: SavedFood[]) {
       toast.error(`Indica cuántos gramos de ${blank.name}`);
       return;
     }
-    addingRef.current = true;
-    setIsAddingToMeal(true);
-    try {
-      const promises = foodsToAdd.map((food) => {
+    logFoods(
+      foodsToAdd.map((food) => {
         const qty = quantityOf(food.id!);
         const factor = qty / 100.0;
-        return api.post('/nutrition/logs', {
+        return {
           date: mealSelectorDate,
           mealIndex,
           mealKey,
@@ -58,31 +54,13 @@ export function useMealSelection(savedFoods: SavedFood[]) {
           protein: food.proteinPer100g * factor,
           carbs: food.carbsPer100g * factor,
           fat: food.fatPer100g * factor,
-        });
-      });
-      const results = await Promise.allSettled(promises);
-      const failedIds = new Set<number>();
-      results.forEach((result, index) => {
-        if (result.status === 'rejected') failedIds.add(foodsToAdd[index].id!);
-      });
-      const savedCount = foodsToAdd.length - failedIds.size;
-      setSelectedFoods(failedIds);
-      if (savedCount > 0) {
-        void invalidateDiary(queryClient);
-        for (const key of ['foodLists', 'myFoodsData']) {
-          void queryClient.invalidateQueries({ queryKey: [key] });
-        }
-        toast.success(`${savedCount} añadidos al diario`);
-      }
-      if (failedIds.size > 0)
-        toast.error(`${failedIds.size} no se han guardado. Reintenta los alimentos seleccionados.`);
-      else setIsMealSelectorOpen(false);
-    } catch {
-      toast.error('Error al añadir al diario');
-    } finally {
-      addingRef.current = false;
-      setIsAddingToMeal(false);
-    }
+        };
+      }),
+      foodsToAdd.length === 1 ? 'Añadido al diario' : `${foodsToAdd.length} añadidos al diario`,
+      foodSaved(queryClient),
+    );
+    setSelectedFoods(new Set());
+    setIsMealSelectorOpen(false);
   };
 
   const clearSelection = () => setSelectedFoods(new Set());
@@ -97,7 +75,6 @@ export function useMealSelection(savedFoods: SavedFood[]) {
     setMealSelectorDate,
     bulkQuantities,
     setBulkQuantities,
-    isAddingToMeal,
     handleBulkAddToMeal,
     openMealSelector,
     clearSelection,

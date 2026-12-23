@@ -2,7 +2,7 @@ import { useCalendarEntries } from '../../hooks/useCalendarEntries';
 import { useLocalToday } from '../../hooks/use-local-today';
 import { personName, useMyCoaches, type MyCoach } from '../../lib/coach/api';
 import { isDueInWeek } from '../../lib/coach/coachSchedule';
-import { toPrescribedDay, useTodayPlans } from '../../lib/coach/today';
+import { WAITING_WORKOUT, toPrescribedDay, useTodayPlans } from '../../lib/coach/today';
 import { useWorkoutStore } from '../../lib/workout/store';
 import { useWorkoutHistory } from '../../lib/workout/api';
 import type { CompletedWorkout } from '../../lib/workout/types';
@@ -15,7 +15,8 @@ import { homeCheckinQuery, isReplyRead, unreadComment } from '../../lib/coach/ch
  * en marcha manda ese; sin sesión pautada, el que ya se haya hecho hoy.
  */
 export function useWorkoutToday() {
-  const { data: plans } = useTodayPlans();
+  const planned = useTodayPlans();
+  const plans = planned.data;
   const active = useWorkoutStore((s) => s.active);
   const today = useLocalToday();
   const plan = plans?.find((p) => p.phase === 'ACTIVE' && p.day);
@@ -37,6 +38,7 @@ export function useWorkoutToday() {
   const go = () => {
     const store = useWorkoutStore.getState();
     if (store.active) store.setTab('train');
+    else if (doneId === WAITING_WORKOUT) store.setTab('home');
     else if (doneId) {
       store.setDetailId(doneId);
       store.setTab('history');
@@ -56,8 +58,17 @@ export function useWorkoutToday() {
         : day
           ? 'Empezar'
           : 'Entrenar';
+  // Asked and not answered: «Hoy no hay sesión» would be made up.
+  const missing = (query: { data?: unknown; isError: boolean; failureCount: number }) =>
+    query.data === undefined && (query.isError || query.failureCount > 0);
+  const unknown = !shown && (missing(planned) || missing(history));
   return {
     plan,
+    unknown,
+    retry: () => {
+      if (missing(planned)) void planned.refetch();
+      if (missing(history)) void history.refetch();
+    },
     name: shown ? shown.name || 'Entrenamiento' : null,
     exerciseIds: shown?.exercises.map((e) => e.exerciseId) ?? [],
     done: !!doneId && !live,
@@ -110,7 +121,7 @@ export function useCoachNotice(link: MyCoach): CoachNotice | null {
       to,
       action: 'Rellenar',
     };
-  if (data.current?.coachReply && !isReplyRead(link.linkId, data.current))
+  if (data.current?.coachReply && !isReplyRead(link.linkId, data.current, data.replyReadAt))
     return {
       title: `${coach.split(' ')[0]} te ha respondido`,
       detail: data.current.coachReply,

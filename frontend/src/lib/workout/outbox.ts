@@ -2,6 +2,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import api, { memoryToken } from '@/api/client';
 import { getWorkoutAccountRevision } from './accountIdentity';
+import { markDayDone } from '../coach/today';
 import { invalidateDiary } from '../nutrition/invalidateDiary';
 import { useWorkoutStore } from './store';
 import type { CompletedWorkout, Exercise } from './types';
@@ -29,7 +30,7 @@ async function saveKey(clientSessionId: string, body: string): Promise<string> {
   return `workout:${clientSessionId.replace(/[^A-Za-z0-9_-]/g, '')}:${hash}`;
 }
 
-export async function postWorkout(record: CompletedWorkout): Promise<CompletedWorkout> {
+async function postWorkout(record: CompletedWorkout): Promise<CompletedWorkout> {
   if (!record.clientSessionId) return (await api.post<CompletedWorkout>('/workouts', record)).data;
   const key = await saveKey(record.clientSessionId, JSON.stringify(record));
   return (
@@ -76,7 +77,7 @@ export const withServerIds = <T extends { exerciseId: string }>(exercises: T[]):
   });
 
 /** Creates on the server the exercises made offline and puts their real id wherever they are used. */
-export async function sendPendingExercises(stale: () => boolean): Promise<boolean> {
+async function sendPendingExercises(stale: () => boolean): Promise<boolean> {
   const pending = useWorkoutStore.getState().pendingExercises;
   if (pending.length === 0) return false;
   // A creation whose answer was lost is already there: it is found by name instead of made twice.
@@ -108,40 +109,86 @@ export async function sendPendingExercises(stale: () => boolean): Promise<boolea
   return true;
 }
 
+/** An exercise created mid-session goes before the workout that uses it. */
+export const WORKOUT_WRITES = { id: 'workout-writes' };
+
 let running: Promise<void> | null = null;
+const noticeOf = (id: string) => `workout-saving:${id}`;
+
+function refresh(queryClient: QueryClient) {
+  void queryClient.invalidateQueries({ queryKey: ['workoutHistory'] });
+  void queryClient.invalidateQueries({ queryKey: ['recentWorkouts'] });
+  // Home offers the prescribed session until this refresh says it is done, and the day's food targets
+  // are now those of a training day.
+  void invalidateDiary(queryClient);
+}
+
+/**
+ * Ends the session at the tap: the workout goes to the queue of this device, the session closes and it
+ * is sent from there. The queue keeps it until the server confirms it.
+ */
+export function finishSession(queryClient: QueryClient, record: CompletedWorkout): void {
+  const store = useWorkoutStore.getState();
+  const id = store.queueWorkout({ ...record, exercises: withServerIds(record.exercises) });
+  store.clearActiveWorkout();
+  if (!memoryToken || memoryToken === 'offline-session' || !navigator.onLine) return;
+  useWorkoutStore.setState({ justFinished: id });
+  // The same notice says then that it is saved.
+  toast.loading('Guardando…', { id: noticeOf(id) });
+  void flushWorkoutOutbox(queryClient);
+}
 
 async function flush(queryClient: QueryClient): Promise<void> {
   const revision = getWorkoutAccountRevision();
   const stale = () => revision !== getWorkoutAccountRevision();
   let sent = 0;
+  const tried = new Set<string>();
+  // Read again each time: one finished while another was on its way goes out in the same pass.
+  const next = () => {
+    const { outbox, pendingExercises } = useWorkoutStore.getState();
+    return outbox.find(
+      ({ record, refused }) =>
+        !refused &&
+        !tried.has(record.clientSessionId) &&
+        !record.exercises.some((ex) => pendingExercises.some((p) => p.id === ex.exerciseId)),
+    )?.record;
+  };
   try {
     if (await sendPendingExercises(stale))
       void queryClient.invalidateQueries({ queryKey: ['customExercises'] });
-    const { outbox, pendingExercises } = useWorkoutStore.getState();
-    for (const { record, refused } of outbox) {
-      if (stale()) return;
-      if (refused) continue;
-      if (record.exercises.some((ex) => pendingExercises.some((p) => p.id === ex.exerciseId)))
-        continue;
+    for (let record = next(); record && !stale(); record = next()) {
+      const id = record.clientSessionId;
+      tried.add(id);
+      let saved: CompletedWorkout;
       try {
-        await postWorkout(record);
+        saved = await postWorkout(record);
       } catch (error) {
         if (!workoutRefused(error) || stale()) throw error;
-        useWorkoutStore.getState().refusePendingWorkout(record.clientSessionId, refusal(error));
+        useWorkoutStore.getState().refusePendingWorkout(id, refusal(error));
         toast.error(`«${record.name}» sigue en este móvil: el servidor no lo ha aceptado.`);
         continue;
       }
       if (stale()) return;
-      useWorkoutStore.getState().removePendingWorkout(record.clientSessionId);
-      sent++;
+      // Before it leaves the queue, or Hoy would offer the session again until it is read back.
+      if (record.programDayId && saved?.id) markDayDone(queryClient, record.programDayId, saved.id);
+      useWorkoutStore.getState().removePendingWorkout(id);
+      if (id === useWorkoutStore.getState().justFinished) {
+        toast.success('Entrenamiento guardado', { id: noticeOf(id) });
+        useWorkoutStore.setState({ justFinished: null });
+        refresh(queryClient);
+      } else sent++;
     }
   } catch {
     // Still no connection: everything stays queued for the next try.
   } finally {
+    // Not through: the list of pending workouts says it and stays.
+    const { justFinished } = useWorkoutStore.getState();
+    if (justFinished) {
+      toast.dismiss(noticeOf(justFinished));
+      useWorkoutStore.setState({ justFinished: null });
+    }
     if (sent > 0) {
-      void queryClient.invalidateQueries({ queryKey: ['workoutHistory'] });
-      void queryClient.invalidateQueries({ queryKey: ['recentWorkouts'] });
-      void invalidateDiary(queryClient);
+      refresh(queryClient);
       toast.success(sent === 1 ? 'Entreno pendiente enviado' : `${sent} entrenos enviados`);
     }
   }
@@ -157,7 +204,17 @@ export function flushWorkoutOutbox(queryClient: QueryClient): Promise<void> {
   if (running) return running;
   if (!hasPendingWrites() || !memoryToken || memoryToken === 'offline-session')
     return Promise.resolve();
-  const task = () => flush(queryClient);
+  const task = () =>
+    queryClient
+      .getMutationCache()
+      .build(
+        queryClient,
+        queryClient.defaultMutationOptions({
+          scope: WORKOUT_WRITES,
+          mutationFn: () => flush(queryClient),
+        }),
+      )
+      .execute(undefined);
   running = (
     typeof navigator.locks?.request === 'function'
       ? navigator.locks.request('ascension_workout_outbox', task)

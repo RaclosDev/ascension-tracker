@@ -1,10 +1,9 @@
 import { programTitle } from '@/lib/coach/programTitle';
 import { formatNumber } from '../../utils/formatNumber';
 import { useState, type ReactNode } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Check, Dumbbell, Footprints, MessageSquare, Plus, Scale, Utensils } from 'lucide-react';
-import { isAxiosError } from 'axios';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
 import { useWeightDoubt } from '../../hooks/use-weight-doubt';
@@ -15,9 +14,7 @@ import { shownDiff } from '../../utils/trackingHelpers';
 import { showDecimal } from '../../utils/decimalText';
 import { isOverTarget } from '../../utils/nutritionHelpers';
 import type { WeightEntry } from '../../types/api';
-import { invalidateBodyViews } from '../../lib/queries';
-import { bodyWriter } from '../../lib/pendingWrites';
-import { undoNotice } from '../../lib/undoNotice';
+import { writeDay } from '../../lib/bodyWrites';
 import { useTodayFood } from '../../hooks/use-today-food';
 import '../../styles/athlete-workout.css';
 import '../../styles/athlete-overview.css';
@@ -48,25 +45,6 @@ function useWeighIn({ todayDateStr, todayWeight, currentWeight, weights }: HomeO
     clear();
     writeDraft(text);
   };
-  const save = useMutation({
-    // Sin red falla y avisa, en vez de quedarse esperando sin decir nada.
-    networkMode: 'always',
-    mutationFn: (val: number) => bodyWriter.post('/weights', { date: todayDateStr, weight: val }),
-    onSuccess: (sent, val) => {
-      setDraft(null);
-      if (!sent) return;
-      undoNotice(`Peso guardado: ${formatNumber(val, 2)} kg`, async () => {
-        if (todayWeight === undefined) await bodyWriter.delete(`/weights/${todayDateStr}`);
-        else await bodyWriter.post('/weights', { date: todayDateStr, weight: todayWeight });
-        await invalidateBodyViews(queryClient);
-      });
-      void invalidateBodyViews(queryClient);
-    },
-    onError: (error) => {
-      if (isAxiosError(error) && !error.response) return;
-      toast.error('No se pudo guardar el peso');
-    },
-  });
   const submit = () => {
     const val = parseSafeWeight(draft ?? '');
     if (val === null) {
@@ -74,7 +52,14 @@ function useWeighIn({ todayDateStr, todayWeight, currentWeight, weights }: HomeO
       return;
     }
     if (!passes(val, todayDateStr, weights)) return;
-    save.mutate(val);
+    setDraft(null);
+    writeDay(
+      queryClient,
+      todayDateStr,
+      { weight: todayWeight ?? null, steps: null },
+      { weight: val, steps: null },
+      `Peso: ${formatNumber(val, 2)} kg`,
+    );
   };
   return {
     editing: draft !== null,
@@ -84,7 +69,6 @@ function useWeighIn({ todayDateStr, todayWeight, currentWeight, weights }: HomeO
     open: () => setDraft(weights.length ? showDecimal(todayWeight ?? currentWeight) : ''),
     cancel: () => setDraft(null),
     submit,
-    pending: save.isPending,
     label: todayWeight === undefined ? 'Registrar' : 'Actualizar',
   };
 }
@@ -132,10 +116,10 @@ function WeightDoubt({ w, children }: { w: WeighIn; children: ReactNode }) {
 function WeighButtons({ w }: { w: WeighIn }) {
   return w.editing ? (
     <>
-      <button type="button" className="btn btn-secondary" onClick={w.cancel} disabled={w.pending}>
+      <button type="button" className="btn btn-secondary" onClick={w.cancel}>
         Cancelar
       </button>
-      <button type="button" className="btn btn-primary" onClick={w.submit} disabled={w.pending}>
+      <button type="button" className="btn btn-primary" onClick={w.submit}>
         {w.doubt ? 'Guardar igual' : 'Guardar'}
       </button>
     </>

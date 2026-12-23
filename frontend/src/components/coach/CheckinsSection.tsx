@@ -5,7 +5,6 @@ import toast from 'react-hot-toast';
 import { Link } from 'react-router-dom';
 import { ArrowRight, CalendarPlus, Pin } from 'lucide-react';
 import {
-  apiErrorMessage,
   formatCoachDate,
   personName,
   useCoachClients,
@@ -19,6 +18,7 @@ import { useAthleteLinks } from './AthleteShell';
 import { NOTE_MAX } from './AthleteNote';
 import {
   useClientCheckins,
+  replyKey,
   useReplyCheckin,
   needsReply,
   SCORE_KEYS,
@@ -30,7 +30,7 @@ import { CheckinWeekDays } from './CheckinWeekDays';
 import { QueryErrorNotice } from '../QueryErrorNotice';
 import { useSessionDraft } from '../../hooks/useSessionDraft';
 import { useClientStatus } from '../../lib/coach/clientStatus';
-import { useQueryClient } from '@tanstack/react-query';
+import { useIsMutating } from '@tanstack/react-query';
 import { formatBodyAverage } from '../../utils/trackingHelpers';
 import { Select } from '@/components/ui/select';
 import { who } from '@/lib/coach/who';
@@ -208,6 +208,8 @@ function Status({ checkin }: { checkin: Checkin }) {
 function WeekBody({ link, checkin }: { link: CoachClient; checkin: Checkin }) {
   const open = needsReply(checkin);
   const [editing, setEditing] = useState(false);
+  // Until the server has it there is no version to correct.
+  const sending = useIsMutating({ mutationKey: replyKey(link.linkId) }) > 0;
   const thread = [
     ...(checkin.updates ?? []),
     ...(checkin.coachReply
@@ -278,22 +280,28 @@ function WeekBody({ link, checkin }: { link: CoachClient; checkin: Checkin }) {
                       <time dateTime={message.createdAt}>{stamp(message.createdAt)}</time>
                     </p>
                     <p>{message.body}</p>
-                    {!open && message.role === 'COACH' && index === thread.length - 1 && (
-                      <button
-                        type="button"
-                        className="checkin-day-add"
-                        onClick={() => setEditing(true)}
-                      >
-                        Editar
-                      </button>
+                    {sending && message.role === 'COACH' && index === thread.length - 1 && (
+                      <span className="checkin-day-sending">Enviando…</span>
                     )}
+                    {!open &&
+                      !sending &&
+                      message.role === 'COACH' &&
+                      index === thread.length - 1 && (
+                        <button
+                          type="button"
+                          className="checkin-day-add"
+                          onClick={() => setEditing(true)}
+                        >
+                          Editar
+                        </button>
+                      )}
                   </>
                 )}
               </li>
             ))}
           </ol>
         )}
-        {open && <ReplyForm linkId={link.linkId} checkin={checkin} />}
+        {open && !sending && <ReplyForm linkId={link.linkId} checkin={checkin} />}
         <CheckinActions link={link} checkin={checkin} />
       </div>
       <div className="checkin-week-side">
@@ -313,24 +321,22 @@ function EditReply({
   checkin: Checkin;
   onClose: () => void;
 }) {
-  const reply = useReplyCheckin(linkId);
-  const [text, setText] = useState(checkin.coachReply ?? '');
+  const draft = useSessionDraft(`edit-reply:${checkin.id}`, checkin.coachReply ?? '', isText);
+  const text = draft.value;
+  const reply = useReplyCheckin(linkId, draft.clear);
   return (
     <form
       className="checkin-day-form"
       onSubmit={(event) => {
         event.preventDefault();
-        if (!text.trim() || reply.isPending) return;
-        reply.mutate(
-          { id: checkin.id, reply: text, expectedUpdatedAt: checkin.updatedAt, edit: true },
-          {
-            onSuccess: () => {
-              toast.success('Respuesta corregida');
-              onClose();
-            },
-            onError: (e) => toast.error(apiErrorMessage(e, 'No se pudo corregir la respuesta')),
-          },
-        );
+        if (!text.trim()) return;
+        reply.mutate({
+          id: checkin.id,
+          reply: text,
+          expectedUpdatedAt: checkin.updatedAt,
+          edit: true,
+        });
+        onClose();
       }}
     >
       <label htmlFor={`edit-reply-${checkin.id}`}>Tu respuesta</label>
@@ -340,23 +346,24 @@ function EditReply({
         rows={4}
         maxLength={2000}
         autoFocus
-        disabled={reply.isPending}
         value={text}
-        onChange={(event) => setText(event.target.value)}
+        onChange={(event) => draft.setValue(event.target.value)}
       />
       <div>
         <button
           type="submit"
           className="btn btn-primary"
-          disabled={reply.isPending || !text.trim() || text.trim() === checkin.coachReply}
+          disabled={!text.trim() || text.trim() === checkin.coachReply}
         >
           Guardar
         </button>
         <button
           type="button"
           className="btn btn-secondary"
-          disabled={reply.isPending}
-          onClick={onClose}
+          onClick={() => {
+            draft.clear();
+            onClose();
+          }}
         >
           Cancelar
         </button>
@@ -367,7 +374,7 @@ function EditReply({
 
 /** What the coach does after reading a seguimiento: keep what matters and plan the next week. */
 function CheckinActions({ link, checkin }: { link: CoachClient; checkin: Checkin }) {
-  const save = useSaveCoachNotes(link.linkId);
+  const { save } = useSaveCoachNotes(link);
   const { sectionHref } = useAthleteLinks(link.linkId);
   const said = checkin.notes?.trim() || checkin.answers?.find((a) => a.answer?.trim())?.answer;
   return (
@@ -376,7 +383,6 @@ function CheckinActions({ link, checkin }: { link: CoachClient; checkin: Checkin
         <button
           type="button"
           className="btn btn-secondary"
-          disabled={save.isPending}
           onClick={async () => {
             const current = link.notes?.pinnedNote?.trim();
             const added = `Seguimiento del ${formatCoachDate(checkin.weekStart)}: ${said.trim()}`;
@@ -405,15 +411,9 @@ function CheckinActions({ link, checkin }: { link: CoachClient; checkin: Checkin
               }))
             )
               return;
-            save.mutate(
-              {
-                pinnedNote,
-                avoidedExercises: link.notes?.avoidedExercises ?? [],
-              },
-              {
-                onSuccess: () => toast.success(`Fijado como nota en la cabecera del ${who.one}`),
-                onError: (e) => toast.error(apiErrorMessage(e, 'No se pudo fijar la nota')),
-              },
+            save(
+              { pinnedNote },
+              { onSuccess: () => toast.success(`Fijado como nota en la cabecera del ${who.one}`) },
             );
           }}
         >
@@ -432,6 +432,9 @@ function CheckinActions({ link, checkin }: { link: CoachClient; checkin: Checkin
   );
 }
 
+const isText = (value: unknown): value is string =>
+  typeof value === 'string' && value.length <= 2000;
+
 type ReplyDraft = { text: string; version: string };
 function isReplyDraft(value: unknown): value is ReplyDraft {
   return (
@@ -446,13 +449,12 @@ function isReplyDraft(value: unknown): value is ReplyDraft {
 }
 
 function ReplyForm({ linkId, checkin }: { linkId: string; checkin: Checkin }) {
-  const reply = useReplyCheckin(linkId);
-  const queryClient = useQueryClient();
   const draft = useSessionDraft(
     `reply:${linkId}:${checkin.id}`,
     { text: '', version: checkin.updatedAt },
     isReplyDraft,
   );
+  const reply = useReplyCheckin(linkId, draft.clear);
   const text = draft.value.text;
   const changed = draft.dirty && draft.value.version !== checkin.updatedAt;
   return (
@@ -460,22 +462,8 @@ function ReplyForm({ linkId, checkin }: { linkId: string; checkin: Checkin }) {
       className="checkin-reply"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!text.trim() || changed || reply.isPending) return;
-        reply.mutate(
-          { id: checkin.id, reply: text, expectedUpdatedAt: draft.value.version },
-          {
-            onSuccess: () => {
-              draft.clear();
-              toast.success('Respuesta enviada');
-            },
-            onError: (err) => {
-              toast.error(apiErrorMessage(err, 'No se pudo enviar la respuesta'));
-              void queryClient.invalidateQueries({
-                queryKey: ['coach', 'client', linkId, 'checkins'],
-              });
-            },
-          },
-        );
+        if (!text.trim() || changed) return;
+        reply.mutate({ id: checkin.id, reply: text, expectedUpdatedAt: draft.value.version });
       }}
     >
       <div className="checkin-reply-head">
@@ -483,7 +471,6 @@ function ReplyForm({ linkId, checkin }: { linkId: string; checkin: Checkin }) {
         <SavedReplies
           text={text}
           max={2000}
-          disabled={reply.isPending}
           onInsert={(next) => {
             draft.setValue({ ...draft.value, text: next });
             document.getElementById(`reply-${checkin.id}`)?.focus();
@@ -495,7 +482,6 @@ function ReplyForm({ linkId, checkin }: { linkId: string; checkin: Checkin }) {
         className="form-input min-w-0"
         rows={5}
         maxLength={2000}
-        disabled={reply.isPending}
         value={text}
         onChange={(e) => draft.setValue({ ...draft.value, text: e.target.value })}
       />
@@ -519,27 +505,12 @@ function ReplyForm({ linkId, checkin }: { linkId: string; checkin: Checkin }) {
           </button>
         </div>
       )}
-      {reply.isError && (
-        <p role="alert">
-          No se ha enviado la respuesta. El borrador se conserva; revisa el seguimiento antes de
-          volver a enviarlo.
-        </p>
-      )}
       <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="submit"
-          className="btn btn-primary"
-          disabled={reply.isPending || !text.trim() || changed}
-        >
+        <button type="submit" className="btn btn-primary" disabled={!text.trim() || changed}>
           Responder
         </button>
         {draft.dirty && (
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={reply.isPending}
-            onClick={draft.clear}
-          >
+          <button type="button" className="btn btn-secondary" onClick={draft.clear}>
             Descartar borrador
           </button>
         )}

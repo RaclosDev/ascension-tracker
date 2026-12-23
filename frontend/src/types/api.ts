@@ -85,6 +85,8 @@ export interface Macros {
 export interface FoodLog {
   /** Written without a network: the id it waits under on this device. */
   pending?: string;
+  /** Just written down and still on its way: it needs nothing from anyone. */
+  sending?: boolean;
   id?: number;
   /** Only in the recent foods: how many times each meal had it, by the index of the meal. */
   timesByMeal?: Record<number, number>;
@@ -100,6 +102,8 @@ export interface FoodLog {
   carbs: number;
   fat: number;
   portionsJson?: string;
+  /** The key it was sent under. */
+  clientKey?: string | null;
 }
 
 export interface SavedFood {

@@ -4,6 +4,7 @@ import {
   useMutation,
   useQuery,
   useQueryClient,
+  type QueryClient,
 } from '@tanstack/react-query';
 import api from '../../api/client';
 import type { Exercise } from '../workout/types';
@@ -305,6 +306,14 @@ export const useCoachClients = (enabled: boolean) =>
     enabled,
     queryFn: async () => (await api.get<CoachClient[]>('/coach/clients')).data,
   });
+
+/** « a Diego», for a notice about them wherever the coach is by then; nothing if it is not known. */
+export function toClient(queryClient: QueryClient, linkId: string): string {
+  const client = queryClient
+    .getQueryData<CoachClient[]>(keys.clients)
+    ?.find((link) => link.linkId === linkId)?.client;
+  return client ? ` a ${personName(client).split(' ')[0]}` : '';
+}
 
 /** The link is gone (ended, or never this coach's): retrying or blaming the connection is wrong. */
 export const isGone = (error: unknown) =>

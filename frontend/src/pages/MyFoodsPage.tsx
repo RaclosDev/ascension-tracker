@@ -39,7 +39,7 @@ import { amountText, isFoodRegistered, logPortion, recentFood } from '../utils/n
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { recipeAsFood } from '../hooks/food/useFoodSearchLists';
 import { useLocalToday } from '../hooks/use-local-today';
-import { invalidateDiary } from '../lib/nutrition/invalidateDiary';
+import { foodSaved } from '../lib/nutrition/invalidateDiary';
 import { mealIndexAt } from '../lib/nutrition/mealMoments';
 import { nutritionDayQuery } from '../lib/queries';
 import { formatNumber } from '../utils/formatNumber';
@@ -99,7 +99,7 @@ export default function MyFoodsPage() {
   const diaryMeals = diary.data?.meals ?? [];
   const addButtonRef = useRef<HTMLButtonElement>(null);
   const filters = useFoodFilters(recentFoods, savedFoods, recipes);
-  const forms = useFoodForms(fetchData);
+  const forms = useFoodForms(fetchData, recipes);
 
   const [isActionMenuOpen, setIsActionMenuOpen] = useState(false);
   const ai = useAiAssistant(fetchData);
@@ -378,7 +378,7 @@ export default function MyFoodsPage() {
             meals={diaryMeals}
             mealIndex={mealIndexAt(diaryMeals)}
             date={today}
-            onLogAdded={() => void invalidateDiary(queryClient)}
+            onLogAdded={foodSaved(queryClient)}
             onClose={() => {
               setFoodToLog(null);
               setLogToRepeat(null);
@@ -396,7 +396,6 @@ export default function MyFoodsPage() {
         setBulkQuantities={meals.setBulkQuantities}
         mealSelectorDate={meals.mealSelectorDate}
         setMealSelectorDate={meals.setMealSelectorDate}
-        isAddingToMeal={meals.isAddingToMeal}
         handleBulkAddToMeal={meals.handleBulkAddToMeal}
       />
 

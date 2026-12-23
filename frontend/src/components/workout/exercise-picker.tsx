@@ -18,6 +18,8 @@ import { Select } from '@/components/ui/select';
 import { useSheetDismiss } from '@/hooks/use-sheet-dismiss';
 import '@/styles/workout-sheets.css';
 import { haptics } from '@/lib/haptics';
+import { undoNotice } from '@/lib/undoNotice';
+import { useExerciseMap } from '@/lib/workout/use-exercise-map';
 import { exerciseThumb } from '@/lib/workout/exerciseThumb';
 
 export type PickedExercise = {
@@ -25,13 +27,15 @@ export type PickedExercise = {
   variant?: { grip?: string; machine?: string };
 };
 
-interface PickerProps {
+interface PickerProps<Row extends PickedExercise> {
   title?: string;
   /** What is already there: it shows ticked instead of offering to add it again. */
-  inUse: PickedExercise[];
+  inUse: Row[];
   /** The exercise being changed for another. */
   insteadOf?: string;
   onPick: (exercise: PickedExercise) => void;
+  /** Takes out one added here by a wrong tap. */
+  onUnpick: (row: Row) => void;
   onClose: () => void;
 }
 
@@ -64,28 +68,41 @@ export function SessionExercisePicker() {
   const setPickerOpen = useWorkoutStore((s) => s.setPickerOpen);
   const addExercises = useWorkoutStore((s) => s.addExercises);
   const swapExercise = useWorkoutStore((s) => s.swapExercise);
+  const moveDoneSets = useWorkoutStore((s) => s.moveDoneSets);
+  const removeExercise = useWorkoutStore((s) => s.removeExercise);
+  const names = useExerciseMap();
   const { data: history = [] } = useRecentWorkouts(180);
+  const swap = (exercise: PickedExercise) => {
+    const from = exercises?.find((e) => e.id === swapRowId);
+    const added = swapExercise(exercise, history);
+    if (!from || !added) return;
+    undoNotice(
+      `Lo ya hecho se queda en ${names.get(from.exerciseId)?.name ?? 'el anterior'}`,
+      async () => moveDoneSets(from.id, added),
+      'Pasarlo también',
+    );
+  };
   if (!open || !exercises) return null;
   return (
     <ExercisePicker
       title={swapRowId ? 'Cambiar ejercicio' : undefined}
       inUse={exercises}
       insteadOf={exercises.find((e) => e.id === swapRowId)?.exerciseId}
-      onPick={(exercise) =>
-        swapRowId ? swapExercise(exercise, history) : addExercises([exercise], history)
-      }
+      onPick={(exercise) => (swapRowId ? swap(exercise) : addExercises([exercise], history))}
+      onUnpick={(row) => removeExercise(row.id)}
       onClose={() => setPickerOpen(false)}
     />
   );
 }
 
-export function ExercisePicker({
+export function ExercisePicker<Row extends PickedExercise>({
   title = 'Añadir ejercicios',
   inUse,
   insteadOf,
   onPick,
+  onUnpick,
   onClose,
-}: PickerProps) {
+}: PickerProps<Row>) {
   useSheetDismiss(onClose);
   const { data: catalogExercises } = useExerciseCatalog();
   const { prefs, addGripOption, addMachineOption } = useWorkoutPreferencesActions();
@@ -101,10 +118,18 @@ export function ExercisePicker({
   const hiddenEquipments = useMemo(() => prefs?.hiddenEquipments || [], [prefs?.hiddenEquipments]);
   const { data: recentWorkouts = [] } = useRecentWorkouts(180);
   const history = recentWorkouts;
-  const [added, setAdded] = useState(0);
+  // What is taken back from the notice is no longer added.
+  const [atFirst] = useState(inUse.length);
+  const added = inUse.length - atFirst;
+  /** Added since it opened: a second tap takes it out. What was there before is only marked. */
+  const fresh = inUse.slice(atFirst);
+  const unpick = (row: Row | undefined) => {
+    if (!row) return;
+    haptics.light();
+    onUnpick(row);
+  };
   const pick = (exercise: PickedExercise) => {
     haptics.light();
-    setAdded((n) => n + 1);
     onPick(exercise);
   };
 
@@ -409,6 +434,9 @@ export function ExercisePicker({
               </h3>
               <ul className="picker-recents">
                 {recentExercises.map((r) => {
+                  const mine = fresh.find(
+                    (e) => getVariantKey(e.exerciseId, e.variant) === r.strKey,
+                  );
                   const thumb =
                     customGifs[r.exId] !== 'none' && (customGifs[r.exId] || r.ex.gifUrl);
                   return (
@@ -417,12 +445,16 @@ export function ExercisePicker({
                         type="button"
                         className="picker-exercise-item"
                         aria-label={
-                          alreadyStrs.has(r.strKey)
-                            ? `${r.nameStr}, ya añadido`
-                            : `Añadir ${r.nameStr}`
+                          mine
+                            ? `Quitar ${r.nameStr}`
+                            : alreadyStrs.has(r.strKey)
+                              ? `${r.nameStr}, ya añadido`
+                              : `Añadir ${r.nameStr}`
                         }
-                        disabled={alreadyStrs.has(r.strKey)}
-                        onClick={() => pick({ exerciseId: r.exId, variant: r.variant })}
+                        disabled={!mine && alreadyStrs.has(r.strKey)}
+                        onClick={() =>
+                          mine ? unpick(mine) : pick({ exerciseId: r.exId, variant: r.variant })
+                        }
                       >
                         {thumb ? (
                           <img
@@ -468,6 +500,8 @@ export function ExercisePicker({
             aliases={aliases}
             customGifs={customGifs}
             inUse={inUse}
+            fresh={fresh}
+            onRemove={(id) => unpick(fresh.find((e) => e.exerciseId === id))}
             onAdd={(id) => pick({ exerciseId: id })}
             onCreate={startCreate}
             query={deferredQuery.trim()}

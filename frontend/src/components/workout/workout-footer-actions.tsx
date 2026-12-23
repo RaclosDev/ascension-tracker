@@ -19,13 +19,8 @@ import { WorkoutCelebrationModal } from '@/components/workout/WorkoutCelebration
 import { IncompleteSetsDialog } from './IncompleteSetsDialog';
 import type { ActiveWorkout } from '@/lib/workout/types';
 import { editSignature, useWorkoutStore } from '@/lib/workout/store';
-import {
-  useSaveWorkout,
-  refusal,
-  useSaveTemplate,
-  workoutChangedElsewhere,
-  workoutRefused,
-} from '@/lib/workout/api';
+import { useSaveWorkout, useSaveTemplate, workoutChangedElsewhere } from '@/lib/workout/api';
+import { finishSession } from '@/lib/workout/outbox';
 import { completedSets, sessionMinutes, sessionTimeProblem } from '@/lib/workout/format';
 import { haptics } from '@/lib/haptics';
 
@@ -68,7 +63,6 @@ export function FooterActions() {
   const [cancelEditOpen, setCancelEditOpen] = useState(false);
   const [emptyOpen, setEmptyOpen] = useState(false);
   const [conflictOpen, setConflictOpen] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
   const hasExercises = useWorkoutStore((s) => (s.active?.exercises.length ?? 0) > 0);
 
   /** Sets already empty in the workout that was opened to edit: saving asks only about new ones. */
@@ -92,7 +86,6 @@ export function FooterActions() {
     useWorkoutStore.getState().skipRest();
     dismissRestNotifications();
 
-    setSaveError(null);
     setFinishingWorkout(active);
     setFinishOpen(true);
   }
@@ -413,30 +406,18 @@ export function FooterActions() {
         }}
         activeWorkout={finishingWorkout}
         onSave={(name, durationMin, notes, selectedStartedAt) => {
-          // Kept in the session too: going back to do the sets left, or a failed save, must not lose them.
+          // Kept in the session too: going back to do the sets left must not lose them.
           setWorkoutDraft({ name, notes: notes ?? '' });
           requestSave(() => {
-            setSaveError(null);
             const record = finishWorkout(name, durationMin * 60000, selectedStartedAt);
             if (!record) return;
             // Cleared notes must clear them: an empty string is a value, not "keep the old ones".
             if (notes !== undefined) record.notes = notes.trim();
-            saveWorkoutMutation.mutate(record, {
-              onSuccess: () => {
-                setFinishOpen(false);
-              },
-              onError: (error) => {
-                setSaveError(
-                  workoutRefused(error)
-                    ? `El servidor no ha aceptado el entrenamiento. ${refusal(error)}`
-                    : 'No se ha podido guardar. Tu entrenamiento sigue en este dispositivo: inténtalo de nuevo.',
-                );
-              },
-            });
+            haptics.success();
+            setFinishOpen(false);
+            finishSession(queryClient, record);
           });
         }}
-        isSaving={saveWorkoutMutation.isPending}
-        saveError={saveError}
       />
       {incompleteReview}
     </div>

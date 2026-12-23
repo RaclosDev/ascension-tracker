@@ -81,6 +81,16 @@ export function activityText(iso: string | null | undefined) {
   return `Hace ${days} días`;
 }
 
+/** What of an athlete there is to see: someone coached only on nutrition has no training in the file. */
+export function athleteParts(link: CoachClient) {
+  const training = link.permissions.training && link.setup?.services.training !== false;
+  const nutritionService = link.setup?.services.nutrition !== false;
+  const nutrition = link.permissions.nutrition && nutritionService;
+  // With nothing shared both pages would be empty: they leave the menu until there is something.
+  const shared = link.permissions.body || nutrition || training;
+  return { training, nutritionService, nutrition, shared };
+}
+
 /** Without a section the athlete opens on planning, or on the summary when there is none. */
 export const clientHref = (linkId: string, section?: string) =>
   `/entrenador/atletas/${encodeURIComponent(linkId)}${section ? `?seccion=${section}` : ''}`;

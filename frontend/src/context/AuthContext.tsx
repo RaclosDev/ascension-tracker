@@ -1,3 +1,4 @@
+import { PENDING_WRITES } from '../lib/pendingWrites';
 import { releasePushDeviceOnLogout } from '@/lib/workout/notifications';
 import {
   createContext,
@@ -97,6 +98,8 @@ const clearLocalSessionData = async () => {
         'ascension_push_paused',
       ]);
       for (const key of Object.keys(storage)) {
+        // Written down and still to be sent: it waits for its account, like an unfinished workout.
+        if (key.startsWith(PENDING_WRITES)) continue;
         if ((key.startsWith('ascension_') || key.startsWith('ascension:')) && !preserved.has(key))
           storage.removeItem(key);
       }

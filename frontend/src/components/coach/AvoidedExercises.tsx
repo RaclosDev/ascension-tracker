@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { apiErrorMessage, type CoachClient } from '../../lib/coach/api';
+import type { CoachClient } from '../../lib/coach/api';
 import { useSaveCoachNotes, type AvoidedExercise } from '../../lib/coach/setup';
 import { undoToast } from './undoToast';
 
@@ -13,19 +13,18 @@ const MAX_AVOIDED = 40;
 
 /** Exercises the coach will not prescribe to this athlete. The week editor warns when one shows up. */
 export function AvoidedExercises({ link }: { link: CoachClient }) {
-  const save = useSaveCoachNotes(link.linkId);
+  const { save } = useSaveCoachNotes(link);
   const items = link.notes?.avoidedExercises ?? [];
   const [adding, setAdding] = useState(false);
   const store = (next: AvoidedExercise[], done?: string, undo?: AvoidedExercise[]) =>
-    save.mutate(
-      { pinnedNote: link.notes?.pinnedNote ?? null, avoidedExercises: next },
+    save(
+      { avoidedExercises: next },
       {
         onSuccess: () => {
           if (!done) return;
           if (undo) undoToast(done, () => store(undo));
           else toast.success(done);
         },
-        onError: (e) => toast.error(apiErrorMessage(e, 'No se pudo guardar')),
       },
     );
   return (
@@ -59,7 +58,6 @@ export function AvoidedExercises({ link }: { link: CoachClient }) {
                   className="btn btn-secondary avoided-remove"
                   aria-label={`Quitar ${name} de los vetados`}
                   title="Quitar de los vetados"
-                  disabled={save.isPending}
                   onClick={() =>
                     store(
                       items.filter((other) => other !== item),

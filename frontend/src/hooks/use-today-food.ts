@@ -1,16 +1,17 @@
 import { useQuery } from '@tanstack/react-query';
-import { usePendingWrites } from '../lib/pendingWrites';
+import { useSavedFood, useUnconfirmedFood } from '../lib/nutrition/logFood';
 import { todayNutritionQuery } from '../lib/queries';
 import { useLocalToday } from './use-local-today';
 
-/** Today's kcal and target, with what was written down without a network. */
+/** Today's kcal and target, with what the server has not confirmed yet. */
 export function useTodayFood(enabled = true) {
   const date = useLocalToday();
   const { data } = useQuery({ ...todayNutritionQuery(date), enabled });
-  const waiting = usePendingWrites();
+  const saved = useSavedFood(data?.foods);
+  const unconfirmed = useUnconfirmedFood(date, saved);
   if (!data) return data;
-  const kept = waiting
-    .filter(({ url, body }) => url === '/nutrition/logs' && body.date === date)
-    .reduce((sum, { body }) => sum + (Number(body.kcal) || 0), 0);
-  return { ...data, eaten: Math.round(data.eaten + kept) };
+  const sum = (foods: { kcal: number }[] = []) =>
+    foods.reduce((total, food) => total + (Number(food.kcal) || 0), 0);
+  const gone = saved === data.foods ? 0 : sum(data.foods) - sum(saved);
+  return { ...data, eaten: Math.round(data.eaten + sum(unconfirmed) - gone) };
 }

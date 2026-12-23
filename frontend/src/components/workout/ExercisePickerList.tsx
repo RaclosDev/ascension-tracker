@@ -11,6 +11,9 @@ interface Props {
   aliases: Record<string, string>;
   customGifs: Record<string, string>;
   inUse: { exerciseId: string }[];
+  /** The ones just added, which a second tap takes out. */
+  fresh: { exerciseId: string }[];
+  onRemove: (id: string) => void;
   onAdd: (id: string) => void;
   onCreate: () => void;
   query: string;
@@ -34,6 +37,8 @@ export function ExercisePickerList({
   aliases,
   customGifs,
   inUse,
+  fresh,
+  onRemove,
   onAdd,
   onCreate,
   query,
@@ -92,6 +97,7 @@ export function ExercisePickerList({
 
                     const isExpanded = expandedId === ex.id;
                     const there = inUse.some((e) => e.exerciseId === ex.id);
+                    const mine = fresh.some((e) => e.exerciseId === ex.id);
 
                     return (
                       <div key={ex.id} style={{ display: 'flex', flexDirection: 'column' }}>
@@ -130,9 +136,15 @@ export function ExercisePickerList({
                             type="button"
                             className="picker-add"
                             data-added={there || undefined}
-                            aria-label={there ? `${dName}, ya añadido` : `Añadir ${dName}`}
-                            disabled={there}
-                            onClick={() => onAdd(ex.id)}
+                            aria-label={
+                              mine
+                                ? `Quitar ${dName}`
+                                : there
+                                  ? `${dName}, ya añadido`
+                                  : `Añadir ${dName}`
+                            }
+                            disabled={there && !mine}
+                            onClick={() => (mine ? onRemove(ex.id) : onAdd(ex.id))}
                           >
                             <span>{there ? <Check size={16} /> : <Plus size={16} />}</span>
                           </button>

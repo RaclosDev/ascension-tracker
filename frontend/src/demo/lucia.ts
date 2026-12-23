@@ -900,7 +900,7 @@ export function luciaResponse(path: string, query: URLSearchParams, tour: () => 
       break;
     case 'workouts':
       if (!b) return workoutPage(query);
-      if (b === 'custom-exercises') return [];
+      if (b === 'custom-exercises' || b === 'given-exercises') return [];
       if (b === 'stats') return workoutStats();
       if (b === 'recent')
         return workouts.filter(

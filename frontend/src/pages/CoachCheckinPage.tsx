@@ -34,9 +34,10 @@ export default function CoachCheckinPage() {
   const current = useMyCheckin(linkId);
   const answered = current.data?.current;
   const [editing, setEditing] = useState(false);
+  const replyReadAt = current.data?.replyReadAt;
   useEffect(() => {
-    if (answered?.coachReply) markReplyRead(linkId, answered);
-  }, [linkId, answered]);
+    if (answered?.coachReply) markReplyRead(linkId, answered, replyReadAt);
+  }, [linkId, answered, replyReadAt]);
   const history = useMyCheckinHistory(linkId);
   const dayComments = useMyDayComments(linkId, current.data?.weekStart);
   useEffect(() => {
@@ -116,9 +117,15 @@ export default function CoachCheckinPage() {
                   )}
                 </div>
                 <div className="mt-3">
-                  <SentCheckin checkin={answered} />
+                  <SentCheckin
+                    checkin={answered}
+                    reply={
+                      answered.coachReply && (
+                        <CheckinUpdateForm linkId={linkId} checkin={answered} />
+                      )
+                    }
+                  />
                 </div>
-                {answered.coachReply && <CheckinUpdateForm linkId={linkId} checkin={answered} />}
               </section>
             ) : (
               <CheckinForm

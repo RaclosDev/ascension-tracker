@@ -46,7 +46,8 @@ export function NutritionTemplatePicker({
     toast.success(`«${sent.name}» cargada: ajústala y publícala`);
   }, [sent, failed]);
   return (
-    <section className="flex flex-col gap-3">
+    // No box of its own: the bar stays in sight down the whole plan, not just this piece.
+    <section className="contents">
       <div className="plan-publish-bar">
         <button
           type="button"

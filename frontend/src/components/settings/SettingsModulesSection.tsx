@@ -8,7 +8,7 @@ import { settingsQuery } from '../../lib/queries';
 import { APP_MODULE_OPTIONS, normalizeModules, type AppModules } from '../../lib/appModules';
 import { SettingsSectionHeader } from './SettingsSectionHeader';
 
-/** Elige qué partes de la app se muestran: el entreno siempre; nutrición y medidas, opcionales. */
+/** Elige qué partes de la app se muestran: el entreno siempre; nutrición y peso, opcionales. */
 export function SettingsModulesSection() {
   const queryClient = useQueryClient();
   const { data, dataUpdatedAt } = useQuery(settingsQuery);

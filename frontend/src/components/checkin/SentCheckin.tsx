@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { SCORE_KEYS, SCORE_LABELS, type Checkin } from '../../lib/coach/checkins';
@@ -53,8 +53,23 @@ function Message({ from, date, text }: { from: string; date: string; text: strin
   );
 }
 
-/** A sent seguimiento as its athlete reads it: the coach's reply first, then what was sent. */
-export function SentCheckin({ checkin }: { checkin: Checkin }) {
+/** A sent seguimiento as its athlete reads it: the conversation first, then what was sent. */
+export function SentCheckin({
+  checkin,
+  reply,
+}: {
+  checkin: Checkin;
+  /** Where to answer, right under what the coach wrote. */
+  reply?: ReactNode;
+}) {
+  const updates = checkin.updates?.map((update, i) => (
+    <Message
+      key={`${update.createdAt}:${i}`}
+      from={update.role === 'CLIENT' ? 'Tú' : 'Tu entrenador'}
+      date={update.createdAt}
+      text={update.body}
+    />
+  ));
   return (
     <div className="sent">
       {checkin.coachReply && (
@@ -64,6 +79,8 @@ export function SentCheckin({ checkin }: { checkin: Checkin }) {
           text={checkin.coachReply}
         />
       )}
+      {checkin.coachReply && updates}
+      {reply}
       <dl className="sent-scores">
         {SCORE_KEYS.filter((key) => checkin[key] != null).map((key) => (
           <div key={key}>
@@ -98,14 +115,7 @@ export function SentCheckin({ checkin }: { checkin: Checkin }) {
           <LongText text={checkin.notes} />
         </div>
       )}
-      {checkin.updates?.map((update, i) => (
-        <Message
-          key={`${update.createdAt}:${i}`}
-          from={update.role === 'CLIENT' ? 'Tú' : 'Tu entrenador'}
-          date={update.createdAt}
-          text={update.body}
-        />
-      ))}
+      {!checkin.coachReply && updates}
     </div>
   );
 }

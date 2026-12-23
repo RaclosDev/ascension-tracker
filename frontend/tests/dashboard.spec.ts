@@ -82,7 +82,7 @@ test.describe('Dashboard Page & KPI Metrics Suite', () => {
     expect(postedPayload?.weight).toBe(80.8);
 
     // Verify success toast
-    await expect(page.getByText(/peso guardado: 80,8 kg/i)).toBeVisible({ timeout: 5000 });
+    await expect(page.getByText(/peso: 80,8 kg/i)).toBeVisible({ timeout: 5000 });
   });
 
   test('3. quick-edit existing weight submits update and shows success toast when hasTodayWeight is true', async ({
@@ -131,7 +131,7 @@ test.describe('Dashboard Page & KPI Metrics Suite', () => {
     expect(updatedPayload?.weight).toBe(80.9);
 
     // Verify success toast for update
-    await expect(page.getByText(/peso guardado: 80,9 kg/i)).toBeVisible({ timeout: 5000 });
+    await expect(page.getByText(/peso: 80,9 kg/i)).toBeVisible({ timeout: 5000 });
   });
 
   test('4. validates invalid or negative weight inputs without triggering mutation', async ({

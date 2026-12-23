@@ -2,7 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import api from '../api/client';
 import { Select } from '../components/ui/select';
-import { withDayValue, withWaiting } from '../hooks/useCalendarEntries';
+import { withWaiting } from '../hooks/useCalendarEntries';
+import { withDayValue } from '../utils/trackingHelpers';
 import { startsFor } from '../lib/coach/assignMany';
 import type { Program } from '../lib/coach/coachPrograms';
 import { shiftWeek, weekDate } from '../lib/coach/weeks';
@@ -51,8 +52,8 @@ it('steps are added from none, not from another day', () => {
 
 it('what waits for a network counts in its day, even as the first of its week', () => {
   const weeks = withWaiting([], 'weight', [
-    { id: 'weights:2026-12-23', url: '/weights', body: { date: '2026-12-23', weight: 80 } },
-    { id: 'steps:2026-12-23', url: '/steps', body: { date: '2026-12-23', steps: 9 } },
+    { metric: 'weight', date: '2026-12-23', value: 80 },
+    { metric: 'steps', date: '2026-12-23', value: 9 },
   ]);
   expect(weeks).toMatchObject([
     { weekStart: '2026-12-21', days: [null, null, 80, null, null, null, null] },

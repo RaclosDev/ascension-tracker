@@ -207,7 +207,7 @@ export function HevyImportModal({ isOpen, onClose, customExercises = [] }: HevyI
             <UploadCloud size={28} />
           </div>
           <div style={{ fontWeight: 600, fontSize: '0.95rem', marginBottom: '0.25rem' }}>
-            Arrastra tu archivo CSV aquí o haz clic para buscar
+            Elige tu archivo CSV
           </div>
           <div style={{ fontSize: '0.8rem', color: 'var(--text-muted, #a1a1aa)' }}>
             Compatible con exportaciones oficiales de Hevy (hasta 10 MB)

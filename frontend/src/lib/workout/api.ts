@@ -20,15 +20,13 @@ import { invalidateDiary } from '../nutrition/invalidateDiary';
 import { useWorkoutStore } from './store';
 import { getWorkoutAccountRevision } from './accountIdentity';
 import {
-  postWorkout,
-  sendPendingExercises,
+  WORKOUT_WRITES,
   serverExerciseIds,
   refusal,
   withServerIds,
   workoutRefused,
 } from './outbox';
 
-export { refusal, workoutRefused };
 import toast from 'react-hot-toast';
 
 /** Nothing to show and nothing on its way: it is not the same as having no workouts. */
@@ -118,9 +116,6 @@ const DELETE_TEMPLATE_KEY = ['deleteTemplate'];
 const DELETE_EXERCISE_KEY = ['deleteCustomExercise'];
 const PREFERENCES_KEY = ['saveWorkoutPreferences'];
 
-/** An exercise created mid-session goes before the workout that uses it. */
-const WORKOUT_WRITES = { id: 'workout-writes' };
-
 /** The workout was changed on another device since it was opened here (409 from the server). */
 export function workoutChangedElsewhere(error: unknown): boolean {
   const response = (error as { response?: { status?: number; data?: { code?: string } } } | null)
@@ -128,12 +123,10 @@ export function workoutChangedElsewhere(error: unknown): boolean {
   return response?.status === 409 && response.data?.code === 'WORKOUT_CHANGED';
 }
 
-type SaveResult = { queued: true } | { queued: false; saved: CompletedWorkout };
-
 /**
- * Saving lives here, not in the screen that asked for it: the user may leave the screen (or come back to
- * it) before the server answers. A finished workout that does not get through is queued on the device
- * (outbox.ts) and the session closes all the same; an edit that does not get through stays open.
+ * Saves the edit of a workout; a session that ends goes through `finishSession` (outbox.ts). It lives
+ * here, not in the screen that asked for it: the user may leave the screen (or come back to it) before
+ * the server answers. An edit that does not get through stays open.
  */
 export const useSaveWorkout = () => {
   const queryClient = useQueryClient();
@@ -142,30 +135,9 @@ export const useSaveWorkout = () => {
     scope: WORKOUT_WRITES,
     onMutate: () => ({ active: useWorkoutStore.getState().active }),
     meta: { ownNotice: true },
-    mutationFn: async (record: CompletedWorkout): Promise<SaveResult> => {
-      const revision = getWorkoutAccountRevision();
+    mutationFn: async (record: CompletedWorkout) => {
       const workout = { ...record, exercises: withServerIds(record.exercises) };
-      // If it's an existing workout with a valid id, use PUT
-      if (workout.id && !workout.id.startsWith('temp') && workout.id.trim() !== '') {
-        const { data } = await api.put<CompletedWorkout>(`/workouts/${workout.id}`, workout);
-        return { queued: false, saved: data };
-      }
-      const usesPending = () => {
-        const pending = useWorkoutStore.getState().pendingExercises;
-        return workout.exercises.some((ex) => pending.some((p) => p.id === ex.exerciseId));
-      };
-      try {
-        if (usesPending()) {
-          await sendPendingExercises(() => revision !== getWorkoutAccountRevision());
-          void queryClient.invalidateQueries({ queryKey: CUSTOM_EXERCISES_KEY });
-          workout.exercises = withServerIds(workout.exercises);
-          if (usesPending()) return { queued: true };
-        }
-        return { queued: false, saved: await postWorkout(workout) };
-      } catch (error) {
-        if (workoutRefused(error) || revision !== getWorkoutAccountRevision()) throw error;
-        return { queued: true };
-      }
+      return (await api.put<CompletedWorkout>(`/workouts/${workout.id}`, workout)).data;
     },
     onSuccess: (result, record, { active: saved }) => {
       const workout = { ...record, exercises: withServerIds(record.exercises) };
@@ -184,27 +156,15 @@ export const useSaveWorkout = () => {
             JSON.stringify(withServerIds(saved.exercises)) ||
           ![saved.name, workout.name].includes(active.name) ||
           ![saved.notes ?? '', workout.notes ?? ''].includes(active.notes ?? '');
-        if (changed && result.queued) {
-          // Nothing has been saved yet: the session goes on, with everything in it.
-          toast.error('Sin conexión: el entreno sigue abierto con tus cambios.');
-          return;
-        }
-        if (changed && !result.queued && result.saved?.id) {
+        if (changed && result?.id) {
           store.continueAsEdit({
-            id: result.saved.id,
+            id: result.id,
             startedAt: workout.startedAt,
             finishedAt: workout.finishedAt,
-            version: result.saved.version ?? undefined,
+            version: result.version ?? undefined,
           });
           toast('Has cambiado el entreno mientras se guardaba. Guarda también esos cambios.');
-        } else {
-          if (result.queued) store.queueWorkout(workout);
-          store.clearActiveWorkout();
-        }
-      } else if (result.queued) store.queueWorkout(workout);
-      if (result.queued) {
-        // The list of pending workouts says it and stays: a notice over it said the same twice.
-        return;
+        } else store.clearActiveWorkout();
       }
       queryClient.invalidateQueries({ queryKey: ['workoutHistory'] });
       queryClient.invalidateQueries({ queryKey: ['recentWorkouts'] });
@@ -213,15 +173,13 @@ export const useSaveWorkout = () => {
       void invalidateDiary(queryClient);
       toast.success('Entrenamiento guardado');
     },
-    onError: (error, workout) => {
+    onError: (error) => {
       toast.error(
         workoutChangedElsewhere(error)
           ? 'Este entreno se ha cambiado en otro dispositivo.'
           : workoutRefused(error)
             ? `El servidor no ha aceptado el entrenamiento. ${refusal(error)}`
-            : workout.id
-              ? 'No se han podido guardar los cambios. Siguen aquí: inténtalo de nuevo con conexión.'
-              : 'Error al guardar entrenamiento',
+            : 'No se han podido guardar los cambios. Siguen aquí: inténtalo de nuevo con conexión.',
       );
     },
   });
@@ -425,6 +383,20 @@ export const useDeleteTemplate = () => {
   });
   return { ...mutation, mutate: useDeleteOnce(DELETE_TEMPLATE_KEY, mutation) };
 };
+
+const NONE: Exercise[] = [];
+/** The athlete's own exercises and the ones their coach made for them: to put a name to what is logged. */
+export function useNamedExercises(): Exercise[] {
+  const own = useCustomExercises().data ?? NONE;
+  const given =
+    useQuery({
+      queryKey: ['givenExercises'],
+      queryFn: async ({ signal }) =>
+        (await api.get<Exercise[]>('/workouts/given-exercises', { signal })).data,
+      staleTime: 5 * 60_000,
+    }).data ?? NONE;
+  return useMemo(() => (given.length ? [...given, ...own] : own), [given, own]);
+}
 
 export const useCustomExercises = () => {
   const pending = useWorkoutStore((s) => s.pendingExercises);

@@ -2240,6 +2240,22 @@ textarea,
   flex-direction: column;
   gap: 2px;
 }
+/* The page says it too: once is enough. */
+.main-content-inner > .query-error:has(~ .route-fade .query-error) {
+  display: none;
+}
+.query-offline {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+@media (max-width: 1023px) {
+  .exercise-card-menu-dropdown .exercise-card-menu-item {
+    min-height: 44px;
+  }
+}
 .exercise-card-menu-item {
   display: flex;
   align-items: center;

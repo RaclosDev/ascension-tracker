@@ -501,6 +501,7 @@ async function route(
       templates = next.items;
       return next.result;
     }
+    if (b === 'given-exercises') return [];
     if (b === 'custom-exercises') {
       const next = crud(customExercises, method, c, body, () => `demo-custom-${nextId()}`);
       customExercises = next.items;

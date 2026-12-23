@@ -10,12 +10,10 @@ import { QueryErrorNotice } from '../QueryErrorNotice';
 export function SavedReplies({
   text,
   max,
-  disabled,
   onInsert,
 }: {
   text: string;
   max: number;
-  disabled: boolean;
   onInsert: (text: string) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -44,7 +42,6 @@ export function SavedReplies({
         className="btn btn-secondary btn-sm saved-replies-toggle"
         aria-expanded={open}
         aria-controls={list}
-        disabled={disabled}
         onClick={() => setOpen(!open)}
       >
         <Bookmark size={16} aria-hidden="true" /> Guardadas

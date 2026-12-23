@@ -6,7 +6,7 @@ import {
   moveRow,
   removeRow,
   split,
-  supersetAction,
+  supersetActions,
 } from './supersetGroups';
 
 type Row = { name: string; supersetId?: string | null };
@@ -49,9 +49,9 @@ it('moves past a group as a whole, inside it in order, and out of it alone', () 
 
 it('offers one thing per exercise', () => {
   const list = rows('a1 b1 c');
-  expect(list.map((_, i) => supersetAction(list, i))).toEqual(['split', 'join', null]);
-  expect(supersetAction(rows('a b1 c1'), 2)).toBe('split');
-  expect(supersetAction(rows('a b'), 0)).toBe('join');
+  expect(list.map((_, i) => supersetActions(list, i))).toEqual([['split'], ['split', 'join'], []]);
+  expect(supersetActions(rows('a b1 c1'), 2)).toEqual(['split']);
+  expect(supersetActions(rows('a b'), 0)).toEqual(['join']);
 });
 
 it('gives each session ids of its own', () => {

@@ -4,8 +4,13 @@ import {
   useQueries,
   useQuery,
   useQueryClient,
+  type QueryClient,
 } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
 import api from '../../api/client';
+import { unsentUntil } from '../unsent';
+import { KEPT_WRITE_MS, useLastWrite } from '../lastWrite';
+import { apiErrorMessage, toClient } from './api';
 import type { ProgramExercise } from './coachPrograms';
 import type { ProgramOrigin } from '../workout/types';
 
@@ -93,21 +98,48 @@ const workoutIds = (answers: { data?: ProgramSession[] }[]) =>
     : undefined;
 
 /** Saves (text) or removes (null) the coach's comment on a workout. */
-export function useSaveComment(linkId: string, assignmentId: string) {
+type Refresh = (queryClient: QueryClient, text: string | null) => Promise<unknown>;
+
+/** `about`: the workout or the day. One at a time, so that the last text written is the one that stays. */
+function useCommentWrite(linkId: string, about: string, path: string, refresh: Refresh) {
   const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ workoutId, text }: { workoutId: string; text: string | null }) => {
-      const path = `${clientPath(linkId)}/workouts/${encodeURIComponent(workoutId)}/comment`;
-      if (text == null) await api.delete(path);
-      else await api.put(path, { text });
+  const mutationKey = ['coach', 'comment', linkId, about];
+  const write = useMutation({
+    mutationKey,
+    scope: { id: mutationKey.join(':') },
+    gcTime: KEPT_WRITE_MS,
+    mutationFn: async (text: string | null) => {
+      await unsentUntil(text == null ? api.delete(path) : api.put(path, { text }));
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: sessionsKey(linkId, assignmentId) });
-      await queryClient.invalidateQueries({ queryKey: ['coach', 'clients', linkId] });
-      await queryClient.invalidateQueries({ queryKey: ['coach', 'client', linkId] });
-    },
+    // Until it is read back it counts as on its way: the text before it does not show again.
+    onSuccess: (_answer, text) => refresh(queryClient, text),
+    onError: (error) =>
+      toast.error(
+        `Tu comentario${toClient(queryClient, linkId)} no se ha guardado. ${apiErrorMessage(error, 'Sigue escrito donde estaba.')}`,
+      ),
+    meta: { ownNotice: true },
   });
+  return { save: write.mutate, last: useLastWrite<string | null>(mutationKey) };
 }
+
+/** Saves (text) or removes (null) the coach's comment on the workout of a session. */
+export const useSaveComment = (linkId: string, assignmentId: string, workoutId: string) =>
+  useCommentWrite(
+    linkId,
+    workoutId,
+    `${clientPath(linkId)}/workouts/${encodeURIComponent(workoutId)}/comment`,
+    (queryClient, text) => {
+      // Known without reading it again, which may fail.
+      queryClient.setQueryData(
+        ['coach', 'client', linkId, `workouts/${encodeURIComponent(workoutId)}/comment`],
+        { text: text ?? '' },
+      );
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: sessionsKey(linkId, assignmentId) }),
+        queryClient.invalidateQueries({ queryKey: ['coach', 'client', linkId] }),
+      ]);
+    },
+  );
 
 /** The coach's comment on one day of the athlete's week, with or without a workout. */
 export interface DayComment {
@@ -117,14 +149,27 @@ export interface DayComment {
 }
 
 /** Saves (text) or removes (null) the coach's comment on a day without a workout. */
-export function useSaveDayComment(linkId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ date, text }: { date: string; text: string | null }) => {
-      const path = `${clientPath(linkId)}/day-comments/${date}`;
-      if (text == null) await api.delete(path);
-      else await api.put(path, { text });
+export const useSaveDayComment = (linkId: string, date: string) =>
+  useCommentWrite(
+    linkId,
+    date,
+    `${clientPath(linkId)}/day-comments/${date}`,
+    (queryClient, text) => {
+      queryClient.setQueriesData<DayComment[]>(
+        {
+          queryKey: ['coach', 'client', linkId],
+          // Only the lists read with that day in them: «day-comments?from=…&to=…».
+          predicate: ({ queryKey: [, , , path] }) => {
+            const range = /^day-comments\?from=(.+)&to=(.+)$/.exec(String(path));
+            return !!range && range[1] <= date && date <= range[2];
+          },
+        },
+        (days) =>
+          days && [
+            ...days.filter((day) => day.date !== date),
+            ...(text == null ? [] : [{ date, text, updatedAt: new Date().toISOString() }]),
+          ],
+      );
+      return queryClient.invalidateQueries({ queryKey: ['coach', 'client', linkId] });
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['coach', 'client', linkId] }),
-  });
-}
+  );

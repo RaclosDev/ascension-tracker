@@ -26,7 +26,7 @@ interface Props {
   onVariant?: () => void;
   variantOpen?: boolean;
   /** Turns with the exercise after it, or undoing them. */
-  superset?: 'join' | 'split' | null;
+  superset?: readonly ('join' | 'split')[];
   onSuperset?: (action: 'join' | 'split') => void;
 }
 
@@ -117,7 +117,7 @@ export function ExerciseActionsMenu({
             style={{
               position: 'fixed',
               // Up from the button when there is no room left under it.
-              ...(rect.bottom + 350 > window.innerHeight
+              ...(rect.bottom + 400 > window.innerHeight
                 ? { bottom: window.innerHeight - rect.top + 6, top: 'auto' }
                 : { top: rect.bottom + 6 }),
               right: Math.max(12, window.innerWidth - rect.right),
@@ -179,22 +179,23 @@ export function ExerciseActionsMenu({
               <ChevronDown size={16} />
               <span>Mover abajo</span>
             </button>
-            {superset && onSuperset && (
+            {superset?.map((action) => (
               <button
+                key={action}
                 type="button"
                 className="exercise-card-menu-item"
                 onClick={() => {
                   haptics.light();
-                  onSuperset(superset);
+                  onSuperset?.(action);
                   close();
                 }}
               >
-                {superset === 'join' ? <Link2 size={16} /> : <Unlink2 size={16} />}
+                {action === 'join' ? <Link2 size={16} /> : <Unlink2 size={16} />}
                 <span>
-                  {superset === 'join' ? 'Superserie con el siguiente' : 'Separar superserie'}
+                  {action === 'join' ? 'Superserie con el siguiente' : 'Separar superserie'}
                 </span>
               </button>
-            )}
+            ))}
             {onVariant && (
               <button
                 type="button"

@@ -5,7 +5,7 @@ import { PlannedExercises, WorkoutReview } from './WorkoutReview';
 import { useState } from 'react';
 import { longDate } from './calendar/AthleteCalendar';
 import toast from 'react-hot-toast';
-import { apiErrorMessage, formatCoachDate, useClientData } from '@/lib/coach/api';
+import { formatCoachDate, useClientData } from '@/lib/coach/api';
 import { WEEKDAY_LABELS } from '@/lib/coach/weekdays';
 import { localIsoDate } from '@/lib/coach/today';
 import {
@@ -230,20 +230,17 @@ export function CommentBox({
   const [text, setText] = useState(saved ?? '');
   const [context, setContext] = useState('');
   const [setNumber, setSetNumber] = useState('');
-  const save = useSaveComment(linkId, assignmentId);
+  const { save, last } = useSaveComment(linkId, assignmentId, workoutId);
+  const sending = last?.status === 'pending';
   const trimmed = text.trim();
 
   const send = (value: string | null, done: string) =>
-    save.mutate(
-      { workoutId, text: value },
-      {
-        onSuccess: () => {
-          if (value == null) setText('');
-          toast.success(done);
-        },
-        onError: (e) => toast.error(apiErrorMessage(e, 'No se pudo guardar el comentario')),
+    save(value, {
+      onSuccess: () => {
+        if (value == null) setText('');
+        toast.success(done);
       },
-    );
+    });
 
   return (
     <div className="wr-comment md:col-span-2 flex flex-col gap-2">
@@ -309,7 +306,7 @@ export function CommentBox({
         <button
           type="button"
           className="btn btn-primary"
-          disabled={save.isPending || !trimmed || trimmed === (saved ?? '')}
+          disabled={sending || !trimmed || trimmed === (saved ?? '')}
           onClick={() => send(trimmed, 'Comentario guardado')}
         >
           Guardar comentario
@@ -318,7 +315,7 @@ export function CommentBox({
           <button
             type="button"
             className="btn btn-secondary"
-            disabled={save.isPending}
+            disabled={sending}
             onClick={() => send(null, 'Comentario borrado')}
           >
             Borrar

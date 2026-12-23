@@ -33,17 +33,21 @@ function tidy<T extends Joined>(before: T[], after: T[]): T[] {
   });
 }
 
+// The same lists each time: what is read from the store must not look new.
+const JOIN = ['join'] as const;
+const SPLIT = ['split'] as const;
+const BOTH = ['split', 'join'] as const;
+const NOTHING = [] as const;
+
 export const isJoined = (rows: Joined[], index: number) => inTurns(rows[index], rows[index + 1]);
 
 /** What the menu offers for a row: turns with the next one, or undoing the ones it has. */
-export const supersetAction = (rows: Joined[], index: number): 'join' | 'split' | null =>
-  isJoined(rows, index)
-    ? 'split'
-    : index + 1 < rows.length
-      ? 'join'
-      : rows[index]?.supersetId
-        ? 'split'
-        : null;
+export const supersetActions = (rows: Joined[], index: number): readonly ('join' | 'split')[] => {
+  if (isJoined(rows, index)) return SPLIT;
+  const last = index + 1 >= rows.length;
+  if (rows[index]?.supersetId) return last ? SPLIT : BOTH;
+  return last ? NOTHING : JOIN;
+};
 
 /** Does the row in turns with the one after it; two groups that touch become one. */
 export function joinNext<T extends Joined>(rows: T[], index: number): T[] {

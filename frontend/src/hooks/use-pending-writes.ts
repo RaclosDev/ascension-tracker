@@ -1,13 +1,25 @@
 import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { flushPendingWrites, usePendingWrites } from '../lib/pendingWrites';
+import {
+  flushPendingWrites,
+  readAll,
+  sentElsewhere,
+  useHasPendingWrites,
+} from '../lib/pendingWrites';
 
 const RETRY_MS = 30_000;
 
 /** Sends what was written down offline: on entering, when the network or the app comes back, and every 30 s. */
 export function useSendPendingWrites(token: string | null): void {
   const queryClient = useQueryClient();
-  const waiting = usePendingWrites().length > 0;
+  const waiting = useHasPendingWrites();
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (sentElsewhere(event)) readAll(queryClient);
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [queryClient]);
   useEffect(() => {
     if (!waiting || !token || token === 'offline-session') return;
     const send = () => void flushPendingWrites(queryClient);

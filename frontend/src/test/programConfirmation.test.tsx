@@ -19,6 +19,7 @@ vi.mock('../context/AuthContext', () => ({
 }));
 vi.mock('../lib/workout/api', () => ({
   useCustomExercises: () => ({ data: [] }),
+  useNamedExercises: () => [],
   useWorkoutPreferences: () => ({ data: undefined }),
 }));
 vi.mock('../lib/workout/catalog-query', () => ({ useExerciseCatalog: () => ({ data: [] }) }));

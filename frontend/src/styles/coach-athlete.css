@@ -901,6 +901,10 @@
 .checkin-days :is(.checkin-day-add, .checkin-day-comment, .checkin-day-form) {
   grid-column: 2;
 }
+.checkin-day-sending {
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+}
 .checkin-day-add {
   display: inline-flex;
   gap: 6px;

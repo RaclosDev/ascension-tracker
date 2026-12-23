@@ -54,7 +54,7 @@ interface FoodSearchResultsListProps {
   /** Writes down kcal alone; a recipe has no use for it. */
   onOpenQuick?: () => void;
   /** Writes it down as it is, without leaving the list. False when it could not. */
-  onQuickAdd?: (picked: Picked) => Promise<boolean>;
+  onQuickAdd?: (picked: Picked) => void;
   /** Brings the whole meal from another day. */
   onCopyDay?: () => void;
   /** Mientras llegan los productos de fuera: su sitio, con barras. */
@@ -257,7 +257,7 @@ function SavedPick({
   /** What was had of it the last time. */
   amount?: number;
   onPick: (food: SavedFoodExtended, amount?: number) => void;
-  onQuickAdd?: (picked: Picked) => Promise<boolean>;
+  onQuickAdd?: (picked: Picked) => void;
 }) {
   return (
     <FoodPick
@@ -297,7 +297,7 @@ function FoodPick({
   per: string;
   onPick: () => void;
   quick: Picked;
-  onQuickAdd?: (picked: Picked) => Promise<boolean>;
+  onQuickAdd?: (picked: Picked) => void;
 }) {
   const now = diaryEntry(quick);
   return (
@@ -331,34 +331,26 @@ const servings = (quantity: number) => {
 };
 
 /** Adds the food with one tap, in the amount it shows; the tick says it is in. */
-function QuickAdd({
-  name,
-  amount,
-  add,
-}: {
-  name: string;
-  amount: string;
-  add: () => Promise<boolean>;
-}) {
-  const [state, setState] = useState<'idle' | 'sending' | 'done'>('idle');
+function QuickAdd({ name, amount, add }: { name: string; amount: string; add: () => void }) {
+  const [done, setDone] = useState(false);
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
   return (
     <button
       type="button"
       className="food-quick"
-      data-done={state === 'done' || undefined}
-      disabled={state !== 'idle'}
+      data-done={done || undefined}
+      disabled={done}
       aria-label={`Añadir ${amount} de ${name}`}
-      onClick={async () => {
-        setState('sending');
-        const added = await add();
-        setState(added ? 'done' : 'idle');
+      onClick={() => {
+        if (done) return;
+        add();
+        setDone(true);
         // The same again is another helping: the button comes back.
-        if (added) timer.current = window.setTimeout(() => setState('idle'), 1_500);
+        timer.current = window.setTimeout(() => setDone(false), 1_500);
       }}
     >
-      {state === 'done' ? (
+      {done ? (
         <Check size={20} strokeWidth={3} aria-hidden="true" />
       ) : (
         <Plus size={20} aria-hidden="true" />

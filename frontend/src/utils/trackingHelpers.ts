@@ -1,4 +1,6 @@
+import type { WeekSummary } from '../types/api';
 import { WeekData, WeeklyMetricResponse } from '../types/tracking';
+import { addDaysToDateString } from './dateHelper';
 
 export const DAY_NAMES = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 export const WEIGHT_DELTAS = [-0.5, -0.1, 0.1, 0.5];
@@ -95,4 +97,30 @@ export function mergeWeeksData(
   mergeIntoWeeks(caloriesData, 'calories');
 
   return Array.from(weeksMap.values()).sort((a, b) => a.weekStart.localeCompare(b.weekStart));
+}
+
+/** Pone (o quita, con null) el valor de un día en las semanas guardadas en caché. */
+export function withDayValue(
+  weeks: WeekSummary[] | undefined,
+  date: string,
+  value: number | null,
+): WeekSummary[] | undefined {
+  if (!weeks) return weeks;
+  // The first figure of a week that was not there yet.
+  const monday = getMondayStr(new Date(`${date}T00:00:00`));
+  if (value !== null && !weeks.some((week) => week.weekStart === monday)) {
+    const days = Array.from({ length: 7 }, (_, i) =>
+      addDaysToDateString(monday, i) === date ? value : null,
+    );
+    return [...weeks, { weekStart: monday, average: value, delta: null, entries: 1, days }].sort(
+      (a, b) => a.weekStart.localeCompare(b.weekStart),
+    );
+  }
+  return weeks.map((week) => {
+    const index = week.days.findIndex((_, i) => addDaysToDateString(week.weekStart, i) === date);
+    if (index < 0) return week;
+    const days = [...week.days];
+    days[index] = value;
+    return { ...week, days };
+  });
 }

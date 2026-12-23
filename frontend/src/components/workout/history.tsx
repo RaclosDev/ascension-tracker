@@ -31,12 +31,11 @@ import {
   useWorkout,
   useWorkoutHistory,
   useDeleteWorkout,
-  useCustomExercises,
+  useNamedExercises,
   useRecentWorkouts,
   workoutHistoryQuery,
 } from '@/lib/workout/api';
 
-const NO_EXERCISES: import('@/lib/workout/types').Exercise[] = [];
 const SEARCH_WAIT_MS = 300;
 const NO_WORKOUTS: import('@/lib/workout/types').RecentWorkout[] = [];
 
@@ -104,7 +103,7 @@ function HistoryView() {
     !!hasNextPage && !stale && !query.isFetching && !query.isError,
     () => void fetchNextPage(),
   );
-  const { data: customExercises = NO_EXERCISES } = useCustomExercises();
+  const customExercises = useNamedExercises();
   const deleteWorkout = useDeleteWorkout();
 
   const startFromHistory = useWorkoutStore((s) => s.startFromHistory);

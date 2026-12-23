@@ -5,8 +5,9 @@ import { doseUnit } from '@/lib/workout/hold';
 import { useExerciseMap } from '@/lib/workout/use-exercise-map';
 import { formatVariant, formatRestFriendly, setDone } from '@/lib/workout/format';
 import { haptics } from '@/lib/haptics';
+import { undoNotice } from '@/lib/undoNotice';
 import { useWorkoutStore } from '@/lib/workout/store';
-import { supersetAction } from '@/lib/workout/supersetGroups';
+import { supersetActions } from '@/lib/workout/supersetGroups';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -165,8 +166,9 @@ export const ExerciseCard = React.memo(function ExerciseCard({
   const settings = useWorkoutStore((s) => s.settings);
   const prescribed = useWorkoutStore((state) => !!state.active?.programDayId);
   const coachNotes = useWorkoutStore((state) => state.active?.coachExerciseNotes?.[row?.id ?? '']);
+  const restoreExercise = useWorkoutStore((s) => s.restoreExercise);
   const setSuperset = useWorkoutStore((s) => s.setSuperset);
-  const superset = useWorkoutStore((s) => supersetAction(s.active?.exercises ?? [], index));
+  const superset = useWorkoutStore((s) => supersetActions(s.active?.exercises ?? [], index));
   const coachRest = useWorkoutStore((state) => plannedRest(state.active, row));
   const inTurns = useWorkoutStore(
     (s) => !!row && !!s.active && partnersOf(s.active.exercises, row).length > 0,
@@ -176,6 +178,7 @@ export const ExerciseCard = React.memo(function ExerciseCard({
     (s) => !row || !s.active || restRowOf(s.active.exercises, row).id === row.id,
   );
   const coachName = useWorkoutStore((state) => state.active?.coachExerciseNames?.[row?.id ?? '']);
+  const name = meta?.name ?? coachName ?? 'Ejercicio eliminado';
   const editingPast = useWorkoutStore((s) => Boolean(s.active?.editingId));
   const coachProtocol = useWorkoutStore(
     (state) => state.active?.coachExerciseProtocols?.[row?.id ?? ''],
@@ -286,7 +289,7 @@ export const ExerciseCard = React.memo(function ExerciseCard({
           <div style={{ minWidth: 0 }}>
             <h3 className="exercise-card-name">
               <span className="exercise-card-name-text" title={meta?.name}>
-                {meta?.name ?? coachName ?? 'Ejercicio eliminado'}
+                {name}
               </span>
             </h3>
             <div className="exercise-card-meta">
@@ -378,7 +381,10 @@ export const ExerciseCard = React.memo(function ExerciseCard({
               if (row.sets.some((set) => set.completed)) setConfirmRemoveOpen(true);
               else {
                 haptics.warning();
+                const all = useWorkoutStore.getState().active?.exercises ?? [];
+                const partners = partnersOf(all, row).map((ex) => ex.id);
                 removeExercise(row.id);
+                undoNotice(`${name}: quitado`, async () => restoreExercise(row, index, partners));
               }
             }}
           />

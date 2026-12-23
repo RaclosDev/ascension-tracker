@@ -16,20 +16,29 @@ interface Props {
 
 /** The session of the day leads: its name, its exercises in pictures and one button. */
 function WorkoutToday() {
-  const { name, exerciseIds, done, editing, action, go } = useWorkoutToday();
+  const { name, exerciseIds, done, editing, action, go, unknown, retry } = useWorkoutToday();
   return (
     <div className="card today-session">
       <header>
         <div className="min-w-0">
-          <h3 className="today-session-name">{name ?? 'Entreno libre'}</h3>
+          <h3 className="today-session-name">
+            {name ?? (unknown ? 'Entreno de hoy' : 'Entreno libre')}
+          </h3>
           <p className="today-session-size">
             {editing
               ? `Entreno del ${format(editing, "d 'de' MMMM", { locale: es })}`
               : name
                 ? `${exerciseIds.length} ${exerciseIds.length === 1 ? 'ejercicio' : 'ejercicios'}`
-                : 'Hoy no hay sesión'}
+                : unknown
+                  ? 'No se ha podido cargar'
+                  : 'Hoy no hay sesión'}
           </p>
         </div>
+        {unknown && (
+          <button type="button" className="btn btn-secondary today-retry" onClick={retry}>
+            Reintentar
+          </button>
+        )}
         {done && (
           <span className="today-done">
             <Check size={14} strokeWidth={3} aria-hidden="true" /> Hecho
@@ -106,7 +115,7 @@ function NutritionTile() {
     <Tile
       icon={<Utensils size={16} aria-hidden="true" />}
       label="Comidas"
-      figure={data?.eaten ? formatNumber(data.eaten) : null}
+      figure={!data ? '—' : data.eaten ? formatNumber(data.eaten) : null}
       unit={target > 0 ? `de ${formatNumber(target)} kcal` : 'kcal'}
       share={target > 0 ? (data?.eaten ?? 0) / target : undefined}
       over={isOverTarget(data?.eaten ?? 0, target)}

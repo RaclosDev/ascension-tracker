@@ -3057,3 +3057,18 @@ html[data-skin='mac'] .main-content .today-program:has(> .today-program-row:last
 .recipe-name {
   margin-bottom: 16px;
 }
+
+/* Peso y pasos: lo que se apunta va delante; debajo del calendario, «Guardar» caía tras la barra. */
+@media (max-width: 1023px) {
+  .track-metric-grid > :last-child {
+    order: -1;
+  }
+}
+.hd-repeat {
+  white-space: nowrap;
+}
+.photo-remove::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}

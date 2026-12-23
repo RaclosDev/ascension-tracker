@@ -21,7 +21,11 @@ vi.mock('@tanstack/react-query', () => {
   return {
     queryOptions: (options: unknown) => options,
     infiniteQueryOptions: (options: unknown) => options,
-    useQueryClient: () => ({ invalidateQueries: mocks.invalidate, setQueryData: vi.fn() }),
+    useQueryClient: () => ({
+      invalidateQueries: mocks.invalidate,
+      setQueryData: vi.fn(),
+      cancelQueries: vi.fn(),
+    }),
     useQuery: () => ({ data: [], isLoading: false }),
     // Lo que devuelve `combine`: peso, pasos y calorías.
     useQueries: () => ({
@@ -48,12 +52,8 @@ vi.mock('../components/tracking/TrackingEntryModal', () => ({
           value={props.modalSteps}
           onChange={(event) => props.onStepsChange(event.target.value)}
         />
-        <button disabled={props.pending} onClick={props.onSave}>
-          Save day
-        </button>
-        <button disabled={props.pending} onClick={props.onDelete}>
-          Delete day
-        </button>
+        <button onClick={props.onSave}>Save day</button>
+        <button onClick={props.onDelete}>Delete day</button>
       </div>
     ),
 }));
@@ -82,26 +82,16 @@ it('rejects invalid steps before saving an otherwise valid weight', async () => 
   expect(mocks.error).toHaveBeenCalled();
 });
 
-it.each(['Save day', 'Delete day'])(
-  'refreshes partial %s and retries only the remaining change',
-  async (action) => {
-    const write = action === 'Save day' ? mocks.post : mocks.delete;
-    write
-      .mockResolvedValueOnce({})
-      .mockRejectedValueOnce(new Error('offline'))
-      .mockResolvedValue({});
-    render(<TrackingPage />, { wrapper: MemoryRouter });
-    openDay();
-    fireEvent.change(screen.getByLabelText('Weight'), { target: { value: '81' } });
-    fireEvent.change(screen.getByLabelText('Steps'), { target: { value: '200' } });
-    fireEvent.click(screen.getByText(action));
-    await waitFor(() =>
-      expect(mocks.invalidate).toHaveBeenCalledWith({ queryKey: ['trackingWeeks'] }),
-    );
-    await waitFor(() => expect(screen.getByText(action).hasAttribute('disabled')).toBe(false));
-    expect(mocks.error).toHaveBeenCalledWith(expect.stringContaining('Parte de los cambios'));
-    fireEvent.click(screen.getByText(action));
-    await waitFor(() => expect(write).toHaveBeenCalledTimes(3));
-    expect(write.mock.calls[2][0]).toMatch(/^\/steps/);
-  },
-);
+it('closes at once with either action, and writes each figure of the day', async () => {
+  render(<TrackingPage />, { wrapper: MemoryRouter });
+  openDay();
+  fireEvent.change(screen.getByLabelText('Weight'), { target: { value: '81' } });
+  fireEvent.change(screen.getByLabelText('Steps'), { target: { value: '200' } });
+  fireEvent.click(screen.getByText('Save day'));
+  expect(screen.queryByText('Save day')).toBeNull();
+  await waitFor(() => expect(mocks.post).toHaveBeenCalledTimes(2));
+  expect(mocks.post.mock.calls).toEqual([
+    ['/weights', { date: '2026-10-26', weight: 81 }],
+    ['/steps', { date: '2026-10-26', steps: 200 }],
+  ]);
+});

@@ -4262,10 +4262,6 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
     border: 0;
     background: none;
   }
-  /* El estado de la semana cierra la barra, junto a «Ficha». */
-  html[data-skin='mac'] .athlete-main .week-bar > .week-bar-publish {
-    order: 9;
-  }
   html[data-skin='mac'] .athlete-main .week-bar .week-published {
     border-radius: 14px;
     background: transparent;
@@ -6244,9 +6240,12 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
 }
 
 /* ───────────── Día abierto: opciones y variantes del ejercicio ───────────── */
-@media (min-width: 1024px) and (max-width: 1599px) {
-  /* Con cambios sin publicar la barra se partía en dos: el botón ya lo dice. */
-  html[data-skin='mac'] .athlete-main .week-bar .week-bar-meta > [role='status'] {
+@media (min-width: 1024px) {
+  /* En PC el guardado es el icono junto a «Publicar»: escrito, la barra se partía en dos. */
+  html[data-skin='mac'] .athlete-main .week-bar .week-save {
+    display: grid;
+  }
+  html[data-skin='mac'] .athlete-main .week-bar:has(.week-save) .week-bar-meta > [role='status'] {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -6982,6 +6981,14 @@ html[data-skin='mac'][data-mode='light']
     border-bottom: 1px solid var(--border-subtle);
     background: var(--mac-bar);
   }
+  /* Dentro de la ficha, su barra es la de la ficha y dice lo que se hace. */
+  html[data-skin='mac'] .athlete-main .program-editor > .athlete-bar {
+    justify-content: space-between;
+    padding-bottom: 0;
+  }
+  html[data-skin='mac'] .athlete-main .program-editor > .athlete-bar::before {
+    content: none;
+  }
   html[data-skin='mac'] .route-fade:has(> .program-editor) {
     padding-top: 0;
   }
@@ -7064,6 +7071,9 @@ html[data-skin='mac'][data-mode='light']
   border-bottom: 1px solid var(--border-subtle);
   background: var(--bg-card);
 }
+:has(> .contents > .plan-publish-bar) .plan-edit-sum {
+  top: 60px;
+}
 .plan-publish-bar .plan-publish {
   margin-left: auto;
 }
@@ -7122,21 +7132,6 @@ html[data-skin='mac'][data-mode='light']
   }
   html[data-skin='mac'] .coach-roster-table tr:not(:has(> :nth-child(6))) > th:nth-child(5) {
     width: 26%;
-  }
-}
-@media (min-width: 1180px) {
-  /* El estado de guardado solo se escribe si cabe entero; nunca debajo de «Publicar». */
-  html[data-skin='mac'] .athlete-main .week-bar > .week-bar-info {
-    container-type: inline-size;
-  }
-  @container (max-width: 130px) {
-    html[data-skin='mac'] .athlete-main .week-bar .week-bar-meta > [role='status'] {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-    }
   }
 }
 @media (min-width: 1024px) and (max-width: 1179px) {
@@ -8116,6 +8111,59 @@ html[data-skin='mac'] td > .roster-step {
   text-overflow: ellipsis;
   text-transform: none;
 }
+.week-save {
+  display: none;
+  place-items: center;
+  width: 20px;
+  color: var(--text-secondary);
+}
+@media (min-width: 1180px) {
+  /* El estado de la semana cierra la barra, junto a «Ficha». */
+  html[data-skin='mac'] .athlete-main .week-bar > .week-bar-publish {
+    order: 9;
+  }
+}
+@media (min-width: 1100px) and (max-width: 1260px) {
+  /* La carga de un ejercicio plegado caía sobre su flecha y su X. */
+  html[data-skin='mac']
+    .athlete-main
+    .week-editor
+    .cal-body[data-panel='wide']
+    .set-card[data-compact]:not([data-open])
+    .set-card-name {
+    flex-basis: 25%;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1180px) {
+  html[data-skin='mac'] .athlete-main .block-head-title > p {
+    white-space: normal;
+  }
+}
+@media (min-width: 1241px) and (max-width: 1359px) {
+  /* Con el menú abierto la tabla no llega: cede el motivo, que se lee entero al pasar por encima. */
+  html[data-skin='mac'] .coach-workspace .roster-review-table td.roster-review-why {
+    min-width: 0;
+    max-width: 150px;
+  }
+}
+.week-save small {
+  display: none;
+  font-size: var(--fs-meta);
+}
+@media (min-width: 1440px) {
+  html[data-skin='mac'] .athlete-main .week-bar .week-save {
+    grid-auto-flow: column;
+    gap: 6px;
+    width: auto;
+  }
+  html[data-skin='mac'] .athlete-main .week-bar .week-save small {
+    display: inline;
+    min-width: 5.2em;
+  }
+}
+.week-save[data-saving] {
+  opacity: 0.55;
+}
 .week-saved {
   display: inline;
   margin-right: 4px;
@@ -8284,7 +8332,7 @@ html[data-skin='mac'] .metrics-attention li a {
   html[data-skin='mac'] .program-editor {
     display: flex;
     flex-direction: column;
-    height: calc(var(--view-h) - 12px);
+    height: calc(var(--view-h) - 24px);
   }
   html[data-skin='mac'] .program-editor > fieldset {
     display: flex;
@@ -8303,5 +8351,25 @@ html[data-skin='mac'] .metrics-attention li a {
   }
   html[data-skin='mac'] .program-editor .coach-day-flat {
     max-height: none !important;
+  }
+}
+/* Con el guardado escrito la barra no cabía y «Publicar» quedaba debajo de «Ficha»: cede el nombre de la
+   sección, que ya lo dice el menú. */
+@media (min-width: 1600px) and (max-width: 1799px) {
+  html[data-skin='mac'] .athlete-main .week-bar::before {
+    content: none;
+  }
+}
+@media (min-width: 1600px) and (max-width: 2139px) {
+  html[data-skin='mac']
+    .athlete-frame:has(.athlete-file[data-docked])
+    .athlete-main
+    .week-bar::before {
+    content: none;
+  }
+}
+@media (min-width: 1360px) and (max-width: 1879px) {
+  html[data-skin='mac'] .athlete-frame:has(.athlete-file[data-docked]) .week-bar .week-save small {
+    display: none;
   }
 }

@@ -79,5 +79,6 @@ it('copies by stable meal identity after meals have been reordered', async () =>
   expect(api.post).toHaveBeenCalledWith(
     '/nutrition/logs',
     expect.objectContaining({ mealKey: 'breakfast', mealIndex: 1, product: 'Rice' }),
+    expect.anything(),
   );
 });
