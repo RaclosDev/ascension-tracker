@@ -414,6 +414,7 @@ export function ExerciseRow({
   compact,
   detail,
   expanded,
+  onSwapped,
 }: {
   drag: DraggableProvided;
   index: number;
@@ -432,6 +433,8 @@ export function ExerciseRow({
   detail?: boolean;
   /** Open while it is the one being worked on; the coach can still fold or unfold it by hand. */
   expanded?: boolean;
+  /** Another exercise is about to take its place. */
+  onSwapped?: () => void;
 }) {
   const name = exercise.exerciseName || exercise.exerciseId;
   const prefs = usePrescribing();
@@ -941,7 +944,7 @@ export function ExerciseRow({
               />
             </label>
           )}
-          <SwapExercise exercise={exercise} onChange={onChange} />
+          <SwapExercise exercise={exercise} onChange={onChange} onSwapped={onSwapped} />
           {send && (
             <div className="set-send">
               <label>
