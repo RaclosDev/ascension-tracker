@@ -141,6 +141,17 @@ describe('what the athlete last saw', () => {
     expect(disk.size).toBe(0);
   });
 
+  it('opens a screen on its own data, whether or not Home was ever seen', async () => {
+    await visit((client) => {
+      client.removeQueries({ queryKey: ['dashboard'] });
+      client.setQueryData(['nutritionData', '2026-12-23'], { logs: [] });
+    });
+    expect((await open()).ready).toBe(false);
+    window.history.pushState(null, '', '/nutrition');
+    expect((await open()).ready).toBe(true);
+    window.history.pushState(null, '', '/');
+  });
+
   it('is not given to another account', async () => {
     await visit();
     expect((await open('bea@example.com')).ready).toBe(false);

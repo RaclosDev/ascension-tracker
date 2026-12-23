@@ -108,7 +108,14 @@ function write(change: () => Promise<unknown>): void {
   writing = writing.then(() => (started === epoch ? change() : undefined)).catch(() => undefined);
 }
 
-/** Puts back what this account last saw. True when Home can be drawn with it. */
+/** What a screen is mostly made of: without it there is nothing to open on. */
+const mainRead = (pathname: string) => {
+  if (pathname === '/nutrition') return 'nutritionData';
+  if (pathname === '/workout') return 'recentWorkouts';
+  return pathname.startsWith('/tracking') ? 'trackingWeeks' : 'dashboard';
+};
+
+/** Puts back what this account last saw. True when the screen being opened can be drawn with it. */
 export async function restoreLastSeen(queryClient: QueryClient, email: string): Promise<boolean> {
   if (DEMO || savedConsents()?.consents.HEALTH_DATA?.granted === false) return false;
   const started = epoch;
@@ -129,9 +136,8 @@ export async function restoreLastSeen(queryClient: QueryClient, email: string): 
       queryClient.setQueryData(key, data, { updatedAt: LONG_AGO });
       seenAt.set(JSON.stringify(key), at);
     }
-    return (
-      fresh.some((e) => e.key[0] === 'settings') && fresh.some((e) => e.key[0] === 'dashboard')
-    );
+    const main = mainRead(window.location.pathname);
+    return ['settings', main].every((start) => fresh.some((e) => e.key[0] === start));
   } catch {
     return false; // Storage blocked: the app opens as always.
   }
