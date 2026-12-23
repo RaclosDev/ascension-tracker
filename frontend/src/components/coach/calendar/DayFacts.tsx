@@ -29,9 +29,12 @@ export function DayFacts({
   const upcoming = !day.past && !day.today;
   const noted = day.workouts.filter((workout) => workout.notes?.trim());
   const checkin = day.checkin;
+  const written = !!checkin || day.updates.length > 0 || noted.length > 0 || !!day.comment;
+  // Nothing to say that day: no empty box taking up its padding.
+  if (!written && !nutrition && (upcoming || (!training && !body))) return null;
   return (
     <div className="day-facts">
-      {(checkin || day.updates.length > 0 || noted.length > 0 || day.comment) && (
+      {written && (
         <section className="day-fact">
           <h4>
             <MessageSquareText size={15} aria-hidden /> Seguimiento y notas

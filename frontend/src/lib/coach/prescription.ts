@@ -270,7 +270,7 @@ export function withKilos(
 export function gridText(exercise: ProgramExercise): string {
   // A narrow column breaks between figures, never between a figure and its unit.
   return gridDose(exercise)
-    .replace(/ (?=(?:kg|%|×|·)(?:[ )]|$))/g, '\u00a0')
+    .replace(/ (?=(?:kg(?:\/[^ )]+)?|%|×|·)(?:[ )]|$))/g, '\u00a0')
     .replace(/(×|RPE|RIR) (?=\d)/g, '$1\u00a0');
 }
 function gridDose(exercise: ProgramExercise): string {

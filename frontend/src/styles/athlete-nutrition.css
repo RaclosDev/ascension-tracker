@@ -488,7 +488,27 @@ html[data-skin='mac'] body .main-content .meal-group[data-logged] .planned .btn.
 .food-log-waiting > svg {
   flex: none;
 }
-.food-log-waiting > .food-log-name {
+.food-log-waiting-open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.food-log-waiting-open:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: -2px;
+}
+.food-log-waiting-open > .food-log-name {
   flex: 1;
   min-width: 0;
 }

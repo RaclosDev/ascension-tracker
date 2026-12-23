@@ -34,6 +34,21 @@ describe('DeleteAccountCard', () => {
     expect(confirmButton()).toBeEnabled();
   });
 
+  it('says nothing failed when the identity check is closed', async () => {
+    const onConfirm = vi
+      .fn()
+      .mockRejectedValue({ response: { status: 403, data: { code: 'REAUTH_REQUIRED' } } });
+    render(<DeleteAccountCard onConfirm={onConfirm} />);
+
+    openDialog();
+    fireEvent.change(screen.getByLabelText(/Escribe BORRAR/), { target: { value: 'BORRAR' } });
+    fireEvent.click(confirmButton());
+
+    await waitFor(() => expect(confirmButton()).toBeEnabled());
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('clears the typed word when cancelled', () => {
     render(<DeleteAccountCard onConfirm={vi.fn()} />);
 

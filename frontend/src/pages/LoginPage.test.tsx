@@ -5,7 +5,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CredentialResponse } from '@react-oauth/google';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import LoginPage from './LoginPage';
-import { authBackground } from '../components/landing/authOverlay';
+import { authBackground, RECOVER_STATE } from '../components/landing/authOverlay';
 import { PASSKEY_TRIED_STATE } from '../utils/passkeyDevice';
 
 const { post, login, autoSignIn } = vi.hoisted(() => ({
@@ -54,6 +54,13 @@ describe('Google authentication contract', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Elegir cuenta' }));
     await waitFor(() => expect(login).toHaveBeenCalledWith('application-session'));
     expect(post).toHaveBeenCalledWith('/auth/login', { token: 'google-id-credential' });
+  });
+
+  it('opens on the recovery step for who comes to ask for another link', () => {
+    renderLogin('/login', { [RECOVER_STATE]: true });
+    expect(screen.getByRole('heading', { name: 'Recupera tu contraseña' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Enviar enlace' })).toBeInTheDocument();
+    expect(autoSignIn).toHaveBeenLastCalledWith(false);
   });
 
   it('does not establish a session when the backend omits its token', async () => {

@@ -136,6 +136,14 @@ public class CoachClientDataController {
                 .toList());
     }
 
+    /** The coach's exercises this client was prescribed, deleted ones too, to put a name to what was done. */
+    @GetMapping("/workouts/given-exercises")
+    public ResponseEntity<List<CustomExerciseDTO>> givenExercises(@PathVariable UUID linkId,
+                                                                  @AuthenticationPrincipal Jwt jwt) {
+        return read(jwt, linkId, Action.VIEW_WORKOUTS,
+                email -> customExerciseService.getExercisesGivenBy(SecurityUtils.extractEmail(jwt), email));
+    }
+
     @GetMapping("/workouts/{workoutId}")
     public ResponseEntity<WorkoutDTO> workout(@PathVariable UUID linkId, @PathVariable String workoutId,
                                               @AuthenticationPrincipal Jwt jwt) {

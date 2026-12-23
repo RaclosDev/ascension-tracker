@@ -1,6 +1,7 @@
 import { SettingsSectionHeader } from './SettingsSectionHeader';
 import { useState } from 'react';
 import { Trash2 } from 'lucide-react';
+import { isReauthCancelled } from '../../auth/reauthRequest';
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -41,8 +42,8 @@ export function DeleteAccountCard({ onConfirm }: DeleteAccountCardProps) {
     setFailed(false);
     try {
       await onConfirm();
-    } catch {
-      setFailed(true);
+    } catch (error) {
+      setFailed(!isReauthCancelled(error));
       setPending(false);
     }
   };

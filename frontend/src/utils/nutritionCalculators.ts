@@ -8,15 +8,25 @@ export const parseNumber = (val: string | number | undefined | null): number | n
   return isFinite(num) ? num : null;
 };
 
+/** Outside these the formula is not worth its figure. */
+export const BMR_LIMITS = {
+  weightKg: [30, 300],
+  heightCm: [120, 230],
+  age: [14, 100],
+} as const;
+
+const within = (value: number, [min, max]: readonly [number, number]) =>
+  value >= min && value <= max;
+
 export const calcBmr = (
   sex: 'M' | 'F',
   weightKg: number,
   heightCm: number,
   age: number,
 ): number | null => {
-  if (weightKg < 30 || weightKg > 300) return null;
-  if (heightCm < 120 || heightCm > 230) return null;
-  if (age < 14 || age > 100) return null;
+  if (!within(weightKg, BMR_LIMITS.weightKg)) return null;
+  if (!within(heightCm, BMR_LIMITS.heightCm)) return null;
+  if (!within(age, BMR_LIMITS.age)) return null;
 
   const base = 10 * weightKg + 6.25 * heightCm - 5 * age;
   return sex === 'M' ? base + 5 : base - 161;

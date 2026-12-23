@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import {
   keepPreviousData,
   queryOptions,
@@ -410,6 +411,29 @@ export const useClientCustomExercises = (linkId: string) =>
         )
       ).data.map((ex) => ({ ...ex, custom: true })),
   });
+
+/**
+ * Those and the ones this coach prescribed them, even if deleted since: to put a name to what was done.
+ * Not for choosing what to prescribe. If the second list fails, its names are what is missing.
+ */
+export const useClientNamedExercises = (linkId: string) => {
+  const own = useClientCustomExercises(linkId);
+  const given = useQuery({
+    queryKey: keys.client(linkId, 'workouts/given-exercises'),
+    retry: false,
+    queryFn: async () =>
+      (
+        await api.get<Exercise[]>(
+          `/coach/clients/${encodeURIComponent(linkId)}/workouts/given-exercises`,
+        )
+      ).data,
+  });
+  const data = useMemo(
+    () => own.data && [...(given.data ?? []), ...own.data],
+    [own.data, given.data],
+  );
+  return { ...own, data, isPending: own.isPending || given.isPending };
+};
 
 // ---- Client side ----
 

@@ -118,6 +118,19 @@ class WorkoutControllerTest {
     }
 
     @Test
+    @DisplayName("GET /api/workouts/search takes an optional interval and rejects a negative one")
+    void searchHistory_withInterval() throws Exception {
+        when(workoutService.searchWorkoutHistory(TEST_EMAIL, "21 dic", null, 5L, 9L, 0))
+                .thenReturn(org.springframework.data.domain.Page.empty());
+        for (String since : new String[]{"5", "-5"})
+            mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/workouts/search")
+                            .param("q", "21 dic").param("since", since).param("until", "9")
+                            .with(jwt().jwt(builder -> builder.claim("email", TEST_EMAIL))))
+                    .andExpect("5".equals(since) ? status().isOk() : status().isBadRequest());
+        verify(workoutService).searchWorkoutHistory(TEST_EMAIL, "21 dic", null, 5L, 9L, 0);
+    }
+
+    @Test
     @DisplayName("GET /api/workouts with valid page and size returns 200 OK")
     void getHistory_withValidParams_returns200Ok() throws Exception {
         when(workoutService.getWorkoutHistory(eq(TEST_EMAIL), eq(1), eq(25)))

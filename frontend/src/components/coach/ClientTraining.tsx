@@ -3,7 +3,7 @@ import { Dumbbell, Search } from 'lucide-react';
 import { WorkoutReview } from './WorkoutReview';
 import { CommentBox } from './ProgramSessions';
 import { useMemo, useState } from 'react';
-import { YEAR_DAYS, daysAgo, useClientData, useClientCustomExercises } from '../../lib/coach/api';
+import { YEAR_DAYS, daysAgo, useClientData, useClientNamedExercises } from '../../lib/coach/api';
 import { useDebouncedValue } from '../../hooks/use-debounced-value';
 import { useExerciseCatalog, getExerciseMap } from '../../lib/workout/exercises';
 import { ActivityHeatmap } from '../workout/heatmap';
@@ -60,7 +60,7 @@ export default function TrainingSection({
     `workouts/recent?since=${since}`,
     view === 'stats',
   );
-  const custom = useClientCustomExercises(linkId);
+  const custom = useClientNamedExercises(linkId);
   const catalog = useExerciseCatalog();
   const exerciseMap = useMemo(
     () => getExerciseMap(custom.data ?? [], catalog.data ?? []),

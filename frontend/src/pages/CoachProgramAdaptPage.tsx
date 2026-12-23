@@ -153,6 +153,7 @@ export default function CoachProgramAdaptPage() {
         returnTo,
         pending: publish.isPending,
         publish: submit,
+        notice: date.notice && `Fecha: ${date.notice}`,
         controls: (
           <>
             <label className="coach-schedule-field flex flex-col gap-1 max-w-sm">
@@ -175,11 +176,6 @@ export default function CoachProgramAdaptPage() {
             {dateError && (
               <p role="alert" id="adapt-date-error">
                 {dateError}
-              </p>
-            )}
-            {date.notice && (
-              <p role="status" className="text-sm mt-2">
-                Fecha: {date.notice}
               </p>
             )}
           </>

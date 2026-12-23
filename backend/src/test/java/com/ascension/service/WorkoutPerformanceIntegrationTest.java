@@ -100,21 +100,32 @@ class WorkoutPerformanceIntegrationTest {
         workoutService.saveWorkout(email, WorkoutDTO.builder().name("Sesión 100% técnica").startedAt(1L).finishedAt(2L)
                 .exercises(List.of()).build());
         entityManager.flush();
-        assertThat(workoutService.searchWorkoutHistory(email, "SESION", null, 0).getContent())
+        assertThat(workoutService.searchWorkoutHistory(email, "SESION", null, null, null, 0).getContent())
                 .extracting(WorkoutDTO::getName).containsExactly("Sesión 100% técnica");
-        assertThat(workoutService.searchWorkoutHistory(email, "100%", null, 0).getTotalElements()).isEqualTo(1);
-        assertThat(workoutService.searchWorkoutHistory(email, "a%b_", null, 0).getTotalElements()).isZero();
-        assertThat(workoutService.searchWorkoutHistory(email, "press banca", List.of("bench-press"), 0).getTotalElements())
+        assertThat(workoutService.searchWorkoutHistory(email, "100%", null, null, null, 0).getTotalElements()).isEqualTo(1);
+        assertThat(workoutService.searchWorkoutHistory(email, "a%b_", null, null, null, 0).getTotalElements()).isZero();
+        assertThat(workoutService.searchWorkoutHistory(email, "press banca", List.of("bench-press"), null, null, 0).getTotalElements())
                 .isEqualTo(25);
-        assertThat(workoutService.searchWorkoutHistory(email, "press banca", List.of("squat"), 0).getTotalElements()).isZero();
+        assertThat(workoutService.searchWorkoutHistory(email, "press banca", List.of("squat"), null, null, 0).getTotalElements()).isZero();
         for (String owner : List.of(email, other))
             workoutService.saveWorkout(owner, WorkoutDTO.builder().name("Pierna").notes("Molestia en la rodilla, 50% menos").startedAt(3L).finishedAt(4L)
                     .exercises(List.of()).build());
         entityManager.flush();
-        assertThat(workoutService.searchWorkoutHistory(email, "RODÍLLA", null, 0).getContent())
+        assertThat(workoutService.searchWorkoutHistory(email, "RODÍLLA", null, null, null, 0).getContent())
                 .extracting(WorkoutDTO::getName).containsExactly("Pierna");
-        assertThat(workoutService.searchWorkoutHistory(email, "rodilla%menos", null, 0).getTotalElements()).isZero();
-        assertThat(workoutService.searchWorkoutHistory(email, "  ", null, 0).getTotalElements()).isZero();
+        assertThat(workoutService.searchWorkoutHistory(email, "rodilla%menos", null, null, null, 0).getTotalElements()).isZero();
+        assertThat(workoutService.searchWorkoutHistory(email, "  ", null, null, null, 0).getTotalElements()).isZero();
+        // By date: from the first moment asked for to the last, without it, and only in one's own account.
+        assertThat(workoutService.searchWorkoutHistory(email, "21 dic", null, 1L, 4L, 0).getContent())
+                .extracting(WorkoutDTO::getName).containsExactly("Pierna", "Sesión 100% técnica");
+        assertThat(workoutService.searchWorkoutHistory(email, "21 dic", null, 1L, 3L, 0).getContent())
+                .extracting(WorkoutDTO::getName).containsExactly("Sesión 100% técnica");
+        assertThat(workoutService.searchWorkoutHistory(email, "rodilla", null, 1L, 3L, 0).getTotalElements()).isEqualTo(2);
+        assertThat(workoutService.searchWorkoutHistory(email, "21 dic", null, null, null, 0).getTotalElements()).isZero();
+        for (Long[] wrong : new Long[][]{{3L, 1L}, {3L, 3L}, {3L, null}, {null, 3L}})
+            org.assertj.core.api.Assertions.assertThatThrownBy(
+                            () -> workoutService.searchWorkoutHistory(email, "21 dic", null, wrong[0], wrong[1], 0))
+                    .isInstanceOf(com.ascension.exception.InvalidInputException.class);
         assertThat(workoutService.getDoneExerciseIds(email)).containsExactly("bench-press");
         assertThat(workoutService.getDoneExerciseIds("someone-else@example.com")).isEmpty();
 

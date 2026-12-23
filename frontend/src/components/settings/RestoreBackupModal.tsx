@@ -14,6 +14,8 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { restoreUserData, UserDataRestoreSummary } from '@/api/client';
+import { isReauthCancelled } from '../../auth/reauthRequest';
+import { useBackCloses } from '../../hooks/use-back-closes';
 import { parseBackupPreview, type BackupPreview } from '../../utils/backupPreview';
 
 interface RestoreBackupModalProps {
@@ -35,6 +37,8 @@ export function RestoreBackupModal({ isOpen, onClose }: RestoreBackupModalProps)
   const fileInputRef = useRef<HTMLInputElement>(null);
   const modalRef = useRef<HTMLDivElement>(null);
   const readerRef = useRef<FileReader | null>(null);
+
+  useBackCloses(isOpen);
 
   const cancelPendingRead = () => {
     const reader = readerRef.current;
@@ -191,6 +195,7 @@ export function RestoreBackupModal({ isOpen, onClose }: RestoreBackupModalProps)
 
       onClose();
     } catch (err: unknown) {
+      if (isReauthCancelled(err)) return;
       const errorMsg =
         (err as { response?: { data?: { message?: string; error?: string } } })?.response?.data
           ?.message ||
@@ -307,7 +312,7 @@ export function RestoreBackupModal({ isOpen, onClose }: RestoreBackupModalProps)
                     setError(null);
                   }}
                   disabled={isLoading}
-                  className="text-xs text-neutral-400 hover:text-white underline"
+                  className="min-h-11 shrink-0 px-2 text-xs text-neutral-400 hover:text-white underline"
                 >
                   Cambiar archivo
                 </button>
@@ -418,15 +423,15 @@ export function RestoreBackupModal({ isOpen, onClose }: RestoreBackupModalProps)
 
                 {/* Overwrite Confirmation Checkbox */}
                 {restoreMode === 'OVERWRITE' && (
-                  <div className="p-3 rounded-lg bg-red-950/40 border border-red-500/30 text-xs text-red-200 mt-2 space-y-2">
-                    <div className="flex items-center gap-2 font-semibold text-red-400">
+                  <div className="restore-danger p-3 rounded-lg border text-xs mt-2 space-y-2">
+                    <div className="restore-danger-title flex items-center gap-2 font-semibold">
                       <AlertTriangle className="w-4 h-4 shrink-0" />
                       Se borra lo que tienes ahora
                     </div>
                     <p>
                       Lo que hayas registrado después de la copia se pierde y no se puede recuperar.
                     </p>
-                    <label className="flex items-center gap-2 cursor-pointer font-medium text-white pt-1">
+                    <label className="flex items-center gap-2 cursor-pointer min-h-11 font-medium">
                       <input
                         type="checkbox"
                         checked={confirmOverwrite}
@@ -442,7 +447,7 @@ export function RestoreBackupModal({ isOpen, onClose }: RestoreBackupModalProps)
           )}
 
           {error && (
-            <div className="flex items-start gap-2 p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
+            <div className="flex items-start gap-2 restore-danger restore-danger-title p-3 rounded-xl border text-sm">
               <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>

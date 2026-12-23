@@ -5,6 +5,7 @@ import { balancedMacros } from '../../utils/nutritionCalculators';
 import { DecimalTextInput } from '../ui/decimal-input';
 import toast from 'react-hot-toast';
 import { Select } from '@/components/ui/select';
+import type { MacroErrors } from '../../utils/macroGoals';
 
 const parseSafeFloat = (val: unknown, fallback = 0) => {
   const parsed = parseFloat(String(val));
@@ -30,12 +31,15 @@ interface MacroConfiguratorProps {
   setForm: (form: MacroForm | ((prev: MacroForm) => MacroForm)) => void;
   /** Peso actual del usuario (último registro). Si no hay registros, se usa startWeight como fallback. */
   initialStartWeight?: number | string;
+  /** What is wrong with each figure, said under it. */
+  wrong?: MacroErrors;
 }
 
 export default function MacroConfigurator({
   form,
   setForm,
   initialStartWeight,
+  wrong = {},
 }: MacroConfiguratorProps) {
   const customGramsData = React.useMemo(() => {
     const p = parseSafeFloat(form.customProteinGrams, 0);
@@ -49,7 +53,7 @@ export default function MacroConfigurator({
   }, [form.customProteinGrams, form.customFatGrams, form.customCarbsGrams]);
 
   const customPctData = React.useMemo(() => {
-    const currentKcal = parseSafeFloat(form.kcal, 2000);
+    const currentKcal = parseSafeFloat(form.kcal, 0);
     const pP = parseSafeFloat(form.customProteinPct, 0);
     const fP = parseSafeFloat(form.customFatPct, 0);
     const cP = parseSafeFloat(form.customCarbsPct, 0);
@@ -59,7 +63,7 @@ export default function MacroConfigurator({
   }, [form.kcal, form.customProteinPct, form.customFatPct, form.customCarbsPct]);
 
   const balancedData = React.useMemo(() => {
-    const currentKcal = parseSafeFloat(form.kcal, 2000);
+    const currentKcal = parseSafeFloat(form.kcal, 0);
     const w = parseSafeFloat(initialStartWeight ?? form.startWeight, 80);
     return balancedMacros(currentKcal, w);
   }, [form.kcal, form.startWeight, initialStartWeight]);
@@ -107,7 +111,11 @@ export default function MacroConfigurator({
                 className="form-input"
                 value={form.customProteinGrams}
                 onChange={(next) => setForm({ ...form, customProteinGrams: next })}
+                aria-invalid={wrong.customProteinGrams ? true : undefined}
               />
+              {wrong.customProteinGrams && (
+                <p className="food-field-error">{wrong.customProteinGrams}</p>
+              )}
             </div>
             <div className="form-group" style={{ marginBottom: 0 }}>
               <label
@@ -123,7 +131,9 @@ export default function MacroConfigurator({
                 className="form-input"
                 value={form.customFatGrams}
                 onChange={(next) => setForm({ ...form, customFatGrams: next })}
+                aria-invalid={wrong.customFatGrams ? true : undefined}
               />
+              {wrong.customFatGrams && <p className="food-field-error">{wrong.customFatGrams}</p>}
             </div>
             <div className="form-group" style={{ marginBottom: 0 }}>
               <label
@@ -139,7 +149,11 @@ export default function MacroConfigurator({
                 className="form-input"
                 value={form.customCarbsGrams}
                 onChange={(next) => setForm({ ...form, customCarbsGrams: next })}
+                aria-invalid={wrong.customCarbsGrams ? true : undefined}
               />
+              {wrong.customCarbsGrams && (
+                <p className="food-field-error">{wrong.customCarbsGrams}</p>
+              )}
             </div>
           </div>
 
@@ -187,6 +201,11 @@ export default function MacroConfigurator({
                 H: {customGramsData.c} g ({customGramsData.cP} %)
               </span>
             </div>
+            {wrong.total && (
+              <p role="alert" className="food-field-error">
+                {wrong.total}
+              </p>
+            )}
           </div>
 
           {/* Optional Helper: adjust carbs to target kcal */}
@@ -226,7 +245,11 @@ export default function MacroConfigurator({
                   fontSize: '0.75rem',
                 }}
                 onClick={() => {
-                  const target = parseSafeFloat(form.kcal, 2000);
+                  const target = parseSafeFloat(form.kcal, 0);
+                  if (!target) {
+                    toast.error('Escribe las calorías que quieres');
+                    return;
+                  }
                   const p = parseSafeFloat(form.customProteinGrams, 0);
                   const f = parseSafeFloat(form.customFatGrams, 0);
                   const rem = target - (p * 4 + f * 9);
@@ -258,7 +281,9 @@ export default function MacroConfigurator({
               className="form-input"
               value={form.kcal}
               onChange={(next) => setForm({ ...form, kcal: next })}
+              aria-invalid={wrong.kcal ? true : undefined}
             />
+            {wrong.kcal && <p className="food-field-error">{wrong.kcal}</p>}
           </div>
 
           <div
@@ -283,7 +308,11 @@ export default function MacroConfigurator({
                   className="form-input"
                   value={form.customProteinPct}
                   onChange={(next) => setForm({ ...form, customProteinPct: next })}
+                  aria-invalid={wrong.customProteinPct ? true : undefined}
                 />
+                {wrong.customProteinPct && (
+                  <p className="food-field-error">{wrong.customProteinPct}</p>
+                )}
                 <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
                   {' '}
                   {Math.round((customPctData.currentKcal * (customPctData.pP / 100)) / 4)} g
@@ -302,7 +331,9 @@ export default function MacroConfigurator({
                   className="form-input"
                   value={form.customFatPct}
                   onChange={(next) => setForm({ ...form, customFatPct: next })}
+                  aria-invalid={wrong.customFatPct ? true : undefined}
                 />
+                {wrong.customFatPct && <p className="food-field-error">{wrong.customFatPct}</p>}
                 <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
                   {' '}
                   {Math.round((customPctData.currentKcal * (customPctData.fP / 100)) / 9)} g
@@ -321,7 +352,9 @@ export default function MacroConfigurator({
                   className="form-input"
                   value={form.customCarbsPct}
                   onChange={(next) => setForm({ ...form, customCarbsPct: next })}
+                  aria-invalid={wrong.customCarbsPct ? true : undefined}
                 />
+                {wrong.customCarbsPct && <p className="food-field-error">{wrong.customCarbsPct}</p>}
                 <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
                   {' '}
                   {Math.round((customPctData.currentKcal * (customPctData.cP / 100)) / 4)} g
@@ -385,7 +418,9 @@ export default function MacroConfigurator({
               className="form-input"
               value={form.kcal}
               onChange={(next) => setForm({ ...form, kcal: next })}
+              aria-invalid={wrong.kcal ? true : undefined}
             />
+            {wrong.kcal && <p className="food-field-error">{wrong.kcal}</p>}
           </div>
 
           <div

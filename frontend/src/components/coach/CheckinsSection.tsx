@@ -503,11 +503,6 @@ function ReplyForm({ linkId, checkin }: { linkId: string; checkin: Checkin }) {
         onKeyDown={ctrlEnter}
         onChange={(e) => draft.setValue({ ...draft.value, text: e.target.value })}
       />
-      {draft.notice && (
-        <p className="text-sm" role="status">
-          {draft.notice}
-        </p>
-      )}
       {changed && (
         <div role="alert">
           <p>
@@ -531,6 +526,11 @@ function ReplyForm({ linkId, checkin }: { linkId: string; checkin: Checkin }) {
           <button type="button" className="btn btn-secondary" onClick={draft.clear}>
             Descartar borrador
           </button>
+        )}
+        {draft.notice && (
+          <p className="text-sm" role="status">
+            {draft.notice}
+          </p>
         )}
         <span className="text-xs ml-auto" style={{ color: 'var(--text-secondary)' }}>
           {text.length}/2000

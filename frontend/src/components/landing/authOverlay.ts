@@ -24,3 +24,6 @@ export function useAuthLinkState(): OverlayState {
   const location = useLocation();
   return { background: authBackground(location) ?? location };
 }
+
+/** In the access `state`: they come to ask for another password link, not to sign in. */
+export const RECOVER_STATE = 'recover';

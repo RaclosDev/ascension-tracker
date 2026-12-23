@@ -78,7 +78,7 @@ export function TemplateSheet({ template, onClose, onStart, onDelete }: Props) {
   // Left unnamed, it is called after what it trains: «Pecho y tríceps».
   const muscles = rows
     .map(({ exerciseId }) => catalog.get(exerciseId)?.muscle)
-    .filter((muscle) => muscle !== undefined)
+    .filter((muscle) => !!muscle) // One already deleted has none.
     .map((muscle) => MUSCLE_LABEL[muscle]);
   const suggested =
     [...new Set(muscles)]

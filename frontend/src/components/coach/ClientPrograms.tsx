@@ -8,7 +8,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { differenceInCalendarDays, format, parseISO } from 'date-fns';
 import { ChevronDown, Library } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { useClientCustomExercises, formatCoachDate, apiErrorMessage } from '../../lib/coach/api';
+import { useClientNamedExercises, formatCoachDate, apiErrorMessage } from '../../lib/coach/api';
 import {
   useAssignProgram,
   useClientAssignments,
@@ -142,7 +142,7 @@ export default function ProgramsSection({
     return [...lifts].filter((lift) => !(maxes?.[lift] && maxes[lift]! > 0));
   }, [selected.data, power.data]);
   const [failure, setFailure] = useState<string | null>(null);
-  const custom = useClientCustomExercises(linkId);
+  const custom = useClientNamedExercises(linkId);
   const catalog = useExerciseCatalog();
   const exerciseMap = useMemo(
     () => getExerciseMap(custom.data ?? [], catalog.data ?? []),

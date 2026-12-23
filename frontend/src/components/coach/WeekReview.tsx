@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { completedSets, setsText } from '@/lib/workout/format';
 import { ExerciseThumbs } from '@/components/workout/ExerciseThumbs';
-import { formatCoachDate, useClientCustomExercises, type CoachClient } from '@/lib/coach/api';
+import { formatCoachDate, useClientNamedExercises, type CoachClient } from '@/lib/coach/api';
 import { useAthleteCalendar, type CalendarDay } from '@/lib/coach/calendar';
 import { useClientCheckins, SCORE_LABELS, SCORE_KEYS } from '@/lib/coach/checkins';
 import { useExerciseCatalog, getExerciseMap } from '@/lib/workout/exercises';
@@ -52,7 +52,7 @@ export function WeekReview({
   const [picked, setPicked] = useState<{ week: string; day: number } | null>(null);
   const calendar = useAthleteCalendar(link, week, 1).weeks[0];
   const checkins = useClientCheckins(linkId);
-  const custom = useClientCustomExercises(linkId);
+  const custom = useClientNamedExercises(linkId);
   const catalog = useExerciseCatalog();
   const exercises = useMemo(
     () => getExerciseMap(custom.data ?? [], catalog.data ?? []),

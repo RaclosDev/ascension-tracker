@@ -4777,6 +4777,15 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
     padding: 10px 16px 12px;
     border-top: 1px solid var(--border-subtle);
   }
+  /* El panel no lleva margen propio: los datos del día se alinean con los ejercicios. */
+  html[data-skin='mac']
+    .athlete-main
+    .week-editor
+    .cal-body[data-panel='wide']
+    .cal-day-body:not([data-wide]):has(.day-session-head)
+    .day-facts {
+    padding: 0 16px 12px;
+  }
   html[data-skin='mac']
     .athlete-main
     .week-editor
@@ -5047,8 +5056,7 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
     flex: 0 1 auto;
     min-width: 12ch;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    white-space: normal;
   }
   html[data-skin='mac']
     .athlete-main
@@ -7244,8 +7252,7 @@ html[data-skin='mac'] .athlete-main .wg-foot .week-volume-jump {
     .set-card-name {
     flex: 0 0 min(340px, 34%);
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    white-space: normal;
   }
   html[data-skin='mac']
     .athlete-main
@@ -7306,12 +7313,6 @@ html[data-skin='mac'] .athlete-main .wg-foot .week-volume-jump {
 }
 html[data-skin='mac'] .athlete-main .pg:has(.pg-preview) .pg-main:not(:has(.pg-list)) {
   display: none;
-}
-.plan-missing {
-  align-self: center;
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: var(--fs-meta);
 }
 html[data-skin='mac'] .plan-edit-results {
   max-height: 232px;
@@ -7832,15 +7833,6 @@ html[data-skin='mac'] .week-intent .week-intent-select {
     order: -1;
   }
 }
-html[data-skin='mac'] .athlete-main .plan-publish-bar .plan-edit-problem {
-  flex: 1 1 100%;
-  margin: 0;
-  padding: 0;
-  background: none;
-  color: var(--text-secondary);
-  font-size: var(--fs-meta);
-  text-align: right;
-}
 /* Buscadores con marco propio: el anillo rodea el campo entero, con su lupa dentro. */
 html[data-skin='mac'] .coach-search:focus-within {
   border-color: var(--accent-primary);
@@ -8049,21 +8041,34 @@ html[data-skin='mac'] .coach-worklist .athlete-write {
     border-radius: 10px;
   }
 }
-/* En una ventana baja o estrecha: nombre en una línea y dosis en otra. */
+/* En una ventana baja o estrecha la dosis va más pequeña, pero entera: el % y el RPE no se cortan. */
 @media (min-width: 901px) and (max-width: 1100px), (min-width: 901px) and (max-height: 780px) {
-  html[data-skin='mac'] .athlete-main .week-editor .cal-body .wg-line b {
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
   html[data-skin='mac'] .athlete-main .week-editor .cal-body .wg-line span {
-    display: block;
-    overflow: hidden;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
     font-size: 11px;
     line-height: 14px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  }
+}
+/* Con cinco o seis sesiones la columna baja de 130 px: los nombres parten antes que cortarse. */
+@media (min-width: 1024px) and (max-width: 1439px) {
+  html[data-skin='mac'] .athlete-main .week-editor .cal-body .wg-line b {
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+  html[data-skin='mac'] .athlete-main .wg-head .wg-title {
+    display: -webkit-box;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1099px) {
+  html[data-skin='mac'] .athlete-main .week-editor .cal-body .wg-line b {
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 16px;
   }
 }
 

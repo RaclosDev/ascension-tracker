@@ -319,3 +319,45 @@ it('copies a whole day in one go, each food into its meal and without what is th
   // One notice, with one way back for all of it.
   expect(toast.success).toHaveBeenCalledTimes(1);
 });
+
+it('a food that waits for a network can be opened and changed, and sent meanwhile it changes the saved one', async () => {
+  setWorkoutAccountIdentity('leo@test');
+  const { client, result } = setup();
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  const date = result.current.selectedDate;
+  const body = { ...logFor(date), id: undefined, product: 'Arroz', clientKey: 'food:1' };
+  const kept = 'ascension_pending_writes:leo%40test';
+  const item = { id: 'food:1', url: '/nutrition/logs', body, stamp: 's' };
+  act(() => {
+    localStorage.setItem(kept, JSON.stringify([item]));
+    window.dispatchEvent(new Event('storage'));
+  });
+  const rice = () => result.current.foodLogs.filter((log) => log.product === 'Arroz');
+  const change = async (grams: string, meanwhile = () => {}) => {
+    act(() => result.current.handleEditLog(rice()[0]));
+    act(() => result.current.handleEditQuantityChange(grams));
+    await act(async () => meanwhile());
+    await act(async () => result.current.handleUpdateLog());
+    expect(result.current.editingLog).toBeNull();
+  };
+  await change('200');
+  expect(rice()).toMatchObject([{ quantity: 200, kcal: 600, pending: 'food:1' }]);
+  expect(JSON.parse(localStorage.getItem(kept)!)).toMatchObject([
+    { body: { quantity: 100, kcal: 300 }, change: { kcal: 600 } },
+  ]);
+
+  mockedApi.put.mockResolvedValue({ data: {} });
+  await change('300', () => {
+    localStorage.removeItem(kept);
+    window.dispatchEvent(new Event('storage'));
+    client.setQueriesData<{ foodLogs: FoodLog[] }>({ queryKey: ['nutritionData'] }, (day) =>
+      day?.foodLogs ? { ...day, foodLogs: [...day.foodLogs, { ...body, id: 9 }] } : day,
+    );
+  });
+  expect(mockedApi.put).toHaveBeenCalledExactlyOnceWith(
+    '/nutrition/logs/9',
+    expect.objectContaining({ id: 9, quantity: 300, kcal: 900 }),
+  );
+  localStorage.clear();
+  setWorkoutAccountIdentity(null);
+});

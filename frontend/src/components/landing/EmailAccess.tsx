@@ -39,6 +39,7 @@ export default function EmailAccess({
   active = true,
   onStep,
   signUp = false,
+  initialStep = 'form',
 }: {
   alternatives?: ReactNode;
   active?: boolean;
@@ -46,10 +47,12 @@ export default function EmailAccess({
   onStep?: (step: AccessStep) => void;
   /** Opened to create an account: nothing to recover and no passkey yet. */
   signUp?: boolean;
+  /** Sent here to ask for another link: straight to it. */
+  initialStep?: AccessStep;
 }) {
   const { login } = useAuth();
   const ids = useId();
-  const [step, setStep] = useState<AccessStep>('form');
+  const [step, setStep] = useState<AccessStep>(initialStep);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);

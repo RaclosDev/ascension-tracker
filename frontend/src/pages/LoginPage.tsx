@@ -10,6 +10,7 @@ import { usePasskeyAutoSignIn } from '../hooks/usePasskeySignIn';
 import api from '../api/client';
 import { peekPendingInvitation } from '../lib/coach/api';
 import { PASSKEY_TRIED_STATE } from '../utils/passkeyDevice';
+import { RECOVER_STATE } from '../components/landing/authOverlay';
 import '../components/landing/landing.css';
 import '../components/landing/access.css';
 
@@ -22,16 +23,19 @@ export default function LoginPage({ overlay = false }: { overlay?: boolean }) {
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const [initialStep] = useState<AccessStep>(() =>
+    (location.state as Record<string, unknown> | null)?.[RECOVER_STATE] ? 'forgot' : 'form',
+  );
   // If it was already asked for on «Iniciar sesión» and closed, it does not open on its own again.
   const passkeyTried = Boolean(
     (location.state as Record<string, unknown> | null)?.[PASSKEY_TRIED_STATE],
   );
-  usePasskeyAutoSignIn(!passkeyTried);
+  usePasskeyAutoSignIn(!passkeyTried && initialStep === 'form');
   const [expired] = useState(() => readSessionExpired() !== null);
   // They opened a coach's link: the card says so, as it is what opens after signing in.
   const [invited] = useState(() => peekPendingInvitation() !== null);
 
-  const [step, setStep] = useState<AccessStep>('form');
+  const [step, setStep] = useState<AccessStep>(initialStep);
   const forgot = step === 'forgot' || step === 'forgot-sent';
   const signUp = location.pathname === '/registro';
 
@@ -60,6 +64,7 @@ export default function LoginPage({ overlay = false }: { overlay?: boolean }) {
       )}
       <EmailAccess
         onStep={setStep}
+        initialStep={initialStep}
         signUp={signUp}
         alternatives={
           <GoogleSignInButton

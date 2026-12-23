@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useSessionDraft } from '../hooks/useSessionDraft';
-import { confirmAction } from '../lib/confirmation';
 import { CoachPageHeader } from '../components/coach/CoachWorkspace';
+import { DraftNote } from '../components/coach/DraftNote';
 import { apiErrorMessage } from '../lib/coach/api';
 import {
   ingredientLines,
@@ -69,7 +69,6 @@ export default function CoachRecipesPage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const recipes = useCoachRecipes();
-  const [ready, setReady] = useState(false);
   const id = params.get('editar');
   const recipe = id ? recipes.data?.find((r) => r.id === id) : undefined;
 
@@ -78,19 +77,7 @@ export default function CoachRecipesPage() {
 
   return (
     <div className="fade-in coach-page coach-workspace">
-      <CoachPageHeader
-        back={{ to: LIBRARY, label: 'Volver a biblioteca' }}
-        title={id ? 'Editar receta' : 'Nueva receta'}
-      >
-        <div className="coach-inline-actions">
-          <Link to={LIBRARY} className="btn btn-secondary">
-            Cancelar
-          </Link>
-          <button type="submit" form="coach-recipe" className="btn btn-primary" disabled={!ready}>
-            Guardar
-          </button>
-        </div>
-      </CoachPageHeader>
+      {id && !recipe && <RecipeHeader existing />}
       {id && recipes.isLoading && (
         <p role="status" className="state-loading">
           Cargando…
@@ -100,27 +87,40 @@ export default function CoachRecipesPage() {
         <p role="alert">{apiErrorMessage(recipes.error, 'No se pudo cargar la receta.')}</p>
       )}
       {(!id || recipe) && (
-        <RecipeForm
-          key={id ?? 'new'}
-          recipe={recipe ?? null}
-          onReady={setReady}
-          onDone={() => navigate(LIBRARY)}
-        />
+        <RecipeForm key={id ?? 'new'} recipe={recipe ?? null} onDone={() => navigate(LIBRARY)} />
       )}
     </div>
   );
 }
 
-function RecipeForm({
-  recipe,
-  onReady,
-  onDone,
+function RecipeHeader({
+  existing,
+  ready = false,
+  children,
 }: {
-  recipe: CoachRecipe | null;
-  /** Tells the page bar whether its button can save. */
-  onReady: (ready: boolean) => void;
-  onDone: () => void;
+  existing: boolean;
+  ready?: boolean;
+  children?: ReactNode;
 }) {
+  return (
+    <CoachPageHeader
+      back={{ to: LIBRARY, label: 'Volver a biblioteca' }}
+      title={existing ? 'Editar receta' : 'Nueva receta'}
+    >
+      {children}
+      <div className="coach-inline-actions">
+        <Link to={LIBRARY} className="btn btn-secondary">
+          Cancelar
+        </Link>
+        <button type="submit" form="coach-recipe" className="btn btn-primary" disabled={!ready}>
+          Guardar
+        </button>
+      </div>
+    </CoachPageHeader>
+  );
+}
+
+function RecipeForm({ recipe, onDone }: { recipe: CoachRecipe | null; onDone: () => void }) {
   const [initial] = useState<Written>(() => ({
     name: recipe?.name ?? '',
     preparation: preparationOf(recipe),
@@ -139,7 +139,6 @@ function RecipeForm({
   );
   const { name, preparation, rows, grams } = draft.value;
   const write = (part: Partial<Written>) => draft.setValue({ ...draft.value, ...part });
-  const [restored] = useState(draft.dirty);
   const [fresh, setFresh] = useState(() => Math.max(0, ...rows.map((row) => row.key + 1)));
   /** Rows with a later key were added here: they take the focus. */
   const [opened] = useState(fresh);
@@ -197,185 +196,173 @@ function RecipeForm({
     carbs !== recipe.carbs ||
     fat !== recipe.fat;
   const ready = valid && changed && !save.isPending;
-  useEffect(() => onReady(ready), [onReady, ready]);
+  const hint =
+    !started || valid || outOfRange
+      ? null
+      : !name.trim()
+        ? 'Falta el nombre.'
+        : blank
+          ? `Faltan los gramos de ${blank.name}.`
+          : description.length > 2000
+            ? 'La preparación es demasiado larga.'
+            : 'Faltan macros: pon 0 si no lleva.';
 
   return (
-    <form
-      id="coach-recipe"
-      className="card coach-recipe-form"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (!valid) return;
-        save.mutate(
-          {
-            id: recipe?.id ?? null,
-            request: {
-              name: name.trim(),
-              description: description || null,
-              ingredients,
-              protein,
-              carbs,
-              fat,
-            },
-          },
-          {
-            onSuccess: () => {
-              draft.clear();
-              toast.success('Receta guardada');
-              onDone();
-            },
-            onError: (e) => toast.error(apiErrorMessage(e, 'No se pudo guardar la receta')),
-          },
-        );
-      }}
-    >
-      {restored && draft.dirty && (
-        <p role="status" className="coach-recipe-draft">
-          Recuperamos lo que dejaste a medias.{' '}
-          <button
-            type="button"
-            className="pe-discard"
-            onClick={async () => {
-              if (
-                await confirmAction({
-                  title: 'Descartar cambios',
-                  description: '¿Descartar lo que dejaste escrito en esta receta?',
-                  confirmLabel: 'Descartar cambios',
-                  destructive: true,
-                })
-              )
-                draft.clear();
-            }}
-          >
-            Descartar
-          </button>
-        </p>
-      )}
-      <label>
-        Nombre
-        <input
-          className="form-input"
-          maxLength={120}
-          value={name}
-          onChange={(e) => write({ name: e.target.value })}
+    <>
+      <RecipeHeader existing={!!recipe} ready={ready}>
+        <DraftNote
+          notice={draft.notice?.replace('enviar', 'guardar')}
+          hint={hint}
+          dirty={draft.dirty}
+          disabled={save.isPending}
+          question="¿Descartar lo que dejaste escrito en esta receta?"
+          onDiscard={draft.clear}
         />
-      </label>
-      <section className="coach-recipe-foods" aria-label="Ingredientes">
-        <h2>Ingredientes</h2>
-        {rows.length > 0 && (
-          <ul>
-            {rows.map((row) => (
-              <li key={row.key} className="coach-recipe-amount">
-                <strong>{row.food.name}</strong>
-                <small>
-                  {recipeKcal({
-                    protein: totalOf([row], 'protein'),
-                    carbs: totalOf([row], 'carbs'),
-                    fat: totalOf([row], 'fat'),
-                  })}{' '}
-                  kcal
-                </small>
+      </RecipeHeader>
+      <form
+        id="coach-recipe"
+        className="card coach-recipe-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!valid) return;
+          save.mutate(
+            {
+              id: recipe?.id ?? null,
+              request: {
+                name: name.trim(),
+                description: description || null,
+                ingredients,
+                protein,
+                carbs,
+                fat,
+              },
+            },
+            {
+              onSuccess: () => {
+                draft.clear();
+                toast.success('Receta guardada');
+                onDone();
+              },
+              onError: (e) => toast.error(apiErrorMessage(e, 'No se pudo guardar la receta')),
+            },
+          );
+        }}
+      >
+        <label>
+          Nombre
+          <input
+            className="form-input"
+            maxLength={120}
+            value={name}
+            onChange={(e) => write({ name: e.target.value })}
+          />
+        </label>
+        <section className="coach-recipe-foods" aria-label="Ingredientes">
+          <h2>Ingredientes</h2>
+          {rows.length > 0 && (
+            <ul>
+              {rows.map((row) => (
+                <li key={row.key} className="coach-recipe-amount">
+                  <strong>{row.food.name}</strong>
+                  <small>
+                    {recipeKcal({
+                      protein: totalOf([row], 'protein'),
+                      carbs: totalOf([row], 'carbs'),
+                      fat: totalOf([row], 'fat'),
+                    })}{' '}
+                    kcal
+                  </small>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    className="form-input"
+                    aria-label={`Gramos de ${row.food.name} por ración`}
+                    aria-invalid={!amountOf(row.grams) || undefined}
+                    autoFocus={row.key >= opened}
+                    value={row.grams}
+                    onFocus={(e) => e.target.select()}
+                    onChange={(e) =>
+                      change(
+                        rows.map((other) =>
+                          other.key === row.key ? { ...other, grams: e.target.value } : other,
+                        ),
+                      )
+                    }
+                    onKeyDown={(e) => {
+                      if (e.key !== 'Enter') return;
+                      e.preventDefault();
+                      setSearching(true);
+                    }}
+                  />
+                  <span>g</span>
+                  <button
+                    type="button"
+                    className="set-icon"
+                    aria-label={`Quitar ${row.food.name}`}
+                    onClick={() => change(rows.filter((other) => other.key !== row.key))}
+                  >
+                    <X size={16} aria-hidden />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {searching ? (
+            <PlanFoodSearch
+              label="Buscar ingrediente"
+              cancelLabel="Listo"
+              onPick={add}
+              onCancel={() => setSearching(false)}
+            />
+          ) : (
+            <button
+              type="button"
+              className="btn btn-secondary coach-recipe-add"
+              onClick={() => setSearching(true)}
+            >
+              <Plus size={16} aria-hidden /> Añadir ingrediente
+            </button>
+          )}
+        </section>
+        <div className="coach-recipe-side">
+          <fieldset>
+            <legend>Macros por ración (g)</legend>
+            {MACROS.map((macro) => (
+              <label key={macro.key}>
+                {macro.label}
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="form-input"
-                  aria-label={`Gramos de ${row.food.name} por ración`}
-                  aria-invalid={!amountOf(row.grams) || undefined}
-                  autoFocus={row.key >= opened}
-                  value={row.grams}
-                  onFocus={(e) => e.target.select()}
-                  onChange={(e) =>
-                    change(
-                      rows.map((other) =>
-                        other.key === row.key ? { ...other, grams: e.target.value } : other,
-                      ),
-                    )
+                  autoComplete="off"
+                  aria-invalid={
+                    (grams[macro.key].trim() !== '' && parseGrams(grams[macro.key]) == null) ||
+                    undefined
                   }
-                  onKeyDown={(e) => {
-                    if (e.key !== 'Enter') return;
-                    e.preventDefault();
-                    setSearching(true);
-                  }}
+                  className="form-input"
+                  aria-label={`${macro.label} por ración`}
+                  value={grams[macro.key]}
+                  onChange={(e) => write({ grams: { ...grams, [macro.key]: e.target.value } })}
                 />
-                <span>g</span>
-                <button
-                  type="button"
-                  className="set-icon"
-                  aria-label={`Quitar ${row.food.name}`}
-                  onClick={() => change(rows.filter((other) => other.key !== row.key))}
-                >
-                  <X size={16} aria-hidden />
-                </button>
-              </li>
+              </label>
             ))}
-          </ul>
-        )}
-        {searching ? (
-          <PlanFoodSearch
-            label="Buscar ingrediente"
-            cancelLabel="Listo"
-            onPick={add}
-            onCancel={() => setSearching(false)}
-          />
-        ) : (
-          <button
-            type="button"
-            className="btn btn-secondary coach-recipe-add"
-            onClick={() => setSearching(true)}
-          >
-            <Plus size={16} aria-hidden /> Añadir ingrediente
-          </button>
-        )}
-      </section>
-      <div className="coach-recipe-side">
-        <fieldset>
-          <legend>Macros por ración (g)</legend>
-          {MACROS.map((macro) => (
-            <label key={macro.key}>
-              {macro.label}
-              <input
-                type="text"
-                inputMode="decimal"
-                autoComplete="off"
-                aria-invalid={
-                  (grams[macro.key].trim() !== '' && parseGrams(grams[macro.key]) == null) ||
-                  undefined
-                }
-                className="form-input"
-                aria-label={`${macro.label} por ración`}
-                value={grams[macro.key]}
-                onChange={(e) => write({ grams: { ...grams, [macro.key]: e.target.value } })}
-              />
-            </label>
-          ))}
-        </fieldset>
-        <p className="coach-recipe-kcal">
-          {outOfRange
-            ? 'Cada macro va de 0 a 1000 g'
-            : `${recipeKcal({ protein: protein ?? 0, carbs: carbs ?? 0, fat: fat ?? 0 })} kcal por ración`}
-        </p>
-        {started && !valid && !outOfRange && (
-          <p className="plan-missing">
-            {!name.trim()
-              ? 'Falta el nombre.'
-              : blank
-                ? `Faltan los gramos de ${blank.name}.`
-                : description.length > 2000
-                  ? 'La preparación es demasiado larga.'
-                  : 'Faltan macros: pon 0 si no lleva.'}
+          </fieldset>
+          <p className="coach-recipe-kcal">
+            {outOfRange
+              ? 'Cada macro va de 0 a 1000 g'
+              : `${recipeKcal({ protein: protein ?? 0, carbs: carbs ?? 0, fat: fat ?? 0 })} kcal por ración`}
           </p>
-        )}
-        <label>
-          Preparación
-          <textarea
-            className="form-input"
-            rows={5}
-            maxLength={2000}
-            value={preparation}
-            onChange={(e) => write({ preparation: e.target.value })}
-          />
-        </label>
-      </div>
-    </form>
+          <label>
+            Preparación
+            <textarea
+              className="form-input"
+              rows={5}
+              maxLength={2000}
+              value={preparation}
+              onChange={(e) => write({ preparation: e.target.value })}
+            />
+          </label>
+        </div>
+      </form>
+    </>
   );
 }

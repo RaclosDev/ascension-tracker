@@ -1,6 +1,9 @@
 import toast, { type Toast } from 'react-hot-toast';
 import { getWorkoutAccount } from './workout/accountIdentity';
 
+/** What is said on its own about what waits for a network: it does not cover a notice with a button. */
+export const PENDING_NOTICE = 'offline-write';
+
 const withAction = (notice: string, label: string, action: () => void) => {
   // A notice may outlast the session: what it offers is only for the account it was shown to.
   const account = getWorkoutAccount();

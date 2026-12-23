@@ -3403,18 +3403,14 @@
   }
 }
 
-/* On the narrowest desk the open day needs the room: above it, the week is its names. */
+/* On the narrowest desk the open day needs the room: the week above it tightens. */
 @media (min-width: 1024px) and (max-width: 1099px) {
   .week-editor .cal-body[data-panel='wide'] .wg-line {
     min-height: 28px;
     padding-block: 4px;
   }
   .week-editor .cal-body[data-panel='wide'] .wg-line span {
-    display: block;
-    overflow: hidden;
     font-size: var(--fs-micro);
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
   .week-editor .cal-body[data-panel='wide'] .wg-add {
     display: none;
