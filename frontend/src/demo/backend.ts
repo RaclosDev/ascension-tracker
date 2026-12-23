@@ -512,6 +512,8 @@ async function route(
       const since = Number(query.get('since') ?? 0);
       return sorted().filter((workout) => workout.startedAt >= since);
     }
+    if (read && b === 'done-exercises')
+      return [...new Set(workouts.flatMap((w) => w.exercises.map((e) => e.exerciseId)))];
     if (read) {
       const page = Number(query.get('page') ?? 0);
       const size = Number(query.get('size') ?? 10);

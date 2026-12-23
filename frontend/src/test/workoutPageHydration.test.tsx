@@ -31,7 +31,7 @@ it('keeps session actions unavailable until saved workout hydration has complete
   expect(screen.queryByRole('button', { name: 'Iniciar sesión' })).not.toBeInTheDocument();
   state.hydrated = true;
   state.error = 'No se pudo leer el entrenamiento guardado.';
-  rerender(<WorkoutPage />, { wrapper: MemoryRouter });
+  rerender(<WorkoutPage />);
   expect(await screen.findByRole('button', { name: 'Iniciar sesión' })).toBeInTheDocument();
   expect(screen.getByRole('alert')).toHaveTextContent(state.error);
 });
