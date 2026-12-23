@@ -77,9 +77,14 @@ it('the personal data keeps the goal and the calories saved on another device', 
 
 it('the macros keep the goal saved on another device', async () => {
   open('macros');
-  const kcal = await screen.findByLabelText(/calor/i);
-  fireEvent.change(kcal, { target: { value: '2300' } });
-  fireEvent.blur(kcal);
+  await screen.findByLabelText(/calor/i);
+  // The editor is mounted again once it is known that no coach sets the macros.
+  await waitFor(() => {
+    const kcal = screen.getByLabelText(/calor/i);
+    fireEvent.change(kcal, { target: { value: '2300' } });
+    fireEvent.blur(kcal);
+    expect(screen.getByRole('button', { name: 'Guardar macros' })).toBeEnabled();
+  });
   Object.assign(server, elsewhere);
   await save('Guardar macros');
   expect(api.put).toHaveBeenCalledWith('/settings', { macroStrategy: 'BALANCED', kcal: 2300 });
