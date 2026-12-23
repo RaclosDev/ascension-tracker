@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ChevronRight, GraduationCap } from 'lucide-react';
 import '../../styles/athlete-home.css';
+import { ProfilePhoto } from '../ProfilePhoto';
 import { Reveal } from '../ui/Reveal';
 import { SettingsSectionHeader } from './SettingsSectionHeader';
 import {
@@ -129,13 +130,11 @@ function CoachLink({ link, children }: { link: MyCoach; children?: ReactNode }) 
   return (
     <li>
       <div className="my-coach">
-        {link.coach.picture ? (
-          <img src={link.coach.picture} alt="" referrerPolicy="no-referrer" />
-        ) : (
-          <span className="my-coach-icon" aria-hidden="true">
+        <span className="my-coach-icon" aria-hidden="true">
+          <ProfilePhoto src={link.coach.picture}>
             <GraduationCap size={22} />
-          </span>
-        )}
+          </ProfilePhoto>
+        </span>
         <div className="min-w-0">
           <strong>{name}</strong>
           <small>Desde {formatCoachDate(link.since)}</small>

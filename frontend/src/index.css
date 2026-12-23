@@ -886,6 +886,34 @@ input[type='number']::-webkit-outer-spin-button {
 .sidebar-account-toggle {
   gap: 10px;
 }
+.sidebar-account-avatar,
+.mobile-avatar-btn,
+.coach-client-avatar,
+.my-coach-icon,
+.invitation-photo {
+  position: relative;
+  overflow: hidden;
+}
+/* Over the initials, which show until it arrives. */
+.profile-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+.invitation-photo {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 12px;
+  border-radius: 50%;
+  background: var(--accent-glow);
+  color: var(--accent-primary-light);
+  font-weight: 600;
+}
 .sidebar-account-avatar {
   flex: none;
   display: grid;
@@ -898,11 +926,6 @@ input[type='number']::-webkit-outer-spin-button {
   font-size: 0.8125rem;
   font-weight: 700;
   overflow: hidden;
-}
-.sidebar-account-avatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
 }
 .sidebar-account-name {
   flex: 1;

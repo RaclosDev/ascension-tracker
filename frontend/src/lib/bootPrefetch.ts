@@ -36,6 +36,9 @@ const COACH_CLIENT = /^\/entrenador\/atletas\/([^/]+)\/?$/;
 /** El JS de la pantalla de entrada. No necesita sesión, así que sale mientras se recupera. */
 export function preloadEntryChunk(pathname: string): Promise<unknown> {
   if (COACH_CLIENT.test(pathname)) {
+    // The week is what the file opens on, unless the address asks for another section.
+    if (!window.location.search.includes('seccion='))
+      void import('../components/coach/ClientWeek').catch(() => {});
     return import('../pages/CoachClientPage').catch(() => {});
   }
   if (pathname === '/nutrition') void import('../components/coach/PlannedDishes').catch(() => {});

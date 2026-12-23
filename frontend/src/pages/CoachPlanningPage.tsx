@@ -215,6 +215,7 @@ export default function CoachPlanningPage() {
       },
     })),
   };
+  // The favourites lead the list: drawn before they arrive, it would reorder under the pointer.
   const query = tab === 'nutricion' ? templates : tab === 'recetas' ? recipes : programs;
   const term = search.trim().toLocaleLowerCase('es');
   // The favourites lead, each group in its own order: the ones a coach uses most are at hand.
@@ -313,7 +314,7 @@ export default function CoachPlanningPage() {
             </button>
           )}
         </div>
-        {query.isLoading ? (
+        {query.isLoading || (training && items.isLoading) ? (
           <p role="status" className="coach-library-empty">
             Cargando…
           </p>

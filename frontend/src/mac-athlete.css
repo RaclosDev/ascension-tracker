@@ -2459,7 +2459,6 @@ html[data-skin='mac'] input[type='checkbox'].switch:focus-visible {
   gap: 12px;
   margin-bottom: 8px;
 }
-.my-coach img,
 .my-coach-icon {
   display: grid;
   flex: none;

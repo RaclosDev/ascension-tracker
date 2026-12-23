@@ -57,6 +57,7 @@ import { useAuth } from '../context/AuthContext';
 import { isPathEnabled } from '../lib/appModules';
 import { useCoachProfile } from '../lib/coach/api';
 import { useClientTerm } from '../lib/coach/terms';
+import { ProfilePhoto } from './ProfilePhoto';
 import {
   coachNavItems,
   coachAccountItems,
@@ -391,11 +392,7 @@ export default function Layout() {
                   onClick={() => setAccountOpen(!accountShown)}
                 >
                   <span className="sidebar-account-avatar" aria-hidden="true">
-                    {user?.picture ? (
-                      <img src={user.picture} alt="" referrerPolicy="no-referrer" />
-                    ) : (
-                      userInitial
-                    )}
+                    <ProfilePhoto src={user?.picture}>{userInitial}</ProfilePhoto>
                   </span>
                   <span className="sidebar-account-name">
                     <span className="sr-only">Cuenta de </span>
@@ -490,11 +487,9 @@ export default function Layout() {
                 title="Cuenta y ajustes"
                 onClick={() => navigateTo(isCoach ? '/entrenador/ajustes' : '/settings')}
               >
-                {user?.picture ? (
-                  <img src={user.picture} alt="" referrerPolicy="no-referrer" />
-                ) : (
+                <ProfilePhoto src={user?.picture}>
                   <span aria-hidden="true">{userInitial}</span>
-                )}
+                </ProfilePhoto>
               </button>
             </div>
           </header>

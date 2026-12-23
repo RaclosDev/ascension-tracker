@@ -248,7 +248,8 @@ export function useReplyCheckin(linkId: string) {
 export const myCheckinQuery = (linkId: string) =>
   queryOptions({
     queryKey: keys.mine(linkId),
-    staleTime: 0,
+    // The start asks for it before Home is drawn: a moment later it is not asked for again.
+    staleTime: 30_000,
     refetchOnWindowFocus: true,
     retry: false,
     queryFn: async () =>
