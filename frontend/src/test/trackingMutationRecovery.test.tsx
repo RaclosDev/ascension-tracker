@@ -20,6 +20,7 @@ vi.mock('@tanstack/react-query', () => {
   const weeks = [week(80), week(100), week(null)];
   return {
     queryOptions: (options: unknown) => options,
+    infiniteQueryOptions: (options: unknown) => options,
     useQueryClient: () => ({ invalidateQueries: mocks.invalidate, setQueryData: vi.fn() }),
     useQuery: () => ({ data: [], isLoading: false }),
     // Lo que devuelve `combine`: peso, pasos y calorías.

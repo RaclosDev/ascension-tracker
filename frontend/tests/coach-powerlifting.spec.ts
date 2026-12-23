@@ -45,6 +45,30 @@ for (const width of [390, 1440]) {
             },
           },
         });
+      if (path.includes('/weeks/'))
+        return route.fulfill({
+          json: {
+            linkId: 'l1',
+            weekStart: path.split('/')[3],
+            version: 0,
+            assignmentId: null,
+            publishedVersion: null,
+            updatedAt: null,
+            content: {
+              program: {
+                id: null,
+                name: 'Semana',
+                notes: null,
+                weeks: 1,
+                days: [],
+                status: 'DRAFT',
+              },
+              privateNotes: '',
+              intent: 'BUILD',
+              decision: '',
+            },
+          },
+        });
       if (path === 'clients/l1/powerlifting') {
         if (route.request().method() === 'PUT') {
           if (conflict) {
