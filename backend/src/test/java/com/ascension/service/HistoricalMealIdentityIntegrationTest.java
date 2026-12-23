@@ -10,6 +10,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest
 @DisabledIfDockerUnavailable
@@ -18,6 +19,32 @@ class HistoricalMealIdentityIntegrationTest {
     @Autowired NutritionService meals;
     @Autowired NutritionLogService logs;
     @Autowired UserService users;
+
+    @Test
+    @Transactional
+    void aFoodComesBackAfterItsMealWasRemoved() {
+        String email = "undo-meal@example.com";
+        users.ensureUserExists(email, "Undo", null);
+        var meal = meals.getMeals(email).get(0);
+        logs.addFoodLog(email, FoodLogDTO.builder().date(LocalDate.now()).mealKey(meal.getMealKey())
+                .product("Apple").quantity(100).kcal(50).build());
+        meals.deleteMeal(meal.getId(), email);
+        var deleted = logs.getFoodLogsByDate(email, LocalDate.now()).get(0);
+        logs.deleteFoodLog(email, deleted.getId(), java.time.Instant.now());
+
+        deleted.setId(null);
+        logs.addFoodLog(email, deleted);
+
+        var back = logs.getFoodLogsByDate(email, LocalDate.now());
+        assertThat(back).hasSize(1);
+        assertThat(back.get(0).getMealKey()).isEqualTo(meal.getMealKey());
+        assertThat(back.get(0).getMealName()).isEqualTo(meal.getName());
+        assertThat(back.get(0).getMealIndex()).isEqualTo(-1);
+
+        // Without the name of the meal it is a new food for one that is not there.
+        deleted.setMealName(null);
+        assertThatThrownBy(() -> logs.addFoodLog(email, deleted)).hasMessageContaining("ya no existe");
+    }
 
     @Test
     @Transactional

@@ -19,7 +19,7 @@ public class RecipeService {
     private final UserDataQuotaService userDataQuotaService;
 
     public List<RecipeDTO> getRecipes(String userEmail) {
-        return recipeRepository.findTop200ByUserEmailOrderByNameAsc(userEmail).stream()
+        return recipeRepository.findAllByUserEmailOrderByNameAsc(userEmail).stream()
                 .map(r -> RecipeDTO.builder()
                         .id(r.getId())
                         .name(r.getName())

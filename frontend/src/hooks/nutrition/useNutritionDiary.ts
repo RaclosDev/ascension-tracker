@@ -402,7 +402,14 @@ export function useNutritionDiary() {
   /** Written down as kcal alone, they are what gets corrected. */
   const handleEditKcal = (kcal: number) =>
     setEditingLog((prev) =>
-      prev ? { ...prev, kcal, _kcalPer100: (kcal / (prev.quantity || 100)) * 100 } : prev,
+      prev
+        ? {
+            ...prev,
+            kcal,
+            // Emptied to type them again: until then a change of amount still brings the ones it had.
+            _kcalPer100: kcal > 0 ? (kcal / (prev.quantity || 100)) * 100 : prev._kcalPer100,
+          }
+        : prev,
     );
 
   /** The row shows the change at once; refused, that row alone goes back and it can be sent again. */

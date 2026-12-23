@@ -147,14 +147,18 @@ public class NutritionLogService {
         if (foods.isEmpty()) return List.of();
         userDataQuotaService.checkFoodLogQuota(userEmail, foods.size());
         var meals = mealRepository.findAllByUserEmailOrderBySortOrderAsc(userEmail);
-        return foods.stream().map(dto -> persistFoodLog(userEmail, dto, meals)).toList();
+        List<FoodLogDTO> saved = foods.stream().map(dto -> persistFoodLog(userEmail, dto, meals)).toList();
+        savedFoodRepository.markUsed(userEmail,
+                foods.stream().map(food -> foodName(food.getProduct())).collect(Collectors.toSet()),
+                java.time.LocalDateTime.now());
+        return saved;
     }
 
     private FoodLogDTO persistFoodLog(String userEmail, FoodLogDTO dto, List<com.ascension.model.Meal> meals) {
         FoodLog log = new FoodLog();
         log.setUserEmail(userEmail);
         log.setDate(dto.getDate());
-        MealIdentity.assign(log, dto.getMealKey(), dto.getMealIndex(), meals);
+        MealIdentity.assignRestored(log, dto.getMealKey(), dto.getMealIndex(), dto.getMealName(), dto.getMealIcon(), meals);
         log.setProduct(dto.getProduct());
         log.setQuantity(dto.getQuantity());
         log.setKcal(dto.getKcal());
@@ -165,12 +169,6 @@ public class NutritionLogService {
         log.setClientKey(dto.getClientKey());
 
         FoodLog saved = foodLogRepository.save(log);
-
-        savedFoodRepository.findFirstByUserEmailAndName(userEmail, dto.getProduct())
-            .ifPresent(sf -> {
-                sf.setLastUsedAt(java.time.LocalDateTime.now());
-                savedFoodRepository.save(sf);
-            });
 
         return toFoodLogDTO(saved, meals);
     }
@@ -289,7 +287,7 @@ public class NutritionLogService {
     }
 
     public List<SavedFoodDTO> getSavedFoods(String userEmail) {
-        return savedFoodRepository.findRecentByUserEmail(userEmail, org.springframework.data.domain.PageRequest.of(0, 200)).stream()
+        return savedFoodRepository.findRecentByUserEmail(userEmail).stream()
                 .map(f -> SavedFoodDTO.builder()
                         .id(f.getId())
                         .name(f.getName())

@@ -34,8 +34,8 @@ export function useMyFoodsData() {
   });
 
   const fetchData = () => {
-    refetch();
-    queryClient.invalidateQueries({ queryKey: ['foodLists'] });
+    void queryClient.invalidateQueries({ queryKey: ['foodLists'] });
+    return refetch();
   };
 
   const deleteSavedFood = async (id: number | string): Promise<boolean> => {
@@ -85,23 +85,31 @@ export function useMyFoodsData() {
     if (
       !(await confirmAction({
         title: 'Borrar alimentos seleccionados',
-        description: `¿Borrar los ${selectedIds.size} alimentos seleccionados?`,
+        description:
+          selectedIds.size === 1
+            ? '¿Borrar el alimento seleccionado?'
+            : `¿Borrar los ${selectedIds.size} alimentos seleccionados?`,
         confirmLabel: 'Borrar alimentos',
         destructive: true,
       }))
     )
       return false;
-    try {
-      await Promise.all(
-        Array.from(selectedIds).map((id) => api.delete(`/nutrition/my-foods/${id}`)),
-      );
-      toast.success(`${selectedIds.size} alimentos eliminados`);
-      fetchData();
+    const answers = await Promise.allSettled(
+      Array.from(selectedIds).map((id) => api.delete(`/nutrition/my-foods/${id}`)),
+    );
+    const refused = answers.filter((answer) => answer.status === 'rejected');
+    // One refused does not bring back the others.
+    if (refused.length < answers.length) fetchData();
+    if (!refused.length) {
+      toast.success(answers.length === 1 ? 'Eliminado' : `${answers.length} alimentos eliminados`);
       return true;
-    } catch (error) {
-      toast.error(apiErrorMessage(error, 'No se han podido borrar todos los alimentos'));
-      return false;
     }
+    toast.error(
+      answers.length === 1
+        ? apiErrorMessage(refused[0].reason, 'No se ha podido borrar el alimento')
+        : `No se han podido borrar ${refused.length} de ${answers.length} alimentos`,
+    );
+    return false;
   };
 
   const { recentFoods, savedFoods, recipes } = data;

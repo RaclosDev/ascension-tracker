@@ -6,7 +6,10 @@ import { FoodSheet } from '../food/FoodSheet';
 import { MacroFields } from '../food/MacroFields';
 import { QuantityInput } from '../food/QuantityInput';
 import { confirmLeave } from '../../hooks/use-leave-guard';
+import { ingredientPortion, type RecipeIngredient } from '../../lib/nutrition/recipeIngredient';
 import { formatNumber } from '../../utils/formatNumber';
+import { isServing, logPortion, roundAmount } from '../../utils/nutritionHelpers';
+import type { FoodLog } from '../../types/api';
 
 export interface RecipeForm {
   name: string;
@@ -20,15 +23,6 @@ export interface RecipeForm {
 
 /** The fields written by hand. */
 type TextField = Exclude<keyof RecipeForm, 'servings'>;
-
-interface RecipeIngredient {
-  product: string;
-  quantity: number;
-  kcal: number;
-  protein: number;
-  carbs: number;
-  fat: number;
-}
 
 interface RecipeFormModalProps {
   isOpen: boolean;
@@ -51,7 +45,7 @@ function scaled({ base, quantity }: Row): RecipeIngredient {
   if (quantity === base.quantity || !(base.quantity > 0)) return { ...base, quantity };
   const factor = quantity / base.quantity;
   return {
-    product: base.product,
+    ...base,
     quantity,
     kcal: round(base.kcal * factor),
     protein: round(base.protein * factor),
@@ -68,6 +62,8 @@ function readIngredients(description: string): RecipeIngredient[] | null {
     return null;
   }
 }
+
+const validServings = (count: number) => Number.isInteger(count) && count >= 1 && count <= 100;
 
 const TOTALS = [
   { field: 'kcal', label: 'Kcal', unit: '' },
@@ -103,18 +99,21 @@ function RecipeSheet({
       ? recipeForm.description.trim()
       : '';
 
-  const wrongServings =
-    !Number.isInteger(recipeForm.servings) || recipeForm.servings < 1 || recipeForm.servings > 100;
+  const wrongServings = !validServings(recipeForm.servings);
+  // Typing «1,5» does not share it out: the figures stay those of the last right number.
+  const [sharedOut, setSharedOut] = useState(recipeForm.servings);
 
   const update = (field: TextField | Partial<RecipeForm>, value?: string) => {
     setDirty(true);
     updateRecipeForm(field, value);
   };
   const change = (next: Row[], servings = recipeForm.servings) => {
+    const by = validServings(servings) ? servings : sharedOut;
     setRows(next);
+    setSharedOut(by);
     const list = next.map(scaled);
     const total = (key: 'kcal' | 'protein' | 'carbs' | 'fat') =>
-      String(round(list.reduce((sum, item) => sum + (item[key] || 0), 0) / (servings || 1)));
+      String(round(list.reduce((sum, item) => sum + (item[key] || 0), 0) / (by || 1)));
     update({
       servings,
       description: JSON.stringify(list),
@@ -124,14 +123,17 @@ function RecipeSheet({
       fat: total('fat'),
     });
   };
-  const addIngredient = (food: Partial<RecipeIngredient>) => {
-    const base = {
+  const addIngredient = (food: Partial<FoodLog>) => {
+    const serving = isServing(logPortion({ product: '', ...food }));
+    const base: RecipeIngredient = {
       product: food.product || '',
       quantity: food.quantity || 100,
       kcal: food.kcal || 0,
       protein: food.protein || 0,
       carbs: food.carbs || 0,
       fat: food.fat || 0,
+      // Also said when it is not, if its name alone would make it one.
+      ...((serving || ingredientPortion({ product: food.product || '' })) && { serving }),
     };
     setNextKey(nextKey + 1);
     change([...rows, { key: nextKey, base, quantity: base.quantity }]);
@@ -151,7 +153,9 @@ function RecipeSheet({
     const blank = rows.find((row) => !(row.quantity > 0));
     if (blank) {
       event.preventDefault();
-      toast.error(`Indica cuántos gramos de ${blank.base.product}`);
+      toast.error(
+        `${ingredientPortion(blank.base) ? 'Indica cuántas raciones' : 'Indica cuántos gramos'} de ${blank.base.product}`,
+      );
       return;
     }
     if (wrongServings) {
@@ -254,6 +258,8 @@ function RecipeSheet({
           <ul className="recipe-rows">
             {rows.map((row) => {
               const { product } = row.base;
+              const portion = ingredientPortion(row.base);
+              const unit = portion?.amount ?? 1;
               return (
                 <li key={row.key}>
                   <span className="recipe-row-main">
@@ -263,13 +269,14 @@ function RecipeSheet({
                   <span className="recipe-row-amount">
                     <QuantityInput
                       className="form-input"
-                      aria-label={`Gramos de ${product}`}
-                      value={row.quantity}
-                      onValueChange={(quantity) =>
-                        change(rows.map((x) => (x.key === row.key ? { ...x, quantity } : x)))
-                      }
+                      aria-label={`${portion ? 'Raciones' : 'Gramos'} de ${product}`}
+                      value={roundAmount(row.quantity / unit)}
+                      onValueChange={(count) => {
+                        const quantity = roundAmount(count * unit);
+                        change(rows.map((x) => (x.key === row.key ? { ...x, quantity } : x)));
+                      }}
                     />
-                    g
+                    {portion ? 'rac.' : 'g'}
                   </span>
                   <button
                     type="button"

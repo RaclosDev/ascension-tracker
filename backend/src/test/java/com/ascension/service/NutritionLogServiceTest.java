@@ -16,7 +16,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.domain.Pageable;
 
 import java.time.LocalDate;
 import java.util.*;
@@ -141,20 +140,11 @@ class NutritionLogServiceTest {
 
         when(foodLogRepository.save(any(FoodLog.class))).thenReturn(savedEntity);
 
-        SavedFood sf = SavedFood.builder()
-                .id(99L)
-                .userEmail(USER_EMAIL)
-                .name("Avena Integral")
-                .build();
-        when(savedFoodRepository.findFirstByUserEmailAndName(USER_EMAIL, "Avena Integral"))
-                .thenReturn(Optional.of(sf));
-
         FoodLogDTO result = nutritionLogService.addFoodLog(USER_EMAIL, input);
 
         assertThat(result.getId()).isEqualTo(10L);
         assertThat(result.getProduct()).isEqualTo("Avena Integral");
-        verify(savedFoodRepository).save(sf);
-        assertThat(sf.getLastUsedAt()).isNotNull();
+        verify(savedFoodRepository).markUsed(eq(USER_EMAIL), eq(Set.of("Avena Integral")), any());
     }
 
     @Test
@@ -214,7 +204,7 @@ class NutritionLogServiceTest {
                 .servingLabel("tarrina")
                 .build();
 
-        when(savedFoodRepository.findRecentByUserEmail(eq(USER_EMAIL), any(Pageable.class))).thenReturn(List.of(sf));
+        when(savedFoodRepository.findRecentByUserEmail(USER_EMAIL)).thenReturn(List.of(sf));
 
         List<SavedFoodDTO> savedFoods = nutritionLogService.getSavedFoods(USER_EMAIL);
         assertThat(savedFoods).hasSize(1);

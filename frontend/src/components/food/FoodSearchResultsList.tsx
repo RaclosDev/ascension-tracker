@@ -10,12 +10,16 @@ import { offBrand, offName } from '../../utils/searchHelper';
 import { formatNumber } from '../../utils/formatNumber';
 import { GRAMS_PER_SERVING, isServing, logPortion, recentFood } from '../../utils/nutritionHelpers';
 import {
+  byFullName,
   diaryEntry,
+  foodOfLog,
+  fullName,
   pickedOff,
   pickedRecent,
   pickedSaved,
   type Picked,
 } from '../../lib/nutrition/pickFood';
+import { useProgressiveList } from '../../hooks/useProgressiveList';
 import { Skeleton } from '../ui/skeleton';
 
 /** «360 kcal · P 7 g · H 79 g · G 0,6 g», como en el resto de la app. */
@@ -40,10 +44,6 @@ export type SavedFoodExtended = {
 };
 
 const BASIC_FOODS: SavedFoodExtended[] = [...GENERIC_FOODS, ...EVERYDAY_FOODS];
-
-/** As it is written down in the diary: «Yogur (Hacendado)». */
-const fullName = ({ name, brand }: SavedFoodExtended) =>
-  brand && brand !== 'Genérico' ? `${name} (${brand})` : name || '';
 
 interface FoodSearchResultsListProps {
   query: string;
@@ -106,16 +106,18 @@ export function FoodSearchResultsList({
     ? matching(recentLogs, recentName)
     : recentLogs.slice(0, RECENT_SHOWN);
 
+  const known = byFullName([...BASIC_FOODS, ...savedFoods]);
   // One just logged is enough once: its row already brings the last amount.
   const lately = new Set(
-    filteredRecent.map((log) => normalizeString(recentFood(log.product).name)),
-  );
-  // …and what the food carries today: corrected since, the old figures would come back.
-  const known = new Map(
-    [...BASIC_FOODS, ...savedFoods].map((food) => [normalizeString(fullName(food)), food]),
+    filteredRecent.flatMap((log) => {
+      const food = foodOfLog(log, known);
+      return food ? [normalizeString(fullName(food))] : [];
+    }),
   );
   const unlisted = savedFoods.filter((f) => !lately.has(normalizeString(fullName(f))));
   const filteredSaved = qLower ? matching(unlisted, foodName) : unlisted;
+  // Up to 500 foods and as many recipes: painted in batches as the list scrolls.
+  const { visible, hasMore, sentinelRef } = useProgressiveList(filteredSaved);
 
   // A plate written down by its kcal that is called like a basic food is not that food.
   const byServing = (log: FoodLog) => isServing(logPortion(log));
@@ -158,8 +160,8 @@ export function FoodSearchResultsList({
         <FoodGroup title="Últimos alimentos">
           {filteredRecent.map((log) => {
             const amount = Number(log.quantity) || 100;
-            const food = known.get(normalizeString(recentFood(log.product).name));
-            if (food && !food.isRecipe && !(byServing(log) && BASIC_FOODS.includes(food)))
+            const food = foodOfLog(log, known);
+            if (food)
               return (
                 <SavedPick
                   key={log.id}
@@ -189,9 +191,15 @@ export function FoodSearchResultsList({
       )}
       {filteredSaved.length > 0 && (
         <FoodGroup title="Mis alimentos">
-          {filteredSaved.map((food) => (
-            <SavedPick key={food.id} food={food} onPick={onSelectSaved} onQuickAdd={onQuickAdd} />
+          {visible.map((food) => (
+            <SavedPick
+              key={`${food.isRecipe ? 'r' : 'f'}${food.id}`}
+              food={food}
+              onPick={onSelectSaved}
+              onQuickAdd={onQuickAdd}
+            />
           ))}
+          {hasMore && <div ref={sentinelRef} aria-hidden="true" style={{ minHeight: 1 }} />}
         </FoodGroup>
       )}
       {filteredGeneric.length > 0 && (

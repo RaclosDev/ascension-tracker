@@ -475,16 +475,24 @@ button.mf-item-main {
   font-size: var(--fs-body);
   color: var(--text-secondary);
 }
-.mf-scan-facts {
+.wk-stats.mf-scan-facts {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   border: 1px solid var(--border-subtle);
   border-radius: 10px;
 }
-.mf-scan-facts > div {
+.wk-stats.mf-scan-facts > div {
+  display: block;
   padding: 10px 8px;
 }
-.mf-scan-facts dd {
+.wk-stats.mf-scan-facts > div + div {
+  border-top: 0;
+  border-left: 1px solid var(--border-subtle);
+}
+.wk-stats.mf-scan-facts dd {
   font-size: var(--fs-title);
+}
+.mf-scan-error > p {
+  margin: 0 0 10px;
 }
 .mf-scan-error {
   margin-bottom: 14px;

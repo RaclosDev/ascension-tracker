@@ -2,10 +2,11 @@ import type { SavedFoodExtended } from '../components/food/FoodSearchResultsList
 import { FoodSheet } from '../components/food/FoodSheet';
 import ErrorBoundary from '../components/ErrorBoundary';
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
-import { useState, useEffect, useRef, Suspense } from 'react';
+import { useState, useEffect, useMemo, useRef, Suspense } from 'react';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import { foodSearch } from '../utils/routePreload';
 import { Skeleton } from '../components/ui/skeleton';
+import { useProgressiveList } from '../hooks/useProgressiveList';
 import { useMyFoodsData } from '../hooks/my-foods/useMyFoodsData';
 import { useFoodFilters } from '../hooks/my-foods/useFoodFilters';
 import { useFoodForms } from '../hooks/my-foods/useFoodForms';
@@ -41,6 +42,7 @@ import { recipeAsFood } from '../hooks/food/useFoodSearchLists';
 import { useLocalToday } from '../hooks/use-local-today';
 import { foodSaved } from '../lib/nutrition/invalidateDiary';
 import { mealIndexAt } from '../lib/nutrition/mealMoments';
+import { byFullName, diaryEntry, foodOfLog, pickedSaved } from '../lib/nutrition/pickFood';
 import { nutritionDayQuery } from '../lib/queries';
 import { formatNumber } from '../utils/formatNumber';
 import '../styles/athlete-workout.css';
@@ -90,7 +92,10 @@ export default function MyFoodsPage() {
   } = useMyFoodsData();
 
   const [searchFilter, setSearchFilter] = useState('all');
-  const [foodToLog, setFoodToLog] = useState<SavedFoodExtended | null>(null);
+  const [foodToLog, setFoodToLog] = useState<{
+    food: SavedFoodExtended;
+    amount?: number;
+  } | null>(null);
   const [logToRepeat, setLogToRepeat] = useState<FoodLog | null>(null);
   const queryClient = useQueryClient();
   const today = useLocalToday();
@@ -99,6 +104,13 @@ export default function MyFoodsPage() {
   const diaryMeals = diary.data?.meals ?? [];
   const addButtonRef = useRef<HTMLButtonElement>(null);
   const filters = useFoodFilters(recentFoods, savedFoods, recipes);
+  // Up to 500 of each: painted in batches as the page scrolls.
+  const foodRows = useProgressiveList(filters.filteredFoods);
+  const recipeRows = useProgressiveList(filters.filteredRecipes);
+  const known = useMemo(
+    () => byFullName([...(savedFoods as SavedFoodExtended[]), ...recipes.map(recipeAsFood)]),
+    [savedFoods, recipes],
+  );
   const forms = useFoodForms(fetchData, recipes);
 
   const [isActionMenuOpen, setIsActionMenuOpen] = useState(false);
@@ -110,6 +122,7 @@ export default function MyFoodsPage() {
     forms.setEditingFoodId,
     forms.setFoodForm,
     forms.setIsFoodFormOpen,
+    forms.isFoodFormOpen || forms.isRecipeFormOpen,
   );
 
   const meals = useMealSelection(savedFoods);
@@ -208,13 +221,7 @@ export default function MyFoodsPage() {
           </div>
         )}
         {showsSection('foods') && (
-          <section
-            className="card wk-panel mf-section mf-foods"
-            data-drop={scanner.dragOverTarget === 'foods' || undefined}
-            onDragOver={(e) => scanner.handleDragOver(e, 'foods')}
-            onDragLeave={scanner.handleDragLeave}
-            onDrop={scanner.handleDropOnFoods}
-          >
+          <section className="card wk-panel mf-section mf-foods">
             <SectionHead
               title="Mis alimentos"
               count={filters.filteredFoods.length}
@@ -236,18 +243,21 @@ export default function MyFoodsPage() {
                   <p className="wk-empty">{emptyText('Aún no has guardado ningún alimento.')}</p>
                 ) : (
                   <ul className="mf-list" data-view={filters.viewMode}>
-                    {filters.filteredFoods.map((f: SavedFood) => (
+                    {foodRows.visible.map((f: SavedFood) => (
                       <FoodCard
                         key={f.id}
                         food={f}
                         isSelected={f.id !== undefined && meals.selectedFoods.has(Number(f.id))}
                         onToggleSelect={meals.toggleFoodSelection}
-                        onLog={(food) => setFoodToLog(food as SavedFoodExtended)}
+                        onLog={(food) => setFoodToLog({ food: food as SavedFoodExtended })}
                         onEdit={(food) => forms.handleEditFood(food)}
                         onDelete={deleteSavedFood}
                         onDragStart={(e, d) => scanner.handleDragStart(e, d)}
                       />
                     ))}
+                    {foodRows.hasMore && (
+                      <li ref={foodRows.sentinelRef} aria-hidden="true" style={{ minHeight: 1 }} />
+                    )}
                   </ul>
                 )}
               </>
@@ -274,14 +284,17 @@ export default function MyFoodsPage() {
                 <p className="wk-empty">{emptyText('Aún no has guardado ninguna receta.')}</p>
               ) : (
                 <ul className="mf-list">
-                  {filters.filteredRecipes.map((r: Recipe) => (
+                  {recipeRows.visible.map((r: Recipe) => (
                     <RecipeCard
                       key={r.id}
                       recipe={r}
                       onEdit={forms.handleEditRecipe}
-                      onLog={(recipe) => setFoodToLog(recipeAsFood(recipe))}
+                      onLog={(recipe) => setFoodToLog({ food: recipeAsFood(recipe) })}
                     />
                   ))}
+                  {recipeRows.hasMore && (
+                    <li ref={recipeRows.sentinelRef} aria-hidden="true" style={{ minHeight: 1 }} />
+                  )}
                 </ul>
               ))}
           </section>
@@ -305,17 +318,22 @@ export default function MyFoodsPage() {
                   {filters.filteredRecent.map((f: FoodLog) => {
                     const { name } = recentFood(f.product);
                     const registered = isFoodRegistered(name, savedFoods, recipes);
+                    const food = foodOfLog(f, known);
+                    const now = food ? diaryEntry(pickedSaved(food, f.quantity)) : f;
                     return (
                       <li key={f.id} className="mf-item">
                         <button
                           type="button"
                           className="mf-item-main"
-                          onClick={() => setLogToRepeat(f)}
+                          onClick={() =>
+                            food ? setFoodToLog({ food, amount: f.quantity }) : setLogToRepeat(f)
+                          }
                         >
                           <span className="mf-item-text">
                             <span className="mf-item-name">{name}</span>
                             <span className="mf-item-meta tabular-nums">
-                              {amountText(f.quantity, logPortion(f))} · {formatNumber(f.kcal)} kcal
+                              {amountText(f.quantity, logPortion(now))} · {formatNumber(now.kcal)}{' '}
+                              kcal
                             </span>
                           </span>
                         </button>
@@ -373,7 +391,8 @@ export default function MyFoodsPage() {
         {(foodToLog || logToRepeat) && !diary.isLoading && (
           <FoodSearchModal
             isOpen
-            initialFood={foodToLog ?? undefined}
+            initialFood={foodToLog?.food}
+            initialAmount={foodToLog?.amount}
             initialLog={logToRepeat ?? undefined}
             meals={diaryMeals}
             mealIndex={mealIndexAt(diaryMeals)}
@@ -480,7 +499,17 @@ export default function MyFoodsPage() {
         >
           {scanner.lookupError && (
             <div className="mf-scan-error" role="alert">
-              {scanner.lookupError}
+              <p>{scanner.lookupError}</p>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => {
+                  scanner.setIsScannerOpen(false);
+                  forms.openNewFoodForm();
+                }}
+              >
+                <Plus size={18} aria-hidden="true" /> Crear alimento
+              </button>
             </div>
           )}
 
@@ -544,6 +573,8 @@ export default function MyFoodsPage() {
               <div className="flex gap-2 mt-2">
                 <button
                   className="btn btn-primary flex-1 py-2 text-sm font-medium"
+                  disabled={scanner.savingScan}
+                  aria-busy={scanner.savingScan}
                   onClick={scanner.handleSaveScannedProduct}
                 >
                   Guardar

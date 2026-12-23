@@ -46,6 +46,7 @@ export default function FoodSearchModal({
   onCustomAdd,
   onCopyDay,
   initialFood,
+  initialAmount,
   initialLog,
 }: {
   isOpen?: boolean;
@@ -59,6 +60,8 @@ export default function FoodSearchModal({
   onCopyDay?: (mealIndex: number) => void;
   /** Opens straight on how much of this food, without the search. */
   initialFood?: SavedFoodExtended;
+  /** What was had of it the last time. */
+  initialAmount?: number;
   /** The same, with one logged before. */
   initialLog?: FoodLog;
 }) {
@@ -81,7 +84,7 @@ export default function FoodSearchModal({
   const [selectedMealIndex, setSelectedMealIndex] = useState(mealIndex ?? 0);
   const [selectedMealKey, setSelectedMealKey] = useState(meals[mealIndex ?? 0]?.mealKey);
   const pickInitialFood = useEffectEvent(() => {
-    if (initialFood) handleSelectSaved(initialFood);
+    if (initialFood) handleSelectSaved(initialFood, initialAmount);
     else if (initialLog) handleSelectRecent(initialLog);
   });
   const straight = !!(initialFood || initialLog);
@@ -147,6 +150,7 @@ export default function FoodSearchModal({
     stopListening,
     onLogAdded,
     onClose,
+    onScreen: !!isOpen && activeOverlay === 'ai' && !selectedProduct,
   });
 
   useEffect(() => {
