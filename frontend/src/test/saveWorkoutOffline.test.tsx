@@ -177,6 +177,26 @@ describe('saving a workout without a connection', () => {
     expect(store().pendingExercises).toHaveLength(0);
   });
 
+  it('puts the picture of an exercise created offline with the preferences of this device', async () => {
+    const mine = { id: 'temp-id', name: 'Remo casero', gifUrl: 'remo.gif' };
+    store().addPendingExercise(mine as Exercise);
+    client.setQueryData(['workoutPreferences'], {
+      restPreset: 90,
+      exerciseGifs: { bench: 'b.gif' },
+    });
+    vi.mocked(api.post).mockResolvedValue({ data: { ...mine, id: 'server-id' } });
+    vi.mocked(api.get).mockImplementation(async (url) => ({
+      data: url === '/workout-preferences' ? { exerciseGifs: { bench: 'b.gif' } } : [],
+    }));
+    vi.mocked(api.put).mockResolvedValue({ data: {} });
+    await flushWorkoutOutbox(client);
+    // The next preference saved here goes with these: without it, the picture was gone.
+    expect(client.getQueryData(['workoutPreferences'])).toEqual({
+      restPreset: 90,
+      exerciseGifs: { bench: 'b.gif', 'server-id': 'remo.gif' },
+    });
+  });
+
   it('closes at the tap and marks the day as done, without the list of pending ones meanwhile', async () => {
     let answer!: (value: unknown) => void;
     vi.mocked(api.post).mockImplementation(() => new Promise((resolve) => (answer = resolve)));

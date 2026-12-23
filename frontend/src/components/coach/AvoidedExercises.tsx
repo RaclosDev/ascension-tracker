@@ -13,20 +13,33 @@ const MAX_AVOIDED = 40;
 
 /** Exercises the coach will not prescribe to this athlete. The week editor warns when one shows up. */
 export function AvoidedExercises({ link }: { link: CoachClient }) {
-  const { save } = useSaveCoachNotes(link);
+  const { save, current } = useSaveCoachNotes(link);
   const items = link.notes?.avoidedExercises ?? [];
   const [adding, setAdding] = useState(false);
-  const store = (next: AvoidedExercise[], done?: string, undo?: AvoidedExercise[]) =>
+  const store = (next: AvoidedExercise[], done?: string, undo?: () => void) =>
     save(
       { avoidedExercises: next },
       {
         onSuccess: () => {
           if (!done) return;
-          if (undo) undoToast(done, () => store(undo));
+          if (undo) undoToast(done, undo);
           else toast.success(done);
         },
       },
     );
+  const remove = (item: AvoidedExercise) => {
+    const at = items.indexOf(item);
+    store(
+      items.filter((other) => other !== item),
+      `${item.name ?? item.exerciseId} ya no está vetado`,
+      () => {
+        // Only this one comes back: the list may have changed since.
+        const now = current().avoidedExercises ?? [];
+        if (now.some((other) => other.exerciseId === item.exerciseId)) return;
+        store([...now.slice(0, at), item, ...now.slice(at)]);
+      },
+    );
+  };
   return (
     <section className="card">
       <h2>Ejercicios vetados</h2>
@@ -58,13 +71,7 @@ export function AvoidedExercises({ link }: { link: CoachClient }) {
                   className="btn btn-secondary avoided-remove"
                   aria-label={`Quitar ${name} de los vetados`}
                   title="Quitar de los vetados"
-                  onClick={() =>
-                    store(
-                      items.filter((other) => other !== item),
-                      `${name} ya no está vetado`,
-                      items,
-                    )
-                  }
+                  onClick={() => remove(item)}
                 >
                   <X size={16} aria-hidden />
                 </button>

@@ -149,6 +149,15 @@ function personalErrors(form: SettingsForm, saved: SettingsForm | null) {
   return wrong;
 }
 
+/** What is typed and not saved yet stays over what has just come: the sections share one form. */
+function keepTyped(typed: SettingsForm, before: SettingsForm, now: SettingsForm): SettingsForm {
+  const next = { ...now };
+  for (const field of new Set([...PERSONAL_FIELDS, ...MACRO_FIELDS]))
+    if (String(typed[field] ?? '') !== String(before[field] ?? ''))
+      Object.assign(next, { [field]: typed[field] });
+  return next;
+}
+
 const differs = (a: SettingsForm, b: SettingsForm, fields: readonly string[]) =>
   fields.some((field) => String(a[field] ?? '') !== String(b[field] ?? ''));
 
@@ -322,10 +331,22 @@ export default function SettingsPage() {
     applyThemeColor(color);
   };
 
+  // What each field had when it was last read or saved: what differs from it is still to be saved.
+  const settled = useRef<SettingsForm | null>(null);
+  const settle = (fields: readonly string[]) => {
+    if (!settled.current) return;
+    settled.current = {
+      ...settled.current,
+      ...Object.fromEntries(fields.map((field) => [field, form[field]])),
+    };
+  };
   useEffect(() => {
     if (querySettings) {
+      const now = formFrom(querySettings, healthDenied);
+      const before = settled.current;
+      settled.current = now;
       setSettings(querySettings as SettingsForm);
-      setForm(formFrom(querySettings, healthDenied));
+      setForm((typed) => (before ? keepTyped(typed, before, now) : now));
     }
   }, [querySettings, healthDenied]);
 
@@ -363,6 +384,7 @@ export default function SettingsPage() {
         kcal: Math.round(parseSafeFloat(effectiveSettings?.kcal, 2000)),
       });
       toast.success('Datos personales guardados');
+      settle(PERSONAL_FIELDS);
       await refetchSettings();
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       void invalidateDiary(queryClient);
@@ -399,10 +421,11 @@ export default function SettingsPage() {
       }
 
       await api.put('/settings', {
-        startWeight: parseSafeFloat(form.startWeight, Number(effectiveSettings?.startWeight || 0)),
+        // Required in every save, and of the other section: the ones there are, not what is half typed.
+        startWeight: Number(effectiveSettings?.startWeight || 0),
         goalWeight: parseSafeFloat(form.goalWeight, Number(effectiveSettings?.goalWeight || 0)),
         weeklyGoal: parseSafeFloat(form.weeklyGoal, Number(effectiveSettings?.weeklyGoal || 0)),
-        startDate: form.startDate || effectiveSettings?.startDate || '',
+        startDate: effectiveSettings?.startDate || '',
         macroStrategy: strategy,
         kcal: payloadKcal,
         customProteinGrams: pG,
@@ -413,6 +436,7 @@ export default function SettingsPage() {
         customCarbsPct: String(cP),
       });
       toast.success('Objetivos de macros guardados');
+      settle(MACRO_FIELDS);
       await refetchSettings();
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       void invalidateDiary(queryClient);

@@ -351,12 +351,17 @@ function WriteDialog({
   // guarde que se ha escrito: si falla, sigue abierto con el aviso y se puede reintentar.
   const send = () => {
     if (contact.isPending) return;
+    // It is in WhatsApp from here on, whether or not this is still open when the answer comes.
+    kept.keep(null);
     window.open(whatsappUrl(phone.trim() || null, text), '_blank', 'noopener');
     contact.mutate(
       { linkId: row.linkId, phone: phone.trim() === (row.phone ?? '') ? null : phone.trim() },
       {
         onSuccess: drop,
-        onError: (e) => toast.error(apiErrorMessage(e, 'No se pudo guardar el teléfono.')),
+        onError: (e) => {
+          kept.keep(text);
+          toast.error(apiErrorMessage(e, 'No se pudo guardar el teléfono.'));
+        },
       },
     );
   };

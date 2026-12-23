@@ -58,12 +58,41 @@ export const serviceNames = (setup: CoachSetup) =>
     .map((key) => SERVICE_LABELS[key])
     .join(' · ');
 
-export function useSaveCoachSetup(linkId: string) {
+/**
+ * Saves only what changes of the agreement. It goes whole in one request, so each write waits for the one
+ * before and is completed with what there is by then: two parts of it saved in a row do not undo each other.
+ */
+export function useSaveCoachSetup(
+  link: CoachClient,
+  /** Even if the screen is gone by then. */
+  onRefused?: (change: Partial<CoachSetup>, error: unknown) => void,
+) {
   const cache = useQueryClient();
+  const { linkId } = link;
+  const own = ['coach', 'clients', linkId];
+  const all = ['coach', 'clients'];
+  const latest = () =>
+    cache.getQueryData<CoachClient>(own)?.setup ??
+    cache.getQueryData<CoachClient[]>(all)?.find((item) => item.linkId === linkId)?.setup ??
+    link.setup ??
+    emptySetup();
   return useMutation({
-    mutationFn: async (setup: CoachSetup) =>
-      (await api.put<CoachSetup>(`/coach/clients/${encodeURIComponent(linkId)}/setup`, setup)).data,
-    onSuccess: () => cache.invalidateQueries({ queryKey: ['coach', 'clients'] }),
+    scope: { id: `coach:setup:${linkId}` },
+    mutationFn: async (change: Partial<CoachSetup>) => {
+      const setup: CoachSetup = { ...latest(), ...change };
+      await api.put(`/coach/clients/${encodeURIComponent(linkId)}/setup`, setup);
+      return setup;
+    },
+    onSuccess: async (setup) => {
+      // A read that left before would put the old one back, and the next write starts from here.
+      await cache.cancelQueries({ queryKey: all, exact: true });
+      await cache.cancelQueries({ queryKey: own, exact: true });
+      const saved = (item: CoachClient) => (item.linkId === linkId ? { ...item, setup } : item);
+      cache.setQueryData<CoachClient>(own, (item) => item && saved(item));
+      cache.setQueryData<CoachClient[]>(all, (list) => list?.map(saved));
+      void cache.invalidateQueries({ queryKey: all });
+    },
+    onError: (error, change) => onRefused?.(change, error),
   });
 }
 
@@ -125,6 +154,8 @@ export function useSaveCoachNotes(link: CoachClient) {
   });
   return {
     save: write.mutate,
+    /** What there is now, for what is decided later than it was shown. */
+    current,
     lastNote: useLastWrite<Partial<CoachNotes>>(mutationKey, (change) => 'pinnedNote' in change),
   };
 }

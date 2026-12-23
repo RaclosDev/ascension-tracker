@@ -29,7 +29,7 @@ const PARTS = {
 const isChanges = (value: unknown): value is Partial<CoachSetup> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
 
-/** The agreement with the athlete; `part` shows one half of it, and saving always sends it whole. */
+/** The agreement with the athlete; `part` shows one half of it. */
 export function ClientSetupForm({
   link,
   part,
@@ -37,41 +37,48 @@ export function ClientSetupForm({
   link: CoachClient;
   part?: 'servicio' | 'objetivo';
 }) {
-  const saved = link.setup ?? emptySetup();
+  const kept = useKept(`setup:${link.linkId}`, isChanges);
+  const text = PARTS[part ?? 'all'];
+  const save = useSaveCoachSetup(link, (sent, error) => {
+    if (part !== 'servicio') kept.keep({ ...sent, ...kept.read() });
+    toast.error(apiErrorMessage(error, 'No se pudo guardar el servicio'));
+  });
+  // What is on its way counts as saved: what is typed meanwhile is a change over that.
+  const saved: CoachSetup = {
+    ...(link.setup ?? emptySetup()),
+    ...(save.isPending && save.variables),
+  };
   // Only what changes is held here, so that one half never sends back an old copy of the other. Leaving the
   // section with it half written, it is still there on the way back.
-  const kept = useKept(`setup:${link.linkId}`, isChanges);
   const [changes, setChanges] = useState(() => (part === 'servicio' ? null : kept.read()) ?? {});
   const value: CoachSetup = { ...saved, ...changes };
   const dirty = !link.setup || Object.keys(changes).length > 0;
-  const setValue = (next: CoachSetup) => {
-    const now = Object.fromEntries(
+  const changed = (next: CoachSetup) =>
+    Object.fromEntries(
       Object.entries(next).filter(
         ([key, v]) => JSON.stringify(v) !== JSON.stringify(saved[key as keyof CoachSetup]),
       ),
     ) as Partial<CoachSetup>;
+  const setValue = (next: CoachSetup) => {
+    const now = changed(next);
     setChanges(now);
     if (part !== 'servicio') kept.keep(Object.keys(now).length ? now : null);
   };
-  const save = useSaveCoachSetup(link.linkId);
-  const text = PARTS[part ?? 'all'];
-  const send = (next: typeof value) =>
-    save.mutate(next, {
-      onSuccess: () => {
-        setChanges({});
-        if (part !== 'servicio') kept.keep(null);
-        toast.success(text.saved);
-      },
-      onError: (error) => {
-        if (part === 'servicio') setChanges({});
-        toast.error(apiErrorMessage(error, 'No se pudo guardar el servicio'));
-      },
+  const send = (next: CoachSetup) => {
+    const sent = changed(next);
+    setChanges({});
+    if (part !== 'servicio') kept.keep(null);
+    save.mutate(sent, {
+      onSuccess: () => toast.success(text.saved),
+      // A switch goes back to what it was; what was written stays to be sent again.
+      onError: () => part !== 'servicio' && setChanges((since) => ({ ...sent, ...since })),
     });
+  };
   // Switches act at once, as everywhere else; the written half keeps its button.
   const change = (next: typeof value) => {
     if (part === 'servicio' && save.isPending) return;
-    setValue(next);
     if (part === 'servicio' && Object.values(next.services).some(Boolean)) send(next);
+    else setValue(next);
   };
   return (
     <section className="card">
@@ -82,11 +89,7 @@ export function ClientSetupForm({
             type="button"
             className="btn btn-primary"
             disabled={save.isPending || !Object.values(value.services).some(Boolean)}
-            onClick={() => {
-              const next = { ...value, reviewed: true };
-              setValue(next);
-              send(next);
-            }}
+            onClick={() => send({ ...value, reviewed: true })}
           >
             Marcar como revisada
           </button>

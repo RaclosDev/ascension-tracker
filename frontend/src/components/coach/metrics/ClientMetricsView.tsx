@@ -162,7 +162,7 @@ function GoalEdit({
   /** What is in force now, written out. */
   shown: string;
 }) {
-  const save = useSaveCoachSetup(link.linkId);
+  const save = useSaveCoachSetup(link);
   const cache = useQueryClient();
   const setup = link.setup as CoachSetup | null | undefined;
   const [editing, setEditing] = useState(false);
@@ -195,7 +195,7 @@ function GoalEdit({
         if (!valid) return;
         const next = field === 'stepGoal' && value != null ? Math.round(value) : value;
         save.mutate(
-          { ...setup, [field]: next },
+          { [field]: next },
           {
             onSuccess: () => {
               setEditing(false);
