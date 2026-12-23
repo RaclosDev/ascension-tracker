@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import api, { exportUserData } from '../api/client';
+import api, { exportUserData, exportUserPhotos } from '../api/client';
 
 describe('exportUserData', () => {
   let originalCreateObjectURL: typeof window.URL.createObjectURL;
@@ -51,6 +51,17 @@ describe('exportUserData', () => {
     expect(clickSpy).toHaveBeenCalled();
     expect(removeSpy).toHaveBeenCalled();
     expect(window.URL.revokeObjectURL).toHaveBeenCalledWith('blob:http://localhost/test-uuid');
+  });
+
+  it('downloads nothing when there are no photos: the ZIP that comes has nothing inside', async () => {
+    const zip = (bytes: number) => ({ data: new Blob([new Uint8Array(bytes)]), headers: {} });
+    vi.spyOn(api, 'get').mockResolvedValueOnce(zip(22)).mockResolvedValueOnce(zip(4000));
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+    expect(await exportUserPhotos()).toBe(false);
+    expect(window.URL.createObjectURL).not.toHaveBeenCalled();
+    expect(await exportUserPhotos()).toBe(true);
+    expect(window.URL.createObjectURL).toHaveBeenCalledTimes(1);
   });
 
   it('falls back to default dated filename when Content-Disposition is missing', async () => {

@@ -10,8 +10,21 @@ export interface BackupPreview {
   weightEntriesCount: number;
   stepsEntriesCount: number;
   hasSettings: boolean;
+  isEmpty: boolean;
   rawPayload: unknown;
 }
+
+const CONTENT = [
+  'workouts',
+  'customExercises',
+  'workoutTemplates',
+  'foodLogs',
+  'meals',
+  'recipes',
+  'savedFoods',
+  'stepsEntries',
+  'weightEntries',
+];
 
 export function parseBackupPreview(text: string): BackupPreview {
   const json: unknown = JSON.parse(text);
@@ -23,9 +36,13 @@ export function parseBackupPreview(text: string): BackupPreview {
     throw new Error('Versión de copia de seguridad no compatible (se requiere versión 1.0)');
   }
   const count = (key: string) => (Array.isArray(data[key]) ? data[key].length : 0);
+  const { exportedAt } = data;
   return {
     version: data.version,
-    exportedAt: typeof data.exportedAt === 'string' ? data.exportedAt : undefined,
+    exportedAt:
+      typeof exportedAt === 'string' && !Number.isNaN(Date.parse(exportedAt))
+        ? exportedAt
+        : undefined,
     userEmail: typeof data.userEmail === 'string' ? data.userEmail : undefined,
     workoutsCount: count('workouts'),
     customExercisesCount: count('customExercises'),
@@ -35,6 +52,7 @@ export function parseBackupPreview(text: string): BackupPreview {
     weightEntriesCount: count('weightEntries'),
     stepsEntriesCount: count('stepsEntries'),
     hasSettings: Boolean(data.userSettings),
+    isEmpty: !data.userSettings && CONTENT.every((key) => count(key) === 0),
     rawPayload: json,
   };
 }

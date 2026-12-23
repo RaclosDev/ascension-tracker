@@ -296,17 +296,14 @@ export default function SettingsPage() {
   const handleExportData = async () => {
     try {
       const weights = await api.get('/weights').then((res) => res.data);
-      let csvContent = 'data:text/csv;charset=utf-8,Date,Weight\n';
+      let csvContent = 'data:text/csv;charset=utf-8,Fecha,Peso\n';
       weights.forEach((row: { date: string; weight: number }) => {
         csvContent += `${row.date},${row.weight}\n`;
       });
       const encodedUri = encodeURI(csvContent);
       const link = document.createElement('a');
       link.setAttribute('href', encodedUri);
-      link.setAttribute(
-        'download',
-        `ascension_weights_${new Date().toISOString().split('T')[0]}.csv`,
-      );
+      link.setAttribute('download', `ascension-peso-${new Date().toISOString().split('T')[0]}.csv`);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -353,8 +350,8 @@ export default function SettingsPage() {
   const handleExportPhotos = async () => {
     try {
       setIsExportingPhotos(true);
-      await exportUserPhotos();
-      toast.success('Fotos descargadas');
+      if (await exportUserPhotos()) toast.success('Fotos descargadas');
+      else toast('Todavía no tienes fotos que descargar');
     } catch (error) {
       if (isReauthCancelled(error)) return;
       toast.error(apiErrorMessage(error, 'No se han podido descargar las fotos'));

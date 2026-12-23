@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
+import { useAuth } from '../../context/AuthContext';
 import { restoreUserData, UserDataRestoreSummary } from '@/api/client';
 import { isReauthCancelled } from '../../auth/reauthRequest';
 import { useBackCloses } from '../../hooks/use-back-closes';
@@ -25,6 +26,7 @@ interface RestoreBackupModalProps {
 
 export function RestoreBackupModal({ isOpen, onClose }: RestoreBackupModalProps) {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
 
   const [isDragging, setIsDragging] = useState(false);
   const [fileName, setFileName] = useState<string | null>(null);
@@ -103,7 +105,7 @@ export function RestoreBackupModal({ isOpen, onClose }: RestoreBackupModalProps)
     setError(null);
     setFileName(file.name);
 
-    if (!file.name.endsWith('.json')) {
+    if (!file.name.toLowerCase().endsWith('.json')) {
       setError('Por favor selecciona un archivo con extensión .json');
       return;
     }
@@ -116,7 +118,9 @@ export function RestoreBackupModal({ isOpen, onClose }: RestoreBackupModalProps)
       try {
         const text = e.target?.result;
         if (typeof text !== 'string') throw new Error('No se pudo leer el contenido del archivo.');
-        setPreview(parseBackupPreview(text));
+        const read = parseBackupPreview(text);
+        if (read.isEmpty) throw new Error('Esta copia está vacía: no hay nada que restaurar.');
+        setPreview(read);
       } catch (error) {
         setError(
           error instanceof Error && !(error instanceof SyntaxError)
@@ -170,21 +174,10 @@ export function RestoreBackupModal({ isOpen, onClose }: RestoreBackupModalProps)
     setIsLoading(true);
     setError(null);
 
-    const isBackupEmpty =
-      preview.workoutsCount === 0 &&
-      preview.customExercisesCount === 0 &&
-      preview.workoutTemplatesCount === 0 &&
-      preview.foodLogsCount === 0 &&
-      preview.recipesCount === 0 &&
-      preview.weightEntriesCount === 0 &&
-      preview.stepsEntriesCount === 0 &&
-      !preview.hasSettings;
-
     try {
       const summary: UserDataRestoreSummary = await restoreUserData(
         preview.rawPayload,
         restoreMode,
-        restoreMode === 'OVERWRITE' && isBackupEmpty && confirmOverwrite,
       );
       toast.success(
         `Copia de seguridad restaurada: ${summary.workoutsRestored} entrenamientos, ${summary.foodLogsRestored} registros de comida`,
@@ -209,6 +202,11 @@ export function RestoreBackupModal({ isOpen, onClose }: RestoreBackupModalProps)
   };
 
   if (!isOpen) return null;
+
+  const otherAccount =
+    preview?.userEmail && user && preview.userEmail.toLowerCase() !== user.email.toLowerCase()
+      ? preview.userEmail
+      : null;
 
   return (
     <div
@@ -317,6 +315,18 @@ export function RestoreBackupModal({ isOpen, onClose }: RestoreBackupModalProps)
                   Cambiar archivo
                 </button>
               </div>
+
+              {otherAccount && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 restore-danger restore-danger-title p-3 rounded-xl border text-sm"
+                >
+                  <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
+                  <span className="min-w-0 break-words">
+                    Esta copia es de otra cuenta: {otherAccount}
+                  </span>
+                </div>
+              )}
 
               {/* Data Summary Grid */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
