@@ -312,7 +312,7 @@ function PlanForm({
 
   return (
     <>
-      <div ref={top} className="flex flex-col gap-3">
+      <div ref={top} className="scroll-mt-16 flex flex-col gap-3">
         {/* What the draft has to say shares this line: under the bar it would push the boxes down. */}
         <div className="flex flex-wrap justify-between gap-x-4 text-sm">
           <p>{plan ? `Tu ${who.one} ve la publicada hasta que publiques.` : 'Sin pauta todavía'}</p>
