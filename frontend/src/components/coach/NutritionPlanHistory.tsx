@@ -1,11 +1,24 @@
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { formatCoachDate } from '@/lib/coach/api';
-import { useNutritionPlanHistory, useNutritionPlanVersion } from '@/lib/coach/nutritionPlan';
+import {
+  useNutritionPlanHistory,
+  useNutritionPlanVersion,
+  type NutritionPlan,
+} from '@/lib/coach/nutritionPlan';
 import { NutritionPlanSummary } from './NutritionPlanSummary';
 import { formatNumber } from '../../utils/formatNumber';
 
-export function NutritionPlanHistory({ linkId }: { linkId: string }) {
+export function NutritionPlanHistory({
+  linkId,
+  onUse,
+  disabled,
+}: {
+  linkId: string;
+  /** Loads an earlier version in the editor; without it the history is only read. */
+  onUse?: (version: NutritionPlan) => void;
+  disabled?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const history = useNutritionPlanHistory(linkId, open);
@@ -71,7 +84,13 @@ export function NutritionPlanHistory({ linkId }: { linkId: string }) {
                   </button>
                 </div>
                 {selected === version.id && (
-                  <Version key={version.id} linkId={linkId} planId={version.id} />
+                  <Version
+                    key={version.id}
+                    linkId={linkId}
+                    planId={version.id}
+                    onUse={version.status === 'ACTIVE' ? undefined : onUse}
+                    disabled={disabled}
+                  />
                 )}
               </li>
             ))}
@@ -82,7 +101,17 @@ export function NutritionPlanHistory({ linkId }: { linkId: string }) {
   );
 }
 
-function Version({ linkId, planId }: { linkId: string; planId: string }) {
+function Version({
+  linkId,
+  planId,
+  onUse,
+  disabled,
+}: {
+  linkId: string;
+  planId: string;
+  onUse?: (version: NutritionPlan) => void;
+  disabled?: boolean;
+}) {
   const version = useNutritionPlanVersion(linkId, planId);
   if (version.isPending)
     return (
@@ -101,6 +130,16 @@ function Version({ linkId, planId }: { linkId: string; planId: string }) {
     );
   return (
     <div className="mt-3">
+      {onUse && (
+        <button
+          type="button"
+          className="btn btn-secondary mb-3"
+          disabled={disabled}
+          onClick={() => onUse(version.data)}
+        >
+          Usar esta versión
+        </button>
+      )}
       <NutritionPlanSummary plan={version.data} />
     </div>
   );
