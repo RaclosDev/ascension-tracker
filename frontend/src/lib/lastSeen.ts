@@ -25,9 +25,11 @@ const KEPT: readonly QueryKey[] = [
   ['coaching', 'coaches'],
   ['coaching', 'today'],
   ['coaching', 'checkin'],
+  ['coaching', 'nutrition-plan'],
   ['nutrition', 'today-summary'],
   ['nutritionData'],
   ['recentWorkouts'],
+  ['workoutTemplates'],
 ];
 const isKept = (key: QueryKey) =>
   KEPT.some((start) => start.every((part, i) => key[i] === part)) && staysToday(key);

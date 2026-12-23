@@ -13,6 +13,8 @@ import { jwtDecode } from 'jwt-decode';
 import { DEMO } from '../demo/mode';
 import { useQueryClient } from '@tanstack/react-query';
 import api, {
+  isTokenValid,
+  memoryToken,
   setMemoryToken,
   refreshAccessToken,
   authBroadcast,
@@ -291,9 +293,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                   isSessionLogoutPending()
                 )
                   return;
-                setToken('offline-session');
                 setUser(cachedUser);
-                scheduleRecovery();
+                // The session may have come back while the account was being set up: taken as it is.
+                if (isTokenValid(memoryToken)) setToken(memoryToken);
+                else {
+                  setToken('offline-session');
+                  scheduleRecovery();
+                }
               } else if (!initialSession.user) {
                 setMemoryToken(null);
                 delete api.defaults.headers.common['Authorization'];

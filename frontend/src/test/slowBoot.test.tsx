@@ -5,6 +5,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 const refresh = vi.hoisted(() => vi.fn());
 vi.mock('../api/client', () => ({
   default: { defaults: { headers: { common: {} } } },
+  memoryToken: null,
+  isTokenValid: () => false,
   setMemoryToken: vi.fn(),
   refreshAccessToken: refresh,
   authBroadcast: null,
