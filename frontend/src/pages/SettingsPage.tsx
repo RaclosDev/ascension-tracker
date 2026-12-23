@@ -30,6 +30,7 @@ import { focusInvalid } from '../utils/focusInvalid';
 import { SettingsCoachSection } from '../components/settings/SettingsCoachSection';
 import { SettingsModulesSection } from '../components/settings/SettingsModulesSection';
 import { useLeaveGuard } from '../hooks/use-leave-guard';
+import { useKept } from '../hooks/useSessionDraft';
 import { useAuth } from '../context/AuthContext';
 import { isReauthCancelled } from '../auth/reauthRequest';
 import { hasBodyTracking, hasNutrition } from '../lib/appModules';
@@ -163,7 +164,7 @@ function personalErrors(form: SettingsForm, saved: SettingsForm | null) {
 /** What is typed and not saved yet stays over what has just come: the sections share one form. */
 function keepTyped(typed: SettingsForm, before: SettingsForm, now: SettingsForm): SettingsForm {
   const next = { ...now };
-  for (const field of new Set([...PERSONAL_FIELDS, ...MACRO_FIELDS]))
+  for (const field of DRAFT_FIELDS)
     if (String(typed[field] ?? '') !== String(before[field] ?? ''))
       Object.assign(next, { [field]: typed[field] });
   return next;
@@ -173,6 +174,16 @@ const differing = <F extends string>(a: SettingsForm, b: SettingsForm, fields: r
   fields.filter((field) => String(a[field] ?? '') !== String(b[field] ?? ''));
 const differs = (a: SettingsForm, b: SettingsForm, fields: readonly string[]) =>
   differing(a, b, fields).length > 0;
+
+const DRAFT_FIELDS: readonly string[] = [...new Set([...PERSONAL_FIELDS, ...MACRO_FIELDS])];
+type Typed = Record<string, string | number>;
+const isTyped = (value: unknown): value is Typed =>
+  !!value &&
+  typeof value === 'object' &&
+  Object.entries(value).every(
+    ([field, typed]) =>
+      DRAFT_FIELDS.includes(field) && (typeof typed === 'string' || typeof typed === 'number'),
+  );
 
 const WEIGHT_GOAL_FIELDS = ['goalWeight', 'weeklyGoal'] as const;
 const WHOLE_FIELDS: readonly string[] = ['age', 'heightCm'];
@@ -365,6 +376,11 @@ export default function SettingsPage() {
     applyThemeColor(color);
   };
 
+  // What is half typed outlives an expired session or a reload, until it is saved or left behind.
+  const { read: readTyped, keep: keepTypedDraft } = useKept('settings', isTyped);
+  const [typedBefore] = useState(readTyped);
+  const keepDraft = useRef(keepTypedDraft);
+  const [formReady, setFormReady] = useState(false);
   // What each field had when it was last read or saved: what differs from it is still to be saved.
   const settled = useRef<SettingsForm | null>(null);
   const settle = (fields: readonly string[]) => {
@@ -380,9 +396,18 @@ export default function SettingsPage() {
       const before = settled.current;
       settled.current = now;
       setSettings(querySettings as SettingsForm);
-      setForm((typed) => (before ? keepTyped(typed, before, now) : now));
+      setForm((typed) => (before ? keepTyped(typed, before, now) : { ...now, ...typedBefore }));
+      setFormReady(true);
     }
-  }, [querySettings, healthDenied]);
+  }, [querySettings, healthDenied, typedBefore]);
+
+  const unsaved = savedForm ? differing(form, savedForm, DRAFT_FIELDS) : [];
+  const draft = unsaved.length
+    ? JSON.stringify(Object.fromEntries(unsaved.map((field) => [field, form[field] ?? ''])))
+    : null;
+  useEffect(() => {
+    if (formReady) keepDraft.current(draft === null ? null : (JSON.parse(draft) as Typed));
+  }, [draft, formReady]);
 
   /** After a save: what did not change on the server gives no new answer, and the form would stay as it was. */
   const reread = async () => {
@@ -476,7 +501,7 @@ export default function SettingsPage() {
     return id !== 'plan' || hasNutrition(appModules) || hasBodyTracking(appModules);
   });
 
-  useLeaveGuard(personalDirty || macrosDirty, inSettings);
+  useLeaveGuard(personalDirty || macrosDirty, inSettings, () => keepDraft.current(null));
 
   // Nothing on the device and nothing on its way: without a network it stayed blank.
   if ((isError || fetchStatus === 'paused') && !effectiveSettings) {
