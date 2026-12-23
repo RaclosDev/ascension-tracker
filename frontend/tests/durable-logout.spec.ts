@@ -20,6 +20,9 @@ test('failed server logout survives reload and cannot be undone by a peer token 
     ).toBeVisible();
   }
   await page.evaluate(() => localStorage.setItem('other_app_preference', 'preserved'));
+  // Written down and never sent: closing the session does not throw it away.
+  const waiting = 'ascension_pending_writes:someone%40example.com';
+  await page.evaluate((key) => localStorage.setItem(key, '[{"id":"x"}]'), waiting);
   await page
     .locator('.sidebar')
     .getByRole('button', { name: 'Cerrar sesión', exact: true })
@@ -39,6 +42,7 @@ test('failed server logout survives reload and cannot be undone by a peer token 
   await expect(peer).toHaveURL(/:\d+\/$/);
   expect(refreshCalls).toBe(callsAfterLogout);
   expect(await page.evaluate(() => localStorage.getItem('other_app_preference'))).toBe('preserved');
+  expect(await page.evaluate((key) => localStorage.getItem(key), waiting)).not.toBeNull();
   expect(await page.evaluate(() => localStorage.getItem('ascension_logout_pending'))).toBe('1');
 });
 

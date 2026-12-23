@@ -1,5 +1,10 @@
 import React, { useState, useEffect, useMemo, useRef, useEffectEvent } from 'react';
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  isCancelledError,
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { retryNotice, undoNotice } from '../../lib/undoNotice';
 import { FoodLog, Macros, Meal } from '../../types/api';
@@ -241,8 +246,12 @@ export function useNutritionDiary() {
       loadingToast = toast.loading(fromYesterday ? 'Copiando de ayer…' : 'Copiando…');
     }, 250);
     try {
-      const read = (day: string, staleTime: number) =>
-        queryClient.fetchQuery({ ...nutritionDayQuery(day, data?.meals), staleTime });
+      const read = (day: string, staleTime: number) => {
+        const get = () =>
+          queryClient.fetchQuery({ ...nutritionDayQuery(day, data?.meals), staleTime });
+        // Something else saved meanwhile cuts the read off: it is asked for again.
+        return get().catch((error) => (isCancelledError(error) ? get() : Promise.reject(error)));
+      };
       const [there, here] = await Promise.all([
         read(source, 5 * 60_000),
         read(selectedDate, 60_000),

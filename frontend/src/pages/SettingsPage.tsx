@@ -4,6 +4,7 @@ import { lazy, Suspense, useState, useEffect, useRef, type ReactNode } from 'rea
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import api, { exportUserData, exportUserPhotos } from '../api/client';
+import { forgetPendingWrites } from '../lib/pendingWrites';
 import toast from 'react-hot-toast';
 
 import WeightLossPlan from '../components/calculators/WeightLossPlan';
@@ -629,6 +630,7 @@ export default function SettingsPage() {
           onDeleteAccount={async () => {
             await api.delete('/auth/account');
             toast.success('Cuenta borrada');
+            forgetPendingWrites();
             // The server already revoked every session; this clears this device and leaves.
             await logout();
           }}

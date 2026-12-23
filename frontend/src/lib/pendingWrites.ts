@@ -28,7 +28,7 @@ export interface PendingWrite {
   undone?: true;
 }
 
-const PREFIX = 'ascension_pending_writes:';
+export const PENDING_WRITES = 'ascension_pending_writes:';
 const NONE: PendingWrite[] = [];
 const listeners = new Set<() => void>();
 /** What the device did not let be kept: it goes on being shown and sent while the page is open. */
@@ -37,7 +37,7 @@ let cached: { key: string; raw: string | null; list: PendingWrite[] } | null = n
 
 const storageKey = () => {
   const account = getWorkoutAccount();
-  return account ? PREFIX + encodeURIComponent(account.trim().toLowerCase()) : null;
+  return account ? PENDING_WRITES + encodeURIComponent(account.trim().toLowerCase()) : null;
 };
 
 function onDisk(key: string): PendingWrite[] {
@@ -146,6 +146,12 @@ export const useHasPendingWrites = () =>
     () => read().length > 0,
     () => false,
   );
+
+/** Another tab got something to the server: what this one has read is old. */
+export const sentElsewhere = ({ key, oldValue, newValue }: StorageEvent) => {
+  const count = (raw: string | null) => (JSON.parse(raw ?? '[]') as unknown[]).length;
+  return key !== null && key === storageKey() && count(newValue) < count(oldValue);
+};
 
 /** What is written under the same id goes one at a time: the last figure written is the last to arrive. */
 const turns = new Map<string, Promise<unknown>>();
@@ -286,6 +292,9 @@ export async function sendOrKeep<T>(
   });
 }
 
+/** The account is gone: nobody is left to send it for. */
+export const forgetPendingWrites = () => void write([]);
+
 /** A food already known by what the server saved: what was still waiting to be sent of it no longer matters. */
 export const forget = (id: string) => {
   const list = read();
@@ -304,6 +313,11 @@ function showSent(queryClient: QueryClient, { url, method, body }: PendingWrite,
   const value = method === 'delete' ? null : Number(body[metric]);
   return bodyConfirmed(queryClient, metric, String(body.date), value);
 }
+
+export const readAll = (queryClient: QueryClient) => {
+  void invalidateBodyViews(queryClient);
+  void invalidateDiary(queryClient);
+};
 
 let running = false;
 
@@ -343,10 +357,7 @@ export async function flushPendingWrites(queryClient: QueryClient): Promise<void
   } finally {
     running = false;
     // Also what was deleted: until it is read again the diary would show it.
-    if ((sent || removed) && !stale()) {
-      void invalidateBodyViews(queryClient);
-      void invalidateDiary(queryClient);
-    }
+    if ((sent || removed) && !stale()) readAll(queryClient);
     if (sent && !stale()) {
       toast.success(sent === 1 ? 'Registro pendiente enviado' : `${sent} registros enviados`);
     }

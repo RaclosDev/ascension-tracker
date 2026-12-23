@@ -1,6 +1,11 @@
 import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { flushPendingWrites, useHasPendingWrites } from '../lib/pendingWrites';
+import {
+  flushPendingWrites,
+  readAll,
+  sentElsewhere,
+  useHasPendingWrites,
+} from '../lib/pendingWrites';
 
 const RETRY_MS = 30_000;
 
@@ -8,6 +13,13 @@ const RETRY_MS = 30_000;
 export function useSendPendingWrites(token: string | null): void {
   const queryClient = useQueryClient();
   const waiting = useHasPendingWrites();
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (sentElsewhere(event)) readAll(queryClient);
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [queryClient]);
   useEffect(() => {
     if (!waiting || !token || token === 'offline-session') return;
     const send = () => void flushPendingWrites(queryClient);
