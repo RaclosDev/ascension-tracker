@@ -56,13 +56,14 @@ it('tells what beat everything done before, once per exercise', () => {
   expect(records).toEqual([{ exerciseId: 'banca', variant: undefined, kg: 85, before: 80 }]);
 });
 
-it('takes the weight from the last one before the month', () => {
+it('compares the weight with the last one of the month before, up to the same day', () => {
   const weights = [
     { date: '2026-12-09', weight: 79 },
     { date: '2026-11-28', weight: 80 },
     { date: '2026-12-01', weight: 79.8 },
   ];
   expect(monthWeight(weights, now)).toEqual({ last: 79, before: 80 });
+  expect(monthWeight(weights, now, 10)).toEqual({ last: 79, before: null });
   expect(monthWeight(weights.slice(0, 1), now)).toEqual({ last: 79, before: null });
   expect(monthWeight(weights, new Date('2026-10-05T12:00:00'))).toBeNull();
 });

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { haptics } from '../lib/haptics';
 
-/** Past this distance, or thrown faster than this, the sheet goes. */
+/** Past this distance, or thrown faster than this, the sheet goes. A brush is not a throw. */
 const CLOSE_PX = 80;
+const THROW_PX = 30;
 const CLOSE_PX_PER_MS = 0.5;
 const SETTLE_MS = 200;
 
@@ -29,18 +30,15 @@ export function useSheetDrag(close: () => void) {
     let pulled = 0;
     let settling: ReturnType<typeof setTimeout> | undefined;
 
+    const rest = () => {
+      settling = undefined;
+      sheet.style.transition = sheet.style.transform = '';
+    };
     const settle = (to: string, then: () => void) => {
       const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
       sheet.style.transition = still ? 'none' : `transform ${SETTLE_MS}ms ease-out`;
       sheet.style.transform = to;
-      settling = setTimeout(
-        () => {
-          settling = undefined;
-          then();
-          sheet.style.transition = sheet.style.transform = '';
-        },
-        still ? 0 : SETTLE_MS,
-      );
+      settling = setTimeout(then, still ? 0 : SETTLE_MS);
     };
     const down = (e: TouchEvent) => {
       const target = e.target as Element | null;
@@ -78,11 +76,17 @@ export function useSheetDrag(close: () => void) {
       start = null;
       // Held still before letting go: that is not a throw.
       const speed = e.timeStamp - last.at > 80 ? 0 : last.speed;
-      const goes = e.type === 'touchend' && (pulled > CLOSE_PX || speed > CLOSE_PX_PER_MS);
-      if (!goes) settle('translateY(0)', () => {});
+      const goes =
+        e.type === 'touchend' &&
+        (pulled > CLOSE_PX || (pulled > THROW_PX && speed > CLOSE_PX_PER_MS));
+      if (!goes) settle('translateY(0)', rest);
       else {
         haptics.light();
-        settle('translateY(100%)', () => onClose.current());
+        settle('translateY(100%)', () => {
+          onClose.current();
+          // Out of sight until it is gone; back only if whoever opened it kept it.
+          settling = setTimeout(rest, SETTLE_MS);
+        });
       }
     };
     sheet.addEventListener('touchstart', down, { passive: true });

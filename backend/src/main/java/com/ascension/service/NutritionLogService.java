@@ -36,9 +36,13 @@ public class NutritionLogService {
 
     private static final int MAX_RANGE_DAYS = 7;
 
+    /** How the app writes down kcal alone, with no food behind them to repeat. */
+    private static final String UNNAMED_FOOD = "Comida fuera · ";
+
     public List<FoodLogDTO> getRecentDistinctFoods(String userEmail) {
         var meals = mealRepository.findAllByUserEmailOrderBySortOrderAsc(userEmail);
         return foodLogRepository.findTop50ByUserEmailOrderByDateDesc(userEmail).stream()
+                .filter(log -> !log.getProduct().startsWith(UNNAMED_FOOD))
                 .filter(distinctByKey(FoodLog::getProduct))
                 .limit(5)
                 .map(log -> toFoodLogDTO(log, meals))

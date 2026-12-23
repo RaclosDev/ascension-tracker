@@ -23,7 +23,6 @@ type DetectorClass = {
 };
 
 const PRODUCT_CODES = ['ean_13', 'ean_8', 'upc_a', 'upc_e'];
-const FORMATS = [...PRODUCT_CODES, 'code_128', 'code_39', 'qr_code'];
 const LOOK_EVERY_MS = 120;
 
 async function phoneDetector(): Promise<Detector | null> {
@@ -32,7 +31,7 @@ async function phoneDetector(): Promise<Detector | null> {
   try {
     const can = await Detector.getSupportedFormats();
     if (!PRODUCT_CODES.every((format) => can.includes(format))) return null;
-    const detector = new Detector({ formats: FORMATS.filter((format) => can.includes(format)) });
+    const detector = new Detector({ formats: PRODUCT_CODES });
     // Some phones have the class but not the service behind it: that only shows when used.
     await detector.detect(new ImageData(16, 16));
     return detector;
@@ -102,24 +101,29 @@ async function libraryReader(host: HTMLElement): Promise<CodeReader> {
     fps: 10,
     qrbox: { width: 260, height: 150 },
     aspectRatio: 1.333,
-    formatsToSupport: [
-      Format.EAN_13,
-      Format.EAN_8,
-      Format.UPC_A,
-      Format.UPC_E,
-      Format.CODE_128,
-      Format.CODE_39,
-      Format.QR_CODE,
-    ],
+    formatsToSupport: [Format.EAN_13, Format.EAN_8, Format.UPC_A, Format.UPC_E],
   };
+  // Its own `isScanning` comes later than the camera, when the picture starts to move.
+  let running = false;
   return {
     get isScanning() {
-      return scanner.isScanning;
+      return running;
     },
     start: async (camera, found) => {
       await scanner.start(camera, config, found, () => {});
+      running = true;
     },
-    stop: () => scanner.stop(),
+    stop: async () => {
+      running = false;
+      const streams = [...host.querySelectorAll('video')].map((video) => video.srcObject);
+      try {
+        await scanner.stop();
+      } finally {
+        // It refuses to stop in some states: the camera goes off all the same.
+        for (const stream of streams)
+          (stream as MediaStream | null)?.getTracks().forEach((track) => track.stop());
+      }
+    },
     camera: () => scanner.getRunningTrackSettings().deviceId,
     readFile: (file) => scanner.scanFile(file, true),
     clear: () => scanner.clear(),

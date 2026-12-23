@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, createEvent, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { useSheetDrag } from '../hooks/use-sheet-drag';
 
@@ -32,6 +32,28 @@ it('closes when pulled far enough, and goes back when it is not', async () => {
   expect(close).not.toHaveBeenCalled();
   await pull(sheet, 120);
   await waitFor(() => expect(close).toHaveBeenCalledTimes(1));
+});
+
+it('takes a quick pull as a throw, but not a brush', async () => {
+  render(<Sheet />);
+  const sheet = screen.getByTestId('sheet');
+  const quick = (dy: number) => {
+    const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', at: number, y?: number) => {
+      const touches = y === undefined ? [] : [{ clientX: 10, clientY: y }];
+      const event = createEvent[type](sheet, { touches });
+      Object.defineProperty(event, 'timeStamp', { value: at });
+      fireEvent(sheet, event);
+    };
+    send('touchStart', 1000, 100);
+    send('touchMove', 1010, 100 + dy);
+    send('touchEnd', 1015);
+  };
+  quick(12);
+  await waitFor(() => expect(sheet.style.transform).toBe(''));
+  expect(close).not.toHaveBeenCalled();
+  quick(45);
+  await waitFor(() => expect(close).toHaveBeenCalledTimes(1));
+  expect(sheet.style.transform).toBe('translateY(100%)');
 });
 
 it('leaves the gesture to a list that is scrolled, and to the fields', async () => {

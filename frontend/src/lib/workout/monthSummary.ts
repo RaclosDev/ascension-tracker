@@ -9,7 +9,7 @@ export interface MonthFigures {
   time: number;
   volume: number;
 }
-export interface MonthRecord {
+interface MonthRecord {
   exerciseId: string;
   variant?: { grip?: string; machine?: string };
   kg: number;
@@ -69,13 +69,17 @@ export function monthSummary(history: RecentWorkout[], month: Date, now = new Da
   };
 }
 
-/** The last weight of the month and the last one before it. */
-export function monthWeight(weights: WeightEntry[], month: Date) {
+/** The last weight of the month and the last of the one before, up to the same day when it is under way. */
+export function monthWeight(weights: WeightEntry[], month: Date, until: number | null = null) {
   const key = format(month, 'yyyy-MM');
   const sorted = [...weights].sort((a, b) => a.date.localeCompare(b.date));
   const own = sorted.filter((entry) => entry.date.startsWith(key));
   const last = own.at(-1);
   if (!last) return null;
-  const before = sorted.filter((entry) => entry.date < `${key}-01`).at(-1);
+  const previous = format(addMonths(startOfMonth(month), -1), 'yyyy-MM');
+  const before = sorted
+    .filter((entry) => entry.date.startsWith(previous))
+    .filter((entry) => !until || Number(entry.date.slice(8, 10)) <= until)
+    .at(-1);
   return { last: last.weight, before: before?.weight ?? null };
 }

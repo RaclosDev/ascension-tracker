@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { openReader } from '../lib/nutrition/codeReader';
 
-const library = vi.hoisted(() => ({ made: vi.fn() }));
+const library = vi.hoisted(() => ({ made: vi.fn(), stop: vi.fn() }));
 vi.mock('html5-qrcode', () => ({
   Html5QrcodeSupportedFormats: {},
   Html5Qrcode: class {
     isScanning = false;
+    start = async () => {};
+    stop = library.stop;
     constructor(id: string) {
       library.made(id);
     }
@@ -64,4 +66,16 @@ it.each([
   set();
   await openReader(host);
   expect(library.made).toHaveBeenCalledWith('reader');
+});
+
+it('lets the camera go even when the library, still starting, refuses to stop', async () => {
+  library.stop.mockRejectedValueOnce(new Error('not running'));
+  const reader = await openReader(host);
+  await reader.start({ facingMode: 'environment' }, vi.fn());
+  expect(reader.isScanning).toBe(true);
+  const video = document.createElement('video');
+  video.srcObject = { getTracks: () => [track] } as unknown as MediaStream;
+  host.append(video);
+  await expect(reader.stop()).rejects.toThrow();
+  expect(track.stop).toHaveBeenCalled();
 });

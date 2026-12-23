@@ -67,6 +67,7 @@ class NutritionLogServiceTest {
     @DisplayName("getRecentDistinctFoods filters duplicates by product name and limits to 5")
     void getRecentDistinctFoods_filtersDuplicatesAndLimits() {
         List<FoodLog> logs = new ArrayList<>();
+        logs.add(createFoodLog(8L, USER_EMAIL, null, 3, "Comida fuera · 1 ración", 100, 850)); // No es un alimento
         logs.add(createFoodLog(1L, USER_EMAIL, null, 0, "Arroz", 100, 130));
         logs.add(createFoodLog(2L, USER_EMAIL, null, 0, "Pollo", 150, 165));
         logs.add(createFoodLog(3L, USER_EMAIL, null, 1, "Arroz", 100, 130)); // Duplicado

@@ -19,6 +19,8 @@ const NO_WORKOUTS: RecentWorkout[] = [];
 const NO_WEIGHTS: WeightEntry[] = [];
 /** The app reads a year of sessions: with ten months back, the one before is whole too. */
 const MONTHS_BACK = 10;
+/** A mark needs enough past to beat: further back, almost anything would look like one. */
+const MARKS_BACK = 5;
 
 /** A month of training in figures, against the one before. */
 export function MonthSheet({ onClose }: { onClose: () => void }) {
@@ -35,7 +37,10 @@ export function MonthSheet({ onClose }: { onClose: () => void }) {
     () => monthSummary(history, month, today),
     [history, month, today],
   );
-  const weight = useMemo(() => monthWeight(weights, month), [weights, month]);
+  const weight = useMemo(
+    () => monthWeight(weights, month, beforeUntil),
+    [weights, month, beforeUntil],
+  );
   const name = (date: Date) => format(date, 'MMMM', { locale: es });
   const rows = [
     {
@@ -125,7 +130,7 @@ export function MonthSheet({ onClose }: { onClose: () => void }) {
               )}
             </tbody>
           </table>
-          {records.length > 0 && (
+          {back <= MARKS_BACK && records.length > 0 && (
             <section className="ws-section" aria-label="Marcas">
               <h3 className="ws-label">
                 Marcas <span>{records.length}</span>
