@@ -141,12 +141,12 @@
 /* En el móvil los filtros caben enteros en dos filas: ni cifras de más ni pastillas cortadas. */
 @media (max-width: 767px) {
   .mf-kinds {
-    display: grid;
     flex: 1;
-    grid-template-columns: auto auto auto auto;
+    flex-wrap: wrap;
     overflow: visible;
   }
   .mf-kinds .mf-chip {
+    flex: 1 0 auto;
     justify-content: center;
     min-height: 44px;
     padding: 0 8px;

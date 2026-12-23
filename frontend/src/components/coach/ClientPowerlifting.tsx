@@ -206,10 +206,25 @@ function PowerForm({
   return (
     <form
       className="pw-form"
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault();
         if (!canEdit || stale || save.isPending) return;
         setError(null);
+        const cleared = POWER_LIFTS.filter(
+          (lift) =>
+            saved.profile.trainingMax[MAX_KEYS[lift]] != null &&
+            value.profile.trainingMax[MAX_KEYS[lift]] == null,
+        );
+        if (
+          cleared.length > 0 &&
+          !(await confirmAction({
+            title: 'Quitar el training max',
+            description: `Sin TM de ${cleared.map((lift) => POWER_LABELS[lift].toLocaleLowerCase('es')).join(' ni de ')}, sus series en porcentaje no tendrán kilos en lo que publiques desde ahora.`,
+            confirmLabel: 'Quitar',
+            destructive: true,
+          }))
+        )
+          return;
         const maxChanged = POWER_LIFTS.some(
           (lift) =>
             value.profile.trainingMax[MAX_KEYS[lift]] !== saved.profile.trainingMax[MAX_KEYS[lift]],
@@ -218,7 +233,8 @@ function PowerForm({
           onSuccess: () => {
             draft.clear();
             toast.success('Perfil de powerlifting guardado');
-            if (maxChanged) void offerRefresh(saved, value);
+            // Without one of them there is nothing to work its kilos out with.
+            if (maxChanged && cleared.length === 0) void offerRefresh(saved, value);
           },
           onError: (cause) =>
             setError(apiErrorMessage(cause, 'No se pudo guardar. Conservamos tu borrador.')),

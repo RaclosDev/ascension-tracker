@@ -22,6 +22,7 @@ const PARTS: {
   { id: 'semana', label: 'Planificación', words: 'semana planificacion', of: 'training' },
   { id: 'entrenamiento', label: 'Plantillas de entreno', words: 'plantillas', of: 'training' },
   { id: 'entrenos', label: 'Entrenos hechos', words: 'entrenos', of: 'training' },
+  { id: 'powerlifting', label: 'Powerlifting', words: 'powerlifting marcas', of: 'training' },
   { id: 'pauta', label: 'Pauta de nutrición', words: 'pauta dieta', of: 'nutritionService' },
   {
     id: 'nutricion',

@@ -718,12 +718,6 @@ html[data-skin='mac'] body .food-search-fullscreen .food-search-body {
     color: var(--accent-primary);
   }
 }
-.food-field-error {
-  margin: 0;
-  color: var(--color-danger);
-  font-size: 14px;
-}
-
 /* Kcal que no cuadran con los macros: la otra cifra, a un toque. */
 .food-macros .food-macros-fix {
   grid-column: 1 / -1;

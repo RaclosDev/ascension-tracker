@@ -38,6 +38,11 @@ interface WeightLossPlanProps {
   saveButtonText?: string;
 }
 
+/** Nobody is told to eat less than this, whatever the deadline asks for. */
+const LEAST_KCAL = { F: 1200, M: 1500 };
+/** Above this what is gained is mostly fat. */
+const MOST_SURPLUS = 500;
+
 /** What the coach's plan asks to eat, by type of day. */
 function CoachKcal({ training, rest }: { training: number; rest: number }) {
   const days =
@@ -118,6 +123,21 @@ export default function WeightLossPlan({
 
     const warnings: { level: 'warning' | 'danger'; msg: string }[] = [];
 
+    const least = LEAST_KCAL[sex];
+    const tooLittle = !coachKcal && Math.round(dailyIntake) < least;
+    if (tooLittle) {
+      const spare = tdee - least;
+      const needed = Math.ceil((totalKcalToLose * (1 - stepsPct / 100)) / (spare * 7));
+      const way =
+        spare > 0 && needed <= 104
+          ? `Alarga el plazo a ${needed} semanas o camina más.`
+          : 'Pon una meta más cercana o camina más.';
+      warnings.push({
+        level: 'danger',
+        msg: `Tendrías que comer menos de ${formatNumber(least)} kcal al día. ${way}`,
+      });
+    }
+
     const ratePct = (weeklyRate / pWeight) * 100;
     if (ratePct > 1.5) {
       warnings.push({
@@ -132,8 +152,8 @@ export default function WeightLossPlan({
     }
 
     // What is eaten is the coach's figure: these two are about this sum's own.
-    if (!coachKcal && dailyIntake < bmr) {
-      warnings.push({
+    if (!tooLittle && !coachKcal && dailyIntake < bmr) {
+      warnings.unshift({
         level: 'danger',
         msg: `Es menos de lo que gastas en reposo (${formatNumber(bmr)} kcal). Alarga el plazo.`,
       });
@@ -161,9 +181,10 @@ export default function WeightLossPlan({
       stepsNeeded,
       dietDeficit,
       dailyIntake,
+      tooLittle,
       warnings,
     };
-  }, [tdee, bmr, pWeight, pGoal, pWeeks, stepsPct, coachKcal]);
+  }, [tdee, bmr, pWeight, pGoal, pWeeks, stepsPct, coachKcal, sex]);
 
   const goal = weightGoal(pWeight, pGoal);
 
@@ -174,11 +195,18 @@ export default function WeightLossPlan({
     if (goal === 'maintain') return { dailyIntake: tdee, surplus: 0, weeklyRate: 0, warnings: [] };
     if (goal !== 'gain') return null;
     const totalKg = pGoal - pWeight;
-    const weeklyRate = totalKg / pWeeks;
-    const surplus = Math.min((totalKg * KCAL_PER_KG_FAT) / (pWeeks * 7), 500);
+    const asked = (totalKg * KCAL_PER_KG_FAT) / (pWeeks * 7);
+    const surplus = Math.min(asked, MOST_SURPLUS);
+    // What those calories give, which is not what was asked for when the deadline is too short.
+    const weeklyRate = (surplus * 7) / KCAL_PER_KG_FAT;
     const warnings: { level: 'warning' | 'danger'; msg: string }[] = [];
     const ratePct = (weeklyRate / pWeight) * 100;
-    if (ratePct > 0.5) {
+    if (asked > MOST_SURPLUS) {
+      warnings.push({
+        level: 'warning',
+        msg: `Con más de ${MOST_SURPLUS} kcal de más ganarías sobre todo grasa. A este ritmo tardarás unas ${Math.ceil(totalKg / weeklyRate)} semanas.`,
+      });
+    } else if (ratePct > 0.5) {
       warnings.push({
         level: 'warning',
         msg: `Subir un ${formatNumber(ratePct, 1)} % semanal es rápido: parte será grasa. Para ganar músculo limpio, alarga el plazo.`,
@@ -384,7 +412,9 @@ export default function WeightLossPlan({
             <CoachKcal {...coachKcal} />
           ) : (
             <div className="plan-result">
-              <div className="plan-result-value">{formatNumber(plan.dailyIntake)} kcal</div>
+              <div className="plan-result-value">
+                {plan.tooLittle ? '—' : `${formatNumber(plan.dailyIntake)} kcal`}
+              </div>
               <div className="plan-label">Calorías diarias a comer</div>
               <div className="plan-note">
                 Gasto diario {formatNumber(tdee)} − recorte {formatNumber(plan.dietDeficit)} kcal
@@ -402,7 +432,7 @@ export default function WeightLossPlan({
               </div>
             ))}
 
-          {onSave && (
+          {onSave && !plan.tooLittle && (
             <button
               type="button"
               className="btn btn-primary"

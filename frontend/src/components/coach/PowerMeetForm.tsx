@@ -283,9 +283,11 @@ export function PowerMeetForm({
       {error && (
         <div role="alert">
           <p>{error}</p>
-          <button type="button" className="btn btn-secondary mt-2" onClick={reload}>
-            Consultar competición guardada
-          </button>
+          {saved.id && (
+            <button type="button" className="btn btn-secondary mt-2" onClick={reload}>
+              Consultar competición guardada
+            </button>
+          )}
         </div>
       )}
       {canEdit && (

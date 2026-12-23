@@ -470,6 +470,8 @@ export function ProgramEditor({
                 style={inputStyle}
                 min={1}
                 max={MAX_WEEKS}
+                // «12» goes through «1», which would drop every other week.
+                whenLeft
                 value={program.weeks}
                 onValueChange={async (n) => {
                   const weeks = Math.min(MAX_WEEKS, Math.max(1, Math.round(n)));
@@ -479,7 +481,7 @@ export function ProgramEditor({
                     dropped > 0 &&
                     !(await confirmAction({
                       title: 'Reducir semanas',
-                      description: `Se borrarán ${dropped} días de las semanas que quitas. ¿Seguir?`,
+                      description: `${dropped === 1 ? 'Se borrará 1 día' : `Se borrarán ${dropped} días`} de las semanas que quitas. ¿Seguir?`,
                       confirmLabel: 'Reducir semanas',
                       destructive: true,
                     }))
@@ -666,7 +668,7 @@ export function ProgramEditor({
                             day.exercises.length > 0 &&
                             !(await confirmAction({
                               title: 'Quitar día de entrenamiento',
-                              description: `¿Quitar «${day.name}» y sus ${day.exercises.length} ejercicios?`,
+                              description: `¿Quitar «${day.name}» y ${day.exercises.length === 1 ? 'su ejercicio' : `sus ${day.exercises.length} ejercicios`}?`,
                               confirmLabel: 'Quitar día',
                               destructive: true,
                             }))

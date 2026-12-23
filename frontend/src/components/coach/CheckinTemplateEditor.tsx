@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useSessionDraft } from '../../hooks/useSessionDraft';
 import toast from 'react-hot-toast';
 import { MessageSquareText, Plus, Trash2 } from 'lucide-react';
 import { apiErrorMessage } from '../../lib/coach/api';
@@ -55,9 +55,14 @@ export function CheckinTemplateEditor({ linkId }: { linkId?: string }) {
   );
 }
 
+const isQuestions = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((q) => typeof q === 'string');
+
 function Editor({ initial, linkId }: { initial: string[]; linkId?: string }) {
   const save = useSaveCheckinTemplate(linkId);
-  const [questions, setQuestions] = useState(initial);
+  const draft = useSessionDraft(`checkin-questions:${linkId ?? 'all'}`, initial, isQuestions);
+  const questions = draft.value;
+  const setQuestions = draft.setValue;
   const valid = questions.every((q) => q.trim()) && questions.length <= MAX_QUESTIONS;
 
   return (
@@ -67,7 +72,10 @@ function Editor({ initial, linkId }: { initial: string[]; linkId?: string }) {
         e.preventDefault();
         if (!valid) return;
         save.mutate(questions, {
-          onSuccess: () => toast.success('Preguntas guardadas'),
+          onSuccess: () => {
+            draft.clear();
+            toast.success('Preguntas guardadas');
+          },
           onError: (err) =>
             toast.error(apiErrorMessage(err, 'No se pudieron guardar las preguntas')),
         });
@@ -123,6 +131,11 @@ function Editor({ initial, linkId }: { initial: string[]; linkId?: string }) {
         >
           Guardar preguntas
         </button>
+        {JSON.stringify(questions) !== JSON.stringify(initial) && (
+          <button type="button" className="btn btn-secondary" onClick={draft.clear}>
+            Descartar
+          </button>
+        )}
       </div>
       {(questions.length >= MAX_QUESTIONS || !valid) && (
         <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>

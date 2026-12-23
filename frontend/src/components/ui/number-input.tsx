@@ -11,6 +11,8 @@ type Props<E extends number | null> = NativeProps & {
    * last number stays and comes back on blur.
    */
   emptyValue?: E;
+  /** Only once the field is left: for a number whose every digit would already change something. */
+  whenLeft?: boolean;
   type?: 'number' | 'text';
 };
 
@@ -33,8 +35,10 @@ export function NumberInput<E extends number | null = never>({
   value,
   onValueChange,
   emptyValue,
+  whenLeft = false,
   type = 'number',
   onBlur,
+  onKeyDown,
   ...rest
 }: Props<E>) {
   const [text, setText] = useState(() => toText(value));
@@ -44,14 +48,28 @@ export function NumberInput<E extends number | null = never>({
     setSeen(value);
     if (toNumber(text) !== value) setText(toText(value));
   }
+  const leave = () => {
+    const n = toNumber(text);
+    // Back to what it was: if the change is taken, the new value comes from outside.
+    setText(toText(value));
+    if (n !== null && n !== value) onValueChange(n);
+  };
   return (
     <input
       {...rest}
+      onKeyDown={(e) => {
+        if (whenLeft && e.key === 'Enter') {
+          e.preventDefault();
+          leave();
+        }
+        onKeyDown?.(e);
+      }}
       type={type}
       value={text}
       onChange={(e) => {
         const next = e.target.value;
         setText(next);
+        if (whenLeft) return;
         const n = toNumber(next);
         if (n !== null) {
           setSeen(n);
@@ -62,7 +80,8 @@ export function NumberInput<E extends number | null = never>({
         }
       }}
       onBlur={(e) => {
-        if (toNumber(text) === null && !(text.trim() === '' && emptyValue !== undefined))
+        if (whenLeft) leave();
+        else if (toNumber(text) === null && !(text.trim() === '' && emptyValue !== undefined))
           setText(toText(value));
         onBlur?.(e);
       }}

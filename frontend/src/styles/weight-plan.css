@@ -118,7 +118,7 @@ html[data-skin] input.plan-range::-moz-range-thumb {
   font-size: 14px;
 }
 .plan-steps .form-input {
-  width: 100px;
+  width: 7em;
   text-align: right;
 }
 .plan-result {

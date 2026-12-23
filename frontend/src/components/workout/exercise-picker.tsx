@@ -15,6 +15,7 @@ import {
   useWorkoutPreferencesActions,
 } from '@/lib/workout/api';
 import { Select } from '@/components/ui/select';
+import { NameTaken } from './exercises/NameTaken';
 import { useSheetDismiss } from '@/hooks/use-sheet-dismiss';
 import '@/styles/workout-sheets.css';
 import { haptics } from '@/lib/haptics';
@@ -532,6 +533,7 @@ export function ExercisePicker<Row extends PickedExercise>({
                 placeholder="Nombre del ejercicio"
                 autoFocus
               />
+              <NameTaken name={newName} />
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
                 <Select
                   value={newMuscle}
