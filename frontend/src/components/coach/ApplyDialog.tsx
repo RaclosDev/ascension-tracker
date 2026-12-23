@@ -100,7 +100,8 @@ export function ApplyDialog({ applying, onClose }: { applying: Applying; onClose
           await plan.publish();
           return [linkId, { ok: true, text: plan.done ?? plan.text }];
         } catch (e) {
-          return [linkId, { ok: false, text: apiErrorMessage(e, 'No se pudo publicar') }];
+          // It keeps how to publish it, to try again with these alone.
+          return [linkId, { ...plan, ok: false, text: apiErrorMessage(e, 'No se pudo publicar') }];
         }
       }),
     );
@@ -158,26 +159,40 @@ export function ApplyDialog({ applying, onClose }: { applying: Applying; onClose
   const same = dated.every((plan) => plan.start === dated[0].start) ? (dated[0]?.start ?? '') : '';
   const published = Object.values(plans ?? {}).some((plan) => plan.ok !== undefined);
 
-  useEffect(() => {
+  /** Closed now, who was left without it would never be seen. */
+  const publishing = busy && !!plans;
+
+  const show = () => {
     const dialog = ref.current;
     if (!dialog || dialog.open) return;
     if (typeof dialog.showModal === 'function') dialog.showModal();
     else dialog.setAttribute('open', '');
-  }, []);
+  };
+  useEffect(show, []);
 
   return (
     <dialog
       ref={ref}
       className="coach-library-dialog"
       aria-labelledby="coach-library-apply-title"
-      onClose={onClose}
+      onCancel={(e) => {
+        if (publishing) e.preventDefault();
+      }}
+      // A second Escape closes it whatever `cancel` says.
+      onClose={() => (publishing ? show() : onClose())}
       onClick={(e) => {
-        if (e.target === ref.current) onClose();
+        if (e.target === ref.current && !publishing) onClose();
       }}
     >
       <header>
         <h2 id="coach-library-apply-title">Aplicar «{applying.row.name}»</h2>
-        <button type="button" className="coach-library-close" aria-label="Cerrar" onClick={onClose}>
+        <button
+          type="button"
+          className="coach-library-close"
+          aria-label="Cerrar"
+          disabled={publishing}
+          onClick={onClose}
+        >
           <X size={18} aria-hidden />
         </button>
       </header>
@@ -265,9 +280,26 @@ export function ApplyDialog({ applying, onClose }: { applying: Applying; onClose
           </ul>
           <footer>
             {published ? (
-              <button type="button" className="btn btn-primary" onClick={onClose}>
-                Listo
-              </button>
+              <>
+                <button
+                  type="button"
+                  className={`btn ${ready > 0 ? 'btn-secondary' : 'btn-primary'}`}
+                  disabled={busy}
+                  onClick={onClose}
+                >
+                  {ready > 0 ? 'Cerrar' : 'Listo'}
+                </button>
+                {ready > 0 && (
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    disabled={busy}
+                    onClick={() => void publishAll()}
+                  >
+                    {busy ? 'Publicando…' : `Reintentar con ${ready}`}
+                  </button>
+                )}
+              </>
             ) : (
               <>
                 <button

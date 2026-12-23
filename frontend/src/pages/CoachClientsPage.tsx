@@ -114,7 +114,13 @@ const checkinRank = ({ status }: CoachRow) =>
         : status.lastCheckin
           ? 2
           : 3;
-const SORTS: { value: string; label: string; compare?: (a: CoachRow, b: CoachRow) => number }[] = [
+const SORTS: {
+  value: string;
+  label: string;
+  compare?: (a: CoachRow, b: CoachRow) => number;
+  /** Nothing to order them by: last both ways. */
+  blank?: (row: CoachRow) => boolean;
+}[] = [
   { value: 'priority', label: 'Prioridad' },
   {
     value: 'name',
@@ -131,19 +137,20 @@ const SORTS: { value: string; label: string; compare?: (a: CoachRow, b: CoachRow
   {
     value: 'activity',
     label: 'Último registro',
+    blank: (row) => !row.status?.lastActivity,
     compare: (a, b) => (a.status?.lastActivity ?? '').localeCompare(b.status?.lastActivity ?? ''),
   },
   {
-    // Whoever moved most, either way, first; the athletes without weigh-ins last.
+    // Whoever lost most first.
     value: 'weight',
     label: 'Cambio de peso',
-    compare: (a, b) =>
-      Number(a.status?.weightChange == null) - Number(b.status?.weightChange == null) ||
-      (a.status?.weightChange ?? 0) - (b.status?.weightChange ?? 0),
+    blank: (row) => !row.link.permissions.body || row.status?.weightChange == null,
+    compare: (a, b) => (a.status?.weightChange ?? 0) - (b.status?.weightChange ?? 0),
   },
   {
     value: 'checkin',
     label: 'Último seguimiento',
+    blank: (row) => checkinRank(row) > 2,
     compare: (a, b) =>
       checkinRank(a) - checkinRank(b) ||
       (a.status?.lastCheckin ?? '').localeCompare(b.status?.lastCheckin ?? ''),
@@ -209,8 +216,13 @@ function Clients() {
       searchName(personName(r.link.client)).includes(searchName(search.trim())),
   );
   const holding = sort.compare ? !ready && status.isPending : orderPending;
-  if (sort.compare) visible.sort(sort.compare);
-  if (reversed) visible.reverse();
+  const { compare, blank } = sort;
+  if (compare)
+    visible.sort(
+      (a, b) =>
+        Number(!!blank?.(a)) - Number(!!blank?.(b)) || (reversed ? compare(b, a) : compare(a, b)),
+    );
+  else if (reversed) visible.reverse();
   /** A column head orders by its column; pressed again, it turns the order round. */
   const column = (value: string, label: string) => {
     const active = sort.value === value;
@@ -392,7 +404,13 @@ function Clients() {
             </label>
             <label className="coach-sort">
               <span>Ordenar</span>
-              <Select value={sort.value} onChange={(e) => update('orden', e.target.value)}>
+              <Select
+                value={sort.value}
+                onChange={(e) => {
+                  update('orden', e.target.value);
+                  update('sentido', '');
+                }}
+              >
                 {SORTS.map((s) => (
                   <option key={s.value} value={s.value}>
                     {s.label}
