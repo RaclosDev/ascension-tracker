@@ -50,6 +50,8 @@ export const athleteSections = {
   metricsChart: remembered(() => import('../components/coach/metrics/MetricsWeightChart')),
 };
 
+export const quickJump = remembered(() => import('../components/coach/QuickJump'));
+
 /** What an athlete's name opens, from any list of them. */
 export const athleteEntry = [athletePages.file, athleteSections.week, athleteSections.nutrition];
 

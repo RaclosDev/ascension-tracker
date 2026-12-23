@@ -138,6 +138,7 @@ export default defineConfig({
           // Coach pages need the network anyway and most users never open them.
           '**/Coach*Page*',
           '**/CoachWorkspace-*',
+          '**/QuickJump-*',
           '**/CoachTour*',
           '**/coach-tour-*',
           '**/ClientTraining-*',

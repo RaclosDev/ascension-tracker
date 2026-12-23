@@ -119,3 +119,22 @@
     transition: none !important;
   }
 }
+
+/* «Buscar» es cosa del teclado: en el móvil, el menú lateral no lo lleva. */
+.sidebar .nav-jump {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+}
+.nav-jump kbd {
+  margin-left: 6px;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12px;
+}
+@media (max-width: 1023px) {
+  .sidebar .nav-jump {
+    display: none;
+  }
+}

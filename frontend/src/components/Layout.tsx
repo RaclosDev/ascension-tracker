@@ -25,12 +25,13 @@ import { lazyWithRetry } from '../utils/lazyWithRetry';
 import { PageLoader } from './PageLoader';
 // Only a new account sees it, once: it (and its calculators) stays out of everyone's first load.
 const OnboardingScreen = lazyWithRetry(() => import('./OnboardingScreen'));
+const QuickJump = lazyWithRetry(quickJump);
 import { PasskeyPrompt } from './PasskeyPrompt';
 import { EmailVerificationNotice } from './EmailVerificationNotice';
 import { AndroidUpdatePrompt } from './android/AndroidUpdatePrompt';
 import { reportAndroidAppVersion } from '../lib/android/app';
 import { prefetchTabs } from '../lib/bootPrefetch';
-import { preloadRoute, preloadRoutesFor } from '../utils/routePreload';
+import { preloadRoute, preloadRoutesFor, quickJump } from '../utils/routePreload';
 import { useSendPendingWrites } from '../hooks/use-pending-writes';
 import { useWorkoutOutbox } from '../hooks/workout/use-workout-outbox';
 import ErrorBoundary from './ErrorBoundary';
@@ -51,6 +52,7 @@ import {
   ChevronDown,
   GraduationCap,
   ChevronRight,
+  Search,
 } from 'lucide-react';
 import { ActiveWorkoutBanner } from './workout/ActiveWorkoutBanner';
 import { haptics } from '@/lib/haptics';
@@ -281,6 +283,21 @@ export default function Layout() {
     return () => document.removeEventListener('click', handleGlobalClick);
   }, [navigateTo]);
 
+  const [jumping, setJumping] = useState(false);
+  useEffect(() => {
+    if (!isCoach) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== 'k' || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey)
+        return;
+      e.preventDefault();
+      // Over another dialog it would leave what is being done there half way.
+      if (!document.querySelector('[role*=dialog][data-state=open], [aria-modal=true]'))
+        setJumping(true);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [isCoach]);
+
   const closeSidebar = () => setSidebarOpen(false);
   // Hide the sections of the modules the user switched off (Ajustes › Módulos).
   // «Entrenador» solo aparece a quien tiene activado el modo entrenador (y entonces es lo único).
@@ -391,6 +408,27 @@ export default function Layout() {
                 </button>
               );
             })}
+            {isCoach && (
+              <button
+                type="button"
+                className="nav-item nav-jump"
+                title="Buscar (Ctrl K)"
+                aria-keyshortcuts="Control+K"
+                onMouseEnter={() => void quickJump().catch(() => {})}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  railRef.current?.setAttribute('data-shut', '');
+                  setJumping(true);
+                }}
+              >
+                <span className="nav-icon">
+                  <Search className="w-5 h-5" />
+                </span>
+                <span className="nav-label">
+                  Buscar <kbd>Ctrl K</kbd>
+                </span>
+              </button>
+            )}
             {/* The home page already opens on these same people. */}
             {isCoach && !['/entrenador', '/entrenador/atletas'].includes(location.pathname) && (
               <SidebarAttention />
@@ -665,6 +703,19 @@ export default function Layout() {
           </button>
         </nav>
       </BottomSheet>
+      {jumping && (
+        <Suspense fallback={null}>
+          <QuickJump
+            screens={visibleNav.map((item) => ({
+              to: item.path,
+              name: item.label,
+              icon: item.icon,
+            }))}
+            onGo={navigateTo}
+            onClose={() => setJumping(false)}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

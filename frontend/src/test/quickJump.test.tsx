@@ -1,0 +1,69 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
+import { expect, it, vi } from 'vitest';
+import api from '../api/client';
+import QuickJump from '../components/coach/QuickJump';
+
+vi.mock('../api/client', () => ({ default: { get: vi.fn() } }));
+
+const client = (linkId: string, name: string) => ({
+  linkId,
+  client: { name, email: `${linkId}@test`, picture: null },
+});
+
+function open(path: string) {
+  vi.mocked(api.get).mockClear();
+  vi.mocked(api.get).mockImplementation(async (url) => ({
+    data:
+      url === '/coach/clients'
+        ? [client('a', 'Mariana Ruiz'), client('b', 'Ana Gil'), client('c', 'Óscar Luna')]
+        : null,
+  }));
+  const go = vi.fn();
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <MemoryRouter initialEntries={[path]}>
+        <QuickJump
+          screens={[{ to: '/entrenador/ajustes', name: 'Ajustes', icon: null }]}
+          onGo={go}
+          onClose={() => {}}
+        />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  return go;
+}
+const names = () => screen.queryAllByRole('option').map((o) => o.textContent?.slice(-12));
+
+it('opens an athlete with a few letters, on the section open now, without reading anything of theirs', async () => {
+  const go = open('/entrenador/atletas/c?seccion=metricas');
+  await screen.findByText('Ana Gil');
+  // The one on screen is not somewhere to go.
+  expect(screen.queryByText('Óscar Luna')).toBeNull();
+  const box = screen.getByRole('combobox');
+  fireEvent.change(box, { target: { value: 'ána' } });
+  expect(names()).toEqual([
+    expect.stringContaining('Ana Gil'),
+    expect.stringContaining('ana Ruiz'),
+  ]);
+  fireEvent.keyDown(box, { key: 'Enter' });
+  expect(go).toHaveBeenCalledWith('/entrenador/atletas/b?seccion=metricas');
+  expect(vi.mocked(api.get).mock.calls.some(([url]) => url.startsWith('/coach/clients/'))).toBe(
+    false,
+  );
+});
+
+it('goes to a screen with the arrows, and Enter does nothing without results', async () => {
+  const go = open('/entrenador');
+  await screen.findByText('Ana Gil');
+  const box = screen.getByRole('combobox');
+  fireEvent.keyDown(box, { key: 'ArrowUp' });
+  fireEvent.keyDown(box, { key: 'Enter' });
+  expect(go).toHaveBeenCalledWith('/entrenador/ajustes');
+  fireEvent.change(box, { target: { value: 'zzz' } });
+  fireEvent.keyDown(box, { key: 'Enter' });
+  expect(go).toHaveBeenCalledTimes(1);
+});
