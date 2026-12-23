@@ -23,6 +23,7 @@ import { MUSCLE_LABEL, type WorkoutExercise } from '@/lib/workout/types';
 import { SwipeableSetRow } from './swipeable-set-row';
 import { Select } from '@/components/ui/select';
 import { exerciseThumb } from '@/lib/workout/exerciseThumb';
+import { plannedRest } from '@/lib/workout/supersets';
 import { readCollapsed, writeCollapsed } from '@/lib/workout/collapsed';
 
 /** Exercises done with kilos: a set ticked without them is asked for once. */
@@ -152,7 +153,7 @@ export const ExerciseCard = React.memo(function ExerciseCard({
   const settings = useWorkoutStore((s) => s.settings);
   const prescribed = useWorkoutStore((state) => !!state.active?.programDayId);
   const coachNotes = useWorkoutStore((state) => state.active?.coachExerciseNotes?.[row?.id ?? '']);
-  const coachRest = useWorkoutStore((state) => state.active?.coachRest?.[row?.id ?? '']);
+  const coachRest = useWorkoutStore((state) => plannedRest(state.active, row));
   const coachName = useWorkoutStore((state) => state.active?.coachExerciseNames?.[row?.id ?? '']);
   const editingPast = useWorkoutStore((s) => Boolean(s.active?.editingId));
   const coachProtocol = useWorkoutStore(

@@ -380,6 +380,7 @@ function PlanCard({
                   className="text-sm"
                   data-joined={
                     (e.supersetGroup != null &&
+                      (allShown || i + 1 < SHOWN) &&
                       plan.day!.exercises[i + 1]?.supersetGroup === e.supersetGroup) ||
                     undefined
                   }

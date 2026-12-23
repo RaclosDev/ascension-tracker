@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { partnersOf, roundGoesOn } from './supersets';
+import { plannedRest, roundGoesOn } from './supersets';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { useSyncExternalStore } from 'react';
 import { workoutStorage, UNBOUND_WORKOUT_KEY, onRemoteWorkoutChange } from './storage';
@@ -485,21 +485,12 @@ export const useWorkoutStore = create<WorkoutState>()(
       setExerciseRestTimer: (exerciseId, seconds) => {
         set((state) => {
           // Once the athlete picks a rest, theirs replaces the coach's for that exercise.
-          const coachRest = state.active?.coachRest;
-          const rows = new Set(
-            state.active?.exercises.filter((e) => e.exerciseId === exerciseId).map((e) => e.id),
-          );
+          const coachRest = { ...state.active?.coachRest };
+          for (const ex of state.active?.exercises ?? [])
+            if (ex.exerciseId === exerciseId) coachRest[ex.id] = seconds;
           return {
             restTimers: { ...state.restTimers, [exerciseId]: seconds },
-            active:
-              state.active && coachRest
-                ? {
-                    ...state.active,
-                    coachRest: Object.fromEntries(
-                      Object.entries(coachRest).filter(([row]) => !rows.has(row)),
-                    ),
-                  }
-                : state.active,
+            active: state.active?.coachRest ? { ...state.active, coachRest } : state.active,
           };
         });
       },
@@ -655,16 +646,13 @@ export const useWorkoutStore = create<WorkoutState>()(
           return;
         }
         const row = next?.exercises.find((ex) => ex.id === exerciseRowId);
-        if (next && row && roundGoesOn(next.exercises, row)) {
+        const warmup = row?.sets.find((s) => s.id === setId)?.type === 'warmup';
+        if (next && row && !warmup && roundGoesOn(next.exercises, row)) {
           set({ active: next });
           get().skipRest();
           return;
         }
-        // The rest after a round may be written on any of its exercises.
-        const coachRest = [row, ...(next && row ? partnersOf(next.exercises, row) : [])]
-          .map((ex) => ex && active.coachRest?.[ex.id])
-          .find(Boolean);
-        const delay = coachRest ?? restTimers[exerciseId] ?? restPreset;
+        const delay = plannedRest(next, row) ?? restTimers[exerciseId] ?? restPreset;
         set({
           active: next,
           restUntil: Date.now() + delay * 1000,

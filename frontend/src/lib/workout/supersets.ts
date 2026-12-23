@@ -1,4 +1,4 @@
-import type { WorkoutExercise } from './types';
+import type { ActiveWorkout, WorkoutExercise } from './types';
 
 /** The other exercises done in turns with this one. */
 export const partnersOf = (exercises: WorkoutExercise[], row: WorkoutExercise) =>
@@ -6,7 +6,9 @@ export const partnersOf = (exercises: WorkoutExercise[], row: WorkoutExercise) =
     ? exercises.filter((other) => other.id !== row.id && other.supersetId === row.supersetId)
     : [];
 
-const done = (row: WorkoutExercise) => row.sets.filter((set) => set.completed).length;
+/** Warm-ups are each one's own: the turns are of working sets. */
+const working = (row: WorkoutExercise) => row.sets.filter((set) => set.type !== 'warmup');
+const done = (row: WorkoutExercise) => working(row).filter((set) => set.completed).length;
 
 /**
  * Whether the round goes on: a partner is exactly one set behind and still has one to do. Further behind,
@@ -14,5 +16,13 @@ const done = (row: WorkoutExercise) => row.sets.filter((set) => set.completed).l
  */
 export const roundGoesOn = (exercises: WorkoutExercise[], row: WorkoutExercise) =>
   partnersOf(exercises, row).some(
-    (other) => done(other) === done(row) - 1 && done(other) < other.sets.length,
+    (other) => done(other) === done(row) - 1 && done(other) < working(other).length,
   );
+
+/** The rest set for this exercise in this session; that of a round may be written on any of its exercises. */
+export const plannedRest = (active: ActiveWorkout | null, row: WorkoutExercise | undefined) =>
+  active && row
+    ? [row, ...partnersOf(active.exercises, row)]
+        .map((ex) => active.coachRest?.[ex.id])
+        .find(Boolean)
+    : undefined;

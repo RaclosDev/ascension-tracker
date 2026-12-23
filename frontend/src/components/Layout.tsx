@@ -232,6 +232,8 @@ export default function Layout() {
   const railRef = useRef<HTMLElement>(null);
   // The tab lights up with the tap, not when its screen has been drawn: on a slow phone that is a while.
   const [going, setGoing] = useState<{ from: string; to: string } | null>(null);
+  // Forgotten on arrival: going back brings the same key, and with it the tab of the screen just left.
+  useEffect(() => setGoing(null), [location.key]);
   const shownPath = going?.from === location.key ? going.to : location.pathname;
   const navigateTo = useCallback(
     (path: string) => {

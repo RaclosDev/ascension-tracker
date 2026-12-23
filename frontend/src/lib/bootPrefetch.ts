@@ -1,4 +1,4 @@
-import type { FetchQueryOptions, QueryClient } from '@tanstack/react-query';
+import { hashKey, type FetchQueryOptions, type QueryClient } from '@tanstack/react-query';
 import { preloadRoute } from '../utils/routePreload';
 import { getLocalDateString } from '../utils/dateHelper';
 import { hasNutrition, isPathEnabled } from './appModules';
@@ -111,7 +111,16 @@ export async function prefetchTabs(
       tabsReady = false;
       return;
     }
+    // Something saved meanwhile leaves this answer old, and its arrival would hide that it is.
+    let outdated = false;
+    const hash = hashKey(query.queryKey);
+    const stop = queryClient.getQueryCache().subscribe((event) => {
+      if (event.type === 'updated' && event.action.type === 'invalidate')
+        outdated ||= event.query.queryHash === hash;
+    });
     await queryClient.prefetchQuery(query);
+    stop();
+    if (outdated) void queryClient.invalidateQueries({ queryKey: query.queryKey, exact: true });
   }
 }
 
