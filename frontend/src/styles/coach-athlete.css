@@ -147,6 +147,16 @@
   height: 40px;
   border-radius: 6px;
 }
+/* In the narrow rail the arrows and «12/22» fit beside the longest way back, «Seguimientos». */
+@media (min-width: 1024px) {
+  .athlete-walk {
+    flex: none;
+    margin-right: 0;
+  }
+  .athlete-walk > :is(a, span) {
+    width: 26px;
+  }
+}
 .athlete-walk > a {
   color: var(--text-secondary);
 }

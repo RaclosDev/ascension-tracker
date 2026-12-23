@@ -58,7 +58,17 @@ const statusText = (checkin: Checkin) =>
       : 'Por responder';
 
 /** With this athlete answered, the next one who waits is one click away, not back through the list. */
-function NextPending({ linkId, fallback }: { linkId: string; fallback: string }) {
+function NextPending({
+  linkId,
+  fallback,
+  onReady,
+}: {
+  linkId: string;
+  fallback: string;
+  /** Once it is known who comes next, or that nobody does. */
+  onReady: (next: HTMLElement | null) => void;
+}) {
+  const anchor = useRef<HTMLAnchorElement>(null);
   const statuses = useClientStatus(true);
   const clients = useCoachClients(true);
   // In the order of the list the coach came from, from here on; then whoever else waits.
@@ -73,10 +83,15 @@ function NextPending({ linkId, fallback }: { linkId: string; fallback: string })
   ].find(waiting);
   const person = next && clients.data?.find((c) => c.linkId === next);
   const { sectionHref } = useAthleteLinks(next ?? linkId);
+  const ready = !statuses.isPending && !clients.isPending;
+  useEffect(() => {
+    if (ready) onReady(anchor.current);
+  });
   if (!person) return fallback;
   const name = personName(person.client);
   return (
     <Link
+      ref={anchor}
       className="checkin-next"
       to={sectionHref('revisiones')}
       aria-label={`Todo respondido. Siguiente por responder: ${name}`}
@@ -129,17 +144,17 @@ export function CheckinsSection({ link }: { link: CoachClient }) {
   // Answered, the box goes and takes the focus with it: it passes to what comes next.
   const bar = useRef<HTMLDivElement>(null);
   const leaving = useRef(false);
-  const answered = !!shown && !needsReply(shown);
-  useEffect(() => {
-    if (!leaving.current || !answered) return;
+  const passFocus = (next: HTMLElement | null) => {
+    if (!leaving.current) return;
     leaving.current = false;
     if (document.activeElement && document.activeElement !== document.body) return;
-    (
-      bar.current?.querySelector<HTMLElement>('.checkin-next') ??
-      bar.current?.querySelector<HTMLElement>('[data-pending]') ??
-      bar.current?.querySelector<HTMLElement>('[aria-pressed="true"]')
-    )?.focus();
-  }, [answered]);
+    (next ?? bar.current?.querySelector<HTMLElement>('[aria-pressed="true"]'))?.focus();
+  };
+  // Another week of theirs still waits; with none, it is `NextPending` who says when.
+  const more = !!shown && !needsReply(shown) && pending > 0;
+  useEffect(() => {
+    if (more) passFocus(bar.current?.querySelector<HTMLElement>('[data-pending]') ?? null);
+  }, [more]);
 
   return (
     <section className="athlete-checkins">
@@ -187,7 +202,7 @@ export function CheckinsSection({ link }: { link: CoachClient }) {
         {all.length > 0 && (
           <p className="coach-description athlete-bar-end">
             {pending === 0 ? (
-              <NextPending linkId={linkId} fallback="Todo respondido" />
+              <NextPending linkId={linkId} fallback="Todo respondido" onReady={passFocus} />
             ) : (
               `${pending} por responder`
             )}
