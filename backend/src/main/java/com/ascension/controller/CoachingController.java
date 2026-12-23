@@ -208,6 +208,26 @@ public class CoachingController {
         return ResponseEntity.ok(checkinService.history(email, linkId));
     }
 
+    /** The reply just read, so that it is not news on another device. */
+    @PutMapping("/coaches/{linkId}/reply-read")
+    public ResponseEntity<Void> replyRead(@PathVariable UUID linkId,
+            @Valid @RequestBody com.ascension.dto.CheckinDtos.ReplyReadRequest request, @AuthenticationPrincipal Jwt jwt) {
+        String email = SecurityUtils.extractEmail(jwt);
+        if (email == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        checkinService.markReplyRead(email, linkId, request.repliedAt());
+        return ResponseEntity.noContent().build();
+    }
+
+    /** The comments just read, for the same reason. */
+    @PutMapping("/comments-read")
+    public ResponseEntity<Void> commentsRead(@Valid @RequestBody com.ascension.dto.CheckinDtos.CommentsReadRequest request,
+                                             @AuthenticationPrincipal Jwt jwt) {
+        String email = SecurityUtils.extractEmail(jwt);
+        if (email == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        checkinService.markCommentsRead(email, request.updatedAt());
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping("/coaches/{linkId}/checkins/{checkinId}/updates")
     public ResponseEntity<Checkin> addCheckinUpdate(@PathVariable UUID linkId, @PathVariable UUID checkinId,
             @Valid @RequestBody com.ascension.dto.CheckinDtos.UpdateRequest request, @AuthenticationPrincipal Jwt jwt) {

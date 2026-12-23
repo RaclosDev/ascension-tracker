@@ -123,9 +123,12 @@ public final class CoachDtos {
                                  List<com.ascension.dto.CheckinDtos.CheckinExport> checkins) {
     }
 
-    /** {@code role} is CLIENT for comments on the exporting user's workouts, COACH for comments they wrote. */
+    /**
+     * {@code role} is CLIENT for comments on the exporting user's workouts, COACH for comments they wrote.
+     * {@code read} only goes with the ones they received.
+     */
     public record CommentExport(UUID id, String role, Person other, String workoutId, String text,
-                                Instant createdAt, Instant updatedAt) {
+                                Instant createdAt, Instant updatedAt, Boolean read) {
     }
 
     /** A coach's comment on a client's workout. */
@@ -138,9 +141,9 @@ public final class CoachDtos {
     public record DayComment(LocalDate date, String text, Instant updatedAt) {
     }
 
-    /** {@code role} is CLIENT for comments on the exporting user's days, COACH for comments they wrote. */
+    /** Like {@link CommentExport}, for the comments on a day. */
     public record DayCommentExport(UUID id, String role, Person other, LocalDate day, String text,
-                                   Instant createdAt, Instant updatedAt) {
+                                   Instant createdAt, Instant updatedAt, Boolean read) {
     }
 
     /** A comment as the client reads it on their workout. */

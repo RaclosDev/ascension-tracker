@@ -414,6 +414,23 @@ class CoachNutritionIntegrationTest {
         mvc.perform(as(get(PATH + "/adherence", other), coach)).andExpect(status().isForbidden());
     }
 
+    @Test
+    void aFoodComesBackWithTheKeyItWasSentUnderAndAnEditKeepsIt() throws Exception {
+        String client = user();
+        String day = LocalDate.now().toString();
+        String food = "{\"date\":\"" + day + "\",\"mealIndex\":0,\"product\":\"Avena\",\"quantity\":%d,\"kcal\":300,"
+                + "\"protein\":10,\"carbs\":10,\"fat\":5,\"clientKey\":\"%s\"}";
+        String id = json.readTree(mvc.perform(as(post("/api/nutrition/logs"), client).contentType("application/json")
+                .content(food.formatted(100, "food:1"))).andExpect(status().is2xxSuccessful())
+                .andExpect(jsonPath("$.clientKey").value("food:1")).andReturn().getResponse().getContentAsString()).get("id").asText();
+        mvc.perform(as(put("/api/nutrition/logs/{id}", id), client).contentType("application/json")
+                .content(food.formatted(150, "food:2"))).andExpect(status().is2xxSuccessful());
+        mvc.perform(as(get("/api/nutrition/logs").param("date", day), client)).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].quantity").value(150)).andExpect(jsonPath("$[0].clientKey").value("food:1"));
+        mvc.perform(as(post("/api/nutrition/logs"), client).contentType("application/json")
+                .content(food.formatted(100, "x".repeat(61)))).andExpect(status().isBadRequest());
+    }
+
     private void log(String client, LocalDate date, int kcal, int protein) throws Exception {
         mvc.perform(as(post("/api/nutrition/logs"), client).contentType("application/json")
                         .content("{\"date\":\"" + date + "\",\"mealIndex\":0,\"product\":\"Prueba\","

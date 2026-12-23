@@ -160,7 +160,8 @@ public class NutritionLogService {
         log.setCarbs(dto.getCarbs());
         log.setFat(dto.getFat());
         log.setPortionsJson(dto.getPortionsJson());
-        
+        log.setClientKey(dto.getClientKey());
+
         FoodLog saved = foodLogRepository.save(log);
 
         savedFoodRepository.findFirstByUserEmailAndName(userEmail, dto.getProduct())
@@ -270,6 +271,7 @@ public class NutritionLogService {
                 .carbs(log.getCarbs())
                 .fat(log.getFat())
                 .portionsJson(log.getPortionsJson())
+                .clientKey(log.getClientKey())
                 .build();
     }
 

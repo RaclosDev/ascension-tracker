@@ -56,17 +56,31 @@ public final class CheckinDtos {
                           List<Update> updates, String submissionStatus) {
     }
 
-    /** This week's check-in for one coach: the questions to answer and what was sent, if anything. */
+    /** {@code repliedAt} of the reply the client has just read. */
+    public record ReplyReadRequest(@NotNull Instant repliedAt) {
+    }
+
+    /**
+     * This week's check-in for one coach: the questions to answer and what was sent, if anything.
+     * {@code replyReadAt} is when the last reply they read was written; only the client is told.
+     */
     public record ClientCheckin(UUID linkId, Person coach, LocalDate weekStart, List<String> questions,
                                 Checkin current, CoachScheduleDtos.Followup followup, List<String> scoreKeys,
-                                List<CoachComment> comments) {
+                                List<CoachComment> comments, Instant replyReadAt) {
+    }
+
+    /** The comments the client has just had in front of them, by when each was written. */
+    public record CommentsReadRequest(@NotNull @Size(max = 60) List<@NotNull Instant> updatedAt) {
     }
 
     /** What the coach said lately about one workout or, without one, about a day. */
-    public record CoachComment(String workoutId, LocalDate day, String text, Instant updatedAt) {
+    public record CoachComment(String workoutId, LocalDate day, String text, Instant updatedAt, boolean read) {
     }
 
-    /** {@code role} is CLIENT for check-ins the exporting user sent, COACH for ones they received. */
-    public record CheckinExport(String role, Person other, Checkin checkin) {
+    /**
+     * {@code role} is CLIENT for check-ins the exporting user sent, COACH for ones they received.
+     * {@code replyRead} only goes with their own.
+     */
+    public record CheckinExport(String role, Person other, Checkin checkin, Boolean replyRead) {
     }
 }
