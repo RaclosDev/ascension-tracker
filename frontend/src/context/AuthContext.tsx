@@ -450,6 +450,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (event instanceof CustomEvent && event.detail?.reason === 'logout') {
         markSessionLogoutPending();
         void beginSessionCleanup();
+      } else {
+        // It may arrive while the app is still opening, and that start steps aside when it does.
+        setIsReady(true);
       }
     };
     window.addEventListener('token_refresh', handleTokenRefresh);

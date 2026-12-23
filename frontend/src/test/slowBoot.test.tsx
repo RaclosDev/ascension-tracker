@@ -81,3 +81,20 @@ it('does not write the waiting mark over a session that has just arrived', async
   expect(screen.getByText('Ana offline-session')).toBeInTheDocument();
   expect(setMemoryToken).not.toHaveBeenCalledWith('offline-session');
 });
+
+it('leaves the logo when the session turns out to be over while the app was opening', async () => {
+  const { switchWorkoutAccount } = await import('@/lib/workout/account');
+  let opened = () => {};
+  vi.mocked(switchWorkoutAccount).mockReturnValueOnce(
+    new Promise((resolve) => (opened = () => resolve(undefined))),
+  );
+  refresh.mockReturnValue(new Promise(() => {}));
+  open();
+  await act(() => vi.advanceTimersByTimeAsync(2_600));
+  await act(async () => {
+    window.dispatchEvent(new CustomEvent('auth_failed'));
+    opened();
+    await vi.advanceTimersByTimeAsync(0);
+  });
+  expect(screen.queryByText('abriendo')).toBeNull();
+});

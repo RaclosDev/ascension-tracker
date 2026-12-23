@@ -6,6 +6,7 @@ vi.mock('idb-keyval', () => ({
   createStore: () => 'store',
   get: async (key: string) => structuredClone(disk.get(key)),
   set: async (key: string, value: unknown) => void disk.set(key, structuredClone(value)),
+  del: async (key: string) => void disk.delete(key),
   clear: async () => disk.clear(),
 }));
 const account = vi.hoisted(() => ({ email: 'ana@example.com' as string | null }));
@@ -105,6 +106,39 @@ describe('what the athlete last saw', () => {
       stop();
     }
     expect((await open()).ready).toBe(false);
+  });
+
+  it('keeps what the cache has already let go of', async () => {
+    await visit();
+    const later = new QueryClient();
+    stop = watchLastSeen(later);
+    later.setQueryData(['weights'], [1]);
+    await vi.advanceTimersByTimeAsync(2_000);
+    stop();
+    const { client, ready } = await open();
+    expect(ready).toBe(true);
+    expect(client.getQueryData(['weights'])).toEqual([1]);
+  });
+
+  it('does not keep that there are no settings: the welcome is not shown again from here', async () => {
+    await visit((client) => client.setQueryData(['settings'], null));
+    const { client, ready } = await open();
+    expect(ready).toBe(false);
+    expect(client.getQueryData(['settings'])).toBeUndefined();
+  });
+
+  it('keeps nothing of a coach, who does not open on Home', async () => {
+    await visit();
+    await visit((client) => client.setQueryData(['coach', 'profile'], { coach: true }));
+    expect(disk.size).toBe(0);
+  });
+
+  it('leaves the disk when it is too old', async () => {
+    await visit();
+    vi.setSystemTime(Date.now() + 8 * DAY);
+    await open();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(disk.size).toBe(0);
   });
 
   it('is not given to another account', async () => {

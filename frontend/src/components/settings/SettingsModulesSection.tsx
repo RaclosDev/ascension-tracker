@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { LayoutGrid } from 'lucide-react';
 import api from '../../api/client';
+import { isFromLastVisit } from '../../lib/lastSeen';
 import { settingsQuery } from '../../lib/queries';
 import { APP_MODULE_OPTIONS, normalizeModules, type AppModules } from '../../lib/appModules';
 import { SettingsSectionHeader } from './SettingsSectionHeader';
@@ -10,7 +11,9 @@ import { SettingsSectionHeader } from './SettingsSectionHeader';
 /** Elige qué partes de la app se muestran: el entreno siempre; nutrición y medidas, opcionales. */
 export function SettingsModulesSection() {
   const queryClient = useQueryClient();
-  const { data: settings } = useQuery(settingsQuery);
+  const { data, dataUpdatedAt } = useQuery(settingsQuery);
+  // The save sends the whole plan back: never the one from the last visit.
+  const settings = isFromLastVisit(dataUpdatedAt) ? undefined : data;
   const [saving, setSaving] = useState<AppModules | null>(null);
   const current = normalizeModules(settings?.appModules);
 

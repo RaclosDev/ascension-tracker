@@ -70,6 +70,8 @@ function saveConsents(status: ConsentStatus): void {
   } catch {
     // Sin almacenamiento, la app espera al servidor como siempre.
   }
+  // Withdrawn here or on another device: what was kept to open the app with goes too.
+  if (status.consents.HEALTH_DATA?.granted === false) void forgetLastSeen();
 }
 
 export function useConsents(enabled = true) {
@@ -92,7 +94,6 @@ export function useSaveConsents() {
       (await api.post<ConsentStatus>('/consents', { consents })).data,
     onSuccess: (status) => {
       saveConsents(status);
-      if (status.consents.HEALTH_DATA?.granted === false) void forgetLastSeen();
       queryClient.setQueryData(KEY, status);
     },
   });

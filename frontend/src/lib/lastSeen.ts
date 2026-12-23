@@ -1,4 +1,4 @@
-import { clear, createStore, get, set, type UseStore } from 'idb-keyval';
+import { clear, createStore, del, get, set, type UseStore } from 'idb-keyval';
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import { DEMO } from '../demo/mode';
 import type { ClientCheckin } from './coach/checkins';
@@ -10,6 +10,9 @@ import { getWorkoutAccount } from './workout/accountIdentity';
  * the server answers. Only the reads below, one record per account. Everything restored counts as out of
  * date and is asked for again; the record goes with the session (logout, expiry, another account), when
  * the health permission is withdrawn, with a new build and after a week.
+ *
+ * Nothing that is edited whole and sent back whole may start from here, or it would undo what was changed
+ * on another device: Settings waits for the server (isFromLastVisit) and the workout templates are not kept.
  */
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const SAVE_DELAY_MS = 1_500;
@@ -29,8 +32,11 @@ const KEPT: readonly QueryKey[] = [
   ['nutrition', 'today-summary'],
   ['nutritionData'],
   ['recentWorkouts'],
-  ['workoutTemplates'],
 ];
+
+/** Whether what a query holds is still from the last visit, with the server yet to answer. */
+export const isFromLastVisit = (dataUpdatedAt: number) => dataUpdatedAt === LONG_AGO;
+
 const isKept = (key: QueryKey) =>
   KEPT.some((start) => start.every((part, i) => key[i] === part)) && staysToday(key);
 
@@ -93,14 +99,27 @@ const checkins = new Map<string, ClientCheckin>();
 /** The check-in of the last visit, for the row of Home only: a form must never start from it. */
 export const lastSeenCheckin = (linkId: string) => checkins.get(linkId);
 
+const isGood = ({ key, data, at }: Entry) =>
+  isKept(key) && data !== null && Date.now() - at < MAX_AGE_MS;
+
+/** One after another, and none of those asked for before a wipe. */
+function write(change: () => Promise<unknown>): void {
+  const started = epoch;
+  writing = writing.then(() => (started === epoch ? change() : undefined)).catch(() => undefined);
+}
+
 /** Puts back what this account last saw. True when Home can be drawn with it. */
 export async function restoreLastSeen(queryClient: QueryClient, email: string): Promise<boolean> {
   if (DEMO || savedConsents()?.consents.HEALTH_DATA?.granted === false) return false;
   const started = epoch;
   try {
     const saved = await get<Saved>(accountKey(email), db());
-    if (!saved || saved.build !== build() || started !== epoch) return false;
-    const fresh = saved.entries.filter((e) => isKept(e.key) && Date.now() - e.at < MAX_AGE_MS);
+    if (!saved || started !== epoch) return false;
+    const fresh = saved.build === build() ? saved.entries.filter(isGood) : [];
+    if (!fresh.length) {
+      write(() => del(accountKey(email), db()));
+      return false;
+    }
     for (const { key, data, at } of fresh) {
       if (isCheckin(key)) {
         checkins.set(String(key[2]), data as ClientCheckin);
@@ -126,7 +145,10 @@ export function watchLastSeen(queryClient: QueryClient): () => void {
     timer = undefined;
     const email = getWorkoutAccount();
     if (!email || savedConsents()?.consents.HEALTH_DATA?.granted === false) return;
-    const entries = queryClient
+    // A coach opens on their own screens, and not on an athlete's Home.
+    if (queryClient.getQueryData<{ coach?: boolean }>(['coach', 'profile'])?.coach)
+      return write(() => del(accountKey(email), db()));
+    const now = queryClient
       .getQueryCache()
       .getAll()
       .filter((q) => q.state.data !== undefined && isKept(q.queryKey))
@@ -138,15 +160,19 @@ export function watchLastSeen(queryClient: QueryClient): () => void {
             ? (seenAt.get(JSON.stringify(queryKey)) ?? 0)
             : state.dataUpdatedAt,
       }));
-    if (!entries.length) return;
-    const started = epoch;
-    writing = writing
-      .then(() =>
-        started === epoch
-          ? set(accountKey(email), { build: build(), entries } satisfies Saved, db())
-          : undefined,
-      )
-      .catch(() => undefined);
+    if (!now.length) return;
+    write(async () => {
+      const before = await get<Saved>(accountKey(email), db());
+      // The cache lets go of what has been off screen for a while; here it stays until it is replaced.
+      const entries = new Map<string, Entry>();
+      for (const entry of [...(before?.build === build() ? before.entries : []), ...now])
+        entries.set(JSON.stringify(entry.key), entry);
+      await set(
+        accountKey(email),
+        { build: build(), entries: [...entries.values()].filter(isGood) } satisfies Saved,
+        db(),
+      );
+    });
   };
   const stop = queryClient.getQueryCache().subscribe((event) => {
     if (event.type !== 'updated' || event.action.type !== 'success') return;
