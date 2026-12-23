@@ -1,4 +1,5 @@
 import type { PlannedFood } from './nutritionPlan';
+import { TABLE_FOODS } from '../nutrition/everyday-foods';
 import { normalizeText } from '../../utils/searchHelper';
 
 /**
@@ -59,11 +60,27 @@ const BASIC_FOODS: PlannedFood[] = [
   { name: 'Chocolate negro 85 %', protein: 10, carbs: 19, fat: 46 },
 ];
 
+const bare = (name: string) => normalizeText(name).replace(/ \(crud[oa]s?\)$/, '');
+const listed = new Set(BASIC_FOODS.map((food) => bare(food.name)));
+/**
+ * The rest of the table. A plan works out its kcal from the macros, and the table counts the fibre as
+ * carbs: here they are the ones that give the kcal it says.
+ */
+const TABLE: PlannedFood[] = TABLE_FOODS.filter(([, name]) => !listed.has(bare(name))).map(
+  ([, name, kcal, protein, carbs, fat]) => ({
+    name,
+    protein,
+    carbs: Math.max(0, Math.min(carbs, Math.round((kcal - 4 * protein - 9 * fat) * 2.5) / 10)),
+    fat,
+  }),
+);
+const ALL = [...BASIC_FOODS, ...TABLE];
+
 /** The basic foods whose name has every word typed, in any order: «pollo pechuga» finds it. */
 export function basicFoods(query: string): PlannedFood[] {
   const words = normalizeText(query.trim()).split(/\s+/).filter(Boolean);
   if (words.length === 0) return [];
-  return BASIC_FOODS.filter((food) => {
+  return ALL.filter((food) => {
     const name = normalizeText(food.name);
     return words.every((word) => name.includes(word));
   });

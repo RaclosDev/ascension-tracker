@@ -3,7 +3,15 @@ import { BackCloses } from '@/hooks/use-back-closes';
 import { useEffect, useMemo } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { format } from 'date-fns';
-import { MessageSquareQuote, Pencil, Repeat2, Trash2, X } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  MessageSquareQuote,
+  Pencil,
+  Repeat2,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { TechniqueVideoLink } from './TechniqueVideo';
 import { WorkoutExerciseVariant } from './WorkoutExerciseDetail';
 import { buildWorkoutRecords, isRecordSet, workoutVariantKey } from '@/utils/workoutRecords';
@@ -51,6 +59,8 @@ type Props = {
   setDeletingId: (id: string) => void;
   startFromHistory: (workout: CompletedWorkout) => void;
   onEdit?: (workout: CompletedWorkout) => void;
+  /** The ones beside it in the list it was opened from; missing when it is not in it. */
+  beside?: { older?: string; newer?: string };
 };
 
 const TAGS: Partial<Record<WorkoutSet['type'], { tag: string; label: string }>> = {
@@ -84,6 +94,7 @@ export function WorkoutHistoryDetail({
   setDeletingId,
   startFromHistory,
   onEdit,
+  beside,
 }: Props) {
   const records = useMemo(
     () =>
@@ -144,9 +155,30 @@ export function WorkoutHistoryDetail({
                 <Trash2 size={18} aria-hidden />
               </button>
             </div>
-            <DialogClose className="hd-icon hd-close" aria-label="Cerrar">
-              <X size={20} aria-hidden />
-            </DialogClose>
+            <div className="hd-tools">
+              {beside &&
+                (
+                  [
+                    ['Entreno anterior', beside.older, ChevronLeft],
+                    ['Entreno siguiente', beside.newer, ChevronRight],
+                  ] as const
+                ).map(([label, id, Icon]) => (
+                  <button
+                    key={label}
+                    type="button"
+                    className="hd-icon"
+                    aria-label={label}
+                    title={label}
+                    disabled={!id}
+                    onClick={() => id && setDetailId(id)}
+                  >
+                    <Icon size={20} aria-hidden />
+                  </button>
+                ))}
+              <DialogClose className="hd-icon" aria-label="Cerrar">
+                <X size={20} aria-hidden />
+              </DialogClose>
+            </div>
 
             <dl className="hd-stats">
               <div>
@@ -173,7 +205,7 @@ export function WorkoutHistoryDetail({
               )}
             </dl>
 
-            <div className="hd-body">
+            <div className="hd-body" key={detail.id}>
               {(detail.notes || null) && (
                 <blockquote className="wr-quote">
                   <MessageSquareQuote size={16} aria-hidden />

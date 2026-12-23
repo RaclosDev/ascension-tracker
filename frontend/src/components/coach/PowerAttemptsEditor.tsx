@@ -113,9 +113,15 @@ export function PowerAttemptsEditor({
                           className="form-input min-h-11"
                           aria-label={`${label} · Resultado`}
                           value={attempt.result}
-                          onChange={(e) =>
-                            change(attempt, { result: e.target.value as PowerAttempt['result'] })
-                          }
+                          onChange={(e) => {
+                            const result = e.target.value as PowerAttempt['result'];
+                            // A good lift is almost always the one that was planned.
+                            const actualKg =
+                              result === 'VALID'
+                                ? (attempt.actualKg ?? attempt.plannedKg)
+                                : attempt.actualKg;
+                            change(attempt, { result, actualKg });
+                          }}
                         >
                           <option value="PENDING">Pendiente</option>
                           <option value="VALID">Válido</option>

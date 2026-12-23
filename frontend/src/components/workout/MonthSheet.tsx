@@ -33,6 +33,10 @@ export function MonthSheet({ onClose }: { onClose: () => void }) {
   const [today] = useState(() => new Date());
   const [month, setMonth] = useState(() => startOfMonth(today));
   const back = differenceInCalendarMonths(today, month);
+  const first = useMemo(
+    () => (history.length ? Math.min(...history.map((w) => w.startedAt)) : null),
+    [history],
+  );
   const { own, before, beforeUntil, records } = useMemo(
     () => monthSummary(history, month, today),
     [history, month, today],
@@ -75,7 +79,7 @@ export function MonthSheet({ onClose }: { onClose: () => void }) {
             type="button"
             className="workout-sheet-close"
             aria-label="Mes anterior"
-            disabled={back >= MONTHS_BACK}
+            disabled={back >= MONTHS_BACK || (first !== null && first >= month.getTime())}
             onClick={() => setMonth(addMonths(month, -1))}
           >
             <ChevronLeft size={20} aria-hidden="true" />

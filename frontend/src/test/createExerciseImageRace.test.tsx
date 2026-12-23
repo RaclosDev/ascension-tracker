@@ -1,6 +1,12 @@
+import type { ReactNode } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { CreateExerciseModal } from '../components/workout/exercises/CreateExerciseModal';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+const wrapper = ({ children }: { children: ReactNode }) => (
+  <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
+);
 class Reader {
   static instances: Reader[] = [];
   readyState = 1;
@@ -36,7 +42,7 @@ it('ignores image decodes after replacement and close, and aborts stale readers'
   vi.stubGlobal('Image', DeferredImage);
   const canvas = vi.spyOn(HTMLCanvasElement.prototype, 'getContext');
   const props = { isOpen: true, onClose: vi.fn(), onSubmit: vi.fn() };
-  const view = render(<CreateExerciseModal {...props} />);
+  const view = render(<CreateExerciseModal {...props} />, { wrapper });
   const select = () =>
     fireEvent.change(screen.getByLabelText('Subir foto del ejercicio o máquina'), {
       target: { files: [new File(['image'], 'photo.png', { type: 'image/png' })] },

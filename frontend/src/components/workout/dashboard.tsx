@@ -136,6 +136,19 @@ function Dashboard() {
   const catalog = useExerciseMap();
   const nameOf = (w: RecentWorkout) => sessionName(w, (id) => catalog.get(id)?.name);
   const week = useWeek(history);
+  // The same exercises under the same name are one thing to repeat: its latest time.
+  const repeatable = useMemo(() => {
+    const seen = new Set<string>();
+    return history
+      .filter((w) => {
+        const what = JSON.stringify([
+          w.name,
+          w.exercises.map((ex) => [ex.exerciseId, ex.variant?.grip, ex.variant?.machine]),
+        ]);
+        return !seen.has(what) && !!seen.add(what);
+      })
+      .slice(0, 10);
+  }, [history]);
 
   const startModalOpen = useWorkoutStore((s) => s.startOpen);
   const setStartModalOpen = useWorkoutStore((s) => s.setStartOpen);
@@ -394,7 +407,7 @@ function Dashboard() {
             </header>
             <div className="workout-sheet-body">
               <ul className="ws-list">
-                {history.slice(0, 10).map((w: RecentWorkout) => (
+                {repeatable.map((w: RecentWorkout) => (
                   <li key={w.id}>
                     <SessionRow
                       name={nameOf(w)}

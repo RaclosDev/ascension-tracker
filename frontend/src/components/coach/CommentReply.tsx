@@ -1,6 +1,7 @@
 import { Reply } from 'lucide-react';
 import { useWrittenBox } from '../../hooks/use-written-box';
 import { useReplyToComment } from '../../lib/coach/comments';
+import { ctrlEnter } from '@/utils/ctrlEnter';
 import '../../styles/comment-reply.css';
 
 const REPLY_MAX = 500;
@@ -62,6 +63,7 @@ export function CommentReply({
         autoFocus={box.opened}
         placeholder="Tu respuesta"
         value={box.draft}
+        onKeyDown={ctrlEnter}
         onChange={(event) => box.setDraft(event.target.value)}
       />
       <div>

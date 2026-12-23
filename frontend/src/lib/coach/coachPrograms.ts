@@ -284,8 +284,9 @@ const keys = {
 
 const programPath = (id: string) => `/coach/programs/${encodeURIComponent(id)}`;
 
-export const useCoachPrograms = () =>
+export const useCoachPrograms = (enabled = true) =>
   useQuery({
+    enabled,
     queryKey: keys.list,
     queryFn: async () => (await api.get<ProgramSummary[]>('/coach/programs')).data,
   });

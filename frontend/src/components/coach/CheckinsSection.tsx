@@ -25,6 +25,7 @@ import {
   SCORE_LABELS,
   type Checkin,
 } from '../../lib/coach/checkins';
+import { ctrlEnter } from '@/utils/ctrlEnter';
 import { SavedReplies } from './SavedReplies';
 import { CheckinWeekDays } from './CheckinWeekDays';
 import { QueryErrorNotice } from '../QueryErrorNotice';
@@ -362,6 +363,7 @@ function EditReply({
         maxLength={2000}
         autoFocus
         value={text}
+        onKeyDown={ctrlEnter}
         onChange={(event) => draft.setValue(event.target.value)}
       />
       <div>
@@ -498,6 +500,7 @@ function ReplyForm({ linkId, checkin }: { linkId: string; checkin: Checkin }) {
         rows={5}
         maxLength={2000}
         value={text}
+        onKeyDown={ctrlEnter}
         onChange={(e) => draft.setValue({ ...draft.value, text: e.target.value })}
       />
       {draft.notice && (

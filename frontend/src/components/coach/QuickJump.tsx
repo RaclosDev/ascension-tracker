@@ -4,6 +4,10 @@ import { useLocation } from 'react-router-dom';
 import { Library, Search } from 'lucide-react';
 import { personName, useCoachClients } from '@/lib/coach/api';
 import { athleteParts, clientHref } from '@/lib/coach/workspace';
+import { useCoachPrograms } from '@/lib/coach/coachPrograms';
+import { programCategory } from '@/lib/coach/library';
+import { useCoachRecipes } from '@/lib/coach/coachRecipes';
+import { useNutritionTemplates } from '@/lib/coach/nutritionTemplates';
 import { libraryTabs } from '@/lib/coach/libraryTabs';
 import { useClientTerm, useShowsTraining } from '@/lib/coach/terms';
 import { normalizeText } from '@/utils/searchHelper';
@@ -37,6 +41,9 @@ const PARTS: {
 ];
 /** Shorter, half the parts would answer to any surname. */
 const PART_LETTERS = 3;
+/** From here on the library answers too, by the name of each thing in it. */
+const LIBRARY_LETTERS = 2;
+const KIND = { SESSION: 'Sesión', WEEK: 'Semana', PROGRAM: 'Bloque' };
 
 interface Place {
   to: string;
@@ -73,7 +80,8 @@ export default function QuickJump({
 }) {
   const clients = useCoachClients(true).data ?? [];
   const term = useClientTerm();
-  const shelves: Place[] = libraryTabs(useShowsTraining()).map((tab) => ({
+  const training = useShowsTraining();
+  const shelves: Place[] = libraryTabs(training).map((tab) => ({
     to: `/entrenador/planificacion?pestana=${tab.id}`,
     name: tab.label,
     words: tab.words,
@@ -89,6 +97,32 @@ export default function QuickJump({
     ? (new URLSearchParams(search).get('seccion') ?? undefined)
     : undefined;
   const typed = normalizeText(query);
+  const reads = typed.length >= LIBRARY_LETTERS;
+  const programs = useCoachPrograms(reads && training).data;
+  const templates = useNutritionTemplates(reads).data;
+  const recipes = useCoachRecipes(reads).data;
+  const library: Place[] = reads
+    ? [
+        ...((training && programs) || []).map((p) => ({
+          to: `/entrenador/programas/${encodeURIComponent(p.id)}`,
+          name: p.name,
+          inside: KIND[programCategory(p)],
+          icon: <Library />,
+        })),
+        ...(templates ?? []).map((t) => ({
+          to: `/entrenador/pautas/${encodeURIComponent(t.id)}`,
+          name: t.name,
+          inside: 'Pauta',
+          icon: <Library />,
+        })),
+        ...(recipes ?? []).map((r) => ({
+          to: `/entrenador/recetas?editar=${encodeURIComponent(r.id)}`,
+          name: r.name,
+          inside: 'Receta',
+          icon: <Library />,
+        })),
+      ]
+    : [];
   // A shelf of the library answers only to how its words start: «ana» is not «semanas».
   const pick = (list: Place[]) =>
     typed
@@ -131,6 +165,7 @@ export default function QuickJump({
     ).slice(0, SHOWN),
     ...inside,
     ...pick(typed ? [...screens, ...shelves] : screens),
+    ...pick(library).slice(0, SHOWN),
   ];
   const chosen = Math.min(at, places.length - 1);
   const go = (place: Place | undefined) => {

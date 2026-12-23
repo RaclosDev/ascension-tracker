@@ -67,7 +67,7 @@ export const GENERIC_FOODS = [
   },
   {
     id: 'gen-huevo',
-    name: 'Huevo entero',
+    name: 'Huevo cocido',
     brand: 'Genérico',
     kcal: 155,
     protein: 13,

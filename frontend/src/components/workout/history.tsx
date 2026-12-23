@@ -118,6 +118,13 @@ function HistoryView() {
   const showRpe = settings?.showRpe ?? false;
   const listed = history.find((w) => w.id === detailId);
   const elsewhere = useWorkout(detailId && data && !listed ? detailId : null);
+  const at = listed ? history.indexOf(listed) : -1;
+  // Going back workout by workout, the next page is there before the last one is reached.
+  const nearLast = at >= 0 && at >= history.length - 2;
+  React.useEffect(() => {
+    if (nearLast && hasNextPage && !stale && !query.isFetching && !query.isError)
+      void fetchNextPage();
+  }, [nearLast, hasNextPage, stale, query.isFetching, query.isError, fetchNextPage]);
   const detail = listed ?? (detailId && elsewhere?.id === detailId ? elsewhere : null);
   // Records compare against the whole last year, not the pages loaded so far; an older workout has
   // nothing to compare with and claims none.
@@ -261,6 +268,7 @@ function HistoryView() {
         setDetailId={setDetailId}
         setDeletingId={setDeletingId}
         startFromHistory={startFromHistory}
+        beside={at >= 0 ? { older: history[at + 1]?.id, newer: history[at - 1]?.id } : undefined}
         onEdit={(workout) => {
           if (active) {
             toast.error('Termina el entreno actual primero');

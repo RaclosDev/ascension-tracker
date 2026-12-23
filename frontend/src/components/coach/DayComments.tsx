@@ -10,6 +10,7 @@ import {
   type DayComment,
 } from '../../lib/coach/sessions';
 import { shiftWeek, weekDate } from '../../lib/coach/weeks';
+import { ctrlEnter } from '@/utils/ctrlEnter';
 import { SavedReplies } from './SavedReplies';
 
 const COMMENT_MAX = 1000;
@@ -169,6 +170,7 @@ function CommentBox({
         maxLength={COMMENT_MAX}
         autoFocus={opened}
         value={draft}
+        onKeyDown={ctrlEnter}
         onChange={(event) => setDraft(event.target.value)}
       />
       {answered}
@@ -176,6 +178,7 @@ function CommentBox({
         <button
           type="submit"
           className="btn btn-primary"
+          title="Guardar (Ctrl+Enter)"
           disabled={!draft.trim() || draft.trim() === saved}
         >
           Guardar

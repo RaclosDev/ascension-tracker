@@ -3,6 +3,7 @@ import { CalendarDays, Check, ChevronRight, Flame, Plus, Search } from 'lucide-r
 import { normalizeString } from '../../lib/workout/format';
 import { foodQuery, matchFoods } from '@/lib/foodSearch';
 import { GENERIC_FOODS } from '../../lib/nutrition/generic-foods';
+import { EVERYDAY_FOODS } from '../../lib/nutrition/everyday-foods';
 import { getSanitizedKcal } from '../../utils/portionHelper';
 import { FoodLog } from '../../types/api';
 import { offBrand, offName } from '../../utils/searchHelper';
@@ -37,6 +38,8 @@ export type SavedFoodExtended = {
   carbs?: number;
   fat?: number;
 };
+
+const BASIC_FOODS: SavedFoodExtended[] = [...GENERIC_FOODS, ...EVERYDAY_FOODS];
 
 /** As it is written down in the diary: «Yogur (Hacendado)». */
 const fullName = ({ name, brand }: SavedFoodExtended) =>
@@ -94,9 +97,7 @@ export function FoodSearchResultsList({
   const direct =
     !qLower ||
     recentLogs.some((log) => asked.score(recentName(log))) ||
-    [...savedFoods, ...(GENERIC_FOODS as SavedFoodExtended[])].some((food) =>
-      asked.score(foodName(food)),
-    );
+    [...savedFoods, ...BASIC_FOODS].some((food) => asked.score(foodName(food)));
   /** As it was typed; only when nothing at all matches, forgiving a slip. */
   const matching = <T,>(list: T[], nameOf: (item: T) => string) =>
     direct ? matchFoods(list, nameOf, asked) : list.filter((item) => asked.close(nameOf(item)));
@@ -111,10 +112,7 @@ export function FoodSearchResultsList({
   );
   // …and what the food carries today: corrected since, the old figures would come back.
   const known = new Map(
-    [...(GENERIC_FOODS as SavedFoodExtended[]), ...savedFoods].map((food) => [
-      normalizeString(fullName(food)),
-      food,
-    ]),
+    [...BASIC_FOODS, ...savedFoods].map((food) => [normalizeString(fullName(food)), food]),
   );
   const unlisted = savedFoods.filter((f) => !lately.has(normalizeString(fullName(f))));
   const filteredSaved = qLower ? matching(unlisted, foodName) : unlisted;
@@ -126,7 +124,7 @@ export function FoodSearchResultsList({
   ]);
   const filteredGeneric = qLower
     ? matching(
-        GENERIC_FOODS.filter((f) => !listed.has(normalizeString(f.name))),
+        BASIC_FOODS.filter((f) => !listed.has(normalizeString(f.name))),
         foodName,
       )
     : [];
