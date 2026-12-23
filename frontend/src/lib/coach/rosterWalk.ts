@@ -1,0 +1,46 @@
+import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { getWorkoutAccount } from '../workout/accountIdentity';
+import { useCoachClients, type CoachClient } from './api';
+
+const KEY = 'ascension:coach-walk';
+interface Walk {
+  account: string | null;
+  /** The filters of the list, as they travel in the athlete's address. */
+  list: string;
+  ids: string[];
+}
+
+/** Leaves the list as it is on screen, to go from one athlete to the next without coming back to it. */
+export function keepWalk(list: string, ids: string[]) {
+  try {
+    const walk: Walk = { account: getWorkoutAccount(), list, ids };
+    sessionStorage.setItem(KEY, JSON.stringify(walk));
+  } catch {
+    // Without storage there are no arrows.
+  }
+}
+
+function readWalk(list: string | null): string[] {
+  try {
+    const walk = JSON.parse(sessionStorage.getItem(KEY) ?? 'null') as Walk | null;
+    return walk && walk.account === getWorkoutAccount() && walk.list === list ? walk.ids : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * The athletes of the list this file was opened from. It stays as it was: answered, an athlete leaves
+ * «Por responder» and the ones after would change place under the coach.
+ */
+export function useWalk(): CoachClient[] {
+  const [params] = useSearchParams();
+  const list = params.get('lista');
+  const [kept, setKept] = useState(() => ({ list, ids: readWalk(list) }));
+  if (kept.list !== list) setKept({ list, ids: readWalk(list) });
+  const clients = useCoachClients(kept.ids.length > 1).data;
+  if (kept.ids.length < 2 || !Array.isArray(clients)) return [];
+  // Only who is still the coach's.
+  return kept.ids.flatMap((id) => clients.find((link) => link.linkId === id) ?? []);
+}

@@ -121,6 +121,42 @@
   outline: 2px solid var(--accent-primary);
   outline-offset: 2px;
 }
+.athlete-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.athlete-walk {
+  display: flex;
+  align-items: center;
+  margin-top: 6px;
+  margin-right: 8px;
+  color: var(--text-muted);
+  font-size: var(--fs-meta);
+}
+.athlete-walk small {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.athlete-walk > :is(a, span) {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 40px;
+  border-radius: 6px;
+}
+.athlete-walk > a {
+  color: var(--text-secondary);
+}
+.athlete-walk > a:hover {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+.athlete-walk > span {
+  opacity: 0.35;
+}
 .athlete-identity .coach-client-avatar {
   flex-basis: 44px;
   width: 44px;

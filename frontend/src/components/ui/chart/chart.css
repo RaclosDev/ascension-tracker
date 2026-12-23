@@ -57,6 +57,12 @@
 .chart-zero {
   stroke: var(--border-medium);
 }
+.change-figure {
+  fill: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
 .trend-day {
   fill: none;
   stroke: var(--text-muted);

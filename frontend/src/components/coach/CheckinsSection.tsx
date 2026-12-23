@@ -10,7 +10,7 @@ import {
   useCoachClients,
   type CoachClient,
 } from '../../lib/coach/api';
-import { clientHref } from '../../lib/coach/workspace';
+import { useWalk } from '../../lib/coach/rosterWalk';
 import { confirmAction } from '../../lib/confirmation';
 import { useSaveCoachNotes } from '../../lib/coach/setup';
 import { shiftWeek, weekDate } from '../../lib/coach/weeks';
@@ -60,14 +60,24 @@ const statusText = (checkin: Checkin) =>
 function NextPending({ linkId, fallback }: { linkId: string; fallback: string }) {
   const statuses = useClientStatus(true);
   const clients = useCoachClients(true);
-  const next = statuses.data?.find((s) => s.linkId !== linkId && s.pendingReplies > 0);
-  const person = next && clients.data?.find((c) => c.linkId === next.linkId);
+  // In the order of the list the coach came from, from here on; then whoever else waits.
+  const walk = useWalk().map((link) => link.linkId);
+  const at = walk.indexOf(linkId) + 1;
+  const waiting = (id: string) =>
+    id !== linkId && statuses.data?.some((s) => s.linkId === id && s.pendingReplies > 0);
+  const next = [
+    ...walk.slice(at),
+    ...walk.slice(0, at),
+    ...(statuses.data ?? []).map((s) => s.linkId),
+  ].find(waiting);
+  const person = next && clients.data?.find((c) => c.linkId === next);
+  const { sectionHref } = useAthleteLinks(next ?? linkId);
   if (!person) return fallback;
   const name = personName(person.client);
   return (
     <Link
       className="checkin-next"
-      to={clientHref(person.linkId, 'revisiones')}
+      to={sectionHref('revisiones')}
       aria-label={`Todo respondido. Siguiente por responder: ${name}`}
     >
       Siguiente: {name.split(' ')[0]} <ArrowRight size={14} aria-hidden />

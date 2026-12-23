@@ -1,9 +1,10 @@
 import { useWarmCode } from '../hooks/use-warm-code';
 import { athleteEntry } from '../utils/routePreload';
-import { useState, useSyncExternalStore, type HTMLAttributes } from 'react';
+import { useEffect, useState, useSyncExternalStore, type HTMLAttributes } from 'react';
 import { useShowsTraining } from '@/lib/coach/terms';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCoachFilters } from '../lib/coach/useCoachFilters';
+import { keepWalk } from '../lib/coach/rosterWalk';
 import {
   AlertTriangle,
   ArrowDown,
@@ -279,6 +280,10 @@ function Clients() {
       },
     }) as HTMLAttributes<HTMLTableRowElement>;
   const listQuery = params.toString();
+  const onScreen = holding || weekView ? '' : visible.map((row) => row.link.linkId).join(' ');
+  useEffect(() => {
+    if (onScreen) keepWalk(listQuery, onScreen.split(' '));
+  }, [listQuery, onScreen]);
   const href = (linkId: string, section?: string) =>
     `${clientHref(linkId, section)}${section ? '&' : '?'}lista=${encodeURIComponent(listQuery)}`;
   const registerHref = (linkId: string) =>

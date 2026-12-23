@@ -3,7 +3,7 @@ import { BackCloses } from '@/hooks/use-back-closes';
 import { useEffect, useMemo } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { format } from 'date-fns';
-import { Dumbbell, MessageSquareQuote, Pencil, Repeat2, Trash2, X } from 'lucide-react';
+import { MessageSquareQuote, Pencil, Repeat2, Trash2, X } from 'lucide-react';
 import { TechniqueVideoLink } from './TechniqueVideo';
 import { WorkoutExerciseVariant } from './WorkoutExerciseDetail';
 import { buildWorkoutRecords, isRecordSet, workoutVariantKey } from '@/utils/workoutRecords';
@@ -38,7 +38,7 @@ import { personName } from '@/lib/coach/api';
 import '../../styles/workout-review.css';
 import '../../styles/workout-history-detail.css';
 import { doseUnit } from '@/lib/workout/hold';
-import { exerciseThumb } from '@/lib/workout/exerciseThumb';
+import { ExerciseStill } from '@/components/workout/ExerciseStill';
 
 type Props = {
   detail: CompletedWorkout | null;
@@ -236,11 +236,7 @@ function ExerciseCard({
     <li className="wr-card hd-card">
       <header className="wr-head">
         <span className="wr-media" aria-hidden="true">
-          {meta?.gifUrl ? (
-            <img src={exerciseThumb(meta.gifUrl)} alt="" loading="lazy" decoding="async" />
-          ) : (
-            <Dumbbell size={16} />
-          )}
+          <ExerciseStill src={meta?.gifUrl} size={16} />
         </span>
         <span className="wr-name">
           <strong>

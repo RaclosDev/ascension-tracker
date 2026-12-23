@@ -2,7 +2,7 @@ import { equipmentLabel } from '@/lib/workout/equipmentOptions';
 import { Check, Dumbbell, Plus } from 'lucide-react';
 import { VariantSelector } from './variant-selector';
 import { MUSCLE_LABEL, type Exercise } from '@/lib/workout/types';
-import { exerciseThumb } from '@/lib/workout/exerciseThumb';
+import { ExerciseStill } from '@/components/workout/ExerciseStill';
 import { useFirstFew } from '@/hooks/use-first-few';
 import { useProgressiveList } from '@/hooks/useProgressiveList';
 
@@ -108,18 +108,15 @@ export function ExercisePickerList({
                             aria-expanded={isExpanded}
                             className="picker-exercise-item"
                           >
-                            {customGifs[ex.id] !== 'none' && (customGifs[ex.id] || ex.gifUrl) ? (
-                              <img
-                                src={exerciseThumb(customGifs[ex.id] || ex.gifUrl)}
-                                alt=""
-                                loading="lazy"
-                                className="picker-exercise-thumb"
-                              />
-                            ) : (
-                              <div className="picker-exercise-thumb-placeholder">
-                                <Dumbbell size={18} />
-                              </div>
-                            )}
+                            <ExerciseStill
+                              src={customGifs[ex.id] !== 'none' && (customGifs[ex.id] || ex.gifUrl)}
+                              fallback={
+                                <div className="picker-exercise-thumb-placeholder">
+                                  <Dumbbell size={18} />
+                                </div>
+                              }
+                              className="picker-exercise-thumb"
+                            />
 
                             <div className="picker-exercise-info">
                               <div className="picker-exercise-name">

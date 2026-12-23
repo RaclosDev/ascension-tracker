@@ -26,6 +26,7 @@ import {
   TrendingUp,
   Utensils,
   X,
+  type LucideIcon,
 } from 'lucide-react';
 import { personName, type CoachClient } from '../../lib/coach/api';
 import { useClientStatus } from '../../lib/coach/clientStatus';
@@ -54,6 +55,7 @@ import '../../styles/coach-athlete.css';
 import '../../styles/coach-primitives.css';
 import { athleteParts } from '@/lib/coach/workspace';
 import { who } from '@/lib/coach/who';
+import { useWalk } from '@/lib/coach/rosterWalk';
 
 const RECORD_ROUTES = ['registro', 'entrenos', 'comidas', 'pasos', 'peso'];
 /** Pages reached from inside Progreso light up its entry. */
@@ -109,6 +111,40 @@ export function useAthleteLinks(linkId: string) {
       label: fromReviews ? 'Volver a seguimientos' : `Volver a ${term.many}`,
     },
   };
+}
+
+/** One athlete to the next in the list they were opened from, on the same section. */
+function WalkArrows({ linkId, active }: { linkId: string; active: string }) {
+  const walk = useWalk();
+  const at = walk.findIndex((link) => link.linkId === linkId);
+  const before = walk[at - 1];
+  const after = walk[at + 1];
+  const toBefore = useAthleteLinks(before?.linkId ?? linkId).viewHref(active);
+  const toAfter = useAthleteLinks(after?.linkId ?? linkId).viewHref(active);
+  if (at < 0 || walk.length < 2) return null;
+  const arrow = (link: CoachClient | undefined, to: string, label: string, Icon: LucideIcon) =>
+    link ? (
+      <Link
+        to={to}
+        aria-label={`${label}: ${personName(link.client)}`}
+        title={personName(link.client)}
+      >
+        <Icon size={16} aria-hidden />
+      </Link>
+    ) : (
+      <span aria-hidden="true">
+        <Icon size={16} />
+      </span>
+    );
+  return (
+    <nav className="athlete-walk" aria-label="Lista">
+      {arrow(before, toBefore, 'Anterior', ChevronLeft)}
+      <small>
+        {at + 1} de {walk.length}
+      </small>
+      {arrow(after, toAfter, 'Siguiente', ChevronRight)}
+    </nav>
+  );
 }
 
 /**
@@ -400,17 +436,20 @@ export function AthleteShell({
   return (
     <div className="athlete-frame">
       <aside className="athlete-rail" aria-label={`Ficha del ${who.one}`}>
-        {panelLook ? (
-          <Link to={goBack.to} className="athlete-back" aria-label={goBack.label}>
-            <ChevronLeft size={16} aria-hidden />
-            {goBack.label.replace(/^Volver a (.)/, (_, first: string) => first.toUpperCase())}
-          </Link>
-        ) : (
-          <Link to={goBack.to} className="athlete-back">
-            <ArrowLeft size={16} aria-hidden />
-            {goBack.label}
-          </Link>
-        )}
+        <div className="athlete-top">
+          {panelLook ? (
+            <Link to={goBack.to} className="athlete-back" aria-label={goBack.label}>
+              <ChevronLeft size={16} aria-hidden />
+              {goBack.label.replace(/^Volver a (.)/, (_, first: string) => first.toUpperCase())}
+            </Link>
+          ) : (
+            <Link to={goBack.to} className="athlete-back">
+              <ArrowLeft size={16} aria-hidden />
+              {goBack.label}
+            </Link>
+          )}
+          <WalkArrows linkId={link.linkId} active={active} />
+        </div>
         {panelLook ? (
           <header className="athlete-header athlete-header-slim">
             <div className="athlete-identity">

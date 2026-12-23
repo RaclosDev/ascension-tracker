@@ -282,6 +282,7 @@ function ChangeBody({
   height: number;
 }) {
   const ticks = changeTicks(shown.map((d) => d.delta));
+  const last = shown.at(-1)?.delta ?? 0;
   const toward = (delta: number) => (gaining ? delta >= 0 : delta <= 0);
   return (
     <div style={{ height }}>
@@ -291,7 +292,7 @@ function ChangeBody({
         <ChartFrame
           label="Cambio semanal del peso"
           xDomain={[-0.5, shown.length - 0.5]}
-          yDomain={[ticks[0], ticks.at(-1)!]}
+          yDomain={[ticks[0], ticks.at(-1)! + (ticks.at(-1)! - ticks[0]) * 0.12]}
           yTicks={ticks}
           yText={signed}
           xTicks={() => shown.map((d, i) => ({ at: i, text: d.week }))}
@@ -322,6 +323,15 @@ function ChangeBody({
                   );
                 })}
                 <line className="chart-zero" x1={left} x2={right} y1={y(0)} y2={y(0)} />
+                {/* The last one says its figure: the one people look for without having to touch it. */}
+                <text
+                  className="change-figure"
+                  x={Math.min(x(shown.length - 1), right - 16)}
+                  y={y(Math.max(0, last)) - 6}
+                  textAnchor="middle"
+                >
+                  {signed(last)}
+                </text>
               </>
             );
           }}

@@ -1,20 +1,12 @@
-import { useState } from 'react';
-import { Dumbbell } from 'lucide-react';
-import { exerciseThumb } from '@/lib/workout/exerciseThumb';
+import { ExerciseStill } from './ExerciseStill';
 import { useExerciseMap } from '@/lib/workout/use-exercise-map';
 import '@/styles/exercise-thumbs.css';
 
 /** The still of an exercise; a dumbbell when it has none or it does not arrive. */
 export function ExerciseThumb({ src }: { src?: string | null }) {
-  const [failed, setFailed] = useState(false);
-  const url = exerciseThumb(src);
   return (
     <span className="ex-thumb" aria-hidden="true">
-      {url && !failed ? (
-        <img src={url} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} />
-      ) : (
-        <Dumbbell size={18} />
-      )}
+      <ExerciseStill src={src} />
     </span>
   );
 }
