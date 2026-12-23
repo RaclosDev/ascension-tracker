@@ -14,7 +14,8 @@ import {
 } from '../../utils/nutritionCalculators';
 import { InfoTip } from '@/components/ui/InfoTip';
 
-export default function NutritionCalculators() {
+/** `own`: starts from the figures of whoever is signed in; a coach works out someone else's. */
+export default function NutritionCalculators({ own }: { own: boolean }) {
   const [sex, setSex] = useState<'M' | 'F'>('M');
   const [age, setAge] = useState<string>('');
   const [heightCm, setHeightCm] = useState<string>('');
@@ -33,9 +34,10 @@ export default function NutritionCalculators() {
     activityFactor?: number;
   }
 
-  const { data: dashboardData } = useQuery(weightDashboardQuery);
-  const { data: ownSettings } = useQuery(settingsQuery);
-  const settingsData = ownSettings as SettingsData | null | undefined;
+  const dashboard = useQuery({ ...weightDashboardQuery, enabled: own });
+  const settings = useQuery({ ...settingsQuery, enabled: own });
+  const dashboardData = own ? dashboard.data : undefined;
+  const settingsData = (own ? settings.data : undefined) as SettingsData | null | undefined;
 
   useEffect(() => {
     if (dashboardData?.currentWeight) {
