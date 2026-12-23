@@ -90,8 +90,6 @@ export function markReplyRead(linkId: string, checkin: Checkin): void {
 
 const READ_COMMENTS_KEY = 'ascension_comments_read';
 const READ_COMMENTS_MAX = 60;
-/** A comment changed after it was read is news again. */
-const commentMark = (about: string, updatedAt: string) => `${about}:${updatedAt}`;
 
 function readComments(): string[] {
   try {
@@ -102,16 +100,14 @@ function readComments(): string[] {
   }
 }
 
+/** By the moment it was written, to the microsecond: changed later it is news again, moved it is not. */
 export function unreadComment(comments: CoachComment[] = []): CoachComment | undefined {
   const read = new Set(readComments());
-  return comments.find((c) => !read.has(commentMark(c.workoutId ?? c.day ?? '', c.updatedAt)));
+  return comments.find((c) => !read.has(c.updatedAt));
 }
 
-/** `about`: the workout or the day the comment is on. */
-export function markCommentsRead(shown: { about: string; updatedAt: string }[]): void {
-  const marks = [
-    ...new Set([...readComments(), ...shown.map((c) => commentMark(c.about, c.updatedAt))]),
-  ];
+export function markCommentsRead(shown: { updatedAt: string }[]): void {
+  const marks = [...new Set([...readComments(), ...shown.map((c) => c.updatedAt)])];
   try {
     localStorage.setItem(READ_COMMENTS_KEY, JSON.stringify(marks.slice(-READ_COMMENTS_MAX)));
   } catch {
@@ -327,6 +323,7 @@ export const useMyDayComments = (linkId: string, weekStart: string | undefined) 
     queryKey: [...keys.mine(linkId), 'day-comments', weekStart],
     enabled: !!weekStart,
     retry: false,
+    refetchOnMount: 'always',
     queryFn: async () => {
       const shifted = (days: number) => {
         const day = new Date(`${weekStart}T12:00:00Z`);

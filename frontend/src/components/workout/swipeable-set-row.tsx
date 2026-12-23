@@ -118,7 +118,7 @@ export const SwipeableSetRow = React.memo(
     const toggleSet = useWorkoutStore((s) => s.toggleSet);
     const removeSet = useWorkoutStore((s) => s.removeSet);
 
-    const { holder, swiped, handlers } = useSwipe();
+    const { holder, swiped, handlers } = useSwipe(only);
     const [deleteFocused, setDeleteFocused] = useState(false);
     /** The last key went past the limit and was not taken: the box says so. */
     const [slipped, setSlipped] = useState(false);

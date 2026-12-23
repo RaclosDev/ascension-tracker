@@ -318,9 +318,8 @@ function ExerciseCard({
 function CoachComments({ workoutId }: { workoutId: string }) {
   const comments = useWorkoutComments(workoutId);
   useEffect(() => {
-    if (comments.data?.length)
-      markCommentsRead(comments.data.map((c) => ({ about: workoutId, updatedAt: c.updatedAt })));
-  }, [comments.data, workoutId]);
+    if (comments.data?.length) markCommentsRead(comments.data);
+  }, [comments.data]);
   if (!comments.data?.length) return null;
   return (
     <>

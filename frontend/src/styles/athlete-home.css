@@ -600,13 +600,16 @@ html[data-skin='mac'] :is(.today-tile-bar, .hv-focus .hv-bar)[data-over] > span 
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .today-notice strong {
+  white-space: nowrap;
   font-size: 15px;
   font-weight: 600;
 }
 .today-notice small {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   color: var(--text-secondary);
   font-size: 13px;
 }

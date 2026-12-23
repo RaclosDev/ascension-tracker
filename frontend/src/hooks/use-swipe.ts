@@ -1,4 +1,12 @@
-import { useCallback, useMemo, useRef, useState, type MouseEvent, type TouchEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+  type TouchEvent,
+} from 'react';
 
 /** Dragged past this it stays open; short of it, it goes back. */
 const OPENS_AT = 40;
@@ -7,9 +15,9 @@ const OPEN_PX = 72;
 /**
  * A row pulled to the left to uncover the button behind it. `holder` is the box with both: it is told how
  * far the row is with `--swipe`, straight on its style, so following the finger renders nothing. React
- * only hears where it ended.
+ * only hears where it ended. With `off` there is nothing behind it, and it goes back to its place.
  */
-export function useSwipe() {
+export function useSwipe(off = false) {
   const [swiped, setSwiped] = useState(false);
   const holder = useRef<HTMLDivElement>(null);
   const start = useRef<{ x: number; y: number } | null>(null);
@@ -34,10 +42,15 @@ export function useSwipe() {
     [place],
   );
 
+  if (off && swiped) setSwiped(false);
+  useEffect(() => {
+    if (off) place(0, false);
+  }, [off, place]);
+
   const handlers = useMemo(() => {
     const down = ({ clientX: x, clientY: y }: { clientX: number; clientY: number }) => {
+      if (dragging.current) return; // A second finger.
       start.current = { x, y };
-      dragging.current = false;
       letGo.current = false;
     };
     const move = ({ clientX, clientY }: { clientX: number; clientY: number }) => {

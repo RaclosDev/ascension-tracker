@@ -35,11 +35,16 @@ const KEPT: readonly QueryKey[] = [
   ['recentWorkouts'],
 ];
 
+const isCheckin = (key: QueryKey) => key[0] === 'coaching' && key[1] === 'checkin';
+
 /** Whether what a query holds is still from the last visit, with the server yet to answer. */
 export const isFromLastVisit = (dataUpdatedAt: number) => dataUpdatedAt === LONG_AGO;
 
 const isKept = (key: QueryKey) =>
-  KEPT.some((start) => start.every((part, i) => key[i] === part)) && staysToday(key);
+  KEPT.some((start) => start.every((part, i) => key[i] === part)) &&
+  staysToday(key) &&
+  // What hangs from a check-in, like the comments on its days, is not the check-in.
+  (!isCheckin(key) || key.length === 3);
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 function staysToday(key: QueryKey) {
@@ -49,8 +54,6 @@ function staysToday(key: QueryKey) {
   const pad = (n: number) => String(n).padStart(2, '0');
   return day === `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
-
-const isCheckin = (key: QueryKey) => key[0] === 'coaching' && key[1] === 'checkin';
 
 /** In the place of a text: it takes its line on the screen and says nothing. */
 const NO_WORDS = '\u00a0';

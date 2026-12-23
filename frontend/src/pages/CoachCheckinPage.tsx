@@ -40,8 +40,7 @@ export default function CoachCheckinPage() {
   const history = useMyCheckinHistory(linkId);
   const dayComments = useMyDayComments(linkId, current.data?.weekStart);
   useEffect(() => {
-    if (dayComments.data?.length)
-      markCommentsRead(dayComments.data.map((c) => ({ about: c.date, updatedAt: c.updatedAt })));
+    if (dayComments.data?.length) markCommentsRead(dayComments.data);
   }, [dayComments.data]);
   const past = (history.data ?? []).filter((c) => c.id !== current.data?.current?.id);
 

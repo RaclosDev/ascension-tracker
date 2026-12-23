@@ -97,6 +97,16 @@ export const useRecentWorkouts = (days: number = 60) => {
   return { ...q, data };
 };
 
+/** One workout, for when it is not among those the history has loaded. */
+export const useWorkout = (id: string | null) =>
+  useQuery({
+    queryKey: ['workout', id],
+    enabled: !!id,
+    staleTime: 0,
+    queryFn: async ({ signal }) =>
+      (await api.get<CompletedWorkout>(`/workouts/${id}`, { signal })).data,
+  }).data;
+
 /** The longest span the server returns: records and hints all compare against the same year. */
 export const RECORD_DAYS = 365;
 

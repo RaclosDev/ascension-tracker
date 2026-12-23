@@ -26,6 +26,7 @@ import {
   isUnavailable,
   RECORD_DAYS,
   useDoneExercises,
+  useWorkout,
   useWorkoutHistory,
   useDeleteWorkout,
   useCustomExercises,
@@ -77,8 +78,9 @@ function HistoryView() {
   const [deletingId, setDeletingId] = React.useState<string | null>(null);
   const settings = useWorkoutStore((s) => s.settings);
   const showRpe = settings?.showRpe ?? false;
-  const detail =
-    history.find((w: import('@/lib/workout/types').CompletedWorkout) => w.id === detailId) ?? null;
+  const listed = history.find((w) => w.id === detailId);
+  const elsewhere = useWorkout(detailId && data && !listed ? detailId : null);
+  const detail = listed ?? (detailId && elsewhere?.id === detailId ? elsewhere : null);
   // Records compare against the whole last year, not the pages loaded so far; an older workout has
   // nothing to compare with and claims none.
   const recordHistory = detail && recent.some((w) => w.id === detail.id) ? recent : NO_WORKOUTS;

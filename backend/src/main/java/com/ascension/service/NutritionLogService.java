@@ -51,7 +51,9 @@ public class NutritionLogService {
                 last.setTimesByMeal(new HashMap<>());
                 return last;
             });
-            food.getTimesByMeal().merge(MealIdentity.currentIndex(log, meals), 1L, Long::sum);
+            // The oldest ones only know the place their meal had.
+            int meal = log.getMealKey() == null ? log.getMealIndex() : MealIdentity.currentIndex(log, meals);
+            food.getTimesByMeal().merge(meal, 1L, Long::sum);
         }
         return foods.values().stream().limit(Math.clamp(limit, 1, MAX_RECENT_FOODS)).toList();
     }

@@ -3,8 +3,9 @@ import { afterEach, beforeEach, expect, it } from 'vitest';
 import { useSwipe } from '@/hooks/use-swipe';
 
 let renders = 0;
-function Row() {
-  const { holder, swiped, handlers } = useSwipe();
+let view: ReturnType<typeof render>;
+function Row({ off = false }) {
+  const { holder, swiped, handlers } = useSwipe(off);
   renders++;
   return (
     <div ref={holder} data-testid="holder">
@@ -21,7 +22,7 @@ const swipe = (holder: HTMLElement) => holder.style.getPropertyValue('--swipe');
 
 beforeEach(() => {
   renders = 0;
-  render(<Row />);
+  view = render(<Row />);
 });
 afterEach(cleanup);
 
@@ -69,4 +70,16 @@ it('works with the mouse and leaves it to the fields', () => {
   fireEvent.mouseUp(row, at(150));
   fireEvent.click(row);
   expect(row).toHaveAttribute('data-swiped', 'true');
+});
+
+it('goes back to its place when there is nothing left to uncover, and ignores a second finger', () => {
+  const { holder, row } = parts();
+  fireEvent.touchStart(row, finger(200));
+  fireEvent.touchMove(row, finger(150));
+  fireEvent.touchStart(row, finger(150));
+  fireEvent.touchEnd(row, finger(150));
+  expect(swipe(holder)).toBe('-72px');
+  view.rerender(<Row off />);
+  expect(swipe(holder)).toBe('0px');
+  expect(row).toHaveAttribute('data-swiped', 'false');
 });

@@ -33,7 +33,8 @@ public class DeletedWorkoutComments {
     void putBack(String userEmail, String deletedId, String newId) {
         jdbc.update("""
                 WITH kept AS (
-                    DELETE FROM deleted_workout_comments WHERE user_email = ? AND workout_id = ? RETURNING *
+                    DELETE FROM deleted_workout_comments
+                    WHERE user_email = ? AND workout_id = ? AND deleted_at > now() - interval '1 hour' RETURNING *
                 )
                 INSERT INTO workout_comments (id, workout_id, coach_user_id, body, created_at, updated_at)
                 SELECT id, ?, coach_user_id, body, created_at, updated_at FROM kept
@@ -41,7 +42,7 @@ public class DeletedWorkoutComments {
                 """, userEmail, deletedId, newId);
     }
 
-    @Scheduled(cron = "0 50 3 * * *")
+    @Scheduled(fixedDelayString = "PT15M", initialDelayString = "PT3M")
     public void forgetOld() {
         jdbc.update("DELETE FROM deleted_workout_comments WHERE deleted_at < now() - interval '1 hour'");
     }
