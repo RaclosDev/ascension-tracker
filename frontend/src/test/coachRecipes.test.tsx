@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { clearSessionDrafts } from '../lib/sessionDrafts';
 import { confirmAction } from '../lib/confirmation';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -68,8 +68,20 @@ describe('Editor de recetas del entrenador', () => {
     cleanup();
     renderPage('/entrenador/recetas?nueva');
     expect(await screen.findByLabelText('Nombre')).toHaveValue('Lentejas');
-    fireEvent.click(screen.getByRole('button', { name: 'Descartar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Descartar cambios locales' }));
     await waitFor(() => expect(screen.getByLabelText('Nombre')).toHaveValue(''));
+  });
+
+  it('says there is a draft, and what is missing, in the bar and never above the boxes', async () => {
+    mockedApi.get.mockResolvedValue({ data: [] });
+    renderPage('/entrenador/recetas?nueva');
+    const name = await screen.findByLabelText('Nombre');
+    const bar = screen.getByRole('banner');
+    const before = name.closest('form')!.children.length;
+    fireEvent.change(name, { target: { value: 'Lentejas' } });
+    expect(within(bar).getByText('Borrador sin guardar')).toBeTruthy();
+    expect(within(bar).getByText('Faltan macros: pon 0 si no lleva.')).toBeTruthy();
+    expect(name.closest('form')!.children.length).toBe(before);
   });
 
   it('sends the coach back to the library when no recipe is named', async () => {

@@ -7307,12 +7307,6 @@ html[data-skin='mac'] .athlete-main .wg-foot .week-volume-jump {
 html[data-skin='mac'] .athlete-main .pg:has(.pg-preview) .pg-main:not(:has(.pg-list)) {
   display: none;
 }
-.plan-missing {
-  align-self: center;
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: var(--fs-meta);
-}
 html[data-skin='mac'] .plan-edit-results {
   max-height: 232px;
   overflow-y: auto;
@@ -7831,15 +7825,6 @@ html[data-skin='mac'] .week-intent .week-intent-select {
   html[data-skin='mac'] .athlete-main .pw-head > :is(.pw-tabs, [role='tablist']) {
     order: -1;
   }
-}
-html[data-skin='mac'] .athlete-main .plan-publish-bar .plan-edit-problem {
-  flex: 1 1 100%;
-  margin: 0;
-  padding: 0;
-  background: none;
-  color: var(--text-secondary);
-  font-size: var(--fs-meta);
-  text-align: right;
 }
 /* Buscadores con marco propio: el anillo rodea el campo entero, con su lupa dentro. */
 html[data-skin='mac'] .coach-search:focus-within {

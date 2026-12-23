@@ -341,7 +341,7 @@ function KeyLifts({ rows }: { rows: CoachRow[] }) {
                 <Link to={clientHref(meet.linkId, 'powerlifting')} className="coach-home-item">
                   <ClientAvatar client={people.get(meet.linkId)!} />
                   <span className="coach-home-text">
-                    <strong>{meet.name}</strong>
+                    <strong title={meet.name}>{meet.name}</strong>
                     <small>
                       {personName(people.get(meet.linkId)!)} · {shortDate(meet.date)}
                     </small>

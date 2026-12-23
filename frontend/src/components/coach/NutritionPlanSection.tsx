@@ -282,9 +282,19 @@ function PlanForm({
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm">
-        {plan ? `Tu ${who.one} ve la publicada hasta que publiques.` : 'Sin pauta todavía'}
-      </p>
+      {/* What the draft has to say shares this line: under the bar it would push the boxes down. */}
+      <div className="flex flex-wrap justify-between gap-x-4 text-sm">
+        <p>{plan ? `Tu ${who.one} ve la publicada hasta que publiques.` : 'Sin pauta todavía'}</p>
+        <p role="status">
+          {/* Macros out of range already say so under their own box. */}
+          {[
+            draft.notice,
+            problem && draft.dirty && !problem.startsWith('Revisa los gramos') && problem,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </p>
+      </div>
       <NutritionTemplatePicker
         dirty={draft.dirty}
         disabled={busy || stale}
@@ -363,17 +373,6 @@ function PlanForm({
       </NutritionTemplatePicker>
       {keeping && (
         <SaveAsTemplate plan={ready ? request : null} onClose={() => setKeeping(false)} />
-      )}
-      {/* Macros out of range already say so under their own box. */}
-      {problem && draft.dirty && !problem.startsWith('Revisa los gramos') && (
-        <p className="plan-edit-problem" role="status">
-          {problem}
-        </p>
-      )}
-      {draft.notice && (
-        <p role="status" className="text-sm">
-          {draft.notice}
-        </p>
       )}
       {stale && (
         <p role="alert">

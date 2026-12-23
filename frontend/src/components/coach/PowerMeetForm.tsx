@@ -303,11 +303,6 @@ export function PowerMeetForm({
           </>
         )}
       </fieldset>
-      {canEdit && draft.notice && (
-        <p role="status" className="coach-description">
-          {draft.notice}
-        </p>
-      )}
       {stale && (
         <p role="alert">
           La competición tiene una versión más reciente. Conservamos tu borrador para que puedas
@@ -326,6 +321,11 @@ export function PowerMeetForm({
       )}
       {canEdit && (
         <div className="pw-save pw-save-actions">
+          {draft.notice && (
+            <p role="status" className="pw-hint">
+              {draft.notice}
+            </p>
+          )}
           <button
             className="btn btn-primary"
             disabled={save.isPending || stale || !draft.dirty || !!clash}

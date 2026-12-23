@@ -1,8 +1,8 @@
-import { confirmAction } from '../lib/confirmation';
 import { useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ApplyDialog } from '../components/coach/ApplyDialog';
+import { DraftNote } from '../components/coach/DraftNote';
 import { CoachPageHeader, CoachWorkspace } from '../components/coach/CoachWorkspace';
 import { NutritionPlanFields } from '../components/coach/NutritionPlanFields';
 import { NutritionPlanSummary } from '../components/coach/NutritionPlanSummary';
@@ -149,6 +149,24 @@ function TemplateEditor({
   return (
     <>
       <EditorHeader existing={!!template}>
+        <DraftNote
+          notice={draft.notice?.replace('enviar', 'guardar')}
+          hint={
+            draft.dirty && !ready && !missing
+              ? !draft.value.name.trim()
+                ? 'Ponle un nombre para poder guardarla.'
+                : (nutritionProblem(draft.value.fields) ?? 'Revisa las cifras.')
+              : null
+          }
+          dirty={draft.dirty}
+          disabled={save.isPending}
+          question="¿Descartar los cambios locales de esta pauta?"
+          onDiscard={() => {
+            draft.clear();
+            setPreview(false);
+            setError(null);
+          }}
+        />
         <div className="coach-inline-actions">
           <button
             className="btn btn-secondary"
@@ -189,41 +207,6 @@ function TemplateEditor({
         />
       )}
       <section className="plan-library card flex flex-col gap-4 min-w-0">
-        {(draft.notice || draft.dirty) && (
-          <p role="status" className="pe-draft-line">
-            {draft.notice?.replace('enviar', 'guardar')}{' '}
-            {draft.dirty && (
-              <button
-                type="button"
-                className="pe-discard"
-                disabled={save.isPending}
-                onClick={async () => {
-                  if (
-                    await confirmAction({
-                      title: 'Descartar cambios',
-                      description: '¿Descartar los cambios locales de esta pauta?',
-                      confirmLabel: 'Descartar cambios',
-                      destructive: true,
-                    })
-                  ) {
-                    draft.clear();
-                    setPreview(false);
-                    setError(null);
-                  }
-                }}
-              >
-                Descartar cambios locales
-              </button>
-            )}
-            {draft.dirty && !ready && !missing && (
-              <span className="ml-auto">
-                {!draft.value.name.trim()
-                  ? 'Ponle un nombre para poder guardarla.'
-                  : (nutritionProblem(draft.value.fields) ?? 'Revisa las cifras.')}
-              </span>
-            )}
-          </p>
-        )}
         {stale && (
           <p role="alert">
             La versión guardada ha cambiado. Descarta el borrador para usarla o guarda tus cambios
