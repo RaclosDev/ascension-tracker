@@ -242,6 +242,7 @@ export function TemplateSheet({ template, onClose, onStart, onDelete }: Props) {
           title={picking === 'add' ? undefined : 'Cambiar ejercicio'}
           inUse={rows}
           onClose={() => setPicking(null)}
+          onUnpick={(added) => change((list) => list.filter((x) => x.key !== added.key))}
           onPick={(exercise) => {
             if (picking === 'add') change((list) => [...list, row(exercise)]);
             else {
