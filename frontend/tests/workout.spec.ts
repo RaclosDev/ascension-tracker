@@ -54,11 +54,6 @@ test.describe('Workout Page', () => {
     await expect(startWorkoutBtn).toBeVisible({ timeout: 15000 });
     await startWorkoutBtn.click();
 
-    // Seleccionar entrenamiento vacío en el modal
-    const startEmptyOption = page.getByRole('button', { name: /Entreno vacío/i });
-    await expect(startEmptyOption).toBeVisible({ timeout: 10000 });
-    await startEmptyOption.click();
-
     // Cerrar el selector inicial de ejercicios para ver la sesión activa
     const closePickerBtn = page.locator('.workout-sheet-close').first();
     await expect(closePickerBtn).toBeVisible({ timeout: 5000 });
@@ -72,7 +67,9 @@ test.describe('Workout Page', () => {
     await minimizeBtn.click();
     await expect(page).toHaveURL(/.*dashboard.*/, { timeout: 10000 });
 
-    // El banner persistente debe ser visible fuera de /workout
+    // En Inicio reanuda la tarjeta de hoy; en el resto de la app, el banner
+    await expect(page.getByRole('link', { name: /Reanudar/i })).toBeVisible({ timeout: 10000 });
+    await page.goto('/tracking');
     const banner = page.getByRole('region', { name: /Entrenamiento activo en segundo plano/i });
     await expect(banner).toBeVisible({ timeout: 10000 });
 
@@ -124,18 +121,15 @@ test.describe('Workout Page', () => {
     await expect(startWorkoutBtn).toBeVisible({ timeout: 15000 });
     await startWorkoutBtn.click();
 
-    const startEmptyOption = page.getByRole('button', { name: /Entreno vacío/i });
-    await expect(startEmptyOption).toBeVisible({ timeout: 10000 });
-    await startEmptyOption.click();
-
     // En el selector, desplegar el primer ejercicio disponible y añadirlo a la sesión
     const exerciseItem = page.locator('.picker-exercise-item').first();
     await expect(exerciseItem).toBeVisible({ timeout: 10000 });
     await exerciseItem.click();
 
-    const addBtn = page.getByRole('button', { name: /Añadir al entreno/i });
+    const addBtn = page.getByRole('button', { name: /^a[ñn]adir$/i });
     await expect(addBtn).toBeVisible({ timeout: 5000 });
     await addBtn.click();
+    await page.getByRole('button', { name: 'Listo' }).click();
 
     // Verificar que la tarjeta de ejercicio se ha montado y la app no crashea con #185
     await expect(page.locator('.exercise-card-header').first()).toBeVisible({ timeout: 10000 });

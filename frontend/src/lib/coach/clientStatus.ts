@@ -23,7 +23,10 @@ export interface ClientStatus {
   lastActivity: string | null;
   lastWorkout?: string | null;
   lastCheckin?: string | null;
-  nextWeekStatus?: 'DRAFT' | 'SCHEDULED' | 'MISSING' | null;
+  /** CHANGED: delivered, with changes the athlete does not see yet. */
+  nextWeekStatus?: 'DRAFT' | 'CHANGED' | 'SCHEDULED' | 'MISSING' | null;
+  /** This week has sessions to copy into the next one. */
+  repeatableWeek?: boolean;
   pendingReplies: number;
   /** Kilos gained (+) or lost (-) between the last week and three weeks earlier; null if unknown. */
   weightChange: number | null;
@@ -31,6 +34,10 @@ export interface ClientStatus {
 }
 
 export const LEVEL_ORDER: Record<StatusLevel, number> = { RED: 0, AMBER: 1, GREEN: 2 };
+
+/** Weeks owed; 0 when nothing is. The longest wait goes first in every list. */
+export const weeksWithoutCheckin = (status: ClientStatus | undefined): number =>
+  status?.signals.find((signal) => signal.reason === 'CHECKIN_MISSING')?.value ?? 0;
 
 export function signalText({ reason, value }: StatusSignal): string {
   switch (reason) {
@@ -41,11 +48,11 @@ export function signalText({ reason, value }: StatusSignal): string {
         ? 'Falta un seguimiento tras la fecha acordada'
         : `${value} semanas sin seguimiento`;
     case 'FEW_FOOD_LOGS':
-      return `Comida registrada ${value} de 7 días`;
+      return `${value} de 7 días con comidas`;
     case 'WEIGHT_STALLED':
       return `Pocos cambios de peso en las últimas ${value} semanas`;
     case 'NO_PROGRAM':
-      return 'Sin plantilla asignada';
+      return 'Sin entrenamiento pautado';
     case 'NO_NUTRITION_PLAN':
       return 'Sin pauta de nutrición';
   }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MuscleRecovery } from '../components/workout/muscle-recovery';
 import type { CompletedWorkout, Exercise } from '../lib/workout/types';
 
@@ -140,7 +140,8 @@ describe('MuscleRecovery Component', () => {
     const openBtn = screen.getByText('Ver detalle');
     fireEvent.click(openBtn);
 
-    expect(screen.getByText('Ventana 72h')).toBeDefined();
-    expect(screen.getByText(/Estimación del nivel de recuperación/i)).toBeDefined();
+    const dialog = screen.getByRole('dialog', { name: 'Recuperación' });
+    expect(within(dialog).getByText('Pecho')).toBeDefined();
+    expect(within(dialog).getAllByRole('listitem')).toHaveLength(15);
   });
 });

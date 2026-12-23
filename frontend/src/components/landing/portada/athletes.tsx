@@ -133,7 +133,7 @@ function ExerciseShowcase() {
                   ⏱{' '}
                   {rest !== null
                     ? `${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, '0')}`
-                    : '1m 30s'}
+                    : '1:30'}
                 </span>
               </div>
             </div>

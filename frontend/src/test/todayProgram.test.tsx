@@ -96,7 +96,6 @@ describe('Hoy: programa pautado', () => {
     expect(mockedApi.get).toHaveBeenCalledWith('/coaching/today', {
       params: { date: localIsoDate() },
     });
-    expect(screen.getByText(/de Laura/)).toBeTruthy();
     expect(screen.getByText('Semana 1 de 4')).toBeTruthy();
     // The card sums each exercise up; the full dose waits in the session.
     expect(screen.getByText(line('2 series de 6–8 @8'))).toBeTruthy();
@@ -132,7 +131,7 @@ describe('Hoy: programa pautado', () => {
     });
     renderCard();
 
-    expect(await screen.findByText(/Ya has registrado el entreno de hoy/)).toBeTruthy();
+    expect(await screen.findByText('Hecho')).toBeTruthy();
     expect(screen.getByText('Hoy es día de descanso.')).toBeTruthy();
     expect(screen.queryByText(/Empieza el/)).toBeNull();
     expect(screen.queryByRole('button', { name: /Empezar entreno pautado/ })).toBeNull();
@@ -151,7 +150,7 @@ describe('Hoy: programa pautado', () => {
       ],
     });
     renderCard();
-    await screen.findByText(/Semana actual/);
+    await screen.findByText('Hoy · jueves');
     const cards = screen.getAllByRole('article');
     expect(cards).toHaveLength(1);
     expect(cards[0].textContent).not.toContain('Semana próxima');
@@ -171,7 +170,7 @@ describe('Hoy: programa pautado', () => {
     renderCard();
 
     expect(await screen.findByText('Hoy es día de descanso.')).toBeTruthy();
-    fireEvent.click(screen.getByText('Hacer otro día de esta semana'));
+    fireEvent.click(screen.getByText('Hacer otro día'));
     fireEvent.click(screen.getByRole('button', { name: 'Empezar Pierna (martes)' }));
     const active = useWorkoutStore.getState().active!;
     expect(active.name).toBe('Pierna');

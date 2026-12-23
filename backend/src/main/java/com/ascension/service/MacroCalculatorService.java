@@ -44,7 +44,7 @@ public class MacroCalculatorService {
 
     /**
      * The targets for {@code date}. A coach's plan in force wins over the user's own settings:
-     * training-day targets when an assigned program prescribes a session that day, rest-day ones otherwise.
+     * training-day targets when an assigned program prescribes a session that day or one was logged, rest-day ones otherwise.
      * A past day is read against the plan in force that day (before the first one, the user's own targets apply,
      * as the coach sees them in the diary); today and the days ahead follow the plan as it stands now.
      */
@@ -55,6 +55,11 @@ public class MacroCalculatorService {
         if (plan.isPresent()) {
             return fromPlan(plan.get(), clientProgramService.isTrainingDay(userEmail, date));
         }
+        return ownTargets(userEmail);
+    }
+
+    /** The user's own targets, with no coach plan: what their diary asks for on a day without one. */
+    public MacrosDTO ownTargets(String userEmail) {
         UserSettingsDTO settings = settingsService.getSettings(userEmail);
         if (settings == null) {
             settings = UserSettingsDTO.builder()
@@ -109,8 +114,8 @@ public class MacroCalculatorService {
     /**
      * The coach's targets of each past day of {@code from..to} for several users, as {@link #getMacros(String, LocalDate)}
      * gives them when a coach's plan was in force that day, in one query whatever the number of users and days.
-     * {@code trainingDays} are the days with a prescribed session per user, from
-     * {@link ClientProgramService#trainingDays(java.util.Collection, LocalDate, LocalDate)}. Days without a plan,
+     * {@code trainingDays} are the days that take the training targets per user, from
+     * {@link ClientProgramService#fuelDays(Map, Collection, LocalDate, LocalDate)}. Days without a plan,
      * and today or later (which follow the plan as it stands now), are left out.
      */
     public Map<String, Map<LocalDate, MacrosDTO>> coachTargets(Collection<String> emails, LocalDate from, LocalDate to,

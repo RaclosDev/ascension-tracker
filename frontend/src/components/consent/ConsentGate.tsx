@@ -10,6 +10,7 @@ import {
 } from '../../lib/consents';
 import { apiErrorMessage } from '../../lib/coach/api';
 import { LEGAL_DOCS } from '../../lib/legal/docs';
+import '../../styles/consent.css';
 import { PageLoader } from '../PageLoader';
 import { QueryErrorNotice } from '../QueryErrorNotice';
 
@@ -70,63 +71,74 @@ function ConsentScreen({ updated }: { updated: boolean }) {
       className="flex items-center justify-center p-4"
       style={{ minHeight: '100dvh', background: 'var(--bg-primary)' }}
     >
-      <form
-        onSubmit={submit}
-        className="card flex flex-col gap-4"
-        style={{ maxWidth: '34rem', width: '100%', padding: 'var(--space-lg)' }}
-        aria-labelledby="consent-title"
-      >
-        <div className="flex items-center gap-2">
-          <ShieldCheck size={24} style={{ color: 'var(--color-primary)' }} aria-hidden="true" />
-          <h1 id="consent-title" style={{ margin: 0, fontSize: '1.25rem' }}>
-            {updated ? 'Hemos actualizado los textos legales' : 'Antes de empezar'}
-          </h1>
+      <form onSubmit={submit} className="card consent-card" aria-labelledby="consent-title">
+        <div className="consent-head">
+          <ShieldCheck size={24} aria-hidden="true" />
+          <h1 id="consent-title">{updated ? 'Textos legales nuevos' : 'Antes de empezar'}</h1>
         </div>
-        <p style={{ color: 'var(--text-secondary)', margin: 0 }}>
-          Elige qué aceptas. Puedes cambiar los permisos de salud e IA cuando quieras en Ajustes
-          &gt; Datos y cuenta.
-        </p>
 
-        <label className="flex gap-3 cursor-pointer">
-          <input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} />
-          <span>
-            He leído y acepto los{' '}
-            <a href="/terminos" target="_blank" rel="noopener noreferrer">
-              términos de uso
-            </a>{' '}
-            y la{' '}
-            <a href="/privacidad" target="_blank" rel="noopener noreferrer">
-              política de privacidad
-            </a>
-            . <strong>Obligatorio.</strong>
-          </span>
-        </label>
-
-        <label className="flex gap-3 cursor-pointer">
-          <input type="checkbox" checked={health} onChange={(e) => setHealth(e.target.checked)} />
-          <span>
-            Doy mi consentimiento explícito para que se guarden mis datos de salud (peso, fotos de
-            progreso, alimentación y seguimientos) y, si lo decido, se compartan con mi entrenador.
-            <span className="block text-sm" style={{ color: 'var(--text-secondary)' }}>
-              Sin este permiso puedes registrar entrenamientos y pasos, pero no esos datos.
+        <div className="switch-list consent-list">
+          <label className="switch-row">
+            <input
+              type="checkbox"
+              className="switch"
+              checked={terms}
+              onChange={(e) => setTerms(e.target.checked)}
+            />
+            <span>
+              <strong>Términos y privacidad</strong>
+              <small>
+                He leído y acepto los{' '}
+                <a href="/terminos" target="_blank" rel="noopener noreferrer">
+                  términos de uso
+                </a>{' '}
+                y la{' '}
+                <a href="/privacidad" target="_blank" rel="noopener noreferrer">
+                  política de privacidad
+                </a>
+                . Obligatorio.
+              </small>
             </span>
-          </span>
-        </label>
+          </label>
 
-        <label className="flex gap-3 cursor-pointer">
-          <input type="checkbox" checked={ai} onChange={(e) => setAi(e.target.checked)} />
-          <span>
-            Acepto que las fotos y descripciones de mis comidas se envíen a la IA de Google (Gemini)
-            para calcular su valor nutricional.
-            <span className="block text-sm" style={{ color: 'var(--text-secondary)' }}>
-              Opcional. Sin este permiso no se usa la IA.
+          <label className="switch-row">
+            <input
+              type="checkbox"
+              className="switch"
+              checked={health}
+              onChange={(e) => setHealth(e.target.checked)}
+            />
+            <span>
+              <strong>Datos de salud</strong>
+              <small>
+                Doy mi consentimiento explícito para que se guarden mis datos de salud (peso, fotos
+                de progreso, alimentación y seguimientos) y, si lo decido, se compartan con mi
+                entrenador. Sin él, solo entrenos y pasos.
+              </small>
             </span>
-          </span>
-        </label>
+          </label>
+
+          <label className="switch-row">
+            <input
+              type="checkbox"
+              className="switch"
+              checked={ai}
+              onChange={(e) => setAi(e.target.checked)}
+            />
+            <span>
+              <strong>IA para tus comidas</strong>
+              <small>
+                Acepto que las fotos y descripciones de mis comidas se envíen a la IA de Google
+                (Gemini) para calcular su valor nutricional. Opcional.
+              </small>
+            </span>
+          </label>
+        </div>
 
         <button type="submit" className="btn btn-primary" disabled={!terms || save.isPending}>
           {save.isPending ? 'Guardando…' : 'Continuar'}
         </button>
+        <p className="consent-note">Puedes cambiarlo en Ajustes &gt; Datos y cuenta.</p>
       </form>
     </main>
   );

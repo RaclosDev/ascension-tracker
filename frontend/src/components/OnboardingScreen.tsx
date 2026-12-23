@@ -24,7 +24,8 @@ import { useConsents } from '../lib/consents';
 import { CoachAccessRequest } from './coach/CoachAccessRequest';
 import { calcBmr, calcTdee, parseNumber } from '../utils/nutritionCalculators';
 import { getLocalDateString } from '../utils/dateHelper';
-import WeightLossPlan, { weightGoal } from './calculators/WeightLossPlan';
+import WeightLossPlan from './calculators/WeightLossPlan';
+import { weightGoal } from '../utils/weightGoal';
 import MacroConfigurator from './calculators/MacroConfigurator';
 
 import { MacroForm } from './calculators/MacroConfigurator';

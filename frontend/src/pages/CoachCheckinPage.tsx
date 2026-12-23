@@ -2,7 +2,7 @@ import '../styles/athlete-home.css';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
-import { ArrowLeft } from 'lucide-react';
+import { ChevronLeft } from 'lucide-react';
 import { apiErrorMessage, formatCoachDate, personName } from '../lib/coach/api';
 import {
   markReplyRead,
@@ -15,14 +15,13 @@ import {
   type ClientCheckin,
   type Scores,
 } from '../lib/coach/checkins';
-import { CheckinCard } from '../components/coach/CheckinCard';
+import { PastCheckins, SentCheckin, shortDay } from '../components/checkin/SentCheckin';
 import { CheckinUpdateForm } from '../components/coach/CheckinUpdateForm';
 import { PushToggle } from '../components/coach/PushToggle';
 import { nextReviewLabel } from '../lib/coach/coachSchedule';
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
 import { useSessionDraft } from '../hooks/useSessionDraft';
 import { isAxiosError } from 'axios';
-import { Select } from '@/components/ui/select';
 
 const muted = { color: 'var(--text-secondary)' };
 
@@ -33,6 +32,7 @@ export default function CoachCheckinPage() {
   const navigate = useNavigate();
   const current = useMyCheckin(linkId);
   const answered = current.data?.current;
+  const [editing, setEditing] = useState(false);
   useEffect(() => {
     if (answered?.coachReply) markReplyRead(linkId, answered);
   }, [linkId, answered]);
@@ -53,7 +53,7 @@ export default function CoachCheckinPage() {
           style={muted}
           onClick={() => navigate(-1)}
         >
-          <ArrowLeft size={16} aria-hidden /> Volver
+          <ChevronLeft size={18} aria-hidden /> Volver
         </button>
       ) : (
         <Link
@@ -61,25 +61,26 @@ export default function CoachCheckinPage() {
           className="checkin-back inline-flex items-center gap-1 mb-3"
           style={muted}
         >
-          <ArrowLeft size={16} aria-hidden /> Inicio
+          <ChevronLeft size={18} aria-hidden /> Inicio
         </Link>
       )}
       <header className="checkin-head mb-4">
-        <h1 className="text-2xl font-black text-white tracking-tight">Seguimiento semanal</h1>
+        <h1 className="text-2xl font-black tracking-tight">Seguimiento semanal</h1>
         {current.data && (
           <p className="text-sm" style={muted}>
-            Para {personName(current.data.coach)} · semana del{' '}
-            {formatCoachDate(current.data.weekStart)}
+            Para {personName(current.data.coach)}
           </p>
         )}
         {/* When it is due, in one line: the schedule card took half the screen to say this. */}
-        {current.data?.followup && (
+        {(answered || current.data?.followup) && (
           <p className="checkin-due text-sm">
-            {current.data.followup.schedule.paused
-              ? 'Seguimiento en pausa: puedes enviarlo, pero no recibirás recordatorios.'
-              : current.data.followup.nextDueAt
-                ? `Envíalo antes del ${nextReviewLabel(current.data.followup)}`
-                : 'Tu entrenador aún no ha fijado el día del seguimiento.'}
+            {answered
+              ? `${answered.submissionStatus === 'PARTIAL' ? 'Avance enviado' : 'Enviado'} · ${shortDay(new Date(answered.updatedAt))}`
+              : current.data?.followup?.schedule.paused
+                ? 'En pausa, sin recordatorios'
+                : current.data?.followup?.nextDueAt
+                  ? `Envíalo antes del ${nextReviewLabel(current.data.followup)}`
+                  : ''}
           </p>
         )}
       </header>
@@ -95,22 +96,40 @@ export default function CoachCheckinPage() {
               <QueryErrorNotice retry={() => void current.refetch()} pending={current.isFetching} />
             ))}
           {current.data &&
-            (current.data.current?.coachReply ? (
+            (answered &&
+            (answered.coachReply || (answered.submissionStatus === 'FINAL' && !editing)) ? (
               <section className="card">
-                <h2 className="card-title">Esta semana</h2>
-                <CheckinCard checkin={current.data.current} />
-                <CheckinUpdateForm linkId={linkId} checkin={current.data.current} />
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="card-title">Esta semana</h2>
+                  {!answered.coachReply && (
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={() => setEditing(true)}
+                    >
+                      Cambiar
+                    </button>
+                  )}
+                </div>
+                <div className="mt-3">
+                  <SentCheckin checkin={answered} />
+                </div>
+                {answered.coachReply && <CheckinUpdateForm linkId={linkId} checkin={answered} />}
               </section>
             ) : (
               <CheckinForm
                 key={`${linkId}:${current.data.weekStart}:${current.data.current?.updatedAt ?? JSON.stringify(current.data.questions)}`}
                 linkId={linkId}
                 data={current.data}
+                onSent={() => {
+                  setEditing(false);
+                  window.scrollTo({ top: 0 });
+                }}
               />
             ))}
           {dayComments.data && dayComments.data.length > 0 && (
             <section className="card flex flex-col gap-3">
-              <h2 className="card-title">Lo que te dijo tu entrenador esta semana</h2>
+              <h2 className="card-title">Comentarios de la semana</h2>
               <ul className="flex flex-col gap-3">
                 {dayComments.data.map((comment) => (
                   <li key={comment.date}>
@@ -126,19 +145,17 @@ export default function CoachCheckinPage() {
           {current.data && (
             <section className="card checkin-push">
               <h2 className="card-title">Recordatorios</h2>
-              <PushToggle text="Recibe el aviso en el horario acordado y cuando te responda tu entrenador." />
+              <PushToggle text="Cuando toque y cuando te respondan." />
             </section>
           )}
-          {history.isError && (
+          {history.isError && !current.isError && (
             <QueryErrorNotice retry={() => void history.refetch()} pending={history.isFetching} />
           )}
         </div>
         {past.length > 0 && (
-          <section className="card flex flex-col gap-3 checkin-past">
+          <section className="card checkin-past">
             <h2 className="card-title">Semanas anteriores</h2>
-            {past.map((c) => (
-              <CheckinCard key={c.id} checkin={c} />
-            ))}
+            <PastCheckins checkins={past} />
           </section>
         )}
       </div>
@@ -173,7 +190,15 @@ function isCheckinDraft(value: unknown): value is CheckinDraft {
   );
 }
 
-function CheckinForm({ linkId, data }: { linkId: string; data: ClientCheckin }) {
+function CheckinForm({
+  linkId,
+  data,
+  onSent,
+}: {
+  linkId: string;
+  data: ClientCheckin;
+  onSent: () => void;
+}) {
   const send = useSendCheckin(linkId);
   const sent = data.current;
   const [submissionStatus, setSubmissionStatus] = useState<'PARTIAL' | 'FINAL'>(
@@ -223,6 +248,7 @@ function CheckinForm({ linkId, data }: { linkId: string; data: ClientCheckin }) 
             onSuccess: () => {
               draft.clear();
               toast.success('Seguimiento enviado');
+              onSent();
             },
             onError: (err) => toast.error(apiErrorMessage(err, 'No se pudo enviar el seguimiento')),
           },
@@ -233,18 +259,8 @@ function CheckinForm({ linkId, data }: { linkId: string; data: ClientCheckin }) 
         {sent ? 'Tu seguimiento de esta semana' : '¿Qué tal la semana?'}
       </h2>
       <p className="checkin-scale-legend text-sm" style={muted}>
-        Puntúa del 1 (muy mal) al 5 (muy bien).
+        1 es muy mal, 5 muy bien
       </p>
-      {sent && (
-        <p className="text-sm" style={muted}>
-          Puedes cambiarlo hasta que tu entrenador responda.
-        </p>
-      )}
-      {draft.notice && (
-        <p role="status" className="text-sm">
-          {draft.notice}
-        </p>
-      )}
       {scoreKeys.map((key) => (
         <fieldset key={key} className="flex min-w-0 flex-col gap-1" disabled={send.isPending}>
           <legend className="text-sm mb-1" style={muted}>
@@ -279,8 +295,7 @@ function CheckinForm({ linkId, data }: { linkId: string; data: ClientCheckin }) 
             {question}
           </span>
           <textarea
-            className="rounded-lg px-3 py-2 bg-black/20 border min-w-0"
-            style={{ borderColor: 'var(--border-subtle)' }}
+            className="form-input min-w-0"
             rows={2}
             maxLength={1000}
             disabled={send.isPending}
@@ -298,11 +313,10 @@ function CheckinForm({ linkId, data }: { linkId: string; data: ClientCheckin }) 
       ))}
       <label className="flex flex-col gap-1">
         <span className="text-sm" style={muted}>
-          Notas para tu entrenador (opcional)
+          Algo más
         </span>
         <textarea
-          className="rounded-lg px-3 py-2 bg-black/20 border min-w-0"
-          style={{ borderColor: 'var(--border-subtle)' }}
+          className="form-input min-w-0"
           rows={3}
           maxLength={2000}
           disabled={send.isPending}
@@ -310,33 +324,29 @@ function CheckinForm({ linkId, data }: { linkId: string; data: ClientCheckin }) 
           onChange={(e) => draft.setValue({ ...draft.value, notes: e.target.value })}
         />
       </label>
-      <label className="flex flex-col gap-1">
-        <span className="text-sm" style={muted}>
-          Tipo de envío
-        </span>
-        <Select
-          value={submissionStatus}
-          onChange={(event) => setSubmissionStatus(event.target.value as 'PARTIAL' | 'FINAL')}
-        >
-          <option value="FINAL">Seguimiento final de la semana</option>
-          <option value="PARTIAL">Avance parcial; quedan sesiones o datos</option>
-        </Select>
+      <label className="switch-row">
+        <span>Aún me falta algo por hacer</span>
+        <input
+          type="checkbox"
+          className="switch"
+          checked={submissionStatus === 'PARTIAL'}
+          onChange={(event) => setSubmissionStatus(event.target.checked ? 'PARTIAL' : 'FINAL')}
+        />
       </label>
-      {draft.dirty && (
-        <button
-          type="button"
-          className="btn btn-secondary self-start"
-          disabled={send.isPending}
-          onClick={draft.clear}
-        >
-          Descartar borrador
-        </button>
-      )}
-      {!complete && (
-        <p className="text-sm" style={muted}>
-          Puntúa {scoreKeys.length === 1 ? 'la escala' : `las ${scoreKeys.length} escalas`} para
-          enviarlo.
-        </p>
+      {(draft.notice || draft.dirty) && (
+        <div className="checkin-draft">
+          <span role="status">{draft.notice}</span>
+          {draft.dirty && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={send.isPending}
+              onClick={draft.clear}
+            >
+              Descartar borrador
+            </button>
+          )}
+        </div>
       )}
       <button
         type="submit"

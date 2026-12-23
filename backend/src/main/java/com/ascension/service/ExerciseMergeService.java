@@ -21,7 +21,7 @@ public class ExerciseMergeService {
     /** Custom exercises get a server-generated UUID; catalog ids (ex-0001, base-...) are not UUIDs. */
     private static boolean looksLikeCustomId(String id) {
         try {
-            java.util.UUID.fromString(id);
+            java.util.UUID.fromString(id.replaceFirst("^(reps|s|min)-", ""));
             return true;
         } catch (IllegalArgumentException e) {
             return false;

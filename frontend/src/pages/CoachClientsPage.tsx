@@ -15,14 +15,16 @@ import {
   Search,
 } from 'lucide-react';
 import { personName } from '../lib/coach/api';
-import { clientTasks } from '../lib/coach/tasks';
+import { clientTasks, taskHref } from '../lib/coach/tasks';
+import { alertSection, alertSignals, reasonStep, reasonText } from '../lib/coach/weekReview';
 import { SERVICE_LABELS } from '../lib/coach/setup';
 import {
   activityText,
   clientHref,
-  followupSignals,
   searchName,
   useCoachRoster,
+  NEXT_WEEK,
+  weekPending,
   type CoachRow,
 } from '../lib/coach/workspace';
 import {
@@ -51,10 +53,6 @@ interface Filter {
 }
 const trains = ({ link }: CoachRow) =>
   link.permissions.training && link.setup?.services.training !== false;
-const weekPending = ({ link, status }: CoachRow) =>
-  link.setup?.services.training === true &&
-  link.permissions.training &&
-  (status?.nextWeekStatus === 'MISSING' || status?.nextWeekStatus === 'DRAFT');
 const ALL: Filter = {
   value: '',
   get label() {
@@ -66,7 +64,7 @@ const STATE_FILTERS: Filter[] = [
   {
     value: 'tasks',
     label: 'Con pendientes',
-    matches: (r) => clientTasks(r).some((t) => t.owner === 'coach'),
+    matches: (r) => clientTasks(r).some((t) => t.owner === 'coach') || weekPending(r),
   },
   { value: 'nextWeek', label: 'Semana por preparar', matches: weekPending },
   {
@@ -84,7 +82,7 @@ const STATE_FILTERS: Filter[] = [
   {
     value: 'attention',
     label: 'Con alertas',
-    matches: (r) => followupSignals(r.status).length > 0,
+    matches: (r) => alertSignals(r.review).length > 0,
   },
   {
     value: 'noProgram',
@@ -103,7 +101,7 @@ const SERVICE_FILTERS: Filter[] = Object.entries(SERVICE_LABELS).map(([key, labe
 const FILTERS = [ALL, ...STATE_FILTERS, ...SERVICE_FILTERS];
 
 /** What the list can be ordered by: the page's own priority, or any column of the table. */
-const WEEK_RANK = { MISSING: 0, DRAFT: 1, SCHEDULED: 2 } as const;
+const WEEK_RANK = { MISSING: 0, DRAFT: 1, CHANGED: 2, SCHEDULED: 3 } as const;
 const checkinRank = ({ status }: CoachRow) =>
   !status
     ? 4
@@ -125,8 +123,8 @@ const SORTS: { value: string; label: string; compare?: (a: CoachRow, b: CoachRow
     value: 'week',
     label: 'Semana siguiente',
     compare: (a, b) =>
-      (a.status?.nextWeekStatus ? WEEK_RANK[a.status.nextWeekStatus] : 3) -
-      (b.status?.nextWeekStatus ? WEEK_RANK[b.status.nextWeekStatus] : 3),
+      (a.status?.nextWeekStatus ? WEEK_RANK[a.status.nextWeekStatus] : 4) -
+      (b.status?.nextWeekStatus ? WEEK_RANK[b.status.nextWeekStatus] : 4),
   },
   {
     value: 'activity',
@@ -195,7 +193,8 @@ export default function CoachClientsPage() {
 
 function Clients() {
   const showsTraining = useShowsTraining();
-  const { clients, status, rows, ready } = useCoachRoster();
+  const { clients, status, rows, ready, alertsReady } = useCoachRoster();
+  const known = (f: Filter) => (f.value === 'attention' ? alertsReady : ready);
   const { params, update, clear } = useCoachFilters();
   const filter = FILTERS.find((f) => f.value === params.get('filtro')) ?? ALL;
   const search = params.get('q') ?? '';
@@ -280,7 +279,7 @@ function Clients() {
     `${clientHref(linkId, section)}${section ? '&' : '?'}lista=${encodeURIComponent(listQuery)}`;
   const registerHref = (linkId: string) =>
     `/entrenador/atletas/${encodeURIComponent(linkId)}/registro?${new URLSearchParams({ lista: listQuery })}`;
-  const count = (f: Filter) => (f === ALL || ready ? ` (${rows.filter(f.matches).length})` : '');
+  const count = (f: Filter) => (f === ALL || known(f) ? ` (${rows.filter(f.matches).length})` : '');
 
   return (
     <>
@@ -308,7 +307,7 @@ function Clients() {
           <p>Invita a tu primer {who.one} para empezar a trabajar juntos.</p>
         </section>
       ) : weekView ? (
-        <RosterWeek clients={rows.map((r) => r.link)} href={(linkId) => href(linkId)} />
+        <RosterWeek clients={rows.map((r) => r.link)} href={href} />
       ) : (
         <>
           {/* The tiles hold their place while the status loads: the list below does not drop. */}
@@ -328,13 +327,13 @@ function Clients() {
                         aria-pressed={on}
                         data-zero={n === 0 || undefined}
                         title={caption}
-                        disabled={!ready}
+                        disabled={!known(f)}
                         onClick={() => update('filtro', on ? '' : value)}
                       >
                         <span className="roster-tile-head">
                           <Icon size={15} aria-hidden /> {title}
                         </span>
-                        <strong>{ready ? n : '–'}</strong>
+                        <strong>{known(f) ? n : '–'}</strong>
                         <small>{on ? 'Mostrando solo estos · quitar' : caption}</small>
                       </button>
                     </li>
@@ -370,7 +369,7 @@ function Clients() {
                   {STATE_FILTERS.filter(
                     (f) => showsTraining || (f.value !== 'nextWeek' && f.value !== 'noProgram'),
                   ).map((f) => (
-                    <option key={f.value} value={f.value} disabled={!ready}>
+                    <option key={f.value} value={f.value} disabled={!known(f)}>
                       {f.label}
                       {count(f)}
                     </option>
@@ -415,7 +414,7 @@ function Clients() {
               programa activo.
             </p>
           )}
-          {!ready && STATE_FILTERS.includes(filter) ? (
+          {!known(filter) && STATE_FILTERS.includes(filter) ? (
             <p>
               Espera a que cargue el seguimiento o{' '}
               <button
@@ -705,7 +704,7 @@ function NextStep({
   const task = tasks.find((t) => t.owner === 'coach');
   if (task)
     return (
-      <Link className="roster-step" data-owner="coach" to={href(row.link.linkId, task.section)}>
+      <Link className="roster-step" data-owner="coach" to={taskHref(row.link.linkId, task, href)}>
         <span className="roster-step-text">
           <span>
             {task.title}
@@ -728,7 +727,9 @@ function NextStep({
       <Link className="roster-step" data-owner="coach" to={href(row.link.linkId, 'semana')}>
         <span className="roster-step-text">
           <span>
-            {row.status?.nextWeekStatus === 'DRAFT' ? 'Terminar semana' : 'Preparar semana'}
+            {row.status?.nextWeekStatus === 'CHANGED'
+              ? 'Publicar cambios'
+              : `${NEXT_WEEK[row.status?.nextWeekStatus ?? 'MISSING'].action} semana`}
           </span>
         </span>
         <ArrowRight size={15} aria-hidden />
@@ -744,6 +745,21 @@ function NextStep({
         <span className="roster-step-text">
           <span>{tasks[0].title}</span>
           <small title={tasks[0].detail}>{tasks[0].detail}</small>
+        </span>
+        <ArrowRight size={15} aria-hidden />
+      </Link>
+    );
+  const alert = alertSignals(row.review)[0];
+  if (alert)
+    return (
+      <Link
+        className="roster-step"
+        data-owner="client"
+        to={href(row.link.linkId, alertSection(alert))}
+      >
+        <span className="roster-step-text">
+          <span>{reasonStep(alert)}</span>
+          <small>{reasonText(alert)}</small>
         </span>
         <ArrowRight size={15} aria-hidden />
       </Link>
@@ -787,8 +803,7 @@ function Checkin({ row: { status } }: { row: CoachRow }) {
   );
 }
 
-const weekText = (state: NonNullable<NonNullable<CoachRow['status']>['nextWeekStatus']>) =>
-  state === 'SCHEDULED' ? 'Publicada' : state === 'DRAFT' ? 'Borrador' : 'Sin preparar';
+const weekText = (state: keyof typeof NEXT_WEEK) => NEXT_WEEK[state].label;
 
 const signedKg = new Intl.NumberFormat('es-ES', {
   maximumFractionDigits: 1,

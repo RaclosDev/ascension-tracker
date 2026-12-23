@@ -1,3 +1,4 @@
+import { formatBodyAverage } from '@/utils/trackingHelpers';
 import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
 import { Dumbbell, Footprints, MessageSquareText, Scale, Utensils } from 'lucide-react';
@@ -160,7 +161,7 @@ export function DayFacts({
           <p className="day-records">
             <span>
               <Scale size={14} aria-hidden />
-              {day.weight != null ? `${number.format(day.weight)} kg` : 'Sin peso'}
+              {day.weight != null ? `${formatBodyAverage(day.weight)} kg` : 'Sin peso'}
             </span>
             <span>
               <Footprints size={14} aria-hidden />

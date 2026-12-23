@@ -1,20 +1,27 @@
+import { withDayValue, withWaiting } from '../hooks/useCalendarEntries';
+import { confirmLeave } from '../hooks/use-leave-guard';
+import { bodyWriter, usePendingWrites } from '../lib/pendingWrites';
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { useQueries, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
-import api from '../api/client';
+import { useQueries, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
+import { undoNotice } from '../lib/undoNotice';
+import { ChevronRight, MessageSquare, Plus } from 'lucide-react';
 import { format } from 'date-fns';
+import { formatNumber } from '../utils/formatNumber';
 import { showDecimal } from '../utils/decimalText';
 import { es } from 'date-fns/locale';
-import { applyTrackingChanges, parseTrackingInputs, readSteps } from '../utils/trackingMutations';
+import { applyTrackingChanges, parseTrackingInputs, stepInput } from '../utils/trackingMutations';
 import { DayData, WeekData, TrackingModalData, WeeklyMetricResponse } from '../types/tracking';
 import type { WeekSummary } from '../types/api';
-import { invalidateBodyViews, weeklyMetricQuery } from '../lib/queries';
+import { invalidateBodyViews, settingsQuery, weeklyMetricQuery } from '../lib/queries';
 import { WEIGHT_DELTAS, STEPS_DELTAS, mergeWeeksData } from '../utils/trackingHelpers';
-import { TrackingMetricToggle } from '../components/tracking/TrackingMetricToggle';
+import { TrackingNavigation } from '../components/tracking/TrackingNavigation';
 import { TrackingEntryModal } from '../components/tracking/TrackingEntryModal';
 import { isUnavailable } from '../lib/workout/api';
-import { useMyCoaches } from '../lib/coach/api';
+import { Link } from 'react-router-dom';
+import { personName, useMyCoaches } from '../lib/coach/api';
+import { weightGoal } from '../utils/weightGoal';
 import { useRetryingImport } from '../hooks/use-retrying-import';
 import '../styles/athlete-tracking.css';
 import {
@@ -52,13 +59,9 @@ const asMetric = (weeks: WeekSummary[] | undefined) =>
 
 /** Fuera del componente: `combine` estable para que TanStack no recalcule en cada render. */
 function combineWeeks(results: UseQueryResult<WeekSummary[]>[]) {
-  const [weight, steps, meals] = results;
   const ready = results.every((r) => r.data !== undefined);
-  const weeks: WeekData[] = ready
-    ? mergeWeeksData(asMetric(weight.data), asMetric(steps.data), asMetric(meals.data))
-    : [];
   return {
-    data: weeks,
+    data: ready ? results.map((r) => r.data) : undefined,
     isLoading: results.some((r) => r.isLoading),
     // Offline a query waits without failing: it is not the same as having nothing recorded.
     isError: results.some(isUnavailable) || results.some((r) => r.isError),
@@ -66,6 +69,12 @@ function combineWeeks(results: UseQueryResult<WeekSummary[]>[]) {
     refetch: () => Promise.all(results.map((r) => r.refetch())),
   };
 }
+
+/** The figures of a day as its fields show them. */
+const shownDay = ({ weight, steps }: DayData) => ({
+  weight: showDecimal(weight),
+  steps: steps !== null ? formatNumber(steps) : '',
+});
 
 export default function TrackingPage() {
   const photos = useRetryingImport(loadProgressPhotos);
@@ -96,7 +105,7 @@ export default function TrackingPage() {
 
   // Las mismas claves que el calendario de cada métrica y el Inicio: una sola descarga por endpoint.
   const {
-    data: weeks,
+    data: byMetric,
     isLoading,
     isError,
     isFetching,
@@ -105,6 +114,17 @@ export default function TrackingPage() {
     queries: (['weight', 'steps', 'meals'] as const).map((metric) => weeklyMetricQuery(metric)),
     combine: combineWeeks,
   });
+
+  const waiting = usePendingWrites();
+  const weeks = useMemo<WeekData[]>(() => {
+    if (!byMetric) return [];
+    const [weight, steps, meals] = byMetric;
+    return mergeWeeksData(
+      asMetric(withWaiting(weight, 'weight', waiting)),
+      asMetric(withWaiting(steps, 'steps', waiting)),
+      asMetric(meals),
+    );
+  }, [byMetric, waiting]);
 
   const handleOpenDayModal = ({
     dateStr,
@@ -122,17 +142,26 @@ export default function TrackingPage() {
       dayData,
       fullLabel: format(dateObj, "EEEE d 'de' MMMM", { locale: es }),
     });
-    setModalWeight(showDecimal(dayData.weight));
-    setModalSteps(dayData.steps !== null ? dayData.steps.toString() : '');
+    const { weight, steps } = shownDay(dayData);
+    setModalWeight(weight);
+    setModalSteps(steps);
+  };
+
+  const closeModal = async () => {
+    if (savingRef.current || !modalData) return;
+    const { weight, steps } = shownDay(modalData.dayData);
+    if ((modalWeight === weight && modalSteps === steps) || (await confirmLeave()))
+      setModalData(null);
   };
 
   const saveModalChanges = async (deleting: boolean) => {
     if (!modalData || savingRef.current) return;
+    const { dateStr, dayData: before } = modalData;
     let next: Pick<DayData, 'weight' | 'steps'>;
     try {
       next = deleting
         ? { weight: null, steps: null }
-        : parseTrackingInputs(modalWeight, modalSteps);
+        : parseTrackingInputs(modalWeight, modalSteps, modalData.dayData);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Datos no v\u00e1lidos');
       return;
@@ -140,21 +169,34 @@ export default function TrackingPage() {
     savingRef.current = true;
     setIsSaving(true);
     let changed = false;
+    // Kept on the device without a network: there is nothing new to ask the server for.
+    let arrived = true;
     try {
-      await applyTrackingChanges(
-        api,
+      arrived = await applyTrackingChanges(
+        bodyWriter,
         modalData.dateStr,
         modalData.dayData,
         next,
         (metric, value) => {
           changed = true;
+          queryClient.setQueryData(weeklyMetricQuery(metric).queryKey, (weeks) =>
+            withDayValue(weeks, modalData.dateStr, value),
+          );
           setModalData(
             (current) =>
               current && { ...current, dayData: { ...current.dayData, [metric]: value } },
           );
         },
       );
-      if (changed) toast.success(deleting ? 'Registros eliminados' : 'Registros guardados');
+      if (changed && arrived)
+        undoNotice(deleting ? 'Registros eliminados' : 'Registros guardados', async () => {
+          await applyTrackingChanges(bodyWriter, dateStr, next, before, (metric, value) =>
+            queryClient.setQueryData(weeklyMetricQuery(metric).queryKey, (weeks) =>
+              withDayValue(weeks, dateStr, value),
+            ),
+          );
+          await invalidateBodyViews(queryClient);
+        });
       setModalData(null);
     } catch {
       toast.error(
@@ -165,7 +207,7 @@ export default function TrackingPage() {
             : 'Error al guardar. Puedes reintentarlo.',
       );
     } finally {
-      if (changed) {
+      if (changed && arrived) {
         await invalidateBodyViews(queryClient);
       }
       savingRef.current = false;
@@ -186,43 +228,24 @@ export default function TrackingPage() {
     return null;
   }, [weeks]);
 
-  const mostRecentSteps = useMemo(() => {
-    for (let w = weeks.length - 1; w >= 0; w--) {
-      const days = weeks[w].days;
-      for (let d = days.length - 1; d >= 0; d--) {
-        const val = days[d]?.steps;
-        if (val !== null && val !== undefined) {
-          return val;
-        }
-      }
-    }
-    return null;
-  }, [weeks]);
-
   const handleDeltaAdjust = (metric: 'weight' | 'steps', delta: number) => {
-    if (metric === 'weight') {
-      const normalized = modalWeight.replace(',', '.');
-      let current = parseFloat(normalized);
-      if (isNaN(current)) current = mostRecentWeight ?? 70;
-      const nextWeight = Math.max(0, Math.round((current + delta) * 100) / 100);
-      setModalWeight(showDecimal(nextWeight));
-    } else if (metric === 'steps') {
-      let current = parseInt(readSteps(modalSteps), 10);
-      if (isNaN(current)) current = mostRecentSteps ?? 5000;
-      setModalSteps(Math.max(0, Math.round(current + delta)).toString());
-    }
+    const weight = metric === 'weight';
+    const next = stepInput(metric, weight ? modalWeight : modalSteps, delta, mostRecentWeight);
+    if (next !== null) (weight ? setModalWeight : setModalSteps)(next);
   };
+
+  const goalWeight = useQuery(settingsQuery).data?.goalWeight;
 
   // The picked figure leads and the other two follow it in every week.
   const metrics = shown;
 
   if (isLoading && weeks.length === 0) {
-    // The page as it will be: its header and toggle are real, the weeks are bars.
+    // The page as it will be: its header is real, the weeks are bars.
     return (
       <div className="track">
         <header className="track-head">
           <h1 className="page-title-desktop">Seguimiento</h1>
-          <TrackingMetricToggle value={shown} onToggle={toggleMetric} />
+          <TrackingNavigation />
         </header>
         <TrackingLadderSkeleton metrics={shown} />
       </div>
@@ -231,25 +254,58 @@ export default function TrackingPage() {
 
   return (
     <div className="track">
-      {isError && <QueryErrorNotice retry={fetchData} pending={isFetching} />}
       <header className="track-head">
         <h1 className="page-title-desktop">Seguimiento</h1>
-        <TrackingMetricToggle value={shown} onToggle={toggleMetric} />
+        <TrackingNavigation />
       </header>
-      {weeks.length === 0 && !isError ? (
-        <p className="card chart-empty track-empty">Aún no hay registros.</p>
+      {isError && <QueryErrorNotice retry={fetchData} pending={isFetching} />}
+      {weeks.length === 0 && isError ? null : weeks.length === 0 ? (
+        <div className="card track-empty">
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => {
+              const today = new Date();
+              handleOpenDayModal({
+                dateStr: format(today, 'yyyy-MM-dd'),
+                dayName: format(today, 'EEE', { locale: es }),
+                dayData: { weight: null, steps: null, calories: null },
+              });
+            }}
+          >
+            <Plus size={18} aria-hidden="true" /> Registrar hoy
+          </button>
+        </div>
       ) : (
         <div style={{ opacity: isLoading ? 0.5 : 1, transition: 'opacity 0.2s' }}>
           <TrackingLadder
             weeks={weeks}
             metrics={metrics}
             onOpenDay={handleOpenDayModal}
+            onToggleMetric={toggleMetric}
+            weightGoal={weightGoal(mostRecentWeight, goalWeight ?? null)}
             stepGoal={stepGoal?.steps}
           />
         </div>
       )}
 
-      {photos && <photos.default />}
+      {Array.isArray(coaches) &&
+        coaches.map(({ linkId, coach }) => (
+          <Link
+            key={linkId}
+            to={`/checkin/${encodeURIComponent(linkId)}`}
+            className="card track-checkin"
+          >
+            <MessageSquare size={18} aria-hidden="true" />
+            <span>
+              Seguimiento semanal
+              {coaches.length > 1 && ` · ${personName(coach)}`}
+            </span>
+            <ChevronRight size={18} aria-hidden="true" />
+          </Link>
+        ))}
+
+      {photos && !(isError && weeks.length === 0) && <photos.default />}
 
       <TrackingEntryModal
         modalData={modalData}
@@ -260,12 +316,11 @@ export default function TrackingPage() {
         onWeightChange={setModalWeight}
         onStepsChange={setModalSteps}
         onDeltaAdjust={handleDeltaAdjust}
+        hasWeight={mostRecentWeight !== null}
         pending={isSaving}
         onSave={() => void saveModalChanges(false)}
         onDelete={() => void saveModalChanges(true)}
-        onClose={() => {
-          if (!savingRef.current) setModalData(null);
-        }}
+        onClose={() => void closeModal()}
         stepGoal={stepGoal}
       />
     </div>

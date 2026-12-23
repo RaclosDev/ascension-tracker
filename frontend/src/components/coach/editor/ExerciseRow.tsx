@@ -26,7 +26,8 @@ import type { RecentSet } from '@/lib/workout/types';
 import type { ExerciseUse } from '@/lib/coach/exerciseHistory';
 
 type ExerciseUseRecent = ExerciseUse['recent'];
-import { gridText, withKilos, type EffortMethod } from '@/lib/coach/prescription';
+import { doseUnit, type DoseUnit } from '@/lib/workout/hold';
+import { gridText, kmOf, withKilos, type EffortMethod } from '@/lib/coach/prescription';
 import { AthleteHistory, usePrescribing } from './prescribing';
 import { Select } from '@/components/ui/select';
 import { GRIPS, MACHINES, VariantChip } from './VariantChip';
@@ -38,9 +39,9 @@ import { exerciseThumb } from '@/lib/workout/exerciseThumb';
 const MAX_SETS = 20;
 const KINDS: { value: SetTarget['kind']; label: string; tag: string }[] = [
   { value: 'WORK', label: 'Serie de trabajo', tag: '' },
-  { value: 'WARMUP', label: 'Calentamiento', tag: 'Cal.' },
+  { value: 'WARMUP', label: 'Calentamiento', tag: 'C' },
   { value: 'TOP', label: 'Top set', tag: 'Top' },
-  { value: 'BACKOFF', label: 'Back-off', tag: 'Back' },
+  { value: 'BACKOFF', label: 'Back-off', tag: 'B' },
 ];
 const LIFTS = { squat: 'sentadilla', bench: 'banca', deadlift: 'peso muerto' } as const;
 type Lift = keyof typeof LIFTS;
@@ -70,7 +71,7 @@ const parseRest = (text: string) => {
   return Number.isFinite(total) && total <= 900 ? total : undefined;
 };
 /** Figures a coach rarely means: worth a second look before the athlete sees them. */
-function odd(rows: SetTarget[]): string | null {
+function odd(rows: SetTarget[], timed: boolean): string | null {
   const kilos = Math.max(0, ...rows.map((row) => (row.load?.mode === 'KG' ? row.load.amount : 0)));
   const percent = Math.max(
     0,
@@ -81,7 +82,8 @@ function odd(rows: SetTarget[]): string | null {
     return `${comma(kilos)} kg es una carga poco habitual: revísala antes de publicar.`;
   if (percent > 105)
     return `${comma(percent)} % del TM es más que su máximo: revísalo antes de publicar.`;
-  if (reps > 30) return `${reps} repeticiones es mucho para una serie: revísalo antes de publicar.`;
+  if (reps > 30 && !timed)
+    return `${reps} repeticiones es mucho para una serie: revísalo antes de publicar.`;
   return null;
 }
 
@@ -144,21 +146,23 @@ const convert = (rows: SetTarget[], to: 'RPE' | 'RIR'): SetTarget[] =>
         }
       : {
           ...row,
-          rir:
-            row.rir ??
-            (row.rpe == null ? null : Math.min(10, Math.max(0, Math.round(10 - row.rpe)))),
+          rir: row.rir ?? (row.rpe == null ? null : Math.min(10, Math.max(0, 10 - row.rpe))),
           rpe: null,
         },
   );
 
 const HINTS = {
-  reps: 'Repeticiones: un número o un rango como 8-10, entre 1 y 100.',
-  RIR: 'RIR: un número entero de 0 a 10. Para pautarlo en RPE escribe «RPE 8».',
+  reps: 'Repeticiones: un número o un rango de menor a mayor (8-10), hasta 100.',
+  s: 'Segundos: un número (45), un rango (30-45) o minutos (1:30), hasta 10 minutos.',
+  min: 'Minutos: un número (30) o un rango (20-30), hasta 600.',
+  km: 'Distancia en kilómetros, hasta 500.',
+  RIR: 'RIR: de 0 a 10, con medios puntos (2,5). Para pautarlo en RPE escribe «RPE 8».',
   RPE: 'RPE: de 1 a 10, con medios puntos (7,5). Para pautarlo en RIR escribe «RIR 2».',
-  KG: 'Carga: solo el número, por ejemplo 62,5.',
-  PERCENT_TM: 'Porcentaje: solo el número, de 0 a 200.',
+  KG: 'Carga: hasta 2000, de 0,25 en 0,25.',
+  PERCENT_TM: 'Porcentaje: solo el número, hasta 200, de 0,25 en 0,25.',
   rest: 'Descanso: segundos (90) o minutos (2:00), hasta 15 minutos.',
 };
+const REPS = { '': 'Reps', s: 'Seg', min: 'Min' } as const;
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 function Cell<T>({
@@ -166,11 +170,14 @@ function Cell<T>({
   text,
   parse,
   onCommit,
+  onEnter,
+  onRestore,
   onKeyDown,
   numeric,
   cell,
   hint,
   onProblem,
+  told,
   className = 'set-cell',
   placeholder = '–',
 }: {
@@ -178,44 +185,72 @@ function Cell<T>({
   text: string;
   parse: (text: string) => T | undefined;
   onCommit: (value: T) => void;
+  onEnter: () => void;
+  /** Puts back what the exercise held when the cell was entered, half-typed figures included. */
+  onRestore: () => void;
   onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void;
   numeric?: boolean;
   cell?: string;
   /** What a valid value looks like; shown while the typed text cannot be read. */
   hint: string;
   onProblem: (hint: string | null) => void;
+  /** Whether the exercise still says what is wrong: the red border goes when the words do. */
+  told: boolean;
   className?: string;
   placeholder?: string;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
+  /** Left with something unreadable: the box stays marked until it is touched again. */
+  const [refused, setRefused] = useState(false);
   return (
     <input
       className={className}
       aria-label={label}
       placeholder={placeholder}
-      aria-invalid={draft != null && parse(draft) === undefined ? true : undefined}
+      aria-invalid={(refused && told) || (draft != null && parse(draft) === undefined) || undefined}
       data-cell={cell}
       inputMode={numeric ? 'decimal' : 'text'}
       autoComplete="off"
       value={draft ?? text}
-      onFocus={(event) => event.target.select()}
+      onFocus={(event) => {
+        onEnter();
+        setRefused(false);
+        event.target.select();
+      }}
       onChange={(event) => {
         setDraft(event.target.value);
         const value = parse(event.target.value);
         onProblem(value === undefined ? hint : null);
-        if (value !== undefined) onCommit(value);
+        // «82,3» went through 82: what cannot be read must not leave its beginning in the plan.
+        if (value === undefined) onRestore();
+        else onCommit(value);
       }}
       onBlur={() => {
         // A value that cannot be read is not kept: say so, instead of putting the old one back in silence.
         const rejected = draft != null && parse(draft) === undefined;
         setDraft(null);
-        onProblem(
-          rejected
-            ? `«${draft.trim()}» no vale en ${label.toLowerCase()}: se queda ${text ? `en ${text}` : 'vacío'}. ${hint}`
-            : null,
-        );
+        setRefused(rejected);
+        onProblem(rejected ? `«${draft.trim()}» no vale. ${hint}` : null);
       }}
-      onKeyDown={onKeyDown}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape') {
+          // The next cell waits until this one can be read.
+          if (
+            draft != null &&
+            parse(draft) === undefined &&
+            /^(Enter|Arrow(Up|Down))$/.test(event.key)
+          )
+            return event.preventDefault();
+          return onKeyDown(event);
+        }
+        // Escape undoes what was being typed; a second one leaves the cell. Neither closes the day.
+        event.preventDefault();
+        event.stopPropagation();
+        if (draft == null) return event.currentTarget.blur();
+        onRestore();
+        setDraft(null);
+        onProblem(null);
+      }}
     />
   );
 }
@@ -224,17 +259,36 @@ function Cell<T>({
 const comma = (value: string | number) => String(value).replace('.', ',');
 
 /** What the athlete did in one set, laid out in the same cells as the prescription beside it. */
-function PastSet({ set, effort, index }: { set?: RecentSet; effort: EffortMethod; index: number }) {
-  const other = effort === 'RPE' ? set?.rir && `RIR ${set.rir}` : set?.rpe && `RPE ${set.rpe}`;
-  const effortValue = effort === 'RPE' ? set?.rpe || other : set?.rir || other;
-  const cells = [set?.reps, ...(effort === 'NONE' ? [] : [effortValue]), set?.weight];
+function PastSet({
+  set,
+  effort,
+  index,
+  cardio = false,
+}: {
+  set?: RecentSet;
+  effort: EffortMethod;
+  index: number;
+  cardio?: boolean;
+}) {
+  // The other scale read in this column's own: RIR 2 is RPE 8.
+  const turned = (value?: string | number | null) => {
+    const n = Number(String(value ?? '').replace(',', '.') || NaN);
+    return Number.isFinite(n) ? Math.max(0, 10 - n) : undefined;
+  };
+  const effortValue =
+    effort === 'RPE' ? set?.rpe || turned(set?.rir) : set?.rir || turned(set?.rpe);
+  const cells = [
+    cardio ? set?.duration : set?.reps,
+    ...(effort === 'NONE' ? [] : [effortValue]),
+    cardio ? set?.distance : set?.weight,
+  ];
   return (
     <span
       className="contents"
       role="group"
       aria-label={
         set
-          ? `Última vez, serie ${index + 1}: ${[set.weight && `${formatAmount(set.weight)} kg`, set.reps && `${set.reps} reps`, set.rpe && `RPE ${set.rpe}`, set.rir && `RIR ${set.rir}`].filter(Boolean).join(', ')}`
+          ? `Última vez, serie ${index + 1}: ${[set.weight && `${formatAmount(set.weight)} kg`, set.reps && `${set.reps} reps`, set.duration && `${set.duration} min`, set.distance && `${set.distance} km`, set.rpe && `RPE ${set.rpe}`, set.rir && `RIR ${set.rir}`].filter(Boolean).join(', ')}`
           : `Última vez, serie ${index + 1}: no la hizo`
       }
     >
@@ -243,10 +297,10 @@ function PastSet({ set, effort, index }: { set?: RecentSet; effort: EffortMethod
           key={j}
           className="set-past"
           data-first={j === 0 ? '' : undefined}
-          data-none={value ? undefined : ''}
+          data-none={value != null && value !== '' ? undefined : ''}
           aria-hidden
         >
-          {value ? comma(value) : '–'}
+          {value != null && value !== '' ? comma(value) : '–'}
         </span>
       ))}
     </span>
@@ -258,19 +312,22 @@ function Trend({
   sessions,
   hidden,
   effort,
+  unit,
 }: {
   sessions: NonNullable<ExerciseUseRecent>;
   hidden: boolean;
   /** The exercise's own effort column, so a past session reads in the same columns as the last one. */
   effort: EffortMethod;
+  unit: DoseUnit;
 }) {
+  const cardio = unit === 'min';
   const rows = sessions.map((session) => {
-    const weights = session.sets.map((set) => Number(set.weight) || 0);
+    const weights = session.sets.map((set) => Number(cardio ? set.distance : set.weight) || 0);
     return {
       date: session.date,
       top: Math.max(0, ...weights),
       low: Math.min(...weights),
-      reps: session.sets.map((set) => set.reps || '–').join(' · '),
+      reps: session.sets.map((set) => (cardio ? set.duration : set.reps) || '–').join(' · '),
     };
   });
   const max = Math.max(...rows.map((row) => row.top));
@@ -300,11 +357,13 @@ function Trend({
                 </span>
                 <b>
                   {row.top > 0
-                    ? `${row.low !== row.top ? `${formatAmount(row.low)}–` : ''}${formatAmount(row.top)} kg`
-                    : 'Sin carga'}
+                    ? `${row.low !== row.top ? `${formatAmount(row.low)}–` : ''}${formatAmount(row.top)} ${cardio ? 'km' : 'kg'}`
+                    : cardio
+                      ? ''
+                      : 'Sin carga'}
                 </b>
                 <small>
-                  {row.reps} {row.reps === '1' ? 'rep' : 'reps'}
+                  {row.reps} {unit || (row.reps === '1' ? 'rep' : 'reps')}
                 </small>
               </button>
             </li>
@@ -324,13 +383,13 @@ function Trend({
             </button>
           </div>
           <div className="set-trend-grid set-trend-head" aria-hidden>
-            <span>Reps</span>
+            <span>{REPS[unit]}</span>
             {effort !== 'NONE' && <span>{effort}</span>}
-            <span>kg</span>
+            <span>{cardio ? 'km' : 'kg'}</span>
           </div>
           {opened.sets.map((set, i) => (
             <div key={i} className="set-trend-grid">
-              <PastSet set={set} effort={effort} index={i} />
+              <PastSet set={set} effort={effort} index={i} cardio={cardio} />
             </div>
           ))}
           {(opened.variant?.grip || opened.variant?.machine) && (
@@ -375,6 +434,10 @@ export function ExerciseRow({
 }) {
   const name = exercise.exerciseName || exercise.exerciseId;
   const prefs = usePrescribing();
+  // A plank is held for seconds and a run lasts minutes: the same boxes, read in their own unit.
+  const unitOfDose = doseUnit(exercise);
+  const cardio = unitOfDose === 'min';
+  const km = kmOf(exercise.loadHint);
   // The same GIF the exercise shows everywhere else: quicker to spot than the name.
   const catalog = useExerciseCatalog().data;
   const gif = [...BASE_EXERCISES, ...(catalog ?? [])].find(
@@ -396,8 +459,12 @@ export function ExerciseRow({
   const use = useContext(AthleteHistory).find((item) => item.exerciseId === exercise.exerciseId);
   const last = use?.last;
   const versus = !!detail && !!last;
-  // Picked from the week above: it may be further down the session than what is on screen.
+  // Picked from the week above: it may be further down the session than what is on screen. The one
+  // already open on arrival stays put, or the week above it would scroll out of sight.
+  const was = useRef(expanded);
   useEffect(() => {
+    if (was.current === expanded) return;
+    was.current = expanded;
     if (expanded && detail) card.current?.scrollIntoView?.({ block: 'nearest' });
   }, [expanded, detail]);
   const folded = !!compact && !open;
@@ -429,7 +496,7 @@ export function ExerciseRow({
     const scale = (prefixed ? prefixed[1].toUpperCase() : effort) as 'RPE' | 'RIR';
     const rest = prefixed ? prefixed[2] : text;
     if (prefixed && !rest.trim()) return undefined;
-    const value = (scale === 'RPE' ? numberIn(1, 10, 0.5) : numberIn(0, 10, 1))(rest);
+    const value = (scale === 'RPE' ? numberIn(1, 10, 0.5) : numberIn(0, 10, 0.5))(rest);
     if (value === undefined) return undefined;
     return scale === 'RPE' ? { rpe: value, rir: null } : { rir: value, rpe: null };
   };
@@ -449,12 +516,8 @@ export function ExerciseRow({
       : { mode, amount, unit, lift, increment, resolvedKg: null, referenceKg: null };
 
   const commit = (next: SetTarget[]) => onChange(withRows(exercise, next));
-  /** Later sets that still matched this one follow the edit, so equal sets are typed once. */
-  /** One click per change of type, in the order a strength day is written: top set, back-offs, warm-up. */
-  const cycleKind = (i: number) => {
-    const order: SetTarget['kind'][] = ['WORK', 'TOP', 'BACKOFF', 'WARMUP'];
+  const setKind = (i: number, kind: SetTarget['kind']) => {
     const row = rows[i];
-    const kind = order[(order.indexOf(row.kind) + 1) % order.length];
     const top = rows.find((other, j) => j !== i && other.kind === 'TOP')?.load;
     let load = row.load;
     // A back-off hangs from the top set (−10 % to start); no other kind keeps that link.
@@ -463,11 +526,12 @@ export function ExerciseRow({
     else if (row.load?.mode === 'PERCENT_TOP') load = null;
     commit(rows.map((other, j) => (j === i ? { ...other, kind, load } : other)));
   };
-  const edit = (i: number, patch: Partial<SetTarget>, fill = true) => {
+  /** Later sets that still matched this one follow the edit, so equal sets are typed once. */
+  const edit = (i: number, patch: Partial<SetTarget>, fill = true, from = rows) => {
     const keys = Object.keys(patch) as (keyof SetTarget)[];
-    const before = rows[i];
+    const before = from[i];
     commit(
-      rows.map((row, j) =>
+      from.map((row, j) =>
         j === i ||
         (fill &&
           j > i &&
@@ -477,6 +541,17 @@ export function ExerciseRow({
           : row,
       ),
     );
+  };
+  // Typing 12 over 10 goes through 1: each key counts from what the cell held on entering it, so a
+  // set that happened to have that 1 does not follow.
+  const entered = useRef(exercise);
+  const cellBasics = {
+    onProblem: setProblem,
+    told: problem !== null,
+    onEnter: () => {
+      entered.current = exercise;
+    },
+    onRestore: () => onChange(entered.current),
   };
   const focus = (row: number, column: number) =>
     requestAnimationFrame(() =>
@@ -561,7 +636,9 @@ export function ExerciseRow({
     );
   };
 
-  const loadHeader = mode === 'KG' ? (unit === 'EACH' ? 'kg/manc.' : 'kg') : `% ${LIFTS[lift]}`;
+  const kilos =
+    unit === 'EACH' ? 'kg/manc.' : prefs.pairedLoad(exercise.exerciseId) ? 'kg total' : 'kg';
+  const loadHeader = cardio ? 'km' : mode === 'KG' ? kilos : `% ${LIFTS[lift]}`;
   const extras = [
     exercise.restSeconds != null && `Descanso ${restLabel(exercise.restSeconds)}`,
     exercise.supersetGroup != null && `Superserie ${exercise.supersetGroup}`,
@@ -583,7 +660,7 @@ export function ExerciseRow({
         reps.length === 1
           ? reps[0]
           : rows.map((row) => repsText(row).replace('-', '–') || '–').join(' · '),
-      unit: 'reps',
+      unit: unitOfDose || 'reps',
     },
     effort !== 'NONE' && {
       lead: effort,
@@ -591,7 +668,9 @@ export function ExerciseRow({
       unit: '',
     },
     {
-      value: spread(rows.map((row) => (fromTop(row) ? null : row.load?.amount))),
+      value: cardio
+        ? comma(km) || null
+        : spread(rows.map((row) => (fromTop(row) ? null : row.load?.amount))),
       unit: loadHeader,
     },
   ];
@@ -628,6 +707,14 @@ export function ExerciseRow({
       data-compact={compact ? '' : undefined}
       data-open={compact && open ? '' : undefined}
       style={drag.draggableProps.style}
+      // Escape closes what was opened last: these options before the day they are in.
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape' || e.defaultPrevented || (!options && openSet == null)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (openSet != null) setOpenSet(null);
+        else setOptions(false);
+      }}
     >
       {/* The chevron is the keyboard path; a click anywhere else on the head that is not a control does the same. */}
       <div
@@ -755,15 +842,15 @@ export function ExerciseRow({
       </div>
 
       {options && !folded && (
-        <div id={optionsId} className="set-options">
+        <div id={optionsId} className="set-options" role="group" aria-label={`Opciones de ${name}`}>
           <label>
             Descanso
             <Cell
+              {...cellBasics}
               className="form-input"
               label={`Descanso de ${name}`}
               placeholder="90 o 2:00"
               hint={HINTS.rest}
-              onProblem={setProblem}
               text={exercise.restSeconds == null ? '' : restLabel(exercise.restSeconds)}
               parse={parseRest}
               onCommit={(restSeconds) => onChange({ ...exercise, restSeconds })}
@@ -802,19 +889,21 @@ export function ExerciseRow({
               </Select>
             </label>
           )}
-          <label>
-            La carga se pauta en
-            <Select
-              className="form-input"
-              value={mode === 'KG' ? 'KG' : lift}
-              onChange={(e) => setLoadMode(e.target.value)}
-            >
-              <option value="KG">Kilos</option>
-              <option value="squat">% del TM de sentadilla</option>
-              <option value="bench">% del TM de banca</option>
-              <option value="deadlift">% del TM de peso muerto</option>
-            </Select>
-          </label>
+          {!cardio && (
+            <label>
+              La carga se pauta en
+              <Select
+                className="form-input"
+                value={mode === 'KG' ? 'KG' : lift}
+                onChange={(e) => setLoadMode(e.target.value)}
+              >
+                <option value="KG">Kilos</option>
+                <option value="squat">% del TM de sentadilla</option>
+                <option value="bench">% del TM de banca</option>
+                <option value="deadlift">% del TM de peso muerto</option>
+              </Select>
+            </label>
+          )}
           {mode !== 'KG' && (
             <label>
               Redondeo de kilos
@@ -839,7 +928,7 @@ export function ExerciseRow({
               </Select>
             </label>
           )}
-          {mode === 'KG' && !shape && (
+          {mode === 'KG' && !shape && !cardio && (
             <label>
               Carga en texto
               <input
@@ -884,12 +973,6 @@ export function ExerciseRow({
               </button>
             </div>
           )}
-          <p className="set-options-hint">
-            {day.length > 1 &&
-              'En superserie, los dos ejercicios se hacen seguidos, sin descanso entre ellos. '}
-            {mode !== 'KG' &&
-              `El porcentaje se convierte a kilos al publicar, con el TM (máximo de entrenamiento) que el ${who.one} tiene guardado en Powerlifting. Al cambiar entre kilos y porcentaje, las cargas se convierten con ese TM; sin TM se vacían.`}
-          </p>
         </div>
       )}
 
@@ -917,14 +1000,14 @@ export function ExerciseRow({
         )}
         <div className={`${columns} set-grid-head`} aria-hidden>
           <span />
-          <span>Reps</span>
+          <span>{REPS[unitOfDose]}</span>
           {effort !== 'NONE' && <span>{effort}</span>}
           <span>{loadHeader}</span>
           {versus && (
             <>
-              <span className="set-past-side">Reps</span>
+              <span className="set-past-side">{REPS[unitOfDose]}</span>
               {effort !== 'NONE' && <span>{effort}</span>}
-              <span>kg</span>
+              <span>{cardio ? 'km' : 'kg'}</span>
             </>
           )}
           <span />
@@ -939,33 +1022,30 @@ export function ExerciseRow({
                   className="set-number"
                   aria-label={`Serie ${i + 1}, ${kind.label.toLowerCase()}: pulsa para cambiar el tipo`}
                   aria-expanded={openSet === i}
-                  title="Pulsa para cambiar: trabajo, top set, back-off o calentamiento"
+                  title="Tipo y nota de la serie"
                   data-kind={row.kind}
                   data-note={row.notes ? '' : undefined}
-                  onClick={() => {
-                    cycleKind(i);
-                    setOpenSet(i);
-                  }}
+                  onClick={() => setOpenSet(openSet === i ? null : i)}
                 >
                   {kind.tag || i + 1}
                 </button>
                 <Cell
+                  {...cellBasics}
                   cell={`${i}:0`}
-                  label={`Repeticiones de la serie ${i + 1}`}
+                  label={`${unitOfDose === 's' ? 'Segundos' : cardio ? 'Minutos' : 'Repeticiones'} de la serie ${i + 1}`}
                   text={repsText(row)}
-                  hint={HINTS.reps}
-                  onProblem={setProblem}
-                  parse={parseReps}
-                  onCommit={(value) => edit(i, value)}
+                  hint={HINTS[unitOfDose || 'reps']}
+                  parse={(text) => parseReps(text, unitOfDose)}
+                  onCommit={(value) => edit(i, value, true, rowsOf(entered.current))}
                   onKeyDown={keys(i, 0)}
                 />
                 {effort !== 'NONE' && (
                   <Cell
+                    {...cellBasics}
                     cell={`${i}:1`}
                     numeric
                     label={`${effort} de la serie ${i + 1}`}
                     hint={HINTS[effort]}
-                    onProblem={setProblem}
                     text={comma((effort === 'RPE' ? row.rpe : row.rir) ?? '')}
                     parse={parseEffort}
                     onCommit={(value) => {
@@ -980,16 +1060,31 @@ export function ExerciseRow({
                         // The whole exercise moves to the scale typed, the other sets converted.
                         setPendingEffort(scale);
                         commit(
-                          convert(rows, scale).map((row, j) =>
+                          convert(rowsOf(entered.current), scale).map((row, j) =>
                             j === i ? { ...row, ...patch } : row,
                           ),
                         );
-                      } else edit(i, patch);
+                      } else edit(i, patch, true, rowsOf(entered.current));
                     }}
                     onKeyDown={keys(i, 1)}
                   />
                 )}
-                {fromTop(row) ? (
+                {cardio ? (
+                  <Cell
+                    {...cellBasics}
+                    cell={`${i}:2`}
+                    numeric
+                    label={`Kilómetros de la serie ${i + 1}`}
+                    hint={HINTS.km}
+                    text={comma(km)}
+                    parse={(text) => numberIn(0, 500, 0.01)(text.replace(/\s*km$/i, ''))}
+                    // One distance for every set: «6 × 0,4 km».
+                    onCommit={(value) =>
+                      onChange({ ...exercise, loadHint: value ? `${comma(value)} km` : null })
+                    }
+                    onKeyDown={keys(i, 2)}
+                  />
+                ) : fromTop(row) ? (
                   <span
                     className="set-from-top"
                     title="Se calcula con el top set que haga ese día"
@@ -999,18 +1094,25 @@ export function ExerciseRow({
                   </span>
                 ) : (
                   <Cell
+                    {...cellBasics}
                     cell={`${i}:2`}
                     numeric
                     label={`Carga de la serie ${i + 1} (${loadHeader})`}
                     hint={HINTS[mode]}
-                    onProblem={setProblem}
                     text={comma(row.load?.amount ?? '')}
                     parse={numberIn(0, mode === 'KG' ? 2000 : 200, 0.25)}
-                    onCommit={(value) => edit(i, { load: value == null ? null : loadOf(value) })}
+                    onCommit={(value) =>
+                      edit(
+                        i,
+                        { load: value == null ? null : loadOf(value) },
+                        true,
+                        rowsOf(entered.current),
+                      )
+                    }
                     onKeyDown={keys(i, 2)}
                   />
                 )}
-                {versus && <PastSet set={last.sets[i]} effort={effort} index={i} />}
+                {versus && <PastSet set={last.sets[i]} effort={effort} index={i} cardio={cardio} />}
                 <button
                   type="button"
                   className="set-icon"
@@ -1031,7 +1133,7 @@ export function ExerciseRow({
                     className="form-input"
                     aria-label={`Tipo de la serie ${i + 1}`}
                     value={row.kind}
-                    onChange={(e) => edit(i, { kind: e.target.value as SetTarget['kind'] }, false)}
+                    onChange={(e) => setKind(i, e.target.value as SetTarget['kind'])}
                   >
                     {KINDS.map((item) => (
                       <option key={item.value} value={item.value}>
@@ -1086,15 +1188,17 @@ export function ExerciseRow({
         })}
         {mode !== 'KG' && <Kilos rows={rows} lift={lift} increment={increment} />}
       </div>
-      {detail && use && <Trend sessions={use.recent} hidden={folded} effort={effort} />}
+      {detail && use && (
+        <Trend sessions={use.recent} hidden={folded} effort={effort} unit={unitOfDose} />
+      )}
       {problem ? (
         <p className="set-problem" role="status">
           {problem}
         </p>
       ) : (
-        odd(rows) && (
+        odd(rows, !!unitOfDose) && (
           <p className="set-problem" role="status">
-            {odd(rows)}
+            {odd(rows, !!unitOfDose)}
           </p>
         )
       )}

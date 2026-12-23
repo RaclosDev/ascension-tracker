@@ -9,7 +9,8 @@ const todayIso = () => {
   return `${yyyy}-${mm}-${dd}`;
 };
 
-const weightCard = (page: Page) => page.getByRole('region', { name: 'Peso de hoy', exact: true });
+const weightCard = (page: Page) =>
+  page.getByRole('region', { name: /^(Peso de hoy|Último peso)$/ });
 const weightInput = (page: Page) =>
   page.getByRole('textbox', { name: /peso de hoy en kilogramos/i });
 
@@ -32,8 +33,8 @@ test.describe('Dashboard Page & KPI Metrics Suite', () => {
     const goal = page.getByRole('region', { name: 'Meta', exact: true });
     await expect(goal.getByRole('progressbar', { name: /progreso hacia la meta/i })).toBeVisible();
     // What is left to the goal is said in a sentence under the bar
-    await expect(goal.getByText(/Te faltan\s*3,2 kg/)).toBeVisible();
-    await expect(goal.getByText(/Llevas el\s*54 %/)).toBeVisible();
+    await expect(goal.getByText(/faltan\s*3,2 kg/)).toBeVisible();
+    await expect(goal.getByText(/54 %/)).toBeVisible();
     await expect(goal.getByText('85 kg')).toBeVisible();
     await expect(goal.getByText('78 kg')).toBeVisible();
   });
@@ -68,7 +69,7 @@ test.describe('Dashboard Page & KPI Metrics Suite', () => {
 
     const card = weightCard(page);
     await expect(card).toBeVisible();
-    await expect(card.getByText('Hoy todavía no te has pesado')).toBeVisible();
+    await expect(card.getByText('Último peso', { exact: true })).toBeVisible();
 
     // With no entry today the action reads «Registrar» and opens the figure as a field
     await card.getByRole('button', { name: 'Registrar peso', exact: true }).click();
@@ -163,7 +164,7 @@ test.describe('Dashboard Page & KPI Metrics Suite', () => {
     await weightInput(page).fill('-5');
     await submitButton.click();
 
-    await expect(page.getByText(/introduce un peso v[áa]lido en kg/i).first()).toBeVisible({
+    await expect(page.getByText(/introduce un peso entre/i).first()).toBeVisible({
       timeout: 5000,
     });
     expect(mutationTriggered).toBe(false);
@@ -172,7 +173,7 @@ test.describe('Dashboard Page & KPI Metrics Suite', () => {
     await weightInput(page).fill('abc');
     await submitButton.click();
 
-    await expect(page.getByText(/introduce un peso v[áa]lido en kg/i).first()).toBeVisible({
+    await expect(page.getByText(/introduce un peso entre/i).first()).toBeVisible({
       timeout: 5000,
     });
     expect(mutationTriggered).toBe(false);

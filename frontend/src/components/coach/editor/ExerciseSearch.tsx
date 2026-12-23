@@ -1,11 +1,16 @@
+import { CreateExerciseModal } from '@/components/workout/exercises/CreateExerciseModal';
 import { competitionLiftOf } from '@/lib/powerlifting';
 import '../../../styles/exercise-search.css';
 import { useContext, useMemo, useRef, useState } from 'react';
-import { Dumbbell, Plus, Search, Star } from 'lucide-react';
+import { Check, Dumbbell, Plus, Search, Star } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useExerciseCatalog } from '@/lib/workout/catalog-query';
 import { BASE_EXERCISES } from '@/lib/workout/exercises';
-import { useCustomExercises, useWorkoutPreferences } from '@/lib/workout/api';
+import {
+  useCustomExercises,
+  useSaveCustomExercise,
+  useWorkoutPreferences,
+} from '@/lib/workout/api';
 import { searchExercises } from '@/lib/workout/exerciseSearch';
 import type { Exercise } from '@/lib/workout/types';
 import { defaultItem, useLibraryItems, useSaveLibraryItem } from '@/lib/coach/library';
@@ -21,12 +26,52 @@ const equipmentLabel = (value: string) => {
   return text.charAt(0).toLocaleUpperCase('es') + text.slice(1);
 };
 
+const NONE: string[] = [];
+const plainName = (name: string) =>
+  name
+    .trim()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+/** What was searched and does not exist yet, made without leaving the session. */
+function NewExercise({
+  name,
+  hiddenEquipments,
+  onClose,
+  onMade,
+}: {
+  name: string;
+  hiddenEquipments: string[];
+  onClose: () => void;
+  onMade: (exercise: Exercise) => void;
+}) {
+  const create = useSaveCustomExercise();
+  return (
+    <CreateExerciseModal
+      isOpen
+      onClose={onClose}
+      initialName={name}
+      hiddenEquipments={hiddenEquipments}
+      isSubmitting={create.isPending}
+      onSubmit={(made) =>
+        create.mutate({ ...made, id: Date.now().toString() } as Exercise, {
+          onSuccess: onMade,
+          onError: () => toast.error('No se ha podido crear el ejercicio'),
+        })
+      }
+    />
+  );
+}
+
 export function ExerciseSearch({
   onPick,
   limit = 8,
   dragType,
   autoFocus,
   purpose = 'añadir',
+  added = NONE,
+  shownAside = NONE,
 }: {
   onPick: (exercise: Exercise) => void;
   limit?: number;
@@ -36,8 +81,13 @@ export function ExerciseSearch({
   autoFocus?: boolean;
   /** What picking a result does, for the label of the search box. */
   purpose?: string;
+  /** Already in the session: marked, and still there to add again. */
+  added?: string[];
+  /** Listed beside the search: not repeated until something is typed. */
+  shownAside?: string[];
 }) {
   const list = useRef<HTMLUListElement>(null);
+  const box = useRef<HTMLInputElement>(null);
   const avoided = useContext(AthleteAvoided);
   const { data: catalog = [] } = useExerciseCatalog();
   const { data: custom = [] } = useCustomExercises();
@@ -46,6 +96,7 @@ export function ExerciseSearch({
   const [query, setQuery] = useState('');
   const [equipment, setEquipment] = useState('');
   const [favorites, setFavorites] = useState(false);
+  const [creating, setCreating] = useState(false);
   const { data: prefs } = useWorkoutPreferences();
   const hiddenEquipments = prefs?.hiddenEquipments ?? [];
   const all = useMemo(() => {
@@ -60,10 +111,15 @@ export function ExerciseSearch({
   }, [custom, catalog]);
   const itemFor = (id: string) =>
     items.data?.find((item) => item.type === 'EXERCISE' && item.id === id);
+  // The order it opened with: what is picked must not jump up under the mouse.
+  const [order, setOrder] = useState(items.data);
+  if (!order && items.data) setOrder(items.data);
+  const orderOf = (id: string) => order?.find((item) => item.type === 'EXERCISE' && item.id === id);
   const searching = query.trim().length > 0;
   const candidates = all.filter((ex) => {
     if (hiddenEquipments.includes(ex.equipment) && !ex.custom) return false;
     if (equipment && ex.equipment !== equipment) return false;
+    if (!searching && !favorites && !equipment && shownAside.includes(ex.id)) return false;
     if (favorites && !itemFor(ex.id)?.favorite) return false;
     return true;
   });
@@ -71,9 +127,9 @@ export function ExerciseSearch({
   // equal matches go favourites, competition lifts, then the most recently used.
   const results = searchExercises(candidates, query, {
     tieBreak: (a, b) =>
-      Number(!!itemFor(b.id)?.favorite) - Number(!!itemFor(a.id)?.favorite) ||
+      Number(!!orderOf(b.id)?.favorite) - Number(!!orderOf(a.id)?.favorite) ||
       (searching ? Number(!!competitionLiftOf(b.id)) - Number(!!competitionLiftOf(a.id)) : 0) ||
-      (itemFor(b.id)?.lastUsed ?? '').localeCompare(itemFor(a.id)?.lastUsed ?? ''),
+      (orderOf(b.id)?.lastUsed ?? '').localeCompare(orderOf(a.id)?.lastUsed ?? ''),
   }).slice(0, limit);
   const pick = (ex: Exercise) => {
     onPick(ex);
@@ -85,9 +141,21 @@ export function ExerciseSearch({
     list.current?.querySelectorAll<HTMLButtonElement>('[data-result]')[index]?.focus();
   return (
     <div className="exs">
+      {creating && (
+        <NewExercise
+          name={query.trim()}
+          hiddenEquipments={hiddenEquipments}
+          onClose={() => setCreating(false)}
+          onMade={(made) => {
+            setCreating(false);
+            pick(made);
+          }}
+        />
+      )}
       <label className="exs-field">
         <Search size={16} aria-hidden />
         <input
+          ref={box}
           type="search"
           autoFocus={autoFocus}
           aria-label={`Buscar ejercicio para ${purpose}`}
@@ -134,10 +202,18 @@ export function ExerciseSearch({
       <p className="exs-hint">
         {query.trim() && results[0]
           ? `Intro añade «${results[0].name}» · flecha abajo para recorrer`
-          : 'Favoritos y recientes primero'}
+          : results.length
+            ? 'Favoritos y recientes primero'
+            : ''}
       </p>
       <ul ref={list} className="exs-results" aria-label="Resultados">
-        {!results.length && <li className="exs-none">Nada coincide con esos filtros.</li>}
+        {!results.length && (
+          <li className="exs-none">
+            {query.trim()
+              ? `Nada coincide con «${query.trim()}».`
+              : 'Nada coincide con esos filtros.'}
+          </li>
+        )}
         {results.map((ex, index) => {
           const favorite = itemFor(ex.id)?.favorite ?? false;
           const vetoed = avoided.some((item) => item.exerciseId === ex.id);
@@ -161,7 +237,11 @@ export function ExerciseSearch({
                 className="exs-pick"
                 aria-label={ex.name}
                 aria-describedby={`exs-meta-${ex.id}`}
-                onClick={() => pick(ex)}
+                onClick={(e) => {
+                  pick(ex);
+                  // With the keyboard the next one is typed: a second Enter added the same again.
+                  if (e.detail === 0) box.current?.focus();
+                }}
                 onKeyDown={(e) => {
                   if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
                   e.preventDefault();
@@ -183,7 +263,11 @@ export function ExerciseSearch({
                       : `${equipmentLabel(ex.equipment)}${ex.custom ? ' · propio' : ''}`}
                   </small>
                 </span>
-                <Plus size={16} aria-hidden />
+                {added.includes(ex.id) ? (
+                  <Check size={16} aria-hidden className="exs-added" />
+                ) : (
+                  <Plus size={16} aria-hidden />
+                )}
               </button>
               <button
                 type="button"
@@ -206,6 +290,13 @@ export function ExerciseSearch({
             </li>
           );
         })}
+        {searching && !all.some((ex) => plainName(ex.name) === plainName(query)) && (
+          <li className="exs-new">
+            <button type="button" className="btn btn-secondary" onClick={() => setCreating(true)}>
+              <Plus size={16} aria-hidden /> Crear «{query.trim()}»
+            </button>
+          </li>
+        )}
       </ul>
     </div>
   );

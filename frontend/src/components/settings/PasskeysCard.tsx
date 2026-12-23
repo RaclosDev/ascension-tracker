@@ -1,3 +1,4 @@
+import { SettingsSectionHeader } from './SettingsSectionHeader';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
@@ -54,18 +55,12 @@ export function PasskeysCard() {
   });
 
   return (
-    <div
-      className="card mb-4"
-      style={{ padding: 'var(--space-lg)', border: '1px solid var(--border-subtle)' }}
-    >
-      <div className="flex items-center gap-2 mb-2">
-        <Fingerprint size={20} style={{ color: 'var(--color-primary)' }} aria-hidden="true" />
-        <h2 className="card-title" style={{ margin: 0, fontSize: '1rem', fontWeight: 600 }}>
-          Llaves de acceso
-        </h2>
+    <div className="card mb-4">
+      <div className="mb-3">
+        <SettingsSectionHeader title="Llaves de acceso" icon={Fingerprint} />
       </div>
       <p className="text-sm mb-3" style={{ color: 'var(--text-secondary)' }}>
-        Entra con la huella, la cara o el PIN del dispositivo, sin contraseña.
+        Entra con la huella o la cara, sin contraseña.
       </p>
       {passkeys.isError && (
         <QueryErrorNotice retry={passkeys.refetch} pending={passkeys.isFetching} />
@@ -96,14 +91,14 @@ export function PasskeysCard() {
         </ul>
       )}
       {supported ? (
-        <Button
+        <button
           type="button"
-          variant="outline"
+          className="btn btn-secondary min-h-11"
           disabled={add.isPending}
           onClick={() => setConfirming(true)}
         >
-          {add.isPending ? 'Esperando al dispositivo…' : 'Añadir llave en este dispositivo'}
-        </Button>
+          {add.isPending ? 'Esperando al dispositivo…' : 'Añadir en este dispositivo'}
+        </button>
       ) : (
         <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
           Este navegador no admite llaves de acceso.
@@ -112,7 +107,7 @@ export function PasskeysCard() {
       <ReauthDialog
         open={confirming}
         title="Confirma que eres tú"
-        description="Para añadir una llave de acceso, confirma tu identidad. Así nadie que use tu sesión puede dejarse una llave puesta."
+        description="Así nadie más puede añadir una llave con tu sesión."
         confirmLabel="Añadir llave"
         onConfirm={addWithProof}
         onClose={() => setConfirming(false)}

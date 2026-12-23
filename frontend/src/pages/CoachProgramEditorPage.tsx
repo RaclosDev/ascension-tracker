@@ -1,3 +1,5 @@
+import { defaultItem, useLibraryItems, useSaveLibraryItem } from '../lib/coach/library';
+import { renameDays } from '../lib/coach/weekBoard';
 import { confirmAction } from '../lib/confirmation';
 import { useMemo, useState, type DragEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -6,7 +8,8 @@ import { ArrowLeft, Plus, Save } from 'lucide-react';
 import { apiErrorMessage } from '../lib/coach/api';
 import { useSessionDraft } from '../hooks/useSessionDraft';
 import { ProgramPreview } from '../components/coach/ProgramPreview';
-import { rowsOf } from '../lib/coach/prescription';
+import { doseText, rowsOf } from '../lib/coach/prescription';
+import { ApplyDialog } from '../components/coach/ApplyDialog';
 import {
   MAX_WEEKS,
   WEEKDAY_LABELS,
@@ -47,6 +50,8 @@ export default function CoachProgramEditorPage() {
   const kind = search.get('tipo');
   const fresh = { ...emptyProgram(), weeks: kind === 'sesion' || kind === 'semana' ? 1 : 4 };
   const loaded = useCoachProgram(isNew ? null : programId);
+  // Saving loads the editor again with the stored version: the week and day in hand stay open.
+  const [place, setPlace] = useState<Place>({ week: 1, day: null });
 
   if (!isNew && loaded.isLoading) {
     return <Shell>{<p className="state-loading">Cargando…</p>}</Shell>;
@@ -64,10 +69,16 @@ export default function CoachProgramEditorPage() {
       key={`${programId}:${kind}:${loaded.data?.updatedAt ?? ''}`}
       initial={isNew ? (kind === 'sesion' ? addDay(fresh, 1, 1) : fresh) : (loaded.data as Program)}
       session={isNew ? kind === 'sesion' : isSession(loaded.data as Program)}
+      place={place}
+      onPlace={setPlace}
     />
   );
 }
 
+interface Place {
+  week: number;
+  day: number | null;
+}
 const isSession = (program: Program) => program.weeks === 1 && program.days.length === 1;
 
 function Shell({ children }: { children: React.ReactNode }) {
@@ -93,11 +104,15 @@ export function ProgramEditor({
   initial,
   session = false,
   publication,
+  place,
+  onPlace,
 }: {
   initial: Program;
   /** A single session: the editor leaves out weeks, weekdays and everything that copies between them. */
   session?: boolean;
   publication?: IndividualPublication;
+  place?: Place;
+  onPlace?: (place: Place) => void;
 }) {
   const navigate = useNavigate();
   const save = useSaveProgram();
@@ -111,15 +126,22 @@ export function ProgramEditor({
   const dirty = draft.dirty;
   const stale = dirty && program.updatedAt !== initial.updatedAt;
   const [asWeek, setAsWeek] = useState(false);
-  const single = session && !asWeek && !publication && isSession(program);
+  const items = useLibraryItems();
+  const file = useSaveLibraryItem();
+  const filed = items.data?.find((item) => item.type === 'PROGRAM' && item.id === program.id);
+  const single =
+    session && !asWeek && !publication && isSession(program) && filed?.category !== 'WEEK';
   const sizeName = single ? 'sesión' : program.weeks > 1 ? 'bloque' : 'semana';
-  const [week, setWeek] = useState(1);
+  const [week, setWeek] = useState(place?.week ?? 1);
+  const [applying, setApplying] = useState(false);
   const [preview, setPreview] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const problems = useMemo(() => programProblems(program), [program]);
 
   const edit = (change: (p: Program) => Program) => {
-    draft.setValue(change(program));
+    const next = change(program);
+    // As in the planner: a day is called by its lift until the coach names it. A single session has its own name.
+    draft.setValue(single ? next : renameDays(program, next));
     setSaveError(null);
   };
 
@@ -130,6 +152,7 @@ export function ProgramEditor({
       return;
     }
     setSaveError(null);
+    onPlace?.({ week: currentWeek, day: targetDay });
     if (publication) {
       void publication
         .publish({ ...program, status: 'READY' })
@@ -150,6 +173,9 @@ export function ProgramEditor({
         onSuccess: (saved) => {
           toast.success(status === 'READY' ? 'Listo para asignar' : 'Borrador guardado');
           draft.clear();
+          // A week with one session yet is still filed as a week.
+          if (saved.id && !single && isSession(program))
+            file.mutate({ ...defaultItem('PROGRAM', saved.id), ...filed, category: 'WEEK' });
           if (saved.id && program.id !== saved.id) {
             navigate(`/entrenador/programas/${saved.id}`, { replace: true });
           }
@@ -164,7 +190,7 @@ export function ProgramEditor({
   const weekDays = program.days
     .filter((d) => d.week === currentWeek)
     .sort((a, b) => a.dayIndex - b.dayIndex);
-  const [chosenDay, setChosenDay] = useState<number | null>(null);
+  const [chosenDay, setChosenDay] = useState<number | null>(place?.day ?? null);
   const [dropDay, setDropDay] = useState<number | null>(null);
   // The panel adds to the day last touched; the week's first session until then.
   const targetDay = weekDays.some((d) => d.dayIndex === chosenDay)
@@ -185,13 +211,6 @@ export function ProgramEditor({
       }));
     });
     setChosenDay(dayIndex);
-    toast.success(
-      single
-        ? `${exercise.name} añadido`
-        : `${exercise.name} añadido al ${WEEKDAY_LABELS[dayIndex - 1].toLowerCase()}`,
-      // One notice that updates: adding five in a row does not pile five over the week.
-      { id: 'exercise-added', duration: 1500 },
-    );
   };
   // Every day, with or without a session, takes exercises dragged from the panel.
   const dropTarget = (dayIndex: number) => ({
@@ -240,7 +259,7 @@ export function ProgramEditor({
               if (
                 await confirmAction({
                   title: 'Salir del editor',
-                  description: `Tienes cambios sin guardar. ${draft.notice ?? ''}`.trim(),
+                  description: `Tienes cambios sin guardar.`,
                   confirmLabel: 'Salir del editor',
                 })
               ) {
@@ -272,46 +291,59 @@ export function ProgramEditor({
               type="button"
               className="btn btn-secondary"
               disabled={
-                pending || stale || (!dirty && program.id != null && program.status === 'DRAFT')
+                pending ||
+                stale ||
+                !program.name.trim() ||
+                (!dirty && program.id != null && program.status === 'DRAFT')
               }
               onClick={() => onSave('DRAFT')}
             >
               <Save size={16} aria-hidden /> Guardar borrador
             </button>
           )}
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={pending || stale || (!publication && !dirty && program.status === 'READY')}
-            onClick={() => onSave('READY')}
-          >
-            {publication ? 'Publicar adaptación' : 'Guardar listo para asignar'}
-          </button>
+          {!publication && !dirty && program.id && program.status === 'READY' ? (
+            <button type="button" className="btn btn-primary" onClick={() => setApplying(true)}>
+              Aplicar a…
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={
+                pending ||
+                stale ||
+                !program.name.trim() ||
+                !program.days.some((day) => day.exercises.length)
+              }
+              onClick={() => onSave('READY')}
+            >
+              {publication ? 'Publicar adaptación' : 'Guardar'}
+            </button>
+          )}
         </div>
       </header>
 
+      {applying && program.id && (
+        <ApplyDialog
+          applying={{ row: { id: program.id, name: program.name }, kind: 'training' }}
+          onClose={() => setApplying(false)}
+        />
+      )}
       {publication ? (
         <section className="card mb-3">
           <p>
-            Adaptación solo para <strong>{publication.clientName}</strong>. La versión actual
-            continúa hasta la fecha elegida; entonces empieza la nueva copia desde la semana 1. La
-            biblioteca y los entrenamientos registrados se conservan.
+            Solo para <strong>{publication.clientName}</strong>
           </p>
           {publication.controls}
         </section>
       ) : (
-        !dirty && (
-          <p className="text-sm mb-3">
-            {initial.status === 'READY'
-              ? 'Versión guardada: lista para asignar.'
-              : 'Borrador de biblioteca.'}{' '}
-            Lo que guardes aquí no cambia lo que ya tienen tus {who.many}.
-          </p>
-        )
+        !dirty &&
+        program.id &&
+        initial.status !== 'READY' && <p className="text-sm mb-3">Borrador</p>
       )}
       {(draft.notice || dirty) && (
         <p role="status" className="text-sm mb-3">
-          {draft.notice}{' '}
+          {draft.notice?.replace('enviar', 'guardar')}{' '}
           {dirty && (
             <button
               type="button"
@@ -431,7 +463,10 @@ export function ProgramEditor({
                 />
               </label>
             )}
-            <label className="flex flex-col gap-1 sm:col-span-2" hidden={single && !program.notes}>
+            <label
+              className="flex flex-col gap-1 sm:col-span-2"
+              hidden={single && (!program.notes || program.notes === program.days[0].notes)}
+            >
               <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>
                 Notas para el {who.one}
               </span>
@@ -512,6 +547,15 @@ export function ProgramEditor({
                       <span>
                         {day.exercises.length} ej · {sets} {sets === 1 ? 'serie' : 'series'}
                       </span>
+                      {day.exercises.slice(0, 5).map((exercise, n) => (
+                        <span key={n} className="pe-day-ex">
+                          {exercise.exerciseName ?? exercise.exerciseId}
+                          <small>{doseText(exercise)}</small>
+                        </span>
+                      ))}
+                      {day.exercises.length > 5 && (
+                        <span className="pe-day-ex">+{day.exercises.length - 5}</span>
+                      )}
                     </button>
                   ) : (
                     <button

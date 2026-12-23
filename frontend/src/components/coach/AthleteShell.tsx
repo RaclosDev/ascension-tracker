@@ -1,3 +1,4 @@
+import { openWeekOf } from '@/lib/coach/openWeek';
 import { WriteToClient } from './RosterWeek';
 import {
   useEffect,
@@ -39,6 +40,7 @@ import { confirmAction } from '../../lib/confirmation';
 import toast from 'react-hot-toast';
 import { usePowerProfile } from '../../lib/coach/powerlifting';
 import { AthleteDetails, useAthleteDetails } from './AthleteDetails';
+import { ConfirmOnboarding } from './ClientSchedule';
 import { AthleteNote } from './AthleteNote';
 import { AthleteWarmup } from './AthleteWarmup';
 import { ClientAvatar } from './ClientAvatar';
@@ -53,7 +55,7 @@ import { who } from '@/lib/coach/who';
 
 const RECORD_ROUTES = ['registro', 'entrenos', 'comidas', 'pasos', 'peso'];
 /** Pages reached from inside Progreso light up its entry. */
-const PROGRESS_VIEWS = ['registro', 'peso', 'pasos'];
+const PROGRESS_VIEWS = ['registro'];
 
 /** Links between the athlete's views. Only the roster filters and the origin travel with them. */
 const FILE_KEY = 'ascension_athlete_file';
@@ -163,6 +165,8 @@ export function useAthleteViews(link: CoachClient) {
   const trainingLog = training;
   const nutritionService = link.setup?.services.nutrition !== false;
   const nutrition = link.permissions.nutrition && nutritionService;
+  // With nothing shared both pages would be empty: they leave the menu until there is something.
+  const shared = link.permissions.body || nutrition || training;
   const every = [
     {
       id: 'entrenamiento',
@@ -195,8 +199,8 @@ export function useAthleteViews(link: CoachClient) {
       icon: TrendingUp,
       // The weekly tracking as the athlete sees it, and the numbers drawn from it.
       views: [
-        { id: 'progreso', label: 'Tracking semanal', visible: true },
-        { id: 'metricas', label: 'Métricas', visible: true },
+        { id: 'progreso', label: 'Tracking semanal', visible: shared },
+        { id: 'metricas', label: 'Métricas', visible: shared },
       ],
     },
     {
@@ -302,8 +306,11 @@ export function AthleteShell({
   const { groups } = useAthleteViews(link);
   const status = useClientStatus(true, link.linkId);
   const pending = status.data?.find((s) => s.linkId === link.linkId)?.pendingReplies ?? 0;
-  const current =
-    active === 'resumen' ? 'metricas' : PROGRESS_VIEWS.includes(active) ? 'progreso' : active;
+  const current = ['resumen', 'peso', 'pasos'].includes(active)
+    ? 'metricas'
+    : PROGRESS_VIEWS.includes(active)
+      ? 'progreso'
+      : active;
   const activeGroup = groups.find((group) => group.views.some((view) => view.id === current));
   const setup = link.setup;
   const followup = link.followup;
@@ -314,18 +321,28 @@ export function AthleteShell({
     ? null
     : setup?.trainingDays
       ? `${setup.trainingDays} ${setup.trainingDays === 1 ? 'día' : 'días'} por semana`
-      : 'Sin disponibilidad definida';
+      : null;
   // Short form: the weekday it repeats on and how long until the next one; the full date is in the tooltip.
   const review = followup && {
     text: followup.schedule.paused
       ? 'Seguimiento en pausa'
       : // The weekday it repeats on and how soon, on one line; the icon says it is the follow-up.
-        `${REVIEW_DAYS[followup.schedule.day - 1].replace(/o$/, 'os')} · ${nextReviewCountdown(followup)}`,
-    title: followup.schedule.paused
-      ? undefined
-      : `Próximo seguimiento: ${nextReviewLabel(followup)}`,
+        [
+          REVIEW_DAYS[followup.schedule.day - 1].replace(/o$/, 'os'),
+          followup.nextDueAt && nextReviewCountdown(followup),
+        ]
+          .filter(Boolean)
+          .join(' · '),
+    title:
+      followup.schedule.paused || !followup.nextDueAt
+        ? undefined
+        : `Próximo seguimiento: ${nextReviewLabel(followup)}`,
     day: REVIEW_DAYS[followup.schedule.day - 1].replace(/o$/, 'os'),
-    next: followup.schedule.paused ? 'En pausa' : `El próximo, ${nextReviewCountdown(followup)}`,
+    next: followup.schedule.paused
+      ? 'En pausa'
+      : followup.nextDueAt
+        ? `El próximo, ${nextReviewCountdown(followup)}`
+        : '',
   };
   const goBack = back ?? links.back;
   const details = useAthleteDetails();
@@ -335,6 +352,9 @@ export function AthleteShell({
   // The look with a file panel: docked and remembered where there is room, floating and closed elsewhere.
   const panelLook = useMedia('(min-width: 1024px)');
   const roomy = useMedia(ROOMY);
+  // Beside the work wherever it fits; the week needs its whole width on a laptop.
+  const medium = useMedia('(min-width: 1360px)');
+  const beside = roomy || (medium && active !== 'semana');
   const [docked, setDocked] = useState(() => localStorage.getItem(PANEL_KEY) !== '0');
   const [floating, setFloating] = useState(false);
   const panelOpen = roomy ? docked : floating;
@@ -349,8 +369,8 @@ export function AthleteShell({
   const panelClose = useRef<HTMLButtonElement>(null);
   // A floating panel covers the work, so the keyboard moves into it and Escape closes it.
   useEffect(() => {
-    if (floating && !roomy) panelClose.current?.focus();
-  }, [floating, roomy]);
+    if (floating && !beside) panelClose.current?.focus();
+  }, [floating, beside]);
   const pinnedNote = link.notes?.pinnedNote ?? '';
 
   // Fetch the other athlete pages ahead of time so switching tabs never blanks the header.
@@ -365,7 +385,9 @@ export function AthleteShell({
   // On a phone the menu scrolls sideways: keep the entry you are on in sight.
   const tabs = useRef<HTMLDivElement>(null);
   const activeId = activeGroup?.id;
-  const viewLabel = activeGroup?.views.find((view) => view.id === current)?.label;
+  const viewLabel =
+    { peso: 'Peso', pasos: 'Pasos', registro: 'Día a día' }[active] ??
+    activeGroup?.views.find((view) => view.id === current)?.label;
   usePageTitle([viewLabel, personName(link.client)].filter(Boolean).join(' · '));
   useScrollEdges(tabs);
   useEffect(() => {
@@ -377,6 +399,11 @@ export function AthleteShell({
   }, [activeId]);
 
   // The athlete's file: a rail with who they are and every area, and the work beside it.
+  /** The planning opens on the week it was left on. */
+  const menuHref = (view: string) => {
+    const week = view === 'semana' ? openWeekOf(link.linkId) : undefined;
+    return week ? `${links.viewHref(view)}&semana=${week}` : links.viewHref(view);
+  };
   return (
     <div className="athlete-frame">
       <aside className="athlete-rail" aria-label={`Ficha del ${who.one}`}>
@@ -396,7 +423,9 @@ export function AthleteShell({
             <div className="athlete-identity">
               <ClientAvatar client={link.client} />
               <div className="min-w-0">
-                <h1 className="athlete-name">{personName(link.client)}</h1>
+                <h1 className="athlete-name" title={personName(link.client)}>
+                  {personName(link.client)}
+                </h1>
                 {days && <p className="athlete-meta">{days}</p>}
               </div>
             </div>
@@ -501,7 +530,7 @@ export function AthleteShell({
               return (
                 <div key={group.id} className="athlete-group" data-current={isCurrent || undefined}>
                   <Link
-                    to={links.viewHref(group.views[0].id)}
+                    to={menuHref(group.views[0].id)}
                     className="athlete-group-link"
                     aria-current={isCurrent ? (single ? 'page' : 'true') : undefined}
                     data-athlete-nav={
@@ -523,7 +552,7 @@ export function AthleteShell({
                       {group.views.map((view) => (
                         <Link
                           key={view.id}
-                          to={links.viewHref(view.id)}
+                          to={menuHref(view.id)}
                           aria-current={view.id === current ? 'page' : undefined}
                           data-athlete-nav={view.id}
                         >
@@ -574,9 +603,9 @@ export function AthleteShell({
           id="athlete-file"
           className="athlete-file"
           aria-label={`Ficha de ${personName(link.client)}`}
-          data-docked={roomy || undefined}
+          data-docked={beside || undefined}
           onKeyDown={(event) => {
-            if (event.key === 'Escape' && !roomy) setPanel(false);
+            if (event.key === 'Escape' && !beside) setPanel(false);
           }}
         >
           <header>
@@ -626,9 +655,13 @@ export function AthleteShell({
                 <div className="athlete-file-review" title={review.title}>
                   <p>
                     {review.day}
-                    <small>{review.next}</small>
+                    {review.next && <small>{review.next}</small>}
                   </p>
-                  <PauseToggle linkId={link.linkId} schedule={followup.schedule} short />
+                  {setup && !setup.reviewed ? (
+                    <ConfirmOnboarding link={link} />
+                  ) : (
+                    <PauseToggle linkId={link.linkId} schedule={followup.schedule} short />
+                  )}
                 </div>
               </section>
             )}

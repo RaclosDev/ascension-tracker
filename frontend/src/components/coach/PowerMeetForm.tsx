@@ -1,3 +1,4 @@
+import { ArrowLeft } from 'lucide-react';
 import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { useSessionDraft } from '../../hooks/useSessionDraft';
@@ -12,6 +13,8 @@ import {
 } from '../../lib/coach/powerMeets';
 import { PowerAttemptsEditor } from './PowerAttemptsEditor';
 import { PowerBlocksEditor } from './PowerBlocksEditor';
+import { askField } from '@/utils/askField';
+import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Select } from '@/components/ui/select';
 import { DecimalInput } from '@/components/ui/decimal-input';
 import { DatePicker } from '@/components/ui/date-picker';
@@ -22,12 +25,15 @@ export function PowerMeetForm({
   canEdit,
   reload,
   onSaved,
+  onBack,
   others = [],
 }: {
   saved: PowerMeet;
   canEdit: boolean;
   reload: () => void;
   onSaved: (id: string | null) => void;
+  /** Back to the list of meets. */
+  onBack: () => void;
   /** The athlete's other meets, to catch a second one on the same day before saving. */
   others?: PowerMeet[];
 }) {
@@ -39,6 +45,7 @@ export function PowerMeetForm({
   const save = useSavePowerMeet(saved.linkId);
   const remove = useDeletePowerMeet(saved.linkId);
   const [error, setError] = useState<string | null>(null);
+  const [noDate, setNoDate] = useState(false);
   const [view, setView] = useState<'PREP' | 'DAY'>('PREP');
   const value = canEdit ? draft.value : saved;
   const content = value.content;
@@ -55,9 +62,19 @@ export function PowerMeetForm({
   return (
     <form
       className="pw-form"
+      noValidate
       onSubmit={(e) => {
         e.preventDefault();
         if (!canEdit || stale || save.isPending) return;
+        const missing = e.currentTarget.querySelector<HTMLElement>(':is(input, textarea):invalid');
+        if (missing) {
+          const isDate = missing.classList.contains('ui-date-proxy');
+          setNoDate(isDate);
+          if (isDate) missing.focus();
+          else askField(missing);
+          toast.error(isDate ? 'Elige la fecha que falta' : 'Completa el campo marcado');
+          return;
+        }
         setError(null);
         save.mutate(value, {
           onSuccess: (result) => {
@@ -73,28 +90,32 @@ export function PowerMeetForm({
       }}
     >
       <div className="pw-meet-top">
+        <button
+          type="button"
+          className="btn btn-secondary"
+          aria-label="Volver a competiciones"
+          title="Volver a competiciones"
+          onClick={onBack}
+        >
+          <ArrowLeft size={16} aria-hidden />
+        </button>
         <h3 className="pw-meet-title">{saved.id ? saved.content.name : 'Nueva competición'}</h3>
-        <nav aria-label="Vista de la competición" className="pw-meet-views">
-          <button
-            type="button"
-            className={`btn ${view === 'PREP' ? 'btn-primary' : 'btn-secondary'}`}
-            aria-pressed={view === 'PREP'}
-            onClick={() => setView('PREP')}
-          >
-            Preparación
-          </button>
-          <button
-            type="button"
-            className={`btn ${view === 'DAY' ? 'btn-primary' : 'btn-secondary'}`}
-            aria-pressed={view === 'DAY'}
-            disabled={!content.name.trim() || !content.date}
-            title={
-              !content.name.trim() || !content.date ? 'Pon antes el nombre y la fecha' : undefined
-            }
-            onClick={() => setView('DAY')}
-          >
-            Día de competición
-          </button>
+        <nav aria-label="Vista de la competición">
+          <SegmentedControl
+            value={view}
+            onChange={(next) => setView(next as typeof view)}
+            options={[
+              { value: 'PREP', label: 'Preparación' },
+              {
+                value: 'DAY',
+                label: 'Día de competición',
+                blocked:
+                  !content.name.trim() || !content.date
+                    ? 'Pon antes el nombre y la fecha'
+                    : undefined,
+              },
+            ]}
+          />
         </nav>
       </div>
       {!canEdit && <p>Solo lectura con los permisos actuales de entrenamiento.</p>}
@@ -119,6 +140,7 @@ export function PowerMeetForm({
                   <DatePicker
                     className="form-input min-h-11"
                     required
+                    aria-invalid={noDate && !content.date}
                     value={content.date}
                     ahead
                     onChange={(date) => set({ date })}

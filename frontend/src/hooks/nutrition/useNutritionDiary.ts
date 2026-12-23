@@ -2,14 +2,17 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
-import { FoodLog, Macros } from '../../types/api';
+import { undoNotice } from '../../lib/undoNotice';
+import { FoodLog, Macros, Meal } from '../../types/api';
 import { EditingLog } from '../../types/nutrition';
 import { addDaysToDateString } from '../../utils/dateHelper';
+import { apiErrorMessage } from '../../lib/coach/api';
 import { logPortion } from '../../utils/nutritionHelpers';
 import { useLocalToday } from '../use-local-today';
 import { belongsToMeal } from '../../utils/mealGroups';
 import { isUnavailable } from '../../lib/workout/api';
 import { pageScroller } from '../../lib/pageScroll';
+import { usePendingWrites } from '../../lib/pendingWrites';
 import { invalidateDiary } from '../../lib/nutrition/invalidateDiary';
 import { nutritionDayQuery, settingsQuery, type DiaryDay } from '../../lib/queries';
 
@@ -34,7 +37,10 @@ export function useNutritionDiary() {
   const [editingLog, setEditingLog] = useState<EditingLog | null>(null);
   const [editInputMode, setEditInputMode] = useState<'grams' | 'portions'>('grams');
 
-  const [collapsedMeals, setCollapsedMeals] = useState<Record<number, boolean>>({});
+  // Folds chosen by hand, with what the meal had then: something new logged in it shows itself.
+  const [mealFolds, setMealFolds] = useState<Record<string, { collapsed: boolean; count: number }>>(
+    {},
+  );
   const [dragOverMealIndex, setDragOverMealIndex] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState<'diary' | 'foods'>('diary');
 
@@ -64,30 +70,50 @@ export function useNutritionDiary() {
   const fetchData = () => Promise.all([refetchDay(), settingsResult.refetch()]);
 
   const { macros = null, meals = [] } = data || {};
-  const foodLogs = useMemo(() => (dayLoading ? [] : (data?.foodLogs ?? [])), [dayLoading, data]);
+  // What was written without a network waits on this device, but it has been eaten: it counts.
+  const waiting = usePendingWrites();
+  const foodLogs = useMemo<FoodLog[]>(
+    () =>
+      dayLoading
+        ? []
+        : [
+            ...(data?.foodLogs ?? []),
+            ...waiting
+              .filter(({ url, body }) => url === '/nutrition/logs' && body.date === selectedDate)
+              .map(({ id, body }) => ({ ...(body as unknown as FoodLog), pending: id })),
+          ],
+    [dayLoading, data, waiting, selectedDate],
+  );
   const settings = settingsResult.data ?? null;
+  const yesterday = addDaysToDateString(selectedDate, -1);
+  const yesterdayLogs = useQuery({
+    queryKey: ['nutritionLogs', yesterday],
+    queryFn: async ({ signal }) =>
+      (await api.get<FoodLog[]>(`/nutrition/logs?date=${yesterday}`, { signal })).data,
+    staleTime: 60_000,
+  }).data;
+  /** False only once it is known that this meal had nothing yesterday. */
+  const canCopy = (meal: Meal, index: number) =>
+    !Array.isArray(yesterdayLogs) || yesterdayLogs.some((log) => belongsToMeal(log, meal, index));
 
-  const mealCount = meals.length;
-  useEffect(() => {
-    if (mealCount > 0) {
-      const newCollapsed: Record<number, boolean> = {};
-      for (let i = 0; i < mealCount; i++) {
-        newCollapsed[i] = true;
-      }
-      setCollapsedMeals(newCollapsed);
-    }
-  }, [mealCount]);
+  /** What was eaten is in sight; an empty meal has nothing to show. */
+  const isMealCollapsed = (index: number, count: number) => {
+    const fold = mealFolds[`${selectedDate}:${index}`];
+    return fold && count <= fold.count ? fold.collapsed : count === 0;
+  };
 
-  const toggleMealCollapse = (index: number, e?: React.MouseEvent | React.KeyboardEvent) => {
-    setCollapsedMeals((prev: Record<number, boolean>) => {
-      const isCurrentlyCollapsed = prev[index] !== false;
-      return {
-        ...prev,
-        [index]: !isCurrentlyCollapsed,
-      };
-    });
+  const toggleMealCollapse = (
+    index: number,
+    count: number,
+    e?: React.MouseEvent | React.KeyboardEvent,
+  ) => {
+    const opening = isMealCollapsed(index, count);
+    setMealFolds((prev) => ({
+      ...prev,
+      [`${selectedDate}:${index}`]: { collapsed: !opening, count },
+    }));
 
-    if (collapsedMeals[index] !== false && e?.currentTarget) {
+    if (opening && e?.currentTarget) {
       const el = e.currentTarget as HTMLElement;
       setTimeout(() => {
         // Solo si la comida abierta queda fuera de la vista: con ella delante, la página no se mueve.
@@ -180,8 +206,8 @@ export function useNutritionDiary() {
       });
       void invalidateDiary(queryClient);
       toast.success('Movido correctamente');
-    } catch {
-      toast.error('Error al mover');
+    } catch (error) {
+      toast.error(apiErrorMessage(error, 'No se ha podido mover el alimento'));
     }
   };
 
@@ -208,7 +234,7 @@ export function useNutritionDiary() {
 
       if (logsToCopy.length === 0) {
         toast.dismiss(loadingToast);
-        toast.error('No hay alimentos en esta comida ayer');
+        toast('Ayer no anotaste nada en esta comida');
         return;
       }
 
@@ -224,7 +250,7 @@ export function useNutritionDiary() {
 
       if (newLogsToCopy.length === 0) {
         toast.dismiss(loadingToast);
-        toast('Los alimentos de ayer ya están registrados en esta comida', { icon: 'ℹ️' });
+        toast('Lo de ayer ya está en esta comida');
         return;
       }
 
@@ -254,15 +280,32 @@ export function useNutritionDiary() {
         );
         return;
       }
-      toast.success(
-        newLogsToCopy.length === logsToCopy.length
-          ? '¡Comida copiada!'
-          : `¡${newLogsToCopy.length} alimento(s) añadidos (los ya existentes se omitieron)!`,
+      const copied = results.flatMap((result) =>
+        result.status === 'fulfilled' && result.value.data?.id != null
+          ? [result.value.data.id as number]
+          : [],
       );
+      const notice =
+        newLogsToCopy.length === logsToCopy.length
+          ? 'Comida copiada'
+          : newLogsToCopy.length === 1
+            ? '1 alimento copiado'
+            : `${newLogsToCopy.length} alimentos copiados`;
+      if (copied.length < newLogsToCopy.length) {
+        toast.success(notice);
+        return;
+      }
+      undoNotice(notice, async () => {
+        try {
+          await Promise.all(copied.map((id) => api.delete(`/nutrition/logs/${id}`)));
+        } finally {
+          await invalidateDiary(queryClient);
+        }
+      });
     } catch (err: unknown) {
       console.error('Error al copiar la comida:', err instanceof Error ? err.message : String(err));
       toast.dismiss(loadingToast);
-      toast.error('Error al copiar la comida');
+      toast.error(apiErrorMessage(err, 'No se ha podido copiar la comida'));
     } finally {
       copyingMeals.current.delete(copyKey);
     }
@@ -307,8 +350,7 @@ export function useNutritionDiary() {
               'button',
               {
                 type: 'button',
-                className:
-                  'text-xs font-bold underline opacity-90 hover:opacity-100 cursor-pointer',
+                className: 'undo-notice',
                 onClick: async () => {
                   toast.dismiss(t.id);
                   try {
@@ -327,9 +369,9 @@ export function useNutritionDiary() {
                       portionsJson: log.portionsJson || null,
                     });
                     void invalidateDiary(queryClient);
-                    toast.success('¡Alimento restaurado!');
-                  } catch {
-                    toast.error('Error al restaurar alimento');
+                    toast.success('Alimento restaurado');
+                  } catch (error) {
+                    toast.error(apiErrorMessage(error, 'No se ha podido restaurar el alimento'));
                   }
                 },
               },
@@ -393,6 +435,8 @@ export function useNutritionDiary() {
     );
   };
 
+  // `isPending` llega con el siguiente pintado: dos toques seguidos se colaban.
+  const updating = useRef(false);
   const updateLogMutation = useMutation({
     mutationFn: (data: Partial<FoodLog>) => api.put(`/nutrition/logs/${data.id}`, data),
     onSuccess: (_response, saved) => {
@@ -414,19 +458,23 @@ export function useNutritionDiary() {
       setEditingLog(null);
       toast.success('Registro actualizado');
     },
-    onError: () => {
-      toast.error('Error al actualizar');
+    onError: (error) => {
+      toast.error(apiErrorMessage(error, 'No se ha podido guardar el cambio'));
+    },
+    onSettled: () => {
+      updating.current = false;
     },
   });
 
   const handleUpdateLog = () => {
     // Mientras se guarda, otro toque en «Guardar» no manda un segundo PUT.
-    if (!editingLog || updateLogMutation.isPending) return;
+    if (!editingLog || updating.current) return;
     // A blank or zero amount would save 0 g and wipe the macros of the entry.
     if (!(Number(editingLog.quantity) > 0)) {
       toast.error('Indica una cantidad mayor que 0');
       return;
     }
+    updating.current = true;
     updateLogMutation.mutate({
       id: editingLog.id,
       date: editingLog.date,
@@ -468,7 +516,7 @@ export function useNutritionDiary() {
     editingLog,
     editInputMode,
     setEditInputMode,
-    collapsedMeals,
+    isMealCollapsed,
     dragOverMealIndex,
     activeTab,
     setActiveTab,
@@ -486,6 +534,7 @@ export function useNutritionDiary() {
     handleDragLeave,
     handleDropOnMeal,
     handleCopyFromYesterday,
+    canCopy,
     handleDeleteLog,
     handleEditLog,
     handleEditQuantityChange,

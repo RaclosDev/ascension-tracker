@@ -1,5 +1,6 @@
 import { QueryErrorNotice } from './QueryErrorNotice';
 import { ThemeToggle } from './ThemeToggle';
+import { leaveTo } from '../hooks/use-leave-guard';
 import { SidebarAttention } from './coach/SidebarAttention';
 import {
   useState,
@@ -29,6 +30,7 @@ import { EmailVerificationNotice } from './EmailVerificationNotice';
 import { AndroidUpdatePrompt } from './android/AndroidUpdatePrompt';
 import { reportAndroidAppVersion } from '../lib/android/app';
 import { preloadRoute, preloadRoutesFor } from '../utils/routePreload';
+import { useSendPendingWrites } from '../hooks/use-pending-writes';
 import { useWorkoutOutbox } from '../hooks/workout/use-workout-outbox';
 import ErrorBoundary from './ErrorBoundary';
 import { ReauthGate } from './ReauthGate';
@@ -63,7 +65,7 @@ import {
 } from './coach/navigation';
 
 // The fingerprint offer belongs on the home screens; on every page it pushed the work 60 px down.
-const PASSKEY_PROMPT_PATHS = ['/dashboard', '/entrenador'];
+const PASSKEY_PROMPT_PATHS = ['/dashboard'];
 
 const navItems = [
   {
@@ -111,12 +113,6 @@ const navItems = [
 ];
 
 /** One line under each entry of the "Más" sheet, so the destination reads before the tap. */
-const moreHints: Record<string, string> = {
-  '/utilities': 'Calculadoras y herramientas',
-  '/settings': 'Perfil, objetivos, avisos y copias',
-  '/entrenador': 'Tu entrenador y lo que te ha pautado',
-};
-
 const bottomNavPaths = ['/dashboard', '/tracking', '/nutrition', '/workout'];
 
 const personalPaths = ['/dashboard', '/tracking', '/nutrition', '/workout'];
@@ -157,6 +153,7 @@ export default function Layout() {
   const navigate = useNavigate();
   const { user, token, logout } = useAuth();
   useWorkoutOutbox(token);
+  useSendPendingWrites(token);
   const userInitial = (user?.name || user?.email || '?').trim().charAt(0).toUpperCase();
   // Google Play app: note in the account which version of the app it is used with.
   useEffect(() => {
@@ -175,10 +172,10 @@ export default function Layout() {
   } = useQuery(settingsQuery);
   const needsOnboarding = !loadingConfig && !configError && settings === null;
   const coachProfile = useCoachProfile();
-  // While the profile loads, a coach screen keeps the coach's menu instead of flashing the athlete's.
+  // While the profile loads, or when it cannot, a coach screen keeps the coach's menu.
   const isCoach =
     coachProfile.data?.coach ??
-    (coachProfile.isPending && location.pathname.startsWith('/entrenador'));
+    (!coachProfile.isSuccess && location.pathname.startsWith('/entrenador'));
   const clientTerm = useClientTerm(isCoach);
 
   useEffect(() => {
@@ -227,15 +224,18 @@ export default function Layout() {
     (path: string) => {
       if (`${location.pathname}${location.search}` !== path) {
         haptics.light();
-        startTransition(() => {
-          navigate(path);
-        });
+        leaveTo(path, () =>
+          startTransition(() => {
+            navigate(path);
+          }),
+        );
       }
     },
     [location.pathname, location.search, navigate],
   );
 
-  // Interceptar cualquier enlace de navegación interna en modo PWA standalone
+  // A plain <a> to one of our screens stays in the app. The router's own links have already
+  // navigated by the time the click gets here, with whatever their onClick had to do.
   useEffect(() => {
     const handleGlobalClick = (e: MouseEvent) => {
       const target = e.target as Element | null;
@@ -252,14 +252,17 @@ export default function Layout() {
         !anchor.hasAttribute('download') &&
         !anchor.hasAttribute('data-reload')
       ) {
+        if (e.defaultPrevented) {
+          haptics.light();
+          return;
+        }
         e.preventDefault();
-        e.stopPropagation();
         // El href ya lleva el prefijo del router (/demo); navigate lo vuelve a poner.
         navigateTo(DEMO ? href.replace(/^\/demo(?=\/|$)/, '') || '/' : href);
       }
     };
-    document.addEventListener('click', handleGlobalClick, { capture: true });
-    return () => document.removeEventListener('click', handleGlobalClick, { capture: true });
+    document.addEventListener('click', handleGlobalClick);
+    return () => document.removeEventListener('click', handleGlobalClick);
   }, [navigateTo]);
 
   const closeSidebar = () => setSidebarOpen(false);
@@ -373,7 +376,9 @@ export default function Layout() {
               );
             })}
             {/* The home page already opens on these same people. */}
-            {isCoach && location.pathname !== '/entrenador' && <SidebarAttention />}
+            {isCoach && !['/entrenador', '/entrenador/atletas'].includes(location.pathname) && (
+              <SidebarAttention />
+            )}
             <div className="sidebar-account">
               {isCoach && (
                 <button
@@ -607,7 +612,6 @@ export default function Layout() {
           <ul className="more-sheet-list">
             {moreItems.map((item) => {
               const isActive = isItemActive(item.path, location.pathname);
-              const hint = moreHints[item.path];
               return (
                 <li key={item.path}>
                   <button
@@ -629,7 +633,6 @@ export default function Layout() {
                     </span>
                     <span className="more-sheet-text">
                       <span className="more-sheet-label">{item.label}</span>
-                      {hint && <span className="more-sheet-hint">{hint}</span>}
                     </span>
                     <ChevronRight className="more-sheet-chevron" size={18} aria-hidden="true" />
                   </button>

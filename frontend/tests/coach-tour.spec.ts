@@ -188,7 +188,7 @@ test('on a phone the guide fits the screen and leaves out what is laid out for a
   await page.goto('/entrenador');
   await page.getByRole('dialog').getByRole('button', { name: 'Ahora no', exact: true }).click();
   await page.goto('/entrenador/guia');
-  await expect(page.getByText(/pensada para ordenador/)).toBeVisible();
+  await expect(page.getByText(/Mejor en un ordenador/)).toBeVisible();
   await page.getByRole('button', { name: 'Repetir tour desde el principio' }).click();
   for (const step of COACH_TOUR_STEPS.slice(0, 3)) {
     await stepReady(page, step.title);

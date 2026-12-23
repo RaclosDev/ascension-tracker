@@ -117,7 +117,6 @@
   width: 100%;
 }
 .coach-workspace .roster-step[data-owner='coach'] {
-  border-left: 3px solid var(--accent-primary);
   background: color-mix(in srgb, var(--accent-primary) 14%, transparent);
 }
 .coach-workspace .roster-step[data-owner='coach']:hover {
@@ -126,7 +125,6 @@
 .coach-workspace .roster-step[data-owner='client'] {
   /* Waiting on the client: the same box as the coach's own steps, only quieter. */
   border: 1px solid var(--border-subtle);
-  border-left: 3px solid var(--border-subtle);
   font-weight: 500;
   color: var(--text-secondary);
 }
@@ -571,6 +569,15 @@
 .roster-review-table tr[data-level='AMBER'] .roster-review-why {
   color: var(--text-primary);
 }
+/* With the side list open there is no room for every figure: the steps are in the file. */
+@media (max-width: 1100px) {
+  .roster-review-steps {
+    display: none;
+  }
+}
+.roster-review-why small {
+  color: var(--text-secondary);
+}
 .roster-review-dot {
   flex: none;
   width: 10px;
@@ -710,9 +717,21 @@
   flex: 1;
   min-width: 0;
 }
-.coach-former li .coach-client-avatar,
-.coach-home-setup a .coach-client-avatar {
+.coach-former li .coach-client-avatar {
   flex: 0 0 24px;
   width: 24px;
   height: 24px;
+}
+
+/* Atletas · Semana: los nombres de las columnas siguen a la vista al bajar. */
+@media (min-width: 1024px) {
+  .roster-review .coach-table-wrap {
+    overflow: visible;
+  }
+  .roster-review-table thead th {
+    position: sticky;
+    top: 52px;
+    z-index: 1;
+    background: var(--bg-card);
+  }
 }

@@ -47,6 +47,8 @@ import java.util.stream.Stream;
  *       week; amber when flat, faster than 1 % or up to 0.5 % away from it; red when it moves away more.</li>
  *   <li>Check-in due that week and not sent: amber.</li>
  * </ul>
+ * The last full week is the one behind the coach's alerts: in it the days without logging and the weeks without
+ * a check-in are counted to today, the same figures as in the client list.
  * Like the client list's traffic light, it is a summary and is not written to the access log.
  */
 @Service
@@ -69,10 +71,11 @@ public class CoachWeekReviewService {
     }
 
     /** What the query reads per link; numbers are null when the client does not share them. */
-    private record Facts(UUID linkId, String email, boolean paused, LocalDate since, boolean viewTraining,
+    private record Facts(UUID linkId, String email, boolean paused, LocalDate joined, LocalDate since, boolean viewTraining,
                          boolean viewNutrition, boolean viewBody, Double weight, Double previousWeight,
                          int weightDays, Double goalWeight, Integer steps, int stepDays, Integer stepGoal,
-                         int workouts, int foodDays, LocalDate lastActivity, String checkin, boolean checkinDue,
+                         int workouts, int foodDays, LocalDate lastActivity, String checkin, boolean checkinDue, int missedCheckins,
+                         LocalDate lastCheckinWeek,
                          String phone, Instant contactedAt) {
     }
 
@@ -94,7 +97,8 @@ public class CoachWeekReviewService {
                 .map(f -> row(f, batch, from, lastDay, days, today))
                 .sorted(Comparator.comparing((Row r) -> r.level().ordinal()).reversed()
                         .thenComparing(r -> r.signals().stream().anyMatch(s -> s.reason() == Reason.NOT_LOGGING) ? 0 : 1)
-                        .thenComparing(r -> -r.signals().size()))
+                        .thenComparing(r -> -r.signals().size())
+                        .thenComparing(Row::linkId))
                 .toList();
         return new Week(monday, days, rows);
     }
@@ -120,8 +124,9 @@ public class CoachWeekReviewService {
     }
 
     private List<Facts> facts(UUID coachId, LocalDate monday, LocalDate lastDay) {
+        Instant now = Instant.now();
         return jdbc.query("""
-                SELECT cc.id, u.email, cc.followup_paused,
+                SELECT cc.id, u.email, cc.followup_paused, (cc.created_at AT TIME ZONE cc.review_zone)::date AS joined,
                        (GREATEST(cc.created_at, cc.setup_started_at, cc.followup_started_at) AT TIME ZONE cc.review_zone)::date AS since,
                        cc.can_view_training AND COALESCE(cc.coaching_setup #>> '{services,training}', 'true') <> 'false' AS view_training,
                        cc.can_view_nutrition AND COALESCE(cc.coaching_setup #>> '{services,nutrition}', 'false') = 'true' AS view_nutrition,
@@ -141,9 +146,11 @@ public class CoachWeekReviewService {
                            WHERE s.user_email = u.email AND s.date BETWEEN ?::date AND ?::date) ELSE 0 END AS step_days,
                        CAST(cc.coaching_setup ->> 'stepGoal' AS integer) AS step_goal,
                        CASE WHEN cc.can_view_training THEN (SELECT COUNT(*) FROM workouts w, (SELECT extract(epoch FROM d.a::timestamp AT TIME ZONE cc.review_zone)::bigint AS lo, extract(epoch FROM (d.b + 1)::timestamp AT TIME ZONE cc.review_zone)::bigint AS hi FROM (SELECT ?::date AS a, ?::date AS b) d) r
-                           WHERE w.user_email = u.email -- the client's days as epoch numbers, in ms or (old rows) in s, so the index serves it
-                           AND (COALESCE(w.finished_at, w.started_at) >= r.lo * 1000 AND COALESCE(w.finished_at, w.started_at) < r.hi * 1000
-                                OR COALESCE(w.finished_at, w.started_at) >= r.lo AND COALESCE(w.finished_at, w.started_at) < r.hi)) ELSE 0 END AS workouts,
+                           WHERE w.user_email = u.email -- the client's days as epoch numbers, in ms or (old rows) in s, so the index serves it; a session belongs to the day it began
+                           AND (COALESCE(w.finished_at, w.started_at) >= r.lo * 1000 AND COALESCE(w.finished_at, w.started_at) < (r.hi + 86400) * 1000
+                                AND COALESCE(w.started_at, w.finished_at) >= r.lo * 1000 AND COALESCE(w.started_at, w.finished_at) < r.hi * 1000
+                                OR COALESCE(w.finished_at, w.started_at) >= r.lo AND COALESCE(w.finished_at, w.started_at) < r.hi + 86400
+                                AND COALESCE(w.started_at, w.finished_at) >= r.lo AND COALESCE(w.started_at, w.finished_at) < r.hi)) ELSE 0 END AS workouts,
                        CASE WHEN cc.can_view_nutrition THEN (SELECT COUNT(DISTINCT f.log_date) FROM food_logs f
                            WHERE f.user_email = u.email AND f.log_date BETWEEN ?::date AND ?::date) ELSE 0 END AS food_days,
                        GREATEST(
@@ -158,18 +165,22 @@ public class CoachWeekReviewService {
                                     THEN 'REPLIED' ELSE 'SENT' END
                           FROM checkins c WHERE c.link_id = cc.id AND c.week_start = ?::date) AS checkin,
                        COALESCE(cc.coaching_setup ->> 'reviewed', 'false') = 'true' AS checkin_due,
+                       (SELECT MAX(c.week_start) FROM checkins c WHERE c.link_id = cc.id) AS last_checkin_week, %s,
                        cc.contact_phone, cc.contacted_at
                 FROM coach_clients cc JOIN users u ON u.id = cc.client_user_id
                 WHERE cc.coach_user_id = ? AND cc.status = 'ACTIVE'
-                """, (rs, n) -> new Facts(rs.getObject("id", UUID.class), rs.getString("email"),
-                        rs.getBoolean("followup_paused"), rs.getObject("since", LocalDate.class),
+                """.formatted(CoachScheduleService.COLUMNS), (rs, n) -> new Facts(rs.getObject("id", UUID.class), rs.getString("email"),
+                        rs.getBoolean("followup_paused"), rs.getObject("joined", LocalDate.class), rs.getObject("since", LocalDate.class),
                         rs.getBoolean("view_training"), rs.getBoolean("view_nutrition"), rs.getBoolean("view_body"),
                         rs.getObject("weight", Double.class), rs.getObject("previous_weight", Double.class),
                         rs.getInt("weight_days"), rs.getObject("goal_weight", Double.class),
                         rs.getObject("steps", Integer.class), rs.getInt("step_days"),
                         rs.getObject("step_goal", Integer.class), rs.getInt("workouts"), rs.getInt("food_days"),
                         rs.getObject("last_activity", LocalDate.class), rs.getString("checkin"),
-                        rs.getBoolean("checkin_due"), rs.getString("contact_phone"), instant(rs.getTimestamp("contacted_at"))),
+                        rs.getBoolean("checkin_due"),
+                        CoachScheduleService.missing(CoachScheduleService.read(rs, now),
+                                rs.getObject("last_checkin_week", LocalDate.class), now),
+                        rs.getObject("last_checkin_week", LocalDate.class), rs.getString("contact_phone"), instant(rs.getTimestamp("contacted_at"))),
                 monday, lastDay, monday, monday, monday, lastDay, monday, lastDay, monday, lastDay,
                 monday, lastDay, monday, lastDay, monday, coachId);
     }
@@ -191,6 +202,8 @@ public class CoachWeekReviewService {
         Map<String, Set<LocalDate>> trainingDays = programmed.isEmpty() ? Map.of()
                 : programs.trainingDays(programmed, monday, lastDay);
         if (eaters.isEmpty()) return new Batch(trainingDays, Map.of(), Map.of());
+        // A day with a workout logged is fed as a training day too, but it was not a planned session.
+        Map<String, Set<LocalDate>> fuelDays = programs.fuelDays(trainingDays, eaters, monday, lastDay);
         Map<String, List<double[]>> food = new HashMap<>();
         jdbc.query("""
                 SELECT user_email, log_date, SUM(kcal), SUM(protein) FROM food_logs
@@ -200,12 +213,15 @@ public class CoachWeekReviewService {
                     food.computeIfAbsent(rs.getString(1), k -> new ArrayList<>()).add(new double[]{
                             rs.getObject(2, LocalDate.class).toEpochDay(), rs.getDouble(3), rs.getDouble(4)});
                 }, Stream.concat(eaters.stream(), Stream.of(monday, lastDay)).toArray());
-        return new Batch(trainingDays, food, macros.coachTargets(eaters, monday, lastDay, trainingDays));
+        return new Batch(trainingDays, food, macros.coachTargets(eaters, monday, lastDay, fuelDays));
     }
 
     private Row row(Facts f, Batch batch, LocalDate monday, LocalDate lastDay, int days, LocalDate today) {
         // Linked on the week's Monday or later: it is their first week, so it is not judged yet.
-        boolean starting = f.since() != null && !f.since().isBefore(monday);
+        boolean starting = !f.joined().isBefore(monday);
+        // Changing the follow-up's day or resuming it starts its count again: none is owed for a week before that.
+        boolean owed = f.since() == null || f.since().isBefore(monday);
+        boolean latest = monday.equals(today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).minusWeeks(1));
         List<Signal> signals = new ArrayList<>();
 
         Weight weight = null;
@@ -259,27 +275,32 @@ public class CoachWeekReviewService {
         LocalDate reference = f.lastActivity() == null || (f.since() != null && f.lastActivity().isBefore(f.since()))
                 ? f.since() : f.lastActivity();
         if (reference != null) {
-            int idle = (int) Math.max(0, ChronoUnit.DAYS.between(reference, today.isAfter(lastDay) ? lastDay.plusDays(1) : today));
+            int idle = (int) Math.max(0, ChronoUnit.DAYS.between(reference, latest || !today.isAfter(lastDay) ? today : lastDay.plusDays(1)));
             if (idle >= 7) signals.add(new Signal(Reason.NOT_LOGGING, Level.RED, idle));
             else if (idle >= 3) signals.add(new Signal(Reason.NOT_LOGGING, Level.AMBER, idle));
         }
 
         String checkin = f.checkin();
-        if (checkin == null && f.checkinDue() && !f.paused() && !starting && days == 7) {
+        if (checkin == null && f.checkinDue() && !f.paused() && !starting && owed && days == 7) {
             checkin = "MISSING";
-            signals.add(new Signal(Reason.CHECKIN_MISSING, Level.AMBER, 1));
+            // Another one sent since then settles it: there is nothing left to ask for.
+            boolean settled = latest && f.lastCheckinWeek() != null && f.lastCheckinWeek().isAfter(monday);
+            if (!settled) signals.add(new Signal(Reason.CHECKIN_MISSING, Level.AMBER, latest ? Math.max(1, f.missedCheckins()) : 1));
         }
 
         // Worst first; at the same level, someone who stopped logging comes before any figure.
         signals.sort(Comparator.comparing((Signal s) -> s.level().ordinal()).reversed()
                 .thenComparing(s -> s.reason() == Reason.NOT_LOGGING ? 0 : 1));
-        Level level = f.paused() || starting ? Level.GREY
+        // A quiet week is only in order when there is something to look at.
+        boolean unknown = signals.isEmpty() && f.weight() == null && f.stepDays() == 0
+                && f.workouts() == 0 && training == null && f.foodDays() == 0;
+        Level level = f.paused() || starting || unknown ? Level.GREY
                 : signals.stream().map(Signal::level).max(Comparator.naturalOrder()).orElse(Level.GREEN);
         return new Row(f.linkId(), level, f.paused() || starting ? List.of() : signals, f.paused(), starting,
                 f.lastActivity(), weight, steps, training, food, checkin, f.phone(), f.contactedAt());
     }
 
-    /** Moving clearly away from the goal is red; a little away, flat or too fast is amber. Without a goal over 1 kg away there is nothing to judge. */
+    /** Moving clearly away from the goal is red; a little away or too fast is amber; one flat week is only told, not flagged. Without a goal over 1 kg away there is nothing to judge. */
     private static java.util.Optional<Signal> weightSignal(Facts f, Double percent) {
         if (percent == null || f.goalWeight() == null || Math.abs(f.goalWeight() - f.weight()) <= NEAR_GOAL_KG) {
             return java.util.Optional.empty();
@@ -288,7 +309,7 @@ public class CoachWeekReviewService {
         int shown = (int) Math.round(percent * 10);
         if (towards < -SLOW_PERCENT) return java.util.Optional.of(new Signal(Reason.WEIGHT_UP,
                 towards < -AWAY_PERCENT ? Level.RED : Level.AMBER, shown));
-        if (towards < SLOW_PERCENT) return java.util.Optional.of(new Signal(Reason.WEIGHT_FLAT, Level.AMBER, shown));
+        if (towards < SLOW_PERCENT) return java.util.Optional.of(new Signal(Reason.WEIGHT_FLAT, Level.GREEN, shown));
         if (towards > FAST_PERCENT) return java.util.Optional.of(new Signal(Reason.WEIGHT_TOO_FAST, Level.AMBER, shown));
         return java.util.Optional.empty();
     }

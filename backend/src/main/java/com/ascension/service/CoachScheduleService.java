@@ -22,7 +22,9 @@ public class CoachScheduleService {
     public static final String COLUMNS = """
             cc.review_day, cc.review_time, cc.review_zone, cc.followup_paused,
             COALESCE(cc.coaching_setup ->> 'reviewed', 'false') = 'true' AS schedule_confirmed,
-            GREATEST(cc.created_at, cc.setup_started_at, cc.followup_started_at) AS followup_started
+            GREATEST(cc.created_at, cc.setup_started_at, cc.followup_started_at) AS followup_started,
+            (SELECT MAX(sent.week_start) FROM checkins sent
+             WHERE sent.link_id = cc.id AND sent.submission_status = 'FINAL') AS followup_sent_week
             """;
     private final JdbcTemplate jdbc;
 
@@ -50,7 +52,8 @@ public class CoachScheduleService {
         Schedule schedule = new Schedule(rs.getInt("review_day"), rs.getObject("review_time", LocalTime.class),
                 rs.getString("review_zone"), rs.getBoolean("followup_paused"));
         Instant started = rs.getTimestamp("followup_started").toInstant();
-        return new Followup(schedule, started, rs.getBoolean("schedule_confirmed") ? nextDue(schedule, started, now) : null);
+        return new Followup(schedule, started, rs.getBoolean("schedule_confirmed")
+                ? nextDue(schedule, started, now, rs.getObject("followup_sent_week", LocalDate.class)) : null);
     }
 
     public static ZonedDateTime deadline(Schedule schedule, LocalDate week) {
@@ -72,6 +75,17 @@ public class CoachScheduleService {
         return due.isBefore(first) ? first : due;
     }
 
+    /** The next one still to send: a week already answered before its deadline is not due again. */
+    static Instant nextDue(Schedule schedule, Instant started, Instant now, LocalDate sentWeek) {
+        if (schedule.paused() || sentWeek == null) return nextDue(schedule, started, now);
+        // Someone who already sends them has no first week to wait for, even if the day has just changed.
+        LocalDate today = now.atZone(ZoneId.of(schedule.timeZone())).toLocalDate();
+        Instant due = deadline(schedule, CheckinService.weekOf(today)).toInstant();
+        if (due.isBefore(now)) due = deadline(schedule, CheckinService.weekOf(today).plusWeeks(1)).toInstant();
+        LocalDate week = CheckinService.weekOf(due.atZone(ZoneId.of(schedule.timeZone())).toLocalDate());
+        return sentWeek.isBefore(week) ? due : deadline(schedule, sentWeek.plusWeeks(1)).toInstant();
+    }
+
     public static int missing(Followup followup, LocalDate lastCheckinWeek, Instant now) {
         Schedule schedule = followup.schedule();
         if (schedule.paused()) return 0;
@@ -79,7 +93,7 @@ public class CoachScheduleService {
         if (deadline(schedule, week).toInstant().isAfter(now)) week = week.minusWeeks(1);
         Instant first = firstDue(schedule, followup.startedAt());
         int count = 0;
-        while (count < 2 && !deadline(schedule, week).toInstant().isBefore(first)
+        while (!deadline(schedule, week).toInstant().isBefore(first)
                 && (lastCheckinWeek == null || lastCheckinWeek.isBefore(week))) {
             count++;
             week = week.minusWeeks(1);

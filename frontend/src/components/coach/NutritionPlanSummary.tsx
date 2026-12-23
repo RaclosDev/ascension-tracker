@@ -26,7 +26,7 @@ export function NutritionPlanSummary({ plan }: { plan: Plan }) {
     <div className="plan-summary">
       {plan.notes && (
         <div className="plan-summary-notes">
-          <h3>Pautas generales</h3>
+          <h3>Notas</h3>
           <p>{plan.notes}</p>
         </div>
       )}
@@ -74,6 +74,8 @@ export function NutritionPlanBrief({ plan }: { plan: Plan }) {
           const target = plan[day.key];
           const meals = plan.meals.filter((meal) => meal.dayType === day.type);
           const shown = !folded.includes(day.key);
+          const dishes = meals.reduce((sum, meal) => sum + (meal.alternative ? 0 : meal.kcal), 0);
+          const off = target.kcal > 0 && Math.abs(dishes - target.kcal) / target.kcal > 0.1;
           return (
             <section key={day.key} className="plan-brief-day">
               <h3>{day.label}</h3>
@@ -106,7 +108,14 @@ export function NutritionPlanBrief({ plan }: { plan: Plan }) {
                 >
                   {mealCount(meals) === 1
                     ? '1 comida pautada'
-                    : `${mealCount(meals)} comidas pautadas`}
+                    : `${mealCount(meals)} comidas pautadas`}{' '}
+                  · {formatNumber(dishes)} kcal
+                  {off && (
+                    <span className="plan-brief-off">
+                      {dishes > target.kcal ? 'sobran' : 'faltan'}{' '}
+                      {formatNumber(Math.abs(target.kcal - dishes))}
+                    </span>
+                  )}
                   <ChevronDown size={16} aria-hidden />
                 </button>
               ) : (
@@ -146,7 +155,13 @@ export function NutritionPlanBrief({ plan }: { plan: Plan }) {
                                 : servings(meal.servings)}{' '}
                               · P {dec(meal.protein)} · H {dec(meal.carbs)} · G {dec(meal.fat)} g
                             </small>
-                            {meal.description && <small>{meal.description}</small>}
+                            {meal.description && (
+                              <small>
+                                {/* The recipe is written for one serving; the plan may ask for 1,5. */}
+                                {meal.servings !== 1 && meal.grams == null && <b>Por ración: </b>}
+                                {meal.description}
+                              </small>
+                            )}
                           </span>
                           <span className="plan-brief-meal-kcal">
                             {formatNumber(meal.kcal)} kcal
@@ -163,7 +178,7 @@ export function NutritionPlanBrief({ plan }: { plan: Plan }) {
       </div>
       {plan.notes && (
         <p className="plan-brief-notes">
-          <b>Pautas generales</b> {plan.notes}
+          <b>Notas</b> {plan.notes}
         </p>
       )}
     </div>

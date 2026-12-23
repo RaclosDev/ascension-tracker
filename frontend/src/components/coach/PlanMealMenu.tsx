@@ -1,12 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, Copy, GitBranch, MoreVertical, Plus, Tag, Trash2 } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  Copy,
+  GitBranch,
+  Library,
+  MoreVertical,
+  Plus,
+  Tag,
+  Trash2,
+  Undo2,
+} from 'lucide-react';
 import '../../styles/plan-meal-menu.css';
 
 export interface PlanMealAction {
   label: string;
   /** What a screen reader hears: names the meal, as the visible label does not. */
   aria: string;
-  icon: 'add' | 'copy' | 'tag' | 'option' | 'up' | 'down' | 'remove';
+  icon: 'add' | 'copy' | 'tag' | 'option' | 'up' | 'down' | 'save' | 'undo' | 'remove';
   disabled?: boolean;
   run: () => void;
 }
@@ -18,6 +29,8 @@ const ICONS = {
   option: GitBranch,
   up: ArrowUp,
   down: ArrowDown,
+  save: Library,
+  undo: Undo2,
   remove: Trash2,
 };
 

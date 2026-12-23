@@ -3,6 +3,7 @@ import {
   addDays,
   addWeeks,
   differenceInCalendarDays,
+  differenceInCalendarWeeks,
   format,
   parseISO,
   startOfWeek,
@@ -51,5 +52,5 @@ export function daysUntilText(iso: string, today = new Date()) {
   if (days <= 0) return 'Hoy';
   if (days === 1) return 'Mañana';
   if (days < 14) return `En ${days} días`;
-  return `En ${Math.round(days / 7)} semanas`;
+  return `En ${differenceInCalendarWeeks(parseISO(iso), today, { weekStartsOn: 1 })} semanas`;
 }

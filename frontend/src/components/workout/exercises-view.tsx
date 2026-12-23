@@ -121,6 +121,8 @@ export default function ExercisesView() {
         },
       });
       setCreating(false);
+      // Where it can be seen: a new one is not among the basics.
+      filterState.setFilter('custom');
     }
   };
 
@@ -154,7 +156,7 @@ export default function ExercisesView() {
             <button
               type="button"
               onClick={startCreating}
-              className="btn btn-secondary wk-inline-action ex-search-add"
+              className="btn btn-primary wk-inline-action ex-search-add"
               aria-label="Crear ejercicio"
               title="Crear ejercicio"
             >
@@ -183,7 +185,15 @@ export default function ExercisesView() {
             }
           />
         ) : filteredExercises.length === 0 ? (
-          <p className="wk-empty">Ningún ejercicio coincide con la búsqueda.</p>
+          filterState.filter === 'custom' && customExercises.length === 0 ? (
+            <div className="picker-none">
+              <button type="button" className="btn btn-primary" onClick={startCreating}>
+                <Plus size={16} aria-hidden /> Crear ejercicio
+              </button>
+            </div>
+          ) : (
+            <p className="wk-empty">Ningún ejercicio coincide con la búsqueda.</p>
+          )
         ) : (
           <ul className="ex-list">
             {visible.map((ex) => (

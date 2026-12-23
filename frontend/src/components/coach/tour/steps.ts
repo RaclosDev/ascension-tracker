@@ -67,7 +67,7 @@ const WEDNESDAY = '.wg-day:nth-child(3)';
 
 // What each step of the week needs in place when someone lands on it from the index.
 const copied = {
-  click: '.week-blank button',
+  click: '[data-tour="copy-all"]',
   until: '.wg-line, [aria-label="Vista previa del bloque"]',
 };
 const editing = {
@@ -81,7 +81,7 @@ const noPanel = {
 const dayOpen = { click: '.wg-day:first-child .wg-line', until: PRESCRIPTION };
 const notesOpen = {
   click: '[data-week-panel="notes"][aria-pressed="false"]',
-  until: '[data-tour="week-intent"]',
+  until: '[data-tour="week-comment"]',
 };
 const inviting = { click: '[data-tour="invite-client"]', until: '[role="dialog"]' };
 const noFilter = {
@@ -110,7 +110,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     body: 'Es lo primero que ves al entrar. Cada columna es una lista de trabajo pendiente, y cada fila te lleva directo al sitio donde se resuelve.',
     points: [
       'Semanas por entregar: a quién le falta la semana que viene, y si está sin preparar o en borrador.',
-      'Registro al día: cuándo apuntó algo cada atleta por última vez. Arriba, quien lleva más días callado.',
+      'Por vigilar: quién se ha salido del plan la última semana completa y por qué. Arriba, lo más urgente.',
       'Seguimientos: los que te han enviado y esperan tu respuesta.',
     ],
     path: '/entrenador',
@@ -377,10 +377,10 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     chapter: 'Planificar la semana',
     title: 'Nunca empiezas de cero',
     body: 'La semana que viene está sin preparar. Lo normal no es escribirla entera, sino partir de la anterior y cambiar solo lo que toque. Debajo ya ves las sesiones de esta semana, listas para copiar una a una si prefieres.',
-    task: 'Pulsa «Copiar la semana pasada».',
+    task: 'Pulsa «Copiar entera».',
     ...EDITOR,
-    target: '.week-blank button',
-    keep: ['.week-blank'],
+    target: '[data-tour="copy-all"]',
+    keep: ['.week-pick'],
     until: '.wg-line',
   },
   {
@@ -499,9 +499,9 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
   {
     id: 'panels',
     chapter: 'Planificar la semana',
-    title: 'Tres ayudas junto a la semana',
-    body: 'Estos tres iconos abren un panel de apoyo debajo de la semana, sin perderla de vista: la semana anterior para copiar sesiones sueltas, tu biblioteca y las notas de la semana.',
-    task: 'Pulsa el del medio, «Biblioteca».',
+    title: 'Dos ayudas junto a la semana',
+    body: 'Estos iconos abren un panel de apoyo debajo de la semana, sin perderla de vista: tu biblioteca y las notas de la semana.',
+    task: 'Pulsa «Biblioteca».',
     ...EDITOR,
     prepare: [editing, copied, noPanel],
     target: '[data-week-panel="library"]',
@@ -533,7 +533,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     ...EDITOR,
     prepare: [editing, copied],
     target: '[data-week-panel="notes"]',
-    until: '[data-tour="week-intent"]',
+    until: '[data-tour="week-comment"]',
   },
   {
     id: 'intent',
@@ -541,7 +541,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     title: 'Di qué tipo de semana es',
     body: 'Progresión, mantenimiento, descarga, test o competición. Queda escrito bajo la semana y en el bloque, y si marcas «Descarga» aparece un botón que aligera todas las sesiones de un clic, partiendo de la semana anterior.',
     ...EDITOR,
-    prepare: [editing, copied, notesOpen],
+    prepare: [editing, copied],
     target: '[data-tour="week-intent"]',
   },
   {
@@ -562,15 +562,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     title: 'Y lo que es solo para ti',
     body: '«Qué cambias esta semana y por qué» y las notas privadas son tu cuaderno: el atleta nunca las ve. Dentro de un mes te dirán por qué bajaste la carga hoy.',
     ...EDITOR,
-    prepare: [
-      editing,
-      copied,
-      notesOpen,
-      {
-        click: '[data-tour="week-private"]:not([open]) > summary',
-        until: '[data-tour="week-private"][open]',
-      },
-    ],
+    prepare: [editing, copied, notesOpen],
     target: '[data-tour="week-private"]',
   },
 
@@ -701,7 +693,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     ],
     path: `${WEEK}&vista=bloque`,
     at: onLucia('semana', 'bloque'),
-    target: '.block-explain',
+    target: '.block-week',
   },
 
   // ───────────────────────── Seguimiento y progreso ─────────────────────────
@@ -862,7 +854,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     body: 'Cada tipo de día tiene sus calorías y sus gramos de proteína, hidratos y grasa. Puedes quedarte en los números o añadir comidas con alimentos concretos.',
     points: [
       '«Usar pauta de biblioteca» parte de una que ya tengas guardada.',
-      '«Vista previa de la pauta» enseña cómo la verá el atleta.',
+      '«Vista previa» enseña cómo la verá el atleta.',
       'Al publicar, tu pauta sustituye a sus propios objetivos mientras esté activa. Cada versión queda en el historial.',
     ],
     path: section('pauta'),
@@ -987,7 +979,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     title: 'El editor de plantillas',
     body: 'Le pones nombre, eliges cuántas semanas dura y vas día por día añadiendo ejercicios desde el buscador de la derecha. Funciona igual que el editor de la semana, pero sin atleta: es un molde.',
     points: [
-      '«Guardar borrador» la deja a medias; «Guardar listo para asignar» la da por terminada.',
+      '«Guardar borrador» la deja a medias; «Guardar» la da por terminada.',
       'Guardar aquí nunca cambia lo que ya tienen tus atletas.',
     ],
     path: '/entrenador/programas/nuevo?tipo=semana',

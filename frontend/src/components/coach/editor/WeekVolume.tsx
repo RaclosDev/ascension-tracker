@@ -1,3 +1,4 @@
+import { setsText } from '@/lib/workout/format';
 import { useState } from 'react';
 import type { Program } from '@/lib/coach/coachPrograms';
 import { weekVolume } from '@/lib/coach/weekBoard';
@@ -50,7 +51,7 @@ export function WeekVolume({
         <span className="sr-only">Carga de la semana: </span>
         <span>
           <strong>
-            {volume.sets} series
+            {setsText(volume.sets)}
             {strength && volume.tonnage > 0 && ` · ${kg(volume.tonnage)}`}
           </strong>
           {strength && volume.tonnage > 0 && !!volume.tonnageBefore && (

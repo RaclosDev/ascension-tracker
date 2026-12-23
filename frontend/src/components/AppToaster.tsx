@@ -1,4 +1,6 @@
-import { ToastBar, Toaster, type ToastType } from 'react-hot-toast';
+import { useLocation } from 'react-router-dom';
+import { useEffect } from 'react';
+import toast, { ToastBar, Toaster, useToasterStore, type ToastType } from 'react-hot-toast';
 import { CircleAlert, CircleCheck, Info, LoaderCircle, type LucideIcon } from 'lucide-react';
 import './app-toaster.css';
 
@@ -15,13 +17,39 @@ const ICONS: Record<ToastType, LucideIcon> = {
  * border and a soft shadow, and the icon in the colour of its type.
  */
 export default function AppToaster() {
+  // On the coach's desk the top holds the week bar and the save buttons: notices go to the foot, clear of the buttons at the end of each row.
+  const wide = !!window.matchMedia?.('(min-width: 1024px)').matches;
+  // The same notice again replaces the one on screen instead of stacking under it; on a phone the
+  // newest takes the place of any other, or two in a row covered the tabs.
+  const { toasts } = useToasterStore();
+  useEffect(() => {
+    const seen = new Set<string>();
+    for (const t of toasts) {
+      if (!t.visible) continue;
+      const key = !wide ? 'one' : typeof t.message === 'string' ? `${t.type}:${t.message}` : t.id;
+      if (seen.has(key)) toast.dismiss(t.id);
+      seen.add(key);
+    }
+  }, [toasts, wide]);
+  const desk = useLocation().pathname.startsWith('/entrenador') && wide;
   return (
     <Toaster
-      position="top-center"
+      position={desk ? 'bottom-center' : 'top-center'}
       gutter={8}
-      containerStyle={{ top: 70, left: 12, right: 12 }}
+      containerStyle={
+        desk
+          ? { bottom: 24 }
+          : wide
+            ? { top: 70, left: 12, right: 12 }
+            : // On a phone, over the wordmark: the only strip without tabs, buttons or the navigation.
+              {
+                top: 'calc(env(safe-area-inset-top, 0px) + 6px)',
+                left: 'var(--toast-left, 12px)',
+                right: 'var(--toast-left, 12px)',
+              }
+      }
       toastOptions={{
-        duration: 3000,
+        duration: wide ? 3000 : 2200,
         className: 'app-toast',
         // ToastBar pone sus estilos en línea: solo así se sustituyen.
         style: {

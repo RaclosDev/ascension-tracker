@@ -59,8 +59,8 @@ public final class ProgramDtos {
             @Size(max = 255) String variantGrip,
             @Size(max = 255) String variantMachine,
             @NotNull @Min(1) @Max(20) Integer sets,
-            @Min(1) @Max(100) Integer repsMin,
-            @Min(1) @Max(100) Integer repsMax,
+            @Min(1) @Max(600) Integer repsMin,
+            @Min(1) @Max(600) Integer repsMax,
             @DecimalMin("1.0") @DecimalMax("10.0") BigDecimal targetRpe,
             @Min(0) @Max(10) Integer targetRir,
             @Min(0) @Max(900) Integer restSeconds,
@@ -74,7 +74,8 @@ public final class ProgramDtos {
     public record AssignRequest(
             @NotNull(message = "Elige un programa") UUID programId,
             @NotNull(message = "Elige la fecha de inicio") LocalDate startDate,
-            Instant programUpdatedAt) {
+            Instant programUpdatedAt,
+            Boolean replaceWeeks) {
     }
 
     public record AdaptRequest(

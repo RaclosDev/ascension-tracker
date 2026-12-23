@@ -1,3 +1,4 @@
+import { usePendingWrites } from '../lib/pendingWrites';
 import { formatNumber } from '../utils/formatNumber';
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
 import { useEffect, useMemo, useRef, useState, Suspense, type ComponentProps } from 'react';
@@ -18,7 +19,6 @@ import { QuickWeightCard } from '../components/dashboard/QuickWeightCard';
 import { RatePicker } from '../components/dashboard/RatePicker';
 import { useRatePreference, calcEstimatedDate, formatEstimate } from '../hooks/useRatePreference';
 import { hasBodyTracking, hasNutrition } from '../lib/appModules';
-import { PowerliftingCard } from '../components/workout/PowerliftingCard';
 import { TodayCard } from '../components/dashboard/TodayCard';
 import { useMyCoaches } from '../lib/coach/api';
 import { useConsents } from '../lib/consents';
@@ -36,6 +36,7 @@ import {
   rememberHomeShape,
   wasFocusHome,
 } from '../components/dashboard/homeShape';
+import { Target } from 'lucide-react';
 import { Reveal } from '../components/ui/Reveal';
 
 const WeightTrendChart = lazyWithRetry<ComponentProps<typeof Charts.WeightTrendChart>>(() =>
@@ -58,8 +59,6 @@ function mondayOf(iso: string) {
 export default function DashboardPage() {
   const { pref, update: updateRatePref } = useRatePreference();
   const coaches = useMyCoaches();
-  const powerlifting =
-    coaches.data?.some((coach) => coach.powerliftingEnabled && coach.permissions.training) ?? false;
   const performance =
     coaches.data?.some(
       (coach) =>
@@ -77,12 +76,25 @@ export default function DashboardPage() {
   } = useQuery(weightDashboardQuery);
 
   const {
-    data: weights = [],
+    data: savedWeights,
     isLoading: loadingWeights,
     isError: errorWeights,
     isFetching: fetchingWeights,
     refetch: refetchWeights,
   } = useQuery(weightsQuery);
+
+  const waiting = usePendingWrites();
+  // A weight written down without a network is a weight all the same.
+  const weights = useMemo(() => {
+    const kept = waiting
+      .filter((item) => item.url === '/weights')
+      .map(({ body }) => ({ date: String(body.date), weight: Number(body.weight) }));
+    const saved = savedWeights ?? [];
+    if (!kept.length) return saved;
+    return [...saved.filter((w) => !kept.some((k) => k.date === w.date)), ...kept].sort((a, b) =>
+      a.date.localeCompare(b.date),
+    );
+  }, [savedWeights, waiting]);
 
   const {
     data: weekSummaries = [],
@@ -157,12 +169,9 @@ export default function DashboardPage() {
   const consents = useConsents();
   const fillerWeight =
     weights.length === 0 && consents.data?.consents?.HEALTH_DATA?.granted === false;
-  const recentWeight =
-    weights.length > 0
-      ? weights[weights.length - 1].weight
-      : fillerWeight
-        ? undefined
-        : settings?.startWeight;
+  // Never weighed, the field starts empty: the weight typed at sign-up is not today's.
+  const recentWeight = weights.at(-1)?.weight;
+  const gaining = (settings?.goalWeight ?? 0) > (recentWeight ?? settings?.startWeight ?? 0);
 
   // Previous day weight (last entry that is not today)
   const yesterdayWeight = weights.filter((w: WeightEntry) => w.date < todayDateStr).at(-1)?.weight;
@@ -189,57 +198,54 @@ export default function DashboardPage() {
     return (
       <div className="home-focus" ref={focusRef}>
         <h1 className="page-title-desktop">Inicio</h1>
-        {coaches.data
-          ?.filter((coach) => coach.setup?.goal)
-          .map((coach) => (
-            <p key={coach.linkId} className="home-goal">
-              <b>Tu objetivo:</b> {coach.setup?.goal}
-            </p>
-          ))}
         {/* What to do today leads; the numbers that explain how it is going come after. */}
         <div className="dashboard-focus">
           <aside className="dashboard-today" aria-label="Plan de hoy">
-            <TodayCard
-              showNutrition={showNutrition}
-              weight={
-                hasBodyTracking(settings.appModules) ? { today: todayEntry?.weight ?? null } : null
-              }
-            />
+            <TodayCard showNutrition={showNutrition} />
           </aside>
           <div className="dashboard-focus-main">
-            {powerlifting && <PowerliftingCard />}
             {hasBodyTracking(settings.appModules) && (
               <section className="card home-weight" id="peso-hoy">
-                <h2>Peso</h2>
-                <p className="home-weight-facts">
-                  {weekAverage
-                    ? `Media de esta semana ${formatNumber(weekAverage, 1)} kg`
-                    : 'Esta semana aún no te has pesado'}
-                  {settings.goalWeight && !fillerWeight
-                    ? ` · objetivo ${formatNumber(settings.goalWeight, 1)} kg`
-                    : ''}
-                </p>
+                <header>
+                  <h2>Peso</h2>
+                  <p className="home-weight-facts">
+                    {weekAverage && <span>Media {formatNumber(weekAverage, 1)}</span>}
+                    {settings.goalWeight && !fillerWeight ? (
+                      <span>Meta {formatNumber(settings.goalWeight, 1)}</span>
+                    ) : null}
+                  </p>
+                </header>
                 <QuickWeightCard
                   todayDateStr={todayDateStr}
                   todayWeight={todayEntry?.weight}
                   recentWeight={recentWeight}
                   yesterdayWeight={yesterdayWeight}
                   hasTodayWeight={hasTodayWeight}
+                  gaining={gaining}
                 />
-                <Suspense fallback={<DashboardChartsSkeleton />}>
-                  <WeightTrendChart data={weightChartData} height={200} />
-                </Suspense>
-                <Reveal
-                  className="home-weight-more"
-                  show="Ver cambio semana a semana"
-                  hide="Ocultar cambio semanal"
-                >
-                  <Suspense fallback={<DashboardChartsSkeleton />}>
-                    <WeeklyChangeChart data={deltaData} />
-                  </Suspense>
-                </Reveal>
+                {/* A line needs two weigh-ins; with fewer there is nothing to draw or filter. */}
+                {weightChartData.length > 1 && (
+                  <>
+                    <Suspense fallback={<DashboardChartsSkeleton />}>
+                      <WeightTrendChart data={weightChartData} height={200} />
+                    </Suspense>
+                    <Reveal className="home-weight-more" show="Cambio semanal" hide="Ocultar">
+                      <Suspense fallback={<DashboardChartsSkeleton />}>
+                        <WeeklyChangeChart data={deltaData} gaining={gaining} />
+                      </Suspense>
+                    </Reveal>
+                  </>
+                )}
               </section>
             )}
+            {coaches.data
+              ?.filter((coach) => coach.setup?.goal)
+              .map((coach) => (
+                <p key={coach.linkId} className="card home-goal">
+                  <Target size={18} aria-label="Tu objetivo" />
+                  <span>{coach.setup?.goal}</span>
+                </p>
+              ))}
           </div>
         </div>
       </div>

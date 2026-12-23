@@ -1,25 +1,37 @@
+import { format } from 'date-fns';
 import type { CompletedWorkout, Exercise } from '../../lib/workout/types';
 import {
   completedSets,
   formatDay,
   formatSessionLength,
-  formatKg,
   formatVariant,
-  sessionVolume,
+  loadText,
+  sessionLoad,
 } from '../../lib/workout/format';
+import { ExerciseThumbs } from './ExerciseThumbs';
 import { capitalizeFirst } from '../../utils/dateHelper';
 import '../../styles/workout-session-summary.css';
 
-export function WorkoutSessionStats({ workout }: { workout: CompletedWorkout }) {
+export function WorkoutSessionStats({
+  workout,
+  catalog,
+}: {
+  workout: CompletedWorkout;
+  catalog: Map<string, Exercise>;
+}) {
+  const load = sessionLoad(workout.exercises, catalog);
   return (
     <dl className="workout-session-stats">
       <div>
-        <dt>Volumen</dt>
-        <dd>{formatKg(sessionVolume(workout.exercises))}</dd>
+        <dt>{load.label}</dt>
+        <dd>{loadText(load)}</dd>
       </div>
       <div>
         <dt>Series</dt>
-        <dd>{completedSets(workout.exercises)}</dd>
+        <dd>
+          {completedSets(workout.exercises)}
+          <small>{completedSets(workout.exercises) === 1 ? ' serie' : ' series'}</small>
+        </dd>
       </div>
       <div>
         <dt>Tiempo</dt>
@@ -32,11 +44,17 @@ export function WorkoutSessionStats({ workout }: { workout: CompletedWorkout }) 
 export function WorkoutSessionSummary({
   workout,
   catalog,
+  withTime = false,
 }: {
   workout: CompletedWorkout;
   catalog: Map<string, Exercise>;
+  /** There is another one that day: the hour tells them apart. */
+  withTime?: boolean;
 }) {
-  const names = workout.exercises.map((exercise) => {
+  // What was really done; a session with nothing ticked still shows what it had.
+  const done = workout.exercises.filter((e) => e.sets.some((s) => s.completed));
+  const shown = done.length ? done : workout.exercises;
+  const names = shown.map((exercise) => {
     const name = catalog.get(exercise.exerciseId)?.name ?? 'Ejercicio';
     const variant = formatVariant(exercise.variant);
     return variant ? `${name} ${variant}` : name;
@@ -44,9 +62,15 @@ export function WorkoutSessionSummary({
   return (
     <div className="workout-session-summary">
       <h3>{workout.name || 'Entrenamiento'}</h3>
-      <p className="workout-session-date">{capitalizeFirst(formatDay(workout.finishedAt))}</p>
-      <WorkoutSessionStats workout={workout} />
-      <p className="workout-session-exercises">{names.join(' · ')}</p>
+      <p className="workout-session-date">
+        {capitalizeFirst(formatDay(workout.startedAt))}
+        {withTime && ` · ${format(workout.startedAt, 'H:mm')}`}
+      </p>
+      <WorkoutSessionStats workout={workout} catalog={catalog} />
+      <div className="workout-session-exercises">
+        <span className="sr-only">{names.join(' · ')}</span>
+        <ExerciseThumbs ids={shown.map((e) => e.exerciseId)} max={6} />
+      </div>
     </div>
   );
 }

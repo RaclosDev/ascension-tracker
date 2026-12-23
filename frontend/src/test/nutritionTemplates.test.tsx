@@ -14,7 +14,12 @@ vi.mock('../context/AuthContext', () => ({
 }));
 vi.mock('../components/coach/CoachWorkspace', () => ({
   CoachWorkspace: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  CoachPageHeader: ({ title }: { title: string }) => <h1>{title}</h1>,
+  CoachPageHeader: ({ title, children }: { title: string; children?: ReactNode }) => (
+    <>
+      <h1>{title}</h1>
+      {children}
+    </>
+  ),
 }));
 import api from '../api/client';
 import CoachNutritionTemplateEditorPage from '../pages/CoachNutritionTemplateEditorPage';
@@ -76,7 +81,7 @@ describe('Biblioteca de pautas', () => {
     const first = editor();
     await screen.findByLabelText('Nombre de la pauta');
     fill('Proteína día de entreno', '190');
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar en biblioteca' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
     expect(await screen.findByText('La pauta ha cambiado.')).toBeTruthy();
     expect(mocked.put).toHaveBeenCalledWith(
       '/coach/nutrition-templates/t1',
@@ -89,9 +94,9 @@ describe('Biblioteca de pautas', () => {
     expect((screen.getByLabelText('Proteína día de entreno') as HTMLInputElement).value).toBe(
       '190',
     );
-    expect(
-      (screen.getByRole('button', { name: 'Guardar en biblioteca' }) as HTMLButtonElement).disabled,
-    ).toBe(true);
+    expect((screen.getByRole('button', { name: 'Guardar' }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
     mocked.post.mockRejectedValue(new Error('Offline'));
     fireEvent.click(screen.getByRole('button', { name: 'Guardar como nueva' }));
     await vi.waitFor(() =>
@@ -131,18 +136,18 @@ describe('Biblioteca de pautas', () => {
     editor();
     await screen.findByText(/Hay comidas sin receta disponible/);
     fill('Nombre de la pauta', 'Adaptada');
-    expect(
-      (screen.getByRole('button', { name: 'Guardar en biblioteca' }) as HTMLButtonElement).disabled,
-    ).toBe(true);
+    expect((screen.getByRole('button', { name: 'Guardar' }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
     expect(
       screen.getByRole('menuitemradio', { name: 'Receta no disponible', hidden: true }),
     ).toBeTruthy();
     // «Quitar» is in the meal's «⋮» menu.
     fireEvent.click(screen.getByRole('button', { name: /Acciones de la comida 1/ }));
     fireEvent.click(screen.getByRole('menuitem', { name: /Quitar la comida 1/ }));
-    expect(
-      (screen.getByRole('button', { name: 'Guardar en biblioteca' }) as HTMLButtonElement).disabled,
-    ).toBe(false);
+    expect((screen.getByRole('button', { name: 'Guardar' }) as HTMLButtonElement).disabled).toBe(
+      false,
+    );
   });
   it('loads the library on demand and copies only after confirming replacement of a draft', async () => {
     const copy = vi.fn();
@@ -202,9 +207,9 @@ describe('Biblioteca de pautas', () => {
     await screen.findByLabelText('Nombre de la pauta');
     fill('Nombre de la pauta', 'Con arroz');
     expect(screen.queryByText(/Hay comidas sin receta disponible/)).toBeNull();
-    expect(
-      (screen.getByRole('button', { name: 'Guardar en biblioteca' }) as HTMLButtonElement).disabled,
-    ).toBe(false);
+    expect((screen.getByRole('button', { name: 'Guardar' }) as HTMLButtonElement).disabled).toBe(
+      false,
+    );
   });
   it('loads by itself the plan sent from the library to an athlete', async () => {
     window.history.replaceState(null, '', '/?pauta=t1');
@@ -231,8 +236,8 @@ describe('Biblioteca de pautas', () => {
     editor();
     await screen.findByText(/No se pudieron cargar tus recetas/);
     fill('Nombre de la pauta', 'Solo objetivos');
-    expect(
-      (screen.getByRole('button', { name: 'Guardar en biblioteca' }) as HTMLButtonElement).disabled,
-    ).toBe(false);
+    expect((screen.getByRole('button', { name: 'Guardar' }) as HTMLButtonElement).disabled).toBe(
+      false,
+    );
   });
 });

@@ -11,6 +11,7 @@ import { Skeleton } from '../components/ui/skeleton';
 import { useMyNutritionPlan } from '../lib/coach/nutritionPlan';
 import MacroSummaryHeader, { DayNav } from '../components/nutrition/MacroSummaryHeader';
 import { NutritionDaySkeleton } from '../components/nutrition/NutritionDaySkeleton';
+import { LogEditSheet } from '../components/nutrition/LogEditSheet';
 import { MealFoodGroup } from '../components/nutrition/MealFoodGroup';
 import { useNutritionDiary } from '../hooks/nutrition/useNutritionDiary';
 import { useAnyInView } from '../hooks/use-any-in-view';
@@ -19,7 +20,7 @@ import { mealIndexAt } from '../lib/nutrition/mealMoments';
 
 const MyFoodsPage = lazyWithRetry(() => import('./MyFoodsPage'));
 const FoodSearchModal = lazyWithRetry(() => import('../components/FoodSearchModal'));
-const PlannedMealsCard = lazyWithRetry(() => import('../components/coach/PlannedMealsCard'));
+const PlannedDishes = lazyWithRetry(() => import('../components/coach/PlannedDishes'));
 
 const dayPlaceholder = <Skeleton className="h-[320px] w-full rounded-xl" />;
 function AfterPlan({ date, children }: { date: string; children: ReactNode }) {
@@ -55,7 +56,7 @@ export default function NutritionPage() {
     editingLog,
     editInputMode,
     setEditInputMode,
-    collapsedMeals,
+    isMealCollapsed,
     dragOverMealIndex,
     activeTab,
     setActiveTab,
@@ -75,6 +76,7 @@ export default function NutritionPage() {
     handleDragLeave,
     handleDropOnMeal,
     handleCopyFromYesterday,
+    canCopy,
     handleDeleteLog,
     handleEditLog,
     handleEditQuantityChange,
@@ -84,7 +86,15 @@ export default function NutritionPage() {
     setEditingLog,
   } = useNutritionDiary();
 
+  // The same request the planned dishes make: it is asked for once.
+  const coachPlan = useMyNutritionPlan(selectedDate);
   const mealGroups = useMemo(() => groupMealLogs(meals, foodLogs), [meals, foodLogs]);
+
+  const editingMeal =
+    editingLog &&
+    (meals.find((_, index) => mealGroups.active[index].some((log) => log.id === editingLog.id)) ??
+      mealGroups.historical.find((group) => group.logs.some((log) => log.id === editingLog.id))
+        ?.meal);
 
   // The floating "+" only appears once every meal row's own buttons (planned or logged) are off screen,
   // so it can never sit on top of them.
@@ -95,7 +105,7 @@ export default function NutritionPage() {
     `${activeTab}-${loading}-${meals.length}`,
   );
 
-  // The food search, opened on the meal of the hour: from the floating «+» or the day's card.
+  // The food search, opened on the meal of the hour: from the floating «+».
   const openAdd = () => {
     setSelectedMealIndex(mealIndexAt(meals));
     setSearchModalOpen(true);
@@ -176,7 +186,7 @@ export default function NutritionPage() {
                 loadingDay={dayLoading}
                 consumed={consumed}
                 macros={macros}
-                onAdd={openAdd}
+                coachNotes={coachPlan.data?.notes?.trim()}
               />
             </aside>
             {/* Al cambiar de día, las comidas esperan atenuadas y sin tocar hasta que llega el nuevo. */}
@@ -189,27 +199,11 @@ export default function NutritionPage() {
               {/* With a coach the planned meals arrive a moment later: the day waits for them and
                   both are drawn at once, instead of the meals dropping under the card. */}
               <HoldForPlan wait={!!macros.coachName} date={selectedDate}>
-                {macros.coachName && (
-                  <PlannedMealsCard
-                    date={selectedDate}
-                    dayType={macros.dayType}
-                    meals={meals}
-                    logs={foodLogs}
-                  />
-                )}
-
                 <div className="pb-16 min-[1025px]:pb-8">
-                  {/* Under the plan the log reads as what it is: what was eaten, to edit or add to. */}
-                  {macros.coachName && (
-                    <h2 className="card-title nutri-log-title">
-                      Lo que has anotado
-                      <small>Edita una comida o añade algo fuera de la pauta</small>
-                    </h2>
-                  )}
                   <div className="nutrition-meals-grid">
                     {meals.map((meal: Meal, index: number) => {
                       const logs = mealGroups.active[index];
-                      const isCollapsed = collapsedMeals[index];
+                      const isCollapsed = isMealCollapsed(index, logs.length);
 
                       return (
                         <MealFoodGroup
@@ -217,11 +211,21 @@ export default function NutritionPage() {
                           meal={meal}
                           mealIndex={index}
                           logs={logs}
+                          planned={
+                            macros.coachName && (
+                              <PlannedDishes
+                                date={selectedDate}
+                                dayType={macros.dayType}
+                                meals={meals}
+                                mealIndex={index}
+                                logs={foodLogs}
+                              />
+                            )
+                          }
                           isCollapsed={isCollapsed}
                           isDragOver={dragOverMealIndex === index}
-                          editingLog={editingLog}
-                          editInputMode={editInputMode}
-                          onToggleCollapse={toggleMealCollapse}
+                          onToggleCollapse={(i, e) => toggleMealCollapse(i, logs.length, e)}
+                          canCopy={canCopy(meal, index)}
                           onCopyFromYesterday={handleCopyFromYesterday}
                           onOpenAddFoodModal={(mIdx) => {
                             setSelectedMealIndex(mIdx);
@@ -234,11 +238,6 @@ export default function NutritionPage() {
                           onDrop={handleDropOnMeal}
                           onEditLog={handleEditLog}
                           onDeleteLog={handleDeleteLog}
-                          onEditInputModeChange={setEditInputMode}
-                          onEditQuantityChange={handleEditQuantityChange}
-                          onUpdateLog={handleUpdateLog}
-                          updatingLog={updatingLog}
-                          onCancelEdit={() => setEditingLog(null)}
                         />
                       );
                     })}
@@ -249,11 +248,11 @@ export default function NutritionPage() {
                         meal={group.meal}
                         mealIndex={-historicalIndex - 1}
                         logs={group.logs}
-                        isCollapsed={Boolean(collapsedMeals[-historicalIndex - 1])}
+                        isCollapsed={isMealCollapsed(-historicalIndex - 1, group.logs.length)}
                         isDragOver={false}
-                        editingLog={editingLog}
-                        editInputMode={editInputMode}
-                        onToggleCollapse={toggleMealCollapse}
+                        onToggleCollapse={(index, e) =>
+                          toggleMealCollapse(index, group.logs.length, e)
+                        }
                         onCopyFromYesterday={handleCopyFromYesterday}
                         onOpenAddFoodModal={() => {}}
                         onDragStart={handleDragStart}
@@ -263,11 +262,6 @@ export default function NutritionPage() {
                         onDrop={() => {}}
                         onEditLog={handleEditLog}
                         onDeleteLog={handleDeleteLog}
-                        onEditInputModeChange={setEditInputMode}
-                        onEditQuantityChange={handleEditQuantityChange}
-                        onUpdateLog={handleUpdateLog}
-                        updatingLog={updatingLog}
-                        onCancelEdit={() => setEditingLog(null)}
                       />
                     ))}
                   </div>
@@ -276,6 +270,32 @@ export default function NutritionPage() {
             </div>
           </div>
 
+          {editingLog && (
+            <LogEditSheet
+              log={editingLog}
+              mealName={editingMeal?.name ?? ''}
+              meals={meals}
+              onMealChange={(mealIndex) =>
+                setEditingLog({
+                  ...editingLog,
+                  mealIndex,
+                  mealKey: meals[mealIndex]?.mealKey,
+                  mealName: meals[mealIndex]?.name,
+                  mealIcon: meals[mealIndex]?.icon,
+                })
+              }
+              mode={editInputMode}
+              onModeChange={setEditInputMode}
+              onQuantityChange={handleEditQuantityChange}
+              onSave={handleUpdateLog}
+              saving={updatingLog}
+              onDelete={() => {
+                if (editingLog.id !== undefined) handleDeleteLog(editingLog.id);
+                setEditingLog(null);
+              }}
+              onClose={() => setEditingLog(null)}
+            />
+          )}
           <Suspense fallback={null}>
             {searchModalOpen && (
               <FoodSearchModal

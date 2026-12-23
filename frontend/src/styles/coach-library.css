@@ -208,8 +208,17 @@
   color: var(--text-primary);
   overflow-y: auto;
 }
+.coach-library-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.coach-library-dialog > ul {
+  min-height: 0;
+  overflow-y: auto;
+}
 .coach-library-dialog::backdrop {
-  background: rgba(0, 0, 0, 0.6);
+  background: rgba(0, 0, 0, 0.35);
 }
 .coach-library-dialog header {
   display: flex;
@@ -220,6 +229,7 @@
 .coach-library-dialog h2 {
   margin: 0;
   padding-top: 0.5rem;
+  text-wrap: wrap;
   font-size: var(--fs-title);
   font-weight: 600;
   overflow-wrap: anywhere;
@@ -296,6 +306,41 @@
   gap: 1rem;
   max-width: 640px;
 }
+.coach-recipe-foods,
+.coach-recipe-side {
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+  min-width: 0;
+}
+.coach-recipe-foods h2 {
+  margin: 0;
+  font-size: var(--fs-body);
+  font-weight: 600;
+}
+.coach-recipe-foods ul:not(.plan-edit-results) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.coach-recipe-foods ul:not(.plan-edit-results) > li {
+  min-height: 52px;
+  border-top: 1px solid var(--border-subtle);
+}
+.coach-recipe-amount small {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 1024px) {
+  .coach-recipe-form {
+    grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr);
+    column-gap: 2rem;
+    max-width: none;
+  }
+  .coach-recipe-form > label {
+    grid-column: 1 / -1;
+  }
+}
 .coach-recipe-form label {
   display: grid;
   gap: 0.3rem;
@@ -321,11 +366,6 @@
   margin: 0;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-}
-.coach-recipe-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
 }
 /* On a desk every list of the library runs two to a row, and a long one scrolls inside its
    own frame: the page, its tabs and its search stay put. */
@@ -369,4 +409,131 @@
   font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
+}
+
+.coach-recipe-add {
+  justify-self: start;
+  align-self: flex-start;
+}
+.coach-recipe-amount {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.coach-recipe-amount strong {
+  flex: 1;
+  min-width: 0;
+}
+.coach-recipe-amount input {
+  width: 88px;
+  text-align: right;
+}
+/* Varios atletas a la vez: la casilla delante del nombre y la acción al pie. */
+.coach-library-dialog li {
+  display: flex;
+  align-items: center;
+}
+.coach-library-dialog li input[type='checkbox'] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-inline: 8px 4px;
+  accent-color: var(--accent-primary);
+}
+.coach-library-dialog li small {
+  flex: none;
+  max-width: 45%;
+  color: var(--text-secondary);
+  font-size: var(--fs-meta);
+  text-align: right;
+}
+.coach-library-dialog li small[data-ok='true'] {
+  color: var(--text-secondary);
+}
+.coach-library-dialog footer small {
+  margin-right: auto;
+  color: var(--text-secondary);
+  font-size: var(--fs-meta);
+}
+.coach-library-dialog footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 1rem;
+}
+
+.pe-draft-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.plan-edit-results .plan-edit-none {
+  padding: 12px;
+  color: var(--text-secondary);
+  font-size: var(--fs-body);
+  white-space: nowrap;
+}
+
+/* Antes de publicar a varios: a quién y desde cuándo. */
+.coach-library-plan {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding-inline: 12px;
+}
+.coach-library-dialog li small[data-ok='false'] {
+  color: var(--color-danger);
+}
+
+.coach-library-all {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-weight: 500;
+}
+.coach-library-all input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent-primary);
+}
+.coach-library-plan .ui-select {
+  flex: none;
+  width: 148px;
+}
+.coach-library-pick {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 48px;
+  padding-inline: 8px;
+  font-size: var(--fs-strong);
+  cursor: pointer;
+}
+.coach-library-pick:hover {
+  background: var(--wall-highlight-bg);
+}
+.coach-library-dialog li .coach-library-pick input[type='checkbox'] {
+  margin: 0;
+}
+.coach-library-pick > span:not(.coach-client-avatar) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.coach-library-dialog li .coach-library-open {
+  flex: none;
+  justify-content: center;
+  width: 44px;
+  padding: 0;
+}
+@media (min-width: 1280px) {
+  /* Una lista impar cierra su última fila entera. */
+  .coach-library-list > li:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
 }

@@ -1,6 +1,9 @@
+import { ChevronDown } from 'lucide-react';
+import { ExerciseThumbs } from '@/components/workout/ExerciseThumbs';
 import { startOfWeek, format, parseISO, addDays } from 'date-fns';
 import { PlannedExercises, WorkoutReview } from './WorkoutReview';
 import { useState } from 'react';
+import { longDate } from './calendar/AthleteCalendar';
 import toast from 'react-hot-toast';
 import { apiErrorMessage, formatCoachDate, useClientData } from '@/lib/coach/api';
 import { WEEKDAY_LABELS } from '@/lib/coach/weekdays';
@@ -19,9 +22,9 @@ import { who } from '@/lib/coach/who';
 
 const STATUS_COLORS: Record<SessionStatus, string> = {
   DONE: 'var(--color-success)',
-  MODIFIED: 'var(--warning, #f59e0b)',
-  PARTIAL: 'var(--warning, #f59e0b)',
-  MISSED: 'var(--danger, #ef4444)',
+  MODIFIED: 'var(--color-warning)',
+  PARTIAL: 'var(--color-warning)',
+  MISSED: 'var(--color-danger)',
   PENDING: 'var(--text-secondary)',
 };
 
@@ -33,7 +36,6 @@ export function ProgramSessions({
   weekStart,
   date,
   quiet = false,
-  title,
 }: {
   linkId: string;
   assignmentId: string;
@@ -43,14 +45,16 @@ export function ProgramSessions({
   date?: string;
   /** Say nothing when this program has no session that day or week (another one may). */
   quiet?: boolean;
-  /** The program's name over its sessions, shown only when it has some to show. */
-  title?: string;
 }) {
   const sessions = useProgramSessions(linkId, assignmentId);
   const [openDay, setOpenDay] = useState<string | null>(null);
   const [today] = useState(() => localIsoDate());
   const [allWeeks, setAllWeeks] = useState(false);
-  const from = weekStart ?? format(startOfWeek(parseISO(today), { weekStartsOn: 1 }), 'yyyy-MM-dd');
+  // A plan that has not started yet opens on its first week: this one has nothing to show.
+  const dates = sessions.data?.map((s) => s.date).sort() ?? [];
+  const anchor = dates[0] > today ? dates[0] : today;
+  const from =
+    weekStart ?? format(startOfWeek(parseISO(anchor), { weekStartsOn: 1 }), 'yyyy-MM-dd');
   const until = format(addDays(parseISO(from), 7), 'yyyy-MM-dd');
   const visible =
     sessions.data?.filter((s) => (!weekStart && allWeeks) || (s.date >= from && s.date < until)) ??
@@ -90,7 +94,6 @@ export function ProgramSessions({
 
   return (
     <div>
-      {title && <h4>{title}</h4>}
       {!weekStart && (
         <button
           type="button"
@@ -98,7 +101,7 @@ export function ProgramSessions({
           aria-pressed={allWeeks}
           onClick={() => setAllWeeks(!allWeeks)}
         >
-          {allWeeks ? 'Ver semana actual' : 'Ver todas las semanas'}
+          {allWeeks ? 'Ver una semana' : 'Ver todas las semanas'}
         </button>
       )}
       {visible.length === 0 && !quiet && <p>No hay sesiones pautadas para esta semana.</p>}
@@ -114,19 +117,21 @@ export function ProgramSessions({
             >
               <button
                 type="button"
-                className="flex w-full items-center justify-between gap-3 text-left"
+                className="ps-row flex w-full items-center gap-3 text-left"
                 aria-expanded={open}
                 onClick={() => setOpenDay(open ? null : session.dayId)}
               >
-                <span className="min-w-0">
+                <span className="min-w-0 flex-1">
                   <span className="block font-semibold text-white truncate">{session.name}</span>
                   <span className="block text-xs" style={{ color: 'var(--text-secondary)' }}>
-                    Semana {session.week} · {WEEKDAY_LABELS[session.dayIndex - 1]}{' '}
-                    {formatCoachDate(session.date)}
+                    {weekStart
+                      ? longDate(session.date)
+                      : `Semana ${session.week} · ${WEEKDAY_LABELS[session.dayIndex - 1]} ${formatCoachDate(session.date)}`}
                   </span>
                 </span>
+                <ExerciseThumbs ids={session.exercises.map((e) => e.exerciseId)} max={6} />
                 <span
-                  className="text-xs font-semibold whitespace-nowrap"
+                  className="ps-status text-xs font-semibold whitespace-nowrap"
                   style={{ color: STATUS_COLORS[status] }}
                 >
                   {SESSION_STATUS_LABELS[status]}
@@ -135,6 +140,7 @@ export function ProgramSessions({
                     : ''}
                   {session.comment ? ' · revisado con comentario' : ''}
                 </span>
+                <ChevronDown className="ps-arrow" size={16} aria-hidden />
               </button>
               {open && (
                 <SessionDetail

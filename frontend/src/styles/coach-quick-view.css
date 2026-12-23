@@ -361,6 +361,7 @@ a.coach-workout-calendar-session:focus-visible {
 }
 .coach-food-summary dd {
   margin: 0;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 .coach-food-summary[open] {
@@ -417,8 +418,6 @@ a.coach-workout-calendar-session:focus-visible {
   text-decoration: none;
   font-weight: 600;
   line-height: 1.45;
-  border-left: 3px solid var(--accent-primary);
-  padding-left: 9px;
 }
 .coach-register-page .coach-register-training a:hover {
   text-decoration: underline;
@@ -457,6 +456,22 @@ a.coach-workout-calendar-session:focus-visible {
     > .coach-muted {
     margin: 0;
   }
+  /* Pasos, peso y comidas a la misma altura los siete días, tenga cada uno los entrenos que tenga. */
+  .coach-register-page .coach-workout-calendar {
+    row-gap: 0;
+  }
+  .coach-register-page .coach-workout-calendar-day {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: span calc(var(--day-rows) + 1);
+  }
+  .coach-register-page .coach-workout-calendar-day:has(.coach-food-summary[open]) {
+    margin-block: 10px;
+  }
+  .coach-register-page .coach-register-day {
+    grid-template-rows: subgrid;
+    grid-row: span var(--day-rows);
+  }
   .coach-register-page .coach-weekly-workouts-list {
     gap: 10px;
     margin-top: 8px;
@@ -481,14 +496,15 @@ a.coach-workout-calendar-session:focus-visible {
   .coach-register-page .coach-food-summary dl div {
     gap: 0 4px;
   }
-  .coach-register-page .coach-food-summary dl div:first-child {
-    flex-direction: column;
-  }
   .coach-register-page .coach-food-long {
     display: none;
   }
   .coach-register-page .coach-food-short {
     display: inline;
+  }
+  /* «2.047/2.755» takes the whole line, and under «Comidas» it needs no unit. */
+  .coach-register-page .coach-food-summary dl div:first-child dt {
+    display: none;
   }
 }
 @container (max-width: 540px) {

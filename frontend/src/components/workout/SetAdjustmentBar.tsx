@@ -1,4 +1,6 @@
-import type { SyntheticEvent } from 'react';
+import { useEffect, useRef, type SyntheticEvent } from 'react';
+import { createPortal } from 'react-dom';
+import { pageScroller } from '@/lib/pageScroll';
 
 interface Props {
   label: string;
@@ -8,7 +10,34 @@ interface Props {
   onInteract: () => void;
 }
 
+/** Quick steps for the box being filled in. On a phone they sit on the keyboard, so no set moves. */
 export function SetAdjustmentBar({ label, negative, positive, onAdjust, onInteract }: Props) {
+  const docked = !window.matchMedia?.('(min-width: 768px)').matches;
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const bar = root.current;
+    if (!docked || !bar) return;
+    const view = window.visualViewport;
+    const place = () => {
+      const keyboard = view ? window.innerHeight - view.height - view.offsetTop : 0;
+      bar.style.bottom = `${Math.max(0, keyboard)}px`;
+    };
+    /** The box being filled in stays above the bar. */
+    const settle = () => {
+      place();
+      const box = document.activeElement?.getBoundingClientRect();
+      const hidden = box ? box.bottom + 12 - bar.getBoundingClientRect().top : 0;
+      if (hidden > 0) pageScroller().scrollTop += hidden;
+    };
+    settle();
+    view?.addEventListener('resize', settle);
+    view?.addEventListener('scroll', place);
+    return () => {
+      view?.removeEventListener('resize', settle);
+      view?.removeEventListener('scroll', place);
+    };
+  }, [docked]);
+
   const keepInputFocus = (event: SyntheticEvent) => {
     event.preventDefault();
     onInteract();
@@ -24,26 +53,25 @@ export function SetAdjustmentBar({ label, negative, positive, onAdjust, onIntera
           keepInputFocus(event);
           onAdjust(delta);
         }}
-        className={`px-3 py-2 min-h-[40px] min-w-[42px] flex items-center justify-center rounded-xl tabular-nums text-xs transition select-none touch-manipulation ${increase ? 'bg-[var(--accent-primary)] text-[var(--accent-text)] hover:brightness-110 active:scale-95 font-bold shadow-sm' : 'bg-white/[0.08] text-foreground hover:bg-white/[0.16] active:scale-95 font-semibold'}`}
+        className={increase ? 'set-adjust-up' : undefined}
       >
         {increase ? '+' : ''}
         {String(delta).replace('.', ',')}
       </button>
     ));
-  return (
+  const bar = (
     <div
+      ref={root}
       onMouseDown={keepInputFocus}
       onTouchStart={keepInputFocus}
-      className="flex items-center justify-between gap-1 px-3 py-2 mt-1.5 bg-[var(--bg-input)] border border-[var(--accent-primary)]/40 rounded-xl text-xs shadow-lg animate-fadeIn z-10 relative select-none"
+      className="set-adjust"
+      data-docked={docked || undefined}
+      role="group"
+      aria-label={`Ajustar ${label}`}
     >
-      <div className="flex items-center gap-1">
-        <span className="text-xs font-semibold text-[var(--accent-primary-light)] pr-1">
-          {label}
-        </span>
-        {renderButtons(negative, false)}
-      </div>
-      <div className="h-4 w-px bg-white/20" />
-      <div className="flex items-center gap-1">{renderButtons(positive, true)}</div>
+      {renderButtons(negative, false)}
+      {renderButtons(positive, true)}
     </div>
   );
+  return docked ? createPortal(bar, document.body) : bar;
 }

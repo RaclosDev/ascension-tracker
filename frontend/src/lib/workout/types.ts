@@ -130,6 +130,10 @@ export interface ActiveWorkout {
   coachExerciseNotes?: Record<string, string>;
   /** The coach's protocol line per exercise, as the coach wrote it. */
   coachExerciseProtocols?: Record<string, string>;
+  /** What the coach called each exercise, for one that is no longer in the catalogue. */
+  coachExerciseNames?: Record<string, string>;
+  /** What was being edited, as it was opened: leaving without changes asks nothing. */
+  editingFrom?: string;
   /** What each prescribed set was preloaded with; `varies` when the sets of its exercise differ. */
   coachSetPlan?: Record<
     string,
@@ -172,7 +176,10 @@ export interface PendingWorkout {
  * calendars, charts, previous-set hints and records read. No notes, videos or set ids; the exercise id,
  * the workout notes, RPE and RIR only come in the coach's version. The full workout is in the history.
  */
-export type RecentSet = Pick<WorkoutSet, 'type' | 'weight' | 'reps' | 'completed' | 'rpe' | 'rir'>;
+export type RecentSet = Pick<
+  WorkoutSet,
+  'type' | 'weight' | 'reps' | 'completed' | 'rpe' | 'rir' | 'distance' | 'duration'
+>;
 
 export interface RecentExercise {
   id?: string;
@@ -193,10 +200,16 @@ export interface RecentWorkout {
 export interface Template {
   id: string;
   name: string;
-  exercises: { exerciseId: string; variant?: { grip?: string; machine?: string } }[];
+  exercises: {
+    exerciseId: string;
+    variant?: { grip?: string; machine?: string };
+    /** How many sets; missing in templates saved before it was kept. */
+    sets?: number | null;
+  }[];
 }
 
-export const SET_TYPE_CYCLE: SetType[] = ['normal', 'warmup', 'drop', 'failure'];
+/** What an exercise opens with when nobody said how many: a run is one go, not three sets. */
+export const defaultSets = (exerciseId: string) => (exerciseId.startsWith('base-cardio-') ? 1 : 3);
 
 export const SET_TYPE_LABEL: Record<SetType, string> = {
   normal: '',

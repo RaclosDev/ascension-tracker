@@ -3,6 +3,7 @@ import api from '../../api/client';
 import { isAxiosError } from 'axios';
 import { WEEKDAY_LABELS } from './weekdays';
 import { competitionLiftOf } from '../powerlifting';
+import { doseUnit } from '../workout/hold';
 
 /** Mirrors the backend ProgramDtos: the builder always saves the whole program at once. */
 export interface ProgramExercise {
@@ -88,16 +89,23 @@ export const emptyProgram = (): Program => ({
   status: 'DRAFT',
 });
 
+/** Half an hour of cardio, a plank of 45 s, 3 × 5 of a competition lift or 3 × 8–12 of the rest. */
+function firstDose(exerciseId: string, exerciseName: string) {
+  const unit = doseUnit({ exerciseId, exerciseName });
+  if (unit === 'min') return { sets: 1, repsMin: 30, repsMax: 30, restSeconds: null };
+  if (unit === 's') return { sets: 3, repsMin: 45, repsMax: 45, restSeconds: 60 };
+  return competitionLiftOf(exerciseId)
+    ? { sets: 3, repsMin: 5, repsMax: 5, restSeconds: 180 }
+    : { sets: 3, repsMin: 8, repsMax: 12, restSeconds: 120 };
+}
+
 // A competition lift starts as strength work (3 × 5, longer rest); anything else as hypertrophy.
 export const newExercise = (exerciseId: string, exerciseName: string): ProgramExercise => ({
   exerciseId,
   exerciseName,
-  sets: 3,
-  repsMin: competitionLiftOf(exerciseId) ? 5 : 8,
-  repsMax: competitionLiftOf(exerciseId) ? 5 : 12,
+  ...firstDose(exerciseId, exerciseName),
   targetRpe: null,
   targetRir: null,
-  restSeconds: competitionLiftOf(exerciseId) ? 180 : 120,
   loadHint: null,
   supersetGroup: null,
   notes: null,
@@ -209,7 +217,9 @@ export function publishProblems(program: Program): string[] {
     problems.push('Añade al menos una sesión antes de marcarlo como listo.');
   for (const day of program.days) {
     if (!day.exercises.length)
-      problems.push(`Semana ${day.week}, ${day.name}: añade ejercicios o elimina el día vacío.`);
+      problems.push(
+        `${program.weeks > 1 ? `Semana ${day.week}, ` : ''}${WEEKDAY_LABELS[day.dayIndex - 1]}: la sesión está vacía. Añade ejercicios o quítala.`,
+      );
   }
   return problems;
 }
@@ -391,6 +401,8 @@ export function useAssignProgram(linkId: string) {
       programId: string;
       startDate: string;
       programUpdatedAt?: string | null;
+      /** Clears the weeks written by hand where the template goes: they would cover it. */
+      replaceWeeks?: boolean;
     }) => (await api.post<ProgramAssignment>(assignmentsPath(linkId), request)).data,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['coach', 'clients'] }),
   });

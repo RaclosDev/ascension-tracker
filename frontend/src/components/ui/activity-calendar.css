@@ -146,3 +146,49 @@
   grid-template-columns: minmax(0, 24rem);
   justify-content: center;
 }
+
+/* Con la cifra de cada día en su casilla. */
+.activity-calendar-months.has-figures {
+  grid-template-columns: minmax(0, 1fr);
+}
+.has-figures .activity-calendar-days {
+  gap: 4px;
+}
+.has-figures .activity-calendar-day {
+  align-content: center;
+  gap: 1px;
+  aspect-ratio: auto;
+  height: 52px;
+  border-radius: 12px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.has-figures .activity-calendar-day[data-intense='true'] {
+  color: var(--calendar-ink, #071c15);
+}
+.has-figures .activity-calendar-day b {
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 16px;
+}
+/* 143,4 kg: con tres cifras y decimal, la letra baja para no rozar el borde. */
+@media (max-width: 480px) {
+  .has-figures .activity-calendar-day b[data-long] {
+    font-size: 12px;
+    letter-spacing: -0.03em;
+  }
+}
+@media (max-width: 379px) {
+  .has-figures .activity-calendar-day b[data-long] {
+    font-size: 11px;
+  }
+}
+.has-figures .activity-calendar-day[data-intense='true'] b {
+  color: inherit;
+}
+.has-figures .activity-calendar-weekday {
+  font-size: 12px;
+}

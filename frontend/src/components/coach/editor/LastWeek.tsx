@@ -1,3 +1,4 @@
+import { setsText } from '@/lib/workout/format';
 import { Copy, GripVertical } from 'lucide-react';
 import { WEEKDAY_LABELS, type Program, type ProgramDay } from '@/lib/coach/coachPrograms';
 import { PrescriptionSummary } from '../PrescriptionSummary';
@@ -38,7 +39,7 @@ export function LastWeek({
                 </strong>
                 <small>
                   {day.exercises.length} {day.exercises.length === 1 ? 'ejercicio' : 'ejercicios'} ·{' '}
-                  {day.exercises.reduce((sum, exercise) => sum + exercise.sets, 0)} series
+                  {setsText(day.exercises.reduce((sum, exercise) => sum + exercise.sets, 0))}
                 </small>
               </div>
               <button

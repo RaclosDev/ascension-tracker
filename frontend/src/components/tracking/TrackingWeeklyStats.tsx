@@ -1,8 +1,10 @@
 import React from 'react';
 import { Scale, Footprints, Apple } from 'lucide-react';
 import { WeekData } from '../../types/tracking';
+import type { WeightGoal } from '../../utils/weightGoal';
 import { formatNumber } from '../../utils/formatNumber';
 import { formatBodyAverage } from '../../utils/trackingHelpers';
+import '../../styles/tracking-ladder.css';
 
 interface TrackingWeeklyStatsProps {
   week: WeekData;
@@ -11,6 +13,8 @@ interface TrackingWeeklyStatsProps {
   showCalories: boolean;
   /** Daily steps the coach asked for, shown beside the week's average. */
   stepGoal?: number | null;
+  /** The athlete's weight goal: only a change towards it is highlighted; unknown, none is. */
+  weightGoal?: WeightGoal | null;
 }
 
 export const TrackingWeeklyStats: React.FC<TrackingWeeklyStatsProps> = ({
@@ -19,7 +23,11 @@ export const TrackingWeeklyStats: React.FC<TrackingWeeklyStatsProps> = ({
   showSteps,
   showCalories,
   stepGoal,
+  weightGoal,
 }) => {
+  const towardsGoal =
+    week.deltaWeight !== null &&
+    (weightGoal === 'gain' ? week.deltaWeight > 0 : weightGoal === 'lose' && week.deltaWeight < 0);
   return (
     <div
       className="calendar-week-stats"
@@ -77,13 +85,7 @@ export const TrackingWeeklyStats: React.FC<TrackingWeeklyStatsProps> = ({
             <span style={{ color: 'var(--text-secondary)' }}>Cambio:</span>
             <strong
               className={
-                week.deltaWeight === null
-                  ? 'delta-neutral'
-                  : week.deltaWeight < 0
-                    ? 'delta-negative'
-                    : week.deltaWeight > 0
-                      ? 'delta-positive'
-                      : 'delta-neutral'
+                week.deltaWeight ? (towardsGoal ? 'delta-good' : 'delta-positive') : 'delta-neutral'
               }
             >
               {week.deltaWeight !== null ? (

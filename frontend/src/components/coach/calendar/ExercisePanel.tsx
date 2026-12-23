@@ -51,6 +51,8 @@ export function ExercisePanel({
     .flatMap((id) => known.find((use) => use.exerciseId === id) ?? [])
     .slice(0, 5);
   const rest = known.filter((use) => !paired.includes(use)).slice(0, SHOWN);
+  // One or two exercises are no ranking: the search keeps the whole width.
+  const own = known.length >= 3;
   const list = (title: string, uses: ExerciseUse[]) =>
     uses.length > 0 && (
       <section className="ex-group" aria-label={title}>
@@ -111,18 +113,20 @@ export function ExercisePanel({
     >
       <h3 className="sr-only">Añadir ejercicios</h3>
       <fieldset disabled={disabled} className="ex-search">
-        <ExerciseSearch limit={wide ? 8 : 5} dragType={dragType} onPick={onAdd} />
+        <ExerciseSearch
+          limit={wide ? 16 : 5}
+          dragType={dragType}
+          onPick={onAdd}
+          added={current}
+          shownAside={own ? [...paired, ...rest].map((use) => use.exerciseId) : []}
+        />
       </fieldset>
-      <div className="ex-own">
-        {list('Suele hacerlos en la misma sesión', paired)}
-        {list(`Los que más entrena ${athlete}`, rest)}
-        {known.length === 0 && (
-          <p className="ex-none">
-            Cuando {athlete} registre entrenos verás aquí sus ejercicios más usados, con lo que hizo
-            la última vez.
-          </p>
-        )}
-      </div>
+      {own && (
+        <div className="ex-own">
+          {list('Suele hacerlos en la misma sesión', paired)}
+          {list(`Los que más entrena ${athlete}`, rest)}
+        </div>
+      )}
     </aside>
   );
 }

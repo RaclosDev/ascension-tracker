@@ -4,14 +4,21 @@ import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import api from '../../api/client';
 import { confirmAction } from '../../lib/confirmation';
-import { useWeekReview } from '@/lib/coach/weekReview';
+import {
+  alertSection,
+  alertSignals,
+  cameBack,
+  reasonText,
+  useWeekReview,
+} from '@/lib/coach/weekReview';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { personName, type CoachPerson } from '../../lib/coach/api';
 import { ClientAvatar } from './ClientAvatar';
-import { activityText, clientHref, type CoachRow } from '../../lib/coach/workspace';
+import { clientHref, NEXT_WEEK, type CoachRow } from '../../lib/coach/workspace';
 import { clientTasks } from '../../lib/coach/tasks';
+import { weeksWithoutCheckin } from '../../lib/coach/clientStatus';
 import { daysUntilText, nextWeekDeadline, shortDate, useCoachHome } from '../../lib/coach/home';
 import { who } from '@/lib/coach/who';
 import { useShowsTraining } from '@/lib/coach/terms';
@@ -26,21 +33,22 @@ const SHOWN = 6;
 export function CoachHomeBoard({ rows }: { rows: CoachRow[] }) {
   const showsTraining = useShowsTraining();
   const deadline = nextWeekDeadline();
-  const weeks = rows.filter(
+  // Who has nothing yet goes before who only has changes to send.
+  const undelivered = rows.filter(
     (row) =>
-      row.link.permissions.training &&
-      (row.status?.nextWeekStatus === 'MISSING' || row.status?.nextWeekStatus === 'DRAFT'),
+      row.link.permissions.training && (row.status?.nextWeekStatus ?? 'SCHEDULED') !== 'SCHEDULED',
   );
-  const logs = [...rows].sort((a, b) =>
-    (a.status?.lastActivity ?? '').localeCompare(b.status?.lastActivity ?? ''),
-  );
+  const changed = undelivered.filter((row) => row.status?.nextWeekStatus === 'CHANGED');
+  const weeks = [...undelivered.filter((row) => !changed.includes(row)), ...changed];
   const replies = rows.filter((row) => (row.status?.pendingReplies ?? 0) > 0);
-  const late = rows.filter(
-    (row) =>
-      !replies.includes(row) &&
-      !row.link.followup?.schedule.paused &&
-      row.status?.signals.some((signal) => signal.reason === 'CHECKIN_MISSING'),
-  );
+  const late = rows
+    .filter(
+      (row) =>
+        !replies.includes(row) &&
+        !row.link.followup?.schedule.paused &&
+        row.status?.signals.some((signal) => signal.reason === 'CHECKIN_MISSING'),
+    )
+    .sort((a, b) => weeksWithoutCheckin(b.status) - weeksWithoutCheckin(a.status));
   const pending = replies.reduce((sum, row) => sum + (row.status?.pendingReplies ?? 0), 0);
   const setup = rows.flatMap((row) =>
     clientTasks(row)
@@ -70,24 +78,35 @@ export function CoachHomeBoard({ rows }: { rows: CoachRow[] }) {
             empty="Todas las semanas están publicadas."
             more={
               <>
+                {weeks.length > SHOWN && (
+                  <Link to="/entrenador/atletas?filtro=nextWeek">Ver las {weeks.length}</Link>
+                )}
                 {weeks.length > 0 && (
-                  <>
+                  <span className="coach-home-actions">
                     <RepeatWeeks
                       people={weeks
-                        .filter((row) => row.status?.nextWeekStatus === 'MISSING')
+                        .filter(
+                          (row) =>
+                            row.status?.nextWeekStatus === 'MISSING' && row.status.repeatableWeek,
+                        )
                         .map((row) => ({ id: row.link.linkId, name: personName(row.link.client) }))}
+                      without={weeks
+                        .filter(
+                          (row) =>
+                            row.status?.nextWeekStatus === 'MISSING' && !row.status.repeatableWeek,
+                        )
+                        .map((row) => personName(row.link.client))}
                       week={deadline.weekStart}
                     />
                     <PublishDrafts
                       people={weeks
-                        .filter((row) => row.status?.nextWeekStatus === 'DRAFT')
+                        .filter((row) =>
+                          ['DRAFT', 'CHANGED'].includes(row.status?.nextWeekStatus ?? ''),
+                        )
                         .map((row) => ({ id: row.link.linkId, name: personName(row.link.client) }))}
                       week={deadline.weekStart}
                     />
-                    {weeks.length > SHOWN && (
-                      <Link to="/entrenador/atletas?filtro=nextWeek">Ver las {weeks.length}</Link>
-                    )}
-                  </>
+                  </span>
                 )}
                 <RepeatAlways />
               </>
@@ -98,33 +117,15 @@ export function CoachHomeBoard({ rows }: { rows: CoachRow[] }) {
                 key={row.link.linkId}
                 to={`${clientHref(row.link.linkId, 'semana')}&semana=${deadline.weekStart}`}
                 client={row.link.client}
-                detail={row.status?.nextWeekStatus === 'DRAFT' ? 'Borrador' : 'Sin preparar'}
-                action={row.status?.nextWeekStatus === 'DRAFT' ? 'Terminar' : 'Preparar'}
+                detail={NEXT_WEEK[row.status?.nextWeekStatus ?? 'MISSING'].label}
+                action={NEXT_WEEK[row.status?.nextWeekStatus ?? 'MISSING'].action}
               />
             ))}
           </Column>
         )}
-        <Column
-          title="Registro al día"
-          note={`Último registro de cada ${who.one}`}
-          empty={`Aún no hay ${who.many}.`}
-          more={
-            rows.length > SHOWN && <Link to="/entrenador/atletas">Ver todos los {who.many}</Link>
-          }
-        >
-          {logs.slice(0, SHOWN).map((row) => (
-            <Item
-              key={row.link.linkId}
-              to={`/entrenador/atletas/${encodeURIComponent(row.link.linkId)}/registro`}
-              client={row.link.client}
-              detail={activityText(row.status?.lastActivity)}
-              warn={row.status?.signals.find((signal) => signal.reason === 'INACTIVE')?.level}
-            />
-          ))}
-        </Column>
+        <WatchColumn rows={rows} />
         <Column
           title="Seguimientos"
-          count={pending}
           note={pending === 1 ? '1 por responder' : `${pending} por responder`}
           empty="No tienes seguimientos por responder."
           more={<Link to="/entrenador/revisiones">Ver todos los seguimientos</Link>}
@@ -144,19 +145,13 @@ export function CoachHomeBoard({ rows }: { rows: CoachRow[] }) {
               />
             )),
             ...late.map((row) => {
-              const weeksLate =
-                row.status?.signals.find((signal) => signal.reason === 'CHECKIN_MISSING')?.value ??
-                1;
+              const weeksLate = weeksWithoutCheckin(row.status) || 1;
               return (
                 <Item
                   key={row.link.linkId}
                   to={clientHref(row.link.linkId, 'revisiones')}
                   client={row.link.client}
-                  detail={
-                    weeksLate === 1
-                      ? 'Sin enviar · 1 semana tarde'
-                      : `Sin enviar · ${weeksLate} semanas tarde`
-                  }
+                  detail={weeksLate === 1 ? '1 semana tarde' : `${weeksLate} semanas tarde`}
                   action="Ver"
                   warn="AMBER"
                 />
@@ -165,25 +160,70 @@ export function CoachHomeBoard({ rows }: { rows: CoachRow[] }) {
           ].slice(0, SHOWN)}
         </Column>
       </div>
-      {setup.length > 0 && (
-        <section className="coach-home-setup" aria-label="Por configurar">
-          <h2>Por configurar</h2>
-          <ul>
-            {setup.map(({ link, task }) => (
-              <li key={`${link.linkId}:${task.id}`}>
-                <Link to={clientHref(link.linkId, task.section)}>
-                  <ClientAvatar client={link.client} />
-                  <strong>{personName(link.client)}</strong>
-                  <span>{task.title}</span>
-                  <ArrowRight size={15} aria-hidden />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      <KeyLifts rows={rows} />
+      {/* What needs no answer today, side by side: the whole panel fits on one screen. */}
+      <div className="coach-home-rest">
+        {setup.length > 0 && (
+          <section className="coach-home-meets" data-setup aria-label="Por configurar">
+            <div className="coach-section-heading">
+              <h2>Por configurar</h2>
+            </div>
+            <ul>
+              {setup.map(({ link, task }) => (
+                <Item
+                  key={`${link.linkId}:${task.id}`}
+                  to={clientHref(link.linkId, task.section)}
+                  client={link.client}
+                  detail={task.title}
+                />
+              ))}
+            </ul>
+          </section>
+        )}
+        <KeyLifts rows={rows} />
+      </div>
     </>
+  );
+}
+
+/** Who the last full week marks, worst first, and why. A missing follow-up is in its own column. */
+function WatchColumn({ rows }: { rows: CoachRow[] }) {
+  const review = useWeekReview(null);
+  const showsTraining = useShowsTraining();
+  const people = new Map(rows.map((row) => [row.link.linkId, row.link.client]));
+  const watched = (Array.isArray(review.data?.rows) ? review.data.rows : []).flatMap((row) => {
+    const client = people.get(row.linkId);
+    const signal = alertSignals(row).find(
+      ({ reason }) => reason !== 'CHECKIN_MISSING' && (showsTraining || reason !== 'FEW_WORKOUTS'),
+    );
+    return client && signal
+      ? [{ client, signal, linkId: row.linkId, back: cameBack(row, review.data) }]
+      : [];
+  });
+  return (
+    <Column
+      title="Por vigilar"
+      note="Última semana completa"
+      empty={
+        rows.length === 0
+          ? `Aún no hay ${who.many}.`
+          : review.isPending
+            ? 'Cargando…'
+            : review.isError
+              ? 'No se ha podido cargar la semana.'
+              : 'Nadie necesita atención.'
+      }
+      more={watched.length > SHOWN && <Link to="/entrenador/atletas?vista=semana">Ver todos</Link>}
+    >
+      {watched.slice(0, SHOWN).map(({ client, signal, linkId, back }) => (
+        <Item
+          key={linkId}
+          to={clientHref(linkId, alertSection(signal))}
+          client={client}
+          detail={reasonText(signal, back)}
+          warn={signal.level}
+        />
+      ))}
+    </Column>
   );
 }
 
@@ -330,7 +370,7 @@ export function CoachHomeSkeleton() {
         <Skeleton className="h-4 w-56" />
       </div>
       <div className="coach-home-columns" data-columns={2}>
-        {column('Registro al día')}
+        {column('Por vigilar')}
         {column('Seguimientos')}
       </div>
     </div>
@@ -351,9 +391,7 @@ function WeekReviewSummary() {
       <span>
         {red + amber === 0
           ? `Todos tus ${who.many} van bien`
-          : [red > 0 && `${red} en rojo`, amber > 0 && `${amber} por vigilar`]
-              .filter(Boolean)
-              .join(' · ')}
+          : [`${red + amber} con alertas`, red > 0 && `${red} en rojo`].filter(Boolean).join(' · ')}
       </span>
       <ArrowRight size={16} aria-hidden />
     </Link>
@@ -364,7 +402,16 @@ function WeekReviewSummary() {
  * Most weeks do not change: one button copies this week into next for everyone who has nothing
  * prepared yet, and publishes it. A week already started by hand is left for the coach to finish.
  */
-function RepeatWeeks({ people, week }: { people: { id: string; name: string }[]; week: string }) {
+function RepeatWeeks({
+  people,
+  without,
+  week,
+}: {
+  people: { id: string; name: string }[];
+  /** Also unprepared, but with no week behind to copy. */
+  without: string[];
+  week: string;
+}) {
   const links = people.map((person) => person.id);
   const [busy, setBusy] = useState(false);
   const cache = useQueryClient();
@@ -373,7 +420,7 @@ function RepeatWeeks({ people, week }: { people: { id: string; name: string }[];
     if (
       !(await confirmAction({
         title: 'Repetir la semana',
-        description: `${links.length === 1 ? `1 ${who.one} no tiene` : `${links.length} ${who.many} no tienen`} nada preparado para la semana que viene: ${people.map((person) => person.name).join(', ')}. Se les copia esta semana tal cual y se publica. Los borradores no se tocan.`,
+        description: `Se copia y publica esta semana tal cual a ${people.map((person) => person.name).join(', ')}.${without.length ? ` Sin semana que copiar: ${without.join(', ')}.` : ''} Los borradores no se tocan.`,
         confirmLabel: 'Repetir y publicar',
       }))
     )
@@ -397,7 +444,7 @@ function RepeatWeeks({ people, week }: { people: { id: string; name: string }[];
   };
   return (
     <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={run}>
-      {busy ? 'Publicando…' : `Repetir esta semana a ${links.length}`}
+      {busy ? 'Publicando…' : `Repetir semana a ${links.length}`}
     </button>
   );
 }
@@ -415,6 +462,7 @@ function RepeatAlways() {
     >
       <input
         type="checkbox"
+        className="switch"
         checked={on}
         disabled={save.isPending}
         onChange={(e) => {
@@ -433,10 +481,7 @@ function RepeatAlways() {
           );
         }}
       />
-      <span>
-        Repetir sola cada viernes
-        <small>Si falta la siguiente, se copia la actual y se publica.</small>
-      </span>
+      <span>Repetir sola cada viernes</span>
     </label>
   );
 }

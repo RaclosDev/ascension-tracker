@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import api from '../api/client';
-import PlannedMealsCard from '../components/coach/PlannedMealsCard';
+import PlannedDishes from '../components/coach/PlannedDishes';
 import ManualFoodForm from '../components/food/ManualFoodForm';
 import { FoodPortionEditor } from '../components/food/FoodPortionEditor';
 import { useFoodSelection } from '../hooks/food/useFoodSelection';
@@ -99,6 +99,7 @@ describe('crear un alimento a mano', () => {
     const [quantity, setQuantity] = useState(100);
     return (
       <ManualFoodForm
+        mealLabel="Cena"
         manualForm={form}
         updateManualForm={(field, value) => setForm((f) => updateManualFoodForm(f, field, value))}
         quantity={quantity}
@@ -116,8 +117,8 @@ describe('crear un alimento a mano', () => {
     render(<Form />);
     fireEvent.change(screen.getByLabelText(/Proteína/), { target: { value: '3,3' } });
     fireEvent.change(screen.getByLabelText(/Hidratos/), { target: { value: '2,5' } });
-    fireEvent.change(screen.getByLabelText(/Porción/), { target: { value: '62,5' } });
-    const kcal = screen.getByLabelText(/Calorías/);
+    fireEvent.change(screen.getByLabelText('Cantidad (g)'), { target: { value: '62,5' } });
+    const kcal = screen.getByLabelText('Kcal');
     expect(kcal).toHaveValue('23,2');
     expect(kcal.closest('form')!.checkValidity()).toBe(true);
     // Un clic en el botón, no `submit`: así pasa por la validación nativa.
@@ -126,6 +127,7 @@ describe('crear un alimento a mano', () => {
       expect(mockedApi.post).toHaveBeenCalledWith(
         '/nutrition/logs',
         expect.objectContaining({ quantity: 62.5, kcal: 14.5 }),
+        expect.anything(),
       ),
     );
   });
@@ -164,7 +166,7 @@ describe('un plato de la pauta', () => {
     ...over,
   });
   const card = (logs: FoodLog[]) => (
-    <PlannedMealsCard date={date} dayType="TRAINING" meals={meals} logs={logs} />
+    <PlannedDishes date={date} dayType="TRAINING" meals={meals} mealIndex={0} logs={logs} />
   );
   beforeEach(() => {
     mockedApi.get.mockResolvedValue({ data: { meals: [nuts], notes: null } });
@@ -174,9 +176,9 @@ describe('un plato de la pauta', () => {
   it('se puede volver a registrar después de borrarlo del diario', async () => {
     const { rerender } = render(card([]), { wrapper: Providers });
     fireEvent.click(await screen.findByRole('button', { name: 'Registrar Nueces' }));
-    expect(await screen.findByRole('button', { name: 'Nueces registrado' })).toBeDisabled();
+    await waitFor(() => expect(screen.queryByText('Nueces')).toBeNull());
     rerender(card([eaten({})]));
-    expect(screen.getByRole('button', { name: 'Nueces registrado' })).toBeDisabled();
+    expect(screen.queryByText('Nueces')).toBeNull();
     rerender(card([]));
     expect(screen.getByRole('button', { name: 'Registrar Nueces' })).toBeEnabled();
   });
@@ -206,10 +208,15 @@ describe('recetas en Mis alimentos', () => {
     mockedApi.post.mockResolvedValue({ data: {} });
   });
 
+  const newRecipe = async () => {
+    fireEvent.click(await screen.findByRole('button', { name: /^Recetas/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Crear receta' }));
+  };
+
   it('buscar o crear un ingrediente no envía la receta', async () => {
     render(<MyFoodsPage />, { wrapper: Providers });
-    fireEvent.click(await screen.findByText('Crear receta con ingredientes'));
-    fireEvent.change(screen.getByPlaceholderText('Nombre de receta'), {
+    await newRecipe();
+    fireEvent.change(screen.getByLabelText('Nombre de la receta'), {
       target: { value: 'Ensalada' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Añadir ingrediente' }));
@@ -219,28 +226,30 @@ describe('recetas en Mis alimentos', () => {
     fireEvent.change(screen.getByPlaceholderText('Busca comida, marca…'), {
       target: { value: 'tomate' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Buscar' }));
+    fireEvent.click(screen.getByRole('button', { name: /Buscar «tomate»/ }));
     await waitFor(() =>
       expect(mockedApi.get).toHaveBeenCalledWith(
         '/food-external/search?q=tomate',
         expect.anything(),
       ),
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Crear "tomate" manualmente' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Crear «tomate»' }));
+    // Sin ningún valor no se puede contar.
+    expect(screen.getByRole('button', { name: 'Guardar alimento' })).toBeDisabled();
+    fireEvent.change(screen.getAllByLabelText('Kcal').at(-1)!, { target: { value: '18' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar alimento' }));
     expect(await screen.findByText('tomate')).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('Nombre de receta')).toHaveValue('Ensalada');
+    expect(screen.getByLabelText('Nombre de la receta')).toHaveValue('Ensalada');
     expect(mockedApi.post).not.toHaveBeenCalled();
   });
 
   it('tras cancelar una edición, la siguiente receta es nueva', async () => {
     render(<MyFoodsPage />, { wrapper: Providers });
     fireEvent.click(await screen.findByRole('button', { name: 'Editar Tortilla' }));
-    expect(screen.getByText('Editar receta')).toBeInTheDocument();
-    expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
-    fireEvent.click(screen.getByText('Crear receta con ingredientes'));
-    const name = screen.getByPlaceholderText('Nombre de receta');
+    expect(screen.getByRole('dialog', { name: 'Editar receta' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+    await newRecipe();
+    const name = screen.getByLabelText('Nombre de la receta');
     expect(name).toHaveValue('');
     fireEvent.change(name, { target: { value: 'Ensalada' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar receta' }));
@@ -269,6 +278,7 @@ describe('raciones', () => {
       const [quantity, setQuantity] = useState(60);
       return (
         <FoodPortionEditor
+          confirmLabel="Añadir a Cena"
           selectedProduct={{
             name: 'Huevo',
             category: '',

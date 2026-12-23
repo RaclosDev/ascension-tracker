@@ -133,7 +133,7 @@ public class UserDataExportService {
                     if (e.getVariantGrip() != null || e.getVariantMachine() != null) {
                         var = new WorkoutExerciseDTO.VariantDTO(e.getVariantGrip(), e.getVariantMachine());
                     }
-                    return new TemplateExerciseDTO(e.getExerciseId(), var);
+                    return new TemplateExerciseDTO(e.getExerciseId(), var, e.getSetCount());
                 }).toList()
                 : new ArrayList<>();
 
@@ -190,6 +190,7 @@ public class UserDataExportService {
                 .totalProtein(r.getTotalProtein())
                 .totalCarbs(r.getTotalCarbs())
                 .totalFat(r.getTotalFat())
+                .servings(r.getServings())
                 .build();
     }
 

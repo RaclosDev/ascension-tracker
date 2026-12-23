@@ -36,7 +36,8 @@ public final class CheckinDtos {
                                  @jakarta.validation.constraints.Pattern(regexp = "PARTIAL|FINAL") String submissionStatus) {
     }
 
-    public record ReplyRequest(@NotBlank @Size(max = 2000) String reply, Instant expectedUpdatedAt) {
+    /** {@code edit} corrects the reply already sent instead of answering again. */
+    public record ReplyRequest(@NotBlank @Size(max = 2000) String reply, Instant expectedUpdatedAt, Boolean edit) {
     }
     public record Update(String role, String body, Instant createdAt) { }
     public record UpdateRequest(@NotBlank @Size(max = 2000) String body, @NotNull Instant expectedUpdatedAt, boolean finalReview) { }

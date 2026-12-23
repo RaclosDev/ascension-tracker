@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { addDays, format, parseISO } from 'date-fns';
 import api from '../../api/client';
 import { formatNumber } from '../../utils/formatNumber';
 
@@ -57,6 +58,28 @@ export interface ReviewWeek {
   rows: ReviewRow[];
 }
 
+/**
+ * The coach's one list of alerts: what the last full week marks in red or amber for an athlete. Inicio, the
+ * roster, the week view, the panel and Métricas all count and read them from here.
+ */
+export const alertSignals = (row: ReviewRow | undefined) =>
+  row?.signals.filter((signal) => signal.level === 'RED' || signal.level === 'AMBER') ?? [];
+
+/** Where in the athlete's file the reason of an alert is seen. */
+export function alertSection({ reason }: ReviewSignal): string {
+  switch (reason) {
+    case 'FEW_WORKOUTS':
+      return 'semana';
+    case 'FEW_FOOD_DAYS':
+    case 'KCAL_OFF':
+      return 'nutricion';
+    case 'CHECKIN_MISSING':
+      return 'revisiones';
+    default:
+      return 'progreso';
+  }
+}
+
 const key = (start: string | null) => ['coach', 'clients', 'week', start ?? 'last'] as const;
 
 /** The Monday review; without a start, the last full week. */
@@ -87,7 +110,20 @@ export function useContactClient() {
 const percent = (tenths: number) => `${formatNumber(Math.abs(tenths) / 10, 1)} %`;
 
 /** Why a row is where it is, in a few words a coach reads at a glance. */
-export function reasonText({ reason, level, value }: ReviewSignal): string {
+export function reasonText(signal: ReviewSignal, back = false): string {
+  const quiet =
+    (signal.reason === 'FEW_WORKOUTS' && signal.level === 'RED') ||
+    (signal.reason === 'FEW_FOOD_DAYS' && signal.value === 7);
+  return `${plainReason(signal)}${back && quiet ? ' · ya ha vuelto' : ''}`;
+}
+
+/** Nothing that week, and logging again since it ended: the alert tells both. */
+export const cameBack = (row: ReviewRow | undefined, week: ReviewWeek | undefined) =>
+  !!row?.lastActivity &&
+  !!week &&
+  row.lastActivity >= format(addDays(parseISO(week.start), 7), 'yyyy-MM-dd');
+
+function plainReason({ reason, level, value }: ReviewSignal): string {
   switch (reason) {
     case 'NOT_LOGGING':
       return `${value} días sin registrar nada`;
@@ -98,7 +134,7 @@ export function reasonText({ reason, level, value }: ReviewSignal): string {
     case 'FEW_STEPS':
       return `Pasos al ${value} % del objetivo`;
     case 'FEW_FOOD_DAYS':
-      return `${value} ${value === 1 ? 'día' : 'días'} sin apuntar comidas`;
+      return `${7 - value} de 7 días con comidas`;
     case 'KCAL_OFF':
       return `Come un ${Math.abs(value)} % ${value > 0 ? 'de más' : 'de menos'}`;
     case 'WEIGHT_UP':
@@ -108,7 +144,7 @@ export function reasonText({ reason, level, value }: ReviewSignal): string {
     case 'WEIGHT_TOO_FAST':
       return `Cambia demasiado rápido (${value > 0 ? '+' : '−'}${percent(value)})`;
     case 'CHECKIN_MISSING':
-      return 'Sin seguimiento esta semana';
+      return value === 1 ? 'Falta un seguimiento' : `${value} semanas sin seguimiento`;
   }
 }
 
@@ -119,25 +155,25 @@ export function contactMessage(name: string, signal: ReviewSignal | undefined): 
     case 'NOT_LOGGING':
       return `${hi}, llevas ${signal.value} días sin apuntar nada en la app. ¿Cómo va todo? Cuéntame y lo ajustamos.`;
     case 'FEW_FOOD_DAYS':
-      return `${hi}, esta semana se han quedado días sin apuntar las comidas. ¿Te está costando algo? Lo vemos juntos.`;
+      return `${hi}, la semana pasada se quedaron días sin apuntar las comidas. ¿Te está costando algo? Lo vemos juntos.`;
     case 'FEW_WORKOUTS':
-      return `${hi}, esta semana se han quedado entrenos sin hacer. ¿Qué ha pasado? Si hace falta, adaptamos la semana.`;
+      return `${hi}, la semana pasada se quedaron entrenos sin hacer. ¿Qué pasó? Si hace falta, adaptamos la semana.`;
     case 'FEW_STEPS':
-      return `${hi}, esta semana vas por debajo del objetivo de pasos. ¿Probamos con un paseo corto después de comer?`;
+      return `${hi}, la semana pasada te quedaste por debajo del objetivo de pasos. ¿Probamos con un paseo corto después de comer?`;
     case 'CHECKIN_MISSING':
-      return `${hi}, me falta tu seguimiento de esta semana. Cuando puedas, rellénalo en la app y lo reviso.`;
+      return `${hi}, me falta tu seguimiento de la semana pasada. Cuando puedas, rellénalo en la app y lo reviso.`;
     case 'KCAL_OFF':
       return signal.value < 0
-        ? `${hi}, esta semana has comido un ${Math.abs(signal.value)} % por debajo de lo pautado. ¿Te cuesta llegar o te sobra comida en algún plato? Lo ajustamos.`
-        : `${hi}, esta semana has comido un ${signal.value} % por encima de lo pautado. ¿Hay algún momento del día que se te hace cuesta arriba? Lo vemos.`;
+        ? `${hi}, la semana pasada comiste un ${Math.abs(signal.value)} % por debajo de lo pautado. ¿Te cuesta llegar o te sobra comida en algún plato? Lo ajustamos.`
+        : `${hi}, la semana pasada comiste un ${signal.value} % por encima de lo pautado. ¿Hay algún momento del día que se te hace cuesta arriba? Lo vemos.`;
     case 'WEIGHT_UP':
-      return `${hi}, esta semana el peso se ha movido en la dirección contraria. Es normal tener semanas así: cuéntame cómo ha ido y ajustamos lo que haga falta.`;
+      return `${hi}, la semana pasada el peso se movió en la dirección contraria. Es normal tener semanas así: cuéntame cómo ha ido y ajustamos lo que haga falta.`;
     case 'WEIGHT_FLAT':
-      return `${hi}, el peso se ha quedado igual esta semana. Antes de cambiar nada, cuéntame cómo has ido con la pauta y los pasos.`;
+      return `${hi}, el peso se quedó igual la semana pasada. Antes de cambiar nada, cuéntame cómo has ido con la pauta y los pasos.`;
     case 'WEIGHT_TOO_FAST':
-      return `${hi}, esta semana el peso ha cambiado más rápido de lo que buscamos. ¿Cómo te encuentras de energía? Puede que toque subir un poco la comida.`;
+      return `${hi}, la semana pasada el peso cambió más rápido de lo que buscamos. ¿Cómo te encuentras de energía? Puede que toque subir un poco la comida.`;
     case undefined:
-      return `${hi}, buena semana. ¡Sigue así!`;
+      return `${hi}, buena semana la pasada. ¡Sigue así!`;
   }
 }
 
@@ -148,4 +184,22 @@ export function whatsappUrl(phone: string | null, text: string) {
   const number =
     digits.length === 9 && !(phone ?? '').trim().startsWith('+') ? `34${digits}` : digits;
   return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
+}
+
+/** What the coach does about it, for a list of next steps: the reason goes under it. */
+export function reasonStep(signal: ReviewSignal): string {
+  switch (alertSection(signal)) {
+    case 'semana':
+      return 'Revisar entrenos';
+    case 'nutricion':
+      return 'Revisar comidas';
+    case 'revisiones':
+      return 'Ver seguimiento';
+    default:
+      return signal.reason === 'FEW_STEPS'
+        ? 'Revisar pasos'
+        : signal.reason === 'NOT_LOGGING'
+          ? 'Ver su último registro'
+          : 'Revisar peso';
+  }
 }

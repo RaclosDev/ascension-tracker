@@ -93,7 +93,8 @@ public class ClientStatusService {
                            AS pending_replies,
                        CASE WHEN cc.can_view_nutrition THEN (
                            SELECT COUNT(DISTINCT f.log_date) FROM food_logs f
-                           WHERE f.user_email = u.email AND f.log_date BETWEEN clock.today - 7 AND clock.today - 1) ELSE 0 END AS food_days,
+                           WHERE f.user_email = u.email AND f.log_date >= date_trunc('week', clock.today)::date - 7
+                             AND f.log_date < date_trunc('week', clock.today)::date) ELSE 0 END AS food_days,
                        CASE WHEN cc.can_view_body THEN (
                            SELECT AVG(we.weight) FROM weight_entries we
                            WHERE we.user_email = u.email AND we.date BETWEEN clock.today - 6 AND clock.today) END AS recent_weight,
@@ -112,24 +113,28 @@ public class ClientStatusService {
                            SELECT 1 FROM program_assignments pa
                            JOIN programs p ON p.id = pa.program_id
                            WHERE pa.coach_link_id = cc.id AND pa.status = 'ACTIVE'
-                             AND pa.start_date <= clock.today
                              AND (pa.effective_until IS NULL OR pa.effective_until > clock.today)
                              AND date_trunc('week', pa.start_date)::date + p.weeks * 7 > clock.today) AS needs_program,
                        CASE WHEN NOT cc.can_view_training THEN NULL
-                         WHEN EXISTS (SELECT 1 FROM coach_week_plans wp WHERE wp.link_id = cc.id
-                           AND wp.week_start = date_trunc('week', clock.today)::date + 7
-                           AND wp.version > COALESCE(wp.published_version, 0)) THEN 'DRAFT'
-                         WHEN EXISTS (SELECT 1 FROM program_assignments pa JOIN programs p ON p.id = pa.program_id
-                           WHERE pa.coach_link_id = cc.id AND pa.status = 'ACTIVE'
-                             AND pa.start_date < date_trunc('week', clock.today)::date + 14
-                             AND (pa.effective_until IS NULL OR pa.effective_until > date_trunc('week', clock.today)::date + 7)
-                             AND date_trunc('week', pa.start_date)::date + p.weeks * 7 > date_trunc('week', clock.today)::date + 7)
-                           THEN 'SCHEDULED' ELSE 'MISSING' END AS next_week_status,
+                         WHEN next.drafted THEN CASE WHEN next.covered THEN 'CHANGED' ELSE 'DRAFT' END
+                         WHEN next.covered THEN 'SCHEDULED' ELSE 'MISSING' END AS next_week_status,
+                       cc.can_edit_training AND EXISTS (SELECT 1 FROM coach_week_plans wp WHERE wp.link_id = cc.id
+                           AND wp.week_start = date_trunc('week', clock.today)::date
+                           AND jsonb_array_length(wp.content::jsonb #> '{program,days}') > 0) AS repeatable_week,
                        cc.coaching_setup #>> '{services,nutrition}' = 'true' AND cc.can_edit_nutrition AND NOT EXISTS (
                            SELECT 1 FROM nutrition_plans np
                            WHERE np.coach_link_id = cc.id AND np.status = 'ACTIVE') AS needs_nutrition_plan
                 FROM coach_clients cc JOIN users u ON u.id = cc.client_user_id
                 CROSS JOIN LATERAL (SELECT (?::timestamptz AT TIME ZONE cc.review_zone)::date AS today) clock
+                CROSS JOIN LATERAL (SELECT
+                    EXISTS (SELECT 1 FROM coach_week_plans wp WHERE wp.link_id = cc.id
+                        AND wp.week_start = date_trunc('week', clock.today)::date + 7
+                        AND wp.version > COALESCE(wp.published_version, 0)) AS drafted,
+                    EXISTS (SELECT 1 FROM program_assignments pa JOIN programs p ON p.id = pa.program_id
+                        WHERE pa.coach_link_id = cc.id AND pa.status = 'ACTIVE'
+                          AND pa.start_date < date_trunc('week', clock.today)::date + 14
+                          AND (pa.effective_until IS NULL OR pa.effective_until > date_trunc('week', clock.today)::date + 7)
+                          AND date_trunc('week', pa.start_date)::date + p.weeks * 7 > date_trunc('week', clock.today)::date + 7) AS covered) next
                 WHERE cc.coach_user_id = ? AND cc.status = 'ACTIVE'
                   AND (?::uuid IS NULL OR cc.id = ?)
                 """.formatted(CoachScheduleService.COLUMNS),
@@ -149,13 +154,13 @@ public class ClientStatusService {
                             rs.getBoolean("configured") && !followup.schedule().paused());
                     return new ClientStatus(evaluated.linkId(), evaluated.level(), evaluated.lastActivity(), evaluated.pendingReplies(),
                             evaluated.signals(), evaluated.weightChange(), date(rs.getDate("last_workout")),
-                            date(rs.getDate("last_checkin")), rs.getString("next_week_status"));
+                            date(rs.getDate("last_checkin")), rs.getString("next_week_status"), rs.getBoolean("repeatable_week"));
                 }, java.time.OffsetDateTime.ofInstant(now, java.time.ZoneOffset.UTC), coachId, linkId, linkId);
     }
 
     private static ClientStatus configuredStatus(ClientStatus status, boolean configured) {
         return configured ? status : new ClientStatus(status.linkId(), Level.GREEN, status.lastActivity(),
-                status.pendingReplies(), List.of(), status.weightChange(), status.lastWorkout(), status.lastCheckin(), status.nextWeekStatus());
+                status.pendingReplies(), List.of(), status.weightChange(), status.lastWorkout(), status.lastCheckin(), status.nextWeekStatus(), status.repeatableWeek());
     }
 
     static ClientStatus evaluate(Facts facts, LocalDate today) {
@@ -195,7 +200,7 @@ public class ClientStatusService {
 
         Level level = signals.stream().map(Signal::level).max(Comparator.naturalOrder()).orElse(Level.GREEN);
         return new ClientStatus(facts.linkId(), level, lastActivity, facts.pendingReplies(), signals,
-                weightChange(facts), facts.lastWorkout(), facts.lastCheckin(), null);
+                weightChange(facts), facts.lastWorkout(), facts.lastCheckin(), null, false);
     }
 
     /** Last week's average weight against the one three weeks before, rounded to 0.1 kg. */

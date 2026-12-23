@@ -2,7 +2,7 @@ import { withSuperset } from '@/lib/coach/superset';
 import { Select } from '@/components/ui/select';
 import { useEffect, useRef, useState } from 'react';
 import { DragDropContext, Draggable, Droppable } from '@hello-pangea/dnd';
-import { Copy, MoreHorizontal, Plus } from 'lucide-react';
+import { Copy, Dumbbell, MoreHorizontal, Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { apiErrorMessage } from '@/lib/coach/api';
 import {
@@ -86,7 +86,8 @@ export function DaySession({
   if (!day)
     return (
       <div className="day-empty">
-        <p>{readOnly ? 'No había sesión pautada este día.' : 'Este día no tiene sesión.'}</p>
+        <Dumbbell size={28} strokeWidth={1.5} aria-hidden />
+        <p>{readOnly ? 'Sin sesión pautada' : `${weekday} sin sesión`}</p>
         {!readOnly && (
           <div className="day-empty-actions">
             <button
@@ -308,12 +309,8 @@ export function DaySession({
           )}
         </Droppable>
       </DragDropContext>
-      {!count && (
-        <p className="day-list-empty">
-          {wide
-            ? 'Sesión vacía. Busca un ejercicio o arrastra aquí los que ya entrena.'
-            : 'Sesión vacía. Añade el primer ejercicio.'}
-        </p>
+      {!count && !wide && (
+        <p className="day-list-empty">Sesión vacía. Añade el primer ejercicio.</p>
       )}
       <button
         type="button"

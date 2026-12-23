@@ -58,7 +58,7 @@ describe('Permisos al arrancar', () => {
     save('ana@test.dev', accepted);
     get.mockResolvedValue({ data: { ...accepted, version: '4' } });
     gate();
-    expect(await screen.findByText('Hemos actualizado los textos legales')).toBeInTheDocument();
+    expect(await screen.findByText('Textos legales nuevos')).toBeInTheDocument();
     expect(screen.queryByText('La app')).toBeNull();
   });
 });

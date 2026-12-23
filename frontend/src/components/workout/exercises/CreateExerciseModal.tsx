@@ -1,15 +1,14 @@
+import { doseUnit } from '@/lib/workout/hold';
 import { useState, useEffect, useRef, useLayoutEffect } from 'react';
-import { Image as ImageIcon } from 'lucide-react';
-import {
-  Dialog,
-  DialogContentFullScreen,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from '@/components/ui/dialog';
+import { Camera } from 'lucide-react';
+import { Dialog, DialogContentFullScreen, DialogTitle } from '@/components/ui/dialog';
 import { EQUIPMENT_OPTIONS, MUSCLE_OPTIONS } from '@/lib/workout/equipmentOptions';
 import type { Equipment, Exercise, MuscleGroup } from '@/lib/workout/types';
 import { Select } from '@/components/ui/select';
+import '@/styles/workout-sheets.css';
+
+/** What a set of it counts; it can only be chosen when it is made. */
+type Measure = 'REPS' | 'SECONDS' | 'MINUTES';
 
 export interface CreateExerciseModalProps {
   isOpen: boolean;
@@ -19,6 +18,7 @@ export interface CreateExerciseModalProps {
     muscle: MuscleGroup;
     equipment: Equipment;
     gifUrl?: string;
+    measure?: Measure;
   }) => void;
   initialData?: Exercise | null;
   initialName?: string;
@@ -36,9 +36,13 @@ export function CreateExerciseModal({
   isSubmitting = false,
 }: CreateExerciseModalProps) {
   const [name, setName] = useState('');
-  const [muscle, setMuscle] = useState<MuscleGroup>('pecho');
-  const [equipment, setEquipment] = useState<Equipment>('barra');
+  const [muscle, setMuscle] = useState<MuscleGroup | ''>('');
+  const [equipment, setEquipment] = useState<Equipment | ''>('');
   const [image, setImage] = useState<string | undefined>(undefined);
+  /** Null while it follows the name and the muscle. */
+  const [chosenMeasure, setChosenMeasure] = useState<Measure | null>(null);
+  const guess = doseUnit({ exerciseId: '', exerciseName: name, muscle });
+  const measure = chosenMeasure ?? (guess === 's' ? 'SECONDS' : guess ? 'MINUTES' : 'REPS');
 
   const imageGeneration = useRef(0);
   const imageReader = useRef<FileReader | null>(null);
@@ -59,8 +63,9 @@ export function CreateExerciseModal({
         setImage(initialData.gifUrl);
       } else {
         setName(initialName || '');
-        setMuscle('pecho');
-        setEquipment('barra');
+        setMuscle('');
+        setEquipment('');
+        setChosenMeasure(null);
         setImage(undefined);
       }
     }
@@ -115,12 +120,13 @@ export function CreateExerciseModal({
   }
 
   function handleSubmit() {
-    if (!name.trim()) return;
+    if (!name.trim() || !muscle || !equipment) return;
     onSubmit({
       name: name.trim(),
       muscle,
       equipment,
       gifUrl: image,
+      ...(!initialData && { measure }),
     });
   }
 
@@ -129,59 +135,43 @@ export function CreateExerciseModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContentFullScreen
-        style={{
-          padding:
-            'calc(env(safe-area-inset-top, 44px) + 1.5rem) 1.5rem calc(env(safe-area-inset-bottom, 20px) + 1.5rem) 1.5rem',
-          background: 'var(--bg-primary)',
-        }}
-      >
-        <DialogHeader>
-          <DialogTitle style={{ fontSize: '1.25rem', fontWeight: 700 }}>
-            {isEditMode ? 'Editar ejercicio personalizado' : 'Crear ejercicio o variante'}
-          </DialogTitle>
-          <DialogDescription style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-            {isEditMode
-              ? 'Modifica los datos de tu ejercicio personalizado.'
-              : 'Añade un nuevo ejercicio personalizado a tu catálogo.'}
-          </DialogDescription>
-        </DialogHeader>
-
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '1rem',
-            marginTop: '1rem',
-            marginBottom: '1.5rem',
+      <DialogContentFullScreen className="ex-create" aria-describedby={undefined}>
+        <DialogTitle className="ex-create-title">
+          {isEditMode ? 'Editar ejercicio' : 'Crear ejercicio'}
+        </DialogTitle>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            handleSubmit();
           }}
         >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-            <label
-              htmlFor="create-exercise-name"
-              style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-secondary)' }}
-            >
-              Nombre
+          <div className="ex-create-head">
+            <label className="ex-create-photo" data-filled={image ? true : undefined}>
+              {image ? <img src={image} alt="" /> : <Camera size={24} aria-hidden="true" />}
+              <span>{image ? 'Cambiar foto' : 'Foto'}</span>
+              <input
+                aria-label="Subir foto del ejercicio o máquina"
+                type="file"
+                accept="image/*"
+                onChange={handleImageUpload}
+              />
             </label>
-            <input
-              id="create-exercise-name"
-              aria-label="Nombre del ejercicio"
-              className="form-input"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Ej: Triceps pushdown (cuerda)"
-              autoFocus
-            />
+            <label>
+              Nombre
+              <input
+                id="create-exercise-name"
+                aria-label="Nombre del ejercicio"
+                className="form-input"
+                value={name}
+                maxLength={120}
+                onChange={(e) => setName(e.target.value)}
+                autoFocus
+              />
+            </label>
           </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-              <label
-                htmlFor="create-exercise-muscle"
-                style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-secondary)' }}
-              >
-                Músculo
-              </label>
+          <div className="ex-create-pair">
+            <label>
+              Músculo
               <Select
                 id="create-exercise-muscle"
                 aria-label="Grupo muscular objetivo"
@@ -189,21 +179,18 @@ export function CreateExerciseModal({
                 value={muscle}
                 onChange={(e) => setMuscle(e.target.value as MuscleGroup)}
               >
+                <option value="" hidden>
+                  Elige
+                </option>
                 {MUSCLE_OPTIONS.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.label}
                   </option>
                 ))}
               </Select>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-              <label
-                htmlFor="create-exercise-equipment"
-                style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-secondary)' }}
-              >
-                Equipamiento
-              </label>
+            </label>
+            <label>
+              Material
               <Select
                 id="create-exercise-equipment"
                 aria-label="Equipamiento necesario"
@@ -211,96 +198,39 @@ export function CreateExerciseModal({
                 value={equipment}
                 onChange={(e) => setEquipment(e.target.value as Equipment)}
               >
+                <option value="" hidden>
+                  Elige
+                </option>
                 {availableEquipment.map((eq) => (
                   <option key={eq.id} value={eq.id}>
                     {eq.label}
                   </option>
                 ))}
               </Select>
-            </div>
-          </div>
-
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '0.5rem',
-              marginTop: '0.5rem',
-            }}
-          >
-            <label
-              htmlFor="create-exercise-photo"
-              style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-secondary)' }}
-            >
-              Foto de la máquina (opcional)
             </label>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '1rem',
-                background: 'var(--bg-secondary)',
-                padding: '0.75rem',
-                borderRadius: '8px',
-                border: '1px dashed var(--border-color)',
-              }}
-            >
-              {image ? (
-                <img
-                  src={image}
-                  alt="Preview"
-                  style={{
-                    width: '48px',
-                    height: '48px',
-                    borderRadius: '8px',
-                    objectFit: 'cover',
-                    background: 'var(--bg-primary)',
-                  }}
-                />
-              ) : (
-                <div
-                  style={{
-                    width: '48px',
-                    height: '48px',
-                    borderRadius: '8px',
-                    background: 'var(--bg-primary)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <ImageIcon size={20} style={{ color: 'var(--text-secondary)' }} />
-                </div>
-              )}
-              <input
-                id="create-exercise-photo"
-                aria-label="Subir foto del ejercicio o máquina"
-                type="file"
-                accept="image/*"
-                onChange={handleImageUpload}
-                style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', flex: 1 }}
-              />
-            </div>
-            <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-              La imagen se optimizará automáticamente para no ocupar espacio.
-            </p>
           </div>
-        </div>
-
-        <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end' }}>
-          <button type="button" onClick={onClose} className="btn btn-secondary">
-            Cancelar
-          </button>
+          {!isEditMode && (
+            <label>
+              Se cuenta en
+              <Select
+                className="form-input"
+                value={measure}
+                onChange={(e) => setChosenMeasure(e.target.value as Measure)}
+              >
+                <option value="REPS">Repeticiones</option>
+                <option value="SECONDS">Segundos</option>
+                <option value="MINUTES">Minutos</option>
+              </Select>
+            </label>
+          )}
           <button
-            type="button"
-            onClick={handleSubmit}
-            disabled={!name.trim() || isSubmitting}
-            className="btn btn-primary"
-            style={{ opacity: name.trim() && !isSubmitting ? 1 : 0.5 }}
+            type="submit"
+            disabled={!name.trim() || !muscle || !equipment || isSubmitting}
+            className="btn btn-primary ex-create-save"
           >
             {isEditMode ? 'Actualizar' : 'Guardar'}
           </button>
-        </div>
+        </form>
       </DialogContentFullScreen>
     </Dialog>
   );

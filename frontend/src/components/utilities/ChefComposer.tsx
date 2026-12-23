@@ -118,7 +118,7 @@ export function ChefComposer({
           type="text"
           aria-label="Mensaje o petición para el chef nutricional IA"
           className="flex-1 min-w-0 min-h-11 px-3.5 rounded-xl bg-[var(--bg-input)] border border-white/10 text-white text-base placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary,#0b5f74)]"
-          placeholder="Pide una receta o sugerencia…"
+          placeholder="Pide una receta…"
           value={userInput}
           onChange={(e) => setUserInput(e.target.value)}
           disabled={sending}

@@ -57,14 +57,7 @@ export default function CoachPlanPage() {
 
   return (
     <div className="fade-in coach-page coach-workspace">
-      <CoachPageHeader
-        title={androidApp ? 'Tu plan' : 'Suscripción'}
-        description={
-          androidApp
-            ? 'Tu plan actual y sus límites.'
-            : 'Tu plan, los precios y cómo contratar o cambiar.'
-        }
-      />
+      <CoachPageHeader title={androidApp ? 'Tu plan' : 'Suscripción'} />
       <div className="coach-plan-body flex flex-col gap-6">
         {(profile.isLoading || subscription.isLoading || billing.isLoading) && (
           <p className="state-loading">Cargando…</p>
@@ -110,7 +103,7 @@ function CurrentPlan({ subscription }: { subscription: CoachSubscription }) {
     const days = Math.max(0, Math.ceil((new Date(trialEndsAt).getTime() - Date.now()) / DAY_MS));
     detail = `Te quedan ${days} ${days === 1 ? 'día' : 'días'} de prueba (hasta el ${formatDate(trialEndsAt)}).`;
   } else if (status === 'ACTIVE' && currentPeriodEnd && effectivePlan !== 'FREE') {
-    detail = `Pagado hasta el ${formatDate(new Date(new Date(currentPeriodEnd).getTime() - 1).toISOString())}.`;
+    detail = `Hasta el ${formatDate(new Date(new Date(currentPeriodEnd).getTime() - 1).toISOString())}.`;
   } else if (effectivePlan === 'FREE' && status !== 'FREE') {
     detail = `Tu periodo terminó y ahora estás en el plan gratis. Tus ${who.many} siguen ahí.`;
   }

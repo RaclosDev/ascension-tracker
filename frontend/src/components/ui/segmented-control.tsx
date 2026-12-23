@@ -3,6 +3,8 @@ import { cn } from '../../lib/utils';
 export interface SegmentedControlOption {
   label: string;
   value: string;
+  /** Why it cannot be chosen yet. */
+  blocked?: string;
 }
 
 export interface SegmentedControlProps {
@@ -24,6 +26,8 @@ export function SegmentedControl({ options, value, onChange, className }: Segmen
             className="segmented-option"
             data-value={option.value}
             aria-pressed={isActive}
+            disabled={!!option.blocked}
+            title={option.blocked}
             onClick={() => onChange(option.value)}
           >
             {option.label}

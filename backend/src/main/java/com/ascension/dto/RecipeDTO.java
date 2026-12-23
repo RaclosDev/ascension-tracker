@@ -38,4 +38,9 @@ public class RecipeDTO {
     @Min(value = 0, message = "Las grasas no pueden ser negativas")
     @Max(value = 10000, message = "Las grasas no pueden superar 10000g")
     private double totalFat;
+
+    /** Raciones que salen de los ingredientes; los totales son los de una. Sin dato, una. */
+    @Min(value = 1, message = "La receta debe ser al menos para una ración")
+    @Max(value = 100, message = "La receta no puede superar 100 raciones")
+    private Integer servings;
 }

@@ -128,6 +128,16 @@ public class WorkoutController {
         return ResponseEntity.ok(workoutTemplateService.saveTemplate(userEmail, dto));
     }
 
+    @PutMapping("/templates/{id}")
+    public ResponseEntity<WorkoutTemplateDTO> updateTemplate(
+            @PathVariable String id,
+            @Valid @RequestBody WorkoutTemplateDTO dto,
+            @AuthenticationPrincipal Jwt jwt) {
+        String userEmail = SecurityUtils.extractEmail(jwt);
+        if (userEmail == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        return ResponseEntity.ok(workoutTemplateService.updateTemplate(userEmail, id, dto));
+    }
+
     @DeleteMapping("/templates/{id}")
     public ResponseEntity<Void> deleteTemplate(
             @PathVariable String id,
@@ -162,6 +172,15 @@ public class WorkoutController {
         String userEmail = SecurityUtils.extractEmail(jwt);
         if (userEmail == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         return ResponseEntity.ok(customExerciseService.updateCustomExercise(userEmail, id, dto));
+    }
+
+    @GetMapping("/custom-exercises/{id}/uses")
+    public ResponseEntity<CustomExerciseService.Uses> customExerciseUses(
+            @PathVariable String id,
+            @AuthenticationPrincipal Jwt jwt) {
+        String userEmail = SecurityUtils.extractEmail(jwt);
+        if (userEmail == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        return ResponseEntity.ok(customExerciseService.uses(userEmail, id));
     }
 
     @DeleteMapping("/custom-exercises/{id}")

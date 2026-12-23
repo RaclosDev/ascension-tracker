@@ -4,7 +4,6 @@ import { invalidateDiary } from '../../lib/nutrition/invalidateDiary';
 import api from '../../api/client';
 import { readAiImage } from '../../utils/aiImage';
 import { getLocalDateString } from '../../utils/dateHelper';
-import { formatNumber } from '../../utils/formatNumber';
 import { useSpeechToText } from '../useSpeechToText';
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -109,18 +108,11 @@ export function useAiNutritionChef() {
   // Initial welcome message once summary is loaded
   useEffect(() => {
     if (summary && chatMessages.length === 0) {
-      const rem = summary.remaining || {};
-      const kcalText = rem.kcal !== undefined ? `${formatNumber(rem.kcal)} kcal` : 'tus calorías';
-      const pText = rem.protein !== undefined ? `${formatNumber(rem.protein)} g de proteína` : '';
-      const cText = rem.carbs !== undefined ? `${formatNumber(rem.carbs)} g de hidratos` : '';
-      const fText = rem.fat !== undefined ? `${formatNumber(rem.fat)} g de grasa` : '';
-      const macroDetails = [pText, cText, fText].filter(Boolean).join(', ');
-
       setChatMessages([
         {
           id: 'welcome',
           role: 'assistant',
-          text: `Hola. Para hoy te quedan unas **${kcalText}** (${macroDetails}).\n¿Qué te apetece comer? Puedo diseñarte una cena rápida, usar lo que tengas en la nevera o darte ideas saludables.`,
+          text: '¿Qué te apetece comer?',
           mealOptions: [],
         },
       ]);

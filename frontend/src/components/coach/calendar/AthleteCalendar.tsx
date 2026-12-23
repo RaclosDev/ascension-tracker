@@ -1,3 +1,4 @@
+import { setsText } from '@/lib/workout/format';
 import { programTitle } from '@/lib/coach/programTitle';
 import type { DragEvent } from 'react';
 import { addDays, format, parseISO } from 'date-fns';
@@ -19,7 +20,7 @@ export interface DropProps {
 
 const number = esNumber(1);
 const thousands = (value: number) =>
-  value >= 1000 ? `${number.format(Math.round(value / 100) / 10)} k` : String(value);
+  value >= 1000 ? `${number.format(Math.round(value / 100) / 10)}k` : String(value);
 const sets = (day: CalendarDay) =>
   day.session?.exercises.reduce((total, exercise) => total + exercise.sets, 0) ?? 0;
 export const longDate = (date: string) =>
@@ -103,8 +104,9 @@ export function AthleteCalendar({
               onClick={() => onSelect(week.weekStart, null)}
             >
               <strong>{weekRange(week.weekStart)}</strong>
-              {/* The week being trained is «En curso», whatever its plan was saved as. */}
-              {week.days.some((day) => day.date === today) ? (
+              {/* Nothing is said of a week until its plan arrives. The week being trained is «En curso»,
+                  whatever its plan was saved as. */}
+              {loading ? null : week.days.some((day) => day.date === today) ? (
                 <span className="cal-state" data-state="current">
                   En curso
                 </span>
@@ -118,7 +120,7 @@ export function AthleteCalendar({
                   data-state="program"
                   title={programTitle(week.programName)}
                 >
-                  Programa
+                  Publicada
                 </span>
               ) : (
                 !week.days[6].past && (
@@ -189,7 +191,7 @@ export function AthleteCalendar({
                           <small>
                             <span>{day.session.exercises.length} ej</span>
                             <i> · </i>
-                            <span>{sets(day)} series</span>
+                            <span>{setsText(sets(day))}</span>
                             {missed ? ' · sin registrar' : ''}
                           </small>
                         </span>

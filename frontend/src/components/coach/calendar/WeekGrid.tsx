@@ -1,3 +1,4 @@
+import { setsText } from '@/lib/workout/format';
 import { useContext, useState, type DragEvent, type ReactNode } from 'react';
 import { format, parseISO } from 'date-fns';
 import { CalendarDays, Check, Plus } from 'lucide-react';
@@ -149,7 +150,7 @@ export function WeekGrid({
                       {day.workouts.length > 0 && (
                         <Check size={13} aria-label="Entreno registrado" />
                       )}
-                      <small>{sets} series</small>
+                      <small>{setsText(sets)}</small>
                     </span>
                     <strong className="wg-title">{session.name || 'Sesión'}</strong>
                   </button>
@@ -269,7 +270,7 @@ export function WeekGrid({
                     {weekday.slice(0, 3)} <b>{date}</b>
                   </span>
                   <span className="wg-title" data-rest="">
-                    {blank ? 'Sin preparar' : 'Descanso'}
+                    {blank ? '—' : 'Descanso'}
                   </span>
                   {editable && <Plus size={16} aria-hidden />}
                 </button>

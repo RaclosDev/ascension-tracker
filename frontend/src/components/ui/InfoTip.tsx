@@ -2,6 +2,15 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Info } from 'lucide-react';
 import '../../styles/info-tip.css';
 
+/** Se corre lo justo para no salirse de la pantalla. */
+function keepInside(pop: HTMLSpanElement | null) {
+  if (!pop) return;
+  const { left, right } = pop.getBoundingClientRect();
+  const over = Math.max(0, right - (document.documentElement.clientWidth - 12));
+  const shift = over ? -over : Math.max(0, 12 - left);
+  if (shift) pop.style.translate = `${shift}px 0`;
+}
+
 /**
  * La «i» que guarda una explicación: se abre al pasar el ratón, enfocar o tocar,
  * y se cierra con Escape, al salir o al tocar fuera.
@@ -50,7 +59,7 @@ export function InfoTip({
         <Info size={16} aria-hidden="true" />
       </button>
       {open && (
-        <span className="info-tip-pop" role="tooltip" id={id}>
+        <span className="info-tip-pop" role="tooltip" id={id} ref={keepInside}>
           {children}
         </span>
       )}

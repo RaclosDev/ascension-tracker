@@ -19,16 +19,19 @@ interface FoodCardProps {
   isSelected: boolean;
   onToggleSelect: (id: number) => void;
   onEdit: (food: SavedFood) => void;
+  /** Tapping it: how much, and into which meal. */
+  onLog: (food: SavedFood) => void;
   onDelete?: (id: number | string) => void;
   onDragStart: (e: React.DragEvent, data: DragFoodData) => void;
 }
 
-/** One saved food: tap to select it (to add several to a meal at once), or edit / delete it. */
+/** One saved food: tap to log it; the circle selects it, to add several to a meal at once. */
 export default function FoodCard({
   food,
   isSelected,
   onToggleSelect,
   onEdit,
+  onLog,
   onDelete,
   onDragStart,
 }: FoodCardProps) {
@@ -52,17 +55,22 @@ export default function FoodCard({
     <li className="mf-item" data-selected={isSelected || undefined}>
       <button
         type="button"
-        className="mf-item-main"
-        draggable
+        className="mf-check"
         aria-pressed={isSelected}
+        aria-label={`Seleccionar ${food.name}`}
         onClick={() => {
           if (food.id) onToggleSelect(food.id);
         }}
+      >
+        {isSelected ? <CheckCircle2 size={20} /> : <Circle size={20} />}
+      </button>
+      <button
+        type="button"
+        className="mf-item-main"
+        draggable
+        onClick={() => onLog(food)}
         onDragStart={handleDrag}
       >
-        <span className="mf-check" aria-hidden="true">
-          {isSelected ? <CheckCircle2 size={18} /> : <Circle size={18} />}
-        </span>
         <span className="mf-item-text">
           <span className="mf-item-name">{food.name}</span>
           {meta && <span className="mf-item-meta">{meta}</span>}

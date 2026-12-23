@@ -37,10 +37,6 @@
   margin: 0;
   padding: 20px;
 }
-/* The plan under the day shares its inner margins, so both cards' text lines up. */
-.planned-card {
-  padding: 20px;
-}
 /* Cabecera: flechas a los lados y el día en medio; pulsarlo abre el calendario. */
 .day-nav {
   display: grid;
@@ -117,17 +113,6 @@
   font-weight: 600;
   color: var(--text-secondary);
 }
-/* On a phone the day's card opens the food search too: logging starts at the top of the page. */
-.day-totals-add {
-  width: 100%;
-  margin-top: 10px;
-  justify-content: center;
-}
-@media (min-width: 1025px) {
-  .day-totals-add {
-    display: none;
-  }
-}
 .day-totals-left {
   margin: 8px 0 0;
   font-size: var(--fs-meta);
@@ -188,6 +173,9 @@
   font-weight: 400;
   color: var(--text-muted);
 }
+.day-macro[data-over] dd {
+  color: var(--color-danger);
+}
 .day-macro .macro-bar {
   grid-column: 1 / -1;
 }
@@ -246,8 +234,7 @@
 
 /* Móvil y tableta: la tarjeta abre la página, más compacta y con los macros en tres columnas. */
 @media (max-width: 1024px) {
-  .day-totals,
-  .planned-card {
+  .day-totals {
     padding: 16px;
   }
   .day-totals-kcal {
@@ -299,36 +286,18 @@
   }
 }
 
-/* Un registro: lo que se comió y, en la misma línea si cabe, sus macros. */
-.food-log-figures {
+/* Un registro: arriba lo que se comió y cuánto; debajo, siempre, sus macros. */
+.food-log-top {
   display: flex;
-  flex-wrap: wrap;
   align-items: baseline;
-  gap: 2px 12px;
+  justify-content: space-between;
+  gap: 12px;
 }
 .food-log-amount {
+  flex: none;
   font-size: 0.8125rem;
   font-weight: 600;
   color: var(--text-primary);
-}
-
-/* The log under a coach's plan gets a heading, so it does not read as the plan again. */
-.nutri-log-title {
-  display: grid;
-  gap: 6px;
-  margin: 28px 4px 16px;
-  color: var(--text-primary);
-}
-.nutri-log-title small {
-  font-family: var(--font-main);
-  font-size: var(--fs-meta);
-  letter-spacing: 0;
-  text-transform: none;
-  font-weight: 400;
-  color: var(--text-secondary);
-}
-.nutri-log-title::after {
-  content: none;
 }
 
 /* On a phone with a coach's plan the plan is what to see next: the kcal split gives way to it. */
@@ -353,4 +322,173 @@
   .day-totals > :not(.day-nav) {
     transition: none;
   }
+}
+
+/* Lo pautado de cada comida, por comer: un plato por fila y un «+». */
+.meal-group-fold[data-empty] {
+  display: none;
+}
+.planned {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.planned-slot {
+  margin-top: 4px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+}
+.planned-dish {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 0 12px;
+  padding: 8px 8px 8px 14px;
+  border-radius: 14px;
+  background: var(--mac-raised, var(--bg-secondary));
+}
+.planned-or {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+}
+.planned-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  min-height: 44px;
+  align-content: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.planned-name {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  text-wrap: pretty;
+}
+.planned-figures {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.planned-figures svg {
+  flex: none;
+  transition: rotate 200ms ease-out;
+}
+.planned-main[aria-expanded='true'] .planned-figures svg {
+  rotate: 180deg;
+}
+.btn.planned-log {
+  justify-content: center;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--mac-primary, var(--accent-primary));
+  color: var(--mac-primary-ink, var(--accent-text));
+}
+.planned-detail {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 6px;
+  padding: 8px 6px 6px 0;
+}
+.planned-detail p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 20px;
+  white-space: pre-line;
+  text-wrap: pretty;
+}
+.btn.planned-all {
+  width: 100%;
+  min-height: 44px;
+  justify-content: center;
+}
+/* El cartel cuelga de la línea entera y no de la «i», que está a media pantalla: así no se sale. */
+.day-totals-coach {
+  position: relative;
+}
+.day-totals-coach .info-tip {
+  position: static;
+  text-align: left;
+}
+.day-totals-coach .info-tip[data-align] .info-tip-pop {
+  right: 0;
+  left: 0;
+  width: fit-content;
+  max-width: min(320px, 100%);
+  margin-inline: auto;
+}
+.planned-dish .btn > svg,
+.meal-group .btn > svg {
+  flex: none;
+}
+.day-totals-coach {
+  margin-top: -4px;
+  line-height: 18px;
+}
+
+/* Con algo ya anotado, lo comido manda y lo que queda de la pauta se ofrece sin destacar. */
+.meal-group[data-logged] .planned {
+  margin-top: 4px;
+}
+.meal-group[data-logged] .planned-dish {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
+}
+.meal-group[data-logged] .planned-name {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+html[data-skin='mac'] body .main-content .meal-group[data-logged] .planned .btn.planned-log {
+  background: var(--mac-control, var(--bg-secondary));
+  color: var(--text-primary);
+}
+
+/* Lo apuntado sin red: en su comida, a la espera de salir. */
+.food-log-waiting {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding-left: 12px;
+  border-radius: 12px;
+  background: var(--bg-primary);
+  color: var(--text-secondary);
+  font-size: var(--fs-body);
+}
+.food-log-waiting > svg {
+  flex: none;
+}
+.food-log-waiting > .food-log-name {
+  flex: 1;
+  min-width: 0;
 }

@@ -1,4 +1,4 @@
-import { Palette } from 'lucide-react';
+import { Palette, Pipette } from 'lucide-react';
 import { SettingsSectionHeader } from './SettingsSectionHeader';
 import { SegmentedControl } from '../ui/segmented-control';
 import { saveColorMode, useColorMode, type ColorMode } from '../../utils/colorMode';
@@ -35,11 +35,7 @@ export function SettingsThemeSection({
 
   return (
     <div className="card p-4 sm:p-6">
-      <SettingsSectionHeader
-        title="Tema y Apariencia"
-        icon={Palette}
-        description="Cómo se ve la app en este dispositivo."
-      />
+      <SettingsSectionHeader title="Apariencia" icon={Palette} />
       <div className="settings-card-body">
         <div
           className="form-group settings-group"
@@ -54,31 +50,32 @@ export function SettingsThemeSection({
             Modo
           </h3>
           <SegmentedControl options={MODE_OPTIONS} value={colorMode} onChange={handleModeChange} />
-          <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '0.5rem' }}>
-            «Sistema» sigue el modo claro u oscuro de tu dispositivo.
-          </p>
         </div>
         <div className="form-group settings-group">
           <h3 className="settings-group-title" style={{ marginBottom: '0.75rem' }}>
             Color principal
           </h3>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <input
-              type="color"
-              value={customColor}
-              onChange={(e) => onColorChange(e.target.value)}
-              aria-label="Selector de color personalizado"
-              style={{
-                width: '44px',
-                height: '44px',
-                flexShrink: 0,
-                padding: '0',
-                border: 'none',
-                borderRadius: '8px',
-                cursor: 'pointer',
-                background: 'none',
-              }}
-            />
+            <span className="theme-pick-box">
+              <input
+                type="color"
+                value={customColor}
+                onChange={(e) => onColorChange(e.target.value)}
+                aria-label="Selector de color personalizado"
+                style={{
+                  width: '44px',
+                  height: '44px',
+                  flexShrink: 0,
+                  padding: '0',
+                  border: 'none',
+                  borderRadius: '50%',
+                  cursor: 'pointer',
+                  background: 'none',
+                }}
+                className="theme-pick"
+              />
+              <Pipette size={14} aria-hidden="true" />
+            </span>
             <div style={{ display: 'flex', gap: '2px', flexWrap: 'wrap', alignItems: 'center' }}>
               {presets.map((color) => (
                 <button
@@ -105,15 +102,6 @@ export function SettingsThemeSection({
               ))}
             </div>
           </div>
-          <p
-            style={{
-              fontSize: '0.8rem',
-              color: 'var(--text-secondary)',
-              marginTop: '0.75rem',
-            }}
-          >
-            El color se aplica al momento en toda la app.
-          </p>
         </div>
       </div>
     </div>

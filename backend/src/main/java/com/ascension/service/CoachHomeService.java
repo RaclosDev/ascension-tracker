@@ -41,6 +41,8 @@ public class CoachHomeService {
                 WITH recent AS (
                     SELECT cc.id AS link_id, cc.review_zone, u.email, w.id AS workout_id, we.exercise_id, ws.weight, ws.reps,
                            CASE WHEN w.finished_at > 100000000000 THEN w.finished_at ELSE w.finished_at * 1000 END AS done_ms,
+                           CASE WHEN COALESCE(w.started_at, w.finished_at) > 100000000000 THEN COALESCE(w.started_at, w.finished_at)
+                                ELSE COALESCE(w.started_at, w.finished_at) * 1000 END AS began_ms,
                            CASE WHEN ws.reps = 1 THEN ws.weight ELSE ws.weight * (1 + ws.reps / 30.0) END AS e1rm
                     FROM coach_clients cc
                     JOIN users u ON u.id = cc.client_user_id
@@ -68,7 +70,7 @@ public class CoachHomeService {
                     FROM recent r JOIN favourite f ON f.link_id = r.link_id AND f.exercise_id = r.exercise_id
                 )
                 SELECT DISTINCT ON (r.link_id) r.link_id, r.exercise_id, ce.name AS custom_name, r.workout_id,
-                       (to_timestamp(r.done_ms / 1000.0) AT TIME ZONE r.review_zone)::date AS day,
+                       (to_timestamp(r.began_ms / 1000.0) AT TIME ZONE r.review_zone)::date AS day,
                        r.weight, r.reps, ROUND(r.e1rm, 1) AS e1rm, ROUND(r.late - r.early, 1) AS trend
                 FROM ranked r
                 LEFT JOIN custom_exercises ce ON ce.id = r.exercise_id AND ce.user_email = r.email

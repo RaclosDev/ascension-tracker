@@ -23,15 +23,7 @@ export function CheckinTemplateEditor({ linkId }: { linkId?: string }) {
         <MessageSquareText size={18} aria-hidden /> Seguimiento semanal
       </h2>
       <p className="mb-3" style={{ color: 'var(--text-secondary)' }}>
-        {linkId ? (
-          `Personaliza las preguntas para este ${who.one}. Los seguimientos ya enviados conservan sus preguntas originales.`
-        ) : (
-          <>
-            Sin personalizar, se añaden preguntas según el servicio de cada {who.one}. Si guardas
-            estas preguntas, serán comunes a todos. Las valoraciones de cumplimiento se piden solo
-            para los servicios acordados; los seguimientos anteriores conservan sus preguntas.
-          </>
-        )}
+        {linkId ? `Solo para este ${who.one}` : `Las mismas para todos tus ${who.many}`}
       </p>
       {template.isLoading && <p className="state-loading">Cargando…</p>}
       {template.isError && (
@@ -122,7 +114,13 @@ function Editor({ initial, linkId }: { initial: string[]; linkId?: string }) {
         >
           <Plus size={16} aria-hidden /> Añadir pregunta
         </button>
-        <button type="submit" className="btn btn-primary" disabled={!valid || save.isPending}>
+        <button
+          type="submit"
+          className="btn btn-primary"
+          disabled={
+            !valid || save.isPending || JSON.stringify(questions) === JSON.stringify(initial)
+          }
+        >
           Guardar preguntas
         </button>
       </div>

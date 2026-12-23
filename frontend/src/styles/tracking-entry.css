@@ -84,6 +84,10 @@
   outline: 2px solid var(--accent-primary);
   outline-offset: 2px;
 }
+.te-chip:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
 .te-chip:active {
   transform: translateY(1px);
 }
@@ -201,8 +205,26 @@
     min-width: 2.6rem;
     height: 2.75rem;
   }
-  .te-input {
-    font-size: 1.75rem;
+  /* La cifra en su línea y los pasos debajo: con cinco cifras no cabía entre los botones. */
+  .te-row {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem 0.5rem;
+  }
+  .te-field {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  .te-field .te-input {
+    width: calc(var(--chars) * 1ch + 0.35em);
+    max-width: 80%;
+    font-size: 2.25rem;
+    text-align: center;
+  }
+  .te-chips {
+    gap: 0.5rem;
+  }
+  .te-chip {
+    flex: 1;
   }
   .te-foot .btn {
     flex: 1;
@@ -241,4 +263,9 @@
 }
 .te-goal strong {
   color: var(--text-primary);
+}
+/* La raya de debajo ya marca el campo: el anillo dentro del campo cortaba la cifra. */
+html[data-skin='mac'] body .te-field .te-input:is(:focus, :focus-visible) {
+  outline: none;
+  box-shadow: none;
 }

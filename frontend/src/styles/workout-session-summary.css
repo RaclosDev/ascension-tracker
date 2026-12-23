@@ -42,14 +42,14 @@
   white-space: nowrap;
   color: var(--text-primary);
 }
-.workout-session-exercises {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  font-size: var(--fs-meta);
-  color: var(--text-secondary);
-  line-height: 1.5;
+.workout-session-exercises .ex-thumb,
+.wk-tpl .ex-thumb {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+}
+.wk-tpl .ex-thumbs {
+  margin-top: 12px;
 }
 
 /* Tarjeta de sesión del historial */
@@ -72,8 +72,10 @@
   text-align: left;
   cursor: pointer;
 }
-.wk-session-main:hover {
-  background: var(--bg-glass-strong);
+@media (hover: hover) {
+  .wk-session-main:hover h3 {
+    color: var(--accent-primary);
+  }
 }
 .wk-session-main:focus-visible {
   outline: 2px solid var(--accent-primary);
@@ -127,18 +129,18 @@
 .wk-tpl-body {
   flex: 1;
   padding: 16px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 .wk-tpl-name {
   margin: 0;
   font-size: var(--fs-title);
   line-height: 1.3;
   color: var(--text-primary);
-}
-.wk-tpl-list {
-  margin: 10px 0 0;
-  font-size: var(--fs-body);
-  line-height: 1.5;
-  color: var(--text-secondary);
 }
 .wk-tpl .wk-session-actions {
   padding: 8px 8px 8px 16px;
@@ -147,7 +149,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 18px;
 }
 .wk-confirm.card {
@@ -313,5 +315,26 @@
   }
   .wk-history .workout-session-stats > div + div {
     padding-left: 10px;
+  }
+}
+@media (max-width: 380px) {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .wk-session .workout-session-stats {
+    gap: 8px 0;
+  }
+  .wk-session .workout-session-stats > div {
+    padding-right: 8px;
+  }
+  .wk-session .workout-session-stats > div + div {
+    padding-left: 8px;
+  }
+  html[data-skin='mac'] body:not([data-workspace='coach']) .wk-session .wk-session-map {
+    width: 48px;
+  }
+}
+/* A 360 px la figura cede sitio a «1 h 16 min». */
+@media (max-width: 380px) {
+  .wk-session-map {
+    width: 60px;
+    padding-right: 8px;
   }
 }

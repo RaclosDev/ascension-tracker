@@ -1,9 +1,12 @@
-import { useState } from 'react';
+import { undoToast } from './undoToast';
+import { useEffect, useRef, useState } from 'react';
 import { Copy, Plus } from 'lucide-react';
 import { PlanMealMenu } from './PlanMealMenu';
 import type { CoachRecipe } from '@/lib/coach/coachRecipes';
 import { dayKcal, type DayGrams } from '@/lib/coach/nutritionPlan';
 import {
+  macroFits,
+  parseGrams,
   dayCheck,
   macroGaps,
   NUTRITION_DAYS,
@@ -23,7 +26,6 @@ import { Select } from '@/components/ui/select';
 import { formatNumber } from '../../utils/formatNumber';
 import { readDecimal, showDecimal } from '../../utils/decimalText';
 import { PlanFoodSearch } from './PlanFoodSearch';
-import { who } from '@/lib/coach/who';
 
 /** A dish's kcal; an option («o bien») says under it, small, that it does not add to the day. */
 const kcalLabel = (kcal: number, alternative?: boolean) => (
@@ -44,6 +46,11 @@ export function NutritionPlanFields({
   recipes: CoachRecipe[];
   disabled: boolean;
 }) {
+  // «Deshacer» comes later: it goes over what is written by then.
+  const latest = useRef({ value, onChange });
+  useEffect(() => {
+    latest.current = { value, onChange };
+  });
   return (
     <fieldset disabled={disabled} className="min-w-0 flex flex-col gap-3">
       <div className="plan-edit-days grid gap-4 sm:grid-cols-2">
@@ -75,11 +82,18 @@ export function NutritionPlanFields({
                     className="w-24 min-h-11 rounded-lg px-3 py-2 border text-right"
                     aria-label={`${macro.label} ${day.label.toLowerCase()}`}
                     value={value[day.key][macro.key]}
+                    aria-invalid={
+                      (value[day.key][macro.key].trim() && !macroFits(value[day.key][macro.key])) ||
+                      undefined
+                    }
                     // Coming from the kcal, the grams change as this box takes the focus: select what it
                     // shows then, so typing replaces it instead of adding digits to it.
                     onFocus={(event) => {
                       const box = event.currentTarget;
-                      requestAnimationFrame(() => box.select());
+                      requestAnimationFrame(() => {
+                        // Two quick tabs: select() on a box already left stole the focus back.
+                        if (document.activeElement === box) box.select();
+                      });
                     }}
                     onChange={(event) =>
                       onChange({
@@ -108,6 +122,20 @@ export function NutritionPlanFields({
                 meals={value.meals}
                 recipes={recipes}
                 canEdit={!disabled}
+                onTarget={(grams) => {
+                  const before = value[day.key];
+                  onChange({
+                    ...value,
+                    [day.key]: {
+                      protein: String(grams.protein),
+                      carbs: String(grams.carbs),
+                      fat: String(grams.fat),
+                    },
+                  });
+                  undoToast(`Objetivo del ${day.label.toLowerCase()} cambiado`, () =>
+                    latest.current.onChange({ ...latest.current.value, [day.key]: before }),
+                  );
+                }}
                 onChange={(update) => onChange({ ...value, meals: update(value.meals) })}
                 onCopyTraining={
                   day.type === 'REST' && value.meals.some((meal) => meal.dayType === 'TRAINING')
@@ -134,7 +162,7 @@ export function NutritionPlanFields({
         })}
       </div>
       <label className="flex flex-col gap-1 text-sm">
-        Notas para tu {who.one}
+        Notas
         <textarea
           className="rounded-lg px-3 py-2 border min-w-0"
           rows={3}
@@ -237,6 +265,7 @@ function DayMeals({
   recipes,
   canEdit,
   onChange,
+  onTarget,
   onCopyTraining,
 }: {
   day: (typeof NUTRITION_DAYS)[number];
@@ -245,6 +274,8 @@ function DayMeals({
   recipes: CoachRecipe[];
   canEdit: boolean;
   onChange: (update: (meals: MealDraft[]) => MealDraft[]) => void;
+  /** Makes the dishes' total the day's target. */
+  onTarget: (grams: DayGrams) => void;
   /** Starts the rest day from the training day's meals, to then change what differs. */
   onCopyTraining?: () => void;
 }) {
@@ -273,7 +304,7 @@ function DayMeals({
   const patch = (id: string, change: Partial<MealDraft>) =>
     onChange((all) => all.map((meal) => (meal.id === id ? { ...meal, ...change } : meal)));
   const input = 'rounded-lg px-3 py-2 border min-w-0 min-h-11';
-  const border = { borderColor: 'var(--border-subtle)' };
+  const border = { borderColor: 'var(--mac-field-edge)' };
   // What the dishes add up to, so the coach sees whether they match the day's target.
   const [foodFor, setFoodFor] = useState<string | null>(null);
   // «Y»: one more dish in this meal, after its other dishes and before its options.
@@ -315,8 +346,9 @@ function DayMeals({
       };
       return [...all.slice(0, at + 1), option, ...all.slice(at + 1)];
     });
-  const check = target ? dayCheck(own, target, recipes) : null;
-  const gaps = check ? macroGaps(check) : [];
+  // Without a target yet, what the dishes add up to is still there to start from.
+  const check = dayCheck(own, target ?? { protein: 0, carbs: 0, fat: 0 }, recipes);
+  const gaps = target ? macroGaps(check) : [];
 
   return (
     <div className="plan-edit-meals flex flex-col gap-2 mt-2">
@@ -324,25 +356,47 @@ function DayMeals({
         Comidas pautadas
       </span>
       {/* The day's total first, and it stays at the top while the meals scroll under it. */}
-      {own.length > 0 && target && check && (
+      {own.length > 0 && (target || check.sum.kcal > 0) && (
         <p className="plan-edit-sum" data-off={check.off || gaps.length > 0 || undefined}>
           <b>
-            Platos: {formatNumber(check.sum.kcal)} de {formatNumber(check.goal)} kcal
+            Platos: {formatNumber(check.sum.kcal)}
+            {target && ` de ${formatNumber(check.goal)}`} kcal
           </b>{' '}
-          · P {formatNumber(check.sum.protein)}/{target.protein} · H {formatNumber(check.sum.carbs)}
-          /{target.carbs} · G {formatNumber(check.sum.fat)}/{target.fat} g
+          · P {formatNumber(check.sum.protein)}
+          {target && `/${target.protein}`} · H {formatNumber(check.sum.carbs)}
+          {target && `/${target.carbs}`} · G {formatNumber(check.sum.fat)}
+          {target && `/${target.fat}`} g
           {(check.off || gaps.length > 0) && (
             <span className="plan-edit-warn">
-              {check.off &&
-                ` · ${check.sum.kcal > check.goal ? 'sobran' : 'faltan'} ${formatNumber(Math.abs(check.sum.kcal - check.goal))} kcal`}
-              {gaps.map((gap) => ` · ${gap}`).join('')}
+              {[
+                check.off &&
+                  `${check.sum.kcal > check.goal ? 'sobran' : 'faltan'}\u00a0${formatNumber(Math.abs(check.sum.kcal - check.goal))}\u00a0kcal`,
+                ...gaps,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
             </span>
+          )}
+          {canEdit && check.sum.kcal > 0 && (!target || check.off || gaps.length > 0) && (
+            <button
+              type="button"
+              className="plan-edit-match"
+              onClick={() =>
+                onTarget({
+                  protein: Math.round(check.sum.protein),
+                  carbs: Math.round(check.sum.carbs),
+                  fat: Math.round(check.sum.fat),
+                })
+              }
+            >
+              Usar esta suma
+            </button>
           )}
         </p>
       )}
       {own.length === 0 && (
         <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-          Sin comidas: solo cuentan los macros.
+          Sin comidas
         </p>
       )}
       {own.map((meal, i) => {
@@ -382,6 +436,7 @@ function DayMeals({
                     aria-label={`Gramos de la comida ${i + 1} ${dayLabel}`}
                     title="Gramos"
                     value={meal.grams ?? ''}
+                    aria-invalid={(meal.grams && !parseGrams(meal.grams)) || undefined}
                     onChange={(e) => patch(meal.id, { grams: e.target.value })}
                   />
                   <span aria-hidden="true">g</span>
@@ -518,13 +573,12 @@ function DayMeals({
                 {searchable && canEdit && !recipe ? (
                   choosing === meal.id && (
                     <ul
+                      ref={reveal}
                       className="plan-edit-results"
                       aria-label={`Recetas que coinciden, comida ${i + 1}`}
                     >
                       {matches(meal.id).length === 0 ? (
-                        <li className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-                          Ninguna receta se llama así.
-                        </li>
+                        <li className="plan-edit-none">Ninguna receta se llama así.</li>
                       ) : (
                         matches(meal.id).map((r) => (
                           <li key={r.id}>
@@ -555,7 +609,7 @@ function DayMeals({
                     {recipes.map((r) => (
                       <option key={r.id} value={r.id}>
                         {/* Its kcal and macros per serving, to square the day without guessing. */}
-                        {`${r.name} · ${recipeFacts(r)}`}
+                        {r.id === meal.recipeId ? r.name : `${r.name} · ${recipeFacts(r)}`}
                       </option>
                     ))}
                     {meal.recipeId && !recipe && (
@@ -576,7 +630,13 @@ function DayMeals({
                 </button>
               </div>
             )}
-            <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+            <span
+              className="text-xs"
+              style={{ color: 'var(--text-secondary)' }}
+              data-lost={
+                !meal.food && (meal.deletedName || (meal.recipeId && !recipe)) ? '' : undefined
+              }
+            >
               {meal.food
                 ? mealDraftNutrition(meal, recipes)
                   ? kcalLabel(mealDraftNutrition(meal, recipes)!.kcal, meal.alternative)
@@ -646,6 +706,9 @@ function DayMeals({
     </div>
   );
 }
+
+/** The recipes open under the box: brought into view when the bar at the foot would cover them. */
+const reveal = (list: HTMLElement | null) => list?.scrollIntoView?.({ block: 'nearest' });
 
 /** A meal with its other dishes («y») and options («o bien»), as one block of the day. */
 function blocksOf(meals: MealDraft[]): MealDraft[][] {

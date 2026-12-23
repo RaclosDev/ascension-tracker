@@ -1,3 +1,5 @@
+import { isSameDay } from 'date-fns';
+import toast from 'react-hot-toast';
 import React from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
@@ -40,6 +42,7 @@ function HistoryView() {
   const startFromHistory = useWorkoutStore((s) => s.startFromHistory);
   const editWorkout = useWorkoutStore((s) => s.editWorkout);
   const active = useWorkoutStore((s) => s.active);
+  const startEmpty = useWorkoutStore((s) => s.startEmpty);
   const deleteHistory = (id: string) => deleteWorkout.mutate(id);
   const detailId = useWorkoutStore((s) => s.detailId);
   const setDetailId = useWorkoutStore((s) => s.setDetailId);
@@ -106,8 +109,14 @@ function HistoryView() {
         <QueryErrorNotice pending={query.isFetching} retry={() => void query.refetch()} />
       ) : history.length === 0 ? (
         <EmptyCard
-          title="El diario está vacío"
-          body="Las sesiones terminadas aparecen aquí, con volumen y cada serie."
+          title="Sin entrenos"
+          action={
+            !active && (
+              <button type="button" className="btn btn-primary" onClick={() => startEmpty()}>
+                Entrenar
+              </button>
+            )
+          }
         />
       ) : (
         <ul className="wk-history">
@@ -129,6 +138,7 @@ function HistoryView() {
               startFromHistory={startFromHistory}
               deleteHistory={(id) => setDeletingId(id)}
               active={active}
+              withTime={history.some((o) => o.id !== w.id && isSameDay(o.startedAt, w.startedAt))}
             />
           ))}
 
@@ -164,6 +174,14 @@ function HistoryView() {
         setDetailId={setDetailId}
         setDeletingId={setDeletingId}
         startFromHistory={startFromHistory}
+        onEdit={(workout) => {
+          if (active) {
+            toast.error('Termina el entreno actual primero');
+            return;
+          }
+          setDetailId(null);
+          editWorkout(workout);
+        }}
       />
 
       <AlertDialog open={deletingId !== null} onOpenChange={(open) => !open && setDeletingId(null)}>
@@ -186,8 +204,7 @@ function HistoryView() {
             <AlertDialogDescription
               style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: '0.5rem' }}
             >
-              Esta sesión se eliminará de tu historial de forma permanente. Esta acción no se puede
-              deshacer.
+              No se puede deshacer.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter

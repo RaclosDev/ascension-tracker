@@ -268,8 +268,8 @@ function AthletesList({ dark }: { dark: boolean }) {
         <img
           src={`/landing/coach-atletas-${dark ? 'dark' : 'light'}.webp`}
           srcSet={`/landing/coach-atletas-${dark ? 'dark' : 'light'}-720.webp 720w, /landing/coach-atletas-${dark ? 'dark' : 'light'}.webp 1440w`}
-          // Matches .p-shot img: a fixed 900 px strip on phones (it scrolls), the column above.
-          sizes="(max-width: 760px) 900px, min(1120px, 100vw - 64px)"
+          // Matches .p-shot img: a fixed 1180 px strip on phones (it scrolls), the column above.
+          sizes="(max-width: 760px) 1180px, min(1120px, 100vw - 64px)"
           alt="Lista de atletas del panel del entrenador, con su semana, su último registro, su peso y el siguiente paso"
           width="1440"
           height="640"

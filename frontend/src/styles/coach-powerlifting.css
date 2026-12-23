@@ -768,19 +768,18 @@
 /* Guardar siempre a mano, al pie de la pantalla. */
 .pw-save {
   position: sticky;
-  bottom: 12px;
+  bottom: 0;
   z-index: 2;
   display: grid;
   gap: 8px;
   padding: 12px 16px;
   border: 1px solid var(--border-subtle);
   border-radius: 12px;
-  background: color-mix(in srgb, var(--bg-card) 92%, transparent);
-  backdrop-filter: blur(8px);
+  background: var(--bg-card);
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
 }
 /* Nothing to save: no bar over the page. */
-.pw-save:not(:has(.btn-secondary, [role='alert'], [role='status'])) {
+.pw-save:not(.pw-save-actions, :has(.btn-secondary, [role='alert'], [role='status'])) {
   display: none;
 }
 /* The save bar floats over the bottom of the form: a field reached with Tab or a click stops above
@@ -888,11 +887,6 @@
 }
 .pw-meet-title {
   font-size: var(--fs-display);
-}
-.pw-meet-views {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
 }
 .pw-meet-body {
   display: grid;
@@ -1083,8 +1077,9 @@
 }
 .pw-chart > li {
   display: grid;
-  grid-template-rows: 1rem minmax(0, 1fr) 1rem;
+  grid-template-rows: minmax(0, 1fr) 1rem;
   flex: 1 1 0;
+  padding-top: 1.25rem;
   gap: 4px;
   min-width: 0;
 }
@@ -1103,7 +1098,13 @@
   align-items: flex-end;
   border-bottom: 1px solid var(--border-subtle);
 }
+/* Each figure rides on its own bar. */
+.pw-chart-bar .pw-chart-value {
+  position: absolute;
+  inset: auto -20px calc(100% + 4px);
+}
 .pw-chart-bar > span {
+  position: relative;
   display: block;
   width: 100%;
   max-width: 48px;
@@ -1144,8 +1145,7 @@
   font-size: var(--fs-meta);
 }
 .pw-hint[data-warn] {
-  padding-left: 8px;
-  border-left: 3px solid var(--accent-primary);
+  font-weight: 600;
   color: var(--text-primary);
 }
 
@@ -1158,13 +1158,13 @@
 }
 .pw-e1rm-line {
   fill: none;
-  stroke: var(--text-primary);
+  stroke: var(--accent-primary);
   stroke-width: 2;
   stroke-linejoin: round;
 }
 .pw-e1rm-dot {
   fill: var(--bg-primary, var(--card));
-  stroke: var(--text-primary);
+  stroke: var(--accent-primary);
   stroke-width: 2;
 }
 .pw-e1rm-tm line {
@@ -1262,4 +1262,87 @@
   .athlete-main .athlete-manage .card .pw-tm-field .pw-tm-input input {
     font-size: 1.5rem;
   }
+}
+
+/* The training max line passes behind the figures, not through them. */
+.pw-e1rm text {
+  paint-order: stroke;
+  stroke: var(--bg-card);
+  stroke-width: 6px;
+  stroke-linejoin: round;
+}
+
+/* Un bloque ya escrito ocupa una línea: nombre, fechas y la flecha que lo abre. */
+.pw-block-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  font-size: var(--fs-body);
+  text-align: left;
+  cursor: pointer;
+}
+.pw-block-line strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pw-block-line span {
+  margin-left: auto;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pw-block-line svg {
+  flex: none;
+  color: var(--text-secondary);
+}
+.pw-block-line:hover {
+  background: var(--bg-glass);
+}
+.pw-block > legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+.pw-block-fold {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: -6px -6px -6px auto;
+  cursor: pointer;
+}
+.pw-block-fold svg {
+  transform: rotate(180deg);
+}
+
+/* Preparación en el PC: los bloques cerrados, a dos por fila; el abierto, entero. */
+@media (min-width: 1024px) {
+  .pw-card:has(> .pw-block-line) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .pw-card:has(> .pw-block-line) > :not(.pw-block-line) {
+    grid-column: 1 / -1;
+  }
+}
+.pw-meet-top > .pw-meet-title {
+  flex: 1;
+  min-width: 0;
+}
+.pw-save-actions > .pw-delete {
+  order: -1;
+  margin-right: auto;
+  color: var(--color-danger);
+}
+html .pw-save-actions > .btn.pw-delete {
+  color: var(--color-danger) !important;
 }

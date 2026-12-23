@@ -1,7 +1,10 @@
+import type { ReactNode } from 'react';
+import { Plus, Search } from 'lucide-react';
 import { normalizeString } from '../../lib/workout/format';
 import { GENERIC_FOODS } from '../../lib/nutrition/generic-foods';
 import { getSanitizedKcal } from '../../utils/portionHelper';
 import { FoodLog } from '../../types/api';
+import { offBrand, offName } from '../../utils/searchHelper';
 import { formatNumber } from '../../utils/formatNumber';
 import { isServing, logPortion, recentFood } from '../../utils/nutritionHelpers';
 import { Skeleton } from '../ui/skeleton';
@@ -27,17 +30,26 @@ export type SavedFoodExtended = {
   fat?: number;
 };
 
+/** As it is written down in the diary: «Yogur (Hacendado)». */
+const fullName = ({ name, brand }: SavedFoodExtended) =>
+  brand && brand !== 'Genérico' ? `${name} (${brand})` : name || '';
+
 interface FoodSearchResultsListProps {
   query: string;
   savedFoods: SavedFoodExtended[];
   recentLogs: FoodLog[];
   offResults: Array<Record<string, unknown>>;
   onSelectRecent: (log: FoodLog) => void;
-  onSelectSaved: (food: SavedFoodExtended) => void;
+  /** `amount`: the one of the last time, when it was logged lately. */
+  onSelectSaved: (food: SavedFoodExtended, amount?: number) => void;
   onSelectOff: (product: Record<string, unknown>) => void;
   onOpenManual: () => void;
   /** Mientras llegan los productos de fuera: su sitio, con barras. */
   searching?: boolean;
+  /** Looks beyond what is saved; missing once it has been done for this text. */
+  onSearch?: () => void;
+  /** The search is over and brought nothing. */
+  nothingFound?: boolean;
 }
 
 export function FoodSearchResultsList({
@@ -50,267 +62,194 @@ export function FoodSearchResultsList({
   onSelectOff,
   onOpenManual,
   searching = false,
+  onSearch,
+  nothingFound = false,
 }: FoodSearchResultsListProps) {
   const qLower = normalizeString(query.trim());
-
-  const filteredSaved = savedFoods.filter(
-    (f: SavedFoodExtended) =>
-      !qLower ||
-      normalizeString(f.name || '').includes(qLower) ||
-      (f.brand && normalizeString(f.brand).includes(qLower)),
-  );
 
   const filteredRecent = recentLogs.filter(
     (l: FoodLog) => !qLower || normalizeString(l.product).includes(qLower),
   );
 
+  // One just logged is enough once: its row already brings the last amount.
+  const lately = new Set(
+    filteredRecent.map((log) => normalizeString(recentFood(log.product).name)),
+  );
+  // …and what the food carries today: corrected since, the old figures would come back.
+  const known = new Map(
+    [...(GENERIC_FOODS as SavedFoodExtended[]), ...savedFoods].map((food) => [
+      normalizeString(fullName(food)),
+      food,
+    ]),
+  );
+  const filteredSaved = savedFoods.filter(
+    (f: SavedFoodExtended) =>
+      !lately.has(normalizeString(fullName(f))) &&
+      (!qLower ||
+        normalizeString(f.name || '').includes(qLower) ||
+        (f.brand && normalizeString(f.brand).includes(qLower))),
+  );
+
+  // The same food once: what the user already has goes before the basic one.
+  const listed = new Set([
+    ...filteredRecent.map((log) => normalizeString(recentFood(log.product).name)),
+    ...filteredSaved.map((food) => normalizeString(food.name || '')),
+  ]);
   const filteredGeneric = GENERIC_FOODS.filter(
     (f: { name: string; brand?: string }) =>
       qLower.length > 0 &&
+      !listed.has(normalizeString(f.name)) &&
       (normalizeString(f.name).includes(qLower) ||
         (f.brand && normalizeString(f.brand).includes(qLower))),
   );
 
   return (
-    <div style={{ overflowY: 'auto', flex: 1, paddingBottom: '2rem' }}>
-      <div style={{ marginTop: 0 }}>
-        {filteredRecent.length > 0 && (
-          <div style={{ marginBottom: '1.5rem' }}>
-            <div
-              style={{
-                fontSize: '0.85rem',
-                fontWeight: 600,
-                color: 'var(--text-secondary)',
-                marginBottom: '0.5rem',
-              }}
-            >
-              Últimos alimentos
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-              {filteredRecent.map((log: FoodLog) => {
-                const { name } = recentFood(log.product);
-                const q = Number(log.quantity) || 100;
-                const kcal = Number(log.kcal) || 0;
-                return (
-                  <div
-                    key={log.id}
-                    className="card food-pick"
-                    style={{
-                      padding: '0.5rem 0.75rem',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                    }}
-                    onClick={() => onSelectRecent(log)}
-                  >
-                    <div style={{ minWidth: 0, fontWeight: 500, fontSize: '0.95rem' }}>{name}</div>
-                    <div
-                      style={{
-                        flexShrink: 0,
-                        marginLeft: '0.75rem',
-                        fontSize: '0.8rem',
-                        whiteSpace: 'nowrap',
-                        color: 'var(--text-secondary)',
-                      }}
-                    >
-                      {formatNumber(kcal * (100 / q))} kcal /{' '}
-                      {isServing(logPortion(log)) ? 'ración' : '100 g'}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {filteredSaved.length > 0 && (
-          <div style={{ marginBottom: '1.5rem' }}>
-            <div
-              style={{
-                fontSize: '0.85rem',
-                fontWeight: 600,
-                color: 'var(--text-secondary)',
-                marginBottom: '0.5rem',
-              }}
-            >
-              Mis alimentos guardados
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-              {filteredSaved.map((food: SavedFoodExtended) => (
-                <div
-                  key={food.id}
-                  className="card food-pick"
-                  style={{
-                    padding: '0.5rem 0.75rem',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    background: 'var(--accent-glow, rgba(59, 130, 246, 0.05))',
-                    border: '1px solid var(--border-medium)',
-                  }}
-                  onClick={() => onSelectSaved(food)}
-                >
-                  <div>
-                    <div style={{ fontWeight: 500, fontSize: '0.95rem' }}>
-                      {food.name}{' '}
-                      {food.brand && (
-                        <span style={{ opacity: 0.7, fontSize: '0.85rem' }}>({food.brand})</span>
-                      )}
-                    </div>
-                    <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-                      {formatNumber(food.kcalPer100g ?? food.kcal ?? 0, 1)} kcal /{' '}
-                      {food.isRecipe ? 'ración' : '100 g'}
-                      {!food.isRecipe && !!food.servingSize && food.servingSize > 0 && (
-                        <span
-                          style={{
-                            marginLeft: '0.5rem',
-                            color: 'var(--color-success)',
-                          }}
-                        >
-                          {formatNumber(food.servingSize, 2)} g / {food.servingLabel || 'ud'}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {qLower.length > 0 && filteredGeneric.length > 0 && (
-          <div style={{ marginBottom: '1.5rem' }}>
-            <div
-              style={{
-                fontSize: '0.85rem',
-                fontWeight: 600,
-                color: 'var(--text-secondary)',
-                marginBottom: '0.5rem',
-              }}
-            >
-              Alimentos básicos
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-              {filteredGeneric.map((food: SavedFoodExtended & { image?: string }) => (
-                <div
-                  key={food.id}
-                  className="card food-pick"
-                  style={{
-                    padding: '0.5rem 0.75rem',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    background: 'rgba(34, 197, 94, 0.05)',
-                    border: '1px solid rgba(34, 197, 94, 0.2)',
-                  }}
-                  onClick={() => onSelectSaved(food)}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                    <div style={{ fontSize: '1.5rem' }}>{food.image}</div>
-                    <div>
-                      <div style={{ fontSize: '0.9rem', fontWeight: 600 }}>{food.name}</div>
-                      <div
-                        style={{
-                          fontSize: '0.75rem',
-                          color: 'var(--text-secondary)',
-                        }}
-                      >
-                        {macroText(food.kcal, food.protein, food.carbs, food.fat)} ·{' '}
-                        {food.servingSize} {food.servingLabel}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* External API search results */}
-      {(searching || offResults.length > 0) && (
-        <div aria-busy={searching || undefined}>
-          <div
-            style={{
-              fontSize: '0.85rem',
-              fontWeight: 700,
-              color: 'var(--color-carbs)',
-              marginBottom: '0.5rem',
-              marginTop: '1.5rem',
-            }}
-          >
-            Resultados de búsqueda
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-            {searching &&
-              offResults.length === 0 &&
-              [1, 2, 3].map((n) => <Skeleton key={n} className="h-14 w-full rounded-lg" />)}
-            {offResults.map((p, idx) => {
-              const name = (p.product_name || p.product_name_es || 'Producto') as string;
-              const brand = (p.brands || '') as string;
-              const rawNut = (p.nutriments || {}) as Record<string, unknown>;
-              const kcal = getSanitizedKcal(rawNut);
-              const prot = Number(rawNut['proteins_100g'] ?? rawNut['proteins'] ?? 0) || 0;
-              const carb =
-                Number(rawNut['carbohydrates_100g'] ?? rawNut['carbohydrates'] ?? 0) || 0;
-              const fat = Number(rawNut['fat_100g'] ?? rawNut['fat'] ?? 0) || 0;
-
+    <div className="food-results">
+      {filteredRecent.length > 0 && (
+        <FoodGroup title="Últimos alimentos">
+          {filteredRecent.map((log) => {
+            const amount = Number(log.quantity) || 100;
+            const food = known.get(normalizeString(recentFood(log.product).name));
+            if (food && !food.isRecipe)
               return (
-                <div
-                  key={(p.code as string) || idx}
-                  className="card food-pick"
-                  style={{
-                    padding: '0.65rem 0.85rem',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    borderLeft: '4px solid var(--color-carbs)',
-                  }}
-                  onClick={() => onSelectOff(p)}
-                >
-                  <div>
-                    <div style={{ fontWeight: 600, fontSize: '0.95rem' }}>
-                      {name}{' '}
-                      {brand && (
-                        <span style={{ fontWeight: 400, color: 'var(--text-secondary)' }}>
-                          - {brand}
-                        </span>
-                      )}
-                    </div>
-                    <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-                      {macroText(kcal, prot, carb, fat)} · 100 g
-                    </div>
-                  </div>
-                </div>
+                <SavedPick key={log.id} food={food} onPick={() => onSelectSaved(food, amount)} />
               );
-            })}
-          </div>
-        </div>
+            const per100 = 100 / amount;
+            return (
+              <FoodPick
+                key={log.id}
+                name={recentFood(log.product).name}
+                kcal={(Number(log.kcal) || 0) * per100}
+                protein={(Number(log.protein) || 0) * per100}
+                carbs={(Number(log.carbs) || 0) * per100}
+                fat={(Number(log.fat) || 0) * per100}
+                per={isServing(logPortion(log)) ? 'ración' : '100 g'}
+                onPick={() => onSelectRecent(log)}
+              />
+            );
+          })}
+        </FoodGroup>
       )}
-
-      {/* Manual create fallback */}
-      {(query.trim().length > 0 || offResults.length === 0) && (
-        <div
-          style={{
-            textAlign: 'center',
-            padding: '1.5rem',
-            background: 'var(--bg-secondary)',
-            borderRadius: '12px',
-            marginTop: '1.5rem',
-          }}
-        >
-          <p style={{ margin: '0 0 0.75rem 0', color: 'var(--text-secondary)' }}>
-            ¿No encuentras el producto exacto?
-          </p>
-          <button type="button" className="btn btn-primary btn-sm min-h-11" onClick={onOpenManual}>
-            Crear {query ? `"${query}"` : 'alimento'} manualmente
-          </button>
-        </div>
+      {filteredSaved.length > 0 && (
+        <FoodGroup title="Mis alimentos">
+          {filteredSaved.map((food) => (
+            <SavedPick key={food.id} food={food} onPick={onSelectSaved} />
+          ))}
+        </FoodGroup>
       )}
+      {filteredGeneric.length > 0 && (
+        <FoodGroup title="Alimentos básicos">
+          {filteredGeneric.map((food: SavedFoodExtended) => (
+            <SavedPick key={food.id} food={food} onPick={onSelectSaved} />
+          ))}
+        </FoodGroup>
+      )}
+      {(searching || offResults.length > 0) && (
+        <FoodGroup title="Resultados" busy={searching}>
+          {searching &&
+            offResults.length === 0 &&
+            [1, 2, 3].map((n) => <Skeleton key={n} className="h-14 w-full rounded-lg" />)}
+          {offResults.map((p, idx) => {
+            const nut = (p.nutriments || {}) as Record<string, unknown>;
+            const per100 = (key: string) => Number(nut[`${key}_100g`] ?? nut[key] ?? 0) || 0;
+            return (
+              <FoodPick
+                key={(p.code as string) || idx}
+                name={offName(p) || 'Producto'}
+                brand={offBrand(p)}
+                kcal={getSanitizedKcal(nut)}
+                protein={per100('proteins')}
+                carbs={per100('carbohydrates')}
+                fat={per100('fat')}
+                per="100 g"
+                onPick={() => onSelectOff(p)}
+              />
+            );
+          })}
+        </FoodGroup>
+      )}
+      {onSearch && query.trim() && !searching && (
+        <button type="button" className="btn btn-primary food-results-new" onClick={onSearch}>
+          <Search size={18} aria-hidden="true" />
+          <span>Buscar «{query.trim()}»</span>
+        </button>
+      )}
+      {nothingFound && <p className="food-results-none">Sin resultados</p>}
+      <button type="button" className="btn btn-secondary food-results-new" onClick={onOpenManual}>
+        <Plus size={18} aria-hidden="true" />
+        <span>{query.trim() ? `Crear «${query.trim()}»` : 'Crear alimento'}</span>
+      </button>
     </div>
+  );
+}
+
+function FoodGroup({
+  title,
+  busy,
+  children,
+}: {
+  title: string;
+  busy?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <section aria-busy={busy || undefined}>
+      <h3>{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+function SavedPick({
+  food,
+  onPick,
+}: {
+  food: SavedFoodExtended;
+  onPick: (food: SavedFoodExtended) => void;
+}) {
+  return (
+    <FoodPick
+      name={food.name}
+      brand={food.brand}
+      kcal={food.kcalPer100g ?? food.kcal}
+      protein={food.proteinPer100g ?? food.protein}
+      carbs={food.carbsPer100g ?? food.carbs}
+      fat={food.fatPer100g ?? food.fat}
+      per={food.isRecipe ? 'ración' : '100 g'}
+      onPick={() => onPick(food)}
+    />
+  );
+}
+
+/** One food of any list: its name, what it carries and per how much. */
+function FoodPick({
+  name,
+  brand,
+  kcal,
+  protein,
+  carbs,
+  fat,
+  per,
+  onPick,
+}: {
+  name: string;
+  brand?: string;
+  kcal?: number;
+  protein?: number;
+  carbs?: number;
+  fat?: number;
+  per: string;
+  onPick: () => void;
+}) {
+  return (
+    <button type="button" className="food-pick" onClick={onPick}>
+      <span className="food-pick-name">
+        {name} {brand && <small>{brand}</small>}
+      </span>
+      <span className="food-pick-facts">
+        {macroText(kcal, protein, carbs, fat)}
+        <span>{per}</span>
+      </span>
+    </button>
   );
 }

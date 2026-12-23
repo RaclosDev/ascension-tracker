@@ -25,53 +25,12 @@
 }
 .block-head p,
 .block-load > p,
-.block-hint,
 .block-panel p,
 .block-week-foot p,
 .block-days-empty {
   margin: 0;
   font-size: var(--fs-body);
   color: var(--text-secondary);
-}
-/* The explanation reads as four short steps side by side, not as a paragraph to get through. */
-.block-explain {
-  padding: 12px 14px;
-  border: 1px solid var(--border-subtle);
-  border-radius: 8px;
-  background: var(--bg-card);
-  font-size: var(--fs-body);
-  color: var(--text-secondary);
-}
-details.block-explain:not([open]) {
-  padding-block: 0;
-}
-.block-explain h4,
-.block-explain summary {
-  margin: 0;
-  font-size: var(--fs-body);
-  font-weight: 600;
-  color: var(--text-primary);
-}
-.block-explain summary {
-  display: flex;
-  align-items: center;
-  min-height: 40px;
-  cursor: pointer;
-}
-.block-explain ol {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 10px 24px;
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: step;
-}
-.block-explain li {
-  line-height: 1.45;
-}
-.block-explain li strong {
-  color: var(--text-primary);
 }
 .block-range {
   display: flex;
@@ -95,9 +54,6 @@ details.block-explain:not([open]) {
 }
 .block-actions .btn {
   min-height: 44px;
-}
-.block-hint {
-  flex: 1 1 240px;
 }
 .block-link {
   min-height: 44px;
@@ -457,6 +413,13 @@ html[data-mode='light'] .block-days li:not([data-empty]) {
   font-weight: 600;
   color: var(--color-success, var(--accent-primary));
 }
+.block-days .block-day-lead b {
+  display: block;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .block-days .block-day-lead {
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
@@ -505,22 +468,6 @@ html[data-mode='light'] .block-days li:not([data-empty]) {
     min-height: 36px;
     padding-inline: 16px;
     font-size: var(--fs-body);
-  }
-  .block-explain {
-    border-radius: 6px;
-  }
-  details.block-explain:not([open]) {
-    border-color: transparent;
-    background: transparent;
-    padding-inline: 0;
-  }
-  details.block-explain:not([open]) summary {
-    display: inline-flex;
-    min-height: 28px;
-    color: var(--text-secondary);
-    font-weight: 400;
-    text-decoration: underline;
-    text-underline-offset: 3px;
   }
 }
 
@@ -621,39 +568,8 @@ html[data-mode='light'] .block-days li:not([data-empty]) {
     grid-column: 4;
     grid-row: 2;
   }
-  .block-view > details.block-explain {
-    position: relative;
-    grid-column: 3;
-    grid-row: 2;
-    justify-self: end;
-  }
   /* Opened, the four steps drop over the weeks instead of pushing them down. */
-  .block-view > details.block-explain[open] {
-    padding: 0;
-    border-color: transparent;
-    background: transparent;
-  }
   /* Same weight open or closed: a bolder word is a wider one, and the link would shift. */
-  .block-view > details.block-explain[open] summary {
-    display: inline-flex;
-    min-height: 28px;
-    font-weight: 400;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-  .block-view > details.block-explain[open] ol {
-    position: absolute;
-    top: calc(100% + 6px);
-    right: 0;
-    z-index: 5;
-    width: min(760px, 52vw);
-    margin: 0;
-    padding: 14px 16px;
-    border: 1px solid var(--border-medium);
-    border-radius: 6px;
-    background: var(--bg-card);
-    box-shadow: 0 12px 32px rgb(0 0 0 / 0.35);
-  }
   .block-actions .btn-secondary {
     border-color: transparent;
     color: var(--text-secondary);
@@ -840,21 +756,11 @@ html[data-mode='light'] .block-days li:not([data-empty]) {
     grid-column: 1 / -1;
     flex-wrap: nowrap;
   }
-  .block-view > details.block-explain {
-    grid-column: 1 / 4;
-    grid-row: 3;
-    justify-self: start;
-  }
   .block-view > .block-modes {
     grid-row: 3;
   }
   .block-modes button {
     white-space: nowrap;
-  }
-  .block-view > details.block-explain[open] ol {
-    right: auto;
-    left: 0;
-    width: min(680px, 88vw);
   }
   .block-view > .block-panel {
     top: 152px;
@@ -892,4 +798,30 @@ html[data-mode='light'] .block-days li:not([data-empty]) {
   .block-panel {
     scroll-margin: 12px 0 104px;
   }
+}
+
+/* Lo que no cabe en la celda de un día se recorta dentro de ella. */
+.block-week .block-days .block-day-lead {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+}
+@media (max-width: 1199px) {
+  .block-week .block-days .block-day-lead {
+    font-size: 11px;
+  }
+}
+.block-week .block-days strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  hyphens: none;
+  overflow-wrap: normal;
+}
+
+/* El tipo de una semana que no se cambia aquí: se lee, no parece un desplegable apagado. */
+.block-week-fixed {
+  align-self: center;
+  color: var(--text-primary);
+  font-weight: 500;
 }

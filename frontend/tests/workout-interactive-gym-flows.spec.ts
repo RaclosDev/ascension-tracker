@@ -71,18 +71,15 @@ async function startWorkoutWithBenchPress(page: Page) {
   await expect(startBtn).toBeVisible({ timeout: 15000 });
   await startBtn.click();
 
-  const emptyOption = page.locator('.ws-empty').filter({ hasText: /entreno vac[ií]o/i });
-  await expect(emptyOption).toBeVisible({ timeout: 10000 });
-  await emptyOption.click();
-
   // ExercisePicker opens automatically on startEmpty
   const exerciseItem = page.locator('.picker-exercise-item').first();
   await expect(exerciseItem).toBeVisible({ timeout: 10000 });
   await exerciseItem.click();
 
-  const addBtn = page.getByRole('button', { name: /a[ñn]adir al entreno/i });
+  const addBtn = page.getByRole('button', { name: /^a[ñn]adir$/i });
   await expect(addBtn).toBeVisible({ timeout: 5000 });
   await addBtn.click();
+  await page.getByRole('button', { name: 'Listo' }).click();
 
   // Verify the exercise card is rendered
   await expect(page.locator('.exercise-card-header').first()).toBeVisible({ timeout: 10000 });
@@ -167,6 +164,8 @@ test.describe('Pruebas E2E de Interacción Real en Gimnasio (Interactive Gym Wor
     await expect(allStepperBars).toHaveCount(1);
 
     // 2.3 Completar Serie 2 pulsando su checkmark
+    await secondSet.locator('input[inputmode="decimal"]').first().fill('60');
+    await secondRepsInput.fill('8');
     const secondCheckBtn = secondSet
       .getByRole('button')
       .filter({ has: page.locator('svg.lucide-check') });
@@ -242,7 +241,7 @@ test.describe('Pruebas E2E de Interacción Real en Gimnasio (Interactive Gym Wor
 
     // Al perder el foco (Tab), debe formatearse amigablemente a "(2m)"
     await page.keyboard.press('Tab');
-    await expect(page.getByText(/seg \(2m\)/i)).toBeVisible();
+    await expect(page.getByText(/seg \(2:00\)/i)).toBeVisible();
 
     // 4.2 En Entrenamiento: comprobar borrado completo y tipeo en los inputs de series
     await page.goto('/workout');
@@ -253,10 +252,9 @@ test.describe('Pruebas E2E de Interacción Real en Gimnasio (Interactive Gym Wor
 
     if (await page.getByRole('button', { name: /empezar entrenamiento/i }).isVisible()) {
       await page.getByRole('button', { name: /empezar entrenamiento/i }).click();
-      const emptyOption = page.locator('.ws-empty').filter({ hasText: /entreno vac[ií]o/i });
-      await emptyOption.click();
       await page.locator('.picker-exercise-item').first().click();
-      await page.getByRole('button', { name: /a[ñn]adir al entreno/i }).click();
+      await page.getByRole('button', { name: /^a[ñn]adir$/i }).click();
+      await page.getByRole('button', { name: 'Listo' }).click();
     }
 
     const firstSet = page.locator('.set-row').first();
@@ -382,13 +380,15 @@ test.describe('Pruebas E2E de Interacción Real en Gimnasio (Interactive Gym Wor
     await expect(workoutHeader).toBeVisible({ timeout: 10000 });
     await workoutHeader.click();
 
-    const multipowerToggle = page.locator('input[aria-label="Ocultar material multipower"]');
+    const multipowerToggle = page.locator(
+      'input[aria-label="Material disponible: Multipower (Smith)"]',
+    );
     await expect(multipowerToggle).toBeVisible({ timeout: 5000 });
-    await expect(multipowerToggle).not.toBeChecked();
-
-    // Marcar multipower como excluido
-    await multipowerToggle.check();
     await expect(multipowerToggle).toBeChecked();
+
+    // Quitar multipower
+    await multipowerToggle.uncheck();
+    await expect(multipowerToggle).not.toBeChecked();
 
     // 6.2 Recargar la página y verificar que multipower SIGUE excluido (no se reseteó a vacío)
     await page.reload();
@@ -398,18 +398,16 @@ test.describe('Pruebas E2E de Interacción Real en Gimnasio (Interactive Gym Wor
     await expect(reloadedWorkoutHeader).toBeVisible({ timeout: 10000 });
     await reloadedWorkoutHeader.click();
     const reloadedMultipowerToggle = page.locator(
-      'input[aria-label="Ocultar material multipower"]',
+      'input[aria-label="Material disponible: Multipower (Smith)"]',
     );
     await expect(reloadedMultipowerToggle).toBeVisible({ timeout: 5000 });
-    await expect(reloadedMultipowerToggle).toBeChecked();
+    await expect(reloadedMultipowerToggle).not.toBeChecked();
 
     // 6.3 Ir a /workout y verificar que al buscar ejercicios, los de multipower están filtrados
     await page.goto('/workout');
     const startBtn = page.getByRole('button', { name: /empezar entrenamiento/i });
     if (await startBtn.isVisible()) {
       await startBtn.click();
-      const emptyOption = page.locator('.ws-empty').filter({ hasText: /entreno vac[ií]o/i });
-      await emptyOption.click();
 
       // El catálogo contiene "Press de Banca" (barra) y "Sentadilla en Multipower" (multipower)
       // Como multipower está oculto en preferences, "Sentadilla en Multipower" no debe mostrarse

@@ -37,6 +37,9 @@ export function usePrescribing() {
         ? ('NONE' as EffortMethod)
         : (settings?.effortMethod ?? ('RIR' as EffortMethod))),
     unitOf: (exerciseId: string) => unitFor(exercises.get(exerciseId)?.equipment, dumbbell),
+    /** Loaded one in each hand: its kilos are only clear with the unit written beside them. */
+    pairedLoad: (exerciseId: string) =>
+      unitFor(exercises.get(exerciseId)?.equipment, 'EACH') === 'EACH',
     muscleOf: (exerciseId: string) => exercises.get(exerciseId)?.muscle,
     maxOf: (lift: string) => maxes[lift] ?? null,
     /**

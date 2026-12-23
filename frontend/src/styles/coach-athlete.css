@@ -704,8 +704,8 @@
 .checkin-status-pending {
   padding: 0 8px;
   border-radius: 11px;
-  background: var(--text-primary);
-  color: var(--bg-primary);
+  background: color-mix(in srgb, var(--accent-primary) 14%, transparent);
+  color: var(--accent-primary);
 }
 .checkin-actions {
   display: flex;
@@ -1372,6 +1372,8 @@
   gap: 4px;
   align-content: start;
   width: 100%;
+  /* As tall as the longest day of the week, so the coloured lines end level. */
+  height: 100%;
   min-height: 92px;
   padding: 10px 12px;
   border: 0;
@@ -1468,8 +1470,7 @@
   border-color: var(--success, var(--accent-primary));
   background: var(--success, var(--accent-primary));
 }
-.diary-day[data-state='off'] .diary-day-state::before,
-.diary-day[data-state='today'] .diary-day-state::before {
+.diary-day[data-state='off'] .diary-day-state::before {
   background: linear-gradient(90deg, currentColor 50%, transparent 50%);
 }
 .diary-day[data-state='logged'] .diary-day-state::before,
@@ -1553,7 +1554,7 @@
   background: var(--color-fat, var(--text-primary));
 }
 .diary-meter[data-over] > span {
-  background: var(--color-warning, #fbbf24);
+  background: var(--color-danger);
 }
 .diary-meals {
   display: grid;
@@ -1619,7 +1620,7 @@
   }
 }
 /* Seven days in a tablet's width: the figure alone, and a label that wraps under its mark. */
-@media (min-width: 720px) and (max-width: 1023px) {
+@media (min-width: 720px) and (max-width: 1100px) {
   .diary-day {
     padding: 10px 8px;
   }
@@ -1664,7 +1665,8 @@
   }
   /* The coloured line under each day says how it went; the tiny mark beside it is left out. */
   .diary-day-protein,
-  .diary-day-state {
+  .diary-day-state,
+  .diary-day-note {
     display: none;
   }
 }
@@ -2057,6 +2059,11 @@
   background: var(--bg-secondary);
   box-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
 }
+.week-menu-items hr {
+  margin: 4px 0;
+  border: 0;
+  border-top: 1px solid var(--border-medium);
+}
 .week-menu-items button {
   display: grid;
   gap: 2px;
@@ -2174,22 +2181,12 @@
 .week-volume .week-volume-jump {
   color: var(--text-primary);
 }
-.week-bar-retry,
-.week-undo button {
+.week-bar-retry {
   font: inherit;
   font-weight: 600;
   color: var(--accent-primary);
   text-decoration: underline;
   cursor: pointer;
-}
-.week-undo {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
-}
-.week-undo button {
-  min-height: 32px;
 }
 .set-send .btn {
   flex: 1 1 auto;
@@ -2197,8 +2194,7 @@
   padding-inline: 10px;
   font-size: var(--fs-meta);
 }
-.week-bar-retry:focus-visible,
-.week-undo button:focus-visible {
+.week-bar-retry:focus-visible {
   outline: 2px solid var(--accent-primary);
   outline-offset: 2px;
 }
@@ -2438,7 +2434,8 @@
 .set-problem {
   margin: 0;
   font-size: var(--fs-meta);
-  color: #f0a48f;
+  font-weight: 600;
+  color: var(--mac-red, #b42318);
 }
 .set-options-hint {
   grid-column: 1 / -1;
@@ -3288,7 +3285,8 @@
   color: var(--accent-primary);
   box-shadow: inset 0 -2px 0 var(--accent-primary);
 }
-.week-quick button:disabled {
+.week-quick button:disabled,
+.week-bar .week-icons .week-tools .btn:disabled {
   opacity: 0.35;
   cursor: default;
 }
@@ -4780,8 +4778,6 @@
     font-weight: 600;
   }
   :is(.athlete-main, .plan-library) :is(.plan-edit-sum[data-off], .plan-edit-odd) {
-    padding-left: 8px;
-    border-left: 3px solid var(--accent-primary);
     color: var(--text-primary);
   }
   :is(.athlete-main, .plan-library) .plan-edit-warn {
@@ -4860,6 +4856,17 @@
   background: var(--bg-glass);
   color: var(--text-primary);
 }
+.checkin-weeks button[data-missing]:not([aria-pressed='true']) {
+  font-weight: 400;
+}
+/* The weeks before the last five, in a list. */
+.checkin-more {
+  flex: none;
+  width: auto;
+}
+.checkin-more .ui-select-measure {
+  display: none;
+}
 .checkin-weeks button[aria-pressed='true'] {
   border-color: var(--border-medium);
   background: var(--bg-secondary);
@@ -4923,6 +4930,8 @@
     overflow-wrap: normal;
   }
   .athlete-main .checkin-week-side li > .checkin-day-add {
+    grid-column: 3;
+    grid-row: 1;
     width: 36px;
     min-height: 36px;
     padding: 0;
@@ -5319,22 +5328,30 @@
 }
 
 /* What still keeps a nutrition plan from publishing, beside the button it greys out. */
+:is(.athlete-main, .plan-library) .plan-edit-odd[role='alert'] {
+  color: var(--color-danger);
+}
 .plan-edit-problem {
   margin: 0;
-  padding: 8px 12px;
-  border-left: 3px solid var(--color-warning, var(--accent-primary));
-  border-radius: 4px;
+  padding: 10px 14px;
+  border-radius: 10px;
   background: color-mix(in srgb, var(--color-warning, var(--accent-primary)) 10%, transparent);
   font-size: var(--fs-body);
   color: var(--text-primary);
 }
 
-/* A day off target reads in colour with its sign; the state and day type wrap under it, whole. */
-.diary-day-state {
+/* A day off target reads in colour with its sign, on its own line with the type of day. */
+.diary-day-note {
+  display: flex;
   flex-wrap: wrap;
-  row-gap: 2px;
+  gap: 2px 6px;
+  align-items: baseline;
+  min-height: 1.4em;
+  font-size: var(--fs-meta);
 }
-.diary-day-state small {
+.diary-day-note small {
+  color: var(--text-secondary);
+  font-size: inherit;
   white-space: nowrap;
 }
 .diary-day-diff {
@@ -5376,6 +5393,7 @@
   gap: 2px;
   margin: 0;
   padding: 0;
+  scroll-margin-bottom: 88px;
   list-style: none;
 }
 .plan-edit-results button {
@@ -5592,4 +5610,90 @@
     line-height: 1.1;
     white-space: nowrap;
   }
+}
+
+.plan-edit-match {
+  margin-left: 8px;
+  color: var(--accent-primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.plan-edit-match:hover {
+  text-decoration: underline;
+}
+.roster-review-table tbody tr {
+  cursor: pointer;
+}
+@media (min-width: 1024px) {
+  .athlete-main .tr-stats-maps [class*='max-w-[76px]'] {
+    max-width: 130px;
+  }
+}
+
+.coach-workout-review-stats dd small {
+  display: none;
+}
+
+.coach-tracking-week ~ .btn,
+.calendar-week ~ .btn {
+  margin-top: 12px;
+}
+
+/* Una semana pasada se lee, no se edita: sin campos ni controles que no hacen nada. */
+.week-editor[data-readonly] .cal-day-main :is(input, .form-input) {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+  color: var(--text-primary);
+  opacity: 1;
+  -webkit-text-fill-color: currentColor;
+}
+.week-editor[data-readonly]
+  .cal-day-main
+  :is(.set-icon, .set-add, .day-add, .set-options, .day-session-head button) {
+  visibility: hidden;
+}
+.week-editor[data-readonly] .cal-day-main :is(.set-add, .day-add) {
+  display: none;
+}
+
+/* Dos entrenos el mismo día: uno debajo del otro, no pegados en la misma línea. */
+.checkin-fact-workout dd:has(> a + a) {
+  display: grid;
+  gap: 4px;
+}
+
+/* Elegir de qué semana copiar. */
+.week-pick {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.week-pick .btn {
+  margin-left: auto;
+}
+
+/* Lo que casi nunca se usa en la pauta no compite con publicar. */
+html[data-skin='mac'] body .btn.plan-retire:not(:hover, :focus-visible) {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+/* Notas: lo que lee el atleta a un lado, lo que solo ves tú al otro. */
+.week-notes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 16px 24px;
+}
+.week-notes > div {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.plan-brief-off {
+  color: var(--color-warning);
 }

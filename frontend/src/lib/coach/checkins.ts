@@ -216,15 +216,19 @@ export function useReplyCheckin(linkId: string) {
       id,
       reply,
       expectedUpdatedAt,
+      edit = false,
     }: {
       id: string;
       reply: string;
       expectedUpdatedAt: string;
+      /** Corrects the reply already sent instead of adding one. */
+      edit?: boolean;
     }) =>
       (
         await api.put<Checkin>(`/coach/clients/${enc(linkId)}/checkins/${enc(id)}/reply`, {
           reply,
           expectedUpdatedAt,
+          edit,
         })
       ).data,
     onSuccess: (data) => {
@@ -285,6 +289,8 @@ export function useSendCheckin(linkId: string) {
   return useMutation({
     mutationFn: async (request: CheckinRequest) =>
       (await api.put<Checkin>(`/coaching/coaches/${enc(linkId)}/checkin`, request)).data,
+    // Refused because the coach answered meanwhile: the form gives way to what is there now.
+    onError: () => queryClient.invalidateQueries({ queryKey: keys.mine(linkId) }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: keys.mine(linkId) });
       queryClient.invalidateQueries({ queryKey: keys.history(linkId) });

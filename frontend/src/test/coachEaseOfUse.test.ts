@@ -13,7 +13,7 @@ describe('the nutrition editor says what is missing', () => {
   });
 
   it('names the empty field instead of greying the button out in silence', () => {
-    expect(nutritionProblem(draft())).toBe('Falta hidratos en el día de descanso.');
+    expect(nutritionProblem(draft())).toBe('Faltan los hidratos en el día de descanso.');
   });
 
   it('names a meal by its place in the day when the coach leaves it blank', () => {

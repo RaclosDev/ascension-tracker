@@ -1,8 +1,7 @@
 import { Bookmark, Plus } from 'lucide-react';
 
-import { ExercisePicker } from '@/components/workout/exercise-picker';
+import { SessionExercisePicker } from '@/components/workout/exercise-picker';
 
-import { EmptyCard } from '@/components/workout/dashboard';
 import { useWorkoutStore } from '@/lib/workout/store';
 
 import { haptics } from '@/lib/haptics';
@@ -12,6 +11,7 @@ import { FooterActions } from './workout-footer-actions';
 
 function ActiveWorkout() {
   const hasActive = useWorkoutStore((s) => s.active !== null);
+  const hasExercises = useWorkoutStore((s) => !!s.active?.exercises.length);
   const startEmpty = useWorkoutStore((s) => s.startEmpty);
   const setPickerOpen = useWorkoutStore((s) => s.setPickerOpen);
 
@@ -32,10 +32,6 @@ function ActiveWorkout() {
             Sin sesión activa
           </h2>
         </header>
-        <EmptyCard
-          title="Empieza cuando quieras"
-          body="Crea una sesión vacía o lanza una plantilla. El historial rellena kilos y reps."
-        />
         <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.5rem' }}>
           <button
             onClick={() => startEmpty()}
@@ -75,17 +71,19 @@ function ActiveWorkout() {
   return (
     <>
       <LiveSession />
-      <ExercisePicker />
-      <button
-        onClick={() => {
-          haptics.light();
-          setPickerOpen(true);
-        }}
-        className="add-exercise-btn btn-press"
-      >
-        <Plus size={18} />
-        Añadir ejercicio
-      </button>
+      <SessionExercisePicker />
+      {hasExercises && (
+        <button
+          onClick={() => {
+            haptics.light();
+            setPickerOpen(true);
+          }}
+          className="add-exercise-btn btn-press"
+        >
+          <Plus size={18} />
+          Añadir ejercicio
+        </button>
+      )}
       <FooterActions />
     </>
   );

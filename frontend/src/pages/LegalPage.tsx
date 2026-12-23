@@ -2,6 +2,9 @@ import { Link } from 'react-router-dom';
 import { CONTACT, LEGAL_TEXTS, type LegalDoc } from '../lib/legal/texts';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { usePublicInfo } from '../lib/publicInfo';
+import SiteHeader from '../components/landing/SiteHeader';
+import '../components/landing/landing.css';
+import '../components/landing/portada/portada.css';
 
 const OTHERS: { doc: LegalDoc; label: string }[] = [
   { doc: 'privacidad', label: 'Privacidad' },
@@ -10,14 +13,21 @@ const OTHERS: { doc: LegalDoc; label: string }[] = [
 ];
 
 /** A public legal text; readable signed in or out. */
-export default function LegalPage({ doc }: { doc: LegalDoc }) {
+export default function LegalPage({
+  doc,
+  framed = false,
+}: {
+  doc: LegalDoc;
+  /** Opened from the public site: it brings the site's header, as the app's is not there. */
+  framed?: boolean;
+}) {
   const text = LEGAL_TEXTS[doc];
   usePageTitle(text.title);
   const email = usePublicInfo().data?.contactEmail ?? null;
-  return (
-    <div className="max-w-3xl mx-auto px-4 pt-2 pb-12 sm:pt-4">
-      <header className="mb-6 pb-2 border-b border-white/5">
-        <h1 className="text-2xl font-black text-white tracking-tight">{text.title}</h1>
+  const page = (
+    <div className="legal max-w-3xl mx-auto px-4 pt-2 pb-12 sm:pt-4">
+      <header className="mb-6">
+        <h1>{text.title}</h1>
         <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
           Versión {text.version}
         </p>
@@ -52,6 +62,17 @@ export default function LegalPage({ doc }: { doc: LegalDoc }) {
           Volver a Ascension
         </Link>
       </nav>
+    </div>
+  );
+  if (!framed) return page;
+  return (
+    <div className="landing portada">
+      <SiteHeader>
+        <Link to="/" className="fam-navlink">
+          ← Volver
+        </Link>
+      </SiteHeader>
+      <main>{page}</main>
     </div>
   );
 }

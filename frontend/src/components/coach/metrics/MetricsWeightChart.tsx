@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { format } from 'date-fns';
+import { format, startOfWeek } from 'date-fns';
 import { es } from 'date-fns/locale';
 import {
   CartesianGrid,
@@ -31,12 +31,24 @@ export default function MetricsWeightChart({
     const points = [...entries]
       .map((e) => ({ t: new Date(e.date + 'T00:00:00').getTime(), weight: e.weight }))
       .sort((a, b) => a.t - b.t);
-    return points.map((p) => {
-      const week = points.filter((q) => q.t <= p.t && q.t > p.t - 7 * DAY);
+    const last = points.at(-1);
+    const averaged = points.map((p) => {
+      // Around each day, so the line runs through the dots instead of trailing behind them; the last
+      // one is the week in progress, the same figure as the big number beside it.
+      const monday = startOfWeek(p.t, { weekStartsOn: 1 }).getTime();
+      const week = points.filter((q) =>
+        p === last ? q.t >= monday : Math.abs(q.t - p.t) <= 3 * DAY,
+      );
       return { ...p, avg: week.reduce((sum, q) => sum + q.weight, 0) / week.length };
     });
+    // More than two weeks without a weigh-in cuts the line: nobody knows what happened in between.
+    return averaged.flatMap((p, i) =>
+      i && p.t - averaged[i - 1].t > 15 * DAY
+        ? [{ t: p.t - DAY, weight: null, avg: null }, p]
+        : [p],
+    );
   }, [entries]);
-  const weights = data.map((p) => p.weight);
+  const weights = data.flatMap((p) => (p.weight == null ? [] : [p.weight]));
   // A goal far below the weigh-ins would flatten them into a line: only drawn within 15 kg.
   const near = goal != null && Math.abs(goal - weights[weights.length - 1]) <= 15;
   if (near) weights.push(goal);
@@ -73,7 +85,7 @@ export default function MetricsWeightChart({
           cursor={{ stroke: 'var(--border-medium)' }}
           content={({ active, payload }) => {
             const point = active && payload?.[0]?.payload;
-            if (!point) return null;
+            if (point?.weight == null) return null;
             return (
               <div className="metrics-tip">
                 <span>{format(point.t, "EEEE d 'de' MMM", { locale: es })}</span>

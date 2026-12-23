@@ -1,7 +1,10 @@
+import '../../styles/food-sheet.css';
 import React from 'react';
 import { Dumbbell, UploadCloud } from 'lucide-react';
 import { SettingsSectionHeader } from './SettingsSectionHeader';
 import { formatRestFriendly } from '../../lib/workout/format';
+
+const MAX_REST = 3600;
 
 interface SettingsWorkoutSectionProps {
   restPreset: number;
@@ -19,6 +22,7 @@ export function SettingsWorkoutSection({
   onOpenHevyModal,
 }: SettingsWorkoutSectionProps) {
   const [localRest, setLocalRest] = React.useState(String(restPreset));
+  const tooLong = Number(localRest) > MAX_REST;
 
   React.useEffect(() => {
     setLocalRest(String(restPreset));
@@ -26,24 +30,16 @@ export function SettingsWorkoutSection({
 
   return (
     <div className="card p-4 sm:p-6">
-      <SettingsSectionHeader
-        title="Entrenamiento"
-        icon={Dumbbell}
-        description="Cómo se comportan tus sesiones."
-      />
+      <SettingsSectionHeader title="Entrenamiento" icon={Dumbbell} />
       <div className="settings-card-body">
         <section className="settings-group" aria-labelledby="settings-workout-session">
-          <h3 id="settings-workout-session" className="settings-group-title">
+          <h3 id="settings-workout-session" className="sr-only">
             Durante la sesión
           </h3>
           <div className="settings-rows">
             <div className="form-group settings-row">
               <div className="settings-row-text">
-                <span className="form-label">Descanso base (segundos)</span>
-                <div className="form-hint">
-                  El tiempo que se aplicará por defecto a todos los ejercicios si no configuras uno
-                  específico.
-                </div>
+                <span className="form-label">Descanso entre series</span>
               </div>
               <div className="settings-row-control">
                 <input
@@ -57,7 +53,7 @@ export function SettingsWorkoutSection({
                     setLocalRest(val);
                     if (val !== '') {
                       const parsed = parseInt(val, 10);
-                      if (!Number.isNaN(parsed) && parsed >= 5) {
+                      if (!Number.isNaN(parsed) && parsed >= 5 && parsed <= MAX_REST) {
                         onRestPresetChange(parsed);
                       }
                     }
@@ -70,6 +66,8 @@ export function SettingsWorkoutSection({
                     }
                   }}
                   min="5"
+                  max={MAX_REST}
+                  aria-invalid={tooLong || undefined}
                   step="15"
                   aria-label="Descanso base en segundos"
                 />
@@ -83,24 +81,26 @@ export function SettingsWorkoutSection({
                   seg ({formatRestFriendly(restPreset)})
                 </span>
               </div>
+              {tooLong && (
+                <p role="alert" className="food-field-error" style={{ flexBasis: '100%' }}>
+                  Como mucho, una hora (3.600 segundos)
+                </p>
+              )}
             </div>
 
             <div className="form-group settings-row">
               <div className="settings-row-text">
-                <span className="form-label">Mostrar RPE (esfuerzo percibido)</span>
-                <div className="form-hint">
-                  Muestra una columna de RPE en los ejercicios para medir la intensidad (1-10)
-                </div>
+                <span className="form-label">Anotar el esfuerzo (RPE)</span>
               </div>
               <label className="flex items-center justify-center min-w-11 min-h-11 cursor-pointer">
                 <input
                   type="checkbox"
+                  className="switch"
                   checked={workoutSettings?.showRpe ?? false}
                   onChange={(e) =>
                     onWorkoutSettingsChange({ ...workoutSettings, showRpe: e.target.checked })
                   }
                   aria-label="Mostrar RPE en entrenamientos"
-                  style={{ transform: 'scale(1.2)' }}
                 />
               </label>
             </div>
@@ -113,14 +113,12 @@ export function SettingsWorkoutSection({
             Importar desde Hevy
           </p>
           <p className="settings-group-hint" style={{ marginBottom: 'var(--space-md)' }}>
-            Sube el archivo{' '}
-            <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>workout_data.csv</span>{' '}
-            exportado de Hevy para migrar todo tu histórico de entrenamientos.
+            Con el archivo workout_data.csv que exporta Hevy.
           </p>
           <button
             type="button"
             onClick={onOpenHevyModal}
-            className="btn btn-primary min-h-11"
+            className="btn btn-secondary min-h-11"
             style={{
               display: 'inline-flex',
               alignItems: 'center',

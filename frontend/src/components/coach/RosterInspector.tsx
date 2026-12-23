@@ -1,11 +1,16 @@
 import { AlertTriangle } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { personName } from '../../lib/coach/api';
-import { signalText } from '../../lib/coach/clientStatus';
 import { SERVICE_LABELS } from '../../lib/coach/setup';
-import { clientTasks, type CoachTask } from '../../lib/coach/tasks';
-import { useWeekReview } from '../../lib/coach/weekReview';
-import { activityText, followupSignals, type CoachRow } from '../../lib/coach/workspace';
+import { clientTasks, taskHref, type CoachTask } from '../../lib/coach/tasks';
+import {
+  alertSignals,
+  reasonText,
+  useWeekReview,
+  alertSection,
+  reasonStep,
+} from '../../lib/coach/weekReview';
+import { activityText, type CoachRow } from '../../lib/coach/workspace';
 import { format, parseISO, addDays } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { who } from '@/lib/coach/who';
@@ -57,7 +62,7 @@ export function RosterInspector({
       {list.map((task) => (
         <li key={task.id}>
           {/* A button, not a second link with the name the row's own next step already carries. */}
-          <button type="button" onClick={() => navigate(href(link.linkId, task.section))}>
+          <button type="button" onClick={() => navigate(taskHref(link.linkId, task, href))}>
             <span>{task.title}</span>
             <small>{task.detail}</small>
           </button>
@@ -66,7 +71,7 @@ export function RosterInspector({
     </ul>
   );
   const setup = link.setup;
-  const signals = followupSignals(status);
+  const signals = alertSignals(week);
   const tasks = clientTasks(row);
   const mine = tasks.filter((task) => task.owner === 'coach');
   const theirs = tasks.filter((task) => task.owner === 'client');
@@ -97,7 +102,7 @@ export function RosterInspector({
           {signals.map((signal) => (
             <li key={signal.reason} data-level={signal.level}>
               <AlertTriangle size={14} aria-hidden />
-              {signalText(signal)}
+              {reasonText(signal)}
             </li>
           ))}
         </ul>
@@ -117,7 +122,9 @@ export function RosterInspector({
               <div>
                 <dt>Entrenos</dt>
                 <dd>
-                  {week.training.done} de {week.training.planned}
+                  {week.training.planned > 0
+                    ? `${week.training.done} de ${week.training.planned}`
+                    : `${week.training.done} sin pauta`}
                 </dd>
               </div>
             )}
@@ -187,6 +194,18 @@ export function RosterInspector({
       <h3>Pendiente contigo</h3>
       {mine.length ? (
         taskList(mine)
+      ) : signals.length ? (
+        <ul className="roster-inspector-tasks">
+          <li>
+            <button
+              type="button"
+              onClick={() => navigate(href(link.linkId, alertSection(signals[0])))}
+            >
+              <span>{reasonStep(signals[0])}</span>
+              <small>{reasonText(signals[0])}</small>
+            </button>
+          </li>
+        </ul>
       ) : (
         <p className="roster-inspector-none">Nada pendiente por tu parte.</p>
       )}

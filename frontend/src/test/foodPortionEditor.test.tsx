@@ -23,6 +23,7 @@ describe('FoodPortionEditor Component', () => {
 
     render(
       <FoodPortionEditor
+        confirmLabel="Añadir a Cena"
         selectedProduct={sampleProduct}
         quantity={100}
         setQuantity={setQuantity}
@@ -46,6 +47,7 @@ describe('FoodPortionEditor Component', () => {
 
     render(
       <FoodPortionEditor
+        confirmLabel="Añadir a Cena"
         selectedProduct={sampleProduct}
         quantity={100}
         setQuantity={setQuantity}
@@ -68,6 +70,7 @@ describe('FoodPortionEditor Component', () => {
 
     render(
       <FoodPortionEditor
+        confirmLabel="Añadir a Cena"
         selectedProduct={sampleProduct}
         quantity={100}
         setQuantity={setQuantity}
@@ -90,6 +93,7 @@ describe('FoodPortionEditor Component', () => {
 
     render(
       <FoodPortionEditor
+        confirmLabel="Añadir a Cena"
         selectedProduct={sampleProduct}
         quantity={100}
         setQuantity={setQuantity}
@@ -99,7 +103,7 @@ describe('FoodPortionEditor Component', () => {
       />,
     );
 
-    const submitBtn = screen.getByRole('button', { name: /añadir a mi registro/i });
+    const submitBtn = screen.getByRole('button', { name: 'Añadir a Cena' });
     fireEvent.click(submitBtn);
 
     expect(onConfirmAdd).toHaveBeenCalledTimes(1);
@@ -112,6 +116,7 @@ describe('FoodPortionEditor Component', () => {
 
     render(
       <FoodPortionEditor
+        confirmLabel="Añadir a Cena"
         selectedProduct={sampleProduct}
         quantity={100}
         setQuantity={setQuantity}

@@ -4,9 +4,11 @@ import {
   isPlainAmount,
   logPortion,
   portionName,
+  portionPlural,
   recentFood,
   roundAmount,
 } from '../../utils/nutritionHelpers';
+import { offBrand, offName } from '../../utils/searchHelper';
 import { formatNumber } from '../../utils/formatNumber';
 import type { SearchProduct } from '../../components/food/FoodPortionEditor';
 import type { SavedFoodExtended } from '../../components/food/FoodSearchResultsList';
@@ -14,7 +16,7 @@ import type { FoodLog } from '../../types/api';
 
 const multiples = (label: string, size: number, times: number[]) =>
   times.map((n) => ({
-    label: `${formatNumber(n, 1)} ${label === 'ración' && n > 1 ? 'raciones' : label}`,
+    label: `${formatNumber(n, 1)} ${portionPlural(label, n)}`,
     amount: size * n,
   }));
 
@@ -30,6 +32,7 @@ function savedPortions(size: number, servingLabel: string | undefined) {
         ? 'ración'
         : 'ud'
       : portionName(servingLabel) || 'ud';
+  if (unit === 'cda') return multiples(label, size, [1, 2, 3, 4]);
   if (size <= 15) return multiples(label, size, [1, 2, 3, 5, 10, 15]);
   if (size <= 50) return multiples(label, size, [1, 2, 3, 4, 5]);
   return multiples(label, size, [0.5, 1, 2, 3, 4]);
@@ -44,8 +47,8 @@ export function useFoodSelection() {
   }, [selectedProduct]);
 
   const handleSelectOff = (p: Record<string, unknown>) => {
-    const name = (p.product_name || p.product_name_es || 'Producto') as string;
-    const brand = p.brands ? ` - ${p.brands}` : '';
+    const name = offName(p) || 'Producto';
+    const brand = offBrand(p) && ` - ${offBrand(p)}`;
     const nut = (p.nutriments || {}) as Record<string, unknown>;
 
     const portions = extractPortions(p);
@@ -80,7 +83,7 @@ export function useFoodSelection() {
     setQuantity(roundAmount(q));
   };
 
-  const handleSelectSaved = (food: SavedFoodExtended & { image?: string }) => {
+  const handleSelectSaved = (food: SavedFoodExtended & { image?: string }, amount?: number) => {
     const portions =
       food.servingSize && food.servingSize > 0
         ? savedPortions(food.servingSize, food.servingLabel)
@@ -96,7 +99,13 @@ export function useFoodSelection() {
       portions: portions,
     });
 
-    setQuantity(food.servingSize && food.servingSize > 0 ? food.servingSize : 100);
+    setQuantity(
+      amount
+        ? roundAmount(amount)
+        : food.servingSize && food.servingSize > 0
+          ? food.servingSize
+          : 100,
+    );
   };
 
   return {

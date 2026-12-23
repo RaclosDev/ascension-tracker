@@ -3,10 +3,10 @@ import { BackCloses } from '@/hooks/use-back-closes';
 import { useMemo } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { format } from 'date-fns';
-import { Dumbbell, MessageSquareQuote, Repeat2, Trash2, X } from 'lucide-react';
+import { Dumbbell, MessageSquareQuote, Pencil, Repeat2, Trash2, X } from 'lucide-react';
 import { TechniqueVideoLink } from './TechniqueVideo';
 import { WorkoutExerciseVariant } from './WorkoutExerciseDetail';
-import { buildWorkoutRecords, beatsWorkoutRecord, workoutVariantKey } from '@/utils/workoutRecords';
+import { buildWorkoutRecords, isRecordSet, workoutVariantKey } from '@/utils/workoutRecords';
 import {
   Dialog,
   DialogClose,
@@ -16,10 +16,13 @@ import {
 } from '@/components/ui/dialog';
 import {
   completedSets,
+  missedLift,
   formatDayLong,
   formatSessionLength,
-  formatKg,
-  sessionVolume,
+  loadText,
+  sessionLoad,
+  setDone,
+  clockText,
 } from '@/lib/workout/format';
 import type {
   CompletedWorkout,
@@ -33,6 +36,7 @@ import { useWorkoutComments } from '@/lib/coach/comments';
 import { personName } from '@/lib/coach/api';
 import '../../styles/workout-review.css';
 import '../../styles/workout-history-detail.css';
+import { doseUnit } from '@/lib/workout/hold';
 import { exerciseThumb } from '@/lib/workout/exerciseThumb';
 
 type Props = {
@@ -44,6 +48,7 @@ type Props = {
   setDetailId: (id: string | null) => void;
   setDeletingId: (id: string) => void;
   startFromHistory: (workout: CompletedWorkout) => void;
+  onEdit?: (workout: CompletedWorkout) => void;
 };
 
 const TAGS: Partial<Record<WorkoutSet['type'], { tag: string; label: string }>> = {
@@ -61,7 +66,7 @@ const kgNum = (v: unknown) => {
 function topSet(ex: WorkoutExercise) {
   let best: WorkoutSet | null = null;
   for (const s of ex.sets) {
-    if (!s.completed || s.type === 'warmup' || kgNum(s.weight) <= 0) continue;
+    if (!s.completed || s.type === 'warmup' || missedLift(s) || kgNum(s.weight) <= 0) continue;
     if (!best || kgNum(s.weight) > kgNum(best.weight)) best = s;
   }
   return best ? `${formatAmount(best.weight)} kg × ${best.reps || '—'}` : null;
@@ -76,6 +81,7 @@ export function WorkoutHistoryDetail({
   setDetailId,
   setDeletingId,
   startFromHistory,
+  onEdit,
 }: Props) {
   const records = useMemo(
     () =>
@@ -89,7 +95,7 @@ export function WorkoutHistoryDetail({
   const prs = detail
     ? detail.exercises.reduce((n, ex) => {
         const best = records.get(workoutVariantKey(ex.exerciseId, ex.variant)) ?? 0;
-        return n + (ex.sets.some((s) => s.completed && beatsWorkoutRecord(s.weight, best)) ? 1 : 0);
+        return n + (ex.sets.some((s) => isRecordSet(s, best)) ? 1 : 0);
       }, 0)
     : 0;
 
@@ -103,8 +109,8 @@ export function WorkoutHistoryDetail({
             <header className="hd-head">
               <DialogTitle className="hd-name">{detail.name}</DialogTitle>
               <p className="hd-date">
-                {capitalizeFirst(formatDayLong(detail.finishedAt))} ·{' '}
-                {format(detail.finishedAt, 'HH:mm')}
+                {capitalizeFirst(formatDayLong(detail.startedAt))} ·{' '}
+                {format(detail.startedAt, 'HH:mm')}
               </p>
             </header>
             <div className="hd-actions">
@@ -115,6 +121,17 @@ export function WorkoutHistoryDetail({
               >
                 <Repeat2 size={18} aria-hidden /> Repetir entrenamiento
               </button>
+              {onEdit && (
+                <button
+                  type="button"
+                  className="btn btn-secondary hd-icon"
+                  onClick={() => onEdit(detail)}
+                  aria-label="Editar entrenamiento"
+                  title="Editar entrenamiento"
+                >
+                  <Pencil size={18} aria-hidden />
+                </button>
+              )}
               <button
                 type="button"
                 className="btn btn-secondary hd-icon hd-delete"
@@ -135,8 +152,8 @@ export function WorkoutHistoryDetail({
                 <dd>{formatSessionLength(detail.finishedAt - detail.startedAt)}</dd>
               </div>
               <div>
-                <dt>Volumen</dt>
-                <dd>{formatKg(sessionVolume(detail.exercises))}</dd>
+                <dt>{sessionLoad(detail.exercises, catalog).label}</dt>
+                <dd>{loadText(sessionLoad(detail.exercises, catalog)).replace(' reps', '')}</dd>
               </div>
               <div>
                 <dt>Series</dt>
@@ -144,7 +161,7 @@ export function WorkoutHistoryDetail({
               </div>
               <div>
                 <dt>Ejercicios</dt>
-                <dd>{detail.exercises.length}</dd>
+                <dd>{detail.exercises.filter((ex) => ex.sets.some(setDone)).length}</dd>
               </div>
               {prs > 0 && (
                 <div data-pr="">
@@ -199,12 +216,21 @@ function ExerciseCard({
   best: number;
   showRpe: boolean;
 }) {
-  const name = meta?.name ?? 'Ejercicio';
-  const isCardio = meta?.muscle === 'cardio';
-  const done = ex.sets.filter((s) => s.completed).length;
+  const name = meta?.name ?? 'Ejercicio eliminado';
+  const unit = doseUnit({
+    exerciseId: ex.exerciseId,
+    exerciseName: meta?.name,
+    muscle: meta?.muscle,
+  });
+  const isCardio = unit === 'min';
+  const done = ex.sets.filter(setDone).length;
   const top = isCardio ? null : topSet(ex);
-  const pr = ex.sets.some((s) => s.completed && beatsWorkoutRecord(s.weight, best));
+  const pr = ex.sets.some((s) => isRecordSet(s, best));
   let work = 0;
+  // A set neither done nor filled in has nothing to say: the count above already misses it.
+  const shown = ex.sets.filter(
+    (s) => s.completed || s.weight || s.reps || s.distance || s.duration,
+  );
   return (
     <li className="wr-card hd-card">
       <header className="wr-head">
@@ -230,55 +256,59 @@ function ExerciseCard({
       <WorkoutExerciseVariant variant={ex.variant} />
       {ex.notes && <p className="wr-note">{ex.notes}</p>}
       <TechniqueVideoLink exercise={ex} />
-      <table className="wr-sets hd-sets">
-        <caption className="sr-only">Series de {name}</caption>
-        <thead>
-          <tr>
-            <th scope="col">
-              <span className="sr-only">Serie</span>
-            </th>
-            <th scope="col">{isCardio ? 'Km' : 'Kg'}</th>
-            <th scope="col">{isCardio ? 'Tiempo' : 'Reps'}</th>
-            {showRpe && <th scope="col">Esfuerzo</th>}
-            <th scope="col">
-              <span className="sr-only">Récord</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {ex.sets.map((s, i) => {
-            const tag = TAGS[s.type];
-            const number = tag ? tag.tag : ++work;
-            const isPr = s.completed && beatsWorkoutRecord(s.weight, best);
-            return (
-              <tr key={s.id} data-skipped={s.completed ? undefined : ''}>
-                <th scope="row">
-                  <span className="wr-num" data-kind={s.type}>
-                    {number}
-                  </span>
-                  <span className="sr-only">
-                    Serie {i + 1}
-                    {tag ? `, ${tag.label}` : ''}
-                    {s.completed ? '' : ', sin completar'}
-                  </span>
-                </th>
-                <td>{formatAmount((isCardio ? s.distance : s.weight) || '—')}</td>
-                <td>{(isCardio ? s.duration : s.reps) || '—'}</td>
-                {showRpe && (
-                  <td className="hd-effort">
-                    {s.rir != null && s.rir !== ''
-                      ? `RIR ${formatAmount(s.rir)}`
-                      : s.rpe
-                        ? `RPE ${formatAmount(s.rpe)}`
-                        : '—'}
+      {shown.length > 0 && (
+        <table className="wr-sets hd-sets">
+          <caption className="sr-only">Series de {name}</caption>
+          <thead>
+            <tr>
+              <th scope="col">
+                <span className="sr-only">Serie</span>
+              </th>
+              <th scope="col">{isCardio ? 'Km' : 'Kg'}</th>
+              <th scope="col">{isCardio ? 'Min' : unit === 's' ? 'Seg' : 'Reps'}</th>
+              {showRpe && <th scope="col">Esfuerzo</th>}
+              <th scope="col">
+                <span className="sr-only">Récord</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((s, i) => {
+              const tag = TAGS[s.type];
+              const number = tag ? tag.tag : ++work;
+              const isPr = isRecordSet(s, best);
+              return (
+                <tr key={s.id} data-skipped={s.completed ? undefined : ''}>
+                  <th scope="row">
+                    <span className="wr-num" data-kind={s.type}>
+                      {number}
+                    </span>
+                    <span className="sr-only">
+                      Serie {i + 1}
+                      {tag ? `, ${tag.label}` : ''}
+                      {s.completed ? '' : ', sin completar'}
+                    </span>
+                  </th>
+                  <td>
+                    {formatAmount((isCardio ? s.distance : kgNum(s.weight) > 0 && s.weight) || '—')}
                   </td>
-                )}
-                <td className="hd-pr-cell">{isPr && <span className="hd-pr">PR</span>}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+                  <td>{(isCardio ? clockText(s.duration) : s.reps) || '—'}</td>
+                  {showRpe && (
+                    <td className="hd-effort">
+                      {s.rir != null && s.rir !== ''
+                        ? `RIR ${formatAmount(s.rir)}`
+                        : s.rpe
+                          ? `RPE ${formatAmount(s.rpe)}`
+                          : '—'}
+                    </td>
+                  )}
+                  <td className="hd-pr-cell">{isPr && <span className="hd-pr">PR</span>}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
     </li>
   );
 }

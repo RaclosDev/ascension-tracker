@@ -66,6 +66,23 @@ class CoachRecipeIntegrationTest {
     }
 
     @Test
+    void theIngredientsComeBackWithTheirGrams() throws Exception {
+        String coach = coach();
+        create(coach, """
+                {"name":"Pollo con arroz","description":"150 g · Pollo","protein":39,"carbs":0,"fat":6,
+                 "ingredients":[{"name":"Pollo","grams":150,"protein":26,"carbs":0,"fat":4}]}
+                """);
+        mvc.perform(as(get("/api/coach/recipes"), coach))
+                .andExpect(jsonPath("$[0].ingredients.length()").value(1))
+                .andExpect(jsonPath("$[0].ingredients[0].name").value("Pollo"))
+                .andExpect(jsonPath("$[0].ingredients[0].grams").value(150));
+        mvc.perform(as(post("/api/coach/recipes"), coach).contentType("application/json").content("""
+                {"name":"X","protein":1,"carbs":1,"fat":1,
+                 "ingredients":[{"name":"Pollo","grams":0,"protein":26,"carbs":0,"fat":4}]}
+                """)).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void anotherCoachsRecipeIsUnknownAndNonCoachesAreRefused() throws Exception {
         String owner = coach();
         String other = coach();

@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
@@ -107,25 +108,61 @@ public class ClientProgramService {
         return all.stream().filter(a -> a.inForceOn(date, all)).map(a -> plan(email, a, date)).toList();
     }
 
-    /** True when a program prescribes a session on {@code date}. */
+    /** True when {@code date} is eaten as a training day: see {@link #fuelDays}. */
     @Transactional(readOnly = true)
     public boolean isTrainingDay(String email, LocalDate date) {
-        return trainingDays(email, date, date).contains(date);
+        return fuelDays(email, date, date).contains(date);
     }
 
     /**
-     * The days of {@code from..to} on which the program in force that day prescribes a session, in a single
-     * pass. A day is judged by the program that applied then, not by the one that is active now.
+     * The days of {@code from..to} that take the training-day food targets: those with a prescribed session and
+     * those with a workout logged. The client's diary and the coach's read it from here, so both name a day alike.
      */
     @Transactional(readOnly = true)
-    public Set<LocalDate> trainingDays(String email, LocalDate from, LocalDate to) {
-        String normalized = Emails.normalize(email);
-        return trainingDays(List.of(normalized), from, to).getOrDefault(normalized, Set.of());
+    public Set<LocalDate> fuelDays(String email, LocalDate from, LocalDate to) {
+        List<String> one = List.of(Emails.normalize(email));
+        return fuelDays(trainingDays(one, from, to), one, from, to).getOrDefault(one.getFirst(), Set.of());
     }
 
     /**
-     * {@link #trainingDays(String, LocalDate, LocalDate)} for several users at once, in two queries whatever
-     * their number. The keys are the emails as stored (normalised); users without a session are left out.
+     * {@link #fuelDays(String, LocalDate, LocalDate)} for several users in one more query, from the prescribed
+     * days {@link #trainingDays} gave. A logged workout only counts when every coach who sees the client's food
+     * may see their training too: the day type must not tell a coach what was not shared.
+     */
+    @Transactional(readOnly = true)
+    public Map<String, Set<LocalDate>> fuelDays(Map<String, Set<LocalDate>> prescribed, Collection<String> emails,
+                                                LocalDate from, LocalDate to) {
+        Map<String, Set<LocalDate>> result = new HashMap<>();
+        prescribed.forEach((email, days) -> result.put(email, new HashSet<>(days)));
+        if (emails.isEmpty()) return result;
+        // Wide enough for any time zone; the exact day is settled in the client's own.
+        long low = from.minusDays(1).atStartOfDay(ZoneOffset.UTC).toEpochSecond();
+        long high = to.plusDays(2).atStartOfDay(ZoneOffset.UTC).toEpochSecond();
+        List<Object> args = new ArrayList<>(emails.stream().map(Emails::normalize).distinct().toList());
+        String marks = String.join(",", java.util.Collections.nCopies(args.size(), "?"));
+        args.addAll(List.of(low * 1000, high * 1000, low, high));
+        jdbcTemplate.query("""
+                SELECT DISTINCT w.user_email, (to_timestamp(CASE WHEN w.started_at > 100000000000
+                           THEN w.started_at / 1000 ELSE w.started_at END) AT TIME ZONE z.zone)::date AS day
+                FROM (SELECT u.email, MIN(cc.review_zone) AS zone FROM coach_clients cc
+                      JOIN users u ON u.id = cc.client_user_id
+                      WHERE u.email IN (%s) AND cc.status = 'ACTIVE' AND cc.can_view_nutrition
+                      GROUP BY u.email HAVING bool_and(cc.can_view_training)) z
+                JOIN workouts w ON w.user_email = z.email
+                WHERE (w.started_at >= ? AND w.started_at < ?) OR (w.started_at >= ? AND w.started_at < ?)
+                """.formatted(marks), rs -> {
+            LocalDate day = rs.getObject("day", LocalDate.class);
+            if (!day.isBefore(from) && !day.isAfter(to)) {
+                result.computeIfAbsent(rs.getString("user_email"), k -> new HashSet<>()).add(day);
+            }
+        }, args.toArray());
+        return result;
+    }
+
+    /**
+     * The days of {@code from..to} on which the program in force that day prescribes a session, for several
+     * users at once, in two queries whatever their number. A day is judged by the program that applied then, not
+     * by the one that is active now. The keys are the emails as stored (normalised); users without one are left out.
      */
     @Transactional(readOnly = true)
     public Map<String, Set<LocalDate>> trainingDays(Collection<String> emails, LocalDate from, LocalDate to) {

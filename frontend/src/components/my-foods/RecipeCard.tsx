@@ -8,6 +8,8 @@ import { formatNumber } from '../../utils/formatNumber';
 interface RecipeCardProps {
   recipe: Recipe;
   onEdit: (recipe: Recipe) => void;
+  /** Tapping it: how much, and into which meal. */
+  onLog: (recipe: Recipe) => void;
   onDragStart?: (e: React.DragEvent, data: DragFoodData) => void;
 }
 
@@ -29,7 +31,7 @@ function ingredientsText(description?: string | null) {
   return description;
 }
 
-export default function RecipeCard({ recipe, onEdit, onDragStart }: RecipeCardProps) {
+export default function RecipeCard({ recipe, onEdit, onLog, onDragStart }: RecipeCardProps) {
   const handleDrag = (e: React.DragEvent) => {
     onDragStart?.(e, {
       name: recipe.name,
@@ -44,8 +46,10 @@ export default function RecipeCard({ recipe, onEdit, onDragStart }: RecipeCardPr
 
   return (
     <li className="mf-item">
-      <div
+      <button
+        type="button"
         className="mf-item-main"
+        onClick={() => onLog(recipe)}
         draggable={!!onDragStart}
         onDragStart={onDragStart ? handleDrag : undefined}
       >
@@ -59,7 +63,7 @@ export default function RecipeCard({ recipe, onEdit, onDragStart }: RecipeCardPr
             fat={recipe.totalFat}
           />
         </span>
-      </div>
+      </button>
       <span className="mf-item-actions">
         <button
           type="button"

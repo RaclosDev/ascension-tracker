@@ -100,12 +100,51 @@ describe('Semáforo de atletas', () => {
     expect(filtered.map((tr) => within(tr).getAllByRole('link')[0].textContent)).toEqual(['Bruno']);
   });
 
+  it('counts and filters the alerts by the same week review as Inicio', async () => {
+    const row = (linkId: string, level: string) => ({
+      linkId,
+      level,
+      signals: [{ reason: level === 'GREEN' ? 'WEIGHT_FLAT' : 'KCAL_OFF', level, value: -13 }],
+    });
+    const responses: Record<string, unknown> = {
+      '/coach/profile': { coach: true },
+      '/coach/clients': [client('a', 'Ana'), client('b', 'Bruno')],
+      // Ana has no program: something for the coach to do, not an alert.
+      '/coach/clients/status': [
+        status('a', {
+          level: 'AMBER',
+          signals: [{ reason: 'NO_PROGRAM', level: 'AMBER', value: 0 }],
+        }),
+        status('b', {}),
+      ],
+      '/coach/clients/week': {
+        start: '2026-11-02',
+        days: 7,
+        rows: [row('b', 'AMBER'), row('a', 'GREEN')],
+      },
+    };
+    mockedApi.get.mockImplementation(async (url: string) => ({ data: responses[url] ?? [] }));
+    render(
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <MemoryRouter>
+          <CoachClientsPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    const tile = await screen.findByRole('button', { name: /Con alertas ?1/ });
+    fireEvent.click(tile);
+    const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1);
+    expect(rows.map((tr) => within(tr).getAllByRole('link')[0].textContent)).toEqual(['Bruno']);
+  });
+
   it('describes every reason in plain words', () => {
     expect(signalText({ reason: 'CHECKIN_MISSING', level: 'RED', value: 2 })).toBe(
       '2 semanas sin seguimiento',
     );
     expect(signalText({ reason: 'FEW_FOOD_LOGS', level: 'AMBER', value: 3 })).toBe(
-      'Comida registrada 3 de 7 días',
+      '3 de 7 días con comidas',
     );
     expect(signalText({ reason: 'WEIGHT_STALLED', level: 'AMBER', value: 3 })).toBe(
       'Pocos cambios de peso en las últimas 3 semanas',

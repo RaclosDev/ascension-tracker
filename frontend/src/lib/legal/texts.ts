@@ -31,7 +31,7 @@ export const LEGAL_TEXTS: Record<LegalDoc, LegalText> = {
         title: 'Qué datos tratamos',
         paragraphs: [
           'Los de tu acceso: tu email y, según cómo entres, tu contraseña (guardada solo como hash, nunca en claro), la clave pública de tus llaves de acceso o el nombre y la foto de perfil de tu cuenta de Google.',
-          'Lo que registras en la app: entrenamientos, comidas, peso, pasos, medidas, fotos de progreso, check-ins y ajustes. Varios de estos datos (peso, medidas, fotos, alimentación) son datos relativos a la salud.',
+          'Lo que registras en la app: entrenamientos, comidas, peso, pasos, medidas, fotos de progreso, seguimientos y ajustes. Varios de estos datos (peso, medidas, fotos, alimentación) son datos relativos a la salud.',
           'Si nos escribes desde el formulario de contacto, tu mensaje y el número de atletas que nos indiques.',
           'Datos técnicos necesarios para que el servicio funcione y sea seguro: registros de acceso, dirección IP y suscripciones a avisos del navegador. Si usas la app de Android, también el identificador de avisos de tu móvil (Firebase Cloud Messaging) y la versión de la app que tienes instalada.',
         ],
@@ -153,7 +153,7 @@ export const LEGAL_TEXTS: Record<LegalDoc, LegalText> = {
       {
         title: 'Anexo: encargo del tratamiento',
         paragraphs: [
-          'Objeto: alojar y mostrar al entrenador los datos que sus atletas le comparten (entrenamiento, nutrición, peso, medidas, fotos y check-ins), mientras dure la relación.',
+          'Objeto: alojar y mostrar al entrenador los datos que sus atletas le comparten (entrenamiento, nutrición, peso, medidas, fotos y seguimientos), mientras dure la relación.',
           'Ascension solo trata esos datos siguiendo las instrucciones del entrenador que resultan del uso normal de la app, con personal sujeto a confidencialidad y con medidas de seguridad adecuadas (cifrado en tránsito, almacenamiento privado, acceso limitado al entrenador vinculado).',
           'El entrenador autoriza los subencargados indicados en la política de privacidad. Avisaremos de cualquier cambio con antelación para que pueda oponerse.',
           'Ascension ayudará al entrenador a atender los derechos de los atletas y le avisará sin demora de cualquier brecha de seguridad que les afecte.',

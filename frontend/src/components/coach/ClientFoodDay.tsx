@@ -4,6 +4,7 @@ import { QueryErrorNotice } from '../QueryErrorNotice';
 import { MealSubtotal } from '../nutrition/MealSubtotal';
 import { MealIcon } from '../MealIcon';
 import { formatNumber } from '../../utils/formatNumber';
+import { mealTitle } from '../../utils/mealGroups';
 
 export function ClientFoodDay({ linkId, date }: { linkId: string; date: string }) {
   const query = useClientData<FoodLog[]>(linkId, `nutrition/logs?date=${date}`, true);
@@ -48,7 +49,7 @@ export function ClientFoodDay({ linkId, date }: { linkId: string; date: string }
           <section key={key} className="card coach-quick-meal">
             <h3>
               <MealIcon iconString={items[0].mealIcon ?? ''} />
-              {items[0].mealName || `Comida ${items[0].mealIndex + 1}`}
+              {mealTitle(items[0])}
             </h3>
             <MealSubtotal mealSubtotal={total(items)} isCollapsed={false} />
             <ul className="coach-quick-foods">

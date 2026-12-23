@@ -91,7 +91,7 @@ export function PowerRecent({
                 <span className="sr-only">Levantamiento</span>
               </th>
               <th scope="col" title="1RM estimado">
-                1RM (kg)
+                e1RM (kg)
               </th>
               <th scope="col">% del TM</th>
               <th scope="col">Series</th>

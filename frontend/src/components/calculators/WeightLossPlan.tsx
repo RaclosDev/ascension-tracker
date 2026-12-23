@@ -1,7 +1,7 @@
 import { formatNumber } from '../../utils/formatNumber';
 import { readWeightPlan, persistWeightPlan } from '../../utils/weightPlanPreferences';
 import { readDecimal, showDecimal } from '../../utils/decimalText';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, type CSSProperties } from 'react';
 import { Footprints, Utensils } from 'lucide-react';
 import {
   KCAL_PER_KG_FAT,
@@ -11,18 +11,9 @@ import {
   calcStepsFromKcal,
   calcStepsKcal,
 } from '../../utils/nutritionCalculators';
-import { NumberInput } from '@/components/ui/number-input';
-
-/** Within this margin of the current weight the goal is to keep it, not to lose or gain. */
-const MAINTAIN_MARGIN_KG = 0.5;
-
-export type WeightGoal = 'lose' | 'maintain' | 'gain';
-
-export function weightGoal(current: number | null, goal: number | null): WeightGoal | null {
-  if (!current || !goal) return null;
-  if (Math.abs(goal - current) < MAINTAIN_MARGIN_KG) return 'maintain';
-  return goal < current ? 'lose' : 'gain';
-}
+import { MAINTAIN_MARGIN_KG, weightGoal } from '../../utils/weightGoal';
+import { parseSafeWeight, WEIGHT_RANGE } from '../../utils/weightHelper';
+import '../../styles/weight-plan.css';
 
 interface WeightLossPlanProps {
   initialWeightKg: string;
@@ -32,9 +23,42 @@ interface WeightLossPlanProps {
   sex: 'M' | 'F';
   activityFactor: string;
 
+  /**
+   * Meta y ritmo (kg por semana) de Datos personales. Con `onGoalChange` lo que se escribe aquí es
+   * ese mismo dato: el plazo es el ritmo dicho en semanas, no otra cifra guardada aparte.
+   */
+  weeklyGoal?: string;
+  onGoalChange?: (goal: { goalWeight?: string; weeklyGoal?: number }) => void;
+
+  /** Con una pauta en vigor las calorías son las del entrenador, no las de esta cuenta. */
+  coachKcal?: { training: number; rest: number } | null;
+
   /** Las calorías y la meta con la que se han calculado. */
   onSave?: (totalKcal: number, goalWeight: string) => void;
   saveButtonText?: string;
+}
+
+/** What the coach's plan asks to eat, by type of day. */
+function CoachKcal({ training, rest }: { training: number; rest: number }) {
+  const days =
+    training === rest
+      ? [{ kcal: training, label: 'Pauta de tu entrenador' }]
+      : [
+          { kcal: training, label: 'Día de entreno' },
+          { kcal: rest, label: 'Día de descanso' },
+        ];
+  return (
+    <div className="plan-result plan-pair">
+      {days.map(({ kcal, label }) => (
+        <div key={label}>
+          <div className="plan-result-value">
+            {formatNumber(kcal)} <small>kcal</small>
+          </div>
+          <div className="plan-label">{label}</div>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 export default function WeightLossPlan({
@@ -44,15 +68,17 @@ export default function WeightLossPlan({
   heightCm,
   sex,
   activityFactor,
+  weeklyGoal,
+  onGoalChange,
+  coachKcal,
   onSave,
   saveButtonText = 'Guardar y continuar',
 }: WeightLossPlanProps) {
   const [savedPlan] = useState(readWeightPlan);
 
-  // La meta es la de Datos personales mientras no se escriba otra aquí; no se guarda aparte.
   const [typedGoal, setTypedGoal] = useState<string | null>(null);
-  const goalWeight = typedGoal ?? initialGoalWeight;
-  const [weeks, setWeeks] = useState<string>(savedPlan.weeks ?? '16');
+  const goalWeight = onGoalChange ? initialGoalWeight : (typedGoal ?? initialGoalWeight);
+  const [typedWeeks, setWeeks] = useState<string | null>(null);
   const [stepsPct, setStepsPct] = useState<number>(savedPlan.stepsPct ?? 50); // % of deficit from steps
 
   const pAge = parseNumber(age);
@@ -63,8 +89,16 @@ export default function WeightLossPlan({
   const bmr = pWeight && pHeight && pAge ? calcBmr(sex, pWeight, pHeight, pAge) : null;
   const tdee = bmr ? calcTdee(bmr, pAct) : null;
 
-  const pGoal = parseNumber(goalWeight);
-  const pWeeks = parseNumber(weeks);
+  const outOfRange = !!goalWeight && parseSafeWeight(goalWeight) === null;
+  const pGoal = parseSafeWeight(goalWeight);
+  const pace = Math.abs(parseNumber(weeklyGoal ?? '') ?? 0);
+  const paceWeeks =
+    onGoalChange && pace && pWeight && pGoal ? Math.abs(pWeight - pGoal) / pace : null;
+  const weeks =
+    typedWeeks ??
+    (paceWeeks ? String(Math.max(1, Math.round(paceWeeks))) : (savedPlan.weeks ?? '16'));
+  // With the pace as it is, the sums use it exactly and not the rounded weeks.
+  const pWeeks = typedWeeks === null && paceWeeks ? Math.max(1, paceWeeks) : parseNumber(weeks);
 
   const plan = useMemo(() => {
     if (!tdee || !bmr || !pWeight || !pGoal || !pWeeks || pWeeks < 1) return null;
@@ -88,33 +122,34 @@ export default function WeightLossPlan({
     if (ratePct > 1.5) {
       warnings.push({
         level: 'danger',
-        msg: `Ritmo del ${formatNumber(ratePct, 1)}% semanal: riesgo de pérdida muscular. Aumenta el plazo.`,
+        msg: `Pierdes un ${formatNumber(ratePct, 1)} % por semana: te costará músculo. Alarga el plazo.`,
       });
     } else if (ratePct > 1) {
       warnings.push({
         level: 'warning',
-        msg: `Ritmo del ${formatNumber(ratePct, 1)}% semanal: agresivo pero viable si mantienes proteína alta.`,
+        msg: `Pierdes un ${formatNumber(ratePct, 1)} % por semana: rápido. Come suficiente proteína.`,
       });
     }
 
-    if (dailyIntake < bmr) {
+    // What is eaten is the coach's figure: these two are about this sum's own.
+    if (!coachKcal && dailyIntake < bmr) {
       warnings.push({
         level: 'danger',
-        msg: `Ingesta de ${formatNumber(dailyIntake)} kcal por debajo de tu BMR (${formatNumber(bmr)} kcal). Mueve el slider hacia pasos o aumenta el plazo.`,
+        msg: `Es menos de lo que gastas en reposo (${formatNumber(bmr)} kcal). Alarga el plazo.`,
       });
     }
 
-    if (stepsNeeded > 25000) {
+    if (!coachKcal && stepsNeeded > 25000) {
       warnings.push({
         level: 'warning',
-        msg: `${formatNumber(stepsNeeded)} pasos diarios es muy ambicioso. Reduce el % de pasos o aumenta el plazo.`,
+        msg: 'Son muchos pasos al día. Alarga el plazo.',
       });
     }
 
-    if (stepsPct >= 100) {
+    if (!coachKcal && stepsPct >= 100) {
       warnings.push({
         level: 'warning',
-        msg: `¡Solo con los pasos cubres el déficit! Puedes comer a mantenimiento (${formatNumber(tdee)} kcal).`,
+        msg: 'Con esos pasos puedes comer a mantenimiento.',
       });
     }
 
@@ -128,7 +163,7 @@ export default function WeightLossPlan({
       dailyIntake,
       warnings,
     };
-  }, [tdee, bmr, pWeight, pGoal, pWeeks, stepsPct]);
+  }, [tdee, bmr, pWeight, pGoal, pWeeks, stepsPct, coachKcal]);
 
   const goal = weightGoal(pWeight, pGoal);
 
@@ -146,7 +181,7 @@ export default function WeightLossPlan({
     if (ratePct > 0.5) {
       warnings.push({
         level: 'warning',
-        msg: `Subir un ${formatNumber(ratePct, 1)}% semanal es rápido: parte será grasa. Para ganar músculo limpio, alarga el plazo.`,
+        msg: `Subir un ${formatNumber(ratePct, 1)} % semanal es rápido: parte será grasa. Para ganar músculo limpio, alarga el plazo.`,
       });
     }
     return { dailyIntake: tdee + surplus, surplus, weeklyRate, warnings };
@@ -170,19 +205,10 @@ export default function WeightLossPlan({
     );
   }
 
-  const sliderBg = `linear-gradient(to right, var(--color-carbs) 0%, var(--color-carbs) ${stepsPct}%, var(--color-fat) ${stepsPct}%, var(--color-fat) 100%)`;
-
   return (
     <div>
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: '1fr 1fr',
-          gap: '0.75rem',
-          marginBottom: '1rem',
-        }}
-      >
-        <div className="form-group" style={{ marginBottom: 0 }}>
+      <div className="plan-pair">
+        <div className="form-group">
           <label className="form-label" htmlFor="plan-goal">
             Peso objetivo (kg)
           </label>
@@ -194,13 +220,17 @@ export default function WeightLossPlan({
             value={showDecimal(goalWeight)}
             onChange={(e) => {
               const next = readDecimal(e.target.value);
-              if (next !== null) setTypedGoal(next);
+              if (next === null) return;
+              if (onGoalChange) {
+                setWeeks(null);
+                onGoalChange({ goalWeight: next });
+              } else setTypedGoal(next);
             }}
           />
         </div>
         {/* Keeping the weight has no deadline: the field only shows when there is a change to time. */}
         {goal !== 'maintain' && (
-          <div className="form-group" style={{ marginBottom: 0 }}>
+          <div className="form-group">
             <label className="form-label" htmlFor="plan-weeks">
               Plazo (semanas)
             </label>
@@ -211,7 +241,12 @@ export default function WeightLossPlan({
               value={weeks}
               onChange={(e) => {
                 setWeeks(e.target.value);
-                persistWeightPlan({ weeks: e.target.value });
+                const value = parseNumber(e.target.value);
+                if (!onGoalChange) persistWeightPlan({ weeks: e.target.value });
+                else if (value && value >= 1 && pWeight && pGoal)
+                  onGoalChange({
+                    weeklyGoal: Math.round((Math.abs(pWeight - pGoal) / value) * 100) / 100,
+                  });
               }}
               min={1}
               max={104}
@@ -222,51 +257,39 @@ export default function WeightLossPlan({
 
       {/* Without a goal or a deadline the section was two empty boxes and nothing else. */}
       {!plan && !altPlan && (
-        <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-          {pGoal
-            ? 'Revisa el plazo y tus datos personales (edad, altura y actividad) para calcularlo.'
-            : 'Escribe tu peso objetivo y el plazo para ver cuántas calorías tomar al día.'}
+        <p
+          className="text-sm"
+          role={outOfRange ? 'alert' : undefined}
+          style={{ color: outOfRange ? 'var(--color-danger)' : 'var(--text-secondary)' }}
+        >
+          {outOfRange
+            ? WEIGHT_RANGE
+            : pGoal
+              ? 'Revisa el plazo y tus datos personales (edad, altura y actividad) para calcularlo.'
+              : 'Escribe tu peso objetivo y el plazo para ver cuántas calorías tomar al día.'}
         </p>
       )}
 
       {altPlan && (
         <div>
-          <div
-            className="kpi-card"
-            style={{
-              textAlign: 'center',
-              padding: '24px',
-              marginBottom: '1rem',
-              border: '1.5px solid var(--accent-primary)',
-            }}
-          >
-            <div
-              className="kpi-value"
-              style={{ color: 'var(--accent-primary)', fontSize: '2.5rem' }}
-            >
-              {formatNumber(altPlan.dailyIntake)} kcal
+          {coachKcal ? (
+            <CoachKcal {...coachKcal} />
+          ) : (
+            <div className="plan-result">
+              <div className="plan-result-value">{formatNumber(altPlan.dailyIntake)} kcal</div>
+              <div className="plan-label">
+                {goal === 'maintain' ? 'Calorías de mantenimiento' : 'Calorías diarias para ganar'}
+              </div>
+              <div className="plan-note">
+                {goal === 'maintain'
+                  ? `Tu gasto diario estimado: ${formatNumber(tdee)} kcal`
+                  : `Gasto diario ${formatNumber(tdee)} + superávit ${formatNumber(altPlan.surplus)} kcal · ${formatNumber(altPlan.weeklyRate, 2)} kg/semana`}
+              </div>
             </div>
-            <div className="kpi-detail">
-              {goal === 'maintain' ? 'Calorías de mantenimiento' : 'Calorías diarias para ganar'}
-            </div>
-            <div style={{ marginTop: '6px', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-              {goal === 'maintain'
-                ? `Tu gasto diario estimado: ${formatNumber(tdee)} kcal`
-                : `Gasto diario ${formatNumber(tdee)} + superávit ${formatNumber(altPlan.surplus)} kcal · ${formatNumber(altPlan.weeklyRate, 2)} kg/semana`}
-            </div>
-          </div>
+          )}
           {altPlan.warnings.map((w, i) => (
-            <div
-              key={i}
-              role="alert"
-              className={`kpi-card ${w.level}`}
-              style={{
-                marginBottom: '8px',
-                border: '1.5px solid var(--color-carbs)',
-                padding: '12px 16px',
-              }}
-            >
-              <span style={{ fontSize: '0.85rem' }}>{w.msg}</span>
+            <div key={i} role="alert" className="plan-warning" data-level={w.level}>
+              {w.msg}
             </div>
           ))}
           {onSave && (
@@ -285,166 +308,99 @@ export default function WeightLossPlan({
       {plan && (
         <div>
           {/* Summary KPIs */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: '1fr 1fr',
-              gap: '0.75rem',
-              marginBottom: '1rem',
-            }}
-          >
-            <div className="kpi-card" style={{ padding: '16px', textAlign: 'center' }}>
-              <div className="kpi-value" style={{ fontSize: '1.3rem' }}>
-                {formatNumber(plan.totalKgToLose, 1)} kg
-              </div>
-              <div className="kpi-detail">Total a perder</div>
+          <div className="plan-pair">
+            <div className="plan-figure">
+              <div className="plan-figure-value">{formatNumber(plan.totalKgToLose, 1)} kg</div>
+              <div className="plan-label">Total a perder</div>
             </div>
-            <div className="kpi-card" style={{ padding: '16px', textAlign: 'center' }}>
-              <div className="kpi-value" style={{ fontSize: '1.3rem' }}>
-                {formatNumber(plan.dailyDeficitNeeded)}
-              </div>
-              <div className="kpi-detail">Déficit diario (kcal)</div>
+            <div className="plan-figure">
+              {coachKcal ? (
+                <>
+                  <div className="plan-figure-value">{formatNumber(plan.weeklyRate, 2)} kg</div>
+                  <div className="plan-label">Por semana</div>
+                </>
+              ) : (
+                <>
+                  <div className="plan-figure-value">{formatNumber(plan.dailyDeficitNeeded)}</div>
+                  <div className="plan-label">Déficit diario (kcal)</div>
+                </>
+              )}
             </div>
           </div>
 
-          {/* Interactive slider */}
-          <div className="kpi-card" style={{ padding: '20px', marginBottom: '1rem' }}>
-            <div
-              style={{
-                fontSize: '0.85rem',
-                color: 'var(--text-secondary)',
-                marginBottom: '8px',
-                fontWeight: 600,
-              }}
-            >
-              Reparto del déficit: arrastra para ajustar
-            </div>
+          {/* With a coach's plan there is no split to choose: they set what is eaten. */}
+          {!coachKcal && (
+            <div className="plan-split">
+              <div className="plan-split-title">Reparto del déficit: arrastra para ajustar</div>
 
-            <input
-              type="range"
-              min={0}
-              max={100}
-              value={stepsPct}
-              onChange={(e) => {
-                const v = Number(e.target.value);
-                setStepsPct(v);
-                persistWeightPlan({ stepsPct: v });
-              }}
-              style={{
-                width: '100%',
-                height: '28px',
-                borderRadius: '8px',
-                appearance: 'none',
-                WebkitAppearance: 'none',
-                background: sliderBg,
-                outline: 'none',
-                cursor: 'grab',
-                border: 'none',
-              }}
-              aria-label="Reparto del déficit entre pasos y dieta"
-            />
-
-            {/* Labels under slider */}
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                fontSize: '0.8rem',
-                marginTop: '8px',
-              }}
-            >
-              <span
-                style={{
-                  color: 'var(--color-carbs)',
-                  fontWeight: 600,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                }}
+              <div
+                className="plan-range-track"
+                style={{ '--plan-steps': `${stepsPct}%` } as CSSProperties}
               >
-                <Footprints size={13} /> {formatNumber(plan.stepsKcal)} kcal
-              </span>
-              <span style={{ color: 'var(--text-secondary)', fontSize: '0.75rem' }}>
-                {Math.round(stepsPct)} % pasos / {Math.round(100 - stepsPct)} % dieta
-              </span>
-              <span
-                style={{
-                  color: 'var(--color-fat)',
-                  fontWeight: 600,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                }}
-              >
-                <Utensils size={13} /> {formatNumber(plan.dietDeficit)} kcal
-              </span>
-            </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={stepsPct}
+                  onChange={(e) => {
+                    const v = Number(e.target.value);
+                    setStepsPct(v);
+                    persistWeightPlan({ stepsPct: v });
+                  }}
+                  className="plan-range"
+                  aria-label="Reparto del déficit entre pasos y dieta"
+                />
+              </div>
 
-            {/* Steps needed */}
-            <div
-              style={{
-                marginTop: '12px',
-                padding: '10px 14px',
-                background: 'var(--bg-glass)',
-                borderRadius: '8px',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-              }}
-            >
-              <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                Pasos diarios (estimado)
-              </span>
-              <NumberInput
-                className="form-input"
-                style={{
-                  width: '100px',
-                  textAlign: 'right',
-                  fontWeight: 'bold',
-                  color: 'var(--color-carbs)',
-                }}
-                value={plan.stepsNeeded}
-                onValueChange={(n) => handleManualSteps(Math.round(n))}
-              />
+              {/* Labels under slider */}
+              <div className="plan-split-row">
+                <span className="plan-split-kcal">
+                  <Footprints size={13} /> {formatNumber(plan.stepsKcal)} kcal
+                </span>
+                <span>
+                  {Math.round(stepsPct)} % pasos / {Math.round(100 - stepsPct)} % dieta
+                </span>
+                <span className="plan-split-kcal">
+                  <Utensils size={13} /> {formatNumber(plan.dietDeficit)} kcal
+                </span>
+              </div>
+
+              {/* Steps needed */}
+              <div className="plan-steps">
+                <span>Pasos diarios (estimado)</span>
+                <input
+                  className="form-input"
+                  inputMode="numeric"
+                  aria-label="Pasos diarios"
+                  value={formatNumber(plan.stepsNeeded)}
+                  onChange={(e) => handleManualSteps(Number(e.target.value.replace(/\D/g, '')))}
+                />
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Result: what to eat */}
-          <div
-            className="kpi-card"
-            style={{
-              textAlign: 'center',
-              padding: '24px',
-              marginBottom: '1rem',
-              border: '1.5px solid var(--accent-primary)',
-            }}
-          >
-            <div
-              className="kpi-value"
-              style={{ color: 'var(--accent-primary)', fontSize: '2.5rem' }}
-            >
-              {formatNumber(plan.dailyIntake)} kcal
+          {coachKcal ? (
+            <CoachKcal {...coachKcal} />
+          ) : (
+            <div className="plan-result">
+              <div className="plan-result-value">{formatNumber(plan.dailyIntake)} kcal</div>
+              <div className="plan-label">Calorías diarias a comer</div>
+              <div className="plan-note">
+                Gasto diario {formatNumber(tdee)} − recorte {formatNumber(plan.dietDeficit)} kcal
+              </div>
             </div>
-            <div className="kpi-detail">Calorías diarias a comer</div>
-            <div style={{ marginTop: '6px', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-              Gasto diario {formatNumber(tdee)} − recorte {formatNumber(plan.dietDeficit)} kcal
-            </div>
-          </div>
+          )}
 
-          {plan.warnings.map((w, i) => (
-            <div
-              key={i}
-              role="alert"
-              className={`kpi-card ${w.level}`}
-              style={{
-                marginBottom: '8px',
-                border: `1.5px solid var(--color-${w.level === 'danger' ? 'fat' : 'carbs'})`,
-                padding: '12px 16px',
-              }}
-            >
-              <span style={{ fontSize: '0.85rem' }}>{w.msg}</span>
-            </div>
-          ))}
+          {/* The most serious one: three at once were a wall nobody read. */}
+          {[...plan.warnings]
+            .sort((a, b) => Number(b.level === 'danger') - Number(a.level === 'danger'))
+            .slice(0, 1)
+            .map((w, i) => (
+              <div key={i} role="alert" className="plan-warning" data-level={w.level}>
+                {w.msg}
+              </div>
+            ))}
 
           {onSave && (
             <button

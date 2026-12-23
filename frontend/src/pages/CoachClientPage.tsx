@@ -134,7 +134,15 @@ function AthleteSections({ link }: { link: CoachClient }) {
             </section>
           )}
           {!views.has(section) && (
-            <SectionUnavailable known={views.known(section)} to={sectionHref('progreso')} />
+            <SectionUnavailable
+              known={views.known(section)}
+              to={sectionHref('progreso')}
+              off={
+                section === 'powerlifting' && link.permissions.training
+                  ? { name: 'Powerlifting', to: sectionHref('gestion') }
+                  : undefined
+              }
+            />
           )}
         </Suspense>
       </div>

@@ -1,7 +1,7 @@
 import { equipmentLabel } from '@/lib/workout/equipmentOptions';
-import { Dumbbell, ChevronUp, ChevronDown } from 'lucide-react';
+import { Check, Dumbbell, Plus } from 'lucide-react';
 import { VariantSelector } from './variant-selector';
-import { MUSCLE_LABEL, type Exercise, type ActiveWorkout } from '@/lib/workout/types';
+import { MUSCLE_LABEL, type Exercise } from '@/lib/workout/types';
 import { exerciseThumb } from '@/lib/workout/exerciseThumb';
 import { useProgressiveList } from '@/hooks/useProgressiveList';
 
@@ -9,7 +9,10 @@ interface Props {
   groupedList: Exercise[][];
   aliases: Record<string, string>;
   customGifs: Record<string, string>;
-  active: ActiveWorkout | null;
+  inUse: { exerciseId: string }[];
+  onAdd: (id: string) => void;
+  onCreate: () => void;
+  query: string;
   expandedId: string | null;
   toggleExpand: (id: string) => void;
   selectedGrip?: string;
@@ -29,7 +32,10 @@ export function ExercisePickerList({
   groupedList,
   aliases,
   customGifs,
-  active,
+  inUse,
+  onAdd,
+  onCreate,
+  query,
   expandedId,
   toggleExpand,
   selectedGrip,
@@ -49,16 +55,14 @@ export function ExercisePickerList({
   return (
     <>
       {groupedList.length === 0 ? (
-        <p
-          style={{
-            padding: '3rem 1rem',
-            textAlign: 'center',
-            fontSize: '0.88rem',
-            color: 'var(--text-secondary)',
-          }}
-        >
-          Nada coincide.
-        </p>
+        <div className="picker-none">
+          <p>{query ? `Nada para «${query}»` : 'Nada con estos filtros'}</p>
+          {query && (
+            <button type="button" className="btn btn-secondary" onClick={onCreate}>
+              <Plus size={16} aria-hidden="true" /> Crear «{query}»
+            </button>
+          )}
+        </div>
       ) : (
         <div
           style={{
@@ -85,55 +89,52 @@ export function ExercisePickerList({
                       : dName;
 
                     const isExpanded = expandedId === ex.id;
+                    const there = inUse.some((e) => e.exerciseId === ex.id);
 
                     return (
                       <div key={ex.id} style={{ display: 'flex', flexDirection: 'column' }}>
-                        <button
-                          type="button"
-                          onClick={() => toggleExpand(ex.id)}
-                          className="picker-exercise-item"
-                          style={{
-                            borderBottomLeftRadius: isExpanded ? 0 : undefined,
-                            borderBottomRightRadius: isExpanded ? 0 : undefined,
-                            borderBottom: isExpanded ? '1px solid var(--border-medium)' : undefined,
-                          }}
-                        >
-                          {customGifs[ex.id] !== 'none' && (customGifs[ex.id] || ex.gifUrl) ? (
-                            <img
-                              src={exerciseThumb(customGifs[ex.id] || ex.gifUrl)}
-                              alt=""
-                              loading="lazy"
-                              className="picker-exercise-thumb"
-                            />
-                          ) : (
-                            <div className="picker-exercise-thumb-placeholder">
-                              <Dumbbell size={18} />
-                            </div>
-                          )}
-
-                          <div className="picker-exercise-info">
-                            <div className="picker-exercise-name">
-                              {shortName}
-                              {ex.custom && <span className="picker-custom-badge">Propio</span>}
-                              {active?.exercises.some((e) => e.exerciseId === ex.id) && (
-                                <span className="picker-in-workout-badge">En entreno</span>
-                              )}
-                            </div>
-                            <div className="picker-exercise-meta">
-                              {MUSCLE_LABEL[ex.muscle as keyof typeof MUSCLE_LABEL]} ·{' '}
-                              {equipmentLabel(ex.equipment)}
-                            </div>
-                          </div>
-                          <div
-                            style={{
-                              color: 'var(--text-secondary)',
-                              marginLeft: 'auto',
-                              paddingRight: '0.5rem',
-                            }}
+                        <div className="picker-row">
+                          <button
+                            type="button"
+                            onClick={() => toggleExpand(ex.id)}
+                            aria-expanded={isExpanded}
+                            className="picker-exercise-item"
                           >
-                            {isExpanded ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-                          </div>
-                        </button>
+                            {customGifs[ex.id] !== 'none' && (customGifs[ex.id] || ex.gifUrl) ? (
+                              <img
+                                src={exerciseThumb(customGifs[ex.id] || ex.gifUrl)}
+                                alt=""
+                                loading="lazy"
+                                className="picker-exercise-thumb"
+                              />
+                            ) : (
+                              <div className="picker-exercise-thumb-placeholder">
+                                <Dumbbell size={18} />
+                              </div>
+                            )}
+
+                            <div className="picker-exercise-info">
+                              <div className="picker-exercise-name">
+                                {shortName}
+                                {ex.custom && <span className="picker-custom-badge">Propio</span>}
+                              </div>
+                              <div className="picker-exercise-meta">
+                                {MUSCLE_LABEL[ex.muscle as keyof typeof MUSCLE_LABEL]} ·{' '}
+                                {equipmentLabel(ex.equipment)}
+                              </div>
+                            </div>
+                          </button>
+                          <button
+                            type="button"
+                            className="picker-add"
+                            data-added={there || undefined}
+                            aria-label={there ? `${dName}, ya añadido` : `Añadir ${dName}`}
+                            disabled={there}
+                            onClick={() => onAdd(ex.id)}
+                          >
+                            <span>{there ? <Check size={16} /> : <Plus size={16} />}</span>
+                          </button>
+                        </div>
 
                         {isExpanded && (
                           <div
@@ -203,9 +204,7 @@ export function ExercisePickerList({
                               }}
                               onClick={() => handleAddVariant(ex.id)}
                             >
-                              {active?.exercises.some((e) => e.exerciseId === ex.id)
-                                ? 'Añadir de nuevo al entreno'
-                                : 'Añadir al entreno'}
+                              {there ? 'Añadir otra vez' : 'Añadir'}
                             </button>
                           </div>
                         )}

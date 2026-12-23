@@ -67,14 +67,11 @@ export function PasskeyPrompt({ email }: { email: string }) {
     >
       <Fingerprint size={20} className="shrink-0" aria-hidden="true" />
       <p id="passkey-prompt-title" className="m-0 min-w-0 flex-1 basis-56 text-sm font-semibold">
-        ¿Entrar con la huella la próxima vez?{' '}
-        <span className="font-normal" style={{ color: 'var(--text-secondary)' }}>
-          Sin contraseña en este dispositivo.
-        </span>
+        Entra con la huella
       </p>
       <div className="flex gap-2">
         <Button type="button" size="sm" onClick={() => setConfirming(true)}>
-          Activar huella
+          Activar
         </Button>
         <Button type="button" size="sm" variant="ghost" onClick={close}>
           Ahora no

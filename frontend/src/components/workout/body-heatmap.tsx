@@ -1,3 +1,4 @@
+import { setDone } from '@/lib/workout/format';
 import { useMemo, useState, useEffect } from 'react';
 import Model, { IExerciseData, Muscle } from 'react-body-highlighter';
 import type { Exercise, RecentWorkout } from '../../lib/workout/types';
@@ -5,16 +6,16 @@ import { getExerciseMap } from '../../lib/workout/exercises';
 
 const MUSCLE_MAP: Record<string, Muscle[]> = {
   pecho: ['chest'],
-  espalda_alta: ['upper-back'],
-  dorsales: ['upper-back', 'lower-back'],
+  espalda_alta: ['upper-back', 'trapezius'],
+  dorsales: ['upper-back'],
   lumbares: ['lower-back'],
   trapecios: ['trapezius'],
   cuadriceps: ['quadriceps'],
   femorales: ['hamstring'],
   gluteos: ['gluteal'],
   gemelos: ['calves'],
-  abductores: ['abductors'],
-  aductores: ['adductor'],
+  abductores: ['gluteal'],
+  aductores: ['abductors', 'adductor'],
   hombros: ['front-deltoids', 'back-deltoids'],
   biceps: ['biceps'],
   triceps: ['triceps'],
@@ -45,12 +46,12 @@ export function BodyHeatmap({
         ? history
         : history.filter((w: RecentWorkout) => now - w.finishedAt <= oneWeekMs);
 
-    const data: IExerciseData[] = [];
+    const load = new Map<Muscle, number>();
 
     // Tally sets per muscle
     recentWorkouts.forEach((workout) => {
       workout.exercises.forEach((ex) => {
-        const setsCount = ex.sets.filter((s) => s.completed).length;
+        const setsCount = ex.sets.filter(setDone).length;
         if (setsCount === 0) return;
 
         const dbEx = catalog.get(ex.exerciseId);
@@ -64,22 +65,25 @@ export function BodyHeatmap({
           Object.entries(synergists).forEach(([synMuscle, score]) => {
             const mappedMuscles = MUSCLE_MAP[synMuscle.toLowerCase()];
             if (mappedMuscles) {
-              const heatPoints = Math.round((setsCount * score) / 5);
-              for (let i = 0; i < heatPoints; i++) {
-                data.push({ name: 'Workout', muscles: mappedMuscles });
-              }
+              for (const muscle of mappedMuscles)
+                load.set(muscle, (load.get(muscle) ?? 0) + (setsCount * score) / 10);
             }
           });
         } else {
           const mappedMuscles = MUSCLE_MAP[primaryMuscle];
           if (mappedMuscles) {
-            for (let i = 0; i < setsCount; i++) {
-              data.push({ name: 'Workout', muscles: mappedMuscles });
-            }
+            for (const muscle of mappedMuscles)
+              load.set(muscle, (load.get(muscle) ?? 0) + setsCount);
           }
         }
       });
     });
+    // Five steps against the muscle that worked the most: counting raw sets painted them all full.
+    const top = Math.max(1, ...load.values());
+    const data: IExerciseData[] = [];
+    for (const [muscle, sets] of load)
+      for (let step = Math.round((sets / top) * 5); step > 0; step--)
+        data.push({ name: 'Workout', muscles: [muscle] });
     return data;
   }, [history, catalog]);
 
@@ -90,6 +94,7 @@ export function BodyHeatmap({
   const modelProps = {
     data: bodyData,
     highlightedColors: colors,
+    bodyColor: 'color-mix(in srgb, var(--text-muted) 45%, var(--bg-card))',
     style: { width: '100%', height: '100%', display: 'flex', justifyContent: 'center' },
   };
 
@@ -118,7 +123,7 @@ export function BodyHeatmap({
 
   return (
     <div className="card flex flex-col justify-between items-center h-full min-h-[190px] p-3 sm:p-4">
-      <div className="wk-mini-head w-full flex items-center justify-between px-1 mb-1">
+      <div className="wk-mini-head w-full flex items-center justify-between mb-1">
         <h3
           className="text-xs sm:text-sm font-bold tracking-tight whitespace-nowrap"
           style={{ color: 'var(--text-primary)' }}
@@ -127,7 +132,7 @@ export function BodyHeatmap({
         </h3>
         <span
           className="shrink-0 whitespace-nowrap text-[10px] font-semibold px-1.5 py-0.5 rounded"
-          style={{ color: 'var(--text-secondary)', background: 'rgba(255, 255, 255, 0.05)' }}
+          style={{ color: 'var(--text-secondary)', background: 'var(--bg-glass-strong)' }}
         >
           7 días
         </span>

@@ -44,6 +44,7 @@ public class WorkoutService {
     }
 
     /** Longest span one "recent" request returns: the screens ask for a year at most. */
+    private static final long HOUR_MS = 3_600_000L;
     static final long RECENT_MAX_SPAN_MS = 366L * 24 * 60 * 60 * 1000;
 
     /**
@@ -77,6 +78,7 @@ public class WorkoutService {
 
     @Transactional
     public WorkoutDTO saveWorkout(String userEmail, WorkoutDTO dto) {
+        checkTimes(dto);
         if (dto.getClientSessionId() != null) {
             // The phone may resend a session whose answer it never got, even with another finish time.
             userDataQuotaService.acquireUserQuotaLock(userEmail);
@@ -105,6 +107,7 @@ public class WorkoutService {
 
     @Transactional
     public WorkoutDTO updateWorkout(String userEmail, String id, WorkoutDTO dto) {
+        checkTimes(dto);
         workoutRepository.lockVersion(id, userEmail).ifPresent(current -> {
             if (dto.getVersion() != null && !dto.getVersion().equals(current)) {
                 throw new CodedException(HttpStatus.CONFLICT, "WORKOUT_CHANGED",
@@ -114,6 +117,17 @@ public class WorkoutService {
         Workout workout = workoutRepository.findByIdAndUserEmail(id, userEmail)
                 .orElseThrow(() -> new EntityNotFoundException("Entreno no encontrado"));
         return overwrite(userEmail, workout, dto);
+    }
+
+    /** A slip in the date or the minutes would spoil the week, the recovery and the records. */
+    private static void checkTimes(WorkoutDTO dto) {
+        if (dto.getStartedAt() == null) return;
+        long start = dto.getStartedAt();
+        long length = dto.getFinishedAt() == null ? 0 : dto.getFinishedAt() - start;
+        if (start > System.currentTimeMillis() + HOUR_MS || length < 0 || length > 24 * HOUR_MS) {
+            throw new CodedException(HttpStatus.BAD_REQUEST, "WORKOUT_TIMES",
+                    "Revisa la fecha y la duración del entreno.");
+        }
     }
 
     private WorkoutDTO overwrite(String userEmail, Workout workout, WorkoutDTO dto) {

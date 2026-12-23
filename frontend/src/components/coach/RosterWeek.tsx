@@ -1,13 +1,16 @@
+import { WeekNav } from './WeekNav';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { format, parseISO, addDays } from 'date-fns';
+import { Link, useNavigate } from 'react-router-dom';
+import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import toast from 'react-hot-toast';
-import { ChevronLeft, ChevronRight, MessageCircle } from 'lucide-react';
+import { MessageCircle } from 'lucide-react';
 import { personName, apiErrorMessage, type CoachClient } from '../../lib/coach/api';
 import { ClientAvatar } from './ClientAvatar';
-import { shiftWeek, weekDate } from '../../lib/coach/weeks';
+import { weekDate } from '../../lib/coach/weeks';
 import {
+  alertSection,
+  alertSignals,
   contactMessage,
   reasonText,
   useContactClient,
@@ -16,6 +19,7 @@ import {
   type ReviewRow,
 } from '../../lib/coach/weekReview';
 import { formatNumber } from '../../utils/formatNumber';
+import { formatBodyAverage } from '../../utils/trackingHelpers';
 import { useClientTerm } from '../../lib/coach/terms';
 import { QueryErrorNotice } from '../QueryErrorNotice';
 import {
@@ -32,14 +36,6 @@ import '../../styles/coach-write.css';
 const LEVEL_TEXT = { RED: 'Atención', AMBER: 'Vigilar', GREEN: 'Al día', GREY: 'Sin valorar' };
 const CHECKIN_TEXT = { SENT: 'Por responder', REPLIED: 'Respondido', MISSING: 'Sin enviar' };
 
-const range = (start: string) => {
-  const from = parseISO(start);
-  const to = addDays(from, 6);
-  return from.getMonth() === to.getMonth()
-    ? `${format(from, 'd')} – ${format(to, "d 'de' MMMM", { locale: es })}`
-    : `${format(from, 'd MMM', { locale: es })} – ${format(to, 'd MMM', { locale: es })}`;
-};
-
 /**
  * The Monday review: one row per athlete with their week and why the row is where it is, worst first. A
  * column shows only when someone shares it, so a nutrition coach sees no training and a strength coach no food.
@@ -49,9 +45,10 @@ export function RosterWeek({
   href,
 }: {
   clients: CoachClient[];
-  href: (linkId: string) => string;
+  href: (linkId: string, section?: string) => string;
 }) {
   const [start, setStart] = useState<string | null>(null);
+  const navigate = useNavigate();
   const term = useClientTerm();
   const review = useWeekReview(start);
   const [writing, setWriting] = useState<{ row: ReviewRow; client: CoachClient } | null>(null);
@@ -67,37 +64,17 @@ export function RosterWeek({
     food: rows.some((r) => r.food),
   };
 
+  /** Each row opens where its reason is seen. */
+  const to = (row: ReviewRow) => {
+    const why = alertSignals(row)[0];
+    return href(row.linkId, why && alertSection(why));
+  };
+
   return (
     <section className="roster-review" aria-label="Revisión de la semana">
       <div className="roster-review-bar">
-        <div className="roster-review-nav">
-          <button
-            type="button"
-            className="btn btn-secondary roster-review-step"
-            aria-label="Semana anterior"
-            disabled={!week}
-            onClick={() => week && setStart(shiftWeek(week.start, -1))}
-          >
-            <ChevronLeft size={16} aria-hidden />
-          </button>
-          <strong>{week ? `Semana del ${range(week.start)}` : 'Semana'}</strong>
-          <button
-            type="button"
-            className="btn btn-secondary roster-review-step"
-            aria-label="Semana siguiente"
-            disabled={!week || week.start >= current}
-            onClick={() => week && setStart(shiftWeek(week.start, 1))}
-          >
-            <ChevronRight size={16} aria-hidden />
-          </button>
-        </div>
-        {week && (
-          <p className="coach-description">
-            {week.days === 7
-              ? 'Semana completa. De peor a mejor.'
-              : `${week.days} de 7 días: hoy no cuenta. De peor a mejor.`}
-          </p>
-        )}
+        {week && <WeekNav week={week.start} max={current} onChange={setStart} />}
+        {week && week.days < 7 && <p className="coach-description">{week.days} de 7 días</p>}
       </div>
       {review.isPending ? (
         <p role="status" className="state-loading">
@@ -114,7 +91,11 @@ export function RosterWeek({
                 <th scope="col">{term.One}</th>
                 <th scope="col">Por qué</th>
                 {shows.weight && <th scope="col">Peso</th>}
-                {shows.steps && <th scope="col">Pasos</th>}
+                {shows.steps && (
+                  <th scope="col" className="roster-review-steps">
+                    Pasos
+                  </th>
+                )}
                 {shows.training && <th scope="col">Entrenos</th>}
                 {shows.food && <th scope="col">Comidas</th>}
                 <th scope="col">Seguimiento</th>
@@ -124,7 +105,14 @@ export function RosterWeek({
               {rows.map((row) => {
                 const client = byId.get(row.linkId)!;
                 return (
-                  <tr key={row.linkId} data-level={row.level}>
+                  <tr
+                    key={row.linkId}
+                    data-level={row.level}
+                    // The whole row opens the athlete; its name stays the link for the keyboard.
+                    onClick={(e) => {
+                      if (!(e.target as HTMLElement).closest('a, button')) navigate(to(row));
+                    }}
+                  >
                     <td>
                       <div className="coach-client-identity">
                         <span
@@ -134,7 +122,7 @@ export function RosterWeek({
                         />
                         <ClientAvatar client={client.client} />
                         <div className="roster-review-name">
-                          <Link className="coach-row-link" to={href(row.linkId)}>
+                          <Link className="coach-row-link" to={to(row)}>
                             {personName(client.client)}
                           </Link>
                           {row.contactedAt && (
@@ -161,7 +149,7 @@ export function RosterWeek({
                       {whyText(row, showsTraining)}
                     </td>
                     {shows.weight && <td>{weightCell(row)}</td>}
-                    {shows.steps && <td>{stepsCell(row)}</td>}
+                    {shows.steps && <td className="roster-review-steps">{stepsCell(row)}</td>}
                     {shows.training && (
                       <td>
                         {row.training
@@ -172,7 +160,7 @@ export function RosterWeek({
                       </td>
                     )}
                     {shows.food && <td>{foodCell(row, week!.days)}</td>}
-                    <td>{row.checkin ? CHECKIN_TEXT[row.checkin] : '—'}</td>
+                    <td>{checkinCell(row)}</td>
                   </tr>
                 );
               })}
@@ -195,7 +183,7 @@ export function RosterWeek({
                   />
                   <ClientAvatar client={client.client} />
                   <div>
-                    <Link className="coach-row-link" to={href(row.linkId)}>
+                    <Link className="coach-row-link" to={to(row)}>
                       {personName(client.client)}
                     </Link>
                     <p className="roster-review-why">
@@ -229,12 +217,27 @@ export function RosterWeek({
   );
 }
 
+/** One not sent only counts when it was due: otherwise it would contradict «Todo en orden» beside it. */
+const checkinCell = ({ checkin, signals }: ReviewRow) =>
+  !checkin || (checkin === 'MISSING' && !signals.some((s) => s.reason === 'CHECKIN_MISSING'))
+    ? '—'
+    : CHECKIN_TEXT[checkin];
+
 /** Why the row has its colour. A coach who does not train anyone never reads about workouts. */
 function whyText(row: ReviewRow, training = true) {
   if (row.paused) return 'En pausa';
-  if (row.starting) return 'Empieza esta semana';
+  if (row.starting) return 'Primera semana';
+  if (row.level === 'GREY') return 'Sin datos';
   const signals = row.signals.filter((signal) => training || signal.reason !== 'FEW_WORKOUTS');
-  return signals.length === 0 ? 'Todo en orden' : signals.map(reasonText).join(' · ');
+  if (signals.length === 0) return 'Todo en orden';
+  // The one that weighs most; the rest waits in the tooltip and in the athlete's file.
+  const rest = signals.length - 1;
+  return (
+    <span title={signals.map((signal) => reasonText(signal)).join(' · ')}>
+      {reasonText(signals[0])}
+      {rest > 0 && <small> +{rest}</small>}
+    </span>
+  );
 }
 
 function weightCell(row: ReviewRow) {
@@ -244,7 +247,7 @@ function weightCell(row: ReviewRow) {
     w.change === null
       ? ''
       : ` · ${w.change > 0 ? '+' : w.change < 0 ? '−' : ''}${formatNumber(Math.abs(w.change), 1)}`;
-  return `${formatNumber(w.average, 1)} kg${change}`;
+  return `${formatBodyAverage(w.average)} kg${change}`;
 }
 
 function stepsCell(row: ReviewRow) {
@@ -256,7 +259,7 @@ function stepsCell(row: ReviewRow) {
 function foodCell(row: ReviewRow, days: number) {
   const f = row.food;
   if (!f) return '—';
-  const logged = `${f.days} de ${days} días`;
+  const logged = `${f.days} de ${days}`;
   if (f.kcal === null) return logged;
   const target = f.kcalTarget ? ` / ${formatNumber(f.kcalTarget)}` : '';
   // When only some days had the plan, the kcal line says which ones it speaks for.

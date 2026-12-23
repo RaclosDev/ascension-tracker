@@ -51,22 +51,24 @@ describe('exerciseHistoryStats', () => {
   ];
 
   it('returns null without an exercise', () => {
-    expect(exerciseHistoryStats(null, history, 'ALL', 'ALL')).toBeNull();
+    expect(exerciseHistoryStats(undefined, history, 'ALL', 'ALL')).toBeNull();
   });
 
   it('keeps the heaviest completed weight overall and per rep range, newest session first', () => {
-    const stats = exerciseHistoryStats(bench, history, 'ALL', 'ALL')!;
+    const stats = exerciseHistoryStats(bench.id, history, 'ALL', 'ALL')!;
 
     expect(stats.maxWeight).toBe(70);
     expect(stats.maxWeightPerRange).toEqual({ '1-5': 70, '6-10': 60, '11-15': 50, '16+': 40 });
-    expect(stats.sessions.map((s) => s.date)).toEqual([3_000, 2_000, 1_000]);
+    expect(stats.sessions.map((s) => s.date)).toEqual(
+      [3_000, 2_000, 1_000].map((at) => at - 3_600_000),
+    );
     expect(stats.sessions[0].name).toBe('Entrenamiento');
     expect(stats.sessions[2].variant).toBe('(Cerrado)');
     expect(stats.sessions[2].sets).toHaveLength(2);
   });
 
   it('only counts sessions that match the grip filter', () => {
-    const stats = exerciseHistoryStats(bench, history, 'Cerrado', 'ALL')!;
+    const stats = exerciseHistoryStats(bench.id, history, 'Cerrado', 'ALL')!;
 
     expect(stats.sessions).toHaveLength(1);
     expect(stats.maxWeightPerRange['11-15']).toBe(0);

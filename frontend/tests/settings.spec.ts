@@ -21,8 +21,7 @@ test.describe('Settings Page & User Preferences Flows', () => {
     // Only one section is shown at a time and the active one lives in the URL
     await nav.getByRole('link', { name: 'Datos y cuenta' }).click();
     await expect(page).toHaveURL(/\/settings\?section=data$/);
-    await expect(page.getByText('Copia de Seguridad y Privacidad')).toBeVisible();
-    await expect(page.getByText('Cuenta', { exact: true })).toBeVisible();
+    await expect(page.getByText('Tus datos', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: /Guardar cambios/i })).toHaveCount(0);
 
     // Deep links open the requested section directly
@@ -31,7 +30,7 @@ test.describe('Settings Page & User Preferences Flows', () => {
       'aria-current',
       'page',
     );
-    await expect(page.getByRole('heading', { name: 'Tema y Apariencia' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Apariencia' })).toBeVisible();
   });
 
   test('allows updating personal biometrics and submits PUT /api/settings', async ({ page }) => {
@@ -113,7 +112,7 @@ test.describe('Settings Page & User Preferences Flows', () => {
     // Toggle RPE checkbox
     const rpeCheckbox = page
       .locator('.form-group')
-      .filter({ hasText: /Mostrar RPE/i })
+      .filter({ hasText: /Anotar el esfuerzo/i })
       .locator('input[type="checkbox"]');
     await expect(rpeCheckbox).toBeVisible();
     const wasChecked = await rpeCheckbox.isChecked();
@@ -197,10 +196,8 @@ test.describe('Settings Page & User Preferences Flows', () => {
 
     await page.goto('/settings?section=data');
 
-    // «Cerrar sesión» is in the settings index itself, without opening «Datos y cuenta».
-    const logoutBtn = page
-      .getByRole('navigation', { name: 'Secciones de ajustes' })
-      .getByRole('button', { name: /Cerrar Sesión/i });
+    // «Cerrar sesión» lives in the app's menu only.
+    const logoutBtn = page.locator('.sidebar').getByRole('button', { name: /Cerrar Sesión/i });
     await logoutBtn.scrollIntoViewIfNeeded();
     await expect(logoutBtn).toBeVisible();
     await logoutBtn.click();

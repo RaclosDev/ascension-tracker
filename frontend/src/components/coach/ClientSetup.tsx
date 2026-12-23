@@ -29,47 +29,72 @@ export function ClientSetupForm({
   part?: 'servicio' | 'objetivo';
 }) {
   const [value, setValue] = useState(() => link.setup ?? emptySetup());
+  const dirty = !link.setup || JSON.stringify(value) !== JSON.stringify(link.setup);
   const save = useSaveCoachSetup(link.linkId);
   const text = PARTS[part ?? 'all'];
+  const send = (next: typeof value) =>
+    save.mutate(next, {
+      onSuccess: () => toast.success(text.saved),
+      onError: (error) => {
+        if (part === 'servicio') setValue(link.setup ?? emptySetup());
+        toast.error(apiErrorMessage(error, 'No se pudo guardar el servicio'));
+      },
+    });
+  // Switches act at once, as everywhere else; the written half keeps its button.
+  const change = (next: typeof value) => {
+    if (part === 'servicio' && save.isPending) return;
+    setValue(next);
+    if (part === 'servicio' && Object.values(next.services).some(Boolean)) send(next);
+  };
   return (
     <section className="card">
-      <h2>{text.title}</h2>
-      {!link.setup && (
-        <p className="coach-description mb-4">
-          Por configurar. Confirma qué habéis acordado antes de activar el seguimiento.
-        </p>
+      <div className="setup-head">
+        <h2>{text.title}</h2>
+        {part !== 'servicio' && !value.reviewed && (
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={save.isPending || !Object.values(value.services).some(Boolean)}
+            onClick={() => {
+              const next = { ...value, reviewed: true };
+              setValue(next);
+              send(next);
+            }}
+          >
+            Marcar como revisada
+          </button>
+        )}
+      </div>
+      {!link.setup && part !== 'servicio' && (
+        <p className="coach-description mb-4">Por configurar</p>
       )}
       <form
         className="flex flex-col gap-4 mt-4"
         onSubmit={(e) => {
           e.preventDefault();
-          save.mutate(value, {
-            onSuccess: () => toast.success(text.saved),
-            onError: (error) =>
-              toast.error(apiErrorMessage(error, 'No se pudo guardar el servicio')),
-          });
+          send(value);
         }}
       >
-        <CoachSetupFields value={value} onChange={setValue} part={part} />
-        {part !== 'servicio' && (
-          <label className="flex items-start gap-3 min-h-10 cursor-pointer">
+        <CoachSetupFields value={value} onChange={change} part={part} />
+        {part !== 'servicio' && value.reviewed && (
+          <label className="switch-row">
             <input
               type="checkbox"
-              className="mt-1"
+              className="switch"
               checked={value.reviewed}
               onChange={(e) => setValue({ ...value, reviewed: e.target.checked })}
             />
-            He revisado con el {who.one} su objetivo, disponibilidad y datos iniciales.
+            Datos iniciales revisados con el {who.one}
           </label>
         )}
         {!Object.values(value.services).some(Boolean) && (
           <p role="alert">Elige al menos un servicio.</p>
         )}
-        <div>
+        <div hidden={part === 'servicio'}>
           <button
             className="btn btn-primary"
             type="submit"
-            disabled={save.isPending || !Object.values(value.services).some(Boolean)}
+            disabled={save.isPending || !dirty || !Object.values(value.services).some(Boolean)}
           >
             {save.isPending ? 'Guardando…' : text.save}
           </button>

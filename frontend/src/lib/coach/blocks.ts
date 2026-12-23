@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '@/api/client';
 import { publishProblems, type Program } from './coachPrograms';
-import { weekVolume } from './weekBoard';
+import { weekVolume, type MaxOf } from './weekBoard';
 import { INTENTS, weekDate, type SavedWeek } from './weeks';
 
 export interface BlockDefinition {
@@ -75,12 +75,13 @@ export const WEEK_STATE: Record<WeekState, string> = {
   draft: 'Borrador',
   incomplete: 'Incompleta',
   published: 'Publicada',
-  changed: 'Cambios sin publicar',
+  changed: 'Sin publicar',
 };
 
-export function weekState(week: SavedWeek, today = weekDate()): WeekState {
-  const published = week.publishedVersion != null;
-  if (published && week.publishedVersion === week.version) return 'published';
+/** `given`: the assigned program already covers the week, so the athlete has it before any publishing. */
+export function weekState(week: SavedWeek, today = weekDate(), given = false): WeekState {
+  const published = week.publishedVersion != null || given;
+  if (week.publishedVersion != null && week.publishedVersion === week.version) return 'published';
   if (week.weekStart < today) return 'past';
   if (!week.content.program.days.length) return 'empty';
   if (publishProblems(week.content.program).length) return 'incomplete';
@@ -103,8 +104,12 @@ export function blockProgram(name: string, weeks: SavedWeek[]): Program {
 }
 
 /** Work sets per muscle group in each week, for reading how the load moves along the block. */
-export function blockLoad(weeks: SavedWeek[], muscleOf: Parameters<typeof weekVolume>[2]) {
-  const volumes = weeks.map((week) => weekVolume(week.content.program, null, muscleOf));
+export function blockLoad(
+  weeks: SavedWeek[],
+  muscleOf: Parameters<typeof weekVolume>[2],
+  maxOf?: MaxOf,
+) {
+  const volumes = weeks.map((week) => weekVolume(week.content.program, null, muscleOf, maxOf));
   const totals = new Map<string, { label: string; total: number }>();
   for (const volume of volumes)
     for (const group of volume.groups)

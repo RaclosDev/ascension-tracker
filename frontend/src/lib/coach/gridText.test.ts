@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { gridText, withKilos } from './prescription';
+import { gridText as gridTextRaw, withKilos } from './prescription';
 import type { ProgramExercise } from './coachPrograms';
+
+/** The figures as read: the spaces that never break count as spaces. */
+const gridText = (exercise: ProgramExercise) => gridTextRaw(exercise).replaceAll('\u00a0', ' ');
 
 const set = (amount: number, resolvedKg: number | null) => ({
   kind: 'WORK' as const,
@@ -10,6 +13,19 @@ const set = (amount: number, resolvedKg: number | null) => ({
 });
 
 describe('the week card line', () => {
+  it('never breaks a figure from its unit', () => {
+    const exercise = {
+      exerciseId: 'sq',
+      sets: 1,
+      prescription: { sets: [set(82.5, 92.5)] },
+    } as unknown as ProgramExercise;
+    expect(gridTextRaw(exercise).split('\u00a0· ')).toEqual([
+      '1\u00a0×\u00a03',
+      '92,5\u00a0kg (82,5\u00a0%)',
+      'RPE\u00a08',
+    ]);
+  });
+
   it('reads a percentage of the TM in barbell kilos, with the percentage beside it', () => {
     const exercise = {
       exerciseId: 'sq',

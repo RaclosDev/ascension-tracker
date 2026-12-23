@@ -1,4 +1,5 @@
 import type { PrescribedLoad, ProgramExercise, SetTarget } from './coachPrograms';
+import { DOSE_MAX, doseUnit, type DoseUnit } from '../workout/hold';
 import { formatNumber } from '../../utils/formatNumber';
 
 const n = (value: number) => formatNumber(value, 2);
@@ -19,6 +20,12 @@ function resolvedWeight(load?: PrescribedLoad | null): number | null {
   return load?.mode === 'KG' ? load.amount : (load?.resolvedKg ?? null);
 }
 
+/** «3 × 45» says «3 × 45 s» when what is counted is time. */
+const withUnit = (text: string, exercise: ProgramExercise) => {
+  const unit = doseUnit(exercise);
+  return unit ? text.replace(/× [\d–/]+/g, (dose) => `${dose}\u00a0${unit}`) : text;
+};
+
 export function prescribedSet(exercise: ProgramExercise, index: number) {
   const set = exercise.prescription?.sets?.[index];
   const load = set?.load ?? exercise.prescription?.load;
@@ -29,10 +36,11 @@ export function prescribedSet(exercise: ProgramExercise, index: number) {
   const effort =
     rpe != null ? { kind: 'RPE', value: rpe } : rir != null ? { kind: 'RIR', value: rir } : null;
   const weight = resolvedWeight(load);
+  const unit = doseUnit(exercise);
   const loadLabel =
     load?.mode === 'KG' && load.unit === 'TOTAL'
       ? `${n(load.amount)} kg`
-      : loadText(load) || exercise.loadHint || 'Carga libre';
+      : loadText(load) || exercise.loadHint || (unit ? '' : 'Carga libre');
   const repsLabel = min != null ? (min === max ? String(min) : `${min}–${max}`) : null;
   const kindLabel = set && set.kind !== 'WORK' ? KINDS[set.kind] : null;
   return {
@@ -53,7 +61,7 @@ export function prescribedSet(exercise: ProgramExercise, index: number) {
     text: [
       kindLabel,
       loadLabel,
-      repsLabel && `${repsLabel} reps`,
+      repsLabel && `${repsLabel} ${unit || 'reps'}`,
       effort && `${effort.kind} ${n(effort.value)}`,
       set?.notes,
     ]
@@ -61,6 +69,10 @@ export function prescribedSet(exercise: ProgramExercise, index: number) {
       .join(' · '),
   };
 }
+
+/** The kilometres of a cardio exercise live in its load in words: «5 km». */
+export const kmOf = (hint?: string | null) =>
+  /^([\d.,]+)\s*km$/i.exec(hint?.trim() ?? '')?.[1] ?? '';
 
 export type EffortMethod = 'RIR' | 'RPE' | 'NONE';
 export type LoadUnit = PrescribedLoad['unit'];
@@ -95,20 +107,30 @@ export function withRows(exercise: ProgramExercise, rows: SetTarget[]): ProgramE
     repsMin: counted.length ? Math.min(...counted.map((row) => row.reps!)) : null,
     repsMax: counted.length ? Math.max(...counted.map((row) => row.repsMax ?? row.reps!)) : null,
     targetRpe: first?.rpe ?? null,
-    targetRir: first?.rpe != null ? null : (first?.rir ?? null),
+    // The summary column holds whole numbers; each set keeps its half.
+    targetRir: first?.rpe != null || first?.rir == null ? null : Math.round(first.rir),
     prescription: { load: null, sets: rows },
   };
 }
 
 /** "8" or "12-15". Returns undefined while the text is not a valid target yet. */
-export function parseReps(text: string): Pick<SetTarget, 'reps' | 'repsMax'> | undefined {
-  const value = text.trim();
+export function parseReps(
+  text: string,
+  unit: DoseUnit = '',
+): Pick<SetTarget, 'reps' | 'repsMax'> | undefined {
+  const clock = unit === 's' && /^(\d{1,2}):([0-5]\d)$/.exec(text.trim());
+  if (clock && Number(clock[1]) <= 10)
+    return { reps: Number(clock[1]) * 60 + Number(clock[2]) || null, repsMax: null };
+  const value = unit
+    ? text.trim().replace(unit === 's' ? /\s*(s|seg|segundos)$/i : /\s*(m|min|minutos|')$/i, '')
+    : text.trim();
   if (!value) return { reps: null, repsMax: null };
   const match = /^(\d{1,3})(?:\s*[-–a]\s*(\d{1,3}))?$/.exec(value);
   if (!match) return undefined;
+  const max = DOSE_MAX[unit];
   const reps = Number(match[1]);
   const repsMax = match[2] ? Number(match[2]) : null;
-  if (reps < 1 || reps > 100 || (repsMax != null && (repsMax <= reps || repsMax > 100)))
+  if (reps < 1 || reps > max || (repsMax != null && (repsMax <= reps || repsMax > max)))
     return undefined;
   return { reps, repsMax };
 }
@@ -118,7 +140,7 @@ export const repsText = (set: Pick<SetTarget, 'reps' | 'repsMax'>) =>
 
 const LIFTS = { squat: 'sentadilla', bench: 'banca', deadlift: 'peso muerto' };
 const eachText = (load: PrescribedLoad, compact: boolean) =>
-  load.unit !== 'EACH' ? '' : compact ? ' c/u' : ' por mancuerna';
+  load.unit !== 'EACH' ? '' : compact ? '/manc.' : ' por mancuerna';
 /** Compact is for the week grid: the lift a percentage refers to stays in the day's editor. */
 function shortLoad(load: PrescribedLoad | null, compact = false): string {
   if (!load) return '';
@@ -127,7 +149,8 @@ function shortLoad(load: PrescribedLoad | null, compact = false): string {
   if (load.mode === 'PERCENT_TOP') return topShareText(load.amount);
   const resolved = load.resolvedKg != null ? ` (${n(load.resolvedKg)} kg${each})` : '';
   if (compact) return `${n(load.amount)} %${resolved}`;
-  return `${n(load.amount)} % de ${LIFTS[load.lift ?? 'squat']}${resolved}`;
+  // With its kilos worked out, the lift it comes from adds nothing.
+  return `${n(load.amount)} % TM${resolved || ` de ${LIFTS[load.lift ?? 'squat']}`}`;
 }
 const effortText = (set: SetTarget) =>
   set.rpe != null ? `RPE ${n(set.rpe)}` : set.rir != null ? `RIR ${n(set.rir)}` : '';
@@ -159,6 +182,9 @@ function loadList(sets: SetTarget[], compact: boolean): string {
 
 /** The week grid's one-glance dose: "4 × 8", "3 × 12/10/8" or "3 series". */
 export function doseText(exercise: ProgramExercise): string {
+  return withUnit(plainDose(exercise), exercise);
+}
+function plainDose(exercise: ProgramExercise): string {
   const rows = rowsOf(exercise);
   // A top set with its back-offs reads as such ("1 × 2 top + 2 × 2 back-off"), never as "3 × 2".
   if (rows.some((row) => row.kind !== rows[0].kind) && rows.every((row) => row.reps != null)) {
@@ -175,6 +201,19 @@ export function doseText(exercise: ProgramExercise): string {
           `${run.length} × ${perSet(run.map((row) => repsText(row).replace('-', '–')))}${tag[run[0].kind]}`,
       )
       .join(' + ');
+  }
+  // «8–12/6/6» cannot be read: with a range among them, each run of equal sets says its own.
+  const texts = rows.map((row) => repsText(row).replace('-', '–'));
+  if (
+    rows.every((row) => row.reps != null) &&
+    texts.some((text) => text.includes('–')) &&
+    texts.some((text) => text !== texts[0])
+  ) {
+    const runs: { text: string; n: number }[] = [];
+    for (const text of texts)
+      if (runs.at(-1)?.text === text) runs.at(-1)!.n++;
+      else runs.push({ text, n: 1 });
+    return runs.map((run) => `${run.n} × ${run.text}`).join(' + ');
   }
   const reps = rows.every((row) => row.reps != null)
     ? perSet(rows.map((row) => repsText(row).replace('-', '–')))
@@ -229,6 +268,12 @@ export function withKilos(
  * ("4 × 4 · 82,5 % · RPE 8", "3 × 10–12 · 60 kg · RIR 2"). Differing sets show their range.
  */
 export function gridText(exercise: ProgramExercise): string {
+  // A narrow column breaks between figures, never between a figure and its unit.
+  return gridDose(exercise)
+    .replace(/ (?=(?:kg|%|×|·)(?:[ )]|$))/g, '\u00a0')
+    .replace(/(×|RPE|RIR) (?=\d)/g, '$1\u00a0');
+}
+function gridDose(exercise: ProgramExercise): string {
   const rows = rowsOf(exercise);
   const loads = rows.map((row) => row.load).filter((load): load is PrescribedLoad => !!load);
   const range = (values: number[]) => {
@@ -241,7 +286,7 @@ export function gridText(exercise: ProgramExercise): string {
   const load = !sameMode
     ? ''
     : loads[0].mode === 'KG'
-      ? `${range(loads.map((l) => l.amount))} kg`
+      ? `${range(loads.map((l) => l.amount))} kg${eachText(loads[0], true)}`
       : loads[0].mode === 'PERCENT_TM' && kilos.length === loads.length
         ? `${range(kilos)} kg (${range(loads.map((l) => l.amount))} %)`
         : `${range(loads.map((l) => l.amount))} %`;
@@ -274,7 +319,7 @@ export function gridText(exercise: ProgramExercise): string {
           `${run.rows.length} × ${perSet(run.rows.map((row) => repsText(row).replace('-', '–')))}${tag[run.kind]} ${perSet(run.kg.map(n))}`,
       )
       .join(' + ');
-    return [`${dose} kg`, effort].filter(Boolean).join(' · ');
+    return [withUnit(`${dose} kg`, exercise), effort].filter(Boolean).join(' · ');
   }
   return [doseText(exercise), load || mixed || exercise.loadHint, effort]
     .filter(Boolean)
@@ -287,6 +332,9 @@ export function gridText(exercise: ProgramExercise): string {
  * ("3 × 12/10/8 · RIR 2/1/0 · 50 kg").
  */
 export function protocolText(exercise: ProgramExercise, compact = false): string {
+  return withUnit(protocol(exercise, compact), exercise);
+}
+function protocol(exercise: ProgramExercise, compact: boolean): string {
   const rows = rowsOf(exercise);
   const efforts = rows.map(effortText);
   const loads = rows.map((row) => shortLoad(row.load, compact));

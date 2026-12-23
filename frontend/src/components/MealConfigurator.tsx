@@ -1,18 +1,39 @@
 import '../styles/athlete-home.css';
+import '../styles/meal-configurator.css';
+import { apiErrorMessage } from '../lib/coach/api';
 import { confirmAction } from '../lib/confirmation';
+import { useLeaveGuard } from '../hooks/use-leave-guard';
 import { DecimalInput } from './ui/decimal-input';
 import { useQueryClient } from '@tanstack/react-query';
 import { QueryErrorNotice } from './QueryErrorNotice';
-import { useState, useEffect, useEffectEvent } from 'react';
+import { useState, useEffect, useEffectEvent, useRef } from 'react';
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
+import { Skeleton } from './ui/skeleton';
 import toast from 'react-hot-toast';
 import api from '../api/client';
 import { Meal } from '../types/api';
 
-import { Trash2 } from 'lucide-react';
+import { GripVertical, Trash2 } from 'lucide-react';
 
 /** Same limit as NutritionService.MAX_MEALS in the server. */
 const MAX_MEALS = 20;
+
+/** A meal just added has no id until it is saved: meanwhile it goes by its `draft`. */
+type DraftMeal = Meal & { draft?: string };
+const mealId = (meal: DraftMeal) => meal.draft ?? String(meal.id);
+
+/** Four rows, the usual day, so the list lands where it was announced. */
+function MealsSkeleton() {
+  return (
+    <div role="status" aria-label="Cargando comidas…" className="meal-rows">
+      {[1, 2, 3, 4].map((n) => (
+        <Skeleton key={n} className="meal-row-skeleton" />
+      ))}
+    </div>
+  );
+}
+
+const sameAddress = (to: URL) => to.href === window.location.href;
 
 export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) {
   const queryClient = useQueryClient();
@@ -22,25 +43,42 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
     void queryClient.invalidateQueries({ queryKey: ['userMeals'] });
     onSaved?.();
   };
-  const [meals, setMeals] = useState<Meal[]>([]);
+  const [meals, setMeals] = useState<DraftMeal[]>([]);
+  /** What the server has: without changes there is nothing to save. */
+  const [stored, setStored] = useState('[]');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-
-  const handleResetDefaults = async () => {
+  /** Tried to save with a meal without a name: from then on, those are marked. */
+  const [nameless, setNameless] = useState(false);
+  const rows = useRef<HTMLDivElement>(null);
+  useLeaveGuard(!loading && JSON.stringify(meals) !== stored, sameAddress);
+  // `saving` llega con el siguiente pintado: dos toques seguidos se colaban.
+  const busy = useRef(false);
+  const run = async (task: () => Promise<void>, fallback: string) => {
+    if (busy.current) return;
+    busy.current = true;
     setSaving(true);
     try {
+      await task();
+    } catch (error) {
+      toast.error(apiErrorMessage(error, fallback));
+    } finally {
+      busy.current = false;
+      setSaving(false);
+    }
+  };
+
+  const handleResetDefaults = () =>
+    run(async () => {
       const res = await api.post<Meal[]>('/nutrition/meals/reset');
-      setMeals([...res.data].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)));
+      const sorted = [...res.data].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+      setMeals(sorted);
+      // They are saved already: nothing left for «Guardar» to do.
+      setStored(JSON.stringify(sorted));
       setLoadError(false);
       toast.success('Comidas por defecto restablecidas');
       notifySaved();
-    } catch {
-      toast.error('Error al restablecer comidas');
-    } finally {
-      setSaving(false);
-      setLoading(false);
-    }
-  };
+    }, 'No se han podido restablecer las comidas');
 
   const fetchMeals = async () => {
     setLoading(true);
@@ -49,6 +87,7 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
       const res = await api.get('/nutrition/meals');
       const sorted = res.data.sort((a: Meal, b: Meal) => (a.sortOrder || 0) - (b.sortOrder || 0));
       setMeals(sorted);
+      setStored(JSON.stringify(sorted));
     } catch {
       setLoadError(true);
     } finally {
@@ -69,71 +108,98 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
     setMeals(items);
   };
 
-  const handleSaveAll = async () => {
-    setSaving(true);
-    try {
-      const payload = meals
-        .filter((m) => m.id)
-        .map((m, i) => ({
-          ...m,
-          sortOrder: i,
-        }));
-      await api.put('/nutrition/meals', payload);
+  const handleSaveAll = () => {
+    // El servidor no admite dos iguales y su aviso no dice cuáles son.
+    const names = meals.map((meal) => meal.name.trim());
+    const unnamed = names.indexOf('');
+    if (unnamed !== -1) {
+      setNameless(true);
+      const field =
+        rows.current?.querySelectorAll<HTMLInputElement>('.meal-row-top input')[unnamed];
+      field?.scrollIntoView({ block: 'center' });
+      field?.focus({ preventScroll: true });
+      return;
+    }
+    const repeated = names.find((name, index) => name && names.indexOf(name) !== index);
+    if (repeated) {
+      toast.error(`Hay dos comidas que se llaman «${repeated}»`);
+      return;
+    }
+    void run(async () => {
+      const saved = [...meals];
+      // Primero las que ya había, por si una nueva se llama como otra que se acaba de renombrar.
+      const put = () =>
+        api.put(
+          '/nutrition/meals',
+          saved
+            .map((meal, sortOrder) => ({ ...meal, draft: undefined, sortOrder }))
+            .filter((meal) => meal.id),
+        );
+      await put();
+      const added = meals.some((meal) => !meal.id);
+      try {
+        for (const [index, meal] of meals.entries()) {
+          if (meal.id) continue;
+          const { data } = await api.post<Meal>('/nutrition/meals', { ...meal, draft: undefined });
+          saved[index] = { ...meal, id: data.id, mealKey: data.mealKey };
+        }
+        // Las nuevas se crean al final: otra pasada las deja en su sitio.
+        if (added) await put();
+      } finally {
+        // Las ya creadas se quedan con su id aunque falle lo demás: al reintentar no se repiten.
+        if (added) setMeals(saved);
+      }
+      setStored(JSON.stringify(saved));
+      setMeals(saved);
       toast.success('Comidas y macros actualizados');
       notifySaved();
-    } catch {
-      toast.error('Error al guardar comidas');
-    } finally {
-      setSaving(false);
-    }
+    }, 'No se han podido guardar las comidas');
   };
 
-  const handleAddMeal = async () => {
-    setSaving(true);
-    try {
-      await api.post('/nutrition/meals', { name: 'Nueva comida', icon: '' });
-      await fetchMeals();
-      notifySaved();
-    } catch {
-      toast.error('Error al añadir comida');
-    } finally {
-      setSaving(false);
-    }
+  const handleAddMeal = () => {
+    let name = 'Nueva comida';
+    for (let n = 2; meals.some((meal) => meal.name.trim() === name); n++)
+      name = `Nueva comida ${n}`;
+    setMeals([...meals, { name, icon: '', draft: crypto.randomUUID() }]);
   };
 
-  const handleDeleteMeal = async (id: number) => {
+  const handleDeleteMeal = async (meal: DraftMeal) => {
+    const without = (list: DraftMeal[]) => list.filter((x) => mealId(x) !== mealId(meal));
+    const remove = () => {
+      setMeals(without);
+      setStored((list) => JSON.stringify(without(JSON.parse(list) as DraftMeal[])));
+    };
+    if (!meal.id) {
+      remove();
+      return;
+    }
     if (
       !(await confirmAction({
-        title: 'Eliminar comida',
-        description:
-          '¿Eliminar esta comida? Sus registros anteriores seguirán disponibles en el historial.',
-        confirmLabel: 'Eliminar comida',
+        title: '¿Borrar la comida?',
+        description: 'Lo que ya tienes apuntado en ella se conserva.',
+        confirmLabel: 'Borrar',
         destructive: true,
       }))
     )
       return;
-    setSaving(true);
-    try {
-      await api.delete(`/nutrition/meals/${id}`);
-      await fetchMeals();
+    await run(async () => {
+      await api.delete(`/nutrition/meals/${meal.id}`);
+      // Sin volver a pedirlas: se perdería lo escrito y aún sin guardar en las demás.
+      remove();
       notifySaved();
-    } catch {
-      toast.error('Error al eliminar comida');
-    } finally {
-      setSaving(false);
-    }
+    }, 'No se ha podido eliminar la comida');
   };
 
   const updateMeal = (index: number, field: keyof Meal, value: string | number | null) => {
     const updated = [...meals];
-    updated[index] = { ...updated[index], [field]: value } as Meal;
+    updated[index] = { ...updated[index], [field]: value } as DraftMeal;
     setMeals(updated);
   };
 
-  if (loading) return <div className="spinner" style={{ margin: 'auto' }} />;
+  if (loading) return <MealsSkeleton />;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
+    <div ref={rows} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
       {loadError && <QueryErrorNotice retry={fetchMeals} pending={loading} />}
       <DragDropContext onDragEnd={handleDragEnd}>
         <Droppable droppableId="mealsList">
@@ -141,16 +207,12 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
             <div {...provided.droppableProps} ref={provided.innerRef} className="meal-rows">
               <div className="meal-rows-head" aria-hidden="true">
                 <span>Comida</span>
-                <span style={{ color: 'var(--color-protein)' }}>Proteínas (g)</span>
-                <span style={{ color: 'var(--color-carbs)' }}>Hidratos (g)</span>
-                <span style={{ color: 'var(--color-fat)' }}>Grasas (g)</span>
+                <span style={{ color: 'var(--color-protein)' }}>Proteína</span>
+                <span style={{ color: 'var(--color-carbs)' }}>Hidratos</span>
+                <span style={{ color: 'var(--color-fat)' }}>Grasas</span>
               </div>
               {meals.map((meal, index) => (
-                <Draggable
-                  key={(meal.id || index).toString()}
-                  draggableId={(meal.id || index).toString()}
-                  index={index}
-                >
+                <Draggable key={mealId(meal)} draggableId={mealId(meal)} index={index}>
                   {(provided, snapshot) => (
                     <div
                       ref={provided.innerRef}
@@ -173,33 +235,19 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
                             touchAction: 'none',
                           }}
                         >
-                          <svg
-                            width="24"
-                            height="24"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          >
-                            <line x1="8" y1="6" x2="21" y2="6"></line>
-                            <line x1="8" y1="12" x2="21" y2="12"></line>
-                            <line x1="8" y1="18" x2="21" y2="18"></line>
-                            <line x1="3" y1="6" x2="3.01" y2="6"></line>
-                            <line x1="3" y1="12" x2="3.01" y2="12"></line>
-                            <line x1="3" y1="18" x2="3.01" y2="18"></line>
-                          </svg>
+                          <GripVertical size={20} aria-hidden="true" />
                         </div>
 
                         <input
                           type="text"
                           className="form-input"
                           style={{ flex: 1 }}
+                          maxLength={100}
                           value={meal.name || ''}
                           onChange={(e) => updateMeal(index, 'name', e.target.value)}
                           placeholder="Nombre"
                           aria-label="Nombre de la comida"
+                          aria-invalid={(nameless && !meal.name?.trim()) || undefined}
                         />
                         <button
                           className="btn"
@@ -214,10 +262,8 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
                             border: 'none',
                             color: 'var(--color-danger)',
                           }}
-                          onClick={() => {
-                            if (meal.id) handleDeleteMeal(meal.id);
-                          }}
-                          disabled={saving || !meal.id}
+                          onClick={() => void handleDeleteMeal(meal)}
+                          disabled={saving}
                           title="Eliminar comida"
                           aria-label={`Eliminar ${meal.name || 'comida'}`}
                         >
@@ -234,7 +280,7 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
                               fontWeight: 600,
                             }}
                           >
-                            Proteínas (g)
+                            Proteína
                           </span>
                           <DecimalInput
                             className="form-input"
@@ -251,7 +297,7 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
                               fontWeight: 600,
                             }}
                           >
-                            Hidratos (g)
+                            Hidratos
                           </span>
                           <DecimalInput
                             className="form-input"
@@ -268,7 +314,7 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
                               fontWeight: 600,
                             }}
                           >
-                            Grasas (g)
+                            Grasas
                           </span>
                           <DecimalInput
                             className="form-input"
@@ -301,7 +347,7 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
           <p style={{ margin: '0 0 12px 0' }}>No tienes comidas configuradas.</p>
           <button
             className="btn btn-secondary btn-sm"
-            onClick={handleResetDefaults}
+            onClick={() => void handleResetDefaults()}
             disabled={saving}
           >
             Restablecer comidas por defecto
@@ -312,7 +358,7 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
       <div style={{ display: 'flex', gap: '8px' }}>
         <button
           className="btn btn-secondary"
-          style={{ flex: 1, borderStyle: 'dashed' }}
+          style={{ flex: 1 }}
           onClick={handleAddMeal}
           disabled={saving || meals.length >= MAX_MEALS}
           title={meals.length >= MAX_MEALS ? `Máximo ${MAX_MEALS} comidas` : undefined}
@@ -321,8 +367,7 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
         </button>
         <button
           className="btn btn-secondary"
-          style={{ borderStyle: 'dashed' }}
-          onClick={handleResetDefaults}
+          onClick={() => void handleResetDefaults()}
           disabled={saving}
           title="Restablecer las 4 comidas por defecto (Desayuno, Comida, Cena, Snacks)"
         >
@@ -333,9 +378,9 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
       <button
         className="btn btn-primary min-h-11"
         onClick={handleSaveAll}
-        disabled={saving || loading || meals.length === 0}
+        disabled={saving || meals.length === 0 || JSON.stringify(meals) === stored}
       >
-        {saving ? 'Guardando…' : 'Guardar comidas y macros'}
+        {saving ? 'Guardando…' : 'Guardar'}
       </button>
     </div>
   );

@@ -446,6 +446,13 @@
   .wk-stats > div {
     padding: 12px;
   }
+  /* The first figure starts where the week's does. */
+  .wk-stats > div:first-child {
+    padding-left: 16px;
+  }
+  .wk-hero-week {
+    padding-inline: 16px;
+  }
   .wk-stats dd {
     font-size: 1.25rem;
   }
@@ -539,4 +546,93 @@
   flex-wrap: wrap;
   gap: 0.5rem;
   margin-top: 0.75rem;
+}
+
+/* Powerlifting: tres cifras y el total. */
+.lifts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.lifts > div {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+}
+.lifts dd {
+  margin: 0;
+}
+.lifts-name,
+.lifts-when,
+.lifts-empty {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+.lifts-empty {
+  margin: 0;
+}
+.lifts-when {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.lifts-total {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.lifts-total strong {
+  color: var(--text-primary);
+}
+
+/* Every muscle's recovery: a plain list, from the bottom on a phone. */
+.recovery-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.recovery-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 12px;
+  padding: 10px 0;
+  font-size: 0.9375rem;
+}
+.recovery-list strong {
+  font-weight: 600;
+}
+.recovery-bar {
+  grid-column: 1 / -1;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--bg-glass-strong);
+}
+.recovery-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent-primary);
+}
+@media (max-width: 639px) {
+  .recovery-sheet {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    max-width: none;
+    padding: 20px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+    border-radius: 24px 24px 0 0;
+    translate: none;
+    transform: none;
+  }
 }

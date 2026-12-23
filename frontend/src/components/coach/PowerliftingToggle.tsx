@@ -2,7 +2,6 @@ import toast from 'react-hot-toast';
 import { apiErrorMessage } from '@/lib/coach/api';
 import { usePowerProfile, useSavePowerProfile } from '@/lib/coach/powerlifting';
 import { useShowsStrength } from '@/lib/coach/terms';
-import { who } from '@/lib/coach/who';
 
 export function PowerliftingToggle({ linkId, canEdit }: { linkId: string; canEdit: boolean }) {
   const profile = usePowerProfile(linkId);
@@ -25,9 +24,10 @@ export function PowerliftingToggle({ linkId, canEdit }: { linkId: string; canEdi
           </button>
         </p>
       ) : (
-        <label className="flex gap-3 items-center mt-3">
+        <label className="switch-row">
           <input
             type="checkbox"
+            className="switch"
             checked={profile.data.profile.enabled}
             disabled={!canEdit || save.isPending}
             onChange={(e) =>
@@ -43,13 +43,9 @@ export function PowerliftingToggle({ linkId, canEdit }: { linkId: string; canEdi
               )
             }
           />
-          Mostrar herramientas de powerlifting
+          Herramientas de powerlifting
         </label>
       )}
-      <p className="coach-description">
-        Activa marcas, referencias de entrenamiento y competiciones para este {who.one}. Al
-        ocultarlas se conserva el historial.
-      </p>
     </section>
   );
 }

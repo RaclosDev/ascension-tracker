@@ -111,7 +111,7 @@ describe('EmailAccess: one door to sign in or sign up', () => {
     continueWith('ana@example.com', 'una-frase-larga');
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      /^Email o contraseña incorrectos\.$/,
+      /^Email o contraseña incorrectos\. Ahora mismo no se pueden crear cuentas nuevas\.$/,
     );
   });
 

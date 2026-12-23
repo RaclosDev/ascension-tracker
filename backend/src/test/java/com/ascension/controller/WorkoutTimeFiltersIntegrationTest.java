@@ -56,7 +56,7 @@ class WorkoutTimeFiltersIntegrationTest {
 
         workout(client, monday, LocalTime.of(0, 30), false, "squat", 100, 5);           // first minutes of the week
         workout(client, monday.plusDays(2), LocalTime.NOON, true, "squat", 100, 5);     // seconds
-        workout(client, sunday, LocalTime.of(23, 30), false, "squat", 100, 5);          // last minutes of the week
+        workout(client, sunday, LocalTime.of(23, 30), false, "squat", 100, 5);          // ends on the Monday after
         workout(client, monday.minusDays(1), LocalTime.of(23, 30), true, "squat", 100, 5); // the Sunday before
         workout(client, sunday.plusDays(1), LocalTime.of(0, 10), true, "squat", 100, 5);   // the Monday after, newest
 
@@ -94,7 +94,7 @@ class WorkoutTimeFiltersIntegrationTest {
         secondsWorkout(client, now.minus(50, ChronoUnit.DAYS), "squat", 300, 1);  // too old
         secondsWorkout(client, now.minus(30, ChronoUnit.DAYS), "squat", 100, 5);  // 116.7, three weeks before
         String best = secondsWorkout(client, now.minus(3, ChronoUnit.DAYS), "squat", 120, 3);
-        LocalDate bestDay = now.minus(3, ChronoUnit.DAYS).atZone(AppClock.ZONE).toLocalDate();
+        LocalDate bestDay = now.minus(3, ChronoUnit.DAYS).minus(1, ChronoUnit.HOURS).atZone(AppClock.ZONE).toLocalDate();
 
         mvc.perform(as(get("/api/coach/home"), coach))
                 .andExpect(status().isOk())
@@ -106,10 +106,10 @@ class WorkoutTimeFiltersIntegrationTest {
                 .andExpect(jsonPath("$.lifts[0].trend").value(15.3));
     }
 
-    /** A workout that ended at {@code time} on {@code day} in Madrid, the default review zone. */
+    /** An hour of workout from {@code time} on {@code day} in Madrid, the default review zone: it belongs to that day. */
     private void workout(String email, LocalDate day, LocalTime time, boolean seconds, String exercise,
                          double weight, int reps) {
-        insert(email, day.atTime(time).atZone(AppClock.ZONE).toInstant(), seconds, exercise, weight, reps);
+        insert(email, day.atTime(time).atZone(AppClock.ZONE).toInstant().plus(1, ChronoUnit.HOURS), seconds, exercise, weight, reps);
     }
 
     private String secondsWorkout(String email, Instant done, String exercise, double weight, int reps) {

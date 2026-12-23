@@ -135,17 +135,15 @@ test.describe('Visual Screenshots Capture Suite', () => {
       await expect(startBtn).toBeVisible({ timeout: 15000 });
       await startBtn.click();
 
-      const emptyOption = page.locator('.ws-empty').filter({ hasText: /entreno vac[ií]o/i });
-      await expect(emptyOption).toBeVisible({ timeout: 10000 });
-      await emptyOption.click();
-
+      // Nothing to choose from yet: it goes straight to the exercises.
       const exerciseItem = page.locator('.picker-exercise-item').first();
       await expect(exerciseItem).toBeVisible({ timeout: 10000 });
       await exerciseItem.click();
 
-      const addBtn = page.getByRole('button', { name: /a[ñn]adir al entreno/i });
+      const addBtn = page.getByRole('button', { name: /^a[ñn]adir$/i });
       await expect(addBtn).toBeVisible({ timeout: 5000 });
       await addBtn.click();
+      await page.getByRole('button', { name: 'Listo' }).click();
 
       await expect(page.locator('.exercise-card-header').first()).toBeVisible({ timeout: 10000 });
 
@@ -334,17 +332,15 @@ test.describe('Visual Screenshots Capture Suite', () => {
       await expect(startBtn).toBeVisible({ timeout: 10000 });
       await startBtn.click();
 
-      const emptyOption = page.locator('.ws-empty').filter({ hasText: /entreno vac[ií]o/i });
-      await expect(emptyOption).toBeVisible({ timeout: 5000 });
-      await emptyOption.click();
-
+      // Nothing to choose from yet: it goes straight to the exercises.
       const exerciseItem = page.locator('.picker-exercise-item').first();
       await expect(exerciseItem).toBeVisible({ timeout: 5000 });
       await exerciseItem.click();
 
-      const addBtn = page.getByRole('button', { name: /a[ñn]adir al entreno/i });
+      const addBtn = page.getByRole('button', { name: /^a[ñn]adir$/i });
       await expect(addBtn).toBeVisible({ timeout: 5000 });
       await addBtn.click();
+      await page.getByRole('button', { name: 'Listo' }).click();
 
       const weightInput = page.locator('.set-input').first();
       await weightInput.fill('90');

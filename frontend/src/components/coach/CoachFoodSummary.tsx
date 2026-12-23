@@ -1,6 +1,6 @@
 import { format } from 'date-fns';
 import { useState } from 'react';
-import { useClientData } from '../../lib/coach/api';
+import { useClientData, type CoachTargets } from '../../lib/coach/api';
 import { formatNumber } from '../../utils/formatNumber';
 import type { FoodLog } from '../../types/api';
 import { getLocalDateString } from '../../utils/dateHelper';
@@ -43,6 +43,10 @@ export function CoachFoodSummary({ linkId, date }: { linkId: string; date: strin
     `nutrition/logs?date=${date}`,
     query.isSuccess && !day && date <= getLocalDateString(),
   );
+  // Without a plan, the athlete's own goal: the same one the diary measures against.
+  const own = useClientData<CoachTargets>(linkId, 'targets', true).data;
+  const goal = (key: keyof typeof LABELS) =>
+    day?.target?.[key] ?? (key === 'kcal' ? own?.kcal : null);
   const intake =
     day?.intake ??
     (older.data?.length
@@ -79,9 +83,9 @@ export function CoachFoodSummary({ linkId, date }: { linkId: string; date: strin
                   </abbr>
                 </dt>
                 <dd>
-                  {formatNumber(Math.round(intake[key]))}/
-                  {day?.target ? formatNumber(Math.round(day.target[key])) : '—'}
-                  {key === 'kcal' ? '' : ' g'}
+                  {formatNumber(Math.round(intake[key]))}
+                  {!!goal(key) && `/${formatNumber(Math.round(goal(key)!))}`}
+                  {key === 'kcal' ? (goal(key) ? '' : ' kcal') : ' g'}
                 </dd>
               </div>
             ))}
@@ -89,7 +93,6 @@ export function CoachFoodSummary({ linkId, date }: { linkId: string; date: strin
         ) : (
           <span>{future ? '—' : 'Sin registro'}</span>
         )}
-        {!day?.target && !future && <small>Sin objetivo ese día</small>}
       </summary>
       {open && <ClientFoodDay linkId={linkId} date={date} />}
     </details>

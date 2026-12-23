@@ -73,6 +73,7 @@ class CoachNutritionTemplateIntegrationTest {
                 .andExpect(status().isNotFound());
         String id = create(owner, meals);
         mvc.perform(as(delete("/api/coach/recipes/{id}", recipe), owner)).andExpect(status().isNoContent());
+        mvc.perform(as(get(PATH), owner)).andExpect(jsonPath("$[0].recipeIds[0]").value(recipe));
         mvc.perform(as(get(PATH + "/{id}", id), owner))
                 .andExpect(jsonPath("$.content.meals[0].name").value("Bowl"))
                 .andExpect(jsonPath("$.content.meals[0].slotName").value("Comida"))

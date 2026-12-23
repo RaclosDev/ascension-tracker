@@ -241,13 +241,11 @@ export default function BarcodeScanner({ onScanSuccess, onScanError }: BarcodeSc
               gap: '10px',
               background: 'rgba(6, 7, 9, 0.88)',
               zIndex: 15,
-              color: 'var(--text-chalk)',
+              color: '#fff',
             }}
           >
             <div className="spinner" style={{ width: '28px', height: '28px' }}></div>
-            <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-              Iniciando cámara…
-            </span>
+            <span style={{ fontSize: '0.85rem' }}>Iniciando cámara…</span>
           </div>
         )}
 
@@ -263,13 +261,11 @@ export default function BarcodeScanner({ onScanSuccess, onScanError }: BarcodeSc
               gap: '10px',
               background: 'rgba(6, 7, 9, 0.88)',
               zIndex: 15,
-              color: 'var(--text-chalk)',
+              color: '#fff',
             }}
           >
             <div className="spinner" style={{ width: '28px', height: '28px' }}></div>
-            <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-              Analizando código en la imagen…
-            </span>
+            <span style={{ fontSize: '0.85rem' }}>Analizando código en la imagen…</span>
           </div>
         )}
 
@@ -289,13 +285,13 @@ export default function BarcodeScanner({ onScanSuccess, onScanError }: BarcodeSc
               zIndex: 14,
             }}
           >
-            <div style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--text-primary)' }}>
+            <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#fff' }}>
               {cameraError ? 'Sin acceso a la cámara' : 'Cámara en pausa'}
             </div>
             <p
               style={{
                 fontSize: '0.8rem',
-                color: 'var(--text-secondary)',
+                color: 'rgb(255 255 255 / 0.72)',
                 maxWidth: '320px',
                 margin: 0,
               }}

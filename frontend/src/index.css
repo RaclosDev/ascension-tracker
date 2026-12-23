@@ -2048,14 +2048,14 @@ textarea,
   font-weight: 700;
   color: var(--text-primary);
 }
-/* Los nombres largos parten en dos líneas en vez de cortarse; a partir de la tercera, puntos suspensivos. */
+/* Los nombres largos parten en varias líneas en vez de cortarse. */
 .exercise-card-name-text {
   display: -webkit-box;
   min-width: 0;
   overflow: hidden;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
   line-height: 1.15;
   overflow-wrap: anywhere;
 }
@@ -2663,10 +2663,6 @@ textarea,
   font-size: 1rem;
   font-weight: 700;
 }
-.more-sheet-hint {
-  font-size: 0.8125rem;
-  color: var(--text-muted);
-}
 .more-sheet-chevron {
   flex: none;
   color: var(--text-muted);
@@ -3051,10 +3047,9 @@ input[type='range']:active::-moz-range-thumb {
   gap: 0.35rem;
   padding: 0.25rem 0.55rem;
   border-radius: 8px;
-  background: rgba(245, 158, 11, 0.15);
-  border: 1px solid rgba(245, 158, 11, 0.35);
-  color: #fbbf24;
-  font-size: 0.75rem;
+  background: var(--bg-glass-strong);
+  color: var(--text-primary);
+  font-size: 0.8125rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -3078,6 +3073,14 @@ input[type='range']:active::-moz-range-thumb {
 .active-workout-resume-btn:hover {
   background: var(--accent-shadow);
   transform: translateY(-1px);
+}
+
+/* On a phone the name and the clock matter more than the icon. */
+@media (max-width: 430px) {
+  .active-workout-pulse-icon,
+  .active-workout-resume-btn > span + svg {
+    display: none;
+  }
 }
 
 @media (min-width: 769px) {

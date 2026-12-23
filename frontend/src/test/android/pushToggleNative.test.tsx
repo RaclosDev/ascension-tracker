@@ -37,7 +37,6 @@ describe('Avisos en la app de Android', () => {
     expect(resumePushNotifications).toHaveBeenCalled();
     expect(startNativePush).toHaveBeenCalled();
     expect(enablePushNotifications).not.toHaveBeenCalled();
-    expect(screen.getByText(/en este móvil/)).toBeInTheDocument();
   });
 
   it('sends to the phone settings when notifications are off there', () => {

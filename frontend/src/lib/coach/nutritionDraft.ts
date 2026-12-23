@@ -128,7 +128,7 @@ export const isNutritionDraft = (value: unknown): value is NutritionDraft =>
       text(meal.servings, 12),
   );
 
-const parseGrams = (value: string | undefined) => {
+export const parseGrams = (value: string | undefined) => {
   const n = Number((value ?? '').replace(',', '.'));
   return (value ?? '').trim() !== '' && Number.isInteger(n) && n >= 1 && n <= 1000 ? n : null;
 };
@@ -149,11 +149,17 @@ export const parseServings = (value: string) => {
   return value.trim() !== '' && Number.isFinite(n) && n >= 0.25 && n <= 10 ? n : null;
 };
 
+/** A macro of a day's target: whole grams, a kilo at most. */
+export const macroFits = (value: string) => {
+  const n = Number(value);
+  return Number.isInteger(n) && n >= 0 && n <= 1000;
+};
+
 export const parseDay = (value: Record<keyof DayGrams, string>): DayGrams | null => {
   const values = NUTRITION_MACROS.map(({ key }) => Number(value[key]));
   if (
     NUTRITION_MACROS.some(({ key }) => value[key].trim() === '') ||
-    values.some((n) => !Number.isInteger(n) || n < 0 || n > 1000) ||
+    NUTRITION_MACROS.some(({ key }) => !macroFits(value[key])) ||
     values.every((n) => n === 0)
   )
     return null;
@@ -187,8 +193,10 @@ export function nutritionProblem(draft: NutritionDraft): string | null {
     [draft.rest, 'el día de descanso'],
   ] as const) {
     const empty = NUTRITION_MACROS.find(({ key }) => day[key].trim() === '');
-    if (empty) return `Falta ${empty.label.toLowerCase()} en ${label}.`;
-    if (!parseDay(day)) return `Revisa los gramos de ${label}: números enteros entre 0 y 1000.`;
+    if (empty)
+      return `${empty.key === 'carbs' ? 'Faltan' : 'Falta'} ${MACRO_NAMES[empty.key]} en ${label}.`;
+    if (!parseDay(day))
+      return `Revisa los gramos ${label.replace(/^el /, 'del ')}: números enteros entre 0 y 1.000.`;
   }
   for (const meal of draft.meals) {
     const day = meal.dayType === 'TRAINING' ? 'entreno' : 'descanso';

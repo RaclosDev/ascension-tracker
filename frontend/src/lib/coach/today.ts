@@ -3,7 +3,8 @@ import api from '../../api/client';
 import type { ProgramExercise } from './coachPrograms';
 import type { PrescribedDay } from '../workout/store';
 import { useLocalToday } from '../../hooks/use-local-today';
-import { loadText, prescribedSet, protocolText } from './prescription';
+import { doseUnit } from '../workout/hold';
+import { kmOf, loadText, prescribedSet, protocolText } from './prescription';
 
 /** Mirrors the backend ProgramDtos.TodayDay: the prescribed day, with its id for linking the workout. */
 export interface TodayDay {
@@ -77,11 +78,12 @@ export function prescriptionText(e: ProgramExercise): string {
     ]
       .filter(Boolean)
       .join(' · ');
+  const unit = doseUnit(e) || 'reps';
   const parts: string[] = [];
   if (e.repsMin != null && e.repsMax != null && e.repsMin !== e.repsMax) {
-    parts.push(`${e.repsMin}–${e.repsMax} reps`);
+    parts.push(`${e.repsMin}–${e.repsMax} ${unit}`);
   } else if (e.repsMin != null || e.repsMax != null) {
-    parts.push(`${e.repsMin ?? e.repsMax} reps`);
+    parts.push(`${e.repsMin ?? e.repsMax} ${unit}`);
   }
   if (e.targetRpe != null) parts.push(`RPE ${e.targetRpe}`);
   if (e.targetRir != null) parts.push(`RIR ${e.targetRir}`);
@@ -98,11 +100,13 @@ export function toPrescribedDay(day: TodayDay): PrescribedDay {
     name: day.name,
     exercises: day.exercises.map((e) => ({
       exerciseId: e.exerciseId,
+      name: e.exerciseName,
       variant:
         e.variantGrip || e.variantMachine
           ? { grip: e.variantGrip ?? undefined, machine: e.variantMachine ?? undefined }
           : undefined,
       sets: e.sets,
+      cardio: doseUnit(e) === 'min' ? { distance: kmOf(e.loadHint) } : undefined,
       reps: e.repsMin ?? e.repsMax,
       targets: Array.from({ length: e.sets }, (_, i) => {
         const target = prescribedSet(e, i);

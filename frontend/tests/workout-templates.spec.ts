@@ -139,15 +139,17 @@ test.describe('Workout Templates & Routines Flows', () => {
     await expect(exerciseItem).toBeVisible({ timeout: 10000 });
     await exerciseItem.click();
 
-    const addBtn = page.getByRole('button', { name: /añadir al entreno/i });
+    const addBtn = page.getByRole('button', { name: /^a[ñn]adir$/i });
     await expect(addBtn).toBeVisible({ timeout: 5000 });
     await addBtn.click();
+    await page.getByRole('button', { name: 'Listo' }).click();
 
-    // Esperar a que el ejercicio aparezca en la sesión activa
-    await expect(page.locator('.exercise-card-header').first()).toBeVisible({ timeout: 10000 });
+    // La plantilla se monta sin arrancar ningún entreno
+    await expect(page.locator('.tpl-rows > li')).toHaveCount(1);
+    await expect(page.locator('.exercise-card-header')).toHaveCount(0);
 
     // Guardar plantilla
-    const saveBtn = page.getByRole('button', { name: /guardar como plantilla/i });
+    const saveBtn = page.getByRole('button', { name: 'Guardar plantilla' });
     await expect(saveBtn).toBeVisible({ timeout: 5000 });
     await expect(saveBtn).toBeEnabled();
     await saveBtn.click();
@@ -331,7 +333,8 @@ test.describe('Workout Templates & Routines Flows', () => {
     await expect(cards).toHaveCount(1, { timeout: 10000 });
     await expect(cards.first()).toContainText('Rutina a Eliminar');
 
-    // Botón eliminar: page.getByRole('button', { name: /eliminar plantilla/i })
+    // Se elimina desde la plantilla abierta
+    await cards.first().getByRole('heading', { name: 'Rutina a Eliminar' }).click();
     const deleteBtn = page.getByRole('button', { name: /eliminar la plantilla/i });
     await expect(deleteBtn).toBeVisible({ timeout: 5000 });
     await deleteBtn.click();

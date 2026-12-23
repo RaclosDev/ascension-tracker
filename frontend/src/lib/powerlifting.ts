@@ -4,7 +4,7 @@ export type Lift = 'squat' | 'bench' | 'deadlift';
 
 export const LIFT_LABELS: Record<Lift, string> = {
   squat: 'Sentadilla',
-  bench: 'Press banca',
+  bench: 'Press de banca',
   deadlift: 'Peso muerto',
 };
 
@@ -37,6 +37,17 @@ export function estimateOneRepMax(weight: number, reps: number): number | null {
   if (!Number.isFinite(weight) || weight <= 0 || !Number.isInteger(reps) || reps < 1) return null;
   if (reps > 10) return null;
   return reps === 1 ? weight : weight * (1 + reps / 30);
+}
+
+/**
+ * The same estimate counting what was left: 5 reps at RPE 7 are worth 8. For the coach's trend, where a
+ * light week must not read as strength lost; records only count what was lifted.
+ */
+export function estimateWithEffort(weight: number, reps: number, rpe: number | null) {
+  // Below RPE 6 nobody judges what is left well enough.
+  const left = rpe !== null && rpe >= 6 ? 10 - rpe : 0;
+  const lifted = estimateOneRepMax(weight, reps);
+  return lifted === null || !left || reps + left > 10 ? lifted : weight * (1 + (reps + left) / 30);
 }
 
 export interface LiftBest {

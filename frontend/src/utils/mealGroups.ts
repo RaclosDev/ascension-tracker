@@ -4,6 +4,11 @@ export function belongsToMeal(log: FoodLog, meal: Meal, index: number): boolean 
   return log.mealKey ? log.mealKey === meal.mealKey : log.mealIndex === index;
 }
 
+/** The name of a logged meal; −1 is food whose meal no longer exists, not «Comida 0». */
+export const mealTitle = (log: Pick<FoodLog, 'mealName' | 'mealIndex'>) =>
+  log.mealName ||
+  ((log.mealIndex ?? -1) < 0 ? 'Sin comida asignada' : `Comida ${log.mealIndex + 1}`);
+
 export function groupMealLogs(meals: Meal[], logs: FoodLog[]) {
   const active = meals.map(() => [] as FoodLog[]);
   const indexByKey = new Map(
@@ -21,7 +26,7 @@ export function groupMealLogs(meals: Meal[], logs: FoodLog[]) {
     if (!group) {
       group = {
         key,
-        meal: { name: log.mealName || 'Comida anterior', icon: log.mealIcon || undefined },
+        meal: { name: log.mealName || 'Sin asignar', icon: log.mealIcon || undefined },
         logs: [],
       };
       historical.set(key, group);

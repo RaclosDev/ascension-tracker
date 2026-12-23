@@ -1,7 +1,10 @@
-import { LayoutGrid, List, Search, X } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { ArrowDownUp, LayoutGrid, List, Search, X } from 'lucide-react';
 import { Select } from '@/components/ui/select';
 
 interface FoodFiltersBarProps {
+  /** Nothing saved yet: there is nothing to filter. */
+  blank?: boolean;
   searchQuery: string;
   setSearchQuery: (val: string) => void;
   searchFilter: string;
@@ -16,16 +19,18 @@ interface FoodFiltersBarProps {
   setMacroFilter?: (val: string) => void;
   sortBy?: string;
   setSortBy?: (val: string) => void;
+  /** Beside the search: creating what is not in the list. */
+  action?: ReactNode;
 }
 
 const MACROS = [
-  { id: 'all', label: 'Todos' },
-  { id: 'protein', label: 'Proteína' },
-  { id: 'carbs', label: 'Hidratos' },
-  { id: 'fat', label: 'Grasa' },
+  { id: 'protein', label: 'Altos en proteína' },
+  { id: 'carbs', label: 'Altos en hidratos' },
+  { id: 'fat', label: 'Altos en grasas' },
 ];
 
 export function FoodFiltersBar({
+  blank = false,
   searchQuery,
   setSearchQuery,
   searchFilter,
@@ -40,6 +45,7 @@ export function FoodFiltersBar({
   setMacroFilter,
   sortBy,
   setSortBy,
+  action,
 }: FoodFiltersBarProps) {
   const kinds = [
     { id: 'all', label: 'Todo', count: totalResults },
@@ -51,82 +57,86 @@ export function FoodFiltersBar({
 
   return (
     <div className="mf-filters">
-      <div className="mf-search">
-        <Search size={16} aria-hidden="true" className="mf-search-icon" />
-        <input
-          type="search"
-          className="form-input"
-          aria-label="Buscar en mis alimentos"
-          placeholder="Buscar alimento o receta"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-        />
-        {searchQuery && (
-          <button
-            type="button"
-            className="icon-btn mf-search-clear"
-            aria-label="Borrar la búsqueda"
-            onClick={() => setSearchQuery('')}
-          >
-            <X size={16} aria-hidden="true" />
-          </button>
-        )}
+      <div className="mf-search-row">
+        <div className="mf-search">
+          <Search size={16} aria-hidden="true" className="mf-search-icon" />
+          <input
+            type="search"
+            className="form-input"
+            aria-label="Buscar en mis alimentos"
+            placeholder="Buscar alimento o receta"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              className="icon-btn mf-search-clear"
+              aria-label="Borrar la búsqueda"
+              onClick={() => setSearchQuery('')}
+            >
+              <X size={16} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+        {action}
       </div>
 
-      <div className="mf-chips" role="group" aria-label="Qué mostrar">
-        {kinds.map((kind) => (
-          <button
-            key={kind.id}
-            type="button"
-            className="mf-chip"
-            aria-pressed={searchFilter === kind.id}
-            onClick={() => setSearchFilter(kind.id)}
-          >
-            {kind.label}
-            <span className="mf-chip-count tabular-nums">{kind.count}</span>
-          </button>
-        ))}
-      </div>
-
-      {showsFoods && macroFilter && setMacroFilter && sortBy && setSortBy && (
-        <div className="mf-refine">
-          <div className="mf-chips" role="group" aria-label="Macro predominante">
-            <span className="mf-refine-label">Rico en</span>
-            {MACROS.map((m) => (
+      {!blank && (
+        <div className="mf-kinds-row">
+          <div className="mf-chips mf-kinds" role="group" aria-label="Qué mostrar">
+            {kinds.map((kind) => (
               <button
-                key={m.id}
+                key={kind.id}
                 type="button"
-                className="mf-chip mf-chip-sm"
-                aria-pressed={macroFilter === m.id}
-                onClick={() => setMacroFilter(m.id)}
+                className="mf-chip"
+                aria-pressed={searchFilter === kind.id}
+                onClick={() => setSearchFilter(kind.id)}
               >
-                {m.label}
+                {kind.label}
+                <span className="mf-chip-count tabular-nums">{kind.count}</span>
               </button>
             ))}
           </div>
-          <div className="mf-refine-end">
-            <Select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-              className="form-input mf-sort"
-              aria-label="Ordenar alimentos"
-            >
-              <option value="recent">Más recientes</option>
-              <option value="name_asc">Nombre (A-Z)</option>
-            </Select>
-            <button
-              type="button"
-              onClick={() => setViewMode(viewMode === 'grid' ? 'list' : 'grid')}
-              className="icon-btn mf-icon-btn mf-view-toggle"
-              aria-label={viewMode === 'grid' ? 'Ver como lista' : 'Ver como cuadrícula'}
-            >
-              {viewMode === 'grid' ? (
-                <List size={16} aria-hidden="true" />
-              ) : (
-                <LayoutGrid size={16} aria-hidden="true" />
-              )}
-            </button>
-          </div>
+          {showsFoods && macroFilter && setMacroFilter && sortBy && setSortBy && (
+            <div className="mf-refine-end">
+              {/* En el móvil solo se ve el icono: el menú dice por qué se ordena. */}
+              <span className="mf-sort-box" data-on={macroFilter !== 'all' || undefined}>
+                <ArrowDownUp size={18} aria-hidden="true" />
+                <Select
+                  value={macroFilter === 'all' ? sortBy : macroFilter}
+                  onChange={(e) => {
+                    const macro = MACROS.some((m) => m.id === e.target.value);
+                    setMacroFilter(macro ? e.target.value : 'all');
+                    if (!macro) setSortBy(e.target.value);
+                  }}
+                  className="form-input mf-sort"
+                  aria-label="Ordenar o filtrar alimentos"
+                >
+                  <option value="recent">Más recientes</option>
+                  <option value="name_asc">Nombre (A-Z)</option>
+                  <hr />
+                  {MACROS.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.label}
+                    </option>
+                  ))}
+                </Select>
+              </span>
+              <button
+                type="button"
+                onClick={() => setViewMode(viewMode === 'grid' ? 'list' : 'grid')}
+                className="icon-btn mf-icon-btn mf-view-toggle"
+                aria-label={viewMode === 'grid' ? 'Ver como lista' : 'Ver como cuadrícula'}
+              >
+                {viewMode === 'grid' ? (
+                  <List size={16} aria-hidden="true" />
+                ) : (
+                  <LayoutGrid size={16} aria-hidden="true" />
+                )}
+              </button>
+            </div>
+          )}
         </div>
       )}
 

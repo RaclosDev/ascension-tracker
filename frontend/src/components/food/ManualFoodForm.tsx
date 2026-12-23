@@ -1,8 +1,14 @@
+import { isAxiosError } from 'axios';
+import { logFood } from '@/lib/nutrition/logFood';
+import { askField } from '@/utils/askField';
 import React, { useRef, useState } from 'react';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 import { getLocalDateString } from '../../utils/dateHelper';
-import { readDecimal, showDecimal } from '../../utils/decimalText';
+import { apiErrorMessage } from '../../lib/coach/api';
+import { foodProblem, foodTextMax, kcalFromMacros, noFigures } from '../../utils/manualFoodForm';
+import { validAmount } from '../../utils/nutritionHelpers';
+import { MacroFields } from './MacroFields';
 import { QuantityInput } from './QuantityInput';
 
 const BASE_GRAMS = 100;
@@ -23,6 +29,8 @@ interface ManualFoodFormProps {
   date?: string;
   selectedMealIndex: number | string;
   selectedMealKey?: string;
+  /** The meal it is logged in, to say so. */
+  mealLabel: string;
   onLogAdded?: () => void;
   onCustomAdd?: (foodObj: {
     product: string;
@@ -45,32 +53,27 @@ export default function ManualFoodForm({
   date,
   selectedMealIndex,
   selectedMealKey,
+  mealLabel,
   onLogAdded,
   onCustomAdd,
   onClose,
 }: ManualFoodFormProps) {
   const submitting = useRef(false);
   const [pending, setPending] = useState(false);
-  // Con campos numéricos el navegador rechazaba las kcal calculadas (23,2) por no ser un entero.
-  const typeAmount = (field: string, text: string) => {
-    const value = readDecimal(text);
-    if (value !== null) updateManualForm(field, value);
-  };
+  const blank = noFigures(manualForm);
+  const problem = foodProblem(manualForm);
   const handleManualSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitting.current) return;
     if (!manualForm.name.trim()) {
-      toast.error('El nombre del alimento es obligatorio');
+      askField(document.getElementById('food-name'));
       return;
     }
 
     const qty = Number(quantity);
-    if (!Number.isFinite(qty) || qty <= 0) {
-      toast.error('Indica una cantidad positiva en gramos.');
-      return;
-    }
+    if (!validAmount(qty) || blank) return;
     const factor = qty / BASE_GRAMS;
-    const kcalPer100 = Number(manualForm.kcal || '0');
+    const kcalPer100 = Number(manualForm.kcal || kcalFromMacros(manualForm) || '0');
     const pPer100 = Number(manualForm.protein || '0');
     const cPer100 = Number(manualForm.carbs || '0');
     const fPer100 = Number(manualForm.fat || '0');
@@ -83,6 +86,7 @@ export default function ManualFoodForm({
       toast.error('Los valores nutricionales deben ser positivos o cero.');
       return;
     }
+    if (problem) return;
     const productName =
       manualForm.name.trim() + (manualForm.brand.trim() ? ` (${manualForm.brand.trim()})` : '');
 
@@ -108,7 +112,8 @@ export default function ManualFoodForm({
     submitting.current = true;
     setPending(true);
     try {
-      await api.post('/nutrition/logs', logEntry);
+      // Its own notice says it is added; if the food itself cannot be kept too, that one follows.
+      await logFood(logEntry, `Añadido a ${mealLabel}`, onLogAdded);
 
       const myFoodDto = {
         name: manualForm.name.trim(),
@@ -122,23 +127,20 @@ export default function ManualFoodForm({
       };
       try {
         await api.post('/nutrition/my-foods', myFoodDto);
-        toast.success('Alimento guardado y a\u00f1adido a tus alimentos');
-      } catch {
+      } catch (err) {
+        // Without a network the diary entry waits here, and that has been said already.
+        if (isAxiosError(err) && !err.response) return;
         toast.error('Registro guardado en el diario, pero no se pudo guardar en Mis alimentos.');
+      } finally {
+        if (onLogAdded) onLogAdded();
+        onClose();
       }
-      if (onLogAdded) onLogAdded();
-      onClose();
     } catch (err: unknown) {
       console.error(
         'Error al guardar el alimento manualmente:',
         err instanceof Error ? err.message : String(err),
       );
-      const errorMessage =
-        (err as { response?: { data?: { message?: string } }; message?: string })?.response?.data
-          ?.message ||
-        (err as Error).message ||
-        'Error al guardar el alimento';
-      toast.error(errorMessage);
+      toast.error(apiErrorMessage(err, 'No se ha podido guardar el alimento'));
     } finally {
       submitting.current = false;
       setPending(false);
@@ -146,19 +148,16 @@ export default function ManualFoodForm({
   };
 
   return (
-    <form
-      onSubmit={handleManualSubmit}
-      style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}
-    >
-      <div className="form-group">
+    <form className="food-fields food-manual" noValidate onSubmit={handleManualSubmit}>
+      <div>
         <label className="form-label" htmlFor="food-name">
-          Nombre del alimento <span style={{ color: 'red' }}>*</span>
+          Nombre
         </label>
         <input
           id="food-name"
           type="text"
           className="form-input"
-          placeholder="Ej. Pechuga de pollo, Manzana…"
+          maxLength={foodTextMax(manualForm.brand)}
           value={manualForm.name}
           onChange={(e) => updateManualForm('name', e.target.value)}
           autoFocus
@@ -166,133 +165,44 @@ export default function ManualFoodForm({
         />
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-        <div className="form-group">
-          <label className="form-label" htmlFor="food-portion">
-            Porción consumida (g)
-          </label>
-          <QuantityInput
-            id="food-portion"
-            className="form-input"
-            value={Number(quantity) || 0}
-            onValueChange={setQuantity}
-          />
-        </div>
-        <div className="form-group">
-          <label className="form-label" htmlFor="food-kcal">
-            Calorías (por 100 g)
-          </label>
-          <input
-            id="food-kcal"
-            inputMode="decimal"
-            className="form-input"
-            placeholder="0"
-            value={showDecimal(manualForm.kcal)}
-            onChange={(e) => typeAmount('kcal', e.target.value)}
-          />
-        </div>
-      </div>
-
       {ocrLoading && (
-        <div
-          style={{
-            padding: '0.75rem',
-            background: 'var(--accent-glow)',
-            border: '1px solid var(--accent-primary)',
-            borderRadius: '10px',
-            color: 'var(--accent-primary-light)',
-            fontSize: '0.85rem',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-            marginBottom: '1rem',
-            animation: 'pulse 2s infinite',
-          }}
-        >
-          <div
-            className="spinner"
-            style={{
-              width: '16px',
-              height: '16px',
-              borderWidth: '2px',
-              borderColor: 'var(--accent-primary) transparent var(--accent-primary) transparent',
-            }}
-          ></div>
-          Extrayendo macros de la etiqueta…
-        </div>
+        <p className="food-reading" role="status">
+          <span className="spinner" aria-hidden="true" /> Leyendo la etiqueta…
+        </p>
       )}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(3, 1fr)',
-          gap: '0.5rem',
-          marginBottom: '1.5rem',
-          opacity: ocrLoading ? 0.5 : 1,
-          pointerEvents: ocrLoading ? 'none' : 'auto',
-          transition: 'opacity 0.3s',
-        }}
-      >
-        <div className="form-group">
-          <label
-            className="form-label"
-            htmlFor="food-protein"
-            style={{ color: 'var(--color-protein)', fontSize: '0.8rem' }}
-          >
-            Proteína (g/100 g)
-          </label>
-          <input
-            id="food-protein"
-            inputMode="decimal"
-            className="form-input"
-            placeholder="0,0"
-            value={showDecimal(manualForm.protein)}
-            onChange={(e) => typeAmount('protein', e.target.value)}
-          />
-        </div>
-        <div className="form-group">
-          <label
-            className="form-label"
-            htmlFor="food-carbs"
-            style={{ color: 'var(--color-carbs)', fontSize: '0.8rem' }}
-          >
-            Hidratos (g/100 g)
-          </label>
-          <input
-            id="food-carbs"
-            inputMode="decimal"
-            className="form-input"
-            placeholder="0,0"
-            value={showDecimal(manualForm.carbs)}
-            onChange={(e) => typeAmount('carbs', e.target.value)}
-          />
-        </div>
-        <div className="form-group">
-          <label
-            className="form-label"
-            htmlFor="food-fat"
-            style={{ color: 'var(--color-fat)', fontSize: '0.8rem' }}
-          >
-            Grasas (g/100 g)
-          </label>
-          <input
-            id="food-fat"
-            inputMode="decimal"
-            className="form-input"
-            placeholder="0,0"
-            value={showDecimal(manualForm.fat)}
-            onChange={(e) => typeAmount('fat', e.target.value)}
-          />
-        </div>
+      <MacroFields
+        id="food"
+        legend="Por 100 g"
+        values={manualForm}
+        onChange={updateManualForm}
+        disabled={ocrLoading}
+      />
+      {problem && (
+        <p role="alert" className="food-field-error">
+          {problem}
+        </p>
+      )}
+
+      <div className="food-field-short">
+        <label className="form-label" htmlFor="food-portion">
+          Cantidad (g)
+        </label>
+        <QuantityInput
+          id="food-portion"
+          className="form-input"
+          value={Number(quantity) || 0}
+          onValueChange={setQuantity}
+        />
       </div>
 
-      <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end' }}>
-        <button type="button" className="btn btn-secondary" onClick={onClose}>
-          Cancelar
-        </button>
-        <button type="submit" disabled={pending} aria-busy={pending} className="btn btn-primary">
-          Guardar alimento
-        </button>
-      </div>
+      <button
+        type="submit"
+        disabled={pending || blank || !!problem || !validAmount(Number(quantity))}
+        aria-busy={pending}
+        className="btn btn-primary"
+      >
+        Guardar alimento
+      </button>
     </form>
   );
 }

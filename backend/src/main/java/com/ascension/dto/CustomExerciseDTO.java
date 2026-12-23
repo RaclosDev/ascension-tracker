@@ -18,4 +18,9 @@ public class CustomExerciseDTO {
     @jakarta.validation.constraints.Size(max = 100, message = "El equipamiento es demasiado largo")
     private String equipment;
     private String userEmail;
+
+    /** What a set of it counts, chosen when it is made; from then on its id says it. */
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.WRITE_ONLY)
+    @jakarta.validation.constraints.Pattern(regexp = "REPS|SECONDS|MINUTES", message = "Medida no válida")
+    private String measure;
 }

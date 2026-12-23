@@ -30,10 +30,13 @@ import { QueryErrorNotice } from '../QueryErrorNotice';
 import { useSessionDraft } from '../../hooks/useSessionDraft';
 import { useClientStatus } from '../../lib/coach/clientStatus';
 import { useQueryClient } from '@tanstack/react-query';
-import { esNumber } from '../../utils/formatNumber';
+import { formatBodyAverage } from '../../utils/trackingHelpers';
+import { Select } from '@/components/ui/select';
 import { who } from '@/lib/coach/who';
 
-const kg = esNumber(1);
+/** How many weeks the bar shows; the older ones wait in «Más». */
+/** How many weeks fit in the bar; the rest are one tap away in «Más». */
+const weeksInBar = () => (window.matchMedia?.('(max-width: 1279px)').matches ? 4 : 5);
 const stamp = (iso: string) => format(new Date(iso), 'EEE d MMM, HH:mm', { locale: es });
 
 /** «9 – 15 nov»: the week as a coach says it, with the year only when it is not this one. */
@@ -74,6 +77,7 @@ function NextPending({ linkId, fallback }: { linkId: string; fallback: string })
 /** One week on screen: the bar picks which, this one by default or the first that waits for an answer. */
 export function CheckinsSection({ link }: { link: CoachClient }) {
   const linkId = link.linkId;
+  const [inBar] = useState(weeksInBar);
   const checkins = useClientCheckins(linkId);
   // The athlete header already asks for this; here it is only read.
   const missing = useClientStatus(false, linkId).data?.[0]?.signals.find(
@@ -95,6 +99,16 @@ export function CheckinsSection({ link }: { link: CoachClient }) {
   if (picked === null && checkins.data && !checkins.isFetching) setPicked(opening);
   const week = picked ?? opening;
   const shown = all.find((item) => item.weekStart === week);
+  // Every week since they work together, sent or not: a week without its check-in still has its days.
+  const first = [weekDate(parseISO(link.since)), all.at(-1)?.weekStart ?? current].sort()[0];
+  const weeks = [current];
+  while (weeks[weeks.length - 1] > first) weeks.push(shiftWeek(weeks[weeks.length - 1], -1));
+  const sent = new Map(all.map((item) => [item.weekStart, item]));
+  const stateOf = (start: string) => {
+    const item = sent.get(start);
+    return item ? statusText(item) : 'Sin enviar';
+  };
+  const older = weeks.slice(inBar);
 
   return (
     <section className="athlete-checkins">
@@ -104,19 +118,41 @@ export function CheckinsSection({ link }: { link: CoachClient }) {
           <button type="button" aria-pressed={week === current} onClick={() => setPicked(current)}>
             Esta semana
           </button>
-          {earlier.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              aria-pressed={week === item.weekStart}
-              aria-label={`${weekRange(item.weekStart)} · ${statusText(item)}`}
-              data-pending={needsReply(item) || undefined}
-              onClick={() => setPicked(item.weekStart)}
-            >
-              {weekRange(item.weekStart)}
-            </button>
-          ))}
+          {weeks.slice(1, inBar).map((start) => {
+            const item = sent.get(start);
+            return (
+              <button
+                key={start}
+                type="button"
+                aria-pressed={week === start}
+                aria-label={`${weekRange(start)} · ${stateOf(start)}`}
+                title={stateOf(start)}
+                data-missing={!item || undefined}
+                data-pending={(item && needsReply(item)) || undefined}
+                onClick={() => setPicked(start)}
+              >
+                {weekRange(start)}
+              </button>
+            );
+          })}
         </div>
+        {older.length > 0 && (
+          <Select
+            className="checkin-more"
+            aria-label="Semanas anteriores"
+            value={older.includes(week) ? week : ''}
+            onChange={(event) => setPicked(event.target.value)}
+          >
+            <option value="" hidden>
+              Más
+            </option>
+            {older.map((start) => (
+              <option key={start} value={start}>
+                {weekRange(start)} · {stateOf(start)}
+              </option>
+            ))}
+          </Select>
+        )}
         {all.length > 0 && (
           <p className="coach-description athlete-bar-end">
             {pending === 0 ? (
@@ -145,10 +181,12 @@ export function CheckinsSection({ link }: { link: CoachClient }) {
           ) : (
             <>
               <p className="checkin-week-empty">
-                Tu {who.one} aún no ha enviado el seguimiento de esta semana
-                {missing && missing.value > 1 ? ` (lleva ${missing.value} sin enviarlo)` : ''}.
+                {week === current ? 'Sin enviar todavía' : 'Sin enviar'}
+                {week === current && missing && missing.value > 1
+                  ? ` · ${missing.value} semanas seguidas`
+                  : ''}
               </p>
-              <CheckinWeekDays link={link} week={current} />
+              <CheckinWeekDays key={week} link={link} week={week} />
             </>
           )}
         </section>
@@ -168,6 +206,7 @@ function Status({ checkin }: { checkin: Checkin }) {
 /** What the athlete sent and how the week went on one side; the coach's answer on the other. */
 function WeekBody({ link, checkin }: { link: CoachClient; checkin: Checkin }) {
   const open = needsReply(checkin);
+  const [editing, setEditing] = useState(false);
   const thread = [
     ...(checkin.updates ?? []),
     ...(checkin.coachReply
@@ -196,7 +235,7 @@ function WeekBody({ link, checkin }: { link: CoachClient; checkin: Checkin }) {
           {checkin.weightAvg != null && (
             <div>
               <dt>Peso medio</dt>
-              <dd>{kg.format(checkin.weightAvg)} kg</dd>
+              <dd>{formatBodyAverage(checkin.weightAvg)} kg</dd>
             </div>
           )}
         </dl>
@@ -225,11 +264,30 @@ function WeekBody({ link, checkin }: { link: CoachClient; checkin: Checkin }) {
           <ol className="checkin-thread">
             {thread.map((message, index) => (
               <li key={`${message.createdAt}:${index}`}>
-                <p>
-                  {message.role === 'CLIENT' ? `${who.One}` : 'Respuesta del entrenador'} ·{' '}
-                  <time dateTime={message.createdAt}>{stamp(message.createdAt)}</time>
-                </p>
-                <p>{message.body}</p>
+                {editing && message.body === checkin.coachReply ? (
+                  <EditReply
+                    linkId={link.linkId}
+                    checkin={checkin}
+                    onClose={() => setEditing(false)}
+                  />
+                ) : (
+                  <>
+                    <p>
+                      {message.role === 'CLIENT' ? `${who.One}` : 'Respuesta del entrenador'} ·{' '}
+                      <time dateTime={message.createdAt}>{stamp(message.createdAt)}</time>
+                    </p>
+                    <p>{message.body}</p>
+                    {!open && message.role === 'COACH' && index === thread.length - 1 && (
+                      <button
+                        type="button"
+                        className="checkin-day-add"
+                        onClick={() => setEditing(true)}
+                      >
+                        Editar
+                      </button>
+                    )}
+                  </>
+                )}
               </li>
             ))}
           </ol>
@@ -241,6 +299,68 @@ function WeekBody({ link, checkin }: { link: CoachClient; checkin: Checkin }) {
         <CheckinWeekDays link={link} week={checkin.weekStart} />
       </div>
     </div>
+  );
+}
+
+/** The reply already sent, in place, to correct it. */
+function EditReply({
+  linkId,
+  checkin,
+  onClose,
+}: {
+  linkId: string;
+  checkin: Checkin;
+  onClose: () => void;
+}) {
+  const reply = useReplyCheckin(linkId);
+  const [text, setText] = useState(checkin.coachReply ?? '');
+  return (
+    <form
+      className="checkin-day-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!text.trim() || reply.isPending) return;
+        reply.mutate(
+          { id: checkin.id, reply: text, expectedUpdatedAt: checkin.updatedAt, edit: true },
+          {
+            onSuccess: () => {
+              toast.success('Respuesta corregida');
+              onClose();
+            },
+            onError: (e) => toast.error(apiErrorMessage(e, 'No se pudo corregir la respuesta')),
+          },
+        );
+      }}
+    >
+      <label htmlFor={`edit-reply-${checkin.id}`}>Tu respuesta</label>
+      <textarea
+        id={`edit-reply-${checkin.id}`}
+        className="form-input"
+        rows={4}
+        maxLength={2000}
+        autoFocus
+        disabled={reply.isPending}
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+      />
+      <div>
+        <button
+          type="submit"
+          className="btn btn-primary"
+          disabled={reply.isPending || !text.trim() || text.trim() === checkin.coachReply}
+        >
+          Guardar
+        </button>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          disabled={reply.isPending}
+          onClick={onClose}
+        >
+          Cancelar
+        </button>
+      </div>
+    </form>
   );
 }
 

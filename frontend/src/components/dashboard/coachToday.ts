@@ -1,7 +1,71 @@
 import { useCalendarEntries } from '../../hooks/useCalendarEntries';
 import { useLocalToday } from '../../hooks/use-local-today';
 import { personName, useMyCoaches, type MyCoach } from '../../lib/coach/api';
+import { isDueInWeek } from '../../lib/coach/coachSchedule';
+import { toPrescribedDay, useTodayPlans } from '../../lib/coach/today';
+import { useWorkoutStore } from '../../lib/workout/store';
+import { useWorkoutHistory } from '../../lib/workout/api';
+import type { CompletedWorkout } from '../../lib/workout/types';
+import { getLocalDateString } from '../../utils/dateHelper';
 import { isReplyRead, useMyCheckin } from '../../lib/coach/checkins';
+
+/**
+ * El entreno de hoy y lo que hace su botón de Inicio: seguirlo, verlo, empezarlo o elegir uno. Con uno
+ * en marcha manda ese; sin sesión pautada, el que ya se haya hecho hoy.
+ */
+export function useWorkoutToday() {
+  const { data: plans } = useTodayPlans();
+  const active = useWorkoutStore((s) => s.active);
+  const today = useLocalToday();
+  const plan = plans?.find((p) => p.phase === 'ACTIVE' && p.day);
+  const day = plan?.day ?? null;
+  const history = useWorkoutHistory();
+  const free = day
+    ? undefined
+    : (history.data?.pages[0]?.content as CompletedWorkout[] | undefined)?.find(
+        (w) => getLocalDateString(new Date(w.startedAt)) === today,
+      );
+  const doneId = plan?.completedWorkoutId ?? free?.id ?? null;
+  const live = !!active;
+  // Of a free session already saved, only what was really done.
+  const done = free && {
+    ...free,
+    exercises: free.exercises.filter((e) => e.sets.some((s) => s.completed)),
+  };
+  const shown = active ?? day ?? done;
+  const go = () => {
+    const store = useWorkoutStore.getState();
+    if (store.active) store.setTab('train');
+    else if (doneId) {
+      store.setDetailId(doneId);
+      store.setTab('history');
+    } else if (day) store.startFromProgramDay(toPrescribedDay(day));
+    else {
+      store.setTab('home');
+      store.setStartOpen(true);
+    }
+  };
+  const editing = active?.editingId ? active.startedAt : null;
+  const action = editing
+    ? 'Seguir editando'
+    : live
+      ? 'Reanudar'
+      : doneId
+        ? 'Ver entreno'
+        : day
+          ? 'Empezar'
+          : 'Entrenar';
+  return {
+    plan,
+    name: shown ? shown.name || 'Entrenamiento' : null,
+    exerciseIds: shown?.exercises.map((e) => e.exerciseId) ?? [],
+    done: !!doneId && !live,
+    live,
+    editing,
+    action,
+    go,
+  };
+}
 
 /** Los pasos de hoy y el objetivo que ha puesto un entrenador; null si nadie los pide. */
 export function useStepGoalToday(): { done: number; goal: number } | null {
@@ -25,16 +89,17 @@ export function useCoachNotice(link: MyCoach): CoachNotice | null {
   if (!data) return null;
   const coach = personName(link.coach);
   const to = `/checkin/${encodeURIComponent(link.linkId)}`;
+  if (!data.current && !isDueInWeek(data.followup, data.weekStart)) return null;
   if (!data.current)
     return {
-      title: 'Seguimiento semanal pendiente',
+      title: 'Seguimiento pendiente',
       detail: `Para ${coach}`,
       to,
       action: 'Rellenar',
     };
   if (data.current.coachReply && !isReplyRead(link.linkId, data.current))
     return {
-      title: `${coach} te ha respondido`,
+      title: `${coach.split(' ')[0]} te ha respondido`,
       detail: data.current.coachReply,
       to,
       action: 'Leer',

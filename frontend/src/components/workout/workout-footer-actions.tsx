@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
-import { Bookmark, Square, Check, X, Save } from 'lucide-react';
+import { Bookmark, Trash2, Check, X, Save } from 'lucide-react';
 import { dismissRestNotifications } from '@/lib/workout/notifications';
 import {
   AlertDialog,
@@ -14,16 +14,19 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { WorkoutCelebrationModal } from '@/components/workout/WorkoutCelebrationModal';
 import { IncompleteSetsDialog } from './IncompleteSetsDialog';
 import type { ActiveWorkout } from '@/lib/workout/types';
-import { useWorkoutStore } from '@/lib/workout/store';
+import { editSignature, useWorkoutStore } from '@/lib/workout/store';
 import {
   useSaveWorkout,
+  refusal,
   useSaveTemplate,
   workoutChangedElsewhere,
   workoutRefused,
 } from '@/lib/workout/api';
+import { completedSets, sessionMinutes, sessionTimeProblem } from '@/lib/workout/format';
 import { haptics } from '@/lib/haptics';
 
 const DIALOG_STYLE = {
@@ -35,6 +38,10 @@ const DIALOG_STYLE = {
   maxHeight: '85dvh',
   overflowY: 'auto',
 } as const;
+
+const pendingSets = (workout: ActiveWorkout | null) =>
+  workout?.exercises.flatMap((row) => row.sets.flatMap((set) => (set.completed ? [] : [set.id]))) ??
+  [];
 
 export function FooterActions() {
   const queryClient = useQueryClient();
@@ -49,6 +56,11 @@ export function FooterActions() {
   const saveWorkoutMutation = useSaveWorkout();
   const saveTemplateMutation = useSaveTemplate();
 
+  // A second tap can land before the button is painted as disabled.
+  const savingTemplate = useRef(false);
+
+  /** The name being given to the template; null while nobody is saving one. */
+  const [templateName, setTemplateName] = useState<string | null>(null);
   const [finishOpen, setFinishOpen] = useState(false);
   const [finishingWorkout, setFinishingWorkout] = useState<ActiveWorkout | null>(null);
   const [pendingSave, setPendingSave] = useState<(() => void) | null>(null);
@@ -59,10 +71,16 @@ export function FooterActions() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const hasExercises = useWorkoutStore((s) => (s.active?.exercises.length ?? 0) > 0);
 
+  /** Sets already empty in the workout that was opened to edit: saving asks only about new ones. */
+  const [openedWith] = useState(() => {
+    const opened = useWorkoutStore.getState().active;
+    return { editing: opened?.editingId, pending: pendingSets(opened) };
+  });
+
   function openFinish() {
     const active = useWorkoutStore.getState().active;
     if (!active) return;
-    const hasWork = active.exercises.some((e) => e.sets.some((s) => s.completed));
+    const hasWork = completedSets(active.exercises) > 0;
     if (!hasWork) {
       haptics.warning();
       setEmptyOpen(true);
@@ -81,7 +99,9 @@ export function FooterActions() {
 
   function requestSave(save: () => void) {
     const active = useWorkoutStore.getState().active;
-    if (active?.exercises.some((row) => row.sets.some((set) => !set.completed))) {
+    const known =
+      active?.editingId && active.editingId === openedWith.editing ? openedWith.pending : [];
+    if (pendingSets(active).some((id) => !known.includes(id))) {
       setPendingSave(() => save);
     } else save();
   }
@@ -101,17 +121,24 @@ export function FooterActions() {
     />
   );
 
-  function doSaveTemplate() {
+  function doSaveTemplate(name: string) {
     haptics.light();
-    if (saveTemplateMutation.isPending) return;
-    const tpl = saveAsTemplate();
-    if (tpl) saveTemplateMutation.mutate(tpl);
+    if (savingTemplate.current) return;
+    const tpl = saveAsTemplate(name);
+    setTemplateName(null);
+    if (!tpl) return;
+    savingTemplate.current = true;
+    saveTemplateMutation.mutate(tpl, {
+      onSettled: () => {
+        savingTemplate.current = false;
+      },
+    });
   }
 
   function handleSaveEdit() {
     const active = useWorkoutStore.getState().active;
     if (!active) return;
-    const hasWork = active.exercises.some((e) => e.sets.some((s) => s.completed));
+    const hasWork = completedSets(active.exercises) > 0;
     if (!hasWork) {
       haptics.warning();
       setEmptyOpen(true);
@@ -136,17 +163,19 @@ export function FooterActions() {
   }
 
   if (isEditing) {
+    const { startedAt = 0, editingFinishedAt } = activeWorkout ?? {};
+    const wrongTime =
+      !!editingFinishedAt &&
+      sessionTimeProblem(startedAt, sessionMinutes(startedAt, editingFinishedAt)) !== null;
     return (
       <div className="workout-footer-actions">
         <button
           onClick={() => {
-            const hasWork = activeWorkout?.exercises.some((row) =>
-              row.sets.some((set) => set.completed),
-            );
-            if (hasWork) requestSave(handleSaveEdit);
+            if (activeWorkout && completedSets(activeWorkout.exercises) > 0)
+              requestSave(handleSaveEdit);
             else handleSaveEdit();
           }}
-          disabled={saveWorkoutMutation.isPending}
+          disabled={saveWorkoutMutation.isPending || wrongTime}
           className="workout-finish-btn btn-press"
           style={{ background: 'var(--accent-primary, #0284c7)' }}
         >
@@ -154,7 +183,15 @@ export function FooterActions() {
           {saveWorkoutMutation.isPending ? 'Guardando cambios…' : 'Guardar cambios'}
         </button>
 
-        <button className="workout-secondary-btn btn-press" onClick={() => setCancelEditOpen(true)}>
+        <button
+          className="workout-secondary-btn btn-press"
+          onClick={() => {
+            // Nothing touched, nothing to lose.
+            if (activeWorkout?.editingFrom === (activeWorkout && editSignature(activeWorkout)))
+              cancelEditWorkout();
+            else setCancelEditOpen(true);
+          }}
+        >
           <X size={16} />
           Cancelar edición
         </button>
@@ -172,8 +209,7 @@ export function FooterActions() {
               <AlertDialogDescription
                 style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: '0.5rem' }}
               >
-                Los cambios no guardados en este entrenamiento se descartarán y volverás al
-                historial.
+                Se perderán los cambios.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -253,29 +289,70 @@ export function FooterActions() {
 
   return (
     <div className="workout-footer-actions">
-      <button onClick={openFinish} className="workout-finish-btn btn-press">
-        <Check size={20} />
-        Terminar entrenamiento
-      </button>
-      {prescribed && (
-        <p className="workout-plan-hint">Tu entrenador lo verá cuando termines la sesión.</p>
+      {hasExercises && (
+        <>
+          <button onClick={openFinish} className="workout-finish-btn btn-press">
+            <Check size={20} />
+            Terminar entrenamiento
+          </button>
+          {prescribed && (
+            <p className="workout-plan-hint">Tu entrenador lo verá cuando termines la sesión.</p>
+          )}
+          <button
+            className="workout-secondary-btn btn-press"
+            onClick={() => setTemplateName(activeWorkout?.name ?? '')}
+            disabled={saveTemplateMutation.isPending}
+          >
+            <Bookmark size={16} />
+            Guardar como plantilla
+          </button>
+          <Dialog
+            open={templateName !== null}
+            onOpenChange={(open) => {
+              if (!open) setTemplateName(null);
+            }}
+          >
+            <DialogContent aria-describedby={undefined}>
+              <DialogHeader>
+                <DialogTitle>Guardar como plantilla</DialogTitle>
+              </DialogHeader>
+              <form
+                className="grid gap-4"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  doSaveTemplate(templateName ?? '');
+                }}
+              >
+                <input
+                  className="form-input min-h-11"
+                  aria-label="Nombre de la plantilla"
+                  placeholder="Nombre"
+                  maxLength={120}
+                  value={templateName ?? ''}
+                  onChange={(e) => setTemplateName(e.target.value)}
+                />
+                <button
+                  type="submit"
+                  className="btn btn-primary min-h-11"
+                  disabled={!templateName?.trim()}
+                >
+                  Guardar
+                </button>
+              </form>
+            </DialogContent>
+          </Dialog>
+        </>
       )}
-      <button
-        className="workout-secondary-btn btn-press"
-        onClick={doSaveTemplate}
-        disabled={!hasExercises || saveTemplateMutation.isPending}
-      >
-        <Bookmark size={16} />
-        Guardar como plantilla
-      </button>
       <button
         className="workout-secondary-btn danger btn-press"
         onClick={() => {
           haptics.warning();
-          setDiscardOpen(true);
+          // Sin ejercicios no hay nada que perder: no se pregunta.
+          if (hasExercises) setDiscardOpen(true);
+          else discardWorkout();
         }}
       >
-        <Square size={16} />
+        <Trash2 size={16} />
         Descartar
       </button>
 
@@ -290,7 +367,7 @@ export function FooterActions() {
             <AlertDialogDescription
               style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: '0.5rem' }}
             >
-              Se pierde el cronómetro y las series de esta sesión. El historial no cambia.
+              Se perderán las series de esta sesión.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -319,7 +396,7 @@ export function FooterActions() {
             <AlertDialogDescription
               style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: '0.5rem' }}
             >
-              Marca al menos una serie para guardar el entrenamiento en el historial.
+              Marca al menos una serie para guardar el entrenamiento.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -351,7 +428,7 @@ export function FooterActions() {
               onError: (error) => {
                 setSaveError(
                   workoutRefused(error)
-                    ? 'El servidor no ha aceptado el entrenamiento. Sigue guardado en este dispositivo: vuelve a él, revisa los datos de las series e inténtalo de nuevo.'
+                    ? `El servidor no ha aceptado el entrenamiento. ${refusal(error)}`
                     : 'No se ha podido guardar. Tu entrenamiento sigue en este dispositivo: inténtalo de nuevo.',
                 );
               },

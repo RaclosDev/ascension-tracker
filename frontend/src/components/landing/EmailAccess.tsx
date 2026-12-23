@@ -7,7 +7,7 @@ import { useConditionalPasskey, usePasskeyButton } from '../../hooks/usePasskeyS
 import { deviceHasPasskey } from '../../utils/passkeyDevice';
 import { passkeyButtonLabel, passkeysSupported } from '../../utils/webauthn';
 
-type Step = 'form' | 'forgot' | 'forgot-sent' | 'check-email';
+export type AccessStep = 'form' | 'forgot' | 'forgot-sent' | 'check-email';
 
 const MIN_PASSWORD_LENGTH = 8;
 const EMAIL_SHAPE = /^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$/;
@@ -37,17 +37,25 @@ const statusOf = (error: unknown) =>
 export default function EmailAccess({
   alternatives,
   active = true,
+  onStep,
+  signUp = false,
 }: {
   alternatives?: ReactNode;
   active?: boolean;
+  /** The card's title follows the step. */
+  onStep?: (step: AccessStep) => void;
+  /** Opened to create an account: nothing to recover and no passkey yet. */
+  signUp?: boolean;
 }) {
   const { login } = useAuth();
   const ids = useId();
-  const [step, setStep] = useState<Step>('form');
+  const [step, setStep] = useState<AccessStep>('form');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
+  /** The server did not take that password: only then a sign-up may be a forgotten one. */
+  const [refused, setRefused] = useState(false);
   const [busy, setBusy] = useState(false);
   const [withPasskeys] = useState(passkeysSupported);
   const [passkeyFirst] = useState(deviceHasPasskey);
@@ -55,6 +63,11 @@ export default function EmailAccess({
   const passkeyVisible = active && withPasskeys && step === 'form';
   const stopPasskeyAutofill = useConditionalPasskey(passkeyVisible);
   const passkey = usePasskeyButton(passkeyVisible);
+
+  const show = (next: AccessStep) => {
+    setStep(next);
+    onStep?.(next);
+  };
 
   const run = async (action: () => Promise<void>, fallback: string) => {
     setError('');
@@ -80,6 +93,7 @@ export default function EmailAccess({
       return;
     } catch (cause) {
       if (statusOf(cause) !== 401) throw cause;
+      setRefused(true);
       const wrong = apiErrorMessage(cause, 'Email o contraseña incorrectos.');
       if (password.length < MIN_PASSWORD_LENGTH) {
         throw new AccessError(
@@ -95,13 +109,17 @@ export default function EmailAccess({
             `${wrong} Para crear una cuenta nueva: ${apiErrorMessage(signUpCause, 'elige otra contraseña.')}`,
           );
         }
-        // Sign-up unavailable right now: what failed was the sign-in.
-        throw new AccessError(wrong);
+        // Sign-up unavailable right now, whoever asks: say it, or a new address would keep retrying.
+        throw new AccessError(
+          statusOf(signUpCause) === 503
+            ? `${wrong} Ahora mismo no se pueden crear cuentas nuevas.`
+            : wrong,
+        );
       }
       // The password is not needed any more, and there is no session yet: the email comes first.
       setPassword('');
       setShowPassword(false);
-      setStep('check-email');
+      show('check-email');
     }
   };
 
@@ -117,6 +135,10 @@ export default function EmailAccess({
       setError('Escribe un email válido, como nombre@ejemplo.com.');
       return;
     }
+    if (signUp && password.length < MIN_PASSWORD_LENGTH) {
+      setError(`La contraseña necesita al menos ${MIN_PASSWORD_LENGTH} caracteres.`);
+      return;
+    }
     stopPasskeyAutofill();
     void run(continueWithEmail, 'No se ha podido entrar. Inténtalo de nuevo.');
   };
@@ -125,7 +147,7 @@ export default function EmailAccess({
     event.preventDefault();
     void run(async () => {
       await requestPasswordReset(email.trim());
-      setStep('forgot-sent');
+      show('forgot-sent');
     }, 'No se ha podido enviar el enlace.');
   };
 
@@ -139,9 +161,9 @@ export default function EmailAccess({
       );
   };
 
-  const goTo = (next: Step) => {
+  const goTo = (next: AccessStep) => {
     setError('');
-    setStep(next);
+    show(next);
   };
 
   const alert = error && (
@@ -209,7 +231,7 @@ export default function EmailAccess({
   }
 
   // Same look first or last: only its place changes when this device already has a passkey.
-  const passkeyButton = withPasskeys && (
+  const passkeyButton = withPasskeys && (!signUp || passkeyFirst) && (
     <button
       type="button"
       className={button}
@@ -279,9 +301,11 @@ export default function EmailAccess({
             </button>
           </span>
         </label>
-        <button type="button" className={textButton} onClick={() => goTo('forgot')}>
-          ¿Has olvidado tu contraseña?
-        </button>
+        {(!signUp || refused) && (
+          <button type="button" className={textButton} onClick={() => goTo('forgot')}>
+            ¿Has olvidado tu contraseña?
+          </button>
+        )}
         {alert}
         <button type="submit" className={primary} disabled={busy}>
           {busy ? 'Un momento…' : 'Continuar'}

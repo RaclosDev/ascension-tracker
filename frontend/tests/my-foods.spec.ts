@@ -196,15 +196,11 @@ async function openNewFoodModal(page: Page) {
 }
 
 async function openNewRecipeForm(page: Page) {
-  const directBtn = page.getByRole('button', { name: /nueva receta/i });
-  if (await directBtn.isVisible().catch(() => false)) {
-    await directBtn.click();
-    return;
-  }
-  const createRecipeHeader = page
-    .getByText(/crear receta con ingredientes/i)
-    .or(page.getByText(/crear receta/i));
-  await createRecipeHeader.first().click();
+  await page
+    .getByRole('group', { name: 'Qué mostrar' })
+    .getByRole('button', { name: /^Recetas/ })
+    .click();
+  await page.getByRole('button', { name: 'Crear receta', exact: true }).click();
 }
 
 test.describe('Mis Alimentos & Recetas (MyFoodsPage)', () => {
@@ -247,40 +243,33 @@ test.describe('Mis Alimentos & Recetas (MyFoodsPage)', () => {
     await expect(page.getByText('Tortilla de Avena')).toBeVisible();
 
     // 1.3 Filtro por macro predominante (Proteína, Hidratos, Grasas)
-    const macros = page.getByRole('group', { name: 'Macro predominante' });
-    const proteinBtn = macros.getByRole('button', { name: 'Proteína', exact: true });
-    const carbsBtn = macros.getByRole('button', { name: 'Hidratos', exact: true });
-    const fatBtn = macros.getByRole('button', { name: 'Grasa', exact: true });
-    const allMacroBtn = macros.getByRole('button', { name: 'Todos', exact: true });
+    const sortSelect = page.getByRole('button', { name: 'Ordenar o filtrar alimentos' });
 
     // Filtrar por Proteína
-    await proteinBtn.click();
+    await chooseOption(sortSelect, 'protein');
     await expect(page.getByText('Pechuga de Pollo')).toBeVisible();
     await expect(page.getByText('Arroz Basmati')).not.toBeVisible();
     await expect(page.getByText('Aceite de Oliva')).not.toBeVisible();
 
     // Filtrar por Hidratos / Carbos
-    await carbsBtn.click();
+    await chooseOption(sortSelect, 'carbs');
     await expect(page.getByText('Arroz Basmati')).toBeVisible();
     await expect(page.getByText('Pechuga de Pollo')).not.toBeVisible();
     await expect(page.getByText('Aceite de Oliva')).not.toBeVisible();
 
     // Filtrar por Grasas
-    await fatBtn.click();
+    await chooseOption(sortSelect, 'fat');
     await expect(page.getByText('Aceite de Oliva')).toBeVisible();
     await expect(page.getByText('Pechuga de Pollo')).not.toBeVisible();
     await expect(page.getByText('Arroz Basmati')).not.toBeVisible();
 
-    // Restaurar Todos los macros
-    await allMacroBtn.click();
+    // Volver a ordenar los enseña todos
+    await chooseOption(sortSelect, 'recent');
     await expect(page.getByText('Pechuga de Pollo')).toBeVisible();
     await expect(page.getByText('Arroz Basmati')).toBeVisible();
     await expect(page.getByText('Aceite de Oliva')).toBeVisible();
 
     // 1.4 Ordenación alfabética y visualización de calorías
-    const sortSelect = page
-      .getByRole('button', { name: /ordenar alimentos/i })
-      .or(page.getByLabel(/ordenar alimentos/i));
     await chooseOption(sortSelect, 'name_asc');
 
     // Verificar orden alfabético A-Z
@@ -299,6 +288,25 @@ test.describe('Mis Alimentos & Recetas (MyFoodsPage)', () => {
     await expect(page.getByText('110 kcal')).toBeVisible();
     await expect(page.getByText('350 kcal')).toBeVisible();
     await expect(page.getByText('884 kcal')).toBeVisible();
+  });
+
+  test('tocar una receta abre sus raciones y la añade a la comida elegida', async ({ page }) => {
+    await setupAuthMocks(page);
+    await setupMyFoodsRoutes(page);
+    let logged: Record<string, unknown> | null = null;
+    await page.route(/\/api\/nutrition\/logs$/, async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      logged = route.request().postDataJSON();
+      await route.fulfill({ status: 201, contentType: 'application/json', json: logged });
+    });
+    await navigateToMyFoods(page);
+    await page.getByRole('button', { name: /^Tortilla de Avena/ }).click();
+
+    const sheet = page.getByRole('dialog', { name: 'Añadir registro' });
+    await expect(sheet.getByLabel('Número de porciones')).toHaveValue('1');
+    await sheet.getByRole('button', { name: /^Añadir a / }).click();
+    await expect(sheet).toBeHidden();
+    expect(logged).toMatchObject({ product: 'Tortilla de Avena (Receta)', quantity: 100 });
   });
 
   test('2. Toggle vista cuadrícula vs lista: alternancia de clases y estructura del catálogo', async ({
@@ -353,10 +361,10 @@ test.describe('Mis Alimentos & Recetas (MyFoodsPage)', () => {
     await expect(modal).toBeVisible();
     await expect(modal.getByText(/Crear Alimento/i)).toBeVisible();
 
-    const nameInput = modal.locator('div:has(> label:has-text("Nombre")) input');
+    const nameInput = modal.getByLabel('Nombre', { exact: true });
     const brandInput = modal.locator('div:has(> label:has-text("Marca")) input');
     const protInput = modal.locator('div:has(> label:has-text("Prot")) input');
-    const carbInput = modal.locator('div:has(> label:has-text("Carb")) input');
+    const carbInput = modal.locator('div:has(> label:has-text("Hidratos")) input');
     const fatInput = modal.locator('div:has(> label:has-text("Grasa")) input');
     const kcalInput = modal.locator('div:has(> label:has-text("Kcal")) input');
     const servingSizeInput = modal.getByPlaceholder('Ej: 30');
@@ -400,14 +408,17 @@ test.describe('Mis Alimentos & Recetas (MyFoodsPage)', () => {
     await expect(nameInput).toHaveValue('Pechuga de Pollo');
     await expect(protInput).toHaveValue('23');
 
-    // Modificar datos
+    // Modificar datos: las kcal guardadas no salen de los macros, así que se respetan
     await nameInput.fill('Pechuga de Pollo Fileteada');
     await protInput.fill('24');
+    await expect(kcalInput).toHaveValue('110');
 
-    // Recálculo automático: 24*4 + 0*4 + 1.5*9 = 96 + 13.5 = 109.5 kcal
+    // Al vaciarlas se calculan otra vez: 24*4 + 0*4 + 1.5*9 = 96 + 13.5 = 109.5 kcal
+    await kcalInput.fill('');
+    await kcalInput.blur();
     await expect(kcalInput).toHaveValue('109,5');
 
-    const updateButton = modal.getByRole('button', { name: /^Actualizar$/i });
+    const updateButton = modal.getByRole('button', { name: /^Guardar$/i });
     await updateButton.click();
 
     await expect(modal).not.toBeVisible();
@@ -441,14 +452,14 @@ test.describe('Mis Alimentos & Recetas (MyFoodsPage)', () => {
     // 4.1 Crear receta
     await openNewRecipeForm(page);
 
-    const recipeNameInput = page.getByPlaceholder('Nombre de receta');
+    const recipeNameInput = page.getByLabel('Nombre de la receta');
     await expect(recipeNameInput).toBeVisible();
     await recipeNameInput.fill('Batido Proteico Casero');
 
-    const protRecipeInput = page.getByPlaceholder('Prot total');
-    const carbRecipeInput = page.getByPlaceholder('Carb total');
-    const fatRecipeInput = page.getByPlaceholder('Grasa total');
-    const kcalRecipeInput = page.getByPlaceholder('Kcal total');
+    const protRecipeInput = page.getByLabel('Proteína', { exact: true });
+    const carbRecipeInput = page.getByLabel('Hidratos', { exact: true });
+    const fatRecipeInput = page.getByLabel('Grasas', { exact: true });
+    const kcalRecipeInput = page.getByLabel('Kcal', { exact: true });
 
     await protRecipeInput.fill('32');
     await carbRecipeInput.fill('40');
@@ -475,7 +486,7 @@ test.describe('Mis Alimentos & Recetas (MyFoodsPage)', () => {
     await recipeCard.getByTitle('Editar').click();
 
     // Formulario de edición abierto
-    await expect(page.getByText(/Editar Receta/i)).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Editar receta' })).toBeVisible();
 
     // Botón de eliminar en el formulario
     const deleteRecipeBtn = page.getByRole('button', { name: /eliminar receta/i });
@@ -513,12 +524,12 @@ test.describe('Mis Alimentos & Recetas (MyFoodsPage)', () => {
     const riceCard = page.locator('li.mf-item').filter({ hasText: 'Arroz Basmati' }).first();
 
     // Seleccionar primer alimento (Pechuga de Pollo)
-    await chickenCard.locator('.mf-item-main').click();
+    await chickenCard.locator('.mf-check').click();
     await expect(bulkToolbar).toBeVisible();
     await expect(bulkToolbar.getByText('1 seleccionado', { exact: true })).toBeVisible();
 
     // Seleccionar segundo alimento (Arroz Basmati)
-    await riceCard.locator('.mf-item-main').click();
+    await riceCard.locator('.mf-check').click();
     await expect(bulkToolbar.getByText('2 seleccionados')).toBeVisible();
 
     // Ejecutar borrado en lote

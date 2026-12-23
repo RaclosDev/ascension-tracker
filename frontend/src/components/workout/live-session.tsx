@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronDown, Edit3, Calendar, Clock } from 'lucide-react';
+import { ChevronDown, Edit3, Plus } from 'lucide-react';
 
 import { ExerciseCard } from '@/components/workout/exercise-card';
 
 import { RestBanner } from '@/components/workout/rest-banner';
-import { EmptyCard } from '@/components/workout/dashboard';
 import { useWorkoutStore } from '@/lib/workout/store';
 
+import { completedSets, sessionMinutes, sessionTimeProblem } from '@/lib/workout/format';
 import { haptics } from '@/lib/haptics';
 
 import type { WorkoutExercise } from '@/lib/workout/types';
@@ -47,7 +47,7 @@ function SavedMark() {
   }, [active]);
   return (
     <span className="workout-saved" role="status">
-      {shown ? 'Guardado en este dispositivo' : ''}
+      {shown ? '· Guardado' : ''}
     </span>
   );
 }
@@ -70,9 +70,11 @@ function fromLocalDatetimeString(str: string): number {
 }
 
 export function LiveSession() {
+  const setPickerOpen = useWorkoutStore((s) => s.setPickerOpen);
   const navigate = useNavigate();
   const activeWorkout = useWorkoutStore((s) => s.active);
   const setWorkoutName = useWorkoutStore((s) => s.setWorkoutName);
+  const setWorkoutNotes = useWorkoutStore((s) => s.setWorkoutNotes);
   const setWorkoutDate = useWorkoutStore((s) => s.setWorkoutDate);
   const isEditing = Boolean(activeWorkout?.editingId);
   const workoutName = activeWorkout?.name?.trim() || 'Entrenamiento';
@@ -82,21 +84,16 @@ export function LiveSession() {
   const [titleInput, setTitleInput] = useState(workoutName);
 
   const totalSetsCount = exercises.reduce((acc, ex) => acc + ex.sets.length, 0);
-  const completedSetsCount = exercises.reduce(
-    (acc, ex) => acc + ex.sets.filter((s) => s.completed).length,
-    0,
-  );
+  const completedSetsCount = completedSets(exercises);
 
   const durationMin = activeWorkout
-    ? Math.max(
-        1,
-        Math.round(
-          ((activeWorkout.editingFinishedAt || activeWorkout.startedAt + 3600000) -
-            activeWorkout.startedAt) /
-            60000,
-        ),
+    ? sessionMinutes(
+        activeWorkout.startedAt,
+        activeWorkout.editingFinishedAt || activeWorkout.startedAt + 3600000,
       )
     : 60;
+  const wrongTime =
+    activeWorkout && isEditing ? sessionTimeProblem(activeWorkout.startedAt, durationMin) : null;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
@@ -113,35 +110,15 @@ export function LiveSession() {
           <div
             style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.2rem' }}
           >
-            {isEditing ? (
-              <span
-                style={{
-                  fontSize: '0.7rem',
-                  fontWeight: 700,
-                  color: 'var(--accent-primary-light, #38bdf8)',
-                  background: 'rgba(56, 189, 248, 0.12)',
-                  border: '1px solid rgba(56, 189, 248, 0.28)',
-                  padding: '0.15rem 0.5rem',
-                  borderRadius: '6px',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.3rem',
-                }}
-              >
-                <Edit3 size={11} />
-                Modo edición
-              </span>
-            ) : (
-              <span
-                style={{
-                  fontSize: '0.75rem',
-                  fontWeight: 600,
-                  color: 'var(--accent-primary)',
-                }}
-              >
-                En curso
-              </span>
-            )}
+            <span
+              style={{
+                fontSize: '0.75rem',
+                fontWeight: 600,
+                color: 'var(--accent-primary)',
+              }}
+            >
+              {isEditing ? 'Editando' : 'En curso'}
+            </span>
             {totalSetsCount > 0 && (
               <span className="live-session-count tabular-nums">
                 · {completedSetsCount}/{totalSetsCount} series
@@ -154,6 +131,7 @@ export function LiveSession() {
             <input
               type="text"
               value={titleInput}
+              maxLength={120}
               onChange={(e) => setTitleInput(e.target.value)}
               onBlur={() => {
                 setIsEditingTitle(false);
@@ -178,6 +156,7 @@ export function LiveSession() {
             />
           ) : (
             <h2
+              className="live-title"
               onClick={() => {
                 setTitleInput(workoutName);
                 setIsEditingTitle(true);
@@ -226,127 +205,60 @@ export function LiveSession() {
 
       {/* Fecha y hora: solo al editar un entreno ya guardado; en uno en curso es la de ahora. */}
       {activeWorkout && isEditing && (
-        <div
-          className="workout-session-details-bar"
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '0.75rem',
-            padding: '0.65rem 0.9rem',
-            background: 'rgba(255, 255, 255, 0.03)',
-            border: '1px solid var(--border-subtle, rgba(255, 255, 255, 0.08))',
-            borderRadius: '12px',
-          }}
-        >
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.6rem',
-              flex: 1,
-              minWidth: '220px',
-            }}
-          >
-            <Calendar
-              size={16}
-              style={{ color: 'var(--accent-primary-light, #38bdf8)', flexShrink: 0 }}
+        <div className="workout-session-details-bar edit-when">
+          <label>
+            Fecha y hora
+            <input
+              type="datetime-local"
+              className="form-input workout-date-input"
+              value={toLocalDatetimeString(activeWorkout.startedAt)}
+              onChange={(e) => setWorkoutDate(fromLocalDatetimeString(e.target.value))}
             />
-            <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <span
-                  style={{
-                    fontSize: '0.75rem',
-                    color: 'var(--text-secondary)',
-                    fontWeight: 700,
-                  }}
-                >
-                  Fecha y hora del entreno
-                </span>
-              </div>
-              <input
-                type="datetime-local"
-                value={toLocalDatetimeString(activeWorkout.startedAt)}
-                onChange={(e) => {
-                  const ts = fromLocalDatetimeString(e.target.value);
-                  setWorkoutDate(ts);
-                }}
-                className="workout-date-input"
-                style={{
-                  background: 'rgba(255, 255, 255, 0.05)',
-                  border: '1px solid rgba(255, 255, 255, 0.12)',
-                  borderRadius: '6px',
-                  color: 'var(--text-primary)',
-                  fontSize: '0.85rem',
-                  fontWeight: 600,
-                  padding: '0.2rem 0.4rem',
-                  cursor: 'pointer',
-                  outline: 'none',
-                  marginTop: '0.2rem',
-                  maxWidth: '240px',
-                }}
-              />
-            </div>
-          </div>
-
-          {isEditing && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Clock size={16} style={{ color: 'var(--text-muted)' }} />
-              <div style={{ display: 'flex', flexDirection: 'column' }}>
-                <span
-                  style={{
-                    fontSize: '0.75rem',
-                    color: 'var(--text-secondary)',
-                    fontWeight: 700,
-                  }}
-                >
-                  Duración
-                </span>
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.25rem',
-                    marginTop: '0.2rem',
-                  }}
-                >
-                  <NumberInput
-                    min="1"
-                    max="999"
-                    value={durationMin}
-                    onValueChange={(n) => {
-                      const min = Math.max(1, Math.round(n));
-                      const newFinishedAt = activeWorkout.startedAt + min * 60000;
-                      setWorkoutDate(activeWorkout.startedAt, newFinishedAt);
-                    }}
-                    style={{
-                      background: 'rgba(255, 255, 255, 0.05)',
-                      border: '1px solid rgba(255, 255, 255, 0.12)',
-                      borderRadius: '6px',
-                      color: 'var(--text-primary)',
-                      fontSize: '0.85rem',
-                      fontWeight: 600,
-                      width: '60px',
-                      textAlign: 'center',
-                      padding: '0.2rem 0.25rem',
-                    }}
-                  />
-                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>min</span>
-                </div>
-              </div>
-            </div>
+          </label>
+          <label>
+            Minutos
+            <NumberInput
+              className="form-input"
+              min="1"
+              max="999"
+              aria-invalid={wrongTime ? true : undefined}
+              value={durationMin}
+              onValueChange={(n) => {
+                setWorkoutDate(
+                  activeWorkout.startedAt,
+                  activeWorkout.startedAt + Math.round(n) * 60000,
+                );
+              }}
+            />
+          </label>
+          {wrongTime && (
+            <p role="alert" className="finish-error">
+              {wrongTime}
+            </p>
           )}
         </div>
+      )}
+
+      {activeWorkout && isEditing && (
+        <textarea
+          className="form-input edit-notes"
+          aria-label="Notas de la sesión"
+          placeholder="Notas"
+          rows={2}
+          value={activeWorkout.notes ?? ''}
+          onChange={(e) => setWorkoutNotes(e.target.value)}
+        />
       )}
 
       {!isEditing && <RestBanner />}
 
       {exercises.length === 0 ? (
-        <EmptyCard
-          title="Añade el primer ejercicio"
-          body="Elige de la biblioteca o crea uno propio. Las series vacías esperan kilos y reps."
-        />
+        <button type="button" className="live-first" onClick={() => setPickerOpen(true)}>
+          <span>
+            <Plus size={28} aria-hidden="true" />
+          </span>
+          Añadir ejercicio
+        </button>
       ) : (
         <div className="live-exercises">
           {exercises.map((row, i) => (

@@ -38,6 +38,21 @@ export interface SavedWeek {
   /** The week whose sessions this one repeats, until its own are edited by hand. */
   linkedFrom?: string | null;
 }
+/** Null, an empty text and a missing field say the same, and the server trims: none of it is a change. */
+const bare = (value: unknown): unknown => {
+  if (typeof value === 'string') return value.trim() || undefined;
+  if (Array.isArray(value)) return value.map(bare);
+  if (!value || typeof value !== 'object') return value ?? undefined;
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([key]) => key !== 'id' && key !== 'updatedAt')
+      .map(([key, inner]) => [key, bare(inner)] as const)
+      .filter(([, inner]) => inner !== undefined)
+      .sort(([a], [b]) => a.localeCompare(b)),
+  );
+};
+export const sameContent = (a: WeekContent, b: WeekContent) =>
+  JSON.stringify(bare(a)) === JSON.stringify(bare(b));
 export function isSavedWeek(value: unknown): value is SavedWeek {
   if (!value || typeof value !== 'object') return false;
   const v = value as Record<string, unknown>;
@@ -84,6 +99,11 @@ export function overlapsWeek(a: ProgramAssignment, week: string) {
     a.startDate < shiftWeek(week, 1) && end > week && (!a.endedAt || a.endedAt.slice(0, 10) >= week)
   );
 }
+/**
+ * A template from the library, of any length. Weeks published by hand from Planificación reach the
+ * athlete as one-week plans without a library origin.
+ */
+export const isLibraryPlan = (a: ProgramAssignment) => a.sourceProgramId !== null || a.weeks > 1;
 const programEnd = (a: ProgramAssignment) => shiftWeek(weekDate(parseISO(a.startDate)), a.weeks);
 /**
  * Week number and length counted from where the program first started. Publishing a week by hand
@@ -119,7 +139,7 @@ const plansOf = (results: { data?: Program }[]) => results.map((r) => r.data);
 export function useProgramWeeks(linkId: string, enabled = true) {
   const assignments = useClientAssignments(linkId, enabled);
   const running = useMemo(
-    () => (assignments.data ?? []).filter((a) => a.status !== 'ENDED' && a.weeks > 1),
+    () => (assignments.data ?? []).filter((a) => a.status !== 'ENDED' && isLibraryPlan(a)),
     [assignments.data],
   );
   const plans = useQueries({

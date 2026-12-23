@@ -1,5 +1,5 @@
-import BottomSheet from '../components/BottomSheet';
-import { Dialog, DialogContent, DialogTitle } from '../components/ui/dialog';
+import type { SavedFoodExtended } from '../components/food/FoodSearchResultsList';
+import { FoodSheet } from '../components/food/FoodSheet';
 import ErrorBoundary from '../components/ErrorBoundary';
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
 import { useState, useEffect, useRef, Suspense } from 'react';
@@ -23,20 +23,29 @@ import AiFoodModal from '../components/my-foods/AiFoodModal';
 
 import {
   Barcode,
+  Bookmark,
   Check,
   ChevronDown,
+  CookingPot,
   Loader2,
   Pencil,
   Plus,
-  ScanLine,
+  Image as ImageIcon,
   Sparkles,
 } from 'lucide-react';
 import { Recipe, FoodLog, SavedFood } from '../types/api';
 import { amountText, isFoodRegistered, logPortion, recentFood } from '../utils/nutritionHelpers';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { recipeAsFood } from '../hooks/food/useFoodSearchLists';
+import { useLocalToday } from '../hooks/use-local-today';
+import { invalidateDiary } from '../lib/nutrition/invalidateDiary';
+import { mealIndexAt } from '../lib/nutrition/mealMoments';
+import { nutritionDayQuery } from '../lib/queries';
 import { formatNumber } from '../utils/formatNumber';
 import '../styles/athlete-workout.css';
 import '../styles/my-foods.css';
 const BarcodeScanner = lazyWithRetry(() => import('../components/BarcodeScanner'));
+const FoodSearchModal = lazyWithRetry(() => import('../components/FoodSearchModal'));
 
 function SectionHead({
   title,
@@ -80,6 +89,13 @@ export default function MyFoodsPage() {
   } = useMyFoodsData();
 
   const [searchFilter, setSearchFilter] = useState('all');
+  const [foodToLog, setFoodToLog] = useState<SavedFoodExtended | null>(null);
+  const [logToRepeat, setLogToRepeat] = useState<FoodLog | null>(null);
+  const queryClient = useQueryClient();
+  const today = useLocalToday();
+  // The diary has already asked for its day: the meals come from there.
+  const diary = useQuery({ ...nutritionDayQuery(today), enabled: !!(foodToLog || logToRepeat) });
+  const diaryMeals = diary.data?.meals ?? [];
   const addButtonRef = useRef<HTMLButtonElement>(null);
   const filters = useFoodFilters(recentFoods, savedFoods, recipes);
   const forms = useFoodForms(fetchData);
@@ -113,6 +129,18 @@ export default function MyFoodsPage() {
   const toggleSection = (sec: keyof typeof expandedSections) =>
     setExpandedSections((p) => ({ ...p, [sec]: !p[sec] }));
 
+  // With nothing in it a section is noise: under «Todo» only what there is, or one way to start.
+  const has = {
+    foods: filters.filteredFoods.length > 0,
+    recipes: filters.filteredRecipes.length > 0,
+    recent: filters.filteredRecent.length > 0,
+  };
+  const showsSection = (section: keyof typeof has) =>
+    searchFilter === section || (searchFilter === 'all' && has[section]);
+  // Nothing saved nor logged yet: no filters nor second «+», only the way to start.
+  const blank = !isError && !recentFoods.length && !savedFoods.length && !recipes.length;
+  const nothing = searchFilter === 'all' && !has.foods && !has.recipes && !has.recent;
+
   const emptyText = (fallback: string) =>
     filters.searchQuery ? 'Nada coincide con la búsqueda.' : fallback;
 
@@ -128,6 +156,7 @@ export default function MyFoodsPage() {
     <div className="mf-page">
       {isError && <QueryErrorNotice retry={fetchData} pending={isFetching} />}
       <FoodFiltersBar
+        blank={blank}
         searchQuery={filters.searchQuery}
         setSearchQuery={filters.setSearchQuery}
         searchFilter={searchFilter}
@@ -142,10 +171,42 @@ export default function MyFoodsPage() {
         setMacroFilter={filters.setMacroFilter}
         sortBy={filters.sortBy}
         setSortBy={filters.setSortBy}
+        action={
+          !blank && (
+            <button
+              ref={addButtonRef}
+              type="button"
+              aria-label={searchFilter === 'recipes' ? 'Crear receta' : 'Crear alimento'}
+              title={searchFilter === 'recipes' ? 'Crear receta' : 'Crear alimento'}
+              className="btn btn-primary mf-create-btn"
+              onClick={() => {
+                if (searchFilter === 'recipes') forms.openNewRecipeForm();
+                else setIsActionMenuOpen(true);
+              }}
+            >
+              <Plus size={20} aria-hidden="true" />
+            </button>
+          )
+        }
       />
 
       <div className="mf-layout" data-filter={searchFilter}>
-        {['all', 'foods'].includes(searchFilter) && (
+        {nothing && (
+          <div className="card track-empty mf-nothing">
+            {filters.searchQuery || filters.macroFilter !== 'all' ? (
+              <p>Nada coincide con la búsqueda.</p>
+            ) : (
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => setIsActionMenuOpen(true)}
+              >
+                <Plus size={18} aria-hidden="true" /> Crear alimento
+              </button>
+            )}
+          </div>
+        )}
+        {showsSection('foods') && (
           <section
             className="card wk-panel mf-section mf-foods"
             data-drop={scanner.dragOverTarget === 'foods' || undefined}
@@ -180,6 +241,7 @@ export default function MyFoodsPage() {
                         food={f}
                         isSelected={f.id !== undefined && meals.selectedFoods.has(Number(f.id))}
                         onToggleSelect={meals.toggleFoodSelection}
+                        onLog={(food) => setFoodToLog(food as SavedFoodExtended)}
                         onEdit={(food) => forms.handleEditFood(food)}
                         onDelete={deleteSavedFood}
                         onDragStart={(e, d) => scanner.handleDragStart(e, d)}
@@ -192,7 +254,7 @@ export default function MyFoodsPage() {
           </section>
         )}
 
-        {['all', 'recipes'].includes(searchFilter) && (
+        {showsSection('recipes') && (
           <section
             className="card wk-panel mf-section mf-recipes"
             data-drop={scanner.dragOverTarget === 'recipes' || undefined}
@@ -212,14 +274,19 @@ export default function MyFoodsPage() {
               ) : (
                 <ul className="mf-list">
                   {filters.filteredRecipes.map((r: Recipe) => (
-                    <RecipeCard key={r.id} recipe={r} onEdit={forms.handleEditRecipe} />
+                    <RecipeCard
+                      key={r.id}
+                      recipe={r}
+                      onEdit={forms.handleEditRecipe}
+                      onLog={(recipe) => setFoodToLog(recipeAsFood(recipe))}
+                    />
                   ))}
                 </ul>
               ))}
           </section>
         )}
 
-        {['all', 'recent'].includes(searchFilter) && (
+        {showsSection('recent') && (
           <section className="card wk-panel mf-section mf-recent">
             <SectionHead
               title="Recientes"
@@ -239,26 +306,31 @@ export default function MyFoodsPage() {
                     const registered = isFoodRegistered(name, savedFoods, recipes);
                     return (
                       <li key={f.id} className="mf-item">
-                        <div className="mf-item-main">
+                        <button
+                          type="button"
+                          className="mf-item-main"
+                          onClick={() => setLogToRepeat(f)}
+                        >
                           <span className="mf-item-text">
                             <span className="mf-item-name">{name}</span>
                             <span className="mf-item-meta tabular-nums">
                               {amountText(f.quantity, logPortion(f))} · {formatNumber(f.kcal)} kcal
                             </span>
                           </span>
-                        </div>
+                        </button>
                         {registered ? (
-                          <span className="mf-saved">
-                            <Check size={14} aria-hidden="true" /> Guardado
+                          <span className="icon-btn mf-icon-btn mf-saved" title="Guardado">
+                            <Check size={18} aria-label="Guardado" />
                           </span>
                         ) : (
                           <button
                             type="button"
-                            className="wk-link"
+                            className="icon-btn mf-icon-btn"
+                            title="Guardar en mis alimentos"
                             aria-label={`Guardar ${name} en mis alimentos`}
                             onClick={() => scanner.saveRecentAsFood({ ...f, product: name })}
                           >
-                            Guardar
+                            <Bookmark size={18} aria-hidden="true" />
                           </button>
                         )}
                       </li>
@@ -285,20 +357,34 @@ export default function MyFoodsPage() {
       />
       <RecipeFormModal
         isOpen={forms.isRecipeFormOpen}
-        onToggle={() => {
-          if (forms.editingRecipeId) forms.closeRecipeForm();
-          else forms.setIsRecipeFormOpen(!forms.isRecipeFormOpen);
-        }}
+        onClose={forms.closeRecipeForm}
         recipeForm={forms.recipeForm}
         updateRecipeForm={forms.updateRecipeForm}
         handleAddRecipe={forms.handleAddRecipe}
         saving={forms.saving}
         editingRecipeId={forms.editingRecipeId}
-        onCancelEdit={forms.closeRecipeForm}
         handleDeleteRecipe={async (id) => {
           if (await deleteRecipe(id)) forms.closeRecipeForm();
         }}
       />
+
+      <Suspense fallback={null}>
+        {(foodToLog || logToRepeat) && !diary.isLoading && (
+          <FoodSearchModal
+            isOpen
+            initialFood={foodToLog ?? undefined}
+            initialLog={logToRepeat ?? undefined}
+            meals={diaryMeals}
+            mealIndex={mealIndexAt(diaryMeals)}
+            date={today}
+            onLogAdded={() => void invalidateDiary(queryClient)}
+            onClose={() => {
+              setFoodToLog(null);
+              setLogToRepeat(null);
+            }}
+          />
+        )}
+      </Suspense>
 
       <MealSelectorModal
         isOpen={meals.isMealSelectorOpen}
@@ -325,97 +411,73 @@ export default function MyFoodsPage() {
         pendingAiCount={ai.pendingAiCount}
       />
 
-      <button
-        ref={addButtonRef}
-        type="button"
-        aria-label="Crear alimento"
-        className="mf-fab"
-        onClick={() => setIsActionMenuOpen(true)}
-      >
-        <Plus size={26} aria-hidden="true" />
-      </button>
+      {isActionMenuOpen && (
+        <FoodSheet title="Crear alimento" onClose={() => setIsActionMenuOpen(false)}>
+          <div className="mf-create">
+            <button
+              type="button"
+              className="mf-create-option"
+              onClick={() => {
+                setIsActionMenuOpen(false);
+                ai.setIsAiModalOpen(true);
+              }}
+            >
+              <Sparkles size={20} aria-hidden="true" />
+              Describirlo con IA
+            </button>
+            <button
+              type="button"
+              className="mf-create-option"
+              onClick={() => {
+                setIsActionMenuOpen(false);
+                scanner.setIsScannerOpen(true);
+              }}
+            >
+              <Barcode size={20} aria-hidden="true" />
+              Escanear el código de barras
+            </button>
+            <button
+              type="button"
+              className="mf-create-option"
+              onClick={() => {
+                scanner.ocrFileRef.current?.click();
+              }}
+            >
+              <ImageIcon size={20} aria-hidden="true" />
+              Fotografiar la etiqueta
+            </button>
+            <button
+              type="button"
+              className="mf-create-option"
+              onClick={() => {
+                setIsActionMenuOpen(false);
+                forms.openNewFoodForm();
+              }}
+            >
+              <Pencil size={20} aria-hidden="true" />
+              Rellenarlo a mano
+            </button>
+            <button
+              type="button"
+              className="mf-create-option"
+              onClick={() => {
+                setIsActionMenuOpen(false);
+                forms.openNewRecipeForm();
+              }}
+            >
+              <CookingPot size={20} aria-hidden="true" />
+              Crear una receta
+            </button>
+          </div>
+        </FoodSheet>
+      )}
 
-      <BottomSheet
-        isOpen={isActionMenuOpen}
-        onClose={() => setIsActionMenuOpen(false)}
-        title="Crear alimento"
-      >
-        <div className="mf-create">
-          <button
-            type="button"
-            className="mf-create-option"
-            onClick={() => {
-              setIsActionMenuOpen(false);
-              ai.setIsAiModalOpen(true);
-            }}
-          >
-            <Sparkles size={20} aria-hidden="true" />
-            <span>
-              <strong>Describirlo</strong>
-              <small>Escribe o dicta lo que has comido y la IA calcula los macros</small>
-            </span>
-          </button>
-          <button
-            type="button"
-            className="mf-create-option"
-            onClick={() => {
-              setIsActionMenuOpen(false);
-              scanner.setIsScannerOpen(true);
-            }}
-          >
-            <Barcode size={20} aria-hidden="true" />
-            <span>
-              <strong>Escanear el código de barras</strong>
-              <small>Busca el producto y rellena sus datos</small>
-            </span>
-          </button>
-          <button
-            type="button"
-            className="mf-create-option"
-            onClick={() => {
-              if (scanner.ocrFileRef.current) scanner.ocrFileRef.current.click();
-            }}
-          >
-            <ScanLine size={20} aria-hidden="true" />
-            <span>
-              <strong>Fotografiar la etiqueta</strong>
-              <small>Lee la tabla nutricional del envase</small>
-            </span>
-          </button>
-          <button
-            type="button"
-            className="mf-create-option"
-            onClick={() => {
-              setIsActionMenuOpen(false);
-              forms.openNewFoodForm();
-            }}
-          >
-            <Pencil size={20} aria-hidden="true" />
-            <span>
-              <strong>Rellenarlo a mano</strong>
-              <small>Nombre, kcal y macros por 100 g</small>
-            </span>
-          </button>
-        </div>
-        <button
-          type="button"
-          className="btn btn-secondary w-full mt-4"
-          onClick={() => setIsActionMenuOpen(false)}
+      {scanner.isScannerOpen && (
+        <FoodSheet
+          title="Escanear"
+          onClose={() => scanner.setIsScannerOpen(false)}
+          returnFocus={() => addButtonRef.current}
         >
-          Cancelar
-        </button>
-      </BottomSheet>
-
-      <Dialog open={scanner.isScannerOpen} onOpenChange={scanner.setIsScannerOpen}>
-        <DialogContent
-          aria-describedby={undefined}
-          className="overflow-y-auto"
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            addButtonRef.current?.focus();
-          }}
-        >
-          <DialogTitle>Escanear</DialogTitle>
           {scanner.lookupError && (
             <div className="mf-scan-error" role="alert">
               {scanner.lookupError}
@@ -510,8 +572,8 @@ export default function MyFoodsPage() {
               </Suspense>
             </ErrorBoundary>
           )}
-        </DialogContent>
-      </Dialog>
+        </FoodSheet>
+      )}
 
       <input
         type="file"

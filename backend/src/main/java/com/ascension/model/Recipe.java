@@ -41,4 +41,8 @@ public class Recipe {
 
     @Column(nullable = false)
     private double totalFat;
+
+    @Column(nullable = false)
+    @Builder.Default
+    private int servings = 1;
 }

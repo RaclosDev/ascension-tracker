@@ -80,6 +80,18 @@ class WorkoutServiceTest {
     }
 
     @Test
+    void saveWorkout_rejectsASessionInTheFutureOrLongerThanADay() {
+        long now = System.currentTimeMillis();
+        long day = 86_400_000L;
+        for (long[] times : new long[][]{{now + day, now + day}, {now - 3 * day, now - day}, {now, now - 1}}) {
+            WorkoutDTO dto = WorkoutDTO.builder().name("Test").startedAt(times[0]).finishedAt(times[1]).build();
+            assertThatThrownBy(() -> workoutService.saveWorkout("userA@example.com", dto))
+                    .hasMessageContaining("Revisa la fecha");
+        }
+        verify(workoutRepository, never()).save(any());
+    }
+
+    @Test
     void updateWorkout_throws404IfWorkoutBelongsToAnotherUser() {
         WorkoutDTO dto = WorkoutDTO.builder().id("workout-id").name("Hacked").build();
 

@@ -1,3 +1,4 @@
+import { shiftWeek, weekDate } from '@/lib/coach/weeks';
 import { Suspense, useMemo, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
@@ -5,9 +6,14 @@ import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { AlertTriangle, ArrowRight, Camera, CalendarCheck, Footprints, Scale } from 'lucide-react';
 import { useClientData, type CoachClient } from '../../../lib/coach/api';
-import { signalText, useClientStatus } from '../../../lib/coach/clientStatus';
-import { followupSignals } from '../../../lib/coach/workspace';
-import { signalSection } from '../../../lib/coach/tasks';
+import {
+  alertSection,
+  alertSignals,
+  cameBack,
+  reasonText,
+  useWeekReview,
+} from '../../../lib/coach/weekReview';
+import { formatBodyAverage } from '../../../utils/trackingHelpers';
 import type { PhotoList } from '../../../lib/progressPhotos';
 import type { DashboardData, WeekSummary, WeightEntry } from '../../../types/api';
 import { lazyWithRetry } from '../../../utils/lazyWithRetry';
@@ -88,9 +94,12 @@ function Attention({
   link: CoachClient;
   sectionHref: (section: string) => string;
 }) {
-  const query = useClientStatus(true, link.linkId);
-  const status = query.isError ? undefined : query.data?.find((s) => s.linkId === link.linkId);
-  const signals = followupSignals(status);
+  const query = useWeekReview(null);
+  const rows = Array.isArray(query.data?.rows) ? query.data.rows : [];
+  const row = rows.find((item) => item.linkId === link.linkId);
+  const signals = alertSignals(row);
+  const back = cameBack(row, query.data);
+  const food = row?.food;
   if (query.isError)
     return <QueryErrorNotice retry={() => void query.refetch()} pending={query.isFetching} />;
   if (!signals.length) return null;
@@ -100,7 +109,14 @@ function Attention({
       <ul>
         {signals.map((s) => (
           <li key={s.reason}>
-            <Link to={sectionHref(signalSection(s))}>{signalText(s)}</Link>
+            <Link to={sectionHref(alertSection(s))}>
+              {reasonText(s, back)}
+              {s.reason === 'KCAL_OFF' &&
+                food?.kcal != null &&
+                food.kcalTarget != null &&
+                ` · ${whole.format(food.kcal)} / ${whole.format(food.kcalTarget)} kcal`}
+              <ArrowRight size={14} aria-hidden />
+            </Link>
           </li>
         ))}
       </ul>
@@ -227,10 +243,34 @@ function WeightCard({ link, href }: { link: CoachClient; href: string }) {
     () => [...(entries.data ?? [])].sort((a, b) => b.date.localeCompare(a.date))[0],
     [entries.data],
   );
-  const progress = Math.max(0, Math.min(100, d?.progress ?? 0));
-  const remaining = d?.remaining ?? null;
+  const figure = d ? (d.currentWeeklyAverage ?? d.currentWeight) : null;
+  // What is left is told from the figure on screen, not from the last weigh-in behind it.
+  const remaining =
+    d?.remaining == null
+      ? null
+      : d.remaining + (figure != null && d.currentWeight != null ? figure - d.currentWeight : 0);
+  // Of the way agreed, what is done by those same figures: 2 done and 0,7 to go is 74 %.
+  const way = d?.totalLost != null && remaining != null ? Math.abs(d.totalLost) : null;
+  const progress =
+    way != null && remaining != null && (d?.progress ?? 0) > 0 && (d?.progress ?? 0) < 100
+      ? Math.round((way / (way + Math.abs(remaining) || 1)) * 100)
+      : Math.round(Math.max(0, Math.min(100, d?.progress ?? 0)));
   // The backend sends a written-out date, or "--" when there is no pace to project from.
-  const eta = d?.estimatedDate && /\d/.test(d.estimatedDate) ? d.estimatedDate : null;
+  // Neither does a pace that reads «0 kg/sem»: years away is no estimate.
+  // One week on the scale, or none lately, is no pace: «0 kg/sem» would read as holding steady.
+  const weeksLogged = new Set((entries.data ?? []).map((e) => weekDate(parseISO(e.date)))).size;
+  const pace =
+    d && last && weeksLogged > 1 && last.date >= shiftWeek(weekDate(), -3)
+      ? (d.avgWeeklyChange ?? null)
+      : null;
+  const away = pace != null && remaining != null && Math.abs(pace) >= 0.05 && pace * remaining > 0;
+  const eta =
+    pace != null &&
+    d?.estimatedDate &&
+    /\d/.test(d.estimatedDate) &&
+    Math.abs(d.avgWeeklyChange ?? 0) >= 0.05
+      ? d.estimatedDate
+      : null;
   const shown = useMemo(() => {
     const days = RANGES.find((r) => r.value === range)?.days ?? 92;
     const from = new Date(Date.now() - days * 86_400_000).toLocaleDateString('sv-SE');
@@ -250,22 +290,19 @@ function WeightCard({ link, href }: { link: CoachClient; href: string }) {
           <div className="metrics-weight-facts">
             <div>
               <p className="metrics-figure">
-                <strong>{kg.format(d.currentWeeklyAverage ?? d.currentWeight)}</strong> kg
+                <strong>{formatBodyAverage(figure ?? d.currentWeight)}</strong> kg
               </p>
               <p className="metrics-caption">
-                Media de la semana
-                {last && (
-                  <>
-                    {' '}
-                    · último pesaje {kg.format(last.weight)} kg el {shortDay(last.date)}
-                  </>
-                )}
+                {/* Without a weigh-in this week or the last, the figure is that old weigh-in. */}
+                {last && last.date < shiftWeek(weekDate(), -1)
+                  ? `Último pesaje, el ${shortDay(last.date)}`
+                  : `Media semanal${last ? ` · último, ${formatBodyAverage(last.weight)} kg el ${shortDay(last.date)}` : ''}`}
               </p>
             </div>
             <dl className="metrics-facts">
               <div>
                 <dt>Ritmo</dt>
-                <dd>{kgSigned(d.avgWeeklyChange)}/sem</dd>
+                <dd>{pace == null ? '—' : `${kgSigned(pace)}/sem`}</dd>
               </div>
               <div>
                 <dt>Desde el inicio</dt>
@@ -299,7 +336,9 @@ function WeightCard({ link, href }: { link: CoachClient; href: string }) {
                   ? ''
                   : eta
                     ? ` · llegada estimada el ${eta}`
-                    : ' · sin ritmo para estimar la llegada'}
+                    : away
+                      ? ' · se aleja del objetivo'
+                      : ''}
               </p>
               <GoalEdit
                 link={link}
@@ -367,6 +406,17 @@ function StepsCard({ link, href }: { link: CoachClient; href: string }) {
   const query = useClientData<WeekSummary[]>(linkId, 'steps/weekly', true);
   const weeks = (query.data ?? []).filter((w) => w.average != null).slice(-8);
   const latest = weeks.at(-1);
+  // Someone who stopped logging has no steps now: weeks-old ones are not today's figure.
+  const stale = !!latest && latest.weekStart < shiftWeek(weekDate(), -1);
+  // The last eight weeks as they went: one without steps keeps its empty place.
+  const bars = latest
+    ? Array.from({ length: 8 }, (_, i) => shiftWeek(stale ? weekDate() : latest.weekStart, i - 7))
+        .map((weekStart) => ({
+          weekStart,
+          average: query.data?.find((w) => w.weekStart === weekStart)?.average ?? null,
+        }))
+        .filter((w, i, all) => all.slice(0, i + 1).some((x) => x.average != null))
+    : [];
   const top = Math.max(...weeks.map((w) => w.average ?? 0), 1);
   const typical =
     weeks.length > 1
@@ -376,15 +426,20 @@ function StepsCard({ link, href }: { link: CoachClient; href: string }) {
     <section className="card metrics-card">
       <CardHead icon={<Footprints size={17} aria-hidden />} title="Pasos" href={href} />
       <QueryState isLoading={query.isLoading} isError={query.isError} />
-      {query.data && !latest && <p className="metrics-empty">Sin pasos registrados.</p>}
+      {query.data && !latest && (
+        <p className="metrics-empty">
+          {query.data.length ? 'Aún sin días completos.' : 'Sin pasos registrados.'}
+        </p>
+      )}
       {latest && (
         <>
           <p className="metrics-figure">
-            <strong>{whole.format(latest.average ?? 0)}</strong> al día
+            <strong>{stale ? '—' : whole.format(latest.average ?? 0)}</strong> al día
           </p>
           <p className="metrics-caption">
-            Semana del {shortDay(latest.weekStart)}
-            {typical != null && <> · antes, {whole.format(typical)} de media</>}
+            {stale
+              ? `Sin pasos desde la semana del ${shortDay(latest.weekStart)}`
+              : `Semana del ${shortDay(latest.weekStart)}${typical != null ? ` · antes, ${whole.format(typical)} de media` : ''}`}
           </p>
           <GoalEdit
             link={link}
@@ -395,20 +450,22 @@ function StepsCard({ link, href }: { link: CoachClient; href: string }) {
             max={50000}
             shown={
               goal != null
-                ? `Objetivo ${whole.format(goal)} al día · ${(latest.average ?? 0) >= goal ? 'cumplido esta semana' : `faltan ${whole.format(goal - (latest.average ?? 0))}`}`
+                ? `Objetivo ${whole.format(goal)} al día${stale ? '' : ' · '}${stale ? '' : (latest.average ?? 0) >= goal ? 'cumplido esta semana' : `faltan ${whole.format(goal - (latest.average ?? 0))}`}`
                 : 'Sin objetivo de pasos'
             }
           />
           <ol className="metrics-bars" aria-label="Media de pasos al día por semana">
-            {weeks.map((w, i) => (
+            {bars.map((w, i) => (
               <li
                 key={w.weekStart}
-                data-current={i === weeks.length - 1 || undefined}
-                title={`Semana del ${shortDay(w.weekStart)}: ${whole.format(w.average ?? 0)} pasos/día`}
+                data-current={i === bars.length - 1 || undefined}
+                title={`Semana del ${shortDay(w.weekStart)}: ${w.average == null ? 'sin pasos' : `${whole.format(w.average)} pasos/día`}`}
               >
                 <i className="metrics-bars-track">
                   <span style={{ height: `${((w.average ?? 0) / top) * 100}%` }}>
-                    <b>{kg.format(Math.round((w.average ?? 0) / 100) / 10)}k</b>
+                    <b>
+                      {w.average == null ? '–' : `${kg.format(Math.round(w.average / 100) / 10)}k`}
+                    </b>
                   </span>
                 </i>
                 <small>{shortDay(w.weekStart)}</small>

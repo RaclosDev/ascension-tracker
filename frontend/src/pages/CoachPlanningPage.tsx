@@ -1,11 +1,11 @@
 import { useShowsTraining } from '@/lib/coach/terms';
-import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowRight, Plus, Search, Star, X } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Plus, Search, Star } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { CoachPageHeader, CoachWorkspace } from '../components/coach/CoachWorkspace';
-import { apiErrorMessage, personName, useCoachClients } from '../lib/coach/api';
-import { ClientAvatar } from '../components/coach/ClientAvatar';
+import { apiErrorMessage } from '../lib/coach/api';
+import { ApplyDialog, type Applying } from '../components/coach/ApplyDialog';
 import {
   useCoachPrograms,
   useDeleteProgram,
@@ -24,7 +24,6 @@ import { useCoachRecipes, useDeleteRecipe } from '../lib/coach/coachRecipes';
 import { PlanMealMenu } from '../components/coach/PlanMealMenu';
 import { LibraryItemFields } from '../components/coach/LibraryItemFields';
 import { confirmAction } from '../lib/confirmation';
-import { clientHref, searchName } from '../lib/coach/workspace';
 import { formatNumber } from '../utils/formatNumber';
 import '../styles/coach-library.css';
 import { who } from '@/lib/coach/who';
@@ -73,10 +72,8 @@ interface Row {
   program?: ProgramSummary;
   apply?: 'training' | 'nutrition';
   remove: () => void;
-}
-interface Applying {
-  row: Row;
-  kind: 'training' | 'nutrition';
+  /** One of its recipes was deleted: it has to be opened and mended before it is given. */
+  broken?: boolean;
 }
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -98,101 +95,6 @@ function programMeta(program: ProgramSummary, tab: TabId, item?: LibraryItem) {
   ]
     .filter(Boolean)
     .join('\u00a0· ');
-}
-
-function ApplyDialog({ applying, onClose }: { applying: Applying; onClose: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const navigate = useNavigate();
-  const clients = useCoachClients(true);
-  const training = applying.kind === 'training';
-  const [search, setSearch] = useState('');
-  const allowed = (clients.data ?? [])
-    .filter((c) => (training ? c.permissions.editTraining : c.permissions.editNutrition))
-    .sort((a, b) => personName(a.client).localeCompare(personName(b.client), 'es'));
-
-  const found = allowed.filter((c) =>
-    searchName(personName(c.client)).includes(searchName(search.trim())),
-  );
-
-  useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog || dialog.open) return;
-    if (typeof dialog.showModal === 'function') dialog.showModal();
-    else dialog.setAttribute('open', '');
-  }, []);
-
-  return (
-    <dialog
-      ref={ref}
-      className="coach-library-dialog"
-      aria-labelledby="coach-library-apply-title"
-      onClose={onClose}
-      onClick={(e) => {
-        if (e.target === ref.current) onClose();
-      }}
-    >
-      <header>
-        <h2 id="coach-library-apply-title">Aplicar «{applying.row.name}»</h2>
-        <button type="button" className="coach-library-close" aria-label="Cerrar" onClick={onClose}>
-          <X size={18} aria-hidden />
-        </button>
-      </header>
-      <p>
-        {training
-          ? `Elige al ${who.one}. Lo verás antes de asignarlo y podrás fijar la fecha de inicio.`
-          : `Elige al ${who.one}. Se abrirá su nutrición para cargar esta pauta y ajustarla antes de publicar.`}
-      </p>
-      {clients.isLoading ? (
-        <p role="status" className="state-loading">
-          Cargando {who.many}…
-        </p>
-      ) : clients.isError ? (
-        <p role="alert">No se pudieron cargar tus {who.many}. Cierra y vuelve a intentarlo.</p>
-      ) : allowed.length === 0 ? (
-        <p className="coach-library-empty">
-          {training
-            ? `Ningún ${who.one} te ha dado permiso para pautar su entrenamiento.`
-            : `Ningún ${who.one} te ha dado permiso para pautar su nutrición.`}
-        </p>
-      ) : (
-        <>
-          {allowed.length > 8 && (
-            <label className="coach-search">
-              <Search size={18} aria-hidden />
-              <span className="sr-only">Buscar {who.one}</span>
-              <input
-                type="search"
-                placeholder={`Buscar ${who.one}`}
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </label>
-          )}
-          {found.length === 0 && <p role="status">Nadie se llama así.</p>}
-          <ul>
-            {found.map((c) => (
-              <li key={c.linkId}>
-                <button
-                  type="button"
-                  onClick={() =>
-                    navigate(
-                      training
-                        ? `${clientHref(c.linkId, 'entrenamiento')}&programa=${encodeURIComponent(applying.row.id)}`
-                        : `${clientHref(c.linkId, 'pauta')}&pauta=${encodeURIComponent(applying.row.id)}`,
-                    )
-                  }
-                >
-                  <ClientAvatar client={c.client} />
-                  <span className="min-w-0 flex-1 text-left">{personName(c.client)}</span>
-                  <ArrowRight size={16} aria-hidden />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-    </dialog>
-  );
 }
 
 export default function CoachPlanningPage() {
@@ -261,16 +163,20 @@ export default function CoachPlanningPage() {
           },
         };
       });
+  const isBroken = (t: { recipeIds?: string[] }) =>
+    recipes.isSuccess &&
+    !!t.recipeIds?.some((id) => !recipes.data.some((recipe) => recipe.id === id));
   const rowsByTab: Record<TabId, Row[]> = {
     sesiones: programRows('sesiones'),
     semanas: programRows('semanas'),
     programas: programRows('programas'),
     nutricion: (templates.data ?? []).map((t) => ({
+      broken: isBroken(t),
       id: t.id,
       name: t.name,
       to: `/entrenador/pautas/${encodeURIComponent(t.id)}`,
       meta: `${formatNumber(t.trainingKcal)} kcal entreno · ${formatNumber(t.restKcal)} kcal descanso`,
-      apply: 'nutrition',
+      apply: isBroken(t) ? undefined : 'nutrition',
       remove: async () => {
         if (
           await confirmed(
@@ -293,10 +199,15 @@ export default function CoachPlanningPage() {
       to: `/entrenador/recetas?editar=${encodeURIComponent(r.id)}`,
       meta: `${formatNumber(r.kcal)} kcal · P ${formatNumber(r.protein, 1)} · H ${formatNumber(r.carbs, 1)} · G ${formatNumber(r.fat, 1)} g por ración`,
       remove: async () => {
+        const users = (templates.data ?? [])
+          .filter((t) => t.recipeIds?.includes(r.id))
+          .map((t) => `«${t.name}»`);
         if (
           await confirmed(
             'Borrar receta',
-            `¿Borrar «${r.name}»? No se puede deshacer.`,
+            users.length
+              ? `La ${users.length === 1 ? 'usa la pauta' : 'usan las pautas'} ${users.join(', ')}, y ahí habrá que elegir otra. No se puede deshacer.`
+              : `¿Borrar «${r.name}»? No se puede deshacer.`,
             'Borrar receta',
           )
         )
@@ -342,10 +253,7 @@ export default function CoachPlanningPage() {
 
   return (
     <CoachWorkspace>
-      <CoachPageHeader
-        title="Biblioteca"
-        description={`Lo que preparas una vez y aplicas a cualquier ${who.one}.`}
-      >
+      <CoachPageHeader title="Biblioteca">
         <Link className="btn btn-primary" to={current.to}>
           <Plus size={16} aria-hidden /> {current.create}
         </Link>
@@ -462,6 +370,7 @@ export default function CoachPlanningPage() {
                 <Link to={row.to} className="coach-library-name">
                   <strong>{row.name}</strong>
                   <small>
+                    {row.broken && <em>Falta una receta · </em>}
                     {row.draft && <em>Borrador</em>}
                     {row.draft && row.meta ? ' · ' : ''}
                     {row.meta}
@@ -520,11 +429,6 @@ export default function CoachPlanningPage() {
               </li>
             ))}
           </ul>
-        )}
-        {training && rowsByTab[tab].some((r) => r.draft) && (
-          <p className="coach-library-more">
-            Los borradores se pueden aplicar cuando los marcas como listos.
-          </p>
         )}
       </div>
       {applying && <ApplyDialog applying={applying} onClose={() => setApplying(null)} />}

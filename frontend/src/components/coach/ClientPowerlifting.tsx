@@ -1,10 +1,13 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { format } from 'date-fns';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Settings } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useSessionDraft } from '../../hooks/useSessionDraft';
 import { DecimalInput } from '../ui/decimal-input';
-import { apiErrorMessage } from '../../lib/coach/api';
+import { apiErrorMessage, daysAgo, useClientData, YEAR_DAYS } from '../../lib/coach/api';
+import { bestLifts, type Lift } from '../../lib/powerlifting';
+import type { RecentWorkout } from '../../lib/workout/types';
 import {
   isSavedPowerProfile,
   MAX_KEYS,
@@ -26,6 +29,7 @@ import { PowerExerciseMappings } from './PowerExerciseMappings';
 import { Select } from '@/components/ui/select';
 import { formatShortDate, todayIso } from '@/components/ui/date-picker';
 import '../../styles/coach-powerlifting.css';
+import { daysUntilText } from '@/lib/coach/home';
 import { formatAmount, formatNumber } from '../../utils/formatNumber';
 import { who } from '@/lib/coach/who';
 import { EdgeTabs } from './EdgeTabs';
@@ -59,7 +63,6 @@ function useNextMeet(linkId: string) {
   const planned = next ? meetTotals(next.content.attempts).planned : null;
   return { isPending: meets.isPending, next, days, planned };
 }
-const inDays = (days: number) => (days === 0 ? 'hoy' : days === 1 ? 'mañana' : `en ${days} días`);
 
 export default function ClientPowerlifting({
   linkId,
@@ -92,10 +95,11 @@ export default function ClientPowerlifting({
           ))}
         </EdgeTabs>
         <div className="pw-head-side">
-          {meet.next && (
+          {/* Resumen and Competiciones already have it on the page. */}
+          {meet.next && view !== 'resumen' && view !== 'competiciones' && (
             <p className="pw-head-next">
               Próxima: <b>{meet.next.content.name}</b> · {formatShortDate(meet.next.content.date)} ·{' '}
-              {inDays(meet.days)}
+              {daysUntilText(meet.next.content.date).toLocaleLowerCase('es')}
             </p>
           )}
           <Link
@@ -430,7 +434,10 @@ function PowerSummary({
   progressHref: string;
 }) {
   const meets = useNextMeet(linkId);
-  const { next, days, planned } = meets;
+  const { next, planned } = meets;
+  const [since] = useState(() => daysAgo(YEAR_DAYS));
+  const recent = useClientData<RecentWorkout[]>(linkId, `workouts/recent?since=${since}`, true);
+  const estimated = useMemo(() => bestLifts(recent.data ?? []), [recent.data]);
   return (
     <div className="pw-summary">
       <section className="card pw-card pw-summary-tm" aria-labelledby="pw-tm-title">
@@ -457,9 +464,6 @@ function PowerSummary({
             </label>
           ))}
         </div>
-        <p className="pw-hint">
-          La referencia con la que programas las cargas. Puede no coincidir con el 1RM real.
-        </p>
         {POWER_LIFTS.some((lift) => (profile.trainingMax[MAX_KEYS[lift]] ?? 0) > 450) && (
           <p className="pw-hint" role="status" data-warn>
             Hay un TM por encima de 450 kg: revisa que no sobre una cifra antes de guardar.
@@ -481,14 +485,24 @@ function PowerSummary({
             const best = profile.marks
               .filter((m) => m.lift === lift && m.kg > 0)
               .sort((a, b) => b.kg - a.kg || b.date.localeCompare(a.date))[0];
+            // Without a mark, the estimate the athlete already sees on their own screen.
+            const guess = estimated[lift.toLowerCase() as Lift];
             return (
               <div key={lift}>
                 <dt>{POWER_LABELS[lift]}</dt>
-                <dd>{best ? `${formatNumber(best.kg, 2)} kg` : '—'}</dd>
+                <dd>
+                  {best
+                    ? `${formatNumber(best.kg, 2)} kg`
+                    : guess
+                      ? `${formatNumber(guess.e1rm, 1)} kg`
+                      : '—'}
+                </dd>
                 <dd className="pw-best-meta">
                   {best
                     ? `${shortDate(best.date)} · ${best.context === 'COMPETITION' ? 'competición' : 'entreno'}`
-                    : 'Sin marcas'}
+                    : guess
+                      ? `${shortDate(format(guess.date, 'yyyy-MM-dd'))} · estimado`
+                      : 'Sin marcas'}
                 </dd>
               </div>
             );
@@ -508,7 +522,8 @@ function PowerSummary({
           <div className="pw-next">
             <strong>{next.content.name}</strong>
             <span>
-              {shortDate(next.content.date)} · {inDays(days)}
+              {shortDate(next.content.date)} ·{' '}
+              {daysUntilText(next.content.date).toLocaleLowerCase('es')}
             </span>
             <span className="pw-hint">
               {next.content.targetTotal
@@ -539,18 +554,15 @@ function PowerSettings({
     <div className="pw-settings">
       <section className="card pw-card" aria-labelledby="pw-spec-title">
         <h3 id="pw-spec-title">Especialización</h3>
-        <label className="pw-check">
+        <label className="switch-row">
           <input
             type="checkbox"
+            className="switch"
             checked={profile.enabled}
             onChange={(e) => set({ enabled: e.target.checked })}
           />
           Especialización en powerlifting activa
         </label>
-        <p className="pw-hint">
-          Al desactivarla, Powerlifting desaparece del menú del {who.one}; el perfil y las marcas se
-          conservan.
-        </p>
         <div className="pw-settings-fields">
           <label className="pw-field">
             Equipamiento

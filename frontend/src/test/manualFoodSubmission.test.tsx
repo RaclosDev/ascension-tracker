@@ -13,6 +13,7 @@ const form = { name: 'Pan', brand: '', kcal: '200', protein: '10', carbs: '30', 
 function setup(quantity = 100) {
   render(
     <ManualFoodForm
+      mealLabel="Cena"
       manualForm={form}
       updateManualForm={vi.fn()}
       quantity={quantity}
@@ -24,7 +25,7 @@ function setup(quantity = 100) {
       onClose={vi.fn()}
     />,
   );
-  return screen.getByLabelText(/Nombre del alimento/).closest('form')!;
+  return screen.getByLabelText('Nombre').closest('form')!;
 }
 it('rejects a zero quantity instead of recording an implicit 100 grams', () => {
   fireEvent.submit(setup(0));
@@ -47,8 +48,21 @@ it('submits once while pending and reports catalog failure without pretending bo
   expect(api.post).toHaveBeenCalledWith(
     '/nutrition/logs',
     expect.objectContaining({ mealKey: 'stable-breakfast' }),
+    expect.anything(),
   );
   await act(async () => resolve?.({ data: {} }));
-  await waitFor(() => expect(toast.error).toHaveBeenCalled());
-  expect(toast.success).not.toHaveBeenCalled();
+  await waitFor(() =>
+    expect(toast.error).toHaveBeenCalledWith(
+      expect.stringContaining('Registro guardado en el diario, pero'),
+    ),
+  );
+});
+it('shows why the server refused the food', async () => {
+  vi.mocked(api.post).mockRejectedValueOnce({
+    response: { data: { error: 'El nombre no puede superar 200 caracteres' } },
+  });
+  fireEvent.submit(setup());
+  await waitFor(() =>
+    expect(toast.error).toHaveBeenCalledWith('El nombre no puede superar 200 caracteres'),
+  );
 });

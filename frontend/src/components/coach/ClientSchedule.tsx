@@ -8,8 +8,33 @@ import {
   REVIEW_DAYS,
   useSaveSchedule,
 } from '../../lib/coach/coachSchedule';
+import { useSaveCoachSetup } from '../../lib/coach/setup';
 import { Select } from '@/components/ui/select';
-import { who } from '@/lib/coach/who';
+
+/** One tap once the coach has gone through what the athlete filled in; follow-ups start from here. */
+export function ConfirmOnboarding({ link }: { link: CoachClient }) {
+  const confirm = useSaveCoachSetup(link.linkId);
+  const setup = link.setup;
+  if (!setup || setup.reviewed) return null;
+  return (
+    <button
+      type="button"
+      className="btn btn-secondary self-start"
+      disabled={confirm.isPending}
+      onClick={() =>
+        confirm.mutate(
+          { ...setup, reviewed: true },
+          {
+            onSuccess: () => toast.success('Incorporación confirmada'),
+            onError: (error) => toast.error(apiErrorMessage(error, 'No se pudo confirmar')),
+          },
+        )
+      }
+    >
+      Confirmar incorporación
+    </button>
+  );
+}
 
 export function ClientSchedule({ link }: { link: CoachClient }) {
   const save = useSaveSchedule(link.linkId);
@@ -33,10 +58,6 @@ export function ClientSchedule({ link }: { link: CoachClient }) {
     >
       <div>
         <h2>Agenda de seguimientos</h2>
-        <p className="coach-description">
-          Acuerda con el {who.one} cuándo debe enviar su seguimiento semanal. Recibirá un
-          recordatorio si aún no lo ha enviado y tiene los avisos activados.
-        </p>
       </div>
       <fieldset disabled={save.isPending} className="grid gap-4 sm:grid-cols-2">
         <legend className="sr-only">Horario del seguimiento</legend>
@@ -87,20 +108,17 @@ export function ClientSchedule({ link }: { link: CoachClient }) {
             ))}
           </Select>
         </label>
-        <label className="flex items-center gap-2 min-h-11 sm:col-span-2">
+        <label className="switch-row sm:col-span-2">
           <input
             type="checkbox"
+            className="switch"
             checked={schedule.paused}
             onChange={(e) => setSchedule({ ...schedule, paused: e.target.checked })}
           />
           Pausar seguimiento
         </label>
       </fieldset>
-      <p className="coach-description">
-        La pausa detiene recordatorios y alertas de seguimiento. Conserva el historial y los
-        permisos; el {who.one} sigue ocupando una plaza. Al reanudar o cambiar el horario, dispone
-        de al menos siete días para el siguiente seguimiento.
-      </p>
+      {schedule.paused && <p className="coach-description">En pausa no recibe recordatorios.</p>}
       {link.followup && (
         <p className="text-sm">
           {link.followup.schedule.paused
@@ -113,6 +131,7 @@ export function ClientSchedule({ link }: { link: CoachClient }) {
           Los seguimientos automáticos empezarán cuando confirmes la incorporación.
         </p>
       )}
+      <ConfirmOnboarding link={link} />
       <button
         type="submit"
         className="btn btn-primary self-start"

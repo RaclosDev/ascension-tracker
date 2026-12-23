@@ -1,12 +1,17 @@
+import { Select } from '@/components/ui/select';
 import { SetAdjustmentBar } from './SetAdjustmentBar';
 import React, { useState, useRef, useEffect } from 'react';
 import { Check, Trash2 } from 'lucide-react';
 import {
   cleanDecimal,
+  cleanDuration,
   cleanEffort,
   isPrSet,
+  missedLift,
+  previousRun,
   previousSetLabel,
   matchVariant,
+  clockMinutes,
 } from '@/lib/workout/format';
 import { initAudioAndNotifications } from '@/lib/workout/notifications';
 import { haptics } from '@/lib/haptics';
@@ -18,8 +23,15 @@ import {
   type WorkoutSet,
   type RecentWorkout,
 } from '@/lib/workout/types';
+import '@/styles/workout-live.css';
+import toast from 'react-hot-toast';
 import { useSwipe } from '@/hooks/use-swipe';
 import { formatNumber } from '@/utils/formatNumber';
+
+const MAX_KG = 1500;
+const MAX_REPS = 200;
+const MAX_SECONDS = 999;
+const MAX_KMH = 100;
 
 export interface SwipeableSetRowProps {
   s?: WorkoutSet;
@@ -37,6 +49,10 @@ export interface SwipeableSetRowProps {
   /** One kind per exercise: the column header says which, so each set is a single box. */
   effortKind?: 'RPE' | 'RIR';
   isCardio: boolean;
+  /** Done with a bar, dumbbells, a machine…: its kilos are worth asking for. */
+  loaded?: boolean;
+  /** Held for a time: the box is seconds, not repetitions. */
+  hold?: boolean;
   cols: string;
   recentWorkouts: RecentWorkout[];
   activeStepper?: { setId: string; field: 'weight' | 'reps' } | null;
@@ -59,6 +75,8 @@ export const SwipeableSetRow = React.memo(
     showRpe,
     effortKind = 'RPE',
     isCardio,
+    loaded = false,
+    hold = false,
     cols,
     recentWorkouts,
     activeStepper,
@@ -79,13 +97,34 @@ export const SwipeableSetRow = React.memo(
     const coachTarget = useWorkoutStore((state) => state.active?.coachSetTargets?.[effectiveSetId]);
     const coachPlan = useWorkoutStore((state) => state.active?.coachSetPlan?.[effectiveSetId]);
 
+    // «60×8» of the set just above: what to suggest when there is no last time to copy.
+    const above = useWorkoutStore((state) => {
+      const sets = state.active?.exercises.find((e) => e.id === rowId)?.sets ?? [];
+      const at = sets.findIndex((set) => set.id === effectiveSetId);
+      const before = sets
+        .slice(0, Math.max(0, at))
+        .reverse()
+        .filter((set) => (set.type === 'warmup') === (sets[at].type === 'warmup'));
+      const weight = before.find((set) => set.weight)?.weight;
+      const reps = before.find((set) => set.reps)?.reps;
+      return weight || reps ? `${weight ?? ''}×${reps ?? ''}` : '';
+    });
+    const repsRef = useRef<HTMLInputElement>(null);
+    const weightRef = useRef<HTMLInputElement>(null);
+    const askedWeight = useRef(false);
+    const afterComma = useRef(false);
+
     const updateSet = useWorkoutStore((s) => s.updateSet);
-    const cycleSetType = useWorkoutStore((s) => s.cycleSetType);
     const toggleSet = useWorkoutStore((s) => s.toggleSet);
     const removeSet = useWorkoutStore((s) => s.removeSet);
 
     const { offsetX, swiped, isDragging, closeSwipe, touchHandlers } = useSwipe();
     const [deleteFocused, setDeleteFocused] = useState(false);
+    /** The last key went past the limit and was not taken: the box says so. */
+    const [slipped, setSlipped] = useState(false);
+    /** Ticked with 0 repetitions: that box is the one to correct. */
+    const [noReps, setNoReps] = useState(false);
+    const [repsSlipped, setRepsSlipped] = useState(false);
     const blurTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     useEffect(() => {
@@ -96,17 +135,24 @@ export const SwipeableSetRow = React.memo(
 
     if (!s) return null;
 
-    const last = previousSetLabel(
-      exerciseId,
-      variant,
-      previousIndex,
-      recentWorkouts,
-      s.type === 'warmup',
-    );
-    const prev = coachTarget ? '' : last;
+    const last = isCardio
+      ? previousRun(exerciseId, previousIndex, recentWorkouts)
+      : previousSetLabel(exerciseId, variant, previousIndex, recentWorkouts, s.type === 'warmup');
+    const prev = coachTarget || isCardio ? '' : last;
+    // More sets than last time: the extra ones follow the last of that day.
+    let lastSets = '';
+    for (let k = previousIndex - 1; k >= 0 && !lastSets; k--)
+      lastSets = previousSetLabel(exerciseId, variant, k, recentWorkouts, s.type === 'warmup');
     // With the load left to the athlete, the kilos box suggests what was lifted last time.
     const lastWeight = last.split('×')[0]?.trim() ?? '';
-    const pr = s.completed && isPrSet(exerciseId, variant, s.weight, recentWorkouts);
+    /** What the empty boxes suggest in grey, and what ticking the set takes from them. */
+    const hint =
+      prev || (coachTarget || isCardio ? '' : above.split('×')[0] ? above : lastSets || above);
+    const [hintWeight = '', hintReps = ''] = hint.split('×').map((part) => part.trim());
+    const pr =
+      s.completed && !missedLift(s) && isPrSet(exerciseId, variant, s.weight, recentWorkouts);
+    // Nobody does 500 km in half an hour, not even cycling: one of the two is a slip.
+    const tooFast = isCardio && Number(s.distance) > (clockMinutes(s.duration) / 60) * MAX_KMH;
     const typeLabel = SET_TYPE_LABEL[s.type] || String(workingIndex + 1);
 
     const isWeightStepperOpen =
@@ -127,7 +173,7 @@ export const SwipeableSetRow = React.memo(
         .trim();
       let baseNum = parseFloat(currentStr);
       if (Number.isNaN(baseNum) || !Number.isFinite(baseNum)) {
-        const prevWeight = prev !== '' ? parseFloat(prev.split('×')[0]?.trim()) : 0;
+        const prevWeight = parseFloat(hintWeight);
         baseNum = !Number.isNaN(prevWeight) ? prevWeight : 0;
       }
       const nextVal = Math.max(0, Math.round((baseNum + delta) * 100) / 100);
@@ -141,8 +187,7 @@ export const SwipeableSetRow = React.memo(
         .trim();
       let baseNum = parseInt(currentStr, 10);
       if (Number.isNaN(baseNum)) {
-        const prevReps =
-          prev !== '' ? parseInt(prev.split('×')[1]?.replace(/[^\d]/g, '')?.trim() || '0', 10) : 0;
+        const prevReps = parseInt(hintReps.replace(/[^\d]/g, ''), 10);
         baseNum = !Number.isNaN(prevReps) ? prevReps : 0;
       }
       const nextVal = Math.max(0, baseNum + delta);
@@ -179,10 +224,18 @@ export const SwipeableSetRow = React.memo(
       ? 'Top'
       : coachPlan?.fromTop
         ? `−${formatNumber(100 - coachPlan.fromTop.percent)} %`
-        : range;
+        : // The line of the exercise already says it when every set has the same one.
+          coachPlan?.varies || !last
+          ? range
+          : '';
 
     return (
       <div className="set-row-wrapper" style={{ position: 'relative' }}>
+        {tooFast && (
+          <p role="alert" className="food-field-error">
+            Esos datos no cuadran. Revísalos.
+          </p>
+        )}
         {showTarget && (
           <p className="workout-coach-target">
             <strong>{s.completed && offPlan ? 'Distinto de lo pautado' : 'Pautado'}</strong> ·{' '}
@@ -215,18 +268,25 @@ export const SwipeableSetRow = React.memo(
                 gap: '0.05rem',
               }}
             >
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  cycleSetType(rowId, s.id);
-                  haptics.light();
-                }}
-                title="Cambiar tipo de serie"
+              <span
                 className={`set-type-btn ${s.type === 'warmup' ? 'warmup' : s.type === 'failure' ? 'failure' : ''}`}
               >
                 {typeLabel}
-              </button>
+                <Select
+                  className="set-type-pick"
+                  aria-label={`Tipo de la serie ${i + 1}`}
+                  value={s.type}
+                  onChange={(e) => {
+                    updateSet(rowId, s.id, { type: e.target.value as WorkoutSet['type'] });
+                    haptics.light();
+                  }}
+                >
+                  <option value="normal">Normal</option>
+                  <option value="warmup">Calentamiento</option>
+                  <option value="drop">Descendente</option>
+                  <option value="failure">Al fallo</option>
+                </Select>
+              </span>
               {role && (
                 <span
                   className="set-role"
@@ -236,46 +296,33 @@ export const SwipeableSetRow = React.memo(
                   {role}
                 </span>
               )}
-              {prev !== '' && (
-                <span
-                  style={{
-                    fontSize: '0.55rem',
-                    color: 'var(--text-muted)',
-                    whiteSpace: 'nowrap',
-                    maxWidth: '48px',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    lineHeight: 1,
-                  }}
-                >
-                  {prev.replace(/(\d)\.(\d)/g, '$1,$2')}
+              {pr ? (
+                <span className="set-pr">Récord</span>
+              ) : last !== '' ? (
+                <span className="set-prev" title="La última vez">
+                  {last
+                    .replace(/(\d)\.(\d)/g, '$1,$2')
+                    .replace(/\s*×\s*/, '×')
+                    // Bodyweight: only the repetitions say something.
+                    .replace(/^0?×/, '×')}
                 </span>
-              )}
-              {pr && (
-                <span
-                  style={{
-                    fontSize: '0.5rem',
-                    fontWeight: 700,
-                    color: 'var(--accent-primary-light)',
-                  }}
-                >
-                  PR
-                </span>
-              )}
+              ) : null}
             </div>
 
             <input
+              ref={weightRef}
               inputMode="decimal"
               aria-label={`${isCardio ? 'Distancia' : 'Peso'} de la serie ${i + 1}`}
               value={showDecimal(isCardio ? s.distance : s.weight)}
+              // A set already done shows what was saved, never a suggestion that was not.
               placeholder={
-                coachTarget
-                  ? coachPlan && !coachPlan.weight
-                    ? showDecimal(lastWeight) || 'kg'
-                    : undefined
-                  : prev === ''
-                    ? '0'
-                    : showDecimal(prev.split('×')[0]?.trim())
+                s.completed
+                  ? '–'
+                  : coachTarget
+                    ? coachPlan && !coachPlan.weight
+                      ? showDecimal(lastWeight) || '–'
+                      : '–'
+                    : showDecimal(Number(hintWeight) === 0 ? '' : hintWeight) || '–'
               }
               onFocus={(e) => {
                 if (blurTimeoutRef.current) clearTimeout(blurTimeoutRef.current);
@@ -292,10 +339,19 @@ export const SwipeableSetRow = React.memo(
                 e.currentTarget.select();
               }}
               onChange={(e) => {
+                // Beyond this it is a slip of the finger, not a load.
+                const slip = Number.parseFloat(e.target.value) > MAX_KG;
+                setSlipped(slip);
+                if (slip) {
+                  toast.error('Como mucho, 1.500 kg', { id: 'set-limit' });
+                  return;
+                }
                 if (isCardio) {
                   updateSet(rowId, s.id, { distance: e.target.value.replace(',', '.') });
                 } else {
-                  updateSet(rowId, s.id, { weight: e.target.value.replace(',', '.') });
+                  updateSet(rowId, s.id, {
+                    weight: e.target.value.replace(',', '.').replace('-', ''),
+                  });
                 }
               }}
               onBlur={(e) => {
@@ -303,23 +359,24 @@ export const SwipeableSetRow = React.memo(
                   setActiveStepper?.((curr) => (curr?.setId === effectiveSetId ? null : curr));
                 }, 300);
                 const val = e.target.value.replace(',', '.');
-                const clean = cleanDecimal(val);
+                const typed = cleanDecimal(val);
+                // Without weight there is one way to write it: the empty box, which reads «–».
+                const clean = !isCardio && Number(typed) === 0 ? '' : typed;
+                setSlipped(false);
                 if (clean !== val)
                   updateSet(rowId, s.id, isCardio ? { distance: clean } : { weight: clean });
               }}
+              aria-invalid={slipped || undefined}
               className={`set-input ${s.completed ? 'completed' : ''}`}
             />
             <input
+              ref={repsRef}
               inputMode="numeric"
               pattern="[0-9]*"
               aria-label={`${isCardio ? 'Duración' : 'Repeticiones'} de la serie ${i + 1}`}
               value={isCardio ? s.duration || '' : s.reps || ''}
               placeholder={
-                coachTarget
-                  ? undefined
-                  : prev === ''
-                    ? '0'
-                    : prev.split('×')[1]?.replace(/[^\d]/g, '')?.trim() || '0'
+                s.completed ? '' : coachTarget ? undefined : hintReps.replace(/[^\d]/g, '') || '–'
               }
               onFocus={(e) => {
                 if (blurTimeoutRef.current) clearTimeout(blurTimeoutRef.current);
@@ -339,14 +396,44 @@ export const SwipeableSetRow = React.memo(
                 if (isCardio) {
                   updateSet(rowId, s.id, { duration: e.target.value });
                 } else {
-                  updateSet(rowId, s.id, { reps: e.target.value.replace(/[^\d]/g, '') });
+                  const typed = e.target.value;
+                  // «8,5» is not 85: what comes after a comma is let go until something is deleted.
+                  if (typed.length < (s.reps ?? '').length) afterComma.current = false;
+                  else if (afterComma.current) return;
+                  if (/[.,]/.test(typed)) {
+                    afterComma.current = true;
+                    toast.error(hold ? 'Segundos enteros' : 'Repeticiones enteras', {
+                      id: 'set-limit',
+                    });
+                  }
+                  const reps = typed.replace(/[.,].*/, '').replace(/[^\d]/g, '');
+                  const max = hold ? MAX_SECONDS : MAX_REPS;
+                  setNoReps(false);
+                  if (Number(reps) <= max) updateSet(rowId, s.id, { reps });
+                  setRepsSlipped(Number(reps) > max);
+                  if (Number(reps) > max)
+                    toast.error(`Como mucho, ${max} ${hold ? 'segundos' : 'repeticiones'}`, {
+                      id: 'set-limit',
+                    });
                 }
               }}
               onBlur={() => {
+                afterComma.current = false;
+                setRepsSlipped(false);
                 blurTimeoutRef.current = setTimeout(() => {
                   setActiveStepper?.((curr) => (curr?.setId === effectiveSetId ? null : curr));
                 }, 300);
+                // Done with 0 repetitions is not done: it goes back to be filled in.
+                if (!isCardio && s.completed && !coachTarget && !(Number(s.reps) > 0)) {
+                  toggleSet(rowId, s.id);
+                  setNoReps(true);
+                }
+                if (isCardio) {
+                  const clean = cleanDuration(s.duration ?? '');
+                  if (clean !== (s.duration ?? '')) updateSet(rowId, s.id, { duration: clean });
+                }
               }}
+              aria-invalid={repsSlipped || noReps || undefined}
               className={`set-input ${s.completed ? 'completed' : ''}`}
             />
 
@@ -394,12 +481,34 @@ export const SwipeableSetRow = React.memo(
                 setActiveStepper?.(null);
                 // Boxes left untouched: ticking takes what they suggest in grey, so the set does not
                 // count as done with nothing. With a coach only the load they left open is suggested.
-                if (!s.completed && !isCardio) {
-                  const suggestsWeight = coachTarget ? coachPlan && !coachPlan.weight : prev !== '';
+                if (!s.completed) {
                   const patch: Partial<WorkoutSet> = {};
-                  if (!s.weight && suggestsWeight && lastWeight)
-                    patch.weight = lastWeight.replace(',', '.');
-                  if (!s.reps && prev !== '') patch.reps = prev.split('×')[1]?.trim() ?? '';
+                  if (!isCardio) {
+                    const weight = coachTarget
+                      ? coachPlan && !coachPlan.weight
+                        ? lastWeight
+                        : ''
+                      : hintWeight;
+                    if (!s.weight && weight) patch.weight = weight.replace(',', '.');
+                    if (!s.reps && hintReps) patch.reps = hintReps.replace(/[^\d]/g, '');
+                  }
+                  // Nothing done and nothing to suggest: it asks for the figure instead.
+                  // A 0 is a set not done, unless it is a missed attempt of what the coach asked for.
+                  const empty = isCardio
+                    ? !s.duration && !s.distance
+                    : !(Number(s.reps || patch.reps) > 0) && !(coachTarget && s.reps);
+                  if (empty) {
+                    setNoReps(!isCardio && !!s.reps);
+                    repsRef.current?.focus();
+                    return;
+                  }
+                  // A bar without kilos is usually forgotten: it asks once, and a second tap accepts it.
+                  if (loaded && !s.weight && !patch.weight && !askedWeight.current) {
+                    askedWeight.current = true;
+                    if (patch.reps) updateSet(rowId, s.id, patch);
+                    weightRef.current?.focus();
+                    return;
+                  }
                   if (patch.weight || patch.reps) updateSet(rowId, s.id, patch);
                 }
                 toggleSet(rowId, s.id);

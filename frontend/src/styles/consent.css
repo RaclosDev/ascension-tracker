@@ -1,0 +1,53 @@
+/* Permisos: qué es, en grande; el texto legal, debajo y en pequeño. */
+.consent-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 34rem;
+  padding: 24px 20px;
+}
+.consent-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.consent-head svg {
+  flex: none;
+  color: var(--accent-primary);
+}
+.consent-head h1 {
+  margin: 0;
+  font-size: 1.375rem;
+}
+.consent-list .switch-row {
+  align-items: flex-start;
+  padding: 14px 0;
+}
+.consent-list .switch-row > span {
+  flex: 1;
+  min-width: 0;
+}
+.consent-list strong {
+  display: block;
+  font-size: 1rem;
+  line-height: 30px;
+}
+.consent-list small {
+  display: block;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.consent-note {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  text-align: center;
+}
+.consent-list a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

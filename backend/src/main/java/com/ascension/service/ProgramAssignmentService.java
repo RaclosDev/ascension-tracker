@@ -22,6 +22,8 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.UUID;
 
 /**
@@ -83,8 +85,21 @@ public class ProgramAssignmentService {
         if (request.programUpdatedAt() != null && !request.programUpdatedAt().equals(original.updatedAt())) {
             throw new OptimisticLockingFailureException("El programa ha cambiado. Revisa la vista previa antes de asignarlo.");
         }
-        UUID copyId = programService.insertProgram(access.clientUserId(), prescriptions.snapshot(original, access.linkId()), false, original.id());
+        UUID copyId = programService.insertProgram(access.clientUserId(), prescriptions.snapshot(prescriptions.inEffortOf(original, access.linkId()), access.linkId()), false, original.id());
+        if (Boolean.TRUE.equals(request.replaceWeeks())) clearWeeks(access.linkId(), request.startDate(), original.weeks());
         return createAssignment(access, copyId, request.startDate());
+    }
+
+    /** Weeks written by hand are shown before the program they fall in: left there, they would hide it. */
+    private void clearWeeks(UUID linkId, LocalDate startDate, int weeks) {
+        LocalDate first = startDate.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate current = AppClock.today().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate from = first.isBefore(current) ? current : first;
+        LocalDate until = first.plusWeeks(weeks);
+        jdbcTemplate.update("DELETE FROM coach_week_plans WHERE link_id = ? AND week_start >= ? AND week_start < ?",
+                linkId, from, until);
+        jdbcTemplate.update("UPDATE coach_week_plans SET linked_from = NULL WHERE link_id = ? AND linked_from >= ? AND linked_from < ?",
+                linkId, from, until);
     }
 
     @Transactional(readOnly = true)
@@ -113,6 +128,33 @@ public class ProgramAssignmentService {
                 VALUES (?, ?, ?, ?, ?, ?, 'ACTIVE')
                 """, restCopy, access.clientUserId(), access.coachUserId(), access.linkId(), next, rest.until());
         return jdbcTemplate.queryForObject(SELECT + " WHERE a.id = ?", ProgramAssignmentService::assignment, week.id());
+    }
+
+    /**
+     * The days of the week of {@code monday} the athlete has already been through, by day of the week and as the
+     * plan in force each day had them. Today counts once it is trained.
+     */
+    @Transactional(readOnly = true)
+    public Map<Integer, Day> lived(UUID linkId, LocalDate monday, LocalDate today) {
+        Map<Integer, Day> lived = new TreeMap<>();
+        jdbcTemplate.query("""
+                SELECT DISTINCT ON (d.day_index) d.day_index, d.week, a.program_id
+                FROM program_assignments a JOIN program_days d ON d.program_id = a.program_id
+                CROSS JOIN LATERAL (SELECT date_trunc('week', a.start_date)::date + (d.week - 1) * 7 + d.day_index - 1 AS day,
+                    EXISTS (SELECT 1 FROM workouts w WHERE w.program_day_id = d.id) AS trained) t
+                WHERE a.coach_link_id = ? AND t.day >= ? AND t.day <= ?
+                  AND (t.trained OR (t.day < ? AND t.day >= a.start_date
+                    AND (a.effective_until IS NULL OR t.day < a.effective_until)
+                    AND (a.ended_at IS NULL OR t.day < a.ended_at::date)))
+                ORDER BY d.day_index, t.trained DESC, a.created_at DESC
+                """, rs -> {
+            int index = rs.getInt("day_index");
+            int week = rs.getInt("week");
+            programService.readProgram(rs.getObject("program_id", UUID.class)).days().stream()
+                    .filter(d -> d.week() == week && d.dayIndex() == index).findFirst()
+                    .ifPresent(d -> lived.put(index, new Day(1, index, d.name(), d.notes(), d.exercises())));
+        }, linkId, monday, today, today);
+        return lived;
     }
 
     private record Rest(Program program, UUID sourceProgramId, LocalDate until) {
@@ -174,7 +216,8 @@ public class ProgramAssignmentService {
     }
 
     private Assignment createAssignment(ClientAccess access, UUID copyId, LocalDate startDate) {
-        LocalDate until = schedule.prepare(access.linkId(), startDate);
+        Integer weeks = jdbcTemplate.queryForObject("SELECT weeks FROM programs WHERE id = ?", Integer.class, copyId);
+        LocalDate until = schedule.prepare(access.linkId(), startDate, weeks == null ? 1 : weeks);
         UUID id = jdbcTemplate.queryForObject("""
                 INSERT INTO program_assignments (program_id, client_user_id, coach_user_id, coach_link_id,
                                                  start_date, effective_until, status)

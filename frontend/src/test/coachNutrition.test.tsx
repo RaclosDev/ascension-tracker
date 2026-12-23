@@ -41,6 +41,9 @@ function wrap(children: ReactNode) {
 const fill = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
+const openMenu = () =>
+  fireEvent.click(screen.getByRole('button', { name: 'Más acciones de la pauta' }));
+
 describe('Pauta de nutrición', () => {
   beforeEach(() => {
     mockedApi.get.mockReset();
@@ -73,7 +76,7 @@ describe('Pauta de nutrición', () => {
     mockedApi.post.mockResolvedValue({ data: plan });
     wrap(<NutritionPlanSection linkId="l1" canEdit />);
 
-    expect(await screen.findByText('Sin pauta: tu atleta usa sus propios objetivos.')).toBeTruthy();
+    expect(await screen.findByText('Sin pauta todavía')).toBeTruthy();
     const save = screen.getByRole('button', { name: 'Publicar pauta' }) as HTMLButtonElement;
     expect(save.disabled).toBe(true);
 
@@ -84,7 +87,7 @@ describe('Pauta de nutrición', () => {
     fill('Proteína día de descanso', '180');
     fill('Hidratos día de descanso', '150');
     fill('Grasa día de descanso', '80');
-    fill('Notas para tu atleta', '  Bebe agua ');
+    fill('Notas', '  Bebe agua ');
     fireEvent.click(save);
 
     await vi.waitFor(() =>
@@ -99,7 +102,8 @@ describe('Pauta de nutrición', () => {
       }),
     );
     fireEvent.click(await screen.findByRole('button', { name: 'Editar pauta' }));
-    expect(screen.getByRole('button', { name: 'Retirar pauta' })).toBeTruthy();
+    openMenu();
+    expect(screen.getByRole('menuitem', { name: 'Retirar pauta' })).toBeTruthy();
   });
 
   it('shows the plan read-only without the edit permission', async () => {
@@ -132,7 +136,8 @@ describe('Pauta de nutrición', () => {
     expect(protein).toHaveValue(190);
     expect(screen.getByRole('button', { name: 'Publicar pauta' })).toBeDisabled();
     expect(screen.getByText(/ha cambiado desde que empezaste este borrador/)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Descartar cambios locales' }));
+    openMenu();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Descartar cambios' }));
     await vi.waitFor(() => expect(protein).toHaveValue(200));
   });
 
@@ -147,15 +152,17 @@ describe('Pauta de nutrición', () => {
     fill('Proteína día de entreno', '190');
     vi.mocked(confirmAction).mockResolvedValue(false);
     fireEvent.click(screen.getByRole('button', { name: 'Publicar pauta' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Retirar pauta' }));
+    openMenu();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Retirar pauta' }));
     expect(mockedApi.post).not.toHaveBeenCalled();
     expect(screen.getByLabelText('Proteína día de entreno')).toHaveValue(190);
     vi.mocked(confirmAction).mockResolvedValue(true);
-    fireEvent.click(screen.getByRole('button', { name: 'Retirar pauta' }));
+    openMenu();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Retirar pauta' }));
     await vi.waitFor(() =>
       expect(mockedApi.post).toHaveBeenCalledWith('/coach/clients/l1/nutrition-plan/p1/end'),
     );
-    expect(await screen.findByText('Sin pauta: tu atleta usa sus propios objetivos.')).toBeTruthy();
+    expect(await screen.findByText('Sin pauta todavía')).toBeTruthy();
   });
 
   it('opens archived snapshots without replacing the current editor or reading the recipe library', async () => {
@@ -203,7 +210,7 @@ describe('Pauta de nutrición', () => {
     wrap(<NutritionPlanSection linkId="l1" canEdit={false} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Reintentar pauta' }));
     expect(await screen.findByText('2.550')).toBeTruthy();
-    expect(screen.queryByText('Sin pauta: tu atleta usa sus propios objetivos.')).toBeNull();
+    expect(screen.queryByText('Sin pauta todavía')).toBeNull();
   });
 
   it('locks the client macro editor while a plan is in force', async () => {
@@ -245,7 +252,9 @@ describe('Pauta de nutrición', () => {
         }}
       />,
     );
-    expect(screen.getByText(/Pautado por Laura · Día de\s+entreno/)).toBeTruthy();
+    expect(screen.getByText(/Día de entreno/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Sobre tu pauta' }));
+    expect(screen.getByText(/Pautado por Laura/)).toBeTruthy();
   });
 
   it('does not unlock personal targets during a failed plan read and allows retry', async () => {

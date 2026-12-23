@@ -1,3 +1,5 @@
+import { formatSessionLength } from '@/lib/workout/format';
+import { Dumbbell, Search } from 'lucide-react';
 import { WorkoutReview } from './WorkoutReview';
 import { CommentBox } from './ProgramSessions';
 import { useMemo, useState } from 'react';
@@ -6,7 +8,13 @@ import { useDebouncedValue } from '../../hooks/use-debounced-value';
 import { useExerciseCatalog, getExerciseMap } from '../../lib/workout/exercises';
 import { ActivityHeatmap } from '../workout/heatmap';
 import { BodyHeatmap } from '../workout/body-heatmap';
-import { completedSets, formatDay, formatKg, sessionVolume } from '../../lib/workout/format';
+import {
+  completedSets,
+  setsText,
+  formatDay,
+  formatVolume,
+  sessionVolume,
+} from '../../lib/workout/format';
 import type { CompletedWorkout } from '../../lib/workout/types';
 import { Stat, QueryState, num } from './ClientSection';
 import { Select } from '@/components/ui/select';
@@ -40,7 +48,7 @@ export default function TrainingSection({
   const query = useDebouncedValue(search.trim(), 300);
   const history = useClientData<WorkoutPage>(
     linkId,
-    `workouts?page=${page}&size=10&origin=${origin}&search=${encodeURIComponent(query)}`,
+    `workouts?page=${page}&size=15&origin=${origin}&search=${encodeURIComponent(query)}`,
     view === 'history',
     { keepPrevious: true },
   );
@@ -65,11 +73,12 @@ export default function TrainingSection({
       {view === 'history' && (
         <>
           <div className="tr-history-filters flex flex-wrap items-end gap-3 mb-3">
-            <label className="flex flex-col gap-1 text-sm min-w-0 flex-1 max-w-sm">
-              Buscar por nombre
+            <label className="coach-search">
+              <Search size={16} aria-hidden />
               <input
                 type="search"
-                className="form-input min-h-11"
+                aria-label="Buscar por nombre"
+                placeholder="Buscar entreno"
                 maxLength={120}
                 value={search}
                 onChange={(e) => {
@@ -110,7 +119,10 @@ export default function TrainingSection({
             </ul>
           )}
           {history.data?.content.length === 0 && (
-            <p style={{ color: 'var(--text-secondary)' }}>Aún no ha registrado entrenamientos.</p>
+            <div className="day-empty">
+              <Dumbbell size={28} strokeWidth={1.5} aria-hidden />
+              <p>Sin entrenos todavía</p>
+            </div>
           )}
           <ul className="tr-history" aria-busy={history.isPlaceholderData || undefined}>
             {history.data?.content.map((workout) => (
@@ -152,10 +164,10 @@ export default function TrainingSection({
         <div className="tr-stats">
           {s && (
             <div className="tr-stats-totals">
-              <Stat label="Entrenos" value={num(s.totalWorkouts)} />
-              <Stat label="Horas" value={num(s.totalDurationSeconds / 3600)} />
+              <Stat label="Entrenos en total" value={num(s.totalWorkouts)} />
+              <Stat label="Tiempo" value={formatSessionLength(s.totalDurationSeconds * 1000)} />
               <Stat label="Series" value={num(s.totalSets)} />
-              <Stat label="Volumen" value={formatKg(s.totalVolume)} />
+              <Stat label="Volumen" value={formatVolume(s.totalVolume)} />
             </div>
           )}
           <QueryState isLoading={recent.isLoading} isError={recent.isError} />
@@ -192,9 +204,9 @@ function HistoryRow({
           <time>{formatDay(workout.startedAt)}</time>
           <strong>{workout.name || 'Entrenamiento'}</strong>
           <span>
-            {completedSets(workout.exercises)} series
+            {setsText(completedSets(workout.exercises))}
             {sessionVolume(workout.exercises) > 0 &&
-              ` · ${formatKg(sessionVolume(workout.exercises))}`}
+              ` · ${formatVolume(sessionVolume(workout.exercises))}`}
           </span>
           <span className="tr-history-origin" data-free={workout.programDayId ? undefined : ''}>
             {workout.programDayId ? 'Pautado' : 'Libre'}
@@ -202,7 +214,7 @@ function HistoryRow({
         </summary>
         {open && (
           <>
-            <WorkoutReview workout={workout} exerciseName={exerciseName} />
+            <WorkoutReview workout={workout} exerciseName={exerciseName} linkId={linkId} />
             <HistoryComment
               linkId={linkId}
               workoutId={workout.id}

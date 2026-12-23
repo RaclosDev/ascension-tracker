@@ -23,85 +23,10 @@
 }
 
 /* Registro del día */
-.weigh-in-head,
 .trend-head {
   display: flex;
   align-items: center;
   gap: 10px;
-}
-.weigh-in-head {
-  justify-content: space-between;
-}
-.weigh-in-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: var(--fs-micro);
-  font-weight: 700;
-  color: var(--color-warning);
-}
-.weigh-in-status.is-done {
-  color: var(--color-success);
-}
-.weigh-in-entry {
-  display: flex;
-  align-items: stretch;
-  gap: 8px;
-  margin-top: 10px;
-}
-.weigh-in-field {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-}
-.weigh-in-input {
-  width: 100%;
-  height: 64px;
-  padding: 0 44px 0 14px;
-  border: 1px solid var(--border-medium);
-  border-radius: 6px;
-  background: var(--bg-input);
-  color: var(--text-primary);
-  font-family: var(--font-display);
-  font-size: 2.6rem;
-  line-height: 1;
-  letter-spacing: 0.01em;
-  outline: none;
-}
-.weigh-in-input[data-dirty] {
-  border-color: var(--accent-primary);
-}
-.weigh-in-input:focus-visible {
-  border-color: var(--text-primary);
-  box-shadow: 0 0 0 2px var(--accent-primary);
-}
-.weigh-in-unit {
-  position: absolute;
-  right: 14px;
-  bottom: 14px;
-  font-size: var(--fs-body);
-  font-weight: 700;
-  color: var(--text-secondary);
-  pointer-events: none;
-}
-.weigh-in-save {
-  height: 64px;
-  padding: 0 18px;
-  font-weight: 700;
-}
-.weigh-in-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  margin: 8px 0 0;
-  font-size: var(--fs-meta);
-  color: var(--text-secondary);
-}
-.weigh-in-delta {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-weight: 700;
 }
 .goal-track-rule {
   position: relative;
@@ -320,26 +245,21 @@
 
 /* Inicio centrado en el entreno: lo de hoy arriba y a lo ancho; debajo, marcas y peso lado a lado. */
 .home-goal {
-  max-width: 80ch;
-  margin: -4px 0 16px;
+  display: flex;
+  gap: 12px;
+  margin: 0;
   color: var(--text-secondary);
+  text-wrap: pretty;
 }
-.home-goal b {
-  color: var(--text-primary);
+.home-goal svg {
+  flex: none;
+  margin-top: 2px;
 }
 @media (min-width: 1100px) {
   .home-focus > .dashboard-focus {
     align-items: stretch;
     display: flex;
     flex-direction: column;
-  }
-  .home-focus > .dashboard-focus .today-list {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-    column-gap: 24px;
-  }
-  .home-focus > .dashboard-focus .today-row + .today-row {
-    border-top: 0;
   }
   .home-focus > .dashboard-focus > .dashboard-focus-main {
     display: grid;
@@ -356,7 +276,15 @@
 .home-weight-facts {
   margin: 0;
 }
+.home-weight > header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
 .home-weight-facts {
+  display: flex;
+  gap: 12px;
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
@@ -533,15 +461,209 @@
 }
 
 /* A day's figures name their unit when more than one is on show. */
-.tv-day-value > small {
-  font-size: 0.7em;
-  font-weight: 500;
+/* ───────────── Hoy: la sesión manda; debajo, las cifras que se anotan ───────────── */
+.today-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.today-card > .card,
+.today-tiles .card {
+  margin: 0;
+}
+.today-session {
+  display: grid;
+  gap: 16px;
+}
+.today-session > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.today-session-size {
+  margin: 2px 0 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-body);
+}
+.today-done {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--mac-good, var(--color-success)) 14%, transparent);
+  color: var(--mac-good, var(--color-success));
+  font-size: 13px;
+  font-weight: 700;
+}
+.today-session .btn.today-session-go {
+  min-height: 48px;
+  justify-content: center;
+}
+.today-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.today-tiles > li {
+  display: grid;
+  min-width: 0;
+}
+.today-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  overflow: hidden;
+  border: 0;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: scale 150ms ease-out;
+}
+.today-tile:active,
+.today-notice:active {
+  scale: 0.96;
+}
+.today-tile-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+}
+.today-tile-figure {
+  display: flex;
+  align-items: center;
+  height: 36px;
+  margin-top: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.today-tile-unit {
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.today-tile-bar {
+  align-self: stretch;
+  height: 4px;
+  margin-top: 10px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--bg-glass-strong);
+}
+.today-tile-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--mac-primary, var(--accent-primary));
+}
+html[data-skin='mac'] :is(.today-tile-bar, .hv-focus .hv-bar)[data-over] > span {
+  background: var(--color-danger);
+}
+.today-notice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--text-primary);
+  text-decoration: none;
+  transition: scale 150ms ease-out;
+}
+.today-notice > svg {
+  flex: none;
   color: var(--text-muted);
 }
-
-/* On a phone the seven days are too narrow for «9.390 pasos»: the ladder row above names the units. */
-@media (max-width: 640px) {
-  .tv-day-value > small {
-    display: none;
+.today-notice-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--mac-primary, var(--accent-primary));
+  color: var(--mac-primary-ink, #fff);
+}
+.today-notice strong,
+.today-notice small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.today-notice strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+.today-notice small {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+@media (min-width: 900px) {
+  .today-card {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
   }
+  .today-notice {
+    grid-column: 1 / -1;
+  }
+  .today-card > .today-session:only-of-type {
+    align-content: space-between;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .today-tile,
+  .today-notice {
+    transition: none;
+  }
+}
+
+/* Peso en Inicio: la cifra y su gráfica, con un solo título. */
+.home-weight .trend-panel .trend-head > .panel-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.home-weight .trend-panel .trend-head {
+  justify-content: space-between;
+}
+@media (min-width: 1100px) {
+  .home-focus .dashboard-focus-main:has(> :not(.home-weight)) > .home-weight {
+    grid-row: 1 / span 4;
+    grid-column: 2;
+  }
+}
+
+/* Una sola cifra que anotar: ocupa el ancho, con su objetivo al lado y no debajo. */
+.today-tiles > li:only-child .today-tile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0 8px;
+}
+.today-tiles > li:only-child :is(.today-tile-head, .today-tile-bar) {
+  grid-column: 1 / -1;
+}
+.today-tiles > li:only-child .today-tile-figure {
+  align-items: baseline;
+}
+.checkin-draft {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--text-secondary);
+  font-size: 14px;
 }

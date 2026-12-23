@@ -1,13 +1,16 @@
 import { differenceInCalendarDays, parseISO } from 'date-fns';
 import { personName, useCoachClients, type CoachClient } from './api';
+import { useWeekReview, type ReviewRow } from './weekReview';
 import { LEVEL_ORDER, useClientStatus, type ClientStatus } from './clientStatus';
 
 export interface CoachRow {
   link: CoachClient;
   status: ClientStatus | undefined;
+  /** The athlete's last full week, where their alerts come from. */
+  review?: ReviewRow;
 }
 
-export const followupSignals = (status: ClientStatus | undefined) => status?.signals ?? [];
+const followupSignals = (status: ClientStatus | undefined) => status?.signals ?? [];
 
 const followupLevel = (status: ClientStatus | undefined) =>
   followupSignals(status).reduce<'GREEN' | 'AMBER' | 'RED'>(
@@ -15,16 +18,48 @@ const followupLevel = (status: ClientStatus | undefined) =>
     'GREEN',
   );
 
+/** Next week is still to be written, or something in it is not delivered yet. */
+export const weekPending = ({ link, status }: CoachRow) =>
+  link.setup?.services.training === true &&
+  link.permissions.training &&
+  ['MISSING', 'DRAFT', 'CHANGED'].includes(status?.nextWeekStatus ?? '');
+
+/** The same words for the same week in every list. */
+export const NEXT_WEEK = {
+  MISSING: { label: 'Sin preparar', action: 'Preparar' },
+  DRAFT: { label: 'Borrador', action: 'Terminar' },
+  CHANGED: { label: 'Con cambios', action: 'Publicar' },
+  SCHEDULED: { label: 'Publicada', action: 'Ver' },
+} as const;
+
+/** What to look at first: a reply owed, the week in red, a week to prepare, the other alerts. */
+function urgency(row: CoachRow) {
+  if (row.status?.pendingReplies) return 0;
+  const levels = [followupLevel(row.status), row.review?.level];
+  if (row.review?.level === 'RED') return 1;
+  if (levels.includes('RED')) return 2;
+  if (weekPending(row)) return 3;
+  return levels.includes('AMBER') ? 4 : 5;
+}
+
 export function useCoachRoster() {
   const clients = useCoachClients(true);
   const status = useClientStatus(true);
+  const review = useWeekReview(null);
+  const weeks = new Map(
+    Array.isArray(review.data?.rows) ? review.data.rows.map((row) => [row.linkId, row]) : [],
+  );
   const byId = new Map(status.isError ? [] : status.data?.map((s) => [s.linkId, s]));
   const rows: CoachRow[] = (clients.data ?? [])
-    .map((link) => ({ link, status: byId.get(link.linkId) }))
+    .map((link) => ({
+      link,
+      status: byId.get(link.linkId),
+      review: weeks.get(link.linkId),
+    }))
     .sort(
       (a, b) =>
+        urgency(a) - urgency(b) ||
         (b.status?.pendingReplies ?? 0) - (a.status?.pendingReplies ?? 0) ||
-        LEVEL_ORDER[followupLevel(a.status)] - LEVEL_ORDER[followupLevel(b.status)] ||
         personName(a.link.client).localeCompare(personName(b.link.client), 'es'),
     );
   const ready =
@@ -32,7 +67,7 @@ export function useCoachRoster() {
     status.isSuccess &&
     !status.isError &&
     rows.every((row) => row.status !== undefined);
-  return { clients, status, rows, ready };
+  return { clients, status, rows, ready, alertsReady: review.isSuccess };
 }
 
 export function activityText(iso: string | null | undefined) {

@@ -2777,11 +2777,11 @@ html[data-skin='mac'] .set-type-btn {
 /* Acceso: los enlaces que son botones hablan como los demás. */
 /* Buscador de alimentos: un radio. */
 html[data-skin='mac'] .food-search-fullscreen :is(input.form-input, .ui-select) {
-  border-radius: 6px;
+  border-radius: 12px !important;
 }
 html[data-skin='mac'] .food-search-fullscreen input.form-input {
-  height: 40px;
-  min-height: 40px;
+  height: 44px !important;
+  min-height: 44px !important;
 }
 @media (min-width: 1024px) and (pointer: fine) {
   html[data-skin='mac'] .diary-margin .form-input {
@@ -2859,13 +2859,6 @@ html[data-skin='mac'] .query-error:not(.p-4) {
 
 /* ═════════════ Cuarta ronda de revisión ═════════════ */
 /* Buscador de alimentos: los estilos en línea del componente no mandan. */
-html[data-skin='mac'] .food-search-fullscreen :is(input.form-input, .ui-select) {
-  border-radius: 6px !important;
-}
-html[data-skin='mac'] .food-search-fullscreen input.form-input {
-  height: 40px !important;
-  min-height: 40px !important;
-}
 html[data-skin='mac'] .food-search-header {
   border-bottom: 1px solid var(--border-subtle);
   border-radius: 12px 12px 0 0;
@@ -3705,7 +3698,7 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
     grid-template-columns: 248px minmax(0, 1fr);
   }
 }
-@media (min-width: 1720px) {
+@media (min-width: 1360px) {
   html[data-skin='mac'] .athlete-file[data-docked] {
     z-index: 20;
     box-shadow: none;
@@ -3947,7 +3940,7 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
     padding-right: 108px;
   }
 }
-@media (min-width: 1720px) {
+@media (min-width: 1360px) {
   html[data-skin='mac']
     .athlete-frame:has(.athlete-file[data-docked])
     > .athlete-file-button.athlete-file-toggle {
@@ -4010,7 +4003,7 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
     border-radius: 10px;
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--text-primary) 8%, transparent);
   }
-  html[data-skin='mac'] .athlete-main .wg-foot .week-volume > summary::after {
+  html[data-skin='mac'] .athlete-main .week-volume > summary::after {
     display: inline-flex;
     align-items: center;
     height: 28px;
@@ -4310,7 +4303,7 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
     right: -8px;
   }
 }
-@media (min-width: 1720px) {
+@media (min-width: 1360px) {
   html[data-skin='mac']
     .athlete-frame:has(.block-view):has(.athlete-file[data-docked])
     > .athlete-file-button.athlete-file-toggle {
@@ -4487,7 +4480,7 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
     color: var(--accent-primary);
   }
 }
-@media (min-width: 1720px) {
+@media (min-width: 1360px) {
   html[data-skin='mac'] .main-content:has(.athlete-file[data-docked]) {
     padding-right: 336px !important;
   }
@@ -4589,7 +4582,7 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
     color: var(--text-primary);
     font-weight: 600;
   }
-  html[data-skin='mac'] .athlete-main .wg-foot .week-volume > summary::after {
+  html[data-skin='mac'] .athlete-main .week-volume > summary::after {
     padding: 0 8px 0 12px;
     background-color: var(--mac-control);
     font-size: 13px;
@@ -4966,21 +4959,21 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
   }
 }
 /* El desplegable de grupos musculares, con el mismo ángulo que los demás. */
-@media (min-width: 1100px) {
-  html[data-skin='mac'] .athlete-main .wg-foot .week-volume > summary::after {
+@media (min-width: 1024px) {
+  html[data-skin='mac'] .athlete-main .week-volume > summary::after {
     padding-right: 28px;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23f2f2f4' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-position: right 8px center;
     background-repeat: no-repeat;
   }
 }
-@media (min-width: 1100px) {
-  html[data-skin='mac'] .athlete-main .wg-foot .week-volume > summary::after {
+@media (min-width: 1024px) {
+  html[data-skin='mac'] .athlete-main .week-volume > summary::after {
     content: 'Por grupo muscular';
   }
 }
-@media (min-width: 1100px) {
-  html[data-skin='mac'] .athlete-main .wg-foot .week-volume[open] > summary::after {
+@media (min-width: 1024px) {
+  html[data-skin='mac'] .athlete-main .week-volume[open] > summary::after {
     content: 'Ocultar';
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23f2f2f4' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m18 15-6-6-6 6'/%3E%3C/svg%3E");
   }
@@ -5246,7 +5239,7 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
   html[data-skin='mac'] .athlete-main .wg-foot .week-volume > summary .week-volume-change {
     color: var(--text-secondary);
   }
-  html[data-skin='mac'] .athlete-main .wg-foot .week-volume > summary::after {
+  html[data-skin='mac'] .athlete-main .week-volume > summary::after {
     padding: 0 30px 0 12px;
   }
   html[data-skin='mac'] .athlete-main .wg-foot .week-intent {
@@ -5555,7 +5548,7 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
 }
 @media (min-width: 1100px) {
   /* La copia de Inter de la app mide unos píxeles distinto que la del boceto: se compensa aquí. */
-  html[data-skin='mac'] .athlete-main .wg-foot .week-volume > summary::after {
+  html[data-skin='mac'] .athlete-main .week-volume > summary::after {
     margin-left: 18px;
   }
   html[data-skin='mac']
@@ -5814,7 +5807,7 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
   html[data-skin='mac'] .athlete-main .wg-foot .week-volume > summary strong {
     font-variant-numeric: tabular-nums;
   }
-  html[data-skin='mac'] .athlete-main .wg-foot .week-volume > summary::after {
+  html[data-skin='mac'] .athlete-main .week-volume > summary::after {
     margin-left: 12px;
   }
 }
@@ -6045,9 +6038,12 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
 
   /* Primero lo que ya entrena el atleta; el catálogo, al lado. */
   html[data-skin='mac'] .athlete-main .week-editor .ex-panel[data-across] {
-    grid-template-columns: minmax(300px, 420px) minmax(0, 1fr);
+    grid-template-columns: minmax(280px, 1fr) minmax(0, 2fr);
     column-gap: 32px;
     align-items: start;
+  }
+  html[data-skin='mac'] .athlete-main .week-editor .ex-panel[data-across]:not(:has(.ex-own)) {
+    grid-template-columns: minmax(0, 1fr);
   }
   html[data-skin='mac'] .athlete-main .week-editor .ex-panel[data-across] .ex-own {
     order: -1;
@@ -6697,7 +6693,6 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
       .tv-day-value,
       .calc-intro,
       .settings-group-hint,
-      .settings-card-desc,
       .home-weight-more summary
     ) {
     font-size: 13px;
@@ -6706,7 +6701,6 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
     .main-content
     :is(
       .day-macro dd,
-      .util-lede,
       .wk-recent-figs strong,
       .wk-recent-name strong,
       .chat-bubble,
@@ -6734,7 +6728,6 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
 html[data-skin='mac']
   .main-content
   :is(
-    .weigh-in-input,
     .day-totals-kcal,
     .hv-row-figure,
     .wk-count,
@@ -6748,7 +6741,7 @@ html[data-skin='mac']
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
 }
-html[data-skin='mac'] .main-content :is(.wk-count, .day-totals-kcal, .weigh-in-input) {
+html[data-skin='mac'] .main-content :is(.wk-count, .day-totals-kcal) {
   font-weight: 700;
   letter-spacing: -0.03em;
 }
@@ -6768,12 +6761,6 @@ html[data-skin='mac']
   .main-content
   :is(.btn, .segmented-option, .day-nav-btn, .wk-days button):active:not(:disabled) {
   scale: 0.96;
-}
-/* La acción del día en Nutrición es la principal de su tarjeta. */
-html[data-skin='mac'] .main-content .day-totals-add {
-  background: var(--mac-primary) !important;
-  color: var(--mac-primary-ink) !important;
-  font-weight: 600;
 }
 /* Fotos de perfil: un aro fino para que no se fundan con el fondo. */
 html[data-skin='mac']
@@ -7038,16 +7025,9 @@ html[data-skin='mac'][data-mode='light']
   /* El tipo de semana se cambia donde se lee. */
   html[data-skin='mac'] .athlete-main .week-intent button {
     margin-left: 4px;
-    padding: 0;
-    border: 0;
-    background: none;
+    padding: 0 8px 0 10px;
     color: var(--text-primary);
     font: inherit;
-    font-weight: 500;
-    text-decoration: underline;
-    text-decoration-color: var(--border-medium);
-    text-underline-offset: 3px;
-    cursor: pointer;
   }
   html[data-skin='mac'] .athlete-main .week-intent button:disabled {
     text-decoration: none;
@@ -7075,21 +7055,39 @@ html[data-skin='mac'][data-mode='light']
 /* Publicar o guardar la pauta, siempre a la vista. */
 .plan-publish-bar {
   position: sticky;
-  bottom: 0;
+  top: 0;
   z-index: 5;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   padding-block: 10px;
-  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
   background: var(--bg-card);
 }
-.plan-publish-bar .plan-retire {
+.plan-publish-bar .plan-publish {
   margin-left: auto;
 }
+.coach-agenda {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  align-items: start;
+  gap: 16px;
+}
+.coach-agenda h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
 .coach-agenda-count {
+  margin-left: auto;
   color: var(--text-secondary);
   font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.coach-agenda-late {
+  flex: none !important;
+  color: var(--text-secondary);
+  font-size: var(--fs-meta);
 }
 .coach-settings-links a {
   justify-content: space-between;
@@ -7213,8 +7211,8 @@ html[data-skin='mac'][data-mode='light']
     background: var(--mac-control-hover);
   }
 }
-@media (min-width: 1100px) {
-  html[data-skin='mac'][data-mode='light'] .athlete-main .wg-foot .week-volume > summary::after {
+@media (min-width: 1024px) {
+  html[data-skin='mac'][data-mode='light'] .athlete-main .week-volume > summary::after {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235b5b63' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   }
 }
@@ -7383,13 +7381,31 @@ html[data-skin='mac'] .pw-attempts tbody :is(th, td) {
   }
 }
 /* Desplegables sueltos: la misma flecha que el resto, no el triángulo del navegador. */
-html[data-skin='mac'] :is(.program-editor .coach-day-flat, .plan-library) details > summary {
+html[data-skin='mac']
+  :is(
+    .program-editor .coach-day-flat,
+    .plan-library,
+    .week-panel,
+    .coach-review-conversation-box,
+    .wr-comment
+  )
+  details
+  > summary {
   display: flex;
   align-items: center;
   gap: 6px;
   list-style: none;
 }
-html[data-skin='mac'] :is(.program-editor .coach-day-flat, .plan-library) details > summary::after {
+html[data-skin='mac']
+  :is(
+    .program-editor .coach-day-flat,
+    .plan-library,
+    .week-panel,
+    .coach-review-conversation-box,
+    .wr-comment
+  )
+  details
+  > summary::after {
   width: 14px;
   height: 14px;
   background: var(--text-muted);
@@ -7398,8 +7414,887 @@ html[data-skin='mac'] :is(.program-editor .coach-day-flat, .plan-library) detail
     center / contain no-repeat;
 }
 html[data-skin='mac']
-  :is(.program-editor .coach-day-flat, .plan-library)
+  :is(
+    .program-editor .coach-day-flat,
+    .plan-library,
+    .week-panel,
+    .coach-review-conversation-box,
+    .wr-comment
+  )
   details[open]
   > summary::after {
   transform: rotate(180deg);
+}
+
+/* Interruptores del panel: más pequeños que en el móvil, a la derecha de su texto. */
+html[data-skin='mac'] body[data-workspace='coach'] input[type='checkbox'].switch {
+  order: 1;
+  width: 38px;
+  height: 22px;
+  border-radius: 11px;
+}
+html[data-skin='mac'] body[data-workspace='coach'] input[type='checkbox'].switch::after {
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+}
+html[data-skin='mac'] body[data-workspace='coach'] input[type='checkbox'].switch:checked::after {
+  translate: 16px 0;
+}
+html[data-skin='mac'] body[data-workspace='coach'] .switch-row {
+  min-height: 44px;
+  font-size: var(--fs-body);
+  font-weight: 400;
+}
+html[data-skin='mac'] body[data-workspace='coach'] .coach-home-repeat,
+html[data-skin='mac'] body[data-workspace='coach'] .pw-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Un nombre muy largo ocupa dos líneas; entero, en el título emergente. */
+html[data-skin='mac'] .athlete-header-slim .athlete-name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+/* Un día sin sesión: el hueco dice qué hacer, centrado. */
+html[data-skin='mac'] .day-empty {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 12px;
+  min-height: min(420px, 50vh);
+  color: var(--text-secondary);
+}
+html[data-skin='mac'] .day-empty > p {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 17px;
+  font-weight: 600;
+}
+html[data-skin='mac'] .day-empty > p::first-letter {
+  text-transform: uppercase;
+}
+
+/* Entrenos con su imagen: la semana hecha y la semana sin pauta. */
+html[data-skin='mac'] body[data-workspace='coach'] .ex-thumb {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+}
+html[data-skin='mac'] .ew-session-list > [role='listitem'] {
+  align-items: center;
+}
+html[data-skin='mac'] .ew-exercise {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+html[data-skin='mac'] .week-free {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+html[data-skin='mac'] .week-free li + li {
+  border-top: 1px solid var(--mac-ring);
+}
+html[data-skin='mac'] .week-free a {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 0;
+  color: inherit;
+  text-decoration: none;
+}
+html[data-skin='mac'] .week-free a > span:first-child {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+html[data-skin='mac'] .week-free small {
+  color: var(--text-secondary);
+  font-size: var(--fs-meta);
+}
+html[data-skin='mac'] .week-free small::first-letter {
+  text-transform: uppercase;
+}
+
+/* Peso, pasos o comidas por semanas: la fecha y la media en una línea. */
+html[data-skin='mac'] .record-week-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+html[data-skin='mac'] .record-week-head h2 {
+  margin: 0;
+}
+html[data-skin='mac'] .record-week-head p {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-meta);
+  font-variant-numeric: tabular-nums;
+}
+html[data-skin='mac'] .record-week-head strong {
+  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* Con muchos seguimientos las semanas se deslizan; antes saltaban de línea. */
+html[data-skin='mac'] .athlete-bar:has(> .checkin-weeks) {
+  flex-wrap: nowrap;
+}
+html[data-skin='mac'] .athlete-bar:has(> .checkin-weeks) > .athlete-bar-end {
+  flex: none;
+  margin: 0 0 0 auto;
+}
+html[data-skin='mac'] .checkin-weeks {
+  flex-wrap: nowrap;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+html[data-skin='mac'] .checkin-weeks > button {
+  flex: none;
+}
+
+.coach-weekly-workouts-list:empty {
+  display: none;
+}
+/* Nombres largos: se recortan en la tabla y en la columna lateral sin empujar lo demás. */
+html[data-skin='mac'] .sidebar-attention ul {
+  grid-template-columns: minmax(0, 1fr);
+}
+html[data-skin='mac'] .sidebar-attention .nav-label {
+  min-width: 0;
+}
+html[data-skin='mac'] .sidebar-attention .nav-label small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html[data-skin='mac'] .coach-workspace .roster-review-table .roster-review-name {
+  min-width: 0;
+  max-width: 150px;
+}
+html[data-skin='mac'] .coach-workspace .roster-review-table .roster-review-name .coach-row-link {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html[data-skin='mac'] .coach-workspace .roster-review-table td.roster-review-why {
+  min-width: 200px;
+}
+html[data-skin='mac'] .athlete-checkins {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+@media (min-width: 1024px) {
+  html[data-skin='mac'] .athlete-bar:has(> .checkin-weeks) {
+    padding-right: 60px !important;
+  }
+}
+@media (min-width: 1500px) {
+  html[data-skin='mac'] .athlete-bar:has(> .checkin-weeks) {
+    padding-right: 116px !important;
+  }
+}
+@media (max-width: 1240px) {
+  html[data-skin='mac'] .coach-workspace .roster-review-table .roster-review-sub {
+    display: none;
+  }
+  html[data-skin='mac'] .coach-workspace .roster-review-table :is(th, td) {
+    padding-inline: 6px;
+  }
+  html[data-skin='mac'] .coach-workspace .roster-review-table td.roster-review-why {
+    min-width: 0;
+  }
+  html[data-skin='mac'] .coach-workspace .roster-review-table .roster-review-name {
+    max-width: 110px;
+  }
+}
+
+/* ═════════════ Auditoría de diciembre ═════════════ */
+
+/* El menú «Copiar» es una lista: no hereda el tamaño de los iconos de su barra. */
+html[data-skin='mac'] .week-bar .week-icons .week-menu .week-menu-items {
+  min-width: 220px;
+}
+html[data-skin='mac'] .athlete-main .week-bar .week-icons .week-menu .week-menu-items button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 10px;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* Lo que no se puede pulsar: relleno tenue, sin borde. */
+html[data-skin='mac'] .btn:disabled:not(.landing *, .week-icons *),
+html[data-skin='mac'] .btn[aria-disabled='true']:not(.landing *, .week-icons *) {
+  border-color: transparent !important;
+  background: var(--mac-control) !important;
+  box-shadow: none !important;
+  color: color-mix(in srgb, var(--text-muted) 70%, transparent) !important;
+}
+
+/* Plantillas del atleta: cada una a todo el ancho y sus acciones a la derecha. */
+@media (min-width: 1024px) {
+  html[data-skin='mac'] .athlete-main .pg .pg-main,
+  html[data-skin='mac'] .athlete-main .pg .pg-main > .card {
+    width: 100%;
+    max-width: none;
+  }
+  html[data-skin='mac'] .athlete-main .pg .pg-item-row {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  html[data-skin='mac'] .athlete-main .pg .pg-item-row > .pg-actions {
+    justify-self: end;
+  }
+}
+
+/* Revisar un día: el comentario es la acción principal, a todo el ancho bajo las series. */
+@media (min-width: 1100px) {
+  html[data-skin='mac'] .week-review .day-review .session-review:has(.wr-tabs) > .wr-comment {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 8px 12px;
+  }
+  html[data-skin='mac'] .week-review .day-review .wr-comment > details {
+    grid-column: 1 / -1;
+    order: 1;
+  }
+  html[data-skin='mac'] .week-review .day-review .wr-comment textarea {
+    min-height: 64px;
+  }
+}
+
+/* El editor de la biblioteca en una pantalla estrecha: el nombre arriba, las cifras debajo. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  html[data-skin='mac'] .program-editor .set-card:not([data-open]) > .set-card-head {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  html[data-skin='mac'] .program-editor .set-card:not([data-open]) .set-card-name {
+    flex: 1 1 55%;
+  }
+  html[data-skin='mac'] .program-editor .set-card:not([data-open]) .set-sum {
+    flex: 1 0 100%;
+    order: 9;
+    justify-content: flex-start;
+    padding-left: 72px;
+  }
+}
+
+/* Atletas, vista de semana: el motivo cabe en una línea. */
+html[data-skin='mac'] .coach-workspace .roster-review-table td.roster-review-why {
+  overflow: hidden;
+  max-width: 260px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 1240px) {
+  html[data-skin='mac'] .coach-workspace .roster-review-table td.roster-review-why {
+    max-width: 120px;
+  }
+}
+
+/* Agenda: filas compactas, la hora en la cabecera del día. */
+@media (min-width: 1024px) {
+  html[data-skin='mac'] .coach-workspace section[aria-label='Agenda semanal'] .coach-action-list a {
+    align-items: center;
+    min-height: 44px;
+    padding-block: 4px;
+  }
+  html[data-skin='mac']
+    .coach-workspace
+    section[aria-label='Agenda semanal']
+    .coach-action-list
+    strong {
+    margin: 0;
+  }
+}
+.coach-tour-parts button.btn {
+  align-items: center;
+}
+
+/* Las cifras de la gráfica no se cruzan con la línea del TM. */
+.pw-e1rm-value {
+  paint-order: stroke;
+  stroke: var(--bg-card);
+  stroke-width: 6px;
+  stroke-linejoin: round;
+}
+
+/* Bloque sits at the same height as Semana: changing between the two moves nothing. */
+@media (min-width: 1024px) {
+  html[data-skin='mac'] .athlete-main .block-view {
+    padding-top: 0;
+  }
+  html[data-skin='mac'] .athlete-main .block-view > :is(.week-bar, .block-head) {
+    min-height: 54px;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1100px) {
+  html[data-skin='mac'] .athlete-main .block-head .block-head-title > h3 {
+    display: none;
+  }
+  html[data-skin='mac'] .athlete-main .block-days li {
+    padding-inline: 6px;
+  }
+  html[data-skin='mac'] .athlete-main .block-days strong {
+    font-size: var(--mac-t12);
+    overflow-wrap: anywhere;
+  }
+  html[data-skin='mac'] .coach-workspace .roster-review-table td.roster-review-why {
+    max-width: none;
+    overflow: visible;
+    white-space: normal;
+  }
+}
+
+/* «Por grupo muscular» es el mismo botón en cualquier ancho de escritorio. */
+@media (min-width: 1024px) and (max-width: 1099px) {
+  html[data-skin='mac'] .athlete-main .week-volume > summary::after {
+    display: inline-flex;
+    align-items: center;
+    height: 28px;
+    padding: 0 28px 0 12px;
+    border-radius: 6px;
+    background-color: var(--mac-control);
+    color: var(--text-primary);
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+}
+
+html[data-skin='mac'] [data-tour='professional-settings'] > h2 {
+  margin-bottom: 14px !important;
+}
+
+/* El tipo de semana se cambia donde se lee. */
+html[data-skin='mac'] .week-intent {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+html[data-skin='mac'] .week-intent .week-intent-select {
+  width: auto;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 8px 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--mac-control);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 500;
+}
+@media (min-width: 1024px) {
+  html[data-skin='mac'] .athlete-main .wg-foot .week-context:has(.week-volume[open]) {
+    align-items: flex-start;
+  }
+  html[data-skin='mac'] .athlete-main .wg-foot .week-context:has(.week-volume[open]) .week-intent {
+    min-height: 40px;
+  }
+}
+/* A lo ancho, las vistas siguen junto al título en todas las secciones. */
+@media (min-width: 1600px) {
+  html[data-skin='mac'] .athlete-main .week-review-bar,
+  html[data-skin='mac'] .athlete-main :is(.week-bar, .pw-head) {
+    justify-content: flex-start;
+  }
+  html[data-skin='mac'] .athlete-main .pw-head > :is(.pw-tabs, [role='tablist']) {
+    order: -1;
+  }
+}
+html[data-skin='mac'] .athlete-main .plan-publish-bar .plan-edit-problem {
+  flex: 1 1 100%;
+  margin: 0;
+  padding: 0;
+  background: none;
+  color: var(--text-secondary);
+  font-size: var(--fs-meta);
+  text-align: right;
+}
+/* Buscadores con marco propio: el anillo rodea el campo entero, con su lupa dentro. */
+html[data-skin='mac'] .coach-search:focus-within {
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-primary) 35%, transparent);
+}
+html[data-skin='mac'] .coach-search:focus-within input {
+  border-color: transparent;
+  box-shadow: none;
+}
+/* Con la rejilla estrecha la pauta parte en dos líneas antes que perder el RPE. */
+@media (max-width: 1199px) {
+  html[data-skin='mac'] .athlete-main .week-editor .cal-body .wg-line span {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
+  }
+}
+
+/* El levantamiento elegido manda en la gráfica de abajo: su tarjeta lleva el contorno. */
+html[data-skin='mac'] .athlete-main .card.pw-lift-pick[aria-pressed='true'] {
+  box-shadow: 0 0 0 2px var(--accent-primary);
+}
+/* «Por configurar» y «Próximas competiciones» empiezan a la misma altura. */
+html[data-skin='mac'] .coach-home-rest > section {
+  margin-top: 16px;
+}
+@media (min-width: 1024px) {
+  /* La fecha tiene siempre el mismo ancho: las flechas no se mueven bajo el ratón. */
+  html[data-skin='mac'] .athlete-main .week-bar .week-toolbar-picker .ui-date,
+  html[data-skin='mac'] .week-nav .ui-date {
+    justify-content: center;
+  }
+  /* Descanso y su «+» nunca se tocan, por baja que sea la fila. */
+  html[data-skin='mac'] .athlete-main .wg-days:has(.wg-day:not([data-rest])) .wg-rest {
+    gap: 8px;
+  }
+  html[data-skin='mac'] .athlete-main .pw-save {
+    margin-inline: 0;
+    border-width: 1px 0 0;
+    border-radius: 0;
+    background: var(--mac-window, var(--bg-primary));
+  }
+}
+@media (min-width: 1024px) and (max-width: 1199px) {
+  html[data-skin='mac'] .athlete-main .wg-line b {
+    display: -webkit-box;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+  .athlete-main .plan-brief-day {
+    grid-template-areas:
+      'label label'
+      'toggle toggle'
+      'kcal kcal'
+      'macros macros'
+      'meals meals';
+  }
+  .athlete-main .plan-brief-toggle {
+    justify-self: start;
+    padding-left: 0;
+  }
+}
+
+@media (min-width: 1200px) {
+  html[data-skin='mac'] .athlete-main .week-bar .week-toolbar-picker .ui-date,
+  html[data-skin='mac'] .week-nav .ui-date {
+    min-width: 156px;
+  }
+  /* Todas las barras de «Últimas sesiones» tienen el mismo carril: así se comparan. */
+  html[data-skin='mac'] .athlete-main .week-editor .set-trend:not([data-open]) li > button {
+    grid-template-columns: 52px minmax(48px, 1fr) 88px 132px;
+  }
+}
+/* Los enlaces sueltos del panel son todos iguales: petróleo, sin subrayar hasta pasar por encima. */
+html[data-skin='mac']
+  body[data-workspace='coach']
+  :is(
+    .day-fact-links a,
+    .week-toolbar-link,
+    .coach-empty a,
+    .coach-empty-inline a,
+    .metrics-goal-edit
+  ) {
+  color: var(--accent-primary);
+  text-decoration: none;
+}
+html[data-skin='mac']
+  body[data-workspace='coach']
+  :is(
+    .day-fact-links a,
+    .week-toolbar-link,
+    .coach-empty a,
+    .coach-empty-inline a,
+    .metrics-goal-edit
+  ):hover {
+  text-decoration: underline;
+}
+
+/* Todas las secciones de la ficha empiezan a la misma altura: cambiar de una a otra no salta. */
+@media (min-width: 1024px) {
+  html[data-skin='mac']
+    .athlete-main
+    .coach-client-content
+    > :is(.coach-weekly-workouts-list, .metrics, .pg) {
+    margin-top: -12px;
+  }
+  html[data-skin='mac'] .athlete-main .coach-client-content .coach-tracking {
+    margin-top: -24px;
+  }
+  html[data-skin='mac'] .athlete-main .pw-panel {
+    margin-top: -21px;
+  }
+  html[data-skin='mac'] .athlete-main .athlete-manage-panel:not(.pw-panel) {
+    margin-top: -33px;
+  }
+}
+@media (min-width: 1280px) {
+  html[data-skin='mac'] .roster-review-table .roster-review-sub {
+    display: inline;
+    color: var(--text-secondary);
+  }
+  html[data-skin='mac'] .roster-review-table .roster-review-sub::before {
+    content: ' · ';
+  }
+}
+/* Tracking tiene sitio para su nombre también en un portátil. */
+@media (min-width: 1280px) {
+  html[data-skin='mac'] .athlete-main .athlete-bar:has(.coach-tracking-toggle)::before {
+    content: var(--view-title);
+  }
+}
+
+@media (min-width: 1280px) and (max-width: 1499px) {
+  html[data-skin='mac'] .roster-review-table :is(th, td) {
+    padding-inline: 8px;
+  }
+}
+@media (min-width: 1024px) {
+  /* La agenda baja hasta el borde de la ventana: cortada antes parecía rota. */
+  html[data-skin='mac'] .coach-workspace.coach-page > .coach-agenda {
+    margin-bottom: -50px;
+    padding-bottom: 24px;
+  }
+  html[data-skin='mac'] .coach-worklist .coach-action-list a > .coach-client-avatar {
+    align-self: center;
+    margin-block: 0;
+  }
+}
+html[data-skin='mac'] .coach-worklist .athlete-write {
+  color: var(--accent-primary);
+  text-decoration: none;
+}
+
+/* «Deshacer» en un aviso: se acierta con el dedo sin agrandar el aviso. */
+.undo-notice {
+  position: relative;
+  color: var(--accent-primary);
+  font-weight: 700;
+  cursor: pointer;
+}
+.undo-notice::after {
+  position: absolute;
+  inset: -14px -12px;
+  content: '';
+}
+
+.pe-day .pe-day-ex {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (min-width: 1024px) {
+  /* Lo de abajo sigue la rejilla de las columnas de arriba, con la misma tarjeta. */
+  html[data-skin='mac'] .coach-home-rest {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 16px;
+  }
+  html[data-skin='mac'] .coach-home-rest > section {
+    grid-column: span 1;
+    min-width: 0;
+  }
+  html[data-skin='mac'] .coach-home-rest > .coach-home-meets {
+    grid-column: span 2;
+  }
+  html[data-skin='mac'] .coach-home-meets ul {
+    padding: 0 12px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    background: var(--bg-card);
+  }
+  html[data-skin='mac'] .roster-review .coach-table-wrap {
+    border-radius: 10px;
+  }
+}
+/* En una ventana baja o estrecha: nombre en una línea y dosis en otra. */
+@media (min-width: 901px) and (max-width: 1100px), (min-width: 901px) and (max-height: 780px) {
+  html[data-skin='mac'] .athlete-main .week-editor .cal-body .wg-line b {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  html[data-skin='mac'] .athlete-main .week-editor .cal-body .wg-line span {
+    display: block;
+    overflow: hidden;
+    font-size: 11px;
+    line-height: 14px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+html[data-skin='mac'] td > .roster-step {
+  margin-left: -4px;
+}
+
+/* Mis ejercicios. */
+.own-ex-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.own-ex {
+  display: grid;
+  margin: 8px 0 20px;
+  padding: 0;
+  list-style: none;
+}
+.own-ex li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+}
+.own-ex li + li {
+  border-top: 1px solid var(--border-subtle);
+}
+.own-ex .exs-name {
+  flex: 1;
+  min-width: 0;
+}
+
+/* La curva de un ejercicio, dentro de su tarjeta de lo hecho. */
+.wr-curve {
+  max-width: 480px;
+  padding: 8px 16px;
+}
+.wr-curve p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-meta);
+}
+
+/* Los días de una plantilla enseñan su dosis, como la semana del planificador. */
+.pe-day .pe-day-ex {
+  margin-top: 4px;
+  color: var(--text-primary);
+}
+.pe-day .pe-day-ex small {
+  display: block;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-weight: 400;
+  letter-spacing: 0;
+  text-overflow: ellipsis;
+  text-transform: none;
+}
+.week-saved {
+  display: inline;
+  margin-right: 4px;
+  vertical-align: -2px;
+}
+@media (min-width: 1024px) {
+  html[data-skin='mac'] .coach-home-rest > .coach-home-meets[data-setup] {
+    grid-column: span 1;
+  }
+  html[data-skin='mac'] .coach-home-rest .coach-section-heading {
+    border-bottom: 0;
+  }
+  .ex-create .ex-create-save {
+    justify-self: end;
+    align-self: flex-end;
+    width: auto;
+    min-width: 120px;
+  }
+}
+
+html[data-skin='mac'] .metrics-attention li a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* A 1024 la columna del atleta cede sitio al trabajo. */
+@media (min-width: 1024px) and (max-width: 1199px) {
+  html[data-skin='mac'] .athlete-frame {
+    grid-template-columns: 184px minmax(0, 1fr);
+  }
+}
+
+/* Título de la tarjeta con su botón al lado. */
+.setup-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+/* Una sesión pautada se abre como un entreno libre: sus ejercicios a la vista y su flecha. */
+.ps-row {
+  min-height: 44px;
+  cursor: pointer;
+}
+.ps-row:hover strong,
+.ps-row:hover .font-semibold:first-child {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ps-status {
+  min-width: 150px;
+  text-align: right;
+}
+.ps-arrow {
+  flex: none;
+  color: var(--text-secondary);
+}
+.ps-row[aria-expanded='true'] .ps-arrow {
+  transform: rotate(180deg);
+}
+@media (max-width: 1023px) {
+  .ps-row .ex-thumbs {
+    display: none;
+  }
+  .ps-status {
+    min-width: 0;
+  }
+}
+.week-editor > .week-linked {
+  margin-bottom: 12px;
+}
+.plan-edit-warn {
+  display: inline-block;
+  margin-left: 8px;
+}
+@media (min-width: 1024px) {
+  /* «Receta no disponible» en su línea: junto a las raciones se partía en cinco. */
+  html[data-skin='mac'] :is(.athlete-main, .plan-library) .plan-edit-meal > span[data-lost] {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    text-align: left;
+  }
+  /* El nombre del ejercicio entero en la semana: dos líneas antes que puntos suspensivos. */
+  html[data-skin='mac'] .athlete-main .wg-line b {
+    display: -webkit-box;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+  html[data-skin='mac'] .pw-board {
+    align-items: start;
+  }
+  html[data-skin='mac'] .athlete-main .pw :is(.pw-col-best strong, .pw-mark-kg) {
+    font-family: var(--font-main);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  html[data-skin='mac'] .athlete-main .pw .pw-col-best strong {
+    font-size: 28px;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1199px) {
+  html[data-skin='mac'] .athlete-main .block-head .block-head-title > :not(.block-meet) {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  html[data-skin='mac'] .athlete-main .block-head .block-head-title > .block-meet {
+    flex: none;
+  }
+}
+/* Editor de plantillas: la misma semana y la misma lista de ejercicios que en la ficha del atleta. */
+@media (min-width: 1024px) {
+  html[data-skin='mac'] .program-editor .pe-day {
+    align-content: start;
+    gap: 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+  }
+  html[data-skin='mac'] .program-editor .pe-day small {
+    font-size: 12px;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  html[data-skin='mac'] .program-editor .pe-day[aria-pressed='true'] {
+    background: var(--bg-card);
+    box-shadow: none;
+  }
+  html[data-skin='mac'] .program-editor .pe-day .pe-day-ex {
+    margin: 6px -12px 0;
+    padding: 6px 12px 0;
+    max-width: none;
+    border-top: 1px solid var(--border-subtle);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.3;
+    white-space: normal;
+  }
+  html[data-skin='mac'] .program-editor .pe-day-rest {
+    justify-items: center;
+    border-style: solid;
+    text-align: center;
+  }
+  html[data-skin='mac'] .program-editor .pe-day-rest svg {
+    margin-top: 10px;
+  }
+  html[data-skin='mac'] .program-editor .coach-day-flat .set-card {
+    margin: 0;
+    border: 0;
+    border-top: 1px solid var(--border-subtle);
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  html[data-skin='mac'] .program-editor .coach-day-flat textarea:not(:focus):placeholder-shown {
+    border-style: dashed;
+    background: transparent;
+  }
+  html[data-skin='mac'] .program-editor .coach-day-flat.card {
+    border-radius: 12px;
+  }
+}
+@media (min-width: 1280px) {
+  /* La pantalla entera: la lista llega hasta abajo, sin hueco. */
+  html[data-skin='mac'] .program-editor {
+    display: flex;
+    flex-direction: column;
+    height: calc(var(--view-h) - 12px);
+  }
+  html[data-skin='mac'] .program-editor > fieldset {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+  html[data-skin='mac'] .program-editor .program-editor-body {
+    flex: 1;
+    min-height: 0;
+    align-items: start;
+  }
+  html[data-skin='mac'] .program-editor .program-editor-body > * {
+    max-height: 100% !important;
+    overflow-y: auto;
+  }
+  html[data-skin='mac'] .program-editor .coach-day-flat {
+    max-height: none !important;
+  }
 }

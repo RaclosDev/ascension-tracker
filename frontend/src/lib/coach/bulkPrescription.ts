@@ -1,4 +1,5 @@
 import type { PrescribedLoad, Program, ProgramExercise, SetTarget } from './coachPrograms';
+import { DOSE_MAX, doseUnit } from '../workout/hold';
 
 export interface DoseAdjustment {
   day: number | null;
@@ -27,25 +28,25 @@ export function adjustProgram(program: Program, delta: DoseAdjustment): Program 
           referenceDate: null,
         }
       : value;
-  const target = (value: SetTarget): SetTarget => ({
+  const target = (value: SetTarget, max: number): SetTarget => ({
     ...value,
-    reps: bounded(value.reps, delta.reps, 1, 100),
-    repsMax: bounded(value.repsMax ?? null, delta.reps, 1, 100),
+    reps: bounded(value.reps, delta.reps, 1, max),
+    repsMax: bounded(value.repsMax ?? null, delta.reps, 1, max),
     rpe: bounded(value.rpe, delta.rpe, 1, 10),
     rir: bounded(value.rir, delta.rir, 0, 10),
     load: load(value.load) ?? null,
   });
   const exercise = (value: ProgramExercise): ProgramExercise => ({
     ...value,
-    repsMin: bounded(value.repsMin, delta.reps, 1, 100),
-    repsMax: bounded(value.repsMax, delta.reps, 1, 100),
+    repsMin: bounded(value.repsMin, delta.reps, 1, DOSE_MAX[doseUnit(value)]),
+    repsMax: bounded(value.repsMax, delta.reps, 1, DOSE_MAX[doseUnit(value)]),
     targetRpe: bounded(value.targetRpe, delta.rpe, 1, 10),
     targetRir: bounded(value.targetRir, delta.rir, 0, 10),
     prescription: value.prescription
       ? {
           ...value.prescription,
           load: load(value.prescription.load),
-          sets: value.prescription.sets?.map(target),
+          sets: value.prescription.sets?.map((set) => target(set, DOSE_MAX[doseUnit(value)])),
         }
       : value.prescription,
   });

@@ -1,8 +1,9 @@
 import { ExerciseActionsMenu } from './ExerciseActionsMenu';
 import React, { useState, useRef, useEffect } from 'react';
 import { Check, ChevronDown, Plus, Timer } from 'lucide-react';
+import { doseUnit } from '@/lib/workout/hold';
 import { useExerciseMap } from '@/lib/workout/use-exercise-map';
-import { formatVariant, formatRestFriendly } from '@/lib/workout/format';
+import { formatVariant, formatRestFriendly, setDone } from '@/lib/workout/format';
 import { haptics } from '@/lib/haptics';
 import { useWorkoutStore } from '@/lib/workout/store';
 import {
@@ -23,6 +24,9 @@ import { SwipeableSetRow } from './swipeable-set-row';
 import { Select } from '@/components/ui/select';
 import { exerciseThumb } from '@/lib/workout/exerciseThumb';
 import { readCollapsed, writeCollapsed } from '@/lib/workout/collapsed';
+
+/** Exercises done with kilos: a set ticked without them is asked for once. */
+const LOADED = new Set(['barra', 'mancuernas', 'maquina', 'multipower', 'polea', 'kettlebell']);
 
 export interface ExerciseCardProps {
   rowId?: string;
@@ -53,9 +57,20 @@ export const ExerciseCard = React.memo(function ExerciseCard({
   const storeRow = useWorkoutStore((s) => s.active?.exercises.find((e) => e.id === targetId));
   const row = storeRow ?? propRow;
 
-  const { data: recentWorkouts = [] } = useRecentWorkouts(RECORD_DAYS);
+  const recent = useRecentWorkouts(RECORD_DAYS).data;
+  const editing = useWorkoutStore((s) => s.active?.editingId);
+  const editedAt = useWorkoutStore((s) => (s.active?.editingId ? s.active.startedAt : null));
+  // A past workout being edited is set against the ones before it, never against itself.
+  const recentWorkouts = React.useMemo(
+    () =>
+      editing && editedAt
+        ? (recent ?? []).filter((w) => w.id !== editing && w.startedAt < editedAt)
+        : (recent ?? []),
+    [recent, editing, editedAt],
+  );
   const addSet = useWorkoutStore((s) => s.addSet);
   const removeExercise = useWorkoutStore((s) => s.removeExercise);
+  const openSwap = useWorkoutStore((s) => s.openSwap);
   const setExerciseNotes = useWorkoutStore((s) => s.setExerciseNotes);
   const moveExercise = useWorkoutStore((s) => s.moveExercise);
   const restTimers = useWorkoutStore((s) => s.restTimers);
@@ -138,6 +153,8 @@ export const ExerciseCard = React.memo(function ExerciseCard({
   const prescribed = useWorkoutStore((state) => !!state.active?.programDayId);
   const coachNotes = useWorkoutStore((state) => state.active?.coachExerciseNotes?.[row?.id ?? '']);
   const coachRest = useWorkoutStore((state) => state.active?.coachRest?.[row?.id ?? '']);
+  const coachName = useWorkoutStore((state) => state.active?.coachExerciseNames?.[row?.id ?? '']);
+  const editingPast = useWorkoutStore((s) => Boolean(s.active?.editingId));
   const coachProtocol = useWorkoutStore(
     (state) => state.active?.coachExerciseProtocols?.[row?.id ?? ''],
   );
@@ -148,7 +165,12 @@ export const ExerciseCard = React.memo(function ExerciseCard({
     (settings?.showRpe ?? false) ||
     prescribedEffort ||
     !!row?.sets.some((set) => set.rir || set.rpe);
-  const isCardio = meta?.muscle === 'cardio';
+  const unit = doseUnit({
+    exerciseId: row?.exerciseId ?? '',
+    exerciseName: meta?.name,
+    muscle: meta?.muscle,
+  });
+  const isCardio = unit === 'min';
   const coachEffortKind = useWorkoutStore((state) =>
     row?.sets.map((set) => state.active?.coachSetPlan?.[set.id]?.effort?.kind).find(Boolean),
   );
@@ -185,7 +207,7 @@ export const ExerciseCard = React.memo(function ExerciseCard({
     : '50px minmax(0,1fr) minmax(0,1fr) 44px';
 
   const allDone = Boolean(row && row.sets.length > 0 && row.sets.every((s) => s.completed));
-  const doneCount = row ? row.sets.filter((s) => s.completed).length : 0;
+  const doneCount = row ? row.sets.filter(setDone).length : 0;
   // Folding survives a reload of the app; an exercise already finished starts folded.
   const startedAt = useWorkoutStore((state) => state.active?.startedAt);
   const [collapsed, setCollapsedState] = useState(
@@ -235,14 +257,55 @@ export const ExerciseCard = React.memo(function ExerciseCard({
               />
             )}
           <div style={{ minWidth: 0 }}>
-            <h3
-              className="exercise-card-name"
-              style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.4rem' }}
-            >
+            <h3 className="exercise-card-name">
               <span className="exercise-card-name-text" title={meta?.name}>
-                {meta?.name ?? 'Ejercicio'}
+                {meta?.name ?? coachName ?? 'Ejercicio eliminado'}
               </span>
-              {(!prescribed || hasVariant) && (
+            </h3>
+            <div className="exercise-card-meta">
+              <span>{meta ? MUSCLE_LABEL[meta.muscle] : ''}</span>
+              <span className="exercise-card-meta-dot">•</span>
+              {/* A finished workout being corrected has nothing left to rest. */}
+              {!editingPast && (
+                <div
+                  className="exercise-card-rest-pill"
+                  onClick={(e) => e.stopPropagation()}
+                  title="Tiempo de descanso"
+                >
+                  <Timer size={12} className="exercise-card-rest-icon" />
+                  <Select
+                    value={coachRest ?? restTimers[row.exerciseId] ?? restPreset}
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      setExerciseRestTimer(row.exerciseId, val);
+                      setExerciseRestTimerPref(row.exerciseId, val);
+                    }}
+                    className="exercise-card-rest-select"
+                    aria-label="Tiempo de descanso para este ejercicio"
+                  >
+                    {[
+                      ...new Set([
+                        30,
+                        60,
+                        90,
+                        120,
+                        150,
+                        180,
+                        240,
+                        300,
+                        ...(coachRest ? [coachRest] : []),
+                      ]),
+                    ]
+                      .sort((a, b) => a - b)
+                      .map((s) => (
+                        <option key={s} value={s}>
+                          {formatRestFriendly(s)}
+                        </option>
+                      ))}
+                  </Select>
+                </div>
+              )}
+              {hasVariant && (
                 <button
                   type="button"
                   onClick={(e) => {
@@ -251,50 +314,9 @@ export const ExerciseCard = React.memo(function ExerciseCard({
                   }}
                   className="exercise-card-variant-badge"
                 >
-                  {hasVariant && row.variant ? formatVariant(row.variant) : '+ Variante'}
+                  {formatVariant(row.variant).replace(/[()]/g, '')}
                 </button>
               )}
-            </h3>
-            <div className="exercise-card-meta">
-              <span>{meta ? MUSCLE_LABEL[meta.muscle] : ''}</span>
-              <span className="exercise-card-meta-dot">•</span>
-              <div
-                className="exercise-card-rest-pill"
-                onClick={(e) => e.stopPropagation()}
-                title="Tiempo de descanso"
-              >
-                <Timer size={12} className="exercise-card-rest-icon" />
-                <Select
-                  value={coachRest ?? restTimers[row.exerciseId] ?? restPreset}
-                  onChange={(e) => {
-                    const val = Number(e.target.value);
-                    setExerciseRestTimer(row.exerciseId, val);
-                    setExerciseRestTimerPref(row.exerciseId, val);
-                  }}
-                  className="exercise-card-rest-select"
-                  aria-label="Tiempo de descanso para este ejercicio"
-                >
-                  {[
-                    ...new Set([
-                      30,
-                      60,
-                      90,
-                      120,
-                      150,
-                      180,
-                      240,
-                      300,
-                      ...(coachRest ? [coachRest] : []),
-                    ]),
-                  ]
-                    .sort((a, b) => a - b)
-                    .map((s) => (
-                      <option key={s} value={s}>
-                        {formatRestFriendly(s)}
-                      </option>
-                    ))}
-                </Select>
-              </div>
             </div>
           </div>
         </div>
@@ -304,8 +326,23 @@ export const ExerciseCard = React.memo(function ExerciseCard({
             total={total}
             onMove={(delta) => moveExercise(row.id, delta)}
             variantOpen={editingVariant}
+            onSwap={() => openSwap(row.id)}
+            onNote={
+              row.notes || noteOpen
+                ? undefined
+                : () => {
+                    setCollapsed(false);
+                    setNoteOpen(true);
+                  }
+            }
+            noteLabel={coachProtocol || coachNotes ? 'Nota para tu entrenador' : 'Añadir nota'}
             onVariant={
-              prescribed && !hasVariant ? () => setEditingVariant((open) => !open) : undefined
+              hasVariant
+                ? undefined
+                : () => {
+                    setCollapsed(false);
+                    setEditingVariant((open) => !open);
+                  }
             }
             onRemove={() => {
               if (row.sets.some((set) => set.completed)) setConfirmRemoveOpen(true);
@@ -328,7 +365,7 @@ export const ExerciseCard = React.memo(function ExerciseCard({
               size={18}
               style={{
                 color: 'var(--text-muted)',
-                transform: collapsed ? 'rotate(-90deg)' : 'none',
+                transform: collapsed ? 'none' : 'rotate(180deg)',
                 transition: 'transform 0.2s ease',
               }}
             />
@@ -415,14 +452,17 @@ export const ExerciseCard = React.memo(function ExerciseCard({
           {(coachProtocol || coachNotes) && (
             <div className="workout-coach-plan">
               {coachProtocol && (
-                <strong>{varies ? setCount(row, plannedSets) : coachProtocol}</strong>
+                <strong>
+                  {varies
+                    ? setCount(row, plannedSets)
+                    : coachProtocol?.replace(/ (?=kg\)|%)/g, '\u00a0')}
+                </strong>
               )}
               {coachNotes && <p>{coachNotes}</p>}
             </div>
           )}
 
-          {/* Notes: folded behind one line until there is something to say. */}
-          {row.notes || noteOpen ? (
+          {(row.notes || noteOpen) && (
             <div className="exercise-card-note">
               <input
                 value={row.notes}
@@ -442,15 +482,6 @@ export const ExerciseCard = React.memo(function ExerciseCard({
                 className="form-input"
               />
             </div>
-          ) : (
-            <button
-              type="button"
-              className="exercise-card-note-add"
-              onClick={() => setNoteOpen(true)}
-            >
-              <Plus size={14} aria-hidden="true" />
-              {coachProtocol || coachNotes ? 'Nota para tu entrenador' : 'Añadir nota'}
-            </button>
           )}
 
           {/* Sets */}
@@ -458,7 +489,7 @@ export const ExerciseCard = React.memo(function ExerciseCard({
             <div className="set-grid-header" style={{ gridTemplateColumns: cols }}>
               <span>#</span>
               <span>{isCardio ? 'Km' : 'Kg'}</span>
-              <span>{isCardio ? 'Tpo' : 'Reps'}</span>
+              <span>{isCardio ? 'Min' : unit === 's' ? 'Seg' : 'Reps'}</span>
               {showRpe &&
                 (coachEffortKind ? (
                   <span>{effortKind}</span>
@@ -498,6 +529,8 @@ export const ExerciseCard = React.memo(function ExerciseCard({
                     showRpe={showRpe}
                     effortKind={effortKind}
                     isCardio={isCardio}
+                    loaded={!!meta && !isCardio && LOADED.has(meta.equipment)}
+                    hold={unit === 's'}
                     cols={cols}
                     recentWorkouts={recentWorkouts}
                     activeStepper={activeStepper}

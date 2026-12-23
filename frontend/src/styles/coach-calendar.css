@@ -652,12 +652,7 @@
 .day-note {
   display: grid;
   gap: 2px;
-  padding-left: 10px;
-  border-left: 2px solid var(--border-medium);
   font-size: var(--fs-body);
-}
-.day-note[data-coach] {
-  border-left-color: var(--accent-primary);
 }
 .day-note strong {
   font-size: var(--fs-meta);
@@ -2720,7 +2715,7 @@
 }
 @media (min-width: 1100px) {
   .week-editor .cal-body[data-panel='wide'] .lib-insert-body {
-    grid-template-columns: 280px minmax(0, 1fr);
+    grid-template-columns: minmax(280px, 400px) minmax(0, 1fr);
     gap: 24px;
   }
   .week-editor .cal-body[data-panel='wide'] .lib-insert-detail {
@@ -3331,7 +3326,7 @@
    in view, instead of pushing the page down. ---- */
 @media (min-width: 1024px) and (max-width: 1099px) {
   .week-editor .cal-body[data-panel] > .cal-panel {
-    max-height: max(240px, calc(var(--view-h) - 410px));
+    max-height: max(300px, calc(var(--view-h) - 300px));
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
@@ -3406,4 +3401,61 @@
   .program-editor .set-sum-part {
     min-width: 0;
   }
+}
+
+/* On the narrowest desk the open day needs the room: above it, the week is its names. */
+@media (min-width: 1024px) and (max-width: 1099px) {
+  .week-editor .cal-body[data-panel='wide'] .wg-line {
+    min-height: 28px;
+    padding-block: 4px;
+  }
+  .week-editor .cal-body[data-panel='wide'] .wg-line span {
+    display: block;
+    overflow: hidden;
+    font-size: var(--fs-micro);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .week-editor .cal-body[data-panel='wide'] .wg-add {
+    display: none;
+  }
+}
+
+/* The open day of a programme scrolls inside its card at any width. */
+@media (min-width: 1024px) {
+  .program-editor .coach-day-flat.card {
+    overflow-y: auto !important;
+  }
+}
+/* While exercises are being added the week keeps its height, so the search stays under the pointer. */
+@media (min-width: 1100px) {
+  .week-editor:has(.cal-day-body[data-adding]) .wg-days {
+    height: 226px;
+  }
+  .week-editor:has(.cal-day-body[data-adding]) .wg-list {
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+}
+
+/* Narrow, the strip is a dot per day: full once they trained, faint while it is only planned. */
+@media (max-width: 1099px) {
+  .week-review .cal-strip-day:not([data-done]) .cal-strip-plan {
+    opacity: 0.25;
+  }
+}
+/* A long message scrolls in its column; the week beside it stays in sight. */
+@media (min-width: 1024px) {
+  .week-review-feedback > p.whitespace-pre-wrap {
+    max-height: 260px;
+    margin: 0;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+  }
+}
+.week-review-feedback .coach-review-scores > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
 }

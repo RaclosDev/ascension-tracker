@@ -1,3 +1,4 @@
+import { undoNotice } from '../undoNotice';
 import { useMemo, useEffect } from 'react';
 import {
   queryOptions,
@@ -13,17 +14,19 @@ import {
 } from '@tanstack/react-query';
 import api from '@/api/client';
 import { CompletedWorkout, RecentWorkout, Template, Exercise } from './types';
+import { invalidateDiary } from '../nutrition/invalidateDiary';
 import { useWorkoutStore } from './store';
 import { getWorkoutAccountRevision } from './accountIdentity';
 import {
   postWorkout,
   sendPendingExercises,
   serverExerciseIds,
+  refusal,
   withServerIds,
   workoutRefused,
 } from './outbox';
 
-export { workoutRefused };
+export { refusal, workoutRefused };
 import toast from 'react-hot-toast';
 
 /** Nothing to show and nothing on its way: it is not the same as having no workouts. */
@@ -164,15 +167,14 @@ export const useSaveWorkout = () => {
         }
       } else if (result.queued) store.queueWorkout(workout);
       if (result.queued) {
-        toast('Entreno guardado en este dispositivo. Se enviará al volver la conexión.', {
-          duration: 6000,
-        });
+        // The list of pending workouts says it and stays: a notice over it said the same twice.
         return;
       }
       queryClient.invalidateQueries({ queryKey: ['workoutHistory'] });
       queryClient.invalidateQueries({ queryKey: ['recentWorkouts'] });
-      // Home offers the prescribed session until this refresh says it is done.
-      queryClient.invalidateQueries({ queryKey: ['coaching', 'today'] });
+      // Home offers the prescribed session until this refresh says it is done, and the day's food
+      // targets are now those of a training day.
+      void invalidateDiary(queryClient);
       toast.success('Entrenamiento guardado');
     },
     onError: (error, workout) => {
@@ -180,7 +182,7 @@ export const useSaveWorkout = () => {
         workoutChangedElsewhere(error)
           ? 'Este entreno se ha cambiado en otro dispositivo.'
           : workoutRefused(error)
-            ? 'El servidor no ha aceptado el entrenamiento. Revisa los datos de las series.'
+            ? `El servidor no ha aceptado el entrenamiento. ${refusal(error)}`
             : workout.id
               ? 'No se han podido guardar los cambios. Siguen aquí: inténtalo de nuevo con conexión.'
               : 'Error al guardar entrenamiento',
@@ -200,8 +202,13 @@ type HistoryPage = { content: CompletedWorkout[]; number: number; totalPages: nu
  */
 export const useDeleteWorkout = () => {
   const queryClient = useQueryClient();
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: ['workoutHistory'] });
+    queryClient.invalidateQueries({ queryKey: ['recentWorkouts'] });
+    void invalidateDiary(queryClient);
+  };
   const mutation = useMutation<
-    void,
+    CompletedWorkout | null,
     Error,
     string,
     {
@@ -211,7 +218,13 @@ export const useDeleteWorkout = () => {
   >({
     mutationKey: DELETE_WORKOUT_KEY,
     mutationFn: async (id) => {
+      // Whole, to put it back if it was a slip; without it, it is deleted all the same.
+      const whole = await api
+        .get<CompletedWorkout>(`/workouts/${id}`)
+        .then(({ data }) => data)
+        .catch(() => null);
       await api.delete(`/workouts/${id}`);
+      return whole;
     },
     onMutate: async (id) => {
       await Promise.all([
@@ -240,14 +253,15 @@ export const useDeleteWorkout = () => {
       if (context?.recent) queryClient.setQueryData(['recentWorkouts'], context.recent);
       toast.error('No se pudo borrar el entrenamiento. Sigue en tu historial.');
     },
-    onSuccess: () => {
-      toast.success('Entrenamiento eliminado');
+    onSuccess: (whole) => {
+      if (!whole) toast.success('Entrenamiento eliminado');
+      else
+        undoNotice('Entrenamiento eliminado', async () => {
+          await api.post('/workouts', whole);
+          refresh();
+        });
     },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ['workoutHistory'] });
-      queryClient.invalidateQueries({ queryKey: ['recentWorkouts'] });
-      queryClient.invalidateQueries({ queryKey: ['coaching', 'today'] });
-    },
+    onSettled: refresh,
   });
   const pendingIds = useMutationState({
     filters: { mutationKey: DELETE_WORKOUT_KEY, status: 'pending' },
@@ -323,14 +337,22 @@ function useDeleteOnce(mutationKey: QueryKey, mutation: { mutate: (id: string) =
   };
 }
 
+/** `existing`: a template already in the account, changed in its place instead of added. */
+export type TemplateDraft = Template & { existing?: boolean };
+
 export const useSaveTemplate = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (template: Template) => {
-      const { data } = await api.post('/workouts/templates', template);
+    // After an exercise just created for it, whose real id only the server knows.
+    scope: WORKOUT_WRITES,
+    mutationFn: async ({ existing, ...template }: TemplateDraft) => {
+      const body = { ...template, exercises: withServerIds(template.exercises) };
+      const { data } = existing
+        ? await api.put<Template>(`/workouts/templates/${template.id}`, body)
+        : await api.post<Template>('/workouts/templates', body);
       return data;
     },
-    ...optimisticList<Template, Template>(
+    ...optimisticList<Template, TemplateDraft>(
       queryClient,
       TEMPLATES_KEY,
       upsert,
@@ -430,6 +452,8 @@ export const useUpdateCustomExercise = () => {
         return exercise;
       }
       const { data } = await api.put(`/workouts/custom-exercises/${exercise.id}`, exercise);
+      // What is planned with it reads its new name.
+      void queryClient.invalidateQueries({ queryKey: ['coach'] });
       return data;
     },
     ...optimisticList<Exercise, Exercise>(
@@ -443,6 +467,15 @@ export const useUpdateCustomExercise = () => {
     },
   });
 };
+
+/** Where an own exercise is prescribed; if it cannot be asked, deleting goes on as if nowhere. */
+export const exerciseUses = (id: string) =>
+  api
+    .get<{ weeks: number; templates: number }>(
+      `/workouts/custom-exercises/${encodeURIComponent(id)}/uses`,
+    )
+    .then(({ data }) => data)
+    .catch(() => ({ weeks: 0, templates: 0 }));
 
 export const useDeleteCustomExercise = () => {
   const queryClient = useQueryClient();

@@ -124,7 +124,7 @@ it('keeps the notes of the summary when it closes without saving', () => {
   fireEvent.change(document.getElementById('finish-workout-notes')!, {
     target: { value: 'Molestia en el hombro' },
   });
-  fireEvent.click(screen.getByRole('button', { name: 'Cerrar resumen' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Volver' }));
   fireEvent.click(screen.getByRole('button', { name: 'Terminar entrenamiento' }));
   expect(document.getElementById('finish-workout-notes')).toHaveValue('Molestia en el hombro');
 });
@@ -225,8 +225,8 @@ it('compares warm-ups with warm-ups and working sets with working sets', () => {
     active: session([set('a', { ...blank, type: 'warmup' }), set('b', blank)]),
   });
   render(<ExerciseCard rowId="row" index={0} total={1} />, { wrapper });
-  expect(screen.getByText('40 × 10')).toBeInTheDocument();
-  expect(screen.getByText('80,5 × 8')).toBeInTheDocument();
+  expect(screen.getByText('40×10')).toBeInTheDocument();
+  expect(screen.getByText('80,5×8')).toBeInTheDocument();
 });
 
 it('repeating a workout keeps its warm-ups', () => {

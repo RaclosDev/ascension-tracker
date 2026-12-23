@@ -4,9 +4,14 @@ import com.ascension.dto.CustomExerciseDTO;
 import com.ascension.model.CustomExercise;
 import com.ascension.repository.CustomExerciseRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -14,9 +19,17 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class CustomExerciseService {
+    private static final JsonMapper JSON = JsonMapper.builder().build();
+    private static final String PLANS_IT =
+            "content->'program'->'days' @> jsonb_build_array(jsonb_build_object('exercises', "
+                    + "jsonb_build_array(jsonb_build_object('exerciseId', CAST(? AS text)))))";
 
     private final CustomExerciseRepository customExerciseRepository;
     private final UserDataQuotaService userDataQuotaService;
+    private final JdbcTemplate jdbc;
+
+    /** Weeks still to come and library templates that prescribe an exercise. */
+    public record Uses(int weeks, int templates) { }
 
     @Transactional(readOnly = true)
     public List<CustomExerciseDTO> getCustomExercises(String userEmail) {
@@ -29,7 +42,7 @@ public class CustomExerciseService {
     public CustomExerciseDTO saveCustomExercise(String userEmail, CustomExerciseDTO dto) {
         userDataQuotaService.checkCustomExerciseQuota(userEmail, 1);
         CustomExercise ex = CustomExercise.builder()
-                .id(UUID.randomUUID().toString())
+                .id(prefix(dto.getMeasure()) + UUID.randomUUID())
                 .name(dto.getName())
                 .muscle(dto.getMuscle())
                 .equipment(dto.getEquipment())
@@ -43,11 +56,50 @@ public class CustomExerciseService {
     public CustomExerciseDTO updateCustomExercise(String userEmail, String id, CustomExerciseDTO dto) {
         CustomExercise ex = customExerciseRepository.findByUserEmailAndId(userEmail, id)
                 .orElseThrow(() -> new com.ascension.exception.EntityNotFoundException("Custom exercise not found with id: " + id));
+        if (!ex.getName().equals(dto.getName())) rename(id, dto.getName());
         ex.setName(dto.getName());
         ex.setMuscle(dto.getMuscle());
         ex.setEquipment(dto.getEquipment());
         ex = customExerciseRepository.save(ex);
         return toCustomExerciseDTO(ex);
+    }
+
+    /** The id travels with every prescription and every set logged, so it carries what they count. */
+    private static String prefix(String measure) {
+        return switch (measure == null ? "" : measure) {
+            case "REPS" -> "reps-";
+            case "SECONDS" -> "s-";
+            case "MINUTES" -> "min-";
+            default -> "";
+        };
+    }
+
+    /** What is already planned with it reads the new name too; the id belongs to one account only. */
+    private void rename(String id, String name) {
+        jdbc.update("UPDATE program_exercises SET exercise_name = ? WHERE exercise_id = ?", name, id);
+        jdbc.query("SELECT link_id, week_start, content FROM coach_week_plans WHERE " + PLANS_IT, rs -> {
+            JsonNode content = JSON.readTree(rs.getString("content"));
+            for (JsonNode day : content.path("program").path("days"))
+                for (JsonNode exercise : day.path("exercises"))
+                    if (id.equals(exercise.path("exerciseId").asString("")))
+                        ((ObjectNode) exercise).put("exerciseName", name);
+            jdbc.update("UPDATE coach_week_plans SET content = CAST(? AS jsonb) WHERE link_id = ? AND week_start = ?",
+                    JSON.writeValueAsString(content), rs.getObject("link_id", UUID.class),
+                    rs.getObject("week_start", LocalDate.class));
+        }, id);
+    }
+
+    @Transactional(readOnly = true)
+    public Uses uses(String userEmail, String id) {
+        customExerciseRepository.findByUserEmailAndId(userEmail, id)
+                .orElseThrow(() -> new com.ascension.exception.EntityNotFoundException("Ejercicio no encontrado"));
+        Integer weeks = jdbc.queryForObject("SELECT COUNT(*) FROM coach_week_plans WHERE week_start >= "
+                + "date_trunc('week', CURRENT_DATE)::date AND " + PLANS_IT, Integer.class, id);
+        Integer templates = jdbc.queryForObject("""
+                SELECT COUNT(DISTINCT p.id) FROM program_exercises e JOIN program_days d ON d.id = e.program_day_id
+                JOIN programs p ON p.id = d.program_id WHERE e.exercise_id = ? AND p.is_library
+                """, Integer.class, id);
+        return new Uses(weeks == null ? 0 : weeks, templates == null ? 0 : templates);
     }
 
     @Transactional

@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -45,11 +46,14 @@ public class NutritionTemplateService {
         return jdbc.query("""
                 SELECT id, name, version, updated_at,
                     (content->'training'->>'kcal')::integer AS training_kcal,
-                    (content->'rest'->>'kcal')::integer AS rest_kcal
+                    (content->'rest'->>'kcal')::integer AS rest_kcal,
+                    ARRAY(SELECT DISTINCT meal->>'recipeId' FROM jsonb_array_elements(content->'meals') meal
+                          WHERE meal->>'recipeId' IS NOT NULL) AS recipe_ids
                 FROM coach_nutrition_templates WHERE coach_user_id = ? ORDER BY LOWER(name), id
                 """, (rs, n) -> new Summary(rs.getObject("id", UUID.class), rs.getString("name"),
                 rs.getInt("training_kcal"), rs.getInt("rest_kcal"), rs.getInt("version"),
-                rs.getTimestamp("updated_at").toInstant()), owner);
+                rs.getTimestamp("updated_at").toInstant(),
+                Arrays.stream((String[]) rs.getArray("recipe_ids").getArray()).map(UUID::fromString).toList()), owner);
     }
 
     @Transactional(readOnly = true)

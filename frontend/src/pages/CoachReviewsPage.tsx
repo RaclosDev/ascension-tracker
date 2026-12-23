@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { useCoachFilters } from '../lib/coach/useCoachFilters';
 import { ArrowRight, Search } from 'lucide-react';
 import { personName } from '../lib/coach/api';
-import { signalText } from '../lib/coach/clientStatus';
+import { signalText, weeksWithoutCheckin } from '../lib/coach/clientStatus';
 import { shortDate } from '../lib/coach/home';
 import { clientHref, searchName, useCoachRoster } from '../lib/coach/workspace';
 import {
@@ -37,7 +37,9 @@ function Reviews() {
   const agenda = params.get('vista') === 'agenda';
   const search = params.get('q') ?? '';
   const pending = rows.filter((r) => (r.status?.pendingReplies ?? 0) > 0);
-  const missing = rows.filter((r) => r.status?.signals.some((s) => s.reason === 'CHECKIN_MISSING'));
+  const missing = rows
+    .filter((r) => weeksWithoutCheckin(r.status) > 0)
+    .sort((a, b) => weeksWithoutCheckin(b.status) - weeksWithoutCheckin(a.status));
   const visible = (waiting ? missing : pending).filter((r) =>
     searchName(personName(r.link.client)).includes(searchName(search.trim())),
   );
@@ -111,11 +113,6 @@ function Reviews() {
         <p role="status">Falta información de seguimiento. Vuelve a cargar los datos.</p>
       ) : (
         <>
-          {waiting && (
-            <p className="coach-description">
-              Han pasado la fecha acordada sin enviar su seguimiento.
-            </p>
-          )}
           {agenda ? (
             <CoachReviewAgenda rows={rows} search={search} />
           ) : (
@@ -129,15 +126,18 @@ function Reviews() {
                     {search
                       ? 'No hay coincidencias'
                       : waiting
-                        ? 'Sin semanas pendientes'
-                        : 'No hay seguimientos por responder'}
+                        ? 'Nadie se ha retrasado'
+                        : 'Todo respondido'}
                   </h2>
-                  <p>
-                    {search
-                      ? 'Prueba con otro nombre.'
-                      : `Puedes consultar el historial desde la ficha de cada ${who.one}.`}
-                  </p>
-                  <Link to="/entrenador/atletas">Ver {who.many}</Link>
+                  {!search && !waiting && missing.length > 0 ? (
+                    <Link to="?vista=esperando">
+                      {missing.length === 1
+                        ? 'Falta 1 por enviar'
+                        : `Faltan ${missing.length} por enviar`}
+                    </Link>
+                  ) : (
+                    <Link to="/entrenador/atletas">Ver {who.many}</Link>
+                  )}
                 </div>
               ) : (
                 <ul className="coach-action-list">

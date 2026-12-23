@@ -3,29 +3,26 @@ import { Skeleton } from '../ui/skeleton';
 import { addDays, format, parseISO } from 'date-fns';
 import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import {
-  personName,
-  useClientCustomExercises,
-  useClientData,
-  type CoachPerson,
-} from '../../lib/coach/api';
+import { useClientCustomExercises, useClientData } from '../../lib/coach/api';
 import { useExerciseCatalog, getExerciseMap } from '../../lib/workout/exercises';
 import type { CompletedWorkout, RecentWorkout } from '../../lib/workout/types';
 import { WorkoutReview } from './WorkoutReview';
 import type { TodayDay } from '../../lib/coach/today';
 import { QueryErrorNotice } from '../QueryErrorNotice';
+import { ExerciseThumb } from '../workout/ExerciseThumbs';
 import { WorkoutSessionStats } from '../workout/WorkoutSessionSummary';
 import {
   completedSets,
   formatDay,
   formatSessionLength,
-  formatKg,
+  formatVolume,
   sessionVolume,
+  setsText,
 } from '../../lib/workout/format';
 import { es } from 'date-fns/locale';
-import { ClientAvatar } from './ClientAvatar';
 import { CoachPageHeader } from './CoachWorkspace';
 import { shiftWeek, weekDate } from '../../lib/coach/weeks';
+import { doseUnit } from '../../lib/workout/hold';
 import { doneText } from '../../lib/coach/exerciseHistory';
 
 export function WeeklyWorkoutList({
@@ -129,12 +126,12 @@ export function WeeklyWorkoutList({
             </dd>
           </div>
           <div>
-            <dt>Series</dt>
+            <dt>{sets === 1 ? 'Serie' : 'Series'}</dt>
             <dd>{sets}</dd>
           </div>
           <div>
             <dt>Volumen</dt>
-            <dd>{volume ? formatKg(volume) : '—'}</dd>
+            <dd>{volume ? formatVolume(volume) : '—'}</dd>
           </div>
           <div>
             <dt>Tiempo</dt>
@@ -155,16 +152,27 @@ export function WeeklyWorkoutList({
                   <ArrowRight size={15} aria-hidden />
                 </span>
                 <span className="ew-session-meta">
-                  {completedSets(workout.exercises)} series ·{' '}
+                  {setsText(completedSets(workout.exercises))} ·{' '}
                   {formatSessionLength(workout.finishedAt - workout.startedAt)}
                   {sessionVolume(workout.exercises) > 0 &&
-                    ` · ${formatKg(sessionVolume(workout.exercises))}`}
+                    ` · ${formatVolume(sessionVolume(workout.exercises))}`}
                 </span>
                 <span className="ew-session-list" role="list" aria-label="Ejercicios">
                   {workout.exercises.map((exercise) => (
                     <span key={exercise.id} role="listitem">
-                      <span>{names.get(exercise.exerciseId)?.name ?? 'Ejercicio'}</span>
-                      <span>{doneText(exercise.sets) || 'sin series'}</span>
+                      <span className="ew-exercise">
+                        <ExerciseThumb src={names.get(exercise.exerciseId)?.gifUrl} />
+                        <span>{names.get(exercise.exerciseId)?.name ?? 'Ejercicio'}</span>
+                      </span>
+                      <span>
+                        {doneText(
+                          exercise.sets,
+                          doseUnit({
+                            exerciseId: exercise.exerciseId,
+                            exerciseName: names.get(exercise.exerciseId)?.name,
+                          }),
+                        ) || 'sin series'}
+                      </span>
                     </span>
                   ))}
                 </span>
@@ -213,15 +221,7 @@ function LastTrainedWeek({
   );
 }
 
-export function WeeklyWorkoutDetail({
-  linkId,
-  workoutId,
-  client,
-}: {
-  linkId: string;
-  workoutId: string;
-  client: CoachPerson;
-}) {
+export function WeeklyWorkoutDetail({ linkId, workoutId }: { linkId: string; workoutId: string }) {
   const path = `workouts/${encodeURIComponent(workoutId)}`;
   const query = useClientData<CompletedWorkout>(linkId, path, true);
   const hasProgram = Boolean(query.data?.programDayId);
@@ -253,15 +253,13 @@ export function WeeklyWorkoutDetail({
     <article className="coach-workout-review-page">
       <CoachPageHeader level={2} title={query.data.name || 'Entrenamiento'}>
         <div className="coach-workout-detail-client">
-          <ClientAvatar client={client} />
-          <span>{personName(client)}</span>
-          <time dateTime={format(query.data.finishedAt, 'yyyy-MM-dd')}>
-            {formatDay(query.data.finishedAt)}
+          <time dateTime={format(query.data.startedAt, 'yyyy-MM-dd')}>
+            {formatDay(query.data.startedAt)}
           </time>
         </div>
       </CoachPageHeader>
       <div className="card coach-workout-review-stats">
-        <WorkoutSessionStats workout={query.data} />
+        <WorkoutSessionStats workout={query.data} catalog={names} />
       </div>
       <div className="coach-quick-workout-detail">
         {hasProgram && prescription.isPending ? (
@@ -285,6 +283,7 @@ export function WeeklyWorkoutDetail({
               <p className="wr-note">{prescription.data.notes}</p>
             )}
             <WorkoutReview
+              linkId={linkId}
               workout={query.data}
               exerciseName={(id) => names.get(id)?.name ?? 'Ejercicio'}
               prescribed={prescription.data?.exercises}

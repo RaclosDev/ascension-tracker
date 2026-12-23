@@ -262,7 +262,7 @@ function AppContent() {
       path={`/${doc}`}
       element={
         <Suspense fallback={<PageLoader />}>
-          <LegalPage doc={doc} />
+          <LegalPage doc={doc} framed />
         </Suspense>
       }
     />

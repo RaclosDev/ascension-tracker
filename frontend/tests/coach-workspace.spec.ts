@@ -20,7 +20,7 @@ async function setupCoach(page: Page, empty = false) {
     followup: {
       schedule: { day: i + 1, time: '18:00', timeZone: 'Europe/Madrid', paused: false },
       startedAt: '2026-11-01T10:00:00Z',
-      nextDueAt: '2026-11-16T17:00:00Z',
+      nextDueAt: `2026-11-${16 + i}T17:00:00Z`,
     },
     setup: {
       services: { training: true, nutrition: i === 2, progress: false },
@@ -187,10 +187,8 @@ for (const width of [1440, 390]) {
       animations: 'disabled',
     });
     await page.getByRole('link', { name: 'Volver a seguimientos' }).click();
-    await expect(
-      page.getByRole('heading', { name: 'No hay seguimientos por responder' }),
-    ).toBeVisible();
-    await page.getByRole('link', { name: 'Ver atletas' }).click();
+    await expect(page.getByRole('heading', { name: 'Todo respondido' })).toBeVisible();
+    await page.getByRole('button', { name: 'Atletas', exact: true }).last().click();
     await page
       .getByRole('combobox', { name: 'Filtrar atletas' })
       .selectOption('servicio-nutrition');
@@ -285,7 +283,7 @@ for (const width of [1440, 390]) {
     await expect(page.getByRole('heading', { name: 'Lunes' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Miércoles' })).toBeVisible();
     await page.getByLabel('Buscar seguimiento por atleta').fill('garcia');
-    await expect(page.getByRole('link', { name: /Ana García.*Abrir seguimiento/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Ana García/ })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Miércoles' })).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
@@ -295,7 +293,7 @@ for (const width of [1440, 390]) {
       fullPage: true,
       animations: 'disabled',
     });
-    await page.getByRole('link', { name: /Ana García.*Abrir seguimiento/ }).click();
+    await page.getByRole('link', { name: /Ana García/ }).click();
     await expect(page).toHaveURL(/seccion=revisiones/);
     await page.getByRole('link', { name: 'Volver a seguimientos' }).click();
     await expect(page.getByRole('button', { name: 'Agenda semanal' })).toHaveAttribute(

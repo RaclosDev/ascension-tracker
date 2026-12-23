@@ -83,8 +83,7 @@
   padding-bottom: 0.75rem;
   border-bottom: 1px solid var(--border-subtle);
 }
-.coach-home-column h2,
-.coach-home-setup h2 {
+.coach-home-column h2 {
   display: flex;
   align-items: baseline;
   gap: 0.5rem;
@@ -109,7 +108,6 @@
   font-weight: 600;
 }
 .coach-home-columns ul,
-.coach-home-setup ul,
 .coach-home-meets ul {
   margin: 0;
   padding: 0;
@@ -201,32 +199,6 @@
   min-height: 44px;
   font-size: var(--fs-body);
   font-weight: 600;
-}
-.coach-home-setup {
-  display: grid;
-  gap: 0.5rem;
-}
-.coach-home-setup ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-.coach-home-setup a {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 44px;
-  padding: 0 0.9rem;
-  border: 1px solid var(--border-medium);
-  border-radius: 6px;
-  color: var(--text-primary);
-  font-size: var(--fs-body);
-}
-.coach-home-setup a:hover {
-  background: var(--wall-highlight-bg);
-}
-.coach-home-setup a span {
-  color: var(--text-secondary);
 }
 .coach-home-meets {
   display: grid;
@@ -441,9 +413,6 @@
   margin: 0;
   font-weight: 600;
   overflow-wrap: anywhere;
-}
-.coach-end-section {
-  border-left: 3px solid var(--color-danger);
 }
 .coach-settings-links {
   display: flex;
@@ -982,7 +951,7 @@
   .coach-workspace:not(.coach-student) .athlete-manage .card {
     padding: 14px 16px 16px;
   }
-  .coach-workspace:not(.coach-student) .athlete-manage .card h2 {
+  .coach-workspace.coach-page:not(.coach-student) .athlete-manage .card h2 {
     margin: 0 0 2px;
     font-family: var(--font-main);
     font-size: var(--fs-strong);
@@ -1280,4 +1249,48 @@
   flex-basis: auto;
   min-height: 0;
   margin-left: auto;
+}
+
+/* Inicio: el enlace de cada columna, a la misma altura; las acciones, debajo en su fila. */
+.coach-home-more > a {
+  flex-basis: 100%;
+}
+html[data-skin='mac'] .coach-home-more .coach-home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+html[data-skin='mac'] .coach-home-more .coach-home-actions .btn {
+  padding-inline: 10px;
+  white-space: nowrap;
+}
+html[data-skin='mac'] .coach-home-more .coach-home-actions:empty {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .coach-home-rest {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    align-items: start;
+  }
+  .coach-home-rest:not(:has(> :nth-child(2))) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .coach-home-rest > section {
+    margin-top: 24px;
+  }
+}
+
+.switch-row-apart {
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+.coach-home-rest h2,
+.coach-home-rest .coach-section-heading {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  line-height: 24px;
 }

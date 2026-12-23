@@ -114,14 +114,15 @@ export function useAthleteCalendar(
     return Array.from({ length: count }, (_, n) => {
       const weekStart = shiftWeek(from, n);
       const saved = block.data?.weeks?.find((week) => week.weekStart === weekStart) ?? null;
-      const covered = !saved || saved.version === 0 ? programWeek(weekStart) : null;
+      const given = programWeek(weekStart);
+      const covered = !saved || saved.version === 0 ? given : null;
       const program =
         live?.weekStart === weekStart ? live.program : (covered?.program ?? saved?.content.program);
       return {
         weekStart,
         saved,
         programName: covered ? covered.assignment.programName : null,
-        state: saved && !covered ? weekState(saved, current) : null,
+        state: saved && !covered ? weekState(saved, current, !!given?.program.days.length) : null,
         days: Array.from({ length: 7 }, (_, i) => {
           const date = format(addDays(parseISO(weekStart), i), 'yyyy-MM-dd');
           const session = (program && findDay(program, 1, i + 1)) ?? null;

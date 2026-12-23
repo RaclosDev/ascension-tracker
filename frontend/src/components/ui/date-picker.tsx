@@ -1,3 +1,4 @@
+import { capitalizeFirst } from '@/utils/dateHelper';
 import {
   useCallback,
   useEffect,
@@ -45,6 +46,8 @@ export interface DatePickerProps {
    * «en 8, 12 y 16 semanas» en vez de «Hoy» y «Ayer».
    */
   ahead?: boolean;
+  /** Para el día en que empieza un plan: los atajos son hoy y los dos próximos lunes. */
+  starts?: boolean;
 }
 
 /** «20/2/2027», «20-02-27» o «2027-02-20» escritos a mano; si no es una fecha real, nada. */
@@ -137,6 +140,7 @@ export function DatePicker({
   'aria-describedby': ariaDescribedBy,
   'aria-invalid': ariaInvalid,
   ahead,
+  starts,
 }: DatePickerProps) {
   const autoId = useId();
   const triggerId = id ?? `${autoId}-trigger`;
@@ -161,7 +165,9 @@ export function DatePicker({
     const vh = window.innerHeight;
     const below = vh - b.bottom - GAP - EDGE;
     const up = p.offsetHeight > below && b.top > below;
-    p.style.left = `${Math.max(EDGE, Math.min(b.left, vw - p.offsetWidth - EDGE))}px`;
+    // On a phone the date is usually centred: the calendar opens centred under it.
+    const left = vw < 640 ? b.left + (b.width - p.offsetWidth) / 2 : b.left;
+    p.style.left = `${Math.max(EDGE, Math.min(left, vw - p.offsetWidth - EDGE))}px`;
     p.style.top = up ? `${Math.max(EDGE, b.top - GAP - p.offsetHeight)}px` : `${b.bottom + GAP}px`;
   }, []);
 
@@ -339,7 +345,7 @@ export function DatePicker({
       >
         <div className="ui-date-head">
           <strong id={headingId} aria-live="polite">
-            {monthFormat.format(toTime(first)).replace(' de ', ' ')}
+            {capitalizeFirst(monthFormat.format(toTime(first)).replace(' de ', ' '))}
           </strong>
           <span className="ui-date-nav">
             <button
@@ -386,6 +392,8 @@ export function DatePicker({
                       data-selected={iso === valid || undefined}
                       data-marked={markedSet.has(iso) || undefined}
                       onKeyDown={onDayKey}
+                      // Focus on press would turn the month and lose the click of a neighbouring day.
+                      onMouseDown={(e) => e.preventDefault()}
                       onFocus={() => iso !== cursor && setCursor(iso)}
                       onClick={() => pick(iso)}
                     >
@@ -444,7 +452,21 @@ export function DatePicker({
                 Hoy
               </button>
             )}
-            {!ahead && allowed(yesterday) && (
+            {starts &&
+              ['Lunes', 'Lunes siguiente'].map((label, i) => {
+                const iso = addDays(
+                  today,
+                  7 - ((new Date(toTime(today)).getUTCDay() + 6) % 7) + i * 7,
+                );
+                return (
+                  allowed(iso) && (
+                    <button key={label} type="button" onClick={() => pick(iso)}>
+                      {label}
+                    </button>
+                  )
+                );
+              })}
+            {!ahead && !starts && allowed(yesterday) && (
               <button type="button" onClick={() => pick(yesterday)}>
                 Ayer
               </button>

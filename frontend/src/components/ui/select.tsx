@@ -16,6 +16,14 @@ import {
 import { Check, ChevronDown } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
+/** Sin tildes ni mayúsculas: «tri» encuentra «Tríceps». */
+const plain = (text: string) =>
+  text
+    .trim()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
 /** Lo mínimo de un evento `change` de `<select>`: así cada `onChange` sigue leyendo `e.target.value`. */
 export interface SelectChangeEvent {
   target: { value: string; name: string };
@@ -178,6 +186,7 @@ export function Select({
     onChange({ target, currentTarget: target });
   };
 
+  const typed = useRef({ text: '', at: -Infinity });
   const onMenuKey = (e: KeyboardEvent<HTMLSpanElement>) => {
     const all = items();
     if (!all.length) return;
@@ -193,10 +202,14 @@ export function Select({
     else if (e.key === 'Home') to = 0;
     else if (e.key === 'End') to = all.length - 1;
     else if (e.key.length === 1 && /\S/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
-      // Escribir una letra salta a la siguiente opción que empieza por ella, como en el nativo.
-      const ch = e.key.toLocaleLowerCase('es');
-      const order = [...all.slice(i + 1), ...all.slice(0, i + 1)];
-      order.find((el) => el.textContent?.trim().toLocaleLowerCase('es').startsWith(ch))?.focus();
+      // Como en el nativo: lo tecleado seguido busca «pec»; una letra repetida, la siguiente.
+      const ch = plain(e.key);
+      const text = e.timeStamp - typed.current.at < 700 ? typed.current.text + ch : ch;
+      const same = [...text].every((letter) => letter === ch);
+      typed.current = { text, at: e.timeStamp };
+      const from = same ? i + 1 : i;
+      const order = [...all.slice(from), ...all.slice(0, from)];
+      order.find((el) => plain(el.textContent ?? '').startsWith(same ? ch : text))?.focus();
       return;
     }
     if (to == null) return;

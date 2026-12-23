@@ -16,4 +16,13 @@ public class TemplateExerciseDTO {
 
     @jakarta.validation.Valid
     private WorkoutExerciseDTO.VariantDTO variant;
+
+    /** How many sets it has; null in templates saved before it was kept. */
+    @jakarta.validation.constraints.Min(value = 1, message = "Cada ejercicio lleva al menos una serie")
+    @jakarta.validation.constraints.Max(value = 50, message = "Un ejercicio admite como mucho 50 series")
+    private Integer sets;
+
+    public TemplateExerciseDTO(String exerciseId, WorkoutExerciseDTO.VariantDTO variant) {
+        this(exerciseId, variant, null);
+    }
 }

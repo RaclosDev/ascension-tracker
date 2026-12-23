@@ -1,5 +1,18 @@
 import { describe, it, expect } from 'vitest';
-import { getBasePortion, isFoodRegistered } from './nutritionHelpers';
+import { getBasePortion, isFoodRegistered, isOverTarget, wholeShares } from './nutritionHelpers';
+
+describe('nutritionHelpers - las kcal del día', () => {
+  it('reparte en enteros que suman 100', () => {
+    expect(wholeShares([528, 748, 513])).toEqual([29, 42, 29]);
+    expect(wholeShares([1, 1, 1])).toEqual([34, 33, 33]);
+    expect(wholeShares([0, 0, 0])).toEqual([0, 0, 0]);
+  });
+  it('pasarse es más de un 5 %, y sin objetivo no hay de qué', () => {
+    expect(isOverTarget(2310, 2200)).toBe(false);
+    expect(isOverTarget(2320, 2200)).toBe(true);
+    expect(isOverTarget(2320, 0)).toBe(false);
+  });
+});
 
 describe('nutritionHelpers - getBasePortion', () => {
   it('rechaza cantidades infinitas aunque el JSON sea válido', () => {

@@ -68,17 +68,36 @@ describe('Google authentication contract', () => {
 describe('one door for signing in and signing up', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it.each(['/login', '/registro'])('%s shows the same card', (path) => {
+  it.each([
+    ['/login', 'Entra en Ascension', 'Si es tu primera vez, se crea tu cuenta.'],
+    ['/registro', 'Crea tu cuenta', 'Si ya tienes una, entras con ella.'],
+  ])('%s opens the same card under its own title', (path, title, note) => {
     renderLogin(path);
-    expect(
-      screen.getByRole('heading', { level: 1, name: 'Entra en Ascension' }),
-    ).toBeInTheDocument();
-    expect(screen.getByText('Si es tu primera vez, se crea tu cuenta.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: title })).toBeInTheDocument();
+    expect(screen.getByText(note)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Continuar' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Crea una gratis' })).not.toBeInTheDocument();
     expect(
       screen.getAllByRole('link', { name: 'Probar la demo sin registrarte' }),
     ).not.toHaveLength(0);
+  });
+
+  it('names the card after what it asks for when the password was forgotten', () => {
+    renderLogin();
+    fireEvent.click(screen.getByRole('button', { name: '¿Has olvidado tu contraseña?' }));
+    expect(screen.getByRole('heading', { name: 'Recupera tu contraseña' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Volver' }));
+    expect(screen.getByRole('heading', { name: 'Entra en Ascension' })).toBeInTheDocument();
+  });
+
+  it('says the coach invited them when they come from the link', () => {
+    localStorage.setItem(
+      'ascension:pending-invitation',
+      JSON.stringify({ token: 'a'.repeat(43), expiresAt: Date.now() + 60_000 }),
+    );
+    renderLogin();
+    localStorage.clear();
+    expect(screen.getByText('Tu entrenador te ha invitado.')).toBeInTheDocument();
   });
 
   it('links the terms of use and the privacy page', () => {

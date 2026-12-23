@@ -38,7 +38,7 @@ test.describe('Backup, Restore & Hevy Import Flows', () => {
     await page.goto('/settings?section=data');
 
     // Section exists
-    await expect(page.getByText('Copia de Seguridad y Privacidad')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText('Tus datos', { exact: true })).toBeVisible({ timeout: 15000 });
     const exportBtn = page.getByRole('button', { name: /Exportar copia de seguridad \(JSON\)/i });
     await expect(exportBtn).toBeVisible();
 
@@ -58,7 +58,7 @@ test.describe('Backup, Restore & Hevy Import Flows', () => {
 
     // Open Restore Modal
     const openRestoreBtn = page.getByRole('button', {
-      name: /Restaurar copia de seguridad \(JSON\)/i,
+      name: 'Restaurar una copia',
     });
     await expect(openRestoreBtn).toBeVisible({ timeout: 15000 });
     await openRestoreBtn.click();
@@ -133,7 +133,7 @@ test.describe('Backup, Restore & Hevy Import Flows', () => {
     await page.goto('/settings?section=data');
 
     const openRestoreBtn = page.getByRole('button', {
-      name: /Restaurar copia de seguridad \(JSON\)/i,
+      name: 'Restaurar una copia',
     });
     await expect(openRestoreBtn).toBeVisible({ timeout: 15000 });
     await openRestoreBtn.click();

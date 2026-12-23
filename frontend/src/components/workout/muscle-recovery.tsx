@@ -1,12 +1,7 @@
+import { setDone } from '@/lib/workout/format';
 import { useState } from 'react';
 import { BatteryFull, ChevronRight } from 'lucide-react';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { type Exercise, type RecentWorkout } from '@/lib/workout/types';
 import { getExerciseMap } from '@/lib/workout/exercises';
 
@@ -59,7 +54,7 @@ export function MuscleRecovery({
       if (!dbEx) return;
 
       const muscle = dbEx.muscle?.toLowerCase() || '';
-      const setsCount = ex.sets.filter((s) => s.completed).length;
+      const setsCount = ex.sets.filter(setDone).length;
 
       const applyFatigue = (targetMuscle: string, points: number) => {
         const fatigueAdded = setsCount * weight * points;
@@ -152,7 +147,7 @@ export function MuscleRecovery({
                         {label}
                       </span>
                       <span className="text-[10.5px] font-bold tabular-nums ml-1 flex-shrink-0 text-[var(--text-secondary)]">
-                        {recoveryPct}%
+                        {recoveryPct} %
                       </span>
                     </div>
                     <div
@@ -193,81 +188,21 @@ export function MuscleRecovery({
       </div>
 
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>
-        <DialogContent className="max-w-md p-5 bg-[var(--bg-card)] border border-[var(--border-medium)] rounded-2xl">
-          <DialogHeader className="mb-2">
-            <DialogTitle className="text-base font-bold flex items-center gap-2 text-[var(--text-primary)]">
-              <span>Recuperación muscular</span>
-              <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-[var(--bg-elevated)] text-[var(--text-secondary)]">
-                Ventana 72h
-              </span>
-            </DialogTitle>
-            <DialogDescription className="text-xs text-[var(--text-secondary)]">
-              Estimación del nivel de recuperación según el volumen e intensidad de tus últimas
-              sesiones.
-            </DialogDescription>
+        <DialogContent className="recovery-sheet" aria-describedby={undefined}>
+          <DialogHeader>
+            <DialogTitle>Recuperación</DialogTitle>
           </DialogHeader>
-
-          <div className="max-h-[60vh] overflow-y-auto pr-1 space-y-2">
-            {allMuscles.map(({ key, label, recoveryPct }) => {
-              let barColor = 'var(--color-success)';
-              let statusBadge = {
-                text: 'Listo',
-                bg: 'rgba(34, 197, 94, 0.15)',
-                color: 'var(--color-success)',
-              };
-
-              if (recoveryPct < 30) {
-                barColor = 'var(--color-fat)';
-                statusBadge = {
-                  text: 'Fatiga alta',
-                  bg: 'rgba(239, 68, 68, 0.15)',
-                  color: 'var(--color-danger)',
-                };
-              } else if (recoveryPct < 60) {
-                barColor = 'var(--color-carbs)';
-                statusBadge = {
-                  text: 'En recuperación',
-                  bg: 'rgba(245, 158, 11, 0.15)',
-                  color: 'var(--color-warning)',
-                };
-              } else if (recoveryPct < 100) {
-                barColor = 'var(--accent-primary)';
-                statusBadge = {
-                  text: 'Casi listo',
-                  bg: 'color-mix(in srgb, var(--accent-primary) 15%, transparent)',
-                  color: 'var(--accent-primary-light)',
-                };
-              }
-
-              return (
-                <div
-                  key={key}
-                  className="p-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)] flex flex-col gap-1.5"
-                >
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-[var(--text-primary)]">{label}</span>
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="text-[10px] font-semibold px-2 py-0.5 rounded-full"
-                        style={{ background: statusBadge.bg, color: statusBadge.color }}
-                      >
-                        {statusBadge.text}
-                      </span>
-                      <span className="font-bold text-xs tabular-nums text-[var(--text-primary)]">
-                        {recoveryPct}%
-                      </span>
-                    </div>
-                  </div>
-                  <div className="w-full h-1.5 rounded-full overflow-hidden bg-[var(--bg-primary)]">
-                    <div
-                      className="h-full rounded-full transition-[width] duration-500 ease-out"
-                      style={{ width: `${recoveryPct}%`, background: barColor }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          <ul className="recovery-list">
+            {allMuscles.map(({ key, label, recoveryPct }) => (
+              <li key={key}>
+                <span>{label}</span>
+                <strong className="tabular-nums">{recoveryPct} %</strong>
+                <span className="recovery-bar" aria-hidden="true">
+                  <span style={{ width: `${recoveryPct}%` }} />
+                </span>
+              </li>
+            ))}
+          </ul>
         </DialogContent>
       </Dialog>
     </>

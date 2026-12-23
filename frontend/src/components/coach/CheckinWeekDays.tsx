@@ -8,11 +8,11 @@ import { apiErrorMessage, useClientData, type CoachClient } from '../../lib/coac
 import { useSaveComment, useSaveDayComment, type DayComment } from '../../lib/coach/sessions';
 import type { RecentWorkout } from '../../lib/workout/types';
 import type { WeekSummary } from '../../types/api';
-import { esNumber, formatNumber } from '../../utils/formatNumber';
+import { formatNumber } from '../../utils/formatNumber';
+import { formatBodyAverage } from '../../utils/trackingHelpers';
 
 const COMMENT_MAX = 1000;
 const capital = (text: string) => text.charAt(0).toLocaleUpperCase('es') + text.slice(1);
-const kg = esNumber(1);
 
 /**
  * The seven days of a week as the athlete lived them, each open to a comment: on its session when
@@ -76,6 +76,7 @@ export function CheckinWeekDays({ link, week }: { link: CoachClient; week: strin
           );
           const kcalDay = eaten?.[index];
           const weightDay = weighed?.[index];
+          const dayNote = notes.data?.find((note) => note.date === date)?.text ?? '';
           return (
             <li key={date} data-future={date > today ? '' : undefined}>
               <p className="checkin-day-name">
@@ -118,20 +119,23 @@ export function CheckinWeekDays({ link, week }: { link: CoachClient; week: strin
                     data-empty={weightDay == null ? '' : undefined}
                   >
                     <dt className="sr-only">Peso</dt>
-                    <dd>{weightDay == null ? '—' : `${kg.format(weightDay)} kg`}</dd>
+                    <dd>{weightDay == null ? '—' : `${formatBodyAverage(weightDay)} kg`}</dd>
                   </div>
                 )}
               </dl>
               {done.map((workout) => (
-                <WorkoutComment key={workout.id} linkId={linkId} workoutId={workout.id} />
-              ))}
-              {done.length === 0 && date <= today && notes.isSuccess && !workouts.isLoading && (
-                <DayNote
+                <WorkoutComment
+                  key={workout.id}
                   linkId={linkId}
-                  date={date}
-                  saved={notes.data.find((note) => note.date === date)?.text ?? ''}
+                  workoutId={workout.id}
+                  add={done.length === 1 && !dayNote}
                 />
-              )}
+              ))}
+              {/* One «Comentar el día» per day: with two sessions it goes on the day, not on each. */}
+              {(done.length !== 1 || dayNote) &&
+                date <= today &&
+                notes.isSuccess &&
+                !workouts.isLoading && <DayNote linkId={linkId} date={date} saved={dayNote} />}
             </li>
           );
         })}
@@ -141,18 +145,28 @@ export function CheckinWeekDays({ link, week }: { link: CoachClient; week: strin
 }
 
 /** The coach's comment on the session of one day; the athlete reads it with that workout. */
-function WorkoutComment({ linkId, workoutId }: { linkId: string; workoutId: string }) {
+function WorkoutComment({
+  linkId,
+  workoutId,
+  add,
+}: {
+  linkId: string;
+  workoutId: string;
+  /** Offers to write one; without it only a comment already there shows. */
+  add: boolean;
+}) {
   const comment = useClientData<{ text: string }>(
     linkId,
     `workouts/${encodeURIComponent(workoutId)}/comment`,
     true,
   );
   const save = useSaveComment(linkId, 'history');
-  if (!comment.isSuccess) return null;
+  const saved = comment.data?.text?.trim() ?? '';
+  if (!comment.isSuccess || (!saved && !add)) return null;
   return (
     <CommentBox
       id={workoutId}
-      saved={comment.data.text?.trim() ?? ''}
+      saved={saved}
       pending={save.isPending}
       send={(text, options) => save.mutate({ workoutId, text }, options)}
     />

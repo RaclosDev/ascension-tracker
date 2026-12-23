@@ -143,6 +143,8 @@ for (const width of [390, 1920]) {
           ],
         });
       if (path === 'clients/l1/programs/a1/plan') return route.fulfill({ json: previous });
+      if (path === 'clients/l1/programs/old/plan')
+        return route.fulfill({ json: { ...previous, id: 'old-program', days: [] } });
       if (path === 'clients/l1/block')
         return route.fulfill({ json: { block: null, weeks: [saved] } });
       if (path === 'clients/l1/weeks/2026-11-16') {
@@ -201,11 +203,10 @@ for (const width of [390, 1920]) {
     await page
       .getByLabel('Comentario para el atleta')
       .fill('Descarga: mantén la técnica y reduce la fatiga.');
-    await page.getByText('Notas privadas del entrenador', { exact: true }).click();
     await page
       .getByLabel('Notas privadas del entrenador')
       .fill('Revisar disponibilidad del miércoles.');
-    await chooseOption(page.getByLabel('Objetivo de la semana'), 'DELOAD');
+    await chooseOption(page.getByLabel('Tipo de semana'), 'DELOAD');
     // Closing the settings brings back the day, where the load is one cell on the exercise's line.
     await page.getByRole('button', { name: 'Cerrar panel' }).click();
     // On a phone the exercise is a one-line summary: it opens to show its sets.
@@ -219,7 +220,6 @@ for (const width of [390, 1920]) {
     await page.reload();
     await expect(await firstLoad()).toHaveValue('45');
     await openNotes();
-    await page.getByText('Notas privadas del entrenador', { exact: true }).click();
     await expect(page.getByLabel('Notas privadas del entrenador')).toHaveValue(
       'Revisar disponibilidad del miércoles.',
     );

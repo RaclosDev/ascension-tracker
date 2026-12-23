@@ -109,7 +109,7 @@ html[data-mode='dark'] .portada {
   font-weight: 400;
   text-transform: uppercase;
   letter-spacing: 0.005em;
-  line-height: 0.98;
+  line-height: 1.04;
 }
 .p-wrap {
   width: min(1120px, 100% - 64px);
@@ -258,7 +258,7 @@ html[data-mode='dark'] .portada {
 .p-hero::before {
   content: '';
   position: absolute;
-  inset: -8px -40px;
+  inset: -48px -40px;
   z-index: -1;
   border-radius: 50%;
   background: var(--p-bg);
@@ -1825,6 +1825,10 @@ html[data-mode='dark'] .portada {
     gap: 12px;
     justify-content: space-evenly;
   }
+  /* En el móvil el texto cae encima de las tarjetas: la pared baja a fondo. */
+  .p-rows::after {
+    background: color-mix(in srgb, var(--p-bg) 76%, transparent);
+  }
   .p-row {
     gap: 12px;
   }
@@ -1835,7 +1839,7 @@ html[data-mode='dark'] .portada {
     grid-template-columns: 1fr;
   }
   /* En columna, el móvil va antes del botón, que cierra el bloque */
-  .p-their > div {
+  .p-their > div:not(.p-their__phone) {
     display: contents;
   }
   .p-their {
@@ -1850,6 +1854,7 @@ html[data-mode='dark'] .portada {
   }
   .p-their .p-cta {
     order: 2;
+    margin-top: 32px;
   }
   .p-their .landing-phone {
     width: 240px;
@@ -1903,9 +1908,11 @@ html[data-mode='dark'] .portada {
   .p-shot {
     overflow-x: auto;
   }
+  /* Sin la barra lateral de la captura, los atletas se leen. */
   .p-shot img {
-    width: 900px;
+    width: 1180px;
     max-width: none;
+    margin-left: -198px;
   }
 
   .p-board li {
@@ -1959,5 +1966,33 @@ html[data-mode='dark'] .portada {
   .p-plot .avg {
     clip-path: none;
     transition: none;
+  }
+}
+
+/* En el móvil el texto ocupa todo el ancho: el velo cubre también las viñetas de debajo. */
+@media (max-width: 767px) {
+  .p-hero::before {
+    inset: -8px -40px -56px;
+    border-radius: 80px;
+  }
+}
+
+/* Textos legales y contacto, con la tinta de la portada en claro y en oscuro. */
+.portada .legal :is(h1, h2) {
+  color: var(--p-ink) !important;
+}
+.portada .legal :is(p, header p, nav a) {
+  color: var(--p-soft) !important;
+}
+.portada .legal p.card {
+  border: 1px solid var(--p-line);
+  background: var(--p-sheet);
+  color: var(--p-ink) !important;
+}
+
+/* En el móvil la flecha solo vive en la portada: luego taparía lo que se lee. */
+@media (max-width: 760px) {
+  .p-down.is-moved {
+    display: none;
   }
 }

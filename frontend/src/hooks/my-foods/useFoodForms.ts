@@ -1,8 +1,11 @@
+import { askField } from '@/utils/askField';
 import { useRef, useState } from 'react';
 import { Recipe, SavedFood } from '../../types/api';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
+import { apiErrorMessage } from '../../lib/coach/api';
 import { parseNumber } from '../../utils/nutritionCalculators';
+import { foodProblem, kcalFromMacros, updateManualFoodForm } from '../../utils/manualFoodForm';
 
 /** Blank means 0 (an empty macro), but text that is not a number is an error, not a silent 0. */
 const amount = (value: string): number | null => {
@@ -29,6 +32,7 @@ export function useFoodForms(fetchData: () => void) {
     carbs: '',
     fat: '',
     kcal: '',
+    servings: 1,
   });
 
   const savingRef = useRef(false);
@@ -41,60 +45,27 @@ export function useFoodForms(fetchData: () => void) {
   const toFormVal = (val: string | number | null | undefined) =>
     val !== null && val !== undefined ? val : '';
 
-  const updateFoodForm = (field: string, value: string | number | null) => {
-    const newForm = { ...foodForm, [field]: value };
-    if (['protein', 'carbs', 'fat'].includes(field)) {
-      const p = parseFloat(newForm.protein) || 0;
-      const c = parseFloat(newForm.carbs) || 0;
-      const f = parseFloat(newForm.fat) || 0;
-      const hasAny = [newForm.protein, newForm.carbs, newForm.fat].some(
-        (v: unknown) => v !== '' && v !== null && v !== undefined,
-      );
-      if (hasAny) {
-        newForm.kcal = String(Math.round((p * 4 + c * 4 + f * 9) * 10) / 10);
-      } else {
-        newForm.kcal = '';
-      }
-    }
-    setFoodForm(newForm);
-  };
+  const updateFoodForm = (field: string, value: string) =>
+    setFoodForm((prev) => updateManualFoodForm(prev, field, value));
 
   const updateRecipeForm = (
-    field: keyof typeof recipeForm | Partial<typeof recipeForm>,
+    field: Exclude<keyof typeof recipeForm, 'servings'> | Partial<typeof recipeForm>,
     value?: string | null,
-  ) => {
-    setRecipeForm((prev) => {
-      let newForm = { ...prev };
-      if (typeof field === 'object' && field !== null) {
-        newForm = { ...newForm, ...field };
-      } else {
-        newForm[field as keyof typeof recipeForm] = value ?? '';
-      }
-
-      const p = parseFloat(newForm.protein) || 0;
-      const c = parseFloat(newForm.carbs) || 0;
-      const f = parseFloat(newForm.fat) || 0;
-
-      if (typeof field === 'object' && field !== null && 'kcal' in field) {
-        newForm.kcal = String((field as Record<string, unknown>).kcal);
-      } else if (typeof field === 'object' || ['protein', 'carbs', 'fat'].includes(field)) {
-        const hasAny = [newForm.protein, newForm.carbs, newForm.fat].some(
-          (v: unknown) => v !== '' && v !== null && v !== undefined,
-        );
-        if (hasAny) {
-          newForm.kcal = String(Math.round((p * 4 + c * 4 + f * 9) * 10) / 10);
-        } else {
-          newForm.kcal = '';
-        }
-      }
-      return newForm;
-    });
-  };
+  ) =>
+    setRecipeForm((prev) =>
+      typeof field === 'object'
+        ? { ...prev, ...field }
+        : updateManualFoodForm(prev, field, value ?? ''),
+    );
 
   const handleAddSavedFood = async (e: React.FormEvent) => {
     e.preventDefault();
     if (savingRef.current) return;
-    const kcal = amount(foodForm.kcal);
+    if (!foodForm.name.trim()) {
+      askField(document.getElementById('food-form-modal-nombre'));
+      return;
+    }
+    const kcal = amount(foodForm.kcal || kcalFromMacros(foodForm));
     const protein = amount(foodForm.protein);
     const carbs = amount(foodForm.carbs);
     const fat = amount(foodForm.fat);
@@ -112,6 +83,8 @@ export function useFoodForms(fetchData: () => void) {
       toast.error('Revisa los números: usa solo cifras positivas');
       return;
     }
+    // The form already says it, under the figures.
+    if (foodProblem(foodForm)) return;
     const dto = {
       name: foodForm.name,
       brand: foodForm.brand,
@@ -145,8 +118,8 @@ export function useFoodForms(fetchData: () => void) {
       setEditingFoodId(null);
       setIsFoodFormOpen(false);
       fetchData();
-    } catch {
-      toast.error('Error al guardar');
+    } catch (error) {
+      toast.error(apiErrorMessage(error, 'No se ha podido guardar el alimento'));
     } finally {
       savingRef.current = false;
       setSaving(false);
@@ -171,7 +144,11 @@ export function useFoodForms(fetchData: () => void) {
   const handleAddRecipe = async (e: React.FormEvent) => {
     e.preventDefault();
     if (savingRef.current) return;
-    const totalKcal = amount(recipeForm.kcal);
+    if (!recipeForm.name.trim()) {
+      askField(document.getElementById('recipe-name'));
+      return;
+    }
+    const totalKcal = amount(recipeForm.kcal || kcalFromMacros(recipeForm));
     const totalProtein = amount(recipeForm.protein);
     const totalCarbs = amount(recipeForm.carbs);
     const totalFat = amount(recipeForm.fat);
@@ -186,6 +163,7 @@ export function useFoodForms(fetchData: () => void) {
       totalProtein,
       totalCarbs,
       totalFat,
+      servings: recipeForm.servings,
     };
     savingRef.current = true;
     setSaving(true);
@@ -199,8 +177,8 @@ export function useFoodForms(fetchData: () => void) {
       }
       closeRecipeForm();
       fetchData();
-    } catch {
-      toast.error('Error al guardar receta');
+    } catch (error) {
+      toast.error(apiErrorMessage(error, 'No se ha podido guardar la receta'));
     } finally {
       savingRef.current = false;
       setSaving(false);
@@ -215,6 +193,7 @@ export function useFoodForms(fetchData: () => void) {
       protein: String(toFormVal(recipe.totalProtein)),
       carbs: String(toFormVal(recipe.totalCarbs)),
       fat: String(toFormVal(recipe.totalFat)),
+      servings: recipe.servings ?? 1,
     });
     setEditingRecipeId(String(recipe.id));
     setIsRecipeFormOpen(true);
@@ -235,9 +214,22 @@ export function useFoodForms(fetchData: () => void) {
     setIsFoodFormOpen(true);
   };
 
+  const openNewRecipeForm = () => {
+    closeRecipeForm();
+    setIsRecipeFormOpen(true);
+  };
+
   /** Cierra y olvida la receta: si no, la siguiente que se escribiera pisaría la que se editaba. */
   const closeRecipeForm = () => {
-    setRecipeForm({ name: '', description: '', protein: '', carbs: '', fat: '', kcal: '' });
+    setRecipeForm({
+      name: '',
+      description: '',
+      protein: '',
+      carbs: '',
+      fat: '',
+      kcal: '',
+      servings: 1,
+    });
     setEditingRecipeId(null);
     setIsRecipeFormOpen(false);
   };
@@ -261,6 +253,7 @@ export function useFoodForms(fetchData: () => void) {
     handleAddRecipe,
     handleEditRecipe,
     openNewFoodForm,
+    openNewRecipeForm,
     closeRecipeForm,
     setEditingFoodId,
   };

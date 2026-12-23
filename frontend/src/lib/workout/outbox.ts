@@ -2,8 +2,9 @@ import type { QueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import api, { memoryToken } from '@/api/client';
 import { getWorkoutAccountRevision } from './accountIdentity';
+import { invalidateDiary } from '../nutrition/invalidateDiary';
 import { useWorkoutStore } from './store';
-import type { CompletedWorkout, Exercise, WorkoutExercise } from './types';
+import type { CompletedWorkout, Exercise } from './types';
 
 /**
  * What the athlete finished without coverage: the workout waits in the persisted store (one per
@@ -39,7 +40,8 @@ export async function postWorkout(record: CompletedWorkout): Promise<CompletedWo
 const sameName = (a: string, b: string) =>
   a.trim().toLocaleLowerCase('es') === b.trim().toLocaleLowerCase('es');
 
-const refusal = (error: unknown): string => {
+/** Why the server did not take it, in its own words. */
+export const refusal = (error: unknown): string => {
   const data = (error as { response?: { data?: { error?: string; message?: string } } }).response
     ?.data;
   return data?.error || data?.message || 'El servidor no lo ha aceptado.';
@@ -65,7 +67,7 @@ async function saveGif(id: string, gifUrl: string) {
  * the id made here, so workouts always go out with the real one.
  */
 export const serverExerciseIds = new Map<string, string>();
-export const withServerIds = (exercises: WorkoutExercise[]) =>
+export const withServerIds = <T extends { exerciseId: string }>(exercises: T[]): T[] =>
   exercises.map((ex) => {
     const exerciseId = serverExerciseIds.get(ex.exerciseId);
     return exerciseId ? { ...ex, exerciseId } : ex;
@@ -137,7 +139,7 @@ async function flush(queryClient: QueryClient): Promise<void> {
     if (sent > 0) {
       void queryClient.invalidateQueries({ queryKey: ['workoutHistory'] });
       void queryClient.invalidateQueries({ queryKey: ['recentWorkouts'] });
-      void queryClient.invalidateQueries({ queryKey: ['coaching', 'today'] });
+      void invalidateDiary(queryClient);
       toast.success(sent === 1 ? 'Entreno pendiente enviado' : `${sent} entrenos enviados`);
     }
   }

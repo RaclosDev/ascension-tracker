@@ -1,3 +1,4 @@
+import { formatNumber } from '../../utils/formatNumber';
 import { useEffect, useState } from 'react';
 import { DecimalTextInput } from '../ui/decimal-input';
 import { useQuery } from '@tanstack/react-query';
@@ -67,9 +68,11 @@ export default function NutritionCalculators() {
     neckCm: pNeck || 0,
     hipCm: pHip || 0,
   });
+  /** Every box filled in and still no figure. */
+  const measured = !!(pWaist && pNeck && pHeight && (sex === 'M' || pHip));
   const bodyComp = bfPct && pWeight ? calcBodyComposition(pWeight, bfPct) : null;
 
-  const kcal = (n: number) => Math.round(n).toLocaleString('es-ES');
+  const kcal = (n: number) => formatNumber(Math.round(n));
   const one = (n: number) =>
     n.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
@@ -77,7 +80,6 @@ export default function NutritionCalculators() {
     <div className="util-cards">
       <CalculatorCard
         title="Calorías de mantenimiento"
-        subtitle="Lo que gastas al día con tu actividad"
         icon={<Flame size={18} />}
         defaultOpen={false}
       >
@@ -98,53 +100,7 @@ export default function NutritionCalculators() {
         )}
       </CalculatorCard>
 
-      <CalculatorCard
-        title="Grasa corporal"
-        subtitle="Con cinta métrica: método de la Marina de EE. UU."
-        icon={<Percent size={18} />}
-        defaultOpen={false}
-      >
-        <div className="calc-fields">
-          <div className="form-group">
-            <label className="form-label" htmlFor="calc-bf-waist">
-              Cintura (cm)
-            </label>
-            <DecimalTextInput
-              id="calc-bf-waist"
-              className="form-input"
-              value={waistCm}
-              onChange={setWaistCm}
-              placeholder="A la altura del ombligo"
-            />
-          </div>
-          <div className="form-group">
-            <label className="form-label" htmlFor="calc-bf-neck">
-              Cuello (cm)
-            </label>
-            <DecimalTextInput
-              id="calc-bf-neck"
-              className="form-input"
-              value={neckCm}
-              onChange={setNeckCm}
-              placeholder="Por debajo de la nuez"
-            />
-          </div>
-          {sex === 'F' && (
-            <div className="form-group calc-field-wide">
-              <label className="form-label" htmlFor="calc-bf-hip">
-                Cadera (cm)
-              </label>
-              <DecimalTextInput
-                id="calc-bf-hip"
-                className="form-input"
-                value={hipCm}
-                onChange={setHipCm}
-                placeholder="Parte más ancha"
-              />
-            </div>
-          )}
-        </div>
-
+      <CalculatorCard title="Grasa corporal" icon={<Percent size={18} />} defaultOpen={false}>
         {bfPct ? (
           <>
             <div className="util-result" role="status" aria-live="polite">
@@ -163,12 +119,58 @@ export default function NutritionCalculators() {
             </div>
           </>
         ) : (
-          <p className="calc-intro">
-            {sex === 'F'
-              ? 'Mide cintura, cuello y cadera para ver la estimación.'
-              : 'Mide cintura y cuello para ver la estimación.'}
+          <p
+            className="calc-intro"
+            role={measured ? 'alert' : undefined}
+            style={measured ? { color: 'var(--color-danger)' } : undefined}
+          >
+            {measured
+              ? 'Esas medidas no cuadran. Revísalas.'
+              : sex === 'F'
+                ? 'Mide cintura, cuello y cadera para ver la estimación.'
+                : 'Mide cintura y cuello para ver la estimación.'}
           </p>
         )}
+        <div className="calc-fields">
+          <div className="form-group">
+            <label className="form-label" htmlFor="calc-bf-waist">
+              Cintura (cm)
+            </label>
+            <DecimalTextInput
+              id="calc-bf-waist"
+              className="form-input"
+              value={waistCm}
+              onChange={setWaistCm}
+              placeholder="En el ombligo"
+            />
+          </div>
+          <div className="form-group">
+            <label className="form-label" htmlFor="calc-bf-neck">
+              Cuello (cm)
+            </label>
+            <DecimalTextInput
+              id="calc-bf-neck"
+              className="form-input"
+              value={neckCm}
+              onChange={setNeckCm}
+              placeholder="Bajo la nuez"
+            />
+          </div>
+          {sex === 'F' && (
+            <div className="form-group calc-field-wide">
+              <label className="form-label" htmlFor="calc-bf-hip">
+                Cadera (cm)
+              </label>
+              <DecimalTextInput
+                id="calc-bf-hip"
+                className="form-input"
+                value={hipCm}
+                onChange={setHipCm}
+                placeholder="Parte más ancha"
+              />
+            </div>
+          )}
+        </div>
       </CalculatorCard>
     </div>
   );

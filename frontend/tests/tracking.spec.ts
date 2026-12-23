@@ -46,7 +46,7 @@ test.describe('Tracking Page - Seguimiento Semanal & Deltas', () => {
 
     // 1. La cifra de arriba es la media de esta semana, con lo que ha cambiado.
     await expect(container.locator('.wk-count')).toContainText('81,2');
-    await expect(container).toContainText('−0,80');
+    await expect(container).toContainText('−0,8');
 
     // 2. Los días de esta semana, de lunes a domingo.
     const days = page.locator('.tv-now .tv-day');
@@ -62,7 +62,7 @@ test.describe('Tracking Page - Seguimiento Semanal & Deltas', () => {
     const lastWeek = pastWeeks.first().locator('.tv-step');
     await expect(lastWeek.locator('.tv-step-when')).toContainText('5 oct');
     await expect(lastWeek).toContainText('82,0');
-    await expect(lastWeek).toContainText('−0,80');
+    await expect(lastWeek).toContainText('−0,8');
   });
 
   test('2. Peso, pasos y kcal se combinan y se recuerdan', async ({ page }) => {
@@ -146,7 +146,7 @@ test.describe('Tracking Page - Seguimiento Semanal & Deltas', () => {
     await expect(stepsInput).toBeVisible();
 
     await expect(weightInput).toHaveValue('81,2');
-    await expect(stepsInput).toHaveValue('8500');
+    await expect(stepsInput).toHaveValue('8.500');
 
     // Ajustes delta de peso (+0.1, -0.1, +0.5, -0.5)
     const plus01 = modal.getByRole('button', { name: /ajustar peso en \+0[.,]1/i });
@@ -170,15 +170,16 @@ test.describe('Tracking Page - Seguimiento Semanal & Deltas', () => {
     const plus1000 = modal.getByRole('button', { name: /ajustar pasos en \+1000/i });
     await expect(plus1000).toBeVisible();
     await plus1000.click();
-    await expect(stepsInput).toHaveValue('9500');
+    await expect(stepsInput).toHaveValue('9.500');
 
     const plus100 = modal.getByRole('button', { name: 'Ajustar pasos en +100', exact: true });
     await expect(plus100).toBeVisible();
     await plus100.click();
-    await expect(stepsInput).toHaveValue('9600');
+    await expect(stepsInput).toHaveValue('9.600');
 
-    // Cancelar cierra el modal sin alterar los datos
+    // Cancelar con cambios pregunta antes de perderlos y luego cierra sin alterar los datos
     await modal.getByRole('button', { name: 'Cancelar', exact: true }).click();
+    await page.getByRole('button', { name: 'Salir', exact: true }).click();
     await expect(page.getByRole('dialog')).not.toBeVisible();
   });
 
@@ -337,7 +338,7 @@ test.describe('Tracking Page - Seguimiento Semanal & Deltas', () => {
     const deleteBtn = page.getByRole('button', { name: /borrar día/i });
     await expect(deleteBtn).toBeVisible();
     await deleteBtn.click();
-    const confirmBtn = page.getByRole('button', { name: /^Eliminar$/i });
+    const confirmBtn = page.getByRole('button', { name: 'Borrar', exact: true });
     if (await confirmBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
       await confirmBtn.click();
     }

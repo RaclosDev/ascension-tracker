@@ -300,6 +300,7 @@ describe('SettingsCoachSection', () => {
       }),
     );
     // One row per day: the coach, and what they opened that day.
+    fireEvent.click(screen.getByRole('button', { name: 'Qué ha consultado' }));
     expect(document.querySelector('.access-day')?.textContent).toMatch(/Laura Coach.*Peso/);
   });
 
@@ -367,7 +368,7 @@ describe('CoachClientPage', () => {
       ],
       'weights/weekly': [{ weekStart: '2026-11-02', average: 80.2, delta: -0.3 }],
       'steps/weekly': [],
-      'workouts?page=0&size=10&origin=ALL&search=': {
+      'workouts?page=0&size=15&origin=ALL&search=': {
         content: [workout],
         totalPages: 1,
         totalElements: 1,

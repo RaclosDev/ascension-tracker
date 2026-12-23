@@ -2,6 +2,8 @@ export interface ConfirmationOptions {
   title: string;
   description: string;
   confirmLabel: string;
+  /** «Cancelar» unless that is what is being confirmed. */
+  cancelLabel?: string;
   destructive?: boolean;
 }
 

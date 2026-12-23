@@ -88,6 +88,15 @@ describe('Diario de comidas del atleta', () => {
     expect(screen.getByRole('button', { name: 'Semana siguiente' })).toBeDisabled();
   });
 
+  it('tells the protein eaten on a day without a target', async () => {
+    week.days[2].target = null as never;
+    mount();
+    const today = await screen.findByRole('button', { name: /Miércoles 11.*1\.200 kcal/ });
+    expect(today).toHaveTextContent('P 170 g');
+    expect(today).not.toHaveTextContent('P —');
+    week.days[2].target = week.days[0].target;
+  });
+
   it('opens a day by meals and says when nothing was logged', async () => {
     mount();
     const open = screen.getByRole('region', { name: 'Día abierto' });
@@ -96,7 +105,7 @@ describe('Diario de comidas del atleta', () => {
     expect(within(open).getByText('700')).toBeTruthy();
 
     fireEvent.click(await screen.findByRole('button', { name: /Martes 10 de noviembre/ }));
-    expect(await screen.findByText(/Nada registrado ese día/)).toBeTruthy();
+    expect(await screen.findByText(/Nada registrado/)).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: /Jueves 12 de noviembre/ }));
     expect(screen.getByText('Aún no ha llegado ese día.')).toBeTruthy();

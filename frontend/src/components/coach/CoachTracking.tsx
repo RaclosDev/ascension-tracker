@@ -1,3 +1,4 @@
+import { Scale } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
@@ -5,7 +6,13 @@ import { es } from 'date-fns/locale';
 import { useClientData } from '../../lib/coach/api';
 import type { WeekSummary } from '../../types/api';
 import type { WeeklyMetricResponse } from '../../types/tracking';
-import { DAY_NAMES, formatBodyKg, getMondayStr, mergeWeeksData } from '../../utils/trackingHelpers';
+import {
+  DAY_NAMES,
+  formatBodyAverage,
+  getMondayStr,
+  mergeWeeksData,
+} from '../../utils/trackingHelpers';
+import { weightGoal } from '../../utils/weightGoal';
 import { TrackingWeeklyStats } from '../tracking/TrackingWeeklyStats';
 import { QueryState } from './ClientSection';
 import { formatNumber } from '../../utils/formatNumber';
@@ -17,7 +24,7 @@ function Cell({ value, unit }: { value: string | null; unit: string }) {
   return (
     <div className="coach-tracking-cell">
       {value == null ? (
-        <span aria-hidden="true">-</span>
+        <span aria-hidden="true">—</span>
       ) : (
         <>
           {value}
@@ -36,9 +43,11 @@ export function CoachTracking({
   calories,
   weekHref,
   stepGoal,
+  goalWeight,
 }: {
   linkId: string;
   stepGoal?: number | null;
+  goalWeight?: number | null;
   /** Which metrics the coach can read and has chosen to show. */
   weights: boolean;
   steps: boolean;
@@ -57,6 +66,10 @@ export function CoachTracking({
         calories ? asMetric(k.data) : [],
       ).reverse(),
     [w.data, s.data, k.data, weights, steps, calories],
+  );
+  const toGoal = weightGoal(
+    weeks.find((week) => week.averageWeight !== null)?.averageWeight ?? null,
+    goalWeight ?? null,
   );
   const today = format(new Date(), 'yyyy-MM-dd');
   const currentMonday = getMondayStr();
@@ -85,6 +98,7 @@ export function CoachTracking({
               showSteps={steps}
               showCalories={calories}
               stepGoal={stepGoal}
+              weightGoal={toGoal}
             />
           </div>
           <div className="calendar-grid">
@@ -102,7 +116,7 @@ export function CoachTracking({
                   <div className="coach-tracking-cells">
                     {weights && (
                       <Cell
-                        value={day.weight == null ? null : formatBodyKg(day.weight)}
+                        value={day.weight == null ? null : formatBodyAverage(day.weight)}
                         unit="kg"
                       />
                     )}
@@ -126,7 +140,10 @@ export function CoachTracking({
         </section>
       ))}
       {!loading && !failed && weeks.length === 0 && (
-        <p style={{ color: 'var(--text-secondary)' }}>Sin registros todavía.</p>
+        <div className="day-empty">
+          <Scale size={28} strokeWidth={1.5} aria-hidden />
+          <p>Sin registros todavía</p>
+        </div>
       )}
       {weeks.length > shown && (
         <button type="button" className="btn btn-secondary" onClick={() => setShown(shown + PAGE)}>

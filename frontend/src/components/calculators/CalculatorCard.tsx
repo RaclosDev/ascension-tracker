@@ -4,19 +4,12 @@ import { haptics } from '@/lib/haptics';
 
 interface Props {
   title: string;
-  subtitle?: string;
   icon?: React.ReactNode;
   defaultOpen?: boolean;
   children: React.ReactNode;
 }
 
-export default function CalculatorCard({
-  title,
-  subtitle,
-  icon,
-  defaultOpen = false,
-  children,
-}: Props) {
+export default function CalculatorCard({ title, icon, defaultOpen = false, children }: Props) {
   const [isOpen, setIsOpen] = useState(defaultOpen);
 
   const toggle = () => {
@@ -34,7 +27,6 @@ export default function CalculatorCard({
         )}
         <span className="calc-text">
           <span className="calc-title">{title}</span>
-          {subtitle && <span className="calc-sub">{subtitle}</span>}
         </span>
         <ChevronDown size={18} aria-hidden="true" className="calc-chevron" />
       </button>

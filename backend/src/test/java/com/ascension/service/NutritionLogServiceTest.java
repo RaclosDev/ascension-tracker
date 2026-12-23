@@ -166,6 +166,20 @@ class NutritionLogServiceTest {
     }
 
     @Test
+    @DisplayName("getWeeklyCalories shows today but leaves it out of the average")
+    void getWeeklyCalories_todayIsNotOver() {
+        LocalDate today = com.ascension.util.AppClock.today();
+        when(foodLogRepository.findDailyCaloriesByUserEmail(USER_EMAIL))
+                .thenReturn(List.<Object[]>of(new Object[]{today, 300.0}));
+
+        WeekSummaryDTO week = nutritionLogService.getWeeklyCalories(USER_EMAIL).getLast();
+
+        assertThat(week.getDays()).contains(300.0);
+        assertThat(week.getAverage()).isNull();
+        assertThat(week.getEntries()).isZero();
+    }
+
+    @Test
     @DisplayName("Saved foods CRUD: get, add, update, delete")
     void savedFoodsCrud() {
         SavedFood sf = SavedFood.builder()

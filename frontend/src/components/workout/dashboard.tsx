@@ -10,7 +10,14 @@ import { BodyHeatmap } from '@/components/workout/body-heatmap';
 import { useExerciseMap } from '@/lib/workout/use-exercise-map';
 import { useLocalToday } from '@/hooks/use-local-today';
 import { QueryErrorNotice } from '@/components/QueryErrorNotice';
-import { completedSets, formatSessionLength, formatKg, sessionVolume } from '@/lib/workout/format';
+import {
+  completedSets,
+  formatSessionLength,
+  formatVolume,
+  loadText,
+  sessionLoad,
+  sessionVolume,
+} from '@/lib/workout/format';
 import type { Template, RecentWorkout } from '@/lib/workout/types';
 import { useWorkoutStore } from '@/lib/workout/store';
 import {
@@ -23,6 +30,7 @@ import { WorkoutHomeSkeleton } from '@/components/workout/skeletons/WorkoutPageS
 import { PowerliftingCard } from '@/components/workout/PowerliftingCard';
 import { useMyCoaches } from '@/lib/coach/api';
 import { useRetryingImport } from '@/hooks/use-retrying-import';
+import { ExerciseThumb, ExerciseThumbs } from '@/components/workout/ExerciseThumbs';
 import '@/styles/workout-sheets.css';
 
 // Outside the precache like the coach pages: it needs the network. Offline it renders nothing, and
@@ -30,70 +38,43 @@ import '@/styles/workout-sheets.css';
 const loadTodayProgramCard = () =>
   import('@/components/workout/TodayProgramCard').then((m) => m.TodayProgramCard);
 
-function TodayProgramSlot({
-  exerciseName,
-  showStart,
-}: {
-  exerciseName: (id: string) => string;
-  showStart: boolean;
-}) {
-  const Card = useRetryingImport(loadTodayProgramCard);
-  return Card ? <Card exerciseName={exerciseName} showStart={showStart} /> : null;
-}
-
 const DAY_LETTERS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
-
-const exerciseCount = (n: number) => `${n} ${n === 1 ? 'ejercicio' : 'ejercicios'}`;
 
 /** «Hoy», «Ayer» o «Lun 17»: lo justo para situar una sesión reciente. */
 function whenLabel(ts: number) {
   if (isToday(ts)) return 'Hoy';
   if (isYesterday(ts)) return 'Ayer';
-  const label = format(ts, 'EEE d', { locale: es });
+  // Past a week a bare «mar 1» could be any month's.
+  const label = format(ts, Date.now() - ts < 6 * 86_400_000 ? 'EEE d' : 'd MMM', { locale: es });
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
-/** Los tres primeros ejercicios de una sesión, para reconocerla sin abrirla. */
-function exerciseLine(
-  exercises: { exerciseId: string }[] | undefined,
-  name: (id: string) => string | undefined,
-) {
-  const names = (exercises ?? []).map((e) => name(e.exerciseId)).filter((n): n is string => !!n);
-  const rest = names.length - 3;
-  return names.slice(0, 3).join(' · ') + (rest > 0 ? ` +${rest}` : '');
-}
-
-/** Una fila de las hojas de empezar y repetir: cuándo, qué y una cifra. */
+/** Una fila de las hojas de empezar y repetir: qué, cuándo y sus ejercicios en imágenes. */
 function SessionRow({
-  when,
   name,
   detail,
-  figure,
-  note,
+  ids,
   onClick,
 }: {
-  when?: string;
   name: string;
   detail: string;
-  figure: string;
-  note: string;
+  ids: string[];
   onClick: () => void;
 }) {
   return (
-    <button type="button" className={when ? 'ws-row' : 'ws-row ws-row-plain'} onClick={onClick}>
-      {when && <span className="ws-when">{when}</span>}
+    <button type="button" className="ws-row ws-row-plain" onClick={onClick}>
       <span className="ws-main">
         <span className="ws-name">{name}</span>
-        {detail && <span className="ws-detail">{detail}</span>}
+        <span className="ws-detail">{detail}</span>
       </span>
-      <span className="ws-aside">
-        <span className="ws-figure">{figure}</span>
-        <span className="ws-note">{note}</span>
-      </span>
+      <ExerciseThumbs ids={ids} max={3} />
       <ArrowRight size={16} className="ws-go" aria-hidden="true" />
     </button>
   );
 }
+
+const idsOf = (session: { exercises?: { exerciseId: string }[] }) =>
+  (session.exercises ?? []).map((e) => e.exerciseId);
 
 /** Lo hecho esta semana (de lunes a hoy) frente a la anterior. */
 function useWeek(history: RecentWorkout[]) {
@@ -102,13 +83,14 @@ function useWeek(history: RecentWorkout[]) {
   return useMemo(() => {
     const start = startOfWeek(new Date(`${today}T12:00:00`), { weekStartsOn: 1 }).getTime();
     const prevStart = addDays(start, -7).getTime();
-    const week = history.filter((w) => w.finishedAt >= start);
-    const prev = history.filter((w) => w.finishedAt >= prevStart && w.finishedAt < start);
+    // A session belongs to the day it began, the same as in the history.
+    const week = history.filter((w) => w.startedAt >= start);
+    const prev = history.filter((w) => w.startedAt >= prevStart && w.startedAt < start);
     const days = DAY_LETTERS.map((letter, i) => {
       const from = addDays(start, i).getTime();
       const to = addDays(start, i + 1).getTime();
       // El más reciente del día: el historial va de nuevo a antiguo.
-      const last = week.find((w) => w.finishedAt >= from && w.finishedAt < to);
+      const last = week.find((w) => w.startedAt >= from && w.startedAt < to);
       return {
         letter,
         date: from,
@@ -127,18 +109,11 @@ function useWeek(history: RecentWorkout[]) {
   }, [history, today]);
 }
 
-function compareLabel(count: number, prev: number) {
-  if (prev === 0) {
-    return count > 0 ? 'La semana pasada no entrenaste' : 'Aún sin entrenos esta semana';
-  }
-  const diff = count - prev;
-  if (diff === 0) return `Igual que la semana pasada (${prev})`;
-  // Mid-week «menos» reads as a telling-off: it says how far along the week is instead.
-  if (diff < 0) return `Semana pasada: ${prev}`;
-  return `${diff} más que la semana pasada (${prev})`;
-}
+/** Mid-week «menos» reads as a telling-off: last week's figure is said as it is. */
+const compareLabel = (prev: number) => (prev > 0 ? `Anterior: ${prev}` : '');
 
 const NO_WORKOUTS: RecentWorkout[] = [];
+const NO_TEMPLATES: Template[] = [];
 
 function Dashboard() {
   const coaches = useMyCoaches();
@@ -146,11 +121,12 @@ function Dashboard() {
     coaches.data != null &&
     (coaches.data.length === 0 ||
       coaches.data.some((coach) => coach.powerliftingEnabled && coach.permissions.training));
+  const ProgramCard = useRetryingImport(loadTodayProgramCard);
   const recent = useRecentWorkouts(60);
   const history = recent.data ?? NO_WORKOUTS;
   // Without an answer there are no figures: zeros would say the athlete has not trained.
   const unavailable = isUnavailable(recent);
-  const { data: templates = [] } = useWorkoutTemplates();
+  const { data: templates = NO_TEMPLATES, isSuccess: templatesKnown } = useWorkoutTemplates();
   const { data: customData } = useCustomExercises();
   const customExercises = useMemo(() => customData ?? [], [customData]);
 
@@ -161,18 +137,27 @@ function Dashboard() {
   const setDetailId = useWorkoutStore((s) => s.setDetailId);
   const active = useWorkoutStore((s) => s.active);
   const catalog = useExerciseMap();
-  const exerciseName = (id: string) => catalog.get(id)?.name;
   const week = useWeek(history);
 
-  const [startModalOpen, setStartModalOpen] = useState(false);
+  const startModalOpen = useWorkoutStore((s) => s.startOpen);
+  const setStartModalOpen = useWorkoutStore((s) => s.setStartOpen);
   // With the coach's session waiting today, that is the button that leads; this one starts a free one.
-  const todayPlans = useTodayPlans().data;
+  const today = useTodayPlans();
+  const todayPlans = today.data;
   const coachDay = Array.isArray(todayPlans)
     ? todayPlans.find((plan) => plan.phase === 'ACTIVE' && !!plan.day && !plan.completedWorkoutId)
         ?.day
     : undefined;
   const startFromProgramDay = useWorkoutStore((s) => s.startFromProgramDay);
   const [repeatOpen, setRepeatOpen] = useState(false);
+  // With no templates and nothing to repeat there is nothing to choose: straight to the exercises.
+  const nothingToChoose =
+    recent.isSuccess && templatesKnown && history.length === 0 && templates.length === 0;
+  useEffect(() => {
+    if (!startModalOpen || !nothingToChoose) return;
+    setStartModalOpen(false);
+    startEmpty();
+  }, [startModalOpen, nothingToChoose, setStartModalOpen, startEmpty]);
   useBackCloses(startModalOpen || repeatOpen);
   useEffect(() => {
     if (!startModalOpen && !repeatOpen) return;
@@ -183,7 +168,7 @@ function Dashboard() {
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [startModalOpen, repeatOpen]);
+  }, [startModalOpen, repeatOpen, setStartModalOpen]);
   // The body charts and the calendar redo their sums over a year of sessions: opening a sheet
   // («Empezar», «Repetir») must not repaint them.
   const bodyCharts = useMemo(
@@ -197,7 +182,9 @@ function Dashboard() {
   );
   const activity = useMemo(() => <ActivityHeatmap history={history} />, [history]);
 
-  if (recent.isLoading) return <WorkoutHomeSkeleton />;
+  // The coach's day comes in the middle of the page: shown late, it would push the rest down.
+  if (recent.isLoading || (today.isLoading && today.failureCount === 0))
+    return <WorkoutHomeSkeleton />;
 
   return (
     <div className="wk">
@@ -212,9 +199,7 @@ function Dashboard() {
                 {unavailable ? '—' : week.count}
                 <span>{week.count === 1 ? 'entreno' : 'entrenos'}</span>
               </p>
-              {!unavailable && (
-                <p className="wk-compare">{compareLabel(week.count, week.prevCount)}</p>
-              )}
+              {!unavailable && <p className="wk-compare">{compareLabel(week.prevCount)}</p>}
             </div>
             <div className="wk-quick">
               {history.length > 0 && !active && (
@@ -257,7 +242,7 @@ function Dashboard() {
                 }
               >
                 <Play size={16} fill="currentColor" aria-hidden />
-                {active ? 'Continuar' : coachDay ? 'Entreno pautado' : 'Empezar'}
+                {active ? 'Continuar' : 'Empezar'}
               </button>
             </div>
           </div>
@@ -300,7 +285,7 @@ function Dashboard() {
         <dl className="wk-stats">
           <div>
             <dt>Volumen</dt>
-            <dd className="tabular-nums">{unavailable ? '—' : formatKg(week.volume)}</dd>
+            <dd className="tabular-nums">{unavailable ? '—' : formatVolume(week.volume)}</dd>
           </div>
           <div>
             <dt>Tiempo</dt>
@@ -364,11 +349,8 @@ function Dashboard() {
       )}
 
       {/* The day the coach set, summed up under the week: its start button is the week's own. */}
-      {!active && (
-        <TodayProgramSlot
-          exerciseName={(id) => catalog.get(id)?.name ?? id}
-          showStart={!coachDay}
-        />
+      {!active && ProgramCard && (
+        <ProgramCard exerciseName={(id) => catalog.get(id)?.name ?? id} showStart={!coachDay} />
       )}
 
       {repeatOpen && (
@@ -382,7 +364,6 @@ function Dashboard() {
             <div className="workout-sheet-handle" />
             <header className="workout-sheet-header ws-head">
               <div>
-                <p className="ws-eyebrow">Mismos ejercicios y series</p>
                 <h2 id="ws-repeat-title" className="workout-sheet-title">
                   Repetir entreno
                 </h2>
@@ -401,11 +382,9 @@ function Dashboard() {
                 {history.slice(0, 10).map((w: RecentWorkout) => (
                   <li key={w.id}>
                     <SessionRow
-                      when={whenLabel(w.finishedAt)}
                       name={w.name}
-                      detail={exerciseLine(w.exercises, exerciseName)}
-                      figure={formatKg(sessionVolume(w.exercises))}
-                      note={exerciseCount(w.exercises?.length || 0)}
+                      detail={`${whenLabel(w.startedAt)} · ${loadText(sessionLoad(w.exercises, catalog))}`}
+                      ids={idsOf(w)}
                       onClick={() => {
                         startFromHistory(w);
                         setRepeatOpen(false);
@@ -430,7 +409,6 @@ function Dashboard() {
             <div className="workout-sheet-handle" />
             <header className="workout-sheet-header ws-head">
               <div>
-                <p className="ws-eyebrow">Nuevo entreno</p>
                 <h2 id="ws-start-title" className="workout-sheet-title">
                   Empezar entreno
                 </h2>
@@ -458,7 +436,6 @@ function Dashboard() {
                 </span>
                 <span className="ws-main">
                   <span className="ws-name">Entreno vacío</span>
-                  <span className="ws-detail">Añades los ejercicios sobre la marcha</span>
                 </span>
                 <ArrowRight size={18} className="ws-go" aria-hidden="true" />
               </button>
@@ -473,9 +450,8 @@ function Dashboard() {
                       <li key={t.id}>
                         <SessionRow
                           name={t.name}
-                          detail={exerciseLine(t.exercises, exerciseName)}
-                          figure={`${t.exercises?.length || 0}`}
-                          note={t.exercises?.length === 1 ? 'ejercicio' : 'ejercicios'}
+                          detail={`${t.exercises?.length || 0} ${t.exercises?.length === 1 ? 'ejercicio' : 'ejercicios'}`}
+                          ids={idsOf(t)}
                           onClick={() => {
                             startFromTemplate(t, history);
                             setStartModalOpen(false);
@@ -490,17 +466,15 @@ function Dashboard() {
               {history?.length > 0 && (
                 <section className="ws-section" aria-labelledby="ws-recent">
                   <h3 id="ws-recent" className="ws-label">
-                    Repetir uno reciente
+                    Recientes
                   </h3>
                   <ul className="ws-list">
                     {history.slice(0, 3).map((w: RecentWorkout) => (
                       <li key={w.id}>
                         <SessionRow
-                          when={whenLabel(w.finishedAt)}
                           name={w.name}
-                          detail={exerciseLine(w.exercises, exerciseName)}
-                          figure={formatSessionLength(w.finishedAt - w.startedAt)}
-                          note={exerciseCount(w.exercises?.length || 0)}
+                          detail={`${whenLabel(w.startedAt)} · ${formatSessionLength(w.finishedAt - w.startedAt)}`}
+                          ids={idsOf(w)}
                           onClick={() => {
                             startFromHistory(w);
                             setStartModalOpen(false);
@@ -529,7 +503,6 @@ function Dashboard() {
                 <h3 id="wk-activity-title" className="wk-title">
                   Actividad
                 </h3>
-                <span className="wk-note">Volumen por día, dos meses</span>
               </header>
               {activity}
             </section>
@@ -545,9 +518,7 @@ function Dashboard() {
               </button>
             </header>
             {history.length === 0 ? (
-              <p className="wk-empty">
-                Todavía no hay sesiones. Empieza un entrenamiento vacío o usa una plantilla.
-              </p>
+              <p className="wk-empty">Aquí verás tus entrenos.</p>
             ) : (
               <ul className="wk-recent-list">
                 {history.slice(0, 6).map((w: RecentWorkout) => (
@@ -560,20 +531,16 @@ function Dashboard() {
                         setTab('history');
                       }}
                     >
-                      <span className="wk-recent-when">{whenLabel(w.finishedAt)}</span>
+                      <ExerciseThumb src={catalog.get(w.exercises[0]?.exerciseId)?.gifUrl} />
                       <span className="wk-recent-name">
                         <strong>{w.name}</strong>
                         <small>
-                          {w.exercises
-                            .slice(0, 3)
-                            .map((e) => catalog.get(e.exerciseId)?.name ?? 'Ejercicio')
-                            .join(' · ')}
-                          {w.exercises.length > 3 ? ` · +${w.exercises.length - 3}` : ''}
+                          {whenLabel(w.startedAt)} ·{' '}
+                          {formatSessionLength(w.finishedAt - w.startedAt)}
                         </small>
                       </span>
                       <span className="wk-recent-figs tabular-nums">
-                        <strong>{formatKg(sessionVolume(w.exercises))}</strong>
-                        <small>{formatSessionLength(w.finishedAt - w.startedAt)}</small>
+                        <strong>{loadText(sessionLoad(w.exercises, catalog))}</strong>
                       </span>
                     </button>
                   </li>
@@ -587,29 +554,10 @@ function Dashboard() {
   );
 }
 
-export function EmptyCard({
-  title,
-  body,
-  action,
-}: {
-  title: string;
-  body: string;
-  action?: ReactNode;
-}) {
+export function EmptyCard({ title, action }: { title: string; action?: ReactNode }) {
   return (
     <div className="card" style={{ padding: '3rem 1.5rem', textAlign: 'center' }}>
       <p style={{ fontSize: '1.2rem', fontWeight: 600, color: 'var(--text-primary)' }}>{title}</p>
-      <p
-        style={{
-          margin: '0.5rem auto 0',
-          maxWidth: '400px',
-          fontSize: '0.9rem',
-          color: 'var(--text-secondary)',
-          lineHeight: 1.5,
-        }}
-      >
-        {body}
-      </p>
       {action && <div className="empty-card-action">{action}</div>}
     </div>
   );

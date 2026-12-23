@@ -66,18 +66,15 @@ async function startWorkoutWithExercise(page: Page) {
   await expect(startBtn).toBeVisible({ timeout: 15000 });
   await startBtn.click();
 
-  const emptyOption = page.locator('.ws-empty').filter({ hasText: /entreno vac[ií]o/i });
-  await expect(emptyOption).toBeVisible({ timeout: 10000 });
-  await emptyOption.click();
-
   // ExercisePicker opens automatically on startEmpty
   const exerciseItem = page.locator('.picker-exercise-item').first();
   await expect(exerciseItem).toBeVisible({ timeout: 10000 });
   await exerciseItem.click();
 
-  const addBtn = page.getByRole('button', { name: /a[ñn]adir al entreno/i });
+  const addBtn = page.getByRole('button', { name: /^a[ñn]adir$/i });
   await expect(addBtn).toBeVisible({ timeout: 5000 });
   await addBtn.click();
+  await page.getByRole('button', { name: 'Listo' }).click();
 
   // Verify the exercise card is rendered
   await expect(page.locator('.exercise-card-header').first()).toBeVisible({ timeout: 10000 });
@@ -93,11 +90,6 @@ test.describe('Sesión de Entrenamiento en Vivo (Workout Live)', () => {
     await expect(startBtn).toBeVisible({ timeout: 15000 });
     await startBtn.click();
 
-    // 2. Elegir "Entrenamiento vacío"
-    const emptyOption = page.locator('.ws-empty').filter({ hasText: /entreno vac[ií]o/i });
-    await expect(emptyOption).toBeVisible({ timeout: 10000 });
-    await emptyOption.click();
-
     // 3. Probar también cerrar y reabrir el selector con el botón "Añadir ejercicio"
     const closePickerBtn = page.locator('.workout-sheet-close').first();
     await expect(closePickerBtn).toBeVisible({ timeout: 5000 });
@@ -112,9 +104,10 @@ test.describe('Sesión de Entrenamiento en Vivo (Workout Live)', () => {
     await expect(exerciseItem).toBeVisible({ timeout: 10000 });
     await exerciseItem.click();
 
-    const addToWorkoutBtn = page.getByRole('button', { name: /a[ñn]adir al entreno/i });
+    const addToWorkoutBtn = page.getByRole('button', { name: /^a[ñn]adir$/i });
     await expect(addToWorkoutBtn).toBeVisible({ timeout: 5000 });
     await addToWorkoutBtn.click();
+    await page.getByRole('button', { name: 'Listo' }).click();
 
     // 5. Verificar que se añade al entrenamiento con sus series iniciales
     const cardHeader = page.locator('.exercise-card-header').first();
@@ -137,30 +130,33 @@ test.describe('Sesión de Entrenamiento en Vivo (Workout Live)', () => {
     await addSetBtn.click();
     await expect(page.locator('.set-row')).toHaveCount(initialCount + 1);
 
-    // B) Ciclar tipo de serie: normal -> calentamiento [C] -> drop set [D] -> fallo [F] -> normal
+    // B) Elegir el tipo de serie en su menú
     const firstSet = page.locator('.set-row').first();
-    const typeBtn = firstSet.locator('.set-type-btn');
-    await expect(typeBtn).toBeVisible({ timeout: 5000 });
-
-    // Normal inicial -> Calentamiento (C)
-    await typeBtn.click();
-    await expect(typeBtn).toHaveText('C');
-
-    // Calentamiento (C) -> Drop set (D)
-    await typeBtn.click();
-    await expect(typeBtn).toHaveText('D');
-
-    // Drop set (D) -> Fallo (F)
-    await typeBtn.click();
-    await expect(typeBtn).toHaveText('F');
-
-    // Fallo (F) -> Normal (vuelve al índice numérico '1')
-    await typeBtn.click();
-    await expect(typeBtn).toHaveText('1');
+    const type = firstSet.locator('.set-type-pick');
+    for (const [name, letter] of [
+      ['Calentamiento', /^C/],
+      ['Descendente', /^D/],
+      ['Al fallo', /^F/],
+      ['Normal', /^1/],
+    ] as const) {
+      await type.click();
+      await page.getByRole('menuitemradio', { name, exact: true }).click();
+      await expect(firstSet.locator('.set-type-btn')).toHaveText(letter);
+    }
 
     // C) Marcar serie como completada (checkmark)
     const checkBtn = firstSet.getByRole('button').filter({ has: page.locator('svg.lucide-check') });
     await expect(checkBtn).toBeVisible({ timeout: 5000 });
+    // Sin repeticiones no se marca: lleva a escribirlas.
+    await checkBtn.click();
+    const reps = firstSet.getByLabel('Repeticiones de la serie 1');
+    await expect(reps).toBeFocused();
+    await expect(firstSet).not.toHaveClass(/completed/);
+    await reps.fill('8');
+    // Con barra y sin kilos los pide una vez; el segundo toque la da por buena.
+    await checkBtn.click();
+    await expect(firstSet.getByLabel('Peso de la serie 1')).toBeFocused();
+    await expect(firstSet).not.toHaveClass(/completed/);
     await checkBtn.click();
     await expect(firstSet).toHaveClass(/completed/);
 
@@ -180,13 +176,15 @@ test.describe('Sesión de Entrenamiento en Vivo (Workout Live)', () => {
     await expect(restSelect).toBeVisible({ timeout: 5000 });
     const restMenu = page.locator(`[id="${await restSelect.getAttribute('aria-controls')}"]`);
     await expect(
-      restMenu.getByRole('menuitemradio', { name: '1m 30s', includeHidden: true }),
+      restMenu.getByRole('menuitemradio', { name: '1:30', includeHidden: true }),
     ).toBeAttached();
     await expect(
-      restMenu.getByRole('menuitemradio', { name: /^1m$/, includeHidden: true }),
+      restMenu.getByRole('menuitemradio', { name: /^1:00$/, includeHidden: true }),
     ).toBeAttached();
 
     // Al completar serie, se activa el RestBanner flotante
+    await page.getByLabel('Peso de la serie 1').first().fill('60');
+    await page.getByLabel('Repeticiones de la serie 1').first().fill('8');
     const checkBtn = page
       .locator('.set-row')
       .first()
@@ -195,12 +193,12 @@ test.describe('Sesión de Entrenamiento en Vivo (Workout Live)', () => {
     await checkBtn.click();
 
     // Verificar presencia de banner de descanso y formato de tiempo
-    const restLabel = page.getByText('Descanso', { exact: true });
+    const restLabel = page.getByRole('timer', { name: 'Descanso' });
     await expect(restLabel).toBeVisible({ timeout: 5000 });
     await expect(restLabel.locator('..')).toContainText(/\d+:\d{2}|\d+s/);
 
     // Botón de ajuste de tiempo (+15)
-    const adjustBtn = page.getByRole('button', { name: '+15', exact: true });
+    const adjustBtn = page.getByRole('button', { name: 'Añadir 15 segundos' });
     await expect(adjustBtn).toBeVisible({ timeout: 5000 });
     await adjustBtn.click();
 
@@ -219,6 +217,8 @@ test.describe('Sesión de Entrenamiento en Vivo (Workout Live)', () => {
     await startWorkoutWithExercise(page);
 
     // Marcar una serie para comprobar persistencia de estado
+    await page.getByLabel('Peso de la serie 1').first().fill('60');
+    await page.getByLabel('Repeticiones de la serie 1').first().fill('8');
     const checkBtn = page
       .locator('.set-row')
       .first()
@@ -289,19 +289,18 @@ test.describe('Sesión de Entrenamiento en Vivo (Workout Live)', () => {
       await expect(startBtn).toBeVisible({ timeout: 15000 });
       await startBtn.click();
 
-      const emptyOption = page.locator('.ws-empty').filter({ hasText: /entreno vac[ií]o/i });
-      await expect(emptyOption).toBeVisible({ timeout: 10000 });
-      await emptyOption.click();
-
       const exerciseItem = page.locator('.picker-exercise-item').first();
       await expect(exerciseItem).toBeVisible({ timeout: 10000 });
       await exerciseItem.click();
 
-      const addToWorkoutBtn = page.getByRole('button', { name: /a[ñn]adir al entreno/i });
+      const addToWorkoutBtn = page.getByRole('button', { name: /^a[ñn]adir$/i });
       await expect(addToWorkoutBtn).toBeVisible({ timeout: 5000 });
       await addToWorkoutBtn.click();
+      await page.getByRole('button', { name: 'Listo' }).click();
 
       // Marcar al menos una serie completada para que se habilite el guardado real
+      await page.getByLabel('Peso de la serie 1').first().fill('60');
+      await page.getByLabel('Repeticiones de la serie 1').first().fill('8');
       const checkBtn = page
         .locator('.set-row')
         .first()
@@ -328,19 +327,19 @@ test.describe('Sesión de Entrenamiento en Vivo (Workout Live)', () => {
 
       const review = page.getByRole('dialog', { name: 'Quedan series sin completar' });
       await expect(review).toBeVisible();
-      await expect(review.getByRole('textbox')).toHaveCount(2);
+      await expect(review.getByRole('textbox')).toHaveCount(1);
       expect(postReceived).toBe(false);
       await review.getByRole('button', { name: 'Cerrar', exact: true }).click();
       await expect(page.getByLabel('Nombre del entrenamiento')).toHaveValue('Sesión de descarga');
       await confirmBtn.click();
-      await review.getByRole('button', { name: 'Volver al entrenamiento' }).click();
+      await review.getByRole('button', { name: 'Volver', exact: true }).click();
       await expect(page.getByRole('dialog')).toHaveCount(0);
       await expect(page.locator('.set-row.completed')).toHaveCount(1);
       await finishBtn.click();
       await page.getByLabel('Nombre del entrenamiento').fill('Sesión de descarga');
       await confirmBtn.click();
-      await review.getByLabel('Serie 2 · motivo (opcional)').fill('Ajuste de volumen');
-      await review.getByRole('button', { name: 'Guardar sin completar' }).click();
+      await review.getByLabel('Motivo (opcional)').fill('Ajuste de volumen');
+      await review.getByRole('button', { name: 'Guardar así' }).click();
 
       // Verificar que se realizó el POST /api/workouts con los datos de la sesión
       await expect.poll(() => postReceived, { timeout: 10000 }).toBe(true);

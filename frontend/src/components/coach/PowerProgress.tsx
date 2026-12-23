@@ -58,19 +58,23 @@ export function PowerProgress({ linkId, profile }: { linkId: string; profile: Po
   );
   const p = progress.find((row) => row.lift === lift)!;
   const tm = profile.trainingMax[lift];
-  const chart = allWeeks(since, now).map(
-    (week) =>
-      p.weeks.find((w) => w.week === week) ?? {
-        week,
-        sets: 0,
-        reps: 0,
-        volume: 0,
-        maxLoad: 0,
-        rpe: null,
-        rpeCount: 0,
-        e1rm: null,
-      },
-  );
+  // The axis starts where the lift does: weeks before its first series would be blank.
+  const firstWeek = p.weeks.reduce((min, w) => (w.sets && w.week < min ? w.week : min), '9999');
+  const chart = allWeeks(since, now)
+    .filter((week) => week >= firstWeek)
+    .map(
+      (week) =>
+        p.weeks.find((w) => w.week === week) ?? {
+          week,
+          sets: 0,
+          reps: 0,
+          volume: 0,
+          maxLoad: 0,
+          rpe: null,
+          rpeCount: 0,
+          e1rm: null,
+        },
+    );
   const highestVolume = Math.max(1, ...chart.map((w) => w.volume));
   // Cada cuántas columnas se rotula la fecha para que no se pisen.
   const labelEvery = Math.max(1, Math.ceil(chart.length / 13));
@@ -81,8 +85,8 @@ export function PowerProgress({ linkId, profile }: { linkId: string; profile: Po
           <h3 className="pw-title-tip">
             Seguimiento de los tres básicos
             <InfoTip label="Cómo se calcula" align="start">
-              Series completadas de los básicos del catálogo, sin calentamientos. 1RM estimado con
-              Epley (2 a 10 reps), redondeado a 0,1 kg; el % usa el TM actual.
+              Series completadas de los básicos del catálogo, sin calentamientos. e1RM con Epley
+              (hasta 10 reps, con las que quedaban según el RPE); el % usa el TM actual.
             </InfoTip>
           </h3>
           <p className="pw-hint">
@@ -92,6 +96,7 @@ export function PowerProgress({ linkId, profile }: { linkId: string; profile: Po
         <label className="pw-check">
           <input
             type="checkbox"
+            className="switch"
             checked={includeVariations}
             onChange={(event) => setIncludeVariations(event.target.checked)}
           />
@@ -131,7 +136,7 @@ export function PowerProgress({ linkId, profile }: { linkId: string; profile: Po
                 <strong>{row.estimate ? `${number(row.estimate.kg)} kg` : '—'}</strong>
                 <small>
                   {row.sets
-                    ? `1RM estimado · ${row.sets} ${row.sets === 1 ? 'serie' : 'series'}`
+                    ? `e1RM${row.estimate ? ` · ${date(row.estimate.date)}` : ''}`
                     : 'Sin series en el periodo'}
                 </small>
               </button>
@@ -146,22 +151,16 @@ export function PowerProgress({ linkId, profile }: { linkId: string; profile: Po
             ) : (
               <>
                 <dl className="pw-lift-stats">
-                  <div>
-                    <dt>Mejor e1RM</dt>
-                    <dd>
-                      {p.estimate ? `${number(p.estimate.kg)} kg` : '—'}
-                      <small>
-                        {p.estimate ? date(p.estimate.date) : 'Sin series de 1 a 10 reps'}
-                      </small>
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Mejor single</dt>
-                    <dd>
-                      {p.single ? `${number(p.single.weight)} kg` : '—'}
-                      <small>{p.single ? date(p.single.date) : 'Sin series de 1 rep'}</small>
-                    </dd>
-                  </div>
+                  {/* The single the estimate comes from is already on the button above. */}
+                  {(!p.single || p.single.weight !== p.estimate?.kg) && (
+                    <div>
+                      <dt>Mejor single</dt>
+                      <dd>
+                        {p.single ? `${number(p.single.weight)} kg` : '—'}
+                        <small>{p.single ? date(p.single.date) : 'Sin series de 1 rep'}</small>
+                      </dd>
+                    </div>
+                  )}
                   <div>
                     <dt>Carga máxima</dt>
                     <dd>
@@ -209,13 +208,14 @@ export function PowerProgress({ linkId, profile }: { linkId: string; profile: Po
                       return (
                         <li key={w.week} title={detail}>
                           <span className="sr-only">{detail}</span>
-                          <span className="pw-chart-value" aria-hidden="true">
-                            {chart.length <= 16 && w.volume > 0
-                              ? `${number(Math.round(w.volume / 100) / 10)} t`
-                              : ''}
-                          </span>
                           <span className="pw-chart-bar" aria-hidden="true">
-                            <span style={{ height: `${(w.volume / highestVolume) * 100}%` }} />
+                            <span style={{ height: `${(w.volume / highestVolume) * 100}%` }}>
+                              {chart.length <= 16 && w.volume > 0 && (
+                                <small className="pw-chart-value">
+                                  {number(Math.round(w.volume / 100) / 10)} t
+                                </small>
+                              )}
+                            </span>
                           </span>
                           <span className="pw-chart-label" aria-hidden="true">
                             {index % labelEvery === 0 ? weekDate(w.week) : ''}
@@ -297,7 +297,12 @@ function E1rmChart({
             key={p.week}
             className="pw-e1rm-value"
             x={x(p.index)}
-            y={y(p.e1rm!) - 10}
+            // Below its dot when the TM line would run through the figure.
+            y={
+              tm && y(tm) < y(p.e1rm!) - 4 && y(tm) > y(p.e1rm!) - 26
+                ? y(p.e1rm!) + 20
+                : y(p.e1rm!) - 10
+            }
             textAnchor={x(p.index) > width - 60 ? 'end' : x(p.index) < 60 ? 'start' : 'middle'}
           >
             {number(p.e1rm!)}

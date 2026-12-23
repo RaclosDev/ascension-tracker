@@ -88,14 +88,12 @@ for (const width of [1440, 390]) {
       return route.fulfill({ json: [] });
     });
     await page.goto('/entrenador/atletas/l1?seccion=gestion');
-    await page
-      .getByLabel('Su objetivo, con tus palabras (opcional)')
-      .fill('Preparar la primera competición');
-    await page.getByLabel('Días disponibles por semana (opcional)').fill('4');
-    await page.getByLabel('Material disponible (opcional)').fill('Rack, barra y discos');
-    await page.getByLabel(/He revisado con el atleta/).check();
-    await page.getByRole('button', { name: 'Guardar objetivo' }).click();
+    await page.getByLabel('Su objetivo, con tus palabras').fill('Preparar la primera competición');
+    await page.getByLabel('Días disponibles por semana').fill('4');
+    await page.getByLabel('Material disponible').fill('Rack, barra y discos');
+    await page.getByRole('button', { name: 'Marcar como revisada' }).click();
     await expect(page.getByText('Objetivo guardado', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Marcar como revisada' })).toHaveCount(0);
     await page
       .getByRole('navigation', { name: 'Apartados de los ajustes' })
       .getByRole('link', { name: 'Seguimiento', exact: true })

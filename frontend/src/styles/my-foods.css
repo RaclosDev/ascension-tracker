@@ -10,8 +10,25 @@
   gap: 12px;
   margin-bottom: 20px;
 }
+.mf-search-row {
+  display: flex;
+  gap: 8px;
+}
+.mf-create-btn {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+.mf-create-btn svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
 .mf-search {
   position: relative;
+  flex: 1;
+  min-width: 0;
 }
 .mf-search .form-input {
   width: 100%;
@@ -79,8 +96,7 @@
 .mf-chip:focus-visible,
 .mf-item-main:focus-visible,
 .mf-section-head button:focus-visible,
-.mf-create-option:focus-visible,
-.mf-fab:focus-visible {
+.mf-create-option:focus-visible {
   outline: 2px solid var(--accent-primary);
   outline-offset: 2px;
 }
@@ -94,21 +110,11 @@
   padding: 0 10px;
   font-size: var(--fs-meta);
 }
-.mf-refine {
+.mf-kinds-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-  flex-wrap: wrap;
-}
-.mf-refine-label {
-  flex: none;
-  margin-right: 2px;
-  font-size: var(--fs-micro);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-muted);
+  gap: 8px;
+  min-width: 0;
 }
 .mf-refine-end {
   display: flex;
@@ -122,8 +128,60 @@
   padding: 0 32px 0 12px;
   font-size: var(--fs-body);
 }
+.mf-sort-box {
+  position: relative;
+  display: inline-flex;
+}
+.mf-sort-box > svg {
+  display: none;
+}
 .mf-view-toggle {
   display: none;
+}
+/* En el móvil los filtros caben enteros en dos filas: ni cifras de más ni pastillas cortadas. */
+@media (max-width: 767px) {
+  .mf-kinds {
+    display: grid;
+    flex: 1;
+    grid-template-columns: auto auto auto auto;
+    overflow: visible;
+  }
+  .mf-kinds .mf-chip {
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 8px;
+  }
+  .mf-kinds .mf-chip-count {
+    display: none;
+  }
+  .mf-kinds-row:has(.mf-refine-end) {
+    gap: 0;
+    margin-right: -10px;
+  }
+  .mf-sort-box > svg {
+    position: absolute;
+    inset: 0;
+    display: block;
+    margin: auto;
+    color: var(--text-primary);
+    pointer-events: none;
+  }
+  html[data-skin='mac'] .mf-page .mf-sort-box .ui-select.mf-sort {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+    border-color: transparent;
+    border-radius: 50%;
+    background: transparent;
+    box-shadow: none;
+  }
+  .mf-sort-box[data-on] > svg {
+    color: var(--accent-primary);
+  }
+  .mf-sort-box .ui-select > * {
+    visibility: hidden;
+  }
 }
 .mf-results {
   display: flex;
@@ -136,8 +194,10 @@
 }
 
 /* ---------- Secciones ---------- */
+/* Sin el mínimo a 0, la barra de selección (que no parte sus botones) ensanchaba la columna. */
 .mf-layout {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   align-items: start;
 }
@@ -190,6 +250,7 @@
   border-top: 1px solid var(--border-subtle);
 }
 .mf-item[data-selected] {
+  border-radius: 12px;
   background: var(--bg-glass-strong);
 }
 .mf-item-main {
@@ -209,12 +270,21 @@
 button.mf-item-main {
   cursor: pointer;
 }
-button.mf-item-main:hover {
-  background: var(--bg-glass-strong);
+@media (hover: hover) {
+  button.mf-item-main:hover {
+    background: var(--bg-glass-strong);
+  }
 }
 .mf-check {
   flex: none;
-  display: flex;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
   color: var(--border-strong, var(--text-muted));
 }
 .mf-item[data-selected] .mf-check {
@@ -246,8 +316,8 @@ button.mf-item-main:hover {
   display: flex;
 }
 .mf-icon-btn {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
 }
 /* En móvil se borra seleccionando: la barra de selección ya trae «Borrar». */
 @media (max-width: 767px) {
@@ -263,14 +333,22 @@ button.mf-item-main:hover {
   flex: none;
 }
 .mf-saved {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0 8px;
-  font-size: var(--fs-meta);
-  font-weight: 600;
   color: var(--text-muted);
+}
+
+/* A 360 px los macros caben en una línea. */
+/* Con decimales, las grasas caían solas a otra línea. */
+@media (max-width: 430px) {
+  .mf-item .macro-line {
+    gap: 2px 7px;
+    letter-spacing: -0.01em;
+  }
+}
+@media (max-width: 374px) {
+  .mf-item .macro-line {
+    gap: 2px 7px;
+    font-size: 12px;
+  }
 }
 
 /* ---------- Selección múltiple ---------- */
@@ -278,32 +356,46 @@ button.mf-item-main:hover {
   position: sticky;
   top: 8px;
   z-index: 5;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-  flex-wrap: wrap;
+  gap: 4px 12px;
   margin: 8px 0 4px;
-  padding: 8px 8px 8px 14px;
-  border: 1px solid var(--text-primary);
-  border-radius: 12px;
+  padding: 4px 4px 12px 12px;
+  border-radius: 14px;
   background: var(--bg-card, var(--bg-secondary));
+  box-shadow:
+    0 0 0 1px var(--mac-ring, var(--border-medium)),
+    0 8px 24px rgb(0 0 0 / 0.16);
+}
+@media (max-width: 1023px) {
+  /* Sobre la navegación: al elegir uno, la lista no se mueve. */
+  .mf-bulk {
+    position: fixed;
+    z-index: 45;
+    inset: auto 12px calc(env(safe-area-inset-bottom, 12px) + 84px);
+    margin: 0;
+  }
 }
 .mf-bulk-count {
-  font-size: var(--fs-body);
-  font-weight: 700;
+  font-size: var(--fs-strong);
+  font-weight: 600;
 }
 .mf-bulk-actions {
   display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: auto;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  gap: 8px;
+  margin-right: 8px;
 }
 .mf-bulk-actions .btn {
   display: inline-flex;
+  flex: 1 1 auto;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  min-height: 36px;
+  min-width: 0;
+  min-height: 44px;
   padding: 0 12px;
   font-family: inherit;
   font-size: var(--fs-body);
@@ -312,31 +404,28 @@ button.mf-item-main:hover {
   text-transform: none;
   white-space: nowrap;
 }
+@media (min-width: 768px) {
+  .mf-bulk {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    padding: 4px 4px 4px 14px;
+  }
+  .mf-bulk-actions {
+    grid-column: auto;
+    grid-row: auto;
+    margin: 0;
+  }
+  .mf-bulk-actions .btn {
+    min-height: 36px;
+  }
+}
+.mf-bulk-actions .btn > svg {
+  flex: none;
+}
 .mf-bulk-delete {
   color: var(--color-danger);
 }
 
 /* ---------- Botón de crear y su hoja ---------- */
-.mf-fab {
-  position: fixed;
-  right: 20px;
-  bottom: calc(75px + env(safe-area-inset-bottom));
-  z-index: 50;
-  display: grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--accent-primary);
-  color: var(--accent-text);
-  box-shadow: var(--shadow-lg, 0 8px 24px rgb(0 0 0 / 0.25));
-  cursor: pointer;
-  transition: transform 0.15s ease;
-}
-.mf-fab:active {
-  transform: scale(0.95);
-}
 .mf-create {
   display: grid;
 }
@@ -344,33 +433,28 @@ button.mf-item-main:hover {
   display: flex;
   align-items: center;
   gap: 14px;
-  min-height: 60px;
-  padding: 10px 8px;
+  min-height: 56px;
+  padding: 8px 4px;
   border: 0;
   background: none;
   color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-strong);
+  font-weight: 600;
   text-align: left;
   cursor: pointer;
 }
 .mf-create-option + .mf-create-option {
   border-top: 1px solid var(--border-subtle);
 }
-.mf-create-option:hover {
-  background: var(--bg-glass-strong);
+@media (hover: hover) {
+  .mf-create-option:hover {
+    background: var(--bg-glass-strong);
+  }
 }
 .mf-create-option > svg {
   flex: none;
   color: var(--text-secondary);
-}
-.mf-create-option strong {
-  display: block;
-  font-size: var(--fs-strong);
-  font-weight: 600;
-}
-.mf-create-option small {
-  display: block;
-  font-size: var(--fs-meta);
-  color: var(--text-muted);
 }
 
 /* ---------- Producto escaneado ---------- */
@@ -445,10 +529,6 @@ button.mf-item-main:hover {
   .mf-page {
     padding-bottom: 24px;
   }
-  .mf-fab {
-    right: 32px;
-    bottom: 32px;
-  }
   .mf-layout[data-filter='all'] {
     grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
   }
@@ -459,7 +539,6 @@ button.mf-item-main:hover {
     grid-template-columns: minmax(260px, 360px) minmax(0, 1fr);
     align-items: center;
   }
-  .mf-refine,
   .mf-results {
     grid-column: 1 / -1;
   }
@@ -467,7 +546,23 @@ button.mf-item-main:hover {
 @media (prefers-reduced-motion: reduce) {
   .mf-chip,
   .mf-chevron,
-  .mf-fab {
+  .mf-create-btn {
     transition: none;
+  }
+}
+
+.mf-nothing {
+  display: grid;
+  place-items: center;
+  padding: 48px 16px;
+}
+
+@media (max-width: 374px) {
+  html[data-skin='mac'] .mf-page .mf-kinds {
+    gap: 4px;
+  }
+  html[data-skin='mac'] .mf-page .mf-kinds .mf-chip {
+    padding-inline: 4px;
+    font-size: 13px;
   }
 }

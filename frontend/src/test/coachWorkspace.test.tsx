@@ -76,6 +76,28 @@ function mockData(statusData: ClientStatus[] | Error = statuses) {
     if (url === '/coach/clients') return { data: clients };
     if (url === '/coach/clients/l0') return { data: clients[0] };
     if (url === '/coach/clients/l1') return { data: clients[1] };
+    if (url === '/coach/clients/week')
+      return {
+        data: {
+          start: '2026-12-14',
+          days: 7,
+          rows: [
+            {
+              linkId: 'l1',
+              level: 'RED',
+              signals: [
+                { reason: 'CHECKIN_MISSING', level: 'AMBER', value: 1 },
+                { reason: 'FEW_WORKOUTS', level: 'RED', value: 3 },
+              ],
+            },
+            {
+              linkId: 'l0',
+              level: 'AMBER',
+              signals: [{ reason: 'CHECKIN_MISSING', level: 'AMBER', value: 1 }],
+            },
+          ],
+        },
+      };
     if (url === '/coach/clients/l0/status') return { data: statuses[0] };
     if (url === '/coach/clients/status') {
       if (statusData instanceof Error) throw statusData;
@@ -119,11 +141,11 @@ describe('Espacio del entrenador', () => {
       '/entrenador/atletas/l1?seccion=revisiones',
     );
     expect(within(followups).queryByText(/semanas tarde/)).not.toBeInTheDocument();
-    const logs = screen.getByRole('region', { name: 'Registro al día' });
-    expect(within(logs).getAllByRole('link')[0]).toHaveAttribute(
-      'href',
-      '/entrenador/atletas/l0/registro',
-    );
+    const watched = screen.getByRole('region', { name: 'Por vigilar' });
+    expect(
+      await within(watched).findByRole('link', { name: /Bruno.*Ningún entreno de 3/ }),
+    ).toHaveAttribute('href', '/entrenador/atletas/l1?seccion=semana');
+    expect(within(watched).queryByRole('link', { name: /Ángela/ })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Ángela.*Configurar servicio/ })).toHaveAttribute(
       'href',
       '/entrenador/atletas/l0?seccion=gestion',

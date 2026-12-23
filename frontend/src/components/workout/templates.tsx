@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Play, Trash2, Plus } from 'lucide-react';
+import { Play, Plus } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -10,13 +10,15 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import type { Template } from '@/lib/workout/types';
+import { defaultSets, type Template } from '@/lib/workout/types';
 import '@/styles/workout-session-summary.css';
 import { EmptyCard } from '@/components/workout/dashboard';
 import { useExerciseMap } from '@/lib/workout/use-exercise-map';
 import { QueryErrorNotice } from '@/components/QueryErrorNotice';
 import { useWorkoutStore } from '@/lib/workout/store';
 import { Skeleton } from '@/components/ui/skeleton';
+import { ExerciseThumbs } from '@/components/workout/ExerciseThumbs';
+import { TemplateSheet } from '@/components/workout/TemplateSheet';
 import { TabAction } from '@/components/workout/tab-action';
 
 import {
@@ -34,7 +36,8 @@ export default function TemplatesView() {
 
   const startFromTemplate = useWorkoutStore((s) => s.startFromTemplate);
   const [deleting, setDeleting] = useState<Template | null>(null);
-  const startEmpty = useWorkoutStore((s) => s.startEmpty);
+  // `true` is a new one; it is built here, without starting a workout.
+  const [opened, setOpened] = useState<Template | true | null>(null);
   const catalog = useExerciseMap();
 
   return (
@@ -42,7 +45,7 @@ export default function TemplatesView() {
       <TabAction>
         <button
           type="button"
-          onClick={() => startEmpty('Nueva plantilla')}
+          onClick={() => setOpened(true)}
           className="btn btn-primary tab-action-btn"
         >
           <Plus size={16} aria-hidden /> <span className="tab-action-label">Nueva plantilla</span>
@@ -80,14 +83,9 @@ export default function TemplatesView() {
       ) : templates.length === 0 ? (
         <EmptyCard
           title="Sin plantillas"
-          body="Crea una desde cero o guarda como plantilla un entreno al terminarlo."
           action={
             <span className="wk-inline-action">
-              <button
-                type="button"
-                onClick={() => startEmpty('Nueva plantilla')}
-                className="btn btn-primary"
-              >
+              <button type="button" onClick={() => setOpened(true)} className="btn btn-primary">
                 <Plus size={16} aria-hidden /> Nueva plantilla
               </button>
             </span>
@@ -97,55 +95,55 @@ export default function TemplatesView() {
         <ul className="wk-tpl-grid">
           {templates.map((tpl: Template) => {
             const names = tpl.exercises.map(
-              (e: { exerciseId: string }) => catalog.get(e.exerciseId)?.name ?? 'Ejercicio',
+              (e: { exerciseId: string }) =>
+                catalog.get(e.exerciseId)?.name ?? 'Ejercicio eliminado',
             );
             const count = tpl.exercises.length;
+            const sets = tpl.exercises.reduce(
+              (sum, e) => sum + (e.sets ?? defaultSets(e.exerciseId)),
+              0,
+            );
             return (
               <li key={tpl.id} className="card wk-session wk-tpl">
-                <div className="wk-tpl-body">
+                <button type="button" className="wk-tpl-body" onClick={() => setOpened(tpl)}>
                   <h2 className="wk-tpl-name">{tpl.name}</h2>
                   <p className="workout-session-date">
-                    {count} {count === 1 ? 'ejercicio' : 'ejercicios'}
+                    {count} {count === 1 ? 'ejercicio' : 'ejercicios'} · {sets}{' '}
+                    {sets === 1 ? 'serie' : 'series'}
                   </p>
-                  <p className="wk-tpl-list">
-                    {names.slice(0, 6).join(' · ')}
-                    {names.length > 6 ? ` y ${names.length - 6} más` : ''}
-                  </p>
-                </div>
+                  <span className="sr-only">{names.join(', ')}</span>
+                  <ExerciseThumbs ids={tpl.exercises.map((e) => e.exerciseId)} max={6} />
+                </button>
                 <div className="wk-session-actions">
                   <button
                     type="button"
                     onClick={() => startFromTemplate(tpl, recentWorkouts)}
                     className="btn btn-primary btn-sm wk-tpl-start"
                   >
-                    <Play size={15} aria-hidden="true" />
+                    <Play size={15} fill="currentColor" aria-hidden="true" />
                     Empezar
                   </button>
-                  <span>
-                    <button
-                      type="button"
-                      className="icon-btn wk-session-delete"
-                      aria-label={`Eliminar la plantilla ${tpl.name}`}
-                      onClick={() => setDeleting(tpl)}
-                    >
-                      <Trash2 size={18} aria-hidden="true" />
-                    </button>
-                  </span>
                 </div>
               </li>
             );
           })}
           {/* On a phone the tab row has no room for the action: it closes the list instead. */}
           <li className="wk-inline-action">
-            <button
-              type="button"
-              onClick={() => startEmpty('Nueva plantilla')}
-              className="wk-tpl-new"
-            >
+            <button type="button" onClick={() => setOpened(true)} className="wk-tpl-new">
               <Plus size={16} aria-hidden /> Nueva plantilla
             </button>
           </li>
         </ul>
+      )}
+
+      {opened && (
+        <TemplateSheet
+          key={opened === true ? 'new' : opened.id}
+          template={opened === true ? undefined : opened}
+          onClose={() => setOpened(null)}
+          onStart={(tpl) => startFromTemplate(tpl, recentWorkouts)}
+          onDelete={setDeleting}
+        />
       )}
 
       <AlertDialog open={deleting !== null} onOpenChange={(open) => !open && setDeleting(null)}>
@@ -168,6 +166,7 @@ export default function TemplatesView() {
                 if (!deleting) return;
                 deleteMutation.mutate(deleting.id);
                 setDeleting(null);
+                setOpened(null);
               }}
             >
               Eliminar

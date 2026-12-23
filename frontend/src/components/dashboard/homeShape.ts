@@ -22,22 +22,17 @@ const HEIGHTS_KEY = 'ascension_home_heights';
 export interface FocusHeights {
   /** The screen width they were measured at: another one lays the page out differently. */
   width: number;
-  goal: number;
   today: number;
   main: number;
 }
 
 /** How tall each part of this person's home was, so the wait leaves exactly that room. */
 export function rememberFocusHeights(home: HTMLElement | null) {
-  const focus = home?.querySelector<HTMLElement>('.dashboard-focus');
   const today = home?.querySelector<HTMLElement>('.today-card');
   const main = home?.querySelector<HTMLElement>('.dashboard-focus-main');
-  if (!home || !focus || !today || !main) return;
-  const goals = [...home.querySelectorAll<HTMLElement>('.home-goal')];
-  const top = goals[0]?.getBoundingClientRect().top;
+  if (!home || !today || !main) return;
   const heights: FocusHeights = {
     width: window.innerWidth,
-    goal: top === undefined ? 0 : Math.round(focus.getBoundingClientRect().top - top),
     today: Math.round(today.getBoundingClientRect().height),
     main: Math.round(main.getBoundingClientRect().height),
   };

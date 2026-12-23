@@ -45,6 +45,12 @@ export default function AiNutritionChef() {
     { label: 'Grasa', value: left?.fat, unit: ' g' },
   ];
 
+  // What is over the target goes apart and as a plain figure: «Te queda −3.083» says nothing.
+  const groups = [
+    { title: 'Te queda hoy', items: remaining.filter(({ value }) => !(value && value <= -0.5)) },
+    { title: 'Te has pasado', items: remaining.filter(({ value }) => value && value <= -0.5) },
+  ].filter(({ items }) => items.length > 0);
+
   const renderMarkdown = (text: string) => {
     if (!text) return null;
     return text.split('\n').map((line: string, idx: number) => {
@@ -80,44 +86,28 @@ export default function AiNutritionChef() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-      <div
-        style={{
-          background: 'rgba(255, 255, 255, 0.03)',
-          border: '1px solid rgba(255, 255, 255, 0.08)',
-          borderRadius: '12px',
-          padding: '0.75rem 0.85rem',
-        }}
-      >
-        <div className="flex justify-between items-center mb-2">
-          <span
-            style={{
-              fontSize: '0.68rem',
-              fontWeight: 700,
-              color: '#D1D5DB',
-            }}
-          >
-            Tus macros restantes de hoy
-          </span>
-          {loadingSummary && (
-            <span className="text-[11px] text-gray-400">Actualizando diario…</span>
-          )}
-        </div>
-        <div className="grid grid-cols-4 gap-2 text-center">
-          {remaining.map(({ label, value, unit }) => (
-            <div key={label} className="bg-white/5 p-2 rounded-lg border border-white/5">
-              <div className="text-base sm:text-lg font-black text-white tabular-nums whitespace-nowrap">
-                {value !== undefined ? (
-                  `${formatNumber(value)}${unit}`
-                ) : loadingSummary ? (
-                  <SkeletonText>123 g</SkeletonText>
-                ) : (
-                  '—'
-                )}
-              </div>
-              <div className="text-[11px] text-gray-400 font-semibold">{label}</div>
-            </div>
-          ))}
-        </div>
+      <div className="chef-left">
+        {groups.map(({ title, items }) => (
+          <section key={title} aria-label={title}>
+            <h3 className="chef-left-title">{title}</h3>
+            <dl className="chef-left-figures tabular-nums">
+              {items.map(({ label, value, unit }) => (
+                <div key={label}>
+                  <dd>
+                    {value !== undefined ? (
+                      `${formatNumber(Math.abs(value))}${unit}`
+                    ) : loadingSummary ? (
+                      <SkeletonText>123 g</SkeletonText>
+                    ) : (
+                      '—'
+                    )}
+                  </dd>
+                  <dt>{label}</dt>
+                </div>
+              ))}
+            </dl>
+          </section>
+        ))}
       </div>
 
       {chatMessages.length === 0 ? (
@@ -135,7 +125,7 @@ export default function AiNutritionChef() {
           </div>
           <div className="text-sm font-semibold text-white mb-1">Chef nutricional</div>
           <p className="text-xs text-[var(--text-secondary)] mb-4 max-w-xs mx-auto">
-            Pídeme que diseñe un plato o sugerencias adaptadas a tus macros restantes de hoy.
+            Platos con los macros que te quedan hoy.
           </p>
           <div className="flex flex-col sm:flex-row gap-2 justify-center items-center">
             <button

@@ -1,13 +1,14 @@
+import { WeekNav } from './WeekNav';
 import { useState } from 'react';
-import { addDays, format, parseISO } from 'date-fns';
+import { addDays, differenceInCalendarDays, format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useClientData, type CoachTargets } from '../../lib/coach/api';
 import { useNutritionAdherence, type AdherenceDay } from '../../lib/coach/nutritionAdherence';
 import { shiftWeek, weekDate } from '../../lib/coach/weeks';
 import type { FoodLog, WeekSummary } from '../../types/api';
 import { QueryErrorNotice } from '../QueryErrorNotice';
 import { formatNumber } from '../../utils/formatNumber';
+import { mealTitle } from '../../utils/mealGroups';
 import {
   useProfessionalSettings,
   useSaveProfessionalSettings,
@@ -45,6 +46,9 @@ function onTarget(day: AdherenceDay | undefined, margin: number) {
     day.intake.protein >= day.target.protein * (1 - share)
   );
 }
+/** Food of a meal that no longer exists goes last, not before breakfast. */
+const mealOrder = ({ mealIndex }: FoodLog) =>
+  mealIndex == null || mealIndex < 0 ? Infinity : mealIndex;
 const capital = (text: string) => text.charAt(0).toLocaleUpperCase('es') + text.slice(1);
 
 function sum(logs: FoodLog[]) {
@@ -68,7 +72,8 @@ export function NutritionDiary({ linkId }: { linkId: string }) {
   const adherence = useNutritionAdherence(linkId, WEEKS);
   const weekly = useClientData<WeekSummary[]>(linkId, 'nutrition/calories/weekly', true);
   // Before the coach's plan, a day is read against the athlete's own target, labelled as such.
-  const own = useClientData<CoachTargets>(linkId, 'targets', true).data?.kcal ?? null;
+  const ownTargets = useClientData<CoachTargets>(linkId, 'targets', true).data ?? null;
+  const own = ownTargets?.kcal ?? null;
   const settings = useProfessionalSettings();
   const saveSettings = useSaveProfessionalSettings();
   const margin = settings.data?.kcalMargin ?? 10;
@@ -125,59 +130,25 @@ export function NutritionDiary({ linkId }: { linkId: string }) {
     .sort()
     .at(-1);
   const emptyWeek = weekly.isSuccess && days.every((item) => item.kcal === null);
-  const move = (step: number) => {
-    const next = shiftWeek(week, step);
+  const open = (next: string) => {
     setWeek(next);
+    if (next === current) return setPicked(today);
     // Keep the same weekday open, without ever landing on a day still to come.
-    const same = format(addDays(parseISO(picked), 7 * step), 'yyyy-MM-dd');
+    const step = differenceInCalendarDays(parseISO(next), parseISO(week));
+    const same = format(addDays(parseISO(picked), step), 'yyyy-MM-dd');
     setPicked(same > today ? today : same);
   };
 
   return (
     <div className="diary">
       <div className="diary-bar">
-        <div className="diary-nav">
-          <button
-            type="button"
-            className="btn btn-secondary"
-            aria-label="Semana anterior"
-            disabled={week <= shiftWeek(current, 1 - WEEKS)}
-            onClick={() => move(-1)}
-          >
-            <ArrowLeft size={16} aria-hidden />
-          </button>
-          <p className="diary-week" aria-live="polite">
-            {format(parseISO(week), 'd MMM', { locale: es })} –{' '}
-            {format(addDays(parseISO(week), 6), 'd MMM', { locale: es })}
-          </p>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            aria-label="Semana siguiente"
-            disabled={week >= current}
-            onClick={() => move(1)}
-          >
-            <ArrowRight size={16} aria-hidden />
-          </button>
-          {week !== current && (
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => {
-                setWeek(current);
-                setPicked(today);
-              }}
-            >
-              Hoy
-            </button>
-          )}
-        </div>
+        <WeekNav week={week} min={shiftWeek(current, 1 - WEEKS)} max={current} onChange={open} />
         <p className="diary-summary">
           {planned && planned.plannedDays > 0
             ? [
                 judgedDays > 0
                   ? `${onTargetDays} de ${judgedDays} días registrados en objetivo (±${margin} %)`
-                  : 'Aún no hay días completos que valorar',
+                  : !emptyWeek && 'Aún no hay días completos que valorar',
                 kcalPct !== null && `kcal ${kcalPct} %`,
                 proteinPct !== null && `proteína ${proteinPct} %`,
               ]
@@ -185,7 +156,9 @@ export function NutritionDiary({ linkId }: { linkId: string }) {
                 .join(' · ')
             : logged?.average
               ? `Media de ${round(logged.average)} kcal al día · sin pauta esta semana`
-              : 'Sin pauta ni registros esta semana'}
+              : emptyWeek
+                ? 'Sin pauta ni registros esta semana'
+                : 'Sin pauta · aún no hay días completos'}
         </p>
         {settings.data && planned && planned.plannedDays > 0 && (
           <label className="diary-margin">
@@ -237,7 +210,7 @@ export function NutritionDiary({ linkId }: { linkId: string }) {
               onClick={() => setPicked(date)}
             >
               <span className="diary-day-name">
-                {capital(format(parseISO(date), 'EEEEEE', { locale: es }))}
+                {capital(format(parseISO(date), 'EEE', { locale: es }))}
                 <b>{format(parseISO(date), 'd')}</b>
                 {date === today && <i>Hoy</i>}
               </span>
@@ -250,27 +223,27 @@ export function NutritionDiary({ linkId }: { linkId: string }) {
                   !future && <small title={`Objetivo propio del ${who.one}`}> / {round(own)}</small>
                 )}
               </span>
-              {/* Always a protein line, «P —» when there is none: every state sits at the same height. */}
+              {/* Always a protein line, «P —» when nothing was logged: every state sits at the same height. */}
               <span className="diary-day-protein">
-                {day?.target && day.intake ? (
+                {day?.intake ? (
                   <>
                     P {round(day.intake.protein)}
-                    <small> / {round(day.target.protein)} g</small>
+                    <small>{day.target && ` / ${round(day.target.protein)}`} g</small>
                   </>
                 ) : (
                   <span aria-hidden="true">P —</span>
                 )}
               </span>
-              <span className="diary-day-state">
-                {STATES[state]}
-                {diff !== null && state !== 'on' && state !== 'logged' && (
+              <span className="diary-day-state">{STATES[state]}</span>
+              <span className="diary-day-note">
+                {diff !== null && state !== 'on' && state !== 'logged' && state !== 'today' && (
                   <b className="diary-day-diff">
                     {diff > 0 ? '+' : diff < 0 ? '−' : ''}
                     {Math.abs(diff)} %
                   </b>
                 )}
                 {day?.dayType && (
-                  <small> · {day.dayType === 'TRAINING' ? 'Entreno' : 'Descanso'}</small>
+                  <small>{day.dayType === 'TRAINING' ? 'Entreno' : 'Descanso'}</small>
                 )}
               </span>
             </button>
@@ -282,7 +255,7 @@ export function NutritionDiary({ linkId }: { linkId: string }) {
         linkId={linkId}
         date={selected.date}
         day={selected.day}
-        own={own}
+        own={ownTargets}
       />
     </div>
   );
@@ -297,7 +270,7 @@ function DiaryDay({
   linkId: string;
   date: string;
   day?: AdherenceDay;
-  own: number | null;
+  own: CoachTargets | null;
 }) {
   const future = date > format(new Date(), 'yyyy-MM-dd');
   const query = useClientData<FoodLog[]>(linkId, `nutrition/logs?date=${date}`, !future);
@@ -308,7 +281,17 @@ function DiaryDay({
     meals.set(key, [...(meals.get(key) ?? []), log]);
   }
   const total = sum(logs);
-  const target = day?.target ?? null;
+  // Without a plan that day, against the athlete's own: only the macros they set have a figure.
+  const target: Partial<Record<(typeof MACROS)[number]['key'], number | null>> | null =
+    day?.target ??
+    (own?.kcal
+      ? {
+          kcal: own.kcal,
+          protein: own.customProteinGrams,
+          carbs: own.customCarbsGrams,
+          fat: own.customFatGrams,
+        }
+      : null);
 
   return (
     <section className="diary-detail" aria-label="Día abierto">
@@ -319,8 +302,8 @@ function DiaryDay({
             ? day.dayType === 'TRAINING'
               ? 'Día de entreno'
               : 'Día de descanso'
-            : own
-              ? `Sin pauta ese día · objetivo propio ${round(own)} kcal`
+            : own?.kcal
+              ? 'Sin pauta ese día · sus propios objetivos'
               : 'Sin pauta ese día'}
         </p>
       </header>
@@ -361,20 +344,18 @@ function DiaryDay({
       ) : query.isError ? (
         <QueryErrorNotice retry={() => void query.refetch()} pending={query.isFetching} />
       ) : logs.length === 0 ? (
-        <p className="diary-empty">
-          Nada registrado ese día. No equivale a haber consumido cero calorías.
-        </p>
+        <p className="diary-empty">Nada registrado</p>
       ) : (
         <div className="diary-meals">
           {/* In the order of the day's meals, not in the order they were logged. */}
           {[...meals]
-            .sort(([, a], [, b]) => (a[0].mealIndex ?? 0) - (b[0].mealIndex ?? 0))
+            .sort(([, a], [, b]) => mealOrder(a[0]) - mealOrder(b[0]))
             .map(([key, items]) => {
               const subtotal = sum(items);
               return (
                 <section key={key} className="diary-meal">
                   <header>
-                    <h4>{items[0].mealName || `Comida ${(items[0].mealIndex ?? 0) + 1}`}</h4>
+                    <h4>{mealTitle(items[0])}</h4>
                     <p>
                       <b>{round(subtotal.kcal)} kcal</b> · P {round(subtotal.protein)} · H{' '}
                       {round(subtotal.carbs)} · G {round(subtotal.fat)} g

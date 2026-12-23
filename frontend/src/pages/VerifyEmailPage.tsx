@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../context/AuthContext';
 import { verifyEmail } from '../auth/accountAccess';
 import { apiErrorMessage } from '../lib/coach/api';
-import '../components/landing/landing.css';
+import AccessPage from '../components/landing/AccessPage';
 
 /** Reads the token from the fragment, so it never reaches server logs or the Referer header. */
 function tokenFromLocation(): string {
@@ -47,55 +47,57 @@ export default function VerifyEmailPage() {
   };
 
   return (
-    <div className="landing fam">
-      <main className="mx-auto flex max-w-sm flex-col gap-4 px-5 py-16">
-        <h1 className="landing-display text-[2rem] font-bold">Verificar email</h1>
+    <AccessPage back="/login">
+      <div className="fam-access">
+        <h1 className="fam-access__title">Verificar email</h1>
         {!token ? (
           <>
-            <p role="alert">
+            <p role="alert" className="fam-access__sub">
               El enlace no es válido o ha caducado. Entra en la app y pide otro desde el aviso.
             </p>
-            <Link to="/" className="fam-btn fam-btn--ink fam-btn--block min-h-11 text-center">
+            <Link to="/" className="fam-access__btn fam-access__btn--primary">
               Ir a la aplicación
             </Link>
           </>
         ) : (
-          <form onSubmit={submit} className="flex flex-col gap-3" noValidate>
-            <p>Escribe la contraseña con la que creaste la cuenta y entras directamente.</p>
-            <label htmlFor={`${ids}-password`} className="text-sm font-bold">
+          <form onSubmit={submit} className="fam-access__form" noValidate>
+            <p className="fam-access__sub">
+              Escribe la contraseña con la que creaste la cuenta y entras directamente.
+            </p>
+            <label htmlFor={`${ids}-password`} className="fam-access__field">
               Contraseña
+              <input
+                id={`${ids}-password`}
+                className="fam-access__input"
+                type="password"
+                autoComplete="current-password"
+                required
+                maxLength={128}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
             </label>
-            <input
-              id={`${ids}-password`}
-              className="w-full min-h-11 rounded-[4px] border-2 border-[var(--landing-ink)] bg-[var(--paper)] px-3 text-base"
-              type="password"
-              autoComplete="current-password"
-              required
-              maxLength={128}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
             {error && (
-              <p role="alert" className="text-sm text-[#b91c1c]">
+              <p role="alert" className="fam-access__error">
                 {error}
               </p>
             )}
             <button
               type="submit"
-              className="fam-btn fam-btn--ink fam-btn--block"
+              className="fam-access__btn fam-access__btn--primary"
               disabled={busy || !password}
             >
               {busy ? 'Comprobando…' : 'Verificar y entrar'}
             </button>
-            <p className="text-[0.9375rem] text-[var(--landing-muted)]">
+            <p className="fam-access__legal">
+              <Link to="/login">¿No la recuerdas? Pide otra en «¿Has olvidado tu contraseña?»</Link>
+            </p>
+            <p className="fam-access__legal">
               Si no has creado tú esta cuenta, no hagas nada: sin la contraseña no se activa.
             </p>
-            <Link to="/login" className="min-h-11 text-center text-[0.875rem] font-bold underline">
-              ¿No la recuerdas? Pide otra en «¿Has olvidado tu contraseña?»
-            </Link>
           </form>
         )}
-      </main>
-    </div>
+      </div>
+    </AccessPage>
   );
 }

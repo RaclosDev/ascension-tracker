@@ -112,6 +112,36 @@ class CoachAssignmentIntegrationTest {
     }
 
     @Test
+    void aTemplateClearsTheDraftsItReplacesOnlyWhenAsked() throws Exception {
+        String coach = coach();
+        String link = accept(user(), invite(coach), EDIT);
+        String other = accept(user(), invite(coach), EDIT);
+        LocalDate monday = LocalDate.now().with(java.time.temporal.TemporalAdjusters.next(java.time.DayOfWeek.MONDAY));
+        String content = "{\"expectedVersion\":0,\"content\":{\"program\":%s,\"privateNotes\":\"\",\"intent\":\"BUILD\",\"decision\":\"\"}}"
+                .formatted(PROGRAM.replace("\"weeks\":2", "\"weeks\":1"));
+        for (String client : List.of(link, other))
+            for (int week : new int[]{0, 1, 2})
+                mvc.perform(as(put("/api/coach/clients/" + client + "/weeks/" + monday.plusWeeks(week)), coach)
+                        .contentType("application/json").content(content)).andExpect(status().isOk());
+        String program = createProgram(coach);
+        String request = "{\"programId\":\"%s\",\"startDate\":\"%s\"%s}";
+        mvc.perform(as(post("/api/coach/clients/" + link + "/programs"), coach).contentType("application/json")
+                .content(request.formatted(program, monday, ""))).andExpect(status().is2xxSuccessful());
+        mvc.perform(as(get("/api/coach/clients/" + link + "/weeks/" + monday), coach)).andExpect(jsonPath("$.version").value(1));
+
+        mvc.perform(as(post("/api/coach/clients/" + link + "/programs"), coach).contentType("application/json")
+                .content(request.formatted(program, monday, ",\"replaceWeeks\":true"))).andExpect(status().is2xxSuccessful());
+        // The template lasts two weeks: those drafts go, the third and the other client's stay.
+        int[] expected = {0, 0, 1};
+        for (int week = 0; week < 3; week++) {
+            mvc.perform(as(get("/api/coach/clients/" + link + "/weeks/" + monday.plusWeeks(week)), coach))
+                    .andExpect(jsonPath("$.version").value(expected[week]));
+            mvc.perform(as(get("/api/coach/clients/" + other + "/weeks/" + monday.plusWeeks(week)), coach))
+                    .andExpect(jsonPath("$.version").value(1));
+        }
+    }
+
+    @Test
     void aClientMarkedToRepeatGetsNextWeekOnItsOwnAndTheOthersDoNot() throws Exception {
         String coach = coach();
         String repeating = accept(user(), invite(coach), EDIT);
@@ -170,6 +200,56 @@ class CoachAssignmentIntegrationTest {
                 .andExpect(status().isNotFound());
     }
 
+    private static String everyDay(String name) {
+        return java.util.stream.IntStream.rangeClosed(1, 7).mapToObj(day -> """
+                {"week":1,"dayIndex":%d,"name":"%s","exercises":[{"exerciseId":"bench-press","exerciseName":"Press banca","sets":3,"repsMin":5}]}
+                """.formatted(day, name)).collect(java.util.stream.Collectors.joining(",", "{\"name\":\"" + name
+                + "\",\"status\":\"READY\",\"weeks\":1,\"days\":[", "]}"));
+    }
+
+    @Test
+    void repeatingOntoTheWeekUnderWayKeepsTheDaysAlreadyGoneAsTheAthleteHadThem() throws Exception {
+        String coach = coach(); String link = accept(user(), invite(coach), EDIT);
+        LocalDate today = com.ascension.util.AppClock.today();
+        LocalDate monday = today.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY));
+        String program = json.readTree(mvc.perform(as(post("/api/coach/programs"), coach).contentType("application/json")
+                .content(everyDay("Antes"))).andReturn().getResponse().getContentAsString()).get("id").asString();
+        String assignment = assign(coach, link, program).get("id").asString();
+        jdbc.update("UPDATE program_assignments SET start_date = ? WHERE id = ?::uuid", monday, assignment);
+        mvc.perform(as(put("/api/coach/clients/" + link + "/weeks/" + monday.plusWeeks(1)), coach).contentType("application/json")
+                .content("{\"expectedVersion\":0,\"content\":{\"program\":" + everyDay("Nuevo")
+                        + ",\"privateNotes\":\"\",\"intent\":\"BUILD\",\"decision\":\"\"}}")).andExpect(status().isOk());
+        jdbc.update("UPDATE coach_week_plans SET week_start = ? WHERE link_id = ?::uuid", monday.minusWeeks(1), link);
+
+        JsonNode days = json.readTree(mvc.perform(as(post("/api/coach/clients/" + link + "/weeks/" + monday + "/repeat-previous"), coach))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get("content").get("program").get("days");
+        assertThat(days.size()).isEqualTo(7);
+        for (JsonNode day : days)
+            assertThat(day.get("name").asString()).isEqualTo(day.get("dayIndex").asInt() < today.getDayOfWeek().getValue() ? "Antes" : "Nuevo");
+    }
+
+    @Test
+    void anOwnExerciseCarriesItsMeasureAndItsNewNameReachesWhatIsPlanned() throws Exception {
+        String coach = coach(); String link = accept(user(), invite(coach), EDIT);
+        JsonNode made = json.readTree(mvc.perform(as(post("/api/workouts/custom-exercises"), coach).contentType("application/json")
+                .content("{\"name\":\"Aro\",\"muscle\":\"abdominales\",\"equipment\":\"otro\",\"measure\":\"SECONDS\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.measure").doesNotExist()).andReturn().getResponse().getContentAsString());
+        String id = made.get("id").asString();
+        assertThat(id).startsWith("s-");
+        String week = PROGRAM.replace("\"weeks\":2", "\"weeks\":1").replace("bench-press", id).replace("Press banca", "Aro");
+        LocalDate monday = LocalDate.now().with(java.time.temporal.TemporalAdjusters.next(java.time.DayOfWeek.MONDAY));
+        String path = "/api/coach/clients/" + link + "/weeks/" + monday;
+        mvc.perform(as(put(path), coach).contentType("application/json").content("{\"expectedVersion\":0,\"content\":{\"program\":" + week
+                + ",\"privateNotes\":\"\",\"intent\":\"BUILD\",\"decision\":\"\"}}")).andExpect(status().isOk());
+        mvc.perform(as(get("/api/workouts/custom-exercises/{id}/uses", id), coach)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.weeks").value(1)).andExpect(jsonPath("$.templates").value(0));
+        mvc.perform(as(get("/api/workouts/custom-exercises/{id}/uses", id), coach())).andExpect(status().isNotFound());
+        mvc.perform(as(put("/api/workouts/custom-exercises/{id}", id), coach).contentType("application/json")
+                .content("{\"name\":\"Aro alto\",\"muscle\":\"abdominales\",\"equipment\":\"otro\"}")).andExpect(status().isOk());
+        mvc.perform(as(get(path), coach)).andExpect(jsonPath("$.version").value(1))
+                .andExpect(jsonPath("$.content.program.days[0].exercises[0].exerciseName").value("Aro alto"));
+    }
+
     @Test
     void anAthleteTrainedWithoutAnEffortTargetGetsNoRpeOrRir() throws Exception {
         String coach = coach(); String link = accept(user(), invite(coach), EDIT);
@@ -184,6 +264,25 @@ class CoachAssignmentIntegrationTest {
                 .andExpect(jsonPath("$.days[0].exercises[0].targetRpe").doesNotExist())
                 .andExpect(jsonPath("$.days[0].exercises[0].prescription.sets[0].rpe").doesNotExist())
                 .andExpect(jsonPath("$.days[0].exercises[0].prescription.sets[0].reps").value(5));
+    }
+
+    @Test
+    void aTemplateArrivesInTheEffortScaleItsAthleteTrainsWith() throws Exception {
+        String coach = coach(); String link = accept(user(), invite(coach), EDIT);
+        jdbc.update("UPDATE coach_clients SET coaching_setup = COALESCE(coaching_setup, '{}'::jsonb) || '{\"effortMethod\":\"RIR\"}'::jsonb WHERE id = ?::uuid", link);
+        String inRpe = PROGRAM.replace("\"sets\":4", """
+                "sets":1,"targetRpe":8.5,"prescription":{"load":null,"sets":[{"kind":"WORK","reps":5,"rpe":8.5,"load":null}]}
+                """);
+        String program = json.readTree(mvc.perform(as(post("/api/coach/programs"), coach).contentType("application/json").content(inRpe))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asString();
+        String assignment = assign(coach, link, program).get("id").asString();
+        mvc.perform(as(get("/api/coach/clients/{link}/programs/{id}/plan", link, assignment), coach)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.days[0].exercises[0].targetRpe").doesNotExist())
+                .andExpect(jsonPath("$.days[0].exercises[0].targetRir").value(2))
+                .andExpect(jsonPath("$.days[0].exercises[0].prescription.sets[0].rpe").doesNotExist())
+                .andExpect(jsonPath("$.days[0].exercises[0].prescription.sets[0].rir").value(1.5));
+        mvc.perform(as(get("/api/coach/programs/{id}", program), coach))
+                .andExpect(jsonPath("$.days[0].exercises[0].prescription.sets[0].rpe").value(8.5));
     }
 
     @Test
@@ -564,6 +663,11 @@ class CoachAssignmentIntegrationTest {
         String copy = mvc.perform(as(get("/api/coach/clients/{link}/programs/{id}/plan", link, assignment), coach))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat(copy).doesNotContain("Solo entrenador", "Reducir fatiga");
+        // Delivered; written again without publishing it is «changed», never a draft the client lacks.
+        mvc.perform(as(get("/api/coach/clients/status"), coach)).andExpect(jsonPath("$[0].nextWeekStatus").value("SCHEDULED"));
+        jdbc.update("UPDATE coach_week_plans SET version = 2 WHERE link_id = ?::uuid", link);
+        mvc.perform(as(get("/api/coach/clients/status"), coach)).andExpect(jsonPath("$[0].nextWeekStatus").value("CHANGED"));
+        jdbc.update("UPDATE coach_week_plans SET version = 1 WHERE link_id = ?::uuid", link);
         mvc.perform(as(post(path + "/publish"), coach).contentType("application/json").content("{\"expectedVersion\":1}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.assignmentId").value(assignment));
         mvc.perform(as(get("/api/user/export"), coach)).andExpect(jsonPath("$.coachWeekPlans[0].content.privateNotes").value("Solo entrenador"));
@@ -603,6 +707,36 @@ class CoachAssignmentIntegrationTest {
         assertThat(rows.get(2)).containsEntry("start_date", java.sql.Date.valueOf(monday.plusWeeks(1)))
                 .containsEntry("weeks", 3 - weeksElapsed(monday) - 1).containsEntry("source", library)
                 .containsEntry("effective_until", null);
+    }
+
+    @Test
+    void aProgramReplacesWhatWasScheduledInsideItsWeeksAndKeepsWhatComesAfter() throws Exception {
+        String coach = coach();
+        String link = accept(user(), invite(coach), EDIT);
+        String library = createProgram(coach);
+        LocalDate monday = LocalDate.now().with(java.time.temporal.TemporalAdjusters.next(java.time.DayOfWeek.MONDAY));
+        java.util.function.Function<LocalDate, String> from = date -> {
+            try {
+                return json.readTree(mvc.perform(as(post("/api/coach/clients/{linkId}/programs", link), coach)
+                                .contentType("application/json")
+                                .content("{\"programId\":\"%s\",\"startDate\":\"%s\"}".formatted(library, date)))
+                        .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asString();
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        };
+        String after = from.apply(monday.plusWeeks(3));
+        from.apply(monday.plusWeeks(1));
+        // Two weeks from Monday: over the one that began in the second week, up to the one after.
+        String block = from.apply(monday);
+
+        assertThat(jdbc.queryForList("""
+                SELECT id::text AS id, effective_until FROM program_assignments
+                WHERE coach_link_id = ?::uuid AND status = 'ACTIVE' ORDER BY start_date
+                """, link)).satisfiesExactly(
+                row -> assertThat(row).containsEntry("id", block)
+                        .containsEntry("effective_until", java.sql.Date.valueOf(monday.plusWeeks(3))),
+                row -> assertThat(row).containsEntry("id", after).containsEntry("effective_until", null));
     }
 
     /** Program weeks before {@code monday}, counting the partial week it was assigned in. */

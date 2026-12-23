@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios';
 import {
   useRef,
   useEffect,
@@ -11,6 +12,7 @@ import toast from 'react-hot-toast';
 import {
   normalizeText as normalizeString,
   getSmartFallbackQueries,
+  offName,
 } from '../../utils/searchHelper';
 
 export function useExternalFoodSearch(
@@ -20,6 +22,8 @@ export function useExternalFoodSearch(
   const searchRequestId = useRef(0);
   const controllerRef = useRef<AbortController | null>(null);
   const [searching, setSearching] = useState(false);
+  /** The text whose search is over: it is not offered again. */
+  const [searched, setSearched] = useState<string | null>(null);
   useEffect(
     () => () => {
       searchRequestId.current++;
@@ -32,6 +36,7 @@ export function useExternalFoodSearch(
     searchRequestId.current++;
     controllerRef.current?.abort();
     setSearching(false);
+    setSearched(null);
   };
   const search = async (e?: FormEvent) => {
     if (e) e.preventDefault();
@@ -75,14 +80,15 @@ export function useExternalFoodSearch(
         const qWords = normalizeString(currentQ).split(/\s+/).filter(Boolean);
         const cleanProducts = products
           .filter((p) => {
-            const name = normalizeString((p.product_name || p.product_name_es || '') as string);
+            const name = normalizeString(offName(p));
             if (!name) return false;
             return qWords.some((w: string) => name.includes(normalizeString(w)));
           })
           .sort((a: Record<string, unknown>, b: Record<string, unknown>) => {
-            const nameA = normalizeString((a.product_name || a.product_name_es || '') as string);
-            const nameB = normalizeString((b.product_name || b.product_name_es || '') as string);
-            return nameA.length - nameB.length;
+            // Los que se leen en español, primero.
+            const spanish = (p: Record<string, unknown>) =>
+              Number(!!p.product_name_es || p.lang === 'es');
+            return spanish(b) - spanish(a) || offName(a).length - offName(b).length;
           });
 
         if (cleanProducts.length > 0) {
@@ -95,21 +101,22 @@ export function useExternalFoodSearch(
 
       if (!successfulResponses) throw lastError ?? new Error('Food search unavailable');
       setOffResults(allCleanProducts);
-
-      if (allCleanProducts.length === 0) {
-        toast('No se encontraron resultados exactos', { icon: 'ℹ️' });
-      }
+      setSearched(q);
     } catch (err) {
       if (currentRequestId !== searchRequestId.current) return;
       console.error(
         'Error al consultar base de datos de alimentos:',
         err instanceof Error ? err.message : String(err),
       );
-      toast.error('No se ha podido buscar. Comprueba tu conexión y vuelve a intentarlo.');
+      toast.error(
+        isAxiosError(err) && err.response
+          ? 'El catálogo no responde. Prueba en un rato.'
+          : 'No se ha podido buscar. Comprueba tu conexión y vuelve a intentarlo.',
+      );
     } finally {
       if (currentRequestId === searchRequestId.current) setSearching(false);
     }
   };
 
-  return { search, searching, cancel };
+  return { search, searching, searched, cancel };
 }

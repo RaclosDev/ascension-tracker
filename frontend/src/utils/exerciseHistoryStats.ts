@@ -1,15 +1,16 @@
-import type { Exercise, RecentWorkout } from '../lib/workout/types';
+import type { RecentWorkout } from '../lib/workout/types';
 import { formatVariant } from '../lib/workout/format';
 
 export function exerciseHistoryStats(
-  exercise: Exercise | null,
+  exerciseId: string | undefined,
   history: RecentWorkout[],
   filterGrip: string,
   filterMachine: string,
 ) {
-  if (!exercise) return null;
+  if (!exerciseId) return null;
 
   let maxWeight = 0;
+  let maxReps = 0;
   const maxWeightPerRange = {
     '1-5': 0,
     '6-10': 0,
@@ -25,7 +26,7 @@ export function exerciseHistoryStats(
 
   for (const session of history) {
     const exDatas = session.exercises.filter((e: import('@/lib/workout/types').RecentExercise) => {
-      if (e.exerciseId !== exercise.id) return false;
+      if (e.exerciseId !== exerciseId) return false;
       if (filterGrip !== 'ALL' && e.variant?.grip !== filterGrip) return false;
       if (filterMachine !== 'ALL' && e.variant?.machine !== filterMachine) return false;
       return true;
@@ -45,7 +46,8 @@ export function exerciseHistoryStats(
 
         sessionSets.push({ weight: set.weight, reps: set.reps });
 
-        if (Number.isFinite(w) && w > maxWeight) {
+        if (Number.isFinite(r) && r > maxReps) maxReps = r;
+        if (Number.isFinite(w) && w > maxWeight && r !== 0) {
           maxWeight = w;
         }
 
@@ -60,7 +62,7 @@ export function exerciseHistoryStats(
       }
 
       sessions.push({
-        date: session.finishedAt,
+        date: session.startedAt,
         name: session.name || 'Entrenamiento',
         variant: formatVariant(exData.variant),
         sets: sessionSets,
@@ -70,6 +72,7 @@ export function exerciseHistoryStats(
 
   return {
     maxWeight,
+    maxReps,
     maxWeightPerRange,
     sessions: sessions.sort((a, b) => b.date - a.date),
   };

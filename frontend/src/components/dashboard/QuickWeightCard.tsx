@@ -1,13 +1,16 @@
 import { formatNumber } from '../../utils/formatNumber';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
 import toast from 'react-hot-toast';
-import { Scale, Check, Loader2, TrendingDown, TrendingUp, Minus } from 'lucide-react';
+import { Check, CloudUpload, Loader2, TrendingDown, TrendingUp, Minus } from 'lucide-react';
+import { undoNotice } from '../../lib/undoNotice';
 import api from '../../api/client';
 import { haptics } from '../../lib/haptics';
 import { apiErrorMessage } from '../../lib/coach/api';
 import { invalidateBodyViews } from '../../lib/queries';
-import { parseSafeWeight } from '../../utils/weightHelper';
+import { sendOrKeep, usePendingWrites } from '../../lib/pendingWrites';
+import { MAX_WEIGHT_KG, parseSafeWeight, WEIGHT_RANGE } from '../../utils/weightHelper';
 
 interface QuickWeightCardProps {
   todayDateStr: string;
@@ -15,37 +18,40 @@ interface QuickWeightCardProps {
   recentWeight?: number;
   yesterdayWeight?: number;
   hasTodayWeight: boolean;
-  /** `hero`: the weight as the headline of the home sheet, without a card of its own. */
-  variant?: 'row' | 'hero';
   /** With a gain goal, going up is the good direction. */
   gaining?: boolean;
 }
 
 export const QuickWeightCard = React.memo(function QuickWeightCard({
   todayDateStr,
-  todayWeight,
+  todayWeight: savedWeight,
   recentWeight,
   yesterdayWeight,
-  hasTodayWeight,
-  variant = 'row',
+  hasTodayWeight: hasSaved,
   gaining = false,
 }: QuickWeightCardProps) {
   const queryClient = useQueryClient();
+  // Written down without a network: it is today's weight all the same, still to be sent.
+  const waiting = usePendingWrites().find((item) => item.id === `weights:${todayDateStr}`);
+  const todayWeight = waiting ? Number(waiting.body.weight) : savedWeight;
+  const hasTodayWeight = hasSaved || !!waiting;
   const [quickWeight, setQuickWeight] = useState('');
+  const [rejected, setRejected] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
   const undoToastIdRef = useRef<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Seed the field once, when the first weight arrives. Afterwards an empty field is the user
-  // clearing it to type a new value, and must stay empty.
+  // Seed the field once, with today's weight. The last one is only a hint: one tap must not save an
+  // old weight as today's. Afterwards an empty field is the user clearing it, and must stay empty.
   const seeded = useRef(false);
   useEffect(() => {
     if (seeded.current) return;
-    const initial = todayWeight ?? recentWeight;
-    if (initial === undefined) return;
+    if (todayWeight === undefined) return;
     seeded.current = true;
-    setQuickWeight((current) => (current === '' ? initial.toString().replace('.', ',') : current));
-  }, [todayWeight, recentWeight]);
+    setQuickWeight((current) =>
+      current === '' ? todayWeight.toString().replace('.', ',') : current,
+    );
+  }, [todayWeight]);
 
   // También el calendario de peso y Seguimiento (`trackingWeeks`), que antes se quedaban 5 min atrás.
   const invalidateQueries = useCallback(() => {
@@ -72,35 +78,23 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
   const addWeightMutation = useMutation({
     // Sin red falla y avisa; en pausa, el botón giraba sin fin y el peso se perdía al cerrar.
     networkMode: 'always',
-    mutationFn: (val: number) => api.post('/weights', { date: todayDateStr, weight: val }),
-    onSuccess: (_, val) => {
+    mutationFn: (val: number) => sendOrKeep('/weights', { date: todayDateStr, weight: val }),
+    onSuccess: (sent, val) => {
       haptics.success();
+      setQuickWeight(String(val).replace('.', ','));
       setJustSaved(true);
       setTimeout(() => setJustSaved(false), 2200);
+      // Kept on this device: nothing to undo nor to ask the server for yet.
+      if (!sent) return;
 
       // Undo toast: dismiss previous if still pending
       if (undoToastIdRef.current) toast.dismiss(undoToastIdRef.current);
 
       const savedDate = todayDateStr;
-      const previous = todayWeight;
-      const toastId = toast.success(
-        (t) => (
-          <span className="flex items-center gap-3">
-            <span>
-              {hasTodayWeight ? 'Peso actualizado' : 'Peso registrado'}: {formatNumber(val, 2)} kg
-            </span>
-            <button
-              className="text-xs font-bold underline opacity-80 hover:opacity-100"
-              onClick={() => {
-                toast.dismiss(t.id);
-                void undoSave(savedDate, previous);
-              }}
-            >
-              Deshacer
-            </button>
-          </span>
-        ),
-        { duration: 5000 },
+      const previous = savedWeight;
+      const toastId = undoNotice(
+        `${hasTodayWeight ? 'Peso actualizado' : 'Peso registrado'}: ${formatNumber(val, 2)} kg`,
+        () => undoSave(savedDate, previous),
       );
       undoToastIdRef.current = toastId;
 
@@ -108,6 +102,8 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
     },
     onError: (err: unknown) => {
       haptics.error();
+      // Without a network the notice is the app's own (queryClient).
+      if (isAxiosError(err) && !err.response) return;
       toast.error(apiErrorMessage(err, 'No se ha podido registrar el peso. Inténtalo de nuevo.'));
     },
   });
@@ -117,7 +113,7 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
       const val = parseSafeWeight(valueStr ?? quickWeight);
       if (val === null) {
         haptics.error();
-        toast.error('Introduce un peso válido en kg (por ejemplo, 80,5)');
+        setRejected(true);
         return;
       }
       haptics.medium();
@@ -132,7 +128,8 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
   // Delta vs yesterday
   const deltaVsYesterday =
     yesterdayWeight !== undefined && parseSafeWeight(quickWeight) !== null
-      ? Math.round((parseSafeWeight(quickWeight)! - yesterdayWeight) * 100) / 100
+      ? // From the figures as they are read, or 139,4 and 139,9 would be 0,4 apart.
+        (Math.round(parseSafeWeight(quickWeight)! * 10) - Math.round(yesterdayWeight * 10)) / 10
       : null;
 
   const DeltaIcon =
@@ -144,117 +141,31 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
           ? TrendingUp
           : Minus;
 
+  // Colour only for good news; the wrong way reads as the figure it is, the same as in Seguimiento.
   const towardGoal =
     deltaVsYesterday !== null && (gaining ? deltaVsYesterday > 0 : deltaVsYesterday < 0);
-  const deltaColor =
-    deltaVsYesterday === null || deltaVsYesterday === 0
-      ? 'var(--text-secondary)'
-      : towardGoal
-        ? 'var(--color-success, #34d399)'
-        : 'var(--color-fat-strong, #f87171)';
+  const deltaColor = towardGoal ? 'var(--color-success, #34d399)' : 'var(--text-secondary)';
 
   const parsedCurrent = parseSafeWeight(quickWeight);
   const isDirty =
     parsedCurrent !== null &&
     (todayWeight === undefined || Math.abs(parsedCurrent - todayWeight) > 0.001);
 
-  const registered = hasTodayWeight || justSaved;
+  // Only once it can no longer become a valid figure: «8» is on its way to «80».
+  const outOfRange = rejected || Number(quickWeight.replace(',', '.')) > MAX_WEIGHT_KG;
 
-  if (variant === 'hero') {
-    return (
-      <div className="weigh-in">
-        <div className="weigh-in-head">
-          <label htmlFor="quick-weight-input" className="panel-title">
-            Peso de hoy
-          </label>
-          <span className={`weigh-in-status${registered ? ' is-done' : ''}`}>
-            {registered ? <Check size={12} aria-hidden="true" /> : null}
-            {registered ? 'Registrado' : 'Sin registrar'}
-          </span>
-        </div>
-        <div className="weigh-in-entry">
-          <div className="weigh-in-field">
-            <input
-              ref={inputRef}
-              id="quick-weight-input"
-              type="text"
-              inputMode="decimal"
-              pattern="[0-9]*[.,]?[0-9]*"
-              aria-label="Peso corporal de hoy en kilogramos"
-              className="weigh-in-input tabular-nums"
-              data-dirty={isDirty || undefined}
-              value={quickWeight}
-              onChange={(e) => setQuickWeight(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && saveWeight()}
-              placeholder={
-                hasTodayWeight && todayWeight ? todayWeight.toFixed(2).replace('.', ',') : '00,00'
-              }
-              disabled={isPending}
-            />
-            <span className="weigh-in-unit" aria-hidden="true">
-              kg
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => saveWeight()}
-            disabled={isPending || (registered && !isDirty)}
-            className={`btn ${isDirty || !hasTodayWeight ? 'btn-primary' : 'btn-secondary'} btn-press weigh-in-save`}
-            aria-label={
-              hasTodayWeight ? 'Actualizar peso corporal de hoy' : 'Registrar peso corporal de hoy'
-            }
-          >
-            {isPending ? (
-              <Loader2 size={16} className="animate-spin" />
-            ) : justSaved ? (
-              'Guardado'
-            ) : hasTodayWeight ? (
-              'Actualizar'
-            ) : (
-              'Registrar'
-            )}
-          </button>
-        </div>
-        <p className="weigh-in-meta">
-          {yesterdayWeight !== undefined ? (
-            <>
-              <span>
-                Anterior <span className="tabular-nums">{formatNumber(yesterdayWeight, 2)} kg</span>
-              </span>
-              {DeltaIcon !== null && deltaVsYesterday !== null && (
-                <span className="weigh-in-delta tabular-nums" style={{ color: deltaColor }}>
-                  <DeltaIcon size={13} aria-hidden="true" />
-                  {deltaVsYesterday > 0 ? '+' : ''}
-                  {formatNumber(deltaVsYesterday, 2)} kg
-                </span>
-              )}
-            </>
-          ) : (
-            <span>Tu primer registro marca el punto de partida.</span>
-          )}
-        </p>
-      </div>
-    );
-  }
-
-  // Compact row: the weight is the one daily action, so it is the key sheet of the page.
+  // The weight is the one daily action, so it is the key sheet of the page.
   return (
     <div className="card quick-add-card p-3 sm:p-4 mb-5">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <div className="min-w-0 flex-1 basis-40">
-          <div className="flex items-center gap-2">
-            <Scale size={16} aria-hidden="true" style={{ color: 'var(--text-secondary)' }} />
-            {/* Whether it is done today is said once, in «Hoy»; here, only the entry and how it moves. */}
-            <span className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
-              Peso de hoy
-            </span>
-          </div>
+          {/* Whether it is done today is said once, in «Hoy»; here, only the entry and how it moves. */}
           <div
-            className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[0.75rem]"
+            className="flex flex-wrap items-center gap-x-2 text-sm"
             style={{ color: 'var(--text-secondary)' }}
           >
             {yesterdayWeight !== undefined && (
-              <span>Anterior: {formatNumber(yesterdayWeight, 2)} kg</span>
+              <span>Anterior {formatNumber(yesterdayWeight, 1)}</span>
             )}
             {DeltaIcon !== null && deltaVsYesterday !== null && (
               <span
@@ -262,8 +173,8 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
                 style={{ color: deltaColor }}
               >
                 <DeltaIcon size={12} aria-hidden="true" />
-                {deltaVsYesterday > 0 ? '+' : ''}
-                {formatNumber(deltaVsYesterday, 2)} kg
+                {deltaVsYesterday > 0 ? '+' : '−'}
+                {formatNumber(Math.abs(deltaVsYesterday), 1)} kg
               </span>
             )}
           </div>
@@ -288,11 +199,12 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
                 borderColor: isDirty ? 'var(--accent-primary)' : 'var(--border-medium)',
               }}
               value={quickWeight}
-              onChange={(e) => setQuickWeight(e.target.value)}
+              onChange={(e) => {
+                setRejected(false);
+                setQuickWeight(e.target.value);
+              }}
               onKeyDown={(e) => e.key === 'Enter' && saveWeight()}
-              placeholder={
-                hasTodayWeight && todayWeight ? todayWeight.toFixed(2).replace('.', ',') : '00,00'
-              }
+              placeholder={(todayWeight ?? recentWeight)?.toString().replace('.', ',') ?? '00,0'}
               disabled={isPending}
             />
             <span
@@ -306,8 +218,8 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
           <button
             type="button"
             onClick={() => saveWeight()}
-            disabled={isPending}
-            className={`btn ${isDirty || !hasTodayWeight ? 'btn-primary' : 'btn-secondary'} btn-press h-11 px-3.5 text-xs font-semibold flex items-center gap-1.5`}
+            disabled={isPending || (!isDirty && (parsedCurrent !== null || !quickWeight.trim()))}
+            className={`btn ${isDirty ? 'btn-primary' : 'btn-secondary'} btn-press h-11 px-3.5 text-xs font-semibold flex items-center gap-1.5`}
             aria-label={
               hasTodayWeight ? 'Actualizar peso corporal de hoy' : 'Registrar peso corporal de hoy'
             }
@@ -316,13 +228,22 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
               <Loader2 size={16} className="animate-spin" />
             ) : (
               <>
-                <Check size={16} className="stroke-[2.5]" aria-hidden="true" />
+                {waiting && !isDirty ? (
+                  <CloudUpload size={16} aria-hidden="true" />
+                ) : (
+                  <Check size={16} className="stroke-[2.5]" aria-hidden="true" />
+                )}
                 <span>{justSaved ? 'Guardado' : hasTodayWeight ? 'Actualizar' : 'Registrar'}</span>
               </>
             )}
           </button>
         </div>
       </div>
+      {outOfRange && (
+        <p role="alert" className="mt-2 text-sm" style={{ color: 'var(--color-danger)' }}>
+          {WEIGHT_RANGE}
+        </p>
+      )}
     </div>
   );
 });

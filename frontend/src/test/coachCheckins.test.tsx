@@ -28,13 +28,14 @@ import { CheckinsSection } from '../components/coach/CheckinsSection';
 import { CheckinTemplateEditor } from '../components/coach/CheckinTemplateEditor';
 import type { CoachClient } from '../lib/coach/api';
 import type { Checkin, ClientCheckin } from '../lib/coach/checkins';
-import { weekDate } from '../lib/coach/weeks';
+import { shiftWeek, weekDate } from '../lib/coach/weeks';
 
 const mockedApi = vi.mocked(api);
 const link = {
   linkId: 'l1',
   permissions: { training: true },
   notes: null,
+  since: `${shiftWeek(weekDate(), -7)}T10:00:00Z`,
 } as unknown as CoachClient;
 const coach = { name: 'Laura', email: 'laura@test', picture: null };
 
@@ -110,7 +111,7 @@ describe('private session drafts', () => {
     first.unmount();
     const restored = renderHook(() => useSessionDraft('offline', '', isText));
     expect(restored.result.current.value).toBe('Sin enviar');
-    expect(restored.result.current.notice).toContain('No cierres ni recargues');
+    expect(restored.result.current.notice).toContain('no cierres la app');
     act(() => restored.result.current.clear());
     const afterClear = new Event('beforeunload', { cancelable: true });
     window.dispatchEvent(afterClear);
@@ -182,6 +183,28 @@ describe('Check-ins del atleta', () => {
     });
     expect(screen.getByRole('button', { name: 'Enviar actualización' })).toBeDisabled();
     expect(screen.queryByText('Semanas anteriores')).toBeNull();
+    // Sent: when, and no longer by when; and the reply comes before what was sent.
+    expect(screen.getByText('Enviado · 3 nov')).toBeInTheDocument();
+    const reply = screen.getByText('Buen trabajo');
+    const answer = screen.getByText('Rodilla');
+    expect(reply.compareDocumentPosition(answer)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('keeps the weeks before folded, a row each', async () => {
+    const past = checkin({ id: 'c0', weekStart: '2026-10-26', coachReply: 'Seguimos' });
+    mockedApi.get.mockImplementation(async (url: string) => ({
+      data: url.endsWith('/checkin')
+        ? { linkId: 'l1', coach, weekStart: '2026-11-02', questions: [], current: checkin() }
+        : url.endsWith('/day-comments')
+          ? []
+          : [past],
+    }));
+    wrap(<CoachCheckinPage />, '/checkin/l1');
+
+    const row = (await screen.findByText('26 oct')).closest('details') as HTMLDetailsElement;
+    expect(row.open).toBe(false);
+    expect(within(row).getByText('Respondido')).toBeInTheDocument();
+    expect(within(row).getByText('Seguimos')).not.toBeVisible();
   });
 });
 
@@ -215,6 +238,7 @@ describe('Check-ins en la ficha del entrenador', () => {
       expect(mockedApi.put).toHaveBeenCalledWith('/coach/clients/l1/checkins/c1/reply', {
         reply: 'Ánimo',
         expectedUpdatedAt: checkin().updatedAt,
+        edit: false,
       }),
     );
   });
@@ -226,7 +250,7 @@ describe('Check-ins en la ficha del entrenador', () => {
     fireEvent.change(await screen.findByLabelText('Tu respuesta'), {
       target: { value: 'Conserva esta respuesta' },
     });
-    expect(screen.getByText(/Borrador guardado/)).toBeInTheDocument();
+    expect(screen.getByText(/Borrador sin enviar/)).toBeInTheDocument();
     cleanup();
     auth.user = { email: 'other@test' };
     wrap(<CheckinsSection link={link} />);
@@ -304,7 +328,9 @@ describe('Check-ins en la ficha del entrenador', () => {
   });
 
   it('hides the reply form once answered and explains an empty list', async () => {
-    mockedApi.get.mockResolvedValueOnce({ data: [checkin({ coachReply: 'Hecho' })] });
+    mockedApi.get.mockResolvedValueOnce({
+      data: [checkin({ coachReply: 'Hecho', weekStart: shiftWeek(weekDate(), -1) })],
+    });
     wrap(<CheckinsSection link={link} />);
     // An answered week of the past stays folded until the coach opens it.
     fireEvent.click(await screen.findByRole('button', { name: /Respondido/ }));
@@ -314,7 +340,7 @@ describe('Check-ins en la ficha del entrenador', () => {
 
     mockedApi.get.mockResolvedValueOnce({ data: [] });
     wrap(<CheckinsSection link={link} />);
-    expect(await screen.findByText(/aún no ha enviado/)).toBeInTheDocument();
+    expect(await screen.findByText(/Sin enviar todavía/)).toBeInTheDocument();
   });
 
   it('shows the current week day by day and saves a comment on the session of a day', async () => {
@@ -345,6 +371,35 @@ describe('Check-ins en la ficha del entrenador', () => {
         text: 'Buen ritmo',
       }),
     );
+  });
+
+  it('offers one comment for a day with two sessions', async () => {
+    const monday = new Date(`${weekDate()}T10:00:00`).getTime();
+    mockedApi.get.mockImplementation(async (url: string) => ({
+      data: url.includes('workouts/recent')
+        ? ['Torso A', 'Cardio'].map((name, i) => ({ id: `w${i}`, name, startedAt: monday + i }))
+        : url.includes('/comment')
+          ? { text: '' }
+          : [],
+    }));
+    wrap(<CheckinsSection link={link} />);
+
+    const row = (await screen.findByRole('link', { name: 'Cardio' })).closest('li') as HTMLElement;
+    expect(await within(row).findAllByRole('button', { name: 'Comentar el día' })).toHaveLength(1);
+  });
+
+  it('keeps the weeks without a check-in in reach, the last five on the bar and the rest in «Más»', async () => {
+    mockedApi.get.mockResolvedValue({ data: [] });
+    wrap(<CheckinsSection link={link} />);
+
+    const bar = await screen.findByRole('group', { name: 'Semana del seguimiento' });
+    expect(within(bar).getAllByRole('button')).toHaveLength(5);
+    fireEvent.click(within(bar).getAllByRole('button', { name: /Sin enviar/ })[0]);
+    expect(await screen.findByRole('heading', { name: 'Semana del' })).toBeInTheDocument();
+    expect(screen.getByText('Sin enviar')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Día a día' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Semanas anteriores' })).toHaveTextContent('Más');
+    expect(screen.getAllByRole('menuitemradio', { hidden: true })).toHaveLength(3);
   });
 
   it('comments and clears a day without a session', async () => {

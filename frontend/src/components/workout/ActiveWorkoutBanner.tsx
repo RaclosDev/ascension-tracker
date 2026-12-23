@@ -19,12 +19,16 @@ export function ActiveWorkoutBanner() {
     return null;
   }
 
+  const isResting = !isEditing && restUntil !== null && restUntil > now;
+  // Inicio already offers «Reanudar» on today's card: there the banner only brings the rest.
+  const onHome = location.pathname === '/dashboard';
+  if (onHome && !isResting) return null;
+
   const elapsed = isEditing
     ? activeWorkout.editingFinishedAt && activeWorkout.startedAt
       ? Math.max(0, activeWorkout.editingFinishedAt - activeWorkout.startedAt)
       : 0
     : Math.max(0, now - activeWorkout.startedAt);
-  const isResting = !isEditing && restUntil !== null && restUntil > now;
   const restRemainingSec = isResting ? Math.max(0, Math.ceil((restUntil - now) / 1000)) : 0;
 
   return (
@@ -68,7 +72,7 @@ export function ActiveWorkoutBanner() {
               role="status"
               aria-label={`Descanso restante: ${formatRest(restRemainingSec)}`}
             >
-              <Timer className="w-3.5 h-3.5 text-amber-400 animate-spin-slow" />
+              <Timer className="w-3.5 h-3.5" />
               <span>{formatRest(restRemainingSec)}</span>
             </div>
           )}
@@ -82,7 +86,8 @@ export function ActiveWorkoutBanner() {
             }}
             aria-label={isEditing ? 'Continuar edición de entrenamiento' : 'Reanudar entrenamiento'}
           >
-            <span>{isEditing ? 'Editar' : 'Reanudar'}</span>
+            {/* On Inicio the day's card already says it in words. */}
+            {!onHome && <span>{isEditing ? 'Editar' : 'Reanudar'}</span>}
             <ChevronUp className="w-4 h-4" />
           </button>
         </div>

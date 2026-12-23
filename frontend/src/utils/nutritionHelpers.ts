@@ -9,10 +9,28 @@ export const portionName = (label: string) =>
 /** «50 g» o «200 ml» son cantidades, no raciones con nombre: esas se cuentan en gramos. */
 export const isPlainAmount = (label: string) => /^[\d.,]+\s*(g|ml)$/i.test(label.trim());
 
+/** Pasarse de verdad: hasta un 5 % por encima es dar en el objetivo. Inicio y Nutrición avisan igual. */
+export const isOverTarget = (eaten: number, target: number) => target > 0 && eaten > target * 1.05;
+
+/** El reparto en porcentajes enteros que suman 100: el resto va a los decimales más altos. */
+export function wholeShares(parts: number[]): number[] {
+  const total = parts.reduce((sum, part) => sum + part, 0);
+  if (total <= 0) return parts.map(() => 0);
+  const exact = parts.map((part) => (part / total) * 100);
+  const shares = exact.map(Math.floor);
+  const left = 100 - shares.reduce((sum, share) => sum + share, 0);
+  exact
+    .map((value, i) => ({ i, rest: value - shares[i] }))
+    .sort((a, b) => b.rest - a.rest)
+    .slice(0, left)
+    .forEach(({ i }) => shares[i]++);
+  return shares;
+}
+
 export const roundAmount = (value: number) => Math.round(value * 100) / 100;
 
 /** 100 «g» por ración: así se apunta una receta, y al cambiar la cantidad cambian sus macros. */
-const GRAMS_PER_SERVING = 100;
+export const GRAMS_PER_SERVING = 100;
 
 /**
  * A logged line as the food it was: a planned meal is logged as «Merienda: Nueces» or
@@ -46,19 +64,30 @@ export function logPortion(log: {
   );
 }
 
+/** «2 envases», «3 rebanadas de pan»: only the first word changes. */
+export function portionPlural(label: string, count: number): string {
+  if (count <= 1 || roundAmount(count) === 1) return label;
+  return label.replace(/^(\p{L}+)(?=\s|$)/u, (word) => {
+    if (/^(ud|g|ml|cl|kg|l|cm|oz)$/i.test(word) || /[sx]$/i.test(word)) return word;
+    if (/z$/i.test(word)) return word.replace(/z$/i, 'ces');
+    if (/[aeiouáéó]$/i.test(word)) return `${word}s`;
+    return `${word.replace(/ó(?=n$)/, 'o')}es`;
+  });
+}
+
 /** Una receta se guarda como 100 g por ración: esos gramos no son de verdad y no se enseñan. */
 export const isServing = (portion: BasePortion | null | undefined) =>
   portion?.amount === GRAMS_PER_SERVING &&
   normalizeString(portion.label).replace(/^1\s+/, '') === 'racion';
 
-/** «1,5 raciones», «2 × ud (125 g)» o «150 g». */
+/** «1,5 raciones», «2 ud (125 g)» o «150 g». */
 export function amountText(quantity: number, portion: BasePortion | null): string {
   const grams = `${formatNumber(quantity, 1)} g`;
   if (!portion) return grams;
   const count = quantity / portion.amount;
   const times = formatNumber(count, 2);
   if (isServing(portion)) return `${times} ${roundAmount(count) === 1 ? 'ración' : 'raciones'}`;
-  return `${times} × ${portion.label} (${grams})`;
+  return `${times} ${portionPlural(portion.label, count)} (${grams})`;
 }
 
 export const getBasePortion = (portionsJson: string | null): BasePortion | null => {
@@ -102,6 +131,8 @@ export function isFoodRegistered(
   if (!productName) return false;
   const normProduct = normalizeString(productName).trim().replace(/\s+/g, ' ');
   if (!normProduct) return false;
+  // The diary writes a recipe down as «Pasta (Receta)».
+  const recipeName = normProduct.replace(/ \(receta\)$/, '');
 
   const match = normProduct.match(/^(.+?)\s*\((.+?)\)$/);
   const parsedName = match ? match[1].trim() : '';
@@ -142,8 +173,12 @@ export function isFoodRegistered(
   const inRecipes = recipes.some((r) => {
     if (!r || !r.name) return false;
     const normName = normalizeString(r.name).trim().replace(/\s+/g, ' ');
-    return normName === normProduct;
+    return normName === normProduct || normName === recipeName;
   });
 
   return inRecipes;
 }
+
+/** Nobody eats more than this of one food in a sitting: beyond it, it is a slip of the finger. */
+export const MAX_AMOUNT = 10_000;
+export const validAmount = (quantity: number) => quantity > 0 && quantity <= MAX_AMOUNT;

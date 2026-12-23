@@ -3,7 +3,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import { useSyncExternalStore } from 'react';
 import { workoutStorage, UNBOUND_WORKOUT_KEY, onRemoteWorkoutChange } from './storage';
 import { uid } from '@/lib/utils';
-import { cleanSet, previousFill, matchVariant } from './format';
+import { cleanSet, previousFill, matchVariant, clockOf } from './format';
 import {
   scheduleServerRestTimer,
   cancelServerRestTimer,
@@ -17,15 +17,12 @@ import type {
   RecentWorkout,
   ProgramOrigin,
   ProgramPlanItem,
-  SetType,
   Tab,
   Template,
   WorkoutExercise,
   WorkoutSet,
 } from './types';
-import { SET_TYPE_CYCLE } from './types';
-
-const DEFAULT_SETS = 3;
+import { defaultSets } from './types';
 
 /** A set coming from the server: bodyweight and cardio sets carry null fields that the editor handles as text. */
 function withoutNulls(set: WorkoutSet): WorkoutSet {
@@ -33,15 +30,24 @@ function withoutNulls(set: WorkoutSet): WorkoutSet {
   for (const key of ['weight', 'reps', 'distance', 'duration', 'rpe', 'rir']) {
     if (copy[key] === null) copy[key] = '';
   }
+  // Saved as 0, a set without weight is an empty box here, like the ones never filled in.
+  if (Number(copy.weight) === 0) copy.weight = '';
   return copy as unknown as WorkoutSet;
 }
 
-function blankSet(fill?: { weight: string; reps: string }): WorkoutSet {
+function blankSet(fill?: {
+  weight: string;
+  reps: string;
+  distance?: string;
+  duration?: string;
+}): WorkoutSet {
   return {
     id: uid(),
     type: 'normal',
-    weight: fill?.weight ?? '',
-    reps: fill?.reps ?? '',
+    weight: Number(fill?.weight) === 0 ? '' : (fill?.weight ?? ''),
+    reps: Number(fill?.reps) === 0 ? '' : (fill?.reps ?? ''),
+    ...(fill?.distance ? { distance: fill.distance } : {}),
+    ...(fill?.duration ? { duration: fill.duration } : {}),
     completed: false,
   };
 }
@@ -52,6 +58,7 @@ export interface PrescribedDay {
   name: string;
   exercises: {
     exerciseId: string;
+    name?: string | null;
     variant?: { grip?: string; machine?: string };
     sets: number;
     reps?: number | null;
@@ -66,11 +73,22 @@ export interface PrescribedDay {
       top?: boolean;
       fromTop?: { percent: number; increment: number } | null;
     }[];
+    /** Counted in minutes and kilometres instead of repetitions and kilos. */
+    cardio?: { distance: string };
     protocol?: string;
     restSeconds?: number | null;
     notes: string;
   }[];
 }
+
+/** Everything an edited workout can change, to tell whether it did. */
+export const editSignature = ({
+  name,
+  notes,
+  startedAt,
+  editingFinishedAt,
+  exercises,
+}: ActiveWorkout) => JSON.stringify([name, notes ?? '', startedAt, editingFinishedAt, exercises]);
 
 /** A back-off's kilos from the top set's, rounded to the coach's step; blank until the top set has some. */
 export function backOffKilos(top: string, share: { percent: number; increment: number }) {
@@ -98,6 +116,7 @@ export function programOrigin(
 export type ExerciseSelection = {
   exerciseId: string;
   variant?: { grip?: string; machine?: string };
+  sets?: number | null;
 };
 
 function exercisesFromIds(
@@ -105,13 +124,13 @@ function exercisesFromIds(
   history: RecentWorkout[],
 ): WorkoutExercise[] {
   return selections.map((sel) => {
-    const obj = typeof sel === 'string' ? { exerciseId: sel, variant: undefined } : sel;
+    const obj = typeof sel === 'string' ? { exerciseId: sel, variant: undefined, sets: null } : sel;
     return {
       id: uid(),
       exerciseId: obj.exerciseId,
       variant: obj.variant,
       notes: '',
-      sets: Array.from({ length: DEFAULT_SETS }, (_, i) =>
+      sets: Array.from({ length: obj.sets ?? defaultSets(obj.exerciseId) }, (_, i) =>
         blankSet(previousFill(obj.exerciseId, obj.variant, i, history)),
       ),
     };
@@ -129,7 +148,11 @@ interface WorkoutState {
   restPreset: number;
   restTimers: Record<string, number>;
   pickerOpen: boolean;
+  /** The exercise being changed for another: the picker is choosing its replacement. */
+  swapRowId: string | null;
   detailId: string | null;
+  /** The sheet to choose how to start: Inicio can open it too. */
+  startOpen: boolean;
   settings: { showRpe: boolean };
   hiddenEquipments: string[];
   /** Finished workouts waiting to reach the server (see outbox.ts). */
@@ -139,7 +162,11 @@ interface WorkoutState {
 
   setTab: (tab: Tab) => void;
   setPickerOpen: (open: boolean) => void;
+  openSwap: (exerciseRowId: string) => void;
+  /** Puts another exercise in its place: same position, same sets; what is done stays as done. */
+  swapExercise: (selection: ExerciseSelection, history: RecentWorkout[]) => void;
   setDetailId: (id: string | null) => void;
+  setStartOpen: (open: boolean) => void;
   setSettings: (settings: { showRpe: boolean }) => void;
 
   startEmpty: (name?: string) => void;
@@ -156,13 +183,13 @@ interface WorkoutState {
 
   addExercises: (selections: (ExerciseSelection | string)[], history: RecentWorkout[]) => void;
   removeExercise: (id: string) => void;
+  setWorkoutNotes: (notes: string) => void;
   setExerciseNotes: (id: string, notes: string) => void;
   moveExercise: (id: string, dir: -1 | 1) => void;
 
   addSet: (exerciseRowId: string, history: RecentWorkout[]) => void;
   removeSet: (exerciseRowId: string, setId: string) => void;
   updateSet: (exerciseRowId: string, setId: string, patch: Partial<WorkoutSet>) => void;
-  cycleSetType: (exerciseRowId: string, setId: string) => void;
   toggleSet: (exerciseRowId: string, setId: string) => void;
 
   skipRest: () => void;
@@ -194,7 +221,7 @@ interface WorkoutState {
   addPendingExercise: (exercise: Exercise) => void;
   removePendingExercise: (id: string) => void;
   discardWorkout: () => void;
-  saveAsTemplate: () => Template | null;
+  saveAsTemplate: (name?: string) => Template | null;
 
   setHiddenEquipments: (equipments: string[]) => void;
   toggleHiddenEquipment: (equip: string) => void;
@@ -232,15 +259,38 @@ export const useWorkoutStore = create<WorkoutState>()(
       restPreset: 90,
       restTimers: {},
       pickerOpen: false,
+      swapRowId: null,
       detailId: null,
+      startOpen: false,
       settings: { showRpe: false },
       hiddenEquipments: [],
       outbox: [],
       pendingExercises: [],
 
-      setTab: (tab) => set({ tab }),
-      setPickerOpen: (pickerOpen) => set({ pickerOpen }),
+      setTab: (tab) => set({ tab, startOpen: false }),
+      setPickerOpen: (pickerOpen) => set({ pickerOpen, swapRowId: null }),
+      openSwap: (swapRowId) => set({ swapRowId, pickerOpen: true }),
+      swapExercise: (selection, history) => {
+        const { active, swapRowId } = get();
+        if (!active || !swapRowId) return;
+        set({
+          active: patchActive(active, swapRowId, (ex) => ({
+            ...ex,
+            exerciseId: selection.exerciseId,
+            variant: selection.variant,
+            sets: ex.sets.map((s, i) => {
+              if (s.completed) return s;
+              const last = previousFill(selection.exerciseId, selection.variant, i, history);
+              // The kilos were for the other exercise; the reps asked for still stand.
+              return { ...s, weight: last.weight, reps: s.reps || last.reps };
+            }),
+          })),
+          pickerOpen: false,
+          swapRowId: null,
+        });
+      },
       setDetailId: (detailId) => set({ detailId }),
+      setStartOpen: (startOpen) => set({ startOpen }),
       setSettings: (settings) => set({ settings }),
       setHiddenEquipments: (hiddenEquipments) => set({ hiddenEquipments }),
 
@@ -267,7 +317,7 @@ export const useWorkoutStore = create<WorkoutState>()(
             clientSessionId: uid(),
             startedAt: Date.now(),
             exercises: exercisesFromIds(
-              tpl.exercises.map((e) => ({ exerciseId: e.exerciseId, variant: e.variant })),
+              tpl.exercises.map(({ exerciseId, variant, sets }) => ({ exerciseId, variant, sets })),
               history,
             ),
           },
@@ -280,11 +330,13 @@ export const useWorkoutStore = create<WorkoutState>()(
         const coachSetTargets: Record<string, string> = {};
         const coachExerciseNotes: Record<string, string> = {};
         const coachExerciseProtocols: Record<string, string> = {};
+        const coachExerciseNames: Record<string, string> = {};
         const coachSetPlan: NonNullable<ActiveWorkout['coachSetPlan']> = {};
         const coachRest: Record<string, number> = {};
         const exercises = day.exercises.map((exercise) => {
           const id = uid();
           if (exercise.notes) coachExerciseNotes[id] = exercise.notes;
+          if (exercise.name) coachExerciseNames[id] = exercise.name;
           if (exercise.protocol) coachExerciseProtocols[id] = exercise.protocol;
           if (exercise.restSeconds) coachRest[id] = exercise.restSeconds;
           const labels = (exercise.targets ?? []).slice(0, exercise.sets).map((t) => t.label);
@@ -294,14 +346,20 @@ export const useWorkoutStore = create<WorkoutState>()(
             const reps = target?.reps ?? exercise.reps;
             const set = blankSet({
               weight: target?.weight != null ? String(target.weight) : '',
-              reps: reps != null ? String(reps) : '',
+              reps: reps != null && !exercise.cardio ? String(reps) : '',
+              ...(exercise.cardio
+                ? {
+                    distance: exercise.cardio.distance.replace(',', '.'),
+                    duration: reps != null ? clockOf(reps) : '',
+                  }
+                : {}),
             });
             if (target?.label) {
               coachSetTargets[set.id] = target.label;
               coachSetPlan[set.id] = {
                 weight: set.weight,
                 reps: set.reps,
-                repsMax: target.repsMax ?? null,
+                repsMax: exercise.cardio ? null : (target.repsMax ?? null),
                 varies,
                 effort: target.effort ?? null,
                 ...(target.top ? { top: true } : {}),
@@ -341,6 +399,7 @@ export const useWorkoutStore = create<WorkoutState>()(
             coachSetTargets,
             coachExerciseNotes,
             coachExerciseProtocols,
+            coachExerciseNames,
             coachSetPlan,
             coachRest,
           },
@@ -351,21 +410,22 @@ export const useWorkoutStore = create<WorkoutState>()(
 
       editWorkout: (w: import('./types').CompletedWorkout) => {
         if (!w) return;
+        const active: ActiveWorkout = {
+          name: w.name,
+          startedAt: w.startedAt,
+          editingId: w.id,
+          editingVersion: w.version ?? undefined,
+          editingFinishedAt: w.finishedAt,
+          notes: w.notes,
+          programDayId: w.programDayId ?? undefined,
+          programOrigin: w.programOrigin ?? undefined,
+          exercises: w.exercises.map((ex: import('./types').WorkoutExercise) => ({
+            ...ex,
+            sets: ex.sets.map((s: import('./types').WorkoutSet) => withoutNulls(s)),
+          })),
+        };
         set({
-          active: {
-            name: w.name,
-            startedAt: w.startedAt,
-            editingId: w.id,
-            editingVersion: w.version ?? undefined,
-            editingFinishedAt: w.finishedAt,
-            notes: w.notes,
-            programDayId: w.programDayId ?? undefined,
-            programOrigin: w.programOrigin ?? undefined,
-            exercises: w.exercises.map((ex: import('./types').WorkoutExercise) => ({
-              ...ex,
-              sets: ex.sets.map((s: import('./types').WorkoutSet) => withoutNulls(s)),
-            })),
-          },
+          active: { ...active, editingFrom: editSignature(active) },
           restUntil: null,
           tab: 'train',
           detailId: null,
@@ -460,16 +520,12 @@ export const useWorkoutStore = create<WorkoutState>()(
         };
 
         const next = selections.filter((sel) => !isDuplicate(sel));
-        if (next.length === 0) {
-          set({ pickerOpen: false });
-          return;
-        }
+        if (next.length === 0) return;
         set({
           active: {
             ...active,
             exercises: [...active.exercises, ...exercisesFromIds(next, history)],
           },
-          pickerOpen: false,
         });
       },
 
@@ -482,6 +538,11 @@ export const useWorkoutStore = create<WorkoutState>()(
             exercises: active.exercises.filter((e) => e.id !== id),
           },
         });
+      },
+
+      setWorkoutNotes: (notes) => {
+        const active = get().active;
+        if (active) set({ active: { ...active, notes } });
       },
 
       setExerciseNotes: (id, notes) => {
@@ -560,20 +621,6 @@ export const useWorkoutStore = create<WorkoutState>()(
         });
       },
 
-      cycleSetType: (exerciseRowId, setId) => {
-        set({
-          active: patchActive(get().active, exerciseRowId, (ex) => ({
-            ...ex,
-            sets: ex.sets.map((s) => {
-              if (s.id !== setId) return s;
-              const i = SET_TYPE_CYCLE.indexOf(s.type);
-              const type = SET_TYPE_CYCLE[(i + 1) % SET_TYPE_CYCLE.length] as SetType;
-              return { ...s, type };
-            }),
-          })),
-        });
-      },
-
       toggleSet: (exerciseRowId, setId) => {
         const { active, restTimers, restPreset, restSetId } = get();
         if (!active) return;
@@ -590,10 +637,15 @@ export const useWorkoutStore = create<WorkoutState>()(
             }),
           };
         });
+        // A coach's session with every set ticked is over: there is nothing left to rest for.
+        const over =
+          !!active.coachSetPlan &&
+          !!next &&
+          next.exercises.every((ex) => ex.sets.every((s) => s.completed));
         // Correcting a workout already saved is not training: no rest, no bell.
-        if (active.editingId || !completing) {
+        if (active.editingId || !completing || over) {
           set({ active: next });
-          if (!completing && restSetId === setId) get().skipRest();
+          if (over || (!completing && restSetId === setId)) get().skipRest();
           return;
         }
         const delay = active.coachRest?.[exerciseRowId] ?? restTimers[exerciseId] ?? restPreset;
@@ -821,15 +873,16 @@ export const useWorkoutStore = create<WorkoutState>()(
         set({ active: null, restUntil: null, tab: active?.editingId ? 'history' : 'home' });
       },
 
-      saveAsTemplate: () => {
+      saveAsTemplate: (name) => {
         const active = get().active;
         if (!active || active.exercises.length === 0) return null;
         const tpl: Template = {
           id: uid(),
-          name: active.name.trim() || 'Plantilla',
+          name: name?.trim() || active.name.trim() || 'Plantilla',
           exercises: active.exercises.map((e) => ({
             exerciseId: e.exerciseId,
             variant: e.variant,
+            sets: Math.min(50, Math.max(1, e.sets.length)),
           })),
         };
         return tpl;
@@ -866,6 +919,7 @@ export const useWorkoutStore = create<WorkoutState>()(
           restPreset: typeof state.restPreset === 'number' ? state.restPreset : 90,
           restTimers: state.restTimers ?? {},
           pickerOpen: false,
+          startOpen: false,
           detailId: null,
           settings: {
             showRpe: false,

@@ -30,7 +30,6 @@ export function NutritionDaySkeleton({
             <p className="day-totals-left">
               <SkeletonText>Quedan 1.234 kcal</SkeletonText>
             </p>
-            <Skeleton className="day-totals-add h-11 rounded-lg" />
             <dl className="day-macros">
               {['Proteínas', 'Hidratos', 'Grasas'].map((name) => (
                 <div key={name} className="day-macro">

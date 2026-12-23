@@ -41,9 +41,7 @@ for (const width of [390, 1440]) {
     await page.getByRole('button', { name: /^Press de Banca Plano$/ }).click();
     await page.reload();
     await expect(page.getByLabel('Nombre', { exact: true })).toHaveValue('Fuerza · bloque inicial');
-    await expect(
-      page.getByText('Borrador guardado en esta pestaña.', { exact: false }),
-    ).toBeVisible();
+    await expect(page.getByText('Borrador sin guardar', { exact: false })).toBeVisible();
     await page.getByRole('button', { name: 'Guardar borrador', exact: true }).click();
     await expect(page).toHaveURL(/programas\/p1$/);
     await expect(
@@ -54,10 +52,8 @@ for (const width of [390, 1440]) {
       'Press de Banca Plano',
     );
     await page.screenshot({ path: info.outputPath('program-preview.png'), fullPage: true });
-    await page.getByRole('button', { name: 'Guardar listo para asignar' }).click();
-    await expect(
-      page.getByText('Versión guardada: lista para asignar.', { exact: false }),
-    ).toBeVisible();
+    await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Aplicar a…' })).toBeVisible();
     await page.getByRole('link', { name: 'Volver a la biblioteca' }).click();
     await expect(page.getByText('Fuerza · bloque inicial', { exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(

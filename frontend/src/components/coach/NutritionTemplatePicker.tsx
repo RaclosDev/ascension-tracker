@@ -6,7 +6,6 @@ import { useNutritionTemplate, useNutritionTemplates } from '@/lib/coach/nutriti
 import { nutritionDraft, type NutritionDraft } from '@/lib/coach/nutritionDraft';
 import { NutritionPlanSummary } from './NutritionPlanSummary';
 import { Select } from '@/components/ui/select';
-import { who } from '@/lib/coach/who';
 
 export function NutritionTemplatePicker({
   onCopy,
@@ -48,7 +47,7 @@ export function NutritionTemplatePicker({
   }, [sent, failed]);
   return (
     <section className="flex flex-col gap-3">
-      <div className="flex flex-wrap gap-2">
+      <div className="plan-publish-bar">
         <button
           type="button"
           className="btn btn-secondary"
@@ -62,7 +61,6 @@ export function NutritionTemplatePicker({
       </div>
       {open && (
         <div className="card flex flex-col gap-3">
-          <p>Se carga aquí para que la adaptes. Tu {who.one} no la ve hasta que la publiques.</p>
           {list.isPending ? (
             <p role="status" className="state-loading">
               Cargando biblioteca…

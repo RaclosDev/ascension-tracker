@@ -41,6 +41,37 @@ public class PrescriptionService {
         return new Program(program.id(), program.name(), program.notes(), program.weeks(), days, program.updatedAt(), program.status());
     }
 
+    /** A library program in the effort scale its athlete trains with: RIR 2 is RPE 8 and the other way round. */
+    public Program inEffortOf(Program program, UUID linkId) {
+        String method = jdbc.queryForList("SELECT coaching_setup->>'effortMethod' FROM coach_clients WHERE id = ?",
+                String.class, linkId).stream().filter(java.util.Objects::nonNull).findFirst().orElse("");
+        if (!"RPE".equals(method) && !"RIR".equals(method)) return program;
+        boolean rpe = "RPE".equals(method);
+        List<Day> days = program.days().stream().map(day -> new Day(day.week(), day.dayIndex(), day.name(), day.notes(),
+                day.exercises().stream().map(e -> {
+                    Prescription p = e.prescription();
+                    Prescription scaled = p == null || p.sets() == null ? p : new Prescription(p.load(), p.sets().stream()
+                            .map(s -> new SetTarget(s.kind(), s.reps(), rpe ? rpe(s.rpe(), s.rir()) : null,
+                                    rpe ? null : rir(s.rpe(), s.rir()), s.load(), s.notes(), s.repsMax())).toList());
+                    BigDecimal whole = e.targetRir() == null ? null : BigDecimal.valueOf(e.targetRir());
+                    BigDecimal rir = rir(e.targetRpe(), whole);
+                    return new Exercise(e.exerciseId(), e.exerciseName(), e.variantGrip(), e.variantMachine(), e.sets(),
+                            e.repsMin(), e.repsMax(), rpe ? rpe(e.targetRpe(), whole) : null,
+                            // The summary column holds whole numbers; each set keeps its half.
+                            rpe || rir == null ? null : rir.setScale(0, RoundingMode.HALF_UP).intValue(),
+                            e.restSeconds(), e.loadHint(), e.supersetGroup(), e.notes(), scaled);
+                }).toList())).toList();
+        return new Program(program.id(), program.name(), program.notes(), program.weeks(), days, program.updatedAt(), program.status());
+    }
+
+    private static BigDecimal rpe(BigDecimal rpe, BigDecimal rir) {
+        return rpe != null || rir == null ? rpe : BigDecimal.TEN.subtract(rir).max(BigDecimal.ONE);
+    }
+
+    private static BigDecimal rir(BigDecimal rpe, BigDecimal rir) {
+        return rir != null || rpe == null ? rir : BigDecimal.TEN.subtract(rpe).max(BigDecimal.ZERO);
+    }
+
     private static String liftName(String lift) {
         if (lift == null) return "cada básico";
         return switch (lift) {
