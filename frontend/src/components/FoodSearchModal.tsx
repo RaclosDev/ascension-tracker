@@ -43,6 +43,7 @@ export default function FoodSearchModal({
   onLogAdded,
   meals = [],
   onCustomAdd,
+  onCopyDay,
   initialFood,
   initialLog,
 }: {
@@ -53,6 +54,8 @@ export default function FoodSearchModal({
   onLogAdded?: () => void;
   meals?: Meal[];
   onCustomAdd?: (foodObj: Partial<FoodLog>) => void;
+  /** Goes on to bring this meal from another day. */
+  onCopyDay?: (mealIndex: number) => void;
   /** Opens straight on how much of this food, without the search. */
   initialFood?: SavedFoodExtended;
   /** The same, with one logged before. */
@@ -596,6 +599,11 @@ export default function FoodSearchModal({
               onSelectSaved={handleSelectSaved}
               onSelectOff={handleSelectOff}
               onQuickAdd={onCustomAdd ? undefined : quickAdd}
+              onCopyDay={
+                onCopyDay && meals[displayedMealIndex]
+                  ? () => onCopyDay(displayedMealIndex)
+                  : undefined
+              }
               onOpenManual={() => {
                 setManualForm((prev) => ({ ...prev, name: query }));
                 setActiveOverlay('manual');

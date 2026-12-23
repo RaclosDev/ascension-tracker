@@ -3031,9 +3031,6 @@ html[data-skin='mac'] .main-content .today-program h2 {
     background: color-mix(in srgb, var(--text-primary) 20%, transparent);
   }
 }
-html[data-skin='mac'] .meal-group-copy:disabled {
-  opacity: 0.35;
-}
 
 .settings-coach-last {
   border-top: 1px solid var(--border-subtle);

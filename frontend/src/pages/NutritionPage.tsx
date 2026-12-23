@@ -1,6 +1,6 @@
 import { groupMealLogs } from '../utils/mealGroups';
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
-import { startTransition, Suspense, useRef, useMemo, type ReactNode } from 'react';
+import { startTransition, Suspense, useRef, useMemo, useState, type ReactNode } from 'react';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import { useQueryClient } from '@tanstack/react-query';
 import { Meal } from '../types/api';
@@ -12,6 +12,7 @@ import { useMyNutritionPlan } from '../lib/coach/nutritionPlan';
 import MacroSummaryHeader, { DayNav } from '../components/nutrition/MacroSummaryHeader';
 import { NutritionDaySkeleton } from '../components/nutrition/NutritionDaySkeleton';
 import { LogEditSheet } from '../components/nutrition/LogEditSheet';
+import { CopyDaySheet } from '../components/nutrition/CopyDaySheet';
 import { MealFoodGroup } from '../components/nutrition/MealFoodGroup';
 import { useNutritionDiary } from '../hooks/nutrition/useNutritionDiary';
 import { useAnyInView } from '../hooks/use-any-in-view';
@@ -51,6 +52,7 @@ const OPENS = [foodSearch];
 export default function NutritionPage() {
   useWarmCode(OPENS);
   const queryClient = useQueryClient();
+  const [copyingInto, setCopyingInto] = useState<number | null>(null);
   const {
     selectedDate,
     setSelectedDate,
@@ -80,6 +82,7 @@ export default function NutritionPage() {
     handleDragOver,
     handleDragLeave,
     handleDropOnMeal,
+    copyMeal,
     handleCopyFromYesterday,
     canCopy,
     handleDeleteLog,
@@ -232,6 +235,7 @@ export default function NutritionPage() {
                           onToggleCollapse={(i, e) => toggleMealCollapse(i, logs.length, e)}
                           canCopy={canCopy(meal, index)}
                           onCopyFromYesterday={handleCopyFromYesterday}
+                          onCopyFromAnotherDay={setCopyingInto}
                           onOpenAddFoodModal={(mIdx) => {
                             setSelectedMealIndex(mIdx);
                             startTransition(() => setSearchModalOpen(true));
@@ -301,6 +305,18 @@ export default function NutritionPage() {
               onClose={() => setEditingLog(null)}
             />
           )}
+          {copyingInto !== null && meals[copyingInto] && (
+            <CopyDaySheet
+              date={selectedDate}
+              meal={meals[copyingInto]}
+              mealIndex={copyingInto}
+              onCopy={(source) => {
+                setCopyingInto(null);
+                void copyMeal(source, copyingInto);
+              }}
+              onClose={() => setCopyingInto(null)}
+            />
+          )}
           <Suspense fallback={null}>
             {searchModalOpen && (
               <FoodSearchModal
@@ -308,6 +324,10 @@ export default function NutritionPage() {
                 onClose={() => setSearchModalOpen(false)}
                 mealIndex={selectedMealIndex}
                 date={selectedDate}
+                onCopyDay={(index) => {
+                  setSearchModalOpen(false);
+                  setCopyingInto(index);
+                }}
                 onLogAdded={() => {
                   void invalidateDiary(queryClient);
                 }}

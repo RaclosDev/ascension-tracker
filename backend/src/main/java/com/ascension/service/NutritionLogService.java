@@ -34,6 +34,8 @@ public class NutritionLogService {
     private final SavedFoodRepository savedFoodRepository;
     private final UserDataQuotaService userDataQuotaService;
 
+    private static final int MAX_RANGE_DAYS = 7;
+
     public List<FoodLogDTO> getRecentDistinctFoods(String userEmail) {
         var meals = mealRepository.findAllByUserEmailOrderBySortOrderAsc(userEmail);
         return foodLogRepository.findTop50ByUserEmailOrderByDateDesc(userEmail).stream()
@@ -53,6 +55,17 @@ public class NutritionLogService {
         return foodLogRepository.findByUserEmailAndDateOrderByIdAsc(userEmail, date).stream()
                 .map(log -> toFoodLogDTO(log, meals))
                 .collect(Collectors.toList());
+    }
+
+    /** The days between two dates, both included and a week at most, the latest first. */
+    public List<FoodLogDTO> getFoodLogsBetween(String userEmail, LocalDate from, LocalDate to) {
+        if (to.isBefore(from) || to.isAfter(from.plusDays(MAX_RANGE_DAYS - 1))) {
+            throw new InvalidInputException("El intervalo debe ser de entre 1 y " + MAX_RANGE_DAYS + " días");
+        }
+        var meals = mealRepository.findAllByUserEmailOrderBySortOrderAsc(userEmail);
+        return foodLogRepository.findByUserEmailAndDateBetweenOrderByDateDescIdAsc(userEmail, from, to).stream()
+                .map(log -> toFoodLogDTO(log, meals))
+                .toList();
     }
 
     public List<WeekSummaryDTO> getWeeklyCalories(String userEmail) {

@@ -229,20 +229,16 @@ export function useNutritionDiary() {
     }
   };
 
-  // Copy from Yesterday
-  const handleCopyFromYesterday = async (
-    e: React.MouseEvent<HTMLButtonElement>,
-    mealIndex: number,
-  ) => {
-    e.stopPropagation();
+  /** Copies what this meal had on another day, leaving out what is already in it. */
+  const copyMeal = async (source: string, mealIndex: number) => {
+    const fromYesterday = source === addDaysToDateString(selectedDate, -1);
     const copyKey = `${selectedDate}:${mealIndex}`;
     if (copyingMeals.current.has(copyKey)) return;
     copyingMeals.current.add(copyKey);
-    const loadingToast = toast.loading('Copiando de ayer…');
+    const loadingToast = toast.loading(fromYesterday ? 'Copiando de ayer…' : 'Copiando…');
     try {
-      const yesterday = addDaysToDateString(selectedDate, -1);
       const [res, current] = await Promise.all([
-        api.get<FoodLog[]>(`/nutrition/logs?date=${yesterday}`),
+        api.get<FoodLog[]>(`/nutrition/logs?date=${source}`),
         api.get<FoodLog[]>(`/nutrition/logs?date=${selectedDate}`),
       ]);
       const meal = meals[mealIndex];
@@ -252,23 +248,23 @@ export function useNutritionDiary() {
 
       if (logsToCopy.length === 0) {
         toast.dismiss(loadingToast);
-        toast('Ayer no anotaste nada en esta comida');
+        toast(`${fromYesterday ? 'Ayer' : 'Ese día'} no anotaste nada en esta comida`);
         return;
       }
 
-      // Filter out items already logged in this meal today to prevent duplicates
+      // Filter out items already logged in this meal to prevent duplicates
       const currentLogsInMeal = current.data.filter(matchesMeal);
       const newLogsToCopy = logsToCopy.filter(
-        (yesterdayLog: FoodLog) =>
+        (other: FoodLog) =>
           !currentLogsInMeal.some(
-            (todayLog: FoodLog) =>
-              todayLog.product?.trim().toLowerCase() === yesterdayLog.product?.trim().toLowerCase(),
+            (logged: FoodLog) =>
+              logged.product?.trim().toLowerCase() === other.product?.trim().toLowerCase(),
           ),
       );
 
       if (newLogsToCopy.length === 0) {
         toast.dismiss(loadingToast);
-        toast('Lo de ayer ya está en esta comida');
+        toast(`Lo de ${fromYesterday ? 'ayer' : 'ese día'} ya está en esta comida`);
         return;
       }
 
@@ -327,6 +323,10 @@ export function useNutritionDiary() {
     } finally {
       copyingMeals.current.delete(copyKey);
     }
+  };
+  const handleCopyFromYesterday = (e: React.MouseEvent<HTMLButtonElement>, mealIndex: number) => {
+    e.stopPropagation();
+    return copyMeal(addDaysToDateString(selectedDate, -1), mealIndex);
   };
 
   // Borrar es optimista: la fila desaparece al momento y vuelve, con aviso, si el servidor falla.
@@ -551,6 +551,7 @@ export function useNutritionDiary() {
     handleDragOver,
     handleDragLeave,
     handleDropOnMeal,
+    copyMeal,
     handleCopyFromYesterday,
     canCopy,
     handleDeleteLog,

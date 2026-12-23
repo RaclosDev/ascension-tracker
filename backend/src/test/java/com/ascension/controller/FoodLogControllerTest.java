@@ -77,6 +77,22 @@ public class FoodLogControllerTest {
     }
 
     @Test
+    public void getFoodLogsBetween_ReadsOnlyTheAccountOfTheToken() throws Exception {
+        LocalDate from = LocalDate.of(2026, 5, 14);
+        LocalDate to = LocalDate.of(2026, 5, 20);
+        FoodLogDTO dto = new FoodLogDTO();
+        dto.setProduct("Apple");
+        when(nutritionLogService.getFoodLogsBetween("test@example.com", from, to)).thenReturn(java.util.List.of(dto));
+
+        mockMvc.perform(get("/api/nutrition/logs/range?from=2026-05-14&to=2026-05-20")
+                .with(jwt().jwt(builder -> builder.claim("email", "test@example.com"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].product").value("Apple"));
+        mockMvc.perform(get("/api/nutrition/logs/range?from=2026-05-14&to=2026-05-20"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     public void getSavedFoods_WithValidJwt_ReturnsList() throws Exception {
         SavedFoodDTO food = new SavedFoodDTO();
         food.setId(1L);

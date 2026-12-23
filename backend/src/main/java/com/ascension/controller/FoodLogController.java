@@ -42,6 +42,16 @@ public class FoodLogController {
         return ResponseEntity.ok(nutritionLogService.getFoodLogsByDate(userEmail, date));
     }
 
+    @GetMapping("/logs/range")
+    public ResponseEntity<List<FoodLogDTO>> getFoodLogsBetween(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @AuthenticationPrincipal Jwt jwt) {
+        String userEmail = SecurityUtils.extractEmail(jwt);
+        if (userEmail == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        return ResponseEntity.ok(nutritionLogService.getFoodLogsBetween(userEmail, from, to));
+    }
+
     @GetMapping("/logs/recent")
     public ResponseEntity<List<FoodLogDTO>> getRecentFoodLogs(@AuthenticationPrincipal Jwt jwt) {
         String userEmail = SecurityUtils.extractEmail(jwt);

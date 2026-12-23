@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Check, Plus, Search } from 'lucide-react';
+import { CalendarDays, Check, ChevronRight, Plus, Search } from 'lucide-react';
 import { normalizeString } from '../../lib/workout/format';
 import { GENERIC_FOODS } from '../../lib/nutrition/generic-foods';
 import { getSanitizedKcal } from '../../utils/portionHelper';
@@ -53,6 +53,8 @@ interface FoodSearchResultsListProps {
   onOpenManual: () => void;
   /** Writes it down as it is, without leaving the list. False when it could not. */
   onQuickAdd?: (picked: Picked) => Promise<boolean>;
+  /** Brings the whole meal from another day. */
+  onCopyDay?: () => void;
   /** Mientras llegan los productos de fuera: su sitio, con barras. */
   searching?: boolean;
   /** Looks beyond what is saved; missing once it has been done for this text. */
@@ -71,6 +73,7 @@ export function FoodSearchResultsList({
   onSelectOff,
   onOpenManual,
   onQuickAdd,
+  onCopyDay,
   searching = false,
   onSearch,
   nothingFound = false,
@@ -115,6 +118,13 @@ export function FoodSearchResultsList({
 
   return (
     <div className="food-results">
+      {onCopyDay && !qLower && (
+        <button type="button" className="food-copy-day" onClick={onCopyDay}>
+          <CalendarDays size={20} aria-hidden="true" />
+          <span>Copiar de otro día</span>
+          <ChevronRight size={18} aria-hidden="true" />
+        </button>
+      )}
       {filteredRecent.length > 0 && (
         <FoodGroup title="Últimos alimentos">
           {filteredRecent.map((log) => {
