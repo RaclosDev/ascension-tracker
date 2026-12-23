@@ -31,6 +31,8 @@ import { SettingsCoachSection } from '../components/settings/SettingsCoachSectio
 import { SettingsModulesSection } from '../components/settings/SettingsModulesSection';
 import { useLeaveGuard } from '../hooks/use-leave-guard';
 import { useAuth } from '../context/AuthContext';
+import { isReauthCancelled } from '../auth/reauthRequest';
+import { hasBodyTracking, hasNutrition } from '../lib/appModules';
 import { useConsents } from '../lib/consents';
 import { isFromLastVisit } from '../lib/lastSeen';
 import { settingsQuery, weightDashboardQuery } from '../lib/queries';
@@ -306,6 +308,7 @@ export default function SettingsPage() {
       await exportUserData();
       toast.success('Copia de seguridad exportada con éxito');
     } catch (error) {
+      if (isReauthCancelled(error)) return;
       console.error(
         'Error al exportar copia de seguridad:',
         error instanceof Error ? error.message : String(error),
@@ -322,6 +325,7 @@ export default function SettingsPage() {
       await exportUserPhotos();
       toast.success('Fotos descargadas');
     } catch (error) {
+      if (isReauthCancelled(error)) return;
       toast.error(apiErrorMessage(error, 'No se han podido descargar las fotos'));
     } finally {
       setIsExportingPhotos(false);
@@ -449,6 +453,16 @@ export default function SettingsPage() {
   const personalDirty = !!savedForm && differs(form, savedForm, PERSONAL_FIELDS);
   const macrosDirty = !!savedForm && differs(form, savedForm, MACRO_FIELDS);
 
+  // What belongs to a module switched off is not listed; «Módulos» brings it back, and a link or
+  // something still to be saved there keeps it at hand.
+  const appModules = knownSettings?.appModules as string | undefined;
+  const ownSections = SETTINGS_SECTIONS.map((s) => s.id).filter((id) => {
+    if (hasExplicitSection && id === activeSection) return true;
+    if (id === 'macros') return hasNutrition(appModules) || macrosDirty;
+    if (id === 'meals') return hasNutrition(appModules);
+    return id !== 'plan' || hasNutrition(appModules) || hasBodyTracking(appModules);
+  });
+
   useLeaveGuard(personalDirty || macrosDirty, inSettings);
 
   // Nothing on the device and nothing on its way: without a network it stayed blank.
@@ -483,7 +497,7 @@ export default function SettingsPage() {
       <div className="settings-layout">
         <SettingsSectionNav
           active={activeSection}
-          only={isCoach ? COACH_SETTINGS_SECTIONS : undefined}
+          only={isCoach ? COACH_SETTINGS_SECTIONS : ownSections}
           unsaved={[
             ...(personalDirty ? (['personal'] as const) : []),
             ...(macrosDirty ? (['macros'] as const) : []),

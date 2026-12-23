@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter } from 'react-router-dom';
 
@@ -153,4 +153,18 @@ it('an emptied personal figure is not told as saved, and its mark goes once it i
   fireEvent.change(goal, { target: { value: '74' } });
   await save('Guardar cambios');
   expect(server).toMatchObject({ age: 35, goalWeight: 74 });
+});
+
+it('lists only the sections of the modules in use, and a link still opens the others', async () => {
+  server.appModules = 'TRAINING';
+  open('theme');
+  await waitFor(() => expect(screen.queryByRole('link', { name: 'Macros' })).toBeNull());
+  expect(screen.queryByRole('link', { name: 'Plan de peso' })).toBeNull();
+  expect(screen.queryByRole('link', { name: 'Comidas' })).toBeNull();
+  expect(screen.getByRole('link', { name: 'Módulos' })).toBeInTheDocument();
+  cleanup();
+
+  open('macros');
+  expect(await screen.findByLabelText(/calor/i)).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Macros' })).toHaveAttribute('aria-current', 'page');
 });

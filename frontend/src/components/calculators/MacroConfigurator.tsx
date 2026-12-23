@@ -113,7 +113,9 @@ export default function MacroConfigurator({
                 onChange={(next) => setForm({ ...form, customProteinGrams: next })}
                 aria-invalid={wrong.customProteinGrams ? true : undefined}
               />
-              {wrong.customProteinGrams && <p className="food-field-error">{wrong.customProteinGrams}</p>}
+              {wrong.customProteinGrams && (
+                <p className="food-field-error">{wrong.customProteinGrams}</p>
+              )}
             </div>
             <div className="form-group" style={{ marginBottom: 0 }}>
               <label
@@ -149,7 +151,9 @@ export default function MacroConfigurator({
                 onChange={(next) => setForm({ ...form, customCarbsGrams: next })}
                 aria-invalid={wrong.customCarbsGrams ? true : undefined}
               />
-              {wrong.customCarbsGrams && <p className="food-field-error">{wrong.customCarbsGrams}</p>}
+              {wrong.customCarbsGrams && (
+                <p className="food-field-error">{wrong.customCarbsGrams}</p>
+              )}
             </div>
           </div>
 
@@ -306,7 +310,9 @@ export default function MacroConfigurator({
                   onChange={(next) => setForm({ ...form, customProteinPct: next })}
                   aria-invalid={wrong.customProteinPct ? true : undefined}
                 />
-                {wrong.customProteinPct && <p className="food-field-error">{wrong.customProteinPct}</p>}
+                {wrong.customProteinPct && (
+                  <p className="food-field-error">{wrong.customProteinPct}</p>
+                )}
                 <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
                   {' '}
                   {Math.round((customPctData.currentKcal * (customPctData.pP / 100)) / 4)} g

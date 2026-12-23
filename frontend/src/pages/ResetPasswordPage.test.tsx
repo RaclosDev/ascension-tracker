@@ -53,6 +53,19 @@ describe('ResetPasswordPage', () => {
     expect(window.location.hash).toBe('');
   });
 
+  it('offers another link when this one has expired', async () => {
+    mocks.resetPassword.mockRejectedValue({
+      response: {
+        status: 400,
+        data: { message: 'El enlace no es válido o ha caducado. Pide otro.' },
+      },
+    });
+    renderAt('#token=abc');
+    fill('una-frase-larga', 'una-frase-larga');
+    expect(await screen.findByRole('link', { name: 'Pedir otro enlace' })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Contraseña nueva')).toBeNull();
+  });
+
   it('shows why the link no longer works', async () => {
     mocks.resetPassword.mockRejectedValue(new Error('x'));
     renderAt('#token=abc');

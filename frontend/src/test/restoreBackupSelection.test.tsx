@@ -82,3 +82,22 @@ it('ignores a pending read that finishes after close and reopen', () => {
   act(() => DeferredReader.instances[0].finish('old'));
   expect(screen.queryByRole('button', { name: 'Confirmar restauraci\u00f3n de copia' })).toBeNull();
 });
+
+it('«Atrás» on a phone closes the window and not the page under it', () => {
+  const watchers: { onclose: (() => void) | null; destroy: () => void }[] = [];
+  vi.stubGlobal(
+    'CloseWatcher',
+    class {
+      onclose: (() => void) | null = null;
+      destroy = vi.fn();
+      constructor() {
+        watchers.push(this);
+      }
+    },
+  );
+  vi.stubGlobal('matchMedia', () => ({ matches: true }));
+  const onClose = vi.fn();
+  render(<RestoreBackupModal isOpen onClose={onClose} />);
+  watchers[0].onclose?.();
+  expect(onClose).toHaveBeenCalledTimes(1);
+});

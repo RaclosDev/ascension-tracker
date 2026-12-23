@@ -267,6 +267,7 @@ export default function OnboardingScreen({
 
   return (
     <div
+      className="onboarding"
       style={{
         // body tiene overflow:hidden: esta pantalla tiene que desplazarse por sí misma.
         height: '100dvh',
@@ -532,7 +533,9 @@ export default function OnboardingScreen({
                     onChange={(next) => setForm({ ...form, startWeight: next })}
                     aria-invalid={aboutWrong.startWeight ? true : undefined}
                   />
-                  {aboutWrong.startWeight && <p className="food-field-error">{aboutWrong.startWeight}</p>}
+                  {aboutWrong.startWeight && (
+                    <p className="food-field-error">{aboutWrong.startWeight}</p>
+                  )}
                 </div>
                 <div className="form-group" style={{ flex: 1, marginBottom: 0 }}>
                   <label htmlFor="onboarding-screen-peso-objetivo-kg" className="form-label">
@@ -546,7 +549,9 @@ export default function OnboardingScreen({
                     onChange={(next) => setForm({ ...form, goalWeight: next })}
                     aria-invalid={aboutWrong.goalWeight ? true : undefined}
                   />
-                  {aboutWrong.goalWeight && <p className="food-field-error">{aboutWrong.goalWeight}</p>}
+                  {aboutWrong.goalWeight && (
+                    <p className="food-field-error">{aboutWrong.goalWeight}</p>
+                  )}
                 </div>
               </div>
 
