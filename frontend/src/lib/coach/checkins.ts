@@ -257,7 +257,13 @@ export const myCheckinQuery = (linkId: string) =>
       (await api.get<ClientCheckin>(`/coaching/coaches/${enc(linkId)}/checkin`)).data,
   });
 
-export const useMyCheckin = (linkId: string) => useQuery(myCheckinQuery(linkId));
+/** The screen of the check-in itself: always read again, or an answer just sent would not be there. */
+export const useMyCheckin = (linkId: string) =>
+  useQuery({
+    ...myCheckinQuery(linkId),
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: 'always',
+  });
 
 /** For the row of Home, which can show the one of the last visit while this one arrives. */
 export const homeCheckinQuery = (linkId: string) => ({

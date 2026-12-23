@@ -35,7 +35,10 @@ const ClientPowerlifting = lazyWithRetry(() => import('../components/coach/Clien
 const ClientWeek = lazyWithRetry(() => import('../components/coach/ClientWeek'));
 
 /** The section a file opens on: its code travels with the athlete's data and not after them. */
-const preloadWeek = () => void import('../components/coach/ClientWeek').catch(() => {});
+const preloadWeek = () => {
+  if (!window.location.search.includes('seccion='))
+    void import('../components/coach/ClientWeek').catch(() => {});
+};
 
 export default function CoachClientPage() {
   const { linkId = '' } = useParams();

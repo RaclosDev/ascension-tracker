@@ -13,6 +13,13 @@ describe('ProfilePhoto', () => {
     expect(screen.getByText('AG')).toBeInTheDocument();
   });
 
+  it('leaves its place to the photo once it is there', () => {
+    const { container } = render(<ProfilePhoto src="https://x.test/a.png">AG</ProfilePhoto>);
+    fireEvent.load(container.querySelector('img')!);
+    expect(screen.queryByText('AG')).toBeNull();
+    expect(container.querySelector('img')).not.toBeNull();
+  });
+
   it('asks again when the address changes after a failure', () => {
     const { container, rerender } = render(
       <ProfilePhoto src="https://x.test/a.jpg">A</ProfilePhoto>,
@@ -24,5 +31,6 @@ describe('ProfilePhoto', () => {
 
   it('takes the first letter of the first two names', () => {
     expect(initialsOf(' ana  garcía lópez ')).toBe('AG');
+    expect(initialsOf('🏋️ zoe')).toBe('🏋Z');
   });
 });
