@@ -12,7 +12,7 @@ const SHOWN = 5;
  * reads the review the home page counts from, so both always name the same people: red first,
  * then the ones to watch. Only the look with a wide side menu has room for it.
  */
-export function SidebarAttention() {
+export default function SidebarAttention() {
   const clients = useCoachClients(true);
   const review = useWeekReview(null);
   const byId = new Map((clients.data ?? []).map((link) => [link.linkId, link]));
