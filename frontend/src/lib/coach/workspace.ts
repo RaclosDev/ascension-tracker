@@ -67,7 +67,9 @@ export function useCoachRoster() {
     status.isSuccess &&
     !status.isError &&
     rows.every((row) => row.status !== undefined);
-  return { clients, status, rows, ready, alertsReady: review.isSuccess };
+  // The order by priority looks at both.
+  const orderPending = status.isPending || review.isPending;
+  return { clients, status, rows, ready, orderPending, alertsReady: review.isSuccess };
 }
 
 export function activityText(iso: string | null | undefined) {

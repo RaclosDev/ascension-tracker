@@ -135,14 +135,13 @@ export default function DashboardPage() {
   const waitingCoaches = coaches.isLoading && coaches.failureCount === 0;
   // Los entrenadores deciden qué Inicio toca: sin esperarlos, la pantalla cambiaba de forma al llegar.
   const waitingWorkout = useWorkoutTodayPending();
+  // Waited for once. The cards below ask again for what failed: going back to grey each time that starts
+  // would take them away, bring them back and ask again, for ever.
+  const deciding = waitingWorkout || waitingCoaches || loadingCheckins;
+  const [settled, setSettled] = useState(false);
+  if (!deciding && !settled) setSettled(true);
   const isLoading =
-    waitingWorkout ||
-    loadingDash ||
-    loadingWeights ||
-    loadingWeekly ||
-    loadingSettings ||
-    waitingCoaches ||
-    loadingCheckins;
+    (deciding && !settled) || loadingDash || loadingWeights || loadingWeekly || loadingSettings;
 
   const focusHome =
     !!settings &&

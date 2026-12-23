@@ -23,8 +23,8 @@ export function undoToast(message: string, onUndo: () => void) {
   );
 }
 
-/** The same, gone with the screen it is about: undoing there no longer reached what was saved. */
-export function useUndoToast() {
+/** The same, gone with the screen it is about and while it is being saved: undoing no longer reached that. */
+export function useUndoToast(saving = false) {
   const shown = useRef<string[]>([]);
   useEffect(
     () => () => {
@@ -33,6 +33,11 @@ export function useUndoToast() {
     },
     [],
   );
+  useEffect(() => {
+    if (!saving) return;
+    for (const id of shown.current) toast.dismiss(id);
+    shown.current = [];
+  }, [saving]);
   return useCallback((message: string, onUndo: () => void) => {
     shown.current.push(undoToast(message, onUndo));
   }, []);

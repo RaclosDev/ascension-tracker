@@ -196,7 +196,7 @@ export default function CoachClientsPage() {
 
 function Clients() {
   const showsTraining = useShowsTraining();
-  const { clients, status, rows, ready, alertsReady } = useCoachRoster();
+  const { clients, status, rows, ready, orderPending, alertsReady } = useCoachRoster();
   const known = (f: Filter) => (f.value === 'attention' ? alertsReady : ready);
   const { params, update, clear } = useCoachFilters();
   const filter = FILTERS.find((f) => f.value === params.get('filtro')) ?? ALL;
@@ -208,6 +208,7 @@ function Clients() {
       filter.matches(r) &&
       searchName(personName(r.link.client)).includes(searchName(search.trim())),
   );
+  const holding = sort.compare ? !ready && status.isPending : orderPending;
   if (sort.compare) visible.sort(sort.compare);
   if (reversed) visible.reverse();
   /** A column head orders by its column; pressed again, it turns the order round. */
@@ -471,10 +472,10 @@ function Clients() {
                     <tbody>
                       {/* Until the status arrives the order by priority is unknown: placeholder rows
                           instead of names that would reorder under the cursor. */}
-                      {!ready && status.isPending && (
+                      {holding && (
                         <RosterSkeletonRows count={visible.length} showsTraining={showsTraining} />
                       )}
-                      {(ready || !status.isPending) &&
+                      {!holding &&
                         visible.map((row) => (
                           <tr key={row.link.linkId} {...listRow(row)}>
                             <td>
@@ -524,8 +525,8 @@ function Clients() {
               </div>
               <ul className="card coach-cards coach-roster-cards">
                 {/* The status decides the order: shown before it, the whole list was shuffled. */}
-                {!ready && status.isPending && <RosterSkeletonCards count={visible.length} />}
-                {(ready || !status.isPending ? visible : []).map((row) => (
+                {holding && <RosterSkeletonCards count={visible.length} />}
+                {(holding ? [] : visible).map((row) => (
                   <li key={row.link.linkId}>
                     <Link className="coach-card-link" to={href(row.link.linkId)}>
                       <ClientAvatar client={row.link.client} />
