@@ -4,7 +4,7 @@ import { setupAuthMocks } from './helpers/auth';
 import type { Program } from '../src/lib/coach/coachPrograms';
 import type { SavedWeek } from '../src/lib/coach/weeks';
 
-for (const width of [390, 1920]) {
+for (const width of [390, 1440, 1920]) {
   test(`coach copies, personalizes, recovers and publishes a week at ${width}px`, async ({
     page,
   }, info) => {

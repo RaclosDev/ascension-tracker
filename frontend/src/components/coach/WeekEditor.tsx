@@ -2,6 +2,7 @@ import { WeekNav } from './WeekNav';
 import { useSendWeek } from '@/lib/coach/sendWeek';
 import { useUndoToast } from './undoToast';
 import { useEditHistory } from '@/hooks/use-edit-history';
+import { useFittedRow } from '@/hooks/use-fitted-row';
 import { putBack, tidySupersets } from '@/lib/coach/superset';
 import { programTitle } from '../../lib/coach/programTitle';
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
@@ -215,6 +216,9 @@ export function WeekEditor({
   /** It failed for want of a network, not because the server refused it. */
   const [offline, setOffline] = useState(false);
   const cache = useQueryClient();
+  const bar = useFittedRow<HTMLElement>();
+  // A one-week program goes on until another one comes: «semana 3 de 1» says nothing.
+  const repeats = !!programWeek && programWeek.week > programWeek.weeks;
   const { send, isOurs } = useSendWeek(saved.linkId, saved.weekStart);
   const publish = usePublishWeek(saved.linkId, saved.weekStart);
   /** From the click to the answer: the question first, and once accepted, on its way. */
@@ -744,14 +748,16 @@ export function WeekEditor({
               : saved.version > 0
                 ? 'Borrador'
                 : programWeek
-                  ? `Semana ${programWeek.week} de ${programWeek.weeks} del programa`
+                  ? repeats
+                    ? 'Se repite cada semana'
+                    : `Semana ${programWeek.week} de ${programWeek.weeks} del programa`
                   : 'Semana sin preparar';
   // The status is kept short so it is never cut; the whole sentence is in its tooltip.
   const statusTitle =
     saved.weekStart < weekDate()
       ? 'Semana pasada: solo lectura'
       : programWeek && !draft.dirty && !saving && saved.version === 0
-        ? `Semana ${programWeek.week} de ${programWeek.weeks} de «${programWeek.name}». Tu ${who.one} ya la tiene. Si la cambias, solo cambia esta semana.`
+        ? `${repeats ? 'Es la' : `Semana ${programWeek.week} de ${programWeek.weeks}`} de «${programWeek.name}»${repeats ? ', que se repite' : ''}. Tu ${who.one} ya la tiene. Si la cambias, solo cambia esta semana.`
         : published
           ? `Semana publicada: el ${who.one} la ve tal como está`
           : saved.version > 0 && !draft.dirty && !saving
@@ -1158,7 +1164,7 @@ export function WeekEditor({
       aria-label="Preparar semana"
       data-readonly={saved.weekStart < weekDate() ? '' : undefined}
     >
-      <header className="week-bar">
+      <header className="week-bar" ref={bar}>
         {lead}
         <div className="week-bar-info">
           <h2 className="sr-only">
