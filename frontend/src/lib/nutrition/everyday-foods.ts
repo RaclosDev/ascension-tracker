@@ -64,6 +64,12 @@ const COMMON: Food[] = [
   { name: 'Tomate', protein: 0.9, carbs: 3.5, fat: 0.2 },
   { name: 'Lechuga', protein: 1.4, carbs: 1.5, fat: 0.2 },
   { name: 'Chocolate negro 85 %', protein: 10, carbs: 19, fat: 46 },
+  { name: 'Jamón serrano', protein: 31, carbs: 0.3, fat: 13 },
+  { name: 'Jamón cocido', protein: 19, carbs: 1, fat: 4 },
+  { name: 'Patata (cocida)', protein: 1.9, carbs: 17, fat: 0.1 },
+  { name: 'Tortilla de patatas', protein: 6, carbs: 11, fat: 12 },
+  { name: 'Gazpacho', protein: 0.9, carbs: 3.5, fat: 3 },
+  { name: 'Café solo', protein: 0.1, carbs: 0.3, fat: 0 },
 ];
 
 /** Number in the USDA table, name, kcal, protein, carbs, fat. */

@@ -398,6 +398,12 @@ export function useNutritionDiary() {
     );
   };
 
+  /** Written down as kcal alone, they are what gets corrected. */
+  const handleEditKcal = (kcal: number) =>
+    setEditingLog((prev) =>
+      prev ? { ...prev, kcal, _kcalPer100: (kcal / (prev.quantity || 100)) * 100 } : prev,
+    );
+
   /** The row shows the change at once; refused, that row alone goes back and it can be sent again. */
   const saveEdit = async (row: FoodLog) => {
     // A later change of the same food says for itself how it went.
@@ -488,6 +494,7 @@ export function useNutritionDiary() {
     handleDeleteLog,
     handleEditLog,
     handleEditQuantityChange,
+    handleEditKcal,
     handleUpdateLog,
     dayLoading,
     setEditingLog,

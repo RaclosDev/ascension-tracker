@@ -32,6 +32,7 @@ import {
   setDone,
   clockText,
 } from '@/lib/workout/format';
+import { sessionName } from '@/lib/workout/sessionName';
 import type {
   CompletedWorkout,
   Exercise,
@@ -120,7 +121,9 @@ export function WorkoutHistoryDetail({
           <DialogPrimitive.Content className="hd" aria-describedby={undefined}>
             <BackCloses />
             <header className="hd-head">
-              <DialogTitle className="hd-name">{detail.name}</DialogTitle>
+              <DialogTitle className="hd-name">
+                {sessionName(detail, (id) => catalog.get(id)?.name)}
+              </DialogTitle>
               <p className="hd-date">
                 {capitalizeFirst(formatDayLong(detail.startedAt))} ·{' '}
                 {format(detail.startedAt, 'HH:mm')}

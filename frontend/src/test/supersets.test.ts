@@ -135,3 +135,19 @@ it('keeps the athlete’s own turns from the session to the template and to the 
   store().removeExercise(row(1).id);
   expect(store().active!.exercises.map((e) => e.supersetId)).toEqual([undefined, undefined]);
 });
+
+it('after changing one of the two halfway, the round goes on with the new one', () => {
+  start([3, 3, 2]);
+  tick(0, 0);
+  tick(1, 0);
+  store().skipRest();
+  store().openSwap(row(1).id);
+  store().swapExercise({ exerciseId: 'other' }, []);
+  tick(0, 1);
+  expect(resting()).toBe(false);
+  tick(2, 0);
+  expect(resting()).toBe(true);
+  store().skipRest();
+  tick(0, 2);
+  expect(resting()).toBe(false);
+});

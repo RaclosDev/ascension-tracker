@@ -14,10 +14,20 @@ const done = (row: WorkoutExercise) => working(row).filter((set) => set.complete
  * Whether the round goes on: a partner is exactly one set behind and still has one to do. Further behind,
  * it is being skipped or left for later, and there is a rest as with any other exercise.
  */
-export const roundGoesOn = (exercises: WorkoutExercise[], row: WorkoutExercise) =>
-  partnersOf(exercises, row).some(
-    (other) => done(other) === done(row) - 1 && done(other) < working(other).length,
+export const roundGoesOn = (exercises: WorkoutExercise[], row: WorkoutExercise) => {
+  const partners = partnersOf(exercises, row);
+  // Changed halfway, an exercise leaves its done sets behind and the new one starts at zero: with one of
+  // those, the turns are counted by the sets still to do.
+  const left = (one: WorkoutExercise) => working(one).length - done(one);
+  const changed = partners.some(
+    (other) => done(other) > 0 && left(other) === 0 && working(other).length < working(row).length,
   );
+  return partners.some(
+    (other) =>
+      left(other) > 0 &&
+      (done(other) === done(row) - 1 || (changed && left(other) === left(row) + 1)),
+  );
+};
 
 /** The exercise whose rest counts: in turns, one for the whole round, that of the last of them. */
 export const restRowOf = (exercises: WorkoutExercise[], row: WorkoutExercise) =>

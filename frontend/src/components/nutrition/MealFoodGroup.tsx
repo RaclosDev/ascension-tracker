@@ -3,7 +3,8 @@ import { MacroLine } from './MacroLine';
 import { MealSubtotal } from './MealSubtotal';
 import React, { useMemo } from 'react';
 import { ChevronDown, CloudUpload, Copy, Plus, X } from 'lucide-react';
-import { takeBack } from '../../lib/pendingWrites';
+import { bringBack, takeBack } from '../../lib/pendingWrites';
+import { undoNotice } from '../../lib/undoNotice';
 import { formatNumber } from '../../utils/formatNumber';
 import { MealIcon } from '../MealIcon';
 import { FoodLog, Macros, Meal } from '../../types/api';
@@ -206,13 +207,20 @@ export const MealFoodGroup: React.FC<MealFoodGroupProps> = ({
               ) : log.pending ? (
                 <div key={log.pending} className="food-log-waiting">
                   <CloudUpload size={18} aria-label="Pendiente de enviar" />
-                  <span className="food-log-name">{log.product}</span>
+                  <span className="food-log-name">
+                    {logName(log.product, meal.name)}
+                    <small>{amountText(log.quantity, logPortion(log))}</small>
+                  </span>
                   <span className="tabular-nums">{formatNumber(Number(log.kcal))} kcal</span>
                   <button
                     type="button"
                     className="icon-btn"
                     aria-label={`Quitar ${log.product}`}
-                    onClick={() => takeBack(log.pending!)}
+                    onClick={() => {
+                      const id = log.pending!;
+                      takeBack(id);
+                      undoNotice('Alimento quitado', async () => bringBack(id));
+                    }}
                   >
                     <X size={18} aria-hidden="true" />
                   </button>

@@ -201,6 +201,9 @@ export default function DashboardPage() {
     return (
       <div className="home-focus" ref={focusRef}>
         <h1 className="page-title-desktop">Inicio</h1>
+        {hasBodyTracking(settings.appModules) && !savedWeights && errorWeights && (
+          <QueryErrorNotice retry={retry} pending={isFetching} />
+        )}
         {/* What to do today leads; the numbers that explain how it is going come after. */}
         <div className="dashboard-focus">
           <aside className="dashboard-today" aria-label="Plan de hoy">

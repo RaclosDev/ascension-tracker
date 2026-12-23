@@ -4,8 +4,11 @@ import { isServing, logName, logPortion, validAmount } from '../../utils/nutriti
 import type { Meal } from '../../types/api';
 import { Select } from '../ui/select';
 import { AmountEditor } from '../food/AmountEditor';
+import { QuantityInput } from '../food/QuantityInput';
 import { FoodSheet } from '../food/FoodSheet';
 import { MacroLine } from './MacroLine';
+
+const MAX_LOG_KCAL = 10_000;
 
 interface Props {
   log: EditingLog;
@@ -16,6 +19,8 @@ interface Props {
   mode: 'grams' | 'portions';
   onModeChange: (mode: 'grams' | 'portions') => void;
   onQuantityChange: (quantity: number) => void;
+  /** The kcal of what was logged by servings, whose figures were typed by hand. */
+  onKcalChange: (kcal: number) => void;
   onSave: () => void;
   onDelete: () => void;
   onClose: () => void;
@@ -30,6 +35,7 @@ export function LogEditSheet({
   mode,
   onModeChange,
   onQuantityChange,
+  onKcalChange,
   onSave,
   onDelete,
   onClose,
@@ -54,7 +60,7 @@ export function LogEditSheet({
           type="button"
           className="btn btn-primary"
           onClick={onSave}
-          disabled={!validAmount(Number(log.quantity))}
+          disabled={!validAmount(Number(log.quantity)) || !(log.kcal <= MAX_LOG_KCAL)}
         >
           Guardar
         </button>
@@ -69,6 +75,17 @@ export function LogEditSheet({
           mode={mode}
           onModeChange={onModeChange}
         />
+        {isServing(portion) && (
+          <label className="food-log-kcal" htmlFor="log-kcal">
+            Kcal
+            <QuantityInput
+              id="log-kcal"
+              className="form-input"
+              value={Math.round(log.kcal)}
+              onValueChange={onKcalChange}
+            />
+          </label>
+        )}
         {meals.length > 1 && (
           <Select
             className="form-input"
@@ -88,7 +105,13 @@ export function LogEditSheet({
             ))}
           </Select>
         )}
-        <MacroLine kcal={log.kcal} protein={log.protein} carbs={log.carbs} fat={log.fat} />
+        <MacroLine
+          kcal={log.kcal}
+          protein={log.protein}
+          carbs={log.carbs}
+          fat={log.fat}
+          only={isServing(portion) ? 'macros' : undefined}
+        />
       </div>
     </FoodSheet>
   );

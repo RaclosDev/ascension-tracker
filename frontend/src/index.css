@@ -2089,12 +2089,7 @@ textarea,
 }
 /* Los nombres largos parten en varias líneas en vez de cortarse. */
 .exercise-card-name-text {
-  display: -webkit-box;
   min-width: 0;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
   line-height: 1.15;
   overflow-wrap: anywhere;
 }

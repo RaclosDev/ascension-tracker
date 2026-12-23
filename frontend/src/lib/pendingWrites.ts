@@ -110,6 +110,10 @@ export const takeBack = (id: string) => {
     write(list.map((item) => (item.id === id ? { ...item, undone: true } : item)));
 };
 
+/** The food taken back is wanted after all: it goes on waiting to be sent. */
+export const bringBack = (id: string) =>
+  write(read().map((item) => (item.id === id ? { ...item, undone: undefined } : item)));
+
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
   window.addEventListener('storage', listener);
