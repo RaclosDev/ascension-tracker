@@ -1,5 +1,7 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { FoodSearchResultsList } from '../components/food/FoodSearchResultsList';
+import type { FoodLog } from '../types/api';
 import { SentCheckin } from '../components/checkin/SentCheckin';
 import type { Checkin } from '../lib/coach/checkins';
 import { marksToAdd, newPowerMeet, type PowerMeet } from '../lib/coach/powerMeets';
@@ -84,4 +86,31 @@ it('reads the messages of a check-in in the order they were written', () => {
     'Segunda',
     'Tercera',
   ]);
+});
+
+it('a plate noted by its kcal keeps them, though a basic food is called the same', () => {
+  const log = {
+    id: 1,
+    product: 'Hummus',
+    quantity: 100,
+    kcal: 250,
+    portionsJson: JSON.stringify([{ label: 'ración', amount: 100 }]),
+  } as unknown as FoodLog;
+  const list = (recentLogs: FoodLog[], query = '') => (
+    <FoodSearchResultsList
+      query={query}
+      savedFoods={[]}
+      recentLogs={recentLogs}
+      offResults={[]}
+      onSelectSaved={vi.fn()}
+      onSelectRecent={vi.fn()}
+      onSelectOff={vi.fn()}
+      onOpenManual={vi.fn()}
+    />
+  );
+  const { container, rerender } = render(list([log]));
+  expect(container.textContent).toContain('250');
+  // Looked for, the basic one is there as well.
+  rerender(list([log], 'hummus'));
+  expect(screen.getByText('Alimentos básicos')).toBeInTheDocument();
 });

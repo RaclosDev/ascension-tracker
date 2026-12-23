@@ -117,9 +117,14 @@ export function FoodSearchResultsList({
   const unlisted = savedFoods.filter((f) => !lately.has(normalizeString(fullName(f))));
   const filteredSaved = qLower ? matching(unlisted, foodName) : unlisted;
 
+  // A plate written down by its kcal that is called like a basic food is not that food.
+  const byServing = (log: FoodLog) => isServing(logPortion(log));
+
   // The same food once: what the user already has goes before the basic one.
   const listed = new Set([
-    ...filteredRecent.map((log) => normalizeString(recentFood(log.product).name)),
+    ...filteredRecent
+      .filter((log) => !byServing(log))
+      .map((log) => normalizeString(recentFood(log.product).name)),
     ...filteredSaved.map((food) => normalizeString(food.name || '')),
   ]);
   const filteredGeneric = qLower
@@ -154,7 +159,7 @@ export function FoodSearchResultsList({
           {filteredRecent.map((log) => {
             const amount = Number(log.quantity) || 100;
             const food = known.get(normalizeString(recentFood(log.product).name));
-            if (food && !food.isRecipe)
+            if (food && !food.isRecipe && !(byServing(log) && BASIC_FOODS.includes(food)))
               return (
                 <SavedPick
                   key={log.id}
@@ -173,7 +178,7 @@ export function FoodSearchResultsList({
                 protein={(Number(log.protein) || 0) * per100}
                 carbs={(Number(log.carbs) || 0) * per100}
                 fat={(Number(log.fat) || 0) * per100}
-                per={isServing(logPortion(log)) ? 'ración' : '100 g'}
+                per={byServing(log) ? 'ración' : '100 g'}
                 onPick={() => onSelectRecent(log)}
                 quick={pickedRecent(log)}
                 onQuickAdd={onQuickAdd}

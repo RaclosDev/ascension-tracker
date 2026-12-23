@@ -60,7 +60,12 @@ export function LogEditSheet({
           type="button"
           className="btn btn-primary"
           onClick={onSave}
-          disabled={!validAmount(Number(log.quantity)) || !(log.kcal <= MAX_LOG_KCAL)}
+          disabled={
+            !validAmount(Number(log.quantity)) ||
+            !(log.kcal <= MAX_LOG_KCAL) ||
+            // Left blank, it is not a plate of 0 kcal.
+            (isServing(portion) && !(log.kcal > 0))
+          }
         >
           Guardar
         </button>
