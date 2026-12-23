@@ -375,6 +375,31 @@ class CoachNutritionIntegrationTest {
                 .andExpect(jsonPath("$.customProteinGrams").value((double) Math.round(json.readTree(own).get("protein").asDouble())));
     }
 
+    @Test
+    void theClientsOwnStepGoalIsOnlyTheirs() throws Exception {
+        String coach = coach();
+        String client = user();
+        String linkId = accept(client, invite(coach), EDIT_ALL);
+        // A field this server does not know is ignored: a newer app can still save.
+        ownSettings(client, "{\"stepGoal\":8765,\"notYetKnown\":1}").andExpect(status().isOk()).andExpect(jsonPath("$.stepGoal").value(8765));
+        ownSettings(client, "{\"stepGoal\":999}").andExpect(status().isBadRequest());
+        ownSettings(client, "{\"stepGoal\":50001}").andExpect(status().isBadRequest());
+        org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+                        jdbc.update("UPDATE user_settings SET step_goal = 999 WHERE user_email = ?", client))
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+
+        for (String path : List.of("/api/coach/clients", "/api/coach/clients/" + linkId + "/targets"))
+            assertThat(mvc.perform(as(get(path), coach)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString())
+                    .doesNotContain("8765");
+
+        ownSettings(client, "{\"stepGoal\":0}").andExpect(jsonPath("$.stepGoal").doesNotExist());
+        mvc.perform(as(get("/api/settings"), client)).andExpect(jsonPath("$.stepGoal").doesNotExist());
+    }
+
+    private org.springframework.test.web.servlet.ResultActions ownSettings(String client, String body) throws Exception {
+        return mvc.perform(as(put("/api/settings"), client).contentType("application/json").content(body));
+    }
+
     private void backdate(String linkId) {
         jdbc.update("UPDATE nutrition_plans SET created_at = created_at - INTERVAL '14 days' WHERE coach_link_id = ?::uuid", linkId);
     }

@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter } from 'react-router-dom';
 
@@ -97,4 +97,53 @@ it('a sex shown but never saved goes with the first save', async () => {
   fireEvent.change(await screen.findByLabelText(/edad/i), { target: { value: '31' } });
   await save('Guardar cambios');
   expect(api.put).toHaveBeenCalledWith('/settings', { age: 31, sex: 'M' });
+});
+
+it('the steps of the weight plan are saved with its calories, and go with a plan without them', async () => {
+  const apply = async () => {
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Aplicar calorías a macros' })).toBeEnabled(),
+    );
+    await save('Aplicar calorías a macros');
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Guardar macros' })).toBeEnabled(),
+    );
+    await save('Guardar macros');
+  };
+  open('plan');
+  fireEvent.change(await screen.findByLabelText('Pasos diarios'), { target: { value: '3000' } });
+  await apply();
+  expect(api.put).toHaveBeenLastCalledWith(
+    '/settings',
+    expect.objectContaining({ stepGoal: 3000 }),
+  );
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Guardar macros' })).toBeDisabled(),
+  );
+
+  cleanup();
+  open('plan');
+  fireEvent.change(await screen.findByLabelText(/^Reparto del déficit/), {
+    target: { value: '0' },
+  });
+  await apply();
+  expect(api.put).toHaveBeenLastCalledWith('/settings', expect.objectContaining({ stepGoal: 0 }));
+});
+
+it('a server that does not know the steps yet still saves the rest', async () => {
+  vi.mocked(api.put).mockImplementation(async (_url, body) => {
+    const known = { ...(body as Record<string, unknown>) };
+    delete known.stepGoal;
+    Object.assign(server, known);
+    return { data: server };
+  });
+  open('plan');
+  await screen.findByLabelText('Pasos diarios');
+  await save('Aplicar calorías a macros');
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Guardar macros' })).toBeEnabled());
+  await save('Guardar macros');
+  expect(server.kcal).not.toBe(2000);
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Guardar macros' })).toBeDisabled(),
+  );
 });

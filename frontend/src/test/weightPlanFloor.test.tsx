@@ -109,6 +109,23 @@ describe('límites', () => {
   });
 });
 
+it('aplica los pasos con los que cuenta, y ninguno si son cuatro o el plan es otro', () => {
+  const applied = (goal: string, steps?: string) => {
+    const onSave = vi.fn();
+    const { unmount } = render(planFor('80', goal, onSave));
+    if (goal !== '80') weeks('60');
+    if (steps)
+      fireEvent.change(screen.getByLabelText('Pasos diarios'), { target: { value: steps } });
+    fireEvent.click(screen.getByRole('button', { name: 'Aplicar' }));
+    unmount();
+    return onSave.mock.calls[0]?.[3] as number;
+  };
+  expect(applied('70', '3000')).toBe(3000);
+  expect(applied('70', '600')).toBe(0);
+  expect(applied('80')).toBe(0);
+  expect(applied('85')).toBe(0);
+});
+
 it('los pasos diarios que se escriben siguen ahí al volver a abrir el plan', () => {
   const { unmount } = render(planFor('80', '70'));
   fireEvent.change(screen.getByLabelText('Pasos diarios'), { target: { value: '9.000' } });
