@@ -4,7 +4,12 @@ import type { ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider, useAuth } from '../context/AuthContext';
 import { refreshAccessToken } from '../api/client';
-import { clearSessionSignal, hasSessionSignal, isPublicEntry } from '../auth/sessionSignal';
+import {
+  clearSessionSignal,
+  hasSessionSignal,
+  isPublicEntry,
+  isUnknownEntry,
+} from '../auth/sessionSignal';
 import { clearSessionLogoutPending } from '../auth/sessionBoundary';
 
 vi.mock('idb-keyval', () => ({ get: vi.fn(), set: vi.fn(), del: vi.fn() }));
@@ -47,6 +52,19 @@ describe('señal de sesión', () => {
       expect(isPublicEntry(path)).toBe(true);
     for (const path of ['/dashboard', '/nutrition', '/entrenador/atletas/l1', '/invitacion/x'])
       expect(isPublicEntry(path)).toBe(false);
+  });
+
+  it('distingue lo que no existe de las pantallas de la app y de la web', () => {
+    for (const path of ['/no-existe', '/dashbord', '/no/existe'])
+      expect(isUnknownEntry(path)).toBe(true);
+    for (const path of [
+      '/',
+      '/entrenadores/',
+      '/dashboard',
+      '/entrenador/atletas/l1',
+      '/checkin/x',
+    ])
+      expect(isUnknownEntry(path)).toBe(false);
   });
 
   it('se lee de la cookie y del perfil guardado, y se borra al cerrar sesión', () => {

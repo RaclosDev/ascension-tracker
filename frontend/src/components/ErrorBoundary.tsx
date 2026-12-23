@@ -70,7 +70,10 @@ class ErrorBoundary extends Component<Props, State> {
       if (isChunkOrMimeError) {
         // Not a new version: this screen's code is not on the device and the network did not bring it.
         return (
-          <section className="card chunk-missing" role="alert">
+          <section
+            className={`card chunk-missing${this.props.resetKey === undefined ? ' is-alone' : ''}`}
+            role="alert"
+          >
             <h2>Esta pantalla necesita conexión</h2>
             <p>
               No se ha podido descargar. En cuanto vuelva la cobertura se abrirá sola; el resto de
@@ -79,6 +82,12 @@ class ErrorBoundary extends Component<Props, State> {
             <button type="button" className="btn btn-primary" onClick={this.retry}>
               Reintentar
             </button>
+            {/* Outside the app's frame there is no menu to leave by. */}
+            {this.props.resetKey === undefined && (
+              <a href="/" className="btn btn-secondary">
+                Ir al inicio
+              </a>
+            )}
           </section>
         );
       }

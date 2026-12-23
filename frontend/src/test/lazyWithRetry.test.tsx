@@ -78,6 +78,8 @@ describe('lazyWithRetry and Deployment Resilience', () => {
       </ErrorBoundary>,
     );
     expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeDefined();
+    // Outside the app's frame there is no menu: the notice brings its own way out.
+    expect(screen.getByRole('link', { name: 'Ir al inicio' }).getAttribute('href')).toBe('/');
     expect(reloadMock).not.toHaveBeenCalled();
   });
 

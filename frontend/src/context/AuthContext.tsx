@@ -34,7 +34,12 @@ import { clearIdempotencyIntents } from '@/api/idempotency';
 import { forgetLastSeen, opensOnLastSeen, restoreLastSeen } from '@/lib/lastSeen';
 import { clearSessionDrafts } from '@/lib/sessionDrafts';
 import { noteSessionExpired } from '@/auth/sessionExpired';
-import { clearSessionSignal, hasSessionSignal, isPublicEntry } from '@/auth/sessionSignal';
+import {
+  clearSessionSignal,
+  hasSessionSignal,
+  isPublicEntry,
+  isUnknownEntry,
+} from '@/auth/sessionSignal';
 
 export interface User {
   email: string;
@@ -221,7 +226,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // A public page opened by someone with no session here: nothing to refresh. The landing shows
       // at once and the server is not asked for a cookie that does not exist. A peer tab that does
       // have a session still answers REQUEST_SESSION above.
-      if (!hasSessionSignal() && isPublicEntry(window.location.pathname)) {
+      const { pathname } = window.location;
+      if (!hasSessionSignal() && (isPublicEntry(pathname) || isUnknownEntry(pathname))) {
         if (!cancelled && !isSessionLogoutPending()) setIsReady(true);
         return;
       }

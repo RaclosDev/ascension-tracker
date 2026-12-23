@@ -23,6 +23,7 @@ import { preloadAllRoutes, athletePages, screens } from './utils/routePreload';
 
 const DashboardPage = lazyWithRetry(screens['/dashboard']);
 const NotFoundPage = lazyWithRetry(() => import('./pages/NotFoundPage'));
+const PublicNotFound = lazyWithRetry(() => import('./components/landing/PublicNotFound'));
 const TrackingPage = lazyWithRetry(screens['/tracking']);
 const TrackingMetricPage = lazyWithRetry(() => import('./pages/TrackingMetricPage'));
 const TrackingPhotosPage = lazyWithRetry(() => import('./pages/TrackingPhotosPage'));
@@ -71,7 +72,7 @@ import { LEGAL_DOCS } from './lib/legal/docs';
 import ErrorBoundary from './components/ErrorBoundary';
 import { ConsentGate } from './components/consent/ConsentGate';
 import { entryScreen, prefetchEntryData, preloadEntryChunk } from './lib/bootPrefetch';
-import { hasSessionSignal } from './auth/sessionSignal';
+import { hasSessionSignal, isUnknownEntry } from './auth/sessionSignal';
 import { useWorkoutStore } from './lib/workout/store';
 
 let lastVersionCheck = 0;
@@ -138,6 +139,18 @@ function Landing() {
   );
 }
 
+/** Signed out, an address of the app leads to the door; one that is nowhere says so. */
+function NowhereToGo() {
+  const { pathname } = useLocation();
+  if (readSessionExpired()) return <Navigate to="/login" replace />;
+  if (!isUnknownEntry(pathname)) return <Navigate to="/" replace />;
+  return (
+    <Suspense fallback={<PageLoader />}>
+      <PublicNotFound />
+    </Suspense>
+  );
+}
+
 function SignedOutRoutes({ legalRoutes }: { legalRoutes: React.ReactNode }) {
   const location = useLocation();
   const background = authBackground(location);
@@ -167,7 +180,7 @@ function SignedOutRoutes({ legalRoutes }: { legalRoutes: React.ReactNode }) {
         />
         {legalRoutes}
         {/* The session ended on its own: to the door, which says so, and not to the cover. */}
-        <Route path="*" element={<Navigate to={readSessionExpired() ? '/login' : '/'} replace />} />
+        <Route path="*" element={<NowhereToGo />} />
       </Routes>
       {background && (
         <Suspense fallback={null}>

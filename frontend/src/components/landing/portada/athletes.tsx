@@ -267,9 +267,13 @@ function WeightChart() {
           <line key={kg} className="gl" x1="6" x2="100" y1={y(kg)} y2={y(kg)} />
         ))}
         <line className="goal" x1="6" x2="100" y1={y(78)} y2={y(78)} />
-        {DAYS.map((kg, i) =>
-          kg === null ? null : <circle key={i} className="dt" cx={x(i)} cy={y(kg)} r="0.7" />,
-        )}
+        {/* Strokes of no length: the round ends stay round however much the plot is stretched. */}
+        <path
+          className="dt"
+          d={DAYS.map((kg, i) =>
+            kg === null ? '' : `M${x(i).toFixed(2)} ${y(kg).toFixed(2)}h0`,
+          ).join('')}
+        />
         <path className="area" d={area} />
         <path className="avg" d={line} />
         <path className="proj" d={`M${last[0]} ${last[1]} L100 ${y(78)}`} />
