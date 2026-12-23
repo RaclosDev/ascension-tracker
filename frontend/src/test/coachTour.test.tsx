@@ -126,6 +126,12 @@ describe('Coach tour', () => {
         expect(steps.length).toBeLessThanOrEqual(COACH_TOUR_STEPS.length);
       }
       expect(tourSteps('completo')).toEqual(COACH_TOUR_STEPS);
+      const phone = tourSteps('completo', true);
+      expect(phone.length).toBeLessThan(COACH_TOUR_STEPS.length);
+      expect(phone.some((step) => step.desktop)).toBe(false);
+      expect(new Set(phone.map((step) => step.chapter))).toEqual(
+        new Set(COACH_TOUR_STEPS.map((step) => step.chapter)),
+      );
       expect(tourSteps(undefined)).toHaveLength(COACH_TOUR_STEPS.length);
     });
     it('start from any address of the screen they belong to', () => {
