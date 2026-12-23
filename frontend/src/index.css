@@ -1762,7 +1762,7 @@ textarea,
 .workout-sheet-handle {
   width: 36px;
   height: 5px;
-  background: rgba(17, 24, 39, 0.2);
+  background: var(--border-medium);
   border-radius: 3px;
   margin: 10px auto 4px;
   flex-shrink: 0;

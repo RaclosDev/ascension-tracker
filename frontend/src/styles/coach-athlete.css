@@ -821,21 +821,21 @@
   padding: 0;
   list-style: none;
 }
-.checkin-days li,
+.checkin-days > ol > li,
 .checkin-days-head {
   display: grid;
   grid-template-columns: 3.75rem minmax(0, 1fr);
   gap: 2px 12px;
   align-items: center;
 }
-.checkin-days li {
+.checkin-days > ol > li {
   min-height: 40px;
   padding: 6px 0;
   border-top: 1px solid var(--border-subtle);
   font-size: var(--fs-body);
   font-variant-numeric: tabular-nums;
 }
-.checkin-days li[data-future] {
+.checkin-days > ol > li[data-future] {
   color: var(--text-secondary);
 }
 .checkin-days-head {
@@ -852,7 +852,7 @@
   font-weight: 600;
   color: var(--text-primary);
 }
-.checkin-days li[data-future] .checkin-day-name b {
+.checkin-days > ol > li[data-future] .checkin-day-name b {
   color: inherit;
 }
 .checkin-day-name i {
@@ -982,11 +982,11 @@
   }
 }
 @media (min-width: 640px) {
-  .checkin-days li,
+  .checkin-days > ol > li,
   .checkin-days-head {
     grid-template-columns: 6.25rem minmax(0, 1fr) 9.5rem;
   }
-  .checkin-days li {
+  .checkin-days > ol > li {
     min-height: 46px;
   }
   .checkin-day-name i {
@@ -3646,7 +3646,7 @@
   .athlete-main .checkin-days h4 {
     display: none;
   }
-  .athlete-main .checkin-days li {
+  .athlete-main .checkin-days > ol > li {
     font-size: var(--fs-body);
   }
   .athlete-main .checkin-past h3 {
@@ -3693,7 +3693,7 @@
   .athlete-main .diary-bar {
     padding-inline: 2px;
   }
-  .athlete-main .checkin-days li {
+  .athlete-main .checkin-days > ol > li {
     min-height: 0;
   }
 }
@@ -4982,11 +4982,11 @@
 }
 @media (min-width: 1024px) {
   /* The days in the narrow column: day, session, kcal, weight and an icon to comment. */
-  .athlete-main .checkin-week-side :is(.checkin-days li, .checkin-days-head) {
+  .athlete-main .checkin-week-side :is(.checkin-days > ol > li, .checkin-days-head) {
     grid-template-columns: 4rem minmax(0, 1fr) 36px;
     gap: 2px 10px;
   }
-  .athlete-main .checkin-week-side .checkin-days li {
+  .athlete-main .checkin-week-side .checkin-days > ol > li {
     min-height: 40px;
     padding: 4px 0;
   }
@@ -5363,7 +5363,7 @@
     grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
     gap: 20px;
   }
-  .athlete-main .checkin-week-side :is(.checkin-days li, .checkin-days-head) {
+  .athlete-main .checkin-week-side :is(.checkin-days > ol > li, .checkin-days-head) {
     grid-template-columns: 3.4rem minmax(0, 1fr) 36px;
     gap: 2px 8px;
   }
