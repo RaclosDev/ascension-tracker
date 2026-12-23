@@ -63,7 +63,7 @@ const PROGRESS_VIEWS = ['registro'];
 const FILE_KEY = 'ascension_athlete_file';
 /** Whether the file panel stays open beside the work, on windows with room for it. */
 const PANEL_KEY = 'ascension_athlete_panel';
-const ROOMY = '(min-width: 1720px)';
+const ROOMY = '(min-width: 1760px)';
 
 /** Whether the window is at least as wide as a media query asks. */
 function useMedia(query: string) {

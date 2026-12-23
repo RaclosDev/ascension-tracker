@@ -8353,3 +8353,23 @@ html[data-skin='mac'] .metrics-attention li a {
     max-height: none !important;
   }
 }
+/* Con el guardado escrito la barra no cabía y «Publicar» quedaba debajo de «Ficha»: cede el nombre de la
+   sección, que ya lo dice el menú. */
+@media (min-width: 1600px) and (max-width: 1799px) {
+  html[data-skin='mac'] .athlete-main .week-bar::before {
+    content: none;
+  }
+}
+@media (min-width: 1600px) and (max-width: 2139px) {
+  html[data-skin='mac']
+    .athlete-frame:has(.athlete-file[data-docked])
+    .athlete-main
+    .week-bar::before {
+    content: none;
+  }
+}
+@media (min-width: 1360px) and (max-width: 1879px) {
+  html[data-skin='mac'] .athlete-frame:has(.athlete-file[data-docked]) .week-bar .week-save small {
+    display: none;
+  }
+}
