@@ -1,7 +1,6 @@
 package com.ascension.dto;
 
 import lombok.*;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.DecimalMin;
@@ -12,7 +11,7 @@ import java.time.LocalDate;
 
 @Data @NoArgsConstructor @AllArgsConstructor @Builder
 public class UserSettingsDTO {
-    // The weights may be missing: whoever keeps their health data private has none to send.
+    // Each form sends only what it edits: whatever is missing stays as it was.
     @DecimalMin(value = "1.0", message = "El peso inicial debe ser superior a 0")
     @DecimalMax(value = "1000.0", message = "El peso inicial no puede superar 1000kg")
     private Double startWeight;
@@ -21,15 +20,12 @@ public class UserSettingsDTO {
     @DecimalMax(value = "1000.0", message = "El peso objetivo no puede superar 1000kg")
     private Double goalWeight;
     
-    @NotNull(message = "El objetivo semanal es obligatorio")
     @DecimalMin(value = "-5.0", message = "El objetivo semanal no puede ser inferior a -5kg")
     @DecimalMax(value = "5.0", message = "El objetivo semanal no puede superar 5kg")
     private Double weeklyGoal;
     
-    @NotNull(message = "La fecha de inicio es obligatoria")
     private LocalDate startDate;
     
-    @NotNull(message = "Las calorías son obligatorias")
     @Min(value = 500, message = "Las calorías no pueden ser inferiores a 500")
     @Max(value = 20000, message = "Las calorías no pueden superar 20000")
     private Integer kcal;

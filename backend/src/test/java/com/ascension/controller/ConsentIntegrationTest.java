@@ -80,6 +80,20 @@ class ConsentIntegrationTest {
         mvc.perform(settings(user, "{\"heightCm\":181}")).andExpect(status().isForbidden());
     }
 
+    /** What another device saved meanwhile is not undone by a form that did not touch it. */
+    @Test
+    void aSettingsFormSendsOnlyWhatItEdits() throws Exception {
+        String user = user();
+        mvc.perform(settings(user, "{\"macroStrategy\":\"BALANCED\"}")).andExpect(status().isOk());
+        mvc.perform(as(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/settings"), user)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"appModules\":\"TRAINING\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.appModules").value("TRAINING"))
+                .andExpect(jsonPath("$.weeklyGoal").value(0))
+                .andExpect(jsonPath("$.startDate").value("2026-01-05"))
+                .andExpect(jsonPath("$.kcal").value(2000));
+    }
+
     private MockHttpServletRequestBuilder settings(String user, String body) {
         return as(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/settings"), user)
                 .contentType(MediaType.APPLICATION_JSON)

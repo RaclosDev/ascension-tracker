@@ -169,8 +169,28 @@ function keepTyped(typed: SettingsForm, before: SettingsForm, now: SettingsForm)
   return next;
 }
 
+const differing = <F extends string>(a: SettingsForm, b: SettingsForm, fields: readonly F[]) =>
+  fields.filter((field) => String(a[field] ?? '') !== String(b[field] ?? ''));
 const differs = (a: SettingsForm, b: SettingsForm, fields: readonly string[]) =>
-  fields.some((field) => String(a[field] ?? '') !== String(b[field] ?? ''));
+  differing(a, b, fields).length > 0;
+
+const WEIGHT_GOAL_FIELDS = ['goalWeight', 'weeklyGoal'] as const;
+const WHOLE_FIELDS: readonly string[] = ['age', 'heightCm'];
+const TEXT_FIELDS: readonly string[] = ['sex', 'startDate'];
+
+/** The fields as the server takes them; an empty one is not sent, and the server keeps its own. */
+function toSend(form: SettingsForm, fields: readonly string[]) {
+  const sent: Record<string, string | number> = {};
+  for (const field of fields) {
+    const text = String(form[field] ?? '').trim();
+    const figure = parseFloat(text.replace(',', '.'));
+    if (TEXT_FIELDS.includes(field)) {
+      if (text) sent[field] = text;
+    } else if (!Number.isNaN(figure))
+      sent[field] = WHOLE_FIELDS.includes(field) ? Math.trunc(figure) : figure;
+  }
+  return sent;
+}
 
 /** The sections share one form: going from one to another loses nothing. */
 const inSettings = (to: URL) => to.pathname === window.location.pathname;
@@ -180,7 +200,7 @@ export default function SettingsPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const queryClient = useQueryClient();
-  // What is saved here goes back whole: the form starts from what the server has, not from the last visit.
+  // What is typed is told apart from what the server has: the form does not start from the last visit.
   const cached = queryClient.getQueryState<Partial<SettingsForm> | null>(['settings']);
   const cachedSettings =
     cached && !isFromLastVisit(cached.dataUpdatedAt) ? (cached.data ?? undefined) : undefined;
@@ -374,13 +394,6 @@ export default function SettingsPage() {
     setForm((typed) => keepTyped(typed, before, now));
   };
 
-  const parseSafeFloat = (val: string | number | null | undefined, fallback: number = 0) => {
-    if (val === null || val === undefined || val === '') return fallback;
-    const normalized = String(val).replace(',', '.').trim();
-    const parsed = parseFloat(normalized);
-    return isNaN(parsed) ? fallback : parsed;
-  };
-
   const handleSavePersonal = async () => {
     const wrong = personalErrors(form, savedForm);
     setChecking((now) => ({ ...now, personal: Object.keys(wrong).length > 0 }));
@@ -391,18 +404,13 @@ export default function SettingsPage() {
       return;
     }
     try {
-      await api.put('/settings', {
-        startWeight: parseSafeFloat(form.startWeight, Number(effectiveSettings?.startWeight || 0)),
-        goalWeight: parseSafeFloat(form.goalWeight, Number(effectiveSettings?.goalWeight || 0)),
-        weeklyGoal: parseSafeFloat(form.weeklyGoal, Number(effectiveSettings?.weeklyGoal || 0)),
-        startDate: form.startDate || effectiveSettings?.startDate || '',
-        age: form.age ? parseInt(String(form.age), 10) : null,
-        heightCm: form.heightCm ? parseInt(String(form.heightCm), 10) : null,
-        sex: form.sex,
-        activityFactor: form.activityFactor ? parseFloat(String(form.activityFactor)) : null,
-        // El servidor exige las calorías en cada guardado: van las que ya había, no las del formulario.
-        kcal: Math.round(parseSafeFloat(effectiveSettings?.kcal, 2000)),
-      });
+      // Only what has been changed here: the rest may be newer on the server, from another device.
+      const changed = savedForm ? differing(form, savedForm, PERSONAL_FIELDS) : PERSONAL_FIELDS;
+      // Shown chosen although the server has none: saved with the rest, as it is on screen.
+      const preset = healthDenied
+        ? []
+        : (['sex', 'activityFactor'] as const).filter((field) => !effectiveSettings?.[field]);
+      await api.put('/settings', toSend(form, [...changed, ...preset]));
       toast.success('Datos personales guardados');
       settle(PERSONAL_FIELDS);
       await reread();
@@ -438,14 +446,9 @@ export default function SettingsPage() {
       }
     }
     try {
-      await api.put('/settings', {
-        // Required in every save, and of the other section: the ones there are, not what is half typed.
-        startWeight: Number(effectiveSettings?.startWeight || 0),
-        goalWeight: parseSafeFloat(form.goalWeight, Number(effectiveSettings?.goalWeight || 0)),
-        weeklyGoal: parseSafeFloat(form.weeklyGoal, Number(effectiveSettings?.weeklyGoal || 0)),
-        startDate: effectiveSettings?.startDate || '',
-        ...payload,
-      });
+      // The goal and the pace only go if «Plan de peso» has changed them here.
+      const goal = savedForm ? differing(form, savedForm, WEIGHT_GOAL_FIELDS) : [];
+      await api.put('/settings', { ...toSend(form, goal), ...payload });
       toast.success('Objetivos de macros guardados');
       settle(MACRO_FIELDS);
       await reread();

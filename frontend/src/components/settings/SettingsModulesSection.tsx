@@ -12,7 +12,7 @@ import { SettingsSectionHeader } from './SettingsSectionHeader';
 export function SettingsModulesSection() {
   const queryClient = useQueryClient();
   const { data, dataUpdatedAt } = useQuery(settingsQuery);
-  // The save sends the whole plan back: never the one from the last visit.
+  // What is chosen on another device shows before choosing here: never from the last visit.
   const settings = isFromLastVisit(dataUpdatedAt) ? undefined : data;
   const [saving, setSaving] = useState<AppModules | null>(null);
   const current = normalizeModules(settings?.appModules);
@@ -21,15 +21,8 @@ export function SettingsModulesSection() {
     if (!settings || value === current || saving) return;
     setSaving(value);
     try {
-      // El PUT exige los campos básicos del plan: reenviamos los que ya hay.
-      await api.put('/settings', {
-        startWeight: settings.startWeight,
-        goalWeight: settings.goalWeight,
-        weeklyGoal: settings.weeklyGoal,
-        startDate: settings.startDate,
-        kcal: settings.kcal,
-        appModules: value,
-      });
+      // Only what is chosen here: the plan sent along would undo what another device has saved.
+      await api.put('/settings', { appModules: value });
       await queryClient.invalidateQueries({ queryKey: ['settings'] });
       toast.success('Módulos actualizados');
     } catch {
