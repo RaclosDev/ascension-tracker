@@ -42,8 +42,6 @@ export function preloadEntryChunk(pathname: string): Promise<unknown> {
       void import('../components/coach/ClientWeek').catch(() => {});
     return import('../pages/CoachClientPage').catch(() => {});
   }
-  // The coach's day, in the middle of the page: after the rest it would push it down.
-  if (pathname === '/workout') void import('@/components/workout/TodayProgramCard').catch(() => {});
   if (pathname === '/nutrition') void import('../components/coach/PlannedDishes').catch(() => {});
   return preloadRoute(pathname);
 }

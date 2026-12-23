@@ -158,7 +158,6 @@ export default defineConfig({
           '**/PushToggle-*',
           '**/coachPrograms-*',
           '**/coachRecipes-*',
-          '**/TodayProgramCard-*',
           '**/today-*',
           '**/CoachNutritionGate-*',
           '**/CoachWeekCalendar-*',
