@@ -331,7 +331,13 @@ const asked = (exercise: ProgramExercise) =>
 /** What separates two versions of the same exercise: what is asked for, or else what goes with it. */
 function exerciseDiff(was: ProgramExercise, now: ProgramExercise): string {
   const [before, after] = [asked(was), asked(now)];
-  if (before !== after) return `${before} → ${after}`;
+  if (before !== after) {
+    const [had, has] = [before.split(' · '), after.split(' · ')];
+    // Part by part, only what changes: the rest is on screen already.
+    const only = (parts: string[]) =>
+      had.length === has.length ? parts.filter((_, i) => had[i] !== has[i]) : parts;
+    return `${only(had).join(' · ')} → ${only(has).join(' · ')}`;
+  }
   const rest = (e: ProgramExercise) => (e.restSeconds == null ? 'libre' : restLabel(e.restSeconds));
   if (was.restSeconds !== now.restSeconds) return `descanso ${rest(was)} → ${rest(now)}`;
   if (

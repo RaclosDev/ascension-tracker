@@ -161,7 +161,7 @@ describe('weekBoard', () => {
       [5, 'Brazo', [exercise('curl')]],
     );
     const lines = weekDiff(base.days, next.days);
-    expect(lines[0]).toMatch(/^press: 3 × 8–10.* → 4 × 8–10/);
+    expect(lines[0]).toBe('press: 3 × 8–10 → 4 × 8–10');
     expect(lines[1]).toMatch(/^remo: descanso .+ → .+/);
     expect(lines.slice(2)).toEqual(['Viernes: sesión nueva', 'Miércoles: sin sesión']);
     expect(weekDiff(base.days, week([1, 'Torso', [exercise('fondos')]]).days)).toEqual([
@@ -192,7 +192,7 @@ describe('weekBoard', () => {
       referenceDate: '2026-12-23',
     };
     expect(weekDiff(day({}), day(resolved))).toEqual([]);
-    expect(weekDiff(day({}), day({ amount: 85 }))[0]).toMatch(/^squat: .*80.* → .*85/);
+    expect(weekDiff(day({}), day({ amount: 85 }))).toEqual(['squat: 80 % → 85 %']);
   });
 
   it('takes back a move without what was written elsewhere, and not over later edits', () => {

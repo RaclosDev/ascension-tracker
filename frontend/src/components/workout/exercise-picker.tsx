@@ -18,7 +18,7 @@ import { Select } from '@/components/ui/select';
 import { useSheetDismiss } from '@/hooks/use-sheet-dismiss';
 import '@/styles/workout-sheets.css';
 import { haptics } from '@/lib/haptics';
-import { undoNotice } from '@/lib/undoNotice';
+import { offerNotice, undoNotice } from '@/lib/undoNotice';
 import { useExerciseMap } from '@/lib/workout/use-exercise-map';
 import { exerciseThumb } from '@/lib/workout/exerciseThumb';
 
@@ -67,8 +67,20 @@ export function SessionExercisePicker() {
   const addExercises = useWorkoutStore((s) => s.addExercises);
   const swapExercise = useWorkoutStore((s) => s.swapExercise);
   const moveDoneSets = useWorkoutStore((s) => s.moveDoneSets);
+  const removeExercise = useWorkoutStore((s) => s.removeExercise);
   const names = useExerciseMap();
   const { data: history = [] } = useRecentWorkouts(180);
+  /** The list stays open for the next one, so a wrong tap is taken out from here. */
+  const add = (exercise: PickedExercise) => {
+    const before = useWorkoutStore.getState().active?.exercises ?? [];
+    addExercises([exercise], history);
+    const row = useWorkoutStore
+      .getState()
+      .active?.exercises.find((e) => !before.some((had) => had.id === e.id));
+    if (!row) return;
+    const name = names.get(row.exerciseId)?.name ?? 'Ejercicio';
+    offerNotice(`${name}: añadido`, 'Quitar', () => removeExercise(row.id), 'exercise-added');
+  };
   const swap = (exercise: PickedExercise) => {
     const from = exercises?.find((e) => e.id === swapRowId);
     const added = swapExercise(exercise, history);
@@ -85,7 +97,7 @@ export function SessionExercisePicker() {
       title={swapRowId ? 'Cambiar ejercicio' : undefined}
       inUse={exercises}
       insteadOf={exercises.find((e) => e.id === swapRowId)?.exerciseId}
-      onPick={(exercise) => (swapRowId ? swap(exercise) : addExercises([exercise], history))}
+      onPick={(exercise) => (swapRowId ? swap(exercise) : add(exercise))}
       onClose={() => setPickerOpen(false)}
     />
   );
@@ -113,10 +125,11 @@ export function ExercisePicker({
   const hiddenEquipments = useMemo(() => prefs?.hiddenEquipments || [], [prefs?.hiddenEquipments]);
   const { data: recentWorkouts = [] } = useRecentWorkouts(180);
   const history = recentWorkouts;
-  const [added, setAdded] = useState(0);
+  // What is taken back from the notice is no longer added.
+  const [atFirst] = useState(inUse.length);
+  const added = inUse.length - atFirst;
   const pick = (exercise: PickedExercise) => {
     haptics.light();
-    setAdded((n) => n + 1);
     onPick(exercise);
   };
 

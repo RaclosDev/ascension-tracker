@@ -217,8 +217,8 @@ export function WeekEditor({
   const cache = useQueryClient();
   const { send, isOurs } = useSendWeek(saved.linkId, saved.weekStart);
   const publish = usePublishWeek(saved.linkId, saved.weekStart);
-  /** From the click to the answer, the question in between included. */
-  const [publishing, setPublishing] = useState(false);
+  /** From the click to the answer: the question first, and once accepted, on its way. */
+  const [publishing, setPublishing] = useState<'asking' | 'sending' | null>(null);
   const library = useSaveProgram();
   const previous = usePreviousPlans(saved.linkId, sources);
   const value = draft.value;
@@ -1196,7 +1196,7 @@ export function WeekEditor({
                 upToDate || fromBlock ? 'btn btn-secondary week-published' : 'btn btn-primary'
               }
               disabled={
-                publishing ||
+                !!publishing ||
                 publish.isPending ||
                 stale ||
                 upToDate ||
@@ -1226,7 +1226,7 @@ export function WeekEditor({
                   setAdding(false);
                   editProgram(toPublish);
                 }
-                setPublishing(true);
+                setPublishing('asking');
                 const sessions = toPublish.days.length;
                 const again = given || saved.publishedVersion != null;
                 const changes = again ? await changesFrom(toPublish) : '';
@@ -1248,7 +1248,8 @@ export function WeekEditor({
                     confirmLabel: again ? 'Publicar cambios' : 'Publicar semana',
                   }))
                 )
-                  return setPublishing(false);
+                  return setPublishing(null);
+                setPublishing('sending');
                 try {
                   const stored = await persist();
                   await publish.mutateAsync(stored.version);
@@ -1256,11 +1257,11 @@ export function WeekEditor({
                 } catch (cause) {
                   fail(cause);
                 } finally {
-                  setPublishing(false);
+                  setPublishing(null);
                 }
               }}
             >
-              {publishing || publish.isPending ? (
+              {publishing === 'sending' || publish.isPending ? (
                 'Publicando…'
               ) : upToDate ? (
                 <>

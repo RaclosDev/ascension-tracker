@@ -17,8 +17,13 @@ const withAction = (notice: string, label: string, action: () => void) => (t: To
 );
 
 /** Says what was just done and offers what follows from it; it goes away on its own. */
-export const offerNotice = (notice: string, label: string, action: () => void): string =>
-  toast.success(withAction(notice, label, action), { duration: 8000 });
+export const offerNotice = (
+  notice: string,
+  label: string,
+  action: () => void,
+  /** One more of the same takes the place of the last. */
+  id?: string,
+): string => toast.success(withAction(notice, label, action), { duration: 8000, id });
 
 /** Says what was just done and offers to take it back for a few seconds. */
 export function undoNotice(

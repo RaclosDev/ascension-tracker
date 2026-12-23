@@ -227,3 +227,17 @@
     transition: none;
   }
 }
+
+/* With a finger: days and arrows as big as the tap. */
+@media (max-width: 639px) and (pointer: coarse) {
+  .ui-date-sheet[popover] {
+    width: 348px;
+  }
+  html .ui-date-sheet .ui-date-day {
+    height: 44px;
+  }
+  html[data-skin] .ui-date-sheet .ui-date-nav button {
+    width: 44px;
+    height: 44px;
+  }
+}
