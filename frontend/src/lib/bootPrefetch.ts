@@ -1,5 +1,5 @@
 import { hashKey, type FetchQueryOptions, type QueryClient } from '@tanstack/react-query';
-import { preloadRoute } from '../utils/routePreload';
+import { athletePages, athleteSections, preloadRoute } from '../utils/routePreload';
 import { getLocalDateString } from '../utils/dateHelper';
 import { hasNutrition, isPathEnabled } from './appModules';
 import { coachClientQuery, coachProfileQuery, myCoachesQuery } from './coach/api';
@@ -38,9 +38,8 @@ const COACH_CLIENT = /^\/entrenador\/atletas\/([^/]+)\/?$/;
 export function preloadEntryChunk(pathname: string): Promise<unknown> {
   if (COACH_CLIENT.test(pathname)) {
     // The week is what the file opens on, unless the address asks for another section.
-    if (!window.location.search.includes('seccion='))
-      void import('../components/coach/ClientWeek').catch(() => {});
-    return import('../pages/CoachClientPage').catch(() => {});
+    if (!window.location.search.includes('seccion=')) void athleteSections.week().catch(() => {});
+    return athletePages.file().catch(() => {});
   }
   if (pathname === '/nutrition') void import('../components/coach/PlannedDishes').catch(() => {});
   return preloadRoute(pathname);

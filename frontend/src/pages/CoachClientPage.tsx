@@ -22,22 +22,22 @@ import { CheckinsSection } from '../components/coach/CheckinsSection';
 import { SectionSkeleton } from '../components/coach/SectionSkeleton';
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
+import { athleteSections } from '../utils/routePreload';
 import '../styles/coach-workspace.css';
 import '../styles/coach-primitives.css';
 import '../styles/coach-student.css';
 import { who } from '@/lib/coach/who';
 
-const ClientProgress = lazyWithRetry(() => import('../components/coach/ClientProgress'));
-const ClientMetrics = lazyWithRetry(() => import('../components/coach/ClientMetrics'));
-const ClientPrograms = lazyWithRetry(() => import('../components/coach/ClientPrograms'));
-const ClientNutrition = lazyWithRetry(() => import('../components/coach/ClientNutrition'));
-const ClientPowerlifting = lazyWithRetry(() => import('../components/coach/ClientPowerlifting'));
-const ClientWeek = lazyWithRetry(() => import('../components/coach/ClientWeek'));
+const ClientProgress = lazyWithRetry(athleteSections.progress);
+const ClientMetrics = lazyWithRetry(athleteSections.metrics);
+const ClientPrograms = lazyWithRetry(athleteSections.programs);
+const ClientNutrition = lazyWithRetry(athleteSections.nutrition);
+const ClientPowerlifting = lazyWithRetry(athleteSections.powerlifting);
+const ClientWeek = lazyWithRetry(athleteSections.week);
 
 /** The section a file opens on: its code travels with the athlete's data and not after them. */
 const preloadWeek = () => {
-  if (!window.location.search.includes('seccion='))
-    void import('../components/coach/ClientWeek').catch(() => {});
+  if (!window.location.search.includes('seccion=')) void athleteSections.week().catch(() => {});
 };
 
 export default function CoachClientPage() {
@@ -87,19 +87,23 @@ function AthleteSections({ link }: { link: CoachClient }) {
   // Planning is where a coach spends the time; the summary covers athletes without that permission.
   // A nutrition coach lands on the food and never on a training plan; a weight-loss coach on the
   // progress (weight, steps, kcal); anyone else on the planning.
-  const specialty = useProfessionalSettings().data?.specialty;
+  const settings = useProfessionalSettings();
+  const specialty = settings.data?.specialty;
   const order =
     specialty === 'NUTRITION'
       ? ['nutricion', 'progreso']
       : specialty === 'WEIGHT_LOSS'
         ? ['progreso', 'nutricion', 'semana']
         : ['semana', 'nutricion', 'progreso'];
+  // Until it is known (or fails once), no section: the wrong one would open for a moment and ask for all its data.
+  const undecided = !params.get('seccion') && settings.isPending && !settings.failureCount;
   const asked =
     params.get('seccion') ?? order.find((id) => views.has(id) && !views.locked(id)) ?? 'progreso';
   // The summary now opens inside Progreso; old links keep working.
   const section = asked === 'resumen' ? 'metricas' : asked;
   const open = (id: string) => section === id && views.has(id) && !views.locked(id);
   // Entrenos hechos y los registros tienen ruta propia; un ?seccion= a ellos no debe quedar en blanco.
+  if (undecided) return <AthleteShellSkeleton linkId={linkId} />;
   if (viewHref(section) !== sectionHref(section))
     return <Navigate to={viewHref(section)} replace />;
 

@@ -1,3 +1,4 @@
+import { athleteSections } from '../../../utils/routePreload';
 import { shiftWeek, weekDate } from '@/lib/coach/weeks';
 import { Suspense, useMemo, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -31,7 +32,7 @@ import { who } from '@/lib/coach/who';
 /** Sunday first, as getDay counts: «X» for Wednesday so it is not a second «M». */
 const DAY_LETTERS = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
 
-const MetricsWeightChart = lazyWithRetry(() => import('./MetricsWeightChart'));
+const MetricsWeightChart = lazyWithRetry(athleteSections.metricsChart);
 
 const kg = esNumber(1);
 const signed = new Intl.NumberFormat('es-ES', {

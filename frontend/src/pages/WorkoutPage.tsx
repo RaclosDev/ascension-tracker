@@ -1,8 +1,9 @@
 import { useWorkoutPersistenceError, useUnclaimedWorkoutBackup } from '../lib/workout/storage';
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { useDeferredValue, Suspense, useEffect, useRef, useState } from 'react';
 import { scrollPageToTop } from '../lib/pageScroll';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
-import { workoutHome } from '../utils/routePreload';
+import { workoutHome, workoutViews } from '../utils/routePreload';
+import { useWarmCode } from '../hooks/use-warm-code';
 import { useWorkoutStore, useWorkoutHydrated } from '../lib/workout/store';
 import { SegmentedControl } from '../components/ui/segmented-control';
 import { Loader2 } from 'lucide-react';
@@ -17,10 +18,10 @@ import {
 import '../styles/athlete-workout.css';
 
 const Dashboard = lazyWithRetry(workoutHome);
-const ActiveWorkout = lazyWithRetry(() => import('../components/workout/active-workout'));
-const HistoryView = lazyWithRetry(() => import('../components/workout/history'));
-const TemplatesView = lazyWithRetry(() => import('../components/workout/templates'));
-const ExercisesView = lazyWithRetry(() => import('../components/workout/exercises-view'));
+const ActiveWorkout = lazyWithRetry(workoutViews.active);
+const HistoryView = lazyWithRetry(workoutViews.history);
+const TemplatesView = lazyWithRetry(workoutViews.templates);
+const ExercisesView = lazyWithRetry(workoutViews.exercises);
 
 const VIEW_OPTIONS = [
   { label: 'Resumen', value: 'home' },
@@ -29,18 +30,25 @@ const VIEW_OPTIONS = [
   { label: 'Ejercicios', value: 'exercises' },
 ];
 
+const OPENS = Object.values(workoutViews);
+
 export default function WorkoutPage() {
+  useWarmCode(OPENS);
   const hydrated = useWorkoutHydrated();
   const persistenceError = useWorkoutPersistenceError();
   const unclaimedBackup = useUnclaimedWorkoutBackup();
   const tab = useWorkoutStore((s) => s.tab);
+  // The tab lights up at once and its view is painted behind, without holding the tap. The session in
+  // progress has no tabs: it goes in and out in one go.
+  const later = useDeferredValue(tab);
+  const view = tab === 'train' || later === 'train' ? tab : later;
   // Cada pestaña empieza arriba: se puede llegar a ellas desde el pie de otra («Ver todo»).
-  const shownTab = useRef(tab);
+  const shownTab = useRef(view);
   useEffect(() => {
-    if (shownTab.current === tab) return;
-    shownTab.current = tab;
+    if (shownTab.current === view) return;
+    shownTab.current = view;
     scrollPageToTop();
-  }, [tab]);
+  }, [view]);
   const [actionSlot, setActionSlot] = useState<HTMLDivElement | null>(null);
   const { data: exercises, isLoading, isError, refetch } = useExerciseCatalog();
   const pageTitle = <h1 className="page-title-desktop">Entreno</h1>;
@@ -131,8 +139,9 @@ export default function WorkoutPage() {
 
         <TabActionSlot.Provider value={tab === 'train' ? undefined : actionSlot}>
           <Suspense
+            key={view}
             fallback={
-              tab === 'home' ? (
+              view === 'home' ? (
                 <WorkoutHomeSkeleton />
               ) : (
                 <div style={{ display: 'flex', justifyContent: 'center', padding: '2rem' }}>
@@ -141,13 +150,13 @@ export default function WorkoutPage() {
               )
             }
           >
-            {tab === 'train' ? (
+            {view === 'train' ? (
               <ActiveWorkout />
-            ) : tab === 'templates' ? (
+            ) : view === 'templates' ? (
               <TemplatesView />
-            ) : tab === 'history' ? (
+            ) : view === 'history' ? (
               <HistoryView />
-            ) : tab === 'exercises' ? (
+            ) : view === 'exercises' ? (
               <ExercisesView />
             ) : (
               <Dashboard />

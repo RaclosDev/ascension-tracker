@@ -1,4 +1,4 @@
-const CoachClientRegisterPage = lazyWithRetry(() => import('./pages/CoachClientRegisterPage'));
+const CoachClientRegisterPage = lazyWithRetry(athletePages.register);
 import React, { Component, useEffect, useRef, useState, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { authBackground } from './components/landing/authOverlay';
@@ -17,7 +17,7 @@ import { readSessionExpired } from './auth/sessionExpired';
 import { applyThemeColor, readThemeColor } from './utils/colorHelper';
 import { applyColorMode, readColorMode, watchSystemColorMode } from './utils/colorMode';
 import { claimChunkReload, lazyWithRetry, isChunkLoadError } from './utils/lazyWithRetry';
-import { preloadAllRoutes, screens } from './utils/routePreload';
+import { preloadAllRoutes, athletePages, screens } from './utils/routePreload';
 
 const DashboardPage = lazyWithRetry(screens['/dashboard']);
 const NotFoundPage = lazyWithRetry(() => import('./pages/NotFoundPage'));
@@ -35,13 +35,9 @@ const CoachClientsPage = lazyWithRetry(screens['/entrenador/atletas']);
 const CoachReviewsPage = lazyWithRetry(screens['/entrenador/revisiones']);
 const CoachPlanningPage = lazyWithRetry(screens['/entrenador/planificacion']);
 const CoachSettingsPage = lazyWithRetry(screens['/entrenador/ajustes']);
-const CoachClientPage = lazyWithRetry(() => import('./pages/CoachClientPage'));
-const CoachClientWeeklyWorkoutsPage = lazyWithRetry(
-  () => import('./pages/CoachClientWeeklyWorkoutsPage'),
-);
-const CoachClientWeeklyRecordsPage = lazyWithRetry(
-  () => import('./pages/CoachClientWeeklyRecordsPage'),
-);
+const CoachClientPage = lazyWithRetry(athletePages.file);
+const CoachClientWeeklyWorkoutsPage = lazyWithRetry(athletePages.workouts);
+const CoachClientWeeklyRecordsPage = lazyWithRetry(athletePages.records);
 const CoachProgramEditorPage = lazyWithRetry(() => import('./pages/CoachProgramEditorPage'));
 const CoachProgramAdaptPage = lazyWithRetry(() => import('./pages/CoachProgramAdaptPage'));
 const CoachRecipesPage = lazyWithRetry(() => import('./pages/CoachRecipesPage'));

@@ -1,3 +1,5 @@
+import { useWarmCode } from '../hooks/use-warm-code';
+import { athleteEntry } from '../utils/routePreload';
 import { useState, useSyncExternalStore, type HTMLAttributes } from 'react';
 import { useShowsTraining } from '@/lib/coach/terms';
 import { Link, useNavigate } from 'react-router-dom';
@@ -184,6 +186,7 @@ const GLANCE = [
 ];
 
 export default function CoachClientsPage() {
+  useWarmCode(athleteEntry);
   return (
     <CoachWorkspace>
       <Clients />

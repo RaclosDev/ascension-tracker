@@ -1,6 +1,6 @@
 import { groupMealLogs } from '../utils/mealGroups';
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
-import { Suspense, useRef, useMemo, type ReactNode } from 'react';
+import { startTransition, Suspense, useRef, useMemo, type ReactNode } from 'react';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import { useQueryClient } from '@tanstack/react-query';
 import { Meal } from '../types/api';
@@ -15,11 +15,13 @@ import { LogEditSheet } from '../components/nutrition/LogEditSheet';
 import { MealFoodGroup } from '../components/nutrition/MealFoodGroup';
 import { useNutritionDiary } from '../hooks/nutrition/useNutritionDiary';
 import { useAnyInView } from '../hooks/use-any-in-view';
+import { useWarmCode } from '../hooks/use-warm-code';
+import { foodSearch } from '../utils/routePreload';
 import { invalidateDiary } from '../lib/nutrition/invalidateDiary';
 import { mealIndexAt } from '../lib/nutrition/mealMoments';
 
 const MyFoodsPage = lazyWithRetry(() => import('./MyFoodsPage'));
-const FoodSearchModal = lazyWithRetry(() => import('../components/FoodSearchModal'));
+const FoodSearchModal = lazyWithRetry(foodSearch);
 const PlannedDishes = lazyWithRetry(() => import('../components/coach/PlannedDishes'));
 
 const dayPlaceholder = <Skeleton className="h-[320px] w-full rounded-xl" />;
@@ -44,7 +46,10 @@ function HoldForPlan({
   );
 }
 
+const OPENS = [foodSearch];
+
 export default function NutritionPage() {
+  useWarmCode(OPENS);
   const queryClient = useQueryClient();
   const {
     selectedDate,
@@ -108,7 +113,7 @@ export default function NutritionPage() {
   // The food search, opened on the meal of the hour: from the floating «+».
   const openAdd = () => {
     setSelectedMealIndex(mealIndexAt(meals));
-    setSearchModalOpen(true);
+    startTransition(() => setSearchModalOpen(true));
   };
 
   const tabs = (
@@ -229,7 +234,7 @@ export default function NutritionPage() {
                           onCopyFromYesterday={handleCopyFromYesterday}
                           onOpenAddFoodModal={(mIdx) => {
                             setSelectedMealIndex(mIdx);
-                            setSearchModalOpen(true);
+                            startTransition(() => setSearchModalOpen(true));
                           }}
                           onDragStart={handleDragStart}
                           onDrag={handleDrag}

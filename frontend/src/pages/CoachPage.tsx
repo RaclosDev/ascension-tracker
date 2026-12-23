@@ -1,3 +1,5 @@
+import { useWarmCode } from '../hooks/use-warm-code';
+import { athleteEntry } from '../utils/routePreload';
 import { Link } from 'react-router-dom';
 import { Suspense } from 'react';
 import { useCoachRoster } from '../lib/coach/workspace';
@@ -14,6 +16,7 @@ import { who } from '@/lib/coach/who';
 const CoachTourWelcome = lazyWithRetry(() => import('../components/coach/tour/CoachTourWelcome'));
 
 export default function CoachPage() {
+  useWarmCode(athleteEntry);
   return (
     <CoachWorkspace>
       <Dashboard />

@@ -4,6 +4,7 @@ import ErrorBoundary from '../components/ErrorBoundary';
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
 import { useState, useEffect, useRef, Suspense } from 'react';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
+import { foodSearch } from '../utils/routePreload';
 import { Skeleton } from '../components/ui/skeleton';
 import { useMyFoodsData } from '../hooks/my-foods/useMyFoodsData';
 import { useFoodFilters } from '../hooks/my-foods/useFoodFilters';
@@ -45,7 +46,7 @@ import { formatNumber } from '../utils/formatNumber';
 import '../styles/athlete-workout.css';
 import '../styles/my-foods.css';
 const BarcodeScanner = lazyWithRetry(() => import('../components/BarcodeScanner'));
-const FoodSearchModal = lazyWithRetry(() => import('../components/FoodSearchModal'));
+const FoodSearchModal = lazyWithRetry(foodSearch);
 
 function SectionHead({
   title,
