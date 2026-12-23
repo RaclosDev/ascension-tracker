@@ -68,6 +68,17 @@ export function useWorkoutToday() {
   };
 }
 
+/** Still not known what there is to train today: «Hoy no hay sesión» would be a guess. */
+export function useWorkoutTodayPending() {
+  const plans = useTodayPlans();
+  const history = useWorkoutHistory();
+  const planned = plans.data?.some((p) => p.phase === 'ACTIVE' && p.day);
+  // One that fails is not waited for: the home does not depend on it.
+  const waiting = (query: { isLoading: boolean; failureCount: number }) =>
+    query.isLoading && query.failureCount === 0;
+  return waiting(plans) || (!planned && waiting(history));
+}
+
 /** Los pasos de hoy y el objetivo que ha puesto un entrenador; null si nadie los pide. */
 export function useStepGoalToday(): { done: number; goal: number } | null {
   const coaches = useMyCoaches().data;

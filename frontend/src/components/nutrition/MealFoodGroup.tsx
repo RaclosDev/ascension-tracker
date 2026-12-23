@@ -148,6 +148,7 @@ export const MealFoodGroup: React.FC<MealFoodGroupProps> = ({
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
+              data-copy-meal={mealIndex}
               title={canCopy ? 'Copiar comida de ayer' : 'Copiar comida de otro día'}
               aria-label={`Copiar comida ${meal.name} de ${canCopy ? 'ayer' : 'otro día'}`}
               onClick={(e) =>

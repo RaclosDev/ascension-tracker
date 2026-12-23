@@ -56,6 +56,8 @@ export function CopyDaySheet({
     <FoodSheet
       title={`Copiar en ${meal.name}${isTodayLocal(date) ? '' : ` · ${dayName(date)}`}`}
       onClose={onClose}
+      // Opened from the food search, which is no longer there.
+      returnFocus={() => document.querySelector<HTMLElement>(`[data-copy-meal="${mealIndex}"]`)}
       footer={
         source ? (
           <button type="button" className="btn btn-primary" onClick={() => onCopy(source)}>

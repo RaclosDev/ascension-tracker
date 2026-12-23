@@ -192,7 +192,7 @@ function TrendBody({
             <>
               <strong>{dayLabel(time(shown[i].date))}</strong>
               <span>Media 7 días: {formatNumber(shown[i].mean, 1)} kg</span>
-              <span>Peso: {formatNumber(shown[i].weight, 1)} kg</span>
+              <span>Peso: {formatNumber(shown[i].weight, 2)} kg</span>
             </>
           )}
           mark={(i, { x, y }) => {

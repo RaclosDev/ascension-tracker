@@ -84,7 +84,7 @@ export default function MetricsWeightChart({
         <>
           {near != null && (
             <>
-              <line className="metrics-goal" x1={left} x2={right} y1={y(near)} y2={y(near)} />
+              <line className="metrics-goal-line" x1={left} x2={right} y1={y(near)} y2={y(near)} />
               <text x={right - 5} y={y(near) + 14} textAnchor="end">
                 Objetivo {kg.format(near)} kg
               </text>

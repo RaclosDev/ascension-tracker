@@ -234,7 +234,10 @@ export default function NutritionPage() {
                           isDragOver={dragOverMealIndex === index}
                           onToggleCollapse={(i, e) => toggleMealCollapse(i, logs.length, e)}
                           canCopy={canCopy(meal, index)}
-                          onCopyFromYesterday={handleCopyFromYesterday}
+                          onCopyFromYesterday={async (e, i) => {
+                            if ((await handleCopyFromYesterday(e, i)) === 'nothing')
+                              setCopyingInto(i);
+                          }}
                           onCopyFromAnotherDay={setCopyingInto}
                           onOpenAddFoodModal={(mIdx) => {
                             setSelectedMealIndex(mIdx);

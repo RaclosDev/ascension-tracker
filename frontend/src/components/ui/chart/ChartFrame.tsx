@@ -166,7 +166,20 @@ export function ChartFrame({
       onPointerMove={(e) => e.pointerType === 'mouse' && read.current(e.clientX)}
       onPointerLeave={(e) => e.pointerType === 'mouse' && setPicked(null)}
       // A held finger would open the browser's own menu.
-      onContextMenu={(e) => e.preventDefault()}
+      onContextMenu={(e) =>
+        (e.nativeEvent as PointerEvent).pointerType === 'touch' && e.preventDefault()
+      }
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the arrows read the points
+      tabIndex={points.length ? 0 : undefined}
+      onKeyDown={(e) => {
+        const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+        if (step && points.length) {
+          e.preventDefault();
+          const next = active == null ? points.length - 1 : active + step;
+          setPicked(Math.min(points.length - 1, Math.max(0, next)));
+        } else if (e.key === 'Escape') setPicked(null);
+      }}
+      onBlur={() => setPicked(null)}
     >
       {width > 0 && (
         <svg width={width} height={height} role="img" aria-label={label}>

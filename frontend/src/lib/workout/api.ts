@@ -5,6 +5,7 @@ import {
   useQuery,
   useMutation,
   useQueryClient,
+  infiniteQueryOptions,
   useInfiniteQuery,
   useIsMutating,
   useMutationState,
@@ -33,21 +34,22 @@ import toast from 'react-hot-toast';
 export const isUnavailable = (query: { data: unknown; isError: boolean; fetchStatus: string }) =>
   query.data === undefined && (query.isError || query.fetchStatus === 'paused');
 
+export const workoutHistoryQuery = infiniteQueryOptions({
+  queryKey: ['workoutHistory'],
+  initialPageParam: 0,
+  queryFn: async ({ pageParam = 0, signal }) => {
+    const { data } = await api.get(`/workouts?page=${pageParam}&size=10`, { signal });
+    return data;
+  },
+  getNextPageParam: (lastPage) => {
+    if (lastPage.number + 1 < lastPage.totalPages) {
+      return lastPage.number + 1;
+    }
+    return undefined;
+  },
+});
 export const useWorkoutHistory = () => {
-  return useInfiniteQuery({
-    queryKey: ['workoutHistory'],
-    initialPageParam: 0,
-    queryFn: async ({ pageParam = 0, signal }) => {
-      const { data } = await api.get(`/workouts?page=${pageParam}&size=10`, { signal });
-      return data;
-    },
-    getNextPageParam: (lastPage) => {
-      if (lastPage.number + 1 < lastPage.totalPages) {
-        return lastPage.number + 1;
-      }
-      return undefined;
-    },
-  });
+  return useInfiniteQuery(workoutHistoryQuery);
 };
 
 export const recentWorkoutsQuery = queryOptions<RecentWorkout[], Error>({

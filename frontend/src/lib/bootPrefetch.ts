@@ -8,7 +8,7 @@ import { localIsoDate, todayPlansQuery } from './coach/today';
 import { myCheckinQuery } from './coach/checkins';
 import { myNutritionPlanQuery } from './coach/nutritionPlan';
 import { getWorkoutAccountRevision } from './workout/accountIdentity';
-import { recentWorkoutsQuery } from './workout/api';
+import { recentWorkoutsQuery, workoutHistoryQuery } from './workout/api';
 import { exerciseCatalogQuery } from './workout/catalog-query';
 import { isLegalEntry, isPublicEntry } from '../auth/sessionSignal';
 import {
@@ -153,6 +153,8 @@ export function prefetchEntryData(queryClient: QueryClient, pathname: string): v
       void queryClient.prefetchQuery(weeklyMetricQuery('weight'));
       const today = localIsoDate();
       void queryClient.prefetchQuery(todayPlansQuery(today));
+      // Whether today's session is already done decides what the card of the day says.
+      void queryClient.prefetchInfiniteQuery(workoutHistoryQuery);
       // Lo comido hoy solo sale si el módulo de nutrición está activo: se decide con los ajustes.
       void queryClient
         .fetchQuery(settingsQuery)

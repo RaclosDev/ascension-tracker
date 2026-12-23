@@ -99,9 +99,11 @@ export function useNutritionDiary() {
     const net = (navigator as { connection?: { saveData?: boolean } }).connection;
     if (net?.saveData || readFor.current === yesterday) return;
     readFor.current = yesterday;
-    void queryClient.prefetchQuery({
-      ...nutritionDayQuery(yesterday, data?.meals),
-      staleTime: 60_000,
+    const query = nutritionDayQuery(yesterday, data?.meals);
+    void queryClient.prefetchQuery({ ...query, staleTime: 60_000 }).then(() => {
+      // Cut off by a change in the diary, or failed: it is asked for again with the day.
+      if (!queryClient.getQueryData(query.queryKey) && readFor.current === yesterday)
+        readFor.current = '';
     });
     // With a coach the day is not drawn until its plan is in.
     if (data?.macros?.coachName)
@@ -229,7 +231,7 @@ export function useNutritionDiary() {
     }
   };
 
-  /** Copies what this meal had on another day, leaving out what is already in it. */
+  /** Copies what this meal had on another day, leaving out what is already in it; says if it had none. */
   const copyMeal = async (source: string, mealIndex: number) => {
     const fromYesterday = source === addDaysToDateString(selectedDate, -1);
     const copyKey = `${selectedDate}:${mealIndex}`;
@@ -248,8 +250,7 @@ export function useNutritionDiary() {
 
       if (logsToCopy.length === 0) {
         toast.dismiss(loadingToast);
-        toast(`${fromYesterday ? 'Ayer' : 'Ese día'} no anotaste nada en esta comida`);
-        return;
+        return 'nothing';
       }
 
       // Filter out items already logged in this meal to prevent duplicates

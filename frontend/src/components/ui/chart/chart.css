@@ -8,9 +8,16 @@
   user-select: none;
   touch-action: pan-y;
 }
+/* Out of the flow: its width would hold the box open and it would never shrink. */
 .chart-frame svg {
-  display: block;
+  position: absolute;
+  inset: 0;
   overflow: visible;
+}
+.chart-frame:focus-visible {
+  border-radius: 8px;
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 4px;
 }
 .chart-frame text {
   fill: var(--text-muted);
@@ -94,7 +101,7 @@
   fill: var(--border-strong, #a1a1aa);
   fill-opacity: 0.85;
 }
-.metrics-goal {
+.metrics-goal-line {
   stroke: var(--text-secondary);
   stroke-dasharray: 4 4;
 }

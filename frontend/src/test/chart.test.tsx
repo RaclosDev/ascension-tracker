@@ -21,6 +21,29 @@ afterEach(() => {
 /** The heights a path goes through and aims at. */
 const heights = (d: string) => [...d.matchAll(/[\d.-]+,([\d.-]+)/g)].map((m) => Number(m[1]));
 
+it('reads the points with the arrow keys', () => {
+  render(
+    <ChartFrame
+      label="Peso"
+      xDomain={[0, 2]}
+      yDomain={[0, 10]}
+      yTicks={[0, 10]}
+      xTicks={() => []}
+      points={[0, 1, 2]}
+      tip={(i) => `punto ${i}`}
+    >
+      {() => null}
+    </ChartFrame>,
+  );
+  const frame = screen.getByRole('img').parentElement!;
+  fireEvent.keyDown(frame, { key: 'ArrowLeft' });
+  expect(screen.getByText('punto 2')).toBeInTheDocument();
+  fireEvent.keyDown(frame, { key: 'ArrowLeft' });
+  expect(screen.getByText('punto 1')).toBeInTheDocument();
+  fireEvent.keyDown(frame, { key: 'Escape' });
+  expect(screen.queryByText('punto 1')).toBeNull();
+});
+
 it('draws a smooth line that never goes past the weights it joins', () => {
   const ys = [50, 10, 10, 90, 85];
   const d = smoothPath(ys.map((y, i) => ({ x: i * 20, y })));
