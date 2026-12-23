@@ -135,6 +135,11 @@ html[data-skin='mac'] body {
 html[data-skin='mac'] ::selection {
   background: color-mix(in srgb, var(--accent-primary) 45%, transparent);
 }
+html[data-mode-switching] *,
+html[data-mode-switching] *::before,
+html[data-mode-switching] *::after {
+  transition: none !important;
+}
 html[data-skin='mac'] * {
   scrollbar-width: thin;
   scrollbar-color: var(--border-medium) transparent;

@@ -32,7 +32,15 @@ function resolveColorMode(mode: ColorMode): 'light' | 'dark' {
 /** Aplica el modo a `<html>` y al color de la barra del sistema. */
 export function applyColorMode(mode: ColorMode): void {
   const resolved = resolveColorMode(mode);
-  document.documentElement.setAttribute('data-mode', resolved);
+  const root = document.documentElement;
+  if (root.hasAttribute('data-mode') && root.getAttribute('data-mode') !== resolved) {
+    // Every element fading its own colours at once froze a phone for over half a second.
+    root.setAttribute('data-mode-switching', '');
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => root.removeAttribute('data-mode-switching')),
+    );
+  }
+  root.setAttribute('data-mode', resolved);
   document
     .querySelectorAll('meta[name="theme-color"]')
     .forEach((meta) => meta.setAttribute('content', WALL_COLORS[resolved]));
