@@ -25,10 +25,14 @@ import { apiErrorMessage, useCoachProfile } from '../lib/coach/api';
 import { useMyNutritionPlan } from '../lib/coach/nutritionPlan';
 import { MAX_WEIGHT_KG, MIN_WEIGHT_KG } from '../utils/weightHelper';
 import { macroPercentagesError } from '../utils/macroPercentages';
+import { macroErrors, macroGoals } from '../utils/macroGoals';
+import { focusInvalid } from '../utils/focusInvalid';
 import { SettingsCoachSection } from '../components/settings/SettingsCoachSection';
 import { SettingsModulesSection } from '../components/settings/SettingsModulesSection';
 import { useLeaveGuard } from '../hooks/use-leave-guard';
 import { useAuth } from '../context/AuthContext';
+import { isReauthCancelled } from '../auth/reauthRequest';
+import { hasBodyTracking, hasNutrition } from '../lib/appModules';
 import { useConsents } from '../lib/consents';
 import { isFromLastVisit } from '../lib/lastSeen';
 import { settingsQuery, weightDashboardQuery } from '../lib/queries';
@@ -81,13 +85,13 @@ function formFrom(saved: Partial<SettingsForm>, healthDenied: boolean): Settings
     ...(healthDenied && !saved.heightCm ? { startWeight: '', goalWeight: '' } : {}),
     startDate: saved.startDate || '',
     macroStrategy: saved.macroStrategy || 'BALANCED',
-    customProteinPct: saved.customProteinPct || 30,
-    customFatPct: saved.customFatPct || 35,
-    customCarbsPct: saved.customCarbsPct || 35,
-    customProteinGrams: saved.customProteinGrams || 150,
-    customFatGrams: saved.customFatGrams || 60,
-    customCarbsGrams: saved.customCarbsGrams || 150,
-    kcal: saved.kcal || 2000,
+    customProteinPct: saved.customProteinPct ?? 30,
+    customFatPct: saved.customFatPct ?? 35,
+    customCarbsPct: saved.customCarbsPct ?? 35,
+    customProteinGrams: saved.customProteinGrams ?? 150,
+    customFatGrams: saved.customFatGrams ?? 60,
+    customCarbsGrams: saved.customCarbsGrams ?? 150,
+    kcal: saved.kcal ?? 2000,
     age: saved.age || '',
     heightCm: saved.heightCm || '',
     sex: saved.sex || 'M',
@@ -134,7 +138,10 @@ const LIMITS: Record<PersonalField, { min: number; max: number; text: string }> 
   },
   weeklyGoal: { min: -5, max: 5, text: 'Como mucho 5 kg' },
 };
-/** What is out of its limits, each under its own field. What was already saved so is left alone. */
+/**
+ * What is out of its limits, each under its own field. What was already saved so is left alone. An
+ * emptied one too: the server keeps the old figure when none comes.
+ */
 function personalErrors(form: SettingsForm, saved: SettingsForm | null) {
   const wrong: Partial<Record<PersonalField, string>> = {};
   for (const [field, { min, max, text }] of Object.entries(LIMITS) as [
@@ -142,7 +149,11 @@ function personalErrors(form: SettingsForm, saved: SettingsForm | null) {
     (typeof LIMITS)[PersonalField],
   ][]) {
     const value = String(form[field] ?? '');
-    if (value === '' || value === String(saved?.[field] ?? '')) continue;
+    if (value === String(saved?.[field] ?? '')) continue;
+    if (value === '') {
+      wrong[field] = 'Falta la cifra';
+      continue;
+    }
     const n = Number(value.replace(',', '.'));
     if (!(n >= min && n <= max)) wrong[field] = text;
   }
@@ -297,6 +308,7 @@ export default function SettingsPage() {
       await exportUserData();
       toast.success('Copia de seguridad exportada con éxito');
     } catch (error) {
+      if (isReauthCancelled(error)) return;
       console.error(
         'Error al exportar copia de seguridad:',
         error instanceof Error ? error.message : String(error),
@@ -313,13 +325,15 @@ export default function SettingsPage() {
       await exportUserPhotos();
       toast.success('Fotos descargadas');
     } catch (error) {
+      if (isReauthCancelled(error)) return;
       toast.error(apiErrorMessage(error, 'No se han podido descargar las fotos'));
     } finally {
       setIsExportingPhotos(false);
     }
   };
 
-  const [personalWrong, setPersonalWrong] = useState<ReturnType<typeof personalErrors>>({});
+  // Said once a save has failed on them; from then on, as they are typed.
+  const [checking, setChecking] = useState({ personal: false, macros: false });
   const savedForm = effectiveSettings && formFrom(effectiveSettings, healthDenied);
   // While a coach's plan is in force the macros are theirs: there is nowhere to apply calories to.
   const myPlan = useMyNutritionPlan();
@@ -359,15 +373,11 @@ export default function SettingsPage() {
 
   const handleSavePersonal = async () => {
     const wrong = personalErrors(form, savedForm);
-    setPersonalWrong(wrong);
+    setChecking((now) => ({ ...now, personal: Object.keys(wrong).length > 0 }));
     if (Object.keys(wrong).length > 0) {
-      requestAnimationFrame(() => {
-        const field = document.querySelector<HTMLInputElement>(
-          '.settings-page [aria-invalid="true"]',
-        );
-        field?.scrollIntoView?.({ block: 'center' });
-        field?.focus({ preventScroll: true });
-      });
+      // The coached weight plan saves these from its own section: the fields are in this one.
+      if (activeSection !== 'personal') goToSection('personal');
+      focusInvalid('.settings-page');
       return;
     }
     try {
@@ -398,42 +408,33 @@ export default function SettingsPage() {
   };
 
   const handleSaveMacros = async () => {
-    try {
-      const strategy = form.macroStrategy || 'CUSTOM_GRAMS';
-      const pG = Math.round(parseSafeFloat(form.customProteinGrams, 160) * 10) / 10;
-      const fG = Math.round(parseSafeFloat(form.customFatGrams, 65) * 10) / 10;
-      const cG = Math.round(parseSafeFloat(form.customCarbsGrams, 190) * 10) / 10;
-
-      const pP = Math.round(parseSafeFloat(form.customProteinPct, 30) * 10) / 10;
-      const fP = Math.round(parseSafeFloat(form.customFatPct, 30) * 10) / 10;
-      const cP = Math.round(parseSafeFloat(form.customCarbsPct, 40) * 10) / 10;
-
-      let payloadKcal = Math.round(parseSafeFloat(form.kcal, 2000));
-
-      if (strategy === 'CUSTOM_GRAMS') {
-        payloadKcal = Math.round(pG * 4 + fG * 9 + cG * 4);
-      } else if (strategy === 'CUSTOM_PCT') {
-        const pctError = macroPercentagesError(pP, fP, cP);
-        if (pctError) {
-          toast.error(pctError);
-          return;
-        }
+    const goals = { ...form, macroStrategy: form.macroStrategy || 'CUSTOM_GRAMS' };
+    const isWrong = Object.keys(macroErrors(goals)).length > 0;
+    setChecking((now) => ({ ...now, macros: isWrong }));
+    if (isWrong) {
+      focusInvalid('.settings-page');
+      return;
+    }
+    const payload = macroGoals(goals);
+    if (payload.customProteinPct !== undefined) {
+      const pctError = macroPercentagesError(
+        payload.customProteinPct,
+        payload.customFatPct,
+        payload.customCarbsPct,
+      );
+      if (pctError) {
+        toast.error(pctError);
+        return;
       }
-
+    }
+    try {
       await api.put('/settings', {
         // Required in every save, and of the other section: the ones there are, not what is half typed.
         startWeight: Number(effectiveSettings?.startWeight || 0),
         goalWeight: parseSafeFloat(form.goalWeight, Number(effectiveSettings?.goalWeight || 0)),
         weeklyGoal: parseSafeFloat(form.weeklyGoal, Number(effectiveSettings?.weeklyGoal || 0)),
         startDate: effectiveSettings?.startDate || '',
-        macroStrategy: strategy,
-        kcal: payloadKcal,
-        customProteinGrams: pG,
-        customFatGrams: fG,
-        customCarbsGrams: cG,
-        customProteinPct: String(pP),
-        customFatPct: String(fP),
-        customCarbsPct: String(cP),
+        ...payload,
       });
       toast.success('Objetivos de macros guardados');
       settle(MACRO_FIELDS);
@@ -451,6 +452,16 @@ export default function SettingsPage() {
   const savePersonal = () => void saveOnce(handleSavePersonal);
   const personalDirty = !!savedForm && differs(form, savedForm, PERSONAL_FIELDS);
   const macrosDirty = !!savedForm && differs(form, savedForm, MACRO_FIELDS);
+
+  // What belongs to a module switched off is not listed; «Módulos» brings it back, and a link or
+  // something still to be saved there keeps it at hand.
+  const appModules = knownSettings?.appModules as string | undefined;
+  const ownSections = SETTINGS_SECTIONS.map((s) => s.id).filter((id) => {
+    if (hasExplicitSection && id === activeSection) return true;
+    if (id === 'macros') return hasNutrition(appModules) || macrosDirty;
+    if (id === 'meals') return hasNutrition(appModules);
+    return id !== 'plan' || hasNutrition(appModules) || hasBodyTracking(appModules);
+  });
 
   useLeaveGuard(personalDirty || macrosDirty, inSettings);
 
@@ -486,7 +497,7 @@ export default function SettingsPage() {
       <div className="settings-layout">
         <SettingsSectionNav
           active={activeSection}
-          only={isCoach ? COACH_SETTINGS_SECTIONS : undefined}
+          only={isCoach ? COACH_SETTINGS_SECTIONS : ownSections}
           unsaved={[
             ...(personalDirty ? (['personal'] as const) : []),
             ...(macrosDirty ? (['macros'] as const) : []),
@@ -531,7 +542,7 @@ export default function SettingsPage() {
     <>
       {activeSection === 'personal' && (
         <SettingsPersonalSection
-          wrong={personalWrong}
+          wrong={checking.personal ? personalErrors(form, savedForm) : undefined}
           form={form}
           setForm={setForm}
           onSave={savePersonal}
@@ -595,6 +606,7 @@ export default function SettingsPage() {
                 form={form}
                 setForm={setForm as unknown as React.Dispatch<React.SetStateAction<MacroForm>>}
                 initialStartWeight={dashboard?.currentWeight || effectiveSettings?.startWeight}
+                wrong={checking.macros ? macroErrors(form) : undefined}
               />
               <button
                 className="btn btn-primary settings-save min-h-11"

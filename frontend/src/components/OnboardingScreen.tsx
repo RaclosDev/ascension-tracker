@@ -27,10 +27,26 @@ import { getLocalDateString } from '../utils/dateHelper';
 import WeightLossPlan from './calculators/WeightLossPlan';
 import { weightGoal } from '../utils/weightGoal';
 import MacroConfigurator from './calculators/MacroConfigurator';
+import { macroErrors, macroGoals } from '../utils/macroGoals';
+import { macroPercentagesError } from '../utils/macroPercentages';
+import { aboutYouErrors, heightInCm } from '../utils/aboutYou';
+import { focusInvalid } from '../utils/focusInvalid';
 
 import { MacroForm } from './calculators/MacroConfigurator';
 import { Select } from '@/components/ui/select';
 import { NumberInput } from '@/components/ui/number-input';
+
+/** The meals go one by one: on a second try, those of the first are already there. */
+async function addMealUnlessThere(name: string) {
+  try {
+    await api.post('/nutrition/meals', { name, icon: '' });
+  } catch (err) {
+    const status = (err as { response?: { status?: number } } | null)?.response?.status;
+    if (status !== 400 && status !== 409) throw err;
+    const { data } = await api.get<{ name: string }[]>('/nutrition/meals');
+    if (!data.some((meal) => meal.name === name)) throw err;
+  }
+}
 
 interface OnboardingForm extends MacroForm {
   sex: 'M' | 'F';
@@ -107,10 +123,27 @@ export default function OnboardingScreen({
   const [customMealsCount, setCustomMealsCount] = useState<number>(3);
 
   const [loading, setLoading] = useState(false);
+  // Said once a step has been sent with something wrong; from then on, as it is typed.
+  const [checking, setChecking] = useState({ about: false, macros: false });
+  const aboutWrong = checking.about ? aboutYouErrors(form, withNutrition) : {};
 
   const handleNextStep = (e: React.FormEvent) => {
     e.preventDefault();
     setStep(step + 1);
+  };
+
+  const handleAboutYou = (e: React.FormEvent) => {
+    e.preventDefault();
+    const about = { ...form, heightCm: heightInCm(form.heightCm) };
+    setForm(about);
+    const isWrong = Object.keys(aboutYouErrors(about, withNutrition)).length > 0;
+    setChecking((now) => ({ ...now, about: isWrong }));
+    if (isWrong) {
+      focusInvalid('form');
+      return;
+    }
+    if (withNutrition) handleNextStep(e);
+    else void save(false, about.heightCm);
   };
 
   const handlePreviousStep = () => {
@@ -123,9 +156,9 @@ export default function OnboardingScreen({
   };
 
   // Sin nutrición no pasamos por el plan: guardamos el mantenimiento estimado como referencia.
-  const maintenanceKcal = () => {
+  const maintenanceKcal = (heightCm: string) => {
     const weight = parseNumber(form.startWeight);
-    const height = parseNumber(form.heightCm);
+    const height = parseNumber(heightCm);
     const age = parseNumber(form.age);
     const bmr = weight && height && age ? calcBmr(form.sex, weight, height, age) : null;
     if (!bmr) return 2000;
@@ -134,6 +167,22 @@ export default function OnboardingScreen({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (step === 4) {
+      const isWrong = Object.keys(macroErrors(form)).length > 0;
+      setChecking((now) => ({ ...now, macros: isWrong }));
+      if (isWrong) {
+        focusInvalid('form');
+        return;
+      }
+      const goals = macroGoals(form);
+      const pctError =
+        goals.customProteinPct !== undefined &&
+        macroPercentagesError(goals.customProteinPct, goals.customFatPct, goals.customCarbsPct);
+      if (pctError) {
+        toast.error(pctError);
+        return;
+      }
+    }
     await save(false);
   };
 
@@ -144,7 +193,7 @@ export default function OnboardingScreen({
     await save(true);
   };
 
-  const save = async (quick: boolean) => {
+  const save = async (quick: boolean, heightCm = form.heightCm) => {
     setLoading(true);
 
     try {
@@ -170,12 +219,13 @@ export default function OnboardingScreen({
             : {
                 sex: form.sex,
                 age: parseInt(form.age) || null,
-                heightCm: parseInt(form.heightCm) || null,
+                heightCm: Math.round(Number(heightCm)) || null,
                 startWeight: parseFloat(String(form.startWeight)) || null,
                 goalWeight: parseFloat(String(form.goalWeight)) || null,
                 activityFactor: parseFloat(form.activityFactor),
-                kcal: withNutrition && !quick ? Number(form.kcal) : maintenanceKcal(),
-                macroStrategy: form.macroStrategy,
+                ...(withNutrition && !quick
+                  ? macroGoals(form)
+                  : { kcal: maintenanceKcal(heightCm), macroStrategy: form.macroStrategy }),
                 weeklyGoal: 0.5,
                 startDate: getLocalDateString(),
                 appModules: modules,
@@ -186,7 +236,7 @@ export default function OnboardingScreen({
         await api.post('/nutrition/meals/reset');
       } else {
         for (let i = 1; i <= customMealsCount; i++) {
-          await api.post('/nutrition/meals', { name: `Comida ${i}`, icon: '' });
+          await addMealUnlessThere(`Comida ${i}`);
         }
       }
 
@@ -217,6 +267,7 @@ export default function OnboardingScreen({
 
   return (
     <div
+      className="onboarding"
       style={{
         // body tiene overflow:hidden: esta pantalla tiene que desplazarse por sí misma.
         height: '100dvh',
@@ -235,7 +286,7 @@ export default function OnboardingScreen({
           padding: '2rem',
           borderRadius: '24px',
           border: '1px solid var(--border-medium, rgba(255, 255, 255, 0.1))',
-          boxShadow: '0 24px 64px rgba(0, 0, 0, 0.85)',
+          boxShadow: 'var(--shadow-md)',
           width: '100%',
           maxWidth: '420px',
           // margin:auto centra la tarjeta sin recortar su parte superior cuando no cabe.
@@ -253,6 +304,7 @@ export default function OnboardingScreen({
               fontSize: '0.85rem',
               cursor: 'pointer',
               padding: '0.25rem 0.5rem',
+              minHeight: '44px',
             }}
           >
             ← Volver al login
@@ -405,7 +457,8 @@ export default function OnboardingScreen({
             </div>
 
             <form
-              onSubmit={withNutrition ? handleNextStep : handleSubmit}
+              onSubmit={handleAboutYou}
+              noValidate
               style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}
             >
               <div style={{ display: 'flex', gap: '1rem' }}>
@@ -439,7 +492,9 @@ export default function OnboardingScreen({
                     className="form-input"
                     value={form.age}
                     onChange={(e) => setForm({ ...form, age: e.target.value })}
+                    aria-invalid={aboutWrong.age ? true : undefined}
                   />
+                  {aboutWrong.age && <p className="food-field-error">{aboutWrong.age}</p>}
                 </div>
               </div>
 
@@ -454,7 +509,10 @@ export default function OnboardingScreen({
                     className="form-input"
                     value={form.heightCm}
                     onChange={(next) => setForm({ ...form, heightCm: next })}
+                    onBlur={() => setForm((f) => ({ ...f, heightCm: heightInCm(f.heightCm) }))}
+                    aria-invalid={aboutWrong.heightCm ? true : undefined}
                   />
+                  {aboutWrong.heightCm && <p className="food-field-error">{aboutWrong.heightCm}</p>}
                 </div>
               </div>
 
@@ -473,7 +531,11 @@ export default function OnboardingScreen({
                     className="form-input"
                     value={form.startWeight}
                     onChange={(next) => setForm({ ...form, startWeight: next })}
+                    aria-invalid={aboutWrong.startWeight ? true : undefined}
                   />
+                  {aboutWrong.startWeight && (
+                    <p className="food-field-error">{aboutWrong.startWeight}</p>
+                  )}
                 </div>
                 <div className="form-group" style={{ flex: 1, marginBottom: 0 }}>
                   <label htmlFor="onboarding-screen-peso-objetivo-kg" className="form-label">
@@ -485,7 +547,11 @@ export default function OnboardingScreen({
                     className="form-input"
                     value={form.goalWeight}
                     onChange={(next) => setForm({ ...form, goalWeight: next })}
+                    aria-invalid={aboutWrong.goalWeight ? true : undefined}
                   />
+                  {aboutWrong.goalWeight && (
+                    <p className="food-field-error">{aboutWrong.goalWeight}</p>
+                  )}
                 </div>
               </div>
 
@@ -546,56 +612,55 @@ export default function OnboardingScreen({
               onSubmit={handleNextStep}
               style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}
             >
-              <div
-                onClick={() => setMealOption('default')}
+              <fieldset
                 style={{
-                  padding: '1rem',
-                  border:
-                    mealOption === 'default'
-                      ? '2px solid var(--accent-primary)'
-                      : '1px solid var(--border-medium)',
-                  borderRadius: '12px',
-                  background: mealOption === 'default' ? 'var(--accent-glow)' : 'var(--bg-card)',
-                  cursor: 'pointer',
-                  transition: 'all 0.2s',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.5rem',
+                  border: 0,
+                  padding: 0,
+                  margin: 0,
                 }}
               >
-                <div style={{ fontWeight: 700, color: 'var(--text-primary)', marginBottom: '4px' }}>
-                  Por defecto (Recomendado)
-                </div>
-                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                  4 comidas: Desayuno, Comida, Cena y Snacks.
-                </div>
-              </div>
-
-              <div
-                onClick={() => setMealOption('custom')}
-                style={{
-                  padding: '1rem',
-                  border:
-                    mealOption === 'custom'
-                      ? '2px solid var(--accent-primary)'
-                      : '1px solid var(--border-medium)',
-                  borderRadius: '12px',
-                  background: mealOption === 'custom' ? 'var(--accent-glow)' : 'var(--bg-card)',
-                  cursor: 'pointer',
-                  transition: 'all 0.2s',
-                }}
-              >
-                <div style={{ fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>
-                  Personalizado
-                </div>
-                <div
-                  style={{
-                    fontSize: '0.85rem',
-                    color: 'var(--text-secondary)',
-                    marginBottom: '8px',
-                  }}
-                >
-                  Elige el número de comidas y las llamaremos "Comida 1", "Comida 2", etc.
-                </div>
-                {mealOption === 'custom' && (
+                <legend className="sr-only">Tus comidas</legend>
+                {(
+                  [
+                    {
+                      value: 'default',
+                      label: 'Por defecto (Recomendado)',
+                      description: '4 comidas: Desayuno, Comida, Cena y Snacks.',
+                    },
+                    {
+                      value: 'custom',
+                      label: 'Personalizado',
+                      description:
+                        'Elige el número de comidas y las llamaremos "Comida 1", "Comida 2", etc.',
+                    },
+                  ] as const
+                ).map((o) => (
+                  <label key={o.value} className="onboarding-option">
+                    <input
+                      type="radio"
+                      name="onboarding-meals"
+                      value={o.value}
+                      checked={mealOption === o.value}
+                      onChange={() => setMealOption(o.value)}
+                      className="sr-only"
+                    />
+                    <span style={{ fontWeight: 600, display: 'block' }}>{o.label}</span>
+                    <span style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
+                      {o.description}
+                    </span>
+                  </label>
+                ))}
+              </fieldset>
+              {mealOption === 'custom' && (
+                <div className="form-group" style={{ marginBottom: 0 }}>
+                  <label htmlFor="onboarding-screen-numero-comidas" className="form-label">
+                    Número de comidas
+                  </label>
                   <NumberInput
+                    id="onboarding-screen-numero-comidas"
                     className="form-input"
                     value={customMealsCount}
                     onValueChange={(n) =>
@@ -605,8 +670,8 @@ export default function OnboardingScreen({
                     max={10}
                     style={{ width: '100px' }}
                   />
-                )}
-              </div>
+                </div>
+              )}
 
               <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1rem' }}>
                 <button
@@ -687,6 +752,7 @@ export default function OnboardingScreen({
               <MacroConfigurator
                 form={form}
                 setForm={setForm as unknown as React.Dispatch<React.SetStateAction<MacroForm>>}
+                wrong={checking.macros ? macroErrors(form) : undefined}
               />
 
               <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1rem' }}>

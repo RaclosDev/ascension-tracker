@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { apiErrorMessage } from '../lib/coach/api';
 import { resetPassword } from '../auth/accountAccess';
 import AccessPage from '../components/landing/AccessPage';
+import { RECOVER_STATE } from '../components/landing/authOverlay';
 
 /** Reads the token from the fragment, so it never reaches server logs or the Referer header. */
 function tokenFromLocation(): string {
@@ -20,6 +21,7 @@ export default function ResetPasswordPage() {
   const [repeat, setRepeat] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [expired, setExpired] = useState(!token);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -37,7 +39,10 @@ export default function ResetPasswordPage() {
       await login(session);
       navigate('/', { replace: true });
     } catch (err) {
-      setError(apiErrorMessage(err, 'No se ha podido cambiar la contraseña.'));
+      const message = apiErrorMessage(err, 'No se ha podido cambiar la contraseña.');
+      // A 400 also comes for a password it does not take: only a dead link needs another one.
+      if (message.startsWith('El enlace no es válido')) setExpired(true);
+      setError(message);
     } finally {
       setBusy(false);
     }
@@ -47,12 +52,16 @@ export default function ResetPasswordPage() {
     <AccessPage back="/login">
       <div className="fam-access">
         <h1 className="fam-access__title">Nueva contraseña</h1>
-        {!token ? (
+        {expired ? (
           <>
             <p role="alert" className="fam-access__sub">
               El enlace no es válido o ha caducado.
             </p>
-            <Link to="/login" className="fam-access__btn fam-access__btn--primary">
+            <Link
+              to="/login"
+              state={{ [RECOVER_STATE]: true }}
+              className="fam-access__btn fam-access__btn--primary"
+            >
               Pedir otro enlace
             </Link>
           </>

@@ -31,3 +31,12 @@ export function subscribeReauth(listener: () => void) {
     listeners.delete(listener);
   };
 }
+
+/** The person closed «Confirma que eres tú»: nothing was done, and nothing failed either. */
+export function isReauthCancelled(error: unknown): boolean {
+  const { response, config } = (error ?? {}) as {
+    response?: { data?: { code?: string } };
+    config?: { _reauthenticated?: boolean };
+  };
+  return response?.data?.code === 'REAUTH_REQUIRED' && !config?._reauthenticated;
+}
