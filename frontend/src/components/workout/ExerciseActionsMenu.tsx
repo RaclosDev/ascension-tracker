@@ -110,6 +110,7 @@ export function ExerciseActionsMenu({
           <div
             id={menuId}
             ref={menuRef}
+            data-menu
             role="group"
             aria-label="Opciones del ejercicio"
             className="exercise-card-menu-dropdown fade-in"

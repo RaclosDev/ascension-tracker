@@ -13,7 +13,7 @@ export function useSheetDismiss(onClose: () => void, enabled = true): void {
     const key = (event: KeyboardEvent) => {
       // A menu, a list or a dialog over the sheet takes the key first.
       if (event.key !== 'Escape' || event.defaultPrevented) return;
-      if (document.querySelector('[role="alertdialog"], [role="listbox"]')) return;
+      if (document.querySelector('[role="alertdialog"], [role="listbox"], [data-menu]')) return;
       close.current();
     };
     document.addEventListener('keydown', key);

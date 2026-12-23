@@ -82,6 +82,19 @@ it('takes what is typed in a field as one step, and leaves the field its own und
   expect(shown()).toBe('a');
 });
 
+it('does not take the field’s own undo for an edit', () => {
+  edit('b');
+  const field = screen.getByLabelText('campo');
+  act(() => field.focus());
+  vi.advanceTimersByTime(2_000);
+  fireEvent.change(field, { target: { value: 'bc' } });
+  vi.advanceTimersByTime(2_000);
+  fireEvent.input(field, { target: { value: 'b' }, inputType: 'historyUndo' });
+  expect(shown()).toBe('b');
+  back();
+  expect(shown()).toBe('a');
+});
+
 it('does nothing while the week cannot be edited', () => {
   edit('b');
   act(() => set({ content: { text: 'c' }, version: 1, enabled: false }));

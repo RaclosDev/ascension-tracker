@@ -1,4 +1,5 @@
 import { WeekNav } from './WeekNav';
+import { useSendWeek } from '@/lib/coach/sendWeek';
 import { useUndoToast } from './undoToast';
 import { useEditHistory } from '@/hooks/use-edit-history';
 import { tidySupersets } from '@/lib/coach/superset';
@@ -58,9 +59,6 @@ import {
   useProgramWeeks,
   useCoachWeek,
   usePublishWeek,
-  keepWeek,
-  readWeek,
-  useSaveWeek,
   weekDate,
   weekFrom,
   type SavedWeek,
@@ -205,7 +203,7 @@ export function WeekEditor({
   /** It failed for want of a network, not because the server refused it. */
   const [offline, setOffline] = useState(false);
   const cache = useQueryClient();
-  const save = useSaveWeek(saved.linkId, saved.weekStart);
+  const { send, isOurs } = useSendWeek(saved.linkId, saved.weekStart);
   const publish = usePublishWeek(saved.linkId, saved.weekStart);
   const library = useSaveProgram();
   const previous = usePreviousPlans(saved.linkId, sources);
@@ -217,7 +215,9 @@ export function WeekEditor({
       draft.dirty && value.version !== saved.version && sameContent(value.content, saved.content),
     [draft.dirty, value, saved],
   );
-  const stale = conflict || (!saving && !adopted && value.version !== saved.version);
+  // Nor is one of ours on which more was written: the next save goes on top of it.
+  const behind = !saving && !adopted && value.version !== saved.version;
+  const stale = conflict || (behind && !isOurs(saved.content));
   const published = saved.publishedVersion === saved.version && saved.version > 0;
   const locked = publish.isPending || !canEdit || stale;
   const lastWeek = useMemo(
@@ -285,14 +285,15 @@ export function WeekEditor({
     setFailed(false);
   };
   /** The week as it was before being lightened: undone, it can be lightened again. */
-  const beforeDeload = useRef<Program | null>(null);
+  const deload = useRef<{ before: Program; after: Program } | null>(null);
   useEditHistory({
     content: value.content,
     version: value.version,
     same: sameContent,
     enabled: !locked && !preview,
     apply: (content) => {
-      if (content.program === beforeDeload.current) setDeloadedWeek(null);
+      if (content.program === deload.current?.before) setDeloadedWeek(null);
+      if (content.program === deload.current?.after) setDeloadedWeek(saved.weekStart);
       edit(content);
     },
   });
@@ -301,30 +302,6 @@ export function WeekEditor({
   const changeProgram = (change: (p: Program) => Program) => {
     const now = latest.current.value.content;
     edit({ ...now, program: renameDays(now.program, change(now.program)) });
-  };
-  /** Sent without hearing back: it may well have been saved. */
-  const unheard = useRef<SavedWeek | null>(null);
-  /** Saves it; if the last try got lost on its way back, on top of what it did save. */
-  const send = async (value: SavedWeek): Promise<SavedWeek> => {
-    let version = value.version;
-    if (unheard.current) {
-      const now = await readWeek(saved.linkId, saved.weekStart);
-      if (now.version !== version && sameContent(now.content, unheard.current.content)) {
-        if (sameContent(now.content, value.content)) {
-          unheard.current = null;
-          keepWeek(cache, saved.linkId, now);
-          return now;
-        }
-        version = now.version;
-      }
-      unheard.current = null;
-    }
-    try {
-      return await save.mutateAsync({ ...value, version });
-    } catch (cause) {
-      if (isNetworkError(cause)) unheard.current = value;
-      throw cause;
-    }
   };
   /** Saves what is on screen; edits made while the request travels stay as the next draft. */
   const persist = async (): Promise<SavedWeek> => {
@@ -680,7 +657,7 @@ export function WeekEditor({
   useEffect(() => {
     leave.current = () => {
       if (waiting && !inflight.current)
-        void save.mutateAsync(latest.current.value).catch((cause: unknown) => {
+        void send(latest.current.value).catch((cause: unknown) => {
           if (isNetworkError(cause))
             toast.error('Sin conexión: la semana se queda guardada en este equipo.');
         });
@@ -1086,12 +1063,13 @@ export function WeekEditor({
                 }))
               )
                 return;
-              editProgram({
+              const lighter = renameDays(program, {
                 ...deloadProgram(structuredClone(priorWeek ?? program)),
                 name: program.name,
               });
+              edit({ ...value.content, program: lighter });
               if (!priorWeek) {
-                beforeDeload.current = program;
+                deload.current = { before: program, after: lighter };
                 setDeloadedWeek(saved.weekStart);
               }
               toast.success(`Descarga aplicada: ${DELOAD_RULE}`);

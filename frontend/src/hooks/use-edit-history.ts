@@ -35,12 +35,16 @@ export function useEditHistory<T>({
   const travelling = useRef(false);
   /** The field being written in, as it was when it was entered. */
   const field = useRef<{ el: Element; was: string } | null>(null);
+  /** The browser undoing inside the field: it goes back over our steps, it is not a new one. */
+  const native = useRef(false);
   const last = useRef<{ el: Element | null; at: number }>({ el: null, at: 0 });
 
   useEffect(() => {
     const before = shown.current;
     if (before.content === content && before.version === version) return;
     shown.current = { content, version };
+    const undone = native.current;
+    native.current = false;
     if (before.content === content) return;
     if (travelling.current) {
       travelling.current = false;
@@ -52,6 +56,11 @@ export function useEditHistory<T>({
     if (before.version !== version) {
       undo.current = [];
       redo.current = [];
+      return;
+    }
+    if (undone) {
+      const top = undo.current.at(-1);
+      if (top !== undefined && same(top, content)) undo.current.pop();
       return;
     }
     const el = isField(document.activeElement) ? document.activeElement : null;
@@ -93,9 +102,14 @@ export function useEditHistory<T>({
       if (isField(el) && (field.current?.el !== el || field.current.was !== el.value)) return;
       if (step.current(back)) e.preventDefault();
     };
+    const input = (e: Event) => {
+      native.current = !!(e as InputEvent).inputType?.startsWith('history');
+    };
+    document.addEventListener('input', input, true);
     document.addEventListener('focusin', enter);
     document.addEventListener('keydown', key);
     return () => {
+      document.removeEventListener('input', input, true);
       document.removeEventListener('focusin', enter);
       document.removeEventListener('keydown', key);
     };

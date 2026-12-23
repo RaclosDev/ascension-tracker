@@ -246,7 +246,11 @@ export function TemplateSheet({ template, onClose, onStart, onDelete }: Props) {
             if (picking === 'add') change((list) => [...list, row(exercise)]);
             else {
               change((list) =>
-                list.map((x) => (x.key === picking ? { ...row(exercise), sets: x.sets } : x)),
+                list.map((x) =>
+                  x.key === picking
+                    ? { ...row(exercise), sets: x.sets, supersetId: x.supersetId }
+                    : x,
+                ),
               );
               setPicking(null);
             }
