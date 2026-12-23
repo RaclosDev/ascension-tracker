@@ -65,6 +65,12 @@ function SettingsForm({
   const value = draft.value;
   const stale = value.version !== saved.version;
   const set = (patch: Partial<ProfessionalSettings>) => draft.setValue({ ...value, ...patch });
+  // The three parts are saved together: what stops it may be in one that is not on screen.
+  const missing = !value.displayName.trim()
+    ? 'Falta tu nombre profesional, en Perfil.'
+    : !Object.values(value.services).some(Boolean)
+      ? 'Elige al menos un servicio, en Incorporaciones.'
+      : null;
   const review = (patch: Partial<ProfessionalSettings['review']>) =>
     set({ review: { ...value.review, ...patch } });
   return (
@@ -305,10 +311,9 @@ function SettingsForm({
             save.isPending ||
             stale ||
             !draft.dirty ||
-            !value.displayName.trim() ||
+            !!missing ||
             !value.review.time ||
-            !value.review.timeZone.trim() ||
-            !Object.values(value.services).some(Boolean)
+            !value.review.timeZone.trim()
           }
         >
           {save.isPending ? 'Guardando…' : 'Guardar cambios'}
@@ -337,7 +342,7 @@ function SettingsForm({
         )}
         {draft.notice && (
           <p role="status" className="coach-description !m-0">
-            {draft.notice}
+            {missing ?? draft.notice}
           </p>
         )}
       </div>

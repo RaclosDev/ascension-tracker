@@ -137,6 +137,7 @@ describe('Editor de recetas del entrenador', () => {
         carbs: 60,
         fat: 10,
         ingredients: [],
+        updatedAt: '2026-11-05T10:00:00Z',
       }),
     );
   });

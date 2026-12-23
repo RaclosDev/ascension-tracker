@@ -83,6 +83,25 @@ class CoachRecipeIntegrationTest {
     }
 
     @Test
+    void anEditFromAnOldVersionDoesNotGoOverTheNewOne() throws Exception {
+        String coach = coach();
+        String id = create(coach, RECIPE);
+        String opened = json.readTree(mvc.perform(as(get("/api/coach/recipes"), coach)).andReturn()
+                .getResponse().getContentAsString()).get(0).get("updatedAt").asString();
+        String edit = "{\"name\":\"%s\",\"protein\":1,\"carbs\":1,\"fat\":1,\"updatedAt\":\"" + opened + "\"}";
+
+        mvc.perform(as(put("/api/coach/recipes/{id}", id), coach).contentType("application/json")
+                .content(edit.formatted("Primera"))).andExpect(status().isOk());
+        mvc.perform(as(put("/api/coach/recipes/{id}", id), coach).contentType("application/json")
+                .content(edit.formatted("Segunda"))).andExpect(status().isConflict());
+        mvc.perform(as(get("/api/coach/recipes"), coach)).andExpect(jsonPath("$[0].name").value("Primera"));
+
+        // The web already open in a browser sends no version: it keeps saving.
+        mvc.perform(as(put("/api/coach/recipes/{id}", id), coach).contentType("application/json")
+                .content("{\"name\":\"Sin versión\",\"protein\":1,\"carbs\":1,\"fat\":1}")).andExpect(status().isOk());
+    }
+
+    @Test
     void anotherCoachsRecipeIsUnknownAndNonCoachesAreRefused() throws Exception {
         String owner = coach();
         String other = coach();

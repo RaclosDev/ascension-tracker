@@ -6,6 +6,7 @@ import { useSessionDraft } from '../hooks/useSessionDraft';
 import { CoachPageHeader } from '../components/coach/CoachWorkspace';
 import { DraftNote } from '../components/coach/DraftNote';
 import { apiErrorMessage } from '../lib/coach/api';
+import { confirmAction } from '../lib/confirmation';
 import {
   ingredientLines,
   preparationOf,
@@ -45,6 +46,8 @@ interface Row {
 }
 /** What is written of a recipe, kept when leaving halfway. */
 interface Written {
+  /** The saved recipe it started from; null in a new one. */
+  version: string | null;
   name: string;
   preparation: string;
   rows: Row[];
@@ -54,6 +57,7 @@ const isWritten = (value: unknown): value is Written => {
   const v = value as Written | null;
   return (
     !!v &&
+    (v.version === null || typeof v.version === 'string') &&
     typeof v.name === 'string' &&
     typeof v.preparation === 'string' &&
     Array.isArray(v.rows) &&
@@ -63,6 +67,18 @@ const isWritten = (value: unknown): value is Written => {
 };
 const totalOf = (rows: Row[], key: MacroKey) =>
   rows.reduce((sum, row) => sum + (row.food[key] * (amountOf(row.grams) ?? 0)) / 100, 0);
+
+const writtenOf = (recipe: CoachRecipe | null): Written => ({
+  version: recipe?.updatedAt ?? null,
+  name: recipe?.name ?? '',
+  preparation: preparationOf(recipe),
+  rows: (recipe?.ingredients ?? []).map((food, key) => ({ key, food, grams: comma(food.grams) })),
+  grams: {
+    protein: recipe ? comma(recipe.protein) : '',
+    carbs: recipe ? comma(recipe.carbs) : '',
+    fat: recipe ? comma(recipe.fat) : '',
+  },
+});
 
 /** Editor of one recipe of the coach's library; the list lives in the library itself. */
 export default function CoachRecipesPage() {
@@ -96,10 +112,13 @@ export default function CoachRecipesPage() {
 function RecipeHeader({
   existing,
   ready = false,
+  onCancel,
   children,
 }: {
   existing: boolean;
   ready?: boolean;
+  /** With something written, it is asked about before leaving. */
+  onCancel?: () => void;
   children?: ReactNode;
 }) {
   return (
@@ -109,7 +128,15 @@ function RecipeHeader({
     >
       {children}
       <div className="coach-inline-actions">
-        <Link to={LIBRARY} className="btn btn-secondary">
+        <Link
+          to={LIBRARY}
+          className="btn btn-secondary"
+          onClick={(event) => {
+            if (!onCancel) return;
+            event.preventDefault();
+            onCancel();
+          }}
+        >
           Cancelar
         </Link>
         <button type="submit" form="coach-recipe" className="btn btn-primary" disabled={!ready}>
@@ -121,28 +148,15 @@ function RecipeHeader({
 }
 
 function RecipeForm({ recipe, onDone }: { recipe: CoachRecipe | null; onDone: () => void }) {
-  const [initial] = useState<Written>(() => ({
-    name: recipe?.name ?? '',
-    preparation: preparationOf(recipe),
-    rows: (recipe?.ingredients ?? []).map((food, key) => ({ key, food, grams: comma(food.grams) })),
-    grams: {
-      protein: recipe ? comma(recipe.protein) : '',
-      carbs: recipe ? comma(recipe.carbs) : '',
-      fat: recipe ? comma(recipe.fat) : '',
-    },
-  }));
-  // Saved by somebody else meanwhile, the recipe starts again from its new version.
-  const draft = useSessionDraft(
-    `recipe:${recipe ? `${recipe.id}:${recipe.updatedAt}` : 'new'}`,
-    initial,
-    isWritten,
-  );
+  const draft = useSessionDraft(`recipe:${recipe?.id ?? 'new'}`, writtenOf(recipe), isWritten);
   const { name, preparation, rows, grams } = draft.value;
   const write = (part: Partial<Written>) => draft.setValue({ ...draft.value, ...part });
-  const [fresh, setFresh] = useState(() => Math.max(0, ...rows.map((row) => row.key + 1)));
-  /** Rows with a later key were added here: they take the focus. */
-  const [opened] = useState(fresh);
+  /** The row just added: it takes the focus. */
+  const [added, setAdded] = useState<number | null>(null);
   const save = useSaveRecipe();
+  // Its own save moves the version too, before the draft is let go.
+  const stale =
+    draft.dirty && !save.isPending && draft.value.version !== (recipe?.updatedAt ?? null);
   const [searching, setSearching] = useState(!recipe && !rows.length);
   /** The macros follow the ingredients; what the coach added by hand on top stays added. */
   const change = (next: Row[]) => {
@@ -156,8 +170,9 @@ function RecipeForm({ recipe, onDone }: { recipe: CoachRecipe | null; onDone: ()
     write({ rows: next, grams: followed(grams) });
   };
   const add = (food: PlannedFood) => {
-    change([...rows, { key: fresh, food, grams: '100' }]);
-    setFresh(fresh + 1);
+    const key = Math.max(-1, ...rows.map((row) => row.key)) + 1;
+    change([...rows, { key, food, grams: '100' }]);
+    setAdded(key);
     setSearching(false);
   };
   const ingredients = rows.map(({ food, grams: amount }) => ({
@@ -195,7 +210,7 @@ function RecipeForm({ recipe, onDone }: { recipe: CoachRecipe | null; onDone: ()
     protein !== recipe.protein ||
     carbs !== recipe.carbs ||
     fat !== recipe.fat;
-  const ready = valid && changed && !save.isPending;
+  const ready = valid && changed && !stale && !save.isPending;
   const hint =
     !started || valid || outOfRange
       ? null
@@ -207,9 +222,53 @@ function RecipeForm({ recipe, onDone }: { recipe: CoachRecipe | null; onDone: ()
             ? 'La preparación es demasiado larga.'
             : 'Faltan macros: pon 0 si no lleva.';
 
+  const submit = (copy = false) => {
+    if (!valid || save.isPending || (stale && !copy)) return;
+    const id = copy ? null : (recipe?.id ?? null);
+    save.mutate(
+      {
+        id,
+        request: {
+          name: name.trim(),
+          description: description || null,
+          ingredients,
+          protein,
+          carbs,
+          fat,
+          ...(id && draft.value.version && { updatedAt: draft.value.version }),
+        },
+      },
+      {
+        onSuccess: () => {
+          draft.clear();
+          toast.success('Receta guardada');
+          onDone();
+        },
+        onError: (e) => toast.error(apiErrorMessage(e, 'No se pudo guardar la receta')),
+      },
+    );
+  };
+  const cancel = async () => {
+    if (
+      !(await confirmAction({
+        title: 'Descartar cambios',
+        description: '¿Salir sin guardar lo que has escrito en esta receta?',
+        confirmLabel: 'Descartar cambios',
+        destructive: true,
+      }))
+    )
+      return;
+    draft.clear();
+    onDone();
+  };
+
   return (
     <>
-      <RecipeHeader existing={!!recipe} ready={ready}>
+      <RecipeHeader
+        existing={!!recipe}
+        ready={ready}
+        onCancel={draft.dirty ? () => void cancel() : undefined}
+      >
         <DraftNote
           notice={draft.notice?.replace('enviar', 'guardar')}
           hint={hint}
@@ -219,33 +278,28 @@ function RecipeForm({ recipe, onDone }: { recipe: CoachRecipe | null; onDone: ()
           onDiscard={draft.clear}
         />
       </RecipeHeader>
+      {stale && (
+        <div role="alert" className="card mb-3">
+          <p>
+            La receta guardada ha cambiado desde que empezaste. Guarda la tuya como nueva o descarta
+            tus cambios para ver la actual.
+          </p>
+          <button
+            type="button"
+            className="btn btn-secondary mt-2"
+            disabled={!valid}
+            onClick={() => submit(true)}
+          >
+            Guardar como nueva
+          </button>
+        </div>
+      )}
       <form
         id="coach-recipe"
         className="card coach-recipe-form"
         onSubmit={(event) => {
           event.preventDefault();
-          if (!valid) return;
-          save.mutate(
-            {
-              id: recipe?.id ?? null,
-              request: {
-                name: name.trim(),
-                description: description || null,
-                ingredients,
-                protein,
-                carbs,
-                fat,
-              },
-            },
-            {
-              onSuccess: () => {
-                draft.clear();
-                toast.success('Receta guardada');
-                onDone();
-              },
-              onError: (e) => toast.error(apiErrorMessage(e, 'No se pudo guardar la receta')),
-            },
-          );
+          submit();
         }}
       >
         <label>
@@ -278,7 +332,7 @@ function RecipeForm({ recipe, onDone }: { recipe: CoachRecipe | null; onDone: ()
                     className="form-input"
                     aria-label={`Gramos de ${row.food.name} por ración`}
                     aria-invalid={!amountOf(row.grams) || undefined}
-                    autoFocus={row.key >= opened}
+                    autoFocus={row.key === added}
                     value={row.grams}
                     onFocus={(e) => e.target.select()}
                     onChange={(e) =>
