@@ -74,7 +74,7 @@ public class CoachWeekReviewService {
     private record Facts(UUID linkId, String email, boolean paused, LocalDate joined, LocalDate since, boolean viewTraining,
                          boolean viewNutrition, boolean viewBody, Double weight, Double previousWeight,
                          int weightDays, Double goalWeight, Integer steps, int stepDays, Integer stepGoal,
-                         int workouts, int foodDays, LocalDate lastActivity, String checkin, boolean checkinDue, int missedCheckins,
+                         int workouts, int freeWorkouts, int foodDays, LocalDate lastActivity, String checkin, boolean checkinDue, int missedCheckins,
                          LocalDate lastCheckinWeek,
                          String phone, Instant contactedAt) {
     }
@@ -145,12 +145,12 @@ public class CoachWeekReviewService {
                        CASE WHEN cc.can_view_body THEN (SELECT COUNT(*) FROM steps_entries s
                            WHERE s.user_email = u.email AND s.date BETWEEN ?::date AND ?::date) ELSE 0 END AS step_days,
                        CAST(cc.coaching_setup ->> 'stepGoal' AS integer) AS step_goal,
-                       CASE WHEN cc.can_view_training THEN (SELECT COUNT(*) FROM workouts w, (SELECT extract(epoch FROM d.a::timestamp AT TIME ZONE cc.review_zone)::bigint AS lo, extract(epoch FROM (d.b + 1)::timestamp AT TIME ZONE cc.review_zone)::bigint AS hi FROM (SELECT ?::date AS a, ?::date AS b) d) r
+                       CASE WHEN cc.can_view_training THEN (SELECT ARRAY[COUNT(*), COUNT(*) FILTER (WHERE w.program_day_id IS NULL)] FROM workouts w, (SELECT extract(epoch FROM d.a::timestamp AT TIME ZONE cc.review_zone)::bigint AS lo, extract(epoch FROM (d.b + 1)::timestamp AT TIME ZONE cc.review_zone)::bigint AS hi FROM (SELECT ?::date AS a, ?::date AS b) d) r
                            WHERE w.user_email = u.email -- the client's days as epoch numbers, in ms or (old rows) in s, so the index serves it; a session belongs to the day it began
                            AND (COALESCE(w.finished_at, w.started_at) >= r.lo * 1000 AND COALESCE(w.finished_at, w.started_at) < (r.hi + 86400) * 1000
                                 AND COALESCE(w.started_at, w.finished_at) >= r.lo * 1000 AND COALESCE(w.started_at, w.finished_at) < r.hi * 1000
                                 OR COALESCE(w.finished_at, w.started_at) >= r.lo AND COALESCE(w.finished_at, w.started_at) < r.hi + 86400
-                                AND COALESCE(w.started_at, w.finished_at) >= r.lo AND COALESCE(w.started_at, w.finished_at) < r.hi)) ELSE 0 END AS workouts,
+                                AND COALESCE(w.started_at, w.finished_at) >= r.lo AND COALESCE(w.started_at, w.finished_at) < r.hi)) ELSE ARRAY[0, 0]::bigint[] END AS workouts,
                        CASE WHEN cc.can_view_nutrition THEN (SELECT COUNT(DISTINCT f.log_date) FROM food_logs f
                            WHERE f.user_email = u.email AND f.log_date BETWEEN ?::date AND ?::date) ELSE 0 END AS food_days,
                        GREATEST(
@@ -175,7 +175,7 @@ public class CoachWeekReviewService {
                         rs.getObject("weight", Double.class), rs.getObject("previous_weight", Double.class),
                         rs.getInt("weight_days"), rs.getObject("goal_weight", Double.class),
                         rs.getObject("steps", Integer.class), rs.getInt("step_days"),
-                        rs.getObject("step_goal", Integer.class), rs.getInt("workouts"), rs.getInt("food_days"),
+                        rs.getObject("step_goal", Integer.class), counts(rs)[0].intValue(), counts(rs)[1].intValue(), rs.getInt("food_days"),
                         rs.getObject("last_activity", LocalDate.class), rs.getString("checkin"),
                         rs.getBoolean("checkin_due"),
                         CoachScheduleService.missing(CoachScheduleService.read(rs, now),
@@ -183,6 +183,11 @@ public class CoachWeekReviewService {
                         rs.getObject("last_checkin_week", LocalDate.class), rs.getString("contact_phone"), instant(rs.getTimestamp("contacted_at"))),
                 monday, lastDay, monday, monday, monday, lastDay, monday, lastDay, monday, lastDay,
                 monday, lastDay, monday, lastDay, monday, coachId);
+    }
+
+    /** The week's workouts, and how many of them were not a session of the plan. */
+    private static Long[] counts(java.sql.ResultSet rs) throws java.sql.SQLException {
+        return (Long[]) rs.getArray("workouts").getArray();
     }
 
     /**
@@ -247,7 +252,7 @@ public class CoachWeekReviewService {
         if (f.viewTraining()) {
             int planned = days == 0 ? 0 : batch.trainingDays().getOrDefault(f.email(), Set.of()).size();
             if (planned > 0 || f.workouts() > 0) {
-                training = new Training(f.workouts(), planned);
+                training = new Training(f.workouts(), planned, f.freeWorkouts());
                 if (planned > 0 && f.workouts() == 0) signals.add(new Signal(Reason.FEW_WORKOUTS, Level.RED, planned));
                 else if (planned > 0 && f.workouts() < planned - 1)
                     signals.add(new Signal(Reason.FEW_WORKOUTS, Level.AMBER, planned - f.workouts()));

@@ -24,6 +24,9 @@ import static org.mockito.Mockito.*;
 class SettingsServiceTest {
 
     @Mock
+    private PhotoStorage photoStorage;
+
+    @Mock
     private UserSettingsRepository settingsRepository;
 
     @Mock

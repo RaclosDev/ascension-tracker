@@ -41,6 +41,7 @@ public class CoachingController {
     private final ClientProgramService clientProgramService;
     private final CoachSessionService sessionService;
     private final com.ascension.service.CoachDayCommentService dayCommentService;
+    private final com.ascension.service.CommentReplyService commentReplyService;
     private final NutritionPlanService nutritionPlanService;
     private final CheckinService checkinService;
     private final CheckinNotifier checkinNotifier;
@@ -215,6 +216,16 @@ public class CoachingController {
         String email = SecurityUtils.extractEmail(jwt);
         if (email == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         checkinService.markReplyRead(email, linkId, request.repliedAt());
+        return ResponseEntity.noContent().build();
+    }
+
+    /** The client's answer to a comment of their coach; without text it is taken back. */
+    @PutMapping("/comments/{commentId}/reply")
+    public ResponseEntity<Void> replyToComment(@PathVariable UUID commentId,
+            @Valid @RequestBody com.ascension.dto.CoachDtos.ReplyRequest request, @AuthenticationPrincipal Jwt jwt) {
+        String email = SecurityUtils.extractEmail(jwt);
+        if (email == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        commentReplyService.reply(email, commentId, request.text());
         return ResponseEntity.noContent().build();
     }
 

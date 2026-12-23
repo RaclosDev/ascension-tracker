@@ -143,12 +143,12 @@ public class CoachClientDataController {
     }
 
     @GetMapping("/workouts/{workoutId}/comment")
-    public ResponseEntity<java.util.Map<String, String>> workoutComment(@PathVariable UUID linkId, @PathVariable String workoutId,
-                                                                       @AuthenticationPrincipal Jwt jwt) {
+    public ResponseEntity<com.ascension.dto.CoachDtos.OwnComment> workoutComment(
+            @PathVariable UUID linkId, @PathVariable String workoutId, @AuthenticationPrincipal Jwt jwt) {
         String email = SecurityUtils.extractEmail(jwt);
         if (email == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        return ResponseEntity.ok(java.util.Map.of("text", sessionService.comment(
-                accessPolicy.require(email, linkId, Action.VIEW_WORKOUTS), workoutId)));
+        return ResponseEntity.ok(sessionService.comment(
+                accessPolicy.require(email, linkId, Action.VIEW_WORKOUTS), workoutId));
     }
 
     @GetMapping("/workouts/{workoutId}/prescription")

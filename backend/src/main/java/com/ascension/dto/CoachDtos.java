@@ -6,6 +6,7 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
@@ -125,10 +126,10 @@ public final class CoachDtos {
 
     /**
      * {@code role} is CLIENT for comments on the exporting user's workouts, COACH for comments they wrote.
-     * {@code read} only goes with the ones they received.
+     * {@code read} and the answer only go with the ones they received.
      */
     public record CommentExport(UUID id, String role, Person other, String workoutId, String text,
-                                Instant createdAt, Instant updatedAt, Boolean read) {
+                                Instant createdAt, Instant updatedAt, Boolean read, String reply, Instant repliedAt) {
     }
 
     /** A coach's comment on a client's workout. */
@@ -137,17 +138,36 @@ public final class CoachDtos {
             @Size(max = 1000, message = "El comentario no puede pasar de 1000 caracteres") String text) {
     }
 
-    /** The coach's comment on one day of the client's week. */
-    public record DayComment(LocalDate date, String text, Instant updatedAt) {
+    /** The coach's comment on one day of the client's week, with what the client answered to it. */
+    public record DayComment(LocalDate date, String text, Instant updatedAt, UUID id, String reply,
+                             Instant repliedAt) {
+    }
+
+    /** The coach's comment on a workout as they read it back; without one, an empty text. */
+    public record OwnComment(String text, UUID id, String reply, Instant repliedAt) {
+    }
+
+    /** The client's answer to a comment; empty takes it back. */
+    public record ReplyRequest(
+            @Size(max = 500, message = "La respuesta no puede pasar de 500 caracteres") String text) {
+    }
+
+    /** An answer the coach has not read: where it is, by its workout or its day. */
+    public record CommentReply(UUID id, UUID linkId, String workoutId, LocalDate day, Instant repliedAt) {
+    }
+
+    public record CommentReplyRead(@NotNull Instant repliedAt) {
     }
 
     /** Like {@link CommentExport}, for the comments on a day. */
     public record DayCommentExport(UUID id, String role, Person other, LocalDate day, String text,
-                                   Instant createdAt, Instant updatedAt, Boolean read) {
+                                   Instant createdAt, Instant updatedAt, Boolean read, String reply,
+                                   Instant repliedAt) {
     }
 
-    /** A comment as the client reads it on their workout. */
-    public record WorkoutComment(Person coach, String text, Instant updatedAt) {
+    /** A comment as the client reads it on their workout, and their answer; only an active coach gets one. */
+    public record WorkoutComment(Person coach, String text, Instant updatedAt, UUID id, String reply,
+                                 boolean canReply) {
     }
 
     /** {@code role} is CLIENT when the program was assigned to the exporting user, COACH when they assigned it. */

@@ -91,16 +91,24 @@ public class CustomExerciseService {
     /** What is already planned with it reads the new name too; the id belongs to one account only. */
     private void rename(String id, String name) {
         jdbc.update("UPDATE program_exercises SET exercise_name = ? WHERE exercise_id = ?", name, id);
-        jdbc.query("SELECT link_id, week_start, content FROM coach_week_plans WHERE " + PLANS_IT, rs -> {
-            JsonNode content = JSON.readTree(rs.getString("content"));
-            for (JsonNode day : content.path("program").path("days"))
-                for (JsonNode exercise : day.path("exercises"))
-                    if (id.equals(exercise.path("exerciseId").asString("")))
-                        ((ObjectNode) exercise).put("exerciseName", name);
-            jdbc.update("UPDATE coach_week_plans SET content = CAST(? AS jsonb) WHERE link_id = ? AND week_start = ?",
-                    JSON.writeValueAsString(content), rs.getObject("link_id", UUID.class),
+        jdbc.query("SELECT link_id, week_start, content, published_content FROM coach_week_plans WHERE " + PLANS_IT, rs -> {
+            jdbc.update("""
+                    UPDATE coach_week_plans SET content = CAST(? AS jsonb), published_content = CAST(? AS jsonb)
+                    WHERE link_id = ? AND week_start = ?
+                    """, renamed(rs.getString("content"), id, name),
+                    renamed(rs.getString("published_content"), id, name), rs.getObject("link_id", UUID.class),
                     rs.getObject("week_start", LocalDate.class));
         }, id);
+    }
+
+    private static String renamed(String plan, String id, String name) {
+        if (plan == null) return null;
+        JsonNode content = JSON.readTree(plan);
+        for (JsonNode day : content.path("program").path("days"))
+            for (JsonNode exercise : day.path("exercises"))
+                if (id.equals(exercise.path("exerciseId").asString("")))
+                    ((ObjectNode) exercise).put("exerciseName", name);
+        return JSON.writeValueAsString(content);
     }
 
     @Transactional(readOnly = true)
