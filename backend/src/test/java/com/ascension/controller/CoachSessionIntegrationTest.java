@@ -149,6 +149,8 @@ class CoachSessionIntegrationTest {
         // Comments go with the workout.
         mvc.perform(as(put(comment, linkId, workoutId), coach).contentType("application/json")
                 .content("{\"text\":\"Otra vez\"}")).andExpect(status().isNoContent());
+        readComments(user(), workoutId, client, false);
+        readComments(client, workoutId, client, true);
         String whole = mvc.perform(as(get("/api/workouts/{id}", workoutId), client)).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
         mvc.perform(as(delete("/api/workouts/{id}", workoutId), client)).andExpect(status().is2xxSuccessful());
@@ -163,6 +165,8 @@ class CoachSessionIntegrationTest {
         String back = savedId(client, whole);
         mvc.perform(as(get("/api/coaching/workouts/{id}/comments", back), client))
                 .andExpect(jsonPath("$[0].text").value("Otra vez"));
+        assertThat(exportedRead(client)).isTrue();
+        assertThat(json.readTree(export(coach)).at("/coaching/workoutComments/0/read").asString("")).isEmpty();
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM deleted_workout_comments WHERE workout_id = ?",
                 Integer.class, workoutId)).isZero();
     }
@@ -193,6 +197,8 @@ class CoachSessionIntegrationTest {
                  "portionsJson":"[{\\"label\\":\\"taza\\",\\"grams\\":80}]"}
                 """.formatted(start))).andExpect(status().is2xxSuccessful());
 
+        readComments(client, workout, client, true);
+
         String backup = export(client);
         mvc.perform(as(post("/api/user/restore").param("mode", "OVERWRITE"), client)
                 .contentType("application/json").content(backup)).andExpect(status().isOk());
@@ -204,6 +210,7 @@ class CoachSessionIntegrationTest {
         assertThat(restored).isNotEqualTo(workout);
         mvc.perform(as(get("/api/coaching/workouts/{id}/comments", restored), client))
                 .andExpect(jsonPath("$[0].text").value("Buen trabajo"));
+        assertThat(exportedRead(client)).isTrue();
 
         // Someone else's backup cannot claim days of a program they do not own.
         String stranger = user();
@@ -211,6 +218,19 @@ class CoachSessionIntegrationTest {
                 .contentType("application/json").content(backup)).andExpect(status().isOk());
         assertThat(json.readTree(export(stranger)).get("workouts").get(0).path("programDayId").isMissingNode()
                 || json.readTree(export(stranger)).get("workouts").get(0).get("programDayId").isNull()).isTrue();
+    }
+
+    /** {@code reader} says they have read the comments of {@code owner}'s workout; read, or not, it is for the owner. */
+    private void readComments(String reader, String workout, String owner, boolean read) throws Exception {
+        String written = json.readTree(mvc.perform(as(get("/api/coaching/workouts/{id}/comments", workout), owner))
+                .andReturn().getResponse().getContentAsString()).get(0).get("updatedAt").asString();
+        mvc.perform(as(put("/api/coaching/comments-read"), reader).contentType("application/json")
+                .content("{\"updatedAt\":[\"" + written + "\"]}")).andExpect(status().isNoContent());
+        assertThat(exportedRead(owner)).isEqualTo(read);
+    }
+
+    private boolean exportedRead(String email) throws Exception {
+        return json.readTree(export(email)).at("/coaching/workoutComments/0/read").asBoolean();
     }
 
     private String savedId(String email, String workout) throws Exception {

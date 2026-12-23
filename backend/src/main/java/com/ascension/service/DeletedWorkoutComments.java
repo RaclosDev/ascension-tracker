@@ -21,8 +21,8 @@ public class DeletedWorkoutComments {
     void keep(String userEmail, String workoutId) {
         jdbc.update("""
                 INSERT INTO deleted_workout_comments
-                    (id, workout_id, user_email, coach_user_id, body, created_at, updated_at)
-                SELECT c.id, c.workout_id, w.user_email, c.coach_user_id, c.body, c.created_at, c.updated_at
+                    (id, workout_id, user_email, coach_user_id, body, created_at, updated_at, read_at)
+                SELECT c.id, c.workout_id, w.user_email, c.coach_user_id, c.body, c.created_at, c.updated_at, c.read_at
                 FROM workout_comments c JOIN workouts w ON w.id = c.workout_id
                 WHERE w.id = ? AND w.user_email = ?
                 ON CONFLICT DO NOTHING
@@ -36,8 +36,8 @@ public class DeletedWorkoutComments {
                     DELETE FROM deleted_workout_comments
                     WHERE user_email = ? AND workout_id = ? AND deleted_at > now() - interval '1 hour' RETURNING *
                 )
-                INSERT INTO workout_comments (id, workout_id, coach_user_id, body, created_at, updated_at)
-                SELECT id, ?, coach_user_id, body, created_at, updated_at FROM kept
+                INSERT INTO workout_comments (id, workout_id, coach_user_id, body, created_at, updated_at, read_at)
+                SELECT id, ?, coach_user_id, body, created_at, updated_at, read_at FROM kept
                 ON CONFLICT DO NOTHING
                 """, userEmail, deletedId, newId);
     }

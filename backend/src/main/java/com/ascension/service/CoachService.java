@@ -478,7 +478,9 @@ public class CoachService {
                 userId, userId, userId, userId);
         List<CommentExport> comments = jdbcTemplate.query("""
                 SELECT c.id, CASE WHEN c.coach_user_id = ? THEN 'COACH' ELSE 'CLIENT' END AS role,
-                       c.workout_id, c.body, c.created_at, c.updated_at, COALESCE(cp.name, u.name) AS name, u.email, CASE WHEN cp.id IS NULL THEN u.picture ELSE cp.picture END AS picture
+                       c.workout_id, c.body, c.created_at, c.updated_at,
+                       CASE WHEN c.coach_user_id <> ? THEN c.read_at IS NOT NULL AND c.read_at >= c.updated_at END AS read,
+                       COALESCE(cp.name, u.name) AS name, u.email, CASE WHEN cp.id IS NULL THEN u.picture ELSE cp.picture END AS picture
                 FROM workout_comments c
                 JOIN workouts w ON w.id = c.workout_id
                 JOIN users u ON u.email = CASE WHEN c.coach_user_id = ? THEN w.user_email
@@ -489,8 +491,8 @@ public class CoachService {
                 """,
                 (rs, n) -> new CommentExport(rs.getObject("id", UUID.class), rs.getString("role"), person(rs),
                         rs.getString("workout_id"), rs.getString("body"), instant(rs, "created_at"),
-                        instant(rs, "updated_at")),
-                userId, userId, userId, userId);
+                        instant(rs, "updated_at"), rs.getObject("read", Boolean.class)),
+                userId, userId, userId, userId, userId);
         var dayComments = dayCommentService.exportFor(userId);
         var nutritionPlans = nutritionPlanService.exportFor(userId);
         var checkins = checkinService.exportFor(userId);

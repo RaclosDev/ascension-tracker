@@ -1,6 +1,7 @@
 package com.ascension.service;
 
 import com.ascension.util.AppClock;
+import com.ascension.util.WrittenAt;
 import com.ascension.dto.StepsEntryDTO;
 import com.ascension.dto.WeekSummaryDTO;
 import com.ascension.model.StepsEntry;
@@ -10,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.DayOfWeek;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.TemporalAdjusters;
 import java.util.*;
@@ -30,6 +32,12 @@ public class StepsService {
 
     @Transactional
     public StepsEntryDTO saveEntry(String userEmail, StepsEntryDTO dto) {
+        return saveEntry(userEmail, dto, Instant.now());
+    }
+
+    /** {@code writtenAt}: a figure that arrives late does not replace one written after it. */
+    @Transactional
+    public StepsEntryDTO saveEntry(String userEmail, StepsEntryDTO dto, Instant writtenAt) {
         userDataQuotaService.acquireUserQuotaLock(userEmail);
         StepsEntry entry = stepsEntryRepository.findByUserEmailAndDate(userEmail, dto.getDate())
                 .orElse(null);
@@ -37,6 +45,8 @@ public class StepsService {
             userDataQuotaService.checkStepsEntryQuota(userEmail, 1);
             entry = new StepsEntry();
         }
+        if (WrittenAt.isNewer(entry.getWrittenAt(), writtenAt)) return toDTO(entry);
+        entry.setWrittenAt(writtenAt);
         entry.setUserEmail(userEmail);
         entry.setDate(dto.getDate());
         entry.setSteps(dto.getSteps());
@@ -45,7 +55,14 @@ public class StepsService {
 
     @Transactional
     public void deleteEntry(String userEmail, LocalDate date) {
-        stepsEntryRepository.findByUserEmailAndDate(userEmail, date).ifPresent(stepsEntryRepository::delete);
+        deleteEntry(userEmail, date, Instant.now());
+    }
+
+    @Transactional
+    public void deleteEntry(String userEmail, LocalDate date, Instant writtenAt) {
+        stepsEntryRepository.findByUserEmailAndDate(userEmail, date)
+                .filter(entry -> !WrittenAt.isNewer(entry.getWrittenAt(), writtenAt))
+                .ifPresent(stepsEntryRepository::delete);
     }
 
     public List<WeekSummaryDTO> getWeeklySummaries(String userEmail) {

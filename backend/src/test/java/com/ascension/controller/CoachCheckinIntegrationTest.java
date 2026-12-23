@@ -83,6 +83,70 @@ class CoachCheckinIntegrationTest {
     }
 
     @Test
+    void aReplyReadOnOneDeviceIsReadOnAllAndOnlyItsClientCanSaySo() throws Exception {
+        String coach = coach();
+        String client = user();
+        String link = accept(client, invite(coach), WITH_BODY);
+        String id = json.readTree(mvc.perform(as(put(CLIENT_PATH, link), client).contentType("application/json")
+                .content(CHECKIN)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString())
+                .get("id").asString();
+        String repliedAt = json.readTree(mvc.perform(as(put(COACH_PATH + "/{id}/reply", link, id), coach)
+                .contentType("application/json").content("{\"reply\":\"Bien\"}"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get("repliedAt").asString();
+        String read = json.writeValueAsString(Map.of("repliedAt", repliedAt));
+        String path = "/api/coaching/coaches/{linkId}/reply-read";
+
+        // Neither somebody else, nor the coach, nor with the date of a reply that does not exist.
+        for (String other : new String[] {user(), coach}) {
+            mvc.perform(as(put(path, link), other).contentType("application/json").content(read))
+                    .andExpect(status().isNoContent());
+        }
+        mvc.perform(as(put(path, link), client).contentType("application/json")
+                .content("{\"repliedAt\":\"2099-01-01T00:00:00Z\"}")).andExpect(status().isNoContent());
+        mvc.perform(as(get(CLIENT_PATH, link), client)).andExpect(jsonPath("$.replyReadAt").doesNotExist());
+
+        mvc.perform(as(put(path, link), client).contentType("application/json").content(read))
+                .andExpect(status().isNoContent());
+        mvc.perform(as(get(CLIENT_PATH, link), client)).andExpect(jsonPath("$.replyReadAt").value(repliedAt))
+                .andExpect(jsonPath("$.current.updatedAt").exists());
+        // What the coach is told does not change.
+        assertThat(mvc.perform(as(get(COACH_PATH, link), coach)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString()).doesNotContain("replyRead");
+    }
+
+    @Test
+    void aCommentReadOnOneDeviceIsReadOnAllUntilTheCoachChangesIt() throws Exception {
+        String coach = coach();
+        String client = user();
+        String link = accept(client, invite(coach), WITH_BODY);
+        String day = "/api/coach/clients/{linkId}/day-comments/{date}";
+        mvc.perform(as(put(day, link, monday), coach).contentType("application/json").content("{\"text\":\"Bien\"}"))
+                .andExpect(status().is2xxSuccessful());
+        String written = json.readTree(mvc.perform(as(get(CLIENT_PATH, link), client))
+                .andExpect(jsonPath("$.comments[0].read").value(false))
+                .andReturn().getResponse().getContentAsString()).get("comments").get(0).get("updatedAt").asString();
+        String read = json.writeValueAsString(Map.of("updatedAt", java.util.List.of(written)));
+
+        // Neither somebody else nor the coach can say it is read.
+        for (String other : new String[] {user(), coach}) {
+            mvc.perform(as(put("/api/coaching/comments-read"), other).contentType("application/json").content(read))
+                    .andExpect(status().isNoContent());
+        }
+        mvc.perform(as(get(CLIENT_PATH, link), client)).andExpect(jsonPath("$.comments[0].read").value(false));
+
+        mvc.perform(as(put("/api/coaching/comments-read"), client).contentType("application/json").content(read))
+                .andExpect(status().isNoContent());
+        mvc.perform(as(get(CLIENT_PATH, link), client)).andExpect(jsonPath("$.comments[0].read").value(true));
+        assertThat(mvc.perform(as(get("/api/coach/clients/{linkId}/day-comments", link).param("from", monday.toString())
+                .param("to", monday.toString()), coach)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString()).doesNotContain("read");
+
+        mvc.perform(as(put(day, link, monday), coach).contentType("application/json").content("{\"text\":\"Mejor\"}"))
+                .andExpect(status().is2xxSuccessful());
+        mvc.perform(as(get(CLIENT_PATH, link), client)).andExpect(jsonPath("$.comments[0].read").value(false));
+    }
+
+    @Test
     void theClientAnswersTheCoachQuestionsAndTheCoachReplies() throws Exception {
         String coach = coach();
         String client = user();

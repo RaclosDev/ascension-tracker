@@ -82,6 +82,7 @@ public class CoachDayCommentService {
         return jdbcTemplate.query("""
                 SELECT c.id, CASE WHEN cc.coach_user_id = ? THEN 'COACH' ELSE 'CLIENT' END AS role,
                        c.day, c.body, c.created_at, c.updated_at,
+                       CASE WHEN cc.coach_user_id <> ? THEN c.read_at IS NOT NULL AND c.read_at >= c.updated_at END AS read,
                        COALESCE(cp.name, u.name) AS name, u.email,
                        CASE WHEN cp.id IS NULL THEN u.picture ELSE cp.picture END AS picture
                 FROM coach_day_comments c
@@ -93,8 +94,9 @@ public class CoachDayCommentService {
                 """, (rs, n) -> new DayCommentExport(rs.getObject("id", UUID.class), rs.getString("role"),
                 new Person(rs.getString("name"), rs.getString("email"), rs.getString("picture")),
                 rs.getObject("day", LocalDate.class), rs.getString("body"),
-                instant(rs.getTimestamp("created_at")), instant(rs.getTimestamp("updated_at"))),
-                userId, userId, userId, userId);
+                instant(rs.getTimestamp("created_at")), instant(rs.getTimestamp("updated_at")),
+                rs.getObject("read", Boolean.class)),
+                userId, userId, userId, userId, userId);
     }
 
     private static void requireRange(LocalDate from, LocalDate to) {

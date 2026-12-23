@@ -26,4 +26,8 @@ public class StepsEntry {
 
     @Column(nullable = false)
     private Integer steps;
+
+    /** When it was written down, which may be before it got here. */
+    @Column(name = "written_at")
+    private java.time.Instant writtenAt;
 }

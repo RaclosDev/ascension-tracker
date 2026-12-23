@@ -61,4 +61,12 @@ public class FoodLog {
     @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
     @Column(name = "portions_json", columnDefinition = "jsonb")
     private String portionsJson;
+
+    /** The key the device sent it under. */
+    @Column(name = "client_key", length = 60, updatable = false)
+    private String clientKey;
+
+    /** When it was written down, which may be before it got here. */
+    @Column(name = "written_at")
+    private java.time.Instant writtenAt;
 }

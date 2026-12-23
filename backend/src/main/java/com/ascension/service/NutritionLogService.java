@@ -1,5 +1,6 @@
 package com.ascension.service;
 
+import com.ascension.util.WrittenAt;
 import com.ascension.util.AppClock;
 import com.ascension.dto.AiApplyRequestDTO;
 import com.ascension.dto.FoodLogDTO;
@@ -14,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -160,7 +162,8 @@ public class NutritionLogService {
         log.setCarbs(dto.getCarbs());
         log.setFat(dto.getFat());
         log.setPortionsJson(dto.getPortionsJson());
-        
+        log.setClientKey(dto.getClientKey());
+
         FoodLog saved = foodLogRepository.save(log);
 
         savedFoodRepository.findFirstByUserEmailAndName(userEmail, dto.getProduct())
@@ -173,19 +176,30 @@ public class NutritionLogService {
     }
 
     @Transactional
-    public void deleteFoodLog(String userEmail, Long id) {
-        foodLogRepository.deleteByIdAndUserEmail(id, userEmail);
+    public void deleteFoodLog(String userEmail, Long id, Instant writtenAt) {
+        foodLogRepository.findByIdAndUserEmail(id, userEmail)
+                .filter(log -> !WrittenAt.isNewer(log.getWrittenAt(), writtenAt))
+                .ifPresent(foodLogRepository::delete);
     }
 
     @Transactional
     public FoodLogDTO updateFoodLog(String userEmail, FoodLogDTO dto) {
+        return updateFoodLog(userEmail, dto, Instant.now());
+    }
+
+    /** {@code writtenAt}: a change that arrives late does not replace one made after it. */
+    @Transactional
+    public FoodLogDTO updateFoodLog(String userEmail, FoodLogDTO dto, Instant writtenAt) {
         FoodLog log = foodLogRepository.findByIdAndUserEmail(dto.getId(), userEmail)
                 .orElseThrow(() -> new com.ascension.exception.EntityNotFoundException("Log not found"));
 
         if (!log.getUserEmail().equals(userEmail)) {
             throw new RuntimeException("Unauthorized");
         }
+        if (WrittenAt.isNewer(log.getWrittenAt(), writtenAt))
+            return toFoodLogDTO(log, mealRepository.findAllByUserEmailOrderBySortOrderAsc(userEmail));
 
+        log.setWrittenAt(writtenAt);
         log.setProduct(dto.getProduct());
         log.setQuantity(dto.getQuantity());
         log.setKcal(dto.getKcal());
@@ -270,6 +284,7 @@ public class NutritionLogService {
                 .carbs(log.getCarbs())
                 .fat(log.getFat())
                 .portionsJson(log.getPortionsJson())
+                .clientKey(log.getClientKey())
                 .build();
     }
 

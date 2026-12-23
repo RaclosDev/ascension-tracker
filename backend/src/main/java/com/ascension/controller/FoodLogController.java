@@ -5,6 +5,7 @@ import com.ascension.dto.SavedFoodDTO;
 import com.ascension.dto.WeekSummaryDTO;
 import com.ascension.service.NutritionLogService;
 import com.ascension.util.SecurityUtils;
+import com.ascension.util.WrittenAt;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -68,19 +69,19 @@ public class FoodLogController {
     }
 
     @DeleteMapping("/logs/{id}")
-    public ResponseEntity<Void> deleteFoodLog(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+    public ResponseEntity<Void> deleteFoodLog(@PathVariable Long id, @RequestParam(defaultValue = "0") long ago, @AuthenticationPrincipal Jwt jwt) {
         String userEmail = SecurityUtils.extractEmail(jwt);
         if (userEmail == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        nutritionLogService.deleteFoodLog(userEmail, id);
+        nutritionLogService.deleteFoodLog(userEmail, id, WrittenAt.ago(ago));
         return ResponseEntity.ok().build();
     }
 
     @PutMapping("/logs/{id}")
-    public ResponseEntity<FoodLogDTO> updateFoodLog(@PathVariable Long id, @Valid @RequestBody FoodLogDTO dto, @AuthenticationPrincipal Jwt jwt) {
+    public ResponseEntity<FoodLogDTO> updateFoodLog(@PathVariable Long id, @Valid @RequestBody FoodLogDTO dto, @RequestParam(defaultValue = "0") long ago, @AuthenticationPrincipal Jwt jwt) {
         String userEmail = SecurityUtils.extractEmail(jwt);
         if (userEmail == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         dto.setId(id);
-        return ResponseEntity.ok(nutritionLogService.updateFoodLog(userEmail, dto));
+        return ResponseEntity.ok(nutritionLogService.updateFoodLog(userEmail, dto, WrittenAt.ago(ago)));
     }
 
     @GetMapping("/my-foods")
