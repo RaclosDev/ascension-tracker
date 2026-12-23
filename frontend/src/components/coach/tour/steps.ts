@@ -34,6 +34,8 @@ export interface CoachTourStep {
   /** What «Hazlo por mí» clicks, when it is not the target itself. */
   auto?: string;
   /** What changes on a phone, where the menu is a bar at the bottom and screens stack. */
+  /** Points at something a phone does not draw: the guide goes without it there. */
+  desktop?: true;
   mobile?: Partial<Pick<CoachTourStep, 'title' | 'body' | 'points' | 'task' | 'target' | 'room'>>;
 }
 
@@ -68,7 +70,8 @@ const WEDNESDAY = '.wg-day:nth-child(3)';
 // What each step of the week needs in place when someone lands on it from the index.
 const copied = {
   click: '[data-tour="copy-all"]',
-  until: '.wg-line, [aria-label="Vista previa del bloque"]',
+  // On a phone the week has no grid: that there is something to publish is what tells.
+  until: `.wg-line, .week-published, [data-tour="week-publish"] button:not(:disabled), ${DIALOG}, [aria-label="Vista previa del bloque"]`,
 };
 const editing = {
   click: '[data-tour="student-preview"][aria-pressed="true"]',
@@ -128,12 +131,12 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     id: 'go-clients',
     chapter: 'Empezamos',
     title: 'El menú lateral',
-    body: 'El menú vive plegado a la izquierda para dejarle sitio al trabajo, y se abre al acercar el ratón. Tiene cinco secciones: Inicio, Atletas, Seguimientos, Biblioteca y Ajustes.',
-    task: 'Pulsa «Atletas», el segundo icono.',
+    body: 'Está siempre a la izquierda y tiene cinco secciones: Inicio, Atletas, Seguimientos, Biblioteca y Ajustes.',
+    task: 'Pulsa «Atletas».',
     path: '/entrenador',
     mobile: {
       title: 'El menú, abajo',
-      body: 'En el móvil el menú es la barra de abajo: Inicio, Atletas, Seguimientos y Biblioteca, y en «Más» lo demás.',
+      body: 'En el móvil el menú es la barra de abajo: Inicio, Atletas y Seguimientos, y en «Más» lo demás.',
       task: 'Pulsa «Atletas» en la barra de abajo.',
     },
     target: '[data-tour-nav="/entrenador/atletas"]',
@@ -158,7 +161,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     id: 'roster-clear',
     chapter: 'Tus atletas',
     title: 'Quita el filtro igual que lo pusiste',
-    body: 'La lista ahora enseña solo a Lucía, que es quien tiene un seguimiento sin responder. El contador activo cambia su texto para recordarte que estás viendo una parte.',
+    body: 'La lista ahora enseña solo a Lucía y a Nuria, que tienen un seguimiento sin responder. El contador activo cambia su texto para recordarte que estás viendo una parte.',
     task: 'Vuelve a pulsar el mismo contador para ver a todos.',
     path: '/entrenador/atletas',
     at: onPage('/entrenador/atletas'),
@@ -182,6 +185,16 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     at: onPage('/entrenador/atletas'),
     prepare: [noFilter],
     target: '.coach-roster-table',
+    mobile: {
+      title: 'Tus atletas, por prioridad',
+      body: 'Arriba queda siempre quien más te necesita. Puedes buscar por nombre, filtrar y cambiar el orden.',
+      points: [
+        'Pulsar un atleta abre su ficha.',
+        'Debajo de su nombre, cuándo apuntó algo por última vez y cómo está su semana siguiente.',
+        'El botón es lo más urgente con ese atleta.',
+      ],
+      target: '.coach-roster-cards li',
+    },
   },
   {
     id: 'invite-open',
@@ -275,6 +288,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     at: onPage('/entrenador/atletas'),
     prepare: [noFilter],
     target: 'a.coach-row-link[href*="tour-lucia"]',
+    mobile: { target: 'a.coach-card-link[href*="tour-lucia"]' },
     pad: 10,
     untilPath: /^\/entrenador\/atletas\/tour-lucia/,
   },
@@ -381,10 +395,11 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     ...EDITOR,
     target: '[data-tour="copy-all"]',
     keep: ['.week-pick'],
-    until: '.wg-line',
+    until: `.wg-line, ${PRESCRIPTION}`,
   },
   {
     id: 'grid',
+    desktop: true,
     chapter: 'Planificar la semana',
     title: 'La semana entera, de un vistazo',
     body: 'Cada columna es un día y cada línea un ejercicio, con sus series, repeticiones, carga y esfuerzo. Los días sin sesión quedan estrechos, como descanso.',
@@ -400,6 +415,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
   },
   {
     id: 'open-exercise',
+    desktop: true,
     chapter: 'Planificar la semana',
     title: 'Abre un ejercicio para editarlo',
     body: 'Al pulsar una línea se abre debajo ese ejercicio, serie a serie. La semana se queda arriba, a la vista, mientras editas.',
@@ -436,6 +452,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
   },
   {
     id: 'set-history',
+    desktop: true,
     chapter: 'Planificar la semana',
     title: 'Pautas con su historial delante',
     body: 'Junto a tu pauta está lo que el atleta hizo de verdad la última vez, serie a serie, y a la derecha sus últimas sesiones con ese ejercicio. No tienes que salir del editor para decidir si subes o mantienes.',
@@ -462,6 +479,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
   },
   {
     id: 'add-open',
+    desktop: true,
     chapter: 'Planificar la semana',
     title: 'Añade un ejercicio a un día',
     body: 'Cada día tiene su «+ Ejercicio» al pie de la columna.',
@@ -473,6 +491,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
   },
   {
     id: 'add-search',
+    desktop: true,
     chapter: 'Planificar la semana',
     title: 'Busca en el catálogo',
     body: 'El buscador entiende nombres, músculos y material. Tus favoritos y los que más usas salen primero, y los ejercicios que hayas vetado para este atleta aparecen marcados.',
@@ -486,6 +505,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
   },
   {
     id: 'add-pick',
+    desktop: true,
     chapter: 'Planificar la semana',
     title: 'Elige uno y ya está en la sesión',
     body: 'Entra con una pauta de partida (3 series de 8 a 12) que luego ajustas. La estrella de cada resultado lo guarda como favorito.',
@@ -749,6 +769,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
   },
   {
     id: 'workouts-open',
+    desktop: true,
     chapter: 'Seguimiento y progreso',
     title: 'Los entrenos que ha hecho',
     body: 'Todo lo que el atleta registra entrenando llega aquí, lo hayas pautado tú o lo haya hecho por libre.',
@@ -791,6 +812,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
   },
   {
     id: 'progress-open',
+    desktop: true,
     chapter: 'Seguimiento y progreso',
     title: 'Peso, pasos y calorías',
     body: 'Lo que el atleta registra cada día fuera del gimnasio se junta en Progreso.',
@@ -839,6 +861,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
   // ───────────────────────── Nutrición y especialidades ─────────────────────────
   {
     id: 'plan-open',
+    desktop: true,
     chapter: 'Nutrición y especialidades',
     title: 'La pauta de nutrición',
     body: 'Si llevas también su alimentación, aquí le marcas calorías y macros.',
@@ -886,6 +909,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
   },
   {
     id: 'power-open',
+    desktop: true,
     chapter: 'Nutrición y especialidades',
     title: 'Herramientas de powerlifting',
     body: 'Esta pestaña solo aparece en los atletas a los que les activas la especialidad, en sus ajustes.',
@@ -935,6 +959,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     path: section('gestion'),
     at: (path) => path.startsWith(LUCIA),
     target: '[data-tour-nav="/entrenador/planificacion"]',
+    mobile: { task: 'Pulsa «Biblioteca», dentro de «Más».' },
     untilPath: /^\/entrenador\/planificacion/,
   },
   {
@@ -1021,6 +1046,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     path: '/entrenador/revisiones',
     at: () => true,
     target: '[data-tour-nav="/entrenador/ajustes"]',
+    mobile: { task: 'Pulsa «Ajustes», dentro de «Más».' },
     untilPath: /^\/entrenador\/ajustes/,
   },
   {
@@ -1056,6 +1082,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
   },
   {
     id: 'settings-questions',
+    desktop: true,
     chapter: 'Seguimientos y ajustes',
     title: 'Las preguntas del seguimiento',
     body: 'El seguimiento siempre pide energía, sueño y cumplimiento. Las preguntas abiertas son tuyas.',
@@ -1077,6 +1104,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
   },
   {
     id: 'account-open',
+    desktop: true,
     chapter: 'Seguimientos y ajustes',
     title: 'Tu cuenta, al pie del menú',
     body: 'Lo que no es del día a día está en el menú de tu cuenta.',
@@ -1094,6 +1122,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
   },
   {
     id: 'account',
+    desktop: true,
     chapter: 'Seguimientos y ajustes',
     title: 'Suscripción, utilidades y este tour',
     body: isAndroidApp()
@@ -1173,11 +1202,14 @@ export const TOUR_ROUTES = {
 
 export type TourRoute = keyof typeof TOUR_ROUTES;
 
+/** Below this the coach's screens stack and the menu is a bar at the bottom. */
+export const onPhone = () => window.innerWidth < 640;
+
 export function tourSteps(route: TourRoute | undefined, phone = false): CoachTourStep[] {
   const chapters: readonly string[] = TOUR_ROUTES[route ?? 'completo'].chapters;
-  const steps = COACH_TOUR_STEPS.filter((step) => chapters.includes(step.chapter)).map((step) =>
-    phone && step.mobile ? { ...step, ...step.mobile } : step,
-  );
+  const steps = COACH_TOUR_STEPS.filter(
+    (step) => chapters.includes(step.chapter) && !(phone && step.desktop),
+  ).map((step) => (phone && step.mobile ? { ...step, ...step.mobile } : step));
   // Whatever the route, it ends on the same goodbye.
   const finish = COACH_TOUR_STEPS[COACH_TOUR_STEPS.length - 1];
   return steps.some((step) => step.id === finish.id) ? steps : [...steps, finish];

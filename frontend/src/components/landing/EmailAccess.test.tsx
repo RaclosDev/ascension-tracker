@@ -82,6 +82,15 @@ describe('EmailAccess: one door to sign in or sign up', () => {
     expect((screen.getByLabelText('Contraseña') as HTMLInputElement).value).toBe('');
   });
 
+  it('says there is no connection instead of asking to try again', async () => {
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    mocks.signInWithPassword.mockRejectedValue({ isAxiosError: true, code: 'ERR_NETWORK' });
+    render(<EmailAccess />);
+    continueWith('ana@example.com', 'una-frase-larga');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Sin conexión');
+    online.mockRestore();
+  });
+
   it('does not try to sign up with a password too short for a new account', async () => {
     mocks.signInWithPassword.mockRejectedValue(httpError(401, 'Email o contraseña incorrectos.'));
     render(<EmailAccess />);

@@ -13,7 +13,14 @@ const SIGNAL = 'ascension_session';
 const CACHED_USER_KEY = 'ascension_cached_user';
 
 const LEGAL_ENTRIES = new Set(LEGAL_DOCS.map((doc) => `/${doc}`));
-const PUBLIC_ENTRIES = new Set(['/', '/entrenadores', '/login', '/registro', ...LEGAL_ENTRIES]);
+const PUBLIC_ENTRIES = new Set([
+  '/',
+  '/index.html',
+  '/entrenadores',
+  '/login',
+  '/registro',
+  ...LEGAL_ENTRIES,
+]);
 
 // Vuelta de entrar con Google por redirección: la sesión acaba de crearse aunque aún no haya señal
 // (por ejemplo, si el servidor todavía no la emite). Se lee al cargar, antes de que
@@ -46,6 +53,29 @@ const trimSlash = (pathname: string) =>
 
 /** Los textos legales: se ven igual con sesión y sin ella. */
 export const isLegalEntry = (pathname: string): boolean => LEGAL_ENTRIES.has(trimSlash(pathname));
+
+/** Direcciones de la app: sin sesión llevan a la puerta. Van por su primer tramo. */
+const APP_ENTRIES = new Set([
+  'dashboard',
+  'tracking',
+  'nutrition',
+  'workout',
+  'utilities',
+  'settings',
+  'entrenador',
+  'admin',
+  'checkin',
+  'invitacion',
+  'restablecer-contrasena',
+  'verificar-email',
+  'demo',
+]);
+
+/** Una dirección que no es de la web ni de la app: con sesión o sin ella, no existe. */
+export const isUnknownEntry = (pathname: string): boolean =>
+  !DEMO &&
+  !PUBLIC_ENTRIES.has(trimSlash(pathname)) &&
+  !APP_ENTRIES.has(pathname.split('/')[1].toLowerCase());
 
 /** Páginas que se pueden ver sin sesión: en ellas, sin señal, no se intenta recuperar ninguna. */
 export function isPublicEntry(pathname: string): boolean {

@@ -1010,7 +1010,11 @@ html[data-mode='dark'] .portada {
   vector-effect: non-scaling-stroke;
 }
 .p-plot .dt {
-  fill: var(--p-muted);
+  fill: none;
+  stroke: var(--p-muted);
+  stroke-width: 5px;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
   opacity: 0;
   transition: opacity 400ms var(--p-ease);
 }
@@ -1172,7 +1176,8 @@ html[data-mode='dark'] .portada {
   margin: -11px 0 0 -11px;
   border: 1px solid var(--p-line);
   border-radius: 50%;
-  background: var(--p-sheet);
+  /* White in both modes, as the slider's in the app: on the dark card it was lost. */
+  background: #ffffff;
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.2);
   transform: scale(0);
   transition: transform 400ms var(--p-snap) 1000ms;
@@ -1995,4 +2000,25 @@ html[data-mode='dark'] .portada {
   .p-down.is-moved {
     display: none;
   }
+}
+
+/* Entre el móvil y el ancho completo, la flecha cae sobre el último enlace del pie: le deja sitio. */
+@media (min-width: 761px) and (max-width: 1279px) {
+  .fam-footer.p-pie {
+    padding-right: 84px;
+  }
+}
+
+/* Una dirección que no existe, sin sesión. */
+.p-nowhere {
+  display: grid;
+  justify-items: start;
+  align-content: center;
+  gap: 20px;
+  width: min(1120px, 100% - 40px);
+  min-height: 70vh;
+  margin-inline: auto;
+}
+.p-nowhere code {
+  overflow-wrap: anywhere;
 }

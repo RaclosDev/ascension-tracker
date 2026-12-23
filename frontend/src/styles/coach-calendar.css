@@ -55,7 +55,7 @@
 .cal-week[data-focus] .cal-week-head strong {
   font-weight: 800;
 }
-.cal-week[data-focus] .cal-week-head .cal-state {
+.cal-week[data-focus] .cal-week-head .cal-state:not([data-state='empty']) {
   border: 1px solid currentColor;
   background: transparent;
   color: inherit;
@@ -314,6 +314,9 @@
     width: revert-layer;
     height: revert-layer;
     margin: 0;
+  }
+  .cal-session:is([data-state='done'], [data-state='free']) .cal-session-name svg {
+    position: static;
   }
 }
 .cal-panel {

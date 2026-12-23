@@ -448,7 +448,7 @@ export default function FoodSearchModal({
             onClose={() => onClose?.()}
           />
         ) : activeOverlay === 'scanner' ? (
-          <ErrorBoundary>
+          <ErrorBoundary piece>
             <Suspense
               fallback={
                 <Skeleton className="w-full h-64 rounded-lg flex flex-col items-center justify-center border border-border">

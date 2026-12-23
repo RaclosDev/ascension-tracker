@@ -5,7 +5,7 @@ import CoachTourOverlay, {
   type TourOverlayHandle,
   type TourPhase,
 } from '../components/coach/tour/CoachTourOverlay';
-import { tourSteps, type CoachTourStep } from '../components/coach/tour/steps';
+import { onPhone, tourSteps, type CoachTourStep } from '../components/coach/tour/steps';
 import { readTourProgress, saveTourProgress } from '../components/coach/tour/progress';
 import {
   stepDone,
@@ -22,6 +22,9 @@ export default function CoachTourRunPage() {
   const { user } = useAuth();
   return user?.email ? <Run key={user.email} account={user.email} /> : null;
 }
+
+/** How long a step keeps bringing back into view what it points at. */
+const SETTLING_MS = 2000;
 
 const CONTENT = 'a, button, input, textarea, select, label, table, p, li, h1, h2, h3, img, svg';
 
@@ -152,8 +155,12 @@ function useTourStep(
       }
       const target = step.target ? visibleTarget(doc, step.target) : null;
       if (step.target && !target) {
-        if (!settled && step.target.includes('data-tour-nav'))
+        // The sheet can close under the step when the screen behind it finishes loading.
+        if ((!settled || now - lastSeen > 700) && step.target.includes('data-tour-nav'))
           visibleTarget(doc, '[aria-label="Más opciones"][aria-expanded="false"]')?.click();
+        // The athlete's sections are a row that slides: the one asked for may be past the edge.
+        if (step.target.includes('data-athlete-nav'))
+          doc.querySelector(step.target)?.scrollIntoView({ block: 'nearest', inline: 'center' });
         // A task that took the app somewhere unexpected starts over from where it began.
         if (settled && now - lastSeen > 4000) {
           settled = false;
@@ -173,7 +180,8 @@ function useTourStep(
         return;
       }
       lastSeen = now;
-      if (target && scrolled !== target) {
+      // The screen can still move after the step is found: a panel that opens late takes it elsewhere.
+      if (target && (scrolled !== target || (settled && now - settledAt < SETTLING_MS))) {
         scrolled = target;
         const rect = target.getBoundingClientRect();
         const view = child.innerHeight;
@@ -237,7 +245,7 @@ function Run({ account }: { account: string }) {
   const overlay = useRef<TourOverlayHandle>(null);
   const [route] = useState(() => readTourProgress(account)?.route);
   // The route is fixed when the tour opens: a phone turned on its side keeps its steps.
-  const [phone] = useState(() => window.innerWidth < 640);
+  const [phone] = useState(onPhone);
   const [steps] = useState(() => tourSteps(route, phone));
   const [index, setIndex] = useState(() =>
     Math.min(readTourProgress(account)?.step ?? 0, steps.length - 1),

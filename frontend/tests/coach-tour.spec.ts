@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { setupAuthMocks } from './helpers/auth';
-import { COACH_TOUR_STEPS } from '../src/components/coach/tour/steps';
+import { COACH_TOUR_STEPS, tourSteps } from '../src/components/coach/tour/steps';
 
 async function setupNewCoach(page: Page) {
   await setupAuthMocks(page, { showCoachTour: true });
@@ -208,4 +208,33 @@ test('on a phone the guide fits the screen and leaves out what is laid out for a
   expect(card.y + card.height).toBeLessThanOrEqual(ring.y);
   await page.mouse.click(ring.x + ring.width / 2, ring.y + ring.height / 2);
   await stepReady(page, COACH_TOUR_STEPS[4].title);
+});
+
+test('on a phone a step opened directly points at what is drawn there', async ({ page }) => {
+  test.setTimeout(90000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await setupNewCoach(page);
+  await page.goto('/entrenador');
+  await page.getByRole('dialog').getByRole('button', { name: 'Ahora no', exact: true }).click();
+  await page.goto('/entrenador/guia');
+  await page.getByRole('button', { name: 'Repetir tour desde el principio' }).click();
+  const steps = tourSteps(undefined, true);
+  await stepReady(page, steps[0].title);
+  for (const id of ['roster-table', 'open-client', 'library-open']) {
+    const index = steps.findIndex((step) => step.id === id);
+    await page.evaluate((step) => {
+      const key = Object.keys(localStorage).find((name) => name.includes(':coach-tour:'))!;
+      localStorage.setItem(key, JSON.stringify({ status: 'started', step }));
+    }, index);
+    await page.reload();
+    await stepReady(page, steps[index].title);
+    // The screen behind can still settle, and close the sheet the step had opened.
+    await page.waitForTimeout(2000);
+    const frame = page.frames().find((item) => item.parentFrame())!;
+    const target = frame.locator(steps[index].target!).filter({ visible: true }).last();
+    const box = (await target.boundingBox())!;
+    const ring = (await page.locator('.coach-tour-ring').boundingBox())!;
+    expect(Math.abs(ring.x + ring.width / 2 - box.x - box.width / 2)).toBeLessThan(12);
+    if (id !== 'roster-table') expect(Math.abs(ring.y - box.y)).toBeLessThan(16);
+  }
 });

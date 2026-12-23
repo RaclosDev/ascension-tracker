@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import './access.css';
 
@@ -24,6 +24,12 @@ export default function AuthDialog({ children, onClose, labelledBy }: AuthDialog
     return () => {
       root.style.overflow = previous;
     };
+  }, []);
+
+  // Closed before it leaves the page, the browser gives the focus back to what opened it.
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    return () => dialog?.close?.();
   }, []);
 
   return (

@@ -249,6 +249,37 @@ describe('pending invitation across sign-in', () => {
     await screen.findByText('Laura Coach');
     expect(peekPendingInvitation()).toBeNull();
   });
+
+  it.each([503, 429, 408])('keeps the invitation and offers to retry on a %i', async (status) => {
+    mockedApi.post.mockRejectedValueOnce({ response: { status, data: {} } });
+    renderAt(
+      `/invitacion/${TOKEN}`,
+      <Route path="/invitacion/:token?" element={<InvitationPage />} />,
+    );
+
+    const retry = await screen.findByRole('button', { name: 'Reintentar' });
+    expect(screen.queryByText(/no es válida/)).toBeNull();
+    expect(peekPendingInvitation()).toBe(TOKEN);
+
+    serveInvitation({ coach, expiresAt: '2026-11-12T00:00:00Z', alreadyLinked: false });
+    fireEvent.click(retry);
+    expect(await screen.findByText('Laura Coach')).toBeDefined();
+    expect(peekPendingInvitation()).toBeNull();
+  });
+
+  it('forgets an invitation the server refuses', async () => {
+    rememberPendingInvitation(TOKEN);
+    mockedApi.post.mockRejectedValueOnce({
+      response: { status: 404, data: { error: 'Invitación no válida o caducada' } },
+    });
+    renderAt(
+      `/invitacion/${TOKEN}`,
+      <Route path="/invitacion/:token?" element={<InvitationPage />} />,
+    );
+    expect(await screen.findByText('Invitación no válida o caducada')).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull();
+    expect(peekPendingInvitation()).toBeNull();
+  });
 });
 
 describe('SettingsCoachSection', () => {
