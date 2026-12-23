@@ -122,7 +122,7 @@ export function LibraryInsert({
               max={300}
               aria-label="Duración máxima en minutos"
               title="Duración máxima en minutos"
-              placeholder="Hasta… min"
+              placeholder="Máx. min"
               value={maxMinutes}
               onChange={(e) => setMaxMinutes(e.target.value)}
             />

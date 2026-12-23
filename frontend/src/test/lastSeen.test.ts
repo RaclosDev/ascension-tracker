@@ -1,4 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
+import { format } from 'date-fns';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const disk = vi.hoisted(() => new Map<string, unknown>());
@@ -83,7 +84,20 @@ describe('what the athlete last saw', () => {
     expect(JSON.stringify([...disk])).not.toMatch(/secreto|hola/);
     const { client } = await open();
     expect(client.getQueryData(['coaching', 'checkin', 'l1'])).toBeUndefined();
-    expect(lastSeenCheckin('l1')?.current?.coachReply).toBe('…');
+    expect(lastSeenCheckin('l1')?.current?.coachReply).toBe('\u00a0');
+  });
+
+  it('does not keep the comments on the days nor take them for the check-in', async () => {
+    const today = format(new Date(), 'yyyy-MM-dd');
+    await visit((client) =>
+      client.setQueryData(
+        ['coaching', 'checkin', 'l2', 'day-comments', today],
+        [{ text: 'secreto' }],
+      ),
+    );
+    expect(JSON.stringify([...disk])).not.toMatch(/secreto/);
+    await open();
+    expect(lastSeenCheckin('l2')).toBeUndefined();
   });
 
   it('does not show the day before as today', async () => {

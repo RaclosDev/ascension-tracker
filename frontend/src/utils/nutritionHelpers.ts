@@ -32,6 +32,9 @@ export const roundAmount = (value: number) => Math.round(value * 100) / 100;
 /** 100 «g» por ración: así se apunta una receta, y al cambiar la cantidad cambian sus macros. */
 export const GRAMS_PER_SERVING = 100;
 
+/** Kcal written down alone, when nobody says what they were. */
+export const UNNAMED_FOOD = 'Comida fuera';
+
 /**
  * A logged line as the food it was: a planned meal is logged as «Merienda: Nueces» or
  * «Comida: Lentejas · 1 ración», and the app shows «Nueces» and the kcal of one serving.

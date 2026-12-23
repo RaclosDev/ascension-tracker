@@ -12,6 +12,7 @@ import {
   alertSection,
   alertSignals,
   contactMessage,
+  hadGoodWeek,
   reasonText,
   useContactClient,
   useWeekReview,
@@ -334,7 +335,7 @@ function WriteDialog({
   close: () => void;
 }) {
   const name = personName(client.client).split(' ')[0];
-  const [text, setText] = useState(() => contactMessage(name, row.signals[0]));
+  const [text, setText] = useState(() => contactMessage(name, row.signals[0], hadGoodWeek(row)));
   const [phone, setPhone] = useState(row.phone ?? '');
   const contact = useContactClient();
   // WhatsApp se abre en el mismo toque (si no, el navegador lo bloquea). El diálogo espera a que se

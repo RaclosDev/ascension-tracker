@@ -6,6 +6,7 @@ import { useExerciseMap } from '@/lib/workout/use-exercise-map';
 import { formatVariant, formatRestFriendly, setDone } from '@/lib/workout/format';
 import { haptics } from '@/lib/haptics';
 import { useWorkoutStore } from '@/lib/workout/store';
+import { supersetAction } from '@/lib/workout/supersetGroups';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -28,7 +29,7 @@ import { MUSCLE_LABEL, type WorkoutExercise } from '@/lib/workout/types';
 import { SwipeableSetRow } from './swipeable-set-row';
 import { Select } from '@/components/ui/select';
 import { exerciseThumb } from '@/lib/workout/exerciseThumb';
-import { plannedRest } from '@/lib/workout/supersets';
+import { partnersOf, plannedRest, restRowOf } from '@/lib/workout/supersets';
 import { readCollapsed, writeCollapsed } from '@/lib/workout/collapsed';
 
 /** Exercises done with kilos: a set ticked without them is asked for once. */
@@ -164,7 +165,16 @@ export const ExerciseCard = React.memo(function ExerciseCard({
   const settings = useWorkoutStore((s) => s.settings);
   const prescribed = useWorkoutStore((state) => !!state.active?.programDayId);
   const coachNotes = useWorkoutStore((state) => state.active?.coachExerciseNotes?.[row?.id ?? '']);
+  const setSuperset = useWorkoutStore((s) => s.setSuperset);
+  const superset = useWorkoutStore((s) => supersetAction(s.active?.exercises ?? [], index));
   const coachRest = useWorkoutStore((state) => plannedRest(state.active, row));
+  const inTurns = useWorkoutStore(
+    (s) => !!row && !!s.active && partnersOf(s.active.exercises, row).length > 0,
+  );
+  // One rest for the round, shown where it ends.
+  const restsHere = useWorkoutStore(
+    (s) => !row || !s.active || restRowOf(s.active.exercises, row).id === row.id,
+  );
   const coachName = useWorkoutStore((state) => state.active?.coachExerciseNames?.[row?.id ?? '']);
   const editingPast = useWorkoutStore((s) => Boolean(s.active?.editingId));
   const coachProtocol = useWorkoutStore(
@@ -282,8 +292,9 @@ export const ExerciseCard = React.memo(function ExerciseCard({
             <div className="exercise-card-meta">
               <span>{meta ? MUSCLE_LABEL[meta.muscle] : ''}</span>
               <span className="exercise-card-meta-dot">•</span>
+              {inTurns && <span className="exercise-card-turns">Superserie</span>}
               {/* A finished workout being corrected has nothing left to rest. */}
-              {!editingPast && (
+              {!editingPast && restsHere && (
                 <div
                   className="exercise-card-rest-pill"
                   onClick={(e) => e.stopPropagation()}
@@ -342,6 +353,8 @@ export const ExerciseCard = React.memo(function ExerciseCard({
             index={index}
             total={total}
             onMove={(delta) => moveExercise(row.id, delta)}
+            superset={superset}
+            onSuperset={(action) => setSuperset(row.id, action)}
             variantOpen={editingVariant}
             onSwap={() => openSwap(row.id)}
             onNote={
@@ -506,7 +519,14 @@ export const ExerciseCard = React.memo(function ExerciseCard({
 
           {(row.notes || noteOpen) && (
             <div className="exercise-card-note">
-              <input
+              <textarea
+                rows={1}
+                enterKeyHint="done"
+                onKeyDown={(e) => {
+                  if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+                  e.preventDefault();
+                  e.currentTarget.blur();
+                }}
                 value={row.notes}
                 // Emptying a note to write another must not take the box away mid-typing.
                 onFocus={() => setNoteOpen(true)}

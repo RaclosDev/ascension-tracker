@@ -20,10 +20,12 @@ interface Props {
   values: Record<Field, string>;
   onChange: (field: Field, value: string) => void;
   disabled?: boolean;
+  /** Starts writing in the kcal. */
+  autoFocus?: boolean;
 }
 
 /** Kcal and the three macros of a food, in one row. */
-export function MacroFields({ id, legend, values, onChange, disabled }: Props) {
+export function MacroFields({ id, legend, values, onChange, disabled, autoFocus }: Props) {
   const expected = Number(kcalFromMacros(values));
   const written = Number(values.kcal.replace(',', '.'));
   // Alcohol adds and fibre takes away, so it only offers the other figure, and only far from it.
@@ -49,6 +51,7 @@ export function MacroFields({ id, legend, values, onChange, disabled }: Props) {
             id={`${id}-${field}`}
             inputMode="decimal"
             autoComplete="off"
+            autoFocus={autoFocus && field === 'kcal'}
             className="form-input"
             placeholder="0"
             value={showDecimal(values[field])}

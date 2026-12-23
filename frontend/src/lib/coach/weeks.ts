@@ -1,4 +1,10 @@
-import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { addDays, differenceInCalendarWeeks, format, parseISO, startOfWeek } from 'date-fns';
 import api from '@/api/client';
@@ -171,9 +177,16 @@ export const useCoachWeek = (id: string, week: string) =>
     queryKey: key(id, week),
     queryFn: async () => (await api.get<SavedWeek>(path(id, week))).data,
   });
+/** The week as the server has it now, asked apart: failing must not take away the one on screen. */
+export const readWeek = async (id: string, week: string) =>
+  (await api.get<SavedWeek>(path(id, week))).data;
+export const keepWeek = (cache: QueryClient, id: string, saved: SavedWeek) =>
+  cache.setQueryData(key(id, saved.weekStart), saved);
 export function useSaveWeek(id: string, week: string) {
   const cache = useQueryClient();
   return useMutation({
+    // The week keeps what is not saved and tries again on its own.
+    meta: { ownNotice: true },
     mutationFn: async (value: SavedWeek) =>
       (
         await api.put<SavedWeek>(path(id, week), {

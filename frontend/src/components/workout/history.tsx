@@ -1,4 +1,6 @@
-import { isSameDay } from 'date-fns';
+import '@/styles/exercise-library.css';
+import { useQueryClient, type InfiniteData } from '@tanstack/react-query';
+import { useNearEnd } from '@/hooks/use-near-end';
 import { Search } from 'lucide-react';
 import { bestOf, exercisesNamed } from '@/lib/workout/historySearch';
 import { useSettled } from '@/hooks/use-settled';
@@ -26,17 +28,41 @@ import {
   isUnavailable,
   RECORD_DAYS,
   useDoneExercises,
+  useWorkout,
   useWorkoutHistory,
   useDeleteWorkout,
   useCustomExercises,
   useRecentWorkouts,
+  workoutHistoryQuery,
 } from '@/lib/workout/api';
 
 const NO_EXERCISES: import('@/lib/workout/types').Exercise[] = [];
 const SEARCH_WAIT_MS = 300;
 const NO_WORKOUTS: import('@/lib/workout/types').RecentWorkout[] = [];
 
+/** Kept when the history is left: every page still held is asked for again on coming back. */
+const PAGES_KEPT = 5;
+const dayOf = (at: number | string) => new Date(at).toDateString();
+
 function HistoryView() {
+  const queryClient = useQueryClient();
+  React.useEffect(
+    () => () => {
+      const { queryKey } = workoutHistoryQuery;
+      const state = queryClient.getQueryState<InfiniteData<unknown>>(queryKey);
+      if (!state?.data || state.data.pages.length <= PAGES_KEPT) return;
+      queryClient.setQueryData(
+        queryKey,
+        (list) =>
+          list && {
+            pages: list.pages.slice(0, PAGES_KEPT),
+            pageParams: list.pageParams.slice(0, PAGES_KEPT),
+          },
+        { updatedAt: state.isInvalidated ? 0 : state.dataUpdatedAt },
+      );
+    },
+    [queryClient],
+  );
   const catalog = useExerciseMap();
   const { data: recent = NO_WORKOUTS } = useRecentWorkouts(RECORD_DAYS);
   const [typed, setTyped] = React.useState('');
@@ -63,7 +89,21 @@ function HistoryView() {
   // Ten or fewer are in sight: there is nothing to look for.
   const [many, setMany] = React.useState(false);
   if (hasNextPage && !many) setMany(true);
-  const history = data?.pages.flatMap((page) => page.content) ?? [];
+  // Pages are cut by position: a workout done meanwhile pushes the last one into the next page too.
+  const history = React.useMemo(() => {
+    const byId = new Map<string, import('@/lib/workout/types').CompletedWorkout>();
+    for (const page of data?.pages ?? []) for (const w of page.content) byId.set(w.id, w);
+    return [...byId.values()];
+  }, [data]);
+  const perDay = React.useMemo(() => {
+    const days = new Map<string, number>();
+    for (const w of history) days.set(dayOf(w.startedAt), (days.get(dayOf(w.startedAt)) ?? 0) + 1);
+    return days;
+  }, [history]);
+  const endRef = useNearEnd(
+    !!hasNextPage && !stale && !query.isFetching && !query.isError,
+    () => void fetchNextPage(),
+  );
   const { data: customExercises = NO_EXERCISES } = useCustomExercises();
   const deleteWorkout = useDeleteWorkout();
 
@@ -77,8 +117,9 @@ function HistoryView() {
   const [deletingId, setDeletingId] = React.useState<string | null>(null);
   const settings = useWorkoutStore((s) => s.settings);
   const showRpe = settings?.showRpe ?? false;
-  const detail =
-    history.find((w: import('@/lib/workout/types').CompletedWorkout) => w.id === detailId) ?? null;
+  const listed = history.find((w) => w.id === detailId);
+  const elsewhere = useWorkout(detailId && data && !listed ? detailId : null);
+  const detail = listed ?? (detailId && elsewhere?.id === detailId ? elsewhere : null);
   // Records compare against the whole last year, not the pages loaded so far; an older workout has
   // nothing to compare with and claims none.
   const recordHistory = detail && recent.some((w) => w.id === detail.id) ? recent : NO_WORKOUTS;
@@ -184,12 +225,13 @@ function HistoryView() {
               startFromHistory={startFromHistory}
               deleteHistory={(id) => setDeletingId(id)}
               active={active}
-              withTime={history.some((o) => o.id !== w.id && isSameDay(o.startedAt, w.startedAt))}
+              withTime={(perDay.get(dayOf(w.startedAt)) ?? 0) > 1}
             />
           ))}
 
           {hasNextPage && (
             <button
+              ref={endRef}
               className="btn btn-secondary"
               style={{
                 width: '100%',
@@ -250,7 +292,7 @@ function HistoryView() {
             <AlertDialogDescription
               style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: '0.5rem' }}
             >
-              No se puede deshacer.
+              Tendrás unos segundos para deshacerlo.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter

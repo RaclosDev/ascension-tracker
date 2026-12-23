@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { plannedRest, roundGoesOn } from './supersets';
+import { plannedRest, restRowOf, roundGoesOn } from './supersets';
+import { freshGroups, groupNumbers, joinNext, moveRow, removeRow, split } from './supersetGroups';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { useSyncExternalStore } from 'react';
 import { workoutStorage, UNBOUND_WORKOUT_KEY, onRemoteWorkoutChange } from './storage';
@@ -120,18 +121,21 @@ export type ExerciseSelection = {
   exerciseId: string;
   variant?: { grip?: string; machine?: string };
   sets?: number | null;
+  supersetGroup?: number | null;
 };
 
 function exercisesFromIds(
   selections: (ExerciseSelection | string)[],
   history: RecentWorkout[],
 ): WorkoutExercise[] {
+  const turns = freshGroups();
   return selections.map((sel) => {
-    const obj = typeof sel === 'string' ? { exerciseId: sel, variant: undefined, sets: null } : sel;
+    const obj: ExerciseSelection = typeof sel === 'string' ? { exerciseId: sel } : sel;
     return {
       id: uid(),
       exerciseId: obj.exerciseId,
       variant: obj.variant,
+      ...turns(obj.supersetGroup),
       notes: '',
       sets: Array.from({ length: obj.sets ?? defaultSets(obj.exerciseId) }, (_, i) =>
         blankSet(previousFill(obj.exerciseId, obj.variant, i, history)),
@@ -189,6 +193,8 @@ interface WorkoutState {
   setWorkoutNotes: (notes: string) => void;
   setExerciseNotes: (id: string, notes: string) => void;
   moveExercise: (id: string, dir: -1 | 1) => void;
+  /** In turns with the exercise after it, or on its own again. */
+  setSuperset: (id: string, action: 'join' | 'split') => void;
 
   addSet: (exerciseRowId: string, history: RecentWorkout[]) => void;
   removeSet: (exerciseRowId: string, setId: string) => void;
@@ -320,7 +326,12 @@ export const useWorkoutStore = create<WorkoutState>()(
             clientSessionId: uid(),
             startedAt: Date.now(),
             exercises: exercisesFromIds(
-              tpl.exercises.map(({ exerciseId, variant, sets }) => ({ exerciseId, variant, sets })),
+              tpl.exercises.map(({ exerciseId, variant, sets, supersetGroup }) => ({
+                exerciseId,
+                variant,
+                sets,
+                supersetGroup,
+              })),
               history,
             ),
           },
@@ -440,6 +451,7 @@ export const useWorkoutStore = create<WorkoutState>()(
 
       startFromHistory: (w: import('./types').RecentWorkout) => {
         if (!w) return;
+        const turns = freshGroups();
         set({
           active: {
             name: w.name,
@@ -449,6 +461,7 @@ export const useWorkoutStore = create<WorkoutState>()(
               id: uid(),
               exerciseId: ex.exerciseId,
               variant: ex.variant,
+              ...turns(ex.supersetId),
               notes: '',
               sets: ex.sets.map((s: import('./types').RecentSet) => {
                 // Only the full workout of the history brings distance and time.
@@ -532,7 +545,10 @@ export const useWorkoutStore = create<WorkoutState>()(
         set({
           active: {
             ...active,
-            exercises: active.exercises.filter((e) => e.id !== id),
+            exercises: removeRow(
+              active.exercises,
+              active.exercises.findIndex((e) => e.id === id),
+            ),
           },
         });
       },
@@ -558,12 +574,15 @@ export const useWorkoutStore = create<WorkoutState>()(
         const active = get().active;
         if (!active) return;
         const idx = active.exercises.findIndex((e) => e.id === id);
-        const next = idx + dir;
-        if (idx < 0 || next < 0 || next >= active.exercises.length) return;
-        const copy = [...active.exercises];
-        const [row] = copy.splice(idx, 1);
-        copy.splice(next, 0, row);
-        set({ active: { ...active, exercises: copy } });
+        set({ active: { ...active, exercises: moveRow(active.exercises, idx, dir) } });
+      },
+
+      setSuperset: (id, action) => {
+        const active = get().active;
+        if (!active) return;
+        const idx = active.exercises.findIndex((e) => e.id === id);
+        const change = action === 'join' ? joinNext : split;
+        set({ active: { ...active, exercises: change(active.exercises, idx) } });
       },
 
       addSet: (exerciseRowId, history) => {
@@ -652,7 +671,8 @@ export const useWorkoutStore = create<WorkoutState>()(
           get().skipRest();
           return;
         }
-        const delay = plannedRest(next, row) ?? restTimers[exerciseId] ?? restPreset;
+        const rests = next && row ? restRowOf(next.exercises, row).exerciseId : exerciseId;
+        const delay = plannedRest(next, row) ?? restTimers[rests] ?? restPreset;
         set({
           active: next,
           restUntil: Date.now() + delay * 1000,
@@ -880,13 +900,15 @@ export const useWorkoutStore = create<WorkoutState>()(
       saveAsTemplate: (name) => {
         const active = get().active;
         if (!active || active.exercises.length === 0) return null;
+        const groups = groupNumbers(active.exercises);
         const tpl: Template = {
           id: uid(),
           name: name?.trim() || active.name.trim() || 'Plantilla',
-          exercises: active.exercises.map((e) => ({
+          exercises: active.exercises.map((e, i) => ({
             exerciseId: e.exerciseId,
             variant: e.variant,
             sets: Math.min(50, Math.max(1, e.sets.length)),
+            supersetGroup: groups[i],
           })),
         };
         return tpl;

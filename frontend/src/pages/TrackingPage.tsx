@@ -11,6 +11,8 @@ import { format } from 'date-fns';
 import { formatNumber } from '../utils/formatNumber';
 import { showDecimal } from '../utils/decimalText';
 import { es } from 'date-fns/locale';
+import { useWeightDoubt } from '../hooks/use-weight-doubt';
+import { addDaysToDateString } from '../utils/dateHelper';
 import { applyTrackingChanges, parseTrackingInputs, stepInput } from '../utils/trackingMutations';
 import { DayData, WeekData, TrackingModalData, WeeklyMetricResponse } from '../types/tracking';
 import type { WeekSummary } from '../types/api';
@@ -92,8 +94,13 @@ export default function TrackingPage() {
     );
 
   const [modalData, setModalData] = useState<TrackingModalData | null>(null);
-  const [modalWeight, setModalWeight] = useState('');
+  const [modalWeight, writeModalWeight] = useState('');
   const [modalSteps, setModalSteps] = useState('');
+  const { doubt, clear: clearDoubt, passes } = useWeightDoubt();
+  const setModalWeight = (text: string) => {
+    clearDoubt();
+    writeModalWeight(text);
+  };
   const [isSaving, setIsSaving] = useState(false);
   const savingRef = useRef(false);
   // A coach who asks for a number of daily steps: the athlete sees it while logging theirs.
@@ -165,6 +172,14 @@ export default function TrackingPage() {
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Datos no v\u00e1lidos');
       return;
+    }
+    if (next.weight !== null && next.weight !== before.weight) {
+      const known = weeks.flatMap((week) =>
+        week.days.flatMap(({ weight }, i) =>
+          weight === null ? [] : [{ date: addDaysToDateString(week.weekStart, i), weight }],
+        ),
+      );
+      if (!passes(next.weight, dateStr, known)) return;
     }
     savingRef.current = true;
     setIsSaving(true);
@@ -311,6 +326,7 @@ export default function TrackingPage() {
         modalData={modalData}
         modalWeight={modalWeight}
         modalSteps={modalSteps}
+        doubt={doubt}
         weightDeltas={WEIGHT_DELTAS}
         stepsDeltas={STEPS_DELTAS}
         onWeightChange={setModalWeight}

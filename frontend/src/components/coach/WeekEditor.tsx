@@ -1,5 +1,7 @@
 import { WeekNav } from './WeekNav';
+import { useSendWeek } from '@/lib/coach/sendWeek';
 import { useUndoToast } from './undoToast';
+import { useEditHistory } from '@/hooks/use-edit-history';
 import { tidySupersets } from '@/lib/coach/superset';
 import { programTitle } from '../../lib/coach/programTitle';
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
@@ -57,7 +59,6 @@ import {
   useProgramWeeks,
   useCoachWeek,
   usePublishWeek,
-  useSaveWeek,
   weekDate,
   weekFrom,
   type SavedWeek,
@@ -79,9 +80,11 @@ import { AthleteHistory, EditedProgram } from './editor/prescribing';
 import { ProgramPreview } from './ProgramPreview';
 import { Select } from '@/components/ui/select';
 import { who } from '@/lib/coach/who';
+import { isNetworkError } from '@/lib/queryClient';
 
 const DRAG_TYPE = 'application/x-ascension-week-item';
 const AUTOSAVE_MS = 1500;
+const OFFLINE_RETRY_MS = 10_000;
 /** How far back the athlete's sessions are read to know what they train and what they last did. */
 const HISTORY_WEEKS = 12;
 const PANELS = [
@@ -197,7 +200,10 @@ export function WeekEditor({
   const [saving, setSaving] = useState(false);
   const [copyingDone, setCopyingDone] = useState(false);
   const [failed, setFailed] = useState(false);
-  const save = useSaveWeek(saved.linkId, saved.weekStart);
+  /** It failed for want of a network, not because the server refused it. */
+  const [offline, setOffline] = useState(false);
+  const cache = useQueryClient();
+  const { send, isOurs } = useSendWeek(saved.linkId, saved.weekStart);
   const publish = usePublishWeek(saved.linkId, saved.weekStart);
   const library = useSaveProgram();
   const previous = usePreviousPlans(saved.linkId, sources);
@@ -209,7 +215,9 @@ export function WeekEditor({
       draft.dirty && value.version !== saved.version && sameContent(value.content, saved.content),
     [draft.dirty, value, saved],
   );
-  const stale = conflict || (!saving && !adopted && value.version !== saved.version);
+  // Nor is one of ours on which more was written: the next save goes on top of it.
+  const behind = !saving && !adopted && value.version !== saved.version;
+  const stale = conflict || (behind && !isOurs(saved.content));
   const published = saved.publishedVersion === saved.version && saved.version > 0;
   const locked = publish.isPending || !canEdit || stale;
   const lastWeek = useMemo(
@@ -276,6 +284,19 @@ export function WeekEditor({
     setError(null);
     setFailed(false);
   };
+  /** The week as it was before being lightened: undone, it can be lightened again. */
+  const deload = useRef<{ before: Program; after: Program } | null>(null);
+  useEditHistory({
+    content: value.content,
+    version: value.version,
+    same: sameContent,
+    enabled: !locked && !preview,
+    apply: (content) => {
+      if (content.program === deload.current?.before) setDeloadedWeek(null);
+      if (content.program === deload.current?.after) setDeloadedWeek(saved.weekStart);
+      edit(content);
+    },
+  });
   const editProgram = (next: Program) =>
     edit({ ...value.content, program: renameDays(value.content.program, next) });
   const changeProgram = (change: (p: Program) => Program) => {
@@ -288,7 +309,7 @@ export function WeekEditor({
     const { value: sent, dirty } = latest.current;
     if (!dirty && sent.version > 0) return sent;
     setSaving(true);
-    const job = save.mutateAsync(sent);
+    const job = send(sent);
     inflight.current = job;
     try {
       const result = await job;
@@ -310,6 +331,7 @@ export function WeekEditor({
   const fail = (cause: unknown) => {
     setError(apiErrorMessage(cause, 'No se pudo guardar. Conservamos tus cambios.'));
     setFailed(true);
+    setOffline(isNetworkError(cause));
     if (cause && typeof cause === 'object' && 'response' in cause) {
       const response = cause.response as { status?: number };
       if (response?.status === 409) {
@@ -393,7 +415,6 @@ export function WeekEditor({
     setPanel(null);
     if (opener) opener.focus();
   };
-  const cache = useQueryClient();
   /** What the athlete will find different from the week they have now, or nothing if it cannot be read. */
   const changesFrom = async (next: Program) => {
     try {
@@ -433,6 +454,22 @@ export function WeekEditor({
     const timer = window.setTimeout(() => autosave.current(), AUTOSAVE_MS);
     return () => window.clearTimeout(timer);
   }, [waiting, value]);
+
+  // Back on the network, or trying now and then: some come back without a word.
+  const retrying = failed && offline && draft.dirty && !stale;
+  useEffect(() => {
+    if (!retrying) return;
+    const again = () => {
+      setFailed(false);
+      setError(null);
+    };
+    const timer = window.setTimeout(again, OFFLINE_RETRY_MS);
+    window.addEventListener('online', again);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('online', again);
+    };
+  }, [retrying]);
 
   const insert = async (days: ProgramDay[]) => {
     if (
@@ -620,7 +657,10 @@ export function WeekEditor({
   useEffect(() => {
     leave.current = () => {
       if (waiting && !inflight.current)
-        void save.mutateAsync(latest.current.value).catch(() => undefined);
+        void send(latest.current.value).catch((cause: unknown) => {
+          if (isNetworkError(cause))
+            toast.error('Sin conexión: la semana se queda guardada en este equipo.');
+        });
     };
   });
   useEffect(() => () => leave.current(), []);
@@ -1023,11 +1063,15 @@ export function WeekEditor({
                 }))
               )
                 return;
-              editProgram({
+              const lighter = renameDays(program, {
                 ...deloadProgram(structuredClone(priorWeek ?? program)),
                 name: program.name,
               });
-              if (!priorWeek) setDeloadedWeek(saved.weekStart);
+              edit({ ...value.content, program: lighter });
+              if (!priorWeek) {
+                deload.current = { before: program, after: lighter };
+                setDeloadedWeek(saved.weekStart);
+              }
               toast.success(`Descarga aplicada: ${DELOAD_RULE}`);
             }}
           >

@@ -493,22 +493,6 @@
   min-width: 0;
 }
 
-.coach-client-avatar {
-  display: inline-flex;
-  flex: 0 0 40px;
-  width: 40px;
-  height: 40px;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  border-radius: 50%;
-  background: var(--bg-secondary);
-  color: var(--text-primary);
-  border: 1px solid var(--border-color);
-  font-size: 14px;
-  font-weight: 600;
-}
-
 .coach-quick-foods li {
   display: flex;
   justify-content: space-between;

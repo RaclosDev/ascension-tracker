@@ -43,6 +43,21 @@ it('rests when the round is closed, not between its two exercises', () => {
   expect(store().restTotal).toBe(120);
 });
 
+it('has one rest for the round, whichever exercise closes it', () => {
+  start([3, 4, 2], [120, null, 60]);
+  store().setExerciseRestTimer('e1', 45);
+  tick(1, 0);
+  tick(0, 0);
+  expect(store().restTotal).toBe(45);
+  // The one with a set more finishes alone, with the same rest.
+  for (const set of [1, 2]) {
+    tick(0, set);
+    tick(1, set);
+  }
+  tick(1, 3);
+  expect(store().restTotal).toBe(45);
+});
+
 it('ends the rest of the last round when the next one starts', () => {
   start([3, 3, 2]);
   tick(0, 0);
@@ -91,4 +106,32 @@ it('is no superset once the partner is taken out, nor for the exercise on its ow
   store().skipRest();
   tick(1, 0);
   expect(resting()).toBe(true);
+});
+
+it('keeps the athlete’s own turns from the session to the template and to the next session', () => {
+  const plan = (ids: string[]) => ({
+    id: 't',
+    name: 'Torso',
+    exercises: ids.map((exerciseId) => ({ exerciseId, sets: 2 })),
+  });
+  store().startFromTemplate(plan(['a', 'b', 'c']), []);
+  store().setSuperset(row(1).id, 'join');
+  tick(1, 0);
+  expect(resting()).toBe(false);
+  tick(2, 0);
+  expect(resting()).toBe(true);
+
+  const template = store().saveAsTemplate()!;
+  expect(template.exercises.map((e) => e.supersetGroup)).toEqual([null, 1, 1]);
+  const before = row(1).supersetId;
+  store().startFromTemplate(template, []);
+  expect(row(0).supersetId).toBeUndefined();
+  expect(row(1).supersetId).toBe(row(2).supersetId);
+  expect(row(1).supersetId).not.toBe(before);
+
+  const done = { ...store().active!, id: 'w', finishedAt: 2 };
+  store().startFromHistory(done);
+  expect(row(1).supersetId).toBe(row(2).supersetId);
+  store().removeExercise(row(1).id);
+  expect(store().active!.exercises.map((e) => e.supersetId)).toEqual([undefined, undefined]);
 });

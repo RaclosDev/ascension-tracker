@@ -562,13 +562,15 @@ html[data-skin='mac'] body .food-search-fullscreen .food-search-body {
   padding-bottom: 32px;
   overflow-y: auto;
 }
-.food-copy-day {
+.food-other-ways {
+  margin-bottom: -8px;
+}
+.food-other-ways > button {
   display: flex;
   align-items: center;
   gap: 12px;
   width: 100%;
   min-height: 48px;
-  margin-bottom: -8px;
   padding: 0;
   border: 0;
   background: none;
@@ -578,10 +580,10 @@ html[data-skin='mac'] body .food-search-fullscreen .food-search-body {
   text-align: left;
   cursor: pointer;
 }
-.food-copy-day > span {
+.food-other-ways > button > span {
   flex: 1;
 }
-.food-copy-day > svg {
+.food-other-ways > button > svg {
   color: var(--text-secondary);
 }
 .copy-days {

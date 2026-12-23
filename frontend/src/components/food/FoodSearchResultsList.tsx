@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { CalendarDays, Check, ChevronRight, Plus, Search } from 'lucide-react';
+import { CalendarDays, Check, ChevronRight, Flame, Plus, Search } from 'lucide-react';
 import { normalizeString } from '../../lib/workout/format';
 import { GENERIC_FOODS } from '../../lib/nutrition/generic-foods';
 import { getSanitizedKcal } from '../../utils/portionHelper';
@@ -51,6 +51,8 @@ interface FoodSearchResultsListProps {
   onSelectSaved: (food: SavedFoodExtended, amount?: number) => void;
   onSelectOff: (product: Record<string, unknown>) => void;
   onOpenManual: () => void;
+  /** Writes down kcal alone; a recipe has no use for it. */
+  onOpenQuick?: () => void;
   /** Writes it down as it is, without leaving the list. False when it could not. */
   onQuickAdd?: (picked: Picked) => Promise<boolean>;
   /** Brings the whole meal from another day. */
@@ -63,6 +65,9 @@ interface FoodSearchResultsListProps {
   nothingFound?: boolean;
 }
 
+/** The rest come up when looked for. */
+const RECENT_SHOWN = 8;
+
 export function FoodSearchResultsList({
   query,
   savedFoods,
@@ -72,6 +77,7 @@ export function FoodSearchResultsList({
   onSelectSaved,
   onSelectOff,
   onOpenManual,
+  onOpenQuick,
   onQuickAdd,
   onCopyDay,
   searching = false,
@@ -80,9 +86,9 @@ export function FoodSearchResultsList({
 }: FoodSearchResultsListProps) {
   const qLower = normalizeString(query.trim());
 
-  const filteredRecent = recentLogs.filter(
-    (l: FoodLog) => !qLower || normalizeString(l.product).includes(qLower),
-  );
+  const filteredRecent = qLower
+    ? recentLogs.filter((l: FoodLog) => normalizeString(l.product).includes(qLower))
+    : recentLogs.slice(0, RECENT_SHOWN);
 
   // One just logged is enough once: its row already brings the last amount.
   const lately = new Set(
@@ -118,12 +124,23 @@ export function FoodSearchResultsList({
 
   return (
     <div className="food-results">
-      {onCopyDay && !qLower && (
-        <button type="button" className="food-copy-day" onClick={onCopyDay}>
-          <CalendarDays size={20} aria-hidden="true" />
-          <span>Copiar de otro día</span>
-          <ChevronRight size={18} aria-hidden="true" />
-        </button>
+      {!qLower && (onCopyDay || onOpenQuick) && (
+        <div className="food-other-ways">
+          {onCopyDay && (
+            <button type="button" onClick={onCopyDay}>
+              <CalendarDays size={20} aria-hidden="true" />
+              <span>Copiar de otro día</span>
+              <ChevronRight size={18} aria-hidden="true" />
+            </button>
+          )}
+          {onOpenQuick && (
+            <button type="button" onClick={onOpenQuick}>
+              <Flame size={20} aria-hidden="true" />
+              <span>Solo kcal</span>
+              <ChevronRight size={18} aria-hidden="true" />
+            </button>
+          )}
+        </div>
       )}
       {filteredRecent.length > 0 && (
         <FoodGroup title="Últimos alimentos">

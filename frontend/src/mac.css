@@ -6246,7 +6246,7 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
 /* ───────────── Día abierto: opciones y variantes del ejercicio ───────────── */
 @media (min-width: 1024px) and (max-width: 1599px) {
   /* Con cambios sin publicar la barra se partía en dos: el botón ya lo dice. */
-  html[data-skin='mac'] .athlete-main .week-bar .week-bar-meta {
+  html[data-skin='mac'] .athlete-main .week-bar .week-bar-meta > [role='status'] {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -7908,6 +7908,13 @@ html[data-skin='mac'] .coach-home-rest > section {
   /* Todas las barras de «Últimas sesiones» tienen el mismo carril: así se comparan. */
   html[data-skin='mac'] .athlete-main .week-editor .set-trend:not([data-open]) li > button {
     grid-template-columns: 52px minmax(48px, 1fr) 88px 132px;
+  }
+}
+/* Con la ficha al lado no caben esos anchos: la barra cede y nada sale de la tarjeta. */
+@media (min-width: 1100px) and (max-width: 1319px) {
+  html[data-skin='mac'] .athlete-main .week-editor .set-trend:not([data-open]) li > button {
+    grid-template-columns: 46px minmax(16px, 1fr) 64px minmax(0, auto);
+    gap: 10px;
   }
 }
 /* Los enlaces sueltos del panel son todos iguales: petróleo, sin subrayar hasta pasar por encima. */

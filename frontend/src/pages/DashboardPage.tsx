@@ -222,6 +222,7 @@ export default function DashboardPage() {
                   todayWeight={todayEntry?.weight}
                   recentWeight={recentWeight}
                   yesterdayWeight={yesterdayWeight}
+                  weights={weights}
                   hasTodayWeight={hasTodayWeight}
                   gaining={gaining}
                 />

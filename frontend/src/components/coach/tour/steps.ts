@@ -614,11 +614,12 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     id: 'autosave',
     chapter: 'Publicar',
     title: 'Se guarda sola; el atleta aún no la ve',
-    body: 'No hay botón de guardar: mientras trabajas, la semana se guarda como borrador y aquí te lo va diciendo. Un borrador es tuyo. El atleta no ve nada hasta que publicas.',
+    body: 'No hay botón de guardar: mientras trabajas, la semana se guarda como borrador. Si algún cambio no llega a guardarse, te avisa aquí. Un borrador es tuyo. El atleta no ve nada hasta que publicas.',
     ...EDITOR,
     prepare: [copied, editing],
-    target: '.week-bar-meta',
-    pad: 10,
+    // El estado se oculta en pantallas medianas: la barra se ve siempre.
+    target: '.week-bar',
+    pad: 6,
   },
   {
     id: 'publish',

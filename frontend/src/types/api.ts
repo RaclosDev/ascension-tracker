@@ -86,6 +86,8 @@ export interface FoodLog {
   /** Written without a network: the id it waits under on this device. */
   pending?: string;
   id?: number;
+  /** Only in the recent foods: how many times each meal had it, by the index of the meal. */
+  timesByMeal?: Record<number, number>;
   date: string;
   mealIndex: number;
   mealKey?: string | null;

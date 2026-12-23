@@ -1478,23 +1478,33 @@ html[data-skin='mac'] .main-content .exercise-card-meta {
 html[data-skin='mac'] .main-content .exercise-card-note {
   padding: 8px 16px 0;
 }
-html[data-skin='mac'] .main-content .exercise-card-note input {
+html[data-skin='mac'] .main-content .exercise-card-note textarea {
+  /* As tall as what is written, up to three lines; where it cannot grow, it scrolls. */
+  field-sizing: content;
   width: 100%;
   min-height: 40px;
-  padding: 0 12px;
+  max-height: calc(3lh + 20px);
+  padding: 9px 12px;
   border-radius: 10px;
   font-size: 14px;
+  line-height: 20px;
+  resize: none;
 }
 @media (max-width: 1023px) {
-  html[data-skin='mac'] .main-content .exercise-card-note input {
+  html[data-skin='mac'] .main-content .exercise-card-note textarea {
     min-height: 44px;
+    padding-block: 11px;
     font-size: 16px;
+    line-height: 20px;
   }
 }
 html[data-skin='mac'] .main-content :is(.exercise-card-note, .exercise-card-pinned) {
   display: flex;
   align-items: center;
   gap: 4px;
+}
+html[data-skin='mac'] .main-content .exercise-card-note {
+  align-items: flex-start;
 }
 html[data-skin='mac'] .main-content .exercise-card-pinned {
   padding: 4px 6px 0 16px;

@@ -35,6 +35,9 @@ interface PickerProps {
   onClose: () => void;
 }
 
+/** One for the whole sort: `localeCompare` sets itself up again for every pair. */
+const byName = new Intl.Collator('es');
+
 /** What nearly every plan has: the first thing to see for someone with no history yet. */
 const COMMON_EXERCISES = [
   'base-pecho-press-de-pecho-plano-barra',
@@ -269,7 +272,7 @@ export function ExercisePicker({
     return list.sort(
       (a, b) =>
         rank(a[0]) - rank(b[0]) ||
-        (aliases[a[0].id] || a[0].name).localeCompare(aliases[b[0].id] || b[0].name, 'es'),
+        byName.compare(aliases[a[0].id] || a[0].name, aliases[b[0].id] || b[0].name),
     );
   }, [
     tab,

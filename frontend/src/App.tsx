@@ -1,4 +1,5 @@
 const CoachClientRegisterPage = lazyWithRetry(athletePages.register);
+import { watchKeyboard } from './lib/keyboardOpen';
 import React, { Component, useEffect, useRef, useState, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { authBackground } from './components/landing/authOverlay';
@@ -443,29 +444,7 @@ export default function App() {
     return watchSystemColorMode();
   }, []);
 
-  useEffect(() => {
-    const handleFocusIn = (e: FocusEvent) => {
-      const target = e.target as HTMLElement;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
-        document.body.classList.add('keyboard-open');
-      }
-    };
-
-    const handleFocusOut = (e: FocusEvent) => {
-      const target = e.target as HTMLElement;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
-        document.body.classList.remove('keyboard-open');
-      }
-    };
-
-    document.addEventListener('focusin', handleFocusIn);
-    document.addEventListener('focusout', handleFocusOut);
-
-    return () => {
-      document.removeEventListener('focusin', handleFocusIn);
-      document.removeEventListener('focusout', handleFocusOut);
-    };
-  }, []);
+  useEffect(watchKeyboard, []);
 
   return (
     <GlobalErrorBoundary>

@@ -1762,7 +1762,7 @@ textarea,
 .workout-sheet-handle {
   width: 36px;
   height: 5px;
-  background: rgba(17, 24, 39, 0.2);
+  background: var(--border-medium);
   border-radius: 3px;
   margin: 10px auto 4px;
   flex-shrink: 0;
@@ -1807,7 +1807,7 @@ textarea,
   flex: 1;
   overflow-y: auto;
   padding: 0 1.25rem 1.25rem;
-  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
 }
 
 @keyframes sheetSlideUp {
@@ -2324,6 +2324,25 @@ textarea,
   padding: 0.2rem 0.25rem;
   border-radius: 8px;
   transition: background 0.12s ease;
+}
+/* How far the row is pulled to uncover «Eliminar» (use-swipe.ts). */
+.set-swipe {
+  position: relative;
+  overflow: hidden;
+  border-radius: 8px;
+}
+.set-swipe > .set-row {
+  transition: transform 0.2s ease;
+}
+.set-swipe[data-dragging] > .set-row {
+  transition: none;
+}
+.set-swipe-delete {
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.set-swipe[data-uncovered] > .set-swipe-delete {
+  opacity: 1;
 }
 .set-row.completed {
   background: color-mix(in srgb, var(--accent-primary) 4%, transparent);

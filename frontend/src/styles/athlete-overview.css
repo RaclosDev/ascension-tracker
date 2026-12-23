@@ -60,6 +60,13 @@
   color: inherit;
   outline: none;
 }
+.hv-doubt {
+  margin: 0;
+  font-size: var(--fs-meta);
+  line-height: 1.35;
+  font-weight: 600;
+  color: var(--text-primary);
+}
 .wk-quick .btn,
 .hv-row-actions .btn,
 .hv-rows .btn {

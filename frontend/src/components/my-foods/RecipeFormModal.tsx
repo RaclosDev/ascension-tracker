@@ -88,6 +88,7 @@ function RecipeSheet({
 }: Omit<RecipeFormModalProps, 'isOpen'>) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [hadFigures] = useState(() => Number(recipeForm.kcal) > 0);
   const [rows, setRows] = useState<Row[]>(() =>
     (readIngredients(recipeForm.description) ?? []).map((base, key) => ({
       key,
@@ -140,6 +141,13 @@ function RecipeSheet({
     if (!dirty || (await confirmLeave())) onClose();
   };
   const submit = (event: React.FormEvent) => {
+    // One saved long ago without figures can still be renamed.
+    const hadNone = editingRecipeId !== null && !hadFigures;
+    if (!rows.length && !(Number(recipeForm.kcal) > 0) && !hadNone) {
+      event.preventDefault();
+      toast.error('Añade ingredientes o las kcal por ración');
+      return;
+    }
     const blank = rows.find((row) => !(row.quantity > 0));
     if (blank) {
       event.preventDefault();

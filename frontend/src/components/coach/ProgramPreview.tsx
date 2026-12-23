@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useContext, useMemo, useState } from 'react';
 import type { Program } from '../../lib/coach/coachPrograms';
 import { WEEKDAY_LABELS } from '../../lib/coach/weekdays';
-import { protocolText, rowsOf } from '../../lib/coach/prescription';
+import { protocolText, rowsOf, withKilos } from '../../lib/coach/prescription';
 import { restLabel } from '../../lib/coach/today';
 import { getExerciseMap, useExerciseCatalog } from '../../lib/workout/exercises';
+import { AthleteMaxes } from './editor/prescribing';
 import { programTitle } from '../../lib/coach/programTitle';
 import '../../styles/program-preview.css';
 
@@ -13,6 +14,8 @@ import '../../styles/program-preview.css';
  */
 export function ProgramPreview({ program }: { program: Program }) {
   const catalog = useExerciseCatalog();
+  // Of an athlete's week, each percentage with its kilos, as it will reach them.
+  const maxes = useContext(AthleteMaxes);
   const byId = useMemo(() => getExerciseMap([], catalog.data ?? []), [catalog.data]);
   const days = [...program.days].sort((a, b) => a.week - b.week || a.dayIndex - b.dayIndex);
   const weeks = [...new Set(days.map((day) => day.week))];
@@ -78,7 +81,7 @@ export function ProgramPreview({ program }: { program: Program }) {
                           {variant && <small> · {variant}</small>}
                         </span>
                         <span className="pp-dose">
-                          {protocolText(exercise, true)}
+                          {protocolText(withKilos(exercise, maxes), true)}
                           {exercise.restSeconds != null &&
                             ` · desc. ${restLabel(exercise.restSeconds)}`}
                         </span>

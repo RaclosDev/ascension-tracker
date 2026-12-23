@@ -5,10 +5,12 @@ import { addDays, format, isToday, isYesterday, startOfWeek } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { ArrowRight, Play, Repeat2, X } from 'lucide-react';
 import { ActivityHeatmap } from '@/components/workout/heatmap';
+import { MonthSheet } from '@/components/workout/MonthSheet';
 import { MuscleRecovery } from '@/components/workout/muscle-recovery';
 import { BodyHeatmap } from '@/components/workout/body-heatmap';
 import { useExerciseMap } from '@/lib/workout/use-exercise-map';
 import { useLocalToday } from '@/hooks/use-local-today';
+import { useSheetDrag } from '@/hooks/use-sheet-drag';
 import { useShortcut } from '@/hooks/use-shortcut';
 import { QueryErrorNotice } from '@/components/QueryErrorNotice';
 import {
@@ -148,6 +150,9 @@ function Dashboard() {
     coachDay ? startFromProgramDay(toPrescribedDay(coachDay)) : setStartModalOpen(true),
   );
   const [repeatOpen, setRepeatOpen] = useState(false);
+  const [monthOpen, setMonthOpen] = useState(false);
+  const startSheet = useSheetDrag(() => setStartModalOpen(false));
+  const repeatSheet = useSheetDrag(() => setRepeatOpen(false));
   // With no templates and nothing to repeat there is nothing to choose: straight to the exercises.
   const nothingToChoose =
     recent.isSuccess && templatesKnown && history.length === 0 && templates.length === 0;
@@ -354,6 +359,7 @@ function Dashboard() {
         />
       )}
 
+      {monthOpen && <MonthSheet onClose={() => setMonthOpen(false)} />}
       {repeatOpen && (
         <>
           <div
@@ -361,7 +367,12 @@ function Dashboard() {
             aria-hidden="true"
             onClick={() => setRepeatOpen(false)}
           />
-          <div className="workout-sheet ws" role="dialog" aria-labelledby="ws-repeat-title">
+          <div
+            ref={repeatSheet}
+            className="workout-sheet ws"
+            role="dialog"
+            aria-labelledby="ws-repeat-title"
+          >
             <div className="workout-sheet-handle" />
             <header className="workout-sheet-header ws-head">
               <div>
@@ -406,7 +417,12 @@ function Dashboard() {
             aria-hidden="true"
             onClick={() => setStartModalOpen(false)}
           />
-          <div className="workout-sheet ws" role="dialog" aria-labelledby="ws-start-title">
+          <div
+            ref={startSheet}
+            className="workout-sheet ws"
+            role="dialog"
+            aria-labelledby="ws-start-title"
+          >
             <div className="workout-sheet-handle" />
             <header className="workout-sheet-header ws-head">
               <div>
@@ -504,6 +520,9 @@ function Dashboard() {
                 <h3 id="wk-activity-title" className="wk-title">
                   Actividad
                 </h3>
+                <button type="button" className="wk-link" onClick={() => setMonthOpen(true)}>
+                  Tu mes <ArrowRight size={14} aria-hidden />
+                </button>
               </header>
               {activity}
             </section>

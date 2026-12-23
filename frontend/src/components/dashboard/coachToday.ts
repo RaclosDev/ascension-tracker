@@ -8,7 +8,7 @@ import { useWorkoutHistory } from '../../lib/workout/api';
 import type { CompletedWorkout } from '../../lib/workout/types';
 import { getLocalDateString } from '../../utils/dateHelper';
 import { useQuery } from '@tanstack/react-query';
-import { homeCheckinQuery, isReplyRead } from '../../lib/coach/checkins';
+import { homeCheckinQuery, isReplyRead, unreadComment } from '../../lib/coach/checkins';
 
 /**
  * El entreno de hoy y lo que hace su botón de Inicio: seguirlo, verlo, empezarlo o elegir uno. Con uno
@@ -93,28 +93,44 @@ export interface CoachNotice {
   detail: string;
   to: string;
   action: string;
+  /** What to leave ready on the screen it leads to. */
+  go?: () => void;
 }
 
-/** Lo pendiente con un entrenador: el seguimiento de la semana o una respuesta aún sin leer. */
+/** Lo pendiente con un entrenador: el seguimiento de la semana, o una respuesta o comentario sin leer. */
 export function useCoachNotice(link: MyCoach): CoachNotice | null {
   const { data } = useQuery(homeCheckinQuery(link.linkId));
   if (!data) return null;
   const coach = personName(link.coach);
   const to = `/checkin/${encodeURIComponent(link.linkId)}`;
-  if (!data.current && !isDueInWeek(data.followup, data.weekStart)) return null;
-  if (!data.current)
+  if (!data.current && isDueInWeek(data.followup, data.weekStart))
     return {
       title: 'Seguimiento pendiente',
       detail: `Para ${coach}`,
       to,
       action: 'Rellenar',
     };
-  if (data.current.coachReply && !isReplyRead(link.linkId, data.current))
+  if (data.current?.coachReply && !isReplyRead(link.linkId, data.current))
     return {
       title: `${coach.split(' ')[0]} te ha respondido`,
       detail: data.current.coachReply,
       to,
       action: 'Leer',
     };
-  return null;
+  const comment = unreadComment(data.comments);
+  if (!comment) return null;
+  const { workoutId } = comment;
+  return {
+    title: `${coach.split(' ')[0]} ha comentado tu ${workoutId ? 'entreno' : 'semana'}`,
+    detail: comment.text,
+    to: workoutId ? '/workout' : to,
+    action: 'Leer',
+    go: workoutId
+      ? () => {
+          const store = useWorkoutStore.getState();
+          store.setDetailId(workoutId);
+          store.setTab('history');
+        }
+      : undefined,
+  };
 }

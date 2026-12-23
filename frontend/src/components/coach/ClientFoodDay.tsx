@@ -5,6 +5,7 @@ import { MealSubtotal } from '../nutrition/MealSubtotal';
 import { MealIcon } from '../MealIcon';
 import { formatNumber } from '../../utils/formatNumber';
 import { mealTitle } from '../../utils/mealGroups';
+import { amountText, logName, logPortion } from '../../utils/nutritionHelpers';
 
 export function ClientFoodDay({ linkId, date }: { linkId: string; date: string }) {
   const query = useClientData<FoodLog[]>(linkId, `nutrition/logs?date=${date}`, true);
@@ -56,8 +57,8 @@ export function ClientFoodDay({ linkId, date }: { linkId: string; date: string }
               {items.map((log, i) => (
                 <li key={log.id ?? i}>
                   <div>
-                    <strong>{log.product}</strong>
-                    <span className="coach-muted">{log.quantity} g</span>
+                    <strong>{logName(log.product, items[0].mealName ?? '')}</strong>
+                    <span className="coach-muted">{amountText(log.quantity, logPortion(log))}</span>
                   </div>
                   <div className="coach-quick-food-nutrients">
                     <strong>{formatNumber(log.kcal)} kcal</strong>

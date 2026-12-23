@@ -185,6 +185,7 @@ export interface RecentExercise {
   id?: string;
   exerciseId: string;
   variant?: WorkoutExercise['variant'];
+  supersetId?: string | null;
   sets: RecentSet[];
 }
 
@@ -205,6 +206,8 @@ export interface Template {
     variant?: { grip?: string; machine?: string };
     /** How many sets; missing in templates saved before it was kept. */
     sets?: number | null;
+    /** Exercises with the same number are done in turns. */
+    supersetGroup?: number | null;
   }[];
 }
 

@@ -4,11 +4,14 @@ import {
   ArrowLeftRight,
   ChevronDown,
   ChevronUp,
+  Link2,
   MoreVertical,
   PencilLine,
   SlidersHorizontal,
   Trash2,
+  Unlink2,
 } from 'lucide-react';
+import { useBackCloses } from '@/hooks/use-back-closes';
 import { haptics } from '@/lib/haptics';
 
 interface Props {
@@ -22,6 +25,9 @@ interface Props {
   /** Grip or machine, when the card does not already show its own variant button. */
   onVariant?: () => void;
   variantOpen?: boolean;
+  /** Turns with the exercise after it, or undoing them. */
+  superset?: 'join' | 'split' | null;
+  onSuperset?: (action: 'join' | 'split') => void;
 }
 
 export function ExerciseActionsMenu({
@@ -34,6 +40,8 @@ export function ExerciseActionsMenu({
   noteLabel = 'Añadir nota',
   onVariant,
   variantOpen,
+  superset,
+  onSuperset,
 }: Props) {
   const [rect, setRect] = useState<DOMRect | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -44,6 +52,7 @@ export function ExerciseActionsMenu({
     buttonRef.current?.focus();
   };
 
+  useBackCloses(!!rect);
   useEffect(() => {
     if (!rect) return;
     menuRef.current?.querySelector<HTMLButtonElement>('button:not([disabled])')?.focus();
@@ -62,14 +71,18 @@ export function ExerciseActionsMenu({
       }
     };
     const reposition = () => setRect(null);
+    // A note that loses the cursor scrolls inside itself: the button has not moved.
+    const scrolled = (event: Event) => {
+      if ((event.target as Node).contains(buttonRef.current)) setRect(null);
+    };
     document.addEventListener('mousedown', outside);
     document.addEventListener('keydown', escape);
-    window.addEventListener('scroll', reposition, true);
+    window.addEventListener('scroll', scrolled, true);
     window.addEventListener('resize', reposition);
     return () => {
       document.removeEventListener('mousedown', outside);
       document.removeEventListener('keydown', escape);
-      window.removeEventListener('scroll', reposition, true);
+      window.removeEventListener('scroll', scrolled, true);
       window.removeEventListener('resize', reposition);
     };
   }, [rect]);
@@ -97,13 +110,14 @@ export function ExerciseActionsMenu({
           <div
             id={menuId}
             ref={menuRef}
+            data-menu
             role="group"
             aria-label="Opciones del ejercicio"
             className="exercise-card-menu-dropdown fade-in"
             style={{
               position: 'fixed',
               // Up from the button when there is no room left under it.
-              ...(rect.bottom + 300 > window.innerHeight
+              ...(rect.bottom + 350 > window.innerHeight
                 ? { bottom: window.innerHeight - rect.top + 6, top: 'auto' }
                 : { top: rect.bottom + 6 }),
               right: Math.max(12, window.innerWidth - rect.right),
@@ -165,6 +179,22 @@ export function ExerciseActionsMenu({
               <ChevronDown size={16} />
               <span>Mover abajo</span>
             </button>
+            {superset && onSuperset && (
+              <button
+                type="button"
+                className="exercise-card-menu-item"
+                onClick={() => {
+                  haptics.light();
+                  onSuperset(superset);
+                  close();
+                }}
+              >
+                {superset === 'join' ? <Link2 size={16} /> : <Unlink2 size={16} />}
+                <span>
+                  {superset === 'join' ? 'Superserie con el siguiente' : 'Separar superserie'}
+                </span>
+              </button>
+            )}
             {onVariant && (
               <button
                 type="button"

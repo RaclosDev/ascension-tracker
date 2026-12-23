@@ -55,6 +55,11 @@ html .quick-jump .quick-jump-list[role='listbox'] {
   font-size: 14px;
   cursor: pointer;
 }
+.quick-jump-list li small {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: 13px;
+}
 .quick-jump-list li[aria-selected='true'] {
   background: var(--mac-control, var(--bg-glass));
 }

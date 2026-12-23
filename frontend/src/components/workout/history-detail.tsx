@@ -1,6 +1,6 @@
 import { formatAmount } from '@/utils/formatNumber';
 import { BackCloses } from '@/hooks/use-back-closes';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { format } from 'date-fns';
 import { Dumbbell, MessageSquareQuote, Pencil, Repeat2, Trash2, X } from 'lucide-react';
@@ -33,6 +33,7 @@ import type {
 } from '@/lib/workout/types';
 import { capitalizeFirst } from '@/utils/dateHelper';
 import { useWorkoutComments } from '@/lib/coach/comments';
+import { markCommentsRead } from '@/lib/coach/checkins';
 import { personName } from '@/lib/coach/api';
 import '../../styles/workout-review.css';
 import '../../styles/workout-history-detail.css';
@@ -316,6 +317,9 @@ function ExerciseCard({
 /** What the coach said about a workout done from their program. */
 function CoachComments({ workoutId }: { workoutId: string }) {
   const comments = useWorkoutComments(workoutId);
+  useEffect(() => {
+    if (comments.data?.length) markCommentsRead(comments.data);
+  }, [comments.data]);
   if (!comments.data?.length) return null;
   return (
     <>

@@ -19,10 +19,17 @@ export const roundGoesOn = (exercises: WorkoutExercise[], row: WorkoutExercise) 
     (other) => done(other) === done(row) - 1 && done(other) < working(other).length,
   );
 
+/** The exercise whose rest counts: in turns, one for the whole round, that of the last of them. */
+export const restRowOf = (exercises: WorkoutExercise[], row: WorkoutExercise) =>
+  row.supersetId
+    ? (exercises.filter((other) => other.supersetId === row.supersetId).at(-1) ?? row)
+    : row;
+
 /** The rest set for this exercise in this session; that of a round may be written on any of its exercises. */
-export const plannedRest = (active: ActiveWorkout | null, row: WorkoutExercise | undefined) =>
-  active && row
-    ? [row, ...partnersOf(active.exercises, row)]
-        .map((ex) => active.coachRest?.[ex.id])
-        .find(Boolean)
-    : undefined;
+export const plannedRest = (active: ActiveWorkout | null, row: WorkoutExercise | undefined) => {
+  if (!active || !row) return undefined;
+  const last = restRowOf(active.exercises, row);
+  return [last, ...partnersOf(active.exercises, last)]
+    .map((ex) => active.coachRest?.[ex.id])
+    .find(Boolean);
+};

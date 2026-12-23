@@ -7,6 +7,7 @@ import { Check, Dumbbell, Footprints, MessageSquare, Plus, Scale, Utensils } fro
 import { isAxiosError } from 'axios';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
+import { useWeightDoubt } from '../../hooks/use-weight-doubt';
 import { parseSafeWeight, WEIGHT_RANGE } from '../../utils/weightHelper';
 import { useMyCoaches, type MyCoach } from '../../lib/coach/api';
 import { useCoachNotice, useStepGoalToday, useWorkoutToday } from './coachToday';
@@ -41,7 +42,12 @@ const LETTERS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 
 function useWeighIn({ todayDateStr, todayWeight, currentWeight, weights }: HomeOverviewProps) {
   const queryClient = useQueryClient();
-  const [draft, setDraft] = useState<string | null>(null);
+  const [draft, writeDraft] = useState<string | null>(null);
+  const { doubt, clear, passes } = useWeightDoubt();
+  const setDraft = (text: string | null) => {
+    clear();
+    writeDraft(text);
+  };
   const save = useMutation({
     // Sin red falla y avisa, en vez de quedarse esperando sin decir nada.
     networkMode: 'always',
@@ -67,11 +73,13 @@ function useWeighIn({ todayDateStr, todayWeight, currentWeight, weights }: HomeO
       toast.error(WEIGHT_RANGE);
       return;
     }
+    if (!passes(val, todayDateStr, weights)) return;
     save.mutate(val);
   };
   return {
     editing: draft !== null,
     draft: draft ?? '',
+    doubt,
     setDraft,
     open: () => setDraft(weights.length ? showDecimal(todayWeight ?? currentWeight) : ''),
     cancel: () => setDraft(null),
@@ -110,6 +118,17 @@ function WeightFigure({ w, value }: { w: WeighIn; value: number }) {
   );
 }
 
+/** A figure far from the last one takes the place of the line under it, so nothing moves. */
+function WeightDoubt({ w, children }: { w: WeighIn; children: ReactNode }) {
+  return w.doubt ? (
+    <p role="alert" className="hv-doubt">
+      {w.doubt}
+    </p>
+  ) : (
+    children
+  );
+}
+
 function WeighButtons({ w }: { w: WeighIn }) {
   return w.editing ? (
     <>
@@ -117,7 +136,7 @@ function WeighButtons({ w }: { w: WeighIn }) {
         Cancelar
       </button>
       <button type="button" className="btn btn-primary" onClick={w.submit} disabled={w.pending}>
-        Guardar
+        {w.doubt ? 'Guardar igual' : 'Guardar'}
       </button>
     </>
   ) : (
@@ -237,7 +256,7 @@ function CoachNoticeRow({ link }: { link: MyCoach }) {
         <span className="hv-row-label">{notice.title}</span>
         <span className="hv-row-note">{notice.detail}</span>
       </div>
-      <Link to={notice.to} className="btn btn-secondary">
+      <Link to={notice.to} onClick={notice.go} className="btn btn-secondary">
         {notice.action}
       </Link>
     </li>
@@ -264,7 +283,9 @@ function TodayRows({ p, w }: { p: HomeOverviewProps; w?: WeighIn }) {
               )}
               <small>kg</small>
             </span>
-            <span className="hv-row-note">{vsPrevious(p)}</span>
+            <WeightDoubt w={w}>
+              <span className="hv-row-note">{vsPrevious(p)}</span>
+            </WeightDoubt>
           </div>
           <div className="hv-row-actions">
             <WeighButtons w={w} />
@@ -405,15 +426,17 @@ export function HomeOverview(p: HomeOverviewProps) {
           )}
         </div>
         <WeightFigure w={w} value={p.todayWeight ?? p.currentWeight} />
-        <p className="wk-compare">
-          {versus}
-          {p.weeklyAverage ? (
-            <>
-              {versus ? ' · media semanal' : 'Media semanal'}{' '}
-              <b className="tabular-nums">{kg(p.weeklyAverage)}</b>
-            </>
-          ) : null}
-        </p>
+        <WeightDoubt w={w}>
+          <p className="wk-compare">
+            {versus}
+            {p.weeklyAverage ? (
+              <>
+                {versus ? ' · media semanal' : 'Media semanal'}{' '}
+                <b className="tabular-nums">{kg(p.weeklyAverage)}</b>
+              </>
+            ) : null}
+          </p>
+        </WeightDoubt>
         {w.editing && (
           <div className="hv-focus-action">
             <WeighButtons w={w} />

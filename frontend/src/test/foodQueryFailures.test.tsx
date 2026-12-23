@@ -14,7 +14,7 @@ afterEach(() => {
 });
 
 function useSearchLists() {
-  return useFoodSearchLists(true);
+  return useFoodSearchLists(true, 0);
 }
 
 describe('food query failures', () => {

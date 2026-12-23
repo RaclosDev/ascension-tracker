@@ -45,6 +45,16 @@ export interface ClientCheckin {
   weekStart: string;
   questions: string[];
   current: Checkin | null;
+  /** The latest first. Missing from a server that does not send them yet. */
+  comments?: CoachComment[];
+}
+
+/** What the coach said lately about one workout or, without one, about a day. */
+export interface CoachComment {
+  workoutId: string | null;
+  day: string | null;
+  text: string;
+  updatedAt: string;
 }
 
 export type Scores = Pick<Checkin, 'energy' | 'sleep' | 'trainingAdherence' | 'dietAdherence'>;
@@ -75,6 +85,33 @@ export function markReplyRead(linkId: string, checkin: Checkin): void {
     localStorage.setItem(readKey(linkId), replyMark(checkin));
   } catch {
     // Sin almacenamiento, el aviso sigue en el Inicio.
+  }
+}
+
+const READ_COMMENTS_KEY = 'ascension_comments_read';
+const READ_COMMENTS_MAX = 60;
+
+function readComments(): string[] {
+  try {
+    const marks: unknown = JSON.parse(localStorage.getItem(READ_COMMENTS_KEY) ?? '[]');
+    return Array.isArray(marks) ? marks : [];
+  } catch {
+    return [];
+  }
+}
+
+/** By the moment it was written, to the microsecond: changed later it is news again, moved it is not. */
+export function unreadComment(comments: CoachComment[] = []): CoachComment | undefined {
+  const read = new Set(readComments());
+  return comments.find((c) => !read.has(c.updatedAt));
+}
+
+export function markCommentsRead(shown: { updatedAt: string }[]): void {
+  const marks = [...new Set([...readComments(), ...shown.map((c) => c.updatedAt)])];
+  try {
+    localStorage.setItem(READ_COMMENTS_KEY, JSON.stringify(marks.slice(-READ_COMMENTS_MAX)));
+  } catch {
+    // Without storage the notice stays on Home.
   }
 }
 
@@ -280,19 +317,23 @@ export const useMyCheckinHistory = (linkId: string) =>
       (await api.get<Checkin[]>(`/coaching/coaches/${enc(linkId)}/checkins`)).data,
   });
 
-/** What this coach said about the days of one week of the client. */
+/** What this coach said about the days of this week and the last one, which is when it gets reviewed. */
 export const useMyDayComments = (linkId: string, weekStart: string | undefined) =>
   useQuery({
     queryKey: [...keys.mine(linkId), 'day-comments', weekStart],
     enabled: !!weekStart,
     retry: false,
+    refetchOnMount: 'always',
     queryFn: async () => {
-      const to = new Date(`${weekStart}T12:00:00Z`);
-      to.setUTCDate(to.getUTCDate() + 6);
+      const shifted = (days: number) => {
+        const day = new Date(`${weekStart}T12:00:00Z`);
+        day.setUTCDate(day.getUTCDate() + days);
+        return day.toISOString().slice(0, 10);
+      };
       return (
-        await api.get<{ date: string; text: string }[]>(
+        await api.get<{ date: string; text: string; updatedAt: string }[]>(
           `/coaching/coaches/${enc(linkId)}/day-comments`,
-          { params: { from: weekStart, to: to.toISOString().slice(0, 10) } },
+          { params: { from: shifted(-7), to: shifted(6) } },
         )
       ).data;
     },

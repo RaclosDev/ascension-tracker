@@ -23,6 +23,8 @@ interface TrackingEntryModalProps {
   modalData: TrackingModalData | null;
   modalWeight: string;
   modalSteps: string;
+  /** Asked about a weight far from the last one; saving again keeps it. */
+  doubt?: string | null;
   weightDeltas: number[];
   stepsDeltas: number[];
   onWeightChange: (val: string) => void;
@@ -42,6 +44,7 @@ export const TrackingEntryModal: React.FC<TrackingEntryModalProps> = ({
   modalData,
   modalWeight,
   modalSteps,
+  doubt,
   weightDeltas,
   stepsDeltas,
   onWeightChange,
@@ -121,6 +124,11 @@ export const TrackingEntryModal: React.FC<TrackingEntryModalProps> = ({
               deltas={weightDeltas}
               onDelta={(step) => onDeltaAdjust('weight', step)}
             />
+            {doubt && (
+              <p role="alert" className="te-doubt">
+                {doubt}
+              </p>
+            )}
             <MetricStepper
               id="modal-steps-input"
               metric="steps"
@@ -166,7 +174,7 @@ export const TrackingEntryModal: React.FC<TrackingEntryModalProps> = ({
                 disabled={pending}
                 onClick={onSave}
               >
-                Guardar
+                {doubt ? 'Guardar igual' : 'Guardar'}
               </button>
             </footer>
           </DialogPrimitive.Content>
