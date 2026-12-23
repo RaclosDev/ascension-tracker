@@ -25,8 +25,12 @@ public class WorkoutTemplateService {
 
     @Transactional(readOnly = true)
     public List<WorkoutTemplateDTO> getTemplates(String userEmail) {
+        // By name, as they are looked for: without an order the database changed it from one read to the next.
+        var byName = java.text.Collator.getInstance(java.util.Locale.of("es"));
         return workoutTemplateRepository.findByUserEmail(userEmail)
                 .stream()
+                .sorted(java.util.Comparator.comparing(WorkoutTemplate::getName, java.util.Comparator.nullsLast(byName))
+                        .thenComparing(WorkoutTemplate::getId))
                 .map(this::toTemplateDTO)
                 .collect(Collectors.toList());
     }
@@ -61,7 +65,8 @@ public class WorkoutTemplateService {
                                 e.getVariant() != null ? e.getVariant().getGrip() : null,
                                 e.getVariant() != null ? e.getVariant().getMachine() : null,
                                 null,
-                                e.getSets()))
+                                e.getSets(),
+                                e.getSupersetGroup()))
                         .collect(Collectors.toList())
                 : new ArrayList<>();
 
@@ -85,7 +90,7 @@ public class WorkoutTemplateService {
                     if (e.getVariantGrip() != null || e.getVariantMachine() != null) {
                         var = new WorkoutExerciseDTO.VariantDTO(e.getVariantGrip(), e.getVariantMachine());
                     }
-                    return new TemplateExerciseDTO(e.getExerciseId(), var, e.getSetCount());
+                    return new TemplateExerciseDTO(e.getExerciseId(), var, e.getSetCount(), e.getSupersetGroup());
                 }).collect(Collectors.toList())
                 : new ArrayList<>();
 
