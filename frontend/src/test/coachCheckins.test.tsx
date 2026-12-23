@@ -221,6 +221,35 @@ describe('Check-ins en la ficha del entrenador', () => {
     expect(await screen.findByText('Rodilla')).toBeInTheDocument();
   });
 
+  it('keeps a reply to use again, and adds one to what is written', async () => {
+    const kept = [{ id: 'r1', body: 'Sube 2,5 kg', createdAt: '2026-12-01T10:00:00Z' }];
+    mockedApi.get.mockImplementation((url: string) =>
+      Promise.resolve({ data: url === '/coach/saved-replies' ? kept : [checkin()] }),
+    );
+    mockedApi.post.mockImplementation((_url, body) =>
+      Promise.resolve({ data: [{ id: 'r2', createdAt: '', ...(body as object) }, ...kept] }),
+    );
+    wrap(<CheckinsSection link={link} />);
+    const box = await screen.findByLabelText('Tu respuesta');
+    expect(mockedApi.get).not.toHaveBeenCalledWith('/coach/saved-replies', expect.anything());
+
+    fireEvent.change(box, { target: { value: 'Buen trabajo' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardadas' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Guardar lo escrito' }));
+    await waitFor(() =>
+      expect(mockedApi.post).toHaveBeenCalledWith('/coach/saved-replies', { body: 'Buen trabajo' }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Guardar lo escrito' })).toBeNull(),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Sube 2,5 kg' }));
+    expect(box).toHaveValue('Buen trabajo\n\nSube 2,5 kg');
+    expect(screen.getByRole('button', { name: 'Guardadas' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+  });
+
   it('shows scores, weight and answers and lets the coach reply', async () => {
     mockedApi.get.mockResolvedValue({ data: [checkin()] });
     mockedApi.put.mockResolvedValue({ data: checkin({ coachReply: 'Ánimo' }) });
