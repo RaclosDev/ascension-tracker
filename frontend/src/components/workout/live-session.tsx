@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronDown, Edit3, Plus } from 'lucide-react';
 
+import { useFirstFew } from '@/hooks/use-first-few';
 import { ExerciseCard } from '@/components/workout/exercise-card';
 
 import { RestBanner } from '@/components/workout/rest-banner';
@@ -81,6 +82,7 @@ export function LiveSession() {
   const isEditing = Boolean(activeWorkout?.editingId);
   const workoutName = activeWorkout?.name?.trim() || 'Entrenamiento';
   const exercises = activeWorkout?.exercises ?? EMPTY_EXERCISES;
+  const painted = useFirstFew(2);
   useScreenAwake(!!activeWorkout && !isEditing);
 
   const [isEditingTitle, setIsEditingTitle] = useState(false);
@@ -264,7 +266,7 @@ export function LiveSession() {
         </button>
       ) : (
         <div className="live-exercises">
-          {exercises.map((row, i) => (
+          {exercises.slice(0, painted).map((row, i) => (
             <div key={row.id} style={{ display: 'flex', gap: '0.5rem', minWidth: 0 }}>
               {partnersOf(exercises, row).length > 0 && (
                 <div

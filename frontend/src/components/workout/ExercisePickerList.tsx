@@ -3,6 +3,7 @@ import { Check, Dumbbell, Plus } from 'lucide-react';
 import { VariantSelector } from './variant-selector';
 import { MUSCLE_LABEL, type Exercise } from '@/lib/workout/types';
 import { exerciseThumb } from '@/lib/workout/exerciseThumb';
+import { useFirstFew } from '@/hooks/use-first-few';
 import { useProgressiveList } from '@/hooks/useProgressiveList';
 
 interface Props {
@@ -52,6 +53,7 @@ export function ExercisePickerList({
 }: Props) {
   // «Todos» has ~1,600 exercises: painted in batches as the sheet scrolls.
   const { visible, hasMore, sentinelRef } = useProgressiveList(groupedList, 30);
+  const painted = useFirstFew(8);
   return (
     <>
       {groupedList.length === 0 ? (
@@ -72,7 +74,7 @@ export function ExercisePickerList({
             paddingBottom: '0.5rem',
           }}
         >
-          {visible.map((group) => {
+          {visible.slice(0, painted).map((group) => {
             const isGroup = group.length > 1;
             const baseName = isGroup
               ? (aliases[group[0].id] || group[0].name).replace(/\s*\(.*$/, '').trim()
