@@ -236,6 +236,11 @@ export async function setupAuthMocks(
 
   // 13. Workout endpoints
   await page.route('**/api/coaching/today?*', (route) => route.fulfill({ json: [] }));
+  await page.route(/\/api\/workouts(\?.*)?$/, (route) =>
+    route.request().method() === 'GET'
+      ? route.fulfill({ json: { content: [], number: 0, totalPages: 0, totalElements: 0 } })
+      : route.fallback(),
+  );
 
   await page.route('**/api/workouts/recent**', async (route) => {
     await route.fulfill({
