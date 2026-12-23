@@ -130,6 +130,8 @@ it('sends a workout with the id the server gave an exercise created mid-session'
 
   await act(async () => answer());
   await waitFor(() => expect(store().active).toBeNull());
+  // The screen closes before it is sent.
+  await waitFor(() => expect(api.post).toHaveBeenCalledTimes(2));
   const [url, body] = vi.mocked(api.post).mock.calls[1];
   expect(url).toBe('/workouts');
   expect((body as ActiveWorkout).exercises[0].exerciseId).toBe('server-id');
