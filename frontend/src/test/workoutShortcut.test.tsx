@@ -20,11 +20,7 @@ import { recentWorkoutsQuery } from '../lib/workout/api';
 import { useWorkoutStore } from '../lib/workout/store';
 
 const day = { id: 'd1', name: 'Torso pautado', exercises: [] };
-const open = (
-  plans: unknown[],
-  page = <Dashboard />,
-  more: (url: string) => unknown = () => null,
-) => {
+const open = (plans: unknown[], page = <Dashboard />, more?: (url: string) => unknown) => {
   vi.mocked(api.get).mockImplementation(async (url: string) =>
     url.startsWith('/coaching/today') ? { data: plans } : { data: more?.(url) || [] },
   );
