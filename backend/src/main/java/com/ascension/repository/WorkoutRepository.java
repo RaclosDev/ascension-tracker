@@ -17,6 +17,19 @@ public interface WorkoutRepository extends JpaRepository<Workout, String> {
     
     Page<Workout> findByUserEmailOrderByStartedAtDesc(String userEmail, Pageable pageable);
 
+    /** By the name of the session ({@code name} is already a LIKE pattern, without accents) or by what was done in it. */
+    @Query("""
+            SELECT w FROM Workout w WHERE w.userEmail = :email
+              AND (CAST(FUNCTION('translate', LOWER(w.name), 'áàäâéèëêíìïîóòöôúùüûñç', 'aaaaeeeeiiiioooouuuunc') AS string) LIKE :name ESCAPE '!'
+                   OR EXISTS (SELECT 1 FROM WorkoutExercise e WHERE e.workout = w AND e.exerciseId IN :exerciseIds))
+            ORDER BY w.startedAt DESC
+            """)
+    Page<Workout> searchHistory(@Param("email") String email, @Param("name") String name,
+                                @Param("exerciseIds") List<String> exerciseIds, Pageable pageable);
+
+    @Query("SELECT DISTINCT e.exerciseId FROM WorkoutExercise e WHERE e.workout.userEmail = :email")
+    List<String> findDoneExerciseIds(@Param("email") String email);
+
     @Query("""
             SELECT w FROM Workout w WHERE w.userEmail = :email
               AND (:origin = 'ALL' OR (:origin = 'FREE' AND w.programDayId IS NULL)

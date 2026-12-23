@@ -184,6 +184,11 @@
   margin: 0;
   padding: 0;
   list-style: none;
+  transition: opacity 150ms ease-out;
+}
+/* Results of the search before, until this one answers. */
+.wk-history[data-stale] {
+  opacity: 0.5;
 }
 .wk-history-head {
   display: none;
@@ -337,4 +342,12 @@
     width: 60px;
     padding-right: 8px;
   }
+}
+.wk-session-match {
+  display: block;
+  margin-top: 8px;
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }

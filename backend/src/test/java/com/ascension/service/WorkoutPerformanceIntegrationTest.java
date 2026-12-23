@@ -27,7 +27,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 @TestPropertySource(properties = {
     "GOOGLE_CLIENT_ID=test-google-client-id",
     "GEMINI_API_KEY=test-gemini-key",
-    "spring.jpa.properties.hibernate.generate_statistics=true"
+    "spring.jpa.properties.hibernate.generate_statistics=true",
+    // Its poll, once a second, would count among the statements measured here.
+    "app.push.timer-poll-delay-ms=3600000"
 })
 class WorkoutPerformanceIntegrationTest {
 
@@ -90,6 +92,24 @@ class WorkoutPerformanceIntegrationTest {
         long largePageStatements = statistics.getPrepareStatementCount();
         System.out.println("WORKOUT_HISTORY_20_QUERY_COUNT=" + largePageStatements);
         assertThat(largePageStatements).isLessThanOrEqualTo(4);
+
+        String other = "other-" + email;
+        userService.ensureUserExists(other, "Other Athlete", null);
+        workoutService.saveWorkout(other, WorkoutDTO.builder().name("Sesión de otra cuenta").startedAt(1L).finishedAt(2L)
+                .exercises(List.of(WorkoutExerciseDTO.builder().exerciseId("bench-press").sets(List.of()).build())).build());
+        workoutService.saveWorkout(email, WorkoutDTO.builder().name("Sesión 100% técnica").startedAt(1L).finishedAt(2L)
+                .exercises(List.of()).build());
+        entityManager.flush();
+        assertThat(workoutService.searchWorkoutHistory(email, "SESION", null, 0).getContent())
+                .extracting(WorkoutDTO::getName).containsExactly("Sesión 100% técnica");
+        assertThat(workoutService.searchWorkoutHistory(email, "100%", null, 0).getTotalElements()).isEqualTo(1);
+        assertThat(workoutService.searchWorkoutHistory(email, "a%b_", null, 0).getTotalElements()).isZero();
+        assertThat(workoutService.searchWorkoutHistory(email, "press banca", List.of("bench-press"), 0).getTotalElements())
+                .isEqualTo(25);
+        assertThat(workoutService.searchWorkoutHistory(email, "press banca", List.of("squat"), 0).getTotalElements()).isZero();
+        assertThat(workoutService.searchWorkoutHistory(email, "  ", null, 0).getTotalElements()).isZero();
+        assertThat(workoutService.getDoneExerciseIds(email)).containsExactly("bench-press");
+        assertThat(workoutService.getDoneExerciseIds("someone-else@example.com")).isEmpty();
 
         // Verify DTO formatting preserves string representation
         WorkoutSetDTO setDto = page1.getContent().get(0).getExercises().get(0).getSets().get(0);

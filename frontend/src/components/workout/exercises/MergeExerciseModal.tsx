@@ -150,9 +150,13 @@ export function MergeExerciseModal({
       toast.error('Error al fusionar ejercicios', { id: toastId });
     } finally {
       await Promise.all(
-        ['workoutHistory', 'recentWorkouts', 'workoutTemplates', 'customExercises'].map((key) =>
-          queryClient.invalidateQueries({ queryKey: [key] }),
-        ),
+        [
+          'workoutHistory',
+          'recentWorkouts',
+          'doneExercises',
+          'workoutTemplates',
+          'customExercises',
+        ].map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
       );
       setIsMerging(false);
     }

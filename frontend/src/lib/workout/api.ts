@@ -6,6 +6,7 @@ import {
   useMutation,
   useQueryClient,
   infiniteQueryOptions,
+  keepPreviousData,
   useInfiniteQuery,
   useIsMutating,
   useMutationState,
@@ -48,9 +49,32 @@ export const workoutHistoryQuery = infiniteQueryOptions({
     return undefined;
   },
 });
-export const useWorkoutHistory = () => {
-  return useInfiniteQuery(workoutHistoryQuery);
+/** The whole history, or what is looked for in it; `exerciseIds` are the exercises the text names. */
+export const useWorkoutHistory = (search?: { text: string; exerciseIds: string[] }) => {
+  const all = useInfiniteQuery({ ...workoutHistoryQuery, enabled: !search });
+  const found = useInfiniteQuery({
+    queryKey: ['workoutHistory', 'search', search?.text, search?.exerciseIds] as const,
+    enabled: !!search,
+    initialPageParam: 0,
+    queryFn: async ({ pageParam, signal }) => {
+      const params = new URLSearchParams({ q: search!.text, page: String(pageParam) });
+      for (const id of search!.exerciseIds) params.append('exercise', id);
+      return (await api.get(`/workouts/search?${params}`, { signal })).data;
+    },
+    getNextPageParam: workoutHistoryQuery.getNextPageParam,
+    placeholderData: keepPreviousData,
+  });
+  return search ? found : all;
 };
+
+/** Every exercise ever done, asked for once something is looked for in the history. */
+export const useDoneExercises = (enabled: boolean) =>
+  useQuery({
+    queryKey: ['doneExercises'],
+    queryFn: async ({ signal }) =>
+      (await api.get<string[]>('/workouts/done-exercises', { signal })).data,
+    enabled,
+  });
 
 export const recentWorkoutsQuery = queryOptions<RecentWorkout[], Error>({
   queryKey: ['recentWorkouts'],
@@ -214,7 +238,7 @@ export const useDeleteWorkout = () => {
     Error,
     string,
     {
-      history?: InfiniteData<HistoryPage>;
+      history: [QueryKey, InfiniteData<HistoryPage> | undefined][];
       recent?: CompletedWorkout[];
     }
   >({
@@ -233,16 +257,22 @@ export const useDeleteWorkout = () => {
         queryClient.cancelQueries({ queryKey: ['workoutHistory'] }),
         queryClient.cancelQueries({ queryKey: ['recentWorkouts'] }),
       ]);
-      const history = queryClient.getQueryData<InfiniteData<HistoryPage>>(['workoutHistory']);
+      // The list and whatever was looked for in it.
+      const history = queryClient.getQueriesData<InfiniteData<HistoryPage>>({
+        queryKey: ['workoutHistory'],
+      });
       const recent = queryClient.getQueryData<CompletedWorkout[]>(['recentWorkouts']);
-      if (history)
-        queryClient.setQueryData<InfiniteData<HistoryPage>>(['workoutHistory'], {
-          ...history,
-          pages: history.pages.map((page) => ({
-            ...page,
-            content: page.content.filter((w) => w.id !== id),
-          })),
-        });
+      queryClient.setQueriesData<InfiniteData<HistoryPage>>(
+        { queryKey: ['workoutHistory'] },
+        (list) =>
+          list && {
+            ...list,
+            pages: list.pages.map((page) => ({
+              ...page,
+              content: page.content.filter((w) => w.id !== id),
+            })),
+          },
+      );
       if (recent)
         queryClient.setQueryData<CompletedWorkout[]>(
           ['recentWorkouts'],
@@ -251,7 +281,7 @@ export const useDeleteWorkout = () => {
       return { history, recent };
     },
     onError: (_error, _id, context) => {
-      if (context?.history) queryClient.setQueryData(['workoutHistory'], context.history);
+      for (const [key, list] of context?.history ?? []) queryClient.setQueryData(key, list);
       if (context?.recent) queryClient.setQueryData(['recentWorkouts'], context.recent);
       toast.error('No se pudo borrar el entrenamiento. Sigue en tu historial.');
     },
@@ -800,6 +830,7 @@ export const useImportWorkouts = () => {
       queryClient.invalidateQueries({ queryKey: ['recentWorkouts'] });
       queryClient.invalidateQueries({ queryKey: ['workoutHistory'] });
       queryClient.invalidateQueries({ queryKey: ['customExercises'] });
+      queryClient.invalidateQueries({ queryKey: ['doneExercises'] });
       toast.success(
         `Importados con éxito ${data.importedWorkouts} entrenamientos (${data.totalSets} series).`,
       );

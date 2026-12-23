@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router-dom';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import WorkoutPage from '../pages/WorkoutPage';
@@ -25,7 +26,7 @@ afterEach(() => {
 });
 
 it('keeps session actions unavailable until saved workout hydration has completed', async () => {
-  const { rerender } = render(<WorkoutPage />);
+  const { rerender } = render(<WorkoutPage />, { wrapper: MemoryRouter });
   expect(screen.getByRole('status')).toHaveAttribute('aria-busy', 'true');
   expect(screen.queryByRole('button', { name: 'Iniciar sesión' })).not.toBeInTheDocument();
   state.hydrated = true;

@@ -6,6 +6,7 @@ import {
 } from 'axios';
 import type { FoodLog, Meal, Recipe, SavedFood, UserSettings } from '../types/api';
 import type { CompletedWorkout, Exercise, Template } from '../lib/workout/types';
+import { normalizeString } from '../lib/workout/format';
 import { DEMO_COACH, DEMO_TOKEN } from './mode';
 import { dayAt, daysAgo, round, seeded, weekly, weightDashboard, weightList } from './series';
 
@@ -511,15 +512,25 @@ async function route(
       const since = Number(query.get('since') ?? 0);
       return sorted().filter((workout) => workout.startedAt >= since);
     }
+    if (read && b === 'done-exercises')
+      return [...new Set(workouts.flatMap((w) => w.exercises.map((e) => e.exerciseId)))];
     if (read) {
       const page = Number(query.get('page') ?? 0);
       const size = Number(query.get('size') ?? 10);
+      const wanted = normalizeString(query.get('q') ?? '');
+      const ids = query.getAll('exercise');
+      const found = sorted().filter(
+        (workout) =>
+          b !== 'search' ||
+          normalizeString(workout.name ?? '').includes(wanted) ||
+          workout.exercises.some((exercise) => ids.includes(exercise.exerciseId)),
+      );
       return {
-        content: sorted().slice(page * size, (page + 1) * size),
+        content: found.slice(page * size, (page + 1) * size),
         number: page,
         size,
-        totalPages: Math.ceil(workouts.length / size),
-        totalElements: workouts.length,
+        totalPages: Math.ceil(found.length / size),
+        totalElements: found.length,
       };
     }
     const next = crud(workouts, method, b, body, () => `demo-workout-${nextId()}`);

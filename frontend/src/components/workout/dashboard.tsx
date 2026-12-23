@@ -9,6 +9,7 @@ import { MuscleRecovery } from '@/components/workout/muscle-recovery';
 import { BodyHeatmap } from '@/components/workout/body-heatmap';
 import { useExerciseMap } from '@/lib/workout/use-exercise-map';
 import { useLocalToday } from '@/hooks/use-local-today';
+import { useShortcut } from '@/hooks/use-shortcut';
 import { QueryErrorNotice } from '@/components/QueryErrorNotice';
 import {
   completedSets,
@@ -143,6 +144,9 @@ function Dashboard() {
         ?.day
     : undefined;
   const startFromProgramDay = useWorkoutStore((s) => s.startFromProgramDay);
+  useShortcut(!active && (!today.isPending || today.fetchStatus === 'paused'), () =>
+    coachDay ? startFromProgramDay(toPrescribedDay(coachDay)) : setStartModalOpen(true),
+  );
   const [repeatOpen, setRepeatOpen] = useState(false);
   // With no templates and nothing to repeat there is nothing to choose: straight to the exercises.
   const nothingToChoose =

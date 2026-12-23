@@ -11,6 +11,11 @@
   "background_color": "#0a0a0a",
   "theme_color": "#0a0a0a",
   "categories": ["health", "fitness", "lifestyle"],
+  "shortcuts": [
+    { "name": "Empezar entreno", "url": "/workout?abrir=1" },
+    { "name": "Apuntar comida", "url": "/nutrition?abrir=1" },
+    { "name": "Anotar peso", "url": "/tracking/peso" }
+  ],
   "icons": [
     {
       "src": "/icon-192.png",
