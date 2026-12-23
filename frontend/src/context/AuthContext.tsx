@@ -108,6 +108,14 @@ const clearLocalSessionData = async () => {
   await purgeAllCaches();
 };
 
+const emailOf = (token: string | null) => {
+  try {
+    return token ? jwtDecode<{ email?: string }>(token).email : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
 export const getCachedUser = (): User | null => {
   if (typeof window === 'undefined') return null;
   try {
@@ -295,7 +303,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                   return;
                 setUser(cachedUser);
                 // The session may have come back while the account was being set up: taken as it is.
-                if (isTokenValid(memoryToken)) setToken(memoryToken);
+                if (isTokenValid(memoryToken) && emailOf(memoryToken) === cachedUser.email)
+                  setToken(memoryToken);
                 else {
                   setToken('offline-session');
                   scheduleRecovery();

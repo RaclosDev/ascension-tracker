@@ -16,6 +16,7 @@ import { getWorkoutAccount } from './workout/accountIdentity';
  */
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const SAVE_DELAY_MS = 1_500;
+const WIPE_WAIT_MS = 2_000;
 /** Restored entries carry this date: old enough to be asked for again at once. */
 const LONG_AGO = 1;
 
@@ -102,6 +103,8 @@ export const lastSeenCheckin = (linkId: string) => checkins.get(linkId);
 const isGood = ({ key, data, at }: Entry) =>
   isKept(key) && data !== null && Date.now() - at < MAX_AGE_MS;
 
+const isReadable = (saved: Saved) => saved.build === build() && Array.isArray(saved.entries);
+
 /** One after another, and none of those asked for before a wipe. */
 function write(change: () => Promise<unknown>): void {
   const started = epoch;
@@ -122,7 +125,7 @@ export async function restoreLastSeen(queryClient: QueryClient, email: string): 
   try {
     const saved = await get<Saved>(accountKey(email), db());
     if (!saved || started !== epoch) return false;
-    const fresh = saved.build === build() ? saved.entries.filter(isGood) : [];
+    const fresh = isReadable(saved) ? saved.entries.filter(isGood) : [];
     if (!fresh.length) {
       write(() => del(accountKey(email), db()));
       return false;
@@ -171,7 +174,7 @@ export function watchLastSeen(queryClient: QueryClient): () => void {
       const before = await get<Saved>(accountKey(email), db());
       // The cache lets go of what has been off screen for a while; here it stays until it is replaced.
       const entries = new Map<string, Entry>();
-      for (const entry of [...(before?.build === build() ? before.entries : []), ...now])
+      for (const entry of [...(before && isReadable(before) ? before.entries : []), ...now])
         entries.set(JSON.stringify(entry.key), entry);
       await set(
         accountKey(email),
@@ -209,5 +212,6 @@ export function forgetLastSeen(): Promise<void> {
   // After the save on its way, or that one would land on the emptied store.
   const wiped = writing.then(() => clear(db())).catch(() => undefined);
   writing = wiped;
-  return wiped;
+  // Storage that never answers must not keep anyone from leaving: the record is per account anyway.
+  return Promise.race([wiped, new Promise<void>((next) => setTimeout(next, WIPE_WAIT_MS))]);
 }

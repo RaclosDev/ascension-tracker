@@ -93,7 +93,8 @@ const whenIdle = () =>
     else setTimeout(next, 200);
   });
 
-let tabsReady = false;
+/** The account whose tabs are ready. */
+let tabsReady: number | undefined;
 /**
  * The athlete's other tabs, read once the one they opened is done, so the first tap on each finds it
  * full. Their own data only, a query at a time, and never on a slow or metered connection.
@@ -104,9 +105,9 @@ export async function prefetchTabs(
 ): Promise<void> {
   const net = (navigator as { connection?: { saveData?: boolean; effectiveType?: string } })
     .connection;
-  if (tabsReady || net?.saveData || /2g|3g/.test(net?.effectiveType ?? '')) return;
-  tabsReady = true;
   const account = getWorkoutAccountRevision();
+  if (tabsReady === account || net?.saveData || /2g|3g/.test(net?.effectiveType ?? '')) return;
+  tabsReady = account;
   const paths = ['/tracking', '/nutrition', '/workout'].filter((p) => isPathEnabled(p, modules));
   for (const query of paths.flatMap(screenQueries)) {
     await whenIdle();
@@ -114,7 +115,7 @@ export async function prefetchTabs(
     for (let wait = 0; queryClient.isFetching() && wait < 40; wait++)
       await new Promise((next) => setTimeout(next, 250));
     if (account !== getWorkoutAccountRevision()) {
-      tabsReady = false;
+      if (tabsReady === account) tabsReady = undefined;
       return;
     }
     // Something saved meanwhile leaves this answer old, and its arrival would hide that it is.

@@ -166,6 +166,15 @@ describe('what the athlete last saw', () => {
     expect(disk.size).toBe(0);
   });
 
+  it('starts again from a damaged record', async () => {
+    await visit();
+    const [key, saved] = [...disk][0];
+    disk.set(key, { ...(saved as object), entries: 'x' });
+    expect((await open()).ready).toBe(false);
+    await visit();
+    expect((await open()).ready).toBe(true);
+  });
+
   it('is neither kept nor read without the health permission', async () => {
     await visit();
     health.granted = false;
