@@ -6,16 +6,18 @@ import { weeksWithoutCheckin } from '../../lib/coach/clientStatus';
 import { personName } from '../../lib/coach/api';
 import { ClientAvatar } from './ClientAvatar';
 import { REVIEW_DAYS } from '../../lib/coach/coachSchedule';
-import { clientHref, searchName, type CoachRow } from '../../lib/coach/workspace';
+import { clientHref, type CoachRow } from '../../lib/coach/workspace';
+import { useKeepReviewsWalk } from '../../lib/coach/rosterWalk';
+import { matchesText } from '../../utils/searchHelper';
 import { who } from '@/lib/coach/who';
+
+const LIST = 'vista=agenda';
 
 export function CoachReviewAgenda({ rows, search }: { rows: CoachRow[]; search: string }) {
   const active = rows.filter(
     ({ link }) => link.setup?.reviewed && link.followup && !link.followup.schedule.paused,
   );
-  const visible = active.filter(({ link }) =>
-    searchName(personName(link.client)).includes(searchName(search.trim())),
-  );
+  const visible = active.filter(({ link }) => matchesText(personName(link.client), search));
   const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const time = ({ link }: CoachRow) => {
     const schedule = link.followup!.schedule;
@@ -41,6 +43,10 @@ export function CoachReviewAgenda({ rows, search }: { rows: CoachRow[]; search: 
       (dateKey(a) || '9').localeCompare(dateKey(b) || '9') || time(a).localeCompare(time(b)),
   ))
     days.set(dateKey(row), [...(days.get(dateKey(row)) ?? []), row]);
+  useKeepReviewsWalk(
+    LIST,
+    [...days.values()].flat().map(({ link }) => link.linkId),
+  );
   return (
     <section aria-label="Agenda semanal" className="coach-agenda">
       {visible.length === 0 && (
@@ -66,7 +72,7 @@ export function CoachReviewAgenda({ rows, search }: { rows: CoachRow[]; search: 
                 return (
                   <li key={link.linkId}>
                     <Link
-                      to={`${clientHref(link.linkId, 'revisiones')}&origen=revisiones&lista=vista%3Dagenda`}
+                      to={`${clientHref(link.linkId, 'revisiones')}&origen=revisiones&lista=${encodeURIComponent(LIST)}`}
                     >
                       <ClientAvatar client={link.client} />
                       <span>

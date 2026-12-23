@@ -35,6 +35,25 @@ export function normalizeText(text: string | null | undefined): string {
     .trim();
 }
 
+const wordsOf = (text: string) => text.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+
+/**
+ * How well a text answers what is typed: 0 when it starts with it, 1 when its words do, in any order
+ * and without accents, 2 when it only has it inside, -1 when it does not.
+ */
+export function matchRank(text: string, typed: string) {
+  const inside = normalizeText(text);
+  const asked = normalizeText(typed);
+  if (inside.startsWith(asked)) return 0;
+  const words = wordsOf(inside);
+  // «maria angeles» is «María de los Ángeles», and «#sbd» the tag «sbd».
+  const parts = wordsOf(asked);
+  if (parts.length && parts.every((part) => words.some((word) => word.startsWith(part)))) return 1;
+  return inside.includes(asked) ? 2 : -1;
+}
+
+export const matchesText = (text: string, typed: string) => matchRank(text, typed) >= 0;
+
 /** El nombre de un producto de Open Food Facts, en español si lo tiene. */
 export const offName = (product: Record<string, unknown>) =>
   String(product.product_name_es || product.product_name || '').trim();

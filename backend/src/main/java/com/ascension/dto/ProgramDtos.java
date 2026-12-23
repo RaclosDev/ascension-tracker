@@ -40,7 +40,7 @@ public final class ProgramDtos {
             @NotBlank(message = "El programa necesita un nombre") @Size(max = 120) String name,
             @Size(max = 2000) String notes,
             @NotNull @Min(1) @Max(52) Integer weeks,
-            @NotNull @Size(max = 140, message = "Demasiados días en el programa") List<@Valid @NotNull Day> days,
+            @NotNull @Size(max = 140, message = "Un programa admite hasta 140 días de entreno") List<@Valid @NotNull Day> days,
             Instant updatedAt,
             @Pattern(regexp = "DRAFT|READY") String status) {
     }

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { addDays, format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import toast from 'react-hot-toast';
@@ -126,11 +126,25 @@ export function CheckinsSection({ link }: { link: CoachClient }) {
     return item ? statusText(item) : 'Sin enviar';
   };
   const older = weeks.slice(inBar);
+  // Answered, the box goes and takes the focus with it: it passes to what comes next.
+  const bar = useRef<HTMLDivElement>(null);
+  const leaving = useRef(false);
+  const answered = !!shown && !needsReply(shown);
+  useEffect(() => {
+    if (!leaving.current || !answered) return;
+    leaving.current = false;
+    if (document.activeElement && document.activeElement !== document.body) return;
+    (
+      bar.current?.querySelector<HTMLElement>('.checkin-next') ??
+      bar.current?.querySelector<HTMLElement>('[data-pending]') ??
+      bar.current?.querySelector<HTMLElement>('[aria-pressed="true"]')
+    )?.focus();
+  }, [answered]);
 
   return (
     <section className="athlete-checkins">
       <h2 className="sr-only">Seguimientos semanales</h2>
-      <div className="athlete-bar">
+      <div ref={bar} className="athlete-bar">
         <div className="checkin-weeks" role="group" aria-label="Semana del seguimiento">
           <button type="button" aria-pressed={week === current} onClick={() => setPicked(current)}>
             Esta semana
@@ -194,7 +208,12 @@ export function CheckinsSection({ link }: { link: CoachClient }) {
             {shown && <Status checkin={shown} />}
           </header>
           {shown ? (
-            <WeekBody key={shown.id} link={link} checkin={shown} />
+            <WeekBody
+              key={shown.id}
+              link={link}
+              checkin={shown}
+              onReply={() => (leaving.current = true)}
+            />
           ) : (
             <>
               <p className="checkin-week-empty">
@@ -221,7 +240,15 @@ function Status({ checkin }: { checkin: Checkin }) {
 }
 
 /** What the athlete sent and how the week went on one side; the coach's answer on the other. */
-function WeekBody({ link, checkin }: { link: CoachClient; checkin: Checkin }) {
+function WeekBody({
+  link,
+  checkin,
+  onReply,
+}: {
+  link: CoachClient;
+  checkin: Checkin;
+  onReply: () => void;
+}) {
   const open = needsReply(checkin);
   const [editing, setEditing] = useState(false);
   // Until the server has it there is no version to correct.
@@ -317,7 +344,7 @@ function WeekBody({ link, checkin }: { link: CoachClient; checkin: Checkin }) {
             ))}
           </ol>
         )}
-        {open && !sending && <ReplyForm linkId={link.linkId} checkin={checkin} />}
+        {open && !sending && <ReplyForm linkId={link.linkId} checkin={checkin} onReply={onReply} />}
         <CheckinActions link={link} checkin={checkin} />
       </div>
       <div className="checkin-week-side">
@@ -465,7 +492,15 @@ function isReplyDraft(value: unknown): value is ReplyDraft {
   );
 }
 
-function ReplyForm({ linkId, checkin }: { linkId: string; checkin: Checkin }) {
+function ReplyForm({
+  linkId,
+  checkin,
+  onReply,
+}: {
+  linkId: string;
+  checkin: Checkin;
+  onReply: () => void;
+}) {
   const draft = useSessionDraft(
     `reply:${linkId}:${checkin.id}`,
     { text: '', version: checkin.updatedAt },
@@ -480,6 +515,7 @@ function ReplyForm({ linkId, checkin }: { linkId: string; checkin: Checkin }) {
       onSubmit={(e) => {
         e.preventDefault();
         if (!text.trim() || changed) return;
+        onReply();
         reply.mutate({ id: checkin.id, reply: text, expectedUpdatedAt: draft.value.version });
       }}
     >

@@ -15,6 +15,8 @@ import {
 import {
   defaultItem,
   programCategory,
+  programShelf,
+  SHELF_TAB,
   useLibraryItems,
   useSaveLibraryItem,
   type LibraryItem,
@@ -25,6 +27,7 @@ import { PlanMealMenu } from '../components/coach/PlanMealMenu';
 import { LibraryItemFields } from '../components/coach/LibraryItemFields';
 import { confirmAction } from '../lib/confirmation';
 import { formatNumber } from '../utils/formatNumber';
+import { matchesText } from '../utils/searchHelper';
 import '../styles/coach-library.css';
 import { who } from '@/lib/coach/who';
 import { LIBRARY_TABS, libraryTabs } from '@/lib/coach/libraryTabs';
@@ -113,14 +116,11 @@ export default function CoachPlanningPage() {
   const itemFor = (id: string) => items.data?.find((i) => i.type === 'PROGRAM' && i.id === id);
   const itemOf = (program: ProgramSummary): LibraryItem => ({
     ...defaultItem('PROGRAM', program.id),
-    category: programCategory(program),
     ...itemFor(program.id),
+    category: programShelf(program, itemFor(program.id)),
   });
-  const tabOf = (program: ProgramSummary): TabId => {
-    const saved = itemFor(program.id)?.category;
-    const category = saved && saved !== 'EXERCISE' ? saved : programCategory(program);
-    return category === 'SESSION' ? 'sesiones' : category === 'WEEK' ? 'semanas' : 'programas';
-  };
+  const tabOf = (program: ProgramSummary): TabId =>
+    SHELF_TAB[programShelf(program, itemFor(program.id))];
   const confirmed = async (title: string, description: string, confirmLabel: string) =>
     confirmAction({ title, description, confirmLabel, destructive: true });
   const programRows = (id: TabId): Row[] =>
@@ -202,12 +202,11 @@ export default function CoachPlanningPage() {
     })),
   };
   const query = tab === 'nutricion' ? templates : tab === 'recetas' ? recipes : programs;
-  const term = search.trim().toLocaleLowerCase('es');
   // The favourites lead, each group in its own order: the ones a coach uses most are at hand.
   const rows = rowsByTab[tab]
     .filter(
       (r) =>
-        `${r.name} ${r.words ?? ''}`.toLocaleLowerCase('es').includes(term) &&
+        matchesText(`${r.name} ${r.words ?? ''}`, search) &&
         (!training || !favorites || itemFor(r.id)?.favorite),
     )
     .sort(
@@ -317,7 +316,7 @@ export default function CoachPlanningPage() {
         ) : rows.length === 0 ? (
           <div className="coach-library-empty">
             <p>
-              {term
+              {search.trim()
                 ? `Nada coincide con «${search.trim()}».`
                 : training && favorites
                   ? 'Aún no has marcado ningún favorito aquí.'
@@ -408,6 +407,7 @@ export default function CoachPlanningPage() {
                 {row.program && organizing === row.id && (
                   <LibraryItemFields
                     item={itemOf(row.program)}
+                    size={programCategory(row.program)}
                     onDone={() => setOrganizing(null)}
                   />
                 )}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
 import { ArrowRight, Search, X } from 'lucide-react';
 import api from '@/api/client';
 import { Select } from '@/components/ui/select';
@@ -13,7 +14,8 @@ import { emptyWeeks } from '@/lib/coach/emptyWeeks';
 import { shortDate } from '@/lib/coach/home';
 import type { NutritionPlan } from '@/lib/coach/nutritionPlan';
 import type { NutritionTemplate } from '@/lib/coach/nutritionTemplates';
-import { clientHref, searchName } from '@/lib/coach/workspace';
+import { clientHref } from '@/lib/coach/workspace';
+import { matchesText } from '@/utils/searchHelper';
 import { who } from '@/lib/coach/who';
 import '@/styles/coach-library.css';
 import { ClientAvatar } from './ClientAvatar';
@@ -57,9 +59,7 @@ export function ApplyDialog({ applying, onClose }: { applying: Applying; onClose
         personName(a.client).localeCompare(personName(b.client), 'es'),
     );
 
-  const found = allowed.filter((c) =>
-    searchName(personName(c.client)).includes(searchName(search.trim())),
-  );
+  const found = allowed.filter((c) => matchesText(personName(c.client), search));
 
   const [chosen, setChosen] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -107,6 +107,15 @@ export function ApplyDialog({ applying, onClose }: { applying: Applying; onClose
     );
     setPlans(Object.fromEntries(results));
     setBusy(false);
+    // Gone to another screen meanwhile, this list no longer says who is left.
+    const missed = new Set(results.filter(([, plan]) => plan.ok === false).map(([id]) => id));
+    if (!ref.current && missed.size)
+      toast.error(
+        `«${applying.row.name}», sin publicar: ${allowed
+          .filter((c) => missed.has(c.linkId))
+          .map((c) => personName(c.client))
+          .join(', ')}`,
+      );
     void cache.invalidateQueries({ queryKey: ['coach'] });
   };
   const trainingPlans = async () => {

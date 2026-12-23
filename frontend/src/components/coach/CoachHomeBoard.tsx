@@ -8,7 +8,8 @@ import { alertSignals, cameBack, reasonText, useWeekReview } from '@/lib/coach/w
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
-import { personName, type CoachPerson } from '../../lib/coach/api';
+import { apiErrorMessage, personName, type CoachPerson } from '../../lib/coach/api';
+import { QueryErrorNotice } from '../QueryErrorNotice';
 import { ClientAvatar } from './ClientAvatar';
 import { clientHref, NEXT_WEEK, type CoachRow } from '../../lib/coach/workspace';
 import { keepWalk, TO_HAND_IN } from '../../lib/coach/rosterWalk';
@@ -134,7 +135,25 @@ export function CoachHomeBoard({ rows }: { rows: CoachRow[] }) {
           title="Seguimientos"
           note={pending === 1 ? '1 por responder' : `${pending} por responder`}
           empty="No tienes seguimientos por responder."
-          more={<Link to="/entrenador/revisiones">Ver todos los seguimientos</Link>}
+          more={
+            <>
+              {/* One answer brings both: what they wrote back and the meets below. */}
+              {home.isError && !home.data && (
+                <span role="alert">
+                  No se han cargado las contestaciones ni las competiciones.{' '}
+                  <button
+                    type="button"
+                    className="coach-text-button"
+                    disabled={home.isFetching}
+                    onClick={() => void home.refetch()}
+                  >
+                    {home.isFetching ? 'Reintentando…' : 'Reintentar'}
+                  </button>
+                </span>
+              )}
+              <Link to="/entrenador/revisiones">Ver todos los seguimientos</Link>
+            </>
+          }
         >
           {[
             ...replies.map((row) => (
@@ -232,13 +251,15 @@ function WatchColumn({ rows }: { rows: CoachRow[] }) {
       title="Por vigilar"
       note="Última semana completa"
       empty={
-        rows.length === 0
-          ? `Aún no hay ${who.many}.`
-          : review.isPending
-            ? 'Cargando…'
-            : review.isError
-              ? 'No se ha podido cargar la semana.'
-              : 'Nadie necesita atención.'
+        rows.length === 0 ? (
+          `Aún no hay ${who.many}.`
+        ) : review.isPending ? (
+          'Cargando…'
+        ) : review.isError ? (
+          <QueryErrorNotice retry={() => void review.refetch()} pending={review.isFetching} />
+        ) : (
+          'Nadie necesita atención.'
+        )
       }
       more={watched.length > SHOWN && <Link to="/entrenador/atletas?vista=semana">Ver todos</Link>}
     >
@@ -268,7 +289,7 @@ function Column({
   count?: number;
   note: string;
   urgent?: boolean;
-  empty: string;
+  empty: ReactNode;
   more?: ReactNode;
   children: ReactNode[];
 }) {
@@ -282,7 +303,13 @@ function Column({
         </h2>
         <p data-urgent={urgent || undefined}>{note}</p>
       </header>
-      {items.length === 0 ? <p className="coach-home-empty">{empty}</p> : <ul>{items}</ul>}
+      {items.length > 0 ? (
+        <ul>{items}</ul>
+      ) : typeof empty === 'string' ? (
+        <p className="coach-home-empty">{empty}</p>
+      ) : (
+        empty
+      )}
       {more && <p className="coach-home-more">{more}</p>}
     </section>
   );
@@ -428,6 +455,26 @@ function WeekReviewSummary() {
   );
 }
 
+/** What was not published and why: a request that failed is tried again, one refused is looked at. */
+function tellMissed(
+  people: { name: string }[],
+  results: PromiseSettledResult<unknown>[],
+  refusedText: string,
+) {
+  const names = (refused: boolean) =>
+    people
+      .filter((_, i) => {
+        const result = results[i];
+        return result.status === 'rejected' && !!apiErrorMessage(result.reason, '') === refused;
+      })
+      .map((person) => person.name)
+      .join(', ');
+  const failed = names(false);
+  const refused = names(true);
+  if (failed) toast.error(`No se ha podido publicar a ${failed}. Vuelve a intentarlo.`);
+  if (refused) toast.error(`Sin publicar: ${refused}. ${refusedText}`);
+}
+
 /**
  * Most weeks do not change: one button copies this week into next for everyone who has nothing
  * prepared yet, and publishes it. A week already started by hand is left for the coach to finish.
@@ -463,13 +510,9 @@ function RepeatWeeks({
     );
     setBusy(false);
     const done = results.filter((r) => r.status === 'fulfilled').length;
-    const missed = results.length - done;
     if (done > 0)
       toast.success(`${done} ${done === 1 ? 'semana publicada' : 'semanas publicadas'}`);
-    if (missed > 0)
-      toast.error(
-        `${missed} sin semana que repetir: ${missed === 1 ? 'prepárala' : 'prepáralas'} a mano.`,
-      );
+    tellMissed(people, results, 'No hay semana que repetir: prepárala a mano.');
     void cache.invalidateQueries({ queryKey: ['coach'] });
   };
   return (
@@ -539,14 +582,10 @@ function PublishDrafts({ people, week }: { people: { id: string; name: string }[
       }),
     );
     setBusy(false);
-    const missed = people.filter((_, i) => results[i].status === 'rejected');
-    const done = people.length - missed.length;
+    const done = results.filter((r) => r.status === 'fulfilled').length;
     if (done > 0)
       toast.success(`${done} ${done === 1 ? 'semana publicada' : 'semanas publicadas'}`);
-    if (missed.length > 0)
-      toast.error(
-        `Sin publicar: ${missed.map((person) => person.name).join(', ')}. Ábrela para ver qué falta.`,
-      );
+    tellMissed(people, results, 'Ábrela para ver qué falta.');
     void cache.invalidateQueries({ queryKey: ['coach'] });
   };
   return (

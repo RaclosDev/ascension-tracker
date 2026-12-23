@@ -22,7 +22,6 @@ import { SERVICE_LABELS } from '../lib/coach/setup';
 import {
   activityText,
   clientHref,
-  searchName,
   useCoachRoster,
   NEXT_WEEK,
   weekPending,
@@ -36,6 +35,7 @@ import {
 import { PendingInvitations } from '../components/coach/CoachInvitations';
 import { useFormerClients } from '../lib/coach/api';
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
+import { matchesText } from '../utils/searchHelper';
 import { ClientAvatar } from '../components/coach/ClientAvatar';
 import { RosterWeek } from '../components/coach/RosterWeek';
 import { SortHead } from '../components/coach/SortHead';
@@ -130,9 +130,10 @@ const SORTS: {
   {
     value: 'week',
     label: 'Semana siguiente',
+    blank: (row) => !trains(row) || !row.status?.nextWeekStatus,
     compare: (a, b) =>
-      (a.status?.nextWeekStatus ? WEEK_RANK[a.status.nextWeekStatus] : 4) -
-      (b.status?.nextWeekStatus ? WEEK_RANK[b.status.nextWeekStatus] : 4),
+      WEEK_RANK[a.status?.nextWeekStatus ?? 'MISSING'] -
+      WEEK_RANK[b.status?.nextWeekStatus ?? 'MISSING'],
   },
   {
     value: 'activity',
@@ -211,9 +212,7 @@ function Clients() {
   const sort = SORTS.find((s) => s.value === params.get('orden')) ?? SORTS[0];
   const reversed = params.get('sentido') === 'desc';
   const visible = rows.filter(
-    (r) =>
-      filter.matches(r) &&
-      searchName(personName(r.link.client)).includes(searchName(search.trim())),
+    (r) => filter.matches(r) && matchesText(personName(r.link.client), search),
   );
   const holding = sort.compare ? !ready && status.isPending : orderPending;
   const { compare, blank } = sort;

@@ -95,9 +95,3 @@ export function athleteParts(link: CoachClient) {
 /** Without a section the athlete opens on planning, or on the summary when there is none. */
 export const clientHref = (linkId: string, section?: string) =>
   `/entrenador/atletas/${encodeURIComponent(linkId)}${section ? `?seccion=${section}` : ''}`;
-
-export const searchName = (text: string) =>
-  text
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLocaleLowerCase('es');

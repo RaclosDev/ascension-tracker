@@ -10,7 +10,7 @@ import { useCoachRecipes } from '@/lib/coach/coachRecipes';
 import { useNutritionTemplates } from '@/lib/coach/nutritionTemplates';
 import { libraryTabs } from '@/lib/coach/libraryTabs';
 import { useClientTerm, useShowsTraining } from '@/lib/coach/terms';
-import { normalizeText } from '@/utils/searchHelper';
+import { matchRank, normalizeText } from '@/utils/searchHelper';
 import { Dialog, DialogContent, DialogTitle } from '../ui/dialog';
 import { ClientAvatar } from './ClientAvatar';
 
@@ -53,17 +53,6 @@ interface Place {
   words?: string;
   inside?: string;
 }
-
-/** How well a name answers what is typed: a word that starts with it before one that only has it inside. */
-const rank = (name: string, typed: string) => {
-  const text = normalizeText(name);
-  if (text.startsWith(typed)) return 0;
-  const words = text.split(/\s+/);
-  if (words.some((word) => word.startsWith(typed))) return 1;
-  // «maria angeles» is «María de los Ángeles».
-  if (typed.split(/\s+/).every((part) => words.some((word) => word.startsWith(part)))) return 1;
-  return text.includes(typed) ? 2 : -1;
-};
 
 /**
  * Any athlete or screen from the keyboard. Nothing of an athlete is read until they are chosen: every
@@ -127,7 +116,7 @@ export default function QuickJump({
   const pick = (list: Place[]) =>
     typed
       ? list
-          .map((item) => ({ item, order: rank(`${item.name} ${item.words ?? ''}`, typed) }))
+          .map((item) => ({ item, order: matchRank(`${item.name} ${item.words ?? ''}`, typed) }))
           .filter(({ item, order }) => order >= 0 && (order < 2 || !item.inside))
           .sort((a, b) => a.order - b.order)
           .map(({ item }) => item)
@@ -139,7 +128,7 @@ export default function QuickJump({
   const inside: Place[] = !asked
     ? []
     : clients
-        .filter((link) => [0, 1].includes(rank(personName(link.client), asked)))
+        .filter((link) => [0, 1].includes(matchRank(personName(link.client), asked)))
         .flatMap((link) =>
           PARTS.filter(
             (part) =>
