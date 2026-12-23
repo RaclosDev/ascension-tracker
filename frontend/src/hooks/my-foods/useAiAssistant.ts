@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
+import { aiErrorMessage } from '../../utils/aiError';
 import { useSpeechToText } from '../useSpeechToText';
 
 export function useAiAssistant(fetchData: () => void) {
@@ -28,10 +29,7 @@ export function useAiAssistant(fetchData: () => void) {
       toast.success(`"${queryText}" añadido`);
       fetchData();
     } catch (e: unknown) {
-      const axiosError = e as { response?: { data?: { error?: string; message?: string } } };
-      const msg =
-        axiosError.response?.data?.error || axiosError.response?.data?.message || 'Error IA';
-      toast.error(msg);
+      toast.error(aiErrorMessage(e, 'No se ha podido crear el alimento'));
       setAiQuery((current) => current || queryText);
     } finally {
       pendingQueries.current.delete(queryText);

@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { foodSaved } from '../../lib/nutrition/invalidateDiary';
 import { logFoods } from '../../lib/nutrition/logFood';
 import toast from 'react-hot-toast';
@@ -8,7 +8,12 @@ import { getLocalDateString } from '../../utils/dateHelper';
 
 export function useMealSelection(savedFoods: SavedFood[]) {
   const queryClient = useQueryClient();
-  const [selectedFoods, setSelectedFoods] = useState<Set<number>>(new Set());
+  const [picked, setSelectedFoods] = useState<Set<number>>(new Set());
+  // One deleted since, from its own sheet or its row, no longer counts.
+  const selectedFoods = useMemo(
+    () => new Set(savedFoods.flatMap(({ id }) => (id !== undefined && picked.has(id) ? [id] : []))),
+    [picked, savedFoods],
+  );
   const [isMealSelectorOpen, setIsMealSelectorOpen] = useState(false);
   const [mealSelectorDate, setMealSelectorDate] = useState(getLocalDateString());
   const [bulkQuantities, setBulkQuantities] = useState<Record<number, number>>({});

@@ -17,6 +17,19 @@ final class MealIdentity {
         return -1;
     }
 
+    /** Also a food that comes back after its meal was removed: it goes where it was, under the name its meal had. */
+    static void assignRestored(FoodLog log, String key, Integer legacyIndex, String name, String icon, List<Meal> meals) {
+        if (key == null || name == null || name.isBlank()
+                || meals.stream().anyMatch(meal -> key.equals(meal.getMealKey()))) {
+            assign(log, key, legacyIndex, meals);
+            return;
+        }
+        log.setMealKey(key);
+        log.setMealName(name);
+        log.setMealIcon(icon);
+        log.setMealIndex(legacyIndex == null ? -1 : legacyIndex);
+    }
+
     static void assign(FoodLog log, String requestedKey, Integer legacyIndex, List<Meal> meals) {
         if (requestedKey != null && requestedKey.equals(log.getMealKey())) return;
         Meal selected = null;

@@ -1,6 +1,7 @@
 import { extractPortions, getSanitizedKcal, unitPortion } from '../../utils/portionHelper';
 import {
   isPlainAmount,
+  isServing,
   logPortion,
   portionName,
   portionPlural,
@@ -9,6 +10,7 @@ import {
 } from '../../utils/nutritionHelpers';
 import { offBrand, offName } from '../../utils/searchHelper';
 import { formatNumber } from '../../utils/formatNumber';
+import { normalizeString } from '../workout/format';
 import type { SearchProduct } from '../../components/food/FoodPortionEditor';
 import type { SavedFoodExtended } from '../../components/food/FoodSearchResultsList';
 import type { FoodLog } from '../../types/api';
@@ -108,4 +110,23 @@ export function diaryEntry({ product, quantity }: Picked) {
     fat: of(product.fat),
     portionsJson: product.portions?.length ? JSON.stringify(product.portions) : undefined,
   };
+}
+
+/** As it is written down in the diary: «Yogur (Hacendado)». */
+export const fullName = ({ name, brand }: SavedFoodExtended) =>
+  brand && brand !== 'Genérico' ? `${name} (${brand})` : name || '';
+
+/** The foods by the name the diary gives them; of two called the same, the last one. */
+export const byFullName = (foods: SavedFoodExtended[]) =>
+  new Map(foods.map((food) => [normalizeString(fullName(food)), food]));
+
+/**
+ * The food a line of the diary was, with what it carries today: corrected since, the figures of the line
+ * are old. Kcal written down alone, or a dish of the coach's plan, may be called like one and not be it.
+ */
+export function foodOfLog(log: FoodLog, known: Map<string, SavedFoodExtended>) {
+  const { name, servings } = recentFood(log.product);
+  const food = servings ? undefined : known.get(normalizeString(name));
+  if (!food || food.isRecipe || !isServing(logPortion(log))) return food;
+  return isServing(logPortion(diaryEntry(pickedSaved(food)))) ? food : undefined;
 }
