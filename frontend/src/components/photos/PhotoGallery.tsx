@@ -1,17 +1,19 @@
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { Suspense, useState } from 'react';
 import { Trash2 } from 'lucide-react';
-import {
-  forgetPhotoUrl,
-  groupByDay,
-  POSE_LABELS,
-  stablePhotoUrl,
-  type ProgressPhoto,
-} from '../../lib/progressPhotos';
+import { useWarmCode } from '../../hooks/use-warm-code';
+import { groupByDay, POSE_LABELS, type ProgressPhoto } from '../../lib/progressPhotos';
+import { lazyWithRetry, remembered } from '../../utils/lazyWithRetry';
+import { PhotoImg } from './PhotoImg';
+
+const viewer = remembered(() => import('./PhotoViewer'));
+const PhotoViewer = lazyWithRetry(viewer);
+const OPENS = [viewer];
 
 const dayLabel = (iso: string) => format(parseISO(iso), "d 'de' MMMM yyyy", { locale: es });
 
-/** Progress photos by day, newest first. Tapping a photo opens it full size. */
+/** Progress photos by day, newest first. Tapping a photo opens it, to see it big or beside another. */
 export function PhotoGallery({
   photos,
   onDelete,
@@ -21,6 +23,10 @@ export function PhotoGallery({
   onDelete?: (photo: ProgressPhoto) => void;
   deleting?: boolean;
 }) {
+  const [open, setOpen] = useState<string | null>(null);
+  // By its id: the list is read again every few minutes with new addresses.
+  const shown = photos.find((photo) => photo.id === open);
+  useWarmCode(OPENS);
   return (
     <div className="flex flex-col gap-4">
       {groupByDay(photos).map((day) => (
@@ -33,21 +39,19 @@ export function PhotoGallery({
               const label = `${POSE_LABELS[photo.pose]}, ${dayLabel(photo.takenOn)}`;
               return (
                 <li key={photo.id} className="relative min-w-0">
-                  <a href={photo.url} target="_blank" rel="noreferrer noopener" className="block">
-                    <img
-                      src={stablePhotoUrl(photo)}
-                      onError={(e) => {
-                        // The kept address expired before it loaded: the list brings a fresh one.
-                        if (e.currentTarget.src === photo.url) return;
-                        forgetPhotoUrl(photo.id);
-                        e.currentTarget.src = photo.url;
-                      }}
+                  <button
+                    type="button"
+                    className="block w-full"
+                    aria-haspopup="dialog"
+                    onClick={() => setOpen(photo.id)}
+                  >
+                    <PhotoImg
+                      photo={photo}
                       alt={label}
-                      loading="lazy"
-                      decoding="async"
+                      lazy
                       className="w-full aspect-[3/4] object-cover rounded-lg bg-black/20"
                     />
-                  </a>
+                  </button>
                   <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>
                     {POSE_LABELS[photo.pose]}
                   </span>
@@ -68,6 +72,11 @@ export function PhotoGallery({
           </ul>
         </section>
       ))}
+      {shown && (
+        <Suspense fallback={null}>
+          <PhotoViewer photo={shown} photos={photos} onClose={() => setOpen(null)} />
+        </Suspense>
+      )}
     </div>
   );
 }
