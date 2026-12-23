@@ -31,6 +31,7 @@ import {
   setWeeks,
   updateDay,
   useCoachProgram,
+  weekHasPercent,
   useSaveProgram,
   type Program,
 } from '../lib/coach/coachPrograms';
@@ -543,11 +544,13 @@ export function ProgramEditor({
               weeks={program.weeks}
               current={currentWeek}
               onSelect={setWeek}
-              onCopy={async (to) => {
+              hasPercent={weekHasPercent(program, currentWeek)}
+              onCopy={async (to, step) => {
                 const targets =
                   to === 'all'
                     ? Array.from({ length: program.weeks }, (_, i) => i + 1).filter(
-                        (w) => w !== currentWeek,
+                        // A progression goes forward: the weeks before stay as they are.
+                        (w) => (step ? w > currentWeek : w !== currentWeek),
                       )
                     : [to];
                 const filled = targets.filter((w) => program.days.some((d) => d.week === w));
@@ -564,8 +567,11 @@ export function ProgramEditor({
                   }))
                 )
                   return;
-                edit((p) => targets.reduce((next, w) => copyWeek(next, currentWeek, w), p));
-                if (to === 'all') toast.success(`Semana ${currentWeek} copiada a todas las demás`);
+                edit((p) => targets.reduce((next, w) => copyWeek(next, currentWeek, w, step), p));
+                if (to === 'all')
+                  toast.success(
+                    `Semana ${currentWeek} copiada a ${step ? 'las siguientes' : 'todas las demás'}`,
+                  );
                 else setWeek(to);
               }}
             />

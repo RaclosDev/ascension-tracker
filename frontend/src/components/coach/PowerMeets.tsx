@@ -1,7 +1,12 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { PowerProfile } from '../../lib/coach/powerlifting';
-import { meetTotals, newPowerMeet, usePowerMeets } from '../../lib/coach/powerMeets';
+import {
+  meetTotals,
+  newPowerMeet,
+  usePowerMeets,
+  type PowerMeet,
+} from '../../lib/coach/powerMeets';
 import { QueryErrorNotice } from '../QueryErrorNotice';
 import { PowerMeetForm } from './PowerMeetForm';
 import { formatAmount } from '../../utils/formatNumber';
@@ -39,6 +44,9 @@ export function PowerMeets({
       ? newPowerMeet(linkId, profile)
       : meets.data.find((m) => m.id === selected);
   const today = new Date().toLocaleDateString('sv-SE');
+  // With its nine attempts told, it is over whatever its date.
+  const over = ({ content }: PowerMeet) =>
+    content.date < today || meetTotals(content.attempts).finished;
   return (
     <div className="flex flex-col gap-5">
       {selected ? (
@@ -102,17 +110,9 @@ export function PowerMeets({
                         })}
                         <span
                           className="pw-status"
-                          data-status={
-                            !meet.content.archived && meet.content.date >= today
-                              ? 'ACTIVE'
-                              : undefined
-                          }
+                          data-status={!meet.content.archived && !over(meet) ? 'ACTIVE' : undefined}
                         >
-                          {meet.content.archived
-                            ? 'Archivada'
-                            : meet.content.date < today
-                              ? 'Pasada'
-                              : 'Próxima'}
+                          {meet.content.archived ? 'Archivada' : over(meet) ? 'Pasada' : 'Próxima'}
                         </span>
                       </span>
                       <strong>{meet.content.name}</strong>

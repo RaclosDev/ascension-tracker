@@ -2,7 +2,7 @@ import '@/styles/exercise-library.css';
 import { useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { useNearEnd } from '@/hooks/use-near-end';
 import { Search } from 'lucide-react';
-import { bestOf, exercisesNamed } from '@/lib/workout/historySearch';
+import { bestOf, exercisesNamed, noteWith } from '@/lib/workout/historySearch';
 import { useSettled } from '@/hooks/use-settled';
 import toast from 'react-hot-toast';
 import React from 'react';
@@ -139,7 +139,7 @@ function HistoryView() {
             type="search"
             className="form-input"
             aria-label="Buscar en el historial"
-            placeholder="Buscar entreno o ejercicio"
+            placeholder="Buscar entreno, ejercicio o nota"
             enterKeyHint="search"
             autoCorrect="off"
             maxLength={60}
@@ -223,7 +223,7 @@ function HistoryView() {
             <HistoryItem
               key={w.id}
               w={w}
-              match={search && bestOf(w, search.exerciseIds, catalog)}
+              match={search && (bestOf(w, search.exerciseIds, catalog) ?? noteWith(w, search.text))}
               catalog={catalog}
               customExercises={customExercises}
               setDetailId={setDetailId}

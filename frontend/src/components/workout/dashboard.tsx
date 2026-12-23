@@ -154,6 +154,11 @@ function Dashboard() {
   const setStartModalOpen = useWorkoutStore((s) => s.setStartOpen);
   // With the coach's session waiting today, that is the button that leads; this one starts a free one.
   const today = useTodayPlans();
+  // Waited for once: the card below asks again for what failed, and going back to grey each time would
+  // take it away, bring it back and ask again, for ever.
+  const [knowsToday, setKnowsToday] = useState(false);
+  const waitingToday = !knowsToday && today.isLoading && today.failureCount === 0;
+  if (!knowsToday && !waitingToday) setKnowsToday(true);
   const todayPlans = today.data;
   const coachDay = Array.isArray(todayPlans)
     ? todayPlans.find((plan) => plan.phase === 'ACTIVE' && !!plan.day && !plan.completedWorkoutId)
@@ -200,8 +205,7 @@ function Dashboard() {
   const activity = useMemo(() => <ActivityHeatmap history={history} />, [history]);
 
   // The coach's day comes in the middle of the page: shown late, it would push the rest down.
-  if (recent.isLoading || (today.isLoading && today.failureCount === 0))
-    return <WorkoutHomeSkeleton />;
+  if (recent.isLoading || waitingToday) return <WorkoutHomeSkeleton />;
 
   return (
     <div className="wk">

@@ -336,7 +336,8 @@ function exerciseDiff(was: ProgramExercise, now: ProgramExercise): string {
     // Part by part, only what changes: the rest is on screen already.
     const only = (parts: string[]) =>
       had.length === has.length ? parts.filter((_, i) => had[i] !== has[i]) : parts;
-    return `${only(had).join(' · ')} → ${only(has).join(' · ')}`;
+    const note = (was.notes ?? '') !== (now.notes ?? '') ? ' y otra nota' : '';
+    return `${only(had).join(' · ')} → ${only(has).join(' · ')}${note}`;
   }
   const rest = (e: ProgramExercise) => (e.restSeconds == null ? 'libre' : restLabel(e.restSeconds));
   if (was.restSeconds !== now.restSeconds) return `descanso ${rest(was)} → ${rest(now)}`;

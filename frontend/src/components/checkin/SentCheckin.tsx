@@ -62,24 +62,31 @@ export function SentCheckin({
   /** Where to answer, right under what the coach wrote. */
   reply?: ReactNode;
 }) {
-  const updates = checkin.updates?.map((update, i) => (
-    <Message
-      key={`${update.createdAt}:${i}`}
-      from={update.role === 'CLIENT' ? 'Tú' : 'Tu entrenador'}
-      date={update.createdAt}
-      text={update.body}
-    />
-  ));
+  // In the order it was written: the last answer sits under what it answers, not over it.
+  const messages = [
+    ...(checkin.updates ?? []),
+    ...(checkin.coachReply
+      ? [
+          {
+            role: 'COACH',
+            body: checkin.coachReply,
+            createdAt: checkin.repliedAt ?? checkin.updatedAt,
+          },
+        ]
+      : []),
+  ]
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    .map((message, i) => (
+      <Message
+        key={`${message.createdAt}:${i}`}
+        from={message.role === 'CLIENT' ? 'Tú' : 'Tu entrenador'}
+        date={message.createdAt}
+        text={message.body}
+      />
+    ));
   return (
     <div className="sent">
-      {checkin.coachReply && (
-        <Message
-          from="Tu entrenador"
-          date={checkin.repliedAt ?? checkin.updatedAt}
-          text={checkin.coachReply}
-        />
-      )}
-      {checkin.coachReply && updates}
+      {checkin.coachReply && messages}
       {reply}
       <dl className="sent-scores">
         {SCORE_KEYS.filter((key) => checkin[key] != null).map((key) => (
@@ -115,7 +122,7 @@ export function SentCheckin({
           <LongText text={checkin.notes} />
         </div>
       )}
-      {!checkin.coachReply && updates}
+      {!checkin.coachReply && messages}
     </div>
   );
 }

@@ -293,6 +293,7 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
           <BlockView
             link={link}
             lead={bar}
+            week={planningWeek}
             onOpenWeek={openWeek}
             maxes={maxes}
             powerlifting={power.data?.profile?.enabled !== false}

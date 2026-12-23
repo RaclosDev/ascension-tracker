@@ -12,6 +12,7 @@ import {
   addDay,
   copyDay,
   copyWeek,
+  weekHasPercent,
   emptyProgram,
   moveItem,
   newExercise,
@@ -115,6 +116,33 @@ describe('program editor helpers', () => {
     const weekly = copyWeek(addDay(original, 3, 6), 1, 3);
     expect(weekly.days.filter((d) => d.week === 3).map((d) => d.dayIndex)).toEqual([2]);
     expect(copyWeek(original, 1, 4)).toBe(original);
+  });
+
+  it('raises the percentages of the training max with each week, and nothing else', () => {
+    const load = (mode: 'PERCENT_TM' | 'PERCENT_TOP' | 'KG', amount: number) => ({
+      mode,
+      amount,
+      unit: 'TOTAL' as const,
+    });
+    const set = { kind: 'WORK' as const, reps: 5, rpe: null, rir: null };
+    const original = withDay();
+    expect(weekHasPercent(original, 1)).toBe(false);
+    original.days[0].exercises[0].prescription = {
+      load: load('PERCENT_TM', 70),
+      sets: [
+        { ...set, load: load('PERCENT_TM', 80) },
+        { ...set, load: load('PERCENT_TOP', 90) },
+        { ...set, load: load('KG', 100) },
+        { ...set, load: load('PERCENT_TM', 199) },
+        { ...set, load: null },
+      ],
+    };
+    expect(weekHasPercent(original, 1)).toBe(true);
+    const third = copyWeek(original, 1, 3, 2.5).days.find((d) => d.week === 3)!;
+    const { prescription } = third.exercises[0];
+    expect(prescription?.load?.amount).toBe(75);
+    expect(prescription?.sets?.map((s) => s.load?.amount)).toEqual([85, 90, 100, 200, undefined]);
+    expect(original.days[0].exercises[0].prescription.sets?.[0].load?.amount).toBe(80);
   });
 
   it('drops days beyond a shorter program and clamps the weeks', () => {

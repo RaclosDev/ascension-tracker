@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/client';
 import { formatNumber } from '../../utils/formatNumber';
-import { POWER_LIFTS, type PowerLift, type PowerProfile } from './powerlifting';
+import { POWER_LIFTS, type PowerLift, type PowerMark, type PowerProfile } from './powerlifting';
 
 export interface PowerAttempt {
   lift: PowerLift;
@@ -125,6 +125,26 @@ export function meetTotals(attempts: PowerAttempt[]) {
     finished: attempts.every((a) => a.result !== 'PENDING'),
     validLifts: POWER_LIFTS.filter((lift) => best(lift, true) !== null).length,
   };
+}
+/** The best valid attempt of each lift, once the meet is over, that is not among the marks yet. */
+export function marksToAdd({ content }: PowerMeet, marks: PowerMark[], today: string): PowerMark[] {
+  if (!content.date || content.date > today) return [];
+  // Still lifting: the next attempt may be better.
+  if (content.date === today && !meetTotals(content.attempts).finished) return [];
+  return POWER_LIFTS.flatMap((lift) => {
+    const kg = Math.max(
+      0,
+      ...content.attempts
+        .filter((a) => a.lift === lift && a.result === 'VALID')
+        .map((a) => a.actualKg ?? 0),
+    );
+    if (!kg || marks.some((m) => m.lift === lift && m.date === content.date && m.kg === kg))
+      return [];
+    const reference = content.name.trim().slice(0, 200);
+    return [
+      { id: crypto.randomUUID(), lift, kg, date: content.date, context: 'COMPETITION', reference },
+    ];
+  });
 }
 /** Beyond these a figure is almost surely a typo (an extra zero), whatever the federation. */
 const UNUSUAL_KG: Record<PowerLift, number> = { SQUAT: 500, BENCH: 400, DEADLIFT: 500 };

@@ -314,11 +314,11 @@ export default function NutritionPage() {
           {copyingInto !== null && meals[copyingInto] && (
             <CopyDaySheet
               date={selectedDate}
-              meal={meals[copyingInto]}
+              meals={meals}
               mealIndex={copyingInto}
-              onCopy={(source) => {
+              onCopy={(source, whole) => {
                 setCopyingInto(null);
-                void copyMeal(source, copyingInto);
+                void copyMeal(source, whole ? 'all' : copyingInto);
               }}
               onClose={() => setCopyingInto(null)}
             />

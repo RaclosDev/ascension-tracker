@@ -9,6 +9,7 @@ import { belongsToMeal } from '../../utils/mealGroups';
 import { logName } from '../../utils/nutritionHelpers';
 import { FoodSheet } from '../food/FoodSheet';
 import { QueryErrorNotice } from '../QueryErrorNotice';
+import { SegmentedControl } from '../ui/segmented-control';
 import { Skeleton } from '../ui/skeleton';
 
 /** «Lunes 21 dic». */
@@ -19,20 +20,22 @@ const dayName = (date: string) =>
       .replace(',', ''),
   );
 
-/** What this meal had on each of the seven days before, to bring one of them. */
+/** What this meal, or the whole day, had on each of the seven days before, to bring one of them. */
 export function CopyDaySheet({
   date,
-  meal,
+  meals,
   mealIndex,
   onCopy,
   onClose,
 }: {
   date: string;
-  meal: Meal;
+  meals: Meal[];
   mealIndex: number;
-  onCopy: (source: string) => void;
+  onCopy: (source: string, whole: boolean) => void;
   onClose: () => void;
 }) {
+  const meal = meals[mealIndex];
+  const [whole, setWhole] = useState(false);
   const from = addDaysToDateString(date, -7);
   const to = addDaysToDateString(date, -1);
   const { data, isError, isFetching, isPaused, refetch } = useQuery({
@@ -43,29 +46,43 @@ export function CopyDaySheet({
     staleTime: 0,
   });
   const days = useMemo(() => {
-    const byDay = new Map<string, FoodLog[]>();
-    for (const log of data ?? [])
-      if (log.date && belongsToMeal(log, meal, mealIndex))
-        byDay.set(log.date, [...(byDay.get(log.date) ?? []), log]);
-    return [...byDay];
-  }, [data, meal, mealIndex]);
+    const byDay = new Map<string, { log: FoodLog; at: number }[]>();
+    for (const log of data ?? []) {
+      const at = meals.findIndex((one, index) => belongsToMeal(log, one, index));
+      if (log.date && (whole ? at >= 0 : at === mealIndex))
+        byDay.set(log.date, [...(byDay.get(log.date) ?? []), { log, at }]);
+    }
+    // Read as the day went.
+    return [...byDay].map(([day, logs]) => [day, logs.sort((a, b) => a.at - b.at)] as const);
+  }, [data, meals, mealIndex, whole]);
   const [chosen, setChosen] = useState<string>();
   const source = days.some(([day]) => day === chosen) ? chosen : days[0]?.[0];
 
   return (
     <FoodSheet
-      title={`Copiar en ${meal.name}${isTodayLocal(date) ? '' : ` · ${dayName(date)}`}`}
+      title={`${whole ? 'Copiar todo el día' : `Copiar en ${meal.name}`}${isTodayLocal(date) ? '' : ` · ${dayName(date)}`}`}
       onClose={onClose}
       // Opened from the food search, which is no longer there.
       returnFocus={() => document.querySelector<HTMLElement>(`[data-copy-meal="${mealIndex}"]`)}
       footer={
         source ? (
-          <button type="button" className="btn btn-primary" onClick={() => onCopy(source)}>
+          <button type="button" className="btn btn-primary" onClick={() => onCopy(source, whole)}>
             Copiar
           </button>
         ) : undefined
       }
     >
+      {meals.length > 1 && (
+        <SegmentedControl
+          className="copy-scope"
+          value={whole ? 'day' : 'meal'}
+          onChange={(next) => setWhole(next === 'day')}
+          options={[
+            { value: 'meal', label: 'Esta comida' },
+            { value: 'day', label: 'Todo el día' },
+          ]}
+        />
+      )}
       {!data && (isError || isPaused) ? (
         <QueryErrorNotice retry={refetch} pending={isFetching} />
       ) : !data ? (
@@ -88,9 +105,11 @@ export function CopyDaySheet({
               />
               <strong>{dayName(day)}</strong>
               <span className="tabular-nums">
-                {formatNumber(logs.reduce((sum, log) => sum + (Number(log.kcal) || 0), 0))} kcal
+                {formatNumber(logs.reduce((sum, { log }) => sum + (Number(log.kcal) || 0), 0))} kcal
               </span>
-              <small>{logs.map((log) => logName(log.product, meal.name)).join(', ')}</small>
+              <small>
+                {logs.map(({ log, at }) => logName(log.product, meals[at].name)).join(', ')}
+              </small>
             </label>
           ))}
         </fieldset>

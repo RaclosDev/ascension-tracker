@@ -601,6 +601,14 @@ html[data-skin='mac'] body .food-search-fullscreen .food-search-body {
 .food-other-ways > button > svg {
   color: var(--text-secondary);
 }
+.copy-scope {
+  display: flex;
+  margin-bottom: 12px;
+}
+.copy-scope > .segmented-option {
+  flex: 1;
+  min-height: 44px;
+}
 .copy-days {
   display: grid;
   gap: 8px;

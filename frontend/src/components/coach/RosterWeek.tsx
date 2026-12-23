@@ -428,6 +428,10 @@ function WriteDialog({
           <textarea
             className="form-input"
             rows={4}
+            // To go on writing after what is proposed, not before it.
+            onFocus={(e) => {
+              if (e.target.selectionEnd === 0) e.target.setSelectionRange(text.length, text.length);
+            }}
             value={text}
             onChange={(e) => {
               setText(e.target.value);

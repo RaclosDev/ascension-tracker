@@ -163,12 +163,50 @@ export function copyDay(
 }
 
 /** Copies every day of a week onto another week, replacing that week's days. */
-export function copyWeek(program: Program, fromWeek: number, toWeek: number): Program {
+const MOST_PERCENT = 200;
+/** The same week, with its percentages of the training max `points` higher. Back-offs follow the top set. */
+function raised(exercise: ProgramExercise, points: number): ProgramExercise {
+  const up = <T extends PrescribedLoad | null | undefined>(load: T): T =>
+    load?.mode === 'PERCENT_TM'
+      ? { ...load, amount: Math.min(MOST_PERCENT, Math.round((load.amount + points) * 100) / 100) }
+      : load;
+  const { prescription } = exercise;
+  if (!points || !prescription) return exercise;
+  return {
+    ...exercise,
+    prescription: {
+      ...prescription,
+      load: up(prescription.load),
+      sets: prescription.sets?.map((set) => ({ ...set, load: up(set.load) })),
+    },
+  };
+}
+
+/** Whether there is a percentage of the training max to raise in a week. */
+export const weekHasPercent = (program: Program, week: number) =>
+  program.days.some(
+    (day) =>
+      day.week === week &&
+      day.exercises.some(({ prescription }) =>
+        [prescription?.load, ...(prescription?.sets ?? []).map((set) => set.load)].some(
+          (load) => load?.mode === 'PERCENT_TM',
+        ),
+      ),
+  );
+
+/** `step`: the points the percentages go up with every week between one and the other. */
+export function copyWeek(program: Program, fromWeek: number, toWeek: number, step = 0): Program {
   if (fromWeek === toWeek || toWeek < 1 || toWeek > program.weeks) return program;
   const kept = program.days.filter((d) => d.week !== toWeek);
   const copies = program.days
     .filter((d) => d.week === fromWeek)
-    .map((d) => ({ ...d, week: toWeek, exercises: structuredClone(d.exercises) }));
+    .map((d) => ({
+      ...d,
+      week: toWeek,
+      exercises: structuredClone(d.exercises).map((e) =>
+        raised(e, step * Math.max(0, toWeek - fromWeek)),
+      ),
+    }));
   return { ...program, days: sortDays([...kept, ...copies]) };
 }
 

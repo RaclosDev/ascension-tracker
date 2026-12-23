@@ -7,7 +7,10 @@ import { CopyDaySheet } from '../components/nutrition/CopyDaySheet';
 vi.mock('../api/client', () => ({ default: { get: vi.fn() } }));
 beforeEach(() => vi.clearAllMocks());
 
-const meal = { name: 'Desayuno', mealKey: 'breakfast' };
+const meals = [
+  { name: 'Desayuno', mealKey: 'breakfast' },
+  { name: 'Comida', mealKey: 'lunch' },
+];
 const log = (date: string, product: string, mealKey = 'breakfast') => ({
   date,
   product,
@@ -21,7 +24,13 @@ function open(data: unknown) {
   const onCopy = vi.fn();
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <CopyDaySheet date="2026-12-23" meal={meal} mealIndex={0} onCopy={onCopy} onClose={vi.fn()} />
+      <CopyDaySheet
+        date="2026-12-23"
+        meals={meals}
+        mealIndex={0}
+        onCopy={onCopy}
+        onClose={vi.fn()}
+      />
     </QueryClientProvider>,
   );
   return onCopy;
@@ -44,7 +53,23 @@ it('reads the week before once and copies the day chosen', async () => {
   expect(screen.getAllByRole('radio')[0]).toBeChecked();
   fireEvent.click(screen.getByText('Tostada'));
   fireEvent.click(screen.getByRole('button', { name: 'Copiar' }));
-  expect(onCopy).toHaveBeenCalledWith('2026-12-18');
+  expect(onCopy).toHaveBeenCalledWith('2026-12-18', false);
+});
+
+it('brings the whole day, each food in its meal, without asking again', async () => {
+  const onCopy = open([
+    log('2026-12-20', 'Arroz', 'lunch'),
+    log('2026-12-20', 'Avena'),
+    log('2026-12-20', 'Pan', 'gone'),
+  ]);
+  await screen.findByText('Avena');
+  fireEvent.click(screen.getByRole('button', { name: 'Todo el día' }));
+  expect(screen.getByText('Avena, Arroz')).toBeInTheDocument();
+  expect(screen.getByText('200 kcal')).toBeInTheDocument();
+  expect(screen.getByText(/Copiar todo el día/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Copiar' }));
+  expect(onCopy).toHaveBeenCalledWith('2026-12-20', true);
+  expect(api.get).toHaveBeenCalledTimes(1);
 });
 
 it('has nothing to copy when the week was empty', async () => {

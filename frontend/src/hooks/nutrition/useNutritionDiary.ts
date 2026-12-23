@@ -234,10 +234,13 @@ export function useNutritionDiary() {
     }
   };
 
-  /** Copies what this meal had on another day, leaving out what is already in it; says if it had none. */
-  const copyMeal = async (source: string, mealIndex: number) => {
+  /**
+   * Copies what this meal had on another day, or each of them into its own, leaving out what is already
+   * there; says if it had none.
+   */
+  const copyMeal = async (source: string, into: number | 'all') => {
     const fromYesterday = source === addDaysToDateString(selectedDate, -1);
-    const copyKey = `${selectedDate}:${mealIndex}`;
+    const copyKey = `${selectedDate}:${into}`;
     if (copyingMeals.current.has(copyKey)) return;
     copyingMeals.current.add(copyKey);
     // With both days already read there is nothing to wait for.
@@ -256,33 +259,42 @@ export function useNutritionDiary() {
         read(source, 5 * 60_000),
         read(selectedDate, 60_000),
       ]);
-      const meal = meals[mealIndex];
-      const matchesMeal = (log: FoodLog) =>
-        meal ? belongsToMeal(log, meal, mealIndex) : !log.mealKey && log.mealIndex === mealIndex;
-      const logsToCopy = asLeftHere(there.foodLogs).filter(matchesMeal);
+      const matches = (log: FoodLog, index: number) => {
+        const meal = meals[index];
+        return meal ? belongsToMeal(log, meal, index) : !log.mealKey && log.mealIndex === index;
+      };
+      const eaten = asLeftHere(there.foodLogs);
+      const already = [...asLeftHere(here.foodLogs), ...unconfirmed];
+      const targets = into === 'all' ? meals.map((_, index) => index) : [into];
+      const logsToCopy = targets.flatMap((index) =>
+        eaten.filter((log) => matches(log, index)).map((log) => ({ log, index })),
+      );
+      // Of a meal that no longer exists.
+      const homeless = into === 'all' ? eaten.length - logsToCopy.length : 0;
 
       if (logsToCopy.length === 0) return 'nothing';
 
-      // Filter out items already logged in this meal to prevent duplicates
-      const currentLogsInMeal = [...asLeftHere(here.foodLogs), ...unconfirmed].filter(matchesMeal);
       const newLogsToCopy = logsToCopy.filter(
-        (other: FoodLog) =>
-          !currentLogsInMeal.some(
-            (logged: FoodLog) =>
-              logged.product?.trim().toLowerCase() === other.product?.trim().toLowerCase(),
+        ({ log, index }) =>
+          !already.some(
+            (logged) =>
+              matches(logged, index) &&
+              logged.product?.trim().toLowerCase() === log.product?.trim().toLowerCase(),
           ),
       );
 
       if (newLogsToCopy.length === 0) {
-        toast(`Lo de ${fromYesterday ? 'ayer' : 'ese día'} ya está en esta comida`);
+        toast(
+          `Lo de ${fromYesterday ? 'ayer' : 'ese día'} ya está en ${into === 'all' ? 'tu diario' : 'esta comida'}`,
+        );
         return;
       }
 
       logFoods(
-        newLogsToCopy.map((log) => ({
+        newLogsToCopy.map(({ log, index }) => ({
           date: selectedDate,
-          mealIndex: mealIndex,
-          mealKey: meal?.mealKey,
+          mealIndex: index,
+          mealKey: meals[index]?.mealKey,
           product: log.product,
           quantity: log.quantity,
           kcal: log.kcal,
@@ -291,11 +303,13 @@ export function useNutritionDiary() {
           fat: log.fat,
           portionsJson: log.portionsJson || null,
         })),
-        newLogsToCopy.length === logsToCopy.length
-          ? 'Comida copiada'
+        newLogsToCopy.length === logsToCopy.length && !homeless
+          ? into === 'all'
+            ? 'Día copiado'
+            : 'Comida copiada'
           : newLogsToCopy.length === 1
             ? '1 alimento copiado'
-            : `${newLogsToCopy.length} alimentos copiados`,
+            : `${newLogsToCopy.length} alimentos copiados${homeless ? ` · ${homeless} sin comida` : ''}`,
         foodSaved(queryClient),
       );
     } catch (err: unknown) {

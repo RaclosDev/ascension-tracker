@@ -45,3 +45,15 @@ export function bestOf(
     ? `${formatNumber(best.kg, 2)}\u00a0kg\u00a0×\u00a0${best.reps}\u00a0· ${name}`
     : undefined;
 }
+
+/** Around what was looked for in a note, when neither the name nor an exercise says why it is here. */
+export function noteWith(workout: CompletedWorkout, text: string): string | undefined {
+  const note = workout.notes?.normalize('NFC').replace(/\s+/g, ' ').trim();
+  const looked = normalizeString(text);
+  if (!note || normalizeString(workout.name).includes(looked)) return undefined;
+  const at = normalizeString(note).indexOf(looked);
+  if (at < 0) return undefined;
+  // From the start of a word, close enough for the match to be in sight on one line.
+  const from = at < 18 ? 0 : note.lastIndexOf(' ', at - 8) + 1;
+  return `${from ? '…' : ''}${note.slice(from, from + 90)}`;
+}

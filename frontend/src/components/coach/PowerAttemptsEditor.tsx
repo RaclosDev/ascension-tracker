@@ -115,9 +115,9 @@ export function PowerAttemptsEditor({
                           value={attempt.result}
                           onChange={(e) => {
                             const result = e.target.value as PowerAttempt['result'];
-                            // A good lift is almost always the one that was planned.
+                            // What was tried, good or not, is almost always what was planned.
                             const actualKg =
-                              result === 'VALID'
+                              result === 'VALID' || result === 'INVALID'
                                 ? (attempt.actualKg ?? attempt.plannedKg)
                                 : attempt.actualKg;
                             change(attempt, { result, actualKg });

@@ -107,6 +107,13 @@ class WorkoutPerformanceIntegrationTest {
         assertThat(workoutService.searchWorkoutHistory(email, "press banca", List.of("bench-press"), 0).getTotalElements())
                 .isEqualTo(25);
         assertThat(workoutService.searchWorkoutHistory(email, "press banca", List.of("squat"), 0).getTotalElements()).isZero();
+        for (String owner : List.of(email, other))
+            workoutService.saveWorkout(owner, WorkoutDTO.builder().name("Pierna").notes("Molestia en la rodilla, 50% menos").startedAt(3L).finishedAt(4L)
+                    .exercises(List.of()).build());
+        entityManager.flush();
+        assertThat(workoutService.searchWorkoutHistory(email, "RODÍLLA", null, 0).getContent())
+                .extracting(WorkoutDTO::getName).containsExactly("Pierna");
+        assertThat(workoutService.searchWorkoutHistory(email, "rodilla%menos", null, 0).getTotalElements()).isZero();
         assertThat(workoutService.searchWorkoutHistory(email, "  ", null, 0).getTotalElements()).isZero();
         assertThat(workoutService.getDoneExerciseIds(email)).containsExactly("bench-press");
         assertThat(workoutService.getDoneExerciseIds("someone-else@example.com")).isEmpty();

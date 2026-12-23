@@ -6,11 +6,19 @@ import { apiErrorMessage, formatCoachDate } from '../../lib/coach/api';
 import { confirmAction } from '../../lib/confirmation';
 import {
   isPowerMeet,
+  marksToAdd,
   useDeletePowerMeet,
   useSavePowerMeet,
   type MeetContent,
   type PowerMeet,
 } from '../../lib/coach/powerMeets';
+import {
+  isSavedPowerProfile,
+  usePowerProfile,
+  useSavePowerProfile,
+} from '../../lib/coach/powerlifting';
+import { readDraft } from '../../lib/sessionDrafts';
+import { useAuth } from '../../context/AuthContext';
 import { PowerAttemptsEditor } from './PowerAttemptsEditor';
 import { PowerBlocksEditor } from './PowerBlocksEditor';
 import { askField } from '@/utils/askField';
@@ -44,6 +52,9 @@ export function PowerMeetForm({
   );
   const save = useSavePowerMeet(saved.linkId);
   const remove = useDeletePowerMeet(saved.linkId);
+  const { user } = useAuth();
+  const profile = usePowerProfile(saved.linkId).data;
+  const saveProfile = useSavePowerProfile(saved.linkId);
   const [error, setError] = useState<string | null>(null);
   const [noDate, setNoDate] = useState(false);
   const [view, setView] = useState<'PREP' | 'DAY'>('PREP');
@@ -59,6 +70,29 @@ export function PowerMeetForm({
         (m) => m.id !== saved.id && !m.content.archived && m.content.date === content.date,
       );
   const recorded = content.attempts.some((a) => a.result !== 'PENDING');
+  // Of what is saved, not of what is being written.
+  const newMarks =
+    saved.id && profile && !draft.dirty ? marksToAdd(saved, profile.profile.marks, today) : [];
+  const addMarks = () => {
+    if (!profile || saveProfile.isPending) return;
+    // Saving under it would leave that draft out of date.
+    if (
+      readDraft(`${user?.email ?? 'anonymous'}:powerlifting:${saved.linkId}`, isSavedPowerProfile)
+    )
+      return void toast.error('Guarda o descarta antes los cambios de Powerlifting');
+    const marks = [...profile.profile.marks, ...newMarks];
+    if (marks.length > 200) return void toast.error('Ya hay 200 marcas: borra alguna antes');
+    saveProfile.mutate(
+      { ...profile, profile: { ...profile.profile, marks } },
+      {
+        onSuccess: () =>
+          toast.success(
+            newMarks.length === 1 ? '1 marca añadida' : `${newMarks.length} marcas añadidas`,
+          ),
+        onError: (cause) => toast.error(apiErrorMessage(cause, 'No se pudieron añadir las marcas')),
+      },
+    );
+  };
   return (
     <form
       className="pw-form"
@@ -299,6 +333,16 @@ export function PowerMeetForm({
           >
             {save.isPending ? 'Guardando…' : 'Guardar competición'}
           </button>
+          {newMarks.length > 0 && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={saveProfile.isPending}
+              onClick={addMarks}
+            >
+              Pasar a Marcas
+            </button>
+          )}
           {draft.dirty && (
             <button
               type="button"

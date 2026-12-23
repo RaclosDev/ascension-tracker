@@ -58,7 +58,7 @@ it('marcar un intento como válido apunta lo previsto, y nunca pisa lo escrito',
   chooseOption(result(), 'VALID');
   expect(change.mock.lastCall?.[0][0]).toMatchObject({ result: 'VALID', actualKg: 150 });
   chooseOption(result(), 'INVALID');
-  expect(change.mock.lastCall?.[0][0]).toMatchObject({ result: 'INVALID', actualKg: null });
+  expect(change.mock.lastCall?.[0][0]).toMatchObject({ result: 'INVALID', actualKg: 150 });
   rerender(<PowerAttemptsEditor attempts={attempts(147.5)} rules="CUSTOM" onChange={change} />);
   chooseOption(result(), 'VALID');
   expect(change.mock.lastCall?.[0][0]).toMatchObject({ actualKg: 147.5 });

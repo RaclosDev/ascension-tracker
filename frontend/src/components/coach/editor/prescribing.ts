@@ -12,7 +12,8 @@ import { competitionLiftOf } from '@/lib/powerlifting';
 export const AthleteEffort = createContext<EffortMethod | null>(null);
 
 /** The training max of each competition lift for the athlete being planned, in kilos. */
-export const AthleteMaxes = createContext<Partial<Record<string, number | null>>>({});
+const NOBODY: Partial<Record<string, number | null>> = {};
+export const AthleteMaxes = createContext(NOBODY);
 
 /** Exercises the coach has ruled out for the athlete being planned. */
 export const AthleteAvoided = createContext<AvoidedExercise[]>([]);
@@ -51,6 +52,8 @@ export function usePrescribing() {
       unitFor(exercises.get(exerciseId)?.equipment, 'EACH') === 'EACH',
     muscleOf: (exerciseId: string) => exercises.get(exerciseId)?.muscle,
     maxOf: (lift: string) => maxes[lift] ?? null,
+    /** False in the library: whose maxes they will be is known when it is given to someone. */
+    planningSomeone: maxes !== NOBODY,
     /**
      * A competition lift for an athlete with its training max is prescribed in % by default: the
      * coach no longer switches it by hand, three clicks per lift and week.

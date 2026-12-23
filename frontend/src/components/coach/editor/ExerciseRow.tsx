@@ -82,11 +82,13 @@ function odd(rows: SetTarget[], timed: boolean): string | null {
 
 /** What each percentage comes to in kilos with the athlete's training max, as it will be published. */
 function Kilos({ rows, lift, increment }: { rows: SetTarget[]; lift: Lift; increment: number }) {
-  const max = usePrescribing().maxOf(lift);
+  const { maxOf, planningSomeone } = usePrescribing();
+  const max = maxOf(lift);
   const name = { squat: 'sentadilla', bench: 'banca', deadlift: 'peso muerto' }[lift] ?? lift;
   const percents = [
     ...new Set(rows.flatMap((row) => (row.load?.mode === 'PERCENT_TM' ? [row.load.amount] : []))),
   ];
+  if (max == null && !planningSomeone) return null;
   if (max == null)
     return (
       <p className="set-kilos" data-missing>

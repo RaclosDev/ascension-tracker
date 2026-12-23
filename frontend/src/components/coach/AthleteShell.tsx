@@ -503,9 +503,10 @@ export function AthleteShell({
             <div className="athlete-actions">
               <WriteToClient client={link} />
             </div>
-            {pending > 0 && active !== 'revisiones' && (
+            {pending > 0 && (
               <Link
                 to={links.sectionHref('revisiones')}
+                style={active === 'revisiones' ? { visibility: 'hidden' } : undefined}
                 className="btn btn-primary athlete-followup"
               >
                 Responder {pending}
@@ -578,9 +579,10 @@ export function AthleteShell({
                 </button>
               )}
             </div>
-            {pending > 0 && active !== 'revisiones' && (
+            {pending > 0 && (
               <Link
                 to={links.sectionHref('revisiones')}
+                style={active === 'revisiones' ? { visibility: 'hidden' } : undefined}
                 className="btn btn-primary athlete-followup"
               >
                 Responder {pending}
