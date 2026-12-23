@@ -1,10 +1,76 @@
 import type { SavedFoodExtended } from '../../components/food/FoodSearchResultsList';
+import { normalizeText } from '../../utils/searchHelper';
 
-/** Number in the USDA table (null for the few that are not from it), name, kcal, protein, carbs, fat. */
-type Row = readonly [number | null, string, number, number, number, number];
+interface Food {
+  name: string;
+  protein: number;
+  carbs: number;
+  fat: number;
+}
+
+/**
+ * The foods a plan is mostly made of, per 100 g: approximate figures, with the carbs without fibre as
+ * European labels give them.
+ */
+const COMMON: Food[] = [
+  { name: 'Pechuga de pollo (cruda)', protein: 23, carbs: 0, fat: 1.5 },
+  { name: 'Muslo de pollo sin piel (crudo)', protein: 19.5, carbs: 0, fat: 5 },
+  { name: 'Pechuga de pavo (cruda)', protein: 24, carbs: 0, fat: 1 },
+  { name: 'Ternera magra (cruda)', protein: 21, carbs: 0, fat: 5 },
+  { name: 'Lomo de cerdo (crudo)', protein: 22, carbs: 0, fat: 6 },
+  { name: 'Salmón (crudo)', protein: 20, carbs: 0, fat: 13 },
+  { name: 'Merluza (cruda)', protein: 17, carbs: 0, fat: 1.5 },
+  { name: 'Atún al natural (lata, escurrido)', protein: 25, carbs: 0, fat: 1 },
+  { name: 'Huevo', protein: 12.5, carbs: 0.7, fat: 10 },
+  { name: 'Clara de huevo', protein: 11, carbs: 0.7, fat: 0.2 },
+  { name: 'Arroz blanco (crudo)', protein: 7, carbs: 78, fat: 0.6 },
+  { name: 'Arroz blanco (cocido)', protein: 2.7, carbs: 28, fat: 0.3 },
+  { name: 'Arroz integral (crudo)', protein: 7.5, carbs: 74, fat: 2.7 },
+  { name: 'Pasta (cruda)', protein: 12, carbs: 72, fat: 1.5 },
+  { name: 'Pasta (cocida)', protein: 5, carbs: 30, fat: 0.9 },
+  { name: 'Pan blanco', protein: 9, carbs: 55, fat: 1.5 },
+  { name: 'Pan integral', protein: 9, carbs: 45, fat: 3.5 },
+  { name: 'Copos de avena', protein: 13.5, carbs: 59, fat: 7 },
+  { name: 'Patata (cruda)', protein: 2, carbs: 17, fat: 0.1 },
+  { name: 'Boniato (crudo)', protein: 1.6, carbs: 20, fat: 0.1 },
+  { name: 'Quinoa (cruda)', protein: 14, carbs: 58, fat: 6 },
+  { name: 'Lentejas (crudas)', protein: 24, carbs: 48, fat: 1.5 },
+  { name: 'Lentejas (cocidas)', protein: 9, carbs: 16, fat: 0.4 },
+  { name: 'Garbanzos (cocidos)', protein: 8.5, carbs: 18, fat: 2.5 },
+  { name: 'Alubias (cocidas)', protein: 8, carbs: 15, fat: 0.6 },
+  { name: 'Leche semidesnatada', protein: 3.2, carbs: 4.7, fat: 1.6 },
+  { name: 'Leche desnatada', protein: 3.4, carbs: 4.8, fat: 0.1 },
+  { name: 'Yogur natural', protein: 3.5, carbs: 4.7, fat: 3.3 },
+  { name: 'Yogur natural desnatado', protein: 4.3, carbs: 5.5, fat: 0.2 },
+  { name: 'Yogur griego natural', protein: 3.6, carbs: 4, fat: 10 },
+  { name: 'Queso fresco batido 0 %', protein: 8, carbs: 3.5, fat: 0.2 },
+  { name: 'Queso fresco tipo Burgos', protein: 12, carbs: 3, fat: 14 },
+  { name: 'Requesón', protein: 11, carbs: 3.5, fat: 4 },
+  { name: 'Proteína de suero (whey)', protein: 78, carbs: 8, fat: 6 },
+  { name: 'Aceite de oliva', protein: 0, carbs: 0, fat: 100 },
+  { name: 'Aguacate', protein: 2, carbs: 2, fat: 15 },
+  { name: 'Nueces', protein: 15, carbs: 7, fat: 65 },
+  { name: 'Almendras', protein: 21, carbs: 7, fat: 50 },
+  { name: 'Crema de cacahuete', protein: 25, carbs: 13, fat: 50 },
+  { name: 'Hummus', protein: 8, carbs: 14, fat: 10 },
+  { name: 'Plátano', protein: 1.2, carbs: 20, fat: 0.3 },
+  { name: 'Manzana', protein: 0.3, carbs: 12, fat: 0.2 },
+  { name: 'Naranja', protein: 0.9, carbs: 9, fat: 0.2 },
+  { name: 'Fresas', protein: 0.7, carbs: 6, fat: 0.3 },
+  { name: 'Brócoli', protein: 3, carbs: 3, fat: 0.4 },
+  { name: 'Espinacas', protein: 2.9, carbs: 1.4, fat: 0.4 },
+  { name: 'Judías verdes', protein: 1.8, carbs: 4, fat: 0.2 },
+  { name: 'Calabacín', protein: 1.2, carbs: 2.2, fat: 0.3 },
+  { name: 'Tomate', protein: 0.9, carbs: 3.5, fat: 0.2 },
+  { name: 'Lechuga', protein: 1.4, carbs: 1.5, fat: 0.2 },
+  { name: 'Chocolate negro 85 %', protein: 10, carbs: 19, fat: 46 },
+];
+
+/** Number in the USDA table, name, kcal, protein, carbs, fat. */
+type Row = readonly [number, string, number, number, number, number];
 
 /** Per 100 g, from USDA FoodData Central (SR Legacy), which is in the public domain. */
-export const TABLE_FOODS: readonly Row[] = [
+const TABLE: readonly Row[] = [
   [169097, 'Naranja', 47, 0.9, 11.8, 0.1],
   [169105, 'Mandarina', 53, 0.8, 13.3, 0.3],
   [169118, 'Pera', 57, 0.4, 15.2, 0.1],
@@ -130,42 +196,54 @@ export const TABLE_FOODS: readonly Row[] = [
   [171695, 'Compota de manzana sin azúcar', 42, 0.2, 11.3, 0.1],
 ];
 
-/** What the table names differently or does not have as it is sold here: approximate figures. */
-const OTHER_FOODS: readonly Row[] = [
-  [null, 'Muslo de pollo sin piel (crudo)', 123, 19.5, 0, 5],
-  [null, 'Huevo (crudo)', 143, 12.5, 0.7, 10],
-  [null, 'Arroz blanco (cocido)', 126, 2.7, 28, 0.3],
-  [null, 'Arroz integral (crudo)', 350, 7.5, 74, 2.7],
-  [null, 'Pasta (cocida)', 148, 5, 30, 0.9],
-  [null, 'Pan integral', 248, 9, 45, 3.5],
-  [null, 'Quinoa (cruda)', 342, 14, 58, 6],
-  [null, 'Lentejas (cocidas)', 104, 9, 16, 0.4],
-  [null, 'Garbanzos (cocidos)', 129, 8.5, 18, 2.5],
-  [null, 'Alubias (cocidas)', 97, 8, 15, 0.6],
-  [null, 'Leche desnatada', 34, 3.4, 4.8, 0.1],
-  [null, 'Yogur natural desnatado', 41, 4.3, 5.5, 0.2],
-  [null, 'Yogur griego natural', 120, 3.6, 4, 10],
-  [null, 'Queso fresco batido 0 %', 48, 8, 3.5, 0.2],
-  [null, 'Queso fresco tipo Burgos', 186, 12, 3, 14],
-  [null, 'Requesón', 94, 11, 3.5, 4],
-  [null, 'Proteína de suero (whey)', 398, 78, 8, 6],
-  [null, 'Crema de cacahuete', 602, 25, 13, 50],
-  [null, 'Hummus', 178, 8, 14, 10],
-  [null, 'Calabacín (crudo)', 16, 1.2, 2.2, 0.3],
-  [null, 'Chocolate negro 85 %', 530, 10, 19, 46],
+const bare = (name: string) => normalizeText(name).replace(/ \(crud[oa]s?\)$/, '');
+const common = new Set(COMMON.map((food) => bare(food.name)));
+
+/**
+ * One list for the plan and the diary, so what the coach asks for is what the athlete logs. The table
+ * counts fibre as carbs: here they are the ones that give the kcal it says.
+ */
+export const PLAIN_FOODS: (Food & { id: string; kcal: number })[] = [
+  ...COMMON.map((food, index) => ({
+    ...food,
+    id: `gen-c${index}`,
+    kcal: Math.round(4 * food.protein + 4 * food.carbs + 9 * food.fat),
+  })),
+  ...TABLE.filter(([, name]) => !common.has(bare(name))).map(
+    ([number, name, kcal, protein, carbs, fat]) => ({
+      id: `gen-${number}`,
+      name,
+      kcal,
+      protein,
+      carbs: Math.max(0, Math.min(carbs, Math.round((kcal - 4 * protein - 9 * fat) * 2.5) / 10)),
+      fat,
+    }),
+  ),
 ];
 
-/** The everyday foods beyond the first ones of `generic-foods`. */
-export const EVERYDAY_FOODS: SavedFoodExtended[] = [...TABLE_FOODS, ...OTHER_FOODS].map(
-  ([number, name, kcal, protein, carbs, fat], index) => ({
-    id: `gen-${number ?? `x${index - TABLE_FOODS.length}`}`,
-    name,
-    brand: 'Genérico',
-    kcal,
-    protein,
-    carbs,
-    fat,
-    servingSize: 100,
-    servingLabel: 'g',
-  }),
-);
+/** Already among the first ones of `generic-foods`, most with another name. */
+const FIRST = new Set([
+  'Pechuga de pollo (cruda)',
+  'Pechuga de pavo (cruda)',
+  'Lomo de cerdo (crudo)',
+  'Atún al natural (lata, escurrido)',
+  'Clara de huevo',
+  'Arroz blanco (crudo)',
+  'Pasta (cruda)',
+  'Pan blanco',
+  'Copos de avena',
+  'Patata (cruda)',
+  'Boniato (crudo)',
+  'Leche semidesnatada',
+  'Yogur natural',
+  'Aceite de oliva',
+  'Nueces',
+  'Almendras',
+  'Plátano',
+  'Manzana',
+]);
+
+/** The everyday foods of the diary beyond those first ones. */
+export const EVERYDAY_FOODS: SavedFoodExtended[] = PLAIN_FOODS.filter(
+  (food) => !FIRST.has(food.name),
+).map((food) => ({ ...food, brand: 'Genérico', servingSize: 100, servingLabel: 'g' }));

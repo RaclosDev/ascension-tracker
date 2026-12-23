@@ -1,11 +1,14 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import WeightLossPlan from '@/components/calculators/WeightLossPlan';
+import { calcBmr } from '@/utils/nutritionCalculators';
+import { leastHealthyKg, LEAST_KCAL, lossPlan, MOST_STEPS } from '@/utils/weightLossPlan';
 
-const plan = (goal: string, onSave = vi.fn()) => {
+const plan = (weight: string, goal: string) => {
+  const onSave = vi.fn();
   render(
     <WeightLossPlan
-      initialWeightKg="60"
+      initialWeightKg={weight}
       initialGoalWeight={goal}
       age="30"
       heightCm="165"
@@ -19,28 +22,88 @@ const plan = (goal: string, onSave = vi.fn()) => {
 };
 const weeks = (value: string) =>
   fireEvent.change(screen.getByLabelText('Plazo (semanas)'), { target: { value } });
+const text = () => document.body.textContent ?? '';
 
 beforeEach(() => localStorage.clear());
 
-it('un plazo imposible ni enseña ni deja aplicar unas calorías peligrosas', () => {
-  const onSave = plan('45');
-  weeks('2');
+it('un plazo imposible no enseña cifras: solo el plazo que sí vale, a un toque', () => {
+  const onSave = plan('80', '55');
+  weeks('3');
   expect(screen.queryByRole('button', { name: 'Aplicar' })).toBeNull();
-  expect(screen.getByRole('alert').textContent).toContain('menos de 1.200 kcal');
-  expect(document.body.textContent).not.toMatch(/-\d|−\d/);
+  expect(text()).toContain('menos de 1.200 kcal o andar más de 20.000 pasos');
+  expect(text()).not.toMatch(/Déficit|Pasos diarios|Calorías diarias/);
+  fireEvent.click(screen.getByRole('button', { name: /^Usar \d+ semanas$/ }));
+  // The deadline it gives needs nothing else: neither a warning about the pace nor another change.
+  expect(text()).not.toMatch(/por semana:|Necesitas/);
+  fireEvent.click(screen.getByRole('button', { name: 'Aplicar' }));
+  expect(onSave.mock.calls[0]?.[0]).toBeGreaterThanOrEqual(1200);
+});
 
-  const needed = /plazo a (\d+) semanas/.exec(screen.getByRole('alert').textContent ?? '')?.[1];
-  if (needed) {
-    weeks(needed);
-    fireEvent.click(screen.getByRole('button', { name: 'Aplicar' }));
-    expect(onSave.mock.calls[0]?.[0]).toBeGreaterThanOrEqual(1200);
-  }
-  expect(needed).toBeTruthy();
+it('una meta por debajo de lo saludable para la altura no se puede aplicar', () => {
+  plan('80', '35');
+  weeks('60');
+  expect(screen.getByRole('alert').textContent).toContain('Pon una meta de 50,4 kg o más');
+  expect(screen.queryByRole('button', { name: 'Aplicar' })).toBeNull();
+  expect(text()).not.toMatch(/Déficit|Pasos diarios/);
+});
+
+it('por encima del 1 % por semana avisa y propone el plazo que lo cumple', () => {
+  const ask = { weightKg: 90, goalKg: 80, tdee: 3200, bmr: 1800, sex: 'M' as const };
+  const made = (weeks: number) => {
+    const result = lossPlan({ ...ask, weeks, heightCm: 180, stepsPct: 30, coached: false });
+    return 'plan' in result ? result.plan.warnings[0] : result.blocked;
+  };
+  expect(made(9)).toMatchObject({ level: 'warning', weeks: 12 });
+  expect(made(12)).toBeUndefined();
+});
+
+it('comer menos de lo que se gasta en reposo se arregla con el plazo que propone', () => {
+  plan('90', '80');
+  weeks('12');
+  expect(screen.getByRole('alert').textContent).toContain('en reposo');
+  fireEvent.click(screen.getByRole('button', { name: /^Usar \d+ semanas$/ }));
+  expect(screen.queryByRole('alert')).toBeNull();
 });
 
 it('al ganar peso, el ritmo que se dice es el que dan esas calorías', () => {
-  plan('70');
+  plan('60', '70');
   weeks('4');
-  expect(document.body.textContent).toContain('0,45 kg/semana');
+  expect(text()).toContain('0,45 kg/semana');
   expect(screen.getByRole('alert').textContent).toContain('22 semanas');
+});
+
+describe('límites', () => {
+  it('ninguna combinación pasa de los pasos ni baja de las calorías, y el plazo propuesto siempre vale', () => {
+    for (const sex of ['F', 'M'] as const)
+      for (const heightCm of [150, 170, 190])
+        for (const weightKg of [48, 60, 80, 120, 180])
+          for (const activity of [1.2, 1.55])
+            for (const stepsPct of [0, 50, 100])
+              for (const weeks of [1, 4, 16, 60, 104]) {
+                const bmr = calcBmr(sex, weightKg, heightCm, 60)!;
+                const tdee = bmr * activity;
+                const goalKg = Math.max(leastHealthyKg(heightCm), weightKg * 0.8);
+                if (goalKg > weightKg - 0.5) continue;
+                const ask = {
+                  weightKg,
+                  goalKg,
+                  tdee,
+                  bmr,
+                  sex,
+                  heightCm,
+                  stepsPct,
+                  coached: false,
+                };
+                let made = lossPlan({ ...ask, weeks });
+                if ('blocked' in made && made.blocked.weeks)
+                  made = lossPlan({ ...ask, weeks: made.blocked.weeks });
+                const label = JSON.stringify({ ...ask, weeks });
+                expect('plan' in made || !made.blocked.weeks, label).toBe(true);
+                if (!('plan' in made)) continue;
+                expect(made.plan.stepsNeeded, label).toBeLessThanOrEqual(MOST_STEPS);
+                expect(Math.round(made.plan.dailyIntake), label).toBeGreaterThanOrEqual(
+                  Math.min(LEAST_KCAL[sex], Math.floor(tdee)),
+                );
+              }
+  });
 });

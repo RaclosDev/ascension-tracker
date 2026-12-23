@@ -969,19 +969,29 @@ input[type='number']::-webkit-outer-spin-button {
   border-bottom: none;
   position: relative;
 }
-.mobile-bottom-nav {
-  display: none;
+/* The capsule at the foot of the screen: the navigation, and the rest between sets in its place. One
+   rule for both, clear of the round corners and the home bar of a phone. */
+:root {
+  --dock-height: 56px;
+  --dock-bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);
+}
+.mobile-bottom-nav,
+.rest-bar {
   position: fixed;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);
-  left: 16px;
-  right: 16px;
+  bottom: var(--dock-bottom);
+  left: max(16px, env(safe-area-inset-left, 0px));
+  right: max(16px, env(safe-area-inset-right, 0px));
+  box-sizing: border-box;
   max-width: 440px;
-  height: 56px;
+  height: var(--dock-height);
   margin-inline: auto;
   padding: 4px;
   border: 1px solid var(--border-subtle);
   border-radius: 999px;
   z-index: 100;
+}
+.mobile-bottom-nav {
+  display: none;
 }
 .mobile-bottom-item {
   flex: 1;
@@ -2623,7 +2633,7 @@ textarea,
 @media (max-width: 768px) {
   /* Hide bottom nav when keyboard is open (input is focused). The class comes from App.tsx's
      focusin/focusout: a body:has(input:focus) rule restyled the whole page on every focus. */
-  body.keyboard-open .mobile-bottom-nav {
+  body.keyboard-open :is(.mobile-bottom-nav, .rest-bar) {
     display: none !important;
   }
 }
@@ -2777,7 +2787,7 @@ textarea,
   position: fixed;
   left: 20px;
   right: 20px;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 24px + 56px + 10px);
+  bottom: calc(var(--dock-bottom) + var(--dock-height) + 10px);
   width: auto;
   max-width: 440px;
   margin-inline: auto;

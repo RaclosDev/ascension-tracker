@@ -8,11 +8,11 @@ import {
   parseNumber,
   calcBmr,
   calcTdee,
-  calcStepsFromKcal,
   calcStepsKcal,
 } from '../../utils/nutritionCalculators';
 import { MAINTAIN_MARGIN_KG, weightGoal } from '../../utils/weightGoal';
 import { parseSafeWeight, WEIGHT_RANGE } from '../../utils/weightHelper';
+import { lossPlan, MOST_STEPS, type PlanNotice } from '../../utils/weightLossPlan';
 import '../../styles/weight-plan.css';
 
 interface WeightLossPlanProps {
@@ -38,8 +38,6 @@ interface WeightLossPlanProps {
   saveButtonText?: string;
 }
 
-/** Nobody is told to eat less than this, whatever the deadline asks for. */
-const LEAST_KCAL = { F: 1200, M: 1500 };
 /** Above this what is gained is mostly fat. */
 const MOST_SURPLUS = 500;
 
@@ -105,86 +103,23 @@ export default function WeightLossPlan({
   // With the pace as it is, the sums use it exactly and not the rounded weeks.
   const pWeeks = typedWeeks === null && paceWeeks ? Math.max(1, paceWeeks) : parseNumber(weeks);
 
-  const plan = useMemo(() => {
-    if (!tdee || !bmr || !pWeight || !pGoal || !pWeeks || pWeeks < 1) return null;
+  const loss = useMemo(() => {
+    if (!tdee || !bmr || !pWeight || !pGoal || !pHeight || !pWeeks || pWeeks < 1) return null;
     if (pGoal > pWeight - MAINTAIN_MARGIN_KG) return null;
-
-    const totalKgToLose = pWeight - pGoal;
-    const totalKcalToLose = totalKgToLose * KCAL_PER_KG_FAT;
-    const totalDays = pWeeks * 7;
-    const dailyDeficitNeeded = totalKcalToLose / totalDays;
-    const weeklyRate = totalKgToLose / pWeeks;
-
-    const stepsKcal = dailyDeficitNeeded * (stepsPct / 100);
-    const dietDeficit = dailyDeficitNeeded - stepsKcal;
-    const dailyIntake = tdee - dietDeficit;
-
-    const stepsNeeded = Math.round(calcStepsFromKcal(pWeight, stepsKcal));
-
-    const warnings: { level: 'warning' | 'danger'; msg: string }[] = [];
-
-    const least = LEAST_KCAL[sex];
-    const tooLittle = !coachKcal && Math.round(dailyIntake) < least;
-    if (tooLittle) {
-      const spare = tdee - least;
-      const needed = Math.ceil((totalKcalToLose * (1 - stepsPct / 100)) / (spare * 7));
-      const way =
-        spare > 0 && needed <= 104
-          ? `Alarga el plazo a ${needed} semanas o camina más.`
-          : 'Pon una meta más cercana o camina más.';
-      warnings.push({
-        level: 'danger',
-        msg: `Tendrías que comer menos de ${formatNumber(least)} kcal al día. ${way}`,
-      });
-    }
-
-    const ratePct = (weeklyRate / pWeight) * 100;
-    if (ratePct > 1.5) {
-      warnings.push({
-        level: 'danger',
-        msg: `Pierdes un ${formatNumber(ratePct, 1)} % por semana: te costará músculo. Alarga el plazo.`,
-      });
-    } else if (ratePct > 1) {
-      warnings.push({
-        level: 'warning',
-        msg: `Pierdes un ${formatNumber(ratePct, 1)} % por semana: rápido. Come suficiente proteína.`,
-      });
-    }
-
-    // What is eaten is the coach's figure: these two are about this sum's own.
-    if (!tooLittle && !coachKcal && dailyIntake < bmr) {
-      warnings.unshift({
-        level: 'danger',
-        msg: `Es menos de lo que gastas en reposo (${formatNumber(bmr)} kcal). Alarga el plazo.`,
-      });
-    }
-
-    if (!coachKcal && stepsNeeded > 25000) {
-      warnings.push({
-        level: 'warning',
-        msg: 'Son muchos pasos al día. Alarga el plazo.',
-      });
-    }
-
-    if (!coachKcal && stepsPct >= 100) {
-      warnings.push({
-        level: 'warning',
-        msg: 'Con esos pasos puedes comer a mantenimiento.',
-      });
-    }
-
-    return {
-      totalKgToLose,
-      dailyDeficitNeeded,
-      weeklyRate,
-      stepsKcal,
-      stepsNeeded,
-      dietDeficit,
-      dailyIntake,
-      tooLittle,
-      warnings,
-    };
-  }, [tdee, bmr, pWeight, pGoal, pWeeks, stepsPct, coachKcal, sex]);
+    return lossPlan({
+      weightKg: pWeight,
+      goalKg: pGoal,
+      weeks: pWeeks,
+      tdee,
+      bmr,
+      sex,
+      heightCm: pHeight,
+      stepsPct,
+      coached: !!coachKcal,
+    });
+  }, [tdee, bmr, pWeight, pGoal, pHeight, pWeeks, stepsPct, coachKcal, sex]);
+  const plan = loss && 'plan' in loss ? loss.plan : null;
+  const blocked = loss && 'blocked' in loss ? loss.blocked : null;
 
   const goal = weightGoal(pWeight, pGoal);
 
@@ -217,13 +152,41 @@ export default function WeightLossPlan({
 
   const handleManualSteps = (val: number) => {
     if (!plan || !pWeight || val < 0) return;
-    const manualStepsKcal = calcStepsKcal(pWeight, val);
+    const manualStepsKcal = calcStepsKcal(pWeight, Math.min(val, MOST_STEPS));
     const newStepsPct = Math.min(
       100,
       Math.max(0, (manualStepsKcal / plan.dailyDeficitNeeded) * 100),
     );
     setStepsPct(newStepsPct);
   };
+
+  const takeWeeks = (next: string) => {
+    setWeeks(next);
+    const value = parseNumber(next);
+    if (!onGoalChange) persistWeightPlan({ weeks: next });
+    else if (value && value >= 1 && pWeight && pGoal)
+      onGoalChange({
+        // Never faster than asked: rounded up, the same deadline read back could fall short.
+        weeklyGoal: Math.max(0.01, Math.floor((Math.abs(pWeight - pGoal) / value) * 100) / 100),
+      });
+  };
+
+  const notice = ({ level, msg, weeks: better }: PlanNotice) => (
+    <div className="plan-notice">
+      <p role="alert" className="plan-warning" data-level={level}>
+        {msg}
+      </p>
+      {better && (
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={() => takeWeeks(String(better))}
+        >
+          Usar {better} semanas
+        </button>
+      )}
+    </div>
+  );
 
   if (!tdee) {
     return (
@@ -268,13 +231,7 @@ export default function WeightLossPlan({
               className="form-input"
               value={weeks}
               onChange={(e) => {
-                setWeeks(e.target.value);
-                const value = parseNumber(e.target.value);
-                if (!onGoalChange) persistWeightPlan({ weeks: e.target.value });
-                else if (value && value >= 1 && pWeight && pGoal)
-                  onGoalChange({
-                    weeklyGoal: Math.round((Math.abs(pWeight - pGoal) / value) * 100) / 100,
-                  });
+                takeWeeks(e.target.value);
               }}
               min={1}
               max={104}
@@ -284,7 +241,8 @@ export default function WeightLossPlan({
       </div>
 
       {/* Without a goal or a deadline the section was two empty boxes and nothing else. */}
-      {!plan && !altPlan && (
+      {blocked && notice(blocked)}
+      {!loss && !altPlan && (
         <p
           className="text-sm"
           role={outOfRange ? 'alert' : undefined}
@@ -363,13 +321,13 @@ export default function WeightLossPlan({
 
               <div
                 className="plan-range-track"
-                style={{ '--plan-steps': `${stepsPct}%` } as CSSProperties}
+                style={{ '--plan-steps': `${plan.stepsPct}%` } as CSSProperties}
               >
                 <input
                   type="range"
                   min={0}
                   max={100}
-                  value={stepsPct}
+                  value={plan.stepsPct}
                   onChange={(e) => {
                     const v = Number(e.target.value);
                     setStepsPct(v);
@@ -386,7 +344,7 @@ export default function WeightLossPlan({
                   <Footprints size={13} /> {formatNumber(plan.stepsKcal)} kcal
                 </span>
                 <span>
-                  {Math.round(stepsPct)} % pasos / {Math.round(100 - stepsPct)} % dieta
+                  {Math.round(plan.stepsPct)} % pasos / {Math.round(100 - plan.stepsPct)} % dieta
                 </span>
                 <span className="plan-split-kcal">
                   <Utensils size={13} /> {formatNumber(plan.dietDeficit)} kcal
@@ -411,28 +369,18 @@ export default function WeightLossPlan({
           {coachKcal ? (
             <CoachKcal {...coachKcal} />
           ) : (
-            !plan.tooLittle && (
-              <div className="plan-result">
-                <div className="plan-result-value">{formatNumber(plan.dailyIntake)} kcal</div>
-                <div className="plan-label">Calorías diarias a comer</div>
-                <div className="plan-note">
-                  Gasto diario {formatNumber(tdee)} − recorte {formatNumber(plan.dietDeficit)} kcal
-                </div>
+            <div className="plan-result">
+              <div className="plan-result-value">{formatNumber(plan.dailyIntake)} kcal</div>
+              <div className="plan-label">Calorías diarias a comer</div>
+              <div className="plan-note">
+                Gasto diario {formatNumber(tdee)} − recorte {formatNumber(plan.dietDeficit)} kcal
               </div>
-            )
+            </div>
           )}
 
-          {/* The most serious one: three at once were a wall nobody read. */}
-          {[...plan.warnings]
-            .sort((a, b) => Number(b.level === 'danger') - Number(a.level === 'danger'))
-            .slice(0, 1)
-            .map((w, i) => (
-              <div key={i} role="alert" className="plan-warning" data-level={w.level}>
-                {w.msg}
-              </div>
-            ))}
+          {plan.warnings[0] && notice(plan.warnings[0])}
 
-          {onSave && !plan.tooLittle && (
+          {onSave && (
             <button
               type="button"
               className="btn btn-primary"

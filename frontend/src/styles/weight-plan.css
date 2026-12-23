@@ -139,6 +139,17 @@ html[data-skin] input.plan-range::-moz-range-thumb {
   color: var(--text-muted);
   font-size: 18px;
 }
+.plan-notice {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+.plan-notice .btn {
+  min-height: 44px;
+}
+.plan-notice .plan-warning {
+  margin-bottom: 0;
+}
 .plan-warning {
   margin-top: 12px;
   font-size: 14px;
