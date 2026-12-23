@@ -177,6 +177,7 @@ describe('preparación semanal', () => {
     expect(
       screen.getByRole('button', { name: 'Descargar ambas versiones completas (JSON)' }),
     ).toBeInTheDocument();
+    expect(screen.getByText(/^Las sesiones son iguales en las dos versiones/)).toBeInTheDocument();
   }, 15000);
   it('does not read a change made while a dialog was open as someone else’s', async () => {
     show();

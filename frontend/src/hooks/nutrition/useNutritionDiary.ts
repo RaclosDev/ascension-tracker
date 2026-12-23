@@ -15,6 +15,7 @@ import { pageScroller } from '../../lib/pageScroll';
 import { usePendingWrites } from '../../lib/pendingWrites';
 import { invalidateDiary } from '../../lib/nutrition/invalidateDiary';
 import { myNutritionPlanQuery } from '../../lib/coach/nutritionPlan';
+import { foodListsQuery } from '../food/useFoodSearchLists';
 import { nutritionDayQuery, settingsQuery, type DiaryDay } from '../../lib/queries';
 
 type DiaryKey = ReturnType<typeof nutritionDayQuery>['queryKey'];
@@ -105,6 +106,8 @@ export function useNutritionDiary() {
       if (!queryClient.getQueryData(query.queryKey) && readFor.current === yesterday)
         readFor.current = '';
     });
+    // The search opens with its lists already there, also without a connection.
+    void queryClient.prefetchQuery({ ...foodListsQuery, staleTime: 60_000 });
     // With a coach the day is not drawn until its plan is in.
     if (data?.macros?.coachName)
       void queryClient.prefetchQuery({ ...myNutritionPlanQuery(yesterday), staleTime: 60_000 });

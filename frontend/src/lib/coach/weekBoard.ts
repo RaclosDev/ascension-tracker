@@ -265,8 +265,18 @@ export function weekText(program: Program, weekStart: string): string {
   return lines.join('\n');
 }
 
-const prescribed = (exercise: ProgramExercise) =>
-  JSON.stringify([exercise.exerciseId, rowsOf(exercise), exercise.notes ?? '']);
+/** All that is asked of each exercise; its superset, by what goes with it and not by its number. */
+const prescribed = (exercise: ProgramExercise, _: number, all: ProgramExercise[]) =>
+  JSON.stringify([
+    exercise.exerciseId,
+    exercise.variantGrip ?? '',
+    exercise.variantMachine ?? '',
+    rowsOf(exercise),
+    exercise.notes ?? '',
+    exercise.supersetGroup == null
+      ? []
+      : all.filter((e) => e.supersetGroup === exercise.supersetGroup).map((e) => e.exerciseId),
+  ]);
 
 /** What differs between two versions of a week, in the names the coach uses; past four, the rest counted. */
 export function weekChanges(before: ProgramDay[], after: ProgramDay[]): string[] {
@@ -288,6 +298,12 @@ export function weekChanges(before: ProgramDay[], after: ProgramDay[]): string[]
       for (const exercise of list) names.add(exercise.exerciseName ?? exercise.exerciseId);
     if (had.join() !== has.join() && [...had].sort().join() === [...has].sort().join())
       names.add(`el orden d${label(day)}`);
+    // The name follows the exercises by itself: it counts only when nothing else changed.
+    if (
+      had.join() === has.join() &&
+      (was.name !== day.name || (was.notes ?? '') !== (day.notes ?? ''))
+    )
+      names.add(label(day));
   }
   for (const day of before)
     if (!after.some((d) => d.dayIndex === day.dayIndex)) names.add(label(day));

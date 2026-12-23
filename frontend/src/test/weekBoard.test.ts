@@ -4,7 +4,14 @@ import {
   type Program,
   type ProgramExercise,
 } from '@/lib/coach/coachPrograms';
-import { renameDays, sendDay, sendExercise, weekText, weekVolume } from '@/lib/coach/weekBoard';
+import {
+  renameDays,
+  sendDay,
+  sendExercise,
+  weekChanges,
+  weekText,
+  weekVolume,
+} from '@/lib/coach/weekBoard';
 
 const exercise = (exerciseId: string, sets = 3): ProgramExercise => ({
   exerciseId,
@@ -126,5 +133,20 @@ describe('weekBoard', () => {
     expect(text).toContain('Lunes 23/11 · Torso');
     expect(text).toContain('Miércoles 25/11 · Pierna');
     expect(text).toMatch(/1\. press: .+ · descanso /);
+  });
+
+  it('counts supersets, variants and notes as changes, but not a renumbered superset', () => {
+    const pair = (group: number | null) =>
+      ['press', 'remo'].map((id) => ({ ...exercise(id), supersetGroup: group }));
+    const with1 = week([1, 'Torso', pair(1)]).days;
+    expect(weekChanges(week([1, 'Torso', pair(null)]).days, with1)).toEqual(['press', 'remo']);
+    expect(weekChanges(with1, week([1, 'Torso', pair(2)]).days)).toEqual([]);
+    expect(
+      weekChanges(
+        with1,
+        week([1, 'Torso', [{ ...pair(1)[0], variantGrip: 'neutro' }, pair(1)[1]]]).days,
+      ),
+    ).toEqual(['press']);
+    expect(weekChanges(with1, [{ ...with1[0], notes: 'Con calma' }])).toEqual(['el lunes']);
   });
 });

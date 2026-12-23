@@ -218,6 +218,7 @@ export function WeekEditor({
   // Nor is one of ours on which more was written: the next save goes on top of it.
   const behind = !saving && !adopted && value.version !== saved.version;
   const stale = conflict || (behind && !isOurs(saved.content));
+  const conflictChanges = stale ? weekChanges(saved.content.program.days, program.days) : [];
   const published = saved.publishedVersion === saved.version && saved.version > 0;
   const locked = publish.isPending || !canEdit || stale;
   const lastWeek = useMemo(
@@ -1271,6 +1272,11 @@ export function WeekEditor({
           <details>
             <summary>Comparar o conservar mi borrador antes</summary>
             <div className="week-conflict-more">
+              <p>
+                {conflictChanges.length
+                  ? `Difieren ${conflictChanges.join(', ')}. Esta es la versión guardada:`
+                  : 'Las sesiones son iguales en las dos versiones. Esta es la guardada:'}
+              </p>
               <ProgramPreview program={saved.content.program} />
               <p>Notas privadas: {saved.content.privateNotes || 'Sin notas'}</p>
               <p>Decisión: {saved.content.decision || 'Sin decisión'}</p>
