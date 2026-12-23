@@ -466,6 +466,12 @@ async function route(
     }
     if (b === 'logs') {
       if (read && c === 'recent') return recentLogs();
+      if (read && c === 'range') {
+        const [from, to] = [query.get('from') ?? '', query.get('to') ?? ''];
+        return logs
+          .filter((log) => log.date && log.date >= from && log.date <= to)
+          .sort((x, y) => (y.date ?? '').localeCompare(x.date ?? ''));
+      }
       if (read) return logs.filter((log) => log.date === query.get('date'));
       if (method === 'post' && Array.isArray(body)) {
         const created = (body as FoodLog[]).map((log) => ({ ...log, id: nextId() }));

@@ -140,7 +140,7 @@ export function ProgramEditor({
   const [saveError, setSaveError] = useState<string | null>(null);
   const problems = useMemo(() => programProblems(program), [program]);
 
-  const undoToast = useUndoToast();
+  const undoToast = useUndoToast(!!pending);
   const latest = useRef(program);
   useEffect(() => {
     latest.current = program;
