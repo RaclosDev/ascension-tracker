@@ -734,7 +734,7 @@ export function ExerciseRow({
         <span className="set-card-media" aria-hidden="true">
           <ExerciseStill src={gif} size={16} />
         </span>
-        <span className="set-card-name">
+        <span className="set-card-name" title={name}>
           <span className="set-card-index">{index + 1}.</span> {name}
           {variant && folded && <span className="set-card-variant">{variant}</span>}
           {vetoed && (

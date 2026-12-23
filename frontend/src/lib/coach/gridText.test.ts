@@ -26,6 +26,18 @@ describe('the week card line', () => {
     ]);
   });
 
+  it('keeps the kilos per dumbbell in one piece', () => {
+    const exercise = {
+      exerciseId: 'curl',
+      sets: 3,
+      repsMin: 10,
+      repsMax: 12,
+      targetRir: 1,
+      prescription: { load: { mode: 'KG', amount: 16, unit: 'EACH' } },
+    } as unknown as ProgramExercise;
+    expect(gridTextRaw(exercise)).toContain('16\u00a0kg/manc.\u00a0· ');
+  });
+
   it('reads a percentage of the TM in barbell kilos, with the percentage beside it', () => {
     const exercise = {
       exerciseId: 'sq',
