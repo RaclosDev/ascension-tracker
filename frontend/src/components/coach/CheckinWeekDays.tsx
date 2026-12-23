@@ -73,7 +73,7 @@ export function CheckinWeekDays({ link, week }: { link: CoachClient; week: strin
           );
           const kcalDay = eaten?.[index];
           const weightDay = weighed?.[index];
-          const dayNote = notes.data?.find((note) => note.date === date)?.text ?? '';
+          const dayNote = notes.data?.find((note) => note.date === date);
           return (
             <li key={date} data-future={date > today ? '' : undefined}>
               <p className="checkin-day-name">
@@ -132,7 +132,7 @@ export function CheckinWeekDays({ link, week }: { link: CoachClient; week: strin
               {(done.length !== 1 || dayNote) &&
                 date <= today &&
                 notes.data !== undefined &&
-                !workouts.isLoading && <DayNote linkId={linkId} date={date} saved={dayNote} />}
+                !workouts.isLoading && <DayNote linkId={linkId} date={date} note={dayNote} />}
             </li>
           );
         })}

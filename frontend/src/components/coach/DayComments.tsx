@@ -1,8 +1,14 @@
-import { useState } from 'react';
-import { MessageSquarePlus } from 'lucide-react';
-import { isText, useKept } from '../../hooks/useSessionDraft';
+import { MessageSquarePlus, Reply } from 'lucide-react';
+import { useWrittenBox } from '../../hooks/use-written-box';
+import { confirmAction } from '../../lib/confirmation';
 import { useClientData } from '../../lib/coach/api';
-import { useSaveComment, useSaveDayComment, type DayComment } from '../../lib/coach/sessions';
+import {
+  useReplyRead,
+  useSaveComment,
+  useSaveDayComment,
+  type CommentAnswer,
+  type DayComment,
+} from '../../lib/coach/sessions';
 import { shiftWeek, weekDate } from '../../lib/coach/weeks';
 import { SavedReplies } from './SavedReplies';
 
@@ -21,7 +27,7 @@ export function WorkoutComment({
   /** Offers to write one; without it only a comment already there shows. */
   add: boolean;
 }) {
-  const comment = useClientData<{ text: string }>(
+  const comment = useClientData<{ text: string } & CommentAnswer>(
     linkId,
     `workouts/${encodeURIComponent(workoutId)}/comment`,
     true,
@@ -36,6 +42,7 @@ export function WorkoutComment({
       linkId={linkId}
       label={label}
       saved={saved}
+      answer={comment.data}
       last={last}
       send={save}
     />
@@ -43,9 +50,26 @@ export function WorkoutComment({
 }
 
 /** The coach's comment on a day without a session; the athlete reads it in their weekly check-in. */
-export function DayNote({ linkId, date, saved }: { linkId: string; date: string; saved: string }) {
+export function DayNote({
+  linkId,
+  date,
+  note,
+}: {
+  linkId: string;
+  date: string;
+  note: DayComment | undefined;
+}) {
   const { save, last } = useSaveDayComment(linkId, date);
-  return <CommentBox id={date} linkId={linkId} saved={saved} last={last} send={save} />;
+  return (
+    <CommentBox
+      id={date}
+      linkId={linkId}
+      saved={note?.text ?? ''}
+      answer={note}
+      last={last}
+      send={save}
+    />
+  );
 }
 
 /** The same comment from the food diary of that day; only that day is read. */
@@ -53,10 +77,10 @@ export function DayNoteOf({ linkId, date }: { linkId: string; date: string }) {
   const notes = useClientData<DayComment[]>(linkId, `day-comments?from=${date}&to=${date}`, true);
   // Without knowing what is written there, writing would go over it unseen.
   if (notes.data === undefined) return null;
-  const saved = notes.data.find((note) => note.date === date)?.text ?? '';
+  const note = notes.data.find((day) => day.date === date);
   // The athlete reads the days of this week and the last one: on an older day it would reach nobody.
-  if (!saved && date < shiftWeek(weekDate(), -1)) return null;
-  return <DayNote linkId={linkId} date={date} saved={saved} />;
+  if (!note && date < shiftWeek(weekDate(), -1)) return null;
+  return <DayNote linkId={linkId} date={date} note={note} />;
 }
 
 function CommentBox({
@@ -64,6 +88,7 @@ function CommentBox({
   linkId,
   label = 'Comentar el día',
   saved: stored,
+  answer,
   last,
   send: save,
 }: {
@@ -72,35 +97,31 @@ function CommentBox({
   /** What the button offers, where the comment is not on the day but on its session. */
   label?: string;
   saved: string;
+  /** What the athlete answered to it. */
+  answer?: CommentAnswer;
   last: ReturnType<typeof useSaveDayComment>['last'];
   send: (text: string | null) => void;
 }) {
-  // Leaving the section with it half written, it is still there on the way back.
-  const kept = useKept(`comment:${id}:${linkId}`, isText);
-  const [typed, setTyped] = useState(kept.read);
-  const [opened, setOpened] = useState(false);
-  /** Since when what was typed is no longer a draft: the write takes over once it shows as on its way. */
-  const [sentAt, setSentAt] = useState(Infinity);
-  /** The refused one the coach chose not to keep. */
-  const [dropped, setDropped] = useState(0);
-  const sending = last?.status === 'pending';
-  const saved = sending ? (last.variables ?? '') : stored;
-  // Refused, it is where it was written, still to be sent.
-  const refused =
-    last?.status === 'error' && last.at !== dropped ? (last.variables ?? stored) : null;
-  const draft = (last && last.at >= sentAt ? null : typed) ?? refused;
-  const setDraft = (text: string | null) => {
-    setTyped(text);
-    setOpened(true);
-    kept.keep(text);
-    setSentAt(Infinity);
-    if (text === null && last) setDropped(last.at);
-  };
-
-  const send = (text: string | null) => {
-    setSentAt(Date.now());
-    kept.keep(null);
-    save(text);
+  const { draft, saved, sending, opened, setDraft, send } = useWrittenBox(
+    `comment:${id}:${linkId}`,
+    stored,
+    last,
+    save,
+  );
+  useReplyRead(sending ? undefined : answer);
+  const remove = async () => {
+    // Taking the comment back takes the answer with it.
+    if (
+      answer?.reply &&
+      !(await confirmAction({
+        title: '¿Quitar el comentario?',
+        description: 'También se borra la respuesta que te dejó.',
+        confirmLabel: 'Quitar',
+        destructive: true,
+      }))
+    )
+      return;
+    send(null);
   };
 
   const insert = (text: string) => {
@@ -118,6 +139,11 @@ function CommentBox({
           <button type="button" className="checkin-day-add" onClick={() => setDraft(saved)}>
             Editar
           </button>
+        )}
+        {answer?.reply && (
+          <p className="checkin-day-answer">
+            <Reply size={14} aria-label="Te respondió:" /> {answer.reply}
+          </p>
         )}
       </div>
     ) : (
@@ -156,7 +182,7 @@ function CommentBox({
           Cancelar
         </button>
         {saved && (
-          <button type="button" className="btn btn-secondary" onClick={() => send(null)}>
+          <button type="button" className="btn btn-secondary" onClick={() => void remove()}>
             Quitar
           </button>
         )}

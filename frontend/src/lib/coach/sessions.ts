@@ -6,6 +6,7 @@ import {
   useQueryClient,
   type QueryClient,
 } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import toast from 'react-hot-toast';
 import api from '../../api/client';
 import { unsentUntil } from '../unsent';
@@ -132,7 +133,7 @@ export const useSaveComment = (linkId: string, assignmentId: string, workoutId: 
       // Known without reading it again, which may fail.
       queryClient.setQueryData(
         ['coach', 'client', linkId, `workouts/${encodeURIComponent(workoutId)}/comment`],
-        { text: text ?? '' },
+        (before: CommentAnswer | undefined) => (text ? { ...before, text } : { text: '' }),
       );
       return Promise.all([
         queryClient.invalidateQueries({ queryKey: sessionsKey(linkId, assignmentId) }),
@@ -142,10 +143,34 @@ export const useSaveComment = (linkId: string, assignmentId: string, workoutId: 
   );
 
 /** The coach's comment on one day of the athlete's week, with or without a workout. */
-export interface DayComment {
+export interface DayComment extends CommentAnswer {
   date: string;
   text: string;
   updatedAt: string;
+}
+
+/** What the athlete answered to a comment. */
+export interface CommentAnswer {
+  id?: string | null;
+  reply?: string | null;
+  repliedAt?: string | null;
+}
+
+const answersRead = new Set<string>();
+/** Seen, an answer is no longer news on Home. One changed since then is. */
+export function useReplyRead(answer: CommentAnswer | undefined) {
+  const queryClient = useQueryClient();
+  const { id, reply, repliedAt } = answer ?? {};
+  useEffect(() => {
+    const mark = `${id}:${repliedAt}`;
+    if (!id || !reply || !repliedAt || answersRead.has(mark)) return;
+    answersRead.add(mark);
+    void api
+      .put(`/coach/comments/${encodeURIComponent(id)}/reply-read`, { repliedAt })
+      .then(() => queryClient.invalidateQueries({ queryKey: ['coach', 'home'] }))
+      // Not told, it stays as news and is sent again the next time it is seen.
+      .catch(() => answersRead.delete(mark));
+  }, [id, reply, repliedAt, queryClient]);
 }
 
 /** Saves (text) or removes (null) the coach's comment on a day without a workout. */
@@ -167,7 +192,16 @@ export const useSaveDayComment = (linkId: string, date: string) =>
         (days) =>
           days && [
             ...days.filter((day) => day.date !== date),
-            ...(text == null ? [] : [{ date, text, updatedAt: new Date().toISOString() }]),
+            ...(text == null
+              ? []
+              : [
+                  {
+                    ...days.find((day) => day.date === date),
+                    date,
+                    text,
+                    updatedAt: new Date().toISOString(),
+                  },
+                ]),
           ],
       );
       return queryClient.invalidateQueries({ queryKey: ['coach', 'client', linkId] });

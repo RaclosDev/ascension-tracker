@@ -181,7 +181,14 @@ it('undoing a removed exercise brings back only that one', async () => {
 });
 
 it('so is a comment, which goes once sent or cancelled', async () => {
-  const note = () => show(<DayNote linkId="l1" date="2026-12-22" saved="Antes" />);
+  const note = () =>
+    show(
+      <DayNote
+        linkId="l1"
+        date="2026-12-22"
+        note={{ date: '2026-12-22', text: 'Antes', updatedAt: '' }}
+      />,
+    );
   note();
   fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
   fireEvent.change(screen.getByRole('textbox'), { target: { value: 'A medias' } });

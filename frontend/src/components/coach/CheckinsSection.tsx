@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { addDays, format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import toast from 'react-hot-toast';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, CalendarPlus, Pin } from 'lucide-react';
 import {
   formatCoachDate,
@@ -100,7 +100,12 @@ export function CheckinsSection({ link }: { link: CoachClient }) {
   const pending = all.filter(needsReply).length;
   // What waits for the coach's answer opens first: it is why they came to this screen.
   // Once chosen it stays put, so answering a week does not jump away from the reply just sent.
-  const [picked, setPicked] = useState<string | null>(null);
+  const [params] = useSearchParams();
+  // Home opens the very week of an answer.
+  const [picked, setPicked] = useState(() => {
+    const asked = params.get('semana') ?? '';
+    return /^\d{4}-\d{2}-\d{2}$/.test(asked) && asked <= current ? weekDate(parseISO(asked)) : null;
+  });
   // With nothing to answer, the last one sent says more than a week still to be sent.
   const opening =
     earlier.find(needsReply)?.weekStart ??

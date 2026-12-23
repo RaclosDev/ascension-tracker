@@ -102,6 +102,8 @@ export function useAthleteLinks(linkId: string) {
     return `${base}/${path}${next.size ? `?${next}` : ''}`;
   };
   return {
+    /** Their file, on whatever it opens on. */
+    fileHref: () => `${base}?${carried()}`,
     sectionHref,
     recordHref,
     viewHref: (view: string) =>
@@ -113,19 +115,34 @@ export function useAthleteLinks(linkId: string) {
   };
 }
 
-/** One athlete to the next in the list they were opened from, on the same section. */
+/** Whether there is something of this athlete to see there; what is not known counts as no. */
+function shares(link: CoachClient, view: string) {
+  const { training, nutrition, shared } = athleteParts(link);
+  if (['semana', 'entrenamiento', 'entrenos'].includes(view)) return training;
+  if (['nutricion', 'pauta', 'comidas'].includes(view)) return nutrition;
+  if (['peso', 'pasos'].includes(view)) return link.permissions.body;
+  if (['progreso', 'metricas', 'resumen', 'registro'].includes(view)) return shared;
+  return view === 'revisiones' || view === 'gestion';
+}
+
+/** One athlete to the next in the list they were opened from, on the same section when they have it. */
 function WalkArrows({ linkId, active }: { linkId: string; active: string }) {
   const walk = useWalk();
   const at = walk.findIndex((link) => link.linkId === linkId);
   const before = walk[at - 1];
   const after = walk[at + 1];
-  const toBefore = useAthleteLinks(before?.linkId ?? linkId).viewHref(active);
-  const toAfter = useAthleteLinks(after?.linkId ?? linkId).viewHref(active);
+  const linksBefore = useAthleteLinks(before?.linkId ?? linkId);
+  const linksAfter = useAthleteLinks(after?.linkId ?? linkId);
   if (at < 0 || walk.length < 2) return null;
-  const arrow = (link: CoachClient | undefined, to: string, label: string, Icon: LucideIcon) =>
+  const arrow = (
+    link: CoachClient | undefined,
+    links: typeof linksAfter,
+    label: string,
+    Icon: LucideIcon,
+  ) =>
     link ? (
       <Link
-        to={to}
+        to={shares(link, active) ? links.viewHref(active) : links.fileHref()}
         aria-label={`${label}: ${personName(link.client)}`}
         title={personName(link.client)}
       >
@@ -138,11 +155,11 @@ function WalkArrows({ linkId, active }: { linkId: string; active: string }) {
     );
   return (
     <nav className="athlete-walk" aria-label="Lista">
-      {arrow(before, toBefore, 'Anterior', ChevronLeft)}
+      {arrow(before, linksBefore, 'Anterior', ChevronLeft)}
       <small>
         {at + 1} de {walk.length}
       </small>
-      {arrow(after, toAfter, 'Siguiente', ChevronRight)}
+      {arrow(after, linksAfter, 'Siguiente', ChevronRight)}
     </nav>
   );
 }
@@ -402,6 +419,20 @@ export function AthleteShell({
   // A floating panel covers the work, so the keyboard moves into it and Escape closes it.
   useEffect(() => {
     if (floating && !beside) panelClose.current?.focus();
+  }, [floating, beside]);
+  // Working outside of it puts it away: what it covers could not be reached.
+  useEffect(() => {
+    if (!floating || beside) return;
+    const away = (event: PointerEvent) => {
+      const at = event.target as Element | null;
+      if (
+        at?.closest('.athlete-main') &&
+        !at.closest('#athlete-file, [aria-controls="athlete-file"]')
+      )
+        setFloating(false);
+    };
+    document.addEventListener('pointerdown', away);
+    return () => document.removeEventListener('pointerdown', away);
   }, [floating, beside]);
   const pinnedNote = link.notes?.pinnedNote ?? '';
 

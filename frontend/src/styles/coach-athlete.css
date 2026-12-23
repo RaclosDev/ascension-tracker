@@ -982,6 +982,23 @@
 .checkin-day-comment .checkin-day-add {
   margin: 0;
 }
+.checkin-day-comment {
+  flex-wrap: wrap;
+}
+.checkin-day-comment > p:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.checkin-day-comment .checkin-day-answer {
+  display: flex;
+  flex-basis: 100%;
+  gap: 6px;
+  color: var(--text-secondary);
+}
+.checkin-day-answer svg {
+  flex: none;
+  margin-top: 3px;
+}
 .checkin-day-form {
   display: grid;
   gap: 6px;

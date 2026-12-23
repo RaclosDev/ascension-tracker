@@ -17,6 +17,7 @@ import {
   type Scores,
 } from '../lib/coach/checkins';
 import { PastCheckins, SentCheckin, shortDay } from '../components/checkin/SentCheckin';
+import { CommentReply } from '../components/coach/CommentReply';
 import { CheckinUpdateForm } from '../components/coach/CheckinUpdateForm';
 import { PushToggle } from '../components/coach/PushToggle';
 import { nextReviewLabel } from '../lib/coach/coachSchedule';
@@ -148,6 +149,7 @@ export default function CoachCheckinPage() {
                       {formatCoachDate(comment.date)}
                     </p>
                     <p className="whitespace-pre-wrap break-words">{comment.text}</p>
+                    {comment.id && <CommentReply id={comment.id} reply={comment.reply} />}
                   </li>
                 ))}
               </ul>

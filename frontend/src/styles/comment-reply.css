@@ -1,0 +1,45 @@
+/* The athlete's answer under a comment of their coach. */
+.comment-reply {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.comment-reply p {
+  flex: 1;
+  min-width: 0;
+  margin: 8px 0 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.comment-reply small {
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+}
+.comment-reply button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 8px;
+  margin-inline: -8px;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.comment-reply-form {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+.comment-reply-form textarea {
+  font-size: 16px;
+}
+.comment-reply-form > div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

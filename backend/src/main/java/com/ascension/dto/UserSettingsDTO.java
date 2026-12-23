@@ -76,4 +76,8 @@ public class UserSettingsDTO {
 
     @Size(max = 200000, message = "La configuración de entrenamientos no puede superar 200KB")
     private String workoutData;
+
+    /** Whether this server keeps progress photos: without it the app does not offer them. Only told. */
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
+    private Boolean photosAvailable;
 }

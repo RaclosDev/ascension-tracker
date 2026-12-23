@@ -38,6 +38,7 @@ import { personName } from '@/lib/coach/api';
 import '../../styles/workout-review.css';
 import '../../styles/workout-history-detail.css';
 import { doseUnit } from '@/lib/workout/hold';
+import { CommentReply } from '@/components/coach/CommentReply';
 import { ExerciseStill } from '@/components/workout/ExerciseStill';
 
 type Props = {
@@ -325,6 +326,7 @@ function CoachComments({ workoutId }: { workoutId: string }) {
           <div>
             <strong>Comentario de {personName(c.coach)}</strong>
             <p>{c.text}</p>
+            {c.id && <CommentReply id={c.id} reply={c.reply} open={c.canReply} />}
           </div>
         </blockquote>
       ))}

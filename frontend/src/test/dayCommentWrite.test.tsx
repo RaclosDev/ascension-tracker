@@ -14,7 +14,11 @@ it('shows the comment from the tap and opens it again, as written, if it is refu
   const client = new QueryClient();
   const day = () => (
     <QueryClientProvider client={client}>
-      <DayNote linkId="l1" date="2026-12-22" saved="Antes" />
+      <DayNote
+        linkId="l1"
+        date="2026-12-22"
+        note={{ date: '2026-12-22', text: 'Antes', updatedAt: '' }}
+      />
     </QueryClientProvider>
   );
   const view = render(day());

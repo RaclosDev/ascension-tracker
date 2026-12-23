@@ -437,10 +437,11 @@ export const useMyDayComments = (linkId: string, weekStart: string | undefined) 
         return day.toISOString().slice(0, 10);
       };
       return (
-        await api.get<{ date: string; text: string; updatedAt: string }[]>(
-          `/coaching/coaches/${enc(linkId)}/day-comments`,
-          { params: { from: shifted(-7), to: shifted(6) } },
-        )
+        await api.get<
+          { date: string; text: string; updatedAt: string; id?: string; reply?: string | null }[]
+        >(`/coaching/coaches/${enc(linkId)}/day-comments`, {
+          params: { from: shifted(-7), to: shifted(6) },
+        })
       ).data;
     },
   });

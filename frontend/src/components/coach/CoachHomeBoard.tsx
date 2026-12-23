@@ -50,6 +50,11 @@ export function CoachHomeBoard({ rows }: { rows: CoachRow[] }) {
     )
     .sort((a, b) => weeksWithoutCheckin(b.status) - weeksWithoutCheckin(a.status));
   const pending = replies.reduce((sum, row) => sum + (row.status?.pendingReplies ?? 0), 0);
+  const home = useCoachHome(true);
+  const answers = (home.data?.replies ?? []).flatMap((answer) => {
+    const link = rows.find((row) => row.link.linkId === answer.linkId)?.link;
+    return link ? [{ ...answer, client: link.client }] : [];
+  });
   const setup = rows.flatMap((row) =>
     clientTasks(row)
       .filter((task) => task.id === 'setup' || task.id === 'onboarding')
@@ -142,6 +147,19 @@ export function CoachHomeBoard({ rows }: { rows: CoachRow[] }) {
                     : 'Pendiente de respuesta'
                 }
                 action="Responder"
+              />
+            )),
+            ...answers.map((answer) => (
+              <Item
+                key={answer.id}
+                to={
+                  answer.workoutId
+                    ? `${clientHref(answer.linkId)}/entrenos/${encodeURIComponent(answer.workoutId)}`
+                    : `${clientHref(answer.linkId, 'revisiones')}&semana=${answer.day}`
+                }
+                client={answer.client}
+                detail="Contestó a tu comentario"
+                action="Leer"
               />
             )),
             ...late.map((row) => {
