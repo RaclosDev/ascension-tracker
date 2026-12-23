@@ -37,6 +37,7 @@ public class UserDataExportService {
     private final PowerMeetService powerMeetService;
     private final CoachWeekService coachWeekService;
     private final CoachLibraryService coachLibraryService;
+    private final CoachSavedReplyService coachSavedReplyService;
     private final ProgressPhotoService progressPhotoService;
     private final ContactRequestService contactRequestService;
     private final AccountExportService accountExportService;
@@ -108,6 +109,7 @@ public class UserDataExportService {
                 .powerliftingMeets(powerMeetService.exportFor(userEmail))
                 .coachWeekPlans(coachWeekService.exportFor(userEmail))
                 .coachLibraryItems(coachLibraryService.exportFor(userEmail))
+                .coachSavedReplies(coachSavedReplyService.exportFor(userEmail))
                 .progressPhotos(progressPhotoService.exportFor(userEmail))
                 .consents(accountExportService.consents(userEmail))
                 .passkeys(accountExportService.passkeys(userEmail))

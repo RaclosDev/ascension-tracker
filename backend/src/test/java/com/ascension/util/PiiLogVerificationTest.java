@@ -133,6 +133,7 @@ class PiiLogVerificationTest {
                 org.mockito.Mockito.mock(com.ascension.service.PowerMeetService.class),
                 org.mockito.Mockito.mock(com.ascension.service.CoachWeekService.class),
                 org.mockito.Mockito.mock(com.ascension.service.CoachLibraryService.class),
+                org.mockito.Mockito.mock(com.ascension.service.CoachSavedReplyService.class),
                 org.mockito.Mockito.mock(com.ascension.service.ProgressPhotoService.class),
                 org.mockito.Mockito.mock(com.ascension.service.ContactRequestService.class),
                 org.mockito.Mockito.mock(com.ascension.service.AccountExportService.class)

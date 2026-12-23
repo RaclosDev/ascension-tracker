@@ -25,6 +25,7 @@ import {
   SCORE_LABELS,
   type Checkin,
 } from '../../lib/coach/checkins';
+import { SavedReplies } from './SavedReplies';
 import { CheckinWeekDays } from './CheckinWeekDays';
 import { QueryErrorNotice } from '../QueryErrorNotice';
 import { useSessionDraft } from '../../hooks/useSessionDraft';
@@ -477,7 +478,18 @@ function ReplyForm({ linkId, checkin }: { linkId: string; checkin: Checkin }) {
         );
       }}
     >
-      <label htmlFor={`reply-${checkin.id}`}>Tu respuesta</label>
+      <div className="checkin-reply-head">
+        <label htmlFor={`reply-${checkin.id}`}>Tu respuesta</label>
+        <SavedReplies
+          text={text}
+          max={2000}
+          disabled={reply.isPending}
+          onInsert={(next) => {
+            draft.setValue({ ...draft.value, text: next });
+            document.getElementById(`reply-${checkin.id}`)?.focus();
+          }}
+        />
+      </div>
       <textarea
         id={`reply-${checkin.id}`}
         className="form-input min-w-0"
