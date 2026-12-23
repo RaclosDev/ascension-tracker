@@ -43,6 +43,19 @@ public class WorkoutService {
         return w.map(this::toFullDTO);
     }
 
+    /**
+     * The history that has {@code text} in its name or any of these exercises. The names of the exercises
+     * live in the app and not here, so it is the app that says which ones the text means.
+     */
+    @Transactional(readOnly = true)
+    public Page<WorkoutDTO> searchWorkoutHistory(String userEmail, String text, List<String> exerciseIds, int page) {
+        String plain = java.text.Normalizer.normalize(text.strip(), java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "").toLowerCase(java.util.Locale.ROOT);
+        String pattern = "%" + plain.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
+        List<String> ids = exerciseIds == null || exerciseIds.isEmpty() ? List.of("") : exerciseIds;
+        return workoutRepository.searchHistory(userEmail, pattern, ids, PageRequest.of(page, 10)).map(this::toFullDTO);
+    }
+
     /** Longest span one "recent" request returns: the screens ask for a year at most. */
     private static final long HOUR_MS = 3_600_000L;
     static final long RECENT_MAX_SPAN_MS = 366L * 24 * 60 * 60 * 1000;

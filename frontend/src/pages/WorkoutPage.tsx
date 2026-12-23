@@ -4,6 +4,7 @@ import { scrollPageToTop } from '../lib/pageScroll';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import { workoutHome, workoutViews } from '../utils/routePreload';
 import { useWarmCode } from '../hooks/use-warm-code';
+import { useShortcut } from '../hooks/use-shortcut';
 import { useWorkoutStore, useWorkoutHydrated } from '../lib/workout/store';
 import { SegmentedControl } from '../components/ui/segmented-control';
 import { Loader2 } from 'lucide-react';
@@ -49,6 +50,15 @@ export default function WorkoutPage() {
     shownTab.current = view;
     scrollPageToTop();
   }, [view]);
+  useShortcut(hydrated, () => {
+    const store = useWorkoutStore.getState();
+    // One under way is gone back to, never replaced.
+    if (store.active) store.setTab('train');
+    else {
+      store.setTab('home');
+      store.setStartOpen(true);
+    }
+  });
   const [actionSlot, setActionSlot] = useState<HTMLDivElement | null>(null);
   const { data: exercises, isLoading, isError, refetch } = useExerciseCatalog();
   const pageTitle = <h1 className="page-title-desktop">Entreno</h1>;

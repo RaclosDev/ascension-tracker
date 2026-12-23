@@ -14,6 +14,7 @@ export const HistoryItem = React.memo(function HistoryItem({
   deleteHistory,
   active,
   withTime,
+  match,
 }: {
   w: import('@/lib/workout/types').CompletedWorkout;
   catalog: Map<string, import('@/lib/workout/types').Exercise>;
@@ -24,6 +25,8 @@ export const HistoryItem = React.memo(function HistoryItem({
   deleteHistory: (id: string) => void;
   active: import('@/lib/workout/types').ActiveWorkout | null;
   withTime?: boolean;
+  /** Of the exercise looked for, the best set of the day. */
+  match?: string;
 }) {
   const handleSetDetail = React.useCallback(() => setDetailId(w.id), [setDetailId, w.id]);
   const handleEdit = React.useCallback(() => {
@@ -42,6 +45,7 @@ export const HistoryItem = React.memo(function HistoryItem({
         <div className="wk-session-body">
           <button type="button" className="wk-session-main" onClick={handleSetDetail}>
             <WorkoutSessionSummary workout={w} catalog={catalog} withTime={withTime} />
+            {match && <span className="wk-session-match">{match}</span>}
           </button>
           <div className="wk-session-map" aria-hidden="true">
             <BodyHeatmap history={[w]} customExercises={customExercises} hideTitle />

@@ -17,6 +17,7 @@ import { MealFoodGroup } from '../components/nutrition/MealFoodGroup';
 import { useNutritionDiary } from '../hooks/nutrition/useNutritionDiary';
 import { useAnyInView } from '../hooks/use-any-in-view';
 import { useWarmCode } from '../hooks/use-warm-code';
+import { useShortcut } from '../hooks/use-shortcut';
 import { foodSearch } from '../utils/routePreload';
 import { invalidateDiary } from '../lib/nutrition/invalidateDiary';
 import { mealIndexAt } from '../lib/nutrition/mealMoments';
@@ -118,6 +119,8 @@ export default function NutritionPage() {
     setSelectedMealIndex(mealIndexAt(meals));
     startTransition(() => setSearchModalOpen(true));
   };
+
+  useShortcut(!loading && !!macros && !!settings, openAdd);
 
   const tabs = (
     <SegmentedControl

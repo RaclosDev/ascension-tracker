@@ -1,4 +1,7 @@
 import { isSameDay } from 'date-fns';
+import { Search } from 'lucide-react';
+import { bestOf, exercisesNamed } from '@/lib/workout/historySearch';
+import { useSettled } from '@/hooks/use-settled';
 import toast from 'react-hot-toast';
 import React from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -29,14 +32,26 @@ import {
 } from '@/lib/workout/api';
 
 const NO_EXERCISES: import('@/lib/workout/types').Exercise[] = [];
+const SEARCH_WAIT_MS = 300;
 const NO_WORKOUTS: import('@/lib/workout/types').RecentWorkout[] = [];
 
 function HistoryView() {
-  const query = useWorkoutHistory();
+  const catalog = useExerciseMap();
+  const { data: recent = NO_WORKOUTS } = useRecentWorkouts(RECORD_DAYS);
+  const [typed, setTyped] = React.useState('');
+  const text = useSettled(typed.trim(), SEARCH_WAIT_MS);
+  const search = React.useMemo(
+    () =>
+      text.length < 2 ? undefined : { text, exerciseIds: exercisesNamed(text, catalog, recent) },
+    [text, catalog, recent],
+  );
+  const query = useWorkoutHistory(search);
   const { data, isLoading, hasNextPage, fetchNextPage, isFetchingNextPage } = query;
+  // Ten or fewer are in sight: there is nothing to look for.
+  const [many, setMany] = React.useState(false);
+  if (hasNextPage && !many) setMany(true);
   const history = data?.pages.flatMap((page) => page.content) ?? [];
   const { data: customExercises = NO_EXERCISES } = useCustomExercises();
-  const { data: recent = NO_WORKOUTS } = useRecentWorkouts(RECORD_DAYS);
   const deleteWorkout = useDeleteWorkout();
 
   const startFromHistory = useWorkoutStore((s) => s.startFromHistory);
@@ -49,7 +64,6 @@ function HistoryView() {
   const [deletingId, setDeletingId] = React.useState<string | null>(null);
   const settings = useWorkoutStore((s) => s.settings);
   const showRpe = settings?.showRpe ?? false;
-  const catalog = useExerciseMap();
   const detail =
     history.find((w: import('@/lib/workout/types').CompletedWorkout) => w.id === detailId) ?? null;
   // Records compare against the whole last year, not the pages loaded so far; an older workout has
@@ -58,6 +72,22 @@ function HistoryView() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+      {(many || typed) && (
+        <div className="ex-search">
+          <Search size={16} className="ex-search-icon" aria-hidden="true" />
+          <input
+            type="search"
+            className="form-input"
+            aria-label="Buscar en el historial"
+            placeholder="Buscar entreno o ejercicio"
+            enterKeyHint="search"
+            autoCorrect="off"
+            maxLength={60}
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+          />
+        </div>
+      )}
       {isLoading ? (
         <ul
           style={{
@@ -107,6 +137,8 @@ function HistoryView() {
         </ul>
       ) : isUnavailable(query) ? (
         <QueryErrorNotice pending={query.isFetching} retry={() => void query.refetch()} />
+      ) : history.length === 0 && search ? (
+        <p className="food-results-none">Sin resultados</p>
       ) : history.length === 0 ? (
         <EmptyCard
           title="Sin entrenos"
@@ -131,6 +163,7 @@ function HistoryView() {
             <HistoryItem
               key={w.id}
               w={w}
+              match={search && bestOf(w, search.exerciseIds, catalog)}
               catalog={catalog}
               customExercises={customExercises}
               setDetailId={setDetailId}

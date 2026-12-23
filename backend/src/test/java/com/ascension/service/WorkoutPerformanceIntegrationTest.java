@@ -91,6 +91,20 @@ class WorkoutPerformanceIntegrationTest {
         System.out.println("WORKOUT_HISTORY_20_QUERY_COUNT=" + largePageStatements);
         assertThat(largePageStatements).isLessThanOrEqualTo(4);
 
+        String other = "other-" + email;
+        workoutService.saveWorkout(other, WorkoutDTO.builder().name("Sesión de otra cuenta").startedAt(1L).finishedAt(2L)
+                .exercises(List.of(WorkoutExerciseDTO.builder().exerciseId("bench-press").sets(List.of()).build())).build());
+        workoutService.saveWorkout(email, WorkoutDTO.builder().name("Sesión 100% técnica").startedAt(1L).finishedAt(2L)
+                .exercises(List.of()).build());
+        entityManager.flush();
+        assertThat(workoutService.searchWorkoutHistory(email, "SESION", null, 0).getContent())
+                .extracting(WorkoutDTO::getName).containsExactly("Sesión 100% técnica");
+        assertThat(workoutService.searchWorkoutHistory(email, "100%", null, 0).getTotalElements()).isEqualTo(1);
+        assertThat(workoutService.searchWorkoutHistory(email, "a%b_", null, 0).getTotalElements()).isZero();
+        assertThat(workoutService.searchWorkoutHistory(email, "press banca", List.of("bench-press"), 0).getTotalElements())
+                .isEqualTo(25);
+        assertThat(workoutService.searchWorkoutHistory(email, "press banca", List.of("squat"), 0).getTotalElements()).isZero();
+
         // Verify DTO formatting preserves string representation
         WorkoutSetDTO setDto = page1.getContent().get(0).getExercises().get(0).getSets().get(0);
         assertThat(setDto.getWeight()).isEqualTo("80.5");
