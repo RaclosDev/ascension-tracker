@@ -196,6 +196,7 @@ export function BlockView({
           : ''
       }`,
       confirmLabel: 'Publicar',
+      enterAccepts: true,
     });
     if (!accepted) return;
     publish.mutate(ready, {

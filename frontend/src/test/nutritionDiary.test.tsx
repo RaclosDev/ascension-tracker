@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router-dom';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -41,7 +42,7 @@ const log = (mealIndex: number, mealName: string, product: string, kcal: number)
   fat: 5,
 });
 
-function mount() {
+function mount(at = '/') {
   mockedApi.get.mockImplementation(async (url: string) => {
     if (url.endsWith('nutrition-plan/adherence')) return { data: [week] };
     if (url.includes('calories/weekly')) return { data: [] };
@@ -52,7 +53,9 @@ function mount() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <NutritionDiary linkId="l1" />
+      <MemoryRouter initialEntries={[at]}>
+        <NutritionDiary linkId="l1" />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 }

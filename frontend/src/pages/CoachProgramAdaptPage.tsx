@@ -134,6 +134,7 @@ export default function CoachProgramAdaptPage() {
               : `Iba a empezar el ${formatCoachDate(from)}: se ${date.value < from ? 'adelanta' : 'retrasa'} entero.`
         } Si ya hay una versión para ese día, se sustituirá. Se conserva el historial.`,
         confirmLabel: 'Publicar adaptación',
+        enterAccepts: true,
         destructive: false,
       }))
     )

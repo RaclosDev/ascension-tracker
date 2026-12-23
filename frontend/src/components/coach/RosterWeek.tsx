@@ -1,16 +1,16 @@
 import { isText, useKept } from '@/hooks/useSessionDraft';
 import { WeekNav } from './WeekNav';
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import toast from 'react-hot-toast';
 import { MessageCircle } from 'lucide-react';
 import { personName, apiErrorMessage, type CoachClient } from '../../lib/coach/api';
 import { ClientAvatar } from './ClientAvatar';
+import { SortHead } from './SortHead';
 import { weekDate } from '../../lib/coach/weeks';
 import {
-  alertSection,
   alertSignals,
   contactMessage,
   hadGoodWeek,
@@ -18,8 +18,11 @@ import {
   useContactClient,
   useWeekReview,
   whatsappUrl,
+  trainingText,
   type ReviewRow,
 } from '../../lib/coach/weekReview';
+import { alertHref } from '../../lib/coach/tasks';
+import type { ClientStatus } from '../../lib/coach/clientStatus';
 import { formatNumber } from '../../utils/formatNumber';
 import { formatBodyAverage } from '../../utils/trackingHelpers';
 import { useClientTerm } from '../../lib/coach/terms';
@@ -38,18 +41,75 @@ import '../../styles/coach-write.css';
 const LEVEL_TEXT = { RED: 'Atención', AMBER: 'Vigilar', GREEN: 'Al día', GREY: 'Sin valorar' };
 const CHECKIN_TEXT = { SENT: 'Por responder', REPLIED: 'Respondido', MISSING: 'Sin enviar' };
 
+const COLUMNS = ['peso', 'pasos', 'entrenos', 'comidas'] as const;
+type Column = (typeof COLUMNS)[number];
+/** What a column orders by; without data, null. */
+const FIGURE: Record<Column, (row: ReviewRow) => number | null> = {
+  peso: (row) => row.weight?.change ?? null,
+  pasos: (row) => row.steps?.average ?? null,
+  // Those who trained least first and, among them, who had more to do.
+  entrenos: ({ training }) =>
+    training ? training.done - Math.min(training.planned, 99) / 100 : null,
+  comidas: (row) => row.food?.days ?? null,
+};
+function sorted(rows: ReviewRow[], by: Column, reversed: boolean) {
+  const figure = FIGURE[by];
+  return [...rows].sort((a, b) => {
+    const [x, y] = [figure(a), figure(b)];
+    // Nothing to order by goes last both ways.
+    if (x === null || y === null) return Number(x === null) - Number(y === null);
+    return reversed ? y - x : x - y;
+  });
+}
+
 /**
  * The Monday review: one row per athlete with their week and why the row is where it is, worst first. A
  * column shows only when someone shares it, so a nutrition coach sees no training and a strength coach no food.
  */
 export function RosterWeek({
   clients,
+  statuses,
   href,
 }: {
   clients: CoachClient[];
+  statuses?: ReadonlyMap<string, ClientStatus | undefined>;
   href: (linkId: string, section?: string) => string;
 }) {
-  const [start, setStart] = useState<string | null>(null);
+  // In the address, so coming back from an athlete lands on the week that was being read.
+  const [params, setParams] = useSearchParams();
+  const start = /^\d{4}-\d{2}-\d{2}$/.exec(params.get('semana') ?? '')?.[0] ?? null;
+  const keep = (changes: Record<string, string>) =>
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        for (const [name, value] of Object.entries(changes))
+          if (value) next.set(name, value);
+          else next.delete(name);
+        return next;
+      },
+      { replace: true },
+    );
+  const setStart = (week: string) => keep({ semana: week });
+  const by = COLUMNS.find((column) => column === params.get('columna'));
+  const reversed = params.get('hacia') === 'desc';
+  /** Up, down, and back to worst first. */
+  const head = (column: Column, label: string, className?: string) => (
+    <SortHead
+      label={label}
+      className={className}
+      active={by === column}
+      reversed={reversed}
+      onSort={() =>
+        keep(
+          by !== column
+            ? { columna: column, hacia: '' }
+            : reversed
+              ? { columna: '', hacia: '' }
+              : { hacia: 'desc' },
+        )
+      }
+    />
+  );
   const navigate = useNavigate();
   const term = useClientTerm();
   const review = useWeekReview(start);
@@ -57,7 +117,8 @@ export function RosterWeek({
   const byId = new Map(clients.map((c) => [c.linkId, c]));
   const week = review.data;
   const current = weekDate();
-  const rows = week?.rows.filter((r) => byId.has(r.linkId)) ?? [];
+  const listed = week?.rows.filter((r) => byId.has(r.linkId)) ?? [];
+  const rows = by ? sorted(listed, by, reversed) : listed;
   const showsTraining = useShowsTraining();
   const shows = {
     weight: rows.some((r) => r.weight),
@@ -69,7 +130,9 @@ export function RosterWeek({
   /** Each row opens where its reason is seen. */
   const to = (row: ReviewRow) => {
     const why = alertSignals(row)[0];
-    return href(row.linkId, why && alertSection(why));
+    return why
+      ? alertHref(row.linkId, why, href, { status: statuses?.get(row.linkId), week: week?.start })
+      : href(row.linkId);
   };
 
   return (
@@ -92,14 +155,10 @@ export function RosterWeek({
               <tr>
                 <th scope="col">{term.One}</th>
                 <th scope="col">Por qué</th>
-                {shows.weight && <th scope="col">Peso</th>}
-                {shows.steps && (
-                  <th scope="col" className="roster-review-steps">
-                    Pasos
-                  </th>
-                )}
-                {shows.training && <th scope="col">Entrenos</th>}
-                {shows.food && <th scope="col">Comidas</th>}
+                {shows.weight && head('peso', 'Peso')}
+                {shows.steps && head('pasos', 'Pasos', 'roster-review-steps')}
+                {shows.training && head('entrenos', 'Entrenos')}
+                {shows.food && head('comidas', 'Comidas')}
                 <th scope="col">Seguimiento</th>
               </tr>
             </thead>
@@ -152,15 +211,7 @@ export function RosterWeek({
                     </td>
                     {shows.weight && <td>{weightCell(row)}</td>}
                     {shows.steps && <td className="roster-review-steps">{stepsCell(row)}</td>}
-                    {shows.training && (
-                      <td>
-                        {row.training
-                          ? row.training.planned > 0
-                            ? `${row.training.done} de ${row.training.planned}`
-                            : `${row.training.done} sin pauta`
-                          : '—'}
-                      </td>
-                    )}
+                    {shows.training && <td>{row.training ? trainingText(row.training) : '—'}</td>}
                     {shows.food && <td>{foodCell(row, week!.days)}</td>}
                     <td>{checkinCell(row)}</td>
                   </tr>

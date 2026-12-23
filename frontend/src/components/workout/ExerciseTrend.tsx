@@ -1,6 +1,7 @@
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { formatNumber } from '@/utils/formatNumber';
+import { estimateOneRepMax } from '@/lib/powerlifting';
 import '@/styles/athlete-tracking.css';
 
 const SHOWN = 20;
@@ -14,13 +15,22 @@ interface Session {
 const bestOf = (session: Session, key: 'weight' | 'reps') =>
   Math.max(0, ...session.sets.filter((s) => Number(s.reps) !== 0).map((s) => Number(s[key]) || 0));
 
+/** Strongest set of a day whatever its repetitions: a light day with more of them is not strength lost. */
+const strengthOf = (session: Session) =>
+  Math.max(0, ...session.sets.map((s) => estimateOneRepMax(Number(s.weight), Number(s.reps)) ?? 0));
+
 /** The best set of each of the last sessions as a line: whether the exercise goes up. */
 export function ExerciseTrend({ sessions, weighted }: { sessions: Session[]; weighted: boolean }) {
-  const points = sessions
-    .slice(0, SHOWN)
-    .map((s) => ({ date: s.date, value: bestOf(s, weighted ? 'weight' : 'reps') }))
-    .filter((p) => p.value > 0)
-    .reverse();
+  const pointsBy = (value: (session: Session) => number) =>
+    sessions
+      .slice(0, SHOWN)
+      .map((s) => ({ date: s.date, value: value(s) }))
+      .filter((p) => p.value > 0)
+      .reverse();
+  const strength = weighted ? pointsBy(strengthOf) : [];
+  // Always done in long sets there is nothing to estimate: the kilos then.
+  const estimated = strength.length >= 3;
+  const points = estimated ? strength : pointsBy((s) => bestOf(s, weighted ? 'weight' : 'reps'));
   if (points.length < 3) return null;
   const values = points.map((p) => p.value);
   const low = Math.min(...values);
@@ -39,7 +49,7 @@ export function ExerciseTrend({ sessions, weighted }: { sessions: Session[]; wei
       className="tv-trend"
       viewBox="0 0 326 108"
       role="img"
-      aria-label={`Mejor serie por sesión: de ${formatNumber(values[0], 2)} a ${formatNumber(values[last], 2)} ${unit}`}
+      aria-label={`${estimated ? '1RM estimado' : 'Mejor serie'} por sesión: de ${formatNumber(values[0], 2)} a ${formatNumber(values[last], 2)} ${unit}`}
     >
       {[...new Set([high, low])].map((value) => (
         <g key={value}>
@@ -67,6 +77,11 @@ export function ExerciseTrend({ sessions, weighted }: { sessions: Session[]; wei
       <text x="46" y="102" className="tv-trend-label">
         {day(first)}
       </text>
+      {estimated && (
+        <text x="180" y="102" textAnchor="middle" className="tv-trend-label">
+          1RM estimado
+        </text>
+      )}
       <text x="314" y="102" textAnchor="end" className="tv-trend-label">
         {day(points[last].date)}
       </text>

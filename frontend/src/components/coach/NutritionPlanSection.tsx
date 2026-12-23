@@ -197,6 +197,7 @@ function PlanForm({
         title: 'Publicar pauta nutricional',
         description: `Día de entreno: ${formatNumber(dayKcal(request.training))} kcal${dishes('TRAINING')}. Día de descanso: ${formatNumber(dayKcal(request.rest))} kcal${dishes('REST')}.${squareNote(draft.value.fields, recipes.data ?? [])} Se aplica ya y solo a este ${who.one}${plan ? '; la anterior queda en el historial' : ''}.`,
         confirmLabel: 'Publicar pauta',
+        enterAccepts: true,
         destructive: false,
       }))
     )

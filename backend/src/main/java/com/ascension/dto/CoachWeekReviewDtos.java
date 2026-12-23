@@ -33,7 +33,8 @@ public final class CoachWeekReviewDtos {
     public record Steps(Integer average, Integer goal, int days) {
     }
 
-    public record Training(int done, int planned) {
+    /** {@code free} are the ones among {@code done} that were not a session of the plan. */
+    public record Training(int done, int planned, int free) {
     }
 
     /** Averages count only the days with food logged; targets are those of the plan in force each day. */

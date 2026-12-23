@@ -9,6 +9,7 @@ import { MonthSheet } from '@/components/workout/MonthSheet';
 import { MuscleRecovery } from '@/components/workout/muscle-recovery';
 import { BodyHeatmap } from '@/components/workout/body-heatmap';
 import { useExerciseMap } from '@/lib/workout/use-exercise-map';
+import { sessionName } from '@/lib/workout/sessionName';
 import { useLocalToday } from '@/hooks/use-local-today';
 import { useSheetDrag } from '@/hooks/use-sheet-drag';
 import { useShortcut } from '@/hooks/use-shortcut';
@@ -133,6 +134,7 @@ function Dashboard() {
   const setDetailId = useWorkoutStore((s) => s.setDetailId);
   const active = useWorkoutStore((s) => s.active);
   const catalog = useExerciseMap();
+  const nameOf = (w: RecentWorkout) => sessionName(w, (id) => catalog.get(id)?.name);
   const week = useWeek(history);
 
   const startModalOpen = useWorkoutStore((s) => s.startOpen);
@@ -395,7 +397,7 @@ function Dashboard() {
                 {history.slice(0, 10).map((w: RecentWorkout) => (
                   <li key={w.id}>
                     <SessionRow
-                      name={w.name}
+                      name={nameOf(w)}
                       detail={`${whenLabel(w.startedAt)} · ${loadText(sessionLoad(w.exercises, catalog))}`}
                       ids={idsOf(w)}
                       onClick={() => {
@@ -490,7 +492,7 @@ function Dashboard() {
                     {history.slice(0, 3).map((w: RecentWorkout) => (
                       <li key={w.id}>
                         <SessionRow
-                          name={w.name}
+                          name={nameOf(w)}
                           detail={`${whenLabel(w.startedAt)} · ${formatSessionLength(w.finishedAt - w.startedAt)}`}
                           ids={idsOf(w)}
                           onClick={() => {
@@ -554,7 +556,7 @@ function Dashboard() {
                     >
                       <ExerciseThumb src={catalog.get(w.exercises[0]?.exerciseId)?.gifUrl} />
                       <span className="wk-recent-name">
-                        <strong>{w.name}</strong>
+                        <strong>{nameOf(w)}</strong>
                         <small>
                           {whenLabel(w.startedAt)} ·{' '}
                           {formatSessionLength(w.finishedAt - w.startedAt)}

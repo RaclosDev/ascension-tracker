@@ -1,5 +1,6 @@
 import { WeekNav } from './WeekNav';
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { addDays, differenceInCalendarDays, format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useClientData, type CoachTargets } from '../../lib/coach/api';
@@ -67,8 +68,14 @@ function sum(logs: FoodLog[]) {
 export function NutritionDiary({ linkId }: { linkId: string }) {
   const today = format(new Date(), 'yyyy-MM-dd');
   const current = weekDate();
-  const [week, setWeek] = useState(current);
-  const [picked, setPicked] = useState(today);
+  const [params] = useSearchParams();
+  // An alert of a past week opens the diary on it.
+  const [week, setWeek] = useState(() => {
+    const asked = params.get('semana') ?? '';
+    const start = Number.isNaN(Date.parse(asked)) ? current : weekDate(parseISO(asked));
+    return start < current && start > shiftWeek(current, -WEEKS) ? start : current;
+  });
+  const [picked, setPicked] = useState(week === current ? today : week);
   const adherence = useNutritionAdherence(linkId, WEEKS);
   const weekly = useClientData<WeekSummary[]>(linkId, 'nutrition/calories/weekly', true);
   // Before the coach's plan, a day is read against the athlete's own target, labelled as such.

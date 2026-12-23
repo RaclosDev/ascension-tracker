@@ -4,6 +4,8 @@ import { getWorkoutAccount } from '../workout/accountIdentity';
 import { useCoachClients, type CoachClient } from './api';
 
 const KEY = 'ascension:coach-walk';
+/** The weeks to hand in, as the list's own filter: «Volver» opens it on them. */
+export const TO_HAND_IN = 'filtro=nextWeek';
 interface Walk {
   account: string | null;
   /** The filters of the list, as they travel in the athlete's address. */

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CalendarDays, Check, ChevronRight, Flame, Plus, Search } from 'lucide-react';
 import { normalizeString } from '../../lib/workout/format';
+import { foodQuery, matchFoods } from '@/lib/foodSearch';
 import { GENERIC_FOODS } from '../../lib/nutrition/generic-foods';
 import { getSanitizedKcal } from '../../utils/portionHelper';
 import { FoodLog } from '../../types/api';
@@ -86,8 +87,22 @@ export function FoodSearchResultsList({
 }: FoodSearchResultsListProps) {
   const qLower = normalizeString(query.trim());
 
+  const asked = foodQuery(query);
+  const recentName = (log: FoodLog) => log.product;
+  const foodName = (food: { name?: string; brand?: string }) =>
+    `${food.name ?? ''} ${food.brand ?? ''}`.trim();
+  const direct =
+    !qLower ||
+    recentLogs.some((log) => asked.score(recentName(log))) ||
+    [...savedFoods, ...(GENERIC_FOODS as SavedFoodExtended[])].some((food) =>
+      asked.score(foodName(food)),
+    );
+  /** As it was typed; only when nothing at all matches, forgiving a slip. */
+  const matching = <T,>(list: T[], nameOf: (item: T) => string) =>
+    direct ? matchFoods(list, nameOf, asked) : list.filter((item) => asked.close(nameOf(item)));
+
   const filteredRecent = qLower
-    ? recentLogs.filter((l: FoodLog) => normalizeString(l.product).includes(qLower))
+    ? matching(recentLogs, recentName)
     : recentLogs.slice(0, RECENT_SHOWN);
 
   // One just logged is enough once: its row already brings the last amount.
@@ -101,26 +116,20 @@ export function FoodSearchResultsList({
       food,
     ]),
   );
-  const filteredSaved = savedFoods.filter(
-    (f: SavedFoodExtended) =>
-      !lately.has(normalizeString(fullName(f))) &&
-      (!qLower ||
-        normalizeString(f.name || '').includes(qLower) ||
-        (f.brand && normalizeString(f.brand).includes(qLower))),
-  );
+  const unlisted = savedFoods.filter((f) => !lately.has(normalizeString(fullName(f))));
+  const filteredSaved = qLower ? matching(unlisted, foodName) : unlisted;
 
   // The same food once: what the user already has goes before the basic one.
   const listed = new Set([
     ...filteredRecent.map((log) => normalizeString(recentFood(log.product).name)),
     ...filteredSaved.map((food) => normalizeString(food.name || '')),
   ]);
-  const filteredGeneric = GENERIC_FOODS.filter(
-    (f: { name: string; brand?: string }) =>
-      qLower.length > 0 &&
-      !listed.has(normalizeString(f.name)) &&
-      (normalizeString(f.name).includes(qLower) ||
-        (f.brand && normalizeString(f.brand).includes(qLower))),
-  );
+  const filteredGeneric = qLower
+    ? matching(
+        GENERIC_FOODS.filter((f) => !listed.has(normalizeString(f.name))),
+        foodName,
+      )
+    : [];
 
   return (
     <div className="food-results">

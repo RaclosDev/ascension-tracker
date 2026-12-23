@@ -1273,6 +1273,7 @@ export function WeekEditor({
                           ? ' Sustituye lo que tenía pautado esa semana.'
                           : ''),
                     confirmLabel: again ? 'Publicar cambios' : 'Publicar semana',
+                    enterAccepts: true,
                   }))
                 )
                   return setPublishing(null);

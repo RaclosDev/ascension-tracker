@@ -37,7 +37,8 @@ export interface ReviewRow {
     days: number;
   } | null;
   steps: { average: number | null; goal: number | null; days: number } | null;
-  training: { done: number; planned: number } | null;
+  /** `free`: the ones among `done` that were not the plan's. */
+  training: { done: number; planned: number; free?: number } | null;
   food: {
     days: number;
     kcal: number | null;
@@ -64,6 +65,12 @@ export interface ReviewWeek {
  */
 export const alertSignals = (row: ReviewRow | undefined) =>
   row?.signals.filter((signal) => signal.level === 'RED' || signal.level === 'AMBER') ?? [];
+
+/** «3 de 4 · 1 libre»: what they add on their own is not one of the coach's sessions. */
+export function trainingText({ done, planned, free = 0 }: NonNullable<ReviewRow['training']>) {
+  if (planned === 0) return `${done} sin pauta`;
+  return `${done - free} de ${planned}${free > 0 ? ` · ${free} ${free === 1 ? 'libre' : 'libres'}` : ''}`;
+}
 
 /** Where in the athlete's file the reason of an alert is seen. */
 export function alertSection({ reason }: ReviewSignal): string {

@@ -64,6 +64,7 @@ class WorkoutTimeFiltersIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.rows[0].linkId").value(linkId))
                 .andExpect(jsonPath("$.rows[0].training.done").value(3))
+                .andExpect(jsonPath("$.rows[0].training.free").value(3))
                 .andExpect(jsonPath("$.rows[0].lastActivity").value(sunday.plusDays(1).toString()));
 
         mvc.perform(as(get("/api/coach/clients/status"), coach))

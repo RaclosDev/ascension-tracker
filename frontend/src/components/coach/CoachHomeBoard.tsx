@@ -4,20 +4,15 @@ import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import api from '../../api/client';
 import { confirmAction } from '../../lib/confirmation';
-import {
-  alertSection,
-  alertSignals,
-  cameBack,
-  reasonText,
-  useWeekReview,
-} from '@/lib/coach/weekReview';
+import { alertSignals, cameBack, reasonText, useWeekReview } from '@/lib/coach/weekReview';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { personName, type CoachPerson } from '../../lib/coach/api';
 import { ClientAvatar } from './ClientAvatar';
 import { clientHref, NEXT_WEEK, type CoachRow } from '../../lib/coach/workspace';
-import { clientTasks } from '../../lib/coach/tasks';
+import { keepWalk, TO_HAND_IN } from '../../lib/coach/rosterWalk';
+import { alertHref, clientTasks } from '../../lib/coach/tasks';
 import { weeksWithoutCheckin } from '../../lib/coach/clientStatus';
 import { daysUntilText, nextWeekDeadline, shortDate, useCoachHome } from '../../lib/coach/home';
 import { who } from '@/lib/coach/who';
@@ -120,7 +115,13 @@ export function CoachHomeBoard({ rows }: { rows: CoachRow[] }) {
             {weeks.slice(0, SHOWN).map((row) => (
               <Item
                 key={row.link.linkId}
-                to={`${clientHref(row.link.linkId, 'semana')}&semana=${deadline.weekStart}`}
+                to={`${clientHref(row.link.linkId, 'semana')}&semana=${deadline.weekStart}&lista=${encodeURIComponent(TO_HAND_IN)}`}
+                onOpen={() =>
+                  keepWalk(
+                    TO_HAND_IN,
+                    weeks.map(({ link }) => link.linkId),
+                  )
+                }
                 client={row.link.client}
                 detail={NEXT_WEEK[row.status?.nextWeekStatus ?? 'MISSING'].label}
                 action={NEXT_WEEK[row.status?.nextWeekStatus ?? 'MISSING'].action}
@@ -207,14 +208,23 @@ export function CoachHomeBoard({ rows }: { rows: CoachRow[] }) {
 function WatchColumn({ rows }: { rows: CoachRow[] }) {
   const review = useWeekReview(null);
   const showsTraining = useShowsTraining();
-  const people = new Map(rows.map((row) => [row.link.linkId, row.link.client]));
+  const people = new Map(rows.map((row) => [row.link.linkId, row]));
   const watched = (Array.isArray(review.data?.rows) ? review.data.rows : []).flatMap((row) => {
-    const client = people.get(row.linkId);
+    const person = people.get(row.linkId);
+    const client = person?.link.client;
     const signal = alertSignals(row).find(
       ({ reason }) => reason !== 'CHECKIN_MISSING' && (showsTraining || reason !== 'FEW_WORKOUTS'),
     );
     return client && signal
-      ? [{ client, signal, linkId: row.linkId, back: cameBack(row, review.data) }]
+      ? [
+          {
+            client,
+            signal,
+            linkId: row.linkId,
+            status: person.status,
+            back: cameBack(row, review.data),
+          },
+        ]
       : [];
   });
   return (
@@ -232,10 +242,10 @@ function WatchColumn({ rows }: { rows: CoachRow[] }) {
       }
       more={watched.length > SHOWN && <Link to="/entrenador/atletas?vista=semana">Ver todos</Link>}
     >
-      {watched.slice(0, SHOWN).map(({ client, signal, linkId, back }) => (
+      {watched.slice(0, SHOWN).map(({ client, signal, linkId, status, back }) => (
         <Item
           key={linkId}
-          to={clientHref(linkId, alertSection(signal))}
+          to={alertHref(linkId, signal, clientHref, { status, week: review.data?.start })}
           client={client}
           detail={reasonText(signal, back)}
           warn={signal.level}
@@ -284,6 +294,7 @@ function Item({
   detail,
   action,
   warn,
+  onOpen,
 }: {
   to: string;
   /** Whose row it is: their face first, as in every other list of athletes. */
@@ -292,10 +303,11 @@ function Item({
   action?: string;
   /** How late it is, when it is: the look may tint it by level. */
   warn?: string;
+  onOpen?: () => void;
 }) {
   return (
     <li>
-      <Link to={to} className="coach-home-item">
+      <Link to={to} className="coach-home-item" onClick={onOpen}>
         <ClientAvatar client={client} />
         <span className="coach-home-text">
           <strong>{personName(client)}</strong>

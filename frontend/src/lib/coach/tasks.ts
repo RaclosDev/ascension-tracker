@@ -1,7 +1,8 @@
 import type { CoachRow } from './workspace';
 import { parseISO } from 'date-fns';
 import { signalText, type ClientStatus, type StatusSignal } from './clientStatus';
-import { weekDate } from './weeks';
+import { alertSection, type ReviewSignal } from './weekReview';
+import { shiftWeek, weekDate } from './weeks';
 import { who } from '@/lib/coach/who';
 
 export interface CoachTask {
@@ -15,11 +16,31 @@ export interface CoachTask {
 }
 
 /** Where the last thing they logged is: that session's week, or that week of weight, steps and food. */
-function lastRecordPath(status: ClientStatus | undefined): string {
-  const { lastActivity, lastWorkout } = status ?? {};
-  if (!lastActivity) return 'registro';
+function lastRecord(status: ClientStatus | undefined): Pick<CoachTask, 'path' | 'section'> {
+  const { lastActivity, lastWorkout, lastCheckin } = status ?? {};
+  if (!lastActivity) return { section: 'progreso', path: 'registro' };
+  // The last thing they did was send the follow-up: that week may have nothing else in it.
+  if (lastActivity === lastCheckin && lastActivity !== lastWorkout)
+    return { section: 'revisiones' };
   const page = lastWorkout === lastActivity ? 'entrenos' : 'registro';
-  return `${page}?semana=${weekDate(parseISO(lastActivity))}`;
+  return { section: 'progreso', path: `${page}?semana=${weekDate(parseISO(lastActivity))}` };
+}
+
+/** Where an alert is seen, on the very week it speaks of: without one, the last full week. */
+export function alertHref(
+  linkId: string,
+  signal: ReviewSignal,
+  href: (linkId: string, section: string) => string,
+  { status, week }: { status?: ClientStatus; week?: string } = {},
+): string {
+  if (signal.reason === 'NOT_LOGGING')
+    return status ? taskHref(linkId, lastRecord(status), href) : href(linkId, 'progreso');
+  const section = alertSection(signal);
+  const to = href(linkId, section);
+  const start = week ?? shiftWeek(weekDate(), -1);
+  // What was done, not the plan of the week to come.
+  if (section === 'semana') return `${to}&vista=revision&semana=${start}`;
+  return section === 'nutricion' ? `${to}&semana=${start}` : to;
 }
 
 /** The address of a task, keeping the list it was opened from. */
@@ -124,8 +145,8 @@ export function clientTasks({ link, status }: CoachRow): CoachTask[] {
                   ? 'Revisar comidas'
                   : 'Revisar evolución del peso',
       detail: draft ? 'Borrador sin publicar' : signalText(signal),
-      ...(signal.reason === 'INACTIVE' && { path: lastRecordPath(status) }),
       section: signalSection(signal),
+      ...(signal.reason === 'INACTIVE' && lastRecord(status)),
       owner: signal.reason === 'CHECKIN_MISSING' ? 'client' : 'coach',
     });
   }

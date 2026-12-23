@@ -55,7 +55,7 @@ import '../../styles/coach-athlete.css';
 import '../../styles/coach-primitives.css';
 import { athleteParts } from '@/lib/coach/workspace';
 import { who } from '@/lib/coach/who';
-import { useWalk } from '@/lib/coach/rosterWalk';
+import { TO_HAND_IN, useWalk } from '@/lib/coach/rosterWalk';
 
 const RECORD_ROUTES = ['registro', 'entrenos', 'comidas', 'pasos', 'peso'];
 /** Pages reached from inside Progreso light up its entry. */
@@ -128,6 +128,10 @@ function shares(link: CoachClient, view: string) {
 /** One athlete to the next in the list they were opened from, on the same section when they have it. */
 function WalkArrows({ linkId, active }: { linkId: string; active: string }) {
   const walk = useWalk();
+  const [params] = useSearchParams();
+  // Preparing the same week for one athlete after another.
+  const week =
+    active === 'semana' && params.get('lista') === TO_HAND_IN ? params.get('semana') : null;
   const at = walk.findIndex((link) => link.linkId === linkId);
   const before = walk[at - 1];
   const after = walk[at + 1];
@@ -142,7 +146,11 @@ function WalkArrows({ linkId, active }: { linkId: string; active: string }) {
   ) =>
     link ? (
       <Link
-        to={shares(link, active) ? links.viewHref(active) : links.fileHref()}
+        to={
+          shares(link, active)
+            ? `${links.viewHref(active)}${week ? `&semana=${week}` : ''}`
+            : links.fileHref()
+        }
         aria-label={`${label}: ${personName(link.client)}`}
         title={personName(link.client)}
       >
