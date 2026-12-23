@@ -75,17 +75,28 @@ export const nutritionDayQuery = (date: string, known?: Meal[]) =>
     },
   });
 
+export interface TodayFood {
+  eaten: number;
+  target: number;
+  /** Which foods are already in the sum. */
+  ids?: (number | undefined)[];
+}
+
 /** Lo comido hoy frente al objetivo, para el Inicio. */
 export const todayNutritionQuery = (date: string) =>
   queryOptions({
     queryKey: ['nutrition', 'today-summary', date] as const,
-    queryFn: async ({ signal }) => {
+    queryFn: async ({ signal }): Promise<TodayFood> => {
       const [macros, logs] = await Promise.all([
         api.get<Macros>(`/nutrition/macros?date=${date}`, { signal }),
         api.get<FoodLog[]>(`/nutrition/logs?date=${date}`, { signal }),
       ]);
       const eaten = logs.data.reduce((sum, log) => sum + log.kcal, 0);
-      return { eaten: Math.round(eaten), target: Math.round(macros.data.kcal) };
+      return {
+        eaten: Math.round(eaten),
+        target: Math.round(macros.data.kcal),
+        ids: logs.data.map((log) => log.id),
+      };
     },
     staleTime: 60 * 1000,
   });

@@ -24,6 +24,7 @@ const DashboardPage = lazyWithRetry(screens['/dashboard']);
 const NotFoundPage = lazyWithRetry(() => import('./pages/NotFoundPage'));
 const TrackingPage = lazyWithRetry(screens['/tracking']);
 const TrackingMetricPage = lazyWithRetry(() => import('./pages/TrackingMetricPage'));
+const TrackingPhotosPage = lazyWithRetry(() => import('./pages/TrackingPhotosPage'));
 const NutritionPage = lazyWithRetry(screens['/nutrition']);
 const SettingsPage = lazyWithRetry(screens['/settings']);
 const ResetPasswordPage = lazyWithRetry(() => import('./pages/ResetPasswordPage'));
@@ -307,6 +308,7 @@ function AppContent() {
                 path="tracking/peso"
                 element={<TrackingMetricPage key="weight" metric="weight" />}
               />
+              <Route path="tracking/fotos" element={<TrackingPhotosPage />} />
               <Route path="nutrition" element={<NutritionPage />} />
               <Route path="workout" element={<WorkoutPage />} />
               <Route path="utilities" element={<UtilitiesPage />} />

@@ -116,9 +116,15 @@ export default function CoachCheckinPage() {
                   )}
                 </div>
                 <div className="mt-3">
-                  <SentCheckin checkin={answered} />
+                  <SentCheckin
+                    checkin={answered}
+                    reply={
+                      answered.coachReply && (
+                        <CheckinUpdateForm linkId={linkId} checkin={answered} />
+                      )
+                    }
+                  />
                 </div>
-                {answered.coachReply && <CheckinUpdateForm linkId={linkId} checkin={answered} />}
               </section>
             ) : (
               <CheckinForm

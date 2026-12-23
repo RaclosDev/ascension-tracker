@@ -513,6 +513,10 @@ html[data-skin='mac'] .food-describe textarea.form-input {
   text-align: left;
   cursor: pointer;
 }
+.food-log-sending {
+  background: var(--bg-primary);
+  cursor: default;
+}
 .food-log-name {
   font-weight: 500;
   overflow-wrap: anywhere;

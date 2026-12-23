@@ -4,6 +4,7 @@ const sections = [
   { path: '/tracking', label: 'Semanal' },
   { path: '/tracking/pasos', label: 'Pasos' },
   { path: '/tracking/peso', label: 'Peso' },
+  { path: '/tracking/fotos', label: 'Fotos' },
 ];
 
 export function TrackingNavigation() {

@@ -2,7 +2,6 @@ import { confirmAction } from '../../lib/confirmation';
 import { useRef, useState } from 'react';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
-import { Camera } from 'lucide-react';
 import {
   compressPhoto,
   POSE_LABELS,
@@ -13,6 +12,8 @@ import {
   type Pose,
 } from '../../lib/progressPhotos';
 import { PhotoGallery } from './PhotoGallery';
+import { QueryErrorNotice } from '../QueryErrorNotice';
+import { isUnavailable } from '../../lib/workout/api';
 import { DatePicker } from '@/components/ui/date-picker';
 
 function errorMessage(error: unknown, fallback: string) {
@@ -55,20 +56,19 @@ export default function ProgressPhotosSection() {
   };
 
   const busy = preparing || upload.isPending;
-  // Without photo storage on the server there is nothing to do here: no card promising it.
-  if (photos.data && !photos.data.enabled) return null;
+  if (photos.data && !photos.data.enabled)
+    return <p className="state-loading">Las fotos no están disponibles por ahora.</p>;
 
   return (
-    <section className="card mt-6 p-4" aria-labelledby="progress-photos-title">
-      <h2 id="progress-photos-title" className="text-lg font-semibold flex items-center gap-2 mb-1">
-        <Camera size={18} aria-hidden /> Fotos de progreso
-      </h2>
+    <section className="card p-4" aria-label="Fotos de progreso">
       <p className="text-sm mb-4" style={{ color: 'var(--text-secondary)' }}>
         Solo las ves tú y, si se lo permites, tu entrenador.
       </p>
 
       {photos.isLoading && <p style={{ color: 'var(--text-secondary)' }}>Cargando…</p>}
-      {photos.isError && <p role="alert">No se pudieron cargar las fotos.</p>}
+      {isUnavailable(photos) && (
+        <QueryErrorNotice retry={() => void photos.refetch()} pending={photos.isFetching} />
+      )}
 
       {photos.data?.enabled && (
         <>

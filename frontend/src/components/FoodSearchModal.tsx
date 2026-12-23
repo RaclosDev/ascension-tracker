@@ -52,7 +52,7 @@ export default function FoodSearchModal({
   onClose?: () => void;
   mealIndex?: number;
   date?: string;
-  onLogAdded?: () => void;
+  onLogAdded?: (saved?: FoodLog) => void;
   meals?: Meal[];
   onCustomAdd?: (foodObj: Partial<FoodLog>) => void;
   /** Goes on to bring this meal from another day. */
@@ -102,8 +102,6 @@ export default function FoodSearchModal({
     meals[displayedMealIndex]?.name ||
     (meals.length ? null : MEALS[displayedMealIndex]) ||
     `Comida ${displayedMealIndex + 1}`;
-  const addingRef = useRef(false);
-  const [adding, setAdding] = useState(false);
   const [ocrLoading, setOcrLoading] = useState(false);
   const dishPhotoInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -321,26 +319,18 @@ export default function FoodSearchModal({
   };
 
   /** Straight to the diary with the amount of the row; the search stays, for the next one. */
-  const quickAdd = async (picked: Picked) => {
+  const quickAdd = (picked: Picked) => {
     // Not while still on their way: they would stay empty.
     if (recentLogs.length || savedFoods.length)
       setHeld((before) => before ?? { recentLogs, savedFoods });
-    try {
-      await logFood(
-        { ...inThisMeal, ...diaryEntry(picked) },
-        `${picked.product.name} · ${mealLabel}`,
-        onLogAdded,
-      );
-      onLogAdded?.();
-      return true;
-    } catch (err) {
-      toast.error(apiErrorMessage(err, 'No se ha podido guardar el alimento'));
-      return false;
-    }
+    logFood(
+      { ...inThisMeal, ...diaryEntry(picked) },
+      `${picked.product.name} · ${mealLabel}`,
+      onLogAdded,
+    );
   };
 
-  const handleConfirmAdd = async () => {
-    if (addingRef.current) return;
+  const handleConfirmAdd = () => {
     if (!selectedProduct || !validAmount(quantity)) return;
 
     const logEntry = {
@@ -354,25 +344,11 @@ export default function FoodSearchModal({
       return;
     }
 
-    addingRef.current = true;
-    setAdding(true);
-    try {
-      await logFood(logEntry, `Añadido a ${mealLabel}`, onLogAdded);
-      setSelectedProduct(null);
-      setQuery('');
-      setOffResults([]);
-      if (onLogAdded) onLogAdded();
-      if (onClose) onClose();
-    } catch (err) {
-      console.error(
-        'Error al guardar el alimento:',
-        err instanceof Error ? err.message : String(err),
-      );
-      toast.error(apiErrorMessage(err, 'No se ha podido guardar el alimento'));
-    } finally {
-      addingRef.current = false;
-      setAdding(false);
-    }
+    logFood(logEntry, `Añadido a ${mealLabel}`, onLogAdded);
+    setSelectedProduct(null);
+    setQuery('');
+    setOffResults([]);
+    onClose?.();
   };
 
   const title = selectedProduct
@@ -447,7 +423,6 @@ export default function FoodSearchModal({
             inputMode={inputMode}
             setInputMode={setInputMode}
             onConfirmAdd={handleConfirmAdd}
-            pending={adding}
             confirmLabel={onCustomAdd ? 'Añadir a la receta' : `Añadir a ${mealLabel}`}
           />
         ) : activeOverlay === 'manual' ? (

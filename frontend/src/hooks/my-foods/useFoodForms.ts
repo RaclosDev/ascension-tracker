@@ -4,6 +4,8 @@ import { Recipe, SavedFood } from '../../types/api';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 import { apiErrorMessage } from '../../lib/coach/api';
+import { recipesWithFood } from '../../lib/nutrition/recipesWithFood';
+import { offerNotice } from '../../lib/undoNotice';
 import { parseNumber } from '../../utils/nutritionCalculators';
 import { foodProblem, kcalFromMacros, updateManualFoodForm } from '../../utils/manualFoodForm';
 
@@ -14,7 +16,26 @@ const amount = (value: string): number | null => {
   return n !== null && n >= 0 ? n : null;
 };
 
-export function useFoodForms(fetchData: () => void) {
+/** Gives the recipes a food is in its new figures: read again first, in case they changed meanwhile. */
+async function updateRecipes(before: SavedFood, after: SavedFood, refresh: () => void) {
+  try {
+    const { data } = await api.get<Recipe[]>('/nutrition/recipes');
+    const outdated = recipesWithFood(data, before, after);
+    const saved = await Promise.allSettled(
+      outdated.map(({ id, ...recipe }) => api.put(`/nutrition/recipes/${id}`, recipe)),
+    );
+    const failed = saved.filter(({ status }) => status === 'rejected').length;
+    if (failed) toast.error(`No se ha podido actualizar ${failed} de ${saved.length} recetas`);
+    else toast.success(saved.length === 1 ? 'Receta actualizada' : 'Recetas actualizadas');
+  } catch {
+    toast.error('No se han podido actualizar las recetas');
+  }
+  refresh();
+}
+
+export function useFoodForms(fetchData: () => void, recipes: Recipe[] = []) {
+  /** The food being edited, as it was. */
+  const before = useRef<SavedFood | null>(null);
   const [foodForm, setFoodForm] = useState({
     name: '',
     brand: '',
@@ -85,13 +106,16 @@ export function useFoodForms(fetchData: () => void) {
     }
     // The form already says it, under the figures.
     if (foodProblem(foodForm)) return;
-    const dto = {
+    const food = {
       name: foodForm.name,
       brand: foodForm.brand,
       kcalPer100g: kcal,
       proteinPer100g: protein,
       carbsPer100g: carbs,
       fatPer100g: fat,
+    };
+    const dto = {
+      ...food,
       servingSize,
       servingLabel: foodForm.servingLabel || null,
     };
@@ -100,7 +124,17 @@ export function useFoodForms(fetchData: () => void) {
     try {
       if (editingFoodId) {
         await api.put(`/nutrition/my-foods/${editingFoodId}`, dto);
-        toast.success('Actualizado');
+        const old = before.current;
+        const inside = old ? recipesWithFood(recipes, old, { ...old, ...food }).length : 0;
+        if (old && inside)
+          offerNotice(
+            inside === 1
+              ? 'Actualizado. Está en 1 receta'
+              : `Actualizado. Está en ${inside} recetas`,
+            inside === 1 ? 'Actualizarla' : 'Actualizarlas',
+            () => void updateRecipes(old, { ...old, ...food }, fetchData),
+          );
+        else toast.success('Actualizado');
       } else {
         await api.post('/nutrition/my-foods', dto);
         toast.success('Guardado');
@@ -127,6 +161,7 @@ export function useFoodForms(fetchData: () => void) {
   };
 
   const handleEditFood = (food: SavedFood) => {
+    before.current = food;
     setFoodForm({
       name: food.name || '',
       brand: food.brand || '',

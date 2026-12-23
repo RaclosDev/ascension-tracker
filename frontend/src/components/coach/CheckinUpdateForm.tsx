@@ -21,10 +21,21 @@ export function CheckinUpdateForm({ linkId, checkin }: { linkId: string; checkin
     validDraft,
   );
   const [finalReview, setFinalReview] = useState(false);
+  const [open, setOpen] = useState(draft.dirty);
   const stale = draft.dirty && draft.value.version !== checkin.updatedAt;
+  if (!open)
+    return (
+      <button
+        type="button"
+        className="btn btn-secondary justify-self-start"
+        onClick={() => setOpen(true)}
+      >
+        Responder
+      </button>
+    );
   return (
     <form
-      className="flex flex-col gap-2 mt-3"
+      className="flex flex-col gap-2"
       onSubmit={(event) => {
         event.preventDefault();
         if (stale || !draft.value.body.trim() || update.isPending) return;
@@ -39,7 +50,8 @@ export function CheckinUpdateForm({ linkId, checkin }: { linkId: string; checkin
             onSuccess: () => {
               draft.clear();
               setFinalReview(false);
-              toast.success('Actualización enviada');
+              setOpen(false);
+              toast.success('Enviado');
             },
             onError: (error) =>
               toast.error(apiErrorMessage(error, 'No se pudo enviar. Tu texto se conserva.')),
@@ -48,17 +60,16 @@ export function CheckinUpdateForm({ linkId, checkin }: { linkId: string; checkin
       }}
     >
       <label className="flex flex-col gap-1 min-w-0">
-        Añadir información a este seguimiento
+        Tu respuesta
         <textarea
+          autoFocus={!draft.dirty}
           className="w-full form-input min-h-11"
           rows={3}
           maxLength={2000}
           value={draft.value.body}
           onChange={(event) => draft.setValue({ ...draft.value, body: event.target.value })}
-          placeholder="Por ejemplo: he terminado el último entreno o ha cambiado mi disponibilidad."
         />
       </label>
-      <p className="text-sm">Se conserva lo enviado y se avisa a tu entrenador.</p>
       {checkin.submissionStatus === 'PARTIAL' && (
         <label className="flex items-center gap-2 min-h-11">
           <input
@@ -66,7 +77,7 @@ export function CheckinUpdateForm({ linkId, checkin }: { linkId: string; checkin
             checked={finalReview}
             onChange={(event) => setFinalReview(event.target.checked)}
           />{' '}
-          Esta actualización completa mi seguimiento semanal
+          Con esto completo mi seguimiento semanal
         </label>
       )}
       {stale && (
@@ -86,7 +97,7 @@ export function CheckinUpdateForm({ linkId, checkin }: { linkId: string; checkin
         className="btn btn-primary self-start"
         disabled={stale || update.isPending || !draft.value.body.trim()}
       >
-        Enviar actualización
+        Enviar
       </button>
     </form>
   );

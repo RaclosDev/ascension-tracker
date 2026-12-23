@@ -24,16 +24,12 @@ import { isUnavailable } from '../lib/workout/api';
 import { Link } from 'react-router-dom';
 import { personName, useMyCoaches } from '../lib/coach/api';
 import { weightGoal } from '../utils/weightGoal';
-import { useRetryingImport } from '../hooks/use-retrying-import';
 import '../styles/athlete-tracking.css';
 import {
   TrackingLadder,
   TrackingLadderSkeleton,
   type TrackingMetric,
 } from '../components/tracking/TrackingLadder';
-
-// Not in the precache: photos only work online. If it does not arrive, the rest of the page stays.
-const loadProgressPhotos = () => import('../components/photos/ProgressPhotosSection');
 
 const METRICS: TrackingMetric[] = ['weight', 'steps', 'calories'];
 const SHOWN_KEY = 'tracking_shown';
@@ -79,7 +75,6 @@ const shownDay = ({ weight, steps }: DayData) => ({
 });
 
 export default function TrackingPage() {
-  const photos = useRetryingImport(loadProgressPhotos);
   const queryClient = useQueryClient();
   // Any mix of metrics at once; the first one shown leads (the big figure and the ladder's bars).
   const [shown, setShown] = useState<TrackingMetric[]>(initialShown);
@@ -319,8 +314,6 @@ export default function TrackingPage() {
             <ChevronRight size={18} aria-hidden="true" />
           </Link>
         ))}
-
-      {photos && !(isError && weeks.length === 0) && <photos.default />}
 
       <TrackingEntryModal
         modalData={modalData}

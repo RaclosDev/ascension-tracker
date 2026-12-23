@@ -1,6 +1,5 @@
-import { useRef, useState, type FormEvent } from 'react';
-import toast from 'react-hot-toast';
-import { apiErrorMessage } from '../../lib/coach/api';
+import { useState, type FormEvent } from 'react';
+import type { FoodLog } from '../../types/api';
 import { logFood } from '../../lib/nutrition/logFood';
 import { updateManualFoodForm } from '../../utils/manualFoodForm';
 import { GRAMS_PER_SERVING, UNNAMED_FOOD } from '../../utils/nutritionHelpers';
@@ -20,45 +19,33 @@ export function QuickKcalForm({
   /** Where it goes: day and meal. */
   meal: Record<string, unknown>;
   mealLabel: string;
-  onLogAdded?: () => void;
+  onLogAdded?: (saved?: FoodLog) => void;
   onClose: () => void;
 }) {
   const [name, setName] = useState('');
   const [values, setValues] = useState({ kcal: '', protein: '', carbs: '', fat: '' });
-  const [pending, setPending] = useState(false);
-  const sending = useRef(false);
   const kcal = figure(values.kcal);
   const macros = [values.protein, values.carbs, values.fat].map(figure);
   const tooMuch = kcal > MAX_KCAL || macros.some((grams) => grams > MAX_GRAMS);
 
-  const submit = async (event: FormEvent) => {
+  const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (sending.current || !kcal || tooMuch) return;
-    sending.current = true;
-    setPending(true);
+    if (!kcal || tooMuch) return;
     const product = name.trim() || UNNAMED_FOOD;
-    try {
-      await logFood(
-        {
-          ...meal,
-          product: `${product} · 1 ración`,
-          quantity: GRAMS_PER_SERVING,
-          kcal,
-          protein: macros[0],
-          carbs: macros[1],
-          fat: macros[2],
-        },
-        `${product} · ${mealLabel}`,
-        onLogAdded,
-      );
-      onLogAdded?.();
-      onClose();
-    } catch (error) {
-      toast.error(apiErrorMessage(error, 'No se ha podido guardar'));
-    } finally {
-      sending.current = false;
-      setPending(false);
-    }
+    logFood(
+      {
+        ...meal,
+        product: `${product} · 1 ración`,
+        quantity: GRAMS_PER_SERVING,
+        kcal,
+        protein: macros[0],
+        carbs: macros[1],
+        fat: macros[2],
+      },
+      `${product} · ${mealLabel}`,
+      onLogAdded,
+    );
+    onClose();
   };
 
   return (
@@ -68,7 +55,6 @@ export function QuickKcalForm({
         legend="En total"
         values={values}
         onChange={(field, value) => setValues((form) => updateManualFoodForm(form, field, value))}
-        disabled={pending}
         autoFocus
       />
       {tooMuch && (
@@ -89,12 +75,7 @@ export function QuickKcalForm({
           onChange={(event) => setName(event.target.value)}
         />
       </div>
-      <button
-        type="submit"
-        className="btn btn-primary"
-        disabled={pending || !kcal || tooMuch}
-        aria-busy={pending}
-      >
+      <button type="submit" className="btn btn-primary" disabled={!kcal || tooMuch}>
         Añadir a {mealLabel}
       </button>
     </form>

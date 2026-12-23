@@ -12,7 +12,7 @@ import { useLocalToday } from '../use-local-today';
 import { belongsToMeal } from '../../utils/mealGroups';
 import { isUnavailable } from '../../lib/workout/api';
 import { pageScroller } from '../../lib/pageScroll';
-import { usePendingWrites } from '../../lib/pendingWrites';
+import { useUnconfirmedFood } from '../../lib/nutrition/logFood';
 import { invalidateDiary } from '../../lib/nutrition/invalidateDiary';
 import { myNutritionPlanQuery } from '../../lib/coach/nutritionPlan';
 import { foodListsQuery } from '../food/useFoodSearchLists';
@@ -72,19 +72,11 @@ export function useNutritionDiary() {
   const fetchData = () => Promise.all([refetchDay(), settingsResult.refetch()]);
 
   const { macros = null, meals = [] } = data || {};
-  // What was written without a network waits on this device, but it has been eaten: it counts.
-  const waiting = usePendingWrites();
+  // Not confirmed by the server yet, but it has been eaten: it counts.
+  const unconfirmed = useUnconfirmedFood(selectedDate);
   const foodLogs = useMemo<FoodLog[]>(
-    () =>
-      dayLoading
-        ? []
-        : [
-            ...(data?.foodLogs ?? []),
-            ...waiting
-              .filter(({ url, body }) => url === '/nutrition/logs' && body.date === selectedDate)
-              .map(({ id, body }) => ({ ...(body as unknown as FoodLog), pending: id })),
-          ],
-    [dayLoading, data, waiting, selectedDate],
+    () => (dayLoading ? [] : [...(data?.foodLogs ?? []), ...unconfirmed]),
+    [dayLoading, data, unconfirmed],
   );
   const settings = settingsResult.data ?? null;
   const yesterday = addDaysToDateString(selectedDate, -1);

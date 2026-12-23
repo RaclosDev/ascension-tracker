@@ -19,7 +19,7 @@ import { useAnyInView } from '../hooks/use-any-in-view';
 import { useWarmCode } from '../hooks/use-warm-code';
 import { useShortcut } from '../hooks/use-shortcut';
 import { foodSearch } from '../utils/routePreload';
-import { invalidateDiary } from '../lib/nutrition/invalidateDiary';
+import { foodSaved } from '../lib/nutrition/invalidateDiary';
 import { mealIndexAt } from '../lib/nutrition/mealMoments';
 
 const MyFoodsPage = lazyWithRetry(() => import('./MyFoodsPage'));
@@ -334,9 +334,7 @@ export default function NutritionPage() {
                   setSearchModalOpen(false);
                   setCopyingInto(index);
                 }}
-                onLogAdded={() => {
-                  void invalidateDiary(queryClient);
-                }}
+                onLogAdded={foodSaved(queryClient)}
                 meals={meals}
               />
             )}

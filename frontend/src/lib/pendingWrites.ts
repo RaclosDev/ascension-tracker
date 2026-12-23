@@ -29,8 +29,7 @@ const storageKey = () => {
   return account ? PREFIX + encodeURIComponent(account.trim().toLowerCase()) : null;
 };
 
-function read(): PendingWrite[] {
-  const key = storageKey();
+function read(key = storageKey()): PendingWrite[] {
   if (!key) return NONE;
   let raw: string | null = null;
   try {
@@ -51,8 +50,7 @@ function read(): PendingWrite[] {
 }
 
 /** False when the device does not let anything be kept. */
-function write(list: PendingWrite[]): boolean {
-  const key = storageKey();
+function write(list: PendingWrite[], key = storageKey()): boolean {
   if (!key) return false;
   try {
     if (list.length) localStorage.setItem(key, JSON.stringify(list));
@@ -79,7 +77,7 @@ export const usePendingWrites = () =>
         window.removeEventListener('storage', listener);
       };
     },
-    read,
+    () => read(),
     () => NONE,
   );
 
@@ -97,18 +95,20 @@ const post = ({ id, url, body }: PendingWrite) =>
 export async function sendOrKeep<T>(
   url: PendingUrl,
   body: Record<string, unknown>,
+  /** Weights and steps are one a day; each food brings its own. */
+  id = url === '/nutrition/logs'
+    ? `food:${crypto.randomUUID()}`
+    : `${url.slice(1)}:${String(body.date)}`,
 ): Promise<{ data: T } | null> {
-  const id =
-    url === '/nutrition/logs'
-      ? `food:${crypto.randomUUID()}`
-      : `${url.slice(1)}:${String(body.date)}`;
+  // The account it was written in, even if another one is open by the time it fails.
+  const key = storageKey();
   const item = { id, url, body };
   try {
     const { data } = await post(item);
     dropPending(id);
     return { data: data as T };
   } catch (error) {
-    if (!unanswered(error) || !write([...read().filter((other) => other.id !== id), item]))
+    if (!unanswered(error) || !write([...read(key).filter((other) => other.id !== id), item], key))
       throw error;
     toast('Sin conexión: se enviará cuando vuelva.', { id: 'offline-write' });
     return null;

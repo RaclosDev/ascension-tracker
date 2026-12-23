@@ -1,11 +1,11 @@
 import { isAxiosError } from 'axios';
 import { logFood } from '@/lib/nutrition/logFood';
 import { askField } from '@/utils/askField';
-import React, { useRef, useState } from 'react';
+import React, { useRef } from 'react';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
+import type { FoodLog } from '../../types/api';
 import { getLocalDateString } from '../../utils/dateHelper';
-import { apiErrorMessage } from '../../lib/coach/api';
 import { foodProblem, foodTextMax, kcalFromMacros, noFigures } from '../../utils/manualFoodForm';
 import { validAmount } from '../../utils/nutritionHelpers';
 import { MacroFields } from './MacroFields';
@@ -31,7 +31,7 @@ interface ManualFoodFormProps {
   selectedMealKey?: string;
   /** The meal it is logged in, to say so. */
   mealLabel: string;
-  onLogAdded?: () => void;
+  onLogAdded?: (saved?: FoodLog) => void;
   onCustomAdd?: (foodObj: {
     product: string;
     quantity: number;
@@ -58,13 +58,12 @@ export default function ManualFoodForm({
   onCustomAdd,
   onClose,
 }: ManualFoodFormProps) {
-  const submitting = useRef(false);
-  const [pending, setPending] = useState(false);
+  const submitted = useRef(false);
   const blank = noFigures(manualForm);
   const problem = foodProblem(manualForm);
-  const handleManualSubmit = async (e: React.FormEvent) => {
+  const handleManualSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (submitting.current) return;
+    if (submitted.current) return;
     if (!manualForm.name.trim()) {
       askField(document.getElementById('food-name'));
       return;
@@ -109,42 +108,27 @@ export default function ManualFoodForm({
       return;
     }
 
-    submitting.current = true;
-    setPending(true);
-    try {
-      // Its own notice says it is added; if the food itself cannot be kept too, that one follows.
-      await logFood(logEntry, `Añadido a ${mealLabel}`, onLogAdded);
-
-      const myFoodDto = {
-        name: manualForm.name.trim(),
-        brand: manualForm.brand.trim() || '',
-        kcalPer100g: kcalPer100,
-        proteinPer100g: pPer100,
-        carbsPer100g: cPer100,
-        fatPer100g: fPer100,
-        servingSize: null,
-        servingLabel: null,
-      };
-      try {
-        await api.post('/nutrition/my-foods', myFoodDto);
-      } catch (err) {
+    submitted.current = true;
+    logFood(logEntry, `Añadido a ${mealLabel}`, onLogAdded);
+    const myFoodDto = {
+      name: manualForm.name.trim(),
+      brand: manualForm.brand.trim() || '',
+      kcalPer100g: kcalPer100,
+      proteinPer100g: pPer100,
+      carbsPer100g: cPer100,
+      fatPer100g: fPer100,
+      servingSize: null,
+      servingLabel: null,
+    };
+    void api.post('/nutrition/my-foods', myFoodDto).then(
+      () => onLogAdded?.(),
+      (err: unknown) => {
         // Without a network the diary entry waits here, and that has been said already.
         if (isAxiosError(err) && !err.response) return;
-        toast.error('Registro guardado en el diario, pero no se pudo guardar en Mis alimentos.');
-      } finally {
-        if (onLogAdded) onLogAdded();
-        onClose();
-      }
-    } catch (err: unknown) {
-      console.error(
-        'Error al guardar el alimento manualmente:',
-        err instanceof Error ? err.message : String(err),
-      );
-      toast.error(apiErrorMessage(err, 'No se ha podido guardar el alimento'));
-    } finally {
-      submitting.current = false;
-      setPending(false);
-    }
+        toast.error('No se ha podido guardar en Mis alimentos.');
+      },
+    );
+    onClose();
   };
 
   return (
@@ -197,8 +181,7 @@ export default function ManualFoodForm({
 
       <button
         type="submit"
-        disabled={pending || blank || !!problem || !validAmount(Number(quantity))}
-        aria-busy={pending}
+        disabled={blank || !!problem || !validAmount(Number(quantity))}
         className="btn btn-primary"
       >
         Guardar alimento

@@ -181,7 +181,8 @@ describe('Check-ins del atleta', () => {
     expect(mockedApi.get).toHaveBeenCalledWith('/coaching/coaches/l1/day-comments', {
       params: { from: '2026-10-26', to: '2026-11-08' },
     });
-    expect(screen.getByRole('button', { name: 'Enviar actualización' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Responder' }));
+    expect(screen.getByRole('button', { name: 'Enviar' })).toBeDisabled();
     expect(screen.queryByText('Semanas anteriores')).toBeNull();
     // Sent: when, and no longer by when; and the reply comes before what was sent.
     expect(screen.getByText('Enviado · 3 nov')).toBeInTheDocument();

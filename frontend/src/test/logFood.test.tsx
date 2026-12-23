@@ -1,0 +1,128 @@
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient } from '@tanstack/react-query';
+import toast, { Toaster } from 'react-hot-toast';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { AxiosError } from 'axios';
+
+const account = vi.hoisted(() => ({ name: 'leo@test' }));
+vi.mock('../api/client', () => ({
+  default: { get: vi.fn(), post: vi.fn(), delete: vi.fn() },
+  memoryToken: 'token',
+}));
+vi.mock('../lib/workout/accountIdentity', () => ({
+  getWorkoutAccount: () => account.name,
+  getWorkoutAccountRevision: () => account.name,
+}));
+
+import api from '../api/client';
+import { foodSaved } from '../lib/nutrition/invalidateDiary';
+import { logFood, useUnconfirmedFood } from '../lib/nutrition/logFood';
+import { nutritionDayQuery, todayNutritionQuery } from '../lib/queries';
+
+const DAY = '2026-12-23';
+const entry = { date: DAY, product: 'Avena', kcal: 222 };
+const post = vi.mocked(api.post);
+const key = (call: number) =>
+  (post.mock.calls[call][2] as { headers: Record<string, string> }).headers['Idempotency-Key'];
+
+function Diary() {
+  return (
+    <>
+      <ul>
+        {useUnconfirmedFood(DAY).map((log) => (
+          <li key={log.pending}>{`${log.product} ${log.sending ? 'va' : 'espera'}`}</li>
+        ))}
+      </ul>
+      <Toaster />
+    </>
+  );
+}
+/** An answer that comes when told. */
+function answer() {
+  let resolve!: (value: unknown) => void;
+  let reject!: (reason: unknown) => void;
+  post.mockImplementationOnce(
+    () => new Promise((yes, no) => ((resolve = yes as typeof resolve), (reject = no))) as never,
+  );
+  return {
+    resolve: (value: unknown) => act(async () => resolve(value)),
+    reject: (reason: unknown) => act(async () => reject(reason)),
+  };
+}
+
+beforeEach(() => {
+  account.name = 'leo@test';
+  localStorage.clear();
+  render(<Diary />);
+});
+afterEach(() => {
+  act(() => toast.remove());
+  cleanup();
+  vi.resetAllMocks();
+});
+
+it('is in the diary from the tap, and gives way to what the server saved', async () => {
+  const refresh = vi.fn();
+  const server = answer();
+  act(() => logFood(entry, 'Avena · Desayuno', refresh));
+  expect(screen.getByText('Avena va')).toBeInTheDocument();
+  await server.resolve({ data: { id: 5, ...entry } });
+  expect(screen.queryByText('Avena va')).toBeNull();
+  expect(refresh).toHaveBeenCalledExactlyOnceWith({ id: 5, ...entry });
+});
+
+it('refused, goes away saying why and is sent again under the same key', async () => {
+  const server = answer();
+  act(() => logFood(entry, 'Avena · Desayuno'));
+  await server.reject({ response: { status: 400, data: { error: 'Nombre demasiado largo' } } });
+  expect(screen.queryByText('Avena va')).toBeNull();
+  expect(await screen.findByText('Nombre demasiado largo')).toBeInTheDocument();
+
+  post.mockResolvedValueOnce({ data: { id: 5, ...entry } });
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Reintentar' })));
+  expect(post).toHaveBeenCalledTimes(2);
+  expect(key(1)).toBe(key(0));
+});
+
+it('without an answer waits on the device, once', async () => {
+  const server = answer();
+  act(() => logFood(entry, 'Avena · Desayuno'));
+  await server.reject(new AxiosError('Network Error', 'ERR_NETWORK'));
+  expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Avena espera']);
+});
+
+it('taken back before the answer, is deleted when it comes', async () => {
+  const server = answer();
+  act(() => logFood(entry, 'Avena · Desayuno'));
+  fireEvent.click(await screen.findByRole('button', { name: 'Deshacer' }));
+  expect(screen.queryByText('Avena va')).toBeNull();
+  await server.resolve({ data: { id: 5, ...entry } });
+  await waitFor(() => expect(api.delete).toHaveBeenCalledExactlyOnceWith('/nutrition/logs/5'));
+});
+
+it('does not follow to another account, not even when it fails', async () => {
+  const refresh = vi.fn();
+  const server = answer();
+  act(() => logFood(entry, 'Avena · Desayuno', refresh));
+  account.name = 'mia@test';
+  cleanup();
+  render(<Diary />);
+  expect(screen.queryByText('Avena va')).toBeNull();
+  await server.reject(new AxiosError('Network Error', 'ERR_NETWORK'));
+  expect(screen.queryByRole('listitem')).toBeNull();
+  expect(Object.keys(localStorage)).toEqual(['ascension_pending_writes:leo%40test']);
+  expect(refresh).not.toHaveBeenCalled();
+});
+
+it('counts once what was saved, even if the day already had it', () => {
+  const client = new QueryClient();
+  const day = nutritionDayQuery(DAY).queryKey;
+  const today = todayNutritionQuery(DAY).queryKey;
+  client.setQueryData(day, { foodLogs: [], macros: {} as never, meals: [] });
+  client.setQueryData(today, { eaten: 100, target: 2000, ids: [1] });
+  const saved = { id: 5, ...entry } as never;
+  foodSaved(client)(saved);
+  foodSaved(client)(saved);
+  expect(client.getQueryData(day)?.foodLogs).toHaveLength(1);
+  expect(client.getQueryData(today)?.eaten).toBe(322);
+});

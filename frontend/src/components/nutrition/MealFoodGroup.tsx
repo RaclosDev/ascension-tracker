@@ -199,7 +199,11 @@ export const MealFoodGroup: React.FC<MealFoodGroupProps> = ({
             </div>
           ) : (
             logs.map((log: FoodLog) =>
-              log.pending ? (
+              log.sending ? (
+                <div key={log.pending} className="food-log-open food-log-sending">
+                  <FoodLogText log={log} mealName={meal.name} />
+                </div>
+              ) : log.pending ? (
                 <div key={log.pending} className="food-log-waiting">
                   <CloudUpload size={18} aria-label="Pendiente de enviar" />
                   <span className="food-log-name">{log.product}</span>
@@ -231,18 +235,7 @@ export const MealFoodGroup: React.FC<MealFoodGroupProps> = ({
                     onDelete={() => log.id !== undefined && onDeleteLog(log.id)}
                   >
                     <button type="button" className="food-log-open" onClick={() => onEditLog(log)}>
-                      <span className="food-log-top">
-                        <span className="food-log-name">{logName(log.product, meal.name)}</span>
-                        <span className="food-log-amount tabular-nums">
-                          {amountText(log.quantity, logPortion(log))}
-                        </span>
-                      </span>
-                      <MacroLine
-                        kcal={log.kcal}
-                        protein={log.protein}
-                        carbs={log.carbs}
-                        fat={log.fat}
-                      />
+                      <FoodLogText log={log} mealName={meal.name} />
                     </button>
                   </SwipeableRow>
                 </div>
@@ -255,3 +248,17 @@ export const MealFoodGroup: React.FC<MealFoodGroupProps> = ({
     </div>
   );
 };
+
+function FoodLogText({ log, mealName }: { log: FoodLog; mealName: string }) {
+  return (
+    <>
+      <span className="food-log-top">
+        <span className="food-log-name">{logName(log.product, mealName)}</span>
+        <span className="food-log-amount tabular-nums">
+          {amountText(log.quantity, logPortion(log))}
+        </span>
+      </span>
+      <MacroLine kcal={log.kcal} protein={log.protein} carbs={log.carbs} fat={log.fat} />
+    </>
+  );
+}
