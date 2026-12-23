@@ -481,6 +481,8 @@ describe('Check-ins en la ficha del entrenador', () => {
     fireEvent.click(screen.getByRole('button', { name: /Añadir pregunta/ }));
     const save = screen.getByRole('button', { name: 'Guardar preguntas' });
     expect(save).toBeDisabled();
+    // Ready to write in: otherwise the space bar presses the button again.
+    expect(screen.getByLabelText('Pregunta 2')).toHaveFocus();
     fireEvent.change(screen.getByLabelText('Pregunta 2'), { target: { value: 'Dos' } });
     fireEvent.click(save);
 

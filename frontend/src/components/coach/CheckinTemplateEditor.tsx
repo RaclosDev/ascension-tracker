@@ -72,6 +72,8 @@ function Editor({ initial, linkId }: { initial: string[]; linkId?: string }) {
   const draft = useSessionDraft(draftOf(linkId), initial, isQuestions);
   const questions = draft.value;
   const setQuestions = draft.setValue;
+  /** The question just added: it opens ready to write in. */
+  const [added, setAdded] = useState(-1);
   const valid = questions.every((q) => q.trim()) && questions.length <= MAX_QUESTIONS;
 
   return (
@@ -96,6 +98,7 @@ function Editor({ initial, linkId }: { initial: string[]; linkId?: string }) {
             className="rounded-lg px-3 py-2 bg-black/20 border min-w-0 flex-1"
             style={{ borderColor: 'var(--border-subtle)' }}
             aria-label={`Pregunta ${i + 1}`}
+            autoFocus={i === added}
             maxLength={MAX_LENGTH}
             value={q}
             onChange={(e) => setQuestions(questions.map((x, j) => (j === i ? e.target.value : x)))}
@@ -127,7 +130,10 @@ function Editor({ initial, linkId }: { initial: string[]; linkId?: string }) {
           type="button"
           className="btn btn-secondary"
           disabled={questions.length >= MAX_QUESTIONS}
-          onClick={() => setQuestions([...questions, ''])}
+          onClick={() => {
+            setAdded(questions.length);
+            setQuestions([...questions, '']);
+          }}
         >
           <Plus size={16} aria-hidden /> Añadir pregunta
         </button>

@@ -22,6 +22,7 @@ type ExerciseUseRecent = ExerciseUse['recent'];
 import { doseUnit, type DoseUnit } from '@/lib/workout/hold';
 import { gridText, kmOf, withKilos, type EffortMethod } from '@/lib/coach/prescription';
 import { AthleteHistory, usePrescribing } from './prescribing';
+import { useShowsStrength } from '@/lib/coach/terms';
 import { Select } from '@/components/ui/select';
 import { GRIPS, MACHINES, VariantChip } from './VariantChip';
 import { BASE_EXERCISES, useExerciseCatalog } from '@/lib/workout/exercises';
@@ -432,6 +433,8 @@ export function ExerciseRow({
 }) {
   const name = exercise.exerciseName || exercise.exerciseId;
   const prefs = usePrescribing();
+  // Without strength tools there is nowhere to write the TM, and a percentage could never be published.
+  const strength = useShowsStrength();
   // A plank is held for seconds and a run lasts minutes: the same boxes, read in their own unit.
   const unitOfDose = doseUnit(exercise);
   const cardio = unitOfDose === 'min';
@@ -887,7 +890,7 @@ export function ExerciseRow({
               </Select>
             </label>
           )}
-          {!cardio && (
+          {!cardio && (strength || mode !== 'KG') && (
             <label>
               La carga se pauta en
               <Select

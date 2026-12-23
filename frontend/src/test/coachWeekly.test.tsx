@@ -162,6 +162,24 @@ describe('preparación semanal', () => {
     expect(saved.content.program.days[0].exercises[0].prescription?.load?.amount).toBe(50);
     expect(await screen.findByTitle(/^Semana publicada/)).toHaveTextContent('Publicada');
   }, 15000);
+  it('publishes on «Reintentar» when what failed was publishing', async () => {
+    show();
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: /^Copiar semana anterior/, hidden: true }),
+      ).toBeEnabled(),
+    );
+    fireEvent.click(screen.getByRole('button', { name: /^Copiar semana anterior/, hidden: true }));
+    await waitFor(() => expect(screen.getByText(/^Borrador$/)).toBeInTheDocument(), {
+      timeout: 4000,
+    });
+    mocked.post.mockRejectedValueOnce({ response: { status: 500, data: {} } });
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar semana' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo publicar');
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByTitle(/^Semana publicada/)).toBeInTheDocument();
+    expect(mocked.post).toHaveBeenCalledTimes(2);
+  }, 15000);
   it('keeps the local text when another session saves first', async () => {
     show();
     await screen.findByLabelText('Comentario para el atleta');

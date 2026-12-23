@@ -616,6 +616,25 @@ class CoachAssignmentIntegrationTest {
     }
 
     @Test
+    void oldCopiesNeverStopACoachFromPublishing() throws Exception {
+        String coach = coach();
+        String client = user();
+        String linkId = accept(client, invite(coach), EDIT);
+        String programId = createProgram(coach);
+        jdbc.update("""
+                INSERT INTO programs (owner_user_id, name, weeks, is_library)
+                SELECT id, 'Semana', 1, false FROM users, generate_series(1, 200) WHERE email = ?
+                """, client);
+        mvc.perform(assignRequest(coach, linkId, programId)).andExpect(status().isBadRequest());
+
+        jdbc.update("""
+                UPDATE programs SET created_at = now() - INTERVAL '31 days'
+                WHERE owner_user_id = (SELECT id FROM users WHERE email = ?)
+                """, client);
+        assign(coach, linkId, programId);
+    }
+
+    @Test
     void exportShowsBothSidesAndDeletingTheClientRemovesTheCopy() throws Exception {
         String coach = coach();
         String client = user();
