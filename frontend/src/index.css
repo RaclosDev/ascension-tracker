@@ -2325,6 +2325,26 @@ textarea,
   border-radius: 8px;
   transition: background 0.12s ease;
 }
+/* How far the row is pulled to uncover «Eliminar» (use-swipe.ts). */
+.set-swipe {
+  position: relative;
+  overflow: hidden;
+  border-radius: 8px;
+}
+.set-swipe > .set-row {
+  transform: translateX(var(--swipe, 0));
+  transition: transform 0.2s ease;
+}
+.set-swipe[data-dragging] > .set-row {
+  transition: none;
+}
+.set-swipe-delete {
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.set-swipe[data-uncovered] > .set-swipe-delete {
+  opacity: 1;
+}
 .set-row.completed {
   background: color-mix(in srgb, var(--accent-primary) 4%, transparent);
 }

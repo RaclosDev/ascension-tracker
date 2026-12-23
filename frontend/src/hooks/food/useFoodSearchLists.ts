@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import api from '../../api/client';
 import { recentFood, UNNAMED_FOOD } from '../../utils/nutritionHelpers';
-import type { FoodListsData, Recipe } from '../../types/api';
+import type { FoodListsData, FoodLog, Recipe } from '../../types/api';
 
 /** A recipe as one more food of the search, counted in servings. */
 export const recipeAsFood = (r: Recipe) => ({
@@ -17,7 +17,15 @@ export const recipeAsFood = (r: Recipe) => ({
   isRecipe: true,
 });
 
-export function useFoodSearchLists(isOpen: boolean | undefined) {
+const RECENT_FOODS = 20;
+
+/** What this meal usually has goes first, the most frequent before; the rest, by how lately. */
+function usualFirst(logs: FoodLog[], meal: number): FoodLog[] {
+  const times = (log: FoodLog) => log.timesByMeal?.[meal] ?? 0;
+  return [...logs].sort((a, b) => times(b) - times(a));
+}
+
+export function useFoodSearchLists(isOpen: boolean | undefined, meal: number) {
   const {
     data: foodLists,
     isError,
@@ -28,7 +36,10 @@ export function useFoodSearchLists(isOpen: boolean | undefined) {
     enabled: !!isOpen,
     queryFn: async ({ signal }) => {
       const [recentRes, savedRes, recipesRes] = await Promise.all([
-        api.get<FoodListsData['recent']>('/nutrition/logs/recent', { signal }),
+        api.get<FoodListsData['recent']>('/nutrition/logs/recent', {
+          params: { limit: RECENT_FOODS },
+          signal,
+        }),
         api.get<FoodListsData['saved']>('/nutrition/my-foods', { signal }),
         api.get<FoodListsData['recipes']>('/nutrition/recipes', { signal }),
       ]);
@@ -36,8 +47,9 @@ export function useFoodSearchLists(isOpen: boolean | undefined) {
     },
   });
   // Kcal written down without a name are of that meal alone: nothing to pick again.
-  const recentLogs = (foodLists?.recent || []).filter(
-    (log) => recentFood(log.product).name !== UNNAMED_FOOD,
+  const recentLogs = usualFirst(
+    (foodLists?.recent || []).filter((log) => recentFood(log.product).name !== UNNAMED_FOOD),
+    meal,
   );
   const mappedRecipes = (foodLists?.recipes || []).map(recipeAsFood);
   const savedFoods = [...(foodLists?.saved || []), ...mappedRecipes];

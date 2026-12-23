@@ -53,10 +53,11 @@ public class FoodLogController {
     }
 
     @GetMapping("/logs/recent")
-    public ResponseEntity<List<FoodLogDTO>> getRecentFoodLogs(@AuthenticationPrincipal Jwt jwt) {
+    public ResponseEntity<List<FoodLogDTO>> getRecentFoodLogs(@RequestParam(defaultValue = "5") int limit,
+                                                              @AuthenticationPrincipal Jwt jwt) {
         String userEmail = SecurityUtils.extractEmail(jwt);
         if (userEmail == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        return ResponseEntity.ok(nutritionLogService.getRecentDistinctFoods(userEmail));
+        return ResponseEntity.ok(nutritionLogService.getRecentDistinctFoods(userEmail, limit));
     }
 
     @PostMapping("/logs")

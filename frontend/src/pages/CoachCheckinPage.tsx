@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { ChevronLeft } from 'lucide-react';
 import { apiErrorMessage, formatCoachDate, personName } from '../lib/coach/api';
 import {
+  markCommentsRead,
   markReplyRead,
   SCORE_KEYS,
   SCORE_LABELS,
@@ -38,6 +39,10 @@ export default function CoachCheckinPage() {
   }, [linkId, answered]);
   const history = useMyCheckinHistory(linkId);
   const dayComments = useMyDayComments(linkId, current.data?.weekStart);
+  useEffect(() => {
+    if (dayComments.data?.length)
+      markCommentsRead(dayComments.data.map((c) => ({ about: c.date, updatedAt: c.updatedAt })));
+  }, [dayComments.data]);
   const past = (history.data ?? []).filter((c) => c.id !== current.data?.current?.id);
 
   return (
@@ -129,7 +134,7 @@ export default function CoachCheckinPage() {
             ))}
           {dayComments.data && dayComments.data.length > 0 && (
             <section className="card flex flex-col gap-3">
-              <h2 className="card-title">Comentarios de la semana</h2>
+              <h2 className="card-title">Comentarios</h2>
               <ul className="flex flex-col gap-3">
                 {dayComments.data.map((comment) => (
                   <li key={comment.date}>

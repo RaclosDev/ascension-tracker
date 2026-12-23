@@ -136,7 +136,7 @@ function CoachRow({ link }: { link: MyCoach }) {
   const notice = useCoachNotice(link);
   if (!notice) return null;
   return (
-    <Link to={notice.to} className="card today-notice">
+    <Link to={notice.to} onClick={notice.go} className="card today-notice">
       <span className="today-notice-icon">
         <MessageSquare size={18} aria-hidden="true" />
       </span>

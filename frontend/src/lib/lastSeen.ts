@@ -52,18 +52,23 @@ function staysToday(key: QueryKey) {
 
 const isCheckin = (key: QueryKey) => key[0] === 'coaching' && key[1] === 'checkin';
 
+/** In the place of a text: it takes its line on the screen and says nothing. */
+const NO_WORDS = '\u00a0';
+
 /** That there is an answer is kept; what was written on either side is not. */
 function withoutWords(data: ClientCheckin): ClientCheckin {
   const { current } = data;
-  if (!current) return data;
+  const comments = data.comments?.map((comment) => ({ ...comment, text: NO_WORDS }));
+  if (!current) return { ...data, comments };
   return {
     ...data,
+    comments,
     current: {
       ...current,
       answers: [],
       notes: null,
       updates: undefined,
-      coachReply: current.coachReply ? '…' : current.coachReply,
+      coachReply: current.coachReply ? NO_WORDS : current.coachReply,
     },
   };
 }

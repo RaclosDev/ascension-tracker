@@ -17,11 +17,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Function;
-import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 @Service
@@ -39,19 +38,28 @@ public class NutritionLogService {
     /** How the app writes down kcal alone, with no food behind them to repeat. */
     private static final String UNNAMED_FOOD = "Comida fuera · ";
 
-    public List<FoodLogDTO> getRecentDistinctFoods(String userEmail) {
+    private static final int MAX_RECENT_FOODS = 20;
+
+    /** The last foods logged, each one once with its last amount and the meals it usually goes in. */
+    public List<FoodLogDTO> getRecentDistinctFoods(String userEmail, int limit) {
         var meals = mealRepository.findAllByUserEmailOrderBySortOrderAsc(userEmail);
-        return foodLogRepository.findTop50ByUserEmailOrderByDateDesc(userEmail).stream()
-                .filter(log -> !log.getProduct().startsWith(UNNAMED_FOOD))
-                .filter(distinctByKey(FoodLog::getProduct))
-                .limit(5)
-                .map(log -> toFoodLogDTO(log, meals))
-                .collect(Collectors.toList());
+        Map<String, FoodLogDTO> foods = new LinkedHashMap<>();
+        for (FoodLog log : foodLogRepository.findTop200ByUserEmailOrderByDateDescIdDesc(userEmail)) {
+            if (log.getProduct().startsWith(UNNAMED_FOOD)) continue;
+            FoodLogDTO food = foods.computeIfAbsent(foodName(log.getProduct()), name -> {
+                FoodLogDTO last = toFoodLogDTO(log, meals);
+                last.setTimesByMeal(new HashMap<>());
+                return last;
+            });
+            food.getTimesByMeal().merge(MealIdentity.currentIndex(log, meals), 1L, Long::sum);
+        }
+        return foods.values().stream().limit(Math.clamp(limit, 1, MAX_RECENT_FOODS)).toList();
     }
 
-    private static <T> Predicate<T> distinctByKey(Function<? super T, ?> keyExtractor) {
-        Map<Object, Boolean> seen = new ConcurrentHashMap<>();
-        return t -> seen.putIfAbsent(keyExtractor.apply(t), Boolean.TRUE) == null;
+    /** A planned meal is logged as «Comida: Lentejas · 1 ración»: the food is «Lentejas». Same rule as the app's. */
+    private static String foodName(String product) {
+        return product.replaceFirst("^[^:·]{1,30}:\\s+", "")
+                .replaceFirst("\\s·\\s[\\d.,]+\\s(?:ración|raciones)$", "");
     }
 
     public List<FoodLogDTO> getFoodLogsByDate(String userEmail, LocalDate date) {

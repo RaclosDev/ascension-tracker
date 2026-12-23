@@ -237,7 +237,7 @@ function CoachNoticeRow({ link }: { link: MyCoach }) {
         <span className="hv-row-label">{notice.title}</span>
         <span className="hv-row-note">{notice.detail}</span>
       </div>
-      <Link to={notice.to} className="btn btn-secondary">
+      <Link to={notice.to} onClick={notice.go} className="btn btn-secondary">
         {notice.action}
       </Link>
     </li>

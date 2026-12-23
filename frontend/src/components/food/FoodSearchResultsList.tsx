@@ -65,6 +65,9 @@ interface FoodSearchResultsListProps {
   nothingFound?: boolean;
 }
 
+/** The rest come up when looked for. */
+const RECENT_SHOWN = 8;
+
 export function FoodSearchResultsList({
   query,
   savedFoods,
@@ -83,9 +86,9 @@ export function FoodSearchResultsList({
 }: FoodSearchResultsListProps) {
   const qLower = normalizeString(query.trim());
 
-  const filteredRecent = recentLogs.filter(
-    (l: FoodLog) => !qLower || normalizeString(l.product).includes(qLower),
-  );
+  const filteredRecent = qLower
+    ? recentLogs.filter((l: FoodLog) => normalizeString(l.product).includes(qLower))
+    : recentLogs.slice(0, RECENT_SHOWN);
 
   // One just logged is enough once: its row already brings the last amount.
   const lately = new Set(

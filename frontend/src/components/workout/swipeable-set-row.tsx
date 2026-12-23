@@ -118,7 +118,7 @@ export const SwipeableSetRow = React.memo(
     const toggleSet = useWorkoutStore((s) => s.toggleSet);
     const removeSet = useWorkoutStore((s) => s.removeSet);
 
-    const { offsetX, swiped, isDragging, closeSwipe, touchHandlers } = useSwipe();
+    const { holder, swiped, handlers } = useSwipe();
     const [deleteFocused, setDeleteFocused] = useState(false);
     /** The last key went past the limit and was not taken: the box says so. */
     const [slipped, setSlipped] = useState(false);
@@ -243,15 +243,12 @@ export const SwipeableSetRow = React.memo(
           </p>
         )}
         {/* Swipeable row; the trash button stays within the row height */}
-        <div style={{ position: 'relative', overflow: 'hidden', borderRadius: '8px' }}>
+        <div ref={holder} className="set-swipe">
           <div
-            {...(only ? {} : touchHandlers)}
-            onClick={swiped ? closeSwipe : undefined}
+            {...(only ? {} : handlers)}
             className={`set-row ${s.completed ? 'completed' : ''}`}
             style={{
               gridTemplateColumns: cols,
-              transform: `translateX(${offsetX}px)`,
-              transition: isDragging.current ? 'none' : 'transform 0.2s ease',
               background: s.completed
                 ? 'rgba(var(--accent-primary-rgb, 11, 95, 116), 0.05)'
                 : 'var(--bg-card)',
@@ -538,6 +535,7 @@ export const SwipeableSetRow = React.memo(
           {!only && (
             <button
               type="button"
+              className="set-swipe-delete"
               aria-label={`Eliminar serie ${i + 1}`}
               onFocus={() => setDeleteFocused(true)}
               onBlur={() => setDeleteFocused(false)}
@@ -560,10 +558,9 @@ export const SwipeableSetRow = React.memo(
                 border: 'none',
                 borderRadius: '0 8px 8px 0',
                 cursor: 'pointer',
-                opacity: offsetX <= -40 || deleteFocused ? 1 : 0,
-                pointerEvents: offsetX <= -40 || deleteFocused ? 'auto' : 'none',
+                opacity: deleteFocused ? 1 : undefined,
+                pointerEvents: swiped || deleteFocused ? 'auto' : 'none',
                 zIndex: deleteFocused ? 10 : 0,
-                transition: 'opacity 0.15s ease',
                 outline: deleteFocused ? '2px solid var(--accent-primary, #ffffff)' : 'none',
                 outlineOffset: '-2px',
               }}

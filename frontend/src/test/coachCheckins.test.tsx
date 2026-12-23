@@ -179,7 +179,7 @@ describe('Check-ins del atleta', () => {
     expect(await screen.findByText('Buen trabajo')).toBeInTheDocument();
     expect(await screen.findByText('Hoy tocaba descansar')).toBeInTheDocument();
     expect(mockedApi.get).toHaveBeenCalledWith('/coaching/coaches/l1/day-comments', {
-      params: { from: '2026-11-02', to: '2026-11-08' },
+      params: { from: '2026-10-26', to: '2026-11-08' },
     });
     expect(screen.getByRole('button', { name: 'Enviar actualización' })).toBeDisabled();
     expect(screen.queryByText('Semanas anteriores')).toBeNull();

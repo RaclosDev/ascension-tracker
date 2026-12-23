@@ -76,13 +76,15 @@ class NutritionLogServiceTest {
         logs.add(createFoodLog(6L, USER_EMAIL, null, 2, "Platano", 100, 89));
         logs.add(createFoodLog(7L, USER_EMAIL, null, 3, "Atun", 80, 100)); // Excede limite 5
 
-        when(foodLogRepository.findTop50ByUserEmailOrderByDateDesc(USER_EMAIL)).thenReturn(logs);
+        when(foodLogRepository.findTop200ByUserEmailOrderByDateDescIdDesc(USER_EMAIL)).thenReturn(logs);
 
-        List<FoodLogDTO> result = nutritionLogService.getRecentDistinctFoods(USER_EMAIL);
+        List<FoodLogDTO> result = nutritionLogService.getRecentDistinctFoods(USER_EMAIL, 5);
 
         assertThat(result).hasSize(5);
         List<String> products = result.stream().map(FoodLogDTO::getProduct).toList();
         assertThat(products).containsExactly("Arroz", "Pollo", "Huevos", "Avena", "Platano");
+        assertThat(result.getFirst().getTimesByMeal()).isEqualTo(java.util.Map.of(0, 1L, 1, 1L));
+        assertThat(nutritionLogService.getRecentDistinctFoods(USER_EMAIL, 500)).hasSize(6);
     }
 
     @Test

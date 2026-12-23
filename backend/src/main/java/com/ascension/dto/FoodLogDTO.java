@@ -19,6 +19,10 @@ import java.time.LocalDate;
 @AllArgsConstructor
 public class FoodLogDTO {
     private Long id;
+    /** Only in the recent foods: how many times each meal had it, by the index of the meal. */
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
+    private java.util.Map<Integer, Long> timesByMeal;
     @Size(max = 36)
     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
     private String mealKey;

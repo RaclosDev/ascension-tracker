@@ -15,6 +15,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.temporal.TemporalAdjusters;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -119,6 +120,16 @@ class CoachSessionIntegrationTest {
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].coach.email").value(coach))
                 .andExpect(jsonPath("$[0].text").value("Sube 2,5 kg la próxima"));
+        // Home hears of it, and of what is said about a day of this week or the last; not of older days.
+        for (LocalDate day : List.of(LocalDate.now().minusDays(1), LocalDate.now().minusDays(20))) {
+            mvc.perform(as(put("/api/coach/clients/{link}/day-comments/{day}", linkId, day), coach)
+                    .contentType("application/json").content("{\"text\":\"Descansa\"}")).andExpect(status().isNoContent());
+        }
+        mvc.perform(as(get("/api/coaching/coaches/{link}/checkin", linkId), client)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.comments.length()").value(2))
+                .andExpect(jsonPath("$.comments[0].day").value(LocalDate.now().minusDays(1).toString()))
+                .andExpect(jsonPath("$.comments[1].workoutId").value(workoutId))
+                .andExpect(jsonPath("$.comments[1].text").value("Sube 2,5 kg la próxima"));
         // Someone else's workout reads as having no comments.
         mvc.perform(as(get("/api/coaching/workouts/{id}/comments", workoutId), user()))
                 .andExpect(jsonPath("$.length()").value(0));
@@ -138,8 +149,21 @@ class CoachSessionIntegrationTest {
         // Comments go with the workout.
         mvc.perform(as(put(comment, linkId, workoutId), coach).contentType("application/json")
                 .content("{\"text\":\"Otra vez\"}")).andExpect(status().isNoContent());
+        String whole = mvc.perform(as(get("/api/workouts/{id}", workoutId), client)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
         mvc.perform(as(delete("/api/workouts/{id}", workoutId), client)).andExpect(status().is2xxSuccessful());
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM workout_comments WHERE workout_id = ?",
+                Integer.class, workoutId)).isZero();
+
+        // Another account that sends the same workout gets nothing; its owner, undoing, gets them back.
+        String stranger = user();
+        String copied = savedId(stranger, whole.replaceAll("\"programDayId\":\"[^\"]*\"", "\"programDayId\":null"));
+        mvc.perform(as(get("/api/coaching/workouts/{id}/comments", copied), stranger))
+                .andExpect(jsonPath("$.length()").value(0));
+        String back = savedId(client, whole);
+        mvc.perform(as(get("/api/coaching/workouts/{id}/comments", back), client))
+                .andExpect(jsonPath("$[0].text").value("Otra vez"));
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM deleted_workout_comments WHERE workout_id = ?",
                 Integer.class, workoutId)).isZero();
     }
 
@@ -187,6 +211,11 @@ class CoachSessionIntegrationTest {
                 .contentType("application/json").content(backup)).andExpect(status().isOk());
         assertThat(json.readTree(export(stranger)).get("workouts").get(0).path("programDayId").isMissingNode()
                 || json.readTree(export(stranger)).get("workouts").get(0).get("programDayId").isNull()).isTrue();
+    }
+
+    private String savedId(String email, String workout) throws Exception {
+        return json.readTree(mvc.perform(as(post("/api/workouts"), email).contentType("application/json").content(workout))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get("id").asString();
     }
 
     private String export(String email) throws Exception {

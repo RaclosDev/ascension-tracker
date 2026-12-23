@@ -83,7 +83,7 @@ describe('what the athlete last saw', () => {
     expect(JSON.stringify([...disk])).not.toMatch(/secreto|hola/);
     const { client } = await open();
     expect(client.getQueryData(['coaching', 'checkin', 'l1'])).toBeUndefined();
-    expect(lastSeenCheckin('l1')?.current?.coachReply).toBe('…');
+    expect(lastSeenCheckin('l1')?.current?.coachReply).toBe('\u00a0');
   });
 
   it('does not show the day before as today', async () => {

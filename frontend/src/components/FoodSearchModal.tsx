@@ -67,11 +67,6 @@ export default function FoodSearchModal({
   >('none');
   const [query, setQuery] = useState('');
   const [offResults, setOffResults] = useState<Array<Record<string, unknown>>>([]);
-  const lists = useFoodSearchLists(isOpen);
-  const { isError, isFetching, refetch } = lists;
-  // While adding one after another nothing moves: the next tap would land on another food.
-  const [held, setHeld] = useState<Pick<typeof lists, 'recentLogs' | 'savedFoods'> | null>(null);
-  const { recentLogs, savedFoods } = held ?? lists;
   const {
     selectedProduct,
     setSelectedProduct,
@@ -98,6 +93,11 @@ export default function FoodSearchModal({
   const displayedMealIndex = selectedMealKey
     ? meals.findIndex((meal) => meal.mealKey === selectedMealKey)
     : selectedMealIndex;
+  const lists = useFoodSearchLists(isOpen, displayedMealIndex);
+  const { isError, isFetching, refetch } = lists;
+  // While adding one after another nothing moves: the next tap would land on another food.
+  const [held, setHeld] = useState<Pick<typeof lists, 'recentLogs' | 'savedFoods'> | null>(null);
+  const { recentLogs, savedFoods } = held ?? lists;
   const mealLabel =
     meals[displayedMealIndex]?.name ||
     (meals.length ? null : MEALS[displayedMealIndex]) ||
