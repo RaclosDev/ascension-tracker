@@ -255,6 +255,19 @@ export const refreshAccessToken = async (rejectedToken?: string | null): Promise
   return activeRefreshPromise;
 };
 
+/**
+ * Closes every session of the account, this one included. It goes before `logoutSession`, with the token
+ * still here: the server closes them by it. It throws when they have not been closed, and nothing changes.
+ */
+export const closeAllSessions = async () => {
+  const token = await refreshAccessToken();
+  if (!token || token === 'offline-session') throw new Error('No session to close');
+  await api.post('/auth/logout', undefined, {
+    params: { allDevices: true },
+    headers: { Authorization: 'Bearer ' + token },
+  });
+};
+
 export const logoutSession = async () => {
   markSessionLogoutPending();
   clearIdempotencyIntents();

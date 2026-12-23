@@ -20,6 +20,7 @@ import api, {
   refreshAccessToken,
   authBroadcast,
   logoutSession,
+  closeAllSessions,
   invalidateAuthSession,
 } from '../api/client';
 import { switchWorkoutAccount, getWorkoutAccount } from '@/lib/workout/account';
@@ -52,6 +53,8 @@ export interface AuthContextType {
   user: User | null;
   login: (jwtToken: string) => Promise<void>;
   logout: () => Promise<void>;
+  /** Rejects, still signed in, when the server has not closed them. */
+  logoutEverywhere: () => Promise<void>;
   updateToken: (newToken: string) => Promise<void>;
   isReady: boolean;
 }
@@ -554,6 +557,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       releasePushDeviceOnLogout().catch(() => undefined),
       new Promise((resolve) => setTimeout(resolve, 2500)),
     ]);
+    await leaveSession();
+  };
+
+  const logoutEverywhere = async () => {
+    if (DEMO) return logout();
+    // It also takes this device off the account's notifications.
+    await closeAllSessions();
+    await leaveSession();
+  };
+
+  const leaveSession = async () => {
     activationRevision.current++;
     setIsReady(false);
     markSessionLogoutPending();
@@ -580,7 +594,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ token, user, login, logout, updateToken, isReady }}>
+    <AuthContext.Provider
+      value={{ token, user, login, logout, logoutEverywhere, updateToken, isReady }}
+    >
       {children}
     </AuthContext.Provider>
   );

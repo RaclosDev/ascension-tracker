@@ -20,6 +20,7 @@ import { SettingsWorkoutSection } from '../components/settings/SettingsWorkoutSe
 import { SettingsExercisesSection } from '../components/settings/SettingsExercisesSection';
 import { SettingsDataSection } from '../components/settings/SettingsDataSection';
 import { SettingsConsentCard } from '../components/settings/SettingsConsentCard';
+import { SettingsAccessCard } from '../components/settings/SettingsAccessCard';
 import { PasskeysCard } from '../components/settings/PasskeysCard';
 import { apiErrorMessage, useCoachProfile } from '../lib/coach/api';
 import { useMyNutritionPlan } from '../lib/coach/nutritionPlan';
@@ -688,6 +689,7 @@ export default function SettingsPage() {
 
       {activeSection === 'coach' && <SettingsCoachSection />}
 
+      {activeSection === 'data' && <SettingsAccessCard />}
       {activeSection === 'data' && <PasskeysCard />}
       {activeSection === 'data' && <SettingsConsentCard />}
       {activeSection === 'data' && (

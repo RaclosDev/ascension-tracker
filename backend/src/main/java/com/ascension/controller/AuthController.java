@@ -276,13 +276,16 @@ public class AuthController {
                 }
             }
 
-            if (targetEmail != null && !targetEmail.isBlank()) {
-                userService.updateTokensValidAfter(targetEmail, Instant.now());
-                refreshTokenService.deleteByEmail(targetEmail);
-                // A closed session must stop receiving this account's notifications on shared devices.
-                pushService.removeSubscription(targetEmail);
-                pushService.cancelRestNotification(targetEmail);
+            if (targetEmail == null || targetEmail.isBlank()) {
+                // Nothing was closed: saying otherwise would leave the person trusting sessions still open.
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body(Map.of("error", "No se han podido cerrar las sesiones. Vuelve a entrar e inténtalo de nuevo."));
             }
+            userService.updateTokensValidAfter(targetEmail, Instant.now());
+            refreshTokenService.deleteByEmail(targetEmail);
+            // A closed session must stop receiving this account's notifications on shared devices.
+            pushService.removeSubscription(targetEmail);
+            pushService.cancelRestNotification(targetEmail);
         } else if (requestCookieRefreshToken != null && !requestCookieRefreshToken.isBlank()) {
             refreshTokenService.findByToken(RefreshToken.hashToken(requestCookieRefreshToken)).ifPresent(token -> {
                 refreshTokenService.delete(token);

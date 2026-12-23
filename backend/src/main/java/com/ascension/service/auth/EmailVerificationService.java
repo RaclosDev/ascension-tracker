@@ -33,7 +33,7 @@ public class EmailVerificationService {
     public static final String VERIFY_FIRST = "Verifica tu email para usar esta función. Te lo hemos enviado al registrarte.";
 
     /** What the app shows about the email of the signed-in account. */
-    public record Status(boolean verified, String notice) {
+    public record Status(boolean verified, String notice, boolean hasPassword) {
     }
 
     private final JdbcTemplate jdbc;
@@ -120,8 +120,9 @@ public class EmailVerificationService {
     }
 
     public Status status(String email) {
-        return jdbc.query("SELECT email_verified, account_notice FROM users WHERE email = ?",
-                rs -> rs.next() ? new Status(rs.getBoolean(1), rs.getString(2)) : new Status(false, null),
+        return jdbc.query("SELECT email_verified, account_notice, password_hash IS NOT NULL FROM users WHERE email = ?",
+                rs -> rs.next() ? new Status(rs.getBoolean(1), rs.getString(2), rs.getBoolean(3))
+                        : new Status(false, null, false),
                 Emails.normalize(email));
     }
 

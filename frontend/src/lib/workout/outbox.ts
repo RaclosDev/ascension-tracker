@@ -203,7 +203,7 @@ async function flush(queryClient: QueryClient): Promise<void> {
   }
 }
 
-const hasPendingWrites = () => {
+export const hasPendingWorkouts = () => {
   const { outbox, pendingExercises } = useWorkoutStore.getState();
   return pendingExercises.length > 0 || outbox.some((item) => !item.refused);
 };
@@ -211,7 +211,7 @@ const hasPendingWrites = () => {
 /** Sends the queue once at a time, also across tabs. Without a session or anything queued, nothing. */
 export function flushWorkoutOutbox(queryClient: QueryClient): Promise<void> {
   if (running) return running;
-  if (!hasPendingWrites() || !memoryToken || memoryToken === 'offline-session')
+  if (!hasPendingWorkouts() || !memoryToken || memoryToken === 'offline-session')
     return Promise.resolve();
   const task = () =>
     queryClient
