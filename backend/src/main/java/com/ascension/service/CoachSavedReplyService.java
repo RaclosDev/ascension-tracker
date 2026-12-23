@@ -43,6 +43,7 @@ public class CoachSavedReplyService {
         // One at a time per coach, or two at once would both fit under the limit.
         jdbc.queryForObject("SELECT user_id FROM coach_profiles WHERE user_id = ? FOR UPDATE", UUID.class, coach);
         String text = body.strip();
+        if (text.isEmpty()) throw new InvalidInputException("Escribe la respuesta que quieres guardar");
         List<SavedReply> saved = list(coach);
         if (saved.stream().anyMatch(reply -> reply.body().equals(text))) return saved;
         if (saved.size() >= MAX_REPLIES) {
