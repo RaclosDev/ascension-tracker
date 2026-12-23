@@ -29,6 +29,7 @@ import { SettingsModulesSection } from '../components/settings/SettingsModulesSe
 import { useLeaveGuard } from '../hooks/use-leave-guard';
 import { useAuth } from '../context/AuthContext';
 import { useConsents } from '../lib/consents';
+import { isFromLastVisit } from '../lib/lastSeen';
 import { settingsQuery, weightDashboardQuery } from '../lib/queries';
 
 /** A coach's plan in force locks the macro editor; if its chunk fails, the editor shows as usual. */
@@ -158,7 +159,10 @@ export default function SettingsPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const queryClient = useQueryClient();
-  const cachedSettings = queryClient.getQueryData<Partial<SettingsForm>>(['settings']);
+  // What is saved here goes back whole: the form starts from what the server has, not from the last visit.
+  const cached = queryClient.getQueryState<Partial<SettingsForm> | null>(['settings']);
+  const cachedSettings =
+    cached && !isFromLastVisit(cached.dataUpdatedAt) ? (cached.data ?? undefined) : undefined;
 
   const [settings, setSettings] = useState<SettingsForm | null>(
     () => (cachedSettings as SettingsForm) || null,
@@ -180,8 +184,8 @@ export default function SettingsPage() {
   }));
 
   const {
-    data: querySettings,
-    isLoading: loading,
+    data: knownSettings,
+    dataUpdatedAt,
     isError,
     fetchStatus,
     refetch: refetchSettings,
@@ -189,6 +193,8 @@ export default function SettingsPage() {
     ...settingsQuery,
     select: (data) => (data ?? undefined) as Partial<SettingsForm> | undefined,
   });
+
+  const querySettings = isFromLastVisit(dataUpdatedAt) ? undefined : knownSettings;
 
   const effectiveSettings =
     settings || (querySettings as SettingsForm) || (cachedSettings as SettingsForm) || null;
@@ -474,7 +480,7 @@ export default function SettingsPage() {
     </div>
   );
 
-  if (loading && !effectiveSettings) {
+  if (fetchStatus === 'fetching' && !effectiveSettings) {
     return shell(
       <LoadingRegion label="Cargando tus ajustes" className="card p-4 sm:p-6">
         <div className="flex items-center gap-2">

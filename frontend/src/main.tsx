@@ -16,6 +16,7 @@ import { captureNativePushLaunch, installNativePushRecheck } from './lib/android
 import { onlineManager, QueryClientProvider } from '@tanstack/react-query';
 import { preventIOSFocusZoom } from './lib/iosNoFocusZoom';
 import { createAppQueryClient } from './lib/queryClient';
+import { watchLastSeen } from './lib/lastSeen';
 import { isAppBusy, watchTypedForms } from './lib/appBusy';
 import { watchClientErrors } from './lib/clientErrors';
 import { sampleRate, shouldSample } from './lib/vitals/sampling';
@@ -58,6 +59,7 @@ applyColorMode(readColorMode());
 onlineManager.setOnline(navigator.onLine !== false);
 
 const queryClient = createAppQueryClient();
+if (!EMBED && !isCoachTourFrame()) watchLastSeen(queryClient);
 
 window.addEventListener('workout-migration-complete', () => {
   queryClient.invalidateQueries({ queryKey: ['workoutHistory'] });

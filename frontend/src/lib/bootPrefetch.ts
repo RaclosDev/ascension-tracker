@@ -1,12 +1,18 @@
-import type { QueryClient } from '@tanstack/react-query';
+import {
+  hashKey,
+  type FetchQueryOptions,
+  type QueryClient,
+  type QueryKey,
+} from '@tanstack/react-query';
 import { preloadRoute } from '../utils/routePreload';
 import { getLocalDateString } from '../utils/dateHelper';
-import { hasNutrition } from './appModules';
+import { hasNutrition, isPathEnabled } from './appModules';
 import { coachClientQuery, coachProfileQuery, myCoachesQuery } from './coach/api';
 import { professionalSettingsQuery } from './coach/professionalSettings';
 import { localIsoDate, todayPlansQuery } from './coach/today';
 import { myCheckinQuery } from './coach/checkins';
 import { myNutritionPlanQuery } from './coach/nutritionPlan';
+import { getWorkoutAccountRevision } from './workout/accountIdentity';
 import { recentWorkoutsQuery } from './workout/api';
 import { exerciseCatalogQuery } from './workout/catalog-query';
 import { isLegalEntry, isPublicEntry } from '../auth/sessionSignal';
@@ -36,6 +42,9 @@ const COACH_CLIENT = /^\/entrenador\/atletas\/([^/]+)\/?$/;
 /** El JS de la pantalla de entrada. No necesita sesión, así que sale mientras se recupera. */
 export function preloadEntryChunk(pathname: string): Promise<unknown> {
   if (COACH_CLIENT.test(pathname)) {
+    // The week is what the file opens on, unless the address asks for another section.
+    if (!window.location.search.includes('seccion='))
+      void import('../components/coach/ClientWeek').catch(() => {});
     return import('../pages/CoachClientPage').catch(() => {});
   }
   if (pathname === '/nutrition') void import('../components/coach/PlannedDishes').catch(() => {});
@@ -45,6 +54,82 @@ export function preloadEntryChunk(pathname: string): Promise<unknown> {
 /** La pantalla a la que lleva de verdad la dirección de entrada: con sesión, la portada es el Inicio. */
 export const entryScreen = (pathname: string): string =>
   isPublicEntry(pathname) && !isLegalEntry(pathname) ? '/dashboard' : pathname;
+
+/** Of any shape: they are only asked for, nobody here reads them. */
+type EntryQuery = FetchQueryOptions<unknown, Error, unknown, QueryKey>;
+
+/** What each of the athlete's tabs reads first. Home, which decides as it goes, is below. */
+function screenQueries(pathname: string): EntryQuery[] {
+  const of = (...queries: unknown[]) => queries as EntryQuery[];
+  switch (pathname) {
+    case '/nutrition': {
+      const today = getLocalDateString();
+      return of(nutritionDayQuery(today), myNutritionPlanQuery(today));
+    }
+    case '/workout':
+      return of(
+        exerciseCatalogQuery,
+        recentWorkoutsQuery,
+        myCoachesQuery,
+        todayPlansQuery(localIsoDate()),
+      );
+    case '/tracking':
+      return of(
+        myCoachesQuery,
+        ...(['weight', 'steps', 'meals'] as const).map((metric) => weeklyMetricQuery(metric)),
+      );
+    case '/tracking/peso':
+      return of(weeklyMetricQuery('weight'));
+    case '/tracking/pasos':
+      return of(weeklyMetricQuery('steps'));
+    default:
+      return [];
+  }
+}
+
+const whenIdle = () =>
+  new Promise<void>((next) => {
+    if ('requestIdleCallback' in window) window.requestIdleCallback(() => next());
+    else setTimeout(next, 200);
+  });
+
+/** The account whose tabs are ready. */
+let tabsReady: number | undefined;
+/**
+ * The athlete's other tabs, read once the one they opened is done, so the first tap on each finds it
+ * full. Their own data only, a query at a time, and never on a slow or metered connection.
+ */
+export async function prefetchTabs(
+  queryClient: QueryClient,
+  modules: string | null | undefined,
+): Promise<void> {
+  const net = (navigator as { connection?: { saveData?: boolean; effectiveType?: string } })
+    .connection;
+  const account = getWorkoutAccountRevision();
+  if (tabsReady === account || net?.saveData || /2g|3g/.test(net?.effectiveType ?? '')) return;
+  tabsReady = account;
+  const paths = ['/tracking', '/nutrition', '/workout'].filter((p) => isPathEnabled(p, modules));
+  for (const query of paths.flatMap(screenQueries)) {
+    await whenIdle();
+    // What the athlete is waiting for goes first.
+    for (let wait = 0; queryClient.isFetching() && wait < 40; wait++)
+      await new Promise((next) => setTimeout(next, 250));
+    if (account !== getWorkoutAccountRevision()) {
+      if (tabsReady === account) tabsReady = undefined;
+      return;
+    }
+    // Something saved meanwhile leaves this answer old, and its arrival would hide that it is.
+    let outdated = false;
+    const hash = hashKey(query.queryKey);
+    const stop = queryClient.getQueryCache().subscribe((event) => {
+      if (event.type === 'updated' && event.action.type === 'invalidate')
+        outdated ||= event.query.queryHash === hash;
+    });
+    await queryClient.prefetchQuery(query);
+    stop();
+    if (outdated) void queryClient.invalidateQueries({ queryKey: query.queryKey, exact: true });
+  }
+}
 
 export function prefetchEntryData(queryClient: QueryClient, pathname: string): void {
   // Lo que pide el menú (Layout) en todas las pantallas con sesión.
@@ -88,30 +173,7 @@ export function prefetchEntryData(queryClient: QueryClient, pathname: string): v
         .catch(() => {});
       return;
     }
-    case '/nutrition': {
-      const today = getLocalDateString();
-      void queryClient.prefetchQuery(nutritionDayQuery(today));
-      void queryClient.prefetchQuery(myNutritionPlanQuery(today));
-      return;
-    }
-    case '/workout':
-      void queryClient.prefetchQuery(exerciseCatalogQuery);
-      void queryClient.prefetchQuery(recentWorkoutsQuery);
-      void queryClient.prefetchQuery(myCoachesQuery);
-      void queryClient.prefetchQuery(todayPlansQuery(localIsoDate()));
-      return;
-    case '/tracking':
-      void queryClient.prefetchQuery(myCoachesQuery);
-      for (const metric of ['weight', 'steps', 'meals'] as const)
-        void queryClient.prefetchQuery(weeklyMetricQuery(metric));
-      return;
-    case '/tracking/peso':
-      void queryClient.prefetchQuery(weeklyMetricQuery('weight'));
-      return;
-    case '/tracking/pasos':
-      void queryClient.prefetchQuery(weeklyMetricQuery('steps'));
-      return;
     default:
-      return;
+      for (const query of screenQueries(pathname)) void queryClient.prefetchQuery(query);
   }
 }

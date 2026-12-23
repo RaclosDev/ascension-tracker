@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useQueryClient } from '@tanstack/react-query';
+import { initialsOf, ProfilePhoto } from '../components/ProfilePhoto';
 import { hasBodyTracking, hasNutrition } from '../lib/appModules';
 import { serviceNames } from '../lib/coach/setup';
 import type { UserSettings } from '../types/api';
@@ -110,14 +111,11 @@ export default function InvitationPage() {
           <p className="text-sm mb-4" style={{ color: 'var(--text-secondary)' }}>
             {preview.data.coach.email}
           </p>
-          {preview.data.coach.picture && (
-            <img
-              src={preview.data.coach.picture}
-              alt=""
-              className="h-14 w-14 rounded-full object-cover mb-3"
-              referrerPolicy="no-referrer"
-            />
-          )}
+          <span className="invitation-photo" aria-hidden="true">
+            <ProfilePhoto src={preview.data.coach.picture}>
+              {initialsOf(personName(preview.data.coach))}
+            </ProfilePhoto>
+          </span>
           {preview.data.coachPresentation && (
             <p className="whitespace-pre-wrap break-words mb-4">{preview.data.coachPresentation}</p>
           )}

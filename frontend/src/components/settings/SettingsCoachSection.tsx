@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ChevronRight, GraduationCap } from 'lucide-react';
 import '../../styles/athlete-home.css';
+import { ProfilePhoto } from '../ProfilePhoto';
 import { Reveal } from '../ui/Reveal';
 import { SettingsSectionHeader } from './SettingsSectionHeader';
 import {
@@ -22,6 +23,7 @@ import {
   type CoachPermissions,
   type MyCoach,
 } from '../../lib/coach/api';
+import { isFromLastVisit } from '../../lib/lastSeen';
 
 const SCOPES = Object.keys(PERMISSION_LABELS) as (keyof CoachPermissions)[];
 
@@ -75,21 +77,26 @@ function AccessLog({ entries }: { entries: AccessLogEntry[] }) {
 export function SettingsCoachSection() {
   const coaches = useMyCoaches();
   const accessLog = useCoachAccessLog();
+  // Permissions are sent whole: from an old list, a switch would give back what was taken away elsewhere.
+  const old = isFromLastVisit(coaches.dataUpdatedAt);
+  const links = old ? undefined : coaches.data;
 
   return (
     <div className="card p-4 sm:p-6">
       <SettingsSectionHeader title="Entrenador" icon={GraduationCap} />
       <div className="settings-card-body flex flex-col gap-6">
         <div>
-          {coaches.isLoading && <p style={{ color: 'var(--text-secondary)' }}>Cargando…</p>}
+          {(coaches.isLoading || (old && !coaches.isError)) && (
+            <p style={{ color: 'var(--text-secondary)' }}>Cargando…</p>
+          )}
           {coaches.isError && <p role="alert">No se pudieron cargar tus entrenadores.</p>}
-          {coaches.data?.length === 0 && (
+          {links?.length === 0 && (
             <p style={{ color: 'var(--text-secondary)' }}>
               Aún no tienes. Abre el enlace de invitación que te envíe.
             </p>
           )}
           <ul className="flex flex-col gap-4">
-            {coaches.data?.map((link, i, all) => (
+            {links?.map((link, i, all) => (
               <CoachLink key={link.linkId} link={link}>
                 {i === all.length - 1 && accessLog.data && accessLog.data.length > 0 && (
                   <Reveal row show="Qué ha consultado">
@@ -129,13 +136,11 @@ function CoachLink({ link, children }: { link: MyCoach; children?: ReactNode }) 
   return (
     <li>
       <div className="my-coach">
-        {link.coach.picture ? (
-          <img src={link.coach.picture} alt="" referrerPolicy="no-referrer" />
-        ) : (
-          <span className="my-coach-icon" aria-hidden="true">
+        <span className="my-coach-icon" aria-hidden="true">
+          <ProfilePhoto src={link.coach.picture}>
             <GraduationCap size={22} />
-          </span>
-        )}
+          </ProfilePhoto>
+        </span>
         <div className="min-w-0">
           <strong>{name}</strong>
           <small>Desde {formatCoachDate(link.since)}</small>

@@ -1,3 +1,5 @@
+import { useScreenAwake } from '@/hooks/workout/use-screen-awake';
+import { partnersOf } from '@/lib/workout/supersets';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronDown, Edit3, Plus } from 'lucide-react';
@@ -79,6 +81,7 @@ export function LiveSession() {
   const isEditing = Boolean(activeWorkout?.editingId);
   const workoutName = activeWorkout?.name?.trim() || 'Entrenamiento';
   const exercises = activeWorkout?.exercises ?? EMPTY_EXERCISES;
+  useScreenAwake(!!activeWorkout && !isEditing);
 
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [titleInput, setTitleInput] = useState(workoutName);
@@ -263,14 +266,10 @@ export function LiveSession() {
         <div className="live-exercises">
           {exercises.map((row, i) => (
             <div key={row.id} style={{ display: 'flex', gap: '0.5rem', minWidth: 0 }}>
-              {row.supersetId && (
+              {partnersOf(exercises, row).length > 0 && (
                 <div
-                  style={{
-                    width: '4px',
-                    background: 'var(--accent-primary)',
-                    borderRadius: '4px',
-                    opacity: 0.8,
-                  }}
+                  className="live-superset"
+                  data-joined={exercises[i + 1]?.supersetId === row.supersetId || undefined}
                 />
               )}
               <div style={{ flex: 1, minWidth: 0 }}>

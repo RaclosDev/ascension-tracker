@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '../api/client';
 import { getCachedUser } from '../context/AuthContext';
+import { forgetLastSeen } from './lastSeen';
 
 /** Mirrors the backend ConsentDtos records. */
 export type ConsentKind = 'TERMS' | 'PRIVACY' | 'HEALTH_DATA' | 'AI_HEALTH' | 'COACH_TERMS';
@@ -69,6 +70,8 @@ function saveConsents(status: ConsentStatus): void {
   } catch {
     // Sin almacenamiento, la app espera al servidor como siempre.
   }
+  // Withdrawn here or on another device: what was kept to open the app with goes too.
+  if (status.consents.HEALTH_DATA?.granted === false) void forgetLastSeen();
 }
 
 export function useConsents(enabled = true) {

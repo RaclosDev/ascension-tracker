@@ -3,9 +3,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 const refresh = vi.hoisted(() => vi.fn());
+const valid = vi.hoisted(() => vi.fn(() => false));
+const setMemoryToken = vi.hoisted(() => vi.fn());
 vi.mock('../api/client', () => ({
   default: { defaults: { headers: { common: {} } } },
-  setMemoryToken: vi.fn(),
+  memoryToken: null,
+  isTokenValid: valid,
+  setMemoryToken,
   refreshAccessToken: refresh,
   authBroadcast: null,
   logoutSession: vi.fn(),
@@ -65,4 +69,32 @@ it('takes the session as soon as the slow answer comes', async () => {
     await vi.advanceTimersByTimeAsync(0);
   });
   expect(screen.getByText(`Ana ${token}`)).toBeInTheDocument();
+});
+
+it('does not write the waiting mark over a session that has just arrived', async () => {
+  refresh.mockReturnValue(new Promise(() => {}));
+  // Not there when the app decides to open with the saved profile, there when it is drawn.
+  valid.mockReturnValueOnce(false).mockReturnValue(true);
+  setMemoryToken.mockClear();
+  open();
+  await act(() => vi.advanceTimersByTimeAsync(2_600));
+  expect(screen.getByText('Ana offline-session')).toBeInTheDocument();
+  expect(setMemoryToken).not.toHaveBeenCalledWith('offline-session');
+});
+
+it('leaves the logo when the session turns out to be over while the app was opening', async () => {
+  const { switchWorkoutAccount } = await import('@/lib/workout/account');
+  let opened = () => {};
+  vi.mocked(switchWorkoutAccount).mockReturnValueOnce(
+    new Promise((resolve) => (opened = () => resolve(undefined))),
+  );
+  refresh.mockReturnValue(new Promise(() => {}));
+  open();
+  await act(() => vi.advanceTimersByTimeAsync(2_600));
+  await act(async () => {
+    window.dispatchEvent(new CustomEvent('auth_failed'));
+    opened();
+    await vi.advanceTimersByTimeAsync(0);
+  });
+  expect(screen.queryByText('abriendo')).toBeNull();
 });

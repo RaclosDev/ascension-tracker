@@ -19,7 +19,7 @@ import BottomSheet from './BottomSheet';
 import { isCoachTourFrame } from './coach/tour/frame';
 import '../styles/sidebar-rail.css';
 import { useWorkoutStore } from '@/lib/workout/store';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { WorkoutElapsedTimer } from './workout/WorkoutElapsedTimer';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import { PageLoader } from './PageLoader';
@@ -29,6 +29,7 @@ import { PasskeyPrompt } from './PasskeyPrompt';
 import { EmailVerificationNotice } from './EmailVerificationNotice';
 import { AndroidUpdatePrompt } from './android/AndroidUpdatePrompt';
 import { reportAndroidAppVersion } from '../lib/android/app';
+import { prefetchTabs } from '../lib/bootPrefetch';
 import { preloadRoute, preloadRoutesFor } from '../utils/routePreload';
 import { useSendPendingWrites } from '../hooks/use-pending-writes';
 import { useWorkoutOutbox } from '../hooks/workout/use-workout-outbox';
@@ -57,6 +58,7 @@ import { useAuth } from '../context/AuthContext';
 import { isPathEnabled } from '../lib/appModules';
 import { useCoachProfile } from '../lib/coach/api';
 import { useClientTerm } from '../lib/coach/terms';
+import { ProfilePhoto } from './ProfilePhoto';
 import {
   coachNavItems,
   coachAccountItems,
@@ -189,6 +191,14 @@ export default function Layout() {
   useEffect(() => {
     if (roleKnown) preloadRoutesFor(isCoach ? 'coach' : 'athlete');
   }, [roleKnown, isCoach]);
+  const queryClient = useQueryClient();
+  const modules = settings?.appModules;
+  const settingsKnown = !!settings;
+  useEffect(() => {
+    if (!roleKnown || isCoach || !settingsKnown || DEMO) return;
+    const timer = window.setTimeout(() => void prefetchTabs(queryClient, modules), 1_500);
+    return () => window.clearTimeout(timer);
+  }, [roleKnown, isCoach, settingsKnown, modules, queryClient]);
 
   usePageScroll();
   useRefreshOnReturn(!!coachProfile.data && !isCoach);
@@ -220,18 +230,24 @@ export default function Layout() {
   // animate the fixed header and nav too, and captured the old page because the router
   // commits inside its own transition.
   const railRef = useRef<HTMLElement>(null);
+  // The tab lights up with the tap, not when its screen has been drawn: on a slow phone that is a while.
+  const [going, setGoing] = useState<{ from: string; to: string } | null>(null);
+  // Forgotten on arrival: going back brings the same key, and with it the tab of the screen just left.
+  useEffect(() => setGoing(null), [location.key]);
+  const shownPath = going?.from === location.key ? going.to : location.pathname;
   const navigateTo = useCallback(
     (path: string) => {
       if (`${location.pathname}${location.search}` !== path) {
         haptics.light();
-        leaveTo(path, () =>
+        leaveTo(path, () => {
+          setGoing({ from: location.key, to: path.split(/[?#]/)[0] });
           startTransition(() => {
             navigate(path);
-          }),
-        );
+          });
+        });
       }
     },
-    [location.pathname, location.search, navigate],
+    [location.key, location.pathname, location.search, navigate],
   );
 
   // A plain <a> to one of our screens stays in the app. The router's own links have already
@@ -279,15 +295,15 @@ export default function Layout() {
       );
   const bottomPaths = isCoach ? coachBottomPaths : bottomNavPaths;
   const accountItems = isCoach ? coachAccountItems : [];
-  const accountActive = accountItems.some((i) => isItemActive(i.path, location.pathname));
+  const accountActive = accountItems.some((i) => isItemActive(i.path, shownPath));
   const accountShown = accountOpen || accountActive;
   const bottomItems = visibleNav.filter((i) => bottomPaths.includes(i.path));
   const moreItems = [...visibleNav.filter((i) => !bottomPaths.includes(i.path)), ...accountItems];
-  const isMoreActive = moreItems.some((i) => isItemActive(i.path, location.pathname));
+  const isMoreActive = moreItems.some((i) => isItemActive(i.path, shownPath));
   // Index of the highlighted tab; the "Más" button is the last slot. -1 hides the pill.
   const activeBottomIndex = isMoreActive
     ? bottomItems.length
-    : bottomItems.findIndex((i) => isItemActive(i.path, location.pathname));
+    : bottomItems.findIndex((i) => isItemActive(i.path, shownPath));
   if (needsOnboarding && !loadingConfig) {
     return (
       <Suspense fallback={<PageLoader />}>
@@ -342,7 +358,7 @@ export default function Layout() {
           </div>
           <nav className="sidebar-nav" aria-label="Navegación principal">
             {visibleNav.map((item) => {
-              const isActive = isItemActive(item.path, location.pathname);
+              const isActive = isItemActive(item.path, shownPath);
               return (
                 <button
                   key={item.path}
@@ -391,11 +407,7 @@ export default function Layout() {
                   onClick={() => setAccountOpen(!accountShown)}
                 >
                   <span className="sidebar-account-avatar" aria-hidden="true">
-                    {user?.picture ? (
-                      <img src={user.picture} alt="" referrerPolicy="no-referrer" />
-                    ) : (
-                      userInitial
-                    )}
+                    <ProfilePhoto src={user?.picture}>{userInitial}</ProfilePhoto>
                   </span>
                   <span className="sidebar-account-name">
                     <span className="sr-only">Cuenta de </span>
@@ -410,7 +422,7 @@ export default function Layout() {
               {(!isCoach || accountShown) && (
                 <div id="sidebar-account-menu" className="sidebar-account-menu">
                   {accountItems.map((item) => {
-                    const isActive = isItemActive(item.path, location.pathname);
+                    const isActive = isItemActive(item.path, shownPath);
                     return (
                       <button
                         key={item.path}
@@ -490,11 +502,9 @@ export default function Layout() {
                 title="Cuenta y ajustes"
                 onClick={() => navigateTo(isCoach ? '/entrenador/ajustes' : '/settings')}
               >
-                {user?.picture ? (
-                  <img src={user.picture} alt="" referrerPolicy="no-referrer" />
-                ) : (
+                <ProfilePhoto src={user?.picture}>
                   <span aria-hidden="true">{userInitial}</span>
-                )}
+                </ProfilePhoto>
               </button>
             </div>
           </header>
@@ -545,7 +555,7 @@ export default function Layout() {
           aria-hidden="true"
         />
         {bottomItems.map((item) => {
-          const isActive = isItemActive(item.path, location.pathname);
+          const isActive = isItemActive(item.path, shownPath);
           return (
             <button
               key={item.path}
@@ -611,7 +621,7 @@ export default function Layout() {
         <nav className="more-sheet" aria-label="Más secciones">
           <ul className="more-sheet-list">
             {moreItems.map((item) => {
-              const isActive = isItemActive(item.path, location.pathname);
+              const isActive = isItemActive(item.path, shownPath);
               return (
                 <li key={item.path}>
                   <button

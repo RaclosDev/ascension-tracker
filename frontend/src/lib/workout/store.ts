@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { plannedRest, roundGoesOn } from './supersets';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { useSyncExternalStore } from 'react';
 import { workoutStorage, UNBOUND_WORKOUT_KEY, onRemoteWorkoutChange } from './storage';
@@ -77,6 +78,8 @@ export interface PrescribedDay {
     cardio?: { distance: string };
     protocol?: string;
     restSeconds?: number | null;
+    /** Exercises with the same number are done in turns. */
+    supersetGroup?: number | null;
     notes: string;
   }[];
 }
@@ -378,6 +381,9 @@ export const useWorkoutStore = create<WorkoutState>()(
             id,
             exerciseId: exercise.exerciseId,
             variant: exercise.variant,
+            ...(exercise.supersetGroup != null && {
+              supersetId: `superset_${exercise.supersetGroup}`,
+            }),
             notes: '',
             sets: sets.map((set) => {
               const share = coachSetPlan[set.id]?.fromTop;
@@ -479,21 +485,12 @@ export const useWorkoutStore = create<WorkoutState>()(
       setExerciseRestTimer: (exerciseId, seconds) => {
         set((state) => {
           // Once the athlete picks a rest, theirs replaces the coach's for that exercise.
-          const coachRest = state.active?.coachRest;
-          const rows = new Set(
-            state.active?.exercises.filter((e) => e.exerciseId === exerciseId).map((e) => e.id),
-          );
+          const coachRest = { ...state.active?.coachRest };
+          for (const ex of state.active?.exercises ?? [])
+            if (ex.exerciseId === exerciseId) coachRest[ex.id] = seconds;
           return {
             restTimers: { ...state.restTimers, [exerciseId]: seconds },
-            active:
-              state.active && coachRest
-                ? {
-                    ...state.active,
-                    coachRest: Object.fromEntries(
-                      Object.entries(coachRest).filter(([row]) => !rows.has(row)),
-                    ),
-                  }
-                : state.active,
+            active: state.active?.coachRest ? { ...state.active, coachRest } : state.active,
           };
         });
       },
@@ -648,7 +645,14 @@ export const useWorkoutStore = create<WorkoutState>()(
           if (over || (!completing && restSetId === setId)) get().skipRest();
           return;
         }
-        const delay = active.coachRest?.[exerciseRowId] ?? restTimers[exerciseId] ?? restPreset;
+        const row = next?.exercises.find((ex) => ex.id === exerciseRowId);
+        const warmup = row?.sets.find((s) => s.id === setId)?.type === 'warmup';
+        if (next && row && !warmup && roundGoesOn(next.exercises, row)) {
+          set({ active: next });
+          get().skipRest();
+          return;
+        }
+        const delay = plannedRest(next, row) ?? restTimers[exerciseId] ?? restPreset;
         set({
           active: next,
           restUntil: Date.now() + delay * 1000,

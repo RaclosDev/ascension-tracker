@@ -22,7 +22,7 @@ import { hasBodyTracking, hasNutrition } from '../lib/appModules';
 import { TodayCard } from '../components/dashboard/TodayCard';
 import { useMyCoaches } from '../lib/coach/api';
 import { useConsents } from '../lib/consents';
-import { myCheckinQuery } from '../lib/coach/checkins';
+import { homeCheckinQuery } from '../lib/coach/checkins';
 import '../styles/athlete-home.css';
 import { useLocalToday } from '../hooks/use-local-today';
 import { getLocalDateString } from '../utils/dateHelper';
@@ -127,7 +127,7 @@ export default function DashboardPage() {
 
   // El aviso de su seguimiento es una fila más de «Hoy»: se espera para que la tarjeta no crezca al llegar.
   const loadingCheckins = useQueries({
-    queries: (coaches.data ?? []).map((coach) => myCheckinQuery(coach.linkId)),
+    queries: (coaches.data ?? []).map((coach) => homeCheckinQuery(coach.linkId)),
     combine: (results) => results.some((result) => result.isLoading),
   });
   // Si la petición falla no se espera a sus reintentos: el Inicio no depende de tener entrenador.

@@ -1,7 +1,7 @@
 import { SectionUnavailable } from '@/components/coach/SectionUnavailable';
 import '../styles/coach-quick-view.css';
 import { useProfessionalSettings } from '../lib/coach/professionalSettings';
-import { Suspense } from 'react';
+import { Suspense, useEffect } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import {
@@ -34,11 +34,18 @@ const ClientNutrition = lazyWithRetry(() => import('../components/coach/ClientNu
 const ClientPowerlifting = lazyWithRetry(() => import('../components/coach/ClientPowerlifting'));
 const ClientWeek = lazyWithRetry(() => import('../components/coach/ClientWeek'));
 
+/** The section a file opens on: its code travels with the athlete's data and not after them. */
+const preloadWeek = () => {
+  if (!window.location.search.includes('seccion='))
+    void import('../components/coach/ClientWeek').catch(() => {});
+};
+
 export default function CoachClientPage() {
   const { linkId = '' } = useParams();
   const clients = useCoachClient(linkId);
   const link = clients.data;
   const { back } = useAthleteLinks(linkId);
+  useEffect(preloadWeek, []);
 
   return (
     <div className="coach-page coach-workspace coach-student athlete-page">

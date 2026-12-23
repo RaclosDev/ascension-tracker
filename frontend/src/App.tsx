@@ -211,18 +211,21 @@ function AppContent() {
     if (token) {
       preloadAllRoutes();
       lastVersionCheck = Date.now();
-      api
-        .get('/version')
-        .then((res) => {
-          // Solo la primera: el token se renueva cada poco y no puede tapar una versión publicada.
-          noteAppVersion(res.data.version);
-        })
-        .catch((err: unknown) =>
-          console.error(
-            'Error fetching app version:',
-            err instanceof Error ? err.message : String(err),
-          ),
-        );
+      // Nothing on screen depends on it: it leaves the network to what the screen is waiting for.
+      const firstCheck = window.setTimeout(() => {
+        api
+          .get('/version')
+          .then((res) => {
+            // Solo la primera: el token se renueva cada poco y no puede tapar una versión publicada.
+            noteAppVersion(res.data.version);
+          })
+          .catch((err: unknown) =>
+            console.error(
+              'Error fetching app version:',
+              err instanceof Error ? err.message : String(err),
+            ),
+          );
+      }, 3_000);
 
       const handleVisibilityChange = () => {
         if (document.visibilityState === 'visible') {
@@ -251,6 +254,7 @@ function AppContent() {
 
       document.addEventListener('visibilitychange', handleVisibilityChange);
       return () => {
+        window.clearTimeout(firstCheck);
         document.removeEventListener('visibilitychange', handleVisibilityChange);
       };
     }

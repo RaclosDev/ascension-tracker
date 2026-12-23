@@ -29,14 +29,9 @@ import {
 import { WorkoutHomeSkeleton } from '@/components/workout/skeletons/WorkoutPageSkeleton';
 import { PowerliftingCard } from '@/components/workout/PowerliftingCard';
 import { useMyCoaches } from '@/lib/coach/api';
-import { useRetryingImport } from '@/hooks/use-retrying-import';
+import { TodayProgramCard } from '@/components/workout/TodayProgramCard';
 import { ExerciseThumb, ExerciseThumbs } from '@/components/workout/ExerciseThumbs';
 import '@/styles/workout-sheets.css';
-
-// Outside the precache like the coach pages: it needs the network. Offline it renders nothing, and
-// it comes back by itself when the network does (a `lazy` import would stay failed until a reload).
-const loadTodayProgramCard = () =>
-  import('@/components/workout/TodayProgramCard').then((m) => m.TodayProgramCard);
 
 const DAY_LETTERS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 
@@ -121,7 +116,6 @@ function Dashboard() {
     coaches.data != null &&
     (coaches.data.length === 0 ||
       coaches.data.some((coach) => coach.powerliftingEnabled && coach.permissions.training));
-  const ProgramCard = useRetryingImport(loadTodayProgramCard);
   const recent = useRecentWorkouts(60);
   const history = recent.data ?? NO_WORKOUTS;
   // Without an answer there are no figures: zeros would say the athlete has not trained.
@@ -349,8 +343,11 @@ function Dashboard() {
       )}
 
       {/* The day the coach set, summed up under the week: its start button is the week's own. */}
-      {!active && ProgramCard && (
-        <ProgramCard exerciseName={(id) => catalog.get(id)?.name ?? id} showStart={!coachDay} />
+      {!active && (
+        <TodayProgramCard
+          exerciseName={(id) => catalog.get(id)?.name ?? id}
+          showStart={!coachDay}
+        />
       )}
 
       {repeatOpen && (

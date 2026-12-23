@@ -1,5 +1,5 @@
 import { useShowsTraining } from '@/lib/coach/terms';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Plus, Search, Star } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -114,6 +114,14 @@ export default function CoachPlanningPage() {
   const [applying, setApplying] = useState<Applying | null>(null);
   const programs = useCoachPrograms();
   const items = useLibraryItems();
+  // The favourites lead the list: drawn before them it would reorder under the pointer. Only a moment
+  // is waited for them, and nothing once they fail: the list does not depend on having favourites.
+  const [patient, setPatient] = useState(true);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setPatient(false), 1_000);
+    return () => window.clearTimeout(timer);
+  }, []);
+  const waitingFavorites = patient && items.isLoading && items.failureCount === 0;
   const templates = useNutritionTemplates();
   const recipes = useCoachRecipes();
   const duplicate = useDuplicateProgram();
@@ -313,7 +321,7 @@ export default function CoachPlanningPage() {
             </button>
           )}
         </div>
-        {query.isLoading ? (
+        {query.isLoading || (training && waitingFavorites) ? (
           <p role="status" className="coach-library-empty">
             Cargando…
           </p>

@@ -607,7 +607,11 @@ function RosterSkeleton({ showsTraining }: { showsTraining: boolean }) {
     'Siguiente paso',
   ];
   return (
-    <div role="status" aria-label={`Cargando ${who.many}…`} className="contents">
+    // Not wrapped: the sheet places these blocks as direct children of the page, like the real ones.
+    <>
+      <p role="status" className="sr-only">
+        Cargando {who.many}…
+      </p>
       <ul className="roster-glance" aria-hidden="true">
         {Array.from({ length: showsTraining ? 4 : 3 }, (_, i) => (
           <li key={i}>
@@ -618,9 +622,9 @@ function RosterSkeleton({ showsTraining }: { showsTraining: boolean }) {
         ))}
       </ul>
       <div className="coach-list-controls coach-roster-toolbar" aria-hidden="true">
-        <Skeleton className="h-8 w-64" />
-        <Skeleton className="h-8 w-80" />
-        <Skeleton className="h-8 w-52" />
+        <Skeleton className="h-11 w-64" />
+        <Skeleton className="h-[41px] w-80" />
+        <Skeleton className="h-[41px] w-52" />
       </div>
       <div className="roster-split" aria-hidden="true">
         <div className="card coach-table-wrap coach-roster-wrap">
@@ -640,7 +644,7 @@ function RosterSkeleton({ showsTraining }: { showsTraining: boolean }) {
           </table>
         </div>
       </div>
-    </div>
+    </>
   );
 }
 

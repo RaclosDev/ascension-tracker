@@ -7,7 +7,8 @@ import { useWorkoutStore } from '../../lib/workout/store';
 import { useWorkoutHistory } from '../../lib/workout/api';
 import type { CompletedWorkout } from '../../lib/workout/types';
 import { getLocalDateString } from '../../utils/dateHelper';
-import { isReplyRead, useMyCheckin } from '../../lib/coach/checkins';
+import { useQuery } from '@tanstack/react-query';
+import { homeCheckinQuery, isReplyRead } from '../../lib/coach/checkins';
 
 /**
  * El entreno de hoy y lo que hace su botón de Inicio: seguirlo, verlo, empezarlo o elegir uno. Con uno
@@ -85,7 +86,7 @@ export interface CoachNotice {
 
 /** Lo pendiente con un entrenador: el seguimiento de la semana o una respuesta aún sin leer. */
 export function useCoachNotice(link: MyCoach): CoachNotice | null {
-  const { data } = useMyCheckin(link.linkId);
+  const { data } = useQuery(homeCheckinQuery(link.linkId));
   if (!data) return null;
   const coach = personName(link.coach);
   const to = `/checkin/${encodeURIComponent(link.linkId)}`;

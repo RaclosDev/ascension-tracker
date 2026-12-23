@@ -65,8 +65,12 @@ const clearLegacyStoredToken = () => {
 
 clearLegacyStoredToken();
 
+const isRealToken = (token: string | null) => !!token && token !== 'offline-session';
+
 export const setMemoryToken = (token: string | null) => {
-  if (memoryToken !== token) sessionRevision++;
+  // Opening with the saved profile while the refresh is on its way is no change of session: counted as
+  // one, the refresh was thrown away when it arrived and every request went out twice.
+  if (memoryToken !== token && (isRealToken(memoryToken) || isRealToken(token))) sessionRevision++;
   memoryToken = token;
   if (token) sessionInvalidated = false;
 };

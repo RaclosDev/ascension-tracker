@@ -50,6 +50,20 @@ describe('Token Refresh & Cross-tab Serialization (Audit #2)', () => {
       expect(postSpy).not.toHaveBeenCalled();
     });
 
+    it('keeps the session that arrives after the app opened with the saved profile', async () => {
+      const token = createFakeJwt(3600);
+      let answer: (value: unknown) => void = () => {};
+      vi.spyOn(api, 'post').mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+
+      const refresh = refreshAccessToken();
+      await Promise.resolve();
+      setMemoryToken('offline-session');
+      answer({ data: { token } });
+
+      expect(await refresh).toBe(token);
+      expect(memoryToken).toBe(token);
+    });
+
     it('uses navigator.locks when available to serialize refresh across tabs', async () => {
       const newFreshToken = createFakeJwt(3600);
       const requestMock = vi.fn().mockImplementation(async (_lockName, callback) => callback());

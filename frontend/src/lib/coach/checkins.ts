@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/client';
 import type { CoachPerson } from './api';
+import { lastSeenCheckin } from '../lastSeen';
 import type { CoachFollowup } from './coachSchedule';
 
 /** Mirrors the backend CheckinDtos records. */
@@ -248,14 +249,27 @@ export function useReplyCheckin(linkId: string) {
 export const myCheckinQuery = (linkId: string) =>
   queryOptions({
     queryKey: keys.mine(linkId),
-    staleTime: 0,
+    // The start asks for it before Home is drawn: a moment later it is not asked for again.
+    staleTime: 30_000,
     refetchOnWindowFocus: true,
     retry: false,
     queryFn: async () =>
       (await api.get<ClientCheckin>(`/coaching/coaches/${enc(linkId)}/checkin`)).data,
   });
 
-export const useMyCheckin = (linkId: string) => useQuery(myCheckinQuery(linkId));
+/** The screen of the check-in itself: always read again, or an answer just sent would not be there. */
+export const useMyCheckin = (linkId: string) =>
+  useQuery({
+    ...myCheckinQuery(linkId),
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: 'always',
+  });
+
+/** For the row of Home, which can show the one of the last visit while this one arrives. */
+export const homeCheckinQuery = (linkId: string) => ({
+  ...myCheckinQuery(linkId),
+  placeholderData: () => lastSeenCheckin(linkId),
+});
 
 export const useMyCheckinHistory = (linkId: string) =>
   useQuery({
