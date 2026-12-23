@@ -483,6 +483,21 @@ html[data-skin='mac'] [role='dialog'] h3.picker-section-label:first-of-type {
 .tpl-rows > li + li {
   box-shadow: 0 -1px 0 var(--border-subtle);
 }
+/* Done in turns: the same mark that joins them in the session, from thumb to thumb. */
+.tpl-rows > li[data-joined] {
+  position: relative;
+}
+.tpl-rows > li[data-joined]::after {
+  content: '';
+  position: absolute;
+  left: 22px;
+  bottom: -10px;
+  z-index: 1;
+  width: 3px;
+  height: 20px;
+  border-radius: 3px;
+  background: var(--accent-primary);
+}
 .tpl-rows .tpl-sets {
   flex: none;
   width: auto;

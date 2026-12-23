@@ -28,7 +28,10 @@ public class TemplateExercise {
     @Column(name = "set_count")
     private Integer setCount;
 
+    @Column(name = "superset_group")
+    private Integer supersetGroup;
+
     public TemplateExercise(String exerciseId, String variantGrip, String variantMachine) {
-        this(exerciseId, variantGrip, variantMachine, null, null);
+        this(exerciseId, variantGrip, variantMachine, null, null, null);
     }
 }

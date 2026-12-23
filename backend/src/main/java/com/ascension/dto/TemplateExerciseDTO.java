@@ -22,7 +22,16 @@ public class TemplateExerciseDTO {
     @jakarta.validation.constraints.Max(value = 50, message = "Un ejercicio admite como mucho 50 series")
     private Integer sets;
 
+    /** Exercises with the same number are done in turns; null on its own. */
+    @jakarta.validation.constraints.Min(value = 1, message = "La superserie no es válida")
+    @jakarta.validation.constraints.Max(value = 50, message = "La superserie no es válida")
+    private Integer supersetGroup;
+
     public TemplateExerciseDTO(String exerciseId, WorkoutExerciseDTO.VariantDTO variant) {
-        this(exerciseId, variant, null);
+        this(exerciseId, variant, null, null);
+    }
+
+    public TemplateExerciseDTO(String exerciseId, WorkoutExerciseDTO.VariantDTO variant, Integer sets) {
+        this(exerciseId, variant, sets, null);
     }
 }

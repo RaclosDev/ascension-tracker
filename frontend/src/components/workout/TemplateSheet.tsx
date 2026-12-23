@@ -9,6 +9,16 @@ import { useSaveTemplate } from '@/lib/workout/api';
 import { confirmAction } from '@/lib/confirmation';
 import { formatVariant } from '@/lib/workout/format';
 import { defaultSets, MUSCLE_LABEL, type Template } from '@/lib/workout/types';
+import {
+  freshGroups,
+  groupNumbers,
+  isJoined,
+  joinNext,
+  moveRow,
+  removeRow,
+  split,
+  supersetAction,
+} from '@/lib/workout/supersetGroups';
 import { useExerciseMap } from '@/lib/workout/use-exercise-map';
 import '@/styles/workout-sheets.css';
 
@@ -20,20 +30,27 @@ interface Props {
   onDelete: (template: Template) => void;
 }
 
-type Row = PickedExercise & { key: string; sets: number };
+type Row = PickedExercise & { key: string; sets: number; supersetId?: string };
 
 const row = (exercise: PickedExercise & { sets?: number | null }): Row => ({
   ...exercise,
   sets: exercise.sets ?? defaultSets(exercise.exerciseId),
   key: crypto.randomUUID(),
 });
+const rowsOf = (template?: Template): Row[] => {
+  const turns = freshGroups();
+  return (template?.exercises ?? []).map(({ supersetGroup, ...exercise }) => ({
+    ...row(exercise),
+    ...turns(supersetGroup),
+  }));
+};
 
 /** A template open: what it has inside, ready to start or to change without starting anything. */
 export function TemplateSheet({ template, onClose, onStart, onDelete }: Props) {
   const catalog = useExerciseMap();
   const save = useSaveTemplate();
   const [name, setName] = useState(template?.name ?? '');
-  const [rows, setRows] = useState<Row[]>(() => (template?.exercises ?? []).map(row));
+  const [rows, setRows] = useState<Row[]>(() => rowsOf(template));
   // The picker adds to the end, or puts another exercise in the row being changed.
   const [picking, setPicking] = useState<'add' | string | null>(template ? null : 'add');
   const [dirty, setDirty] = useState(false);
@@ -68,11 +85,19 @@ export function TemplateSheet({ template, onClose, onStart, onDelete }: Props) {
       .slice(0, 2)
       .map((label, i) => (i ? label.toLowerCase() : label))
       .join(' y ') || 'Nueva plantilla';
-  const current = (): Template => ({
-    id: template?.id ?? crypto.randomUUID(),
-    name: name.trim() || suggested,
-    exercises: rows.map(({ exerciseId, variant, sets }) => ({ exerciseId, variant, sets })),
-  });
+  const current = (): Template => {
+    const groups = groupNumbers(rows);
+    return {
+      id: template?.id ?? crypto.randomUUID(),
+      name: name.trim() || suggested,
+      exercises: rows.map(({ exerciseId, variant, sets }, i) => ({
+        exerciseId,
+        variant,
+        sets,
+        supersetGroup: groups[i],
+      })),
+    };
+  };
   const sending = useRef(false);
   const store = () => {
     // Closed once it is stored: if it fails, what was changed is still here to send again.
@@ -135,7 +160,7 @@ export function TemplateSheet({ template, onClose, onStart, onDelete }: Props) {
               const exercise = catalog.get(item.exerciseId);
               const variant = formatVariant(item.variant).replace(/[()]/g, '');
               return (
-                <li key={item.key}>
+                <li key={item.key} data-joined={isJoined(rows, index) || undefined}>
                   <ExerciseThumb src={exercise?.gifUrl} />
                   <span className="tpl-row-main">
                     <strong>{exercise?.name ?? 'Ejercicio eliminado'}</strong>
@@ -166,14 +191,19 @@ export function TemplateSheet({ template, onClose, onStart, onDelete }: Props) {
                     index={index}
                     total={rows.length}
                     onSwap={() => setPicking(item.key)}
-                    onMove={(delta) =>
-                      change((list) => {
-                        const next = [...list];
-                        [next[index], next[index + delta]] = [next[index + delta], next[index]];
-                        return next;
-                      })
+                    onMove={(delta) => change((list) => moveRow(list, index, delta))}
+                    superset={supersetAction(rows, index)}
+                    onSuperset={(action) =>
+                      change((list) => (action === 'join' ? joinNext : split)(list, index))
                     }
-                    onRemove={() => change((list) => list.filter((x) => x.key !== item.key))}
+                    onRemove={() =>
+                      change((list) =>
+                        removeRow(
+                          list,
+                          list.findIndex((x) => x.key === item.key),
+                        ),
+                      )
+                    }
                   />
                 </li>
               );

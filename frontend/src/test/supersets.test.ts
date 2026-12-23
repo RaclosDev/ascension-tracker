@@ -92,3 +92,31 @@ it('is no superset once the partner is taken out, nor for the exercise on its ow
   tick(1, 0);
   expect(resting()).toBe(true);
 });
+
+it('keeps the athlete’s own turns from the session to the template and to the next session', () => {
+  const plan = (ids: string[]) => ({
+    id: 't',
+    name: 'Torso',
+    exercises: ids.map((exerciseId) => ({ exerciseId, sets: 2 })),
+  });
+  store().startFromTemplate(plan(['a', 'b', 'c']), []);
+  store().setSuperset(row(1).id, 'join');
+  tick(1, 0);
+  expect(resting()).toBe(false);
+  tick(2, 0);
+  expect(resting()).toBe(true);
+
+  const template = store().saveAsTemplate()!;
+  expect(template.exercises.map((e) => e.supersetGroup)).toEqual([null, 1, 1]);
+  const before = row(1).supersetId;
+  store().startFromTemplate(template, []);
+  expect(row(0).supersetId).toBeUndefined();
+  expect(row(1).supersetId).toBe(row(2).supersetId);
+  expect(row(1).supersetId).not.toBe(before);
+
+  const done = { ...store().active!, id: 'w', finishedAt: 2 };
+  store().startFromHistory(done);
+  expect(row(1).supersetId).toBe(row(2).supersetId);
+  store().removeExercise(row(1).id);
+  expect(store().active!.exercises.map((e) => e.supersetId)).toEqual([undefined, undefined]);
+});

@@ -135,7 +135,7 @@ public class UserDataExportService {
                     if (e.getVariantGrip() != null || e.getVariantMachine() != null) {
                         var = new WorkoutExerciseDTO.VariantDTO(e.getVariantGrip(), e.getVariantMachine());
                     }
-                    return new TemplateExerciseDTO(e.getExerciseId(), var, e.getSetCount());
+                    return new TemplateExerciseDTO(e.getExerciseId(), var, e.getSetCount(), e.getSupersetGroup());
                 }).toList()
                 : new ArrayList<>();
 

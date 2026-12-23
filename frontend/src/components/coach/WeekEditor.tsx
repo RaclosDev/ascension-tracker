@@ -1,5 +1,6 @@
 import { WeekNav } from './WeekNav';
 import { useUndoToast } from './undoToast';
+import { useEditHistory } from '@/hooks/use-edit-history';
 import { tidySupersets } from '@/lib/coach/superset';
 import { programTitle } from '../../lib/coach/programTitle';
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
@@ -283,6 +284,18 @@ export function WeekEditor({
     setError(null);
     setFailed(false);
   };
+  /** The week as it was before being lightened: undone, it can be lightened again. */
+  const beforeDeload = useRef<Program | null>(null);
+  useEditHistory({
+    content: value.content,
+    version: value.version,
+    same: sameContent,
+    enabled: !locked && !preview,
+    apply: (content) => {
+      if (content.program === beforeDeload.current) setDeloadedWeek(null);
+      edit(content);
+    },
+  });
   const editProgram = (next: Program) =>
     edit({ ...value.content, program: renameDays(value.content.program, next) });
   const changeProgram = (change: (p: Program) => Program) => {
@@ -1077,7 +1090,10 @@ export function WeekEditor({
                 ...deloadProgram(structuredClone(priorWeek ?? program)),
                 name: program.name,
               });
-              if (!priorWeek) setDeloadedWeek(saved.weekStart);
+              if (!priorWeek) {
+                beforeDeload.current = program;
+                setDeloadedWeek(saved.weekStart);
+              }
               toast.success(`Descarga aplicada: ${DELOAD_RULE}`);
             }}
           >

@@ -4,10 +4,12 @@ import {
   ArrowLeftRight,
   ChevronDown,
   ChevronUp,
+  Link2,
   MoreVertical,
   PencilLine,
   SlidersHorizontal,
   Trash2,
+  Unlink2,
 } from 'lucide-react';
 import { useBackCloses } from '@/hooks/use-back-closes';
 import { haptics } from '@/lib/haptics';
@@ -23,6 +25,9 @@ interface Props {
   /** Grip or machine, when the card does not already show its own variant button. */
   onVariant?: () => void;
   variantOpen?: boolean;
+  /** Turns with the exercise after it, or undoing them. */
+  superset?: 'join' | 'split' | null;
+  onSuperset?: (action: 'join' | 'split') => void;
 }
 
 export function ExerciseActionsMenu({
@@ -35,6 +40,8 @@ export function ExerciseActionsMenu({
   noteLabel = 'Añadir nota',
   onVariant,
   variantOpen,
+  superset,
+  onSuperset,
 }: Props) {
   const [rect, setRect] = useState<DOMRect | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -109,7 +116,7 @@ export function ExerciseActionsMenu({
             style={{
               position: 'fixed',
               // Up from the button when there is no room left under it.
-              ...(rect.bottom + 300 > window.innerHeight
+              ...(rect.bottom + 350 > window.innerHeight
                 ? { bottom: window.innerHeight - rect.top + 6, top: 'auto' }
                 : { top: rect.bottom + 6 }),
               right: Math.max(12, window.innerWidth - rect.right),
@@ -171,6 +178,22 @@ export function ExerciseActionsMenu({
               <ChevronDown size={16} />
               <span>Mover abajo</span>
             </button>
+            {superset && onSuperset && (
+              <button
+                type="button"
+                className="exercise-card-menu-item"
+                onClick={() => {
+                  haptics.light();
+                  onSuperset(superset);
+                  close();
+                }}
+              >
+                {superset === 'join' ? <Link2 size={16} /> : <Unlink2 size={16} />}
+                <span>
+                  {superset === 'join' ? 'Superserie con el siguiente' : 'Separar superserie'}
+                </span>
+              </button>
+            )}
             {onVariant && (
               <button
                 type="button"

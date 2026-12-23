@@ -47,6 +47,26 @@ class TemplateOrderingIntegrationTest {
 
     @Test
     @Transactional
+    void keepsWhichExercisesAreDoneInTurns() {
+        String email = "template-turns@example.com";
+        users.ensureUserExists(email, "Turns", null);
+        var saved = templates.saveTemplate(email, WorkoutTemplateDTO.builder().name("Torso")
+                .exercises(List.of(new TemplateExerciseDTO("first", null, 3, 1),
+                        new TemplateExerciseDTO("second", null, 3, 1), new TemplateExerciseDTO("third", null))).build());
+        entityManager.flush();
+        entityManager.clear();
+        assertThat(templates.getTemplates(email).get(0).getExercises())
+                .extracting(TemplateExerciseDTO::getSupersetGroup).containsExactly(1, 1, null);
+        templates.updateTemplate(email, saved.getId(), WorkoutTemplateDTO.builder().name("Torso")
+                .exercises(List.of(new TemplateExerciseDTO("first", null, 3))).build());
+        entityManager.flush();
+        entityManager.clear();
+        assertThat(templates.getTemplates(email).get(0).getExercises())
+                .extracting(TemplateExerciseDTO::getSupersetGroup).containsOnlyNulls();
+    }
+
+    @Test
+    @Transactional
     void listsTemplatesByName() {
         String email = "template-names@example.com";
         users.ensureUserExists(email, "Names", null);

@@ -6,6 +6,7 @@ import { useExerciseMap } from '@/lib/workout/use-exercise-map';
 import { formatVariant, formatRestFriendly, setDone } from '@/lib/workout/format';
 import { haptics } from '@/lib/haptics';
 import { useWorkoutStore } from '@/lib/workout/store';
+import { supersetAction } from '@/lib/workout/supersetGroups';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -164,6 +165,8 @@ export const ExerciseCard = React.memo(function ExerciseCard({
   const settings = useWorkoutStore((s) => s.settings);
   const prescribed = useWorkoutStore((state) => !!state.active?.programDayId);
   const coachNotes = useWorkoutStore((state) => state.active?.coachExerciseNotes?.[row?.id ?? '']);
+  const setSuperset = useWorkoutStore((s) => s.setSuperset);
+  const superset = useWorkoutStore((s) => supersetAction(s.active?.exercises ?? [], index));
   const coachRest = useWorkoutStore((state) => plannedRest(state.active, row));
   const coachName = useWorkoutStore((state) => state.active?.coachExerciseNames?.[row?.id ?? '']);
   const editingPast = useWorkoutStore((s) => Boolean(s.active?.editingId));
@@ -342,6 +345,8 @@ export const ExerciseCard = React.memo(function ExerciseCard({
             index={index}
             total={total}
             onMove={(delta) => moveExercise(row.id, delta)}
+            superset={superset}
+            onSuperset={(action) => setSuperset(row.id, action)}
             variantOpen={editingVariant}
             onSwap={() => openSwap(row.id)}
             onNote={
