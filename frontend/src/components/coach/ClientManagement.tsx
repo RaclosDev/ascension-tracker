@@ -84,10 +84,7 @@ export function ClientManagement({ link }: { link: CoachClient }) {
         {tab === 'vetados' && <AvoidedExercises link={link} />}
         {tab === 'seguimiento' && (
           <>
-            <ClientSchedule
-              key={`${link.linkId}-${JSON.stringify(link.followup?.schedule)}`}
-              link={link}
-            />
+            <ClientSchedule key={link.linkId} link={link} />
             <CheckinTemplateEditor linkId={link.linkId} />
           </>
         )}

@@ -3811,6 +3811,13 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
     -webkit-line-clamp: 4;
     line-clamp: 4;
   }
+  /* En un portátil bajo, el menú entero antes que la nota entera: está completa en la ficha. */
+  @media (max-height: 780px) {
+    html[data-skin='mac'] .athlete-pinned p {
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+    }
+  }
 
   /* «Ficha» vive al final de la barra de la ventana, en todas las secciones. */
   html[data-skin='mac'] .athlete-frame > .athlete-file-button.athlete-file-toggle {

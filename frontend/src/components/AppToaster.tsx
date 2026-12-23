@@ -45,7 +45,7 @@ export default function AppToaster() {
               {
                 top: 'calc(env(safe-area-inset-top, 0px) + 6px)',
                 left: 'var(--toast-left, 12px)',
-                right: 'var(--toast-left, 12px)',
+                right: 'var(--toast-right, 12px)',
               }
       }
       toastOptions={{

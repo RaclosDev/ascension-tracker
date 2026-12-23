@@ -38,8 +38,12 @@ export function ConfirmOnboarding({ link }: { link: CoachClient }) {
 
 export function ClientSchedule({ link }: { link: CoachClient }) {
   const save = useSaveSchedule(link.linkId);
-  const [schedule, setSchedule] = useState(() => link.followup?.schedule ?? defaultSchedule());
-  const current = link.followup?.schedule ?? defaultSchedule();
+  const [initial] = useState(defaultSchedule);
+  const current = link.followup?.schedule ?? initial;
+  // Only what was touched: pausing from elsewhere does not take the rest of the form with it.
+  const [edits, setEdits] = useState<Partial<typeof current>>({});
+  const schedule = { ...current, ...edits };
+  const setSchedule = (next: Partial<typeof current>) => setEdits({ ...edits, ...next });
   const dirty =
     schedule.day !== current.day ||
     schedule.time.slice(0, 5) !== current.time.slice(0, 5) ||
@@ -51,7 +55,10 @@ export function ClientSchedule({ link }: { link: CoachClient }) {
       onSubmit={(e) => {
         e.preventDefault();
         save.mutate(schedule, {
-          onSuccess: () => toast.success('Agenda guardada'),
+          onSuccess: () => {
+            setEdits({});
+            toast.success('Agenda guardada');
+          },
           onError: (error) => toast.error(apiErrorMessage(error, 'No se pudo guardar la agenda')),
         });
       }}
@@ -66,7 +73,7 @@ export function ClientSchedule({ link }: { link: CoachClient }) {
           <Select
             className="form-input"
             value={schedule.day}
-            onChange={(e) => setSchedule({ ...schedule, day: Number(e.target.value) })}
+            onChange={(e) => setSchedule({ day: Number(e.target.value) })}
           >
             {REVIEW_DAYS.map((day, index) => (
               <option key={day} value={index + 1}>
@@ -80,7 +87,7 @@ export function ClientSchedule({ link }: { link: CoachClient }) {
           <Select
             className="form-input"
             value={schedule.time.slice(0, 5)}
-            onChange={(e) => setSchedule({ ...schedule, time: e.target.value })}
+            onChange={(e) => setSchedule({ time: e.target.value })}
           >
             {[...new Set([schedule.time.slice(0, 5), ...DAY_TIMES])].sort().map((time) => (
               <option key={time} value={time}>
@@ -94,7 +101,7 @@ export function ClientSchedule({ link }: { link: CoachClient }) {
           <Select
             className="form-input"
             value={schedule.timeZone}
-            onChange={(e) => setSchedule({ ...schedule, timeZone: e.target.value })}
+            onChange={(e) => setSchedule({ timeZone: e.target.value })}
           >
             {[
               ...TIME_ZONES,
@@ -113,7 +120,7 @@ export function ClientSchedule({ link }: { link: CoachClient }) {
             type="checkbox"
             className="switch"
             checked={schedule.paused}
-            onChange={(e) => setSchedule({ ...schedule, paused: e.target.checked })}
+            onChange={(e) => setSchedule({ paused: e.target.checked })}
           />
           Pausar seguimiento
         </label>

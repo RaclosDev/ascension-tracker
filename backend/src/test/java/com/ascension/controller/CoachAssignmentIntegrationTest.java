@@ -220,6 +220,28 @@ class CoachAssignmentIntegrationTest {
                 .andExpect(status().isNotFound());
     }
 
+    @Test
+    void undoingTheEditsOfAPublishedWeekLeavesItPublishedUnlessTheAthleteNoLongerHasIt() throws Exception {
+        String coach = coach(); String link = accept(user(), invite(coach), EDIT);
+        String week = PROGRAM.replace("\"weeks\":2", "\"weeks\":1");
+        LocalDate monday = LocalDate.now().with(java.time.temporal.TemporalAdjusters.next(java.time.DayOfWeek.MONDAY));
+        String path = "/api/coach/clients/" + link + "/weeks/" + monday;
+        String content = "{\"expectedVersion\":%d,\"content\":{\"program\":%s,\"privateNotes\":\"%s\",\"intent\":\"BUILD\",\"decision\":\"\"}}";
+        mvc.perform(as(put(path), coach).contentType("application/json").content(content.formatted(0, week, "")))
+                .andExpect(status().isOk());
+        mvc.perform(as(post(path + "/publish"), coach).contentType("application/json").content("{\"expectedVersion\":1}"))
+                .andExpect(status().isOk());
+        mvc.perform(as(put(path), coach).contentType("application/json").content(content.formatted(1, week, "otra")))
+                .andExpect(jsonPath("$.version").value(2)).andExpect(jsonPath("$.publishedVersion").value(1));
+        mvc.perform(as(put(path), coach).contentType("application/json").content(content.formatted(2, week, "")))
+                .andExpect(jsonPath("$.version").value(3)).andExpect(jsonPath("$.publishedVersion").value(3));
+
+        // The published copy ended: the same content is no longer in the athlete's hands.
+        jdbc.update("UPDATE coach_week_plans SET published_version = NULL, assignment_id = NULL WHERE link_id = ?::uuid", link);
+        mvc.perform(as(put(path), coach).contentType("application/json").content(content.formatted(3, week, "")))
+                .andExpect(jsonPath("$.version").value(4)).andExpect(jsonPath("$.publishedVersion").doesNotExist());
+    }
+
     private static String everyDay(String name) {
         return java.util.stream.IntStream.rangeClosed(1, 7).mapToObj(day -> """
                 {"week":1,"dayIndex":%d,"name":"%s","exercises":[{"exerciseId":"bench-press","exerciseName":"Press banca","sets":3,"repsMin":5}]}
@@ -372,6 +394,16 @@ class CoachAssignmentIntegrationTest {
         mvc.perform(as(put(week), coach).contentType("application/json").content(content.formatted(1, percent.replace("\"rpe\":8", "\"rpe\":7"))))
                 .andExpect(status().isOk());
         mvc.perform(as(get(base + "/block/percent-weeks"), coach)).andExpect(jsonPath("$.length()").value(0));
+
+        // Undone, it is the published one again; not when the maximum moved meanwhile: its kilos are old.
+        mvc.perform(as(put(week), coach).contentType("application/json").content(content.formatted(2, percent)))
+                .andExpect(jsonPath("$.publishedVersion").value(3));
+        mvc.perform(as(put(week), coach).contentType("application/json").content(content.formatted(3, percent.replace("\"rpe\":8", "\"rpe\":7"))))
+                .andExpect(jsonPath("$.publishedVersion").value(3));
+        mvc.perform(as(put(powerlifting), coach).contentType("application/json").content(profile.formatted(2, 130)))
+                .andExpect(status().isOk());
+        mvc.perform(as(put(week), coach).contentType("application/json").content(content.formatted(4, percent)))
+                .andExpect(jsonPath("$.version").value(5)).andExpect(jsonPath("$.publishedVersion").value(3));
     }
 
     @Test

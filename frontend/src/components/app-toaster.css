@@ -22,6 +22,11 @@ html:not([data-mode='light']) {
 /* A pantalla completa, a la izquierda está la flecha de volver. */
 html:has(.food-search-fullscreen) {
   --toast-left: 56px;
+  --toast-right: 56px;
+}
+/* En la lista no hay flecha, sino la ✕ de la derecha: con el resto del ancho cabe en una línea. */
+html:has(.food-search-fullscreen [aria-label='Cerrar buscador de alimentos']) {
+  --toast-left: 12px;
 }
 
 @media (max-width: 1023px) {

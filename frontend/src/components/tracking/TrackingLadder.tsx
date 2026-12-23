@@ -306,6 +306,13 @@ export function TrackingLadder({
     });
 
   const currentWeek = ordered.find((w) => w.weekStart === currentMonday);
+  // Weight is in the mean from the first weigh-in; what adds up during the day waits for it to end.
+  const today = currentWeek?.days[(new Date().getDay() + 6) % 7];
+  const growing = metrics.filter((m) => m !== 'weight' && today?.[m] != null);
+  const openToday = growing
+    .map((m) => UNIT[m])
+    .join(' y ')
+    .replace(/^./, (letter) => letter.toUpperCase());
   const past = ordered.filter((w) => w.weekStart !== currentMonday);
   const leadDeltaNow = latest && lead !== 'calories' ? delta(lead, latest, weeks) : null;
   return (
@@ -364,6 +371,7 @@ export function TrackingLadder({
             <h3 id="tv-now-title" className="wk-title">
               Esta semana
             </h3>
+            {openToday && <p className="tv-now-note">{openToday}, sin contar hoy</p>}
           </header>
           <DayCells week={currentWeek} metrics={metrics} onOpenDay={onOpenDay} />
         </section>
