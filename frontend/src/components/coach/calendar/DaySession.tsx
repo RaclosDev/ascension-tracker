@@ -162,7 +162,11 @@ export function DaySession({
           <MoreHorizontal size={18} aria-hidden />
         </button>
       </div>
-      {day.notes && !menu && <p className="day-session-notes">{day.notes}</p>}
+      {day.notes && !menu && (
+        <p className="day-session-notes" title={day.notes}>
+          {day.notes}
+        </p>
+      )}
       {menu && (
         <div className="day-menu">
           <label className="day-menu-wide">
