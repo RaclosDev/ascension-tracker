@@ -28,6 +28,7 @@ final class UserOwnedTables {
             new Table("idempotent_requests", "user_email", false),
             new Table("ai_quota_usage", "user_email", false),
             new Table("ai_quota_reservations", "user_email", false),
+            new Table("deleted_workout_comments", "user_email", false),
             new Table("steps_entries", "user_email", true),
             new Table("weight_entries", "user_email", true),
             new Table("user_settings", "user_email", true));

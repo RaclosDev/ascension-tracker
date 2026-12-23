@@ -43,6 +43,21 @@ it('rests when the round is closed, not between its two exercises', () => {
   expect(store().restTotal).toBe(120);
 });
 
+it('has one rest for the round, whichever exercise closes it', () => {
+  start([3, 4, 2], [120, null, 60]);
+  store().setExerciseRestTimer('e1', 45);
+  tick(1, 0);
+  tick(0, 0);
+  expect(store().restTotal).toBe(45);
+  // The one with a set more finishes alone, with the same rest.
+  for (const set of [1, 2]) {
+    tick(0, set);
+    tick(1, set);
+  }
+  tick(1, 3);
+  expect(store().restTotal).toBe(45);
+});
+
 it('ends the rest of the last round when the next one starts', () => {
   start([3, 3, 2]);
   tick(0, 0);

@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { plannedRest, roundGoesOn } from './supersets';
+import { plannedRest, restRowOf, roundGoesOn } from './supersets';
 import { freshGroups, groupNumbers, joinNext, moveRow, removeRow, split } from './supersetGroups';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { useSyncExternalStore } from 'react';
@@ -671,7 +671,8 @@ export const useWorkoutStore = create<WorkoutState>()(
           get().skipRest();
           return;
         }
-        const delay = plannedRest(next, row) ?? restTimers[exerciseId] ?? restPreset;
+        const rests = next && row ? restRowOf(next.exercises, row).exerciseId : exerciseId;
+        const delay = plannedRest(next, row) ?? restTimers[rests] ?? restPreset;
         set({
           active: next,
           restUntil: Date.now() + delay * 1000,

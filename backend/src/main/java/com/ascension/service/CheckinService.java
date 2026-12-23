@@ -217,12 +217,12 @@ public class CheckinService {
                 WHERE c.coach_user_id = ? AND w.user_email = ? AND c.updated_at > ?
                 UNION ALL
                 SELECT NULL, d.day, d.body, d.updated_at FROM coach_day_comments d
-                WHERE d.coach_client_id = ? AND d.day >= ?
+                WHERE d.coach_client_id = ? AND d.day >= ? AND d.day < ?
                 ORDER BY updated_at DESC LIMIT 10
                 """, (rs, n) -> new CoachComment(rs.getString("workout_id"), rs.getObject("day", LocalDate.class),
                 rs.getString("body"), rs.getTimestamp("updated_at").toInstant()),
                 link.coachUserId(), link.clientEmail(), java.sql.Timestamp.from(now.minus(java.time.Duration.ofDays(14))),
-                link.linkId(), week.minusWeeks(1));
+                link.linkId(), week.minusWeeks(1), week.plusWeeks(1));
     }
 
     @Transactional

@@ -514,6 +514,9 @@
   gap: 1rem;
 }
 /* The exercises of a superset, one line down their side; it bridges the gap between two in a row. */
+.exercise-card-turns {
+  color: var(--accent-primary);
+}
 .live-superset {
   flex: none;
   width: 3px;

@@ -29,7 +29,7 @@ import { MUSCLE_LABEL, type WorkoutExercise } from '@/lib/workout/types';
 import { SwipeableSetRow } from './swipeable-set-row';
 import { Select } from '@/components/ui/select';
 import { exerciseThumb } from '@/lib/workout/exerciseThumb';
-import { plannedRest } from '@/lib/workout/supersets';
+import { partnersOf, plannedRest, restRowOf } from '@/lib/workout/supersets';
 import { readCollapsed, writeCollapsed } from '@/lib/workout/collapsed';
 
 /** Exercises done with kilos: a set ticked without them is asked for once. */
@@ -168,6 +168,13 @@ export const ExerciseCard = React.memo(function ExerciseCard({
   const setSuperset = useWorkoutStore((s) => s.setSuperset);
   const superset = useWorkoutStore((s) => supersetAction(s.active?.exercises ?? [], index));
   const coachRest = useWorkoutStore((state) => plannedRest(state.active, row));
+  const inTurns = useWorkoutStore(
+    (s) => !!row && !!s.active && partnersOf(s.active.exercises, row).length > 0,
+  );
+  // One rest for the round, shown where it ends.
+  const restsHere = useWorkoutStore(
+    (s) => !row || !s.active || restRowOf(s.active.exercises, row).id === row.id,
+  );
   const coachName = useWorkoutStore((state) => state.active?.coachExerciseNames?.[row?.id ?? '']);
   const editingPast = useWorkoutStore((s) => Boolean(s.active?.editingId));
   const coachProtocol = useWorkoutStore(
@@ -285,8 +292,9 @@ export const ExerciseCard = React.memo(function ExerciseCard({
             <div className="exercise-card-meta">
               <span>{meta ? MUSCLE_LABEL[meta.muscle] : ''}</span>
               <span className="exercise-card-meta-dot">•</span>
+              {inTurns && <span className="exercise-card-turns">Superserie</span>}
               {/* A finished workout being corrected has nothing left to rest. */}
-              {!editingPast && (
+              {!editingPast && restsHere && (
                 <div
                   className="exercise-card-rest-pill"
                   onClick={(e) => e.stopPropagation()}

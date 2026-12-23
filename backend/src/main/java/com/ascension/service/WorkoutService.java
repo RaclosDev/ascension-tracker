@@ -178,6 +178,8 @@ public class WorkoutService {
     public void deleteWorkout(String userEmail, String id) {
         Workout workout = workoutRepository.findByIdAndUserEmail(id, userEmail)
                 .orElseThrow(() -> new EntityNotFoundException("Entreno no encontrado"));
+        // Locked first: a comment written meanwhile would go with the workout without being kept.
+        workoutRepository.lockVersion(id, userEmail);
         deletedComments.keep(userEmail, id);
         workoutRepository.delete(workout);
     }
