@@ -513,6 +513,18 @@
   flex-direction: column;
   gap: 1rem;
 }
+/* The exercises of a superset, one line down their side; it bridges the gap between two in a row. */
+.live-superset {
+  flex: none;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--accent-primary);
+}
+@media (max-width: 1199px) {
+  .live-superset[data-joined] {
+    margin-bottom: -1rem;
+  }
+}
 @media (min-width: 1200px) {
   .live-exercises {
     display: grid;

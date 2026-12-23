@@ -1740,19 +1740,22 @@ html[data-skin='mac'] .main-content .today-program-list > li::before {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-/* A superset: a line joins the numbers of the exercises done in turns. */
+/* A superset: a line joins the pictures of the exercises done in turns, from one centre to the next. */
 html[data-skin='mac'] .main-content .today-program-list > li[data-joined] {
   position: relative;
 }
 html[data-skin='mac'] .main-content .today-program-list > li[data-joined]::after {
   content: '';
   position: absolute;
-  top: calc(50% + 11px);
-  left: 10px;
-  z-index: 1;
+  top: 50%;
+  left: 23px;
   width: 2px;
-  height: calc(100% - 22px);
+  height: 100%;
   background: var(--mac-primary);
+}
+html[data-skin='mac'] .main-content .today-program-list .ex-thumb {
+  position: relative;
+  z-index: 1;
 }
 html[data-skin='mac'] .main-content :is(.today-program-more, .reveal-link) {
   align-self: flex-start;
