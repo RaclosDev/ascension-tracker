@@ -9,6 +9,7 @@ import { format } from 'date-fns';
 import { useWeightDoubt } from '../../hooks/use-weight-doubt';
 import { parseSafeWeight, WEIGHT_RANGE } from '../../utils/weightHelper';
 import { useMyCoaches, type MyCoach } from '../../lib/coach/api';
+import { HomeWeightWait } from './HomeOverviewSkeleton';
 import { useCoachNotice, useStepGoalToday, useWorkoutToday } from './coachToday';
 import { shownDiff } from '../../utils/trackingHelpers';
 import { showDecimal } from '../../utils/decimalText';
@@ -27,6 +28,12 @@ export interface HomeOverviewProps {
   weights: WeightEntry[];
   start: number;
   goal: number;
+  /** The goal the athlete set, when `goal` is the coach's. */
+  ownGoal?: number;
+  /** The weigh-ins are not here: their cards wait or say it, and the rest of the day is shown. */
+  missing?: 'loading' | 'failed' | null;
+  retry?: () => void;
+  retrying?: boolean;
   arrival: string;
   ratePicker: ReactNode;
   weeklyAverage?: number;
@@ -93,10 +100,10 @@ function WeightInput({ w }: { w: WeighIn }) {
 }
 
 /** The weight as the big figure; it turns into its own field while editing. */
-function WeightFigure({ w, value }: { w: WeighIn; value: number }) {
+function WeightFigure({ w, value }: { w: WeighIn; value: number | undefined }) {
   return (
     <p className={`wk-count${w.editing ? ' hv-edit' : ''}`}>
-      {w.editing ? <WeightInput w={w} /> : formatNumber(value, 1)}
+      {w.editing ? <WeightInput w={w} /> : value === undefined ? '—' : formatNumber(value, 1)}
       <span>kg</span>
     </p>
   );
@@ -197,13 +204,20 @@ function GoalRule(p: HomeOverviewProps) {
 }
 
 function useToday(showNutrition: boolean) {
-  const { plan, name, done, action, go } = useWorkoutToday();
+  const { plan, name, done, action, go, unknown, retry } = useWorkoutToday();
   const food = useTodayFood(showNutrition);
   const workout = {
-    title: done ? 'Hecho' : (name ?? 'Libre'),
-    detail: done ? (name ?? '') : plan ? programTitle(plan.programName) : 'Sin sesión programada',
+    title: done ? 'Hecho' : (name ?? (unknown ? '—' : 'Libre')),
+    detail: done
+      ? (name ?? '')
+      : unknown
+        ? 'No se ha podido cargar'
+        : plan
+          ? programTitle(plan.programName)
+          : 'Sin sesión programada',
     action,
     go,
+    retry: unknown ? retry : undefined,
   };
   return { food, workout };
 }
@@ -218,7 +232,7 @@ function StepsGoalRow() {
       <div className="hv-row-main">
         <span className="hv-row-label">Pasos</span>
         <span className="hv-row-figure tabular-nums">
-          {formatNumber(steps.done)}
+          {steps.done === null ? '—' : formatNumber(steps.done)}
           <small> de {formatNumber(steps.goal)}</small>
         </span>
       </div>
@@ -309,9 +323,15 @@ function TodayRows({ p, w }: { p: HomeOverviewProps; w?: WeighIn }) {
           <span className="hv-row-figure">{workout.title}</span>
           <span className="hv-row-note">{workout.detail}</span>
         </div>
-        <Link to="/workout" className="btn btn-secondary" onClick={workout.go}>
-          {workout.action}
-        </Link>
+        {workout.retry ? (
+          <button type="button" className="btn btn-secondary" onClick={workout.retry}>
+            Reintentar
+          </button>
+        ) : (
+          <Link to="/workout" className="btn btn-secondary" onClick={workout.go}>
+            {workout.action}
+          </Link>
+        )}
       </li>
       <StepsGoalRow />
       {coaches.map((link) => (
@@ -335,13 +355,13 @@ const shortDate = (arrival: string) =>
 const kg = (v: number) => `${formatNumber(v, 1)} kg`;
 
 /** The goal weight the coach agreed, when it is not the one the athlete set for themselves. */
-function CoachGoal({ own }: { own: number }) {
+function CoachGoal({ own }: { own?: number }) {
   const coaches = useMyCoaches().data;
   const coach = Array.isArray(coaches)
     ? coaches.find((c) => c.setup?.goalWeight != null)
     : undefined;
   const agreed = coach?.setup?.goalWeight;
-  if (agreed == null || Math.abs(agreed - own) < 0.05) return null;
+  if (agreed == null || own == null || Math.abs(agreed - own) < 0.05) return null;
   return (
     <p className="hv-coach-goal">
       {coach?.coach.name || 'Tu entrenador'} ha fijado <strong>{kg(agreed)}</strong> como objetivo
@@ -379,6 +399,24 @@ export function HomeOverview(p: HomeOverviewProps) {
   // Before weighing in, the figure is the one of another day.
   const weightTitle =
     p.todayWeight === undefined && p.weights.length > 0 ? 'Último peso' : 'Peso de hoy';
+  const today = (
+    <section className="card wk-panel wk-recent" aria-labelledby="hv-today-a">
+      <header className="wk-panel-head">
+        <h3 id="hv-today-a" className="wk-title">
+          Hoy
+        </h3>
+      </header>
+      <TodayRows p={p} />
+    </section>
+  );
+  if (p.missing)
+    return (
+      <div className="wk hv-focus">
+        <HomeWeightWait failed={p.missing === 'failed'} retry={p.retry} retrying={p.retrying}>
+          {today}
+        </HomeWeightWait>
+      </div>
+    );
   return (
     <div className="wk hv-focus">
       <section className="card wk-hero hv-today" aria-label={weightTitle}>
@@ -409,7 +447,11 @@ export function HomeOverview(p: HomeOverviewProps) {
             </button>
           )}
         </div>
-        <WeightFigure w={w} value={p.todayWeight ?? p.currentWeight} />
+        {/* Never weighed, `currentWeight` is the one typed at sign-up: not a weigh-in. */}
+        <WeightFigure
+          w={w}
+          value={p.todayWeight ?? (p.weights.length ? p.currentWeight : undefined)}
+        />
         <WeightDoubt w={w}>
           <p className="wk-compare">
             {versus}
@@ -437,7 +479,7 @@ export function HomeOverview(p: HomeOverviewProps) {
         </header>
         <GoalRule {...p} />
         <GoalSentence {...p} />
-        <CoachGoal own={p.goal} />
+        <CoachGoal own={p.ownGoal} />
       </section>
       <dl className="hv-tiles">
         <div>
@@ -457,14 +499,7 @@ export function HomeOverview(p: HomeOverviewProps) {
           </dd>
         </div>
       </dl>
-      <section className="card wk-panel wk-recent" aria-labelledby="hv-today-a">
-        <header className="wk-panel-head">
-          <h3 id="hv-today-a" className="wk-title">
-            Hoy
-          </h3>
-        </header>
-        <TodayRows p={p} />
-      </section>
+      {today}
       <ChartPanel p={p} />
     </div>
   );

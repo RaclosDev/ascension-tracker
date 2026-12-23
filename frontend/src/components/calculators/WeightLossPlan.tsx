@@ -152,6 +152,11 @@ export default function WeightLossPlan({
     return { dailyIntake: tdee + surplus, surplus, weeklyRate, warnings };
   }, [tdee, pWeight, pGoal, pWeeks, goal]);
 
+  const takeStepsPct = (pct: number) => {
+    setStepsPct(pct);
+    persistWeightPlan({ stepsPct: pct });
+  };
+
   const handleManualSteps = (val: number) => {
     if (!plan || !pWeight || val < 0) return;
     const manualStepsKcal = calcStepsKcal(pWeight, Math.min(val, MOST_STEPS));
@@ -159,7 +164,7 @@ export default function WeightLossPlan({
       100,
       Math.max(0, (manualStepsKcal / plan.dailyDeficitNeeded) * 100),
     );
-    setStepsPct(newStepsPct);
+    takeStepsPct(newStepsPct);
   };
 
   const takeWeeks = (next: string) => {
@@ -331,9 +336,7 @@ export default function WeightLossPlan({
                   max={100}
                   value={plan.stepsPct}
                   onChange={(e) => {
-                    const v = Number(e.target.value);
-                    setStepsPct(v);
-                    persistWeightPlan({ stepsPct: v });
+                    takeStepsPct(Number(e.target.value));
                   }}
                   className="plan-range"
                   aria-label="Reparto del déficit entre pasos y dieta"

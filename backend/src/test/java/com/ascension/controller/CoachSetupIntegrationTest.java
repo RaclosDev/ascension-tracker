@@ -226,6 +226,41 @@ class CoachSetupIntegrationTest {
                 .contentType("application/json").content(notes)).andExpect(status().isNotFound());
     }
 
+    @Test
+    void anAgreedGoalTheOtherWayCountsFromTheWeightOfThatDay() throws Exception {
+        String coach = coach();
+        String client = user();
+        mvc.perform(as(put("/api/settings"), client).contentType("application/json").content("""
+                {"startWeight":72,"goalWeight":78,"weeklyGoal":0.5,"kcal":2000,"startDate":"2026-01-01"}
+                """)).andExpect(status().isOk());
+        jdbc.update("UPDATE weight_entries SET weight = 80.4 WHERE user_email = ?", client);
+        String token = invite(coach, "{\"setup\":" + goal(74.5) + "}");
+        String link = accept(client, token);
+        progress(link, coach, 0);
+        mvc.perform(as(get("/api/coaching/coaches"), client)).andExpect(jsonPath("$[0].setup.goalStart").value(80.4));
+
+        // Two kilos later, saving something else does not start it over, whatever start is sent.
+        jdbc.update("UPDATE weight_entries SET weight = 78.4 WHERE user_email = ?", client);
+        save(link, coach, goal(74.5).replace("}}", "},\"goalStart\":60}"));
+        progress(link, coach, 33.9);
+        // The same way as the athlete's own start, it counts from there.
+        save(link, coach, goal(84.8));
+        progress(link, coach, 50);
+        mvc.perform(as(get("/api/coaching/coaches"), client)).andExpect(jsonPath("$[0].setup.goalStart").doesNotExist());
+    }
+
+    private static String goal(double kg) {
+        return "{\"goalWeight\":" + kg + ",\"reviewed\":true,\"services\":{\"training\":true,\"nutrition\":true,\"progress\":true}}";
+    }
+    private void save(String link, String coach, String setup) throws Exception {
+        mvc.perform(as(put("/api/coach/clients/{id}/setup", link), coach).contentType("application/json").content(setup))
+                .andExpect(status().isOk());
+    }
+    private void progress(String link, String coach, double expected) throws Exception {
+        mvc.perform(as(get("/api/coach/clients/{id}/weights/dashboard", link), coach))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.progress").value(expected));
+    }
+
     private String invite(String coach, String body) throws Exception {
         return json.readTree(mvc.perform(as(post("/api/coach/invitations"), coach).contentType("application/json").content(body))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("token").asString();

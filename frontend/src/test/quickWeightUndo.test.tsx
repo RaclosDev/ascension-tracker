@@ -85,6 +85,34 @@ it('undoing a correction posts the previous weight again', async () => {
   expect(toastSuccess).toHaveBeenLastCalledWith('Peso restaurado: 80,2 kg');
 });
 
+it('past midnight what was saved yesterday is not offered as today’s, and what is typed stays', () => {
+  const client = new QueryClient();
+  const card = (day: string, weight?: number) => (
+    <QueryClientProvider client={client}>
+      <QuickWeightCard
+        todayDateStr={day}
+        todayWeight={weight}
+        recentWeight={80.2}
+        hasTodayWeight={weight !== undefined}
+      />
+    </QueryClientProvider>
+  );
+  const { rerender } = render(card('2026-11-27', 80.2));
+  const input = screen.getByLabelText('Peso corporal de hoy en kilogramos');
+  expect(input).toHaveValue('80,2');
+  rerender(card('2026-11-28'));
+  expect(input).toHaveValue('');
+  expect(input).toHaveAttribute('placeholder', '80,2');
+  expect(screen.getByRole('button', { name: /peso corporal de hoy/i })).toBeDisabled();
+
+  fireEvent.change(input, { target: { value: '79,8' } });
+  rerender(card('2026-11-29'));
+  expect(input).toHaveValue('79,8');
+  // Another device writes today's down: the field takes it only when nothing is typed.
+  rerender(card('2026-11-29', 80));
+  expect(input).toHaveValue('79,8');
+});
+
 it('says so when the undo fails', async () => {
   del.mockRejectedValue(new Error('boom'));
   mount(undefined);

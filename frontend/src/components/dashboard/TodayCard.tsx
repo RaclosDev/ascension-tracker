@@ -133,9 +133,9 @@ function StepsTile() {
     <Tile
       icon={<Footprints size={16} aria-hidden="true" />}
       label="Pasos"
-      figure={steps.done ? formatNumber(steps.done) : null}
+      figure={steps.done === null ? '—' : steps.done ? formatNumber(steps.done) : null}
       unit={`de ${formatNumber(steps.goal)}`}
-      share={steps.done / steps.goal}
+      share={(steps.done ?? 0) / steps.goal}
       to="/tracking"
     />
   );

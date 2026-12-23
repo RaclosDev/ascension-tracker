@@ -48,17 +48,32 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
   const undoToastIdRef = useRef<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Seed the field once, with today's weight. The last one is only a hint: one tap must not save an
+  // What the card itself wrote in the field: past midnight that is yesterday's weight, one tap away from
+  // being saved as today's. What the user typed stays.
+  const written = useRef('');
+  const write = useCallback((weight: number | undefined) => {
+    written.current = weight === undefined ? '' : weight.toString().replace('.', ',');
+    setQuickWeight(written.current);
+  }, []);
+  const day = useRef(todayDateStr);
+
+  // Seed the field once a day, with today's weight. The last one is only a hint: one tap must not save an
   // old weight as today's. Afterwards an empty field is the user clearing it, and must stay empty.
   const seeded = useRef(false);
   useEffect(() => {
-    if (seeded.current) return;
-    if (todayWeight === undefined) return;
+    let empty = quickWeight === '';
+    if (day.current !== todayDateStr) {
+      day.current = todayDateStr;
+      seeded.current = false;
+      if (quickWeight === written.current) {
+        write(undefined);
+        empty = true;
+      }
+    }
+    if (seeded.current || todayWeight === undefined) return;
     seeded.current = true;
-    setQuickWeight((current) =>
-      current === '' ? todayWeight.toString().replace('.', ',') : current,
-    );
-  }, [todayWeight]);
+    if (empty) write(todayWeight);
+  }, [todayWeight, todayDateStr, quickWeight, write]);
 
   // También el calendario de peso y Seguimiento (`trackingWeeks`), que antes se quedaban 5 min atrás.
   const invalidateQueries = useCallback(() => {
@@ -76,7 +91,7 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
           : await bodyWriter.post('/weights', { date, weight: previous }, () =>
               bodyConfirmed(queryClient, 'weight', date, previous),
             );
-      setQuickWeight(previous === undefined ? '' : previous.toString().replace('.', ','));
+      if (date === day.current) write(previous);
       // Kept on this device it has its own notice.
       if (!sent) return;
       invalidateQueries();
@@ -93,13 +108,13 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
   const addWeightMutation = useMutation({
     // Sin red falla y avisa; en pausa, el botón giraba sin fin y el peso se perdía al cerrar.
     networkMode: 'always',
-    mutationFn: ({ val }: { val: number; previous?: number }) =>
-      bodyWriter.post('/weights', { date: todayDateStr, weight: val }, () =>
-        bodyConfirmed(queryClient, 'weight', todayDateStr, val),
+    mutationFn: ({ val, date }: { val: number; date: string; previous?: number }) =>
+      bodyWriter.post('/weights', { date, weight: val }, () =>
+        bodyConfirmed(queryClient, 'weight', date, val),
       ),
-    onSuccess: (sent, { val, previous }) => {
+    onSuccess: (sent, { val, date, previous }) => {
       haptics.success();
-      setQuickWeight(String(val).replace('.', ','));
+      write(date === day.current ? val : undefined);
       setJustSaved(true);
       setTimeout(() => setJustSaved(false), 2200);
       // Kept on this device: nothing to undo nor to ask the server for yet.
@@ -108,10 +123,9 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
       // Undo toast: dismiss previous if still pending
       if (undoToastIdRef.current) toast.dismiss(undoToastIdRef.current);
 
-      const savedDate = todayDateStr;
       const toastId = undoNotice(
         `${previous === undefined ? 'Peso registrado' : 'Peso actualizado'}: ${formatNumber(val, 2)} kg`,
-        () => undoSave(savedDate, previous),
+        () => undoSave(date, previous),
       );
       undoToastIdRef.current = toastId;
 
@@ -140,7 +154,7 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
       haptics.medium();
       inputRef.current?.blur();
       // As it was here, whether or not the server had it yet.
-      addWeightMutation.mutate({ val, previous: todayWeight });
+      addWeightMutation.mutate({ val, date: todayDateStr, previous: todayWeight });
     },
     [quickWeight, addWeightMutation, passes, todayDateStr, weights, todayWeight],
   );

@@ -11,7 +11,7 @@ import { formatNumber } from '../utils/formatNumber';
 import { showDecimal } from '../utils/decimalText';
 import { es } from 'date-fns/locale';
 import { useWeightDoubt } from '../hooks/use-weight-doubt';
-import { addDaysToDateString } from '../utils/dateHelper';
+import { addDaysToDateString, yearFormat } from '../utils/dateHelper';
 import { parseTrackingInputs, stepInput } from '../utils/trackingMutations';
 import { DayData, WeekData, TrackingModalData, WeeklyMetricResponse } from '../types/tracking';
 import type { WeekSummary } from '../types/api';
@@ -139,7 +139,7 @@ export default function TrackingPage() {
       dateStr,
       dayName,
       dayData,
-      fullLabel: format(dateObj, "EEEE d 'de' MMMM", { locale: es }),
+      fullLabel: format(dateObj, `EEEE d 'de' MMMM${yearFormat(dateStr, " 'de'")}`, { locale: es }),
     });
     const { weight, steps } = shownDay(dayData);
     setModalWeight(weight);

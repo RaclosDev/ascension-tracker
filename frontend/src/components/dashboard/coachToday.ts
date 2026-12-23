@@ -90,13 +90,16 @@ export function useWorkoutTodayPending() {
   return waiting(plans) || (!planned && waiting(history));
 }
 
-/** Los pasos de hoy y el objetivo que ha puesto un entrenador; null si nadie los pide. */
-export function useStepGoalToday(): { done: number; goal: number } | null {
+/**
+ * Los pasos de hoy y el objetivo que ha puesto un entrenador; null si nadie los pide. Sin respuesta
+ * todavía, `done` es null: un 0 sería inventado.
+ */
+export function useStepGoalToday(): { done: number | null; goal: number } | null {
   const coaches = useMyCoaches().data;
   const date = useLocalToday();
   const steps = useCalendarEntries('steps');
   const goal = coaches?.find((link) => link.setup?.stepGoal)?.setup?.stepGoal;
-  return goal ? { done: steps.data?.get(date) ?? 0, goal } : null;
+  return goal ? { done: steps.data ? (steps.data.get(date) ?? 0) : null, goal } : null;
 }
 
 export interface CoachNotice {
