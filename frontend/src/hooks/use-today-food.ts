@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useUnconfirmedFood, useWithoutUndone } from '../lib/nutrition/logFood';
+import { useSavedFood, useUnconfirmedFood } from '../lib/nutrition/logFood';
 import { todayNutritionQuery } from '../lib/queries';
 import { useLocalToday } from './use-local-today';
 
@@ -7,7 +7,7 @@ import { useLocalToday } from './use-local-today';
 export function useTodayFood(enabled = true) {
   const date = useLocalToday();
   const { data } = useQuery({ ...todayNutritionQuery(date), enabled });
-  const saved = useWithoutUndone(data?.foods);
+  const saved = useSavedFood(data?.foods);
   const unconfirmed = useUnconfirmedFood(date, saved);
   if (!data) return data;
   const sum = (foods: { kcal: number }[] = []) =>

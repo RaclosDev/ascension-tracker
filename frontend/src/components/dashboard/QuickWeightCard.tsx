@@ -5,11 +5,10 @@ import { isAxiosError } from 'axios';
 import toast from 'react-hot-toast';
 import { Check, CloudUpload, Loader2, TrendingDown, TrendingUp, Minus } from 'lucide-react';
 import { undoNotice } from '../../lib/undoNotice';
-import api from '../../api/client';
 import { haptics } from '../../lib/haptics';
 import { apiErrorMessage } from '../../lib/coach/api';
 import { invalidateBodyViews } from '../../lib/queries';
-import { isMoving, sendOrKeep, usePendingWrites } from '../../lib/pendingWrites';
+import { bodyWriter, isMoving, sendOrKeep, usePendingWrites } from '../../lib/pendingWrites';
 import { useWeightDoubt } from '../../hooks/use-weight-doubt';
 import { MAX_WEIGHT_KG, parseSafeWeight, WEIGHT_RANGE } from '../../utils/weightHelper';
 import type { WeightEntry } from '../../types/api';
@@ -37,10 +36,11 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
   gaining = false,
 }: QuickWeightCardProps) {
   const queryClient = useQueryClient();
-  // Written down without a network: it is today's weight all the same, still to be sent.
+  // Written down or deleted without a network: it is today's weight all the same, still to be sent.
   const waiting = usePendingWrites().find((item) => item.id === `weights:${todayDateStr}`);
-  const todayWeight = waiting ? Number(waiting.body.weight) : savedWeight;
-  const hasTodayWeight = hasSaved || !!waiting;
+  const deleted = waiting?.method === 'delete';
+  const todayWeight = deleted ? undefined : waiting ? Number(waiting.body.weight) : savedWeight;
+  const hasTodayWeight = !deleted && (hasSaved || !!waiting);
   const [quickWeight, setQuickWeight] = useState('');
   const [rejected, setRejected] = useState(false);
   const { doubt, clear: clearDoubt, passes } = useWeightDoubt();
@@ -68,9 +68,13 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
   /** Puts the day back as it was before the save: no weight at all, or the one it had. */
   const undoSave = async (date: string, previous: number | undefined) => {
     try {
-      if (previous === undefined) await api.delete(`/weights/${date}`);
-      else await api.post('/weights', { date, weight: previous });
+      const sent =
+        previous === undefined
+          ? await bodyWriter.delete('/weights', date)
+          : await bodyWriter.post('/weights', { date, weight: previous });
       setQuickWeight(previous === undefined ? '' : previous.toString().replace('.', ','));
+      // Kept on this device it has its own notice.
+      if (!sent) return;
       invalidateQueries();
       toast.success(
         previous === undefined

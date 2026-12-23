@@ -22,10 +22,44 @@ export async function invalidateDiary(queryClient: QueryClient) {
   return Promise.all(DIARY_KEYS.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
 }
 
-/** Puts the foods just saved in their day at once, and reads the diary again behind them. */
+/** Leaves the day as the server has it after changing a food, or deleting it (`now` null). */
+export async function foodConfirmed(
+  queryClient: QueryClient,
+  { id, date }: Pick<FoodLog, 'id' | 'date'>,
+  now: FoodLog | null,
+) {
+  const day = nutritionDayQuery(date).queryKey;
+  const today = todayNutritionQuery(date).queryKey;
+  // A read that left before the change would bring the old one back. With nothing read yet it goes on.
+  await Promise.all(
+    [day, today]
+      .filter((queryKey) => queryClient.getQueryData(queryKey) !== undefined)
+      .map((queryKey) => queryClient.cancelQueries({ queryKey })),
+  );
+  queryClient.setQueryData(
+    day,
+    (was) =>
+      was && {
+        ...was,
+        foodLogs: was.foodLogs.flatMap((log) => (log.id !== id ? [log] : now ? [now] : [])),
+      },
+  );
+  queryClient.setQueryData(today, (was) => {
+    const before = was?.foods?.find((food) => food.id === id);
+    if (!was?.foods || !before) return was;
+    return {
+      ...was,
+      foods: was.foods.flatMap((food) => (food !== before ? [food] : now ? [now] : [])),
+      eaten: Math.round(was.eaten - before.kcal + (now?.kcal ?? 0)),
+    };
+  });
+}
+
+/** Puts the foods just saved in their day at once, or takes them out, and reads the diary again behind them. */
 export const foodSaved =
   (queryClient: QueryClient) =>
-  (foods: FoodLog[] = []) => {
+  async (foods: FoodLog[] = [], gone?: FoodLog) => {
+    if (gone) await foodConfirmed(queryClient, gone, null);
     for (const saved of foods) {
       if (saved.id == null) continue;
       queryClient.setQueryData(nutritionDayQuery(saved.date).queryKey, (day) =>

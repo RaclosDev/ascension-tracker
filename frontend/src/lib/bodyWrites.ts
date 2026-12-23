@@ -43,10 +43,20 @@ export function useBodyWrites(): BodyWrite[] {
   const account = getWorkoutAccount();
   return useMemo(() => {
     const mine = onTheWay.filter((item) => item.account === account);
-    const kept = waiting.flatMap(({ id, url, body }) => {
-      const metric = url === '/weights' ? 'weight' : url === '/steps' ? 'steps' : null;
+    const kept = waiting.flatMap(({ id, method, url, body }) => {
+      const metric = url.startsWith('/weights')
+        ? 'weight'
+        : url.startsWith('/steps')
+          ? 'steps'
+          : null;
       return metric && !mine.some((item) => item.id === id)
-        ? [{ metric, date: String(body.date), value: Number(body[metric]) } as const]
+        ? [
+            {
+              metric,
+              date: String(body.date),
+              value: method === 'delete' ? null : Number(body[metric]),
+            } as const,
+          ]
         : [];
     });
     return [...kept, ...mine];
@@ -65,10 +75,11 @@ async function send(
   setMoving([...moving.filter((m) => m.id !== id || m.account !== item.account), item]);
   const mine = () => item.account === getWorkoutAccount();
   try {
-    const arrived =
+    const answer =
       value === null
-        ? await bodyWriter.delete(`${urlOf(metric)}/${date}`).then(() => true)
-        : (await bodyWriter.post(urlOf(metric), { date, [metric]: value })) !== null;
+        ? await bodyWriter.delete(urlOf(metric), date)
+        : await bodyWriter.post(urlOf(metric), { date, [metric]: value });
+    const arrived = answer !== null;
     if (arrived && mine()) {
       // A read that left before the change would put the old figure back.
       await queryClient.cancelQueries({ queryKey: ['trackingWeeks', metric] });

@@ -24,7 +24,7 @@ vi.mock('../lib/workout/accountIdentity', () => ({
 
 import api from '../api/client';
 import { foodSaved } from '../lib/nutrition/invalidateDiary';
-import { logFood, useUnconfirmedFood, useWithoutUndone } from '../lib/nutrition/logFood';
+import { logFood, useSavedFood, useUnconfirmedFood } from '../lib/nutrition/logFood';
 import { flushPendingWrites } from '../lib/pendingWrites';
 import { nutritionDayQuery, todayNutritionQuery } from '../lib/queries';
 
@@ -109,6 +109,23 @@ it('taken back before the answer, is deleted when it comes', async () => {
   await waitFor(() => expect(api.delete).toHaveBeenCalledExactlyOnceWith('/nutrition/logs/5'));
 });
 
+it('taken back once saved, without a network, waits to be deleted and is out of the diary', async () => {
+  const saved = { id: 5, ...entry };
+  post.mockResolvedValueOnce({ data: saved });
+  vi.mocked(api.delete).mockRejectedValueOnce(new AxiosError('Network Error', 'ERR_NETWORK'));
+  await act(async () => logFood(entry, 'Avena · Desayuno'));
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Deshacer' })));
+  const mine = [saved];
+  expect(renderHook(() => useSavedFood(mine)).result.current).toEqual([]);
+
+  vi.mocked(api.delete).mockResolvedValueOnce({});
+  const client = new QueryClient();
+  client.setQueryData(todayNutritionQuery(DAY).queryKey, { eaten: 322, target: 2000, foods: mine });
+  await act(() => flushPendingWrites(client));
+  expect(client.getQueryData(todayNutritionQuery(DAY).queryKey)?.eaten).toBe(100);
+  expect(api.delete).toHaveBeenCalledTimes(2);
+});
+
 it('does not follow to another account, not even when it fails', async () => {
   const refresh = vi.fn();
   const server = answer();
@@ -155,7 +172,7 @@ it('taken back and its answer lost, is found by its key and deleted, and does no
   await server.reject(noAnswer());
   expect(screen.queryByRole('listitem')).toBeNull();
   const saved = [{ clientKey: id }];
-  expect(renderHook(() => useWithoutUndone(saved)).result.current).toEqual([]);
+  expect(renderHook(() => useSavedFood(saved)).result.current).toEqual([]);
 
   post.mockResolvedValueOnce({ data: { id: 5, ...entry } });
   await act(() => flushPendingWrites(new QueryClient()));

@@ -4,17 +4,22 @@ import type { QueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import api, { memoryToken } from '../api/client';
 import { getWorkoutAccount, getWorkoutAccountRevision } from './workout/accountIdentity';
-import { invalidateDiary } from './nutrition/invalidateDiary';
+import { foodConfirmed, invalidateDiary } from './nutrition/invalidateDiary';
+import type { FoodLog } from '../types/api';
 import { invalidateBodyViews } from './queries';
 
 /**
- * Weights, steps and food written down: they are kept on this device, one list per account, from the tap
- * until the server answers, so that closing the app or losing coverage does not lose them. A finished workout has its own queue (`workout/outbox`).
+ * Weights, steps and food written down, changed or deleted: they are kept on this device, one list per
+ * account, from the tap until the server answers, so that closing the app or losing coverage does not lose
+ * them. A finished workout has its own queue (`workout/outbox`).
  */
-type PendingUrl = '/weights' | '/steps' | '/nutrition/logs';
+type NewUrl = '/weights' | '/steps' | '/nutrition/logs';
+type PendingUrl = NewUrl | `${NewUrl}/${string}`;
 export interface PendingWrite {
-  /** The same entry again replaces the one waiting: one weight a day. */
+  /** The same entry again replaces the one waiting: one weight a day, one change per food. */
   id: string;
+  /** Without it, something new. */
+  method?: 'put' | 'delete';
   url: PendingUrl;
   body: Record<string, unknown>;
   /** Which time it was written: the same figure again is another write. */
@@ -26,21 +31,16 @@ export interface PendingWrite {
 const PREFIX = 'ascension_pending_writes:';
 const NONE: PendingWrite[] = [];
 const listeners = new Set<() => void>();
-let cached: {
-  key: string;
-  raw: string | null;
-  list: PendingWrite[];
-  shown: PendingWrite[];
-  undone: PendingWrite[];
-} | null = null;
+/** What the device did not let be kept: it goes on being shown and sent while the page is open. */
+const onlyHere = new Map<string | null, PendingWrite[]>();
+let cached: { key: string; raw: string | null; list: PendingWrite[] } | null = null;
 
 const storageKey = () => {
   const account = getWorkoutAccount();
   return account ? PREFIX + encodeURIComponent(account.trim().toLowerCase()) : null;
 };
 
-function read(key = storageKey()): PendingWrite[] {
-  if (!key) return NONE;
+function onDisk(key: string): PendingWrite[] {
   let raw: string | null = null;
   try {
     raw = localStorage.getItem(key);
@@ -55,28 +55,39 @@ function read(key = storageKey()): PendingWrite[] {
   } catch {
     // Unreadable: nothing to send.
   }
-  const gone = list.filter((item) => item.undone);
-  cached = {
-    key,
-    raw,
-    list,
-    shown: gone.length ? list.filter((item) => !item.undone) : list,
-    undone: gone.length ? gone : NONE,
-  };
+  cached = { key, raw, list };
   return list;
 }
+const read = (key = storageKey()) => onlyHere.get(key) ?? (key ? onDisk(key) : NONE);
 
-/** False when the device does not let anything be kept. */
-function write(list: PendingWrite[], key = storageKey()): boolean {
+function keep(list: PendingWrite[], key: string | null): boolean {
   if (!key) return false;
   try {
     if (list.length) localStorage.setItem(key, JSON.stringify(list));
     else localStorage.removeItem(key);
+    return true;
   } catch {
     return false;
   }
+}
+
+/** False when the device does not let it be kept: then it only lasts as long as the page. */
+function write(list: PendingWrite[], key = storageKey()): boolean {
+  const kept = keep(list, key);
+  if (kept || !list.length) onlyHere.delete(key);
+  else {
+    onlyHere.set(key, list);
+    // What stays on the device must not send an older version of what has just changed.
+    if (key) {
+      const now = new Set(list.map((item) => JSON.stringify(item)));
+      keep(
+        onDisk(key).filter((item) => now.has(JSON.stringify(item))),
+        key,
+      );
+    }
+  }
   listeners.forEach((listener) => listener());
-  return true;
+  return kept;
 }
 
 /** Only while that write is still the one that waits: a newer figure of the same day stays. */
@@ -105,12 +116,27 @@ const subscribe = (listener: () => void) => {
     window.removeEventListener('storage', listener);
   };
 };
-const shown = () => (read() === NONE ? NONE : (cached?.shown ?? NONE));
-const undone = () => (read() === NONE ? NONE : (cached?.undone ?? NONE));
+/** The same answer while the list is the same, as React asks for. */
+const view = <T>(pick: (list: PendingWrite[]) => T) => {
+  let from: PendingWrite[] | undefined;
+  let last: T;
+  return () => {
+    const list = read();
+    if (list !== from) {
+      from = list;
+      last = pick(list);
+    }
+    return last;
+  };
+};
+const shown = view((list) =>
+  list.some((item) => item.undone) ? list.filter((item) => !item.undone) : list,
+);
+const none = () => NONE;
 
-export const usePendingWrites = () => useSyncExternalStore(subscribe, shown, () => NONE);
-/** Taken back and still to be deleted, if it got there: the server may go on giving it for a while. */
-export const useUndoneWrites = () => useSyncExternalStore(subscribe, undone, () => NONE);
+export const usePendingWrites = () => useSyncExternalStore(subscribe, shown, none);
+/** Also the foods taken back: the server may go on giving them for a while. */
+export const useAllPendingWrites = () => useSyncExternalStore(subscribe, () => read(), none);
 /** Whether there is anything to send, also what was taken back. */
 export const useHasPendingWrites = () =>
   useSyncExternalStore(
@@ -131,19 +157,23 @@ export const isMoving = (id: string) => turns.has(turnOf(id));
 function alone<T>(turn: string, job: () => Promise<T>): Promise<T> {
   if (typeof navigator.locks?.request !== 'function') return job();
   let started = false;
+  // Not `AbortSignal.timeout`: Safari 15.4 has the locks without it.
+  const waited = new AbortController();
+  const timer = setTimeout(() => waited.abort(), 15_000);
   const run = () => {
     started = true;
+    clearTimeout(timer);
     return job();
   };
   return navigator.locks
-    .request(`ascension_write:${turn}`, { signal: AbortSignal.timeout(15_000) }, run)
+    .request(`ascension_write:${turn}`, { signal: waited.signal }, run)
     .catch((error: unknown) => {
       if (started) throw error;
       return job();
     }) as Promise<T>;
 }
 
-export function inTurn<T>(id: string, job: () => Promise<T>): Promise<T> {
+function inTurn<T>(id: string, job: () => Promise<T>): Promise<T> {
   const turn = turnOf(id);
   const before = turns.get(turn);
   const next = () => alone(turn, job);
@@ -158,16 +188,46 @@ export function inTurn<T>(id: string, job: () => Promise<T>): Promise<T> {
 const unanswered = (error: unknown) =>
   isAxiosError(error) && !error.response && error.code !== 'ERR_CANCELED';
 /** Nothing wrong with what was written: the session is over or the server cannot take it now. */
-const notNow = (error: unknown) =>
+const notNow = (error: unknown) => {
+  if (!isAxiosError<{ error?: string }>(error)) return false;
+  if (error.code === 'ERR_CANCELED') return true;
+  const { status = 0, data } = error.response ?? {};
+  return (
+    status >= 500 ||
+    [401, 403, 408, 429].includes(status) ||
+    // The first try, whose answer was lost, has not finished yet.
+    (status === 409 && !!data?.error?.includes('in progress'))
+  );
+};
+/** Nor would the next ones get through; any other failure is of that entry alone. */
+const nothingGoes = (error: unknown) =>
   isAxiosError(error) &&
-  (error.code === 'ERR_CANCELED' ||
-    [401, 408, 429, 502, 503, 504].includes(error.response?.status ?? 0));
+  (!error.response || [401, 408, 429, 502, 503, 504].includes(error.response.status));
 
-const post = ({ id, url, body }: Omit<PendingWrite, 'undone'>) =>
+async function erase(url: string): Promise<{ data?: unknown }> {
+  try {
+    await api.delete(url);
+  } catch (error) {
+    // Already gone, or what is being taken back never got there.
+    if (!isAxiosError(error) || error.response?.status !== 404) throw error;
+  }
+  return {};
+}
+
+function request({ id, method, url, body }: PendingWrite): Promise<{ data?: unknown }> {
+  if (method === 'delete') return erase(url);
+  if (method === 'put') return api.put(url, body);
   // Weights and steps are one per day; a food sent twice is told apart by its key.
-  url === '/nutrition/logs'
+  return url === '/nutrition/logs'
     ? api.post(url, body, { headers: { 'Idempotency-Key': id } })
     : api.post(url, body);
+}
+
+interface HowToSend {
+  method?: PendingWrite['method'];
+  /** With the server's answer, before it stops counting as written here. */
+  confirmed?: (data: unknown) => unknown;
+}
 
 /** Keeps the entry here and sends it. Answers what the server said, or null if it stays until there is a network. */
 export async function sendOrKeep<T>(
@@ -176,19 +236,21 @@ export async function sendOrKeep<T>(
   /** Weights and steps are one a day; each food brings its own. */
   id = url === '/nutrition/logs'
     ? `food:${crypto.randomUUID()}`
-    : `${url.slice(1)}:${String(entry.date)}`,
+    : `${url.split('/')[1]}:${String(entry.date)}`,
+  { method, confirmed }: HowToSend = {},
 ): Promise<{ data: T } | null> {
   // The account it was written in, even if another one is open by the time it fails.
   const key = storageKey();
   // The server gives the key back with the food: while its answer is unknown it is not counted twice.
   const body = url === '/nutrition/logs' ? { ...entry, clientKey: id } : entry;
-  const item = { id, url, body, stamp: crypto.randomUUID() };
+  const item: PendingWrite = { id, method, url, body, stamp: crypto.randomUUID() };
   const kept = write([...read(key).filter((other) => other.id !== id), item], key);
   return inTurn(id, async () => {
     // Never with the session of whoever came in meanwhile: it waits for its own.
     if (storageKey() !== key) return null;
     try {
-      const { data } = await post(item);
+      const { data } = await request(item);
+      if (storageKey() === key) await confirmed?.(data);
       drop(item, key);
       return { data: data as T };
     } catch (error) {
@@ -207,19 +269,17 @@ export async function sendOrKeep<T>(
   });
 }
 
-async function removeFood(saved: unknown) {
-  const id = (saved as { id?: number } | undefined)?.id;
-  if (id == null) return;
-  try {
-    await api.delete(`/nutrition/logs/${id}`);
-  } catch (error) {
-    if (!isAxiosError(error) || error.response?.status !== 404) throw error;
-  }
-}
+/** Takes out what has not been sent yet, once whatever is on its way has its answer. False if there was nothing. */
+export const takeOut = (id: string) =>
+  inTurn(id, async () => {
+    const waiting = read().find((item) => item.id === id);
+    if (waiting) drop(waiting);
+    return !!waiting;
+  });
 
 let running = false;
 
-/** Sends what is waiting, oldest first, and stops at the first one that finds no network. */
+/** Sends what is waiting, oldest first, and stops when nothing gets through. */
 export async function flushPendingWrites(queryClient: QueryClient): Promise<void> {
   if (running || !read().length || !memoryToken || memoryToken === 'offline-session') return;
   running = true;
@@ -238,16 +298,23 @@ export async function flushPendingWrites(queryClient: QueryClient): Promise<void
         const item = read().find((other) => other.id === id);
         if (!item) return true;
         try {
-          const { data } = await post(item);
+          const { data } = await request(item);
           const taken = item.undone ?? read().find((other) => other.id === id)?.undone;
-          if (taken && !stale()) {
-            await removeFood(data);
+          const food = (data as FoodLog | undefined)?.id;
+          if (item.method === 'delete') removed++;
+          else if (taken && !stale()) {
+            if (food != null) await erase(`/nutrition/logs/${food}`);
             removed++;
           } else sent++;
+          if (item.method && item.url.startsWith('/nutrition/') && !stale())
+            await foodConfirmed(
+              queryClient,
+              item.body as unknown as FoodLog,
+              item.method === 'delete' ? null : (item.body as unknown as FoodLog),
+            );
         } catch (error) {
-          const status = isAxiosError(error) ? error.response?.status : undefined;
           // Only what the server read and refused is given up; anything else waits for the next try.
-          if (!status || status >= 500 || [401, 403, 408, 429].includes(status)) return false;
+          if (unanswered(error) || notNow(error)) return !nothingGoes(error);
           if (!item.undone) refused++;
         }
         if (!stale()) drop(item);
@@ -274,23 +341,10 @@ export async function flushPendingWrites(queryClient: QueryClient): Promise<void
   }
 }
 
-/** Writes the figures of a day: without a network they wait here; deleting one drops what was waiting. */
+/** Writes or deletes the figures of a day: without a network they wait here. */
 export const bodyWriter = {
   post: (url: '/weights' | '/steps', data: Record<string, number | string>) =>
     sendOrKeep(url, data),
-  delete: (url: string) => {
-    const id = url.slice(1).replace('/', ':');
-    const waiting = read().find((item) => item.id === id);
-    const key = storageKey();
-    return inTurn(id, async () => {
-      if (storageKey() !== key) return;
-      try {
-        await api.delete(url);
-      } catch (error) {
-        // Already gone, or the figure being taken back never got there.
-        if (!isAxiosError(error) || error.response?.status !== 404) throw error;
-      }
-      if (waiting) drop(waiting, key);
-    });
-  },
+  delete: (url: '/weights' | '/steps', date: string) =>
+    sendOrKeep(`${url}/${date}`, { date }, undefined, { method: 'delete' }),
 };

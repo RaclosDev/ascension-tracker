@@ -166,6 +166,7 @@ describe('Comidas pautadas', () => {
       expect(mockedApi.post).toHaveBeenCalledWith(
         '/nutrition/logs',
         {
+          clientKey: expect.any(String),
           date: '2026-11-05',
           mealIndex: 1,
           mealKey: 'lunch',

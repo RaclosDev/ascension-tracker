@@ -2,17 +2,26 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AxiosError, type AxiosResponse } from 'axios';
 import { QueryClient } from '@tanstack/react-query';
 
-const { post, remove, account } = vi.hoisted(() => ({
+const { post, put, remove, account } = vi.hoisted(() => ({
   post: vi.fn(),
+  put: vi.fn(),
   remove: vi.fn(),
   account: { name: 'leo@test' },
 }));
-vi.mock('../api/client', () => ({ default: { post, delete: remove }, memoryToken: 'token' }));
+vi.mock('../api/client', () => ({ default: { post, put, delete: remove }, memoryToken: 'token' }));
 vi.mock('../lib/workout/accountIdentity', () => ({
   getWorkoutAccount: () => account.name,
   getWorkoutAccountRevision: () => account.name,
 }));
-import { bodyWriter, flushPendingWrites, sendOrKeep, takeBack } from '../lib/pendingWrites';
+import {
+  bodyWriter,
+  flushPendingWrites,
+  sendOrKeep,
+  takeBack,
+  takeOut,
+} from '../lib/pendingWrites';
+import { changeFood, changeKey, deleteFood } from '../lib/nutrition/logFood';
+import type { FoodLog } from '../types/api';
 
 const offline = () => new AxiosError('Network Error', 'ERR_NETWORK');
 const refused = (status: number) =>
@@ -78,7 +87,7 @@ describe('lo apuntado sin red', () => {
     post.mockRejectedValue(offline());
     await bodyWriter.post('/weights', { date: '2026-12-22', weight: 80 });
     remove.mockResolvedValue({});
-    await bodyWriter.delete('/weights/2026-12-22');
+    await bodyWriter.delete('/weights', '2026-12-22');
     expect(waiting()).toEqual([]);
   });
 
@@ -127,11 +136,12 @@ describe('lo apuntado sin red', () => {
   });
 
   it('con la sesión caducada o el servidor caído se queda aquí', async () => {
-    for (const error of [new AxiosError('x', 'ERR_CANCELED'), refused(401), refused(502)]) {
+    const errors = [new AxiosError('x', 'ERR_CANCELED'), ...[401, 403, 500, 502].map(refused)];
+    for (const error of errors) {
       post.mockRejectedValue(error);
       expect(await sendOrKeep('/nutrition/logs', { date: '2026-12-22' })).toBeNull();
     }
-    expect(waiting()).toHaveLength(3);
+    expect(waiting()).toHaveLength(5);
   });
 
   it('la misma cifra escrita otra vez no se da por enviada con la primera', async () => {
@@ -149,6 +159,75 @@ describe('lo apuntado sin red', () => {
     answers[2].no(offline());
     await sent[2];
     expect(waiting()[0].body.weight).toBe(80);
+  });
+
+  it('borrar y corregir también esperan aquí, y la app se puede cerrar', async () => {
+    remove.mockRejectedValue(offline());
+    put.mockRejectedValue(offline());
+    post.mockRejectedValue(offline());
+    await bodyWriter.post('/weights', { date: '2026-12-22', weight: 80 });
+    expect(await bodyWriter.delete('/weights', '2026-12-22')).toBeNull();
+    const client = new QueryClient();
+    const food = { id: 7, date: '2026-12-22', kcal: 100 } as FoodLog;
+    expect(await changeFood(client, food)).toBeNull();
+    expect(await deleteFood({ id: 8, date: '2026-12-22' }, vi.fn())).toBeNull();
+    expect(waiting()).toHaveLength(3);
+
+    post.mockReset();
+    remove.mockReset().mockRejectedValueOnce(refused(404)).mockResolvedValue({});
+    put.mockReset().mockResolvedValue({ data: {} });
+    await flushPendingWrites(client);
+    expect(post).not.toHaveBeenCalled();
+    expect(remove.mock.calls).toEqual([['/weights/2026-12-22'], ['/nutrition/logs/8']]);
+    expect(put).toHaveBeenCalledExactlyOnceWith('/nutrition/logs/7', food);
+    expect(waiting()).toEqual([]);
+  });
+
+  it('de una misma comida solo espera lo último: borrada, su corrección ya no sale', async () => {
+    put.mockRejectedValue(offline());
+    remove.mockRejectedValue(offline());
+    await changeFood(new QueryClient(), { id: 7, date: '2026-12-22' } as FoodLog);
+    await deleteFood({ id: 7, date: '2026-12-22' }, vi.fn());
+    expect(waiting().map((w: { method: string }) => w.method)).toEqual(['delete']);
+    expect(await takeOut(changeKey(7))).toBe(true);
+    expect(await takeOut(changeKey(7))).toBe(false);
+  });
+
+  it('uno que el servidor no sabe guardar no retiene a los demás', async () => {
+    post.mockRejectedValue(offline());
+    await sendOrKeep('/steps', { date: '2026-12-21', steps: 1 });
+    await sendOrKeep('/steps', { date: '2026-12-22', steps: 2 });
+    post.mockReset().mockRejectedValueOnce(refused(500)).mockResolvedValue({ data: {} });
+    await flushPendingWrites(new QueryClient());
+    expect(waiting().map((w: { id: string }) => w.id)).toEqual(['steps:2026-12-21']);
+  });
+
+  it('con el móvil lleno no deja guardada una cifra vieja que saldría después', async () => {
+    post.mockRejectedValue(offline());
+    await sendOrKeep('/weights', { date: '2026-12-22', weight: 80 });
+    await sendOrKeep('/nutrition/logs', { date: '2026-12-22', product: 'Té' }, 'food:1');
+    const size = localStorage.getItem('ascension_pending_writes:leo%40test')!.length;
+    const setItem = Storage.prototype.setItem;
+    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
+      this: Storage,
+      key: string,
+      value: string,
+    ) {
+      if (value.length >= size) throw new DOMException('full', 'QuotaExceededError');
+      setItem.call(this, key, value);
+    });
+    await expect(sendOrKeep('/weights', { date: '2026-12-22', weight: 81.55 })).rejects.toThrow();
+    expect(waiting().map((w: { id: string }) => w.id)).toEqual(['food:1']);
+    full.mockRestore();
+    const long = 'x'.repeat(50);
+    await sendOrKeep('/nutrition/logs', { date: '2026-12-22', product: long }, 'food:2');
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
+      if (value.includes('undone')) throw new DOMException('full', 'QuotaExceededError');
+      setItem.call(this, key, value);
+    });
+    takeBack('food:2');
+    expect(waiting().map((w: { id: string }) => w.id)).toEqual(['food:1']);
+    vi.restoreAllMocks();
   });
 
   it('no reenvía lo que otra pestaña está enviando', async () => {

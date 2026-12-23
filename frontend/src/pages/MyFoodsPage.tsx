@@ -396,7 +396,6 @@ export default function MyFoodsPage() {
         setBulkQuantities={meals.setBulkQuantities}
         mealSelectorDate={meals.mealSelectorDate}
         setMealSelectorDate={meals.setMealSelectorDate}
-        isAddingToMeal={meals.isAddingToMeal}
         handleBulkAddToMeal={meals.handleBulkAddToMeal}
       />
 

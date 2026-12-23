@@ -1,8 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef, useEffectEvent } from 'react';
-import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import api from '../../api/client';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { retryNotice } from '../../lib/undoNotice';
+import { retryNotice, undoNotice } from '../../lib/undoNotice';
 import { FoodLog, Macros, Meal } from '../../types/api';
 import { EditingLog } from '../../types/nutrition';
 import { addDaysToDateString } from '../../utils/dateHelper';
@@ -12,17 +11,20 @@ import { useLocalToday } from '../use-local-today';
 import { belongsToMeal } from '../../utils/mealGroups';
 import { isUnavailable } from '../../lib/workout/api';
 import { pageScroller } from '../../lib/pageScroll';
-import { unsentUntil } from '../../lib/unsent';
-import { logFoods, useUnconfirmedFood, useWithoutUndone } from '../../lib/nutrition/logFood';
-import { foodSaved, invalidateDiary } from '../../lib/nutrition/invalidateDiary';
+import { isMoving, takeOut, usePendingWrites } from '../../lib/pendingWrites';
+import {
+  changeFood,
+  changeKey,
+  deleteFood,
+  logFood,
+  logFoods,
+  useSavedFood,
+  useUnconfirmedFood,
+} from '../../lib/nutrition/logFood';
+import { foodConfirmed, foodSaved, invalidateDiary } from '../../lib/nutrition/invalidateDiary';
 import { myNutritionPlanQuery } from '../../lib/coach/nutritionPlan';
 import { foodListsQuery } from '../food/useFoodSearchLists';
-import { nutritionDayQuery, settingsQuery, type DiaryDay } from '../../lib/queries';
-
-type DiaryKey = ReturnType<typeof nutritionDayQuery>['queryKey'];
-
-/** The changes of each food still on their way, whatever screen they were made from: they arrive in order. */
-const edits = new Map<number, { saved: FoodLog; last: Promise<unknown> }>();
+import { nutritionDayQuery, settingsQuery } from '../../lib/queries';
 
 export function useNutritionDiary() {
   const queryClient = useQueryClient();
@@ -77,7 +79,7 @@ export function useNutritionDiary() {
 
   const { macros = null, meals = [] } = data || {};
   // Not confirmed by the server yet, but it has been eaten: it counts.
-  const savedLogs = useWithoutUndone(data?.foodLogs);
+  const savedLogs = useSavedFood(data?.foodLogs);
   const unconfirmed = useUnconfirmedFood(selectedDate, savedLogs);
   const foodLogs = useMemo<FoodLog[]>(
     () => (dayLoading ? [] : [...(savedLogs ?? []), ...unconfirmed]),
@@ -192,7 +194,7 @@ export function useNutritionDiary() {
     setDragOverMealIndex(null);
   };
 
-  const handleDropOnMeal = async (e: React.DragEvent<HTMLDivElement>, targetMealIndex: number) => {
+  const handleDropOnMeal = (e: React.DragEvent<HTMLDivElement>, targetMealIndex: number) => {
     e.preventDefault();
     setDragOverMealIndex(null);
     if (scrollRAFRef.current !== null) {
@@ -212,22 +214,17 @@ export function useNutritionDiary() {
       )
         return;
 
-      await api.put(`/nutrition/logs/${parsed.id}`, {
-        date: parsed.date || selectedDate,
-        product: parsed.product,
-        quantity: parsed.quantity,
-        kcal: parsed.kcal,
-        protein: parsed.protein,
-        carbs: parsed.carbs,
-        fat: parsed.fat,
+      const row = foodLogs.find((log) => log.id === parsed.id) ?? (parsed as FoodLog);
+      void saveEdit({
+        ...row,
+        date: row.date || selectedDate,
         mealIndex: targetMealIndex,
         mealKey: targetMeal.mealKey,
-        portionsJson: parsed.portionsJson,
+        mealName: targetMeal.name,
+        mealIcon: targetMeal.icon,
       });
-      void invalidateDiary(queryClient);
-      toast.success('Movido correctamente');
-    } catch (error) {
-      toast.error(apiErrorMessage(error, 'No se ha podido mover el alimento'));
+    } catch {
+      // Something else was dropped here: a file, a piece of text.
     }
   };
 
@@ -305,87 +302,53 @@ export function useNutritionDiary() {
     return copyMeal(addDaysToDateString(selectedDate, -1), mealIndex);
   };
 
-  // Borrar es optimista: la fila desaparece al momento y vuelve, con aviso, si el servidor falla.
-  // Un segundo toque sobre la misma fila mientras tanto no manda otro DELETE.
+  // The row goes at the tap and comes back, saying so, if the server refuses. A second tap meanwhile
+  // does not send it again.
   const deletingIds = useRef(new Set<string>());
-  const deleteLogMutation = useMutation<
-    unknown,
-    Error,
-    { id: number | string; log?: FoodLog },
-    { key: DiaryKey; previous: DiaryDay | undefined }
-  >({
-    mutationFn: ({ id }) => api.delete(`/nutrition/logs/${id}`),
-    onMutate: async ({ id, log }) => {
-      const key = nutritionDayQuery(log?.date ?? selectedDate).queryKey;
-      await queryClient.cancelQueries({ queryKey: key });
-      const previous = queryClient.getQueryData(key);
-      queryClient.setQueryData(
-        key,
-        (day) => day && { ...day, foodLogs: day.foodLogs.filter((l) => l.id !== id) },
-      );
-      return { key, previous };
-    },
-    onSettled: (_data, _error, { id }) => {
-      deletingIds.current.delete(String(id));
-      void invalidateDiary(queryClient);
-    },
-    onSuccess: (_, { log }) => {
-      if (!log) {
-        toast.success('Alimento eliminado');
-        return;
-      }
-      toast.success(
-        (t) =>
-          React.createElement(
-            'span',
-            { className: 'flex items-center gap-3' },
-            React.createElement('span', null, 'Alimento eliminado'),
-            React.createElement(
-              'button',
-              {
-                type: 'button',
-                className: 'undo-notice',
-                onClick: async () => {
-                  toast.dismiss(t.id);
-                  try {
-                    await api.post('/nutrition/logs', {
-                      date: log.date,
-                      mealIndex: log.mealIndex,
-                      mealKey: log.mealKey,
-                      mealName: log.mealName,
-                      mealIcon: log.mealIcon,
-                      product: log.product,
-                      quantity: log.quantity,
-                      kcal: log.kcal,
-                      protein: log.protein,
-                      carbs: log.carbs,
-                      fat: log.fat,
-                      portionsJson: log.portionsJson || null,
-                    });
-                    void invalidateDiary(queryClient);
-                    toast.success('Alimento restaurado');
-                  } catch (error) {
-                    toast.error(apiErrorMessage(error, 'No se ha podido restaurar el alimento'));
-                  }
-                },
-              },
-              'Deshacer',
-            ),
-          ),
-        { duration: 5000 },
-      );
-    },
-    onError: (_error, _vars, context) => {
-      if (context?.previous) queryClient.setQueryData(context.key, context.previous);
-      toast.error('No se pudo eliminar el alimento. Sigue en tu diario.');
-    },
-  });
-
+  const pendingWrites = usePendingWrites();
   const handleDeleteLog = (id: number | string) => {
     if (deletingIds.current.has(String(id))) return;
     deletingIds.current.add(String(id));
-    const logToDelete = foodLogs.find((l: FoodLog) => l.id === id);
-    deleteLogMutation.mutate({ id, log: logToDelete });
+    const log = foodLogs.find((l) => l.id === id);
+    const food = { id: id as number, date: log?.date ?? selectedDate };
+    const change = pendingWrites.find((item) => item.id === changeKey(id));
+    let refused = false;
+    const shown = log
+      ? undoNotice('Alimento eliminado', async () => {
+          const neverLeft = await takeOut(changeKey(id));
+          if (refused) return;
+          // Still here, it only has to come back, with the change it had on its way.
+          if (neverLeft) return change && saveEdit(log);
+          logFood(
+            {
+              date: log.date,
+              mealIndex: log.mealIndex,
+              mealKey: log.mealKey,
+              mealName: log.mealName,
+              mealIcon: log.mealIcon,
+              product: log.product,
+              quantity: log.quantity,
+              kcal: log.kcal,
+              protein: log.protein,
+              carbs: log.carbs,
+              fat: log.fat,
+              portionsJson: log.portionsJson || null,
+            },
+            'Alimento restaurado',
+            foodSaved(queryClient),
+          );
+        })
+      : undefined;
+    void deleteFood(food, () => foodConfirmed(queryClient, food, null))
+      .then((sent) => {
+        if (sent) void invalidateDiary(queryClient);
+      })
+      .catch(() => {
+        refused = true;
+        if (shown) toast.dismiss(shown);
+        toast.error('No se pudo eliminar el alimento. Sigue en tu diario.');
+      })
+      .finally(() => deletingIds.current.delete(String(id)));
   };
 
   // Edit Log Handlers
@@ -430,44 +393,18 @@ export function useNutritionDiary() {
   };
 
   /** The row shows the change at once; refused, that row alone goes back and it can be sent again. */
-  const saveEdit = async (before: FoodLog, after: FoodLog) => {
-    const id = after.id!;
-    const key = nutritionDayQuery(after.date).queryKey;
-    const show = (row: FoodLog) =>
-      queryClient.setQueryData(
-        key,
-        (day) => day && { ...day, foodLogs: day.foodLogs.map((l) => (l.id === id ? row : l)) },
-      );
-    const ahead = edits.get(id);
-    // What the server has, not the change before this one, which may not get there either.
-    const chain = { saved: ahead?.saved ?? before, last: Promise.resolve() };
-    const request = (async () => {
-      await queryClient.cancelQueries({ queryKey: key });
-      show(after);
-      await ahead?.last.catch(() => undefined);
-      if (ahead) chain.saved = ahead.saved;
-      await unsentUntil(api.put(`/nutrition/logs/${id}`, after));
-      chain.saved = after;
-    })();
-    chain.last = request;
-    edits.set(id, chain);
-    const isLast = () => edits.get(id) === chain;
+  const saveEdit = async (row: FoodLog) => {
+    // A later change of the same food says for itself how it went.
+    const isLast = () => !isMoving(changeKey(row.id!));
     try {
-      await request;
+      const sent = await changeFood(queryClient, row);
+      if (sent && isLast()) void invalidateDiary(queryClient);
     } catch (error) {
-      // A later change of the same food says for itself how it went.
-      if (isLast()) {
-        show(chain.saved);
-        retryNotice(
-          apiErrorMessage(error, 'No se ha podido guardar el cambio'),
-          () => void saveEdit(chain.saved, after),
-        );
-      }
-    } finally {
-      if (isLast()) {
-        edits.delete(id);
-        void invalidateDiary(queryClient);
-      }
+      if (!isLast()) return;
+      retryNotice(
+        apiErrorMessage(error, 'No se ha podido guardar el cambio'),
+        () => void saveEdit(row),
+      );
     }
   };
 
@@ -479,9 +416,9 @@ export function useNutritionDiary() {
       return;
     }
     setEditingLog(null);
-    const before = data?.foodLogs.find((log) => log.id === editingLog.id);
+    const before = savedLogs?.find((log) => log.id === editingLog.id);
     if (!before) return;
-    void saveEdit(before, {
+    void saveEdit({
       ...before,
       date: editingLog.date,
       mealIndex: editingLog.mealIndex,

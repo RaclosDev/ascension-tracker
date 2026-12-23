@@ -1,11 +1,12 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import toast from 'react-hot-toast';
-import api from '../../api/client';
+import type { QueryClient } from '@tanstack/react-query';
 import type { FoodLog } from '../../types/api';
 import { apiErrorMessage } from '../coach/api';
-import { sendOrKeep, takeBack, usePendingWrites, useUndoneWrites } from '../pendingWrites';
+import { sendOrKeep, takeBack, useAllPendingWrites, usePendingWrites } from '../pendingWrites';
 import { retryNotice, undoNotice } from '../undoNotice';
 import { getWorkoutAccount } from '../workout/accountIdentity';
+import { foodConfirmed } from './invalidateDiary';
 
 /** A food on its way to the server: shown and counted from the tap, before there is an answer. */
 interface SendingFood {
@@ -53,17 +54,43 @@ export function useUnconfirmedFood(date: string, saved: Keyed[] = NOTHING): Food
   }, [waiting, onTheWay, account, date, saved]);
 }
 
-/** The saved ones, without those taken back whose deletion has not got there yet. */
-export function useWithoutUndone<T extends Keyed>(saved: T[] | undefined): T[] | undefined {
-  const undone = useUndoneWrites();
-  return useMemo(
-    () =>
-      undone.length && saved?.some((log) => undone.some(({ id }) => id === log.clientKey))
-        ? saved.filter((log) => !undone.some(({ id }) => id === log.clientKey))
-        : saved,
-    [undone, saved],
-  );
+/** The changes and the deletion of a food are one after another, and only the last one waits. */
+export const changeKey = (id: number | string) => `food-log:${id}`;
+
+/** The saved ones as they were left here: with the changes, and without the deletions, still to arrive. */
+export function useSavedFood<T extends Pick<FoodLog, 'id' | 'clientKey'>>(
+  saved: T[] | undefined,
+): T[] | undefined {
+  const writes = useAllPendingWrites();
+  return useMemo(() => {
+    let touched = false;
+    const now = saved?.flatMap((log) => {
+      const change =
+        writes.find(({ id }) => id === changeKey(log.id!)) ??
+        writes.find(({ id, undone }) => undone && id === log.clientKey);
+      if (!change) return [log];
+      touched = true;
+      return change.method === 'put' ? [{ ...log, ...change.body }] : [];
+    });
+    return touched ? now : saved;
+  }, [writes, saved]);
 }
+
+/** Null when it stays here until there is a network. */
+export const changeFood = (queryClient: QueryClient, food: FoodLog) =>
+  sendOrKeep(`/nutrition/logs/${food.id}`, { ...food }, changeKey(food.id!), {
+    method: 'put',
+    confirmed: () => foodConfirmed(queryClient, food, food),
+  });
+
+export const deleteFood = (
+  { id, date }: { id: number | string; date: string },
+  confirmed: () => unknown,
+) =>
+  sendOrKeep(`/nutrition/logs/${id}`, { id, date }, changeKey(id), {
+    method: 'delete',
+    confirmed,
+  });
 
 /**
  * Writes foods down in the diary without making anyone wait: they are there from the tap, with a notice
@@ -72,8 +99,8 @@ export function useWithoutUndone<T extends Keyed>(saved: T[] | undefined): T[] |
 export function logFoods(
   entries: Record<string, unknown>[],
   notice: string,
-  /** Reads the diary again: with what was saved, or with nothing once taken back. */
-  refresh?: (saved?: FoodLog[]) => unknown,
+  /** Reads the diary again: with what was saved, or without what was taken back. */
+  refresh?: (saved?: FoodLog[], gone?: FoodLog) => unknown,
   ids = entries.map(() => `food:${crypto.randomUUID()}`),
 ): void {
   const account = getWorkoutAccount();
@@ -93,12 +120,9 @@ export function logFoods(
     landed(ids);
     const answers = await requests;
     const saved = savedOf(answers).filter(({ id }) => id != null);
-    if (!saved.length) return;
-    try {
-      await Promise.all(saved.map(({ id }) => api.delete(`/nutrition/logs/${id}`)));
-    } finally {
-      refresh?.();
-    }
+    await Promise.all(
+      saved.map((food) => deleteFood({ id: food.id!, date: food.date }, () => refresh?.([], food))),
+    );
   });
 
   void requests.then((answers) => {
@@ -129,5 +153,5 @@ export function logFoods(
 export const logFood = (
   entry: Record<string, unknown>,
   notice: string,
-  refresh?: (saved?: FoodLog[]) => unknown,
+  refresh?: (saved?: FoodLog[], gone?: FoodLog) => unknown,
 ) => logFoods([entry], notice, refresh);

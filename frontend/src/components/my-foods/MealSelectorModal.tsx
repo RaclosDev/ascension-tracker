@@ -17,7 +17,6 @@ interface MealSelectorModalProps {
   setBulkQuantities: React.Dispatch<React.SetStateAction<Record<string, number>>>;
   mealSelectorDate: string;
   setMealSelectorDate: (date: string) => void;
-  isAddingToMeal: boolean;
   handleBulkAddToMeal: (mealIndex: number, mealKey?: string) => void;
 }
 
@@ -30,7 +29,6 @@ export default function MealSelectorModal({
   setBulkQuantities,
   mealSelectorDate,
   setMealSelectorDate,
-  isAddingToMeal,
   handleBulkAddToMeal,
 }: MealSelectorModalProps) {
   const foodMap = useMemo(() => new Map(savedFoods.map((f) => [f.id, f])), [savedFoods]);
@@ -53,7 +51,7 @@ export default function MealSelectorModal({
   if (!isOpen) return null;
 
   return (
-    <FoodSheet title="Añadir al diario" onClose={onClose} pending={isAddingToMeal}>
+    <FoodSheet title="Añadir al diario" onClose={onClose}>
       <div className="food-fields">
         {isError && <QueryErrorNotice retry={refetch} pending={isFetching} />}
         {isLoading && <p role="status">Cargando comidas…</p>}
@@ -105,7 +103,6 @@ export default function MealSelectorModal({
                 key={m.id || idx}
                 type="button"
                 onClick={() => handleBulkAddToMeal(idx, m.mealKey)}
-                disabled={isAddingToMeal}
                 className="btn btn-secondary"
               >
                 <MealIcon iconString={m.icon || m.name} className="w-4 h-4 shrink-0" />

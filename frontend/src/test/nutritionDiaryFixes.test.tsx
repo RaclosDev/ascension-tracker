@@ -1,16 +1,20 @@
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { beforeEach, expect, it, vi } from 'vitest';
+import { AxiosError } from 'axios';
 import toast from 'react-hot-toast';
 import api from '../api/client';
 import { useNutritionDiary } from '../hooks/nutrition/useNutritionDiary';
 import { invalidateDiary } from '../lib/nutrition/invalidateDiary';
+import { setWorkoutAccountIdentity } from '../lib/workout/accountIdentity';
 import type { FoodLog } from '../types/api';
 
-vi.mock('../api/client', () => ({ default: { get: vi.fn(), put: vi.fn() } }));
+vi.mock('../api/client', () => ({
+  default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() },
+}));
 vi.mock('react-hot-toast', () => ({
-  default: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }),
+  default: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn(), dismiss: vi.fn() }),
 }));
 const mockedApi = vi.mocked(api, true);
 
@@ -169,4 +173,67 @@ it('with two changes refused in a row goes back to what the server has', async (
   await act(async () => answers[0].no(new Error('no')));
   await act(async () => answers[1].no(new Error('no')));
   await waitFor(() => expect(result.current.foodLogs[0].quantity).toBe(was));
+});
+
+/** Presses the «Deshacer» of the last notice. */
+async function undo() {
+  const notice = vi.mocked(toast.success).mock.lastCall![0] as (t: { id: string }) => ReactNode;
+  const view = render(<>{notice({ id: 't' })}</>);
+  await act(async () => fireEvent.click(view.getByRole('button', { name: 'Deshacer' })));
+  view.unmount();
+}
+
+it('changed and deleted without a network, stays that way; undone, comes back with its change', async () => {
+  setWorkoutAccountIdentity('leo@test');
+  const { result } = setup();
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  const offline = () => new AxiosError('Network Error', 'ERR_NETWORK');
+  mockedApi.put.mockRejectedValue(offline());
+  mockedApi.delete.mockRejectedValue(offline());
+  act(() => result.current.handleEditLog(result.current.foodLogs[0]));
+  act(() => result.current.handleEditQuantityChange('200'));
+  await act(async () => result.current.handleUpdateLog());
+  expect(result.current.foodLogs[0]).toMatchObject({ quantity: 200, kcal: 600 });
+
+  await act(async () => result.current.handleDeleteLog(7));
+  expect(result.current.foodLogs).toEqual([]);
+  expect(toast.error).not.toHaveBeenCalled();
+  await undo();
+  await waitFor(() => expect(result.current.foodLogs[0]?.quantity).toBe(200));
+  expect(mockedApi.post).not.toHaveBeenCalled();
+
+  // Deleted for real, it is written down again, and without a network that waits too.
+  mockedApi.delete.mockResolvedValue({});
+  mockedApi.get.mockImplementation(async () => ({ data: [] }));
+  await act(async () => result.current.handleDeleteLog(7));
+  mockedApi.post.mockRejectedValue(offline());
+  await undo();
+  await waitFor(() => expect(result.current.foodLogs).toHaveLength(1));
+  expect(result.current.foodLogs[0]).toMatchObject({ quantity: 200, pending: expect.any(String) });
+  localStorage.clear();
+  setWorkoutAccountIdentity(null);
+});
+
+it('dropped on another meal, moves at once and goes to the server whole', async () => {
+  const { result } = setup();
+  const meal = { mealKey: 'm1', name: 'Cena', icon: '🌙' };
+  const answer = mockedApi.get.getMockImplementation()!;
+  mockedApi.get.mockImplementation(async (url: string) =>
+    url === '/nutrition/meals'
+      ? { data: [{ mealKey: 'm0', name: 'Desayuno' }, meal] }
+      : answer(url),
+  );
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  await act(async () => void (await result.current.fetchData()));
+  await waitFor(() => expect(result.current.meals).toHaveLength(2));
+  mockedApi.put.mockReturnValue(new Promise(() => {}));
+  const log = result.current.foodLogs[0];
+  const drop = { preventDefault: vi.fn(), dataTransfer: { getData: () => JSON.stringify(log) } };
+  await act(async () => result.current.handleDropOnMeal(drop as never, 1));
+  const moved = { quantity: 100, kcal: 300, mealIndex: 1, mealKey: 'm1', mealName: 'Cena' };
+  expect(result.current.foodLogs[0]).toMatchObject(moved);
+  expect(mockedApi.put).toHaveBeenCalledExactlyOnceWith(
+    '/nutrition/logs/7',
+    expect.objectContaining(moved),
+  );
 });
