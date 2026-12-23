@@ -52,12 +52,15 @@ html[data-skin='mac'] .week-nav .ui-date {
 }
 
 /* Mes en pantallas estrechas: los nombres no se parten y la semana abierta no repite su rótulo. */
-@media (max-width: 1199px) {
+@media (min-width: 520px) and (max-width: 1199px) {
+  /* Por debajo no cabe un nombre por día: queda solo su marca (coach-calendar.css). */
   .athlete-main .cal-session-name {
     font-size: 12px;
     hyphens: none;
     overflow-wrap: normal;
   }
+}
+@media (max-width: 1199px) {
   html[data-skin='mac'] .athlete-main .week-bar .week-toolbar-picker label {
     gap: 0;
     font-size: 0;
