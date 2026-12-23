@@ -2,7 +2,7 @@ import { WeekNav } from './WeekNav';
 import { useSendWeek } from '@/lib/coach/sendWeek';
 import { useUndoToast } from './undoToast';
 import { useEditHistory } from '@/hooks/use-edit-history';
-import { tidySupersets } from '@/lib/coach/superset';
+import { putBack, tidySupersets } from '@/lib/coach/superset';
 import { programTitle } from '../../lib/coach/programTitle';
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { useQueries, useQueryClient } from '@tanstack/react-query';
@@ -236,6 +236,11 @@ export function WeekEditor({
   const conflictChanges = stale
     ? [
         ...weekDiff(saved.content.program.days, program.days),
+        ...(saved.content.intent === value.content.intent
+          ? []
+          : [
+              `Tipo de semana: ${INTENTS[saved.content.intent]} → ${INTENTS[value.content.intent]}`,
+            ]),
         ...(
           [
             ['Tu comentario', saved.content.program.notes, program.notes],
@@ -371,7 +376,13 @@ export function WeekEditor({
         // The box that asks which version stays says it, and what can be done.
         setError(null);
         setConflict(true);
-        void reload();
+        void reload().then(() => {
+          // Nothing of theirs here to choose: the one that came in is the one on screen.
+          if (latest.current.dirty) return;
+          setConflict(false);
+          setFailed(false);
+          setError('La semana ha cambiado en otra sesión. Revísala y vuelve a publicar.');
+        });
       }
     }
   };
@@ -569,8 +580,9 @@ export function WeekEditor({
     if (dayIndex === day) setOpenEx((open) => (open === 'all' ? open : current));
   };
   const removeExercise = (dayIndex: number, index: number) => {
-    const removed = findDay(program, 1, dayIndex)?.exercises[index];
-    if (!removed) return;
+    const before = findDay(program, 1, dayIndex)?.exercises;
+    const removed = before?.[index];
+    if (!before || !removed) return;
     if (dayIndex === day)
       setOpenEx((open) =>
         typeof open === 'number' && open >= index ? Math.max(0, open - 1) : open,
@@ -587,10 +599,7 @@ export function WeekEditor({
       const base = addDay(now.content.program, 1, dayIndex);
       const restored = updateDay(base, 1, dayIndex, (day) => ({
         ...day,
-        exercises: [...day.exercises.slice(0, index), removed, ...day.exercises.slice(index)].slice(
-          0,
-          MAX_EXERCISES_PER_DAY,
-        ),
+        exercises: putBack(day.exercises, before, index).slice(0, MAX_EXERCISES_PER_DAY),
       }));
       draft.setValue({
         ...now,
@@ -1309,6 +1318,14 @@ export function WeekEditor({
           </button>
         </p>
       )}
+      {conflict && !behind && draft.dirty && (
+        <p role="alert" className="week-alert">
+          No se ha podido cargar la otra versión.{' '}
+          <button type="button" onClick={() => void reload()}>
+            Reintentar
+          </button>
+        </p>
+      )}
       {stale && (
         <div className="week-conflict" role="alert">
           <div className="week-conflict-main">
@@ -1322,7 +1339,7 @@ export function WeekEditor({
                 if (
                   await confirmAction({
                     title: 'Quedarme con lo mío',
-                    description: `Tu versión sustituye a la guardada. Cambia:\n\n${firstLines(conflictChanges)}\n\nNo se publica nada.`,
+                    description: `Tu versión sustituye a la guardada.${conflictChanges.length ? ` Cambia:\n\n${firstLines(conflictChanges)}\n\n` : ' '}No se publica nada.`,
                     confirmLabel: 'Quedarme con lo mío',
                     destructive: true,
                   })

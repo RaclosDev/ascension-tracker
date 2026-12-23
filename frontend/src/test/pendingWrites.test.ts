@@ -12,7 +12,7 @@ vi.mock('../lib/workout/accountIdentity', () => ({
   getWorkoutAccount: () => account.name,
   getWorkoutAccountRevision: () => account.name,
 }));
-import { bodyWriter, flushPendingWrites, sendOrKeep } from '../lib/pendingWrites';
+import { bodyWriter, flushPendingWrites, sendOrKeep, takeBack } from '../lib/pendingWrites';
 
 const offline = () => new AxiosError('Network Error', 'ERR_NETWORK');
 const refused = (status: number) =>
@@ -79,6 +79,47 @@ describe('lo apuntado sin red', () => {
     await bodyWriter.post('/weights', { date: '2026-12-22', weight: 80 });
     remove.mockResolvedValue({});
     await bodyWriter.delete('/weights/2026-12-22');
+    expect(waiting()).toEqual([]);
+  });
+
+  it('está a salvo desde el toque, antes de que nadie conteste', async () => {
+    let ok!: (value: unknown) => void;
+    post.mockImplementation(() => new Promise((resolve) => (ok = resolve)));
+    const sent = sendOrKeep('/nutrition/logs', { date: '2026-12-22', product: 'Arroz' });
+    expect(waiting()).toHaveLength(1);
+    ok({ data: { id: 1 } });
+    await sent;
+    expect(waiting()).toEqual([]);
+  });
+
+  it('el peso escrito durante el reenvío llega después y no se pierde', async () => {
+    post.mockRejectedValue(offline());
+    await sendOrKeep('/weights', { date: '2026-12-22', weight: 80 });
+    const answers: ((value: unknown) => void)[] = [];
+    post.mockReset().mockImplementation(() => new Promise((resolve) => answers.push(resolve)));
+    const flushing = flushPendingWrites(new QueryClient());
+    const newer = sendOrKeep('/weights', { date: '2026-12-22', weight: 81 });
+    expect(post).toHaveBeenCalledTimes(1);
+    answers[0]({ data: {} });
+    await flushing;
+    expect(waiting()[0].body.weight).toBe(81);
+    answers[1]({ data: {} });
+    await newer;
+    expect(post).toHaveBeenLastCalledWith('/weights', { date: '2026-12-22', weight: 81 });
+    expect(waiting()).toEqual([]);
+  });
+
+  it('una comida quitada sin saber si llegó se busca por su clave y se borra', async () => {
+    post.mockRejectedValue(offline());
+    await sendOrKeep('/nutrition/logs', { date: '2026-12-22', product: 'Arroz' }, 'food:1');
+    takeBack('food:1');
+    post.mockReset().mockResolvedValue({ data: { id: 7 } });
+    remove.mockRejectedValueOnce(offline()).mockResolvedValue({});
+    await flushPendingWrites(new QueryClient());
+    expect(waiting()).toHaveLength(1);
+    await flushPendingWrites(new QueryClient());
+    expect(post.mock.calls[1][2].headers['Idempotency-Key']).toBe('food:1');
+    expect(remove).toHaveBeenLastCalledWith('/nutrition/logs/7');
     expect(waiting()).toEqual([]);
   });
 });

@@ -30,7 +30,7 @@ async function saveKey(clientSessionId: string, body: string): Promise<string> {
   return `workout:${clientSessionId.replace(/[^A-Za-z0-9_-]/g, '')}:${hash}`;
 }
 
-export async function postWorkout(record: CompletedWorkout): Promise<CompletedWorkout> {
+async function postWorkout(record: CompletedWorkout): Promise<CompletedWorkout> {
   if (!record.clientSessionId) return (await api.post<CompletedWorkout>('/workouts', record)).data;
   const key = await saveKey(record.clientSessionId, JSON.stringify(record));
   return (
@@ -77,7 +77,7 @@ export const withServerIds = <T extends { exerciseId: string }>(exercises: T[]):
   });
 
 /** Creates on the server the exercises made offline and puts their real id wherever they are used. */
-export async function sendPendingExercises(stale: () => boolean): Promise<boolean> {
+async function sendPendingExercises(stale: () => boolean): Promise<boolean> {
   const pending = useWorkoutStore.getState().pendingExercises;
   if (pending.length === 0) return false;
   // A creation whose answer was lost is already there: it is found by name instead of made twice.

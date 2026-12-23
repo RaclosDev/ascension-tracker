@@ -67,6 +67,11 @@ public class FoodLogDTO {
     @Size(max = 10000, message = "El campo portionsJson excede el límite máximo de 10000 caracteres")
     private String portionsJson;
 
+    /** The key the device sent it under, so that one that lost the answer does not count it twice. */
+    @Size(max = 60)
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private String clientKey;
+
     @AssertTrue(message = "Los valores nutricionales deben ser números válidos y finitos")
     public boolean isFiniteNumbers() {
         return Double.isFinite(quantity) && Double.isFinite(kcal) &&

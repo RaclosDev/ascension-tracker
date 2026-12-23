@@ -79,7 +79,7 @@ export interface TodayFood {
   eaten: number;
   target: number;
   /** Which foods are already in the sum. */
-  ids?: (number | undefined)[];
+  foods?: Pick<FoodLog, 'id' | 'kcal' | 'clientKey'>[];
 }
 
 /** Lo comido hoy frente al objetivo, para el Inicio. */
@@ -95,7 +95,7 @@ export const todayNutritionQuery = (date: string) =>
       return {
         eaten: Math.round(eaten),
         target: Math.round(macros.data.kcal),
-        ids: logs.data.map((log) => log.id),
+        foods: logs.data.map(({ id, kcal, clientKey }) => ({ id, kcal, clientKey })),
       };
     },
     staleTime: 60 * 1000,

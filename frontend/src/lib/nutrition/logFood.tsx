@@ -3,7 +3,7 @@ import toast from 'react-hot-toast';
 import api from '../../api/client';
 import type { FoodLog } from '../../types/api';
 import { apiErrorMessage } from '../coach/api';
-import { dropPending, sendOrKeep, usePendingWrites } from '../pendingWrites';
+import { sendOrKeep, takeBack, usePendingWrites, useUndoneWrites } from '../pendingWrites';
 import { retryNotice, undoNotice } from '../undoNotice';
 import { getWorkoutAccount } from '../workout/accountIdentity';
 
@@ -15,7 +15,7 @@ interface SendingFood {
   body: Record<string, unknown>;
 }
 
-// Only in memory: what has to outlive the page waits in `pendingWrites`.
+// Only to tell what is moving from what waits: `pendingWrites` keeps both, whatever happens to the page.
 let sending: SendingFood[] = [];
 const listeners = new Set<() => void>();
 const setSending = (next: SendingFood[]) => {
@@ -28,23 +28,41 @@ const subscribe = (listener: () => void) => {
 };
 const landed = (ids: string[]) => setSending(sending.filter((food) => !ids.includes(food.id)));
 
-/** What was eaten that day and the server has not confirmed: on its way, or waiting for a network. */
-export function useUnconfirmedFood(date: string): FoodLog[] {
+type Keyed = Pick<FoodLog, 'clientKey'>;
+const NOTHING: Keyed[] = [];
+
+/**
+ * What was eaten that day and the server has not confirmed: on its way, or waiting for a network. Without
+ * what is already among the saved: its answer was lost, not the food.
+ */
+export function useUnconfirmedFood(date: string, saved: Keyed[] = NOTHING): FoodLog[] {
   const waiting = usePendingWrites();
   const onTheWay = useSyncExternalStore(subscribe, () => sending);
   const account = getWorkoutAccount();
   return useMemo(() => {
-    const kept = waiting.filter(({ url }) => url === '/nutrition/logs');
-    const moving = onTheWay.filter(
-      (food) => food.account === account && !kept.some(({ id }) => id === food.id),
+    const moving = onTheWay.filter((food) => food.account === account);
+    const kept = waiting.filter(
+      ({ id, url }) => url === '/nutrition/logs' && !moving.some((food) => food.id === id),
     );
     const row = ({ id, body }: { id: string; body: Record<string, unknown> }, isSending: boolean) =>
       ({ ...body, pending: id, sending: isSending }) as unknown as FoodLog;
     return [
       ...kept.map((food) => row(food, false)),
       ...moving.map((food) => row(food, true)),
-    ].filter((log) => log.date === date);
-  }, [waiting, onTheWay, account, date]);
+    ].filter((log) => log.date === date && !saved.some((s) => s.clientKey === log.pending));
+  }, [waiting, onTheWay, account, date, saved]);
+}
+
+/** The saved ones, without those taken back whose deletion has not got there yet. */
+export function useWithoutUndone<T extends Keyed>(saved: T[] | undefined): T[] | undefined {
+  const undone = useUndoneWrites();
+  return useMemo(
+    () =>
+      undone.length && saved?.some((log) => undone.some(({ id }) => id === log.clientKey))
+        ? saved.filter((log) => !undone.some(({ id }) => id === log.clientKey))
+        : saved,
+    [undone, saved],
+  );
 }
 
 /**
@@ -70,9 +88,10 @@ export function logFoods(
 
   const shown = undoNotice(notice, async () => {
     undone = true;
+    // Before knowing how it went: without an answer, `pendingWrites` finds out and deletes it.
+    ids.forEach(takeBack);
     landed(ids);
     const answers = await requests;
-    answers.forEach((a, i) => a.status === 'fulfilled' && !a.value && dropPending(ids[i]));
     const saved = savedOf(answers).filter(({ id }) => id != null);
     if (!saved.length) return;
     try {

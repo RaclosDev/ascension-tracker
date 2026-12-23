@@ -121,12 +121,14 @@ export default function CoachProgramAdaptPage() {
     }
     const when = formatCoachDate(date.value);
     const total = skipped + later;
+    // Past its end nothing is left out: it is the whole adaptation again.
+    const over = later > 0 && later >= adapted.weeks;
     if (
       !(await confirmAction({
         title: 'Publicar adaptación',
         description: `Solo para ${personName(client.data.client)}, desde el ${when}. ${
           !scheduled
-            ? `${total > 0 && total < (program.data?.weeks ?? 0) ? `Sigue por la semana ${total + 1}. ` : ''}Su programa actual continúa hasta esa fecha.`
+            ? `${over ? 'Ese día el bloque ya habrá terminado: la adaptación empieza desde el principio. ' : total > 0 && total < (program.data?.weeks ?? 0) ? `Sigue por la semana ${total + 1}. ` : ''}Su programa actual continúa hasta esa fecha.`
             : date.value === from
               ? 'Sustituye al que iba a empezar ese día.'
               : `Iba a empezar el ${formatCoachDate(from)}: se ${date.value < from ? 'adelanta' : 'retrasa'} entero.`

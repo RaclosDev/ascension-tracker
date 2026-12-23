@@ -2,7 +2,7 @@ import { EditedProgram } from '@/components/coach/editor/prescribing';
 import { useUndoToast } from '@/components/coach/undoToast';
 import { defaultItem, useLibraryItems, useSaveLibraryItem } from '../lib/coach/library';
 import { renameDays } from '../lib/coach/weekBoard';
-import { tidySupersets } from '../lib/coach/superset';
+import { putBack, tidySupersets } from '../lib/coach/superset';
 import { confirmAction } from '../lib/confirmation';
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -171,8 +171,9 @@ export function ProgramEditor({
     },
   });
   const removeExercise = (dayIndex: number, index: number) => {
-    const removed = findDay(program, currentWeek, dayIndex)?.exercises[index];
-    if (!removed) return;
+    const before = findDay(program, currentWeek, dayIndex)?.exercises;
+    const removed = before?.[index];
+    if (!before || !removed) return;
     edit((p) =>
       updateDay(p, currentWeek, dayIndex, (d) => ({
         ...d,
@@ -183,10 +184,7 @@ export function ProgramEditor({
       edit((p) =>
         updateDay(p, currentWeek, dayIndex, (d) => ({
           ...d,
-          exercises: [...d.exercises.slice(0, index), removed, ...d.exercises.slice(index)].slice(
-            0,
-            MAX_EXERCISES_PER_DAY,
-          ),
+          exercises: putBack(d.exercises, before, index).slice(0, MAX_EXERCISES_PER_DAY),
         })),
       ),
     );

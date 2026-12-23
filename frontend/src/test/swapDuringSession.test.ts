@@ -57,3 +57,13 @@ it('puts back an exercise taken out, with whoever it did turns with', () => {
   useWorkoutStore.getState().restoreExercise(a, 0, ['b']);
   expect(now()).toEqual([a, b]);
 });
+
+it('moving the sets leaves no empty one behind and keeps the note', () => {
+  start([{ ...row('a', [set('1', true)]), notes: 'Codo' }]);
+  const added = swap();
+  expect(now()[1].sets).toHaveLength(1);
+  useWorkoutStore.getState().moveDoneSets('a', added!);
+  expect(now()).toHaveLength(1);
+  expect(now()[0]).toMatchObject({ exerciseId: 'curl', notes: 'Codo', sets: [{ id: '1' }] });
+  expect(now()[0].sets).toHaveLength(1);
+});

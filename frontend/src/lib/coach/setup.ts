@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import api from '../../api/client';
+import { unsentUntil } from '../unsent';
 import { KEPT_WRITE_MS, useLastWrite } from '../lastWrite';
 import { apiErrorMessage, type CoachClient } from './api';
 
@@ -98,11 +99,15 @@ export function useSaveCoachNotes(link: CoachClient) {
     },
     mutationFn: async (change: Partial<CoachNotes>) => {
       const { pinnedNote, avoidedExercises } = { ...current(), ...change };
-      await api.put(`/coach/clients/${encodeURIComponent(linkId)}/notes`, {
-        pinnedNote: pinnedNote ?? null,
-        avoidedExercises: avoidedExercises ?? [],
-      });
+      await unsentUntil(
+        api.put(`/coach/clients/${encodeURIComponent(linkId)}/notes`, {
+          pinnedNote: pinnedNote ?? null,
+          avoidedExercises: avoidedExercises ?? [],
+        }),
+      );
     },
+    // A read that left before may have put the old ones back, and the next write starts from here.
+    onSuccess: (_answer, change) => put((notes) => ({ ...notes, ...change })),
     onError: (error, change, before) => {
       // Only what was refused goes back to what it was.
       if (before)
@@ -118,5 +123,8 @@ export function useSaveCoachNotes(link: CoachClient) {
         void cache.invalidateQueries({ queryKey: ['coach', 'clients'] });
     },
   });
-  return { save: write.mutate, last: useLastWrite<Partial<CoachNotes>>(mutationKey) };
+  return {
+    save: write.mutate,
+    lastNote: useLastWrite<Partial<CoachNotes>>(mutationKey, (change) => 'pinnedNote' in change),
+  };
 }

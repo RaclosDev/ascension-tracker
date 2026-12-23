@@ -16,7 +16,7 @@ export function AthleteNote({
   /** Opens the full note beside the rail. */
   onShow?: (trigger: HTMLElement) => void;
 }) {
-  const { save, last } = useSaveCoachNotes(link);
+  const { save, lastNote: last } = useSaveCoachNotes(link);
   const note = link.notes?.pinnedNote ?? '';
   const [typed, setTyped] = useState<string | null>(null);
   /** Since when what was typed is no longer a draft: the write takes over once it shows as on its way. */

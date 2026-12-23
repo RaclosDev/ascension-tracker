@@ -226,16 +226,18 @@ public class CheckinService {
     @Transactional
     public void markCommentsRead(String clientEmail, List<Instant> written) {
         String email = Emails.normalizeRequired(clientEmail);
-        List<Object[]> rows = written.stream().map(Timestamp::from).map(at -> new Object[]{at, email}).toList();
-        jdbcTemplate.batchUpdate("""
+        String at = written.stream().map(Instant::toString).collect(java.util.stream.Collectors.joining(",", "{", "}"));
+        jdbcTemplate.update("""
                 UPDATE workout_comments c SET read_at = c.updated_at FROM workouts w
-                WHERE w.id = c.workout_id AND c.updated_at = ? AND w.user_email = ?
-                """, rows);
-        jdbcTemplate.batchUpdate("""
+                WHERE w.id = c.workout_id AND w.user_email = ? AND c.updated_at = ANY (CAST(? AS timestamptz[]))
+                  AND c.read_at IS DISTINCT FROM c.updated_at
+                """, email, at);
+        jdbcTemplate.update("""
                 UPDATE coach_day_comments d SET read_at = d.updated_at
                 FROM coach_clients cc JOIN users u ON u.id = cc.client_user_id
-                WHERE cc.id = d.coach_client_id AND d.updated_at = ? AND u.email = ?
-                """, rows);
+                WHERE cc.id = d.coach_client_id AND u.email = ? AND d.updated_at = ANY (CAST(? AS timestamptz[]))
+                  AND d.read_at IS DISTINCT FROM d.updated_at
+                """, email, at);
     }
 
     /** The latest first: those of a workout for two weeks, those of a day while the app shows its week. */

@@ -8,6 +8,7 @@ import {
 } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import api from '../../api/client';
+import { unsentUntil } from '../unsent';
 import { KEPT_WRITE_MS, useLastWrite } from '../lastWrite';
 import { apiErrorMessage, toClient } from './api';
 import type { ProgramExercise } from './coachPrograms';
@@ -97,7 +98,7 @@ const workoutIds = (answers: { data?: ProgramSession[] }[]) =>
     : undefined;
 
 /** Saves (text) or removes (null) the coach's comment on a workout. */
-type Refresh = (queryClient: QueryClient) => Promise<unknown>;
+type Refresh = (queryClient: QueryClient, text: string | null) => Promise<unknown>;
 
 /** `about`: the workout or the day. One at a time, so that the last text written is the one that stays. */
 function useCommentWrite(linkId: string, about: string, path: string, refresh: Refresh) {
@@ -108,11 +109,10 @@ function useCommentWrite(linkId: string, about: string, path: string, refresh: R
     scope: { id: mutationKey.join(':') },
     gcTime: KEPT_WRITE_MS,
     mutationFn: async (text: string | null) => {
-      if (text == null) await api.delete(path);
-      else await api.put(path, { text });
+      await unsentUntil(text == null ? api.delete(path) : api.put(path, { text }));
     },
     // Until it is read back it counts as on its way: the text before it does not show again.
-    onSuccess: () => refresh(queryClient),
+    onSuccess: (_answer, text) => refresh(queryClient, text),
     onError: (error) =>
       toast.error(
         `Tu comentario${toClient(queryClient, linkId)} no se ha guardado. ${apiErrorMessage(error, 'Sigue escrito donde estaba.')}`,
@@ -128,11 +128,17 @@ export const useSaveComment = (linkId: string, assignmentId: string, workoutId: 
     linkId,
     workoutId,
     `${clientPath(linkId)}/workouts/${encodeURIComponent(workoutId)}/comment`,
-    (queryClient) =>
-      Promise.all([
+    (queryClient, text) => {
+      // Known without reading it again, which may fail.
+      queryClient.setQueryData(
+        ['coach', 'client', linkId, `workouts/${encodeURIComponent(workoutId)}/comment`],
+        { text: text ?? '' },
+      );
+      return Promise.all([
         queryClient.invalidateQueries({ queryKey: sessionsKey(linkId, assignmentId) }),
         queryClient.invalidateQueries({ queryKey: ['coach', 'client', linkId] }),
-      ]),
+      ]);
+    },
   );
 
 /** The coach's comment on one day of the athlete's week, with or without a workout. */
@@ -144,6 +150,26 @@ export interface DayComment {
 
 /** Saves (text) or removes (null) the coach's comment on a day without a workout. */
 export const useSaveDayComment = (linkId: string, date: string) =>
-  useCommentWrite(linkId, date, `${clientPath(linkId)}/day-comments/${date}`, (queryClient) =>
-    queryClient.invalidateQueries({ queryKey: ['coach', 'client', linkId] }),
+  useCommentWrite(
+    linkId,
+    date,
+    `${clientPath(linkId)}/day-comments/${date}`,
+    (queryClient, text) => {
+      queryClient.setQueriesData<DayComment[]>(
+        {
+          queryKey: ['coach', 'client', linkId],
+          // Only the lists read with that day in them: «day-comments?from=…&to=…».
+          predicate: ({ queryKey: [, , , path] }) => {
+            const range = /^day-comments\?from=(.+)&to=(.+)$/.exec(String(path));
+            return !!range && range[1] <= date && date <= range[2];
+          },
+        },
+        (days) =>
+          days && [
+            ...days.filter((day) => day.date !== date),
+            ...(text == null ? [] : [{ date, text, updatedAt: new Date().toISOString() }]),
+          ],
+      );
+      return queryClient.invalidateQueries({ queryKey: ['coach', 'client', linkId] });
+    },
   );

@@ -34,8 +34,8 @@ export const foodSaved =
           : day,
       );
       queryClient.setQueryData(todayNutritionQuery(saved.date).queryKey, (day) =>
-        day?.ids && !day.ids.includes(saved.id)
-          ? { ...day, ids: [...day.ids, saved.id], eaten: Math.round(day.eaten + saved.kcal) }
+        day?.foods && !day.foods.some(({ id }) => id === saved.id)
+          ? { ...day, foods: [...day.foods, saved], eaten: Math.round(day.eaten + saved.kcal) }
           : day,
       );
     }

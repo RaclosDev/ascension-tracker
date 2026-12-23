@@ -301,7 +301,7 @@ function WeekBody({ link, checkin }: { link: CoachClient; checkin: Checkin }) {
             ))}
           </ol>
         )}
-        {open && <ReplyForm linkId={link.linkId} checkin={checkin} />}
+        {open && !sending && <ReplyForm linkId={link.linkId} checkin={checkin} />}
         <CheckinActions link={link} checkin={checkin} />
       </div>
       <div className="checkin-week-side">

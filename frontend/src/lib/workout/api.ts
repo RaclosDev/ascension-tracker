@@ -27,7 +27,6 @@ import {
   workoutRefused,
 } from './outbox';
 
-export { refusal, workoutRefused };
 import toast from 'react-hot-toast';
 
 /** Nothing to show and nothing on its way: it is not the same as having no workouts. */

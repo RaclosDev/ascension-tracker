@@ -130,3 +130,43 @@ it('invalidateDiary refreshes every query that depends on the diary', async () =
     ]),
   );
 });
+
+/** The changes sent and still to be answered, and the way to write one. */
+function editing() {
+  const answers: { ok: (value: unknown) => void; no: (reason: unknown) => void }[] = [];
+  mockedApi.put.mockImplementation(() => new Promise((ok, no) => answers.push({ ok, no })));
+  const edit = async (diary: ReturnType<typeof setup>['result'], grams: string) => {
+    act(() => diary.current.handleEditLog(diary.current.foodLogs[0]));
+    act(() => diary.current.handleEditQuantityChange(grams));
+    await act(async () => diary.current.handleUpdateLog());
+  };
+  return { answers, edit };
+}
+
+it('keeps the order of the changes even if the diary was left in between', async () => {
+  const { answers, edit } = editing();
+  const first = setup();
+  await waitFor(() => expect(first.result.current.loading).toBe(false));
+  await edit(first.result, '200');
+  first.unmount();
+  const second = setup();
+  await waitFor(() => expect(second.result.current.loading).toBe(false));
+  await edit(second.result, '300');
+  expect(mockedApi.put).toHaveBeenCalledTimes(1);
+  await act(async () => answers[0].ok({ data: {} }));
+  expect(mockedApi.put).toHaveBeenCalledTimes(2);
+  await act(async () => answers[1].ok({ data: {} }));
+});
+
+it('with two changes refused in a row goes back to what the server has', async () => {
+  const { answers, edit } = editing();
+  const { result } = setup();
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  const was = result.current.foodLogs[0].quantity;
+  await edit(result, '200');
+  await edit(result, '300');
+  mockedApi.get.mockRejectedValue(new Error('no'));
+  await act(async () => answers[0].no(new Error('no')));
+  await act(async () => answers[1].no(new Error('no')));
+  await waitFor(() => expect(result.current.foodLogs[0].quantity).toBe(was));
+});

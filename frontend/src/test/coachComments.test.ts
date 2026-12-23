@@ -27,13 +27,15 @@ it('tells the latest not read, and again when it is changed', () => {
   expect(unreadComment(undefined)).toBeUndefined();
 });
 
-it('tells the account once what was read here, and believes what was read elsewhere', () => {
-  vi.mocked(api.put).mockClear();
-  markCommentsRead([said({})]);
-  markCommentsRead([said({})]);
-  expect(vi.mocked(api.put).mock.calls).toEqual([
-    ['/coaching/comments-read', { updatedAt: ['2026-12-22T10:00:00Z'] }],
-  ]);
+it('tells the account until it answers, and believes what was read elsewhere', async () => {
+  vi.mocked(api.put).mockClear().mockRejectedValueOnce(new Error('sin red'));
+  for (let i = 0; i < 3; i++) {
+    markCommentsRead([said({})]);
+    await new Promise((resolve) => setTimeout(resolve));
+  }
+  expect(vi.mocked(api.put).mock.calls).toEqual(
+    Array(2).fill(['/coaching/comments-read', { updatedAt: ['2026-12-22T10:00:00Z'] }]),
+  );
   expect(unreadComment([said({ updatedAt: '2026-12-22T12:00:00Z', read: true })])).toBeUndefined();
 });
 

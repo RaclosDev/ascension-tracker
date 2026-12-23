@@ -265,6 +265,9 @@ function patchActive(
 const withExerciseId = (exercises: WorkoutExercise[], from: string, to: string) =>
   exercises.map((ex) => (ex.exerciseId === from ? { ...ex, exerciseId: to } : ex));
 
+/** The empty set a changed exercise starts with when all of the old one were done; with those, it is not needed. */
+let fillerSet: string | null = null;
+
 export const useWorkoutStore = create<WorkoutState>()(
   persist(
     (set, get) => ({
@@ -310,6 +313,7 @@ export const useWorkoutStore = create<WorkoutState>()(
             notes: '',
             sets: (left.length ? left : [blankSet()]).map(filled),
           };
+          fillerSet = left.length ? null : next.sets[0].id;
           const rest = active.coachRest?.[row.id];
           const protocol = active.coachExerciseProtocols?.[row.id];
           set({
@@ -349,7 +353,18 @@ export const useWorkoutStore = create<WorkoutState>()(
             ...active,
             exercises: active.exercises
               .filter((ex) => ex.id !== from)
-              .map((ex) => (ex.id === to ? { ...ex, sets: [...old.sets, ...ex.sets] } : ex)),
+              .map((ex) =>
+                ex.id === to
+                  ? {
+                      ...ex,
+                      notes: ex.notes || old.notes,
+                      sets: [
+                        ...old.sets,
+                        ...ex.sets.filter((set) => set.completed || set.id !== fillerSet),
+                      ],
+                    }
+                  : ex,
+              ),
           },
         });
       },

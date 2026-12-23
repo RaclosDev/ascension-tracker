@@ -4,6 +4,7 @@ import api from '../../api/client';
 import toast from 'react-hot-toast';
 import { apiErrorMessage, toClient, type CoachPerson } from './api';
 import type { ClientStatus } from './clientStatus';
+import { unsentUntil } from '../unsent';
 import { lastSeenCheckin } from '../lastSeen';
 import type { CoachFollowup } from './coachSchedule';
 
@@ -110,12 +111,24 @@ export function markReplyRead(linkId: string, checkin: Checkin, replyReadAt?: st
 const READ_COMMENTS_KEY = 'ascension_comments_read';
 const READ_COMMENTS_MAX = 60;
 
-function readComments(): string[] {
+/** Of those read here, the ones the account already has. */
+const SENT_COMMENTS_KEY = 'ascension_comments_read_sent';
+
+function readComments(key = READ_COMMENTS_KEY): string[] {
   try {
-    const marks: unknown = JSON.parse(localStorage.getItem(READ_COMMENTS_KEY) ?? '[]');
+    const marks: unknown = JSON.parse(localStorage.getItem(key) ?? '[]');
     return Array.isArray(marks) ? marks : [];
   } catch {
     return [];
+  }
+}
+
+function keepComments(key: string, marks: string[]) {
+  const all = [...new Set([...readComments(key), ...marks])];
+  try {
+    localStorage.setItem(key, JSON.stringify(all.slice(-READ_COMMENTS_MAX)));
+  } catch {
+    // Without storage the notice stays on Home.
   }
 }
 
@@ -126,19 +139,16 @@ export function unreadComment(comments: CoachComment[] = []): CoachComment | und
 }
 
 export function markCommentsRead(shown: { updatedAt: string }[]): void {
-  const known = readComments();
-  const updatedAt = shown.map((c) => c.updatedAt).filter((mark) => !known.includes(mark));
+  const marks = shown.map((c) => c.updatedAt);
+  keepComments(READ_COMMENTS_KEY, marks);
+  const sent = readComments(SENT_COMMENTS_KEY);
+  const updatedAt = marks.filter((mark) => !sent.includes(mark)).slice(-READ_COMMENTS_MAX);
   if (!updatedAt.length) return;
-  // Without an answer it is still read here.
+  // Without an answer it is read here, and it is sent again the next time it is opened.
   void api
-    .put('/coaching/comments-read', { updatedAt: updatedAt.slice(-READ_COMMENTS_MAX) })
+    .put('/coaching/comments-read', { updatedAt })
+    .then(() => keepComments(SENT_COMMENTS_KEY, updatedAt))
     .catch(() => undefined);
-  const marks = [...known, ...new Set(updatedAt)];
-  try {
-    localStorage.setItem(READ_COMMENTS_KEY, JSON.stringify(marks.slice(-READ_COMMENTS_MAX)));
-  } catch {
-    // Without storage the notice stays on Home.
-  }
 }
 
 export const SCORE_LABELS: Record<keyof Scores, string> = {
@@ -349,11 +359,13 @@ export function useReplyCheckin(linkId: string, onSent: () => void) {
       edit?: boolean;
     }) =>
       (
-        await api.put<Checkin>(`/coach/clients/${enc(linkId)}/checkins/${enc(id)}/reply`, {
-          reply,
-          expectedUpdatedAt,
-          edit,
-        })
+        await unsentUntil(
+          api.put<Checkin>(`/coach/clients/${enc(linkId)}/checkins/${enc(id)}/reply`, {
+            reply,
+            expectedUpdatedAt,
+            edit,
+          }),
+        )
       ).data,
     onSuccess: (data) => {
       queryClient.setQueryData<Checkin[]>(keys.client(linkId), (previous) =>

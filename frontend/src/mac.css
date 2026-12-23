@@ -6245,7 +6245,7 @@ html[data-skin='mac'] .coach-client-content .calendar-day-name {
   html[data-skin='mac'] .athlete-main .week-bar .week-save {
     display: grid;
   }
-  html[data-skin='mac'] .athlete-main .week-bar .week-bar-meta > [role='status'] {
+  html[data-skin='mac'] .athlete-main .week-bar:has(.week-save) .week-bar-meta > [role='status'] {
     position: absolute;
     width: 1px;
     height: 1px;

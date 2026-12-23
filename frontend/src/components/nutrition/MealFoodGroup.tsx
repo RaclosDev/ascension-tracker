@@ -3,7 +3,7 @@ import { MacroLine } from './MacroLine';
 import { MealSubtotal } from './MealSubtotal';
 import React, { useMemo } from 'react';
 import { ChevronDown, CloudUpload, Copy, Plus, X } from 'lucide-react';
-import { dropPending } from '../../lib/pendingWrites';
+import { takeBack } from '../../lib/pendingWrites';
 import { formatNumber } from '../../utils/formatNumber';
 import { MealIcon } from '../MealIcon';
 import { FoodLog, Macros, Meal } from '../../types/api';
@@ -212,7 +212,7 @@ export const MealFoodGroup: React.FC<MealFoodGroupProps> = ({
                     type="button"
                     className="icon-btn"
                     aria-label={`Quitar ${log.product}`}
-                    onClick={() => dropPending(log.pending!)}
+                    onClick={() => takeBack(log.pending!)}
                   >
                     <X size={18} aria-hidden="true" />
                   </button>

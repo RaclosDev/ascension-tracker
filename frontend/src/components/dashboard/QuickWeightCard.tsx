@@ -9,7 +9,7 @@ import api from '../../api/client';
 import { haptics } from '../../lib/haptics';
 import { apiErrorMessage } from '../../lib/coach/api';
 import { invalidateBodyViews } from '../../lib/queries';
-import { sendOrKeep, usePendingWrites } from '../../lib/pendingWrites';
+import { isMoving, sendOrKeep, usePendingWrites } from '../../lib/pendingWrites';
 import { useWeightDoubt } from '../../hooks/use-weight-doubt';
 import { MAX_WEIGHT_KG, parseSafeWeight, WEIGHT_RANGE } from '../../utils/weightHelper';
 import type { WeightEntry } from '../../types/api';
@@ -244,7 +244,7 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
               <Loader2 size={16} className="animate-spin" />
             ) : (
               <>
-                {waiting && !isDirty ? (
+                {waiting && !isMoving(waiting.id) && !isDirty ? (
                   <CloudUpload size={16} aria-hidden="true" />
                 ) : (
                   <Check size={16} className="stroke-[2.5]" aria-hidden="true" />

@@ -12,13 +12,17 @@ import { useLocalToday } from '../use-local-today';
 import { belongsToMeal } from '../../utils/mealGroups';
 import { isUnavailable } from '../../lib/workout/api';
 import { pageScroller } from '../../lib/pageScroll';
-import { logFoods, useUnconfirmedFood } from '../../lib/nutrition/logFood';
+import { unsentUntil } from '../../lib/unsent';
+import { logFoods, useUnconfirmedFood, useWithoutUndone } from '../../lib/nutrition/logFood';
 import { foodSaved, invalidateDiary } from '../../lib/nutrition/invalidateDiary';
 import { myNutritionPlanQuery } from '../../lib/coach/nutritionPlan';
 import { foodListsQuery } from '../food/useFoodSearchLists';
 import { nutritionDayQuery, settingsQuery, type DiaryDay } from '../../lib/queries';
 
 type DiaryKey = ReturnType<typeof nutritionDayQuery>['queryKey'];
+
+/** The changes of each food still on their way, whatever screen they were made from: they arrive in order. */
+const edits = new Map<number, { saved: FoodLog; last: Promise<unknown> }>();
 
 export function useNutritionDiary() {
   const queryClient = useQueryClient();
@@ -73,10 +77,11 @@ export function useNutritionDiary() {
 
   const { macros = null, meals = [] } = data || {};
   // Not confirmed by the server yet, but it has been eaten: it counts.
-  const unconfirmed = useUnconfirmedFood(selectedDate);
+  const savedLogs = useWithoutUndone(data?.foodLogs);
+  const unconfirmed = useUnconfirmedFood(selectedDate, savedLogs);
   const foodLogs = useMemo<FoodLog[]>(
-    () => (dayLoading ? [] : [...(data?.foodLogs ?? []), ...unconfirmed]),
-    [dayLoading, data, unconfirmed],
+    () => (dayLoading ? [] : [...(savedLogs ?? []), ...unconfirmed]),
+    [dayLoading, savedLogs, unconfirmed],
   );
   const settings = settingsResult.data ?? null;
   const yesterday = addDaysToDateString(selectedDate, -1);
@@ -424,8 +429,6 @@ export function useNutritionDiary() {
     );
   };
 
-  /** The last change of each food still on its way: they arrive in the order they were made. */
-  const edits = useRef(new Map<number, Promise<unknown>>());
   /** The row shows the change at once; refused, that row alone goes back and it can be sent again. */
   const saveEdit = async (before: FoodLog, after: FoodLog) => {
     const id = after.id!;
@@ -435,29 +438,34 @@ export function useNutritionDiary() {
         key,
         (day) => day && { ...day, foodLogs: day.foodLogs.map((l) => (l.id === id ? row : l)) },
       );
-    const ahead = edits.current.get(id);
+    const ahead = edits.get(id);
+    // What the server has, not the change before this one, which may not get there either.
+    const chain = { saved: ahead?.saved ?? before, last: Promise.resolve() };
     const request = (async () => {
       await queryClient.cancelQueries({ queryKey: key });
       show(after);
-      await ahead?.catch(() => undefined);
-      await api.put(`/nutrition/logs/${id}`, after);
+      await ahead?.last.catch(() => undefined);
+      if (ahead) chain.saved = ahead.saved;
+      await unsentUntil(api.put(`/nutrition/logs/${id}`, after));
+      chain.saved = after;
     })();
-    edits.current.set(id, request);
-    const isLast = () => edits.current.get(id) === request;
+    chain.last = request;
+    edits.set(id, chain);
+    const isLast = () => edits.get(id) === chain;
     try {
       await request;
     } catch (error) {
       // A later change of the same food says for itself how it went.
       if (isLast()) {
-        show(before);
+        show(chain.saved);
         retryNotice(
           apiErrorMessage(error, 'No se ha podido guardar el cambio'),
-          () => void saveEdit(before, after),
+          () => void saveEdit(chain.saved, after),
         );
       }
     } finally {
       if (isLast()) {
-        edits.current.delete(id);
+        edits.delete(id);
         void invalidateDiary(queryClient);
       }
     }

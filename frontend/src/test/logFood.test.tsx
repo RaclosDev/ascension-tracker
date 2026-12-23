@@ -1,4 +1,12 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { QueryClient } from '@tanstack/react-query';
 import toast, { Toaster } from 'react-hot-toast';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -16,7 +24,8 @@ vi.mock('../lib/workout/accountIdentity', () => ({
 
 import api from '../api/client';
 import { foodSaved } from '../lib/nutrition/invalidateDiary';
-import { logFood, useUnconfirmedFood } from '../lib/nutrition/logFood';
+import { logFood, useUnconfirmedFood, useWithoutUndone } from '../lib/nutrition/logFood';
+import { flushPendingWrites } from '../lib/pendingWrites';
 import { nutritionDayQuery, todayNutritionQuery } from '../lib/queries';
 
 const DAY = '2026-12-23';
@@ -119,10 +128,37 @@ it('counts once what was saved, even if the day already had it', () => {
   const day = nutritionDayQuery(DAY).queryKey;
   const today = todayNutritionQuery(DAY).queryKey;
   client.setQueryData(day, { foodLogs: [], macros: {} as never, meals: [] });
-  client.setQueryData(today, { eaten: 100, target: 2000, ids: [1] });
+  client.setQueryData(today, { eaten: 100, target: 2000, foods: [{ id: 1, kcal: 100 }] });
   const saved = { id: 5, ...entry } as never;
   foodSaved(client)([saved]);
   foodSaved(client)([saved]);
   expect(client.getQueryData(day)?.foodLogs).toHaveLength(1);
   expect(client.getQueryData(today)?.eaten).toBe(322);
+});
+
+const noAnswer = () => new AxiosError('timeout', 'ECONNABORTED');
+
+it('saved with its answer lost, is counted once when the diary is read again', async () => {
+  const server = answer();
+  act(() => logFood(entry, 'Avena · Desayuno'));
+  await server.reject(noAnswer());
+  const saved = [{ clientKey: key(0) }];
+  expect(renderHook(() => useUnconfirmedFood(DAY, saved)).result.current).toEqual([]);
+  expect(renderHook(() => useUnconfirmedFood(DAY)).result.current).toHaveLength(1);
+});
+
+it('taken back and its answer lost, is found by its key and deleted, and does not show meanwhile', async () => {
+  const server = answer();
+  act(() => logFood(entry, 'Avena · Desayuno'));
+  const id = key(0);
+  fireEvent.click(await screen.findByRole('button', { name: 'Deshacer' }));
+  await server.reject(noAnswer());
+  expect(screen.queryByRole('listitem')).toBeNull();
+  const saved = [{ clientKey: id }];
+  expect(renderHook(() => useWithoutUndone(saved)).result.current).toEqual([]);
+
+  post.mockResolvedValueOnce({ data: { id: 5, ...entry } });
+  await act(() => flushPendingWrites(new QueryClient()));
+  expect(key(1)).toBe(id);
+  expect(api.delete).toHaveBeenCalledExactlyOnceWith('/nutrition/logs/5');
 });

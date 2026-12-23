@@ -8,8 +8,8 @@ import { invalidateDiary } from './nutrition/invalidateDiary';
 import { invalidateBodyViews } from './queries';
 
 /**
- * Weights, steps and food written down without coverage: they wait on this device, one list per account,
- * and leave when the network is back. A finished workout has its own queue (`workout/outbox`).
+ * Weights, steps and food written down: they are kept on this device, one list per account, from the tap
+ * until the server answers, so that closing the app or losing coverage does not lose them. A finished workout has its own queue (`workout/outbox`).
  */
 type PendingUrl = '/weights' | '/steps' | '/nutrition/logs';
 export interface PendingWrite {
@@ -17,12 +17,20 @@ export interface PendingWrite {
   id: string;
   url: PendingUrl;
   body: Record<string, unknown>;
+  /** A food taken back before knowing whether it arrived: it is found by its key and deleted. */
+  undone?: true;
 }
 
 const PREFIX = 'ascension_pending_writes:';
 const NONE: PendingWrite[] = [];
 const listeners = new Set<() => void>();
-let cached: { key: string; raw: string | null; list: PendingWrite[] } | null = null;
+let cached: {
+  key: string;
+  raw: string | null;
+  list: PendingWrite[];
+  shown: PendingWrite[];
+  undone: PendingWrite[];
+} | null = null;
 
 const storageKey = () => {
   const account = getWorkoutAccount();
@@ -45,7 +53,14 @@ function read(key = storageKey()): PendingWrite[] {
   } catch {
     // Unreadable: nothing to send.
   }
-  cached = { key, raw, list };
+  const gone = list.filter((item) => item.undone);
+  cached = {
+    key,
+    raw,
+    list,
+    shown: gone.length ? list.filter((item) => !item.undone) : list,
+    undone: gone.length ? gone : NONE,
+  };
   return list;
 }
 
@@ -62,56 +77,119 @@ function write(list: PendingWrite[], key = storageKey()): boolean {
   return true;
 }
 
-export const dropPending = (id: string) => {
+/** With a body, only while that is still what waits: a newer figure of the same day stays. */
+function drop(id: string, body?: PendingWrite['body'], key = storageKey()) {
+  const sent = (item: PendingWrite) =>
+    item.id === id && (!body || JSON.stringify(item.body) === JSON.stringify(body));
+  const list = read(key);
+  if (list.some(sent))
+    write(
+      list.filter((item) => !sent(item)),
+      key,
+    );
+}
+
+/** Takes back a food without a known answer: it goes from the diary now, and from the server when found. */
+export const takeBack = (id: string) => {
   const list = read();
-  if (list.some((item) => item.id === id)) write(list.filter((item) => item.id !== id));
+  if (list.some((item) => item.id === id))
+    write(list.map((item) => (item.id === id ? { ...item, undone: true } : item)));
 };
 
-export const usePendingWrites = () =>
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  window.addEventListener('storage', listener);
+  return () => {
+    listeners.delete(listener);
+    window.removeEventListener('storage', listener);
+  };
+};
+const shown = () => (read() === NONE ? NONE : (cached?.shown ?? NONE));
+const undone = () => (read() === NONE ? NONE : (cached?.undone ?? NONE));
+
+export const usePendingWrites = () => useSyncExternalStore(subscribe, shown, () => NONE);
+/** Taken back and still to be deleted, if it got there: the server may go on giving it for a while. */
+export const useUndoneWrites = () => useSyncExternalStore(subscribe, undone, () => NONE);
+/** Whether there is anything to send, also what was taken back. */
+export const useHasPendingWrites = () =>
   useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      window.addEventListener('storage', listener);
-      return () => {
-        listeners.delete(listener);
-        window.removeEventListener('storage', listener);
-      };
-    },
-    () => read(),
-    () => NONE,
+    subscribe,
+    () => read().length > 0,
+    () => false,
   );
+
+/** What is written under the same id goes one at a time: the last figure written is the last to arrive. */
+const turns = new Map<string, Promise<unknown>>();
+const turnOf = (id: string) => `${storageKey()}:${id}`;
+export const isMoving = (id: string) => turns.has(turnOf(id));
+
+export function inTurn<T>(id: string, job: () => Promise<T>): Promise<T> {
+  const turn = turnOf(id);
+  const before = turns.get(turn);
+  const mine: Promise<T> = (
+    before
+      ? before.then(
+          () => job(),
+          () => job(),
+        )
+      : job()
+  ).finally(() => {
+    if (turns.get(turn) === mine) turns.delete(turn);
+  });
+  turns.set(turn, mine);
+  return mine;
+}
 
 /** The request never got an answer, so nobody knows whether it arrived. */
 const unanswered = (error: unknown) =>
   isAxiosError(error) && !error.response && error.code !== 'ERR_CANCELED';
 
-const post = ({ id, url, body }: PendingWrite) =>
+const post = ({ id, url, body }: Omit<PendingWrite, 'undone'>) =>
   // Weights and steps are one per day; a food sent twice is told apart by its key.
   url === '/nutrition/logs'
     ? api.post(url, body, { headers: { 'Idempotency-Key': id } })
     : api.post(url, body);
 
-/** Saves the entry, or keeps it here until there is a network. Answers what the server said, or null if kept. */
+/** Keeps the entry here and sends it. Answers what the server said, or null if it stays until there is a network. */
 export async function sendOrKeep<T>(
   url: PendingUrl,
-  body: Record<string, unknown>,
+  entry: Record<string, unknown>,
   /** Weights and steps are one a day; each food brings its own. */
   id = url === '/nutrition/logs'
     ? `food:${crypto.randomUUID()}`
-    : `${url.slice(1)}:${String(body.date)}`,
+    : `${url.slice(1)}:${String(entry.date)}`,
 ): Promise<{ data: T } | null> {
   // The account it was written in, even if another one is open by the time it fails.
   const key = storageKey();
+  // The server gives the key back with the food: while its answer is unknown it is not counted twice.
+  const body = url === '/nutrition/logs' ? { ...entry, clientKey: id } : entry;
   const item = { id, url, body };
+  const kept = write([...read(key).filter((other) => other.id !== id), item], key);
+  return inTurn(id, async () => {
+    // Never with the session of whoever came in meanwhile: it waits for its own.
+    if (storageKey() !== key) return null;
+    try {
+      const { data } = await post(item);
+      drop(id, body, key);
+      return { data: data as T };
+    } catch (error) {
+      if (!unanswered(error) || !kept) {
+        drop(id, body, key);
+        throw error;
+      }
+      toast('Sin conexión: se enviará cuando vuelva.', { id: 'offline-write' });
+      return null;
+    }
+  });
+}
+
+async function removeFood(saved: unknown) {
+  const id = (saved as { id?: number } | undefined)?.id;
+  if (id == null) return;
   try {
-    const { data } = await post(item);
-    dropPending(id);
-    return { data: data as T };
+    await api.delete(`/nutrition/logs/${id}`);
   } catch (error) {
-    if (!unanswered(error) || !write([...read(key).filter((other) => other.id !== id), item], key))
-      throw error;
-    toast('Sin conexión: se enviará cuando vuelva.', { id: 'offline-write' });
-    return null;
+    if (!isAxiosError(error) || error.response?.status !== 404) throw error;
   }
 }
 
@@ -126,18 +204,29 @@ export async function flushPendingWrites(queryClient: QueryClient): Promise<void
   let sent = 0;
   let refused = 0;
   try {
-    for (const item of read()) {
-      try {
-        await post(item);
-        sent++;
-      } catch (error) {
-        const status = isAxiosError(error) ? error.response?.status : undefined;
-        // Only what the server read and refused is given up; anything else waits for the next try.
-        if (!status || status >= 500 || [401, 403, 408, 429].includes(status)) break;
-        refused++;
-      }
+    for (const { id } of read()) {
       if (stale()) return;
-      dropPending(item.id);
+      // What was tapped just now is already on its way.
+      if (isMoving(id)) continue;
+      const goOn = await inTurn(id, async () => {
+        // As it is now: it may have been taken back or changed while the ones before were sent.
+        const item = read().find((other) => other.id === id);
+        if (!item) return true;
+        try {
+          const { data } = await post(item);
+          const taken = item.undone ?? read().find((other) => other.id === id)?.undone;
+          if (taken && !stale()) await removeFood(data);
+          else sent++;
+        } catch (error) {
+          const status = isAxiosError(error) ? error.response?.status : undefined;
+          // Only what the server read and refused is given up; anything else waits for the next try.
+          if (!status || status >= 500 || [401, 403, 408, 429].includes(status)) return false;
+          if (!item.undone) refused++;
+        }
+        if (!stale()) drop(id, item.body);
+        return true;
+      });
+      if (!goOn) break;
     }
   } finally {
     running = false;
@@ -159,8 +248,19 @@ export async function flushPendingWrites(queryClient: QueryClient): Promise<void
 export const bodyWriter = {
   post: (url: '/weights' | '/steps', data: Record<string, number | string>) =>
     sendOrKeep(url, data),
-  delete: async (url: string) => {
-    await api.delete(url);
-    dropPending(url.slice(1).replace('/', ':'));
+  delete: (url: string) => {
+    const id = url.slice(1).replace('/', ':');
+    const waiting = read().find((item) => item.id === id);
+    const key = storageKey();
+    return inTurn(id, async () => {
+      if (storageKey() !== key) return;
+      try {
+        await api.delete(url);
+      } catch (error) {
+        // Already gone, or the figure being taken back never got there.
+        if (!isAxiosError(error) || error.response?.status !== 404) throw error;
+      }
+      if (waiting) drop(id, waiting.body, key);
+    });
   },
 };

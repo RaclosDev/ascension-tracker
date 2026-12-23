@@ -1,10 +1,9 @@
 import { useMemo, useSyncExternalStore } from 'react';
-import { isAxiosError } from 'axios';
 import toast from 'react-hot-toast';
 import type { QueryClient } from '@tanstack/react-query';
 import { withDayValue } from '../utils/trackingHelpers';
 import { apiErrorMessage } from './coach/api';
-import { bodyWriter, usePendingWrites } from './pendingWrites';
+import { bodyWriter, isMoving, usePendingWrites } from './pendingWrites';
 import { invalidateBodyViews, weeklyMetricQuery, weightsQuery } from './queries';
 import { retryNotice, undoNotice } from './undoNotice';
 import { getWorkoutAccount } from './workout/accountIdentity';
@@ -33,11 +32,9 @@ const subscribe = (listener: () => void) => {
   listeners.add(listener);
   return () => void listeners.delete(listener);
 };
-/** One day at a time: the last figure written is the last one to arrive. */
-const turns = new Map<string, Promise<unknown>>();
-
-const turnOf = (metric: Metric, date: string) => `${getWorkoutAccount()}:${metric}:${date}`;
 const urlOf = (metric: Metric) => (metric === 'weight' ? '/weights' : '/steps');
+/** The same one `pendingWrites` uses: a day of a metric goes one write at a time. */
+const idOf = (metric: Metric, date: string) => `${urlOf(metric).slice(1)}:${date}`;
 
 /** The weights and steps written down and not confirmed: on their way, or waiting for a network. */
 export function useBodyWrites(): BodyWrite[] {
@@ -63,29 +60,15 @@ async function send(
   date: string,
   value: number | null,
 ): Promise<boolean> {
-  const id = `${urlOf(metric).slice(1)}:${date}`;
+  const id = idOf(metric, date);
   const item: Moving = { id, metric, date, value, account: getWorkoutAccount() };
-  const turn = turnOf(metric, date);
-  const before = turns.get(turn);
   setMoving([...moving.filter((m) => m.id !== id || m.account !== item.account), item]);
   const mine = () => item.account === getWorkoutAccount();
-  const request = (async () => {
-    await before?.catch(() => undefined);
-    // Never with the session of whoever came in meanwhile.
-    if (!mine()) return false;
-    if (value !== null)
-      return (await bodyWriter.post(urlOf(metric), { date, [metric]: value })) !== null;
-    try {
-      await bodyWriter.delete(`${urlOf(metric)}/${date}`);
-    } catch (error) {
-      // Already gone, or the figure being taken back never got there.
-      if (!isAxiosError(error) || error.response?.status !== 404) throw error;
-    }
-    return true;
-  })();
-  turns.set(turn, request);
   try {
-    const arrived = await request;
+    const arrived =
+      value === null
+        ? await bodyWriter.delete(`${urlOf(metric)}/${date}`).then(() => true)
+        : (await bodyWriter.post(urlOf(metric), { date, [metric]: value })) !== null;
     if (arrived && mine()) {
       // A read that left before the change would put the old figure back.
       await queryClient.cancelQueries({ queryKey: ['trackingWeeks', metric] });
@@ -105,7 +88,6 @@ async function send(
     }
     return arrived;
   } finally {
-    if (turns.get(turn) === request) turns.delete(turn);
     setMoving(moving.filter((m) => m !== item));
   }
 }
@@ -135,7 +117,7 @@ export function writeDay(
     const kept = answers.some((a) => a.status === 'fulfilled' && !a.value);
     // With another figure of that day behind it, the one refused no longer matters.
     const refused = changed.filter(
-      (metric, i) => answers[i].status === 'rejected' && !turns.has(turnOf(metric, date)),
+      (metric, i) => answers[i].status === 'rejected' && !isMoving(idOf(metric, date)),
     );
     if (shown && (kept || refused.length)) toast.dismiss(shown);
     if (refused.length) {

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 
 vi.mock('../api/client', () => ({
@@ -98,5 +98,70 @@ describe('AvoidedExercises', () => {
         avoidedExercises: [],
       }),
     );
+  });
+});
+
+describe('the note and the exercises to avoid travel together', () => {
+  const squat = { exerciseId: 'sq', name: 'Sentadilla', reason: null };
+  const key = ['coach', 'clients', 'l1'];
+  const setup = () => {
+    const client = new QueryClient();
+    client.setQueryData(key, link({ pinnedNote: 'A', avoidedExercises: [] }));
+    const Both = () => {
+      const { data } = useQuery<CoachClient>({ queryKey: key, enabled: false });
+      return (
+        <>
+          <AthleteNote link={data!} />
+          <AvoidedExercises link={data!} />
+        </>
+      );
+    };
+    render(
+      <QueryClientProvider client={client}>
+        <Both />
+      </QueryClientProvider>,
+    );
+    return client;
+  };
+  const write = async (text: string) => {
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+    fireEvent.change(screen.getByLabelText('Nota fijada (solo la ves tú)'), {
+      target: { value: text },
+    });
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Guardar nota' })));
+  };
+  const avoid = async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Vetar un ejercicio' }));
+    const pick = await screen.findByRole('button', { name: 'Elegir sentadilla' });
+    await act(async () => fireEvent.click(pick));
+  };
+
+  it('a read that brings the old note back does not undo the one just saved', async () => {
+    let ok!: (value: unknown) => void;
+    put.mockImplementationOnce(() => new Promise((resolve) => (ok = resolve)));
+    put.mockResolvedValue({ data: {} });
+    const client = setup();
+    await write('B');
+    act(() => {
+      client.setQueryData(key, link({ pinnedNote: 'A', avoidedExercises: [] }));
+    });
+    await act(async () => ok({ data: {} }));
+    await avoid();
+    await waitFor(() =>
+      expect(put).toHaveBeenLastCalledWith('/coach/clients/l1/notes', {
+        pinnedNote: 'B',
+        avoidedExercises: [squat],
+      }),
+    );
+  });
+
+  it('a refused note keeps its text even if an exercise is avoided afterwards', async () => {
+    put.mockRejectedValueOnce(new Error('no')).mockResolvedValue({ data: {} });
+    setup();
+    await write('B');
+    expect(await screen.findByLabelText('Nota fijada (solo la ves tú)')).toHaveValue('B');
+    await avoid();
+    await waitFor(() => expect(put).toHaveBeenCalledTimes(2));
+    expect(screen.getByLabelText('Nota fijada (solo la ves tú)')).toHaveValue('B');
   });
 });

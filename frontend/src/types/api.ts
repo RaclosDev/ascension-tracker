@@ -102,6 +102,8 @@ export interface FoodLog {
   carbs: number;
   fat: number;
   portionsJson?: string;
+  /** The key it was sent under. */
+  clientKey?: string | null;
 }
 
 export interface SavedFood {
