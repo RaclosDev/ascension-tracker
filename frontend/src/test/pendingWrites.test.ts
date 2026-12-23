@@ -132,7 +132,7 @@ describe('lo apuntado sin red', () => {
   });
 
   it('con la sesión caducada o el servidor caído se queda aquí', async () => {
-    const errors = [new AxiosError('x', 'ERR_CANCELED'), ...[401, 403, 500, 502].map(refused)];
+    const errors = [new AxiosError('x', 'ERR_CANCELED'), ...[401, 429, 500, 502].map(refused)];
     for (const error of errors) {
       post.mockRejectedValue(error);
       expect(await sendOrKeep('/nutrition/logs', { date: '2026-12-22' })).toBeNull();
@@ -231,6 +231,15 @@ describe('lo apuntado sin red', () => {
     answers[0]('viejo');
     await vi.waitFor(() => expect(seen.getCurrentResult().data).toBe('nuevo'));
     stop();
+  });
+
+  it('si falta un permiso lo dice al apuntarlo, y no tira lo que ya esperaba', async () => {
+    post.mockRejectedValue(offline());
+    await sendOrKeep('/steps', { date: '2026-12-21', steps: 1 });
+    post.mockRejectedValue(refused(403));
+    await expect(sendOrKeep('/steps', { date: '2026-12-22', steps: 2 })).rejects.toThrow();
+    await flushPendingWrites(new QueryClient());
+    expect(waiting().map((w: { id: string }) => w.id)).toEqual(['steps:2026-12-21']);
   });
 
   it('uno que el servidor no sabe guardar no retiene a los demás', async () => {

@@ -13,6 +13,7 @@ import { isUnavailable } from '../../lib/workout/api';
 import { pageScroller } from '../../lib/pageScroll';
 import { isMoving } from '../../lib/pendingWrites';
 import {
+  asLeftHere,
   changeFood,
   changeKey,
   deleteFood,
@@ -249,12 +250,12 @@ export function useNutritionDiary() {
       const meal = meals[mealIndex];
       const matchesMeal = (log: FoodLog) =>
         meal ? belongsToMeal(log, meal, mealIndex) : !log.mealKey && log.mealIndex === mealIndex;
-      const logsToCopy = there.foodLogs.filter(matchesMeal);
+      const logsToCopy = asLeftHere(there.foodLogs).filter(matchesMeal);
 
       if (logsToCopy.length === 0) return 'nothing';
 
       // Filter out items already logged in this meal to prevent duplicates
-      const currentLogsInMeal = [...here.foodLogs, ...unconfirmed].filter(matchesMeal);
+      const currentLogsInMeal = [...asLeftHere(here.foodLogs), ...unconfirmed].filter(matchesMeal);
       const newLogsToCopy = logsToCopy.filter(
         (other: FoodLog) =>
           !currentLogsInMeal.some(
@@ -338,10 +339,10 @@ export function useNutritionDiary() {
       .then((sent) => {
         if (sent) void invalidateDiary(queryClient);
       })
-      .catch(() => {
+      .catch((error: { response?: unknown }) => {
         if (shown) toast.dismiss(shown);
-        // The one that was going to be deleted stays: not twice.
-        void takeCopyBack?.();
+        // Refused, the one that was going to be deleted stays: not twice. Without an answer, who knows.
+        if (error.response) void takeCopyBack?.();
         toast.error('No se pudo eliminar el alimento. Sigue en tu diario.');
       })
       .finally(() => deletingIds.current.delete(String(id)));

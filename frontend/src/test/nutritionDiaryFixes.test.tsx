@@ -232,3 +232,42 @@ it('dropped on another meal, moves at once and goes to the server whole', async 
     expect.objectContaining(moved),
   );
 });
+
+it('copies a meal as it was left here, not as the server still has it', async () => {
+  setWorkoutAccountIdentity('leo@test');
+  const { result } = setup();
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  const today = result.current.selectedDate;
+  const waiting = [
+    {
+      id: 'food-log:7',
+      method: 'put',
+      url: '/nutrition/logs/7',
+      body: { ...logFor('2020-01-01'), quantity: 40 },
+    },
+    { id: 'food-log:8', method: 'delete', url: '/nutrition/logs/8', body: { id: 8, date: today } },
+  ];
+  localStorage.setItem('ascension_pending_writes:leo%40test', JSON.stringify(waiting));
+  const meals = [{ mealKey: 'm0', name: 'Desayuno' }];
+  mockedApi.get.mockImplementation(async (url: string) => ({
+    data:
+      url === '/nutrition/meals'
+        ? meals
+        : !url.startsWith('/nutrition/logs')
+          ? []
+          : url.includes(today)
+            ? [{ ...logFor('2020-01-01'), id: 8, date: today }]
+            : [logFor('2020-01-01')],
+  }));
+  await act(async () => void (await result.current.fetchData()));
+  mockedApi.post.mockResolvedValue({ data: {} });
+  await waitFor(() => expect(result.current.meals).toHaveLength(1));
+  await act(async () => void (await result.current.copyMeal('2020-01-01', 0)));
+  expect(mockedApi.post).toHaveBeenCalledExactlyOnceWith(
+    '/nutrition/logs',
+    expect.objectContaining({ date: today, quantity: 40 }),
+    expect.anything(),
+  );
+  localStorage.clear();
+  setWorkoutAccountIdentity(null);
+});

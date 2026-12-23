@@ -5,6 +5,7 @@ import type { FoodLog } from '../../types/api';
 import { apiErrorMessage } from '../coach/api';
 import {
   forget,
+  pendingNow,
   sendOrKeep,
   takeBack,
   useAllPendingWrites,
@@ -63,23 +64,25 @@ export function useUnconfirmedFood(date: string, saved: Keyed[] = NOTHING): Food
 /** The changes and the deletion of a food are one after another, and only the last one waits. */
 export const changeKey = (id: number | string) => `food-log:${id}`;
 
+type Saved = Pick<FoodLog, 'id' | 'clientKey'>;
+
 /** The saved ones as they were left here: with the changes, and without the deletions, still to arrive. */
-export function useSavedFood<T extends Pick<FoodLog, 'id' | 'clientKey'>>(
-  saved: T[] | undefined,
-): T[] | undefined {
+export function asLeftHere<T extends Saved>(saved: T[], writes = pendingNow()): T[] {
+  let touched = false;
+  const now = saved.flatMap((log) => {
+    const change =
+      writes.find(({ id }) => id === changeKey(log.id!)) ??
+      writes.find(({ id, undone }) => undone && id === log.clientKey);
+    if (!change) return [log];
+    touched = true;
+    return change.method === 'put' ? [{ ...log, ...change.body }] : [];
+  });
+  return touched ? now : saved;
+}
+
+export function useSavedFood<T extends Saved>(saved: T[] | undefined): T[] | undefined {
   const writes = useAllPendingWrites();
-  return useMemo(() => {
-    let touched = false;
-    const now = saved?.flatMap((log) => {
-      const change =
-        writes.find(({ id }) => id === changeKey(log.id!)) ??
-        writes.find(({ id, undone }) => undone && id === log.clientKey);
-      if (!change) return [log];
-      touched = true;
-      return change.method === 'put' ? [{ ...log, ...change.body }] : [];
-    });
-    return touched ? now : saved;
-  }, [writes, saved]);
+  return useMemo(() => saved && asLeftHere(saved, writes), [writes, saved]);
 }
 
 /** Null when it stays here until there is a network. */
@@ -93,7 +96,10 @@ export const deleteFood = (
   { id, date, clientKey }: { id: number | string; date: string; clientKey?: string | null },
   confirmed: () => unknown,
 ) => {
-  if (clientKey) forget(clientKey);
+  if (clientKey) {
+    forget(clientKey);
+    landed([clientKey]);
+  }
   return sendOrKeep(`/nutrition/logs/${id}`, { id, date }, changeKey(id), {
     method: 'delete',
     confirmed,

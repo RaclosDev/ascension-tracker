@@ -134,6 +134,8 @@ const shown = view((list) =>
 );
 const none = () => NONE;
 
+/** All that waits right now, outside of a component. */
+export const pendingNow = () => read();
 export const usePendingWrites = () => useSyncExternalStore(subscribe, shown, none);
 /** Also the foods taken back: the server may go on giving them for a while. */
 export const useAllPendingWrites = () => useSyncExternalStore(subscribe, () => read(), none);
@@ -194,11 +196,13 @@ const notNow = (error: unknown) => {
   const { status = 0, data } = error.response ?? {};
   return (
     status >= 500 ||
-    [401, 403, 408, 429].includes(status) ||
+    [401, 408, 429].includes(status) ||
     // The first try, whose answer was lost, has not finished yet.
     (status === 409 && !!data?.error?.includes('in progress'))
   );
 };
+/** Something is missing in the account, such as a consent: said when writing it down; what already waited stays. */
+const notAllowed = (error: unknown) => isAxiosError(error) && error.response?.status === 403;
 /** Nor would the next ones get through; any other failure is of that entry alone. */
 const nothingGoes = (error: unknown) =>
   isAxiosError(error) &&
@@ -328,7 +332,7 @@ export async function flushPendingWrites(queryClient: QueryClient): Promise<void
           if (!taken && !stale()) await showSent(queryClient, item, data);
         } catch (error) {
           // Only what the server read and refused is given up; anything else waits for the next try.
-          if (unanswered(error) || notNow(error)) return !nothingGoes(error);
+          if (unanswered(error) || notNow(error) || notAllowed(error)) return !nothingGoes(error);
           if (!item.undone) refused++;
         }
         if (!stale()) drop(item);

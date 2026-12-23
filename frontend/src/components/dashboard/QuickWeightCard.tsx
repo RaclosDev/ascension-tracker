@@ -7,8 +7,8 @@ import { Check, CloudUpload, Loader2, TrendingDown, TrendingUp, Minus } from 'lu
 import { undoNotice } from '../../lib/undoNotice';
 import { haptics } from '../../lib/haptics';
 import { apiErrorMessage } from '../../lib/coach/api';
-import { invalidateBodyViews } from '../../lib/queries';
-import { bodyWriter, isMoving, sendOrKeep, usePendingWrites } from '../../lib/pendingWrites';
+import { bodyConfirmed, invalidateBodyViews } from '../../lib/queries';
+import { bodyWriter, isMoving, usePendingWrites } from '../../lib/pendingWrites';
 import { useWeightDoubt } from '../../hooks/use-weight-doubt';
 import { MAX_WEIGHT_KG, parseSafeWeight, WEIGHT_RANGE } from '../../utils/weightHelper';
 import type { WeightEntry } from '../../types/api';
@@ -70,8 +70,12 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
     try {
       const sent =
         previous === undefined
-          ? await bodyWriter.delete('/weights', date)
-          : await bodyWriter.post('/weights', { date, weight: previous });
+          ? await bodyWriter.delete('/weights', date, () =>
+              bodyConfirmed(queryClient, 'weight', date, null),
+            )
+          : await bodyWriter.post('/weights', { date, weight: previous }, () =>
+              bodyConfirmed(queryClient, 'weight', date, previous),
+            );
       setQuickWeight(previous === undefined ? '' : previous.toString().replace('.', ','));
       // Kept on this device it has its own notice.
       if (!sent) return;
@@ -90,7 +94,9 @@ export const QuickWeightCard = React.memo(function QuickWeightCard({
     // Sin red falla y avisa; en pausa, el botón giraba sin fin y el peso se perdía al cerrar.
     networkMode: 'always',
     mutationFn: ({ val }: { val: number; previous?: number }) =>
-      sendOrKeep('/weights', { date: todayDateStr, weight: val }),
+      bodyWriter.post('/weights', { date: todayDateStr, weight: val }, () =>
+        bodyConfirmed(queryClient, 'weight', todayDateStr, val),
+      ),
     onSuccess: (sent, { val, previous }) => {
       haptics.success();
       setQuickWeight(String(val).replace('.', ','));
