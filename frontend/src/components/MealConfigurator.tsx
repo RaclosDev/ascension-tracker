@@ -3,6 +3,7 @@ import '../styles/meal-configurator.css';
 import { apiErrorMessage } from '../lib/coach/api';
 import { confirmAction } from '../lib/confirmation';
 import { useLeaveGuard } from '../hooks/use-leave-guard';
+import { useKept } from '../hooks/useSessionDraft';
 import { DecimalInput } from './ui/decimal-input';
 import { useQueryClient } from '@tanstack/react-query';
 import { QueryErrorNotice } from './QueryErrorNotice';
@@ -12,15 +13,27 @@ import { Skeleton } from './ui/skeleton';
 import toast from 'react-hot-toast';
 import api from '../api/client';
 import { Meal } from '../types/api';
+import { mealId, mergeMeals, toSave, type DraftMeal } from '../lib/nutrition/mergeMeals';
 
 import { GripVertical, Trash2 } from 'lucide-react';
 
 /** Same limit as NutritionService.MAX_MEALS in the server. */
 const MAX_MEALS = 20;
 
-/** A meal just added has no id until it is saved: meanwhile it goes by its `draft`. */
-type DraftMeal = Meal & { draft?: string };
-const mealId = (meal: DraftMeal) => meal.draft ?? String(meal.id);
+const byPlace = (meals: Meal[]) =>
+  [...meals].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+const repeatedName = (meals: DraftMeal[]) => {
+  const names = meals.map((meal) => meal.name.trim());
+  return names.find((name, index) => name && names.indexOf(name) !== index);
+};
+
+/** What was typed and not saved, over what the server had then. */
+type Unsaved = { meals: DraftMeal[]; stored: string };
+const isUnsaved = (value: unknown): value is Unsaved =>
+  !!value &&
+  typeof value === 'object' &&
+  Array.isArray((value as Unsaved).meals) &&
+  typeof (value as Unsaved).stored === 'string';
 
 /** Four rows, the usual day, so the list lands where it was announced. */
 function MealsSkeleton() {
@@ -51,7 +64,15 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
   /** Tried to save with a meal without a name: from then on, those are marked. */
   const [nameless, setNameless] = useState(false);
   const rows = useRef<HTMLDivElement>(null);
-  useLeaveGuard(!loading && JSON.stringify(meals) !== stored, sameAddress);
+  const changed = !loading && JSON.stringify(meals) !== stored;
+  const { read: readKept, keep } = useKept('meals', isUnsaved);
+  const keepUnsaved = useRef(keep);
+  useLeaveGuard(changed, sameAddress, () => keep(null));
+  // It outlives an expired session or a reload, until it is saved or left behind.
+  useEffect(() => {
+    if (loading || loadError) return;
+    keepUnsaved.current(changed ? { meals, stored } : null);
+  }, [loading, loadError, changed, meals, stored]);
   // `saving` llega con el siguiente pintado: dos toques seguidos se colaban.
   const busy = useRef(false);
   const run = async (task: () => Promise<void>, fallback: string) => {
@@ -68,10 +89,20 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
     }
   };
 
-  const handleResetDefaults = () =>
-    run(async () => {
+  const handleResetDefaults = async () => {
+    if (
+      (meals.length > 0 || loadError) &&
+      !(await confirmAction({
+        title: '¿Volver a las comidas por defecto?',
+        description: 'Lo que ya tienes apuntado se conserva.',
+        confirmLabel: 'Restablecer',
+        destructive: true,
+      }))
+    )
+      return;
+    await run(async () => {
       const res = await api.post<Meal[]>('/nutrition/meals/reset');
-      const sorted = [...res.data].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+      const sorted = byPlace(res.data);
       setMeals(sorted);
       // They are saved already: nothing left for «Guardar» to do.
       setStored(JSON.stringify(sorted));
@@ -79,15 +110,18 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
       toast.success('Comidas por defecto restablecidas');
       notifySaved();
     }, 'No se han podido restablecer las comidas');
+  };
 
   const fetchMeals = async () => {
     setLoading(true);
     setLoadError(false);
     try {
-      const res = await api.get('/nutrition/meals');
-      const sorted = res.data.sort((a: Meal, b: Meal) => (a.sortOrder || 0) - (b.sortOrder || 0));
-      setMeals(sorted);
-      setStored(JSON.stringify(sorted));
+      const now = byPlace((await api.get<Meal[]>('/nutrition/meals')).data);
+      const unsaved = readKept();
+      setMeals(
+        unsaved ? mergeMeals(JSON.parse(unsaved.stored) as Meal[], unsaved.meals, now) : now,
+      );
+      setStored(JSON.stringify(now));
     } catch {
       setLoadError(true);
     } finally {
@@ -120,28 +154,34 @@ export default function MealConfigurator({ onSaved }: { onSaved?: () => void }) 
       field?.focus({ preventScroll: true });
       return;
     }
-    const repeated = names.find((name, index) => name && names.indexOf(name) !== index);
+    const repeated = repeatedName(meals);
     if (repeated) {
       toast.error(`Hay dos comidas que se llaman «${repeated}»`);
       return;
     }
     void run(async () => {
-      const saved = [...meals];
+      const now = byPlace((await api.get<Meal[]>('/nutrition/meals')).data);
+      const merged = mergeMeals(JSON.parse(stored) as Meal[], meals, now);
+      const taken = repeatedName(merged);
+      if (taken) {
+        setMeals(merged);
+        setStored(JSON.stringify(now));
+        toast.error(`Hay dos comidas que se llaman «${taken}»`);
+        return;
+      }
+      const saved = [...merged];
       // Primero las que ya había, por si una nueva se llama como otra que se acaba de renombrar.
-      const put = () =>
-        api.put(
-          '/nutrition/meals',
-          saved
-            .map((meal, sortOrder) => ({ ...meal, draft: undefined, sortOrder }))
-            .filter((meal) => meal.id),
-        );
+      const put = async () => {
+        const changes = toSave(saved, now);
+        if (changes.length) await api.put('/nutrition/meals', changes);
+      };
       await put();
-      const added = meals.some((meal) => !meal.id);
+      const added = merged.some((meal) => !meal.id);
       try {
-        for (const [index, meal] of meals.entries()) {
+        for (const [index, meal] of merged.entries()) {
           if (meal.id) continue;
           const { data } = await api.post<Meal>('/nutrition/meals', { ...meal, draft: undefined });
-          saved[index] = { ...meal, id: data.id, mealKey: data.mealKey };
+          saved[index] = { ...meal, id: data.id, mealKey: data.mealKey, draft: undefined };
         }
         // Las nuevas se crean al final: otra pasada las deja en su sitio.
         if (added) await put();

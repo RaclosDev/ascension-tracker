@@ -459,6 +459,12 @@
     clip-path: inset(50%);
   }
 }
+/* Next to the two menus the card is narrow: the names need the room more than the figures. */
+@media (min-width: 900px) and (max-width: 1199px) {
+  .meal-rows {
+    --meal-cols: 4rem 4rem 4rem;
+  }
+}
 
 /* A day's figures name their unit when more than one is on show. */
 /* ───────────── Hoy: la sesión manda; debajo, las cifras que se anotan ───────────── */
