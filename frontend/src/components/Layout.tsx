@@ -525,7 +525,9 @@ export default function Layout() {
               <span>
                 Modo demo
                 <span className="demo-banner__long">
-                  . Datos ficticios: los cambios se pierden al recargar.
+                  {DEMO_COACH
+                    ? '. Datos ficticios: aquí no se guardan los cambios.'
+                    : '. Datos ficticios: los cambios se pierden al recargar.'}
                 </span>
               </span>{' '}
               <span>

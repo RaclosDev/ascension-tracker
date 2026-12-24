@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import toast from 'react-hot-toast';
 import { invalidateDiary } from '../../lib/nutrition/invalidateDiary';
 import api from '../../api/client';
+import { apiErrorMessage } from '../../lib/coach/api';
 import { readAiImage } from '../../utils/aiImage';
 import { getLocalDateString } from '../../utils/dateHelper';
 import { useSpeechToText } from '../useSpeechToText';
@@ -210,14 +211,18 @@ export function useAiNutritionChef() {
         'AI Assistant Error:',
         e?.response?.data?.error || (err instanceof Error ? err.message : String(err)),
       );
-      const errorMsg = 'Error conectando con el Asistente IA';
+      const failure = 'Error conectando con el Asistente IA';
+      const errorMsg = apiErrorMessage(err, failure);
       toast.error(errorMsg);
       setChatMessages((prev) => [
         ...prev,
         {
           id: (Date.now() + 1).toString(),
           role: 'assistant',
-          text: `Ocurrió un error: ${errorMsg}. Por favor, inténtalo de nuevo.`,
+          text:
+            errorMsg === failure
+              ? `Ocurrió un error: ${errorMsg}. Por favor, inténtalo de nuevo.`
+              : errorMsg,
           mealOptions: [],
         },
       ]);

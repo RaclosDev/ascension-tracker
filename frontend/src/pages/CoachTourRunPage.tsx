@@ -16,7 +16,12 @@ import {
   visibleTarget,
   type TourRect,
 } from '../components/coach/tour/engine';
+import { DEMO } from '../demo/mode';
 import '../styles/coach-tour.css';
+
+/** In the public demo the app hangs from /demo, and the tour's copy of it too. */
+const HOME = DEMO ? '/demo/entrenador' : '/entrenador';
+const BASE = DEMO ? /^\/demo(?=\/)/ : '';
 
 export default function CoachTourRunPage() {
   const { user } = useAuth();
@@ -112,7 +117,7 @@ function useTourStep(
         return;
       }
       const now = performance.now();
-      const path = child.location.pathname + child.location.search;
+      const path = child.location.pathname.replace(BASE, '') + child.location.search;
       // Once the step is under way the coach's own clicks move the app: it is not dragged back.
       if (!settled) {
         if (!stepOnPath(step, path) && step.path) {
@@ -282,7 +287,7 @@ function Run({ account }: { account: string }) {
       <iframe
         ref={frame}
         data-coach-tour="v2"
-        src="/entrenador"
+        src={HOME}
         title="La aplicación del entrenador con una cuenta de ejemplo"
         onLoad={() => setEpoch((value) => value + 1)}
       />
@@ -327,7 +332,7 @@ function Run({ account }: { account: string }) {
           navigate('/entrenador/guia');
         }}
         retry={() => {
-          if (frame.current) frame.current.src = '/entrenador';
+          if (frame.current) frame.current.src = HOME;
           setEpoch((value) => value + 1);
         }}
       />
