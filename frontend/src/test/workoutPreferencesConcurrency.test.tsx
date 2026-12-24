@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { expect, it, vi } from 'vitest';
 import api from '../api/client';
 import { useWorkoutPreferencesActions, type WorkoutPreferences } from '../lib/workout/api';
+import { useWorkoutStore } from '../lib/workout/store';
 
 vi.mock('../api/client', () => ({ default: { get: vi.fn(), put: vi.fn() } }));
 vi.mock('../lib/workout/notifications', () => ({
@@ -87,4 +88,76 @@ it('pins a note, joins it on a merge and says when it could not be kept', async 
   vi.mocked(api.put).mockRejectedValueOnce(new Error('sin red'));
   expect(await act(() => result.current.unpinExerciseNote('press'))).toBeNull();
   expect(saved.exerciseNotes).toEqual({ press: 'Asiento en 4 · Codos altos' });
+});
+
+it('changes only its own over what another device has saved meanwhile', async () => {
+  const seen = {
+    restPreset: 90,
+    hiddenEquipments: [] as string[],
+    restTimers: { press: 60 },
+    globalGrips: ['Prono'],
+    globalMachines: ['Cable'],
+    exerciseAliases: { press: 'Banca' },
+    exerciseVariants: { press: { grips: ['Prono'] } },
+  };
+  let saved: Partial<WorkoutPreferences> = seen;
+  vi.mocked(api.get).mockImplementation(async () => ({ data: saved }));
+  vi.mocked(api.put).mockImplementation(async (_url, body: unknown) => ({
+    data: (saved = body as WorkoutPreferences),
+  }));
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  );
+  const { result } = renderHook(() => useWorkoutPreferencesActions(), { wrapper });
+  await waitFor(() => expect(result.current.prefs).toBeDefined());
+
+  // The other device, after this one had read.
+  saved = {
+    restPreset: 150,
+    hiddenEquipments: ['barra', 'banda'],
+    restTimers: { press: 60, row: 45 },
+    globalGrips: ['Prono', 'Neutro'],
+    globalMachines: ['Cable', 'Hammer'],
+    exerciseAliases: { press: 'Banca', row: 'Remo' },
+    exerciseVariants: { press: { grips: ['Prono'] }, row: { machines: ['Hammer'] } },
+  };
+  act(() => {
+    result.current.toggleHiddenEquipment('polea');
+    // Hidden there already: hiding it here too must not bring it back.
+    result.current.toggleHiddenEquipment('banda');
+    result.current.setExerciseRestTimerPref('press', 120);
+    result.current.addGripOption('press', 'Supino');
+    result.current.addMachineOption('press', 'Multipower');
+    result.current.setExerciseAlias('fly', 'Aperturas');
+  });
+  await waitFor(() => expect(client.isMutating()).toBe(0));
+  await waitFor(() => expect(saved.exerciseAliases).toHaveProperty('fly'));
+  expect(saved).toMatchObject({
+    restPreset: 150,
+    hiddenEquipments: ['barra', 'polea', 'banda'],
+    restTimers: { press: 120, row: 45 },
+    globalGrips: ['Prono', 'Neutro', 'Supino'],
+    globalMachines: ['Cable', 'Hammer', 'Multipower'],
+    exerciseAliases: { press: 'Banca', row: 'Remo', fly: 'Aperturas' },
+    exerciseVariants: {
+      press: { grips: ['Prono', 'Supino'], machines: ['Multipower'] },
+      row: { machines: ['Hammer'] },
+    },
+  });
+  // And what came from there is what this device uses from now on.
+  await waitFor(() =>
+    expect(useWorkoutStore.getState()).toMatchObject({
+      restPreset: 150,
+      hiddenEquipments: ['barra', 'polea', 'banda'],
+    }),
+  );
+
+  // Two quick taps on the same switch leave it as it was.
+  act(() => {
+    result.current.toggleHiddenEquipment('maquina');
+    result.current.toggleHiddenEquipment('maquina');
+  });
+  await waitFor(() => expect(client.isMutating()).toBe(0));
+  expect(saved.hiddenEquipments).toEqual(['barra', 'polea', 'banda']);
 });

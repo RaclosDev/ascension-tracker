@@ -276,19 +276,7 @@ export default function SettingsPage() {
   const restPreset = useWorkoutStore((s) => s.restPreset);
   const setRestPreset = useWorkoutStore((s) => s.setRestPreset);
   const hiddenEquipments = useWorkoutStore((s) => s.hiddenEquipments) || [];
-  const toggleHiddenEquipment = useWorkoutStore((s) => s.toggleHiddenEquipment);
-  const setHiddenEquipments = useWorkoutStore((s) => s.setHiddenEquipments);
-  const {
-    prefs: workoutPrefs,
-    toggleHiddenEquipment: togglePrefHiddenEquipment,
-    setRestPresetPref,
-  } = useWorkoutPreferencesActions();
-
-  useEffect(() => {
-    if (workoutPrefs?.hiddenEquipments) {
-      setHiddenEquipments(workoutPrefs.hiddenEquipments);
-    }
-  }, [workoutPrefs?.hiddenEquipments, setHiddenEquipments]);
+  const { toggleHiddenEquipment, setRestPresetPref } = useWorkoutPreferencesActions();
 
   const [isHevyModalOpen, setIsHevyModalOpen] = useState(false);
   const [isRestoreModalOpen, setIsRestoreModalOpen] = useState(false);
@@ -700,10 +688,7 @@ export default function SettingsPage() {
       {activeSection === 'exercises' && (
         <SettingsExercisesSection
           hiddenEquipments={hiddenEquipments}
-          onToggleHiddenEquipment={(eq) => {
-            toggleHiddenEquipment(eq);
-            togglePrefHiddenEquipment(eq);
-          }}
+          onToggleHiddenEquipment={toggleHiddenEquipment}
         />
       )}
 
