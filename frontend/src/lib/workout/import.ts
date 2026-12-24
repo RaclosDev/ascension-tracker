@@ -297,7 +297,7 @@ export function inferExerciseMetadata(title: string): {
 }
 
 /** An own exercise to create; without a muscle, the athlete has yet to choose it. */
-export type ImportedExercise = Omit<Exercise, 'muscle'> & {
+type ImportedExercise = Omit<Exercise, 'muscle'> & {
   muscle: Exercise['muscle'] | null;
   measure: 'REPS' | 'SECONDS' | 'MINUTES';
 };
