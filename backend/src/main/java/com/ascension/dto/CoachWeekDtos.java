@@ -5,6 +5,7 @@ import jakarta.validation.constraints.*;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 public final class CoachWeekDtos {
@@ -33,5 +34,7 @@ public final class CoachWeekDtos {
     public record OutdatedLoads(List<LocalDate> weeks, List<OutdatedProgram> programs) { }
     public record WeekVersion(@NotNull LocalDate week, @Min(1) int expectedVersion) { }
     public record PublishMany(@NotNull @Size(min = 1, max = 12) List<@Valid @NotNull WeekVersion> weeks) { }
-    public record Repeat(@NotNull LocalDate source, @NotNull @Size(min = 1, max = 11) List<@NotNull LocalDate> targets) { }
+    /** {@code expectedVersions} are the targets as the coach saw them; left out, whatever they hold is replaced. */
+    public record Repeat(@NotNull LocalDate source, @NotNull @Size(min = 1, max = 11) List<@NotNull LocalDate> targets,
+                         @Size(max = 11) Map<LocalDate, Integer> expectedVersions) { }
 }

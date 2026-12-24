@@ -44,7 +44,8 @@ public class ProgramAssignmentService {
                         WHEN a.effective_until <= CURRENT_DATE THEN 'ENDED'
                         WHEN a.start_date > CURRENT_DATE THEN 'SCHEDULED' ELSE 'ACTIVE' END AS status,
                    a.created_at, a.effective_until, COALESCE(a.ended_at,
-                     CASE WHEN a.effective_until <= CURRENT_DATE THEN a.effective_until::timestamptz END) AS ended_at
+                     CASE WHEN a.effective_until <= CURRENT_DATE THEN a.effective_until::timestamptz END) AS ended_at,
+                   EXISTS (SELECT 1 FROM coach_week_plans wp WHERE wp.assignment_id = a.id) AS own_week
             FROM program_assignments a JOIN programs p ON p.id = a.program_id
             """;
 
@@ -160,13 +161,13 @@ public class ProgramAssignmentService {
     private record Rest(Program program, UUID sourceProgramId, LocalDate until) {
     }
 
-    /** The weeks after {@code startDate}'s week of the multi-week program running then, renumbered from 1. */
+    /** The weeks after {@code startDate}'s week of the multi-week program running by its end, renumbered from 1. */
     private Rest rest(ClientAccess access, LocalDate startDate) {
         LocalDate monday = startDate.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
         List<Rest> found = jdbcTemplate.query("""
                 SELECT a.program_id, p.source_program_id, p.weeks, a.start_date, a.effective_until
                 FROM program_assignments a JOIN programs p ON p.id = a.program_id
-                WHERE a.coach_link_id = ? AND a.status = 'ACTIVE' AND a.start_date <= ?
+                WHERE a.coach_link_id = ? AND a.status = 'ACTIVE' AND a.start_date < ?
                   AND (a.effective_until IS NULL OR a.effective_until > ?)
                 ORDER BY a.start_date DESC, a.created_at DESC LIMIT 1
                 """, (rs, n) -> {
@@ -182,7 +183,7 @@ public class ProgramAssignmentService {
                             .toList();
                     return new Rest(new Program(null, whole.name(), whole.notes(), left, days, null, "READY"),
                             rs.getObject("source_program_id", UUID.class), until);
-                }, access.linkId(), startDate, startDate);
+                }, access.linkId(), monday.plusWeeks(1), startDate);
         return found.isEmpty() ? null : found.getFirst();
     }
 
@@ -259,6 +260,6 @@ public class ProgramAssignmentService {
                 rs.getObject("source_program_id", UUID.class), rs.getString("name"), rs.getInt("weeks"),
                 rs.getObject("start_date", LocalDate.class), rs.getString("status"),
                 rs.getTimestamp("created_at").toInstant(), ended == null ? null : ended.toInstant(),
-                rs.getObject("effective_until", LocalDate.class));
+                rs.getObject("effective_until", LocalDate.class), rs.getBoolean("own_week"));
     }
 }

@@ -69,8 +69,13 @@ export const outdatedLoadsQuery = (id: string) =>
 export const useRefreshLoads = (id: string) =>
   useBlockMutation<void>(id, () => api.post(`${path(id)}/refresh-loads`));
 export const useRepeatWeek = (id: string) =>
-  useBlockMutation(id, (request: { source: string; targets: string[] }) =>
-    api.post(`${path(id)}/repeat`, request),
+  useBlockMutation(id, ({ source, targets }: { source: string; targets: SavedWeek[] }) =>
+    api.post(`${path(id)}/repeat`, {
+      source,
+      targets: targets.map((week) => week.weekStart),
+      // One changed in another tab since is not replaced without a word.
+      expectedVersions: Object.fromEntries(targets.map((week) => [week.weekStart, week.version])),
+    }),
   );
 export const useSetWeekIntent = (id: string) =>
   useBlockMutation(id, ({ week, intent }: { week: SavedWeek; intent: keyof typeof INTENTS }) =>

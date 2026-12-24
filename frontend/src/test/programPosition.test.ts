@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ProgramAssignment } from '@/lib/coach/coachPrograms';
-import { isLibraryPlan, programPosition } from '@/lib/coach/weeks';
+import { isLibraryPlan, overlapsWeek, programPosition } from '@/lib/coach/weeks';
 
 const assignment = (over: Partial<ProgramAssignment>): ProgramAssignment => ({
   id: 'a',
@@ -51,5 +51,24 @@ describe('isLibraryPlan', () => {
 
   it('leaves out weeks published by hand', () => {
     expect(isLibraryPlan(assignment({ weeks: 1, sourceProgramId: null }))).toBe(false);
+  });
+
+  it('keeps the one-week template whose original was deleted, which only the server tells apart', () => {
+    const orphan = { weeks: 1, sourceProgramId: null };
+    expect(isLibraryPlan(assignment({ ...orphan, ownWeek: false }))).toBe(true);
+    expect(isLibraryPlan(assignment({ ...orphan, ownWeek: true }))).toBe(false);
+    expect(isLibraryPlan(assignment({ ...orphan, ownWeek: false, status: 'ENDED' }))).toBe(false);
+  });
+});
+
+describe('overlapsWeek', () => {
+  it.each([
+    ['its own week', 1, null, '2027-01-04', true],
+    ['the week after its last', 1, null, '2027-01-11', false],
+    ['the gap before what comes next', 1, '2027-02-01', '2027-01-11', false],
+    ['a week it was cut before', 4, '2027-01-11', '2027-01-11', false],
+    ['a week it was cut in the middle of', 4, '2027-01-13', '2027-01-11', true],
+  ])('%s', (_, weeks, effectiveUntil, week, covers) => {
+    expect(overlapsWeek(assignment({ weeks, effectiveUntil }), week)).toBe(covers);
   });
 });

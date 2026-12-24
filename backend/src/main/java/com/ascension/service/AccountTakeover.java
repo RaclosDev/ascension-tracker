@@ -33,9 +33,7 @@ class AccountTakeover {
                     UPDATE nutrition_plans SET status = 'ENDED', ended_at = NOW()
                     WHERE coach_link_id = ? AND status = 'ACTIVE'
                     """, link);
-            programSchedule.lock(link);
-            jdbc.queryForList("SELECT id FROM program_assignments WHERE coach_link_id = ? AND status = 'ACTIVE'",
-                    UUID.class, link).forEach(programSchedule::end);
+            programSchedule.endAll(link);
         }
         int invitations = jdbc.update("""
                 UPDATE coach_invitations SET revoked_at = NOW(), client_name = NULL, prefill_sex = NULL,

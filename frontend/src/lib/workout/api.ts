@@ -1,4 +1,4 @@
-import { undoNotice } from '../undoNotice';
+import { retryNotice, undoNotice } from '../undoNotice';
 import { useMemo, useEffect, useRef } from 'react';
 import {
   queryOptions,
@@ -276,11 +276,18 @@ export const useDeleteWorkout = () => {
     },
     onSuccess: (whole) => {
       if (!whole) toast.success('Entrenamiento eliminado');
-      else
-        undoNotice('Entrenamiento eliminado', async () => {
-          await api.post('/workouts', whole);
-          refresh();
-        });
+      else {
+        // Deleted there and only here now: without a network there is another chance to put it back.
+        const restore = async () => {
+          try {
+            await api.post('/workouts', whole);
+            refresh();
+          } catch {
+            retryNotice('No se ha podido recuperar el entreno', () => void restore());
+          }
+        };
+        undoNotice('Entrenamiento eliminado', restore);
+      }
     },
     onSettled: refresh,
   });

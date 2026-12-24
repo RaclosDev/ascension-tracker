@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { format } from 'date-fns';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Settings } from 'lucide-react';
@@ -13,6 +13,7 @@ import {
   MAX_KEYS,
   POWER_LABELS,
   POWER_LIFTS,
+  sameProfile,
   usePowerProfile,
   useSavePowerProfile,
   type PowerProfile,
@@ -164,7 +165,10 @@ function PowerForm({
   const [error, setError] = useState<string | null>(null);
   const value = canEdit ? draft.value : saved;
   const profile = value.profile;
-  const stale = value.version !== saved.version;
+  // A save that reached the server but whose answer was lost is not another version.
+  const adopted =
+    draft.dirty && value.version !== saved.version && sameProfile(profile, saved.profile);
+  const stale = value.version !== saved.version && !adopted;
   const set = (patch: Partial<PowerProfile>) =>
     draft.setValue({ ...value, profile: { ...profile, ...patch } });
   const recalculate = useRecalculate(saved.linkId);
@@ -182,6 +186,12 @@ function PowerForm({
     });
     await recalculate(changes);
   };
+  useEffect(() => {
+    if (!adopted) return;
+    draft.clear();
+    void recalculate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when it is found to be saved
+  }, [adopted]);
   return (
     <form
       className="pw-form"
@@ -215,8 +225,10 @@ function PowerForm({
             toast.success('Perfil de powerlifting guardado');
             if (maxChanged) void offerRefresh(saved, value);
           },
-          onError: (cause) =>
-            setError(apiErrorMessage(cause, 'No se pudo guardar. Conservamos tu borrador.')),
+          onError: (cause) => {
+            setError(apiErrorMessage(cause, 'No se pudo guardar. Conservamos tu borrador.'));
+            if ((cause as { response?: { status?: number } }).response?.status === 409) reload();
+          },
         });
       }}
     >

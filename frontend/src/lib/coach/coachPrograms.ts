@@ -432,6 +432,8 @@ export interface ProgramAssignment {
   createdAt: string;
   endedAt: string | null;
   effectiveUntil?: string | null;
+  /** What a week written by hand gave them, rather than a template. */
+  ownWeek?: boolean;
 }
 
 const assignmentsKey = (linkId: string) => ['coach', 'clients', linkId, 'programs'] as const;

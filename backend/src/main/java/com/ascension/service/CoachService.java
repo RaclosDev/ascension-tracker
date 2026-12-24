@@ -278,10 +278,7 @@ public class CoachService {
      */
     private void closeDependents(UUID linkId) {
         nutritionPlanService.endForLink(linkId);
-        programSchedule.lock(linkId);
-        List<UUID> running = jdbcTemplate.queryForList(
-                "SELECT id FROM program_assignments WHERE coach_link_id = ? AND status = 'ACTIVE'", UUID.class, linkId);
-        running.forEach(programSchedule::end);
+        programSchedule.endAll(linkId);
     }
 
     // ---- Client side ----

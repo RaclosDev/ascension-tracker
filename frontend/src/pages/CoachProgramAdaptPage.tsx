@@ -14,15 +14,20 @@ import { AthleteShell } from '../components/coach/AthleteShell';
 import '../styles/coach-workspace.css';
 import '../styles/coach-primitives.css';
 import '../styles/coach-student.css';
+import { shiftWeek, weekDate } from '../lib/coach/weeks';
 import { ProgramEditor } from './CoachProgramEditorPage';
 import { DatePicker } from '@/components/ui/date-picker';
 import { who } from '@/lib/coach/who';
 import { isUnavailable } from '@/lib/workout/api';
 import { QueryErrorNotice } from '@/components/QueryErrorNotice';
-import { AthleteAvoided } from '@/components/coach/editor/prescribing';
+import { AthleteAvoided, AthleteMaxes } from '@/components/coach/editor/prescribing';
+import { usePowerProfile } from '@/lib/coach/powerlifting';
+import { dropKilos } from '@/lib/coach/prescription';
+import { kilosDiff } from '@/lib/coach/weekBoard';
 import type { AvoidedExercise } from '@/lib/coach/setup';
 
 const NONE: AvoidedExercise[] = [];
+const NO_MAXES = {};
 
 const isDate = (value: unknown): value is string =>
   typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
@@ -54,8 +59,12 @@ export default function CoachProgramAdaptPage() {
   // One already running goes on from the week it is in; one still to come keeps its day.
   const scheduled = !!assignment && assignment.startDate > today;
   const skipped = assignment && !scheduled ? weeksBetween(assignment.startDate, today) : 0;
+  const power = usePowerProfile(linkId, !!client.data?.permissions.training);
+  const maxes: Partial<Record<string, number | null>> =
+    power.data?.profile?.trainingMax ?? NO_MAXES;
+  // What is written here is published with the training max of today, not with the kilos they had.
   const remaining = useMemo(
-    () => (program.data ? fromWeek(program.data, skipped) : null),
+    () => (program.data ? dropKilos(fromWeek(program.data, skipped)) : null),
     [program.data, skipped],
   );
   const from = scheduled ? assignment.startDate : today;
@@ -65,7 +74,7 @@ export default function CoachProgramAdaptPage() {
 
   if ([client, program, assignments].some((query) => !query.isError && isUnavailable(query)))
     return <QueryErrorNotice retry={() => undefined} pending />;
-  if (client.isPending || program.isPending || assignments.isPending)
+  if (client.isPending || program.isPending || assignments.isPending || power.isLoading)
     return (
       <p role="status" className="state-loading">
         Cargando programa del {who.one}…
@@ -131,6 +140,23 @@ export default function CoachProgramAdaptPage() {
     const total = skipped + later;
     // Past its end nothing is left out: it is the whole adaptation again.
     const over = later > 0 && later >= adapted.weeks;
+    // Weeks written by hand inside it give way too: they go back to being drafts.
+    const first = weekDate(parseISO(date.value));
+    const byHand = assignments.data.filter(
+      (a) =>
+        a.ownWeek &&
+        a.status !== 'ENDED' &&
+        weekDate(parseISO(a.startDate)) >= first &&
+        a.startDate < shiftWeek(first, next.weeks),
+    ).length;
+    const has = fromWeek(program.data, over ? skipped : total);
+    const kilos = kilosDiff(
+      Array.from({ length: next.weeks }, (_, i) => ({
+        before: has.days.filter((day) => day.week === i + 1),
+        after: next.days.filter((day) => day.week === i + 1),
+      })),
+      (lift) => maxes[lift] ?? null,
+    );
     if (
       !(await confirmAction({
         title: 'Publicar adaptación',
@@ -140,7 +166,11 @@ export default function CoachProgramAdaptPage() {
             : date.value === from
               ? 'Sustituye al que iba a empezar ese día.'
               : `Iba a empezar el ${formatCoachDate(from)}: se ${date.value < from ? 'adelanta' : 'retrasa'} entero.`
-        } Si ya hay una versión para ese día, se sustituirá. Se conserva el historial.`,
+        } Si ya hay una versión para ese día, se sustituirá.${
+          byHand
+            ? ` También ${byHand === 1 ? 'la semana que publicaste' : `las ${byHand} semanas que publicaste`} aparte.`
+            : ''
+        } Se conserva el historial.${kilos.length ? `\n\n${kilos.join('\n')}` : ''}`,
         confirmLabel: 'Publicar adaptación',
         enterAccepts: true,
         destructive: false,
@@ -197,7 +227,7 @@ export default function CoachProgramAdaptPage() {
     <div className="coach-page coach-workspace coach-student athlete-page">
       <AthleteShell link={client.data} active="entrenamiento">
         <AthleteAvoided.Provider value={client.data.notes?.avoidedExercises ?? NONE}>
-          {editor}
+          <AthleteMaxes.Provider value={maxes}>{editor}</AthleteMaxes.Provider>
         </AthleteAvoided.Provider>
       </AthleteShell>
     </div>

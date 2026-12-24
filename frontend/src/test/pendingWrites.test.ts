@@ -243,7 +243,7 @@ describe('lo apuntado sin red', () => {
   });
 
   it('lo que ha esperado dice cuánto, para no pisar lo escrito después en otro móvil', async () => {
-    const date = '2026-12-22';
+    const date = '2026-12-20';
     post.mockRejectedValue(offline());
     const now = vi.spyOn(Date, 'now');
     now.mockReturnValue(1_000_000);
