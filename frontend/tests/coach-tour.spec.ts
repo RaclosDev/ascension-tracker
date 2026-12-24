@@ -218,7 +218,7 @@ test('on a phone a step opened directly points at what is drawn there', async ({
   await page.getByRole('dialog').getByRole('button', { name: 'Ahora no', exact: true }).click();
   await page.goto('/entrenador/guia');
   await page.getByRole('button', { name: 'Repetir tour desde el principio' }).click();
-  const steps = tourSteps(undefined, true);
+  const steps = tourSteps(undefined, 390);
   await stepReady(page, steps[0].title);
   for (const id of ['roster-table', 'open-client', 'library-open']) {
     const index = steps.findIndex((step) => step.id === id);

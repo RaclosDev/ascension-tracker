@@ -126,13 +126,30 @@ describe('Coach tour', () => {
         expect(steps.length).toBeLessThanOrEqual(COACH_TOUR_STEPS.length);
       }
       expect(tourSteps('completo')).toEqual(COACH_TOUR_STEPS);
-      const phone = tourSteps('completo', true);
+      const phone = tourSteps('completo', 390);
       expect(phone.length).toBeLessThan(COACH_TOUR_STEPS.length);
-      expect(phone.some((step) => step.desktop)).toBe(false);
       expect(new Set(phone.map((step) => step.chapter))).toEqual(
         new Set(COACH_TOUR_STEPS.map((step) => step.chapter)),
       );
       expect(tourSteps(undefined)).toHaveLength(COACH_TOUR_STEPS.length);
+    });
+    it('leave out only what a window that wide does not draw', () => {
+      const left = (width: number) => {
+        const ids = tourSteps('completo', width).map((item) => item.id);
+        return COACH_TOUR_STEPS.map((item) => item.id).filter((id) => !ids.includes(id));
+      };
+      expect(left(1440)).toEqual([]);
+      expect(left(1100)).toEqual([]);
+      expect(left(1024)).toEqual(['set-history', 'add-open', 'add-search', 'add-pick']);
+      expect(left(768)).toEqual(expect.arrayContaining(['grid', 'athlete-file', 'account']));
+      const at = (width: number, id: string) =>
+        tourSteps('completo', width).find((item) => item.id === id)!;
+      expect(at(900, 'open-client').target).toContain('coach-card-link');
+      expect(at(1024, 'open-client').target).toContain('coach-row-link');
+      expect(at(900, 'go-clients').title).toBe('El menú lateral');
+      // Where the file is always in view there is no button to close it with.
+      expect(at(900, 'review-open').prepare).toEqual([]);
+      expect(at(1024, 'review-open').prepare).toHaveLength(1);
     });
     it('start from any address of the screen they belong to', () => {
       const week = step('copy');

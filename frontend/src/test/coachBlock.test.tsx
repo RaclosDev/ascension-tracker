@@ -4,9 +4,11 @@ import { onlineManager, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { BlockView } from '../components/coach/BlockView';
 import api from '../api/client';
+import { confirmAction } from '../lib/confirmation';
 import { createAppQueryClient } from '../lib/queryClient';
 
 vi.mock('../api/client', () => ({ default: { get: vi.fn() } }));
+vi.mock('../lib/confirmation', () => ({ confirmAction: vi.fn().mockResolvedValue(false) }));
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: { email: 'coach@test' } }) }));
 vi.mock('../lib/workout/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../lib/workout/api')>()),
@@ -28,11 +30,17 @@ const link = {
 };
 const meet = (name: string, date: string) => ({ id: name, content: { name, date } });
 const client = createAppQueryClient();
-const show = () =>
+const show = (maxes?: Record<string, number>) =>
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <BlockView link={link} lead={null} week="2026-12-21" onOpenWeek={() => undefined} />
+        <BlockView
+          link={link}
+          lead={null}
+          week="2026-12-21"
+          onOpenWeek={() => undefined}
+          maxes={maxes}
+        />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -73,6 +81,55 @@ describe('Bloque de un atleta', () => {
     expect(await screen.findByText(/^Sin conexión/)).toBeInTheDocument();
     onlineManager.setOnline(true);
     online.mockRestore();
+  });
+
+  it('names the kilos that publishing several weeks moves', async () => {
+    const days = (resolvedKg?: number) => [
+      {
+        week: 1,
+        dayIndex: 1,
+        name: 'Pierna',
+        notes: null,
+        exercises: [
+          {
+            exerciseId: 'squat',
+            exerciseName: 'Sentadilla',
+            sets: 1,
+            prescription: {
+              load: { mode: 'PERCENT_TM', amount: 70, unit: 'TOTAL', lift: 'squat', resolvedKg },
+            },
+          },
+        ],
+      },
+    ];
+    const week = {
+      linkId: 'l1',
+      weekStart: '2026-12-28',
+      version: 2,
+      publishedVersion: 1,
+      assignmentId: 'given',
+      updatedAt: null,
+      content: {
+        program: { id: null, name: 'S', notes: null, weeks: 1, status: 'DRAFT', days: days() },
+        privateNotes: '',
+        decision: '',
+        intent: 'BUILD',
+      },
+    };
+    const read = mocked.get.getMockImplementation()!;
+    mocked.get.mockImplementation(async (url, config) =>
+      url.endsWith('/block')
+        ? { data: { block: null, weeks: [week] } }
+        : url.endsWith('/programs/given/plan')
+          ? { data: { ...week.content.program, days: days(97.5) } }
+          : read(url, config),
+    );
+    show({ squat: 150 });
+    fireEvent.click(await screen.findByRole('button', { name: 'Publicar 1 semana' }));
+    await waitFor(() => expect(confirmAction).toHaveBeenCalled());
+    expect(vi.mocked(confirmAction).mock.calls[0][0].description).toContain(
+      '\n\nSentadilla: 97,5 → 105 kg (TM 150)',
+    );
   });
 
   it('asks again on every visit, but not twice in a row', async () => {

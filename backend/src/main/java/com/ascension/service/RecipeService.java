@@ -54,7 +54,7 @@ public class RecipeService {
     @Transactional
     public RecipeDTO updateRecipe(String userEmail, RecipeDTO dto) {
         Recipe r = recipeRepository.findByIdAndUserEmail(dto.getId(), userEmail)
-                .orElseThrow(() -> new com.ascension.exception.EntityNotFoundException("Recipe not found"));
+                .orElseThrow(() -> new com.ascension.exception.EntityNotFoundException("Esa receta ya no existe"));
 
         if (!r.getUserEmail().equals(userEmail)) {
             throw new RuntimeException("Unauthorized");

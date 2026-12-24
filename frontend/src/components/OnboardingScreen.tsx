@@ -52,7 +52,8 @@ async function addMealUnlessThere(name: string) {
 }
 
 interface OnboardingForm extends MacroForm {
-  sex: 'M' | 'F';
+  /** Empty while the coach's invitation does not say it and it has not been picked. */
+  sex: 'M' | 'F' | '';
   age: string;
   heightCm: string;
   activityFactor: string;
@@ -92,6 +93,22 @@ interface Answers {
   /** What the coach had filled in is already in the form, maybe corrected since. */
   prefilled: boolean;
 }
+
+/** Whether the coach filled in everything «Sobre ti» asks for: only then it can be skipped. */
+const knowsAboutYou = (profile: InvitationProfile, withPlan: boolean) =>
+  profile.activityFactor != null &&
+  Object.keys(
+    aboutYouErrors(
+      {
+        sex: profile.sex ?? '',
+        age: String(profile.age ?? ''),
+        heightCm: String(profile.heightCm ?? ''),
+        startWeight: profile.startWeight ?? '',
+        goalWeight: profile.goalWeight ?? '',
+      },
+      withPlan,
+    ),
+  ).length === 0;
 
 const isAnswers = (value: unknown): value is Answers => {
   if (!value || typeof value !== 'object') return false;
@@ -146,7 +163,7 @@ export default function OnboardingScreen({
     setPrefilled(true);
     setForm((f) => ({
       ...f,
-      sex: prefill.sex ?? f.sex,
+      sex: prefill.sex ?? '',
       age: prefill.age != null ? String(prefill.age) : f.age,
       heightCm: prefill.heightCm != null ? String(prefill.heightCm) : f.heightCm,
       startWeight: prefill.startWeight != null ? String(prefill.startWeight) : f.startWeight,
@@ -167,7 +184,13 @@ export default function OnboardingScreen({
         : 4;
   const step = Math.min(reached, lastStep);
   const goBack = () => goBackTo(step - 1);
-  const quickStart = healthAllowed && invited && prefill !== null && !reviewing && step === 0;
+  const quickStart =
+    healthAllowed &&
+    invited &&
+    prefill !== null &&
+    knowsAboutYou(prefill, withNutrition) &&
+    !reviewing &&
+    step === 0;
 
   const [mealOption, setMealOption] = useState<'default' | 'custom'>(kept?.mealOption ?? 'default');
   const [customMealsCount, setCustomMealsCount] = useState<number>(kept?.customMealsCount ?? 3);
@@ -225,7 +248,7 @@ export default function OnboardingScreen({
     const weight = parseNumber(form.startWeight);
     const height = parseNumber(heightCm);
     const age = parseNumber(form.age);
-    const bmr = weight && height && age ? calcBmr(form.sex, weight, height, age) : null;
+    const bmr = form.sex && weight && height && age ? calcBmr(form.sex, weight, height, age) : null;
     if (!bmr) return 2000;
     return Math.round(calcTdee(bmr, parseNumber(form.activityFactor) || 1.2));
   };
@@ -349,7 +372,7 @@ export default function OnboardingScreen({
     >
       <div
         style={{
-          background: 'var(--bg-glass-strong, rgba(18, 18, 26, 0.78))',
+          background: 'var(--bg-card)',
           padding: '2rem',
           borderRadius: '24px',
           border: '1px solid var(--border-medium, rgba(255, 255, 255, 0.1))',
@@ -542,10 +565,13 @@ export default function OnboardingScreen({
                     className="form-input"
                     value={form.sex}
                     onChange={(e) => setForm({ ...form, sex: e.target.value as 'M' | 'F' })}
+                    aria-invalid={aboutWrong.sex ? true : undefined}
                   >
+                    {!form.sex && <option value="">Elige</option>}
                     <option value="M">Hombre</option>
                     <option value="F">Mujer</option>
                   </Select>
+                  {aboutWrong.sex && <p className="food-field-error">{aboutWrong.sex}</p>}
                 </div>
                 <div className="form-group" style={{ flex: 1, marginBottom: 0 }}>
                   <label htmlFor="onboarding-screen-edad" className="form-label">
@@ -875,8 +901,8 @@ function PrefilledStart({
     profile.sex && ['Sexo', profile.sex === 'M' ? 'Hombre' : 'Mujer'],
     profile.age != null && ['Edad', `${profile.age} años`],
     profile.heightCm != null && ['Altura', `${profile.heightCm} cm`],
-    profile.startWeight != null && ['Peso', `${profile.startWeight} kg`],
-    profile.goalWeight != null && ['Objetivo', `${profile.goalWeight} kg`],
+    profile.startWeight != null && ['Peso', `${formatNumber(profile.startWeight, 1)} kg`],
+    profile.goalWeight != null && ['Objetivo', `${formatNumber(profile.goalWeight, 1)} kg`],
     profile.activityFactor != null && [
       'Actividad',
       ACTIVITY_LABELS[String(profile.activityFactor)] ?? String(profile.activityFactor),

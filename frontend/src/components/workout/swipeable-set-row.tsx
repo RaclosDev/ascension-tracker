@@ -139,7 +139,7 @@ export const SwipeableSetRow = React.memo(
     if (!s) return null;
 
     const last = isCardio
-      ? previousRun(exerciseId, previousIndex, recentWorkouts)
+      ? previousRun(exerciseId, variant, previousIndex, recentWorkouts, s.type === 'warmup')
       : previousSetLabel(exerciseId, variant, previousIndex, recentWorkouts, s.type === 'warmup');
     const prev = coachTarget || isCardio ? '' : last;
     // More sets than last time: the extra ones follow the last of that day.

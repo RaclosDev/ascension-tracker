@@ -5,6 +5,7 @@ import {
   formatDuration,
   formatKg,
   matchVariant,
+  missedLift,
   previousSetLabel,
   previousFill,
   bestSetText,
@@ -108,6 +109,63 @@ describe('previousSetLabel and previousFill with variants', () => {
   it('returns empty when variant does not match', () => {
     const label = previousSetLabel('bench-press', { grip: 'Prono' }, 0, history);
     expect(label).toBe('');
+  });
+});
+
+describe('the last time of a set', () => {
+  const set = (type: 'warmup' | 'normal', weight: string, reps: string) => ({
+    type,
+    weight,
+    reps,
+    completed: true,
+  });
+  const session = (id: string, sets: ReturnType<typeof set>[]) => ({
+    id,
+    name: 'Torso',
+    startedAt: 1,
+    finishedAt: 2,
+    exercises: [{ exerciseId: 'press', sets }],
+  });
+  const warm = [set('warmup', '20', '10'), set('warmup', '40', '8'), set('warmup', '60', '5')];
+  const history = [
+    session('new', [...warm, set('normal', '82.5', '8'), set('normal', '82.5', '7')]),
+    session('old', [...warm, ...Array.from({ length: 3 }, () => set('normal', '80', '8'))]),
+  ];
+  const both = (index: number, sessions = history, warmup = false) => {
+    const { weight, reps } = previousFill('press', undefined, index, sessions, warmup);
+    return [
+      weight && `${weight} × ${reps}`,
+      previousSetLabel('press', undefined, index, sessions, warmup),
+    ];
+  };
+
+  it('follows the last working set when there were fewer, never a warm-up', () => {
+    expect(both(1)).toEqual(['82.5 × 7', '82.5 × 7']);
+    expect(both(2)).toEqual(['82.5 × 7', '82.5 × 7']);
+  });
+
+  it('takes a warm-up only when no working set was ever done', () => {
+    const only = session('warm', warm);
+    expect(both(0, [only, ...history])).toEqual(['82.5 × 8', '82.5 × 8']);
+    expect(both(0, [only])).toEqual(['20 × 10', '20 × 10']);
+  });
+
+  it('gives a warm-up the kilos of a warm-up', () => {
+    expect(both(2, history, true)).toEqual(['60 × 5', '60 × 5']);
+    expect(both(3, history, true)).toEqual(['', '']);
+  });
+});
+
+describe('missedLift', () => {
+  it.each([
+    [{ weight: '300', reps: '0' }, true],
+    [{ weight: '300', reps: null }, true],
+    [{ weight: '100', reps: '5' }, false],
+    [{ weight: '', reps: '' }, false],
+    [{ weight: '20', reps: '', distance: '2' }, false],
+    [{ weight: '20', reps: '', duration: '10:00' }, false],
+  ])('%j: %s', (set, missed) => {
+    expect(missedLift(set)).toBe(missed);
   });
 });
 

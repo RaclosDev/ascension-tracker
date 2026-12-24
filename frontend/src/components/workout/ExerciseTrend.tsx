@@ -2,7 +2,7 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { formatNumber } from '@/utils/formatNumber';
 import { estimateOneRepMax } from '@/lib/powerlifting';
-import { clockMinutes, clockOf } from '@/lib/workout/format';
+import { clockMinutes, clockOf, missedLift } from '@/lib/workout/format';
 import type { HistorySet, Measure } from '@/utils/exerciseHistoryStats';
 import '@/styles/athlete-tracking.css';
 
@@ -28,8 +28,7 @@ const bestOf = (session: Session, measure: Measure) =>
     ...session.sets.map((s) => {
       if (measure === 'distance') return Number(s.distance) || 0;
       if (measure === 'time') return clockMinutes(s.duration) || 0;
-      // Written down with 0 repetitions, it was not lifted.
-      return Number(s.reps) === 0 ? 0 : Number(measure === 'weight' ? s.weight : s.reps) || 0;
+      return missedLift(s) ? 0 : Number(measure === 'weight' ? s.weight : s.reps) || 0;
     }),
   );
 

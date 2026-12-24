@@ -567,9 +567,10 @@ class CoachNutritionIntegrationTest {
         mvc.perform(as(post(PATH + "/publish", link), coach).contentType("application/json")
                 .content("{\"plan\":" + PLAN + "}")).andExpect(status().isOk());
         mvc.perform(as(post(PATH + "/publish", otherLink), other).contentType("application/json")
-                .content("{\"plan\":" + PLAN + "}")).andExpect(status().isConflict());
+                .content("{\"plan\":" + PLAN + "}")).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value(org.hamcrest.Matchers.containsString("otro entrenador")));
         mvc.perform(as(put(PATH, otherLink), other).contentType("application/json")
-                .content(PLAN)).andExpect(status().isConflict());
+                .content(PLAN)).andExpect(status().isBadRequest());
         mvc.perform(as(get(PATH, link), coach)).andExpect(status().isOk());
     }
 

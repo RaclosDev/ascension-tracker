@@ -49,6 +49,8 @@ export function GoogleAuth({
   placeholder?: ReactNode;
 }) {
   const [clientId, setClientId] = useState<string | null | undefined>(knownGoogleClientId);
+  /** Google's script did not arrive (a blocker, no network): its button would be there and do nothing. */
+  const [scriptFailed, setScriptFailed] = useState(false);
   useEffect(() => {
     if (clientId !== undefined) return;
     let live = true;
@@ -59,17 +61,29 @@ export function GoogleAuth({
   }, [clientId]);
 
   if (clientId === undefined) return placeholder;
-  if (clientId === null) {
+  if (clientId === null || scriptFailed) {
     return (
       <div className="flex w-full flex-col items-center gap-2">
         <p role="alert" className="fam-access__error">
           No se ha podido cargar el acceso con Google. Comprueba tu conexión.
         </p>
-        <button type="button" className="fam-access__btn" onClick={() => setClientId(undefined)}>
+        <button
+          type="button"
+          className="fam-access__btn"
+          onClick={() => {
+            setScriptFailed(false);
+            // Known already, only the script is asked for again.
+            if (clientId === null) setClientId(undefined);
+          }}
+        >
           Reintentar
         </button>
       </div>
     );
   }
-  return <GoogleOAuthProvider clientId={clientId}>{children}</GoogleOAuthProvider>;
+  return (
+    <GoogleOAuthProvider clientId={clientId} onScriptLoadError={() => setScriptFailed(true)}>
+      {children}
+    </GoogleOAuthProvider>
+  );
 }

@@ -25,6 +25,7 @@ import {
   type MyCoach,
 } from '../../lib/coach/api';
 import { isFromLastVisit } from '../../lib/lastSeen';
+import { QueryErrorNotice } from '../QueryErrorNotice';
 
 const SCOPES = Object.keys(PERMISSION_LABELS) as (keyof CoachPermissions)[];
 
@@ -81,13 +82,16 @@ export function SettingsCoachSection() {
   // Permissions are sent whole: from an old list, a switch would give back what was taken away elsewhere.
   const old = isFromLastVisit(coaches.dataUpdatedAt);
   const links = old ? undefined : coaches.data;
+  // Paused for lack of network: neither loading nor without coaches.
+  const offline = !links && !coaches.isError && coaches.fetchStatus === 'paused';
 
   return (
     <div className="card p-4 sm:p-6">
       <SettingsSectionHeader title="Entrenador" icon={GraduationCap} />
       <div className="settings-card-body flex flex-col gap-6">
         <div>
-          {(coaches.isLoading || (old && !coaches.isError)) && (
+          {offline && <QueryErrorNotice retry={coaches.refetch} pending={coaches.isFetching} />}
+          {!offline && (coaches.isLoading || (old && !coaches.isError)) && (
             <p style={{ color: 'var(--text-secondary)' }}>Cargando…</p>
           )}
           {coaches.isError && <p role="alert">No se pudieron cargar tus entrenadores.</p>}

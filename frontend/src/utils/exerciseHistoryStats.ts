@@ -1,5 +1,5 @@
 import type { RecentSet, RecentWorkout } from '../lib/workout/types';
-import { clockMinutes, formatVariant } from '../lib/workout/format';
+import { clockMinutes, formatVariant, missedLift } from '../lib/workout/format';
 import type { DoseUnit } from '../lib/workout/hold';
 
 export type HistorySet = Pick<RecentSet, 'weight' | 'reps' | 'distance' | 'duration'>;
@@ -60,7 +60,7 @@ export function exerciseHistoryStats(
         maxTime = Math.max(maxTime, clockMinutes(duration) || 0);
 
         if (Number.isFinite(r) && r > maxReps) maxReps = r;
-        if (Number.isFinite(w) && w > maxWeight && r !== 0) {
+        if (Number.isFinite(w) && w > maxWeight && !missedLift(set)) {
           maxWeight = w;
         }
 

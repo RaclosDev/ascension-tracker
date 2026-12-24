@@ -471,6 +471,8 @@ export function parseHevyCsv(
         : amount(getVal(distanceMiles), KM_PER_MILE);
     const seconds = whole(getVal(colIndex.durationSeconds));
     const rpe = getVal(colIndex.rpe);
+    // Written down as 0 it is a missed lift; left empty, it says nothing.
+    const missed = Number.parseFloat(reps) === 0 && !seconds && !(Number(distance) > 0);
 
     if (!exerciseTitle && !startTimeRaw) continue;
 
@@ -519,7 +521,7 @@ export function parseHevyCsv(
       id: uid(),
       type: parseSetType(setTypeRaw),
       weight: weight.substring(0, 20),
-      reps: held ? seconds : whole(reps),
+      reps: held ? seconds : missed ? '0' : whole(reps),
       distance: distance.substring(0, 20),
       duration: seconds && !held ? clockOf(Number(seconds) / 60) : '',
       rpe: rpe.substring(0, 20),

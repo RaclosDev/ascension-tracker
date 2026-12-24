@@ -4,6 +4,7 @@ import React, { useMemo } from 'react';
 import { MealIcon } from '../MealIcon';
 import { useQuery } from '@tanstack/react-query';
 import api from '../../api/client';
+import { isUnavailable } from '../../lib/workout/api';
 import { Meal, SavedFood } from '../../types/api';
 import { DatePicker } from '@/components/ui/date-picker';
 import { QuantityInput } from '../food/QuantityInput';
@@ -33,13 +34,7 @@ export default function MealSelectorModal({
 }: MealSelectorModalProps) {
   const foodMap = useMemo(() => new Map(savedFoods.map((f) => [f.id, f])), [savedFoods]);
 
-  const {
-    data: userMeals = [],
-    isError,
-    isLoading,
-    isFetching,
-    refetch,
-  } = useQuery<Meal[]>({
+  const query = useQuery<Meal[]>({
     queryKey: ['userMeals'],
     queryFn: async () => {
       const res = await api.get('/nutrition/meals');
@@ -47,6 +42,8 @@ export default function MealSelectorModal({
     },
     enabled: isOpen,
   });
+  const { data: userMeals = [], isLoading, isFetching, refetch } = query;
+  const isError = query.isError || isUnavailable(query);
 
   if (!isOpen) return null;
 

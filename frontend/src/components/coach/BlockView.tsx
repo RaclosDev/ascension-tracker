@@ -1,11 +1,12 @@
 import { gridText, withKilos } from '@/lib/coach/prescription';
 import { Select } from '@/components/ui/select';
 import { SheetForm } from '@/components/ui/sheet-form';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { addDays, differenceInCalendarWeeks, format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { useQueryClient } from '@tanstack/react-query';
 import { apiErrorMessage, personName, type CoachClient } from '@/lib/coach/api';
 import {
   BLOCK_LENGTHS,
@@ -22,15 +23,17 @@ import {
   useSetWeekIntent,
   weekState,
 } from '@/lib/coach/blocks';
-import { useSaveProgram, WEEKDAY_LABELS } from '@/lib/coach/coachPrograms';
+import { assignedProgramQuery, useSaveProgram, WEEKDAY_LABELS } from '@/lib/coach/coachPrograms';
 import {
   INTENTS,
+  daysAhead,
   shiftWeek,
   useProgramWeeks,
   weekDate,
   withProgram,
   type SavedWeek,
 } from '@/lib/coach/weeks';
+import { kilosDiff } from '@/lib/coach/weekBoard';
 import { usePowerMeets } from '@/lib/coach/powerMeets';
 import { confirmAction } from '@/lib/confirmation';
 import { SectionSkeleton } from './SectionSkeleton';
@@ -115,6 +118,8 @@ export function BlockView({
   const repeat = useRepeatWeek(id);
   const setIntent = useSetWeekIntent(id);
   const saveProgram = useSaveProgram();
+  const cache = useQueryClient();
+  const asking = useRef(false);
 
   if (!block.isError && isUnavailable(block))
     return (
@@ -201,7 +206,32 @@ export function BlockView({
     );
   };
 
+  /** The kilos of what the athlete already has that change with it, for another training max. */
+  const kilosMoved = async () => {
+    try {
+      const changes = await Promise.all(
+        ready.map(async ({ weekStart, assignmentId, content }) => {
+          const has = assignmentId
+            ? await cache.fetchQuery({
+                ...assignedProgramQuery(id, assignmentId),
+                networkMode: 'always',
+              })
+            : programWeek(weekStart)?.program;
+          return {
+            before: daysAhead(weekStart, has?.days ?? []),
+            after: daysAhead(weekStart, content.program.days),
+          };
+        }),
+      );
+      return kilosDiff(changes, (lift) => maxes[lift] ?? null);
+    } catch {
+      return [];
+    }
+  };
   const publishAll = async () => {
+    if (asking.current) return;
+    asking.current = true;
+    const kilos = await kilosMoved();
     const accepted = await confirmAction({
       title: `Publicar ${plural(ready.length, 'semana', 'semanas')}`,
       description: `${personName(link.client)} verá ${ready.length === 1 ? 'la semana' : 'las semanas'} del ${list(
@@ -212,9 +242,11 @@ export function BlockView({
               unfinished.map((week) => day(week.weekStart)),
             )}: ${incomplete === 1 ? 'tiene' : 'tienen'} sesiones sin ejercicios.`
           : ''
-      }`,
+      }${kilos.length ? `\n\n${kilos.join('\n')}` : ''}`,
       confirmLabel: 'Publicar',
       enterAccepts: true,
+    }).finally(() => {
+      asking.current = false;
     });
     if (!accepted) return;
     publish.mutate(ready, {

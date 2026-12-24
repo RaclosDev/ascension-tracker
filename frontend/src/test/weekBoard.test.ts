@@ -10,6 +10,7 @@ import {
   sendDay,
   sendExercise,
   firstLines,
+  kilosDiff,
   weekDiff,
   weekText,
   weekVolume,
@@ -177,6 +178,42 @@ describe('weekBoard', () => {
     expect(firstLines(['a', 'b', 'c', 'd', 'e', 'f'])).toBe('a\nb\nc\nd\ny 2 cambios más');
   });
 
+  it('says the kilos another training max moves, over every week given at once', () => {
+    const at = (amount: number, resolvedKg?: number, lift = 'squat') =>
+      week([
+        1,
+        'A',
+        [
+          {
+            ...exercise(lift),
+            prescription: {
+              load: { mode: 'PERCENT_TM', amount, unit: 'TOTAL', lift, resolvedKg },
+            } as never,
+          },
+        ],
+      ]).days;
+    const maxOf = (lift: string) => (lift === 'squat' ? 150 : null);
+    expect(kilosDiff([{ before: at(70, 97.5), after: at(70) }], maxOf)).toEqual([
+      'Sentadilla: 97,5 → 105 kg (TM 150)',
+    ]);
+    expect(
+      kilosDiff(
+        [
+          { before: at(70, 97.5), after: at(70) },
+          { before: at(80, 112.5), after: at(80) },
+        ],
+        maxOf,
+      ),
+    ).toEqual(['Sentadilla: 97,5–112,5 → 105–120 kg (TM 150)']);
+    // The same kilos, another percentage or a lift without a maximum say nothing here.
+    for (const [before, after] of [
+      [at(70, 105), at(70)],
+      [at(70, 97.5), at(75)],
+      [at(70, 97.5, 'bench'), at(70, undefined, 'bench')],
+      [[], at(70)],
+    ])
+      expect(kilosDiff([{ before, after }], maxOf)).toEqual([]);
+  });
   it('does not count the kilos the server works out as a change', () => {
     const load = { mode: 'PERCENT_TM', amount: 80, unit: 'TOTAL', lift: 'squat' };
     const day = (extra: object) =>

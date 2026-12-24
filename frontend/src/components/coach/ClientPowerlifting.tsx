@@ -170,16 +170,14 @@ function PowerForm({
   const recalculate = useRecalculate(saved.linkId);
   // What is published keeps the kilos worked out at the time: a new maximum asks about them.
   const offerRefresh = async (before: SavedPowerProfile, after: SavedPowerProfile) => {
-    // What moves, in kilos: the coach sees the change before the athlete does.
+    // Only the maximum: the kilos the athlete has may come from an even earlier one, not from `before`.
     const changes = POWER_LIFTS.flatMap((lift) => {
       const from = before.profile.trainingMax[MAX_KEYS[lift]];
       const to = after.profile.trainingMax[MAX_KEYS[lift]];
       if (from === to || from == null || to == null) return [];
       const step = to - from;
-      // An example in barbell kilos, rounded to the 2,5 kg the plates allow: a set at 85 %.
-      const bar = (tm: number) => Math.round((tm * 0.85) / 2.5) * 2.5;
       return [
-        `${POWER_LABELS[lift]}: TM ${formatAmount(from)} → ${formatAmount(to)} kg (${step > 0 ? '+' : '−'}${formatAmount(Math.abs(step))} kg; una serie al 85 % pasa de ${formatAmount(bar(from))} a ${formatAmount(bar(to))} kg)`,
+        `${POWER_LABELS[lift]}: TM ${formatAmount(from)} → ${formatAmount(to)} kg (${step > 0 ? '+' : '−'}${formatAmount(Math.abs(step))} kg)`,
       ];
     });
     await recalculate(changes);

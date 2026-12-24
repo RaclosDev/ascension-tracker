@@ -13,6 +13,8 @@ import {
 } from './coachPrograms';
 import { protocolText, rowsOf, withRows } from './prescription';
 import { restLabel } from './today';
+import { formatAmount } from '@/utils/formatNumber';
+import { MAX_KEYS, POWER_LABELS, POWER_LIFTS } from './powerlifting';
 import { competitionLiftOf, LIFT_LABELS } from '@/lib/powerlifting';
 import { MUSCLE_LABEL, type MuscleGroup } from '@/lib/workout/types';
 import { doseUnit } from '../workout/hold';
@@ -384,6 +386,46 @@ export function weekDiff(before: ProgramDay[], after: ProgramDay[]): string[] {
   for (const day of byDay(before))
     if (!after.some((d) => d.dayIndex === day.dayIndex)) lines.add(`${label(day)}: sin sesión`);
   return [...lines];
+}
+
+/**
+ * The kilos that publishing moves because the training max is another: «Sentadilla: 97,5 → 105 kg (TM 150)».
+ * Each pair is a week as the athlete has it and as it would be; a set asked for another way is not of these.
+ */
+export function kilosDiff(
+  weeks: { before: ProgramDay[]; after: ProgramDay[] }[],
+  maxOf: MaxOf,
+): string[] {
+  const moved = new Map<string, [had: number, has: number][]>();
+  const loads = ({ prescription }: ProgramExercise) => [
+    prescription?.load,
+    ...(prescription?.sets ?? []).map((set) => set.load),
+  ];
+  for (const { before, after } of weeks)
+    for (const day of after) {
+      const left = [...(before.find((d) => d.dayIndex === day.dayIndex)?.exercises ?? [])];
+      for (const exercise of day.exercises) {
+        const at = left.findIndex((e) => e.exerciseId === exercise.exerciseId);
+        if (at < 0) continue;
+        const given = loads(left.splice(at, 1)[0]);
+        loads(exercise).forEach((load, i) => {
+          const was = given[i];
+          if (!load?.lift || load.mode !== 'PERCENT_TM' || was?.mode !== 'PERCENT_TM') return;
+          if (was.lift !== load.lift || was.amount !== load.amount) return;
+          const kg = setKilos({ ...load, resolvedKg: null }, maxOf);
+          if (kg == null || was.resolvedKg == null || was.resolvedKg === kg) return;
+          moved.set(load.lift, [...(moved.get(load.lift) ?? []), [was.resolvedKg, kg]]);
+        });
+      }
+    }
+  const range = (kilos: number[]) =>
+    [...new Set([Math.min(...kilos), Math.max(...kilos)])].map((kg) => formatAmount(kg)).join('–');
+  return POWER_LIFTS.flatMap((lift) => {
+    const sets = moved.get(MAX_KEYS[lift]);
+    if (!sets) return [];
+    const [had, has] = [sets.map(([kg]) => kg), sets.map(([, kg]) => kg)];
+    return `${POWER_LABELS[lift]}: ${range(had)} → ${range(has)} kg (TM ${formatAmount(maxOf(MAX_KEYS[lift])!)})`;
+  });
 }
 
 /** The first of a list, a line each, and how many more there are. */

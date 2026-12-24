@@ -2057,9 +2057,14 @@ html[data-skin='mac'] .main-content .settings-title-row {
     flex-shrink: 0;
   }
 }
-/* Plantilla: el título arranca en la misma línea que «Empezar»; la tarjeta ya trae su margen. */
+/* Plantilla: el título arranca en la misma línea que «Empezar»; hasta 1023 px la tarjeta ya trae su margen. */
 html[data-skin='mac'] body:not([data-workspace='coach']) .wk-tpl-body {
   padding: 0 0 16px;
+}
+@media (min-width: 1024px) {
+  html[data-skin='mac'] body:not([data-workspace='coach']) .wk-tpl-body {
+    padding: 16px;
+  }
 }
 
 /* Recuperación y Músculos van a media tarjeta en el móvil: el título en grande no deja sitio a la
