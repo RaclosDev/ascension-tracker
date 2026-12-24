@@ -33,7 +33,8 @@ export function ConfirmationDialog({ scope }: { scope?: string }) {
           }}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
-            request.trigger?.focus();
+            // What was accepted may have moved the page: the focus goes back without undoing it.
+            request.trigger?.focus({ preventScroll: true });
           }}
         >
           <DialogHeader>

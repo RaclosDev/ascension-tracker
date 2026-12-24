@@ -247,6 +247,96 @@ class CoachAssignmentIntegrationTest {
                 .andExpect(jsonPath("$.version").value(5)).andExpect(jsonPath("$.publishedVersion").doesNotExist());
     }
 
+    @Test
+    void theWholeChainOfRepeatedWeeksFollowsTheFirstAndTwoThatRepeatEachOtherEnd() throws Exception {
+        String coach = coach(); String link = accept(user(), invite(coach), EDIT);
+        LocalDate monday = LocalDate.now().with(java.time.temporal.TemporalAdjusters.next(java.time.DayOfWeek.MONDAY));
+        String base = "/api/coach/clients/" + link;
+        saveWeek(coach, base, monday, 0, "Uno");
+        repeatWeek(coach, base, monday, monday.plusWeeks(1));
+        repeatWeek(coach, base, monday.plusWeeks(1), monday.plusWeeks(2));
+        mvc.perform(as(post(base + "/weeks/" + monday.plusWeeks(2) + "/publish"), coach).contentType("application/json")
+                .content("{\"expectedVersion\":1}")).andExpect(status().isOk());
+
+        saveWeek(coach, base, monday, 1, "Dos");
+        assertThat(weekNames(coach, base, monday)).containsExactly("Dos", "Dos", "Dos");
+        // What the athlete already has waits to be published, as with any other change.
+        mvc.perform(as(get(base + "/weeks/" + monday.plusWeeks(2)), coach))
+                .andExpect(jsonPath("$.version").value(2)).andExpect(jsonPath("$.publishedVersion").value(1));
+
+        // Repeating onto a week moves the ones that repeat it too.
+        saveWeek(coach, base, monday.plusWeeks(5), 0, "Tres");
+        repeatWeek(coach, base, monday.plusWeeks(5), monday.plusWeeks(1));
+        assertThat(weekNames(coach, base, monday)).containsExactly("Dos", "Tres", "Tres");
+
+        // The second repeats the third and the third the second.
+        repeatWeek(coach, base, monday.plusWeeks(2), monday.plusWeeks(1));
+        mvc.perform(as(put(base + "/weeks/" + monday.plusWeeks(1)), coach).contentType("application/json")
+                .content(weekBody(4, "Tres").replace("BUILD", "DELOAD"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(5));
+        assertThat(weekNames(coach, base, monday)).containsExactly("Dos", "Tres", "Tres");
+    }
+
+    @Test
+    void takingBackAPublishedWeekKeepsWhatTheAthleteTrainedInIt() throws Exception {
+        String coach = coach(); String client = user(); String link = accept(client, invite(coach), EDIT);
+        LocalDate monday = LocalDate.now().with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY));
+        String path = "/api/coach/clients/" + link + "/weeks/" + monday;
+        saveWeek(coach, "/api/coach/clients/" + link, monday, 0, "Uno");
+        String assignment = json.readTree(mvc.perform(as(post(path + "/publish"), coach).contentType("application/json")
+                        .content("{\"expectedVersion\":1}")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString()).get("assignmentId").asString();
+        String dayId = jdbc.queryForObject("""
+                SELECT d.id::text FROM program_days d JOIN program_assignments a ON a.program_id = d.program_id
+                WHERE a.id = ?::uuid AND d.day_index = ?
+                """, String.class, assignment, LocalDate.now().getDayOfWeek().getValue());
+        long now = System.currentTimeMillis();
+        mvc.perform(as(post("/api/workouts"), client).contentType("application/json").content("""
+                {"name":"Uno","startedAt":%d,"finishedAt":%d,"exercises":[],"programDayId":"%s"}
+                """.formatted(now - 1000, now, dayId))).andExpect(status().isOk());
+
+        mvc.perform(as(put(path), coach).contentType("application/json").content(
+                "{\"expectedVersion\":1,\"content\":{\"program\":{\"name\":\"Uno\",\"status\":\"DRAFT\",\"weeks\":1,\"days\":[]},"
+                        + "\"privateNotes\":\"\",\"intent\":\"BUILD\",\"decision\":\"\"}}")).andExpect(status().isOk());
+        mvc.perform(as(post("/api/coach/clients/{link}/programs/{id}/end", link, assignment), coach))
+                .andExpect(status().is2xxSuccessful());
+
+        mvc.perform(as(get(path), coach)).andExpect(jsonPath("$.publishedVersion").doesNotExist())
+                .andExpect(jsonPath("$.assignmentId").doesNotExist());
+        String today = mvc.perform(as(get("/api/coaching/today").param("date", LocalDate.now().toString()), client))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(today).doesNotContain(assignment);
+        mvc.perform(as(get("/api/workouts/recent").param("since", "0"), client)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1));
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM workouts WHERE program_day_id = ?::uuid", Integer.class, dayId)).isEqualTo(1);
+        mvc.perform(as(get("/api/coach/clients/{link}/programs/{id}/sessions", link, assignment), coach))
+                .andExpect(status().isOk());
+    }
+
+    private static String weekBody(int version, String name) {
+        return "{\"expectedVersion\":" + version + ",\"content\":{\"program\":" + everyDay(name)
+                + ",\"privateNotes\":\"\",\"intent\":\"BUILD\",\"decision\":\"\"}}";
+    }
+
+    private void saveWeek(String coach, String base, LocalDate week, int version, String name) throws Exception {
+        mvc.perform(as(put(base + "/weeks/" + week), coach).contentType("application/json").content(weekBody(version, name)))
+                .andExpect(status().isOk());
+    }
+
+    private void repeatWeek(String coach, String base, LocalDate source, LocalDate target) throws Exception {
+        mvc.perform(as(post(base + "/block/repeat"), coach).contentType("application/json")
+                .content("{\"source\":\"" + source + "\",\"targets\":[\"" + target + "\"]}")).andExpect(status().isOk());
+    }
+
+    /** The name of the first session of three weeks in a row. */
+    private List<String> weekNames(String coach, String base, LocalDate from) throws Exception {
+        List<String> names = new java.util.ArrayList<>();
+        for (int i = 0; i < 3; i++)
+            names.add(json.readTree(mvc.perform(as(get(base + "/weeks/" + from.plusWeeks(i)), coach)).andReturn()
+                    .getResponse().getContentAsString()).get("content").get("program").get("days").get(0).get("name").asString());
+        return names;
+    }
+
     private static String everyDay(String name) {
         return java.util.stream.IntStream.rangeClosed(1, 7).mapToObj(day -> """
                 {"week":1,"dayIndex":%d,"name":"%s","exercises":[{"exerciseId":"bench-press","exerciseName":"Press banca","sets":3,"repsMin":5}]}

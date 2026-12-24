@@ -230,7 +230,7 @@ export function BlockView({
 
   // A peaking is planned backwards from the meet: how far it is, on the block and on its week.
   const meet = (meets.data ?? [])
-    .filter((m) => !m.content.archived && m.content.date >= today)
+    .filter((m) => !m.content.archived && m.content.date >= format(new Date(), 'yyyy-MM-dd'))
     .sort((a, b) => a.content.date.localeCompare(b.content.date))[0];
   const meetWeek = meet ? weekDate(new Date(`${meet.content.date}T12:00:00`)) : null;
   const weeksToMeet = meetWeek

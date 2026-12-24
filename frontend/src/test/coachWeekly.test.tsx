@@ -180,6 +180,46 @@ describe('preparación semanal', () => {
     expect(await screen.findByTitle(/^Semana publicada/)).toBeInTheDocument();
     expect(mocked.post).toHaveBeenCalledTimes(2);
   }, 15000);
+  const published = () => {
+    saved = {
+      ...saved,
+      version: 1,
+      publishedVersion: 1,
+      assignmentId: 'given',
+      content: { ...saved.content, program: { ...saved.content.program, days: previous.days } },
+    };
+  };
+  it('takes back a published week once it is emptied, and keeps the button as it was otherwise', async () => {
+    published();
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Opciones del lunes' }));
+    expect(screen.queryByRole('button', { name: 'Retirar semana' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar sesión' }));
+    const withdraw = await screen.findByRole('button', { name: 'Retirar semana' });
+    mocked.post.mockImplementation(async () => {
+      saved = { ...saved, publishedVersion: null, assignmentId: null };
+      return { data: null };
+    });
+    fireEvent.click(withdraw);
+    await waitFor(() =>
+      expect(mocked.post).toHaveBeenCalledWith('/coach/clients/l1/programs/given/end'),
+    );
+    expect(saved.content.program.days).toEqual([]);
+    expect(await screen.findByRole('button', { name: 'Publicar semana' })).toBeDisabled();
+  }, 15000);
+  it('reads the block again after a week changes, however recent it was', async () => {
+    published();
+    const block = () => mocked.get.mock.calls.filter(([url]) => url.endsWith('/block')).length;
+    show();
+    await screen.findByLabelText('Comentario para el atleta');
+    await waitFor(() => expect(block()).toBeGreaterThan(0));
+    const before = block();
+    fireEvent.change(screen.getByLabelText('Comentario para el atleta'), {
+      target: { value: 'Otro' },
+    });
+    await waitFor(() => expect(mocked.put).toHaveBeenCalledTimes(1), { timeout: 4000 });
+    await waitFor(() => expect(block()).toBeGreaterThan(before));
+  }, 15000);
   it('keeps the local text when another session saves first', async () => {
     show();
     await screen.findByLabelText('Comentario para el atleta');

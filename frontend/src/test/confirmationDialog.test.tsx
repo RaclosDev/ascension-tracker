@@ -28,6 +28,7 @@ describe('Confirmaciones dentro de la aplicación', () => {
     );
     const trigger = screen.getByRole('button', { name: 'Copiar' });
     trigger.focus();
+    const focus = vi.spyOn(trigger, 'focus');
     fireEvent.click(trigger);
     const dialog = screen.getByRole('dialog', { name: options.title });
     expect(dialog).toHaveAccessibleDescription(options.description);
@@ -35,6 +36,8 @@ describe('Confirmaciones dentro de la aplicación', () => {
     expect(apply).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
     await waitFor(() => expect(trigger).toHaveFocus());
+    // Back where it was, without dragging the page along.
+    expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
     expect(apply).not.toHaveBeenCalled();
     fireEvent.click(trigger);
     fireEvent.click(screen.getByRole('button', { name: 'Sustituir semana' }));

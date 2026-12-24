@@ -28,7 +28,10 @@ export const useCoachBlock = (id: string, from: string, weeks: number) =>
     placeholderData: (previous) => previous,
     // The editor saves these same weeks through its own queries: never trust what was cached, except
     // an answer of a moment ago, when the calendar and the block mount one after the other.
-    refetchOnMount: (query) => Date.now() - query.state.dataUpdatedAt > 5_000,
+    refetchOnMount: (query) =>
+      query.state.isInvalidated || Date.now() - query.state.dataUpdatedAt > 5_000
+        ? 'always'
+        : false,
   });
 
 /** Every change here touches weeks the editor also shows, so the athlete's planning is refetched whole. */
