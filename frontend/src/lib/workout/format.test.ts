@@ -7,6 +7,7 @@ import {
   matchVariant,
   previousSetLabel,
   previousFill,
+  bestSetText,
 } from './format';
 
 describe('formatRestFriendly', () => {
@@ -107,5 +108,34 @@ describe('previousSetLabel and previousFill with variants', () => {
   it('returns empty when variant does not match', () => {
     const label = previousSetLabel('bench-press', { grip: 'Prono' }, 0, history);
     expect(label).toBe('');
+  });
+});
+
+describe('bestSetText', () => {
+  const set = (weight: string, reps: string, more: object = {}) => ({
+    weight,
+    reps,
+    completed: true,
+    ...more,
+  });
+  const run = (distance: string, duration: string) => set('', '', { distance, duration });
+  it.each([
+    ['', [set('180', '5'), set('180', '6'), set('180', '5')], '180 kg × 6'],
+    ['', [set('200', '5', { type: 'warmup' }), set('100', '3')], '100 kg × 3'],
+    [
+      '',
+      [set('20', '10', { type: 'warmup' }), set('100', '3', { completed: false })],
+      '20 kg × 10',
+    ],
+    ['', [set('100', '0')], null],
+    ['', [set('', '8'), set('', '12')], '12 reps'],
+    ['s', [set('', '45'), set('', '60')], '60 s'],
+    ['s', [set('10', '45'), set('10', '60')], '10 kg × 60 s'],
+    ['min', [run('5', '28:00'), run('5', '25:00'), run('3', '12:00')], '5 km · 25:00'],
+    ['min', [run('', '20:00'), run('', '30:00')], '30:00'],
+    ['min', [run('5', ''), run('5', '25:00')], '5 km · 25:00'],
+    ['', [], null],
+  ] as const)('unit «%s»: %j is «%s»', (unit, sets, text) => {
+    expect(bestSetText([...sets], unit)).toBe(text);
   });
 });

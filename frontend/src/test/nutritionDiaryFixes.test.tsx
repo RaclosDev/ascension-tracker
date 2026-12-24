@@ -1,5 +1,5 @@
 import { act, fireEvent, render, renderHook, waitFor } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { AxiosError } from 'axios';
@@ -54,7 +54,10 @@ function setup() {
   return { client, ...renderHook(() => useNutritionDiary(), { wrapper }) };
 }
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  onlineManager.setOnline(true);
+});
 
 it('does not save a blank or zero quantity when editing a log', async () => {
   const { result } = setup();
@@ -267,6 +270,36 @@ it('copies a meal as it was left here, not as the server still has it', async ()
     '/nutrition/logs',
     expect.objectContaining({ date: today, quantity: 40 }),
     expect.anything(),
+  );
+  localStorage.clear();
+  setWorkoutAccountIdentity(null);
+});
+
+it('without a network copies what was read before, and says so when there is nothing to copy from', async () => {
+  setWorkoutAccountIdentity('leo@test');
+  const { client, result } = setup();
+  const meals = [{ mealKey: 'm0', name: 'Desayuno' }];
+  const answer = mockedApi.get.getMockImplementation()!;
+  mockedApi.get.mockImplementation(async (url: string) =>
+    url === '/nutrition/meals' ? { data: meals } : answer(url),
+  );
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  await act(async () => void (await result.current.fetchData()));
+  await waitFor(() => expect(result.current.meals).toHaveLength(1));
+  const today = result.current.selectedDate;
+  onlineManager.setOnline(false);
+  const lost = new AxiosError('Network Error', 'ERR_NETWORK');
+  mockedApi.get.mockRejectedValue(lost);
+  mockedApi.post.mockRejectedValue(lost);
+  await act(async () => void (await result.current.copyMeal('2020-01-01', 0)));
+  expect(mockedApi.post).not.toHaveBeenCalled();
+  expect(toast.error).toHaveBeenCalledWith('Sin conexión: no se ha podido leer lo de ese día');
+
+  client.setQueryData(['nutrition', 'days-before', today], [logFor('2020-01-01')]);
+  await act(async () => void (await result.current.copyMeal('2020-01-01', 0)));
+  // In the diary at once, waiting to be sent.
+  await waitFor(() =>
+    expect(result.current.foodLogs.map((log) => log.product)).toContain('Avena 2020-01-01'),
   );
   localStorage.clear();
   setWorkoutAccountIdentity(null);

@@ -76,6 +76,12 @@ async function saveGif(queryClient: QueryClient, id: string, gifUrl: string) {
  * the id made here, so workouts always go out with the real one.
  */
 export const serverExerciseIds = new Map<string, string>();
+/** The same map serves an exercise merged into another: what was waiting to be saved goes with the one kept. */
+export function exerciseIsNow(from: string, to: string) {
+  for (const [id, known] of serverExerciseIds) if (known === from) serverExerciseIds.set(id, to);
+  serverExerciseIds.set(from, to);
+  useWorkoutStore.getState().replaceExerciseId(from, to);
+}
 export const withServerIds = <T extends { exerciseId: string }>(exercises: T[]): T[] =>
   exercises.map((ex) => {
     const exerciseId = serverExerciseIds.get(ex.exerciseId);
@@ -145,6 +151,18 @@ export async function sendExercisesOf(
 
 /** An exercise created mid-session goes before the workout that uses it. */
 export const WORKOUT_WRITES = { id: 'workout-writes' };
+
+/** After the workout writes already under way, and before the ones that come later. */
+export const inWorkoutTurn = <T>(queryClient: QueryClient, task: () => Promise<T>): Promise<T> =>
+  queryClient
+    .getMutationCache()
+    .build<T, Error, void, unknown>(queryClient, {
+      ...queryClient.defaultMutationOptions(),
+      scope: WORKOUT_WRITES,
+      meta: { ownNotice: true },
+      mutationFn: task,
+    })
+    .execute();
 
 let running: Promise<void> | null = null;
 const noticeOf = (id: string) => `workout-saving:${id}`;
@@ -238,17 +256,7 @@ export function flushWorkoutOutbox(queryClient: QueryClient): Promise<void> {
   if (running) return running;
   if (!hasPendingWorkouts() || !memoryToken || memoryToken === 'offline-session')
     return Promise.resolve();
-  const task = () =>
-    queryClient
-      .getMutationCache()
-      .build(
-        queryClient,
-        queryClient.defaultMutationOptions({
-          scope: WORKOUT_WRITES,
-          mutationFn: () => flush(queryClient),
-        }),
-      )
-      .execute(undefined);
+  const task = () => inWorkoutTurn(queryClient, () => flush(queryClient));
   running = (
     typeof navigator.locks?.request === 'function'
       ? navigator.locks.request('ascension_workout_outbox', task)

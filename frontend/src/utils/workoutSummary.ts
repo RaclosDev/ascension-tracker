@@ -1,6 +1,6 @@
-import { isPrSet, missedLift } from '../lib/workout/format';
+import { bestSet, isPrSet, missedLift } from '../lib/workout/format';
 import type { getExerciseMap } from '../lib/workout/exercises';
-import type { WorkoutExercise, WorkoutSet, RecentWorkout } from '../lib/workout/types';
+import type { WorkoutExercise, RecentWorkout } from '../lib/workout/types';
 
 export function summarizeWorkoutExercises(
   exercises: WorkoutExercise[],
@@ -18,21 +18,7 @@ export function summarizeWorkoutExercises(
         return sum + (!isNaN(w) && !isNaN(r) ? w * r : 0);
       }, 0);
 
-      // Best set calculation (highest weight or 1RM)
-      let bestSet: WorkoutSet | null = null;
-      let maxWeight = -1;
-      let maxReps = -1;
-      // A missed lift only stands for the exercise when there is nothing else.
       const made = doneSets.filter((s) => !missedLift(s));
-      for (const s of made.length ? made : doneSets) {
-        const w = parseFloat(String(s.weight || '0').replace(',', '.')) || 0;
-        const r = parseInt(String(s.reps || '0'), 10) || 0;
-        if (w > maxWeight || (w === maxWeight && r > maxReps)) {
-          maxWeight = w;
-          maxReps = r;
-          bestSet = s;
-        }
-      }
 
       const hasPr = doneSets.some(
         (s) => !missedLift(s) && isPrSet(ex.exerciseId, ex.variant, s.weight, recentWorkouts),
@@ -48,7 +34,7 @@ export function summarizeWorkoutExercises(
         completedSetsCount: made.length,
         sets: doneSets,
         volume: exVolume,
-        bestSet,
+        bestSet: bestSet(doneSets),
         hasPr,
       };
     })

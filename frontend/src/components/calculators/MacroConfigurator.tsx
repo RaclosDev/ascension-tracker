@@ -81,7 +81,7 @@ export default function MacroConfigurator({
           value={form.macroStrategy || 'CUSTOM_GRAMS'}
           onChange={(e) => setForm({ ...form, macroStrategy: e.target.value })}
         >
-          <option value="CUSTOM_GRAMS">Gramos Exactos (Recomendado )</option>
+          <option value="CUSTOM_GRAMS">Gramos Exactos (Recomendado)</option>
           <option value="CUSTOM_PCT">Porcentajes (%)</option>
           <option value="BALANCED">Balanceada automática</option>
         </Select>

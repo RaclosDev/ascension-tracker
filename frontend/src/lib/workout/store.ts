@@ -125,6 +125,23 @@ export type ExerciseSelection = {
   supersetGroup?: number | null;
 };
 
+/**
+ * A template only keeps how many sets: which of them were warm-ups is read from the last time the
+ * exercise was done with that many, each in its place.
+ */
+function warmupsOf({ exerciseId, variant, sets }: ExerciseSelection, history: RecentWorkout[]) {
+  if (!sets) return [];
+  const last = history
+    .flatMap((session) => session.exercises)
+    .find(
+      (ex) =>
+        ex.exerciseId === exerciseId &&
+        ex.sets.length === sets &&
+        matchVariant(ex.variant, variant),
+    );
+  return (last?.sets ?? []).map((set) => (set.type === 'warmup' ? set : undefined));
+}
+
 function exercisesFromIds(
   selections: (ExerciseSelection | string)[],
   history: RecentWorkout[],
@@ -132,6 +149,7 @@ function exercisesFromIds(
   const turns = freshGroups();
   return selections.map((sel) => {
     const obj: ExerciseSelection = typeof sel === 'string' ? { exerciseId: sel } : sel;
+    const warmups = warmupsOf(obj, history);
     return {
       id: uid(),
       exerciseId: obj.exerciseId,
@@ -139,7 +157,16 @@ function exercisesFromIds(
       ...turns(obj.supersetGroup),
       notes: '',
       sets: Array.from({ length: obj.sets ?? defaultSets(obj.exerciseId) }, (_, i) =>
-        blankSet(previousFill(obj.exerciseId, obj.variant, i, history)),
+        warmups[i]
+          ? { ...blankSet(warmups[i]), type: 'warmup' as const }
+          : blankSet(
+              previousFill(
+                obj.exerciseId,
+                obj.variant,
+                i - warmups.slice(0, i).filter(Boolean).length,
+                history,
+              ),
+            ),
       ),
     };
   });
@@ -942,8 +969,9 @@ export const useWorkoutStore = create<WorkoutState>()(
             ...item,
             record: { ...item.record, exercises: withExerciseId(item.record.exercises, from, to) },
           })),
+          // Merged into one with a rest of its own, that one stands.
           restTimers:
-            from in state.restTimers
+            from in state.restTimers && !(to in state.restTimers)
               ? { ...state.restTimers, [to]: state.restTimers[from] }
               : state.restTimers,
         }));

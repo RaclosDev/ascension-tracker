@@ -30,12 +30,22 @@ it('tells the heaviest set done of what was looked for', () => {
         ],
       },
       { exerciseId: 'c', sets: [{ weight: '200', reps: '1', completed: true }] },
+      {
+        exerciseId: 'd',
+        sets: [
+          { weight: '', reps: '45', completed: true },
+          { weight: '', reps: '60', completed: true },
+        ],
+      },
     ],
   } as unknown as CompletedWorkout;
   expect(bestOf(workout, ['b'], catalog)).toBe(
     '102,5\u00a0kg\u00a0×\u00a03\u00a0· Sentadilla con Barra',
   );
   expect(bestOf(workout, [], catalog)).toBeUndefined();
+  expect(bestOf(workout, ['d'], new Map([['d', { id: 'd', name: 'Plancha' } as Exercise]]))).toBe(
+    '60\u00a0s\u00a0· Plancha',
+  );
 });
 
 it.each([

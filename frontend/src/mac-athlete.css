@@ -1578,9 +1578,10 @@ html[data-skin='mac'] .main-content .workout-coach-plan {
   html[data-skin='mac'] .main-content .exercise-card-meta-dot {
     display: none;
   }
-  html[data-skin='mac'] .main-content .live-session-minimize-btn {
-    width: 40px;
-    min-height: 40px;
+  /* Con el peso de la regla de «Botones», que si no deja 8 px para la flecha. */
+  html[data-skin='mac'] body .main-content .live-session-header .btn.live-session-minimize-btn {
+    width: 44px;
+    min-height: 44px;
     padding: 0;
     justify-content: center;
   }

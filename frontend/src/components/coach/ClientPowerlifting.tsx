@@ -19,7 +19,7 @@ import {
   type SavedPowerProfile,
 } from '../../lib/coach/powerlifting';
 import { meetTotals, usePowerMeets } from '../../lib/coach/powerMeets';
-import { percentWeeks, useRefreshLoads } from '../../lib/coach/blocks';
+import { useRecalculate } from './OutdatedLoads';
 import { confirmAction } from '../../lib/confirmation';
 import { QueryErrorNotice } from '../QueryErrorNotice';
 import { bestMark, PowerMarksEditor } from './PowerMarksEditor';
@@ -167,12 +167,9 @@ function PowerForm({
   const stale = value.version !== saved.version;
   const set = (patch: Partial<PowerProfile>) =>
     draft.setValue({ ...value, profile: { ...profile, ...patch } });
-  const refresh = useRefreshLoads(saved.linkId);
-  // Published weeks keep the kilos worked out when they were published: a new maximum asks about them.
+  const recalculate = useRecalculate(saved.linkId);
+  // What is published keeps the kilos worked out at the time: a new maximum asks about them.
   const offerRefresh = async (before: SavedPowerProfile, after: SavedPowerProfile) => {
-    const weeks = await percentWeeks(saved.linkId).catch(() => []);
-    if (weeks.length === 0) return;
-    const list = weeks.map((week) => formatShortDate(week)).join(', ');
     // What moves, in kilos: the coach sees the change before the athlete does.
     const changes = POWER_LIFTS.flatMap((lift) => {
       const from = before.profile.trainingMax[MAX_KEYS[lift]];
@@ -185,24 +182,7 @@ function PowerForm({
         `${POWER_LABELS[lift]}: TM ${formatAmount(from)} → ${formatAmount(to)} kg (${step > 0 ? '+' : '−'}${formatAmount(Math.abs(step))} kg; una serie al 85 % pasa de ${formatAmount(bar(from))} a ${formatAmount(bar(to))} kg)`,
       ];
     });
-    const asked = await confirmAction({
-      title: 'Recalcular las semanas publicadas',
-      description: `${weeks.length === 1 ? 'La semana del' : 'Las semanas del'} ${list} ${weeks.length === 1 ? 'está publicada' : 'están publicadas'} en porcentajes con los kilos del TM anterior.${changes.length ? ` ${changes.join('. ')}.` : ''} ¿Recalcular sus kilos con el TM nuevo? Siguen publicadas: tu ${who.one} verá las cargas nuevas y lo que ya ha entrenado no cambia.`,
-      confirmLabel: 'Recalcular kilos',
-      destructive: false,
-    });
-    if (!asked) return;
-    // Awaited rather than callbacks: the notice shows even if the form re-renders meanwhile.
-    try {
-      await refresh.mutateAsync(undefined);
-      toast.success(
-        weeks.length === 1
-          ? '1 semana recalculada; sigue publicada'
-          : `${weeks.length} semanas recalculadas; siguen publicadas`,
-      );
-    } catch (cause) {
-      toast.error(apiErrorMessage(cause, 'No se pudieron recalcular los kilos'));
-    }
+    await recalculate(changes);
   };
   return (
     <form

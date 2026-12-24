@@ -63,14 +63,6 @@ export function doneText(all: RecentSet[], unit: DoseUnit = '') {
   return `${dose} · ${low === high ? kilos(String(high)) : `${kilos(String(low))}–${kilos(String(high))}`} kg`;
 }
 
-/** The heaviest set of a session: what a coach looks at before writing the next load. */
-export function bestSet<T extends RecentSet>(sets: T[]) {
-  return sets.reduce<T | null>(
-    (best, set) => (!best || Number(set.weight) > Number(best.weight) ? set : best),
-    null,
-  );
-}
-
 /** Every exercise the athlete has logged, most trained first. `history` is newest first. */
 export function exerciseUse(history: RecentWorkout[]): ExerciseUse[] {
   const uses = new Map<string, ExerciseUse>();

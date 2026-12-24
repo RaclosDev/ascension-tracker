@@ -233,7 +233,11 @@ export function WorkoutCelebrationModal({ open, onClose, activeWorkout, onSave, 
                           {item.hasPr && <Medal size={14} aria-label="Récord" />}
                           {setText(
                             item.bestSet,
-                            doseUnit({ exerciseId: item.exerciseId, exerciseName: item.name }),
+                            doseUnit({
+                              exerciseId: item.exerciseId,
+                              exerciseName: item.name,
+                              muscle: item.muscle,
+                            }),
                           )}
                         </span>
                       )}

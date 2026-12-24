@@ -7,10 +7,12 @@ import com.ascension.exception.InvalidInputException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -21,9 +23,7 @@ public class PrescriptionService {
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     public Program snapshot(Program program, UUID linkId) {
-        String profile = jdbc.queryForList("SELECT content::text FROM coach_powerlifting_profiles WHERE link_id = ?",
-                String.class, linkId).stream().findFirst().orElse("{}");
-        var maxes = JSON.readTree(profile).path("trainingMax");
+        var maxes = maxes(linkId);
         // An athlete the coach trains without an effort target gets no RPE or RIR, wherever the sessions came from.
         boolean noEffort = jdbc.queryForList("SELECT coaching_setup->>'effortMethod' FROM coach_clients WHERE id = ?",
                 String.class, linkId).stream().anyMatch("NONE"::equals);
@@ -39,6 +39,23 @@ public class PrescriptionService {
                             e.restSeconds(), e.loadHint(), e.supersetGroup(), e.notes(), resolved);
                 }).toList())).toList();
         return new Program(program.id(), program.name(), program.notes(), program.weeks(), days, program.updatedAt(), program.status());
+    }
+
+    /** The training max of each lift the coach has set for the athlete. */
+    JsonNode maxes(UUID linkId) {
+        return JSON.readTree(jdbc.queryForList("SELECT content::text FROM coach_powerlifting_profiles WHERE link_id = ?",
+                String.class, linkId).stream().findFirst().orElse("{}")).path("trainingMax");
+    }
+
+    /** The prescription with the kilos of these training maxes, or null when it already has them or one is missing. */
+    Prescription renewed(Prescription p, JsonNode maxes) {
+        List<Load> loads = new ArrayList<>();
+        if (PublishedLoads.percent(p.load())) loads.add(p.load());
+        if (p.sets() != null) p.sets().stream().map(SetTarget::load).filter(PublishedLoads::percent).forEach(loads::add);
+        if (loads.stream().anyMatch(load -> load.lift() == null || maxes.path(load.lift()).asDouble(0) <= 0)) return null;
+        if (loads.stream().allMatch(load -> load.referenceKg() != null
+                && load.referenceKg().compareTo(maxes.path(load.lift()).decimalValue()) == 0)) return null;
+        return PublishedLoads.each(p, load -> PublishedLoads.percent(load) ? resolve(load, maxes) : load);
     }
 
     /** A library program in the effort scale its athlete trains with: RIR 2 is RPE 8 and the other way round. */
@@ -82,7 +99,7 @@ public class PrescriptionService {
         };
     }
 
-    private static Load resolve(Load load, tools.jackson.databind.JsonNode maxes) {
+    private static Load resolve(Load load, JsonNode maxes) {
         if (load == null) return null;
         if ("KG".equals(load.mode())) return new Load("KG", load.amount(), load.unit(), null, null, null, load.amount(), null);
         // A share of the top set the athlete lifts that day: their app works out the kilos once it is logged.

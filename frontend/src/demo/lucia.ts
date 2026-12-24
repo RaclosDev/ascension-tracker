@@ -886,6 +886,7 @@ export function luciaResponse(path: string, query: URLSearchParams, tour: () => 
       if (!b) return checkins;
       break;
     case 'block': {
+      if (b === 'outdated-loads') return { weeks: [], programs: [] };
       const from = query.get('from') ?? blockStart;
       const to = shiftWeek(from, Number(query.get('weeks') ?? 8));
       return {

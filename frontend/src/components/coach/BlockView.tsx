@@ -39,6 +39,7 @@ import '../../styles/coach-block.css';
 import { who } from '@/lib/coach/who';
 import { isUnavailable } from '@/lib/workout/api';
 import { QueryErrorNotice } from '@/components/QueryErrorNotice';
+import { OutdatedLoadsNotice } from './OutdatedLoads';
 
 const day = (iso: string, pattern = 'd MMM') => format(parseISO(iso), pattern, { locale: es });
 /** "16 – 22 nov": the month is said once unless the week changes it. */
@@ -330,6 +331,11 @@ export function BlockView({
   return (
     <BlockFrame lead={lead}>
       {head}
+      <OutdatedLoadsNotice
+        linkId={id}
+        weeks={weeks.map((week) => week.weekStart)}
+        canEdit={canEdit}
+      />
 
       {load.groups.length > 0 && (
         <div className="block-modes" role="group" aria-label="Qué ver del bloque">

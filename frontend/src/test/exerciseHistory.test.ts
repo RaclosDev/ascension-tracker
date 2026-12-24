@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { bestSet, companions, exerciseUse, setText } from '@/lib/coach/exerciseHistory';
+import { companions, exerciseUse, setText } from '@/lib/coach/exerciseHistory';
+import { bestSet } from '@/lib/workout/format';
 import type { CompletedWorkout, WorkoutSet } from '@/lib/workout/types';
 
 const set = (weight: string, reps: string, extra: Partial<WorkoutSet> = {}): WorkoutSet => ({

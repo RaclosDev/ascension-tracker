@@ -16,6 +16,7 @@ import {
 } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import api from '@/api/client';
+import { isNetworkError } from '../queryClient';
 import { CompletedWorkout, RecentWorkout, Template, Exercise } from './types';
 import { invalidateDiary } from '../nutrition/invalidateDiary';
 import { useWorkoutStore } from './store';
@@ -823,6 +824,7 @@ export const useWorkoutPreferencesActions = () => {
 export const useImportWorkouts = () => {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { ownNotice: true },
     mutationFn: async (payload: { customExercises?: Exercise[]; workouts: CompletedWorkout[] }) => {
       const { data } = await api.post('/workouts/import', payload);
       return data;
@@ -847,17 +849,14 @@ export const useImportWorkouts = () => {
             : 'Nada nuevo: esos entrenos ya estaban',
       );
     },
-    onError: (err: unknown) => {
-      const axiosError = err as {
-        response?: { data?: { error?: string; message?: string } };
-        message?: string;
-      };
-      const msg =
-        axiosError.response?.data?.error ||
-        axiosError.response?.data?.message ||
-        axiosError.message ||
-        'Error al importar entrenamientos';
-      toast.error(msg);
+    onError: (error: unknown) => {
+      toast.error(
+        isNetworkError(error)
+          ? 'Sin conexión: no se ha importado nada. Inténtalo de nuevo cuando vuelva.'
+          : workoutRefused(error)
+            ? `No se ha podido importar. ${refusal(error)}`
+            : 'No se ha podido importar. Inténtalo de nuevo en un momento.',
+      );
     },
   });
 };

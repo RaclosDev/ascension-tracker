@@ -461,8 +461,8 @@ export default function OnboardingScreen({
                       marginTop: '0.5rem',
                     }}
                   >
-                    Activaremos el modo entrenador para que invites a tus atletas. Si también
-                    quieres llevar tu propio entreno o tu nutrición, actívalo luego en Ajustes.
+                    Esta cuenta será solo de entrenador. Para llevar tu propio entreno o tu
+                    nutrición, usa otra cuenta.
                   </p>
                 )}
               </fieldset>

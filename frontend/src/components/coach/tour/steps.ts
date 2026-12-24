@@ -354,7 +354,9 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     // A floating file would cover the toolbar the next steps ask to press.
     prepare: [
       {
-        click: '.athlete-file:not([data-docked]) .athlete-file-close',
+        // On a phone the same button that opened it closes it.
+        click:
+          '.athlete-file:not([data-docked]) .athlete-file-close, .athlete-file-toggle[aria-expanded="true"]',
         until: '.athlete-file-toggle[aria-expanded="false"]',
       },
     ],

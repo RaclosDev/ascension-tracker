@@ -72,6 +72,22 @@ class WorkoutImportIntegrationTest {
     }
 
     @Test
+    void oneRenamedHereIsStillTheSameWorkout() {
+        workouts.importWorkouts(email, file(workout("Empuje", START, "local"), workout("Tirón", START, "local")));
+        var push = saved.findAllByUserEmailOrderByStartedAtDesc(email).stream()
+                .filter(w -> w.getName().equals("Empuje")).findFirst().orElseThrow();
+        push.setName("Pecho pesado");
+        saved.save(push);
+
+        var again = workouts.importWorkouts(email, file(workout("Empuje", START, "local"), workout("Tirón", START, "local"),
+                workout("Empuje", START + 1, "local")));
+
+        assertThat(again.getSkippedWorkouts()).isEqualTo(2);
+        assertThat(saved.findAllByUserEmailOrderByStartedAtDesc(email)).extracting(w -> w.getName())
+                .containsExactlyInAnyOrder("Pecho pesado", "Tirón", "Empuje");
+    }
+
+    @Test
     void anotherAccountWithTheSameWorkoutDoesNotCount() {
         workouts.importWorkouts(email, file(workout("Empuje", START, "local")));
         account();

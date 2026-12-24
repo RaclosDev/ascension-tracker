@@ -258,7 +258,7 @@ function ownClientRead(world: World, linkId: string, rest: string, params: URLSe
       }));
     return training.sessions;
   }
-  if (rest === 'block/percent-weeks') return [];
+  if (rest === 'block/outdated-loads') return { weeks: [], programs: [] };
   if (rest === 'block') {
     const from = params.get('from') ?? tourWeek;
     return {

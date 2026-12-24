@@ -1,5 +1,5 @@
-import { formatNumber } from '../../utils/formatNumber';
-import { normalizeString } from './format';
+import { bestSet, bestSetText, normalizeString } from './format';
+import { doseUnit } from './hold';
 import type { CompletedWorkout, Exercise } from './types';
 
 /** As many as the server takes. */
@@ -63,27 +63,22 @@ export function datesNamed(
   return undefined;
 }
 
-/** «120 kg × 5 · Sentadilla»: the heaviest set done of what was looked for. */
+/** «120 kg × 5 · Sentadilla»: the best set done of what was looked for. */
 export function bestOf(
   workout: CompletedWorkout,
   exerciseIds: string[],
   catalog: Map<string, Exercise>,
 ): string | undefined {
-  let best: { id: string; kg: number; reps: number } | undefined;
-  for (const { exerciseId, sets } of workout.exercises) {
-    if (!exerciseIds.includes(exerciseId)) continue;
-    for (const set of sets) {
-      const kg = Number(set.weight) || 0;
-      const reps = Number(set.reps) || 0;
-      if (!set.completed || !kg || !reps) continue;
-      if (!best || kg > best.kg || (kg === best.kg && reps > best.reps))
-        best = { id: exerciseId, kg, reps };
-    }
-  }
-  const name = best && catalog.get(best.id)?.name;
-  return best && name
-    ? `${formatNumber(best.kg, 2)}\u00a0kg\u00a0×\u00a0${best.reps}\u00a0· ${name}`
-    : undefined;
+  const best = bestSet(
+    workout.exercises
+      .filter(({ exerciseId }) => exerciseIds.includes(exerciseId))
+      .flatMap(({ exerciseId, sets }) => sets.map((set) => ({ ...set, exerciseId }))),
+  );
+  const exercise = best && catalog.get(best.exerciseId);
+  if (!exercise) return undefined;
+  const { id: exerciseId, name, muscle } = exercise;
+  const text = bestSetText([best], doseUnit({ exerciseId, exerciseName: name, muscle }));
+  return text ? `${text.replaceAll(' ', '\u00a0')}\u00a0· ${name}` : undefined;
 }
 
 /** Around what was looked for in a note, when neither the name nor an exercise says why it is here. */

@@ -24,7 +24,7 @@ import {
 } from '@/components/ui/dialog';
 import {
   completedSets,
-  missedLift,
+  bestSetText,
   formatDayLong,
   formatSessionLength,
   loadText,
@@ -75,16 +75,6 @@ const kgNum = (v: unknown) => {
   const n = Number.parseFloat(String(v ?? '').replace(',', '.'));
   return Number.isFinite(n) ? n : 0;
 };
-
-/** The heaviest completed set of an exercise, "100 kg × 7", or nothing for cardio and bodyweight. */
-function topSet(ex: WorkoutExercise) {
-  let best: WorkoutSet | null = null;
-  for (const s of ex.sets) {
-    if (!s.completed || s.type === 'warmup' || missedLift(s) || kgNum(s.weight) <= 0) continue;
-    if (!best || kgNum(s.weight) > kgNum(best.weight)) best = s;
-  }
-  return best ? `${formatAmount(best.weight)} kg × ${best.reps || '—'}` : null;
-}
 
 /** A finished session: the figures on top, each exercise as a card with its sets, actions at hand. */
 export function WorkoutHistoryDetail({
@@ -264,7 +254,7 @@ function ExerciseCard({
   });
   const isCardio = unit === 'min';
   const done = ex.sets.filter(setDone).length;
-  const top = isCardio ? null : topSet(ex);
+  const top = bestSetText(ex.sets, unit);
   const pr = ex.sets.some((s) => isRecordSet(s, best));
   let work = 0;
   // A set neither done nor filled in has nothing to say: the count above already misses it.

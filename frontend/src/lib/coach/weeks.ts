@@ -44,6 +44,8 @@ export interface SavedWeek {
   /** The week whose sessions this one repeats, until its own are edited by hand. */
   linkedFrom?: string | null;
 }
+/** Put in by the server: the kilos of a percentage are worked out when it is published. */
+const NOT_WRITTEN = new Set(['id', 'updatedAt', 'referenceKg', 'resolvedKg', 'referenceDate']);
 /** Null, an empty text and a missing field say the same, and the server trims: none of it is a change. */
 const bare = (value: unknown): unknown => {
   if (typeof value === 'string') return value.trim() || undefined;
@@ -51,7 +53,7 @@ const bare = (value: unknown): unknown => {
   if (!value || typeof value !== 'object') return value ?? undefined;
   return Object.fromEntries(
     Object.entries(value)
-      .filter(([key]) => key !== 'id' && key !== 'updatedAt')
+      .filter(([key]) => !NOT_WRITTEN.has(key))
       .map(([key, inner]) => [key, bare(inner)] as const)
       .filter(([, inner]) => inner !== undefined)
       .sort(([a], [b]) => a.localeCompare(b)),
@@ -220,6 +222,7 @@ export function useSaveWeek(id: string, week: string) {
         queryKey: ['coach', 'clients', id, 'weeks'],
         predicate: (query) => query.queryKey[4] !== week,
       });
+      void cache.invalidateQueries({ queryKey: ['coach', 'clients', id, 'programs', 'outdated'] });
     },
   });
 }
