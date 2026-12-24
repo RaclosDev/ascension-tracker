@@ -1,6 +1,6 @@
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider, type InfiniteData } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import toast from 'react-hot-toast';
 import { AxiosError } from 'axios';
@@ -126,6 +126,25 @@ describe('borrar un entreno', () => {
     expect(historyIds(client)).toEqual(['w1', 'w2']);
     expect(client.getQueryData(['recentWorkouts'])).toEqual([{ id: 'w1' }, { id: 'w2' }]);
   });
+});
+
+it('si «Deshacer» un entreno borrado no llega, se puede volver a intentar', async () => {
+  mockedApi.get.mockResolvedValue({ data: { id: 'w1', name: 'Torso' } });
+  mockedApi.delete.mockResolvedValue({} as never);
+  mockedApi.post.mockRejectedValueOnce(new AxiosError('x', 'ERR_NETWORK')).mockResolvedValue({});
+  const { result } = renderHook(() => useDeleteWorkout(), { wrapper: wrapperWith(newClient()) });
+  act(() => result.current.mutate('w1'));
+  const tap = (notice: unknown, name: string) => {
+    const { getByRole, unmount } = render((notice as (t: object) => ReactElement)({ id: 't' }));
+    fireEvent.click(getByRole('button', { name }));
+    unmount();
+  };
+  await waitFor(() => expect(toast.success).toHaveBeenCalled());
+  tap(vi.mocked(toast.success).mock.lastCall![0], 'Deshacer');
+  await waitFor(() => expect(toast.error).toHaveBeenCalled());
+  tap(vi.mocked(toast.error).mock.lastCall![0], 'Reintentar');
+  await waitFor(() => expect(mockedApi.post).toHaveBeenCalledTimes(2));
+  expect(mockedApi.post).toHaveBeenLastCalledWith('/workouts', { id: 'w1', name: 'Torso' });
 });
 
 describe('borrar un entreno que no se ha podido leer antes', () => {

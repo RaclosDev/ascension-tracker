@@ -67,7 +67,7 @@ public class CoachWeekService {
         boolean sameSessions = PublishedLoads.withoutKilos(previous.content().program()).days()
                 .equals(PublishedLoads.withoutKilos(request.content().program()).days());
         write(link, week, request.content(), sameSessions ? previous.linkedFrom() : null);
-        updateFollowers(link, week, List.of(week), request.content().program());
+        if (!sameSessions) updateFollowers(link, week, List.of(week), request.content().program());
         return shown(link, week);
     }
 
@@ -111,6 +111,16 @@ public class CoachWeekService {
      */
     @Transactional
     public Saved repeatPrevious(String email, UUID link, LocalDate week) {
+        return repeatPrevious(email, link, week, false);
+    }
+
+    /** The same with the week before as the athlete was given it: edits not published yet stay out. */
+    @Transactional
+    public Saved repeatGiven(String email, UUID link, LocalDate week) {
+        return repeatPrevious(email, link, week, true);
+    }
+
+    private Saved repeatPrevious(String email, UUID link, LocalDate week, boolean given) {
         var client = access.require(email, link, CoachAccessPolicy.Action.ASSIGN_PROGRAM);
         validateEditableWeek(week);
         schedule.lockActive(link);
@@ -120,8 +130,18 @@ public class CoachWeekService {
         LocalDate previous = week.minusWeeks(1);
         Saved source = current(link, previous);
         if (source.version() == 0) throw new InvalidInputException("No hay semana anterior que repetir.");
-        write(link, week, repeated(link, source.content().program(), target), previous);
+        boolean asGiven = !given || Integer.valueOf(source.version()).equals(source.publishedVersion());
+        write(link, week, repeated(link, asGiven ? source.content().program() : givenProgram(link, previous), target),
+                asGiven ? previous : null);
         return publishLocked(client, week, current(link, week).version());
+    }
+
+    private Program givenProgram(UUID link, LocalDate week) {
+        return jdbc.query("""
+                SELECT published_content FROM coach_week_plans WHERE link_id = ? AND week_start = ?
+                  AND published_version IS NOT NULL AND published_content IS NOT NULL
+                """, (rs, n) -> JSON.readValue(rs.getString(1), Content.class).program(), link, week).stream().findFirst()
+                .orElseThrow(() -> new InvalidInputException("No hay semana anterior que repetir."));
     }
 
     /** The weeks from {@code from}, saved or not, with the athlete's block when there is one. */
@@ -211,6 +231,8 @@ public class CoachWeekService {
         Saved source = current(link, request.source());
         if (source.version() == 0) throw new InvalidInputException("Prepara la semana antes de repetirla.");
         List<LocalDate> targets = request.targets().stream().sorted().toList();
+        if (request.expectedVersions() != null) for (LocalDate target : targets)
+            requireVersion(current(link, target), request.expectedVersions().getOrDefault(target, 0));
         for (LocalDate target : targets)
             write(link, target, repeated(link, source.content().program(), current(link, target)), request.source());
         updateFollowers(link, request.source(), targets, source.content().program());

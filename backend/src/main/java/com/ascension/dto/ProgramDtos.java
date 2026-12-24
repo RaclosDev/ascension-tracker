@@ -83,9 +83,11 @@ public final class ProgramDtos {
             @NotNull(message = "Elige la fecha de inicio") LocalDate startDate) {
     }
 
-    /** A program copied to a client. {@code programId} is the client's copy; {@code sourceProgramId} the original. */
+    /** A program copied to a client. {@code programId} is the client's copy; {@code sourceProgramId} the original.
+     * {@code ownWeek}: it is what a week written by hand gave the athlete, not a template. */
     public record Assignment(UUID id, UUID programId, UUID sourceProgramId, String programName, int weeks,
-                             LocalDate startDate, String status, Instant createdAt, Instant endedAt, LocalDate effectiveUntil) {
+                             LocalDate startDate, String status, Instant createdAt, Instant endedAt, LocalDate effectiveUntil,
+                             boolean ownWeek) {
     }
 
     /** The prescribed day for a given date, with the program's own day id so a workout can point at it. */

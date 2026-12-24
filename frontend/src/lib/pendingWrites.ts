@@ -245,7 +245,7 @@ const notNow = (error: unknown) => {
 /** Something is missing in the account, such as a consent: said when writing it down; what already waited stays. */
 const notAllowed = (error: unknown) => isAxiosError(error) && error.response?.status === 403;
 /** Nor would the next ones get through; any other failure is of that entry alone. */
-const nothingGoes = (error: unknown) =>
+export const nothingGoes = (error: unknown) =>
   isAxiosError(error) &&
   (!error.response || [401, 408, 429, 502, 503, 504].includes(error.response.status));
 
@@ -265,16 +265,33 @@ async function erase(url: string): Promise<{ data?: unknown }> {
  * device may have been still on its way, and has to stay before.
  */
 const MARGIN_SECONDS = 60;
-/** When the last try under each id ended: with the phone locked half way, long after it was written. */
-const ended = new Map<string, number>();
-const late = (url: string, id: string, at?: number) => {
-  const since = Math.max(at ?? Infinity, ended.get(turnOf(id)) ?? 0);
+/**
+ * When the last try under each id ended: with the phone locked half way, long after it was written. Only
+ * what comes behind another one goes after it (`before`); repeated, a write is as old as it was.
+ */
+const ended = new Map<string, { stamp?: string; at: number; before: number }>();
+/** By its turn, taken when it left: by the end another account may be open. */
+const tried = (turn: string, stamp?: string) => {
+  const last = ended.get(turn);
+  const before = last?.stamp === stamp ? last?.before : last?.at;
+  ended.set(turn, { stamp, at: Date.now(), before: before ?? 0 });
+};
+const late = (url: string, id: string, at?: number, stamp?: string) => {
+  const last = ended.get(turnOf(id));
+  const since = Math.max(at ?? Infinity, (last?.stamp === stamp ? last?.before : last?.at) ?? 0);
   const seconds = Math.floor((Date.now() - since) / 1000) - MARGIN_SECONDS;
   return seconds > 0 ? `${url}?ago=${seconds}` : url;
 };
 
-function request({ id, method, url: path, body, at }: PendingWrite): Promise<{ data?: unknown }> {
-  const url = path === '/nutrition/logs' ? path : late(path, id, at);
+function request({
+  id,
+  method,
+  url: path,
+  body,
+  at,
+  stamp,
+}: PendingWrite): Promise<{ data?: unknown }> {
+  const url = path === '/nutrition/logs' ? path : late(path, id, at, stamp);
   if (method === 'delete') return erase(url);
   if (method === 'put') return api.put(url, body);
   // Weights and steps are one per day; a food sent twice is told apart by its key.
@@ -291,7 +308,8 @@ export const changeKey = (id: number | string) => `food-log:${id}`;
  * changes or deletes it. `done` is the entry as it was when all of it had arrived.
  */
 async function deliver(item: PendingWrite, key: string | null) {
-  let { data } = await request(item).finally(() => ended.set(turnOf(item.id), Date.now()));
+  const itsTurn = turnOf(item.id);
+  let { data } = await request(item).finally(() => tried(itsTurn, item.stamp));
   const now = () => read(key).find((other) => other.id === item.id);
   const food = item.method ? undefined : (data as FoodLog | undefined)?.id;
   let taken = !!now()?.undone;
@@ -309,9 +327,10 @@ async function deliver(item: PendingWrite, key: string | null) {
     mine();
     const latest = now();
     if (!latest?.change || latest.undone) return;
+    const changeTurn = turnOf(turn);
     try {
       // The food may be there from before, and changed since on another device.
-      const answer = await api.put(late(url, turn, latest.changedAt), {
+      const answer = await api.put(late(url, turn, latest.changedAt, latest.stamp), {
         ...(data as FoodLog),
         ...latest.change,
       });
@@ -321,7 +340,7 @@ async function deliver(item: PendingWrite, key: string | null) {
       if (!isAxiosError(error) || error.response?.status !== 404) throw error;
       data = undefined;
     } finally {
-      ended.set(turnOf(turn), Date.now());
+      tried(changeTurn, latest.stamp);
     }
     changed = latest.stamp;
     done = latest;
@@ -449,7 +468,8 @@ export async function flushPendingWrites(queryClient: QueryClient): Promise<void
           if (!taken && !stale()) await showSent(queryClient, item, data);
         } catch (error) {
           // Only what the server read and refused is given up; anything else waits for the next try.
-          if (unanswered(error) || notNow(error) || notAllowed(error)) return !nothingGoes(error);
+          const answered = isAxiosError(error) && !!error.response;
+          if (!answered || notNow(error) || notAllowed(error)) return !nothingGoes(error);
           if (!item.undone) refused++;
         }
         if (!stale()) drop(item);

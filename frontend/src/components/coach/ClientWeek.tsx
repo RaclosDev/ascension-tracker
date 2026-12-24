@@ -13,6 +13,7 @@ import {
   programPosition,
   shiftWeek,
   useCoachWeek,
+  useProgramWeeks,
   weekDate,
   followsProgram,
   weekFrom,
@@ -180,6 +181,7 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
   const fromProgram =
     draft.data && followsProgram(draft.data) && startedOver !== planningWeek ? covering : undefined;
   const programPlan = useAssignedProgram(link.linkId, fromProgram?.id ?? '');
+  const programWeeks = useProgramWeeks(link.linkId);
   const programWeek =
     fromProgram && programPlan.data
       ? {
@@ -189,7 +191,11 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
       : undefined;
   const saved: SavedWeek | undefined =
     draft.data && programWeek && programPlan.data && fromProgram
-      ? withProgram(draft.data, weekFrom(programPlan.data, fromProgram, planningWeek))
+      ? withProgram(
+          draft.data,
+          programWeeks.find(planningWeek)?.program ??
+            weekFrom(programPlan.data, fromProgram, planningWeek),
+        )
       : draft.data;
   const preparing = view === 'prepare';
   const week = preparing ? planningWeek : reviewWeek;

@@ -74,12 +74,24 @@ export function isSavedPowerProfile(v: unknown): v is SavedPowerProfile {
   );
 }
 const key = (linkId: string) => ['coach', 'powerlifting', linkId];
+/** The same profile, whatever the order its fields come in. */
+export const sameProfile = (a: PowerProfile, b: PowerProfile) => {
+  const text = (profile: PowerProfile) =>
+    JSON.stringify(profile, (_key, value: unknown) =>
+      record(value) && !Array.isArray(value)
+        ? Object.fromEntries(Object.entries(value).sort(([x], [y]) => x.localeCompare(y)))
+        : value,
+    );
+  return text(a) === text(b);
+};
 const path = (linkId: string) => `/coach/clients/${encodeURIComponent(linkId)}/powerlifting`;
 export function usePowerProfile(linkId: string, enabled = true) {
   return useQuery({
     queryKey: key(linkId),
     enabled,
     retry: false,
+    // Changed in another tab, the plan here would go on saying the kilos of the maximum before.
+    refetchOnWindowFocus: 'always',
     queryFn: async () => (await api.get<SavedPowerProfile>(path(linkId))).data,
   });
 }
@@ -93,6 +105,13 @@ export function useSavePowerProfile(linkId: string) {
           expectedVersion: value.version,
         })
       ).data,
-    onSuccess: (saved) => client.setQueryData(key(linkId), saved),
+    // A reading under way would put the one before back.
+    onMutate: () => client.cancelQueries({ queryKey: key(linkId) }),
+    onSuccess: (saved) => {
+      client.setQueryData(key(linkId), saved);
+      void client.invalidateQueries({
+        queryKey: ['coach', 'clients', linkId, 'programs', 'outdated'],
+      });
+    },
   });
 }

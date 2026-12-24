@@ -394,6 +394,49 @@ describe('preparación semanal', () => {
       'La de «Base» no vuelve en los días que quedan: sigue el lunes.',
     );
   }, 15000);
+  it.each([
+    ['ended when it was published', 'ENDED', '2026-11-10T09:00:00Z', true],
+    ['cancelled by itself', 'ENDED', '2026-11-10T10:00:00Z', false],
+  ])(
+    'says whether the template that began that week comes back: %s',
+    async (...given) => {
+      const [, status, endedAt, back] = given;
+      published();
+      const lib = { ...assignment, sourceProgramId: 'lib', weeks: 3, startDate: '2026-11-16' };
+      const read = mocked.get.getMockImplementation()!;
+      mocked.get.mockImplementation(async (url, config) =>
+        url.endsWith('/clients/l1/programs')
+          ? {
+              data: [
+                { ...lib, id: 'rest', weeks: 2, startDate: '2026-11-23' },
+                {
+                  ...lib,
+                  id: 'given',
+                  sourceProgramId: null,
+                  weeks: 1,
+                  ownWeek: true,
+                  createdAt: '2026-11-10T09:00:00Z',
+                },
+                { ...lib, status, endedAt },
+              ],
+            }
+          : url.endsWith('/plan')
+            ? { data: previous }
+            : read(url, config),
+      );
+      saved = {
+        ...saved,
+        version: 2,
+        content: { ...saved.content, program: { ...saved.content.program, days: [] } },
+      };
+      show();
+      fireEvent.click(await screen.findByRole('button', { name: 'Retirar semana' }));
+      await waitFor(() => expect(confirmAction).toHaveBeenCalled());
+      const { description } = vi.mocked(confirmAction).mock.calls[0][0];
+      expect(description!.includes('vuelve a tener la de «Base»')).toBe(back);
+    },
+    15000,
+  );
   it('keeps «Publicar» on while it asks, for the focus to come back to it', async () => {
     published();
     let answer: (accepted: boolean) => void = () => undefined;

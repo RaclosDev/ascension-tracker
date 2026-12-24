@@ -270,8 +270,6 @@ export function WeekEditor({
   const [offline, setOffline] = useState(false);
   const cache = useQueryClient();
   const bar = useFittedRow<HTMLElement>();
-  // A one-week program goes on until another one comes: «semana 3 de 1» says nothing.
-  const repeats = !!programWeek && programWeek.week > programWeek.weeks;
   const { send: sendWeek, isOurs } = useSendWeek(saved.linkId, saved.weekStart);
   /** A private note on a week left to its template is kept without taking the week from it. */
   const send = (week: SavedWeek) =>
@@ -824,9 +822,7 @@ export function WeekEditor({
           : published
             ? 'Publicada'
             : programWeek
-              ? repeats
-                ? 'Se repite cada semana'
-                : `Semana ${programWeek.week} de ${programWeek.weeks} del programa`
+              ? `Semana ${programWeek.week} de ${programWeek.weeks} del programa`
               : saved.version > 0 && (given || saved.publishedVersion != null)
                 ? 'Sin publicar'
                 : saved.version > 0
@@ -837,7 +833,7 @@ export function WeekEditor({
     saved.weekStart < weekDate()
       ? 'Semana pasada: solo lectura'
       : programWeek && !draft.dirty && !saving
-        ? `${repeats ? 'Es la' : `Semana ${programWeek.week} de ${programWeek.weeks}`} de «${programWeek.name}»${repeats ? ', que se repite' : ''}. Tu ${who.one} ya la tiene. Si la cambias, solo cambia esta semana.`
+        ? `Semana ${programWeek.week} de ${programWeek.weeks} de «${programWeek.name}». Tu ${who.one} ya la tiene. Si la cambias, solo cambia esta semana.`
         : published
           ? `Semana publicada: el ${who.one} la ve tal como está`
           : saved.version > 0 && !draft.dirty && !saving
@@ -859,16 +855,19 @@ export function WeekEditor({
   const withdrawing =
     !!saved.assignmentId && saved.publishedVersion != null && program.days.every(untouched);
   /** The program this week was published over: without the week, it covers these days again. */
-  const uncovered = sources.find(
-    (a) =>
-      a.status !== 'ENDED' &&
-      isLibraryPlan(a) &&
-      a.effectiveUntil === saved.weekStart &&
-      // One of a single week goes on; any other covers only the ones it has.
-      (a.weeks === 1 || shiftWeek(weekDate(parseISO(a.startDate)), a.weeks) > saved.weekStart),
-  );
+  const over = cutBy(assignments.data, saved);
+  const uncovered =
+    sources.find(
+      (a) =>
+        a.status !== 'ENDED' &&
+        isLibraryPlan(a) &&
+        a.effectiveUntil === saved.weekStart &&
+        shiftWeek(weekDate(parseISO(a.startDate)), a.weeks) > saved.weekStart,
+    ) ??
+    // Or the one that began that very week, which ended when this one was published.
+    (saved.weekStart > weekDate() && over && over.startDate >= saved.weekStart ? over : undefined);
   /** The program the week under way was published over: the days it had left do not come back. */
-  const cut = saved.weekStart === weekDate() ? cutBy(assignments.data, saved) : undefined;
+  const cut = saved.weekStart === weekDate() ? over : undefined;
   /** The weeks it had after this one, given again when this one was published. */
   const goesOn =
     cut &&

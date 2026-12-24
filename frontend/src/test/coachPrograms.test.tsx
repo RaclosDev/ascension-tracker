@@ -355,13 +355,13 @@ describe('individual program adaptation', () => {
     ],
   };
   const local = (days: number) => format(addDays(new Date(), days), 'yyyy-MM-dd');
-  function setup(editTraining = true, plan = program, startDate = local(0)) {
+  function setup(editTraining = true, plan = program, startDate = local(0), more: object[] = []) {
     mockedApi.get.mockImplementation((url: string) =>
       Promise.resolve({
         data: url.endsWith('/plan')
           ? plan
           : url.endsWith('/programs')
-            ? [{ id: 'a1', weeks: plan.weeks, startDate, status: 'ACTIVE' }]
+            ? [{ id: 'a1', weeks: plan.weeks, startDate, status: 'ACTIVE' }, ...more]
             : url.endsWith('/powerlifting')
               ? { profile: { enabled: false } }
               : {
@@ -424,6 +424,20 @@ describe('individual program adaptation', () => {
     weeks: 3,
     days: [1, 2, 3].map((week) => ({ ...program.days[0], week, dayIndex: 7, name: `S${week}` })),
   };
+  it('says that a week published by hand inside the adaptation gives way to it', async () => {
+    const own = { ownWeek: true, weeks: 1, status: 'SCHEDULED' };
+    setup(true, long, local(0), [
+      { ...own, id: 'w2', startDate: local(7) },
+      { ...own, id: 'w9', startDate: local(63) },
+    ]);
+    const confirm = vi.mocked(confirmAction).mockResolvedValue(false);
+    renderAt(path);
+    await screen.findByDisplayValue('Fuerza original');
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar adaptación' }));
+    expect(confirm.mock.lastCall![0].description).toContain(
+      'También la semana que publicaste aparte.',
+    );
+  });
   it('goes on from the week it is in instead of starting again', async () => {
     setup(true, long, local(-7));
     const confirm = vi.mocked(confirmAction).mockResolvedValue(true);

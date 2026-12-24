@@ -169,9 +169,12 @@ class CoachAssignmentIntegrationTest {
         String week = PROGRAM.replace("\"weeks\":2", "\"weeks\":1");
         LocalDate monday = LocalDate.now().with(java.time.temporal.TemporalAdjusters.next(java.time.DayOfWeek.MONDAY));
         String content = "{\"expectedVersion\":0,\"content\":{\"program\":%s,\"privateNotes\":\"\",\"intent\":\"BUILD\",\"decision\":\"\"}}";
-        for (String link : List.of(repeating, manual))
+        for (String link : List.of(repeating, manual)) {
             mvc.perform(as(put("/api/coach/clients/" + link + "/weeks/" + monday), coach)
                     .contentType("application/json").content(content.formatted(week))).andExpect(status().isOk());
+            mvc.perform(as(post("/api/coach/clients/" + link + "/weeks/" + monday + "/publish"), coach)
+                    .contentType("application/json").content("{\"expectedVersion\":1}")).andExpect(status().isOk());
+        }
         mvc.perform(as(put("/api/coach/clients/{link}/setup", repeating), coach).contentType("application/json")
                 .content("{\"services\":{\"training\":true,\"nutrition\":false,\"progress\":false},\"reviewed\":true,\"repeatWeeks\":true}"))
                 .andExpect(status().isOk());
@@ -280,6 +283,11 @@ class CoachAssignmentIntegrationTest {
                 .content(weekBody(4, "Tres").replace("BUILD", "DELOAD"))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.version").value(5));
         assertThat(weekNames(coach, base, monday)).containsExactly("Dos", "Tres", "Tres");
+        for (int seen : new int[]{4, 5})
+            mvc.perform(as(post(base + "/block/repeat"), coach).contentType("application/json")
+                            .content("{\"source\":\"%s\",\"targets\":[\"%s\"],\"expectedVersions\":{\"%s\":%d}}"
+                                    .formatted(monday, monday.plusWeeks(1), monday.plusWeeks(1), seen)))
+                    .andExpect(seen == 5 ? status().isOk() : status().isConflict());
     }
 
     @Test

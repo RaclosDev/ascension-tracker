@@ -1,9 +1,11 @@
+import { CanceledError } from 'axios';
 import type { QueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import api, { memoryToken } from '@/api/client';
 import { getWorkoutAccountRevision } from './accountIdentity';
 import { markDayDone } from '../coach/today';
 import { invalidateDiary } from '../nutrition/invalidateDiary';
+import { nothingGoes } from '../pendingWrites';
 import { useWorkoutStore } from './store';
 import type { WorkoutPreferences } from './api';
 import type { CompletedWorkout, Exercise } from './types';
@@ -50,11 +52,12 @@ export const refusal = (error: unknown): string => {
 };
 
 /** The picture is a preference of its own; without it the exercise is still good. */
-async function saveGif(queryClient: QueryClient, id: string, gifUrl: string) {
+async function saveGif(queryClient: QueryClient, id: string, gifUrl: string, stale: () => boolean) {
   try {
     const { data } = await api.get<{ exerciseGifs?: Record<string, string> }>(
       '/workout-preferences',
     );
+    if (stale()) return;
     await api.put('/workout-preferences', {
       ...data,
       // Left out, the server keeps the ones it has.
@@ -97,12 +100,16 @@ async function sendPendingExercises(
   if (pending.length === 0) return false;
   // A creation whose answer was lost is already there: it is found by name instead of made twice.
   const existing = (await api.get<Exercise[]>('/workouts/custom-exercises')).data;
+  // Another account came in meanwhile: they are not of that one.
+  if (stale()) return true;
   for (const exercise of pending) {
     let saved = existing.find((ex) => sameName(ex.name, exercise.name));
     try {
       saved ??= (await api.post<Exercise>('/workouts/custom-exercises', exercise)).data;
     } catch (error) {
-      if (!workoutRefused(error) || stale()) throw error;
+      if (stale() || nothingGoes(error)) throw error;
+      // The server fails with this one: the rest does not wait for it.
+      if (!workoutRefused(error)) continue;
       // Its workouts cannot go without it: they say why instead of waiting for ever.
       const reason = `el ejercicio «${exercise.name}» no se ha podido crear. ${refusal(error)}`;
       const { outbox, refusePendingWorkout } = useWorkoutStore.getState();
@@ -112,7 +119,7 @@ async function sendPendingExercises(
       continue;
     }
     if (stale()) return true;
-    if (exercise.gifUrl && saved?.id) await saveGif(queryClient, saved.id, exercise.gifUrl);
+    if (exercise.gifUrl && saved?.id) await saveGif(queryClient, saved.id, exercise.gifUrl, stale);
     if (stale()) return true;
     const store = useWorkoutStore.getState();
     if (saved?.id && saved.id !== exercise.id) {
@@ -144,7 +151,9 @@ export async function sendExercisesOf(
   };
   if (!waiting()) return;
   const revision = getWorkoutAccountRevision();
-  await sendPendingExercises(queryClient, () => revision !== getWorkoutAccountRevision());
+  const stale = () => revision !== getWorkoutAccountRevision();
+  await sendPendingExercises(queryClient, stale);
+  if (stale()) throw new CanceledError('Session changed before the write');
   void queryClient.invalidateQueries({ queryKey: ['customExercises'] });
   if (waiting()) throw new Error('The server has not taken the exercise');
 }
@@ -215,7 +224,9 @@ async function flush(queryClient: QueryClient): Promise<void> {
       try {
         saved = await postWorkout(record);
       } catch (error) {
-        if (!workoutRefused(error) || stale()) throw error;
+        if (stale() || nothingGoes(error)) throw error;
+        // The server fails with this one: it waits for the next try without holding the rest.
+        if (!workoutRefused(error)) continue;
         useWorkoutStore.getState().refusePendingWorkout(id, refusal(error));
         toast.error(`«${record.name}» sigue en este móvil: el servidor no lo ha aceptado.`);
         continue;

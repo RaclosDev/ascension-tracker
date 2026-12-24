@@ -1,4 +1,4 @@
-import axios, { type InternalAxiosRequestConfig } from 'axios';
+import axios, { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
 import { jwtDecode } from 'jwt-decode';
 import { isSessionLogoutPending, markSessionLogoutPending } from '../auth/sessionBoundary';
 import { currentPushEndpoint } from '../lib/pushEndpoint';
@@ -295,12 +295,27 @@ export const logoutSession = async () => {
   }
 };
 
+/**
+ * A page instead of data: the sign-in of a public Wi-Fi or a proxy on the way, never the server. Taken for
+ * an answer, what waits here to be sent would count as saved and go.
+ */
+const isWebPage = (response?: AxiosResponse) =>
+  !!response &&
+  response.status < 500 &&
+  String(response.headers?.['content-type']).includes('text/html');
+const notTheServer = ({ config, request }: AxiosResponse) => {
+  settleIdempotency(config);
+  return Promise.reject(new AxiosError('Network Error', AxiosError.ERR_NETWORK, config, request));
+};
+
 api.interceptors.response.use(
   (response) => {
+    if (isWebPage(response)) return notTheServer(response);
     settleIdempotency(response.config, response.status);
     return response;
   },
-  async (error: import('axios').AxiosError) => {
+  async (error: AxiosError) => {
+    if (error.response && isWebPage(error.response)) return notTheServer(error.response);
     await readBlobError(error);
     const pending = error.config as SessionRequest | undefined;
     if (

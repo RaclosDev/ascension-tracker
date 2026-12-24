@@ -724,7 +724,10 @@ export function BlockView({
                   onSubmit={(event) => {
                     event.preventDefault();
                     repeat.mutate(
-                      { source: week.weekStart, targets },
+                      {
+                        source: week.weekStart,
+                        targets: weeks.filter((other) => targets.includes(other.weekStart)),
+                      },
                       {
                         onSuccess: () => {
                           toast.success(

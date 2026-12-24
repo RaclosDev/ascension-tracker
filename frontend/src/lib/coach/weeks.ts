@@ -113,16 +113,20 @@ export function weekFrom(program: Program, assignment: ProgramAssignment, week: 
   };
 }
 export function overlapsWeek(a: ProgramAssignment, week: string) {
-  const end = a.effectiveUntil ?? shiftWeek(weekDate(parseISO(a.startDate)), a.weeks);
+  // Cut by what comes next or over by itself, whichever is first: a program does not start again.
+  const last = programEnd(a);
+  const end = a.effectiveUntil && a.effectiveUntil < last ? a.effectiveUntil : last;
   return (
     a.startDate < shiftWeek(week, 1) && end > week && (!a.endedAt || a.endedAt.slice(0, 10) >= week)
   );
 }
 /**
  * A template from the library, of any length. Weeks published by hand from Planificación reach the
- * athlete as one-week plans without a library origin.
+ * athlete as one-week plans without a library origin, like a one-week template deleted since: of the
+ * ones in force, the server knows which is which.
  */
-export const isLibraryPlan = (a: ProgramAssignment) => a.sourceProgramId !== null || a.weeks > 1;
+export const isLibraryPlan = (a: ProgramAssignment) =>
+  a.sourceProgramId !== null || a.weeks > 1 || (a.status !== 'ENDED' && a.ownWeek === false);
 const programEnd = (a: ProgramAssignment) => shiftWeek(weekDate(parseISO(a.startDate)), a.weeks);
 /**
  * Week number and length counted from where the program first started. Publishing a week by hand
@@ -172,9 +176,18 @@ export function useProgramWeeks(linkId: string, enabled = true) {
         const plan = plans[i];
         if (i < 0 || !plan) return null;
         const assignment = running[i];
+        const program = weekFrom(plan, assignment, week);
+        // One that gives way to another in the middle of the week still has its first days.
+        const others = running.flatMap((a, n) => {
+          const other = plans[n];
+          return n !== i && other && overlapsWeek(a, week) ? weekFrom(other, a, week).days : [];
+        });
         return {
           assignment,
-          program: weekFrom(plan, assignment, week),
+          program: {
+            ...program,
+            days: [...program.days, ...others].sort((a, b) => a.dayIndex - b.dayIndex),
+          },
           week: programPosition(assignments.data ?? [], assignment, week).week,
         };
       },
