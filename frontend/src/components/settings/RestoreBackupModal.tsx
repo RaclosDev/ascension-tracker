@@ -53,6 +53,15 @@ export function RestoreBackupModal({ isOpen, onClose }: RestoreBackupModalProps)
   }, [isOpen]);
 
   useEffect(() => {
+    if (!isOpen) return;
+    const opener = document.activeElement;
+    modalRef.current?.querySelector('button')?.focus();
+    return () => {
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    };
+  }, [isOpen]);
+
+  useEffect(() => {
     if (!isOpen) {
       setPreview(null);
       setFileName(null);
@@ -60,13 +69,6 @@ export function RestoreBackupModal({ isOpen, onClose }: RestoreBackupModalProps)
       setConfirmOverwrite(false);
       setIsLoading(false);
       return;
-    }
-
-    const focusables = modalRef.current?.querySelectorAll<HTMLElement>(
-      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
-    );
-    if (focusables && focusables.length > 0) {
-      focusables[0].focus();
     }
 
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -195,7 +197,6 @@ export function RestoreBackupModal({ isOpen, onClose }: RestoreBackupModalProps)
         (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
         'Error al restaurar la copia de seguridad. Comprueba la conexión o el archivo.';
       setError(errorMsg);
-      toast.error('Fallo en la restauración');
     } finally {
       setIsLoading(false);
     }
@@ -286,10 +287,10 @@ export function RestoreBackupModal({ isOpen, onClose }: RestoreBackupModalProps)
           ) : (
             <div className="space-y-4">
               {/* File Info */}
-              <div className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10">
-                <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10">
+                <div className="flex min-w-0 flex-[1_1_9rem] items-center gap-3">
                   <CheckCircle2 className="w-5 h-5 text-[var(--accent-primary-light)] shrink-0" />
-                  <div>
+                  <div className="min-w-0 [overflow-wrap:anywhere]">
                     <p className="text-sm font-medium text-white">{fileName}</p>
                     <p className="text-xs text-neutral-400">
                       Copia creada:{' '}
@@ -455,14 +456,18 @@ export function RestoreBackupModal({ isOpen, onClose }: RestoreBackupModalProps)
               </div>
             </div>
           )}
-
-          {error && (
-            <div className="flex items-start gap-2 restore-danger restore-danger-title p-3 rounded-xl border text-sm">
-              <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
-              <span>{error}</span>
-            </div>
-          )}
         </div>
+
+        {/* Out of what scrolls: on a phone it was left below, out of sight. */}
+        {error && (
+          <div
+            role="alert"
+            className="flex items-start gap-2 restore-danger restore-danger-title mb-4 p-3 rounded-xl border text-sm shrink-0"
+          >
+            <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
+            <span className="min-w-0">{error}</span>
+          </div>
+        )}
 
         {/* Footer */}
         <div className="pt-4 border-t border-white/10 flex justify-end gap-3 shrink-0">

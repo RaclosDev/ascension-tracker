@@ -28,7 +28,7 @@ const PlannedDishes = lazyWithRetry(() => import('../components/coach/PlannedDis
 
 const dayPlaceholder = <Skeleton className="h-[320px] w-full rounded-xl" />;
 function AfterPlan({ date, children }: { date: string; children: ReactNode }) {
-  return useMyNutritionPlan(date).isPending ? dayPlaceholder : <>{children}</>;
+  return useMyNutritionPlan(date).isLoading ? dayPlaceholder : <>{children}</>;
 }
 /** Holds the day back until the coach's plan (and the card's code) are in, when there is one. */
 function HoldForPlan({

@@ -2,6 +2,8 @@ import toast from 'react-hot-toast';
 import { apiErrorMessage } from '@/lib/coach/api';
 import { usePowerProfile, useSavePowerProfile } from '@/lib/coach/powerlifting';
 import { useShowsStrength } from '@/lib/coach/terms';
+import { isUnavailable } from '@/lib/workout/api';
+import { QueryErrorNotice } from '@/components/QueryErrorNotice';
 
 export function PowerliftingToggle({ linkId, canEdit }: { linkId: string; canEdit: boolean }) {
   const profile = usePowerProfile(linkId);
@@ -12,7 +14,9 @@ export function PowerliftingToggle({ linkId, canEdit }: { linkId: string; canEdi
   return (
     <section className="card">
       <h2>Especialidad</h2>
-      {profile.isPending ? (
+      {!profile.isError && isUnavailable(profile) ? (
+        <QueryErrorNotice retry={() => void profile.refetch()} pending />
+      ) : profile.isPending ? (
         <p role="status" className="state-loading">
           Cargando especialidad…
         </p>

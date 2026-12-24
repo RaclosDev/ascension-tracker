@@ -22,6 +22,7 @@ import { CheckinUpdateForm } from '../components/coach/CheckinUpdateForm';
 import { PushToggle } from '../components/coach/PushToggle';
 import { nextReviewLabel } from '../lib/coach/coachSchedule';
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
+import { scrollPageToTop } from '../lib/pageScroll';
 import { useSessionDraft } from '../hooks/useSessionDraft';
 import { isAxiosError } from 'axios';
 
@@ -135,7 +136,7 @@ export default function CoachCheckinPage() {
                 data={current.data}
                 onSent={() => {
                   setEditing(false);
-                  window.scrollTo({ top: 0 });
+                  scrollPageToTop();
                 }}
               />
             ))}
@@ -176,7 +177,14 @@ export default function CoachCheckinPage() {
   );
 }
 
-type CheckinDraft = { scores: Partial<Scores>; answers: string[]; notes: string };
+type SubmissionStatus = 'PARTIAL' | 'FINAL';
+type CheckinDraft = {
+  scores: Partial<Scores>;
+  answers: string[];
+  notes: string;
+  /** Missing from the drafts written before it was kept. */
+  submissionStatus?: SubmissionStatus;
+};
 function isCheckinDraft(value: unknown): value is CheckinDraft {
   if (
     !value ||
@@ -199,7 +207,11 @@ function isCheckinDraft(value: unknown): value is CheckinDraft {
     value.answers.length <= 10 &&
     value.answers.every((answer: unknown) => typeof answer === 'string' && answer.length <= 1000) &&
     typeof value.notes === 'string' &&
-    value.notes.length <= 2000
+    value.notes.length <= 2000 &&
+    (!('submissionStatus' in value) ||
+      value.submissionStatus === undefined ||
+      value.submissionStatus === 'PARTIAL' ||
+      value.submissionStatus === 'FINAL')
   );
 }
 
@@ -214,9 +226,6 @@ function CheckinForm({
 }) {
   const send = useSendCheckin(linkId);
   const sent = data.current;
-  const [submissionStatus, setSubmissionStatus] = useState<'PARTIAL' | 'FINAL'>(
-    sent?.submissionStatus ?? 'FINAL',
-  );
   const draft = useSessionDraft<CheckinDraft>(
     `checkin:${linkId}:${data.weekStart}:${sent?.updatedAt ?? JSON.stringify(data.questions)}`,
     {
@@ -234,6 +243,7 @@ function CheckinForm({
     isCheckinDraft,
   );
   const { scores, answers, notes } = draft.value;
+  const submissionStatus = draft.value.submissionStatus ?? sent?.submissionStatus ?? 'FINAL';
   const scoreKeys = data.scoreKeys ?? SCORE_KEYS;
   const complete = scoreKeys.every((k) => scores[k] != null);
 
@@ -343,7 +353,12 @@ function CheckinForm({
           type="checkbox"
           className="switch"
           checked={submissionStatus === 'PARTIAL'}
-          onChange={(event) => setSubmissionStatus(event.target.checked ? 'PARTIAL' : 'FINAL')}
+          onChange={(event) =>
+            draft.setValue({
+              ...draft.value,
+              submissionStatus: event.target.checked ? 'PARTIAL' : 'FINAL',
+            })
+          }
         />
       </label>
       {(draft.notice || draft.dirty) && (

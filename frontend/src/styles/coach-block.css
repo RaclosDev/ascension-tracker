@@ -201,6 +201,7 @@
   font-weight: 600;
 }
 .block-week-state span[data-state='changed'],
+.block-week-state span[data-state='emptied'],
 .block-week-state span[data-state='incomplete'] {
   border-color: var(--accent-primary);
   color: var(--text-primary);

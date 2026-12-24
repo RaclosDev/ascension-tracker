@@ -4,6 +4,7 @@ import api from '../../api/client';
 import { unsentUntil } from '../unsent';
 import { KEPT_WRITE_MS, useLastWrite } from '../lastWrite';
 import { apiErrorMessage, type CoachClient } from './api';
+import type { ProgramDay } from './coachPrograms';
 
 export interface CoachSetup {
   goalFocus?: 'GENERAL' | 'PERFORMANCE' | 'MAINTAIN' | 'WEIGHT_CHANGE' | null;
@@ -32,6 +33,17 @@ export interface AvoidedExercise {
   name: string | null;
   reason: string | null;
 }
+
+/** The names of the exercises of a program that are ruled out for an athlete, each once. */
+export const avoidedIn = (
+  program: { days: ProgramDay[] } | undefined,
+  avoided: AvoidedExercise[] | undefined,
+) =>
+  (avoided ?? [])
+    .filter(({ exerciseId }) =>
+      program?.days.some((day) => day.exercises.some((e) => e.exerciseId === exerciseId)),
+    )
+    .map(({ name, exerciseId }) => name ?? exerciseId);
 
 /** What the coach keeps to themselves about one athlete. The athlete never receives it. */
 export interface CoachNotes {

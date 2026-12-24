@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import ClientWeek from '../components/coach/ClientWeek';
+import { confirmAction } from '../lib/confirmation';
 import api from '../api/client';
 import { newExercise, type Program } from '../lib/coach/coachPrograms';
 import { adjustProgram } from '../lib/coach/bulkPrescription';
@@ -16,7 +17,10 @@ vi.mock('../context/AuthContext', () => ({
   useAuth: () => ({ user: { email: 'coach@weekly.test' } }),
 }));
 vi.mock('../lib/confirmation', () => ({ confirmAction: vi.fn().mockResolvedValue(true) }));
-vi.mock('../lib/workout/api', () => ({ useCustomExercises: () => ({ data: [] }) }));
+vi.mock('../lib/workout/api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../lib/workout/api')>()),
+  useCustomExercises: () => ({ data: [] }),
+}));
 vi.mock('../lib/workout/catalog-query', () => ({ useExerciseCatalog: () => ({ data: [] }) }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 const mocked = vi.mocked(api);
@@ -206,6 +210,50 @@ describe('preparación semanal', () => {
     );
     expect(saved.content.program.days).toEqual([]);
     expect(await screen.findByRole('button', { name: 'Publicar semana' })).toBeDisabled();
+  }, 15000);
+  it('shows the program the athlete goes back to once the week over it is taken back', async () => {
+    const program = { ...assignment, sourceProgramId: 'lib', weeks: 2, startDate: '2026-11-16' };
+    published();
+    const empty = { ...saved.content, program: { ...saved.content.program, days: [] } };
+    saved = { ...saved, version: 5, publishedVersion: 4, content: empty };
+    mocked.get.mockImplementation(async (url) => ({
+      data: url.includes('/weeks/')
+        ? saved
+        : url.endsWith('/programs/a1/plan')
+          ? { ...previous, weeks: 2 }
+          : url.endsWith('/clients/l1/programs')
+            ? [program]
+            : [],
+    }));
+    show();
+    // Emptied and still published: nothing of the program until it is taken back.
+    const withdraw = await screen.findByRole('button', { name: 'Retirar semana' });
+    expect(screen.queryByRole('button', { name: /^Lunes 16, Torso/ })).toBeNull();
+    mocked.post.mockImplementation(async () => {
+      saved = { ...saved, publishedVersion: null, assignmentId: null };
+      return { data: null };
+    });
+    fireEvent.click(withdraw);
+    expect(await screen.findByRole('button', { name: 'Publicada' })).toBeDisabled();
+    expect(screen.getAllByText('Torso').length).toBeGreaterThan(0);
+  }, 15000);
+  it('keeps «Publicar» on while it asks, for the focus to come back to it', async () => {
+    published();
+    let answer: (accepted: boolean) => void = () => undefined;
+    vi.mocked(confirmAction).mockImplementationOnce(
+      () => new Promise((resolve) => (answer = resolve)),
+    );
+    show();
+    fireEvent.change(await screen.findByLabelText('Comentario para el atleta'), {
+      target: { value: 'Otro' },
+    });
+    const publish = await screen.findByRole('button', { name: 'Publicar cambios' });
+    fireEvent.click(publish);
+    await waitFor(() => expect(confirmAction).toHaveBeenCalledTimes(1));
+    expect(publish).toBeEnabled();
+    fireEvent.click(publish);
+    expect(confirmAction).toHaveBeenCalledTimes(1);
+    answer(false);
   }, 15000);
   it('reads the block again after a week changes, however recent it was', async () => {
     published();

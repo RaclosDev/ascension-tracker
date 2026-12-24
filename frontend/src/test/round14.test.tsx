@@ -58,7 +58,7 @@ it('what waits for a network counts in its day, even as the first of its week', 
   expect(weeks).toMatchObject([
     { weekStart: '2026-12-21', days: [null, null, 80, null, null, null, null] },
   ]);
-  expect(withDayValue([], '2026-12-23', null)).toEqual([]);
+  expect(withDayValue([], '2026-12-23', null, 'weight')).toEqual([]);
 });
 
 it('typing in a list looks for the whole word, accents aside', () => {

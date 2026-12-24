@@ -20,6 +20,11 @@ record FoodLogIdentity(LocalDate date, String mealIdentity, String product, doub
                 log.getKcal(), log.getProtein(), log.getCarbs(), log.getFat(), portions(log.getPortionsJson()));
     }
 
+    /** The same food in the meal that stands for its own in this account. */
+    FoodLogIdentity inMeal(String mealKey) {
+        return new FoodLogIdentity(date, mealKey, product, quantity, kcal, protein, carbs, fat, portions);
+    }
+
     /** The same food under the place its meal had: how it was written down before meals had a key. */
     FoodLogIdentity atIndex(Integer index) {
         return new FoodLogIdentity(date, "index:" + (index == null ? -1 : index), product, quantity,

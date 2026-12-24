@@ -30,6 +30,8 @@ import { NutritionPlanHistory } from './NutritionPlanHistory';
 import { NutritionPlanBrief, NutritionPlanSummary } from './NutritionPlanSummary';
 import { NutritionTemplatePicker } from './NutritionTemplatePicker';
 import { who } from '@/lib/coach/who';
+import { isUnavailable } from '@/lib/workout/api';
+import { QueryErrorNotice } from '@/components/QueryErrorNotice';
 
 interface ClientDraft {
   baseId: string | null;
@@ -45,6 +47,8 @@ const isClientDraft = (value: unknown): value is ClientDraft =>
 
 export function NutritionPlanSection({ linkId, canEdit }: { linkId: string; canEdit: boolean }) {
   const plan = useCoachNutritionPlan(linkId);
+  if (!plan.isError && isUnavailable(plan))
+    return <QueryErrorNotice retry={() => void plan.refetch()} pending />;
   if (plan.isPending)
     return (
       <p role="status" className="state-loading">

@@ -42,6 +42,7 @@ const LIFT_NAMES: Record<string, string> = {
 };
 import '../../styles/coach-programs.css';
 import { who } from '@/lib/coach/who';
+import { AvoidedNotice } from './editor/AvoidedMark';
 
 /** Where each running or scheduled plan stops: its last week, or the date it was cut short. */
 const planEnd = (a: ProgramAssignment) => {
@@ -410,6 +411,7 @@ export default function ProgramsSection({
             >
               Asignar
             </button>
+            <AvoidedNotice program={selected.data} />
             {programId && missingMax.length > 0 && (
               <p role="alert" className="pg-warn">
                 Falta su máximo de {missingMax.map((lift) => LIFT_NAMES[lift] ?? lift).join(', ')}.{' '}

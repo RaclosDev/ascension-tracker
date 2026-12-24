@@ -9,6 +9,7 @@ import { QueryErrorNotice } from '../QueryErrorNotice';
 import { CoachFoodSummary, FoodSummarySkeleton } from './CoachFoodSummary';
 import { Skeleton } from '../ui/skeleton';
 import { CoachWeekGrid } from './CoachWeekCalendar';
+import { isUnavailable } from '@/lib/workout/api';
 
 /** One week of what the athlete logged: workouts, steps, weight and food, day by day. */
 export function RegisterWeek({
@@ -38,6 +39,8 @@ export function RegisterWeek({
   );
   const rows = (training ? 1 : 0) + (body ? 2 : 0) + (nutrition ? 1 : 0);
   const queries = [...(body ? [weights, steps] : []), ...(training ? [workouts] : [])];
+  if (queries.some((query) => !query.isError && isUnavailable(query)))
+    return <QueryErrorNotice retry={() => undefined} pending />;
   if (queries.some((query) => query.isPending))
     // The same week with its labels in place, so the figures land without moving anything.
     return (

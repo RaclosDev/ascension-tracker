@@ -111,6 +111,12 @@ async function sendPendingExercises(
     const store = useWorkoutStore.getState();
     if (saved?.id && saved.id !== exercise.id) {
       serverExerciseIds.set(exercise.id, saved.id);
+      // Its name has to be there before the one made here goes.
+      const known = { ...exercise, ...saved, custom: true };
+      queryClient.setQueryData<Exercise[]>(
+        ['customExercises'],
+        (list) => list && [...list.filter((ex) => ex.id !== known.id), known],
+      );
       store.replaceExerciseId(exercise.id, saved.id);
     }
     store.removePendingExercise(exercise.id);

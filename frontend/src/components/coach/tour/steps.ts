@@ -996,7 +996,7 @@ export const COACH_TOUR_STEPS: CoachTourStep[] = [
     task: 'Pulsa «Nueva semana».',
     path: '/entrenador/planificacion',
     at: onPage('/entrenador/planificacion'),
-    target: 'a.btn-primary[href^="/entrenador/programas/nuevo"]',
+    target: 'a.btn-primary[href*="/entrenador/programas/nuevo"]',
     untilPath: /^\/entrenador\/programas\/nuevo/,
   },
   {

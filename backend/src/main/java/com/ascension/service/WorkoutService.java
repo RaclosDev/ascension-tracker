@@ -16,9 +16,11 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Locale;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -283,11 +285,16 @@ public class WorkoutService {
             return WorkoutImportSummaryDTO.builder().build();
         }
 
-        int incomingWorkouts = request.getWorkouts().size();
-        userDataQuotaService.checkWorkoutQuota(userEmail, incomingWorkouts);
-        if (request.getCustomExercises() != null && !request.getCustomExercises().isEmpty()) {
-            userDataQuotaService.checkCustomExerciseQuota(userEmail, request.getCustomExercises().size());
-        }
+        // Held until the commit: a second import of the same file waits here and then finds these saved.
+        userDataQuotaService.acquireUserQuotaLock(userEmail);
+        List<WorkoutDTO> incoming = notYetSaved(userEmail, request.getWorkouts());
+        userDataQuotaService.checkWorkoutQuota(userEmail, incoming.size());
+        // Only what the new workouts use: the rest may have been merged into another since.
+        Set<String> used = incoming.stream()
+                .filter(w -> w.getExercises() != null)
+                .flatMap(w -> w.getExercises().stream())
+                .map(WorkoutExerciseDTO::getExerciseId)
+                .collect(Collectors.toSet());
 
         int createdExercises = 0;
         Map<String, String> customExMap = new HashMap<>();
@@ -300,14 +307,17 @@ public class WorkoutService {
         // Map client-side exerciseId -> backend resolved exerciseId
         Map<String, String> clientToResolvedId = new HashMap<>();
 
-        if (request.getCustomExercises() != null) {
+        if (request.getCustomExercises() != null && !incoming.isEmpty()) {
+            userDataQuotaService.checkCustomExerciseQuota(userEmail, (int) request.getCustomExercises().stream()
+                    .filter(ex -> ex.getId() == null || used.contains(ex.getId())).count());
             for (CustomExerciseDTO exDTO : request.getCustomExercises()) {
                 if (exDTO.getName() == null || exDTO.getName().trim().isEmpty()) continue;
+                if (exDTO.getId() != null && !used.contains(exDTO.getId())) continue;
                 String normalizedName = exDTO.getName().trim().toLowerCase(Locale.ROOT);
                 String resolvedId;
                 if (!customExMap.containsKey(normalizedName)) {
                     // Prevent IDOR: always generate a fresh server-side UUID
-                    resolvedId = UUID.randomUUID().toString();
+                    resolvedId = CustomExerciseService.prefix(exDTO.getMeasure()) + UUID.randomUUID();
                     CustomExercise newEx = CustomExercise.builder()
                             .id(resolvedId)
                             .name(exDTO.getName().trim())
@@ -331,11 +341,11 @@ public class WorkoutService {
         int importedWorkouts = 0;
         int totalSets = 0;
 
-        for (WorkoutDTO wDTO : request.getWorkouts()) {
+        for (WorkoutDTO wDTO : incoming) {
             Workout workout = Workout.builder()
                     .id(UUID.randomUUID().toString())
                     .userEmail(userEmail)
-                    .name(wDTO.getName() != null ? wDTO.getName() : "Entrenamiento importado")
+                    .name(importedName(wDTO.getName()))
                     .startedAt(wDTO.getStartedAt())
                     .finishedAt(wDTO.getFinishedAt())
                     .notes(wDTO.getNotes())
@@ -358,6 +368,24 @@ public class WorkoutService {
                 .importedWorkouts(importedWorkouts)
                 .createdExercises(createdExercises)
                 .totalSets(totalSets)
+                .skippedWorkouts(request.getWorkouts().size() - incoming.size())
                 .build();
+    }
+
+    private static String importedName(String name) {
+        return name != null ? name : "Entrenamiento importado";
+    }
+
+    /** Without the ones the account already has, told by when they started and their name. */
+    private List<WorkoutDTO> notYetSaved(String userEmail, List<WorkoutDTO> workouts) {
+        if (workouts.isEmpty()) return workouts;
+        record Session(Long startedAt, String name) { }
+        var starts = workouts.stream().mapToLong(WorkoutDTO::getStartedAt).summaryStatistics();
+        Set<Session> saved = workoutRepository.findStartsAndNames(userEmail, starts.getMin(), starts.getMax()).stream()
+                .map(w -> new Session(w.getStartedAt(), w.getName()))
+                .collect(Collectors.toCollection(HashSet::new));
+        return workouts.stream()
+                .filter(w -> saved.add(new Session(w.getStartedAt(), importedName(w.getName()))))
+                .toList();
     }
 }

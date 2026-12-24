@@ -35,6 +35,12 @@ export function ConfirmationDialog({ scope }: { scope?: string }) {
             event.preventDefault();
             // What was accepted may have moved the page: the focus goes back without undoing it.
             request.trigger?.focus({ preventScroll: true });
+            // Asked from a menu that has closed behind it: back to what opens the menu.
+            if (document.activeElement !== request.trigger)
+              request.trigger
+                ?.closest('details')
+                ?.querySelector('summary')
+                ?.focus({ preventScroll: true });
           }}
         >
           <DialogHeader>

@@ -15,6 +15,7 @@ import {
   useSaveProfessionalSettings,
 } from '../../lib/coach/professionalSettings';
 import { who } from '@/lib/coach/who';
+import { isUnavailable } from '@/lib/workout/api';
 
 /** How far back the adherence of the plan is kept in view. */
 const WEEKS = 12;
@@ -344,12 +345,12 @@ function DiaryDay({
       )}
       {future ? (
         <p className="diary-empty">Aún no ha llegado ese día.</p>
+      ) : query.isError || isUnavailable(query) ? (
+        <QueryErrorNotice retry={() => void query.refetch()} pending={query.isFetching} />
       ) : query.isPending ? (
         <p role="status" className="state-loading">
           Cargando comidas…
         </p>
-      ) : query.isError ? (
-        <QueryErrorNotice retry={() => void query.refetch()} pending={query.isFetching} />
       ) : logs.length === 0 ? (
         <p className="diary-empty">Nada registrado</p>
       ) : (

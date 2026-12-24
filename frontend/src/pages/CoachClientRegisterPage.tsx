@@ -21,7 +21,7 @@ export default function CoachClientRegisterPage() {
   const { sectionHref } = useAthleteLinks(linkId);
   return (
     <CoachWorkspace className="coach-student athlete-page coach-workout-calendar-page coach-register-page">
-      {client.isPending ? (
+      {client.isLoading ? (
         <AthleteShellSkeleton linkId={linkId} />
       ) : client.isError || !client.data ? (
         <QueryErrorNotice retry={client.refetch} pending={client.isFetching} />

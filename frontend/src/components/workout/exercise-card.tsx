@@ -184,8 +184,9 @@ export const ExerciseCard = React.memo(function ExerciseCard({
     (state) => state.active?.coachExerciseProtocols?.[row?.id ?? ''],
   );
   // A coach's session asks for effort only when its exercise carries an RPE or RIR target: someone
-  // trained without one does not get an effort column to fill in.
-  const prescribedEffort = prescribed && /\b(RPE|RIR)\b/.test(coachProtocol ?? '');
+  // trained without one does not get an effort column to fill in. Once saved the target is not here to
+  // ask, so correcting one always offers the column.
+  const prescribedEffort = prescribed && (editingPast || /\b(RPE|RIR)\b/.test(coachProtocol ?? ''));
   const showRpe =
     (settings?.showRpe ?? false) ||
     prescribedEffort ||
@@ -202,7 +203,7 @@ export const ExerciseCard = React.memo(function ExerciseCard({
   const effortKind: 'RPE' | 'RIR' =
     coachEffortKind === 'RIR' || coachEffortKind === 'RPE'
       ? coachEffortKind
-      : row?.sets.some((set) => set.rir != null)
+      : row?.sets.some((set) => set.rir || (set.rir != null && set.rpe == null))
         ? 'RIR'
         : 'RPE';
   const updateSet = useWorkoutStore((s) => s.updateSet);
@@ -233,8 +234,8 @@ export const ExerciseCard = React.memo(function ExerciseCard({
 
   // Compact columns: set#(with prev below), kg, reps, [rpe], check
   const cols = showRpe
-    ? '50px minmax(0,1fr) minmax(0,1fr) minmax(0,0.8fr) 44px'
-    : '50px minmax(0,1fr) minmax(0,1fr) 44px';
+    ? '50px minmax(0,1fr) minmax(0,1fr) minmax(0,0.8fr) var(--set-bin,) 44px'
+    : '50px minmax(0,1fr) minmax(0,1fr) var(--set-bin,) 44px';
 
   const allDone = Boolean(row && row.sets.length > 0 && row.sets.every((s) => s.completed));
   const doneCount = row ? row.sets.filter(setDone).length : 0;

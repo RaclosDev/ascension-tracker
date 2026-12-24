@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Skeleton } from '../ui/skeleton';
 import { useQueryClient } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
 import toast from 'react-hot-toast';
 import api from '../../api/client';
 import { confirmAction } from '../../lib/confirmation';
@@ -11,7 +12,7 @@ import { ArrowRight } from 'lucide-react';
 import { apiErrorMessage, personName, type CoachPerson } from '../../lib/coach/api';
 import { QueryErrorNotice } from '../QueryErrorNotice';
 import { ClientAvatar } from './ClientAvatar';
-import { clientHref, NEXT_WEEK, type CoachRow } from '../../lib/coach/workspace';
+import { athleteParts, clientHref, NEXT_WEEK, type CoachRow } from '../../lib/coach/workspace';
 import { keepWalk, TO_HAND_IN } from '../../lib/coach/rosterWalk';
 import { alertHref, clientTasks } from '../../lib/coach/tasks';
 import { weeksWithoutCheckin } from '../../lib/coach/clientStatus';
@@ -22,6 +23,7 @@ import {
   useProfessionalSettings,
   useSaveProfessionalSettings,
 } from '@/lib/coach/professionalSettings';
+import { isUnavailable } from '@/lib/workout/api';
 
 const SHOWN = 6;
 
@@ -32,7 +34,8 @@ export function CoachHomeBoard({ rows }: { rows: CoachRow[] }) {
   // Who has nothing yet goes before who only has changes to send.
   const undelivered = rows.filter(
     (row) =>
-      row.link.permissions.training && (row.status?.nextWeekStatus ?? 'SCHEDULED') !== 'SCHEDULED',
+      athleteParts(row.link).training &&
+      (row.status?.nextWeekStatus ?? 'SCHEDULED') !== 'SCHEDULED',
   );
   const changed = undelivered.filter((row) => row.status?.nextWeekStatus === 'CHANGED');
   const weeks = [...undelivered.filter((row) => !changed.includes(row)), ...changed];
@@ -253,10 +256,10 @@ function WatchColumn({ rows }: { rows: CoachRow[] }) {
       empty={
         rows.length === 0 ? (
           `Aún no hay ${who.many}.`
+        ) : isUnavailable(review) ? (
+          <QueryErrorNotice retry={() => void review.refetch()} pending={review.isFetching} />
         ) : review.isPending ? (
           'Cargando…'
-        ) : review.isError ? (
-          <QueryErrorNotice retry={() => void review.refetch()} pending={review.isFetching} />
         ) : (
           'Nadie necesita atención.'
         )
@@ -440,7 +443,7 @@ function WeekReviewSummary() {
   const red = rows.filter((row) => row.level === 'RED').length;
   const amber = rows.filter((row) => row.level === 'AMBER').length;
   // Its place is kept while it loads, so the board under it does not drop when it arrives.
-  if (review.isPending) return <ReviewSummarySkeleton />;
+  if (review.isLoading) return <ReviewSummarySkeleton />;
   if (!review.isSuccess || rows.length === 0) return null;
   return (
     <Link className="coach-home-review" to="/entrenador/atletas?vista=semana">
@@ -469,10 +472,19 @@ function tellMissed(
       })
       .map((person) => person.name)
       .join(', ');
+  // Not allowed at all, as in the demo: opening the week would not show what is wrong.
+  const denied = results.find(
+    (result) =>
+      result.status === 'rejected' &&
+      isAxiosError(result.reason) &&
+      result.reason.response?.status === 403,
+  );
+  const forbidden =
+    denied?.status === 'rejected' ? apiErrorMessage(denied.reason, refusedText) : undefined;
   const failed = names(false);
   const refused = names(true);
   if (failed) toast.error(`No se ha podido publicar a ${failed}. Vuelve a intentarlo.`);
-  if (refused) toast.error(`Sin publicar: ${refused}. ${refusedText}`);
+  if (refused) toast.error(`Sin publicar: ${refused}. ${forbidden ?? refusedText}`);
 }
 
 /**
@@ -549,7 +561,8 @@ function RepeatAlways() {
                     ? 'Cada viernes se repetirá la semana a quien no tenga la siguiente'
                     : 'Ya no se repiten solas las semanas',
                 ),
-              onError: () => toast.error('No se pudo guardar el ajuste'),
+              onError: (error) =>
+                toast.error(apiErrorMessage(error, 'No se pudo guardar el ajuste')),
             },
           );
         }}

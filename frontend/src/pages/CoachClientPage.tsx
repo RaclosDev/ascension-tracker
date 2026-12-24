@@ -27,7 +27,10 @@ import '../styles/coach-workspace.css';
 import '../styles/coach-primitives.css';
 import '../styles/coach-student.css';
 import { who } from '@/lib/coach/who';
+import { AthleteAvoided } from '@/components/coach/editor/prescribing';
+import type { AvoidedExercise } from '@/lib/coach/setup';
 
+const NONE: AvoidedExercise[] = [];
 const ClientProgress = lazyWithRetry(athleteSections.progress);
 const ClientMetrics = lazyWithRetry(athleteSections.metrics);
 const ClientPrograms = lazyWithRetry(athleteSections.programs);
@@ -51,7 +54,7 @@ export default function CoachClientPage() {
     <div className="coach-page coach-workspace coach-student athlete-page">
       {link ? (
         <AthleteSections link={link} />
-      ) : clients.isPending ? (
+      ) : clients.isLoading ? (
         // The file's own frame while it loads: rail on the left, section on the right, so
         // nothing jumps sideways when the athlete arrives.
         <AthleteShellSkeleton linkId={linkId} />
@@ -61,7 +64,9 @@ export default function CoachClientPage() {
             <ArrowLeft size={16} aria-hidden />
             {back.label}
           </Link>
-          {clients.isError && !isGone(clients.error) ? (
+          {clients.isPending ? (
+            <QueryErrorNotice retry={() => void clients.refetch()} pending />
+          ) : !isGone(clients.error) ? (
             <section className="card">
               <h1>Ficha no disponible</h1>
               <p>{apiErrorMessage(clients.error, `No se pudo cargar la ficha del ${who.one}.`)}</p>
@@ -98,7 +103,7 @@ function AthleteSections({ link }: { link: CoachClient }) {
   // Until it is known, no section: the wrong one would open for a moment and ask for all its data.
   // Decided once: failed, it is asked for again by the sections themselves, which must not close.
   const [decided, setDecided] = useState(false);
-  if (!decided && (params.get('seccion') || !settings.isPending)) setDecided(true);
+  if (!decided && (params.get('seccion') || !settings.isLoading)) setDecided(true);
   const asked =
     params.get('seccion') ?? order.find((id) => views.has(id) && !views.locked(id)) ?? 'progreso';
   // The summary now opens inside Progreso; old links keep working.
@@ -115,7 +120,9 @@ function AthleteSections({ link }: { link: CoachClient }) {
         <Suspense fallback={<SectionSkeleton />}>
           {open('semana') && <ClientWeek link={link} />}
           {open('entrenamiento') && (
-            <ClientPrograms linkId={linkId} canAssign={link.permissions.editTraining} />
+            <AthleteAvoided.Provider value={link.notes?.avoidedExercises ?? NONE}>
+              <ClientPrograms linkId={linkId} canAssign={link.permissions.editTraining} />
+            </AthleteAvoided.Provider>
           )}
           {(open('nutricion') || open('pauta')) && (
             <ClientNutrition

@@ -29,7 +29,7 @@ const DialogContent = React.forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
 >(({ className, children, ...props }, ref) => {
-  const focus = useReturnFocus(props);
+  const { mark, ...focus } = useReturnFocus(props);
   return (
     <DialogPortal>
       <DialogOverlay />
@@ -43,6 +43,7 @@ const DialogContent = React.forwardRef<
         {...focus}
       >
         <BackCloses />
+        {mark}
         {children}
         <DialogPrimitive.Close className="close-btn absolute right-3 top-3">
           <X className="size-4" />
@@ -58,7 +59,7 @@ const DialogContentFullScreen = React.forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
 >(({ className, children, ...props }, ref) => {
-  const focus = useReturnFocus(props);
+  const { mark, ...focus } = useReturnFocus(props);
   return (
     <DialogPortal>
       <DialogOverlay />
@@ -72,6 +73,7 @@ const DialogContentFullScreen = React.forwardRef<
         {...focus}
       >
         <BackCloses />
+        {mark}
         {children}
         <DialogPrimitive.Close
           className="close-btn full-close absolute z-50"

@@ -35,5 +35,5 @@ export function withWaiting(
 ): WeekSummary[] | undefined {
   return waiting
     .filter((item) => item.metric === metric)
-    .reduce((list, { date, value }) => withDayValue(list, date, value), weeks);
+    .reduce((list, item) => withDayValue(list, item.date, item.value, item.metric), weeks);
 }

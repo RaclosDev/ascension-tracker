@@ -593,6 +593,12 @@
 .avoided-add > :first-child {
   justify-self: stretch;
 }
+.avoided-mark {
+  display: inline-block;
+  margin-right: 4px;
+  color: var(--color-warning);
+  vertical-align: -2px;
+}
 .set-card-vetoed {
   display: flex;
   gap: 4px;

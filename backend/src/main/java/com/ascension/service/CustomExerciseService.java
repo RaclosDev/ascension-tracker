@@ -98,7 +98,7 @@ public class CustomExerciseService {
     }
 
     /** The id travels with every prescription and every set logged, so it carries what they count. */
-    private static String prefix(String measure) {
+    static String prefix(String measure) {
         return switch (measure == null ? "" : measure) {
             case "REPS" -> "reps-";
             case "SECONDS" -> "s-";

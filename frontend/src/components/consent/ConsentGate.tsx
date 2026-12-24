@@ -13,6 +13,7 @@ import { LEGAL_DOCS } from '../../lib/legal/docs';
 import '../../styles/consent.css';
 import { PageLoader } from '../PageLoader';
 import { QueryErrorNotice } from '../QueryErrorNotice';
+import { isUnavailable } from '@/lib/workout/api';
 
 /**
  * Blocks the app until the user accepts the current terms and privacy policy and answers the
@@ -27,8 +28,9 @@ export function ConsentGate({ children }: { children: ReactNode }) {
   const status = consents.data ?? saved;
 
   if (isLegalPage) return <>{children}</>;
-  if (!status && consents.isPending) return <PageLoader />;
-  if (!status) {
+  const offline = !consents.isError && isUnavailable(consents);
+  if (!status && consents.isPending && !offline) return <PageLoader />;
+  if (!status || (offline && needsConsentScreen(status))) {
     return (
       <main className="p-6">
         <QueryErrorNotice retry={consents.refetch} pending={consents.isFetching} />

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
-import { QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { onlineManager, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { BlockView } from '../components/coach/BlockView';
 import api from '../api/client';
@@ -8,7 +8,10 @@ import { createAppQueryClient } from '../lib/queryClient';
 
 vi.mock('../api/client', () => ({ default: { get: vi.fn() } }));
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: { email: 'coach@test' } }) }));
-vi.mock('../lib/workout/api', () => ({ useCustomExercises: () => ({ data: [] }) }));
+vi.mock('../lib/workout/api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../lib/workout/api')>()),
+  useCustomExercises: () => ({ data: [] }),
+}));
 vi.mock('../lib/workout/catalog-query', () => ({ useExerciseCatalog: () => ({ data: [] }) }));
 const mocked = vi.mocked(api);
 const link = {
@@ -54,6 +57,22 @@ describe('Bloque de un atleta', () => {
   it('counts the weeks to the next meet, not to one already held this week', async () => {
     show();
     expect(await screen.findByText('Compite en 8 semanas')).toBeInTheDocument();
+  });
+
+  it('says there is no network instead of loading for ever, or showing other weeks under these dates', async () => {
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    onlineManager.setOnline(false);
+    show();
+    expect(await screen.findByText(/^Sin conexión/)).toBeInTheDocument();
+    cleanup();
+    onlineManager.setOnline(true);
+    show();
+    await screen.findByText('Compite en 8 semanas');
+    onlineManager.setOnline(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Empezar una semana después' }));
+    expect(await screen.findByText(/^Sin conexión/)).toBeInTheDocument();
+    onlineManager.setOnline(true);
+    online.mockRestore();
   });
 
   it('asks again on every visit, but not twice in a row', async () => {

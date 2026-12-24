@@ -12,6 +12,7 @@ import {
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import { who } from '@/lib/coach/who';
+import { isUnavailable } from '@/lib/workout/api';
 
 const CoachTourWelcome = lazyWithRetry(() => import('../components/coach/tour/CoachTourWelcome'));
 
@@ -40,10 +41,10 @@ function Dashboard() {
       <Suspense fallback={null}>
         <CoachTourWelcome />
       </Suspense>
-      {clients.isPending ? (
-        <CoachHomeSkeleton />
-      ) : clients.isError ? (
+      {clients.isError || isUnavailable(clients) ? (
         <QueryErrorNotice retry={() => void clients.refetch()} pending={clients.isFetching} />
+      ) : clients.isPending ? (
+        <CoachHomeSkeleton />
       ) : rows.length === 0 ? (
         <section className="card coach-welcome">
           <p className="coach-eyebrow">Tu primer {who.one}</p>
@@ -61,10 +62,10 @@ function Dashboard() {
         </section>
       ) : (
         <>
-          {status.isError && (
+          {(status.isError || isUnavailable(status)) && (
             <QueryErrorNotice retry={() => void status.refetch()} pending={status.isFetching} />
           )}
-          {!ready && !status.isError && status.isPending && <CoachHomeSkeleton />}
+          {!ready && status.isLoading && <CoachHomeSkeleton />}
           {!ready && !status.isError && !status.isPending && (
             <p role="status" className="coach-description">
               Falta información de seguimiento de algún {who.one}.

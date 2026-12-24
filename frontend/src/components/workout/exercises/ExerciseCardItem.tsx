@@ -48,6 +48,13 @@ export const ExerciseCardItem = React.memo(function ExerciseCardItem({
   const menuRef = useRef<HTMLDivElement>(null);
   const toggleMenu = useCallback(() => onToggleMenu(exercise.id), [onToggleMenu, exercise.id]);
 
+  /** The option goes away with the menu: the button is left with the focus, to come back to it. */
+  const choose = (action: (exercise: Exercise) => void) => {
+    toggleMenu();
+    menuRef.current?.querySelector('button')?.focus();
+    action(exercise);
+  };
+
   useEffect(() => {
     if (!isMenuOpen) return;
 
@@ -133,14 +140,7 @@ export const ExerciseCardItem = React.memo(function ExerciseCardItem({
             <button
               type="button"
               role="menuitem"
-              onClick={() => {
-                toggleMenu();
-                if (exercise.custom) {
-                  onEdit(exercise);
-                } else {
-                  onRename(exercise);
-                }
-              }}
+              onClick={() => choose(exercise.custom ? onEdit : onRename)}
               className="ex-menu-item"
             >
               <Pencil size={15} />
@@ -150,10 +150,7 @@ export const ExerciseCardItem = React.memo(function ExerciseCardItem({
             <button
               type="button"
               role="menuitem"
-              onClick={() => {
-                toggleMenu();
-                onAddVariant(exercise);
-              }}
+              onClick={() => choose(onAddVariant)}
               className="ex-menu-item"
             >
               <Plus size={16} />
@@ -163,10 +160,7 @@ export const ExerciseCardItem = React.memo(function ExerciseCardItem({
             <button
               type="button"
               role="menuitem"
-              onClick={() => {
-                toggleMenu();
-                onChangeGif(exercise);
-              }}
+              onClick={() => choose(onChangeGif)}
               className="ex-menu-item"
             >
               <ImageIcon size={16} />
@@ -178,10 +172,7 @@ export const ExerciseCardItem = React.memo(function ExerciseCardItem({
                 <button
                   type="button"
                   role="menuitem"
-                  onClick={() => {
-                    toggleMenu();
-                    onMerge(exercise);
-                  }}
+                  onClick={() => choose(onMerge)}
                   className="ex-menu-item"
                 >
                   <LinkIcon size={16} />
@@ -191,10 +182,7 @@ export const ExerciseCardItem = React.memo(function ExerciseCardItem({
                 <button
                   type="button"
                   role="menuitem"
-                  onClick={() => {
-                    toggleMenu();
-                    onDelete(exercise);
-                  }}
+                  onClick={() => choose(onDelete)}
                   className="ex-menu-item ex-menu-danger"
                 >
                   <Trash2 size={16} />

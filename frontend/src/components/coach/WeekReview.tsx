@@ -16,6 +16,8 @@ import { WeekStrip } from './calendar/WeekStrip';
 import { ProgramSessions } from './ProgramSessions';
 import '../../styles/coach-calendar.css';
 import { who } from '@/lib/coach/who';
+import { isUnavailable } from '@/lib/workout/api';
+import { QueryErrorNotice } from '@/components/QueryErrorNotice';
 
 /** What a day of a reviewed week says in the column: what was planned and whether it was trained. */
 const reviewed = (day: CalendarDay, session: string | null, planned: boolean) => {
@@ -185,7 +187,10 @@ export function WeekReview({
               </div>
               <aside className="week-review-feedback">
                 <h3 className="week-review-label">Seguimiento</h3>
-                {checkins.isPending && (
+                {!checkins.isError && isUnavailable(checkins) && (
+                  <QueryErrorNotice retry={() => void checkins.refetch()} pending />
+                )}
+                {checkins.isLoading && (
                   <p role="status" className="state-loading">
                     Cargando…
                   </p>

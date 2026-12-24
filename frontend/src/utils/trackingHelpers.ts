@@ -1,6 +1,6 @@
 import type { WeekSummary } from '../types/api';
 import { WeekData, WeeklyMetricResponse } from '../types/tracking';
-import { addDaysToDateString } from './dateHelper';
+import { addDaysToDateString, getLocalDateString } from './dateHelper';
 
 export const DAY_NAMES = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 export const WEIGHT_DELTAS = [-0.5, -0.1, 0.1, 0.5];
@@ -99,11 +99,44 @@ export function mergeWeeksData(
   return Array.from(weeksMap.values()).sort((a, b) => a.weekStart.localeCompare(b.weekStart));
 }
 
-/** Pone (o quita, con null) el valor de un día en las semanas guardadas en caché. */
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/** The mean of a week as the server takes it: today's steps are left out, the day is not over. */
+function weekMean({ weekStart, days }: WeekSummary, metric: 'weight' | 'steps') {
+  const today = getLocalDateString();
+  const counted = days.filter(
+    (value, i): value is number =>
+      value !== null && (metric === 'weight' || addDaysToDateString(weekStart, i) !== today),
+  );
+  return {
+    entries: counted.length,
+    mean: counted.length ? counted.reduce((sum, v) => sum + v, 0) / counted.length : null,
+  };
+}
+
+/** The sums of the changed week, and the change of the one after it, which is measured against it. */
+function withSums(weeks: WeekSummary[], monday: string, metric: 'weight' | 'steps') {
+  const next = addDaysToDateString(monday, 7);
+  return weeks.map((week) => {
+    if (week.weekStart !== monday && week.weekStart !== next) return week;
+    const { mean, entries } = weekMean(week, metric);
+    const previous = weeks.find((w) => w.weekStart === addDaysToDateString(week.weekStart, -7));
+    const before = previous ? weekMean(previous, metric).mean : null;
+    return {
+      ...week,
+      average: mean === null ? null : round2(mean),
+      delta: mean === null || before === null ? null : round2(mean - before),
+      entries,
+    };
+  });
+}
+
+/** Pone (o quita, con null) el valor de un día en las semanas guardadas en caché, y rehace sus medias. */
 export function withDayValue(
   weeks: WeekSummary[] | undefined,
   date: string,
   value: number | null,
+  metric: 'weight' | 'steps',
 ): WeekSummary[] | undefined {
   if (!weeks) return weeks;
   // The first figure of a week that was not there yet.
@@ -112,15 +145,19 @@ export function withDayValue(
     const days = Array.from({ length: 7 }, (_, i) =>
       addDaysToDateString(monday, i) === date ? value : null,
     );
-    return [...weeks, { weekStart: monday, average: value, delta: null, entries: 1, days }].sort(
-      (a, b) => a.weekStart.localeCompare(b.weekStart),
+    const added = { weekStart: monday, average: null, delta: null, entries: 0, days };
+    return withSums(
+      [...weeks, added].sort((a, b) => a.weekStart.localeCompare(b.weekStart)),
+      monday,
+      metric,
     );
   }
-  return weeks.map((week) => {
+  const changed = weeks.map((week) => {
     const index = week.days.findIndex((_, i) => addDaysToDateString(week.weekStart, i) === date);
     if (index < 0) return week;
     const days = [...week.days];
     days[index] = value;
     return { ...week, days };
   });
+  return withSums(changed, monday, metric);
 }

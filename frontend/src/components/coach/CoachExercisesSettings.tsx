@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { QueryErrorNotice } from '@/components/QueryErrorNotice';
 import { HiddenEquipmentGroup } from '@/components/settings/SettingsExercisesSection';
 import { CreateExerciseModal } from '@/components/workout/exercises/CreateExerciseModal';
 import {
   exerciseUses,
+  isUnavailable,
   useCustomExercises,
   useDeleteCustomExercise,
   useSaveCustomExercise,
@@ -20,7 +22,8 @@ import '@/styles/exercise-search.css';
 
 /** The exercises the coach made, to correct a name or take one out. */
 function OwnExercises({ hiddenEquipments }: { hiddenEquipments: string[] }) {
-  const { data: own = [] } = useCustomExercises();
+  const exercises = useCustomExercises();
+  const { data: own = [] } = exercises;
   const create = useSaveCustomExercise();
   const update = useUpdateCustomExercise();
   const remove = useDeleteCustomExercise();
@@ -37,6 +40,9 @@ function OwnExercises({ hiddenEquipments }: { hiddenEquipments: string[] }) {
           <Plus size={16} aria-hidden /> Crear
         </button>
       </div>
+      {isUnavailable(exercises) && (
+        <QueryErrorNotice retry={() => void exercises.refetch()} pending={exercises.isFetching} />
+      )}
       {own.length > 0 && (
         <ul className="own-ex">
           {[...own]

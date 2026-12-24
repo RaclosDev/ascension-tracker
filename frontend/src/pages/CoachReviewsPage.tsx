@@ -21,6 +21,7 @@ import { who } from '@/lib/coach/who';
 import { WriteToClient } from '../components/coach/RosterWeek';
 import { usePendingCheckins, type PendingCheckin } from '../lib/coach/checkins';
 import { useScrollEdges } from '../hooks/use-scroll-edges';
+import { isUnavailable } from '@/lib/workout/api';
 
 export default function CoachReviewsPage() {
   return (
@@ -102,9 +103,9 @@ function Reviews() {
           />
         </label>
       </div>
-      {clients.isError ? (
+      {clients.isError || isUnavailable(clients) ? (
         <QueryErrorNotice retry={() => void clients.refetch()} pending={clients.isFetching} />
-      ) : status.isError ? (
+      ) : status.isError || isUnavailable(status) ? (
         <QueryErrorNotice retry={() => void status.refetch()} pending={status.isFetching} />
       ) : loadingScores || (!ready && (clients.isPending || status.isPending)) ? (
         agenda ? (

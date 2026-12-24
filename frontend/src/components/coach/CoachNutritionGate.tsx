@@ -3,6 +3,8 @@ import { Lock } from 'lucide-react';
 import { personName } from '@/lib/coach/api';
 import { useMyNutritionPlan, type DayTargets } from '@/lib/coach/nutritionPlan';
 import { formatNumber } from '../../utils/formatNumber';
+import { isUnavailable } from '@/lib/workout/api';
+import { QueryErrorNotice } from '@/components/QueryErrorNotice';
 
 /**
  * While a coach's nutrition plan is in force it replaces the user's own targets, so the
@@ -10,6 +12,8 @@ import { formatNumber } from '../../utils/formatNumber';
  */
 export function CoachNutritionGate({ children }: { children: ReactNode }) {
   const plan = useMyNutritionPlan();
+  if (!plan.isError && isUnavailable(plan))
+    return <QueryErrorNotice retry={() => void plan.refetch()} pending />;
   if (plan.isPending)
     return (
       <p role="status" className="state-loading">
