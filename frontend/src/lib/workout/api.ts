@@ -22,6 +22,7 @@ import { useWorkoutStore } from './store';
 import { getWorkoutAccountRevision } from './accountIdentity';
 import {
   WORKOUT_WRITES,
+  sendExercisesOf,
   serverExerciseIds,
   refusal,
   withServerIds,
@@ -151,6 +152,7 @@ export const useSaveWorkout = () => {
     onMutate: () => ({ active: useWorkoutStore.getState().active }),
     meta: { ownNotice: true },
     mutationFn: async (record: CompletedWorkout) => {
+      await sendExercisesOf(queryClient, record.exercises);
       const workout = { ...record, exercises: withServerIds(record.exercises) };
       return (await api.put<CompletedWorkout>(`/workouts/${workout.id}`, workout)).data;
     },
@@ -364,6 +366,7 @@ export const useSaveTemplate = () => {
     // After an exercise just created for it, whose real id only the server knows.
     scope: WORKOUT_WRITES,
     mutationFn: async ({ existing, ...template }: TemplateDraft) => {
+      await sendExercisesOf(queryClient, template.exercises);
       const body = { ...template, exercises: withServerIds(template.exercises) };
       const { data } = existing
         ? await api.put<Template>(`/workouts/templates/${template.id}`, body)

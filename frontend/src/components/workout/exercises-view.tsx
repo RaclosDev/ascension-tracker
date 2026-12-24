@@ -105,7 +105,11 @@ export default function ExercisesView() {
     gifUrl?: string;
   }) => {
     if (editingExercise) {
-      updateExerciseMutation.mutate({ ...editingExercise, ...payload });
+      const changed = { ...editingExercise, ...payload };
+      // Not saved: the form comes back with what was written.
+      updateExerciseMutation.mutate(changed, {
+        onError: () => setEditingExercise((open) => open ?? changed),
+      });
       if (payload.gifUrl !== undefined) {
         setExerciseGif(editingExercise.id, payload.gifUrl);
       }

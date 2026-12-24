@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { AxiosError } from 'axios';
 import api from '@/api/client';
 import { FooterActions } from '@/components/workout/workout-footer-actions';
 import { PendingWorkouts } from '@/components/workout/PendingWorkouts';
 import { createAppQueryClient } from '@/lib/queryClient';
+import toast from 'react-hot-toast';
+import { useSaveTemplate } from '@/lib/workout/api';
 import { flushWorkoutOutbox } from '@/lib/workout/outbox';
 import { validatePersistedWorkout } from '@/lib/workout/persistedState';
 import { useWorkoutStore } from '@/lib/workout/store';
@@ -73,6 +75,58 @@ describe('saving a workout without a connection', () => {
     useWorkoutStore.setState({ active: { ...session(1_000), clientSessionId: 'session-1' } });
   });
   afterEach(() => client.clear());
+
+  it('a template waits for the exercise that is still only on this device', async () => {
+    const made: Exercise = {
+      id: 'here',
+      name: 'Remo raro',
+      muscle: 'espalda_alta',
+      equipment: 'barra',
+    };
+    store().addPendingExercise(made);
+    vi.mocked(api.post).mockImplementation(async (url, body) => ({
+      data: { ...(body as object), ...(url.endsWith('custom-exercises') ? { id: 'server' } : {}) },
+    }));
+    const { result } = renderHook(() => useSaveTemplate(), {
+      wrapper: ({ children }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    });
+    await act(() =>
+      result.current.mutateAsync({
+        id: 't1',
+        name: 'Espalda',
+        exercises: [{ exerciseId: 'here', sets: 3 }],
+      }),
+    );
+    expect(vi.mocked(api.post).mock.calls.map(([url]) => url)).toEqual([
+      '/workouts/custom-exercises',
+      '/workouts/templates',
+    ]);
+    expect(api.post).toHaveBeenLastCalledWith(
+      '/workouts/templates',
+      expect.objectContaining({ exercises: [{ exerciseId: 'server', sets: 3 }] }),
+    );
+  });
+
+  it('says it when «Enviar ahora» does not get through', async () => {
+    const failed = vi.spyOn(toast, 'error');
+    vi.mocked(api.post).mockRejectedValue(new AxiosError('Server', AxiosError.ERR_BAD_RESPONSE));
+    act(() => {
+      store().queueWorkout({ ...session(1_000), id: 'w1', endedAt: 2_000 } as never);
+      store().clearActiveWorkout();
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <PendingWorkouts />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar ahora' }));
+    await waitFor(() =>
+      expect(failed).toHaveBeenCalledWith(expect.stringContaining('No se ha podido enviar')),
+    );
+    expect(store().outbox).toHaveLength(1);
+  });
 
   it('closes the session, keeps it on the device and sends it once when the network returns', async () => {
     screenWith(client);
