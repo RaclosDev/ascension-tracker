@@ -4,8 +4,31 @@
  */
 export const DEMO = /^\/demo(\/|$)/.test(window.location.pathname);
 
+const ROLE_KEY = 'ascension:demo-role';
+
+/**
+ * Lo decide la dirección con la que se entra. Las pantallas comunes, como Utilidades, no dicen de quién son:
+ * al recargar en una de ellas se sigue en la zona en la que se estaba.
+ */
+function demoCoach(): boolean {
+  const path = window.location.pathname;
+  const byPath = /^\/demo\/entrenador(\/|$)/.test(path);
+  try {
+    const [entry] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+    const coach =
+      byPath ||
+      (entry?.type === 'reload' &&
+        !/^\/demo\/?$/.test(path) &&
+        sessionStorage.getItem(ROLE_KEY) === 'coach');
+    sessionStorage.setItem(ROLE_KEY, coach ? 'coach' : 'athlete');
+    return coach;
+  } catch {
+    return byPath;
+  }
+}
+
 /** /demo enseña la zona de atleta; /demo/entrenador, el panel de entrenador (solo lectura). */
-export const DEMO_COACH = /^\/demo\/entrenador(\/|$)/.test(window.location.pathname);
+export const DEMO_COACH = DEMO && demoCoach();
 
 /**
  * La demo dentro del visor móvil de la landing (mismo origen, en un iframe). Sin aviso de demo ni service worker:

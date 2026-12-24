@@ -23,7 +23,7 @@ import { useExternalFoodSearch } from '../hooks/food/useExternalFoodSearch';
 import { AiFoodAssistantView } from './food/AiFoodAssistantView';
 import { useFoodSelection } from '../hooks/food/useFoodSelection';
 import { Select } from '@/components/ui/select';
-const BarcodeScanner = lazyWithRetry(() => import('./BarcodeScanner'));
+const BarcodeScanner = lazyWithRetry(() => import('./BarcodeScanner'), { piece: true });
 import ManualFoodForm from './food/ManualFoodForm';
 import { QuickKcalForm } from './food/QuickKcalForm';
 import { FoodPortionEditor } from './food/FoodPortionEditor';

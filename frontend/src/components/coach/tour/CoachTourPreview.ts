@@ -23,6 +23,7 @@ import {
 } from './CoachTourFixtures';
 import type { Program, ProgramAssignment } from '../../../lib/coach/coachPrograms';
 import type { SavedWeek } from '../../../lib/coach/weeks';
+import type { PlanOffer } from '../../../lib/coach/plan';
 import type { LibraryItem } from '../../../lib/coach/library';
 import type { SavedReply } from '../../../lib/coach/savedReplies';
 import type { ReviewRow } from '../../../lib/coach/weekReview';
@@ -90,6 +91,14 @@ function createWorld() {
   });
 }
 type World = ReturnType<typeof createWorld>;
+
+/** Los planes del servidor (app.coach.plans en application.yml). */
+const TOUR_PLANS: PlanOffer[] = [
+  { id: 'FREE', maxClients: 1, aiDailyLimit: 50, monthlyPriceEur: 0, annualPriceEur: 0 },
+  { id: 'STARTER', maxClients: 10, aiDailyLimit: 100, monthlyPriceEur: 19, annualPriceEur: 190 },
+  { id: 'PRO', maxClients: 25, aiDailyLimit: 150, monthlyPriceEur: 39, annualPriceEur: 390 },
+  { id: 'ELITE', maxClients: 50, aiDailyLimit: 250, monthlyPriceEur: 69, annualPriceEur: 690 },
+];
 
 const now = () => new Date().toISOString();
 const unavailable = () =>
@@ -476,17 +485,17 @@ function tourRead(world: World, path: string, params = new URLSearchParams()): u
   if (path === '/coach/saved-replies') return world.savedReplies;
   if (path === '/coach/subscription')
     return {
-      plan: 'TRIAL',
-      status: 'ACTIVE',
-      effectivePlan: 'TRIAL',
-      maxClients: 10,
+      plan: 'PRO',
+      status: 'TRIALING',
+      effectivePlan: 'PRO',
+      maxClients: 25,
       activeClients: world.clients.length,
-      aiDailyLimit: 20,
-      trialEndsAt: null,
+      aiDailyLimit: 150,
+      trialEndsAt: new Date(Date.now() + 10 * 24 * 3600 * 1000).toISOString(),
       currentPeriodEnd: null,
     };
   if (path === '/coach/billing')
-    return { plans: [], annualMonths: 10, transferHolder: null, transferIban: null };
+    return { plans: TOUR_PLANS, annualMonths: 10, transferHolder: null, transferIban: null };
   const program = /^\/coach\/programs\/([^/]+)$/.exec(path);
   if (program) {
     const found = world.programs.find((item) => item.id === program[1]);

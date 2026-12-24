@@ -188,7 +188,7 @@ html[data-mode='dark'] .portada {
   color: var(--p-muted);
   display: inline-flex;
   align-items: center;
-  font: 600 0.95rem var(--p-text);
+  font: 600 min(0.95rem, 26px) var(--p-text);
   text-decoration: none;
   cursor: pointer;
   transition:
@@ -228,6 +228,7 @@ html[data-mode='dark'] .portada {
   /* Sin isolation: la flecha, que pasa a fija al usarse, tiene que quedar por encima del resto. */
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   /* La portada llena la pantalla bajo la cabecera, con el mismo muro que LoopDeck y PorrApp. */
   box-sizing: border-box;
@@ -296,7 +297,7 @@ html[data-mode='dark'] .portada {
 .p-hero {
   position: relative;
   z-index: 1;
-  max-width: 980px;
+  max-width: min(980px, 100%);
 }
 .p-hero h1 {
   font-size: clamp(3.4rem, 7.2vw, 7.4rem);
@@ -606,7 +607,7 @@ html[data-mode='dark'] .portada {
 }
 .p-h2 {
   margin-top: 12px !important;
-  font-size: clamp(2.6rem, 4.6vw, 4.4rem);
+  font-size: clamp(min(2.6rem, 17vw), 4.6vw, 4.4rem);
   line-height: 1.08;
 }
 .p-lead {
@@ -695,6 +696,7 @@ html[data-mode='dark'] .portada {
 }
 .p-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -743,6 +745,8 @@ html[data-mode='dark'] .portada {
 }
 .p-session__head {
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   align-items: end;
   justify-content: space-between;
   margin: 0 6px 14px;
@@ -1109,7 +1113,7 @@ html[data-mode='dark'] .portada {
 }
 .p-wk {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   margin-top: 18px;
   padding-top: 16px;
   border-top: 1px solid var(--p-line);
@@ -1209,7 +1213,7 @@ html[data-mode='dark'] .portada {
 /* ---- Atletas 4: tres gestos ---- */
 .p-steps {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 24px;
   margin-top: 48px;
 }
@@ -1316,7 +1320,7 @@ html[data-mode='dark'] .portada {
 }
 .p-mac {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
   margin-top: 16px;
   padding-top: 14px;
@@ -1371,7 +1375,7 @@ html[data-mode='dark'] .portada {
 .p-cal-head,
 .p-cal {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
 }
 .p-cal-head {
   margin-top: 10px;
@@ -1428,7 +1432,7 @@ html[data-mode='dark'] .portada {
 /* ---- Entrenadores 1: el panel de la semana ---- */
 .p-panel3 {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 22px;
   margin-top: 48px;
 }
@@ -1582,7 +1586,7 @@ html[data-mode='dark'] .portada {
 /* Precios */
 .p-plans {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
   margin: 48px 0 0;
   padding: 0;
@@ -1761,6 +1765,7 @@ html[data-mode='dark'] .portada {
 }
 .p-prog ol {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   margin: 12px 0 0;
   padding: 12px 0 0;
@@ -1769,7 +1774,7 @@ html[data-mode='dark'] .portada {
 }
 .p-prog li {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 2px 16px;
 }
 .p-prog li b {
@@ -1797,7 +1802,7 @@ html[data-mode='dark'] .portada {
   .p-try,
   .p-weight,
   .p-semaf {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 40px;
   }
   .p-try .landing-live-wrap {
@@ -1805,11 +1810,11 @@ html[data-mode='dark'] .portada {
   }
   .p-steps,
   .p-panel3 {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .p-plans,
   .p-cierre > div {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (max-width: 760px) {
@@ -1852,7 +1857,7 @@ html[data-mode='dark'] .portada {
     display: none;
   }
   .p-their {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   /* En columna, el móvil va antes del botón, que cierra el bloque */
   .p-their > div:not(.p-their__phone) {
@@ -1884,7 +1889,7 @@ html[data-mode='dark'] .portada {
   }
   .p-hero__foot {
     bottom: 16px;
-    font-size: 0.72rem;
+    font-size: min(0.72rem, 15px);
   }
   .p-trust {
     flex-direction: column;
@@ -1932,7 +1937,7 @@ html[data-mode='dark'] .portada {
   }
 
   .p-board li {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 6px;
   }
   .p-cierre h2 {
@@ -1966,6 +1971,14 @@ html[data-mode='dark'] .portada {
   }
   .p-hero .p-cta {
     margin-inline: auto;
+  }
+  /* Con la letra del sistema grande, el botón parte la línea en vez de salirse. */
+  .p-btn {
+    max-width: 100%;
+    padding-block: 8px;
+    line-height: 1.15;
+    text-align: center;
+    white-space: normal;
   }
 }
 @media (prefers-reduced-motion: reduce) {

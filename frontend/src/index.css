@@ -3272,7 +3272,8 @@ html:has(.demo-banner) {
   white-space: nowrap;
   background: #facc15;
   color: #111;
-  font-size: 0.875rem;
+  /* La franja tiene el alto fijo: con la letra del sistema al doble, el aviso se salía de ella. */
+  font-size: min(0.875rem, 16px);
   font-weight: 600;
   text-align: center;
 }
@@ -3302,7 +3303,7 @@ html:has(.demo-banner) {
     justify-content: space-between;
     gap: 0.5rem;
     padding: 0 0.75rem;
-    font-size: 0.8125rem;
+    font-size: min(0.8125rem, 15px);
     white-space: nowrap;
   }
   .demo-banner__long {

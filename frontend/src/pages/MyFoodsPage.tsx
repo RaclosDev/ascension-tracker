@@ -47,7 +47,9 @@ import { nutritionDayQuery } from '../lib/queries';
 import { formatNumber } from '../utils/formatNumber';
 import '../styles/athlete-workout.css';
 import '../styles/my-foods.css';
-const BarcodeScanner = lazyWithRetry(() => import('../components/BarcodeScanner'));
+const BarcodeScanner = lazyWithRetry(() => import('../components/BarcodeScanner'), {
+  piece: true,
+});
 const FoodSearchModal = lazyWithRetry(foodSearch);
 
 function SectionHead({
