@@ -231,6 +231,13 @@ describe('a file of Hevy', () => {
     });
   });
 
+  it('keeps a lift missed with 0 repetitions apart from one left empty', () => {
+    const reps = (row: string) => only(row).sets[0].reps;
+    expect(reps('Squat (Barbell),,,normal,300,0,,,')).toBe('0');
+    expect(reps('Squat (Barbell),,,normal,300,,,,')).toBe('');
+    expect(reps('Plancha,,,normal,,0,,45,')).toBe('45');
+  });
+
   it('keeps the repetitions of one the catalogue counts in minutes', () => {
     expect(only('Burpee,,,normal,,20,,,')).toMatchObject({
       sets: [{ reps: '20' }],

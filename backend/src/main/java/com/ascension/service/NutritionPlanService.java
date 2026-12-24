@@ -174,8 +174,9 @@ public class NutritionPlanService {
             return null;
         }
         if (!own) {
-            throw new OptimisticLockingFailureException(
-                    "El atleta tiene una pauta activa de otro entrenador. Debe finalizarse antes de publicar otra.");
+            // Not a conflict: reading it again would change nothing, and that is what a conflict asks for.
+            throw new InvalidInputException(
+                    "Ya tiene una pauta activa de otro entrenador. Hay que retirarla antes de publicar otra.");
         }
         return actualId;
     }

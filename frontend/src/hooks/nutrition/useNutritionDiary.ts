@@ -5,6 +5,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
 import toast from 'react-hot-toast';
 import { retryNotice, undoNotice } from '../../lib/undoNotice';
 import { FoodLog, Macros, Meal } from '../../types/api';
@@ -79,7 +80,12 @@ export function useNutritionDiary() {
   const isError =
     dayError ||
     settingsResult.isError ||
-    isUnavailable({ data, isError: dayError, fetchStatus: dayStatus }) ||
+    // The day before stays drawn while this one comes: that does not make it read.
+    isUnavailable({
+      data: dayLoading ? undefined : data,
+      isError: dayError,
+      fetchStatus: dayStatus,
+    }) ||
     isUnavailable(settingsResult);
   const isFetching = fetchingDay || settingsResult.isFetching;
   const fetchData = () => Promise.all([refetchDay(), settingsResult.refetch()]);
@@ -442,6 +448,12 @@ export function useNutritionDiary() {
       if (sent && isLast()) void invalidateDiary(queryClient);
     } catch (error) {
       if (!isLast()) return;
+      if (isAxiosError(error) && error.response?.status === 404) {
+        // Deleted from another device: sending it again would find nothing either.
+        toast.error('Ya no estaba: se había borrado');
+        void invalidateDiary(queryClient);
+        return;
+      }
       retryNotice(
         apiErrorMessage(error, 'No se ha podido guardar el cambio'),
         () => void saveEdit(row),

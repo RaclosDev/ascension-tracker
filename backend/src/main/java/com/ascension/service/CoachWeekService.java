@@ -251,25 +251,23 @@ public class CoachWeekService {
     }
 
     /**
-     * Undoing the edits of a published week leaves it published: the athlete already has exactly that.
-     * Not so with percentages once the training max has moved: their kilos came from the older one.
+     * Undoing the edits of a published week leaves it published, with the kilos it had: the athlete already has
+     * exactly that. So does writing only what the coach alone reads.
      */
     private void write(UUID link, LocalDate week, Content given, LocalDate linkedFrom) {
         Content content = new Content(PublishedLoads.withoutKilos(given.program()), given.privateNotes(),
                 given.intent(), given.decision());
-        boolean oldKilos = PublishedLoads.hasPercent(content.program())
-                && loads.outdated(link).stream().anyMatch(exercise -> week.equals(exercise.ownWeek()));
         jdbc.update("""
                 INSERT INTO coach_week_plans (link_id, week_start, content, linked_from) VALUES (?, ?, CAST(? AS jsonb), ?)
                 ON CONFLICT (link_id, week_start) DO UPDATE SET content = EXCLUDED.content,
                     linked_from = EXCLUDED.linked_from, version = coach_week_plans.version + 1, updated_at = NOW(),
                     published_version = CASE
                         WHEN coach_week_plans.published_version IS NOT NULL
-                            AND coach_week_plans.published_content = %s
-                            AND NOT ?
+                            AND coach_week_plans.published_content - 'privateNotes' - 'decision'
+                                = (%s) - 'privateNotes' - 'decision'
                         THEN coach_week_plans.version + 1 ELSE coach_week_plans.published_version END
                 """.formatted(given("EXCLUDED.content", "coach_week_plans.assignment_id")),
-                link, week, JSON.writeValueAsString(content), linkedFrom, oldKilos);
+                link, week, JSON.writeValueAsString(content), linkedFrom);
     }
 
     /** The source's sessions under the target week's own name, notes and intent. */

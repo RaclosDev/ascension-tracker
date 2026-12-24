@@ -189,7 +189,7 @@ public class NutritionLogService {
     @Transactional
     public FoodLogDTO updateFoodLog(String userEmail, FoodLogDTO dto, Instant writtenAt) {
         FoodLog log = foodLogRepository.findByIdAndUserEmail(dto.getId(), userEmail)
-                .orElseThrow(() -> new com.ascension.exception.EntityNotFoundException("Log not found"));
+                .orElseThrow(() -> new com.ascension.exception.EntityNotFoundException("Ese alimento ya no está en el diario"));
 
         if (!log.getUserEmail().equals(userEmail)) {
             throw new RuntimeException("Unauthorized");
@@ -324,7 +324,7 @@ public class NutritionLogService {
     @Transactional
     public SavedFoodDTO updateSavedFood(String userEmail, SavedFoodDTO dto) {
         SavedFood f = savedFoodRepository.findByIdAndUserEmail(dto.getId(), userEmail)
-                .orElseThrow(() -> new com.ascension.exception.EntityNotFoundException("Food not found"));
+                .orElseThrow(() -> new com.ascension.exception.EntityNotFoundException("Ese alimento ya no existe"));
         
         if (!f.getUserEmail().equals(userEmail)) {
             throw new RuntimeException("Unauthorized");

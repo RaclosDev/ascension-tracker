@@ -5,6 +5,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { AxiosError } from 'axios';
 import toast from 'react-hot-toast';
 import api from '../api/client';
+import { useMyFoodsData } from '../hooks/my-foods/useMyFoodsData';
 import { useNutritionDiary } from '../hooks/nutrition/useNutritionDiary';
 import { invalidateDiary } from '../lib/nutrition/invalidateDiary';
 import { setWorkoutAccountIdentity } from '../lib/workout/accountIdentity';
@@ -393,4 +394,40 @@ it('a food that waits for a network can be opened and changed, and sent meanwhil
   );
   localStorage.clear();
   setWorkoutAccountIdentity(null);
+});
+
+it('says that a day never read cannot be read without a connection', async () => {
+  const { result } = setup();
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  expect(result.current.isError).toBe(false);
+  onlineManager.setOnline(false);
+  act(() => result.current.setSelectedDate('2026-01-02'));
+  await waitFor(() => expect(result.current.isError).toBe(true));
+  expect(result.current.foodLogs).toEqual([]);
+});
+
+it('does not offer to send again a change of a food deleted elsewhere', async () => {
+  setWorkoutAccountIdentity('nora@test');
+  const { result } = setup();
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  mockedApi.put.mockRejectedValue(
+    new AxiosError('x', undefined, undefined, undefined, { status: 404 } as never),
+  );
+  act(() => result.current.handleEditLog(result.current.foodLogs[0]));
+  act(() => result.current.handleEditQuantityChange('50'));
+  const reads = mockedApi.get.mock.calls.length;
+  act(() => result.current.handleUpdateLog());
+  await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Ya no estaba: se había borrado'));
+  await waitFor(() => expect(mockedApi.get.mock.calls.length).toBeGreaterThan(reads));
+});
+
+it('my foods never read are not an empty list without a connection', () => {
+  const { client } = setup();
+  onlineManager.setOnline(false);
+  const { result } = renderHook(() => useMyFoodsData(), {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  });
+  expect(result.current.isError).toBe(true);
 });

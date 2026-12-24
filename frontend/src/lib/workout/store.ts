@@ -336,8 +336,15 @@ export const useWorkoutStore = create<WorkoutState>()(
         const { active, swapRowId } = get();
         const row = active?.exercises.find((ex) => ex.id === swapRowId);
         if (!active || !swapRowId || !row) return null;
-        const filled = (s: WorkoutSet, i: number): WorkoutSet => {
-          const last = previousFill(selection.exerciseId, selection.variant, i, history);
+        const filled = (s: WorkoutSet, i: number, sets: WorkoutSet[]): WorkoutSet => {
+          const warmup = s.type === 'warmup';
+          const last = previousFill(
+            selection.exerciseId,
+            selection.variant,
+            sets.slice(0, i).filter((set) => (set.type === 'warmup') === warmup).length,
+            history,
+            warmup,
+          );
           // A new id too: the coach's target for that set was in the other unit.
           if (otherUnit) return { ...blankSet(last), type: s.type };
           // The kilos were for the other exercise; the reps, time or distance asked for still stand.
@@ -388,7 +395,7 @@ export const useWorkoutStore = create<WorkoutState>()(
             ...ex,
             exerciseId: selection.exerciseId,
             variant: selection.variant,
-            sets: ex.sets.map((s, i) => (s.completed ? s : filled(s, i))),
+            sets: ex.sets.map((s, i, all) => (s.completed ? s : filled(s, i, all))),
           })),
           pickerOpen: false,
           swapRowId: null,
@@ -719,17 +726,14 @@ export const useWorkoutStore = create<WorkoutState>()(
       addSet: (exerciseRowId, history) => {
         set({
           active: patchActive(get().active, exerciseRowId, (ex) => {
-            const last = ex.sets[ex.sets.length - 1];
+            // After the warm-ups comes a working set: theirs are not its kilos.
+            const working = ex.sets.filter((s) => s.type !== 'warmup');
+            const known = previousFill(ex.exerciseId, ex.variant, working.length, history);
+            const last =
+              working.at(-1) ?? (known.weight || known.reps ? undefined : ex.sets.at(-1));
             return {
               ...ex,
-              sets: [
-                ...ex.sets,
-                blankSet(
-                  last
-                    ? { weight: last.weight, reps: last.reps }
-                    : previousFill(ex.exerciseId, ex.variant, ex.sets.length, history),
-                ),
-              ],
+              sets: [...ex.sets, blankSet(last ? { weight: last.weight, reps: last.reps } : known)],
             };
           }),
         });

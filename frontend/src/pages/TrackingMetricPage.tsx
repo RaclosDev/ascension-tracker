@@ -12,6 +12,7 @@ import { ActivityCalendar } from '../components/ui/ActivityCalendar';
 import { useCalendarEntries } from '../hooks/useCalendarEntries';
 import { confirmAction } from '../lib/confirmation';
 import { capitalizeFirst, yearFormat } from '../utils/dateHelper';
+import { isUnavailable } from '../lib/workout/api';
 import { useLocalToday } from '../hooks/use-local-today';
 import { confirmLeave, useLeaveGuard } from '../hooks/use-leave-guard';
 import { useWeightDoubt } from '../hooks/use-weight-doubt';
@@ -58,7 +59,9 @@ export default function TrackingMetricPage({ metric }: { metric: Metric }) {
     <div>
       <h1 className="page-title-desktop">{title}</h1>
       <TrackingNavigation />
-      {query.isError && <QueryErrorNotice retry={query.refetch} pending={query.isFetching} />}
+      {(query.isError || isUnavailable(query)) && (
+        <QueryErrorNotice retry={query.refetch} pending={query.isFetching} />
+      )}
       {/* While it loads, the same calendar and day card, empty and still: nothing moves after. */}
       {(query.data || query.isLoading) && (
         <div

@@ -1,4 +1,5 @@
 import { beforeEach, expect, it } from 'vitest';
+import type { RecentWorkout } from '@/lib/workout/types';
 import { useWorkoutStore } from '@/lib/workout/store';
 import type { WorkoutExercise, WorkoutSet } from '@/lib/workout/types';
 
@@ -97,4 +98,45 @@ it('moving the sets leaves no empty one behind and keeps the note', () => {
   expect(now()).toHaveLength(1);
   expect(now()[0]).toMatchObject({ exerciseId: 'curl', notes: 'Codo', sets: [{ id: '1' }] });
   expect(now()[0].sets).toHaveLength(1);
+});
+
+it('never gives a working set the kilos of a warm-up, adding a set or changing the exercise', () => {
+  const past = (type: string, weight: string) => ({ type, weight, reps: '5', completed: true });
+  const history = ['press', 'dips'].map((exerciseId) => ({
+    exercises: [
+      { exerciseId, sets: [past('warmup', '20'), past('normal', '80'), past('normal', '82.5')] },
+    ],
+  })) as unknown as RecentWorkout[];
+  const blank = { weight: '20', reps: '5', completed: false };
+  useWorkoutStore.setState({
+    active: {
+      name: 'Torso',
+      startedAt: 1,
+      exercises: [
+        {
+          id: 'row',
+          exerciseId: 'press',
+          notes: '',
+          sets: [{ ...blank, id: 'a', type: 'warmup' }],
+        },
+      ],
+    },
+    swapRowId: 'row',
+  });
+  const kilos = () =>
+    useWorkoutStore.getState().active?.exercises[0].sets.map((s) => [s.type, s.weight]);
+  useWorkoutStore.getState().addSet('row', history);
+  expect(kilos()).toEqual([
+    ['warmup', '20'],
+    ['normal', '80'],
+  ]);
+  useWorkoutStore.getState().addSet('row', history);
+  useWorkoutStore.getState().addSet('row', history);
+  useWorkoutStore.getState().swapExercise({ exerciseId: 'dips' }, history);
+  expect(kilos()).toEqual([
+    ['warmup', '20'],
+    ['normal', '80'],
+    ['normal', '82.5'],
+    ['normal', '82.5'],
+  ]);
 });

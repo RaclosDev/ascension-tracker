@@ -146,12 +146,25 @@ export function matchVariant(
   return g1 === g2 && m1 === m2;
 }
 
-/** A lift written down with 0 repetitions was not made: it is no record nor best weight. */
-export const missedLift = (set: { reps?: string | number | null }) =>
-  Number.parseFloat(String(set.reps ?? '')) === 0;
+/**
+ * A lift written down with 0 repetitions was not made: it is no record nor best weight. Neither are kilos
+ * without any repetitions or time: the app does not tick those, they are missed ones from old imports.
+ */
+export const missedLift = (set: {
+  reps?: string | number | null;
+  weight?: string | number | null;
+  distance?: string | number | null;
+  duration?: string | null;
+}) => {
+  const reps = Number.parseFloat(String(set.reps ?? ''));
+  return (
+    reps === 0 ||
+    (Number.isNaN(reps) && Number(set.weight) > 0 && !Number(set.distance) && !set.duration)
+  );
+};
 
 /** What counts as a set done, everywhere: ticked, and not a missed lift. */
-export const setDone = (set: { completed: boolean; reps?: string | number | null }) =>
+export const setDone = (set: { completed: boolean } & Parameters<typeof missedLift>[0]) =>
   set.completed && !missedLift(set);
 
 export function isPrSet(
@@ -289,7 +302,35 @@ export function cleanSet(set: WorkoutSet): WorkoutSet {
   return copy;
 }
 
-/** `setIndex` counts among the sets of its own kind: warm-ups with warm-ups, working sets with working sets. */
+/**
+ * What a set is compared with and filled from. `setIndex` counts among the sets of its own kind: warm-ups
+ * with warm-ups, working sets with working sets. More working sets than last time follow the last of that
+ * day, and a warm-up stands for one only when nothing else was ever done.
+ */
+function previousSet(
+  exerciseId: string,
+  variant: { grip?: string | null; machine?: string | null } | undefined,
+  setIndex: number,
+  history: RecentWorkout[],
+  warmup: boolean,
+) {
+  const sessions = history.flatMap(
+    (session) =>
+      session.exercises.find(
+        (e) => e.exerciseId === exerciseId && matchVariant(e.variant, variant),
+      ) ?? [],
+  );
+  for (const kind of warmup ? [true] : [false, true]) {
+    for (const ex of sessions) {
+      const sets = ex.sets.filter((s) => (s.type === 'warmup') === kind);
+      const set = sets[setIndex] ?? (warmup ? undefined : sets.filter(setDone).at(-1));
+      // A missed one is not what to aim for today.
+      if (set && setDone(set)) return set;
+    }
+  }
+  return undefined;
+}
+
 export function previousSetLabel(
   exerciseId: string,
   variant: { grip?: string | null; machine?: string | null } | undefined,
@@ -297,29 +338,23 @@ export function previousSetLabel(
   history: RecentWorkout[],
   warmup = false,
 ) {
-  for (const session of history) {
-    const ex = session.exercises.find(
-      (e) => e.exerciseId === exerciseId && matchVariant(e.variant, variant),
-    );
-    if (!ex) continue;
-    const set = ex.sets.filter((s) => (s.type === 'warmup') === warmup)[setIndex];
-    if (set?.completed && Number(set.reps) > 0) {
-      // Bodyweight has no kilos to say.
-      return `${Number(set.weight) > 0 ? `${set.weight} ` : ''}× ${set.reps}`;
-    }
-  }
-  return '';
+  const set = previousSet(exerciseId, variant, setIndex, history, warmup);
+  if (!set || !(Number(set.reps) > 0)) return '';
+  // Bodyweight has no kilos to say.
+  return `${Number(set.weight) > 0 ? `${set.weight} ` : ''}× ${set.reps}`;
 }
 
 /** The run of last time: «5 km», or its time when it had no distance. */
-export function previousRun(exerciseId: string, setIndex: number, history: RecentWorkout[]) {
-  for (const session of history) {
-    const set = session.exercises.find((e) => e.exerciseId === exerciseId)?.sets[setIndex];
-    if (!set?.completed) continue;
-    if (Number(set.distance) > 0) return `${formatAmount(Number(set.distance))} km`;
-    if (set.duration) return clockText(set.duration);
-  }
-  return '';
+export function previousRun(
+  exerciseId: string,
+  variant: { grip?: string | null; machine?: string | null } | undefined,
+  setIndex: number,
+  history: RecentWorkout[],
+  warmup = false,
+) {
+  const set = previousSet(exerciseId, variant, setIndex, history, warmup);
+  if (Number(set?.distance) > 0) return `${formatAmount(Number(set?.distance))} km`;
+  return clockText(set?.duration);
 }
 
 export function previousFill(
@@ -327,26 +362,17 @@ export function previousFill(
   variant: { grip?: string | null; machine?: string | null } | undefined,
   setIndex: number,
   history: RecentWorkout[],
+  warmup = false,
 ) {
-  for (const session of history) {
-    const ex = session.exercises.find(
-      (e) => e.exerciseId === exerciseId && matchVariant(e.variant, variant),
-    );
-    if (!ex) continue;
-    const working = ex.sets.filter((s) => s.type !== 'warmup');
-    const set = working[setIndex] ?? ex.sets[setIndex];
-    // A missed one is not what to aim for today.
-    if (set?.completed && !missedLift(set)) {
-      const { weight, reps, distance, duration } = set;
-      return {
-        weight,
-        reps,
-        ...(distance ? { distance } : {}),
-        ...(duration ? { duration } : {}),
-      };
-    }
-  }
-  return { weight: '', reps: '' };
+  const set = previousSet(exerciseId, variant, setIndex, history, warmup);
+  if (!set) return { weight: '', reps: '' };
+  const { weight, reps, distance, duration } = set;
+  return {
+    weight,
+    reps,
+    ...(distance ? { distance } : {}),
+    ...(duration ? { duration } : {}),
+  };
 }
 
 export function formatVariant(variant?: { grip?: string; machine?: string }): string {

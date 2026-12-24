@@ -1,5 +1,6 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import api from '../../api/client';
+import { isUnavailable } from '../../lib/workout/api';
 import { recentFood, UNNAMED_FOOD } from '../../utils/nutritionHelpers';
 import type { FoodListsData, FoodLog, Recipe } from '../../types/api';
 
@@ -42,12 +43,9 @@ function usualFirst(logs: FoodLog[], meal: number): FoodLog[] {
 }
 
 export function useFoodSearchLists(isOpen: boolean | undefined, meal: number) {
-  const {
-    data: foodLists,
-    isError,
-    isFetching,
-    refetch,
-  } = useQuery({ ...foodListsQuery, enabled: !!isOpen });
+  const query = useQuery({ ...foodListsQuery, enabled: !!isOpen });
+  const { data: foodLists, isFetching, refetch } = query;
+  const isError = query.isError || isUnavailable(query);
   // Kcal written down without a name are of that meal alone: nothing to pick again.
   const recentLogs = usualFirst(
     (foodLists?.recent || []).filter((log) => recentFood(log.product).name !== UNNAMED_FOOD),

@@ -14,6 +14,7 @@ import {
   useClientAssignments,
   type Program,
   type ProgramAssignment,
+  type ProgramDay,
 } from './coachPrograms';
 
 export const weekDate = (date = new Date()) =>
@@ -61,6 +62,16 @@ const bare = (value: unknown): unknown => {
 };
 export const sameContent = (a: WeekContent, b: WeekContent) =>
   JSON.stringify(bare(a)) === JSON.stringify(bare(b));
+/** The same for the athlete: what only the coach reads may differ. */
+export const sameForAthlete = (a: WeekContent, b: WeekContent) =>
+  sameContent({ ...a, privateNotes: '', decision: '' }, { ...b, privateNotes: '', decision: '' });
+/** The days a publication still changes: one already gone reached the athlete as it was. */
+export const daysAhead = (week: string, days: ProgramDay[]) =>
+  days.filter(
+    (day) =>
+      format(addDays(parseISO(week), day.dayIndex - 1), 'yyyy-MM-dd') >=
+      format(new Date(), 'yyyy-MM-dd'),
+  );
 export function isSavedWeek(value: unknown): value is SavedWeek {
   if (!value || typeof value !== 'object') return false;
   const v = value as Record<string, unknown>;

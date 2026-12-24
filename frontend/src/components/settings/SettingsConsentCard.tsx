@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 import { ShieldCheck } from 'lucide-react';
 import { useConsents, useSaveConsents, type ConsentKind } from '../../lib/consents';
 import { apiErrorMessage } from '../../lib/coach/api';
+import { isUnavailable } from '../../lib/workout/api';
 import { QueryErrorNotice } from '../QueryErrorNotice';
 
 const OPTIONS: { kind: ConsentKind; title: string; detail: string }[] = [
@@ -28,7 +29,7 @@ export function SettingsConsentCard() {
       <div className="mb-3">
         <SettingsSectionHeader title="Permisos de privacidad" icon={ShieldCheck} />
       </div>
-      {consents.isError && (
+      {(consents.isError || isUnavailable(consents)) && (
         <QueryErrorNotice retry={consents.refetch} pending={consents.isFetching} />
       )}
       {consents.data && (

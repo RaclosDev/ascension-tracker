@@ -83,7 +83,7 @@ export function PasskeysCard() {
       <p className="text-sm mb-3" style={{ color: 'var(--text-secondary)' }}>
         Entra con la huella o la cara, sin contraseña.
       </p>
-      {passkeys.isError && (
+      {(passkeys.isError || (passkeys.isPaused && !passkeys.data)) && (
         <QueryErrorNotice retry={passkeys.refetch} pending={passkeys.isFetching} />
       )}
       {passkeys.data && passkeys.data.length > 0 && (

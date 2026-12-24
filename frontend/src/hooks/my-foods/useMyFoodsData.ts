@@ -4,17 +4,12 @@ import api from '../../api/client';
 import { Recipe, FoodLog, SavedFood } from '../../types/api';
 import toast from 'react-hot-toast';
 import { apiErrorMessage } from '../../lib/coach/api';
+import { isUnavailable } from '../../lib/workout/api';
 
 export function useMyFoodsData() {
   const queryClient = useQueryClient();
 
-  const {
-    data = { recentFoods: [], savedFoods: [], recipes: [] },
-    isLoading,
-    refetch,
-    isError,
-    isFetching,
-  } = useQuery<
+  const query = useQuery<
     {
       recentFoods: FoodLog[];
       savedFoods: SavedFood[];
@@ -32,10 +27,13 @@ export function useMyFoodsData() {
       return { recentFoods: recentRes.data, savedFoods: savedRes.data, recipes: recipesRes.data };
     },
   });
+  const { data = { recentFoods: [], savedFoods: [], recipes: [] }, isLoading, isFetching } = query;
+  // Never read and no network: it is not the same as having none.
+  const isError = query.isError || isUnavailable(query);
 
   const fetchData = () => {
     void queryClient.invalidateQueries({ queryKey: ['foodLists'] });
-    return refetch();
+    return query.refetch();
   };
 
   const deleteSavedFood = async (id: number | string): Promise<boolean> => {

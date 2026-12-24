@@ -4,7 +4,7 @@ import { personName, useMyCoaches, type MyCoach } from '../../lib/coach/api';
 import { isDueInWeek } from '../../lib/coach/coachSchedule';
 import { WAITING_WORKOUT, toPrescribedDay, useTodayPlans } from '../../lib/coach/today';
 import { useWorkoutStore } from '../../lib/workout/store';
-import { useWorkoutHistory } from '../../lib/workout/api';
+import { isUnavailable, useWorkoutHistory } from '../../lib/workout/api';
 import type { CompletedWorkout } from '../../lib/workout/types';
 import { getLocalDateString } from '../../utils/dateHelper';
 import { useQuery } from '@tanstack/react-query';
@@ -60,8 +60,8 @@ export function useWorkoutToday() {
           ? 'Empezar'
           : 'Entrenar';
   // Asked and not answered: «Hoy no hay sesión» would be made up.
-  const missing = (query: { data?: unknown; isError: boolean; failureCount: number }) =>
-    query.data === undefined && (query.isError || query.failureCount > 0);
+  const missing = (query: Parameters<typeof isUnavailable>[0] & { failureCount: number }) =>
+    isUnavailable(query) || (query.data === undefined && query.failureCount > 0);
   const unknown = !shown && (missing(planned) || missing(history));
   return {
     plan,

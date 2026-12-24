@@ -250,8 +250,9 @@ function Run({ account }: { account: string }) {
   const overlay = useRef<TourOverlayHandle>(null);
   const [route] = useState(() => readTourProgress(account)?.route);
   // The route is fixed when the tour opens: a phone turned on its side keeps its steps.
-  const [phone] = useState(onPhone);
-  const [steps] = useState(() => tourSteps(route, phone));
+  const [width] = useState(() => window.innerWidth);
+  const phone = onPhone(width);
+  const [steps] = useState(() => tourSteps(route, width));
   const [index, setIndex] = useState(() =>
     Math.min(readTourProgress(account)?.step ?? 0, steps.length - 1),
   );

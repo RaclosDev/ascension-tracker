@@ -57,7 +57,9 @@ import {
   useEndAssignment,
 } from '@/lib/coach/coachPrograms';
 import {
+  daysAhead,
   sameContent,
+  sameForAthlete,
   INTENTS,
   isSavedWeek,
   shiftWeek,
@@ -77,6 +79,7 @@ import {
   sendDay,
   sendExercise,
   firstLines,
+  kilosDiff,
   weekDiff,
   weekText,
 } from '@/lib/coach/weekBoard';
@@ -99,6 +102,7 @@ import { isUnavailable } from '@/lib/workout/api';
 import { QueryErrorNotice } from '@/components/QueryErrorNotice';
 import { dropKilos } from '@/lib/coach/prescription';
 import { OutdatedLoadsNotice } from './OutdatedLoads';
+import { usePrescribing } from './editor/prescribing';
 
 const DRAG_TYPE = 'application/x-ascension-week-item';
 const AUTOSAVE_MS = 1500;
@@ -231,11 +235,18 @@ export function WeekEditor({
   const draft = {
     ...stored,
     // Written in, it is a draft: the kilos the athlete was given give way to the ones publishing would give.
-    setValue: (next: SavedWeek) =>
+    // Not while the athlete would find the same, as with a private note.
+    setValue: (next: SavedWeek) => {
+      const program = dropKilos(next.content.program);
+      const { days } = saved.content.program;
+      const same =
+        sameForAthlete(next.content, saved.content) &&
+        JSON.stringify(program.days) === JSON.stringify(dropKilos(saved.content.program).days);
       stored.setValue({
         ...next,
-        content: { ...next.content, program: dropKilos(next.content.program) },
-      }),
+        content: { ...next.content, program: same ? { ...program, days } : program },
+      });
+    },
   };
   const [preview, setPreview] = useState(false);
   // The week this one was repeating when it was opened, to say so when saving breaks the tie.
@@ -261,7 +272,15 @@ export function WeekEditor({
   const bar = useFittedRow<HTMLElement>();
   // A one-week program goes on until another one comes: «semana 3 de 1» says nothing.
   const repeats = !!programWeek && programWeek.week > programWeek.weeks;
-  const { send, isOurs } = useSendWeek(saved.linkId, saved.weekStart);
+  const { send: sendWeek, isOurs } = useSendWeek(saved.linkId, saved.weekStart);
+  /** A private note on a week left to its template is kept without taking the week from it. */
+  const send = (week: SavedWeek) =>
+    sendWeek(
+      programWeek && sameForAthlete(week.content, saved.content)
+        ? { ...week, content: { ...week.content, program: { ...week.content.program, days: [] } } }
+        : week,
+    );
+  const { maxOf } = usePrescribing();
   const publish = usePublishWeek(saved.linkId, saved.weekStart);
   const withdraw = useEndAssignment(saved.linkId);
   const assignments = useClientAssignments(saved.linkId);
@@ -545,11 +564,14 @@ export function WeekEditor({
   const changesFrom = async (next: Program) => {
     try {
       const plans = await currentPlans();
-      // A day already gone reached the athlete as it was: nothing in it can change now.
-      const today = format(new Date(), 'yyyy-MM-dd');
-      const ahead = (days: ProgramDay[]) =>
-        days.filter((d) => dateOf(d.dayIndex, 'yyyy-MM-dd') >= today);
-      return firstLines(weekDiff(ahead(plans.flatMap((plan) => plan.days)), ahead(next.days)));
+      const before = daysAhead(
+        saved.weekStart,
+        plans.flatMap((plan) => plan.days),
+      );
+      const after = daysAhead(saved.weekStart, next.days);
+      return [firstLines(weekDiff(before, after)), ...kilosDiff([{ before, after }], maxOf)]
+        .filter(Boolean)
+        .join('\n');
     } catch {
       return '';
     }
@@ -801,14 +823,14 @@ export function WeekEditor({
           ? 'Cambios sin guardar'
           : published
             ? 'Publicada'
-            : saved.version > 0 && (given || saved.publishedVersion != null)
-              ? 'Sin publicar'
-              : saved.version > 0
-                ? 'Borrador'
-                : programWeek
-                  ? repeats
-                    ? 'Se repite cada semana'
-                    : `Semana ${programWeek.week} de ${programWeek.weeks} del programa`
+            : programWeek
+              ? repeats
+                ? 'Se repite cada semana'
+                : `Semana ${programWeek.week} de ${programWeek.weeks} del programa`
+              : saved.version > 0 && (given || saved.publishedVersion != null)
+                ? 'Sin publicar'
+                : saved.version > 0
+                  ? 'Borrador'
                   : 'Semana sin preparar';
   // The status is kept short so it is never cut; the whole sentence is in its tooltip.
   const statusTitle =
@@ -823,10 +845,15 @@ export function WeekEditor({
               ? `El ${who.one} sigue viendo la versión anterior hasta que publiques los cambios`
               : `Guardada como borrador: el ${who.one} no la ve hasta que la publiques`
             : status;
+  const untouchedForAthlete = useMemo(
+    () => sameForAthlete(value.content, saved.content),
+    [value.content, saved.content],
+  );
+  const settled = (!draft.dirty && !saving) || (!failed && !stale && untouchedForAthlete);
   // Nothing new for the athlete: the button steps back so "publish" is only loud when it does something.
-  const upToDate = published && !draft.dirty && !saving;
+  const upToDate = published && settled;
   // The week the assigned block already gives them, untouched: they have it without publishing.
-  const fromBlock = !!programWeek && !draft.dirty && !saving && program.days.length > 0;
+  const fromBlock = !!programWeek && settled && program.days.length > 0;
   const nothingToPublish = program.days.length === 0 && saved.publishedVersion == null;
   /** Emptied after being published: what is left to do is to take it back from the athlete. */
   const withdrawing =
@@ -1255,7 +1282,7 @@ export function WeekEditor({
         <p className="week-decision" title={value.content.decision}>
           <b>
             Tu nota de la semana
-            {(published && !draft.dirty) || saved.weekStart < weekDate() ? '' : ' (sin publicar)'}:
+            {upToDate || fromBlock || saved.weekStart < weekDate() ? '' : ' (sin publicar)'}:
           </b>{' '}
           {value.content.decision}
         </p>
@@ -1306,17 +1333,18 @@ export function WeekEditor({
         </div>
         {canEdit && (
           <span className="week-bar-publish" data-tour="week-publish">
-            {!upToDate && !fromBlock && !failed && (saved.version > 0 || draft.dirty) && (
-              <span
-                className="week-save"
-                data-saving={saving || draft.dirty ? '' : undefined}
-                title={saving || draft.dirty ? 'Guardando…' : statusTitle}
-                aria-hidden
-              >
-                {saving || draft.dirty ? <CloudUpload size={17} /> : <CloudCheck size={17} />}
-                <small>{saving || draft.dirty ? 'Guardando…' : 'Guardado'}</small>
-              </span>
-            )}
+            {!failed &&
+              (saving || draft.dirty || (!upToDate && !fromBlock && saved.version > 0)) && (
+                <span
+                  className="week-save"
+                  data-saving={saving || draft.dirty ? '' : undefined}
+                  title={saving || draft.dirty ? 'Guardando…' : statusTitle}
+                  aria-hidden
+                >
+                  {saving || draft.dirty ? <CloudUpload size={17} /> : <CloudCheck size={17} />}
+                  <small>{saving || draft.dirty ? 'Guardando…' : 'Guardado'}</small>
+                </span>
+              )}
             <button
               ref={publishButton}
               type="button"

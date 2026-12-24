@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { Play, RotateCcw } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { CoachPageHeader, CoachWorkspace } from '../components/coach/CoachWorkspace';
-import { TOUR_ROUTES, onPhone, tourSteps, type TourRoute } from '../components/coach/tour/steps';
+import { TOUR_ROUTES, tourSteps, type TourRoute } from '../components/coach/tour/steps';
 import { readTourProgress, saveTourProgress } from '../components/coach/tour/progress';
 import '../styles/coach-tour.css';
 
@@ -15,9 +15,9 @@ export default function CoachTourPage() {
     saveTourProgress(user.email, { status: 'started', step, route });
     navigate('/entrenador/guia/recorrido');
   };
-  // The same steps the tour will run here: on a phone it has fewer.
-  const phone = onPhone();
-  const steps = tourSteps('completo', phone);
+  // The same steps the tour will run here: a narrow window has fewer.
+  const width = window.innerWidth;
+  const steps = tourSteps('completo', width);
   const chapters = steps.filter(
     (step, index, all) => index === 0 || all[index - 1].chapter !== step.chapter,
   );
@@ -49,7 +49,7 @@ export default function CoachTourPage() {
           {(Object.keys(TOUR_ROUTES) as TourRoute[]).map((route) => (
             <button className="card" key={route} onClick={() => start(0, route)}>
               <strong>{TOUR_ROUTES[route].label}</strong>
-              <span>{tourSteps(route, phone).length} pasos</span>
+              <span>{tourSteps(route, width).length} pasos</span>
             </button>
           ))}
         </div>
