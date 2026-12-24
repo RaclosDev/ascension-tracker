@@ -69,9 +69,15 @@ public class CoachWeekService {
 
     /**
      * Weeks that repeat one of these follow it, each keeping its own notes and intent, and so do the ones that
-     * repeat those. Each week is written once: two that repeat each other end there.
+     * repeat those. Each week is written once: two that repeat each other end there. A week left without
+     * sessions has nothing to repeat: those that followed it keep theirs and go on by themselves.
      */
     private void updateFollowers(UUID link, LocalDate source, List<LocalDate> changed, Program program) {
+        if (program.days().stream().allMatch(day -> day.exercises().isEmpty())) {
+            changed.forEach(week -> jdbc.update(
+                    "UPDATE coach_week_plans SET linked_from = NULL WHERE link_id = ? AND linked_from = ?", link, week));
+            return;
+        }
         var written = new HashSet<>(changed);
         written.add(source);
         var pending = new ArrayDeque<>(changed);
