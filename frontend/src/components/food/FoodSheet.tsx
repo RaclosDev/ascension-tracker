@@ -62,9 +62,13 @@ export function FoodSheet({
             data-size={full ? 'full' : 'auto'}
             aria-describedby={undefined}
             tabIndex={-1}
-            onOpenAutoFocus={() => {
+            onOpenAutoFocus={(event) => {
               opener.current =
                 document.activeElement instanceof HTMLElement ? document.activeElement : null;
+              if (!actions) return;
+              // The first button is the bin: an Enter held down or pressed twice would delete.
+              event.preventDefault();
+              (event.currentTarget as HTMLElement).focus();
             }}
             onCloseAutoFocus={(event) => {
               event.preventDefault();

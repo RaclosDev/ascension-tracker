@@ -20,6 +20,9 @@ const ICONS: Record<ToastType, LucideIcon> = {
   custom: Info,
 };
 
+/** Dialogs sit at 99999: what failed in one was said behind it. */
+const OVER_DIALOGS = 100_000;
+
 /**
  * Floating notices, the same as in the other apps of the family: a flat card with a hairline
  * border and a soft shadow, and the icon in the colour of its type.
@@ -69,11 +72,12 @@ export default function AppToaster() {
       gutter={8}
       containerStyle={
         desk
-          ? { bottom: 24 }
+          ? { zIndex: OVER_DIALOGS, bottom: 24 }
           : wide
-            ? { top: 70, left: 12, right: 12 }
+            ? { zIndex: OVER_DIALOGS, top: 70, left: 12, right: 12 }
             : // On a phone, over the wordmark: the only strip without tabs, buttons or the navigation.
               {
+                zIndex: OVER_DIALOGS,
                 top: 'calc(env(safe-area-inset-top, 0px) + 6px)',
                 left: 'var(--toast-left, 12px)',
                 right: 'var(--toast-right, 12px)',

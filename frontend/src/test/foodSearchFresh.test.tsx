@@ -11,6 +11,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import api from '../api/client';
 import FoodSearchModal from '../components/FoodSearchModal';
 import { useFoodForms } from '../hooks/my-foods/useFoodForms';
+import { settleConfirmation, subscribeConfirmation } from '../lib/confirmation';
 import { setWorkoutAccountIdentity } from '../lib/workout/accountIdentity';
 
 vi.mock('../api/client', () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn() } }));
@@ -96,7 +97,10 @@ it('a second label starts clean, and its zeros are figures', async () => {
   open();
   photo();
   await waitFor(() => expect(field('name')).toBe('Galletas'));
+  const unsubscribe = subscribeConfirmation(() => {});
   back();
+  await act(async () => settleConfirmation(true));
+  unsubscribe();
   photo();
   await waitFor(() => expect(field('name')).toBe('Refresco'));
   expect(['kcal', 'protein', 'carbs', 'fat'].map(field)).toEqual(['20', '0', '5', '0']);

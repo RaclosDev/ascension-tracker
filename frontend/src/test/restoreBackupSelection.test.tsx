@@ -125,3 +125,28 @@ it('tells a copy of another account, and a broken date is an unknown one', () =>
   act(() => DeferredReader.instances[1].finish('mia', { workouts: [{}], userEmail: 'ana@test' }));
   expect(screen.queryByRole('alert')).toBeNull();
 });
+
+it('says that it failed out of what scrolls, and gives the focus back on closing', async () => {
+  vi.stubGlobal('FileReader', DeferredReader);
+  const window = (isOpen: boolean) => (
+    <>
+      <button>Restaurar una copia</button>
+      <RestoreBackupModal isOpen={isOpen} onClose={vi.fn()} />
+    </>
+  );
+  const view = render(window(false));
+  const opener = screen.getByText('Restaurar una copia');
+  opener.focus();
+  view.rerender(window(true));
+  expect(screen.getByRole('button', { name: 'Cerrar modal de restauración' })).toHaveFocus();
+  select('mia.json');
+  act(() => DeferredReader.instances[0].finish('mia'));
+  restore.mockRejectedValueOnce(new Error('sin red'));
+  await act(async () =>
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar restauración de copia' })),
+  );
+  expect(screen.getByRole('alert')).toHaveTextContent('Error al restaurar');
+  expect(screen.getByRole('alert').closest('.overflow-y-auto')).toBeNull();
+  view.rerender(window(false));
+  expect(opener).toHaveFocus();
+});

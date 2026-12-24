@@ -247,7 +247,8 @@ html[data-skin='mac'] :is(.food-fields, .food-macros) .form-label {
   font-weight: 500;
 }
 .recipe-servings .form-input {
-  width: 72px;
+  width: 4.5rem;
+  padding-inline: 10px;
   text-align: center;
 }
 .recipe-rows {
@@ -295,7 +296,7 @@ html[data-skin='mac'] :is(.food-fields, .food-macros) .form-label {
   font-size: 15px;
 }
 .recipe-row-amount .form-input {
-  width: 72px;
+  width: 4.5rem;
   padding-inline: 10px;
   font-variant-numeric: tabular-nums;
   text-align: right;

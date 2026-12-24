@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.*;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
@@ -147,9 +148,11 @@ public class UserDataRestoreService {
 
         int workoutTemplatesRestored = restoreWorkoutTemplates(userEmail, backup.getWorkoutTemplates(), idTranslationMap, isOverwrite);
 
-        int foodLogsRestored = restoreFoodLogs(userEmail, backup.getFoodLogs(), isOverwrite, keyless, mealsBefore);
+        List<Meal> ownMeals = new ArrayList<>(mealsBefore);
+        int mealsRestored = isOverwrite || mealsBefore.isEmpty()
+                ? restoreMeals(userEmail, backup.getMeals()) : addMissingMeals(userEmail, backup.getMeals(), ownMeals);
 
-        int mealsRestored = restoreMeals(userEmail, backup.getMeals(), isOverwrite);
+        int foodLogsRestored = restoreFoodLogs(userEmail, backup, isOverwrite, keyless, ownMeals);
 
         int recipesRestored = restoreRecipes(userEmail, backup.getRecipes(), isOverwrite);
 
@@ -363,11 +366,12 @@ public class UserDataRestoreService {
     }
 
     /**
-     * In merge mode, the foods of the backup that are not already in the diary. Old ones have no meal key,
-     * only the place their meal had: they are recognised with the key they get here and without it.
+     * In merge mode, the foods of the backup that are not already in the diary, whether it has them in the
+     * meal of the backup or in the one that stands for it here. Old ones have no meal key, only the place
+     * their meal had: they are recognised with the key they get here and without it.
      */
-    private static List<FoodLogDTO> notInDiary(List<FoodLogDTO> dtos, List<FoodLog> diary,
-                                               Set<FoodLogDTO> keyless, List<Meal> meals) {
+    private static List<FoodLogDTO> notInDiary(List<FoodLogDTO> dtos, List<FoodLog> diary, Set<FoodLogDTO> keyless,
+                                               List<Meal> meals, Map<String, String> ownKeys) {
         Map<FoodLogIdentity, Integer> left = new HashMap<>();
         for (FoodLog log : diary) {
             FoodLogIdentity identity = FoodLogIdentity.of(log);
@@ -375,12 +379,38 @@ public class UserDataRestoreService {
         }
         Map<String, Integer> places = new HashMap<>();
         for (int i = 0; i < meals.size(); i++) places.put(meals.get(i).getMealKey(), i);
+        Function<FoodLogDTO, String> ownKey = dto -> ownKeys.getOrDefault(dto.getMealKey(), dto.getMealKey());
 
         // The ones written down the same way first, so that none takes the place of another.
-        List<FoodLogDTO> unmatched = dtos.stream().filter(dto -> !take(left, keyless.contains(dto)
-                ? FoodLogIdentity.of(dto).atIndex(dto.getMealIndex()) : FoodLogIdentity.of(dto))).toList();
-        return unmatched.stream().filter(dto -> !take(left, keyless.contains(dto)
-                ? FoodLogIdentity.of(dto) : FoodLogIdentity.of(dto).atIndex(places.get(dto.getMealKey())))).toList();
+        List<Function<FoodLogDTO, FoodLogIdentity>> ways = List.of(
+                dto -> keyless.contains(dto) ? FoodLogIdentity.of(dto).atIndex(dto.getMealIndex()) : FoodLogIdentity.of(dto),
+                FoodLogIdentity::of,
+                dto -> FoodLogIdentity.of(dto).inMeal(ownKey.apply(dto)),
+                dto -> keyless.contains(dto) ? FoodLogIdentity.of(dto)
+                        : FoodLogIdentity.of(dto).atIndex(places.get(ownKey.apply(dto))));
+        List<FoodLogDTO> missing = dtos;
+        for (var way : ways) missing = missing.stream().filter(dto -> !take(left, way.apply(dto))).toList();
+        return missing;
+    }
+
+    /** For each meal of the backup that is not in this account, the key of the one that has its name. */
+    private static Map<String, String> ownKeys(UserDataExportDTO backup, List<Meal> meals) {
+        Map<String, String> byName = new HashMap<>();
+        Set<String> own = new HashSet<>();
+        for (Meal meal : meals) {
+            if (meal.getMealKey() == null) continue;
+            own.add(meal.getMealKey());
+            byName.putIfAbsent(nameKey(meal.getName()), meal.getMealKey());
+        }
+        Map<String, String> keys = new HashMap<>();
+        BiConsumer<String, String> find = (key, name) -> {
+            String there = own.contains(key) ? null : byName.get(nameKey(name));
+            if (there != null) keys.putIfAbsent(key, there);
+        };
+        if (backup.getMeals() != null) backup.getMeals().forEach(meal -> find.accept(meal.getMealKey(), meal.getName()));
+        // The ones that were already gone from the backup leave only their name in the food.
+        backup.getFoodLogs().forEach(log -> find.accept(log.getMealKey(), log.getMealName()));
+        return keys;
     }
 
     private static boolean take(Map<FoodLogIdentity, Integer> left, FoodLogIdentity identity) {
@@ -389,17 +419,20 @@ public class UserDataRestoreService {
         return true;
     }
 
-    private int restoreFoodLogs(String userEmail, List<FoodLogDTO> dtos, boolean isOverwrite,
+    private int restoreFoodLogs(String userEmail, UserDataExportDTO backup, boolean isOverwrite,
                                 Set<FoodLogDTO> keyless, List<Meal> meals) {
+        List<FoodLogDTO> dtos = backup.getFoodLogs();
         if (dtos == null || dtos.isEmpty()) return 0;
 
+        Map<String, String> ownKeys = isOverwrite ? Map.of() : ownKeys(backup, meals);
         List<FoodLogDTO> missing = isOverwrite ? dtos : notInDiary(dtos,
-                foodLogRepository.findAllByUserEmailOrderByDateAscIdAsc(userEmail), keyless, meals);
+                foodLogRepository.findAllByUserEmailOrderByDateAscIdAsc(userEmail), keyless, meals, ownKeys);
 
         List<Object[]> rows = new ArrayList<>();
         for (FoodLogDTO dto : missing) {
             rows.add(new Object[]{userEmail, dto.getDate(), dto.getMealIndex() != null ? dto.getMealIndex() : -1,
-                    dto.getMealKey(), dto.getMealName(), dto.getMealIcon(), dto.getProduct(), dto.getQuantity(),
+                    ownKeys.getOrDefault(dto.getMealKey(), dto.getMealKey()), dto.getMealName(), dto.getMealIcon(),
+                    dto.getProduct(), dto.getQuantity(),
                     dto.getKcal(), dto.getProtein(), dto.getCarbs(), dto.getFat(), dto.getPortionsJson()});
         }
         // Up to 25,000 rows: one statement each through Hibernate took longer than a request may last.
@@ -413,16 +446,35 @@ public class UserDataRestoreService {
         return rows.size();
     }
 
-    private int restoreMeals(String userEmail, List<MealDTO> dtos, boolean isOverwrite) {
-        if (dtos == null || dtos.isEmpty()) return 0;
-
-        if (!isOverwrite) {
-            List<Meal> existing = mealRepository.findAllByUserEmailOrderBySortOrderAsc(userEmail);
-            if (!existing.isEmpty()) {
-                // Keep existing user meals in merge mode
-                return 0;
-            }
+    /** In merge mode, the account keeps its meals and gets after them the ones it has neither by key nor by name. */
+    private int addMissingMeals(String userEmail, List<MealDTO> dtos, List<Meal> own) {
+        if (dtos == null) return 0;
+        Set<String> keys = new HashSet<>();
+        Set<String> names = new HashSet<>();
+        int last = -1;
+        for (Meal meal : own) {
+            keys.add(meal.getMealKey());
+            names.add(nameKey(meal.getName()));
+            if (meal.getSortOrder() != null) last = Math.max(last, meal.getSortOrder());
         }
+        int count = 0;
+        for (MealDTO dto : dtos.stream()
+                .sorted(Comparator.comparing(MealDTO::getSortOrder, Comparator.nullsLast(Comparator.naturalOrder()))).toList()) {
+            String name = nameKey(dto.getName());
+            // Over the limit its food is kept all the same, under the name it had.
+            if (name == null || own.size() >= NutritionService.MAX_MEALS) continue;
+            if (keys.contains(dto.getMealKey()) || !names.add(name)) continue;
+            keys.add(dto.getMealKey());
+            Meal meal = toMeal(userEmail, dto);
+            meal.setSortOrder(++last);
+            own.add(mealRepository.save(meal));
+            count++;
+        }
+        return count;
+    }
+
+    private int restoreMeals(String userEmail, List<MealDTO> dtos) {
+        if (dtos == null || dtos.isEmpty()) return 0;
 
         long distinctMeals = dtos.stream().filter(d -> d.getName() != null && !d.getName().trim().isEmpty())
                 .map(d -> nameKey(d.getName())).distinct().count();
@@ -443,27 +495,29 @@ public class UserDataRestoreService {
             }
             processedNames.add(normalizedName);
 
-            Meal meal = Meal.builder()
-                    .mealKey(dto.getMealKey())
-                    .userEmail(userEmail)
-                    .name(dto.getName().trim())
-                    .icon(dto.getIcon())
-                    .proteinPct(dto.getProteinPct())
-                    .fixedProtein(dto.getFixedProtein())
-                    .carbsPct(dto.getCarbsPct())
-                    .fixedCarbs(dto.getFixedCarbs())
-                    .fatPct(dto.getFatPct())
-                    .fixedFat(dto.getFixedFat())
-                    .sortOrder(dto.getSortOrder())
-                    .startTime(dto.getStartTime())
-                    .endTime(dto.getEndTime())
-                    .isDefault(dto.getIsDefault())
-                    .build();
-
-            mealRepository.save(meal);
+            mealRepository.save(toMeal(userEmail, dto));
             count++;
         }
         return count;
+    }
+
+    private static Meal toMeal(String userEmail, MealDTO dto) {
+        return Meal.builder()
+                .mealKey(dto.getMealKey())
+                .userEmail(userEmail)
+                .name(dto.getName().trim())
+                .icon(dto.getIcon())
+                .proteinPct(dto.getProteinPct())
+                .fixedProtein(dto.getFixedProtein())
+                .carbsPct(dto.getCarbsPct())
+                .fixedCarbs(dto.getFixedCarbs())
+                .fatPct(dto.getFatPct())
+                .fixedFat(dto.getFixedFat())
+                .sortOrder(dto.getSortOrder())
+                .startTime(dto.getStartTime())
+                .endTime(dto.getEndTime())
+                .isDefault(dto.getIsDefault())
+                .build();
     }
 
     private int restoreRecipes(String userEmail, List<RecipeDTO> dtos, boolean isOverwrite) {

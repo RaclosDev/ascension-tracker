@@ -384,6 +384,7 @@ button.mf-item-main {
 }
 .mf-bulk-actions {
   display: flex;
+  flex-wrap: wrap;
   grid-column: 1 / -1;
   grid-row: 2;
   gap: 8px;

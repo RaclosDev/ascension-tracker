@@ -26,6 +26,7 @@ import { Select } from '@/components/ui/select';
 const BarcodeScanner = lazyWithRetry(() => import('./BarcodeScanner'), { piece: true });
 import ManualFoodForm from './food/ManualFoodForm';
 import { QuickKcalForm } from './food/QuickKcalForm';
+import { confirmLeave } from '../hooks/use-leave-guard';
 import { FoodPortionEditor } from './food/FoodPortionEditor';
 import { FoodSearchResultsList, SavedFoodExtended } from './food/FoodSearchResultsList';
 
@@ -170,6 +171,9 @@ export default function FoodSearchModal({
   }, [mealIndex]);
 
   const [manualForm, setManualForm] = useState(BLANK_FOOD);
+  /** What it had without the user writing anything, and whether there is something in «Solo kcal». */
+  const manualOpened = useRef(BLANK_FOOD);
+  const quickWritten = useRef(false);
 
   const updateManualForm = (field: string, value: string) =>
     setManualForm((previous) => updateManualFoodForm(previous, field, value));
@@ -195,6 +199,18 @@ export default function FoodSearchModal({
 
   if (!isOpen) return null;
 
+  /** Something written by hand that is not kept anywhere: going back to the search loses it too. */
+  const unsavedForm = () =>
+    activeOverlay === 'manual'
+      ? (Object.keys(manualForm) as (keyof typeof manualForm)[]).some(
+          (field) => manualForm[field] !== manualOpened.current[field],
+        )
+      : activeOverlay === 'quick' && quickWritten.current;
+  const close = async () => {
+    const unsent = activeOverlay === 'ai' && !aiSubmitting && (!!query.trim() || !!selectedImage);
+    if (!(unsavedForm() || unsent) || (await confirmLeave())) onClose?.();
+  };
+
   // «Detectar automáticamente» solo la entiende la IA: fuera de ella hace falta una comida.
   const closeOverlay = () => {
     cancelListening();
@@ -207,7 +223,8 @@ export default function FoodSearchModal({
 
   /** A food to write down, with nothing left from another one. */
   const openManual = (known: Partial<typeof BLANK_FOOD> = {}) => {
-    setManualForm({ ...BLANK_FOOD, ...known });
+    manualOpened.current = { ...BLANK_FOOD, ...known };
+    setManualForm(manualOpened.current);
     setQuantity(100);
     setActiveOverlay('manual');
   };
@@ -411,21 +428,22 @@ export default function FoodSearchModal({
   return (
     <ModalFrame
       open={Boolean(isOpen)}
-      onClose={() => onClose?.()}
+      onClose={() => void close()}
       title={title}
       className="food-search-fullscreen"
     >
       <FoodSearchHeader
         title={title}
         canGoBack={!straight && Boolean(selectedProduct || activeOverlay !== 'none')}
-        onBack={() => {
+        onBack={async () => {
+          if (unsavedForm() && !(await confirmLeave())) return;
           setSelectedProduct(null);
           closeOverlay();
         }}
         onClose={
           !selectedProduct && (activeOverlay === 'scanner' || activeOverlay === 'ai')
             ? undefined
-            : () => onClose?.()
+            : () => void close()
         }
       />
 
@@ -462,6 +480,7 @@ export default function FoodSearchModal({
             meal={inThisMeal}
             mealLabel={mealLabel}
             onLogAdded={onLogAdded}
+            onWritten={(written) => (quickWritten.current = written)}
             onClose={() => onClose?.()}
           />
         ) : activeOverlay === 'scanner' ? (

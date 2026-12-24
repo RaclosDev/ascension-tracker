@@ -12,7 +12,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -112,7 +111,6 @@ class NutritionServiceTest {
     @Test
     void updateMeals_updatesFieldsAndReturnsRefreshedList() {
         Meal existing = Meal.builder().id(5L).userEmail(USER_EMAIL).name("Original").sortOrder(1).build();
-        when(mealRepository.findByIdAndUserEmail(5L, USER_EMAIL)).thenReturn(Optional.of(existing));
 
         MealDTO updateDto = MealDTO.builder()
                 .id(5L)
