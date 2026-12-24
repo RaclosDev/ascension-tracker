@@ -206,7 +206,17 @@ public class CheckinService {
                 ? questionsFor(link, week)
                 : sent.answers().stream().map(Answer::question).toList();
         return new ClientCheckin(linkId, link.coach(), week, questions, sent, link.followup(), scoreKeys(link, sent),
-                recentComments(link, week, now), link.replyReadAt());
+                recentComments(link, week, now), link.replyReadAt(), previous(link, week, now));
+    }
+
+    /** The earlier week answered last, for as long as a comment on a workout is told. */
+    private Checkin previous(Link link, LocalDate week, Instant now) {
+        return jdbcTemplate.query("""
+                SELECT %s FROM checkins c
+                WHERE c.link_id = ? AND c.week_start < ? AND c.coach_reply IS NOT NULL AND c.replied_at > ?
+                ORDER BY c.replied_at DESC LIMIT 1
+                """.formatted(COLUMNS), checkin(true), link.linkId(), week,
+                Timestamp.from(now.minus(java.time.Duration.ofDays(14)))).stream().findFirst().orElse(null);
     }
 
     /** Keeps which reply the client has read. An older one, or one this coach never wrote, changes nothing. */

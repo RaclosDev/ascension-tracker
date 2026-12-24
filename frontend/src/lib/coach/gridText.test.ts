@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dropKilos, gridText as gridTextRaw, withKilos } from './prescription';
+import { dropKilos, gridText as gridTextRaw, protocolText, withKilos } from './prescription';
 import type { Program, ProgramExercise } from './coachPrograms';
 
 /** The figures as read: the spaces that never break count as spaces. */
@@ -52,6 +52,27 @@ describe('the week card line', () => {
   it('keeps the percentage alone while there is no TM to work the kilos out', () => {
     const exercise = { exerciseId: 'sq', sets: 1, prescription: { sets: [set(80, null)] } };
     expect(gridText(exercise as unknown as ProgramExercise)).toBe('1 × 3 · 80 % · RPE 8');
+  });
+
+  // As a template or an older week brings them: one load for every set, none of them written out.
+  it('works them out the same when the sets are not told one by one', () => {
+    const load = { mode: 'PERCENT_TM', amount: 85, unit: 'TOTAL', lift: 'squat', increment: 2.5 };
+    const equal = (resolvedKg: number | null) =>
+      ({
+        exerciseId: 'sq',
+        sets: 5,
+        repsMin: 3,
+        repsMax: 3,
+        targetRpe: 8.5,
+        prescription: { load: { ...load, resolvedKg }, sets: null },
+      }) as unknown as ProgramExercise;
+    expect(gridText(withKilos(equal(null), { squat: 170 }))).toBe(
+      '5 × 3 · 145 kg (85 %) · RPE 8,5',
+    );
+    expect(protocolText(withKilos(equal(null), { squat: 170 }), true)).toContain('145 kg');
+    // Published, the kilos given; without a maximum, the percentage alone.
+    expect(gridText(withKilos(equal(140), { squat: 170 }))).toBe('5 × 3 · 140 kg (85 %) · RPE 8,5');
+    expect(gridText(withKilos(equal(null), { squat: null }))).toBe('5 × 3 · 85 % · RPE 8,5');
   });
 
   it('works the kilos out from the TM when the saved week did not bring them', () => {

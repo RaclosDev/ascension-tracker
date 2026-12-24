@@ -115,6 +115,32 @@ class CoachCheckinIntegrationTest {
     }
 
     @Test
+    void theReplyToAWeekAlreadyOverReachesOnlyItsClient() throws Exception {
+        String coach = coach();
+        String client = user();
+        String link = accept(client, invite(coach), WITH_BODY);
+        String id = json.readTree(mvc.perform(as(put(CLIENT_PATH, link), client).contentType("application/json")
+                .content(CHECKIN)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString())
+                .get("id").asString();
+        jdbc.update("UPDATE checkins SET week_start = week_start - 7 WHERE id = ?::uuid", id);
+        mvc.perform(as(get(CLIENT_PATH, link), client)).andExpect(jsonPath("$.previous").doesNotExist());
+
+        mvc.perform(as(put(COACH_PATH + "/{id}/reply", link, id), coach).contentType("application/json")
+                .content("{\"reply\":\"Seguimos\"}")).andExpect(status().isOk());
+        mvc.perform(as(get(CLIENT_PATH, link), client)).andExpect(jsonPath("$.current").doesNotExist())
+                .andExpect(jsonPath("$.previous.id").value(id))
+                .andExpect(jsonPath("$.previous.coachReply").value("Seguimos"));
+        mvc.perform(as(get(CLIENT_PATH, link), user())).andExpect(status().isNotFound());
+        // Another athlete of the same coach is told nothing of it.
+        String other = user();
+        mvc.perform(as(get(CLIENT_PATH, accept(other, invite(coach), WITH_BODY)), other))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.previous").doesNotExist());
+
+        jdbc.update("UPDATE checkins SET replied_at = replied_at - INTERVAL '15 days' WHERE id = ?::uuid", id);
+        mvc.perform(as(get(CLIENT_PATH, link), client)).andExpect(jsonPath("$.previous").doesNotExist());
+    }
+
+    @Test
     void aCommentReadOnOneDeviceIsReadOnAllUntilTheCoachChangesIt() throws Exception {
         String coach = coach();
         String client = user();

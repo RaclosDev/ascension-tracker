@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ArrowLeftRight,
@@ -13,6 +13,10 @@ import {
 } from 'lucide-react';
 import { useBackCloses } from '@/hooks/use-back-closes';
 import { haptics } from '@/lib/haptics';
+import { MENU_GAP, menuPlace, type MenuPlace } from '@/lib/menuPlace';
+
+/** Nothing covers the menu down here: air, and the home bar of the phone. */
+const FOOT_ROOM = 24;
 
 interface Props {
   index: number;
@@ -44,6 +48,7 @@ export function ExerciseActionsMenu({
   onSuperset,
 }: Props) {
   const [rect, setRect] = useState<DOMRect | null>(null);
+  const [place, setPlace] = useState<MenuPlace | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
@@ -53,6 +58,11 @@ export function ExerciseActionsMenu({
   };
 
   useBackCloses(!!rect);
+  useLayoutEffect(() => {
+    setPlace(
+      rect && menuRef.current ? menuPlace(rect, menuRef.current.offsetHeight, FOOT_ROOM) : null,
+    );
+  }, [rect]);
   useEffect(() => {
     if (!rect) return;
     menuRef.current?.querySelector<HTMLButtonElement>('button:not([disabled])')?.focus();
@@ -116,10 +126,10 @@ export function ExerciseActionsMenu({
             className="exercise-card-menu-dropdown fade-in"
             style={{
               position: 'fixed',
-              // Up from the button when there is no room left under it.
-              ...(rect.bottom + 400 > window.innerHeight
-                ? { bottom: window.innerHeight - rect.top + 6, top: 'auto' }
-                : { top: rect.bottom + 6 }),
+              ...(place?.up
+                ? { bottom: window.innerHeight - rect.top + MENU_GAP, top: 'auto' }
+                : { top: rect.bottom + MENU_GAP }),
+              ...(place?.maxHeight && { maxHeight: place.maxHeight, overflowY: 'auto' }),
               right: Math.max(12, window.innerWidth - rect.right),
               zIndex: 9999,
             }}

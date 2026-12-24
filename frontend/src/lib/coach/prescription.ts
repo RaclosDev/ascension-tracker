@@ -263,8 +263,9 @@ export function withKilos(
   exercise: ProgramExercise,
   maxes: Partial<Record<string, number | null>>,
 ): ProgramExercise {
-  const sets = exercise.prescription?.sets;
-  if (!sets?.length) return exercise;
+  if (!exercise.prescription) return exercise;
+  // Without sets written out, all of them carry the shared load.
+  const sets = exercise.prescription.sets ?? [];
   const kilos = (load: PrescribedLoad | null | undefined) => {
     if (!load || load.mode !== 'PERCENT_TM' || load.resolvedKg != null) return load;
     const max = maxes[load.lift ?? ''];
@@ -272,7 +273,7 @@ export function withKilos(
     const step = load.increment ?? 2.5;
     return { ...load, resolvedKg: Math.round((max * load.amount) / 100 / step) * step };
   };
-  const shared = kilos(exercise.prescription!.load) ?? null;
+  const shared = kilos(exercise.prescription.load) ?? null;
   const resolved = sets.map((set) => ({ ...set, load: kilos(set.load) ?? null }));
   // A back-off at a share of the top set follows the top set's kilos.
   const topKg = resolved.find((set) => set.kind === 'TOP')?.load ?? shared;
@@ -280,17 +281,19 @@ export function withKilos(
   return {
     ...exercise,
     prescription: {
-      ...exercise.prescription!,
+      ...exercise.prescription,
       load: shared,
-      sets: resolved.map((set) => {
-        const load = set.load;
-        if (load?.mode !== 'PERCENT_TOP' || load.resolvedKg != null || top == null) return set;
-        const step = load.increment ?? 2.5;
-        return {
-          ...set,
-          load: { ...load, resolvedKg: Math.round((top * load.amount) / 100 / step) * step },
-        };
-      }),
+      sets:
+        exercise.prescription.sets &&
+        resolved.map((set) => {
+          const load = set.load;
+          if (load?.mode !== 'PERCENT_TOP' || load.resolvedKg != null || top == null) return set;
+          const step = load.increment ?? 2.5;
+          return {
+            ...set,
+            load: { ...load, resolvedKg: Math.round((top * load.amount) / 100 / step) * step },
+          };
+        }),
     },
   };
 }

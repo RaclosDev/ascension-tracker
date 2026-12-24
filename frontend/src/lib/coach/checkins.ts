@@ -48,6 +48,8 @@ export interface ClientCheckin {
   weekStart: string;
   questions: string[];
   current: Checkin | null;
+  /** One of another week, answered lately. Missing from a server that does not send it yet. */
+  previous?: Checkin | null;
   /** The latest first. Missing from a server that does not send them yet. */
   comments?: CoachComment[];
   /** When the last reply they read was written, on whichever device. */

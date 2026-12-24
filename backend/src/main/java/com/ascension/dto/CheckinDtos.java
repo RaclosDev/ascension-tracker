@@ -62,11 +62,12 @@ public final class CheckinDtos {
 
     /**
      * This week's check-in for one coach: the questions to answer and what was sent, if anything.
+     * {@code previous} is one of an earlier week whose reply is recent: most are answered with their week over.
      * {@code replyReadAt} is when the last reply they read was written; only the client is told.
      */
     public record ClientCheckin(UUID linkId, Person coach, LocalDate weekStart, List<String> questions,
                                 Checkin current, CoachScheduleDtos.Followup followup, List<String> scoreKeys,
-                                List<CoachComment> comments, Instant replyReadAt) {
+                                List<CoachComment> comments, Instant replyReadAt, Checkin previous) {
     }
 
     /** The comments the client has just had in front of them, by when each was written. */

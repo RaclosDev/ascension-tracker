@@ -128,19 +128,23 @@ export function useCoachNotice(link: MyCoach): CoachNotice | null {
   if (!data) return null;
   const coach = personName(link.coach);
   const to = `/checkin/${encodeURIComponent(link.linkId)}`;
+  // The one of last week is usually answered with this week's already pending: the reply goes first.
+  const replied = [data.previous, data.current].find(
+    (checkin) => checkin?.coachReply && !isReplyRead(link.linkId, checkin, data.replyReadAt),
+  );
+  if (replied?.coachReply)
+    return {
+      title: `${coach.split(' ')[0]} te ha respondido`,
+      detail: replied.coachReply,
+      to,
+      action: 'Leer',
+    };
   if (!data.current && isDueInWeek(data.followup, data.weekStart))
     return {
       title: 'Seguimiento pendiente',
       detail: `Para ${coach}`,
       to,
       action: 'Rellenar',
-    };
-  if (data.current?.coachReply && !isReplyRead(link.linkId, data.current, data.replyReadAt))
-    return {
-      title: `${coach.split(' ')[0]} te ha respondido`,
-      detail: data.current.coachReply,
-      to,
-      action: 'Leer',
     };
   const comment = unreadComment(data.comments);
   if (!comment) return null;

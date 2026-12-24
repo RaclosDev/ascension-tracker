@@ -140,6 +140,14 @@
 .hd-stats [data-pr] dd {
   color: var(--accent-primary);
 }
+.hd-stats .hd-span span {
+  display: block;
+  font-family: var(--font-main);
+  font-size: var(--fs-micro);
+  line-height: 1.3;
+  white-space: normal;
+  color: var(--text-muted);
+}
 
 .hd-body {
   grid-area: body;

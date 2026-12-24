@@ -7,6 +7,7 @@ import { getWorkoutAccount, getWorkoutAccountRevision } from './workout/accountI
 import { PENDING_NOTICE } from './undoNotice';
 import { foodAdded, foodConfirmed, invalidateDiary } from './nutrition/invalidateDiary';
 import type { FoodLog } from '../types/api';
+import { belongsToMeal } from '../utils/mealGroups';
 import { bodyConfirmed, invalidateBodyViews } from './queries';
 
 /**
@@ -36,6 +37,11 @@ export interface PendingWrite {
    * answer, and the server refuses another body under the same key. It follows the food as a change.
    */
   change?: Record<string, unknown>;
+  /**
+   * Copied into a day that could not be read: it only goes if its meal has none by that name. These, the
+   * ones copied with it, do not count.
+   */
+  unlessThere?: string[];
   /** When it was corrected: later than `at`, which is when it was written down. */
   changedAt?: number;
 }
@@ -303,12 +309,30 @@ function request({
 /** The changes and the deletion of a food are one after another, and only the last one waits. */
 export const changeKey = (id: number | string) => `food-log:${id}`;
 
+/** Whether what was copied is already in its meal, put there by something else. */
+async function alreadyThere({ id, body, unlessThere = [] }: PendingWrite) {
+  const { data } = await api.get<FoodLog[]>(`/nutrition/logs?date=${String(body.date)}`);
+  const { product, mealKey, mealIndex } = body as unknown as FoodLog;
+  // This one got there, and its answer was lost.
+  if (data.some(({ clientKey }) => clientKey === id)) return false;
+  const name = (text?: string) => text?.trim().toLowerCase();
+  return data.some(
+    (log) =>
+      !unlessThere.includes(log.clientKey ?? '') &&
+      belongsToMeal(log, { name: '', mealKey: mealKey ?? undefined }, mealIndex) &&
+      name(log.product) === name(product),
+  );
+}
+
 /**
  * Sends it, and if it is a food that was corrected or taken back meanwhile, here or in another tab,
  * changes or deletes it. `done` is the entry as it was when all of it had arrived.
  */
 async function deliver(item: PendingWrite, key: string | null) {
   const itsTurn = turnOf(item.id);
+  // Corrected here meanwhile, it is wanted whatever there is.
+  if (item.unlessThere && !item.change && (await alreadyThere(item)))
+    return { data: undefined, taken: true, done: item };
   let { data } = await request(item).finally(() => tried(itsTurn, item.stamp));
   const now = () => read(key).find((other) => other.id === item.id);
   const food = item.method ? undefined : (data as FoodLog | undefined)?.id;
@@ -364,6 +388,7 @@ async function deliver(item: PendingWrite, key: string | null) {
 
 interface HowToSend {
   method?: PendingWrite['method'];
+  unlessThere?: PendingWrite['unlessThere'];
   /** With the server's answer, before it stops counting as written here. */
   confirmed?: (data: unknown) => unknown;
 }
@@ -376,13 +401,21 @@ export async function sendOrKeep<T>(
   id = url === '/nutrition/logs'
     ? `food:${crypto.randomUUID()}`
     : `${url.split('/')[1]}:${String(entry.date)}`,
-  { method, confirmed }: HowToSend = {},
+  { method, unlessThere, confirmed }: HowToSend = {},
 ): Promise<{ data: T } | null> {
   // The account it was written in, even if another one is open by the time it fails.
   const key = storageKey();
   // The server gives the key back with the food: while its answer is unknown it is not counted twice.
   const body = url === '/nutrition/logs' ? { ...entry, clientKey: id } : entry;
-  const item: PendingWrite = { id, method, url, body, stamp: crypto.randomUUID(), at: Date.now() };
+  const item: PendingWrite = {
+    id,
+    method,
+    url,
+    body,
+    unlessThere,
+    stamp: crypto.randomUUID(),
+    at: Date.now(),
+  };
   const kept = write([...read(key).filter((other) => other.id !== id), item], key);
   return inTurn(id, async () => {
     // Never with the session of whoever came in meanwhile: it waits for its own.

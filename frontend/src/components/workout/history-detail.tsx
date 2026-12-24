@@ -195,8 +195,11 @@ export function WorkoutHistoryDetail({
               </div>
               {prs > 0 && (
                 <div data-pr="">
-                  <dt title="Mejor peso de los últimos 12 meses">Récords</dt>
+                  <dt>Récords</dt>
                   <dd>{prs}</dd>
+                  <dd className="hd-span">
+                    <span>Últimos 12 meses</span>
+                  </dd>
                 </div>
               )}
             </dl>
