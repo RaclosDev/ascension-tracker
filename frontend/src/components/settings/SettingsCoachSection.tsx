@@ -110,7 +110,12 @@ export function SettingsCoachSection() {
         </div>
 
         {/* The demo's coach side is another page load: from here there is no coach mode to turn on. */}
-        <Link to="/entrenador" reloadDocument={DEMO} className="settings-coach-row">
+        <Link
+          to="/entrenador"
+          reloadDocument={DEMO}
+          data-reload={DEMO || undefined}
+          className="settings-coach-row"
+        >
           ¿Eres entrenador? <ChevronRight size={18} aria-hidden="true" />
         </Link>
       </div>

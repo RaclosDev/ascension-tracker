@@ -531,14 +531,22 @@ class CoachAssignmentIntegrationTest {
         String content = "{\"expectedVersion\":%d,\"content\":{\"program\":%s,\"privateNotes\":\"\",\"intent\":\"BUILD\",\"decision\":\"\"}}";
         mvc.perform(as(put(week), coach).contentType("application/json").content(content.formatted(0, percent)))
                 .andExpect(status().isOk());
-        mvc.perform(as(get(base + "/block/percent-weeks"), coach)).andExpect(jsonPath("$.length()").value(0));
+        String kilos = "$.content.program.days[0].exercises[0].prescription.sets[0].load.resolvedKg";
+        mvc.perform(as(get(week), coach)).andExpect(jsonPath(kilos).doesNotExist());
         mvc.perform(as(post(week + "/publish"), coach).contentType("application/json").content("{\"expectedVersion\":1}"))
-                .andExpect(status().isOk());
-        mvc.perform(as(get(base + "/block/percent-weeks"), coach))
-                .andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0]").value(monday.toString()));
+                .andExpect(status().isOk()).andExpect(jsonPath(kilos).value(80));
+        String outdated = base + "/block/outdated-loads";
+        mvc.perform(as(get(outdated), coach)).andExpect(jsonPath("$.weeks.length()").value(0))
+                .andExpect(jsonPath("$.programs.length()").value(0));
 
         mvc.perform(as(put(powerlifting), coach).contentType("application/json").content(profile.formatted(1, 120)))
                 .andExpect(status().isOk());
+        mvc.perform(as(get(outdated), coach)).andExpect(jsonPath("$.weeks.length()").value(1))
+                .andExpect(jsonPath("$.weeks[0]").value(monday.toString())).andExpect(jsonPath("$.programs.length()").value(0));
+        // The coach reads the kilos the athlete has, on its own and in the block, not the ones of the new maximum.
+        mvc.perform(as(get(week), coach)).andExpect(jsonPath(kilos).value(80));
+        mvc.perform(as(get(base + "/block?from=" + monday + "&weeks=2"), coach))
+                .andExpect(jsonPath(kilos.replace("$.", "$.weeks[0].")).value(80));
         String before = json.readTree(mvc.perform(as(get(week), coach)).andReturn().getResponse().getContentAsString())
                 .get("assignmentId").asString();
         String plan = "/api/coach/clients/" + link + "/programs/%s/plan";
@@ -546,19 +554,19 @@ class CoachAssignmentIntegrationTest {
                 .andExpect(jsonPath("$.days[0].exercises[0].prescription.sets[0].load.resolvedKg").value(80));
         mvc.perform(as(post(base + "/block/refresh-loads"), client)).andExpect(status().isNotFound());
         mvc.perform(as(post(base + "/block/refresh-loads"), coach))
-                .andExpect(status().isOk()).andExpect(jsonPath("$[0]").value(monday.toString()));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.weeks[0]").value(monday.toString()));
+        mvc.perform(as(get(outdated), coach)).andExpect(jsonPath("$.weeks.length()").value(0));
         String after = json.readTree(mvc.perform(as(get(week), coach)).andReturn().getResponse().getContentAsString())
                 .get("assignmentId").asString();
         mvc.perform(as(get(plan.formatted(after)), coach))
                 .andExpect(jsonPath("$.days[0].exercises[0].prescription.sets[0].load.resolvedKg").value(95))
                 .andExpect(jsonPath("$.days[0].exercises[0].prescription.sets[0].load.referenceKg").value(120));
         // Still published after the refresh: the athlete keeps the week and the coach sees it as such.
-        mvc.perform(as(get(week), coach)).andExpect(jsonPath("$.publishedVersion").value(1));
+        mvc.perform(as(get(week), coach)).andExpect(jsonPath("$.publishedVersion").value(1)).andExpect(jsonPath(kilos).value(95));
 
         // A week with edits not yet published is not refreshed: publishing it already uses the new maximum.
         mvc.perform(as(put(week), coach).contentType("application/json").content(content.formatted(1, percent.replace("\"rpe\":8", "\"rpe\":7"))))
-                .andExpect(status().isOk());
-        mvc.perform(as(get(base + "/block/percent-weeks"), coach)).andExpect(jsonPath("$.length()").value(0));
+                .andExpect(status().isOk()).andExpect(jsonPath(kilos).doesNotExist());
 
         // Undone, it is the published one again; not when the maximum moved meanwhile: its kilos are old.
         mvc.perform(as(put(week), coach).contentType("application/json").content(content.formatted(2, percent)))
@@ -568,7 +576,58 @@ class CoachAssignmentIntegrationTest {
         mvc.perform(as(put(powerlifting), coach).contentType("application/json").content(profile.formatted(2, 130)))
                 .andExpect(status().isOk());
         mvc.perform(as(put(week), coach).contentType("application/json").content(content.formatted(4, percent)))
-                .andExpect(jsonPath("$.version").value(5)).andExpect(jsonPath("$.publishedVersion").value(3));
+                .andExpect(jsonPath("$.version").value(5)).andExpect(jsonPath("$.publishedVersion").value(3))
+                .andExpect(jsonPath(kilos).doesNotExist());
+        mvc.perform(as(get(outdated), coach)).andExpect(jsonPath("$.weeks.length()").value(0));
+    }
+
+    @Test
+    void refreshingTheKilosOfARunningProgramLeavesWhatIsAlreadyTrained() throws Exception {
+        String coach = coach(); String client = user(); String link = accept(client, invite(coach), EDIT);
+        String base = "/api/coach/clients/" + link;
+        String profile = """
+                {"expectedVersion":%d,"profile":{"enabled":true,"equipment":"CLASSIC","federation":"",
+                "trainingMax":{"squat":null,"bench":%d,"deadlift":null},"marks":[],"notes":""}}
+                """;
+        mvc.perform(as(put(base + "/powerlifting"), coach).contentType("application/json").content(profile.formatted(0, 100)))
+                .andExpect(status().isOk());
+        LocalDate today = LocalDate.now();
+        int weekday = today.getDayOfWeek().getValue();
+        String day = """
+                {"week":%d,"dayIndex":%d,"name":"Banca","notes":null,"exercises":[{"exerciseId":"base-bench","sets":1,
+                "prescription":{"load":{"mode":"PERCENT_TM","amount":80,"unit":"TOTAL","lift":"bench","increment":2.5},"sets":null}}]}
+                """;
+        String program = json.readTree(mvc.perform(as(post("/api/coach/programs"), coach).contentType("application/json")
+                .content("{\"name\":\"Fuerza en porcentajes\",\"notes\":null,\"weeks\":3,\"status\":\"READY\",\"days\":["
+                        + day.formatted(1, weekday) + "," + day.formatted(2, weekday) + "," + day.formatted(3, weekday) + "]}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asString();
+        String assignment = json.readTree(mvc.perform(as(post(base + "/programs"), coach).contentType("application/json")
+                .content("{\"programId\":\"%s\",\"startDate\":\"%s\"}".formatted(program, today.minusWeeks(1))))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asString();
+        String session = json.readTree(mvc.perform(as(get("/api/coaching/today?date=" + today), client))
+                .andReturn().getResponse().getContentAsString()).get(0).get("day").get("id").asString();
+        long now = System.currentTimeMillis();
+        mvc.perform(as(post("/api/workouts"), client).contentType("application/json").content("""
+                {"name":"Banca","startedAt":%d,"finishedAt":%d,"exercises":[],"programDayId":"%s"}
+                """.formatted(now - 1000, now, session))).andExpect(status().is2xxSuccessful());
+
+        mvc.perform(as(put(base + "/powerlifting"), coach).contentType("application/json").content(profile.formatted(1, 120)))
+                .andExpect(status().isOk());
+        String next = today.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY)).plusWeeks(1).toString();
+        mvc.perform(as(get(base + "/block/outdated-loads"), client)).andExpect(status().isNotFound());
+        mvc.perform(as(get(base + "/block/outdated-loads"), coach)).andExpect(jsonPath("$.weeks.length()").value(0))
+                .andExpect(jsonPath("$.programs[0].name").value("Fuerza en porcentajes"))
+                .andExpect(jsonPath("$.programs[0].weeks.length()").value(1))
+                .andExpect(jsonPath("$.programs[0].weeks[0]").value(next));
+        mvc.perform(as(post(base + "/block/refresh-loads"), coach)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.programs[0].weeks[0]").value(next));
+        // Same assignment, same days: last week's and today's, done, stay at 80 % of 100 kg.
+        String kilos = "$.days[%d].exercises[0].prescription.load.resolvedKg";
+        mvc.perform(as(get(base + "/programs/" + assignment + "/plan"), coach))
+                .andExpect(jsonPath(kilos.formatted(0)).value(80)).andExpect(jsonPath(kilos.formatted(1)).value(80))
+                .andExpect(jsonPath(kilos.formatted(2)).value(95));
+        mvc.perform(as(get("/api/coaching/today?date=" + today), client)).andExpect(jsonPath("$[0].completedWorkoutId").exists());
+        mvc.perform(as(get(base + "/block/outdated-loads"), coach)).andExpect(jsonPath("$.programs.length()").value(0));
     }
 
     @Test

@@ -53,6 +53,7 @@ import {
   type ProgramAssignment,
   type ProgramDay,
   type ProgramExercise,
+  useClientAssignments,
   useEndAssignment,
 } from '@/lib/coach/coachPrograms';
 import {
@@ -96,6 +97,8 @@ import { who } from '@/lib/coach/who';
 import { isNetworkError } from '@/lib/queryClient';
 import { isUnavailable } from '@/lib/workout/api';
 import { QueryErrorNotice } from '@/components/QueryErrorNotice';
+import { dropKilos } from '@/lib/coach/prescription';
+import { OutdatedLoadsNotice } from './OutdatedLoads';
 
 const DRAG_TYPE = 'application/x-ascension-week-item';
 const AUTOSAVE_MS = 1500;
@@ -139,6 +142,26 @@ function usePreviousPlans(linkId: string, sources: ProgramAssignment[]) {
 /** A day opened and left as it came: no exercises, no notes, its default name. */
 const untouched = (day: ProgramDay) =>
   !day.exercises.length && !day.notes && day.name === `Día ${day.dayIndex}`;
+
+/** The program a published week took the place of, through every time that week was published. */
+function cutBy(all: ProgramAssignment[] = [], { assignmentId, weekStart }: SavedWeek) {
+  let week = all.find((a) => a.id === assignmentId);
+  while (week) {
+    const { createdAt, startDate } = week;
+    // Given in the same go that ended the other, or programmed for the day the other was left at.
+    const over = all.find(
+      (a) =>
+        a.id !== week?.id &&
+        (a.endedAt === createdAt || (a.effectiveUntil === startDate && startDate === weekStart)),
+    );
+    if (!over || isLibraryPlan(over))
+      return over && shiftWeek(weekDate(parseISO(over.startDate)), over.weeks) > startDate
+        ? over
+        : undefined;
+    all = all.filter((a) => a !== week);
+    week = over;
+  }
+}
 
 /** A week that changed hands midweek keeps the days each plan really had. */
 function lastWeekOf(
@@ -200,11 +223,20 @@ export function WeekEditor({
   landing?: boolean;
   onLanded?: () => void;
 }) {
-  const draft = useSessionDraft(
+  const stored = useSessionDraft(
     `coach-week:${saved.linkId}:${saved.weekStart}`,
     saved,
     isSavedWeek,
   );
+  const draft = {
+    ...stored,
+    // Written in, it is a draft: the kilos the athlete was given give way to the ones publishing would give.
+    setValue: (next: SavedWeek) =>
+      stored.setValue({
+        ...next,
+        content: { ...next.content, program: dropKilos(next.content.program) },
+      }),
+  };
   const [preview, setPreview] = useState(false);
   // The week this one was repeating when it was opened, to say so when saving breaks the tie.
   const [followed, setFollowed] = useState({ week: saved.weekStart, from: saved.linkedFrom });
@@ -232,6 +264,7 @@ export function WeekEditor({
   const { send, isOurs } = useSendWeek(saved.linkId, saved.weekStart);
   const publish = usePublishWeek(saved.linkId, saved.weekStart);
   const withdraw = useEndAssignment(saved.linkId);
+  const assignments = useClientAssignments(saved.linkId);
   /** From the click to the answer: the question first, and once accepted, on its way. */
   const [publishing, setPublishing] = useState<'asking' | 'sending' | null>(null);
   const library = useSaveProgram();
@@ -500,6 +533,8 @@ export function WeekEditor({
           await cache.fetchQuery({
             ...assignedProgramQuery(saved.linkId, assignment.id),
             staleTime: PLAN_FRESH_MS,
+            // Without a network it fails instead of leaving «Publicar» on hold.
+            networkMode: 'always',
           }),
           assignment,
           saved.weekStart,
@@ -578,8 +613,10 @@ export function WeekEditor({
   // Already the week before lightened: the button would change nothing.
   const deloaded = useMemo(
     () =>
-      !!priorWeek && JSON.stringify(deloadProgram(priorWeek).days) === JSON.stringify(program.days),
-    [priorWeek, program.days],
+      !!priorWeek &&
+      JSON.stringify(dropKilos(deloadProgram(priorWeek)).days) ===
+        JSON.stringify(dropKilos(program).days),
+    [priorWeek, program],
   );
   const dayName = (dayIndex: number) => WEEKDAY_LABELS[dayIndex - 1].toLocaleLowerCase('es');
   const dateOf = (dayIndex: number, pattern: string) =>
@@ -612,7 +649,7 @@ export function WeekEditor({
     if (dayIndex === day) setOpenEx((open) => (open === 'all' ? open : current));
   };
   const removeExercise = (dayIndex: number, index: number) => {
-    const before = findDay(program, 1, dayIndex)?.exercises;
+    const before = findDay(dropKilos(program), 1, dayIndex)?.exercises;
     const removed = before?.[index];
     if (!before || !removed) return;
     if (dayIndex === day)
@@ -798,12 +835,23 @@ export function WeekEditor({
   const uncovered = sources.find(
     (a) => a.status !== 'ENDED' && isLibraryPlan(a) && a.effectiveUntil === saved.weekStart,
   );
+  /** The program the week under way was published over: the days it had left do not come back. */
+  const cut = saved.weekStart === weekDate() ? cutBy(assignments.data, saved) : undefined;
+  /** The weeks it had after this one, given again when this one was published. */
+  const goesOn =
+    cut &&
+    assignments.data?.some(
+      (a) =>
+        a.status !== 'ENDED' &&
+        a.sourceProgramId === cut.sourceProgramId &&
+        a.startDate === shiftWeek(saved.weekStart, 1),
+    );
   const withdrawWeek = async () => {
     if (program.days.length) editProgram({ ...program, days: [] });
     if (
       !(await confirmAction({
         title: 'Retirar semana',
-        description: `El ${who.one} deja de ver esta semana${uncovered ? ` y vuelve a tener la de «${programTitle(uncovered.programName)}»` : ''}. Lo que ya ha entrenado se conserva.`,
+        description: `El ${who.one} deja de ver esta semana${uncovered ? ` y vuelve a tener la de «${programTitle(uncovered.programName)}»` : ''}.${cut ? ` La de «${programTitle(cut.programName)}» no vuelve en los días que quedan${goesOn ? ': sigue el lunes' : ''}.` : ''} Lo que ya ha entrenado se conserva.`,
         confirmLabel: 'Retirar semana',
         destructive: true,
       }))
@@ -1186,10 +1234,12 @@ export function WeekEditor({
                 }))
               )
                 return;
-              const lighter = renameDays(program, {
-                ...deloadProgram(structuredClone(priorWeek ?? program)),
-                name: program.name,
-              });
+              const lighter = dropKilos(
+                renameDays(program, {
+                  ...deloadProgram(structuredClone(priorWeek ?? program)),
+                  name: program.name,
+                }),
+              );
               edit({ ...value.content, program: lighter });
               if (!priorWeek) {
                 deload.current = { before: program, after: lighter };
@@ -1389,6 +1439,9 @@ export function WeekEditor({
           </p>
         )
       )}
+      {(upToDate || fromBlock) && (
+        <OutdatedLoadsNotice linkId={saved.linkId} weeks={[saved.weekStart]} canEdit={canEdit} />
+      )}
       {previous.isError && (
         <p role="alert">
           No se pudo cargar la semana anterior.{' '}
@@ -1483,7 +1536,7 @@ export function WeekEditor({
                   onClick={() =>
                     library.mutate(
                       {
-                        ...program,
+                        ...dropKilos(program),
                         id: null,
                         updatedAt: null,
                         name: `${program.name.slice(0, 100)} (recuperado)`,

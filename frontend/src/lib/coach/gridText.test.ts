@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { gridText as gridTextRaw, withKilos } from './prescription';
-import type { ProgramExercise } from './coachPrograms';
+import { dropKilos, gridText as gridTextRaw, withKilos } from './prescription';
+import type { Program, ProgramExercise } from './coachPrograms';
 
 /** The figures as read: the spaces that never break count as spaces. */
 const gridText = (exercise: ProgramExercise) => gridTextRaw(exercise).replaceAll('\u00a0', ' ');
@@ -59,6 +59,19 @@ describe('the week card line', () => {
     expect(gridText(withKilos(exercise as unknown as ProgramExercise, { squat: 112.5 }))).toBe(
       '1 × 3 · 92,5 kg (82,5 %) · RPE 8',
     );
+  });
+
+  it('keeps the kilos the athlete was given, and works them out again once it is a draft', () => {
+    const exercise = {
+      exerciseId: 'squat',
+      sets: 1,
+      prescription: { sets: [set(80, 80)] },
+    } as unknown as ProgramExercise;
+    const program = { days: [{ exercises: [exercise] }] } as unknown as Program;
+    expect(gridText(withKilos(exercise, { squat: 120 }))).toContain('80 kg');
+    const draft = dropKilos(program);
+    expect(gridText(withKilos(draft.days[0].exercises[0], { squat: 120 }))).toContain('95 kg');
+    expect(dropKilos(draft)).toBe(draft);
   });
 
   it('keeps a load shared by every set', () => {

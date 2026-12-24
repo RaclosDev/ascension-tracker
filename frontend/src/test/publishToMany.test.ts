@@ -4,7 +4,7 @@ import api from '../api/client';
 import { publishNutrition } from '../lib/coach/assignMany';
 import { doneText } from '../lib/coach/exerciseHistory';
 import type { NutritionTemplate } from '../lib/coach/nutritionTemplates';
-import type { RecentSet } from '../lib/workout/types';
+import type { RecentSet, RecentWorkout } from '../lib/workout/types';
 import { useWorkoutStore } from '../lib/workout/store';
 
 const mocked = vi.mocked(api);
@@ -59,5 +59,35 @@ describe('series', () => {
     const { active } = useWorkoutStore.getState();
     expect(active?.exercises.map((e) => e.sets.length)).toEqual([5, 3]);
     expect(saveAsTemplate('Torso')?.exercises.map((e) => e.sets)).toEqual([5, 3]);
+  });
+
+  it('a template opens with the warm-ups of the last time it was done with as many sets', () => {
+    const last = (types: string[]) =>
+      ({
+        exercises: [
+          {
+            exerciseId: 'press',
+            sets: types.map((type, i) => ({ ...set('5'), type, weight: String(20 * (i + 1)) })),
+          },
+        ],
+      }) as unknown as RecentWorkout;
+    const open = (sets: number) => {
+      useWorkoutStore.setState({ active: null });
+      useWorkoutStore
+        .getState()
+        .startFromTemplate({ id: 't', name: 'T', exercises: [{ exerciseId: 'press', sets }] }, [
+          last(['warmup', 'normal', 'normal']),
+        ]);
+      return useWorkoutStore.getState().active?.exercises[0].sets.map((s) => [s.type, s.weight]);
+    };
+    expect(open(3)).toEqual([
+      ['warmup', '20'],
+      ['normal', '40'],
+      ['normal', '60'],
+    ]);
+    expect(open(2)).toEqual([
+      ['normal', '40'],
+      ['normal', '60'],
+    ]);
   });
 });

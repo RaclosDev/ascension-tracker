@@ -221,6 +221,46 @@ export function setText(
   return set.reps ? `${set.reps} ${unit === 's' ? 's' : 'reps'}` : '—';
 }
 
+type FiguredSet = Pick<WorkoutSet, 'reps'> &
+  Partial<Pick<WorkoutSet, 'type' | 'weight' | 'distance' | 'duration'>> & { completed: boolean };
+
+const figure = (value?: string | number | null) =>
+  Number.parseFloat(String(value ?? '').replace(',', '.')) || 0;
+
+/**
+ * The best set wherever one is named: the heaviest and, at the same kilos, the one with more repetitions
+ * or seconds; a run, the longest and then the fastest. A warm-up or a missed lift only when there is
+ * nothing else.
+ */
+export function bestSet<T extends FiguredSet>(sets: T[]): T | null {
+  const done = sets.filter((s) => s.completed);
+  const made = done.filter((s) => !missedLift(s));
+  const working = made.filter((s) => s.type !== 'warmup');
+  const minutes = (s: T) => clockMinutes(s.duration) || 0;
+  const over = (a: T, b: T) =>
+    figure(a.weight) - figure(b.weight) ||
+    figure(a.reps) - figure(b.reps) ||
+    figure(a.distance) - figure(b.distance) ||
+    // Without a distance, or without a time to compare, the longer one.
+    (minutes(a) - minutes(b)) * (figure(a.distance) > 0 && minutes(a) && minutes(b) ? -1 : 1);
+  return (
+    [working, made, done]
+      .find((some) => some.length > 0)
+      ?.reduce((best, s) => (over(s, best) > 0 ? s : best)) ?? null
+  );
+}
+
+/** That set in words: «100 kg × 5», «75 s» or «5 km · 25:00»; nothing when it was missed or left empty. */
+export function bestSetText(sets: FiguredSet[], unit: DoseUnit): string | null {
+  const best = bestSet(sets);
+  if (!best || missedLift(best)) return null;
+  const { weight = '', reps, distance, duration } = best;
+  if (figure(weight) > 0 && !distance && !duration)
+    return `${formatAmount(weight)} kg × ${reps || '—'}${unit === 's' ? ' s' : ''}`;
+  const text = setText({ weight, reps, distance, duration }, unit);
+  return text === '—' ? null : text;
+}
+
 /** «25:30» in minutes; NaN when it says nothing. */
 export function clockMinutes(duration?: string | null): number {
   const parts = clockText(duration).split(':').map(Number);

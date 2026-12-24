@@ -1,25 +1,29 @@
+import type { QueryClient } from '@tanstack/react-query';
 import api from '../api/client';
 import { getWorkoutAccountRevision } from '../lib/workout/accountIdentity';
-import { useWorkoutStore } from '../lib/workout/store';
+import {
+  exerciseIsNow,
+  inWorkoutTurn,
+  sendExercisesOf,
+  withServerIds,
+} from '../lib/workout/outbox';
 
-export async function mergeExerciseReferences(sourceId: string, targetId: string) {
+/** In turn with the workouts being sent: none may arrive with the old exercise once it is gone. */
+export const mergeExerciseReferences = (
+  queryClient: QueryClient,
+  sourceId: string,
+  targetId: string,
+) => {
   const revision = getWorkoutAccountRevision();
-  const response = await api.post(`/workouts/exercises/${encodeURIComponent(sourceId)}/merge`, {
-    targetExerciseId: targetId,
-  });
-  if (revision === getWorkoutAccountRevision()) {
-    useWorkoutStore.setState((state) => {
-      if (!state.active?.exercises.some((exercise) => exercise.exerciseId === sourceId))
-        return state;
-      return {
-        active: {
-          ...state.active,
-          exercises: state.active.exercises.map((exercise) =>
-            exercise.exerciseId === sourceId ? { ...exercise, exerciseId: targetId } : exercise,
-          ),
-        },
-      };
+  return inWorkoutTurn(queryClient, async () => {
+    const both = [{ exerciseId: sourceId }, { exerciseId: targetId }];
+    await sendExercisesOf(queryClient, both);
+    if (revision !== getWorkoutAccountRevision()) throw new Error('The account has changed');
+    const [source, target] = withServerIds(both).map((ex) => ex.exerciseId);
+    const response = await api.post(`/workouts/exercises/${encodeURIComponent(source)}/merge`, {
+      targetExerciseId: target,
     });
-  }
-  return response;
-}
+    if (revision === getWorkoutAccountRevision()) exerciseIsNow(source, target);
+    return response;
+  });
+};

@@ -22,7 +22,7 @@ import { SettingsDataSection } from '../components/settings/SettingsDataSection'
 import { SettingsConsentCard } from '../components/settings/SettingsConsentCard';
 import { SettingsAccessCard } from '../components/settings/SettingsAccessCard';
 import { PasskeysCard } from '../components/settings/PasskeysCard';
-import { apiErrorMessage, useCoachProfile } from '../lib/coach/api';
+import { apiErrorMessage, myCoachesQuery, useCoachProfile } from '../lib/coach/api';
 import { useMyNutritionPlan } from '../lib/coach/nutritionPlan';
 import { MAX_WEIGHT_KG, MIN_WEIGHT_KG } from '../utils/weightHelper';
 import { macroPercentagesError } from '../utils/macroPercentages';
@@ -262,8 +262,15 @@ export default function SettingsPage() {
     : location.hash === '#meals'
       ? 'meals'
       : 'personal';
+  // Coached by someone else, a coach still decides here what they share and when it ends.
+  const theirCoaches = useQuery({ ...myCoachesQuery, enabled: isCoach });
+  const coached =
+    !!theirCoaches.data?.length || (theirCoaches.isLoading && requestedSection === 'coach');
+  const coachSections = coached
+    ? (['coach', ...COACH_SETTINGS_SECTIONS] as const)
+    : COACH_SETTINGS_SECTIONS;
   const activeSection: SettingsSectionId =
-    isCoach && !COACH_SETTINGS_SECTIONS.includes(requestedSection)
+    isCoach && !coachSections.includes(requestedSection)
       ? COACH_SETTINGS_SECTIONS[0]
       : requestedSection;
   // En móvil, /settings sin sección es el índice; con sección, solo esa pantalla.
@@ -530,7 +537,7 @@ export default function SettingsPage() {
       <div className="settings-layout">
         <SettingsSectionNav
           active={activeSection}
-          only={isCoach ? COACH_SETTINGS_SECTIONS : ownSections}
+          only={isCoach ? coachSections : ownSections}
           unsaved={[
             ...(personalDirty ? (['personal'] as const) : []),
             ...(macrosDirty ? (['macros'] as const) : []),

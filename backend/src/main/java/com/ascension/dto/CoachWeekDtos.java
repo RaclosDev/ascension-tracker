@@ -27,6 +27,10 @@ public final class CoachWeekDtos {
                                   @Max(value = 12, message = "Un bloque abarca de 2 a 12 semanas") int weeks) { }
     /** A run of consecutive weeks; {@code block} is null while the coach has not defined one. */
     public record Block(BlockDefinition block, List<Saved> weeks) { }
+    /** A program with weeks whose kilos come from an earlier training max. */
+    public record OutdatedProgram(String name, List<LocalDate> weeks) { }
+    /** What the athlete has, from today on, with the kilos of a training max that is no longer theirs. */
+    public record OutdatedLoads(List<LocalDate> weeks, List<OutdatedProgram> programs) { }
     public record WeekVersion(@NotNull LocalDate week, @Min(1) int expectedVersion) { }
     public record PublishMany(@NotNull @Size(min = 1, max = 12) List<@Valid @NotNull WeekVersion> weeks) { }
     public record Repeat(@NotNull LocalDate source, @NotNull @Size(min = 1, max = 11) List<@NotNull LocalDate> targets) { }

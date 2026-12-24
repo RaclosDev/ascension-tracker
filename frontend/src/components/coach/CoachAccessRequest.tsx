@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../context/AuthContext';
 import { apiErrorMessage } from '../../lib/coach/api';
@@ -15,6 +15,7 @@ export function CoachAccessRequest({ after }: { after?: React.ReactNode }) {
   );
   const [message, setMessage] = useState('');
   const send = useSendContactRequest();
+  const sending = useRef(false);
 
   if (sent)
     return (
@@ -49,7 +50,10 @@ export function CoachAccessRequest({ after }: { after?: React.ReactNode }) {
         type="button"
         className="btn btn-primary"
         disabled={send.isPending || !message.trim()}
-        onClick={() =>
+        onClick={() => {
+          // A double tap arrives before the button is drawn as off.
+          if (sending.current) return;
+          sending.current = true;
           send.mutate(
             { topic: 'COACH_ACCESS', message: message.trim() },
             {
@@ -59,9 +63,12 @@ export function CoachAccessRequest({ after }: { after?: React.ReactNode }) {
               },
               onError: (error) =>
                 toast.error(apiErrorMessage(error, 'No se pudo enviar la solicitud.')),
+              onSettled: () => {
+                sending.current = false;
+              },
             },
-          )
-        }
+          );
+        }}
       >
         {send.isPending ? 'Enviando…' : 'Solicitar acceso'}
       </button>

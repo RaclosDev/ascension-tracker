@@ -29,6 +29,7 @@ import {
 } from '../../lib/nutrition/logFood';
 import { foodConfirmed, foodSaved, invalidateDiary } from '../../lib/nutrition/invalidateDiary';
 import { myNutritionPlanQuery } from '../../lib/coach/nutritionPlan';
+import { isNetworkError } from '../../lib/queryClient';
 import { foodListsQuery } from '../food/useFoodSearchLists';
 import { nutritionDayQuery, settingsQuery } from '../../lib/queries';
 
@@ -249,11 +250,27 @@ export function useNutritionDiary() {
       loadingToast = toast.loading(fromYesterday ? 'Copiando de ayer…' : 'Copiando…');
     }, 250);
     try {
-      const read = (day: string, staleTime: number) => {
+      const read = async (day: string, staleTime: number): Promise<{ foodLogs: FoodLog[] }> => {
+        const query = nutritionDayQuery(day, data?.meals);
+        // Without a network it fails at once, instead of waiting on hold without a word.
         const get = () =>
-          queryClient.fetchQuery({ ...nutritionDayQuery(day, data?.meals), staleTime });
-        // Something else saved meanwhile cuts the read off: it is asked for again.
-        return get().catch((error) => (isCancelledError(error) ? get() : Promise.reject(error)));
+          queryClient.fetchQuery({ ...query, staleTime, networkMode: 'always', retry: false });
+        try {
+          // Something else saved meanwhile cuts the read off: it is asked for again.
+          return await get().catch((error) =>
+            isCancelledError(error) ? get() : Promise.reject(error),
+          );
+        } catch (error) {
+          // What was read before serves: the day itself, or the week the day was picked from.
+          const kept = isNetworkError(error) && queryClient.getQueryData(query.queryKey);
+          if (kept) return kept;
+          const week =
+            isNetworkError(error) &&
+            queryClient.getQueryData<FoodLog[]>(['nutrition', 'days-before', selectedDate]);
+          if (week && day !== selectedDate)
+            return { foodLogs: week.filter((log) => log.date === day) };
+          throw error;
+        }
       };
       const [there, here] = await Promise.all([
         read(source, 5 * 60_000),
@@ -314,7 +331,11 @@ export function useNutritionDiary() {
       );
     } catch (err: unknown) {
       console.error('Error al copiar la comida:', err instanceof Error ? err.message : String(err));
-      toast.error(apiErrorMessage(err, 'No se ha podido copiar la comida'));
+      toast.error(
+        isNetworkError(err)
+          ? `Sin conexión: no se ha podido leer lo de ${fromYesterday ? 'ayer' : 'ese día'}`
+          : apiErrorMessage(err, 'No se ha podido copiar la comida'),
+      );
     } finally {
       window.clearTimeout(slow);
       if (loadingToast) toast.dismiss(loadingToast);

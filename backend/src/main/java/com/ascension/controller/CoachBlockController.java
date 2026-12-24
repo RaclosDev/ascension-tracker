@@ -56,15 +56,15 @@ public class CoachBlockController {
         return ResponseEntity.ok(service.publishMany(email, linkId, request));
     }
 
-    @GetMapping("/percent-weeks")
-    public ResponseEntity<List<LocalDate>> percentWeeks(@PathVariable UUID linkId, @AuthenticationPrincipal Jwt jwt) {
+    @GetMapping("/outdated-loads")
+    public ResponseEntity<OutdatedLoads> outdatedLoads(@PathVariable UUID linkId, @AuthenticationPrincipal Jwt jwt) {
         String email = SecurityUtils.extractEmail(jwt);
         if (email == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        return ResponseEntity.ok(service.percentWeeks(email, linkId));
+        return ResponseEntity.ok(service.outdatedLoads(email, linkId));
     }
 
     @PostMapping("/refresh-loads")
-    public ResponseEntity<List<LocalDate>> refreshLoads(@PathVariable UUID linkId, @AuthenticationPrincipal Jwt jwt) {
+    public ResponseEntity<OutdatedLoads> refreshLoads(@PathVariable UUID linkId, @AuthenticationPrincipal Jwt jwt) {
         String email = SecurityUtils.extractEmail(jwt);
         if (email == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         return ResponseEntity.ok(service.refreshLoads(email, linkId));

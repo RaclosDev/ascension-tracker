@@ -148,7 +148,7 @@ export function MergeExerciseModal({
     const toastId = toast.loading('Fusionando ejercicios…');
 
     try {
-      await mergeExerciseReferences(sourceExercise.id, confirmTargetId);
+      await mergeExerciseReferences(queryClient, sourceExercise.id, confirmTargetId);
       await movePinnedNote(sourceExercise.id, confirmTargetId);
 
       toast.success('Fusión completada con éxito', { id: toastId });

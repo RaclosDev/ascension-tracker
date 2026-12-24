@@ -17,6 +17,7 @@ import java.util.Locale;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -376,16 +377,27 @@ public class WorkoutService {
         return name != null ? name : "Entrenamiento importado";
     }
 
-    /** Without the ones the account already has, told by when they started and their name. */
+    /**
+     * Without the ones the account already has, told by when they started: one renamed here since is still
+     * the same. Two of the file that start together are told apart by their name.
+     */
     private List<WorkoutDTO> notYetSaved(String userEmail, List<WorkoutDTO> workouts) {
         if (workouts.isEmpty()) return workouts;
-        record Session(Long startedAt, String name) { }
         var starts = workouts.stream().mapToLong(WorkoutDTO::getStartedAt).summaryStatistics();
-        Set<Session> saved = workoutRepository.findStartsAndNames(userEmail, starts.getMin(), starts.getMax()).stream()
-                .map(w -> new Session(w.getStartedAt(), w.getName()))
-                .collect(Collectors.toCollection(HashSet::new));
-        return workouts.stream()
-                .filter(w -> saved.add(new Session(w.getStartedAt(), importedName(w.getName()))))
-                .toList();
+        Map<Long, Set<String>> saved = new HashMap<>();
+        workoutRepository.findStartsAndNames(userEmail, starts.getMin(), starts.getMax())
+                .forEach(w -> saved.computeIfAbsent(w.getStartedAt(), start -> new HashSet<>()).add(w.getName()));
+        Map<Long, Map<String, WorkoutDTO>> file = new LinkedHashMap<>();
+        workouts.forEach(w -> file.computeIfAbsent(w.getStartedAt(), start -> new LinkedHashMap<>())
+                .putIfAbsent(importedName(w.getName()), w));
+        return file.entrySet().stream().flatMap(entry -> {
+            Map<String, WorkoutDTO> together = entry.getValue();
+            Set<String> renamed = saved.getOrDefault(entry.getKey(), Set.of()).stream()
+                    .filter(name -> !together.containsKey(name)).collect(Collectors.toSet());
+            Set<String> known = saved.getOrDefault(entry.getKey(), Set.of());
+            // Each one saved under a name the file does not have is one of these.
+            return together.entrySet().stream().filter(w -> !known.contains(w.getKey()))
+                    .skip(renamed.size()).map(Map.Entry::getValue);
+        }).toList();
     }
 }

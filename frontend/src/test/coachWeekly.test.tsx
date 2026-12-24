@@ -74,12 +74,13 @@ const assignment = {
   endedAt: null,
 };
 let saved: SavedWeek;
-function show() {
+const show = () => showWeek();
+function showWeek(week?: string) {
   return render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[week ? `/?semana=${week}` : '/']}>
         <ClientWeek link={link} />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -236,6 +237,61 @@ describe('preparación semanal', () => {
     fireEvent.click(withdraw);
     expect(await screen.findByRole('button', { name: 'Publicada' })).toBeDisabled();
     expect(screen.getAllByText('Torso').length).toBeGreaterThan(0);
+  }, 15000);
+  it('says when the kilos come from an earlier TM, and recalculates them from there', async () => {
+    published();
+    let outdated = {
+      weeks: ['2026-11-16'],
+      programs: [{ name: 'Fuerza', weeks: ['2026-11-23', '2026-11-30'] }],
+    };
+    const read = mocked.get.getMockImplementation()!;
+    mocked.get.mockImplementation(async (url, config) =>
+      url.endsWith('/block/outdated-loads') ? { data: outdated } : read(url, config),
+    );
+    mocked.post.mockImplementation(async () => {
+      outdated = { weeks: [], programs: [] };
+      return { data: null };
+    });
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Recalcular' }));
+    await waitFor(() =>
+      expect(mocked.post).toHaveBeenCalledWith('/coach/clients/l1/block/refresh-loads'),
+    );
+    const asked = vi.mocked(confirmAction).mock.calls[0][0].description;
+    expect(asked).toContain('La semana del 16 nov 2026 y la plantilla «Fuerza» (2 semanas)');
+    await waitFor(() => expect(screen.queryByText(/de un TM anterior/)).toBeNull());
+  }, 15000);
+  it('says that the program a running week was published over does not come back these days', async () => {
+    vi.setSystemTime(new Date('2026-11-18T12:00:00Z'));
+    published();
+    const empty = { ...saved.content, program: { ...saved.content.program, days: [] } };
+    saved = { ...saved, version: 2, content: empty };
+    const lib = { ...assignment, sourceProgramId: 'lib', weeks: 3 };
+    const read = mocked.get.getMockImplementation()!;
+    mocked.get.mockImplementation(async (url, config) =>
+      url.endsWith('/clients/l1/programs')
+        ? {
+            data: [
+              { ...lib, id: 'rest', weeks: 1, startDate: '2026-11-23' },
+              {
+                ...assignment,
+                id: 'given',
+                startDate: '2026-11-18',
+                createdAt: '2026-11-18T09:00:00Z',
+              },
+              { ...lib, status: 'ENDED', endedAt: '2026-11-18T09:00:00Z' },
+            ],
+          }
+        : url.endsWith('/plan')
+          ? { data: previous }
+          : read(url, config),
+    );
+    showWeek('2026-11-16');
+    fireEvent.click(await screen.findByRole('button', { name: 'Retirar semana' }));
+    await waitFor(() => expect(confirmAction).toHaveBeenCalled());
+    expect(vi.mocked(confirmAction).mock.calls[0][0].description).toContain(
+      'La de «Base» no vuelve en los días que quedan: sigue el lunes.',
+    );
   }, 15000);
   it('keeps «Publicar» on while it asks, for the focus to come back to it', async () => {
     published();

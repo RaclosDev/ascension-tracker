@@ -1,6 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '@/api/client';
 import { publishProblems, type Program } from './coachPrograms';
+import { dropKilos } from './prescription';
 import { weekVolume, type MaxOf } from './weekBoard';
 import { INTENTS, weekDate, type SavedWeek } from './weeks';
 
@@ -53,10 +54,18 @@ export const usePublishBlock = (id: string) =>
       weeks: weeks.map((week) => ({ week: week.weekStart, expectedVersion: week.version })),
     }),
   );
-/** Published weeks prescribed in percentages: their kilos were set with the training max of the day. */
-export const percentWeeks = async (id: string) =>
-  (await api.get<string[]>(`${path(id)}/percent-weeks`)).data;
-/** Publishes those weeks again so their kilos follow the current training max. */
+/** What the athlete has, from today on, with the kilos of a training max that is no longer theirs. */
+export interface OutdatedLoads {
+  weeks: string[];
+  programs: { name: string; weeks: string[] }[];
+}
+/** Under the programs, so giving or ending one reads it again. */
+export const outdatedLoadsQuery = (id: string) =>
+  queryOptions({
+    queryKey: [...scope(id), 'programs', 'outdated'],
+    queryFn: async () => (await api.get<OutdatedLoads>(`${path(id)}/outdated-loads`)).data,
+  });
+/** Gives them the kilos of the current training max. What is already trained keeps its own. */
 export const useRefreshLoads = (id: string) =>
   useBlockMutation<void>(id, () => api.post(`${path(id)}/refresh-loads`));
 export const useRepeatWeek = (id: string) =>
@@ -103,7 +112,10 @@ export function blockProgram(name: string, weeks: SavedWeek[]): Program {
   const planned = weeks.map((week) => week.content.program.days.length > 0);
   const kept = weeks.slice(planned.indexOf(true), planned.lastIndexOf(true) + 1);
   const days = kept.flatMap((week, index) =>
-    structuredClone(week.content.program.days).map((day) => ({ ...day, week: index + 1 })),
+    structuredClone(dropKilos(week.content.program).days).map((day) => ({
+      ...day,
+      week: index + 1,
+    })),
   );
   const program: Program = { id: null, name, notes: null, weeks: kept.length, days };
   return { ...program, status: publishProblems(program).length ? 'DRAFT' : 'READY' };

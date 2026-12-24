@@ -21,8 +21,10 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -41,13 +43,14 @@ public class CoachWeekService {
     private final CoachAccessPolicy access;
     private final ProgramSchedule schedule;
     private final ProgramAssignmentService assignments;
+    private final PublishedLoads loads;
 
     // Reading client data also records the coach's access for the client.
     @Transactional
     public Saved get(String email, UUID link, LocalDate week) {
         access.require(email, link, CoachAccessPolicy.Action.VIEW_PROGRAMS);
         validateWeek(week);
-        return current(link, week);
+        return shown(link, week);
     }
 
     @Transactional
@@ -61,10 +64,11 @@ public class CoachWeekService {
         if (request.content().program().weeks() != 1)
             throw new InvalidInputException("El borrador semanal debe contener una sola semana.");
         // Editing a week's sessions by hand stops it from following the week it repeated; its type or notes do not.
-        boolean sameSessions = previous.content().program().days().equals(request.content().program().days());
+        boolean sameSessions = PublishedLoads.withoutKilos(previous.content().program()).days()
+                .equals(PublishedLoads.withoutKilos(request.content().program()).days());
         write(link, week, request.content(), sameSessions ? previous.linkedFrom() : null);
         updateFollowers(link, week, List.of(week), request.content().program());
-        return current(link, week);
+        return shown(link, week);
     }
 
     /**
@@ -127,7 +131,7 @@ public class CoachWeekService {
         validateWeek(from);
         if (weeks < 1 || weeks > MAX_BLOCK_WEEKS)
             throw new InvalidInputException("Puedes ver de 1 a 12 semanas a la vez.");
-        return new Block(definition(link), range(link, from, weeks));
+        return new Block(definition(link), loads.shown(range(link, from, weeks)));
     }
 
     @Transactional
@@ -162,40 +166,36 @@ public class CoachWeekService {
     }
 
     /**
-     * Published weeks, from this one on, prescribed in percentages of a training max. Their kilos were
-     * worked out when they were published, so a new training max leaves them behind until they are refreshed.
-     * Weeks with edits not yet published are left out: publishing them already uses the current training max.
+     * What the athlete has from today on with the kilos of an earlier training max: weeks published by hand and
+     * programs. Weeks with edits not yet published are left out: publishing them already uses the current one.
      */
     @Transactional
-    public List<LocalDate> percentWeeks(String email, UUID link) {
+    public OutdatedLoads outdatedLoads(String email, UUID link) {
         access.require(email, link, CoachAccessPolicy.Action.VIEW_PROGRAMS);
-        return percentWeeks(link);
+        return described(refreshable(link));
     }
 
-    /** Publishes the percentage weeks again, so their kilos follow the athlete's current training max. */
+    /** Gives them the kilos of the current training max; what is already trained keeps its own. */
     @Transactional
-    public List<LocalDate> refreshLoads(String email, UUID link) {
-        var client = access.require(email, link, CoachAccessPolicy.Action.ASSIGN_PROGRAM);
+    public OutdatedLoads refreshLoads(String email, UUID link) {
+        access.require(email, link, CoachAccessPolicy.Action.ASSIGN_PROGRAM);
         schedule.lockActive(link);
-        List<LocalDate> weeks = percentWeeks(link);
-        for (LocalDate week : weeks) {
-            Saved saved = current(link, week);
-            LocalDate start = week.isBefore(AppClock.today()) ? AppClock.today() : week;
-            var assigned = assignments.publishWeek(client, saved.content().program(), start);
-            // Publishing again ends the old copy, which clears the week's published state: set it back.
-            jdbc.update("UPDATE coach_week_plans SET assignment_id = ?, published_version = version, published_content = " + given("content", "CAST(? AS uuid)")
-                    + ", updated_at = NOW() WHERE link_id = ? AND week_start = ?", assigned.id(), assigned.id(), link, week);
-        }
-        return weeks;
+        List<PublishedLoads.Outdated> outdated = refreshable(link);
+        loads.renew(outdated);
+        return described(outdated);
     }
 
-    private List<LocalDate> percentWeeks(UUID link) {
-        return jdbc.queryForList("""
-                SELECT week_start FROM coach_week_plans
-                WHERE link_id = ? AND week_start >= ? AND published_version = version
-                  AND jsonb_path_exists(content, '$.program.days[*].exercises[*].prescription.**.mode ? (@ == "PERCENT_TM")')
-                ORDER BY week_start
-                """, LocalDate.class, link, thisMonday());
+    private List<PublishedLoads.Outdated> refreshable(UUID link) {
+        return loads.outdated(link).stream().filter(exercise -> !exercise.edited()).toList();
+    }
+
+    private static OutdatedLoads described(List<PublishedLoads.Outdated> outdated) {
+        Map<String, List<LocalDate>> programs = new LinkedHashMap<>();
+        outdated.stream().filter(exercise -> exercise.ownWeek() == null).forEach(exercise ->
+                programs.computeIfAbsent(exercise.programName(), name -> new ArrayList<>()).add(exercise.week()));
+        return new OutdatedLoads(outdated.stream().map(PublishedLoads.Outdated::ownWeek).filter(Objects::nonNull)
+                .distinct().toList(), programs.entrySet().stream()
+                .map(program -> new OutdatedProgram(program.getKey(), program.getValue().stream().distinct().toList())).toList());
     }
 
     /** Copies one week's sessions onto others, which then follow it until they are edited by hand. */
@@ -214,7 +214,7 @@ public class CoachWeekService {
         for (LocalDate target : targets)
             write(link, target, repeated(link, source.content().program(), current(link, target)), request.source());
         updateFollowers(link, request.source(), targets, source.content().program());
-        return targets.stream().map(target -> current(link, target)).toList();
+        return loads.shown(targets.stream().map(target -> current(link, target)).toList());
     }
 
     @Transactional(readOnly = true)
@@ -232,7 +232,7 @@ public class CoachWeekService {
         Saved draft = current(link, week);
         requireVersion(draft, expectedVersion);
         if (draft.version() == 0) throw new InvalidInputException("Guarda el borrador antes de publicar.");
-        if (Integer.valueOf(draft.version()).equals(draft.publishedVersion())) return draft;
+        if (Integer.valueOf(draft.version()).equals(draft.publishedVersion())) return shown(link, week);
         LocalDate start = week.isBefore(AppClock.today()) ? AppClock.today() : week;
         // Days already elapsed are retained in the draft for review, but never republished as overdue work.
         var assigned = assignments.publishWeek(client, draft.content().program(), start);
@@ -241,7 +241,7 @@ public class CoachWeekService {
                     published_content = %s, updated_at = NOW()
                 WHERE link_id = ? AND week_start = ?
                 """.formatted(given("content", "CAST(? AS uuid)")), assigned.id(), assigned.id(), link, week);
-        return current(link, week);
+        return shown(link, week);
     }
 
     /** What the athlete was given: the week, the copy that carried it and how their effort was asked for then. */
@@ -254,7 +254,11 @@ public class CoachWeekService {
      * Undoing the edits of a published week leaves it published: the athlete already has exactly that.
      * Not so with percentages once the training max has moved: their kilos came from the older one.
      */
-    private void write(UUID link, LocalDate week, Content content, LocalDate linkedFrom) {
+    private void write(UUID link, LocalDate week, Content given, LocalDate linkedFrom) {
+        Content content = new Content(PublishedLoads.withoutKilos(given.program()), given.privateNotes(),
+                given.intent(), given.decision());
+        boolean oldKilos = PublishedLoads.hasPercent(content.program())
+                && loads.outdated(link).stream().anyMatch(exercise -> week.equals(exercise.ownWeek()));
         jdbc.update("""
                 INSERT INTO coach_week_plans (link_id, week_start, content, linked_from) VALUES (?, ?, CAST(? AS jsonb), ?)
                 ON CONFLICT (link_id, week_start) DO UPDATE SET content = EXCLUDED.content,
@@ -262,14 +266,10 @@ public class CoachWeekService {
                     published_version = CASE
                         WHEN coach_week_plans.published_version IS NOT NULL
                             AND coach_week_plans.published_content = %s
-                            AND (NOT jsonb_path_exists(EXCLUDED.content,
-                                    '$.program.days[*].exercises[*].prescription.**.mode ? (@ == "PERCENT_TM")')
-                                OR NOT EXISTS (SELECT 1 FROM coach_powerlifting_profiles pp
-                                    JOIN program_assignments pa ON pa.id = coach_week_plans.assignment_id
-                                    WHERE pp.link_id = coach_week_plans.link_id AND pp.updated_at > pa.created_at))
+                            AND NOT ?
                         THEN coach_week_plans.version + 1 ELSE coach_week_plans.published_version END
                 """.formatted(given("EXCLUDED.content", "coach_week_plans.assignment_id")),
-                link, week, JSON.writeValueAsString(content), linkedFrom);
+                link, week, JSON.writeValueAsString(content), linkedFrom, oldKilos);
     }
 
     /** The source's sessions under the target week's own name, notes and intent. */
@@ -310,6 +310,11 @@ public class CoachWeekService {
             all.add(saved.getOrDefault(week, empty(link, week)));
         }
         return all;
+    }
+
+    /** The week with the kilos the athlete has, when it is published. */
+    private Saved shown(UUID link, LocalDate week) {
+        return loads.shown(List.of(current(link, week))).getFirst();
     }
 
     private Saved current(UUID link, LocalDate week) {

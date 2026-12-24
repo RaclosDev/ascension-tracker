@@ -1,4 +1,4 @@
-import type { PrescribedLoad, ProgramExercise, SetTarget } from './coachPrograms';
+import type { PrescribedLoad, Program, ProgramExercise, SetTarget } from './coachPrograms';
 import { DOSE_MAX, doseUnit, type DoseUnit } from '../workout/hold';
 import { formatNumber } from '../../utils/formatNumber';
 
@@ -221,6 +221,38 @@ function plainDose(exercise: ProgramExercise): string {
   return reps
     ? `${rows.length} × ${reps}`
     : `${rows.length} ${rows.length === 1 ? 'serie' : 'series'}`;
+}
+
+/**
+ * The program without the kilos a publication worked out: from here on it is a draft, and its
+ * percentages follow the training max of today. The same one when it had none.
+ */
+export function dropKilos(program: Program): Program {
+  let found = false;
+  const bare = (load: PrescribedLoad | null | undefined) => {
+    if (load?.resolvedKg == null && load?.referenceKg == null && !load?.referenceDate) return load;
+    found = true;
+    return { ...load!, referenceKg: null, resolvedKg: null, referenceDate: null };
+  };
+  const days = program.days.map((day) => ({
+    ...day,
+    exercises: day.exercises.map((exercise) =>
+      exercise.prescription
+        ? {
+            ...exercise,
+            prescription: {
+              ...exercise.prescription,
+              load: bare(exercise.prescription.load),
+              sets: exercise.prescription.sets?.map((set) => ({
+                ...set,
+                load: bare(set.load) ?? null,
+              })),
+            },
+          }
+        : exercise,
+    ),
+  }));
+  return found ? { ...program, days } : program;
 }
 
 /**

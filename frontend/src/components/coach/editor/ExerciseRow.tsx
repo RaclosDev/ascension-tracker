@@ -84,7 +84,12 @@ function odd(rows: SetTarget[], timed: boolean): string | null {
 /** What each percentage comes to in kilos with the athlete's training max, as it will be published. */
 function Kilos({ rows, lift, increment }: { rows: SetTarget[]; lift: Lift; increment: number }) {
   const { maxOf, planningSomeone } = usePrescribing();
-  const max = maxOf(lift);
+  const now = maxOf(lift);
+  // Already given to the athlete, it says the kilos they have, from the training max of that day.
+  const kept = planningSomeone
+    ? rows.find((row) => row.load?.mode === 'PERCENT_TM' && row.load.resolvedKg != null)
+    : undefined;
+  const max = kept?.load?.referenceKg ?? now;
   const name = { squat: 'sentadilla', bench: 'banca', deadlift: 'peso muerto' }[lift] ?? lift;
   const percents = [
     ...new Set(rows.flatMap((row) => (row.load?.mode === 'PERCENT_TM' ? [row.load.amount] : []))),
@@ -125,7 +130,8 @@ function Kilos({ rows, lift, increment }: { rows: SetTarget[]; lift: Lift; incre
       ].join(' · ')}
       <span>
         {' '}
-        · TM {comma(max)} kg, redondeo {comma(increment)} kg
+        · TM {comma(max)} kg{now != null && now !== max && ` (ahora ${comma(now)})`}, redondeo{' '}
+        {comma(increment)} kg
       </span>
     </p>
   );

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Mail } from 'lucide-react';
@@ -210,10 +210,13 @@ function ContactForm({ androidApp }: { androidApp: boolean }) {
   const [clients, setClients] = useState('');
   const [sent, setSent] = useState(false);
   const send = useSendContactRequest();
+  const sending = useRef(false);
   const desired = Number.parseInt(clients, 10);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (sending.current) return;
+    sending.current = true;
     send.mutate(
       {
         topic,
@@ -227,6 +230,9 @@ function ContactForm({ androidApp }: { androidApp: boolean }) {
           setClients('');
         },
         onError: (error) => toast.error(apiErrorMessage(error, 'No se pudo enviar el mensaje.')),
+        onSettled: () => {
+          sending.current = false;
+        },
       },
     );
   };
