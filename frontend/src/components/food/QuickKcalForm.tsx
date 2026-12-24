@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useEffectEvent, useState, type FormEvent } from 'react';
 import type { FoodLog } from '../../types/api';
 import { logFood } from '../../lib/nutrition/logFood';
 import { updateManualFoodForm } from '../../utils/manualFoodForm';
@@ -14,16 +14,25 @@ export function QuickKcalForm({
   meal,
   mealLabel,
   onLogAdded,
+  onWritten,
   onClose,
 }: {
   /** Where it goes: day and meal. */
   meal: Record<string, unknown>;
   mealLabel: string;
   onLogAdded?: (saved?: FoodLog[]) => void;
+  /** Whether there is something in it that closing would lose. */
+  onWritten?: (written: boolean) => void;
   onClose: () => void;
 }) {
   const [name, setName] = useState('');
   const [values, setValues] = useState({ kcal: '', protein: '', carbs: '', fat: '' });
+  const written = !!name.trim() || Object.values(values).some(Boolean);
+  const tell = useEffectEvent((now: boolean) => onWritten?.(now));
+  useEffect(() => {
+    tell(written);
+    return () => tell(false);
+  }, [written]);
   const kcal = figure(values.kcal);
   const macros = [values.protein, values.carbs, values.fat].map(figure);
   const tooMuch = kcal > MAX_KCAL || macros.some((grams) => grams > MAX_GRAMS);

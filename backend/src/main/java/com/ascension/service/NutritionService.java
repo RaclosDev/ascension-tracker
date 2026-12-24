@@ -1,5 +1,6 @@
 package com.ascension.service;
 
+import com.ascension.exception.InvalidInputException;
 import com.ascension.exception.UserDataQuotaExceededException;
 import com.ascension.dto.MealDTO;
 import com.ascension.model.Meal;
@@ -9,9 +10,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
@@ -37,27 +42,51 @@ public class NutritionService {
     @Transactional
     public List<MealDTO> updateMeals(List<MealDTO> dtos, String userEmail) {
         userDataQuotaService.acquireUserQuotaLock(userEmail);
+        Map<Long, Meal> own = new LinkedHashMap<>();
+        for (Meal meal : mealRepository.findAllByUserEmailOrderBySortOrderAsc(userEmail)) own.put(meal.getId(), meal);
+        freeTakenNames(own, dtos);
         for (MealDTO dto : dtos) {
-            if (dto.getId() != null) {
-                mealRepository.findByIdAndUserEmail(dto.getId(), userEmail).ifPresent(meal -> {
-                    if (!userEmail.equals(meal.getUserEmail())) return;
-                    if (dto.getName() != null) meal.setName(dto.getName());
-                    if (dto.getIcon() != null) meal.setIcon(dto.getIcon());
-                    meal.setFixedProtein(dto.getFixedProtein());
-                    meal.setProteinPct(dto.getProteinPct());
-                    meal.setFixedCarbs(dto.getFixedCarbs());
-                    meal.setCarbsPct(dto.getCarbsPct());
-                    meal.setFixedFat(dto.getFixedFat());
-                    meal.setFatPct(dto.getFatPct());
-                    if (dto.getSortOrder() != null) meal.setSortOrder(dto.getSortOrder());
-                    if (dto.getStartTime() != null) meal.setStartTime(dto.getStartTime());
-                    if (dto.getEndTime() != null) meal.setEndTime(dto.getEndTime());
-                    meal.setIsDefault(dto.getIsDefault());
-                    mealRepository.save(meal);
-                });
-            }
+            Meal meal = dto.getId() == null ? null : own.get(dto.getId());
+            if (meal == null) continue;
+            if (dto.getName() != null) meal.setName(dto.getName());
+            if (dto.getIcon() != null) meal.setIcon(dto.getIcon());
+            meal.setFixedProtein(dto.getFixedProtein());
+            meal.setProteinPct(dto.getProteinPct());
+            meal.setFixedCarbs(dto.getFixedCarbs());
+            meal.setCarbsPct(dto.getCarbsPct());
+            meal.setFixedFat(dto.getFixedFat());
+            meal.setFatPct(dto.getFatPct());
+            if (dto.getSortOrder() != null) meal.setSortOrder(dto.getSortOrder());
+            if (dto.getStartTime() != null) meal.setStartTime(dto.getStartTime());
+            if (dto.getEndTime() != null) meal.setEndTime(dto.getEndTime());
+            meal.setIsDefault(dto.getIsDefault());
+            mealRepository.save(meal);
         }
         return getMeals(userEmail);
+    }
+
+    /**
+     * Names are unique in each account and are written one by one: a meal that takes the name another is
+     * leaving in the same save would find it still there. Those that change step aside first.
+     */
+    private void freeTakenNames(Map<Long, Meal> own, List<MealDTO> dtos) {
+        Map<Long, String> names = new LinkedHashMap<>();
+        own.forEach((id, meal) -> names.put(id, meal.getName()));
+        for (MealDTO dto : dtos) {
+            if (dto.getId() != null && dto.getName() != null) names.computeIfPresent(dto.getId(), (id, name) -> dto.getName());
+        }
+        Set<String> seen = new HashSet<>();
+        for (String name : names.values()) if (!seen.add(name)) throw repeatedName(name);
+
+        List<Meal> renamed = own.values().stream().filter(meal -> !meal.getName().equals(names.get(meal.getId()))).toList();
+        Set<String> leaving = renamed.stream().map(Meal::getName).collect(Collectors.toSet());
+        if (renamed.stream().noneMatch(meal -> leaving.contains(names.get(meal.getId())))) return;
+        for (Meal meal : renamed) meal.setName(UUID.randomUUID().toString());
+        mealRepository.flush();
+    }
+
+    private static InvalidInputException repeatedName(String name) {
+        return new InvalidInputException("Hay dos comidas que se llaman «" + name + "»");
     }
 
     /** Most meals a user can have: the diary shows them all at once, so the list is never paged. */
@@ -71,6 +100,7 @@ public class NutritionService {
             throw new UserDataQuotaExceededException(
                     String.format("Límite de comidas alcanzado (%d/%d). Borra alguna para añadir otra.", current.size(), MAX_MEALS));
         }
+        if (current.stream().anyMatch(meal -> meal.getName().equals(dto.getName()))) throw repeatedName(dto.getName());
         Integer maxOrder = current.stream()
                 .map(Meal::getSortOrder)
                 .max(Integer::compareTo)
