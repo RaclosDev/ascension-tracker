@@ -20,7 +20,7 @@ import { useSessionDraft } from '../hooks/useSessionDraft';
 import { useEditHistory } from '../hooks/use-edit-history';
 import { ProgramPreview } from '../components/coach/ProgramPreview';
 import { doseText, rowsOf } from '../lib/coach/prescription';
-import { ApplyDialog } from '../components/coach/ApplyDialog';
+import { ApplyDialog, type Applying } from '../components/coach/ApplyDialog';
 import { DraftNote } from '../components/coach/DraftNote';
 import {
   MAX_WEEKS,
@@ -61,6 +61,21 @@ const NEW_ID = 'nuevo';
 
 /** Builder for one library program: weeks, the days of each week and the prescribed exercises. */
 export default function CoachProgramEditorPage() {
+  // Kept out of the editor, which starts again when another version arrives.
+  const [applying, setApplying] = useState<Applying | null>(null);
+  return (
+    <>
+      <LoadedProgram
+        onApply={({ id, name, updatedAt }) =>
+          id && setApplying({ row: { id, name, version: updatedAt }, kind: 'training' })
+        }
+      />
+      {applying && <ApplyDialog applying={applying} onClose={() => setApplying(null)} />}
+    </>
+  );
+}
+
+function LoadedProgram({ onApply }: { onApply: (shown: Program) => void }) {
   const { programId = NEW_ID } = useParams();
   const isNew = programId === NEW_ID;
   const [search] = useSearchParams();
@@ -95,6 +110,7 @@ export default function CoachProgramEditorPage() {
       session={isNew ? kind === 'sesion' : isSession(loaded.data as Program)}
       place={place}
       onPlace={setPlace}
+      onApply={onApply}
     />
   );
 }
@@ -134,6 +150,7 @@ export function ProgramEditor({
   publication,
   place,
   onPlace,
+  onApply,
 }: {
   initial: Program;
   /** Tells apart what is kept of the same program opened from another point. */
@@ -143,6 +160,7 @@ export function ProgramEditor({
   publication?: IndividualPublication;
   place?: Place;
   onPlace?: (place: Place) => void;
+  onApply?: (shown: Program) => void;
 }) {
   const navigate = useNavigate();
   const save = useSaveProgram();
@@ -165,7 +183,6 @@ export function ProgramEditor({
     session && !asWeek && !publication && isSession(program) && filed?.category !== 'WEEK';
   const sizeName = single ? 'sesión' : program.weeks > 1 ? 'bloque' : 'semana';
   const [week, setWeek] = useState(place?.week ?? 1);
-  const [applying, setApplying] = useState(false);
   const [preview, setPreview] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const problems = useMemo(() => programProblems(program), [program]);
@@ -415,7 +432,7 @@ export function ProgramEditor({
             </button>
           )}
           {!publication && !dirty && program.id && program.status === 'READY' ? (
-            <button type="button" className="btn btn-primary" onClick={() => setApplying(true)}>
+            <button type="button" className="btn btn-primary" onClick={() => onApply?.(program)}>
               Aplicar a…
             </button>
           ) : (
@@ -436,12 +453,6 @@ export function ProgramEditor({
         </div>
       </header>
 
-      {applying && program.id && (
-        <ApplyDialog
-          applying={{ row: { id: program.id, name: program.name }, kind: 'training' }}
-          onClose={() => setApplying(false)}
-        />
-      )}
       {publication && <section className="card mb-3">{publication.controls}</section>}
       {saveError && (
         <p role="alert" className="card mb-3">

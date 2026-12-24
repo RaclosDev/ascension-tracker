@@ -41,6 +41,7 @@ import { clearSessionDrafts } from '../lib/sessionDrafts';
 import { setWorkoutAccountIdentity } from '../lib/workout/accountIdentity';
 import type { CoachRow } from '../lib/coach/workspace';
 import CoachClientsPage from '../pages/CoachClientsPage';
+import CoachNutritionTemplateEditorPage from '../pages/CoachNutritionTemplateEditorPage';
 import CoachPlanningPage from '../pages/CoachPlanningPage';
 import CoachProgramEditorPage from '../pages/CoachProgramEditorPage';
 import CoachRecipesPage from '../pages/CoachRecipesPage';
@@ -93,6 +94,10 @@ function wrap(ui: ReactNode, path = '/') {
       <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route path="/entrenador/programas/:programId" element={<CoachProgramEditorPage />} />
+          <Route
+            path="/entrenador/pautas/:templateId"
+            element={<CoachNutritionTemplateEditorPage />}
+          />
           <Route path="/entrenador/recetas" element={<CoachRecipesPage />} />
           <Route path="/entrenador/planificacion" element={<p>Biblioteca</p>} />
           <Route path="*" element={ui} />
@@ -245,6 +250,113 @@ describe('Aplicar a varios', () => {
     fireEvent.click(screen.getByLabelText('Cerrar'));
     expect(dialog.close).toHaveBeenCalledOnce();
     expect(onClose).toHaveBeenCalledOnce();
+  });
+});
+
+/** Ana with every service agreed, except what is said. */
+const withAll = (over: object = {}, person = people[0]) => ({
+  ...person,
+  setup: {
+    ...person.setup,
+    services: { training: true, nutrition: true, progress: true, ...over },
+  },
+});
+
+describe('Aplicar desde el editor', () => {
+  const targets = (kcal: number) => ({ kcal, protein: kcal - 1250, carbs: 100, fat: 60 });
+  const plan = (version: number) => ({
+    id: 'x1',
+    name: 'Base',
+    version,
+    updatedAt: `v${version}`,
+    content: { training: targets(1400 + version), rest: targets(1400), notes: null, meals: [] },
+  });
+  const program = (version: number) => ({
+    id: 'x1',
+    name: 'Base',
+    weeks: 1,
+    status: 'READY',
+    notes: null,
+    updatedAt: `v${version}`,
+    days: [
+      {
+        week: 1,
+        dayIndex: 1,
+        name: `Día ${version}`,
+        notes: null,
+        exercises: [{ exerciseId: 'e', exerciseName: 'Remo', sets: 3, repsMin: 5, repsMax: 5 }],
+      },
+    ],
+  });
+
+  it.each([
+    ['pautas', '/coach/nutrition-templates/x1', plan],
+    ['programas', '/coach/programs/x1', program],
+  ] as const)(
+    'says that %s changed elsewhere, and keeps the result on screen',
+    async (page, url, saved) => {
+      answers['/coach/clients'] = [withAll()];
+      answers[url] = saved(1);
+      answers['/coach/clients/a/block'] = { block: null, weeks: [] };
+      answers['/coach/clients/a/nutrition-plan'] = '';
+      mocked.post.mockResolvedValue({ data: {} });
+      wrap(<p />, `/entrenador/${page}/x1`);
+      const open = await screen.findByText('Aplicar a…');
+      answers[url] = saved(2);
+      fireEvent.click(open);
+      fireEvent.click(await screen.findByRole('checkbox', { name: /Ana/, hidden: true }));
+      fireEvent.click(screen.getByText('Continuar con 1'));
+      expect(await screen.findByText(/La plantilla ha cambiado/)).toBeTruthy();
+      fireEvent.click(screen.getByText('Publicar a 1'));
+      expect(await screen.findByText('Listo')).toBeTruthy();
+      expect(screen.getByText(/^Publicada/)).toBeTruthy();
+      // The editor behind has started again with the new version, and the dialog is still there.
+      const shown = page === 'pautas' ? '152' : 'Día 2';
+      await waitFor(() => expect(screen.getAllByDisplayValue(shown).length).toBeGreaterThan(0));
+      expect(screen.getByText('Listo')).toBeTruthy();
+    },
+  );
+
+  it('says nothing when what is saved is what is shown', async () => {
+    answers['/coach/clients'] = [withAll()];
+    answers['/coach/nutrition-templates/x1'] = plan(1);
+    answers['/coach/clients/a/nutrition-plan'] = '';
+    wrap(<p />, '/entrenador/pautas/x1');
+    fireEvent.click(await screen.findByText('Aplicar a…'));
+    fireEvent.click(await screen.findByRole('checkbox', { name: /Ana/, hidden: true }));
+    fireEvent.click(screen.getByText('Continuar con 1'));
+    await screen.findByText('Publicar a 1');
+    expect(screen.queryByText(/La plantilla ha cambiado/)).toBeNull();
+  });
+});
+
+describe('Servicio apagado', () => {
+  const without = (service: 'training' | 'nutrition') => withAll({ [service]: false });
+
+  it.each(['training', 'nutrition'] as const)(
+    'does not offer a template to who has no %s with them',
+    async (service) => {
+      answers['/coach/clients'] = [without(service), withAll({}, people[1])];
+      wrap(
+        <ApplyDialog
+          applying={{ row: { id: 'p1', name: 'Base' }, kind: service }}
+          onClose={() => undefined}
+        />,
+      );
+      expect(await screen.findByRole('checkbox', { name: /Bea/, hidden: true })).toBeTruthy();
+      expect(screen.queryByRole('checkbox', { name: /Ana/, hidden: true })).toBeNull();
+    },
+  );
+
+  it('does not ask on Home for the week of who does not train with them', () => {
+    const rows = [without('training'), people[1]].map((person) => ({
+      link: person,
+      status: status(person.linkId, { nextWeekStatus: 'MISSING' }),
+    })) as unknown as CoachRow[];
+    wrap(<CoachHomeBoard rows={rows} />);
+    const weeks = screen.getByRole('region', { name: /Semanas por entregar/ });
+    expect(within(weeks).getByText('Bea')).toBeTruthy();
+    expect(within(weeks).queryByText('Ana')).toBeNull();
   });
 });
 
