@@ -1,6 +1,12 @@
 import React, { useState, useEffect, useMemo, useRef, useEffectEvent } from 'react';
-import { isCancelledError, useQuery, useQueryClient } from '@tanstack/react-query';
-import { isAxiosError } from 'axios';
+import {
+  isCancelledError,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+  type QueryKey,
+} from '@tanstack/react-query';
+import { AxiosError, isAxiosError } from 'axios';
 import toast from 'react-hot-toast';
 import { retryNotice, undoNotice } from '../../lib/undoNotice';
 import { FoodLog, Macros, Meal } from '../../types/api';
@@ -34,6 +40,29 @@ const ownTargets = (macros: Macros): Macros =>
   macros.coachName
     ? { ...macros, kcal: 0, protein: 0, carbs: 0, fat: 0, coachName: null, dayType: null }
     : macros;
+
+/**
+ * A read already waiting for a network is joined, not started again, and would not answer until there is
+ * one: it counts as failed.
+ */
+async function unlessOnHold<T>(queryClient: QueryClient, queryKey: QueryKey, reading: Promise<T>) {
+  let stop = () => {};
+  const onHold = new Promise<never>((_, reject) => {
+    const look = () => {
+      if (queryClient.getQueryState(queryKey)?.fetchStatus === 'paused')
+        reject(new AxiosError('Network Error', AxiosError.ERR_NETWORK));
+    };
+    stop = queryClient.getQueryCache().subscribe(look);
+    look();
+  });
+  try {
+    return await Promise.race([reading, onHold]);
+  } finally {
+    stop();
+    // Nobody waits for it any more.
+    reading.catch(() => {});
+  }
+}
 
 export function useNutritionDiary() {
   const queryClient = useQueryClient();
@@ -275,7 +304,11 @@ export function useNutritionDiary() {
         const query = nutritionDayQuery(day, data?.meals);
         // Without a network it fails at once, instead of waiting on hold without a word.
         const get = () =>
-          queryClient.fetchQuery({ ...query, staleTime, networkMode: 'always', retry: false });
+          unlessOnHold(
+            queryClient,
+            query.queryKey,
+            queryClient.fetchQuery({ ...query, staleTime, networkMode: 'always', retry: false }),
+          );
         try {
           // Something else saved meanwhile cuts the read off: it is asked for again.
           return await get().catch((error) =>
@@ -295,14 +328,17 @@ export function useNutritionDiary() {
       };
       const [there, here] = await Promise.all([
         read(source, 5 * 60_000),
-        read(selectedDate, 60_000),
+        read(selectedDate, 60_000).catch((error) => {
+          if (!isNetworkError(error)) throw error;
+          return null;
+        }),
       ]);
       const matches = (log: FoodLog, index: number) => {
         const meal = meals[index];
         return meal ? belongsToMeal(log, meal, index) : !log.mealKey && log.mealIndex === index;
       };
       const eaten = asLeftHere(there.foodLogs);
-      const already = [...asLeftHere(here.foodLogs), ...unconfirmed];
+      const already = [...asLeftHere(here?.foodLogs ?? []), ...unconfirmed];
       const targets = into === 'all' ? meals.map((_, index) => index) : [into];
       const logsToCopy = targets.flatMap((index) =>
         eaten.filter((log) => matches(log, index)).map((log) => ({ log, index })),
@@ -349,6 +385,8 @@ export function useNutritionDiary() {
             ? '1 alimento copiado'
             : `${newLogsToCopy.length} alimentos copiados${homeless ? ` · ${homeless} sin comida` : ''}`,
         foodSaved(queryClient),
+        undefined,
+        !here,
       );
     } catch (err: unknown) {
       console.error('Error al copiar la comida:', err instanceof Error ? err.message : String(err));

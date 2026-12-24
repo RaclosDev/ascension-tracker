@@ -1,7 +1,7 @@
 import { clear, createStore, del, get, set, type UseStore } from 'idb-keyval';
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import { DEMO } from '../demo/mode';
-import type { ClientCheckin } from './coach/checkins';
+import type { Checkin, ClientCheckin } from './coach/checkins';
 import { savedConsents } from './consents';
 import { getLocalDateString } from '../utils/dateHelper';
 import { getWorkoutAccount } from './workout/accountIdentity';
@@ -71,19 +71,18 @@ const NO_WORDS = '\u00a0';
 
 /** That there is an answer is kept; what was written on either side is not. */
 function withoutWords(data: ClientCheckin): ClientCheckin {
-  const { current } = data;
-  const comments = data.comments?.map((comment) => ({ ...comment, text: NO_WORDS }));
-  if (!current) return { ...data, comments };
+  const silent = (checkin: Checkin): Checkin => ({
+    ...checkin,
+    answers: [],
+    notes: null,
+    updates: undefined,
+    coachReply: checkin.coachReply ? NO_WORDS : checkin.coachReply,
+  });
   return {
     ...data,
-    comments,
-    current: {
-      ...current,
-      answers: [],
-      notes: null,
-      updates: undefined,
-      coachReply: current.coachReply ? NO_WORDS : current.coachReply,
-    },
+    comments: data.comments?.map((comment) => ({ ...comment, text: NO_WORDS })),
+    current: data.current && silent(data.current),
+    previous: data.previous && silent(data.previous),
   };
 }
 

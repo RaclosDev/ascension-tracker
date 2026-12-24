@@ -62,28 +62,7 @@ export function SentCheckin({
   /** Where to answer, right under what the coach wrote. */
   reply?: ReactNode;
 }) {
-  // In the order it was written: the last answer sits under what it answers, not over it.
-  const messages = [
-    ...(checkin.updates ?? []),
-    ...(checkin.coachReply
-      ? [
-          {
-            role: 'COACH',
-            body: checkin.coachReply,
-            createdAt: checkin.repliedAt ?? checkin.updatedAt,
-          },
-        ]
-      : []),
-  ]
-    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
-    .map((message, i) => (
-      <Message
-        key={`${message.createdAt}:${i}`}
-        from={message.role === 'CLIENT' ? 'Tú' : 'Tu entrenador'}
-        date={message.createdAt}
-        text={message.body}
-      />
-    ));
+  const messages = <Conversation checkin={checkin} />;
   return (
     <div className="sent">
       {checkin.coachReply && messages}
@@ -127,8 +106,39 @@ export function SentCheckin({
   );
 }
 
+/** What was said about it, in the order it was written: the last answer sits under what it answers. */
+export function Conversation({ checkin }: { checkin: Checkin }) {
+  return [
+    ...(checkin.updates ?? []),
+    ...(checkin.coachReply
+      ? [
+          {
+            role: 'COACH',
+            body: checkin.coachReply,
+            createdAt: checkin.repliedAt ?? checkin.updatedAt,
+          },
+        ]
+      : []),
+  ]
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    .map((message, i) => (
+      <Message
+        key={`${message.createdAt}:${i}`}
+        from={message.role === 'CLIENT' ? 'Tú' : 'Tu entrenador'}
+        date={message.createdAt}
+        text={message.body}
+      />
+    ));
+}
+
 /** The weeks before this one, a row each; what was sent opens on tap. */
-export function PastCheckins({ checkins }: { checkins: Checkin[] }) {
+export function PastCheckins({
+  checkins,
+  reply,
+}: {
+  checkins: Checkin[];
+  reply?: (checkin: Checkin) => ReactNode;
+}) {
   return (
     <ul className="sent-past">
       {checkins.map((checkin) => (
@@ -138,7 +148,7 @@ export function PastCheckins({ checkins }: { checkins: Checkin[] }) {
               <strong>{shortDay(new Date(`${checkin.weekStart}T00:00:00`))}</strong>
               <span>{checkin.coachReply ? 'Respondido' : 'Enviado'}</span>
             </summary>
-            <SentCheckin checkin={checkin} />
+            <SentCheckin checkin={checkin} reply={reply?.(checkin)} />
           </details>
         </li>
       ))}

@@ -2731,6 +2731,11 @@ html[data-skin='mac'] .food-search-go svg {
   font-family: var(--font-main);
   font-size: 15px;
 }
+.ex-best-span {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
 .ex-best dl {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

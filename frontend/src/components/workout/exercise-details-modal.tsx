@@ -43,7 +43,8 @@ interface Props {
 }
 
 export function ExerciseDetailsModal({ exercise, onClose }: Props) {
-  const { data: history = [] } = useRecentWorkouts(365);
+  const recent = useRecentWorkouts(365);
+  const { data: history = [] } = recent;
   const { prefs, addGripOption, addMachineOption } = useWorkoutPreferencesActions();
   const globalMachines = prefs?.globalMachines || [];
   const globalGrips = prefs?.globalGrips || [];
@@ -266,6 +267,7 @@ export function ExerciseDetailsModal({ exercise, onClose }: Props) {
                 {mark}
                 <span>{markOf}</span>
               </p>
+              <p className="ex-best-span">Últimos 12 meses</p>
               {stats && (
                 <ExerciseTrend
                   sessions={stats.sessions}
@@ -295,6 +297,10 @@ export function ExerciseDetailsModal({ exercise, onClose }: Props) {
                 </dl>
               )}
             </section>
+          )}
+
+          {!everDone && recent.data && (
+            <p className="ex-best-span">Sin series en los últimos 12 meses</p>
           )}
 
           {/* Muscles Section */}

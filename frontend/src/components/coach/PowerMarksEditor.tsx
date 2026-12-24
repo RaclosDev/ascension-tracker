@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import {
   MAX_KEYS,
@@ -25,7 +25,57 @@ export function bestMark(marks: PowerMark[], lift: PowerLift, until?: string) {
     .sort((a, b) => b.kg - a.kg || a.date.localeCompare(b.date))[0];
 }
 
-type Draft = { id: string | null; lift: PowerLift } & Omit<PowerMark, 'id' | 'lift'>;
+/** The mark being written; without an id, a new one. */
+export type MarkDraft = { id: string | null; lift: PowerLift } & Omit<PowerMark, 'id' | 'lift'>;
+type Draft = MarkDraft;
+
+export function isMarkDraft(v: unknown): v is MarkDraft | null {
+  const d = v as MarkDraft | null;
+  return (
+    typeof d === 'object' &&
+    (d === null ||
+      ((d.id === null || typeof d.id === 'string') &&
+        POWER_LIFTS.includes(d.lift) &&
+        Number.isFinite(d.kg) &&
+        typeof d.date === 'string' &&
+        typeof d.reference === 'string' &&
+        ['TRAINING', 'COMPETITION'].includes(d.context)))
+  );
+}
+
+/** Whether something was written in it: a form just opened is no change. */
+export function markTouched(d: MarkDraft, marks: PowerMark[]) {
+  const was = marks.find((m) => m.id === d.id);
+  return was
+    ? was.kg !== d.kg ||
+        was.date !== d.date ||
+        was.context !== d.context ||
+        was.reference !== d.reference
+    : d.kg > 0 || !!d.reference.trim();
+}
+
+/** What keeps it from being saved, field by field. */
+export function markErrors(d: MarkDraft) {
+  return {
+    kg: !(d.kg >= 0.01 && d.kg <= 1500) ? 'Indica un peso entre 0,01 y 1500 kg.' : null,
+    date: !d.date || d.date > todayIso() ? 'La fecha no puede ser futura.' : null,
+  };
+}
+
+/** The marks with the one being written in its place. */
+export function withMark(marks: PowerMark[], d: MarkDraft): PowerMark[] {
+  const mark: PowerMark = {
+    id: d.id ?? crypto.randomUUID(),
+    lift: d.lift,
+    kg: d.kg,
+    date: d.date,
+    context: d.context,
+    reference: d.reference.trim(),
+  };
+  return marks.some((m) => m.id === mark.id)
+    ? marks.map((m) => (m.id === mark.id ? mark : m))
+    : [...marks, mark];
+}
 
 /** Un tablero por levantamiento: récord y TM arriba, historial debajo y el formulario dentro. */
 export function PowerMarksEditor({
@@ -33,25 +83,35 @@ export function PowerMarksEditor({
   trainingMax,
   onChange,
   readOnly,
+  draft,
+  setDraft,
+  asked,
+  onAsk,
 }: {
   marks: PowerMark[];
   trainingMax: PowerProfile['trainingMax'];
   onChange: (marks: PowerMark[]) => void;
   readOnly: boolean;
+  /** The mark being written: it lives with the profile, so nothing written here is left behind. */
+  draft: MarkDraft | null;
+  setDraft: (d: MarkDraft | null) => void;
+  /** Goes up each time it could not be saved: the form says why. */
+  asked: number;
+  onAsk: () => void;
 }) {
-  const [draft, setDraft] = useState<Draft | null>(null);
   const today = todayIso();
   const save = (d: Draft) => {
-    const mark: PowerMark = {
-      id: d.id ?? crypto.randomUUID(),
-      lift: d.lift,
-      kg: d.kg,
-      date: d.date,
-      context: d.context,
-      reference: d.reference.trim(),
-    };
-    onChange(d.id ? marks.map((m) => (m.id === d.id ? mark : m)) : [...marks, mark]);
+    onChange(withMark(marks, d));
     setDraft(null);
+  };
+  /** One at a time: the one being written goes in before another opens, or says what it lacks. */
+  const open = (next: Draft) => {
+    if (draft && markTouched(draft, marks)) {
+      const { kg, date } = markErrors(draft);
+      if (kg || date) return onAsk();
+      onChange(withMark(marks, draft));
+    }
+    setDraft(next);
   };
   return (
     <div className="pw-board">
@@ -67,6 +127,8 @@ export function PowerMarksEditor({
           full={marks.length >= MAX_MARKS}
           draft={draft?.lift === lift ? draft : null}
           setDraft={setDraft}
+          onOpen={open}
+          asked={asked}
           onSave={save}
           onRemove={(id) => {
             onChange(marks.filter((m) => m.id !== id));
@@ -92,6 +154,8 @@ function LiftColumn({
   full,
   draft,
   setDraft,
+  onOpen,
+  asked,
   onSave,
   onRemove,
 }: {
@@ -104,6 +168,8 @@ function LiftColumn({
   full: boolean;
   draft: Draft | null;
   setDraft: (d: Draft | null) => void;
+  onOpen: (d: Draft) => void;
+  asked: number;
   onSave: (d: Draft) => void;
   onRemove: (id: string) => void;
 }) {
@@ -121,7 +187,7 @@ function LiftColumn({
     .reverse();
   const titleId = `pw-col-${lift}`;
   const open = (mark: PowerMark | null) =>
-    setDraft(
+    onOpen(
       mark
         ? { ...mark }
         : { id: null, lift, kg: 0, date: today, context: 'TRAINING', reference: '' },
@@ -161,6 +227,7 @@ function LiftColumn({
         <MarkForm
           draft={draft}
           today={today}
+          asked={asked}
           onChange={setDraft}
           onCancel={() => setDraft(null)}
           onSave={onSave}
@@ -176,6 +243,7 @@ function LiftColumn({
                 <MarkForm
                   draft={draft}
                   today={today}
+                  asked={asked}
                   onChange={setDraft}
                   onCancel={() => setDraft(null)}
                   onSave={onSave}
@@ -248,6 +316,7 @@ function LiftColumn({
 function MarkForm({
   draft,
   today,
+  asked,
   onChange,
   onCancel,
   onSave,
@@ -255,6 +324,7 @@ function MarkForm({
 }: {
   draft: Draft;
   today: string;
+  asked: number;
   onChange: (d: Draft) => void;
   onCancel: () => void;
   onSave: (d: Draft) => void;
@@ -262,14 +332,18 @@ function MarkForm({
 }) {
   const set = (patch: Partial<Draft>) => onChange({ ...draft, ...patch });
   const label = POWER_LABELS[draft.lift].toLowerCase();
-  const kgError = !(draft.kg >= 0.01 && draft.kg <= 1500)
-    ? 'Indica un peso entre 0,01 y 1500 kg.'
-    : null;
-  const dateError = !draft.date || draft.date > today ? 'La fecha no puede ser futura.' : null;
+  const { kg: kgError, date: dateError } = markErrors(draft);
   const error = kgError ?? dateError;
   const errorId = `pw-mark-error-${draft.id ?? draft.lift}`;
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!asked) return;
+    box.current?.querySelector<HTMLElement>(kgError ? '.pw-kg-input input' : '.ui-date')?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when asked, not on every key
+  }, [asked]);
   return (
     <div
+      ref={box}
       className="pw-mark-form"
       role="group"
       aria-label={draft.id ? `Editar marca de ${label}` : `Nueva marca de ${label}`}
@@ -298,7 +372,7 @@ function MarkForm({
             <DecimalInput
               placeholder="0"
               autoFocus
-              aria-invalid={kgError && draft.kg ? true : undefined}
+              aria-invalid={kgError && (draft.kg || asked) ? true : undefined}
               aria-describedby={error ? errorId : undefined}
               value={draft.kg || null}
               onChange={(kg) => set({ kg: kg ?? 0 })}
@@ -337,7 +411,7 @@ function MarkForm({
           onChange={(e) => set({ reference: e.target.value })}
         />
       </label>
-      {error && draft.kg !== 0 && (
+      {error && (draft.kg !== 0 || asked > 0) && (
         <p id={errorId} className="pw-mark-error" role="alert">
           {error}
         </p>

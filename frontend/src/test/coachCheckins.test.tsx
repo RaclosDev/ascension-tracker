@@ -30,9 +30,10 @@ vi.mock('../api/client', () => ({
 
 import api from '../api/client';
 import CoachCheckinPage from '../pages/CoachCheckinPage';
+import { useCoachNotice } from '../components/dashboard/coachToday';
 import { CheckinsSection } from '../components/coach/CheckinsSection';
 import { CheckinTemplateEditor } from '../components/coach/CheckinTemplateEditor';
-import type { CoachClient } from '../lib/coach/api';
+import type { CoachClient, MyCoach } from '../lib/coach/api';
 import type { Checkin, ClientCheckin } from '../lib/coach/checkins';
 import { shiftWeek, weekDate } from '../lib/coach/weeks';
 
@@ -249,6 +250,57 @@ describe('Check-ins del atleta', () => {
     expect(row.open).toBe(false);
     expect(within(row).getByText('Respondido')).toBeInTheDocument();
     expect(within(row).getByText('Seguimos')).not.toBeVisible();
+  });
+
+  it('tells of the reply to last week, opens on it and leaves it read, with this week below', async () => {
+    localStorage.clear();
+    const previous = checkin({
+      id: 'c0',
+      weekStart: '2026-10-26',
+      coachReply: 'Seguimos',
+      repliedAt: '2026-11-02T09:00:00Z',
+    });
+    mockedApi.put.mockResolvedValue({ data: {} });
+    mockedApi.get.mockImplementation(async (url: string) => ({
+      data: url.endsWith('/checkin')
+        ? { linkId: 'l1', coach, weekStart: '2026-11-02', questions: [], current: null, previous }
+        : url.endsWith('/day-comments')
+          ? []
+          : [previous],
+    }));
+    const Notice = () => <p>{useCoachNotice({ linkId: 'l1', coach } as MyCoach)?.title}</p>;
+    wrap(<Notice />);
+    expect(await screen.findByText('Laura te ha respondido')).toBeInTheDocument();
+    cleanup();
+
+    wrap(<CoachCheckinPage />, '/checkin/l1');
+    const reply = (await screen.findAllByText('Seguimos'))[0];
+    expect(reply).toBeVisible();
+    const send = screen.getByRole('button', { name: 'Enviar seguimiento' });
+    expect(reply.compareDocumentPosition(send)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(mockedApi.put).toHaveBeenCalledWith('/coaching/coaches/l1/reply-read', {
+      repliedAt: previous.repliedAt,
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Responder' }));
+    fireEvent.change(screen.getByLabelText('Tu respuesta'), { target: { value: 'Gracias' } });
+    mockedApi.post.mockResolvedValue({ data: previous });
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar' }));
+    await waitFor(() =>
+      expect(mockedApi.post).toHaveBeenCalledWith(
+        '/coaching/coaches/l1/checkins/c0/updates',
+        expect.objectContaining({ body: 'Gracias' }),
+      ),
+    );
+    cleanup();
+
+    // Read: Home goes back to the one of this week, and the reply stays in its week, to be answered.
+    wrap(<Notice />);
+    expect(await screen.findByText('Seguimiento pendiente')).toBeInTheDocument();
+    cleanup();
+    wrap(<CoachCheckinPage />, '/checkin/l1');
+    const row = (await screen.findByText('26 oct')).closest('details') as HTMLDetailsElement;
+    expect(row.open).toBe(false);
+    expect(within(row).getByText('Responder')).toBeInTheDocument();
   });
 });
 

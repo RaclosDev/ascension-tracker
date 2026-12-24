@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { MUSCLE_LABEL, type Exercise } from '@/lib/workout/types';
 import { equipmentLabel } from '@/lib/workout/equipmentOptions';
+import { menuPlace, type MenuPlace } from '@/lib/menuPlace';
 import { ExerciseStill } from '@/components/workout/ExerciseStill';
 
 export interface ExerciseCardItemProps {
@@ -58,14 +59,11 @@ export const ExerciseCardItem = React.memo(function ExerciseCardItem({
     action(exercise);
   };
 
-  const [upwards, setUpwards] = useState(false);
+  const [place, setPlace] = useState<MenuPlace | null>(null);
   useLayoutEffect(() => {
     const button = menuRef.current?.querySelector('button')?.getBoundingClientRect();
     const menu = menuRef.current?.querySelector('[role="menu"]')?.getBoundingClientRect();
-    if (!isMenuOpen || !button || !menu) return;
-    setUpwards(
-      button.bottom + menu.height > window.innerHeight - NAV_ROOM && button.top > menu.height,
-    );
+    setPlace(isMenuOpen && button && menu ? menuPlace(button, menu.height, NAV_ROOM) : null);
   }, [isMenuOpen]);
 
   useEffect(() => {
@@ -149,7 +147,12 @@ export const ExerciseCardItem = React.memo(function ExerciseCardItem({
         </button>
 
         {isMenuOpen && (
-          <div role="menu" className="ex-menu" data-up={upwards || undefined}>
+          <div
+            role="menu"
+            className="ex-menu"
+            data-up={place?.up || undefined}
+            style={place?.maxHeight ? { maxHeight: place.maxHeight, overflowY: 'auto' } : undefined}
+          >
             <button
               type="button"
               role="menuitem"

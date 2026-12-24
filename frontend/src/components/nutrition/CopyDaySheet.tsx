@@ -1,9 +1,10 @@
 import '../../styles/food-sheet.css';
 import { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/client';
 import type { FoodLog, Meal } from '../../types/api';
 import { addDaysToDateString, capitalizeFirst, isTodayLocal } from '../../utils/dateHelper';
+import { nutritionDayQuery } from '../../lib/queries';
 import { formatNumber } from '../../utils/formatNumber';
 import { belongsToMeal } from '../../utils/mealGroups';
 import { logName } from '../../utils/nutritionHelpers';
@@ -38,13 +39,31 @@ export function CopyDaySheet({
   const [whole, setWhole] = useState(false);
   const from = addDaysToDateString(date, -7);
   const to = addDaysToDateString(date, -1);
-  const { data, isError, isFetching, isPaused, refetch } = useQuery({
+  const queryClient = useQueryClient();
+  const {
+    data: week,
+    isError,
+    isFetching,
+    isPaused,
+    refetch,
+  } = useQuery({
     queryKey: ['nutrition', 'days-before', date],
     queryFn: async ({ signal }) =>
       (await api.get<FoodLog[]>(`/nutrition/logs/range?from=${from}&to=${to}`, { signal })).data,
     // Yesterday may have been put right a moment ago.
     staleTime: 0,
   });
+  const unread = !week && (isError || isPaused);
+  // Without a network, the days already seen in the diary can be copied all the same.
+  const data = useMemo(() => {
+    if (!unread) return week;
+    const seen = [1, 2, 3, 4, 5, 6, 7].flatMap(
+      (ago) =>
+        queryClient.getQueryData(nutritionDayQuery(addDaysToDateString(date, -ago)).queryKey)
+          ?.foodLogs ?? [],
+    );
+    return seen.length ? seen : undefined;
+  }, [unread, week, queryClient, date]);
   const days = useMemo(() => {
     const byDay = new Map<string, { log: FoodLog; at: number }[]>();
     for (const log of data ?? []) {
@@ -83,9 +102,8 @@ export function CopyDaySheet({
           ]}
         />
       )}
-      {!data && (isError || isPaused) ? (
-        <QueryErrorNotice retry={refetch} pending={isFetching} />
-      ) : !data ? (
+      {unread && <QueryErrorNotice retry={refetch} pending={isFetching} />}
+      {unread && days.length === 0 ? null : !data ? (
         <div className="copy-days" aria-busy="true">
           {[1, 2, 3].map((n) => (
             <Skeleton key={n} className="h-[70px] w-full rounded-[14px]" />

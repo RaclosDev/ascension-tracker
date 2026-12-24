@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { ChevronLeft } from 'lucide-react';
 import { apiErrorMessage, formatCoachDate, personName } from '../lib/coach/api';
 import {
+  isReplyRead,
   markCommentsRead,
   markReplyRead,
   SCORE_KEYS,
@@ -16,7 +17,12 @@ import {
   type ClientCheckin,
   type Scores,
 } from '../lib/coach/checkins';
-import { PastCheckins, SentCheckin, shortDay } from '../components/checkin/SentCheckin';
+import {
+  Conversation,
+  PastCheckins,
+  SentCheckin,
+  shortDay,
+} from '../components/checkin/SentCheckin';
 import { CommentReply } from '../components/coach/CommentReply';
 import { CheckinUpdateForm } from '../components/coach/CheckinUpdateForm';
 import { PushToggle } from '../components/coach/PushToggle';
@@ -37,9 +43,16 @@ export default function CoachCheckinPage() {
   const answered = current.data?.current;
   const [editing, setEditing] = useState(false);
   const replyReadAt = current.data?.replyReadAt;
+  // Found unread it is in sight, and stays there once read, until the next visit.
+  const previous = current.data?.previous;
+  const [openedReply, setOpenedReply] = useState<string | null>(null);
+  if (previous && previous.id !== openedReply && !isReplyRead(linkId, previous, replyReadAt))
+    setOpenedReply(previous.id);
+  const news = previous?.id === openedReply ? previous : null;
   useEffect(() => {
+    if (news) markReplyRead(linkId, news, replyReadAt);
     if (answered?.coachReply) markReplyRead(linkId, answered, replyReadAt);
-  }, [linkId, answered, replyReadAt]);
+  }, [linkId, news, answered, replyReadAt]);
   const history = useMyCheckinHistory(linkId);
   const dayComments = useMyDayComments(linkId, current.data?.weekStart);
   useEffect(() => {
@@ -100,6 +113,17 @@ export default function CoachCheckinPage() {
             ) : (
               <QueryErrorNotice retry={() => void current.refetch()} pending={current.isFetching} />
             ))}
+          {news && (
+            <section className="card">
+              <h2 className="card-title">
+                Semana del {shortDay(new Date(`${news.weekStart}T00:00:00`))}
+              </h2>
+              <div className="sent mt-3">
+                <Conversation checkin={news} />
+                <CheckinUpdateForm linkId={linkId} checkin={news} />
+              </div>
+            </section>
+          )}
           {current.data &&
             (answered &&
             (answered.coachReply || (answered.submissionStatus === 'FINAL' && !editing)) ? (
@@ -167,7 +191,13 @@ export default function CoachCheckinPage() {
         {past.length > 0 && (
           <section className="card checkin-past">
             <h2 className="card-title">Semanas anteriores</h2>
-            <PastCheckins checkins={past} />
+            <PastCheckins
+              checkins={past}
+              reply={(checkin) =>
+                checkin.id === previous?.id &&
+                !news && <CheckinUpdateForm linkId={linkId} checkin={previous} />
+              }
+            />
           </section>
         )}
       </div>

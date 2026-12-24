@@ -122,6 +122,8 @@ export function logFoods(
   /** Reads the diary again: with what was saved, or without what was taken back. */
   refresh?: (saved?: FoodLog[], gone?: FoodLog) => unknown,
   ids = entries.map(() => `food:${crypto.randomUUID()}`),
+  /** The day could not be read: what its meal turns out to have already is not sent. */
+  unlessThere = false,
 ): () => Promise<unknown> {
   const account = getWorkoutAccount();
   let undone = false;
@@ -130,7 +132,9 @@ export function logFoods(
   const saved: FoodLog[] = [];
   const requests = Promise.allSettled(
     entries.map(async (entry, i) => {
-      const sent = await sendOrKeep<FoodLog | undefined>('/nutrition/logs', entry, ids[i]);
+      const sent = await sendOrKeep<FoodLog | undefined>('/nutrition/logs', entry, ids[i], {
+        unlessThere: unlessThere ? ids : undefined,
+      });
       if (sent?.data) saved.push(sent.data);
       return !!sent;
     }),
@@ -170,6 +174,7 @@ export function logFoods(
           notice,
           refresh,
           refused.map((i) => ids[i]),
+          unlessThere,
         ),
     );
   });

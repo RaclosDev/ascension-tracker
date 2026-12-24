@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { format } from 'date-fns';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Settings } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useSessionDraft } from '../../hooks/useSessionDraft';
@@ -23,7 +23,15 @@ import { meetTotals, usePowerMeets } from '../../lib/coach/powerMeets';
 import { useRecalculate } from './OutdatedLoads';
 import { confirmAction } from '../../lib/confirmation';
 import { QueryErrorNotice } from '../QueryErrorNotice';
-import { bestMark, PowerMarksEditor } from './PowerMarksEditor';
+import {
+  bestMark,
+  isMarkDraft,
+  markErrors,
+  markTouched,
+  PowerMarksEditor,
+  withMark,
+  type MarkDraft,
+} from './PowerMarksEditor';
 import { PowerMeets } from './PowerMeets';
 import { PowerProgress } from './PowerProgress';
 import { PowerExerciseMappings } from './PowerExerciseMappings';
@@ -171,6 +179,24 @@ function PowerForm({
   const stale = value.version !== saved.version && !adopted;
   const set = (patch: Partial<PowerProfile>) =>
     draft.setValue({ ...value, profile: { ...profile, ...patch } });
+  const navigate = useNavigate();
+  // The mark being written is kept apart until it is whole; one just opened is no change yet.
+  const typed = useSessionDraft<MarkDraft | null>(
+    `powerlifting-mark:${saved.linkId}`,
+    null,
+    isMarkDraft,
+  );
+  const [opened, setOpened] = useState<MarkDraft | null>(null);
+  const [asked, setAsked] = useState(0);
+  const mark = canEdit ? (typed.value ?? opened) : null;
+  const pending = mark && markTouched(mark, profile.marks) ? mark : null;
+  const dirty = draft.dirty || !!pending;
+  const setMark = (next: MarkDraft | null) => {
+    setOpened(next);
+    if (!next) setAsked(0);
+    if (next && markTouched(next, profile.marks)) typed.setValue(next);
+    else typed.clear();
+  };
   const recalculate = useRecalculate(saved.linkId);
   // What is published keeps the kilos worked out at the time: a new maximum asks about them.
   const offerRefresh = async (before: SavedPowerProfile, after: SavedPowerProfile) => {
@@ -199,6 +225,21 @@ function PowerForm({
         e.preventDefault();
         if (!canEdit || stale || save.isPending) return;
         setError(null);
+        let value = draft.value;
+        if (pending) {
+          const { kg, date } = markErrors(pending);
+          if (kg || date) {
+            setAsked(asked + 1);
+            if (view !== 'marcas') void navigate(marksHref, { replace: true });
+            return;
+          }
+          value = {
+            ...value,
+            profile: { ...value.profile, marks: withMark(value.profile.marks, pending) },
+          };
+          draft.setValue(value);
+        }
+        setMark(null);
         const cleared = POWER_LIFTS.filter(
           (lift) =>
             saved.profile.trainingMax[MAX_KEYS[lift]] != null &&
@@ -256,6 +297,10 @@ function PowerForm({
               trainingMax={profile.trainingMax}
               readOnly={!canEdit}
               onChange={(marks) => set({ marks })}
+              draft={mark}
+              setDraft={setMark}
+              asked={asked}
+              onAsk={() => setAsked(asked + 1)}
             />
           </section>
         )}
@@ -263,9 +308,9 @@ function PowerForm({
       </fieldset>
       {(canEdit || stale || error) && (
         <div className="pw-save">
-          {canEdit && draft.notice && (
+          {canEdit && dirty && (
             <p role="status" className="pw-hint">
-              {draft.notice}
+              {draft.notice ?? typed.notice}
             </p>
           )}
           {stale && (
@@ -285,25 +330,23 @@ function PowerForm({
           {canEdit && (
             <div className="pw-save-actions">
               <span className="pw-hint">
-                {draft.dirty ? 'Tienes cambios sin guardar.' : 'Sin cambios pendientes.'}
+                {dirty ? 'Tienes cambios sin guardar.' : 'Sin cambios pendientes.'}
               </span>
-              {draft.dirty && (
+              {dirty && (
                 <button
                   type="button"
                   className="btn btn-secondary"
                   disabled={save.isPending}
                   onClick={() => {
                     draft.clear();
+                    setMark(null);
                     setError(null);
                   }}
                 >
                   Descartar cambios
                 </button>
               )}
-              <button
-                className="btn btn-primary"
-                disabled={save.isPending || stale || !draft.dirty}
-              >
+              <button className="btn btn-primary" disabled={save.isPending || stale || !dirty}>
                 {save.isPending ? 'Guardando…' : 'Guardar'}
               </button>
             </div>

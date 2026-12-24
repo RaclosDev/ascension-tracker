@@ -48,6 +48,18 @@ function onTarget(day: AdherenceDay | undefined, margin: number) {
     day.intake.protein >= day.target.protein * (1 - share)
   );
 }
+/** Which of the two takes the day off its target, and by how much: the one furthest from it. */
+function offBy(day: AdherenceDay | undefined, margin: number) {
+  if (!day?.target || !day.intake) return null;
+  const gap = (key: 'kcal' | 'protein') =>
+    day.target![key] > 0 ? (day.intake![key] / day.target![key] - 1) * 100 : 0;
+  const kcal = gap('kcal');
+  const protein = gap('protein');
+  const kcalOff = Math.abs(kcal) > margin;
+  return protein < -margin && (!kcalOff || -protein > Math.abs(kcal))
+    ? { protein: true, diff: Math.round(protein) }
+    : { protein: false, diff: Math.round(kcal) };
+}
 /** Food of a meal that no longer exists goes last, not before breakfast. */
 const mealOrder = ({ mealIndex }: FoodLog) =>
   mealIndex == null || mealIndex < 0 ? Infinity : mealIndex;
@@ -112,8 +124,12 @@ export function NutritionDiary({ linkId }: { linkId: string }) {
               : 'off';
     const goal = day?.target?.kcal ?? own;
     // How far from the target, signed, so a bad day reads as too much or too little at a glance.
-    const diff = kcal !== null && goal ? Math.round(((kcal - goal) / goal) * 100) : null;
-    return { date, day, kcal, state, future, diff };
+    const off =
+      offBy(day, margin) ??
+      (kcal !== null && goal
+        ? { protein: false, diff: Math.round(((kcal - goal) / goal) * 100) }
+        : null);
+    return { date, day, kcal, state, future, off };
   });
   const onTargetDays = days.filter((item) => item.state === 'on').length;
   // Percentages over the closed days only: the day in progress would drag the week down.
@@ -205,7 +221,7 @@ export function NutritionDiary({ linkId }: { linkId: string }) {
         </div>
       )}
       <ol className="diary-days">
-        {days.map(({ date, day, kcal, state, future, diff }) => (
+        {days.map(({ date, day, kcal, state, future, off }) => (
           <li key={date}>
             <button
               type="button"
@@ -244,10 +260,11 @@ export function NutritionDiary({ linkId }: { linkId: string }) {
               </span>
               <span className="diary-day-state">{STATES[state]}</span>
               <span className="diary-day-note">
-                {diff !== null && state !== 'on' && state !== 'logged' && state !== 'today' && (
+                {off && state !== 'on' && state !== 'logged' && state !== 'today' && (
                   <b className="diary-day-diff">
-                    {diff > 0 ? '+' : diff < 0 ? '−' : ''}
-                    {Math.abs(diff)} %
+                    {off.protein && 'Proteína '}
+                    {off.diff > 0 ? '+' : off.diff < 0 ? '−' : ''}
+                    {Math.abs(off.diff)} %
                   </b>
                 )}
                 {day?.dayType && (
