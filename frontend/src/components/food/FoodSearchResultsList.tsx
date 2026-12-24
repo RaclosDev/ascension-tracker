@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CalendarDays, Check, ChevronRight, Flame, Plus, Search } from 'lucide-react';
 import { normalizeString } from '../../lib/workout/format';
-import { foodQuery, matchFoods } from '@/lib/foodSearch';
+import { foodMatcher } from '@/lib/foodSearch';
 import { GENERIC_FOODS } from '../../lib/nutrition/generic-foods';
 import { EVERYDAY_FOODS } from '../../lib/nutrition/everyday-foods';
 import { getSanitizedKcal } from '../../utils/portionHelper';
@@ -90,17 +90,13 @@ export function FoodSearchResultsList({
 }: FoodSearchResultsListProps) {
   const qLower = normalizeString(query.trim());
 
-  const asked = foodQuery(query);
   const recentName = (log: FoodLog) => log.product;
   const foodName = (food: { name?: string; brand?: string }) =>
     `${food.name ?? ''} ${food.brand ?? ''}`.trim();
-  const direct =
-    !qLower ||
-    recentLogs.some((log) => asked.score(recentName(log))) ||
-    [...savedFoods, ...BASIC_FOODS].some((food) => asked.score(foodName(food)));
-  /** As it was typed; only when nothing at all matches, forgiving a slip. */
-  const matching = <T,>(list: T[], nameOf: (item: T) => string) =>
-    direct ? matchFoods(list, nameOf, asked) : list.filter((item) => asked.close(nameOf(item)));
+  const matching = foodMatcher(query, [
+    ...recentLogs.map(recentName),
+    ...[...savedFoods, ...BASIC_FOODS].map(foodName),
+  ]);
 
   const filteredRecent = qLower
     ? matching(recentLogs, recentName)

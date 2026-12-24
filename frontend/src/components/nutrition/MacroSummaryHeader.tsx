@@ -13,6 +13,8 @@ interface MacroSummaryHeaderProps {
   onDateChange: (date: string) => void;
   /** Mientras llega el día elegido: las cifras se atenúan; la fecha sigue a mano. */
   loadingDay?: boolean;
+  /** What the day already had is not known: only what was written down since, without a network. */
+  unread?: boolean;
   consumed: {
     kcal: number;
     protein: number;
@@ -93,6 +95,7 @@ export default function MacroSummaryHeader({
   date,
   onDateChange,
   loadingDay = false,
+  unread = false,
   consumed,
   macros,
   coachNotes,
@@ -103,6 +106,8 @@ export default function MacroSummaryHeader({
   const kcalTarget = num(macros?.kcal);
   const left = kcalTarget - kcal;
   const over = isOverTarget(kcal, kcalTarget);
+  // A zero would be read as a day without food.
+  const unknown = loadingDay || (unread && !kcal);
 
   const fromMacros = MACROS.map((m) => num(consumed?.[m.key]) * m.kcalPerGram);
   const macroKcal = fromMacros.reduce((a, b) => a + b, 0);
@@ -137,11 +142,10 @@ export default function MacroSummaryHeader({
 
       <div className="day-totals-row">
         <p className="day-totals-kcal tabular-nums">
-          {/* A zero would be read as a day without food. */}
-          {loadingDay ? '–' : formatNumber(kcal)}
+          {unknown ? '–' : formatNumber(kcal)}
           <span>{kcalTarget > 0 ? ` / ${formatNumber(kcalTarget)} kcal` : ' kcal'}</span>
         </p>
-        {kcalTarget > 0 && !loadingDay && (
+        {kcalTarget > 0 && !loadingDay && !unread && (
           <span className="day-totals-pct tabular-nums">
             {kcalTarget > 0 ? Math.round((kcal / kcalTarget) * 100) : 0} %
           </span>
@@ -155,11 +159,13 @@ export default function MacroSummaryHeader({
       <p className="day-totals-left" data-over={over || undefined}>
         {loadingDay
           ? '\u00a0'
-          : kcalTarget > 0
-            ? left < 0
-              ? `${formatNumber(Math.abs(left))} kcal de más`
-              : `Quedan ${formatNumber(left)} kcal`
-            : 'Configura tu objetivo en Ajustes'}
+          : unread
+            ? 'Sin contar lo ya registrado'
+            : kcalTarget > 0
+              ? left < 0
+                ? `${formatNumber(Math.abs(left))} kcal de más`
+                : `Quedan ${formatNumber(left)} kcal`
+              : 'Configura tu objetivo en Ajustes'}
       </p>
       <dl className="day-macros">
         {MACROS.map((m) => {
@@ -174,7 +180,7 @@ export default function MacroSummaryHeader({
             >
               <dt>{m.label}</dt>
               <dd className="tabular-nums">
-                {loadingDay ? '–' : done}
+                {unknown ? '–' : done}
                 <span>{target > 0 ? ` / ${target} g` : ' g'}</span>
               </dd>
               <div className="macro-bar" aria-hidden>
@@ -185,7 +191,7 @@ export default function MacroSummaryHeader({
         })}
       </dl>
 
-      {macroKcal > 0 && (
+      {macroKcal > 0 && !unread && (
         <div className="day-split">
           <p className="panel-note">Reparto de las kcal</p>
           <div className="day-split-bar" aria-hidden>

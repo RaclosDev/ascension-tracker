@@ -9,6 +9,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
+import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
@@ -24,6 +26,8 @@ class ExerciseMergeIntegrationTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired UserService users;
     @Autowired CustomExerciseService custom;
+    @Autowired WorkoutService workouts;
+    @Autowired WorkoutPreferencesService preferences;
 
     @Test
     void failureUpdatingTemplatesRollsBackHistoryAndKeepsCustomSource() throws Exception {
@@ -131,6 +135,68 @@ class ExerciseMergeIntegrationTest {
         assertThat(jdbc.queryForObject("SELECT version FROM coach_powerlifting_profiles WHERE link_id=?", Integer.class, link)).isEqualTo(2);
     }
 
+    /** What is still to come follows the merge; what the athlete may have logged already is read as it was. */
+    @Test
+    void theCoachesWeeksToComeAndExercisesToAvoidFollowTheMerge() throws Exception {
+        String coach = user();
+        String client = user();
+        String source = own(coach, "Old press");
+        String target = own(coach, "New press");
+        UUID link = link(coach, client);
+        UUID other = link(user(), client);
+        LocalDate monday = LocalDate.now().with(java.time.DayOfWeek.MONDAY);
+        String plan = "{\"program\":{\"days\":[{\"exercises\":[{\"exerciseId\":\"" + source + "\",\"exerciseName\":\"Old press\",\"sets\":3}]}]}}";
+        for (UUID each : List.of(link, other))
+            for (int week : new int[]{-1, 0, 1})
+                jdbc.update("INSERT INTO coach_week_plans(link_id,week_start,content,published_content) VALUES (?,?,CAST(? AS jsonb),CAST(? AS jsonb))", each, monday.plusWeeks(week), plan, plan);
+        jdbc.update("UPDATE coach_clients SET coach_notes=CAST(? AS jsonb) WHERE id=?", "{\"pinnedNote\":\"Rodilla\",\"avoidedExercises\":["
+                + "{\"exerciseId\":\"" + target + "\",\"reason\":\"Hombro\"},{\"exerciseId\":\"" + source + "\",\"name\":\"Old press\"},{\"exerciseId\":\"ex-1\"}]}", link);
+
+        merge(coach, source, target).andExpect(status().isOk());
+
+        for (String column : List.of("content", "published_content")) {
+            String planned = "SELECT " + column + "->'program'->'days'->0->'exercises'->0->>'exerciseId' FROM coach_week_plans WHERE link_id=? ORDER BY week_start";
+            assertThat(jdbc.queryForList(planned, String.class, link)).containsExactly(source, source, target);
+            assertThat(jdbc.queryForList(planned, String.class, other)).containsExactly(source, source, source);
+        }
+        assertThat(jdbc.queryForObject("SELECT content->'program'->'days'->0->'exercises'->0->>'exerciseName' FROM coach_week_plans WHERE link_id=? AND week_start=?", String.class, link, monday.plusWeeks(1))).isEqualTo("New press");
+        assertThat(jdbc.queryForList("SELECT a->>'exerciseId' FROM coach_clients c, jsonb_array_elements(c.coach_notes->'avoidedExercises') a WHERE c.id=?", String.class, link)).containsExactly(target, "ex-1");
+        assertThat(jdbc.queryForObject("SELECT coach_notes->>'pinnedNote' FROM coach_clients WHERE id=?", String.class, link)).isEqualTo("Rodilla");
+    }
+
+    @Test
+    void mergingInAChainKeepsEverySetAndWhatWasPinned() throws Exception {
+        String email = user();
+        String a = own(email, "A");
+        String b = own(email, "B");
+        for (String id : List.of(a, a, b, "catalog-c")) {
+            fixture(email, id);
+            jdbc.update("INSERT INTO workout_sets(id,workout_exercise_id,order_index,type,weight,reps,completed) SELECT gen_random_uuid()::text, e.id, 0, 'normal', 80, 8, true "
+                    + "FROM workout_exercises e JOIN workouts w ON w.id=e.workout_id WHERE w.user_email=? AND NOT EXISTS (SELECT 1 FROM workout_sets s WHERE s.workout_exercise_id=e.id)", email);
+        }
+        jdbc.update("INSERT INTO user_settings(user_email,start_weight,goal_weight,weekly_goal,start_date,kcal) VALUES (?,80,75,-0.5,CURRENT_DATE,2000) ON CONFLICT DO NOTHING", email);
+        preferences.updatePreferences(email, com.ascension.dto.WorkoutPreferencesDTO.builder()
+                .exerciseNotes(new java.util.HashMap<>(java.util.Map.of(a, "asiento 4", b, "agarre ancho")))
+                .restTimers(new java.util.HashMap<>(java.util.Map.of(a, 180, "catalog-c", 60)))
+                .exerciseGifs(new java.util.HashMap<>(java.util.Map.of(a, "https://example.com/a.gif")))
+                .exerciseAliases(new java.util.HashMap<>(java.util.Map.of(a, "Mi A"))).build());
+        var before = workouts.getStats(email);
+
+        merge(email, a, b).andExpect(status().isOk());
+        merge(email, b, "catalog-c").andExpect(status().isOk());
+
+        assertThat(workouts.getStats(email)).usingRecursiveComparison().isEqualTo(before);
+        assertThat(jdbc.queryForList("SELECT DISTINCT exercise_id FROM workout_exercises e JOIN workouts w ON w.id=e.workout_id WHERE w.user_email=?", String.class, email)).containsExactly("catalog-c");
+        assertThat(custom.getCustomExercises(email)).isEmpty();
+        var prefs = preferences.getPreferences(email);
+        assertThat(prefs.getExerciseNotes()).containsOnly(java.util.Map.entry("catalog-c", "agarre ancho · asiento 4"));
+        assertThat(prefs.getRestTimers()).containsOnly(java.util.Map.entry("catalog-c", 60));
+        assertThat(prefs.getExerciseGifs()).containsOnly(java.util.Map.entry("catalog-c", "https://example.com/a.gif"));
+        assertThat(prefs.getExerciseAliases()).isEmpty();
+        // The answer was lost and another tab asks again: nothing is left to move.
+        merge(email, a, b).andExpect(status().isNotFound());
+    }
+
     @Test
     void cannotMergeIntoACustomIdThatDoesNotExist() throws Exception {
         String email = user();
@@ -144,6 +210,22 @@ class ExerciseMergeIntegrationTest {
 
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM custom_exercises WHERE id=?", Integer.class, source)).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM workout_exercises WHERE exercise_id=?", Integer.class, source)).isEqualTo(1);
+    }
+
+    private org.springframework.test.web.servlet.ResultActions merge(String email, String source, String target) throws Exception {
+        return mvc.perform(post("/api/workouts/exercises/{id}/merge", source).with(jwt().jwt(j -> j.subject(email).claim("email", email)))
+                .contentType("application/json").content("{\"targetExerciseId\":\"" + target + "\"}"));
+    }
+
+    private String own(String email, String name) {
+        return custom.saveCustomExercise(email, CustomExerciseDTO.builder().name(name).muscle("pecho").equipment("barra").measure("REPS").build()).getId();
+    }
+
+    private UUID link(String coach, String client) {
+        UUID link = UUID.randomUUID();
+        jdbc.update("INSERT INTO coach_clients(id,coach_user_id,client_user_id,status,can_view_training,can_view_nutrition,can_view_body) "
+                + "SELECT ?, c.id, a.id, 'ACTIVE', true, true, true FROM users c, users a WHERE c.email=? AND a.email=?", link, coach, client);
+        return link;
     }
 
     private String user() {

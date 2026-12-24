@@ -28,13 +28,15 @@ const MODE_OPTIONS: { mode: RateMode; label: string; icon: React.ReactNode; desc
 
 interface Props {
   rate: number;
+  /** Before the rate, when it goes away from the goal. */
+  sign?: string;
   pref: RatePreference;
   onChange: (next: Partial<RatePreference>) => void;
   weeklyGoal?: number | null;
 }
 
 /** The weekly rate the arrival date is projected with; opens a menu to pick where it comes from. */
-export function RatePicker({ rate, pref, onChange, weeklyGoal }: Props) {
+export function RatePicker({ rate, sign = '', pref, onChange, weeklyGoal }: Props) {
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
   const [customInput, setCustomInput] = useState(() => showDecimal(pref.customRate));
@@ -100,7 +102,10 @@ export function RatePicker({ rate, pref, onChange, weeklyGoal }: Props) {
           setOpen((o) => !o);
         }}
       >
-        <span className="tabular-nums">{formatNumber(rate, 2)} kg/sem</span>
+        <span className="tabular-nums">
+          {sign}
+          {formatNumber(rate, 2)} kg/sem
+        </span>
         <span className="sr-only">, cambiar el ritmo de la proyección</span>
         <ChevronDown size={12} aria-hidden className={open ? 'rotate-180' : ''} />
       </button>

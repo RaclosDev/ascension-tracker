@@ -127,6 +127,9 @@ export const byFullName = (foods: SavedFoodExtended[]) =>
 export function foodOfLog(log: FoodLog, known: Map<string, SavedFoodExtended>) {
   const { name, servings } = recentFood(log.product);
   const food = servings ? undefined : known.get(normalizeString(name));
-  if (!food || food.isRecipe || !isServing(logPortion(log))) return food;
+  const byServing = isServing(logPortion(log));
+  // The AI writes a recipe down in real grams: they are not servings, so the line only knows its own figures.
+  if (food?.isRecipe) return byServing ? food : undefined;
+  if (!food || !byServing) return food;
   return isServing(logPortion(diaryEntry(pickedSaved(food)))) ? food : undefined;
 }

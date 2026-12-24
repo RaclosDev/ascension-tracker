@@ -59,16 +59,14 @@ public interface WorkoutRepository extends JpaRepository<Workout, String> {
     @EntityGraph(attributePaths = {"exercises", "exercises.sets"})
     List<Workout> findAllByUserEmailOrderByStartedAtDesc(String userEmail);
 
-    @Query("SELECT w.startedAt FROM Workout w WHERE w.userEmail = :userEmail AND w.startedAt IS NOT NULL")
-    List<Long> findStartedAtByUserEmail(@Param("userEmail") String userEmail);
+    /** What tells one workout from another without reading its sets. */
+    record Mark(String id, String clientSessionId, String name, Long startedAt, Long finishedAt) { }
 
-    interface StartAndName {
-        Long getStartedAt();
-        String getName();
-    }
+    @Query("SELECT new com.ascension.repository.WorkoutRepository$Mark(w.id, w.clientSessionId, w.name, w.startedAt, w.finishedAt) FROM Workout w WHERE w.userEmail = :userEmail")
+    List<Mark> findMarks(@Param("userEmail") String userEmail);
 
-    @Query("SELECT w.startedAt AS startedAt, w.name AS name FROM Workout w WHERE w.userEmail = :userEmail AND w.startedAt BETWEEN :since AND :until")
-    List<StartAndName> findStartsAndNames(@Param("userEmail") String userEmail, @Param("since") long since, @Param("until") long until);
+    @EntityGraph(attributePaths = {"exercises", "exercises.sets"})
+    List<Workout> findByUserEmailAndIdIn(String userEmail, java.util.Collection<String> ids);
 
     /**
      * Totals for one user, starting from that user's workouts: their exercise ids and then their sets are

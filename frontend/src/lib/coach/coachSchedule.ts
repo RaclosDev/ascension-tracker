@@ -32,16 +32,36 @@ export const defaultSchedule = (): ReviewSchedule => ({
 export const scheduleLabel = (schedule: ReviewSchedule) =>
   `${REVIEW_DAYS[schedule.day - 1]} · ${schedule.time.slice(0, 5)} · ${schedule.timeZone}`;
 
-export function nextReviewLabel(followup: CoachFollowup): string {
-  if (followup.schedule.paused) return 'Seguimiento en pausa';
-  if (!followup.nextDueAt) return 'Sin próxima fecha';
-  return new Intl.DateTimeFormat('es-ES', {
+const dateLabel = (followup: CoachFollowup, date: Date) =>
+  new Intl.DateTimeFormat('es-ES', {
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
     minute: '2-digit',
     timeZone: followup.schedule.timeZone,
-  }).format(new Date(followup.nextDueAt));
+  }).format(date);
+
+export function nextReviewLabel(followup: CoachFollowup): string {
+  if (followup.schedule.paused) return 'Seguimiento en pausa';
+  if (!followup.nextDueAt) return 'Sin próxima fecha';
+  return dateLabel(followup, new Date(followup.nextDueAt));
+}
+
+const daysAfter = (date: Date | string, days: number) => {
+  const moved = new Date(date);
+  moved.setDate(moved.getDate() + days);
+  return moved;
+};
+
+/** What the athlete reads over the form of a week: until when, or since when once its time has gone by. */
+export function dueLabel(followup: CoachFollowup, weekStart: string): string {
+  if (followup.schedule.paused) return 'En pausa, sin recordatorios';
+  if (!followup.nextDueAt) return '';
+  const weekEnd = daysAfter(`${weekStart}T00:00:00`, 7);
+  const passed = new Date(followup.nextDueAt) >= weekEnd && isDueInWeek(followup, weekStart);
+  return passed
+    ? `Pendiente desde el ${dateLabel(followup, daysAfter(followup.nextDueAt, -7))}`
+    : `Envíalo antes del ${nextReviewLabel(followup)}`;
 }
 
 /** Days left until the next follow-up, counted in calendar days of the athlete's time zone. */
@@ -66,17 +86,14 @@ export function nextReviewCountdown(followup: CoachFollowup, now = new Date()): 
 export function isDueInWeek(followup: CoachFollowup | undefined, weekStart: string): boolean {
   if (!followup) return true;
   if (followup.schedule.paused) return false;
-  const weekEnd = new Date(`${weekStart}T00:00:00`);
-  weekEnd.setDate(weekEnd.getDate() + 7);
-  const first = new Date(followup.startedAt);
-  first.setDate(first.getDate() + 7);
+  const weekEnd = daysAfter(`${weekStart}T00:00:00`, 7);
+  const first = daysAfter(followup.startedAt, 7);
   // The coach has not confirmed the day yet: from the second week on, any day of it will do.
   if (!followup.nextDueAt) return first < weekEnd;
   const next = new Date(followup.nextDueAt);
   if (next < weekEnd) return true;
   // Past this week's time the server already gives next week's: unsent, this one is still pending.
-  const previous = new Date(next);
-  previous.setDate(previous.getDate() - 7);
+  const previous = daysAfter(next, -7);
   return previous < weekEnd && previous >= first;
 }
 

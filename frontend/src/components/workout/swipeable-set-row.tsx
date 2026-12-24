@@ -142,15 +142,10 @@ export const SwipeableSetRow = React.memo(
       ? previousRun(exerciseId, variant, previousIndex, recentWorkouts, s.type === 'warmup')
       : previousSetLabel(exerciseId, variant, previousIndex, recentWorkouts, s.type === 'warmup');
     const prev = coachTarget || isCardio ? '' : last;
-    // More sets than last time: the extra ones follow the last of that day.
-    let lastSets = '';
-    for (let k = previousIndex - 1; k >= 0 && !lastSets; k--)
-      lastSets = previousSetLabel(exerciseId, variant, k, recentWorkouts, s.type === 'warmup');
     // With the load left to the athlete, the kilos box suggests what was lifted last time.
     const lastWeight = (last.split('×')[0] || above.split('×')[0])?.trim() ?? '';
     /** What the empty boxes suggest in grey, and what ticking the set takes from them. */
-    const hint =
-      prev || (coachTarget || isCardio ? '' : above.split('×')[0] ? above : lastSets || above);
+    const hint = prev || (coachTarget || isCardio ? '' : above);
     const [hintWeight = '', hintReps = ''] = hint.split('×').map((part) => part.trim());
     const pr =
       s.completed && !missedLift(s) && isPrSet(exerciseId, variant, s.weight, recentWorkouts);

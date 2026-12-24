@@ -22,39 +22,39 @@ public class UserDataExportDTO {
 
     @jakarta.validation.Valid
     @jakarta.validation.constraints.Size(max = 10000, message = "Número máximo de entrenamientos excedido (10000)")
-    private List<@jakarta.validation.Valid WorkoutDTO> workouts;
+    private List<@jakarta.validation.constraints.NotNull(message = "La copia está dañada") @jakarta.validation.Valid WorkoutDTO> workouts;
 
     @jakarta.validation.Valid
     @jakarta.validation.constraints.Size(max = 2000, message = "Número máximo de ejercicios personalizados excedido (2000)")
-    private List<@jakarta.validation.Valid CustomExerciseDTO> customExercises;
+    private List<@jakarta.validation.constraints.NotNull(message = "La copia está dañada") @jakarta.validation.Valid CustomExerciseDTO> customExercises;
 
     @jakarta.validation.Valid
     @jakarta.validation.constraints.Size(max = 1000, message = "Número máximo de plantillas excedido (1000)")
-    private List<@jakarta.validation.Valid WorkoutTemplateDTO> workoutTemplates;
+    private List<@jakarta.validation.constraints.NotNull(message = "La copia está dañada") @jakarta.validation.Valid WorkoutTemplateDTO> workoutTemplates;
 
     @jakarta.validation.Valid
     @jakarta.validation.constraints.Size(max = 25000, message = "Número máximo de registros de alimentos excedido (25000)")
-    private List<@jakarta.validation.Valid FoodLogDTO> foodLogs;
+    private List<@jakarta.validation.constraints.NotNull(message = "La copia está dañada") @jakarta.validation.Valid FoodLogDTO> foodLogs;
 
     @jakarta.validation.Valid
     @jakarta.validation.constraints.Size(max = 2000, message = "Número máximo de comidas excedido (2000)")
-    private List<@jakarta.validation.Valid MealDTO> meals;
+    private List<@jakarta.validation.constraints.NotNull(message = "La copia está dañada") @jakarta.validation.Valid MealDTO> meals;
 
     @jakarta.validation.Valid
     @jakarta.validation.constraints.Size(max = 2000, message = "Número máximo de recetas excedido (2000)")
-    private List<@jakarta.validation.Valid RecipeDTO> recipes;
+    private List<@jakarta.validation.constraints.NotNull(message = "La copia está dañada") @jakarta.validation.Valid RecipeDTO> recipes;
 
     @jakarta.validation.Valid
     @jakarta.validation.constraints.Size(max = 2000, message = "Número máximo de alimentos guardados excedido (2000)")
-    private List<@jakarta.validation.Valid SavedFoodDTO> savedFoods;
+    private List<@jakarta.validation.constraints.NotNull(message = "La copia está dañada") @jakarta.validation.Valid SavedFoodDTO> savedFoods;
 
     @jakarta.validation.Valid
     @jakarta.validation.constraints.Size(max = 10000, message = "Número máximo de registros de pasos excedido (10000)")
-    private List<@jakarta.validation.Valid StepsEntryDTO> stepsEntries;
+    private List<@jakarta.validation.constraints.NotNull(message = "La copia está dañada") @jakarta.validation.Valid StepsEntryDTO> stepsEntries;
 
     @jakarta.validation.Valid
     @jakarta.validation.constraints.Size(max = 10000, message = "Número máximo de registros de peso excedido (10000)")
-    private List<@jakarta.validation.Valid WeightEntryDTO> weightEntries;
+    private List<@jakarta.validation.constraints.NotNull(message = "La copia está dañada") @jakarta.validation.Valid WeightEntryDTO> weightEntries;
 
     @jakarta.validation.Valid
     private UserSettingsDTO userSettings;

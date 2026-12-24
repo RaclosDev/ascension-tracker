@@ -25,6 +25,8 @@ import {
   watchLastSeen,
 } from '../lib/lastSeen';
 
+import { latestDiaryDay } from '../lib/queries';
+
 const DAY = 24 * 60 * 60 * 1000;
 let stop = () => {};
 /** A session that reads its things and leaves them kept. */
@@ -54,6 +56,17 @@ afterEach(async () => {
 });
 
 describe('what the athlete last saw', () => {
+  it('of the days of the diary keeps the last one, for a morning without a network', async () => {
+    await visit((client) => {
+      for (const day of ['2026-12-20', '2026-12-23', '2026-12-24'])
+        client.setQueryData(['nutritionData', day], { day });
+    });
+    vi.setSystemTime(new Date('2026-12-24T08:00:00'));
+    const { client } = await open();
+    expect(latestDiaryDay(client)).toEqual({ day: '2026-12-23' });
+    expect(client.getQueryData(['nutritionData', '2026-12-20'])).toBeUndefined();
+  });
+
   it('comes back on the next visit, already out of date so it is asked for again', async () => {
     await visit();
     const { client, ready } = await open();

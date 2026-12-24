@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   MoreVertical,
   Pencil,
@@ -29,6 +29,9 @@ export interface ExerciseCardItemProps {
   onDelete: (exercise: Exercise) => void;
 }
 
+/** The bar at the foot of a phone, and the air around it: a menu under it is not seen. */
+const NAV_ROOM = 96;
+
 export const ExerciseCardItem = React.memo(function ExerciseCardItem({
   exercise,
   alias,
@@ -54,6 +57,16 @@ export const ExerciseCardItem = React.memo(function ExerciseCardItem({
     menuRef.current?.querySelector('button')?.focus();
     action(exercise);
   };
+
+  const [upwards, setUpwards] = useState(false);
+  useLayoutEffect(() => {
+    const button = menuRef.current?.querySelector('button')?.getBoundingClientRect();
+    const menu = menuRef.current?.querySelector('[role="menu"]')?.getBoundingClientRect();
+    if (!isMenuOpen || !button || !menu) return;
+    setUpwards(
+      button.bottom + menu.height > window.innerHeight - NAV_ROOM && button.top > menu.height,
+    );
+  }, [isMenuOpen]);
 
   useEffect(() => {
     if (!isMenuOpen) return;
@@ -136,7 +149,7 @@ export const ExerciseCardItem = React.memo(function ExerciseCardItem({
         </button>
 
         {isMenuOpen && (
-          <div role="menu" className="ex-menu">
+          <div role="menu" className="ex-menu" data-up={upwards || undefined}>
             <button
               type="button"
               role="menuitem"

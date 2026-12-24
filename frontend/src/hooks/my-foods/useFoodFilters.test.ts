@@ -79,6 +79,35 @@ describe('useFoodFilters', () => {
     expect(result.current.filteredFoods.map((f) => f.name)).toEqual(['Aceite']);
   });
 
+  it('finds as the search of the diary does, and never by how a recipe is kept', () => {
+    const kept: Recipe = {
+      name: 'Tortilla',
+      description: JSON.stringify([
+        { product: 'Huevo entero', quantity: 55, kcal: 85, protein: 7, carbs: 1, fat: 6 },
+      ]),
+      totalKcal: 85,
+      totalProtein: 7,
+      totalCarbs: 1,
+      totalFat: 6,
+    };
+    const { result } = renderHook(() => useFoodFilters(recent, saved, [...recipes, kept]));
+    const found = (text: string) => {
+      act(() => result.current.setSearchQuery(text));
+      const { filteredFoods, filteredRecipes, filteredRecent } = result.current;
+      return [
+        ...filteredFoods.map((f) => f.name),
+        ...filteredRecipes.map((r) => r.name),
+        ...filteredRecent.map((f) => f.product),
+      ];
+    };
+
+    for (const key of ['product', 'pro', 'kcal', 'carbs']) expect(found(key)).toEqual([]);
+    expect(found('entero huevo')).toEqual(['Tortilla']);
+    expect(found('pechuga granja')).toEqual(['Pechuga']);
+    expect(found('sur aceite')).toEqual(['Aceite']);
+    expect(found('pechuja')).toEqual(['Pechuga']);
+  });
+
   it('filters by the predominant macro and sorts by name', () => {
     const { result } = renderHook(() => useFoodFilters(recent, saved, recipes));
 

@@ -9,7 +9,7 @@ import jakarta.validation.constraints.Size;
 public class WorkoutSetDTO {
     private String id;
     
-    @NotNull(message = "El tipo de set es obligatorio")
+    /** Missing in the backups of the first versions: it is a normal one. */
     private String type;
     
     @Size(max = 20, message = "El valor es demasiado largo")

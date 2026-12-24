@@ -6,6 +6,7 @@ import {
   formatKg,
   matchVariant,
   missedLift,
+  previousRun,
   previousSetLabel,
   previousFill,
   bestSetText,
@@ -152,7 +153,75 @@ describe('the last time of a set', () => {
 
   it('gives a warm-up the kilos of a warm-up', () => {
     expect(both(2, history, true)).toEqual(['60 × 5', '60 × 5']);
-    expect(both(3, history, true)).toEqual(['', '']);
+    expect(both(3, history, true)).toEqual(['60 × 5', '60 × 5']);
+    expect(both(0, [session('bare', [set('normal', '80', '8')])], true)).toEqual(['', '']);
+  });
+
+  /** «C40×8» a warm-up, «100×5» a working set, «-» in front when it was left without ticking. */
+  const day = (text: string) =>
+    session(
+      text,
+      text.split(' ').map((part) => {
+        const [, undone, warmup, weight, reps] = /^(-?)(C?)([\d.]*)×(\d*)$/.exec(part)!;
+        return { ...set(warmup ? 'warmup' : 'normal', weight, reps), completed: !undone };
+      }),
+    );
+
+  it.each([
+    // Last day first; then what sets 1, 2, 3 and 4 follow.
+    ['all done', ['100×5 95×6 90×7', '80×8'], ['100 × 5', '95 × 6', '90 × 7', '90 × 7']],
+    ['the last one undone', ['16×10 -16×10', '20×4 20×4'], ['16 × 10', '16 × 10']],
+    ['undone and empty', ['16×10 -×', '20×4 20×4'], ['16 × 10', '16 × 10']],
+    ['the first one undone', ['-90×5 80×8', '95×4'], ['80 × 8', '80 × 8']],
+    ['one missed in the middle', ['80×8 92.5×0 85×6'], ['80 × 8', '80 × 8', '85 × 6']],
+    ['kilos without repetitions', ['80×8 92.5×', '92.5×4 92.5×4'], ['80 × 8', '80 × 8']],
+    ['never the warm-up that day', ['C8×15 16×10 -×'], ['16 × 10', '16 × 10', '16 × 10']],
+    ['never the warm-up, missed', ['C40×8 100×5 110×0'], ['100 × 5', '100 × 5', '100 × 5']],
+    ['a day with only warm-ups', ['C40×8 -100×5', '90×5'], ['90 × 5', '90 × 5']],
+    ['a day with nothing done', ['-100×5 100×0', '90×5'], ['90 × 5', '90 × 5']],
+    ['only warm-ups ever', ['C40×8 C60×5 -100×5'], ['40 × 8', '60 × 5', '60 × 5']],
+    ['nothing ever done', ['-100×5', '100×0'], ['', '']],
+    ['bodyweight or seconds', ['×60 -×45', '×90 ×90'], ['× 60', '× 60']],
+  ])('%s', (_, days, expected) => {
+    const past = days.map(day);
+    expect(expected.map((_label, i) => both(i, past)[1])).toEqual(expected);
+    expect(
+      expected.map((_label, i) => {
+        const { weight, reps } = previousFill('press', undefined, i, past);
+        return reps && `${weight ? `${weight} ` : ''}× ${reps}`;
+      }),
+    ).toEqual(expected);
+  });
+
+  it.each([
+    ['one undone', ['C20×10 -C40×8 100×5', 'C30×10 C50×8'], ['20 × 10', '20 × 10']],
+    ['the first one undone', ['-C20×10 C40×8 100×5'], ['40 × 8', '40 × 8']],
+    ['none done that day', ['-C20×10 100×5', 'C30×10'], ['30 × 10']],
+    ['never a working set', ['100×5'], ['', '']],
+  ])('warm-ups, %s', (_, days, expected) => {
+    expect(expected.map((_label, i) => both(i, days.map(day), true)[1])).toEqual(expected);
+  });
+
+  it('does the same with a run', () => {
+    const run = (distance: string, duration: string, completed = true) => ({
+      ...set('normal', '', ''),
+      distance,
+      duration,
+      completed,
+    });
+    const past = [
+      session('new', [run('5', '25:00'), run('', '', false)]),
+      session('old', [run('8', '50:00'), run('8', '50:00')]),
+    ];
+    expect([0, 1, 2].map((i) => previousRun('press', undefined, i, past))).toEqual([
+      '5 km',
+      '5 km',
+      '5 km',
+    ]);
+    expect(previousFill('press', undefined, 1, past)).toMatchObject({
+      distance: '5',
+      duration: '25:00',
+    });
   });
 });
 

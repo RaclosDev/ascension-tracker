@@ -1,5 +1,5 @@
 import { undoNotice } from '../undoNotice';
-import { useMemo, useEffect } from 'react';
+import { useMemo, useEffect, useRef } from 'react';
 import {
   queryOptions,
   useQuery,
@@ -821,24 +821,57 @@ export const useWorkoutPreferencesActions = () => {
   };
 };
 
+interface ImportSummary {
+  importedWorkouts: number;
+  createdExercises: number;
+  totalSets: number;
+  skippedWorkouts: number;
+}
+/** The server takes 1000 at once and 5 MB of them: years of training go in several turns. */
+const IMPORT_BATCH = 500;
+/** Cut only at a rest: the server compares each with what it has around the same hours. */
+const REST_MS = 14 * 60 * 60 * 1000;
+function importBatches(workouts: CompletedWorkout[]): CompletedWorkout[][] {
+  const sorted = [...workouts].sort((a, b) => a.startedAt - b.startedAt);
+  const batches: CompletedWorkout[][] = [[]];
+  for (const [i, workout] of sorted.entries()) {
+    const full = batches.at(-1)!.length >= IMPORT_BATCH;
+    if (full && workout.startedAt - sorted[i - 1].startedAt > REST_MS) batches.push([]);
+    batches.at(-1)!.push(workout);
+  }
+  return batches;
+}
+
 export const useImportWorkouts = () => {
   const queryClient = useQueryClient();
+  const halfway = useRef(false);
   return useMutation({
     meta: { ownNotice: true },
     mutationFn: async (payload: { customExercises?: Exercise[]; workouts: CompletedWorkout[] }) => {
-      const { data } = await api.post('/workouts/import', payload);
-      return data;
+      halfway.current = false;
+      const total: ImportSummary = {
+        importedWorkouts: 0,
+        createdExercises: 0,
+        totalSets: 0,
+        skippedWorkouts: 0,
+      };
+      for (const workouts of importBatches(payload.workouts)) {
+        const used = new Set(workouts.flatMap((w) => w.exercises.map((ex) => ex.exerciseId)));
+        const { data } = await api.post<ImportSummary>('/workouts/import', {
+          customExercises: payload.customExercises?.filter((ex) => used.has(ex.id)),
+          workouts,
+        });
+        for (const key of Object.keys(total) as (keyof ImportSummary)[]) total[key] += data[key];
+        halfway.current = true;
+      }
+      return total;
     },
-    onSuccess: (data: {
-      importedWorkouts: number;
-      createdExercises: number;
-      totalSets: number;
-      skippedWorkouts: number;
-    }) => {
-      queryClient.invalidateQueries({ queryKey: ['recentWorkouts'] });
-      queryClient.invalidateQueries({ queryKey: ['workoutHistory'] });
-      queryClient.invalidateQueries({ queryKey: ['customExercises'] });
-      queryClient.invalidateQueries({ queryKey: ['doneExercises'] });
+    // Also when it stopped halfway: what went before is there, and importing again adds the rest.
+    onSettled: () => {
+      for (const key of ['recentWorkouts', 'workoutHistory', 'customExercises', 'doneExercises'])
+        void queryClient.invalidateQueries({ queryKey: [key] });
+    },
+    onSuccess: (data) => {
       const { importedWorkouts: added, skippedWorkouts: skipped } = data;
       const nuevos = added === 1 ? '1 entreno nuevo' : `${added} entrenos nuevos`;
       toast.success(
@@ -852,7 +885,9 @@ export const useImportWorkouts = () => {
     onError: (error: unknown) => {
       toast.error(
         isNetworkError(error)
-          ? 'Sin conexión: no se ha importado nada. Inténtalo de nuevo cuando vuelva.'
+          ? halfway.current
+            ? 'Sin conexión: falta una parte. Importa el archivo otra vez cuando vuelva.'
+            : 'Sin conexión: no se ha importado nada. Inténtalo de nuevo cuando vuelva.'
           : workoutRefused(error)
             ? `No se ha podido importar. ${refusal(error)}`
             : 'No se ha podido importar. Inténtalo de nuevo en un momento.',

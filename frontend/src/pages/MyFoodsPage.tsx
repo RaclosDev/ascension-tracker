@@ -43,7 +43,7 @@ import { useLocalToday } from '../hooks/use-local-today';
 import { foodSaved } from '../lib/nutrition/invalidateDiary';
 import { mealIndexAt } from '../lib/nutrition/mealMoments';
 import { byFullName, diaryEntry, foodOfLog, pickedSaved } from '../lib/nutrition/pickFood';
-import { nutritionDayQuery } from '../lib/queries';
+import { latestDiaryDay, nutritionDayQuery } from '../lib/queries';
 import { formatNumber } from '../utils/formatNumber';
 import '../styles/athlete-workout.css';
 import '../styles/my-foods.css';
@@ -103,7 +103,7 @@ export default function MyFoodsPage() {
   const today = useLocalToday();
   // The diary has already asked for its day: the meals come from there.
   const diary = useQuery({ ...nutritionDayQuery(today), enabled: !!(foodToLog || logToRepeat) });
-  const diaryMeals = diary.data?.meals ?? [];
+  const diaryMeals = (diary.data ?? latestDiaryDay(queryClient))?.meals ?? [];
   const addButtonRef = useRef<HTMLButtonElement>(null);
   const filters = useFoodFilters(recentFoods, savedFoods, recipes);
   // Up to 500 of each: painted in batches as the page scrolls.

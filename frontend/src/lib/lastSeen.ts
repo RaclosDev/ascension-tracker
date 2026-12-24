@@ -3,6 +3,7 @@ import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import { DEMO } from '../demo/mode';
 import type { ClientCheckin } from './coach/checkins';
 import { savedConsents } from './consents';
+import { getLocalDateString } from '../utils/dateHelper';
 import { getWorkoutAccount } from './workout/accountIdentity';
 
 /**
@@ -20,7 +21,8 @@ const WIPE_WAIT_MS = 2_000;
 /** Restored entries carry this date: old enough to be asked for again at once. */
 const LONG_AGO = 1;
 
-/** Closed list, by the start of the key. Those with a date in the key are only good for that day. */
+/** Closed list, by the start of the key. Those with a date in the key are only good for that day, but the
+ *  last day of the diary: with its meals food can be written down the next morning without a network. */
 const KEPT: readonly QueryKey[] = [
   ['settings'],
   ['dashboard'],
@@ -47,12 +49,21 @@ const isKept = (key: QueryKey) =>
   (!isCheckin(key) || key.length === 3);
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-function staysToday(key: QueryKey) {
+const isDiary = (key: QueryKey) => key[0] === 'nutritionData';
+function isToday(key: QueryKey) {
   const day = key.find((part) => typeof part === 'string' && DAY.test(part));
-  if (!day) return true;
-  const now = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return day === `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  return !day || day === getLocalDateString();
+}
+const staysToday = (key: QueryKey) =>
+  isToday(key) || (isDiary(key) && String(key[1]) < getLocalDateString());
+
+/** Of the days of the diary, only the last one. */
+function lastDiaryOnly(entries: Entry[]) {
+  const last = entries.reduce(
+    (d, { key }) => (isDiary(key) && String(key[1]) > d ? String(key[1]) : d),
+    '',
+  );
+  return entries.filter(({ key }) => !isDiary(key) || key[1] === last);
 }
 
 /** In the place of a text: it takes its line on the screen and says nothing. */
@@ -148,7 +159,9 @@ export async function restoreLastSeen(queryClient: QueryClient, email: string): 
       seenAt.set(JSON.stringify(key), at);
     }
     const main = mainRead(window.location.pathname);
-    return ['settings', main].every((start) => fresh.some((e) => e.key[0] === start));
+    return ['settings', main].every((start) =>
+      fresh.some(({ key }) => key[0] === start && isToday(key)),
+    );
   } catch {
     return false; // Storage blocked: the app opens as always.
   }
@@ -186,7 +199,10 @@ export function watchLastSeen(queryClient: QueryClient): () => void {
         entries.set(JSON.stringify(entry.key), entry);
       await set(
         accountKey(email),
-        { build: build(), entries: [...entries.values()].filter(isGood) } satisfies Saved,
+        {
+          build: build(),
+          entries: lastDiaryOnly([...entries.values()].filter(isGood)),
+        } satisfies Saved,
         db(),
       );
     });

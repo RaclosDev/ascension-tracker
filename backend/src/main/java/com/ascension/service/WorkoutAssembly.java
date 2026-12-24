@@ -56,7 +56,7 @@ final class WorkoutAssembly {
                 .id(UUID.randomUUID().toString())
                 .workoutExercise(exercise)
                 .orderIndex(order)
-                .type(dto.getType())
+                .type(dto.getType() != null ? dto.getType() : "normal")
                 .weight(WorkoutMapper.INSTANCE.stringToBigDecimal(dto.getWeight()))
                 .reps(WorkoutMapper.INSTANCE.stringToBigDecimal(dto.getReps()))
                 .distance(dto.getDistance())

@@ -12,6 +12,8 @@ import com.ascension.repository.WorkoutRepository;
 import com.ascension.support.DisabledIfDockerUnavailable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
@@ -36,6 +38,7 @@ class WorkoutImportIntegrationTest {
     @Autowired private WorkoutRepository saved;
     @Autowired private CustomExerciseRepository exercises;
     @Autowired private UserService users;
+    @Autowired private ExerciseMergeService merges;
 
     private String email;
 
@@ -85,6 +88,48 @@ class WorkoutImportIntegrationTest {
         assertThat(again.getSkippedWorkouts()).isEqualTo(2);
         assertThat(saved.findAllByUserEmailOrderByStartedAtDesc(email)).extracting(w -> w.getName())
                 .containsExactlyInAnyOrder("Pecho pesado", "Tirón", "Empuje");
+    }
+
+    /** The file has no zone: read in another one, or with another change of hour, every workout moves. */
+    @ParameterizedTest
+    @ValueSource(longs = {60, -60, 330, -480, 720, -720, 840})
+    void theSameFileReadInAnotherZoneIsNotNew(long minutes) {
+        workouts.importWorkouts(email, file(workout("Empuje", START, "local"), workout("Empuje", START + 86400000, "local")));
+        long moved = START + minutes * 60000;
+        var again = workouts.importWorkouts(email, file(workout("Empuje", moved + 2 * 86400000, "local"),
+                workout("Empuje", moved + 86400000, "local"), workout("Empuje", moved, "local")));
+        assertThat(again.getSkippedWorkouts()).isEqualTo(2);
+        assertThat(saved.countByUserEmail(email)).isEqualTo(3);
+    }
+
+    @Test
+    void onlyTheSameSetsAtAnotherHourAreTheSameWorkout() {
+        workouts.importWorkouts(email, file(workout("Empuje", START, "local")));
+        WorkoutDTO heavier = workout("Empuje", START + 3600000, "local");
+        heavier.getExercises().getFirst().getSets().getFirst().setWeight("82.5");
+        WorkoutDTO longer = workout("Empuje", START + 7200000, "local");
+        longer.setFinishedAt(longer.getFinishedAt() + 60000);
+        // The one saved is in the file too: these are others of the same day, not the same moved.
+        var again = workouts.importWorkouts(email, file(workout("Empuje", START, "local"), heavier, longer, workout("Empuje", START + 10800000, "local")));
+        assertThat(again.getImportedWorkouts()).isEqualTo(3);
+        assertThat(again.getSkippedWorkouts()).isEqualTo(1);
+    }
+
+    /** Edited, with its exercise merged into another, or deleted: only the deleted one comes back. */
+    @Test
+    void whatChangedHereSinceIsNotBroughtTwice() {
+        workouts.importWorkouts(email, file(workout("Uno", START, "local"), workout("Dos", START + 86400000, "local"), workout("Tres", START + 172800000, "local")));
+        var all = saved.findAllByUserEmailOrderByStartedAtDesc(email);
+        workouts.deleteWorkout(email, all.get(0).getId());
+        WorkoutDTO edited = workouts.getWorkoutDetail(email, all.get(1).getId());
+        edited.setName("Otro");
+        edited.getExercises().getFirst().getSets().getFirst().setWeight("90");
+        workouts.updateWorkout(email, edited.getId(), edited);
+        merges.merge(email, exercises.findByUserEmail(email).getFirst().getId(), "ex-0001");
+
+        var again = workouts.importWorkouts(email, file(workout("Uno", START, "local"), workout("Dos", START + 86400000, "local"), workout("Tres", START + 172800000, "local")));
+        assertThat(again.getImportedWorkouts()).isEqualTo(1);
+        assertThat(saved.findAllByUserEmailOrderByStartedAtDesc(email)).extracting(w -> w.getName()).containsExactly("Tres", "Otro", "Uno");
     }
 
     @Test

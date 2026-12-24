@@ -48,6 +48,8 @@ const MONTH_MAP: Record<string, number> = {
   december: 11,
 };
 
+const CUT_SHORT = 'El archivo está cortado. Vuelve a exportarlo desde Hevy.';
+
 export function parseCsvRows(text: string): string[][] {
   const rows: string[][] = [];
   let currentRow: string[] = [];
@@ -58,7 +60,8 @@ export function parseCsvRows(text: string): string[][] {
     const char = text[i];
     const nextChar = text[i + 1];
 
-    if (char === '"') {
+    // In the middle of a cell it is part of the text: «Salto 24" al cajón».
+    if (char === '"' && (insideQuotes || !currentCell.trim())) {
       if (insideQuotes && nextChar === '"') {
         currentCell += '"';
         i++;
@@ -83,6 +86,7 @@ export function parseCsvRows(text: string): string[][] {
     }
   }
 
+  if (insideQuotes) throw new Error(CUT_SHORT);
   if (currentCell.length > 0 || currentRow.length > 0) {
     currentRow.push(currentCell.trim());
     if (currentRow.some((c) => c.length > 0)) {
@@ -363,6 +367,9 @@ export function parseHevyCsv(
     );
   }
 
+  // Saved without its last cells, that workout would then pass for the whole one.
+  if (rows[rows.length - 1].length < header.length) throw new Error(CUT_SHORT);
+
   const workoutsMap = new Map<string, CompletedWorkout>();
   const newCustomExercises: ImportedExercise[] = [];
   const exerciseIdByName = new Map<string, string>();
@@ -460,15 +467,10 @@ export function parseHevyCsv(
     const supersetId = getVal(colIndex.supersetId);
     const exerciseNotes = getVal(colIndex.exerciseNotes);
     const setTypeRaw = getVal(colIndex.setType);
-    const weight =
-      colIndex.weightKg !== -1
-        ? amount(getVal(colIndex.weightKg))
-        : amount(getVal(weightLbs), KG_PER_LB);
+    const weight = amount(getVal(colIndex.weightKg)) || amount(getVal(weightLbs), KG_PER_LB);
     const reps = getVal(colIndex.reps);
     const distance =
-      colIndex.distanceKm !== -1
-        ? amount(getVal(colIndex.distanceKm))
-        : amount(getVal(distanceMiles), KM_PER_MILE);
+      amount(getVal(colIndex.distanceKm)) || amount(getVal(distanceMiles), KM_PER_MILE);
     const seconds = whole(getVal(colIndex.durationSeconds));
     const rpe = getVal(colIndex.rpe);
     // Written down as 0 it is a missed lift; left empty, it says nothing.

@@ -175,6 +175,10 @@
   background: var(--bg-card);
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
 }
+.ex-menu[data-up] {
+  top: auto;
+  bottom: 100%;
+}
 .ex-menu-item {
   display: flex;
   align-items: center;
