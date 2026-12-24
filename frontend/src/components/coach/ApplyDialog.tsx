@@ -15,7 +15,7 @@ import { emptyWeeks } from '@/lib/coach/emptyWeeks';
 import { shortDate } from '@/lib/coach/home';
 import type { NutritionPlan } from '@/lib/coach/nutritionPlan';
 import type { NutritionTemplate } from '@/lib/coach/nutritionTemplates';
-import { clientHref } from '@/lib/coach/workspace';
+import { athleteParts, clientHref } from '@/lib/coach/workspace';
 import { matchesText } from '@/utils/searchHelper';
 import { who } from '@/lib/coach/who';
 import { isUnavailable } from '@/lib/workout/api';
@@ -25,7 +25,8 @@ import { ClientAvatar } from './ClientAvatar';
 import { avoidedIn } from '@/lib/coach/setup';
 
 export interface Applying {
-  row: { id: string; name: string };
+  /** `version`, only from a screen that shows the template: the one in front of the coach. */
+  row: { id: string; name: string; version?: string | number | null };
   kind: 'training' | 'nutrition';
 }
 
@@ -48,6 +49,7 @@ interface Plan {
 
 export function ApplyDialog({ applying, onClose }: { applying: Applying; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const cache = useQueryClient();
   const navigate = useNavigate();
   const clients = useCoachClients(true);
   const training = applying.kind === 'training';
@@ -60,7 +62,11 @@ export function ApplyDialog({ applying, onClose }: { applying: Applying; onClose
       ? statusOf(linkId)?.nextWeekStatus === 'MISSING'
       : !!statusOf(linkId)?.signals.some((signal) => signal.reason === 'NO_NUTRITION_PLAN');
   const allowed = (clients.data ?? [])
-    .filter((c) => (training ? c.permissions.editTraining : c.permissions.editNutrition))
+    .filter((c) =>
+      training
+        ? athleteParts(c).training && c.permissions.editTraining
+        : athleteParts(c).nutrition && c.permissions.editNutrition,
+    )
     .sort(
       (a, b) =>
         Number(!needs(a.linkId)) - Number(!needs(b.linkId)) ||
@@ -78,14 +84,19 @@ export function ApplyDialog({ applying, onClose }: { applying: Applying; onClose
   const [empty, setEmpty] = useState<string | null>(null);
   /** The template as it was looked at, to say when what would be published is no longer that. */
   const [name, setName] = useState(applying.row.name);
-  const seen = useRef<string | number | null>(null);
+  const seen = useRef<string | number | null>(applying.row.version ?? null);
   const [changed, setChanged] = useState(false);
   const lookedAt = (version: string | number | null, title: string) => {
-    setChanged(seen.current !== null && seen.current !== version);
+    const other = seen.current !== null && seen.current !== version;
+    setChanged(other);
+    // The editor behind shows the one from before: «Verla» has to find the new one there.
+    if (other)
+      void cache.invalidateQueries({
+        queryKey: ['coach', training ? 'programs' : 'nutrition-templates', applying.row.id],
+      });
     seen.current = version;
     setName(title);
   };
-  const cache = useQueryClient();
   const prepare = async (linkIds = chosen) => {
     setBusy(true);
     setFailed(null);
@@ -254,8 +265,8 @@ export function ApplyDialog({ applying, onClose }: { applying: Applying; onClose
       ) : allowed.length === 0 ? (
         <p className="coach-library-empty">
           {training
-            ? `Ningún ${who.one} te ha dado permiso para pautar su entrenamiento.`
-            : `Ningún ${who.one} te ha dado permiso para pautar su nutrición.`}
+            ? `Ningún ${who.one} tiene contigo entrenamiento y permiso para pautárselo.`
+            : `Ningún ${who.one} tiene contigo nutrición y permiso para pautársela.`}
         </p>
       ) : plans ? (
         <>

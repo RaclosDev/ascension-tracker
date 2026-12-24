@@ -12,7 +12,7 @@ import { ArrowRight } from 'lucide-react';
 import { apiErrorMessage, personName, type CoachPerson } from '../../lib/coach/api';
 import { QueryErrorNotice } from '../QueryErrorNotice';
 import { ClientAvatar } from './ClientAvatar';
-import { clientHref, NEXT_WEEK, type CoachRow } from '../../lib/coach/workspace';
+import { athleteParts, clientHref, NEXT_WEEK, type CoachRow } from '../../lib/coach/workspace';
 import { keepWalk, TO_HAND_IN } from '../../lib/coach/rosterWalk';
 import { alertHref, clientTasks } from '../../lib/coach/tasks';
 import { weeksWithoutCheckin } from '../../lib/coach/clientStatus';
@@ -34,7 +34,8 @@ export function CoachHomeBoard({ rows }: { rows: CoachRow[] }) {
   // Who has nothing yet goes before who only has changes to send.
   const undelivered = rows.filter(
     (row) =>
-      row.link.permissions.training && (row.status?.nextWeekStatus ?? 'SCHEDULED') !== 'SCHEDULED',
+      athleteParts(row.link).training &&
+      (row.status?.nextWeekStatus ?? 'SCHEDULED') !== 'SCHEDULED',
   );
   const changed = undelivered.filter((row) => row.status?.nextWeekStatus === 'CHANGED');
   const weeks = [...undelivered.filter((row) => !changed.includes(row)), ...changed];

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { ApplyDialog } from '../components/coach/ApplyDialog';
+import { ApplyDialog, type Applying } from '../components/coach/ApplyDialog';
 import { DraftNote } from '../components/coach/DraftNote';
 import { CoachPageHeader, CoachWorkspace } from '../components/coach/CoachWorkspace';
 import { NutritionPlanFields } from '../components/coach/NutritionPlanFields';
@@ -53,6 +53,8 @@ export default function CoachNutritionTemplateEditorPage() {
   const { templateId } = useParams<{ templateId: string }>();
   const existing = !!templateId && templateId !== 'nueva';
   const template = useNutritionTemplate(existing ? templateId : null);
+  // Kept out of the editor, which starts again when another version arrives.
+  const [applying, setApplying] = useState<Applying | null>(null);
   return (
     <CoachWorkspace>
       {existing && !template.isSuccess && <EditorHeader existing />}
@@ -74,8 +76,12 @@ export default function CoachNutritionTemplateEditorPage() {
           key={`${templateId}:${template.data?.version ?? 0}`}
           template={existing ? (template.data ?? null) : null}
           reload={() => void template.refetch()}
+          onApply={({ id, name, version }) =>
+            setApplying({ row: { id, name, version }, kind: 'nutrition' })
+          }
         />
       )}
+      {applying && <ApplyDialog applying={applying} onClose={() => setApplying(null)} />}
     </CoachWorkspace>
   );
 }
@@ -94,9 +100,11 @@ function EditorHeader({ existing, children }: { existing: boolean; children?: Re
 function TemplateEditor({
   template,
   reload,
+  onApply,
 }: {
   template: NutritionTemplate | null;
   reload: () => void;
+  onApply: (shown: NutritionTemplate) => void;
 }) {
   const navigate = useNavigate();
   const draft = useSessionDraft(
@@ -111,7 +119,6 @@ function TemplateEditor({
   const recipes = useCoachRecipes();
   const save = useSaveNutritionTemplate();
   const [preview, setPreview] = useState(false);
-  const [applying, setApplying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const request = nutritionRequest(draft.value.fields);
   const knownRecipes = recipes.data ?? [];
@@ -190,7 +197,7 @@ function TemplateEditor({
             </button>
           )}
           {template && !draft.dirty && ready ? (
-            <button className="btn btn-primary" onClick={() => setApplying(true)}>
+            <button className="btn btn-primary" onClick={() => onApply(template)}>
               Aplicar a…
             </button>
           ) : (
@@ -204,12 +211,6 @@ function TemplateEditor({
           )}
         </div>
       </EditorHeader>
-      {applying && template && (
-        <ApplyDialog
-          applying={{ row: { id: template.id, name: template.name }, kind: 'nutrition' }}
-          onClose={() => setApplying(false)}
-        />
-      )}
       <section className="plan-library card flex flex-col gap-4 min-w-0">
         {stale && (
           <p role="alert">
