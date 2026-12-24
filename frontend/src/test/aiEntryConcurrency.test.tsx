@@ -29,8 +29,6 @@ it('sends one AI food log when submit is invoked twice before rendering', async 
       selectedMealIndex: 0,
       selectedMealKey: 'meal-a',
       stopListening: vi.fn(),
-      cancelListening: vi.fn(),
-      corrected: vi.fn(),
     }),
   );
   let first: Promise<unknown>;
