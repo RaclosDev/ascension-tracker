@@ -105,7 +105,7 @@ describe('Comidas pautadas', () => {
 
     // The deleted recipe blocks saving until the coach replaces or removes it.
     expect(
-      await screen.findByText('Receta no disponible: elige otra o quita la comida.'),
+      await screen.findByText(/^«.+» está borrada: elige otra o quita la comida\.$/),
     ).toBeTruthy();
     const save = screen.getByRole('button', { name: 'Publicar pauta' }) as HTMLButtonElement;
     expect(save.disabled).toBe(true);

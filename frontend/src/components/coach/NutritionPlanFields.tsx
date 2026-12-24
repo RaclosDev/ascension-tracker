@@ -655,7 +655,7 @@ function DayMeals({
                   ? kcalLabel(mealDraftNutrition(meal, recipes)!.kcal, meal.alternative)
                   : 'Gramos entre 1 y 1000'
                 : meal.deletedName || (meal.recipeId && !recipe)
-                  ? 'Receta no disponible: elige otra o quita la comida.'
+                  ? `${meal.deletedName ? `«${meal.deletedName}» está borrada` : 'Receta no disponible'}: elige otra o quita la comida.`
                   : recipe && servings != null
                     ? kcalLabel(mealNutrition(recipe, servings).kcal, meal.alternative)
                     : servings == null

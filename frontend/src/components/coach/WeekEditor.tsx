@@ -53,6 +53,7 @@ import {
   type ProgramAssignment,
   type ProgramDay,
   type ProgramExercise,
+  useEndAssignment,
 } from '@/lib/coach/coachPrograms';
 import {
   sameContent,
@@ -63,6 +64,7 @@ import {
   useCoachWeek,
   usePublishWeek,
   weekDate,
+  isLibraryPlan,
   weekFrom,
   type SavedWeek,
   type WeekContent,
@@ -213,8 +215,8 @@ export function WeekEditor({
   const [saving, setSaving] = useState(false);
   const [copyingDone, setCopyingDone] = useState(false);
   const [failed, setFailed] = useState(false);
-  /** What failed was publishing: trying again has to publish, not only save. */
-  const [unpublished, setUnpublished] = useState(false);
+  /** What failed was publishing or withdrawing: trying again has to do it, not only save. */
+  const [undone, setUndone] = useState<'publicar' | 'retirar' | null>(null);
   const publishButton = useRef<HTMLButtonElement>(null);
   /** It failed for want of a network, not because the server refused it. */
   const [offline, setOffline] = useState(false);
@@ -224,6 +226,7 @@ export function WeekEditor({
   const repeats = !!programWeek && programWeek.week > programWeek.weeks;
   const { send, isOurs } = useSendWeek(saved.linkId, saved.weekStart);
   const publish = usePublishWeek(saved.linkId, saved.weekStart);
+  const withdraw = useEndAssignment(saved.linkId);
   /** From the click to the answer: the question first, and once accepted, on its way. */
   const [publishing, setPublishing] = useState<'asking' | 'sending' | null>(null);
   const library = useSaveProgram();
@@ -260,7 +263,7 @@ export function WeekEditor({
       ]
     : [];
   const published = saved.publishedVersion === saved.version && saved.version > 0;
-  const locked = publish.isPending || !canEdit || stale;
+  const locked = publish.isPending || withdraw.isPending || !canEdit || stale;
   const lastWeek = useMemo(
     () => (previous.data ? lastWeekOf(previous.data, shiftWeek(saved.weekStart, -1)) : null),
     [previous.data, saved.weekStart],
@@ -378,15 +381,10 @@ export function WeekEditor({
       setSaving(false);
     }
   };
-  const fail = (cause: unknown, publishing = false) => {
-    setError(
-      apiErrorMessage(
-        cause,
-        `No se pudo ${publishing ? 'publicar' : 'guardar'}. Conservamos tus cambios.`,
-      ),
-    );
+  const fail = (cause: unknown, doing: 'publicar' | 'retirar' | null = null) => {
+    setError(apiErrorMessage(cause, `No se pudo ${doing ?? 'guardar'}. Conservamos tus cambios.`));
     setFailed(true);
-    setUnpublished(publishing);
+    setUndone(doing);
     setOffline(isNetworkError(cause));
     if (cause && typeof cause === 'object' && 'response' in cause) {
       const response = cause.response as { status?: number };
@@ -752,9 +750,7 @@ export function WeekEditor({
     : saved.weekStart < weekDate()
       ? 'Solo lectura'
       : failed
-        ? unpublished
-          ? 'No se pudo publicar'
-          : 'No se pudo guardar'
+        ? `No se pudo ${undone ?? 'guardar'}`
         : draft.dirty
           ? 'Cambios sin guardar'
           : published
@@ -787,6 +783,35 @@ export function WeekEditor({
   const fromBlock =
     !!programWeek && !draft.dirty && !saving && saved.version === 0 && program.days.length > 0;
   const nothingToPublish = program.days.length === 0 && saved.publishedVersion == null;
+  /** Emptied after being published: what is left to do is to take it back from the athlete. */
+  const withdrawing =
+    !!saved.assignmentId && saved.publishedVersion != null && program.days.every(untouched);
+  /** The program this week was published over: without the week, it covers these days again. */
+  const uncovered = sources.find(
+    (a) => a.status !== 'ENDED' && isLibraryPlan(a) && a.effectiveUntil === saved.weekStart,
+  );
+  const withdrawWeek = async () => {
+    if (program.days.length) editProgram({ ...program, days: [] });
+    if (
+      !(await confirmAction({
+        title: 'Retirar semana',
+        description: `El ${who.one} deja de ver esta semana${uncovered ? ` y vuelve a tener la de «${programTitle(uncovered.programName)}»` : ''}. Lo que ya ha entrenado se conserva.`,
+        confirmLabel: 'Retirar semana',
+        destructive: true,
+      }))
+    )
+      return;
+    setPublishing('sending');
+    try {
+      const stored = await persist();
+      if (stored.assignmentId) await withdraw.mutateAsync(stored.assignmentId);
+      toast.success('Semana retirada');
+    } catch (cause) {
+      fail(cause, 'retirar');
+    } finally {
+      setPublishing(null);
+    }
+  };
   const panelTabs = (
     // In the bar they are three icons next to the week they support.
     <div className="week-quick" role="group" aria-label="Paneles de apoyo">
@@ -1207,7 +1232,7 @@ export function WeekEditor({
                 onClick={() => {
                   setFailed(false);
                   setError(null);
-                  if (unpublished) publishButton.current?.click();
+                  if (undone) publishButton.current?.click();
                   else void persist().catch(fail);
                 }}
               >
@@ -1252,6 +1277,7 @@ export function WeekEditor({
               }
               onPointerEnter={() => void currentPlans().catch(() => undefined)}
               onClick={async () => {
+                if (withdrawing) return withdrawWeek();
                 // A day opened by mistake and never written in is a rest day, not a problem.
                 const days = program.days.filter((d) => !untouched(d));
                 const toPublish = days.length ? { ...program, days } : program;
@@ -1296,14 +1322,18 @@ export function WeekEditor({
                   await publish.mutateAsync(stored.version);
                   toast.success('Semana publicada');
                 } catch (cause) {
-                  fail(cause, true);
+                  fail(cause, 'publicar');
                 } finally {
                   setPublishing(null);
                 }
               }}
             >
               {publishing === 'sending' || publish.isPending ? (
-                'Publicando…'
+                withdrawing ? (
+                  'Retirando…'
+                ) : (
+                  'Publicando…'
+                )
               ) : upToDate ? (
                 <>
                   <Check size={16} aria-hidden /> Publicada
@@ -1312,6 +1342,8 @@ export function WeekEditor({
                 <>
                   <Check size={16} aria-hidden /> Publicada
                 </>
+              ) : withdrawing ? (
+                'Retirar semana'
               ) : given || saved.publishedVersion != null ? (
                 'Publicar cambios'
               ) : (

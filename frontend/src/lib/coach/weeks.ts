@@ -194,7 +194,15 @@ export function useSaveWeek(id: string, week: string) {
           expectedVersion: value.version,
         })
       ).data,
-    onSuccess: (saved) => cache.setQueryData(key(id, week), saved),
+    onSuccess: (saved) => {
+      cache.setQueryData(key(id, week), saved);
+      // The block and the month hold this week too, and the weeks that repeat it changed with it.
+      void cache.invalidateQueries({ queryKey: ['coach', 'clients', id, 'block'] });
+      void cache.invalidateQueries({
+        queryKey: ['coach', 'clients', id, 'weeks'],
+        predicate: (query) => query.queryKey[4] !== week,
+      });
+    },
   });
 }
 export function usePublishWeek(id: string, week: string) {
