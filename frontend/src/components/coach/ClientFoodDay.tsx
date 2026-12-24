@@ -6,6 +6,7 @@ import { MealIcon } from '../MealIcon';
 import { formatNumber } from '../../utils/formatNumber';
 import { mealTitle } from '../../utils/mealGroups';
 import { amountText, logName, logPortion } from '../../utils/nutritionHelpers';
+import { isUnavailable } from '@/lib/workout/api';
 
 export function ClientFoodDay({ linkId, date }: { linkId: string; date: string }) {
   const query = useClientData<FoodLog[]>(linkId, `nutrition/logs?date=${date}`, true);
@@ -25,6 +26,8 @@ export function ClientFoodDay({ linkId, date }: { linkId: string; date: string }
       }),
       { kcal: 0, protein: 0, carbs: 0, fat: 0 },
     );
+  if (!query.isError && isUnavailable(query))
+    return <QueryErrorNotice retry={() => void query.refetch()} pending />;
   if (query.isPending)
     return (
       <p role="status" className="state-loading">

@@ -17,6 +17,12 @@ import '../styles/coach-student.css';
 import { ProgramEditor } from './CoachProgramEditorPage';
 import { DatePicker } from '@/components/ui/date-picker';
 import { who } from '@/lib/coach/who';
+import { isUnavailable } from '@/lib/workout/api';
+import { QueryErrorNotice } from '@/components/QueryErrorNotice';
+import { AthleteAvoided } from '@/components/coach/editor/prescribing';
+import type { AvoidedExercise } from '@/lib/coach/setup';
+
+const NONE: AvoidedExercise[] = [];
 
 const isDate = (value: unknown): value is string =>
   typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
@@ -57,6 +63,8 @@ export default function CoachProgramAdaptPage() {
   const returnTo = `/entrenador/atletas/${encodeURIComponent(linkId)}?seccion=entrenamiento`;
   const allowed = client.data?.permissions.training && client.data.permissions.editTraining;
 
+  if ([client, program, assignments].some((query) => !query.isError && isUnavailable(query)))
+    return <QueryErrorNotice retry={() => undefined} pending />;
   if (client.isPending || program.isPending || assignments.isPending)
     return (
       <p role="status" className="state-loading">
@@ -188,7 +196,9 @@ export default function CoachProgramAdaptPage() {
   return (
     <div className="coach-page coach-workspace coach-student athlete-page">
       <AthleteShell link={client.data} active="entrenamiento">
-        {editor}
+        <AthleteAvoided.Provider value={client.data.notes?.avoidedExercises ?? NONE}>
+          {editor}
+        </AthleteAvoided.Provider>
       </AthleteShell>
     </div>
   );

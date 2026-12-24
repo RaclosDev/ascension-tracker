@@ -40,7 +40,7 @@ function WeeklyWorkoutsPage() {
 
   return (
     <>
-      {client.isPending ? (
+      {client.isLoading ? (
         <AthleteShellSkeleton linkId={linkId} />
       ) : client.isError || !link ? (
         <QueryErrorNotice retry={() => void client.refetch()} pending={client.isFetching} />

@@ -14,7 +14,9 @@ import {
   shiftWeek,
   useCoachWeek,
   weekDate,
+  followsProgram,
   weekFrom,
+  withProgram,
   type SavedWeek,
   isLibraryPlan,
 } from '@/lib/coach/weeks';
@@ -29,6 +31,8 @@ import { AthleteAvoided, AthleteEffort, AthleteMaxes } from './editor/prescribin
 import { usePowerProfile } from '@/lib/coach/powerlifting';
 import { DatePicker } from '@/components/ui/date-picker';
 import { useShowsStrength } from '@/lib/coach/terms';
+import { isUnavailable } from '@/lib/workout/api';
+import { QueryErrorNotice } from '@/components/QueryErrorNotice';
 
 const NONE: AvoidedExercise[] = [];
 const NO_MAXES = {};
@@ -170,7 +174,11 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
     covering && coveringAt && coveringAt.week < coveringAt.weeks
       ? programTitle(covering.programName)
       : undefined;
-  const fromProgram = draft.data?.version === 0 ? covering : undefined;
+  // Emptied to start over, it stays empty while it is open: the program does not write itself back in.
+  const [startedOver, setStartedOver] = useState<string | null>(null);
+  if (startedOver && (startedOver !== planningWeek || view === 'block')) setStartedOver(null);
+  const fromProgram =
+    draft.data && followsProgram(draft.data) && startedOver !== planningWeek ? covering : undefined;
   const programPlan = useAssignedProgram(link.linkId, fromProgram?.id ?? '');
   const programWeek =
     fromProgram && programPlan.data
@@ -181,13 +189,7 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
       : undefined;
   const saved: SavedWeek | undefined =
     draft.data && programWeek && programPlan.data && fromProgram
-      ? {
-          ...draft.data,
-          content: {
-            ...draft.data.content,
-            program: weekFrom(programPlan.data, fromProgram, planningWeek),
-          },
-        }
+      ? withProgram(draft.data, weekFrom(programPlan.data, fromProgram, planningWeek))
       : draft.data;
   const preparing = view === 'prepare';
   const week = preparing ? planningWeek : reviewWeek;
@@ -207,6 +209,9 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
       show('prepare', target, false);
     }
   };
+  const offline = [assignments, draft, ...(fromProgram ? [programPlan] : [])].some(
+    (query) => !query.isError && isUnavailable(query),
+  );
   const ready =
     preparing &&
     !assignments.isPending &&
@@ -304,7 +309,9 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
   return (
     <div className="coach-planning-workspace flex flex-col gap-4">
       {!ready && bar}
-      {assignments.isPending || draft.isPending || (fromProgram && programPlan.isPending) ? (
+      {offline ? (
+        <QueryErrorNotice retry={() => undefined} pending />
+      ) : assignments.isPending || draft.isPending || (fromProgram && programPlan.isPending) ? (
         <PendingCalendar link={link} from={from} focus={planningWeek} onSelect={pick} />
       ) : assignments.isError || draft.isError ? (
         <p role="alert">
@@ -338,6 +345,7 @@ export default function ClientWeek({ link }: { link: CoachClient }) {
                     current={current}
                     programWeek={programWeek}
                     given={!!covering}
+                    onStartOver={(over) => setStartedOver(over ? planningWeek : null)}
                     programGoesOn={programGoesOn}
                     canEdit={link.permissions.editTraining && planningWeek >= weekDate()}
                     reload={() => draft.refetch()}

@@ -5,6 +5,7 @@ import { apiErrorMessage } from '../../lib/coach/api';
 import { useDeleteSavedReply, useSavedReplies, useSaveReply } from '../../lib/coach/savedReplies';
 import { undoNotice } from '../../lib/undoNotice';
 import { QueryErrorNotice } from '../QueryErrorNotice';
+import { isUnavailable } from '@/lib/workout/api';
 
 /** The texts kept to answer with: one goes into the box, to be changed before sending. */
 export function SavedReplies({
@@ -48,7 +49,7 @@ export function SavedReplies({
       </button>
       {open && (
         <div id={list} className="saved-replies">
-          {replies.isError ? (
+          {replies.isError || isUnavailable(replies) ? (
             <QueryErrorNotice retry={() => void replies.refetch()} pending={replies.isFetching} />
           ) : replies.isPending ? (
             <p className="state-loading">Cargando…</p>

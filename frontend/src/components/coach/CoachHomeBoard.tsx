@@ -23,6 +23,7 @@ import {
   useProfessionalSettings,
   useSaveProfessionalSettings,
 } from '@/lib/coach/professionalSettings';
+import { isUnavailable } from '@/lib/workout/api';
 
 const SHOWN = 6;
 
@@ -254,10 +255,10 @@ function WatchColumn({ rows }: { rows: CoachRow[] }) {
       empty={
         rows.length === 0 ? (
           `Aún no hay ${who.many}.`
+        ) : isUnavailable(review) ? (
+          <QueryErrorNotice retry={() => void review.refetch()} pending={review.isFetching} />
         ) : review.isPending ? (
           'Cargando…'
-        ) : review.isError ? (
-          <QueryErrorNotice retry={() => void review.refetch()} pending={review.isFetching} />
         ) : (
           'Nadie necesita atención.'
         )
@@ -441,7 +442,7 @@ function WeekReviewSummary() {
   const red = rows.filter((row) => row.level === 'RED').length;
   const amber = rows.filter((row) => row.level === 'AMBER').length;
   // Its place is kept while it loads, so the board under it does not drop when it arrives.
-  if (review.isPending) return <ReviewSummarySkeleton />;
+  if (review.isLoading) return <ReviewSummarySkeleton />;
   if (!review.isSuccess || rows.length === 0) return null;
   return (
     <Link className="coach-home-review" to="/entrenador/atletas?vista=semana">

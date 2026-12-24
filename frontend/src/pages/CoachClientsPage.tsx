@@ -47,6 +47,7 @@ import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { who } from '@/lib/coach/who';
 import { WriteToClient } from '../components/coach/RosterWeek';
+import { isUnavailable } from '@/lib/workout/api';
 
 interface Filter {
   value: string;
@@ -364,11 +365,11 @@ function Clients() {
           </label>
         )}
       </div>
-      {status.isError && (
+      {(status.isError || isUnavailable(status)) && (
         <QueryErrorNotice retry={() => void status.refetch()} pending={status.isFetching} />
       )}
       {/* Loading is announced, not drawn: a line here pushed the table down when it went away. */}
-      {!ready && !status.isError && status.isPending && (
+      {!ready && status.isLoading && (
         <p role="status" className="sr-only">
           Cargando seguimiento…
         </p>
@@ -423,10 +424,10 @@ function Clients() {
         )}
         <InviteClientButton />
       </CoachPageHeader>
-      {clients.isPending ? (
-        <RosterSkeleton showsTraining={showsTraining} />
-      ) : clients.isError ? (
+      {clients.isError || isUnavailable(clients) ? (
         <QueryErrorNotice retry={() => void clients.refetch()} pending={clients.isFetching} />
+      ) : clients.isPending ? (
+        <RosterSkeleton showsTraining={showsTraining} />
       ) : rows.length === 0 ? (
         <section className="card coach-empty-inline">
           <h2>Aún no tienes {who.many}</h2>

@@ -71,7 +71,8 @@ export const useSetWeekIntent = (id: string) =>
     }),
   );
 
-export type WeekState = 'past' | 'empty' | 'draft' | 'incomplete' | 'published' | 'changed';
+export type WeekState =
+  'past' | 'empty' | 'draft' | 'incomplete' | 'published' | 'changed' | 'emptied';
 export const WEEK_STATE: Record<WeekState, string> = {
   past: 'Pasada',
   empty: 'Sin preparar',
@@ -79,6 +80,7 @@ export const WEEK_STATE: Record<WeekState, string> = {
   incomplete: 'Incompleta',
   published: 'Publicada',
   changed: 'Con cambios',
+  emptied: 'Por retirar',
 };
 
 /** `given`: the assigned program already covers the week, so the athlete has it before any publishing. */
@@ -86,7 +88,8 @@ export function weekState(week: SavedWeek, today = weekDate(), given = false): W
   const published = week.publishedVersion != null || given;
   if (week.publishedVersion != null && week.publishedVersion === week.version) return 'published';
   if (week.weekStart < today) return 'past';
-  if (!week.content.program.days.length) return 'empty';
+  // Emptied, but not taken back: the athlete goes on with what was published.
+  if (!week.content.program.days.length) return week.publishedVersion != null ? 'emptied' : 'empty';
   if (publishProblems(week.content.program).length) return 'incomplete';
   return published ? 'changed' : 'draft';
 }

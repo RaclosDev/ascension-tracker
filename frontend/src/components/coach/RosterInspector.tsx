@@ -17,6 +17,7 @@ import { who } from '@/lib/coach/who';
 import { formatNumber } from '../../utils/formatNumber';
 import { ClientAvatar } from './ClientAvatar';
 import { WriteToClient } from './RosterWeek';
+import { isUnavailable } from '@/lib/workout/api';
 
 /** The services agreed with this athlete, in one line. */
 const setupServices = ({ link }: CoachRow) =>
@@ -152,7 +153,7 @@ export function RosterInspector({
             )}
           </dl>
         </>
-      ) : weekQuery.isPending ? (
+      ) : weekQuery.isLoading ? (
         <>
           <h3>{weekLabel}</h3>
           <dl className="roster-inspector-facts" aria-busy="true">
@@ -167,7 +168,7 @@ export function RosterInspector({
       ) : (
         <>
           <h3>Ahora mismo</h3>
-          {weekQuery.isError && (
+          {isUnavailable(weekQuery) && (
             <p className="roster-inspector-none">No se pudo cargar la última semana.</p>
           )}
           <dl className="roster-inspector-facts">

@@ -5,6 +5,8 @@ import { useExerciseCatalog, BASE_EXERCISES } from '@/lib/workout/exercises';
 import type { RecentWorkout } from '@/lib/workout/types';
 import { Select } from '@/components/ui/select';
 import { who } from '@/lib/coach/who';
+import { isUnavailable } from '@/lib/workout/api';
+import { QueryErrorNotice } from '@/components/QueryErrorNotice';
 
 export function PowerExerciseMappings({
   linkId,
@@ -34,7 +36,10 @@ export function PowerExerciseMappings({
       <summary>
         Clasificar ejercicios{value.length > 0 && <small> · {value.length} a mano</small>}
       </summary>
-      {query.isPending && <p className="state-loading">Cargando ejercicios registrados…</p>}
+      {!query.isError && isUnavailable(query) && (
+        <QueryErrorNotice retry={() => void query.refetch()} pending />
+      )}
+      {query.isLoading && <p className="state-loading">Cargando ejercicios registrados…</p>}
       {query.isError && (
         <p role="alert">
           No se pudieron cargar los ejercicios.{' '}

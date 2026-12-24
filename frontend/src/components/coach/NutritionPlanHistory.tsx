@@ -8,6 +8,8 @@ import {
 } from '@/lib/coach/nutritionPlan';
 import { NutritionPlanSummary } from './NutritionPlanSummary';
 import { formatNumber } from '../../utils/formatNumber';
+import { isUnavailable } from '@/lib/workout/api';
+import { QueryErrorNotice } from '@/components/QueryErrorNotice';
 
 export function NutritionPlanHistory({
   linkId,
@@ -39,7 +41,10 @@ export function NutritionPlanHistory({
             Últimas 20 versiones de esta relación. Cada una conserva los objetivos y las comidas
             publicados.
           </p>
-          {history.isPending && (
+          {!history.isError && isUnavailable(history) && (
+            <QueryErrorNotice retry={() => void history.refetch()} pending />
+          )}
+          {history.isLoading && (
             <p role="status" className="state-loading">
               Cargando historial…
             </p>
@@ -113,6 +118,8 @@ function Version({
   disabled?: boolean;
 }) {
   const version = useNutritionPlanVersion(linkId, planId);
+  if (!version.isError && isUnavailable(version))
+    return <QueryErrorNotice retry={() => void version.refetch()} pending />;
   if (version.isPending)
     return (
       <p role="status" className="state-loading">

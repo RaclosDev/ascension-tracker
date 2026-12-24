@@ -55,6 +55,7 @@ import {
 import { who } from '@/lib/coach/who';
 import { QueryErrorNotice } from '@/components/QueryErrorNotice';
 import { isUnavailable } from '@/lib/workout/api';
+import { AvoidedMark } from '../components/coach/editor/AvoidedMark';
 
 const NEW_ID = 'nuevo';
 
@@ -624,6 +625,7 @@ export function ProgramEditor({
                       </span>
                       {day.exercises.slice(0, 5).map((exercise, n) => (
                         <span key={n} className="pe-day-ex">
+                          <AvoidedMark exerciseId={exercise.exerciseId} />
                           {exercise.exerciseName ?? exercise.exerciseId}
                           <small>{doseText(exercise)}</small>
                         </span>

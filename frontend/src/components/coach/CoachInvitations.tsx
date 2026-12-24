@@ -29,6 +29,7 @@ import { Select } from '@/components/ui/select';
 import { useClientTerm } from '@/lib/coach/terms';
 import { who } from '@/lib/coach/who';
 import { WEEKDAY_LABELS } from '@/lib/coach/weekdays';
+import { isUnavailable } from '@/lib/workout/api';
 
 export function InviteDialog({
   open,
@@ -53,6 +54,8 @@ export function InviteDialog({
 
 function InvitationDefaults() {
   const settings = useProfessionalSettings();
+  if (!settings.isError && isUnavailable(settings))
+    return <QueryErrorNotice retry={() => void settings.refetch()} pending />;
   if (settings.isPending)
     return (
       <p role="status" className="state-loading">

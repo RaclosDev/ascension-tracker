@@ -6,6 +6,8 @@ import type { PowerProfile } from '../../lib/coach/powerlifting';
 import { LIFT_LABELS } from '../../lib/powerlifting';
 import type { RecentWorkout } from '../../lib/workout/types';
 import { formatNumber } from '../../utils/formatNumber';
+import { isUnavailable } from '@/lib/workout/api';
+import { QueryErrorNotice } from '@/components/QueryErrorNotice';
 
 const DAY = 24 * 60 * 60 * 1000;
 const WEEKS = 4;
@@ -79,7 +81,9 @@ export function PowerRecent({
           Ver el seguimiento S/B/D
         </Link>
       </div>
-      {query.isPending ? (
+      {!query.isError && isUnavailable(query) ? (
+        <QueryErrorNotice retry={() => void query.refetch()} pending />
+      ) : query.isPending ? (
         <p className="pw-hint state-loading">Cargando…</p>
       ) : query.isError ? (
         <p className="pw-hint">No se pudieron cargar los entrenos.</p>
