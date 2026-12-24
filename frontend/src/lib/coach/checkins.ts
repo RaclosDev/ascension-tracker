@@ -453,7 +453,12 @@ export function useSendCheckin(linkId: string) {
       (await api.put<Checkin>(`/coaching/coaches/${enc(linkId)}/checkin`, request)).data,
     // Refused because the coach answered meanwhile: the form gives way to what is there now.
     onError: () => queryClient.invalidateQueries({ queryKey: keys.mine(linkId) }),
-    onSuccess: () => {
+    onSuccess: (sent) => {
+      // What was sent is there at once: the next read may take long, or fail, and the form came back empty.
+      queryClient.setQueryData<ClientCheckin>(
+        keys.mine(linkId),
+        (was) => was && { ...was, current: sent },
+      );
       queryClient.invalidateQueries({ queryKey: keys.mine(linkId) });
       queryClient.invalidateQueries({ queryKey: keys.history(linkId) });
     },

@@ -149,7 +149,9 @@ export async function bodyConfirmed(
     await queryClient.cancelQueries({ queryKey });
     queryClient.setQueryData<T>(queryKey, (was) => was && change(was));
   };
-  await update(weeklyMetricQuery(metric).queryKey, (weeks) => withDayValue(weeks, date, value)!);
+  await update(weeklyMetricQuery(metric).queryKey, (weeks) =>
+    withDayValue(weeks, date, value, metric)!,
+  );
   if (metric === 'weight')
     await update(weightsQuery.queryKey, (weights) => {
       const others = weights.filter((w) => w.date !== date);

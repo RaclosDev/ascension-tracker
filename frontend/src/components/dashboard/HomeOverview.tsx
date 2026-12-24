@@ -14,6 +14,7 @@ import { useCoachNotice, useStepGoalToday, useWorkoutToday } from './coachToday'
 import { shownDiff } from '../../utils/trackingHelpers';
 import { showDecimal } from '../../utils/decimalText';
 import { isOverTarget } from '../../utils/nutritionHelpers';
+import { coachWithGoal } from '../../utils/weightGoal';
 import type { WeightEntry } from '../../types/api';
 import { writeDay } from '../../lib/bodyWrites';
 import { useTodayFood } from '../../hooks/use-today-food';
@@ -356,10 +357,7 @@ const kg = (v: number) => `${formatNumber(v, 1)} kg`;
 
 /** The goal weight the coach agreed, when it is not the one the athlete set for themselves. */
 function CoachGoal({ own }: { own?: number }) {
-  const coaches = useMyCoaches().data;
-  const coach = Array.isArray(coaches)
-    ? coaches.find((c) => c.setup?.goalWeight != null)
-    : undefined;
+  const coach = coachWithGoal(useMyCoaches().data);
   const agreed = coach?.setup?.goalWeight;
   if (agreed == null || own == null || Math.abs(agreed - own) < 0.05) return null;
   return (
