@@ -571,6 +571,7 @@ html[data-skin='mac'] body .food-search-fullscreen .food-search-body {
 /* ---------- Buscar alimento: una sola fila para todas las listas ---------- */
 .food-results {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   flex: 1;
   align-content: start;
   gap: 24px;

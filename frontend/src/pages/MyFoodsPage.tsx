@@ -378,6 +378,7 @@ export default function MyFoodsPage() {
         isOpen={forms.isRecipeFormOpen}
         onClose={forms.closeRecipeForm}
         recipeForm={forms.recipeForm}
+        touched={forms.recipeTouched}
         updateRecipeForm={forms.updateRecipeForm}
         handleAddRecipe={forms.handleAddRecipe}
         saving={forms.saving}
@@ -420,12 +421,14 @@ export default function MyFoodsPage() {
 
       <AiFoodModal
         isOpen={ai.isAiModalOpen}
-        onClose={() => ai.setIsAiModalOpen(false)}
+        onClose={() => {
+          ai.cancelListening();
+          ai.setIsAiModalOpen(false);
+        }}
         aiQuery={ai.aiQuery}
         setAiQuery={ai.setAiQuery}
         isListening={ai.isListening}
         toggleListening={ai.toggleListening}
-        stopListening={ai.stopListening}
         handleAiSubmit={ai.handleAiSubmit}
         pendingAiCount={ai.pendingAiCount}
       />

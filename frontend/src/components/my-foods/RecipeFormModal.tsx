@@ -28,6 +28,8 @@ interface RecipeFormModalProps {
   isOpen: boolean;
   onClose: () => void;
   recipeForm: RecipeForm;
+  /** It comes with changes still to save. */
+  touched?: boolean;
   updateRecipeForm: (field: TextField | Partial<RecipeForm>, value?: string | null) => void;
   handleAddRecipe: (e: React.FormEvent) => void;
   saving?: boolean;
@@ -76,6 +78,7 @@ const TOTALS = [
 function RecipeSheet({
   onClose,
   recipeForm,
+  touched = false,
   updateRecipeForm,
   handleAddRecipe,
   saving = false,
@@ -83,7 +86,7 @@ function RecipeSheet({
   handleDeleteRecipe,
 }: Omit<RecipeFormModalProps, 'isOpen'>) {
   const [searchOpen, setSearchOpen] = useState(false);
-  const [dirty, setDirty] = useState(false);
+  const [dirty, setDirty] = useState(touched);
   const [hadFigures] = useState(() => Number(recipeForm.kcal) > 0);
   const [rows, setRows] = useState<Row[]>(() =>
     (readIngredients(recipeForm.description) ?? []).map((base, key) => ({
@@ -101,7 +104,9 @@ function RecipeSheet({
 
   const wrongServings = !validServings(recipeForm.servings);
   // Typing «1,5» does not share it out: the figures stay those of the last right number.
-  const [sharedOut, setSharedOut] = useState(recipeForm.servings);
+  const [sharedOut, setSharedOut] = useState(
+    validServings(recipeForm.servings) ? recipeForm.servings : 1,
+  );
 
   const update = (field: TextField | Partial<RecipeForm>, value?: string) => {
     setDirty(true);

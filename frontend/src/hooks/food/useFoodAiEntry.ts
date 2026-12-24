@@ -1,5 +1,6 @@
 import {
   useState,
+  useCallback,
   useRef,
   useEffect,
   type ChangeEvent,
@@ -45,6 +46,7 @@ export function useFoodAiEntry({
   );
   const [selectedImage, setSelectedImage] = useState<string | ArrayBuffer | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const lastPicked = useRef(0);
   const [aiSubmitting, setAiSubmitting] = useState(false);
   const submitting = useRef(false);
   const [aiElapsedSeconds, setAiElapsedSeconds] = useState(0);
@@ -53,9 +55,16 @@ export function useFoodAiEntry({
     if (!file) return;
     // Quitar la foto y elegir la misma también es un cambio.
     e.target.value = '';
+    const picked = ++lastPicked.current;
     const image = await readAiImage(file);
-    if (image) setSelectedImage(image);
+    // Another one was chosen, or this one left behind, while it was read.
+    if (image && picked === lastPicked.current) setSelectedImage(image);
   };
+
+  const chooseImage = useCallback((image: string | ArrayBuffer | null) => {
+    lastPicked.current++;
+    setSelectedImage(image);
+  }, []);
 
   const getAiStatusText = (seconds: number) => {
     if (seconds < 3) return 'Interpretando alimentos y raciones…';
@@ -127,7 +136,7 @@ export function useFoodAiEntry({
 
   return {
     selectedImage,
-    setSelectedImage,
+    setSelectedImage: chooseImage,
     fileInputRef,
     handleImageChange,
     aiSubmitting,

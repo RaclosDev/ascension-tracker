@@ -7,7 +7,7 @@ import { useSpeechToText } from '../useSpeechToText';
 export function useAiAssistant(fetchData: () => void) {
   const [aiQuery, setAiQuery] = useState('');
   const pendingQueries = useRef(new Set<string>());
-  const { isListening, toggleListening, stopListening } = useSpeechToText({
+  const { isListening, toggleListening, cancelListening, corrected } = useSpeechToText({
     onTranscript: setAiQuery,
     lang: 'es-ES',
   });
@@ -20,7 +20,7 @@ export function useAiAssistant(fetchData: () => void) {
     const queryText = aiQuery.trim();
     if (pendingQueries.current.has(queryText)) return;
     pendingQueries.current.add(queryText);
-    stopListening();
+    cancelListening();
     setAiQuery('');
     setPendingAiCount((p) => p + 1);
     toast(`Buscando "${queryText}"...`, { duration: 2000 });
@@ -39,10 +39,13 @@ export function useAiAssistant(fetchData: () => void) {
 
   return {
     aiQuery,
-    setAiQuery,
+    setAiQuery: (text: string) => {
+      corrected(text);
+      setAiQuery(text);
+    },
     isListening,
     toggleListening,
-    stopListening,
+    cancelListening,
     pendingAiCount,
     isAiModalOpen,
     setIsAiModalOpen,
