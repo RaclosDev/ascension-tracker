@@ -535,21 +535,22 @@
   font-size: var(--fs-micro);
   font-weight: 500;
 }
-/* Fixed slots, right-aligned: the figures of every folded card read as columns. */
+/* Fixed slots, right-aligned: the figures of every folded card read as columns. In pixels, as their
+   text: in rem, a bigger letter in the browser left the name of the exercise no room at all. */
 .set-sum-part {
   justify-content: flex-end;
 }
 .set-sum-part[data-slot='0'] {
-  min-width: 3.9rem;
+  min-width: 58px;
 }
 .set-sum-part[data-slot='1'] {
-  min-width: 5rem;
+  min-width: 75px;
 }
 .set-sum-part[data-slot='2'] {
-  min-width: 3.6rem;
+  min-width: 54px;
 }
 .set-sum-part[data-slot='3'] {
-  min-width: 5.4rem;
+  min-width: 81px;
 }
 .set-fold-note {
   margin: 0;
@@ -1842,16 +1843,16 @@
     flex-wrap: nowrap;
   }
   .week-editor .cal-body[data-panel='wide'] .set-sum-part[data-slot='0'] {
-    min-width: 4.2rem;
+    min-width: 63px;
   }
   .week-editor .cal-body[data-panel='wide'] .set-sum-part[data-slot='1'] {
-    min-width: 7.4rem;
+    min-width: 111px;
   }
   .week-editor .cal-body[data-panel='wide'] .set-sum-part[data-slot='2'] {
-    min-width: 4rem;
+    min-width: 60px;
   }
   .week-editor .cal-body[data-panel='wide'] .set-sum-part[data-slot='3'] {
-    min-width: 8.6rem;
+    min-width: 129px;
   }
 }
 

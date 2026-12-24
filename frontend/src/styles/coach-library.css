@@ -502,6 +502,9 @@ html[data-skin='mac'] .coach-workspace > .coach-page-heading:has(> .pe-draft) > 
   font-size: 14px;
   font-weight: 600;
 }
+.coach-library-warn a {
+  color: var(--accent-primary);
+}
 .coach-library-plan {
   display: flex;
   align-items: center;

@@ -53,6 +53,8 @@ import {
   ProgramExercisePanel,
 } from '../components/coach/editor/ProgramExercisePanel';
 import { who } from '@/lib/coach/who';
+import { QueryErrorNotice } from '@/components/QueryErrorNotice';
+import { isUnavailable } from '@/lib/workout/api';
 
 const NEW_ID = 'nuevo';
 
@@ -69,6 +71,13 @@ export default function CoachProgramEditorPage() {
 
   if (!isNew && loaded.isLoading) {
     return <Shell>{<p className="state-loading">Cargando…</p>}</Shell>;
+  }
+  if (!isNew && !loaded.isError && isUnavailable(loaded)) {
+    return (
+      <Shell>
+        <QueryErrorNotice retry={() => void loaded.refetch()} pending={loaded.isFetching} />
+      </Shell>
+    );
   }
   if (!isNew && (loaded.isError || !loaded.data)) {
     return (

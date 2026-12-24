@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { isAxiosError } from 'axios';
+import { Link, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { ArrowRight, Search, X } from 'lucide-react';
@@ -17,7 +18,9 @@ import type { NutritionTemplate } from '@/lib/coach/nutritionTemplates';
 import { clientHref } from '@/lib/coach/workspace';
 import { matchesText } from '@/utils/searchHelper';
 import { who } from '@/lib/coach/who';
+import { isUnavailable } from '@/lib/workout/api';
 import '@/styles/coach-library.css';
+import { QueryErrorNotice } from '../QueryErrorNotice';
 import { ClientAvatar } from './ClientAvatar';
 
 export interface Applying {
@@ -32,6 +35,8 @@ interface Plan {
   publish?: () => Promise<unknown>;
   done?: string;
   ok?: boolean;
+  /** Something changed since it was looked at: it is looked at again before publishing. */
+  stale?: boolean;
   /** The Mondays it could start, the chosen one and how to choose another. */
   start?: string;
   starts?: string[];
@@ -68,14 +73,23 @@ export function ApplyDialog({ applying, onClose }: { applying: Applying; onClose
   const [failed, setFailed] = useState<string | null>(null);
   /** Weeks of the block without a session: published all the same, but never by surprise. */
   const [empty, setEmpty] = useState<string | null>(null);
+  /** The template as it was looked at, to say when what would be published is no longer that. */
+  const [name, setName] = useState(applying.row.name);
+  const seen = useRef<string | number | null>(null);
+  const [changed, setChanged] = useState(false);
+  const lookedAt = (version: string | number | null, title: string) => {
+    setChanged(seen.current !== null && seen.current !== version);
+    seen.current = version;
+    setName(title);
+  };
   const cache = useQueryClient();
-  const prepare = async () => {
+  const prepare = async (linkIds = chosen) => {
     setBusy(true);
     setFailed(null);
     try {
       const planFor = training ? await trainingPlans() : await nutritionPlans();
       const found = await Promise.all(
-        chosen.map(async (linkId) => {
+        linkIds.map(async (linkId) => {
           try {
             return [linkId, await planFor(linkId)] as const;
           } catch (e) {
@@ -101,7 +115,9 @@ export function ApplyDialog({ applying, onClose }: { applying: Applying; onClose
           return [linkId, { ok: true, text: plan.done ?? plan.text }];
         } catch (e) {
           // It keeps how to publish it, to try again with these alone.
-          return [linkId, { ...plan, ok: false, text: apiErrorMessage(e, 'No se pudo publicar') }];
+          const stale = isAxiosError(e) && e.response?.status === 409;
+          const text = stale ? 'Ha cambiado: revísalo' : apiErrorMessage(e, 'No se pudo publicar');
+          return [linkId, { ...plan, ok: false, stale, text }];
         }
       }),
     );
@@ -111,7 +127,7 @@ export function ApplyDialog({ applying, onClose }: { applying: Applying; onClose
     const missed = new Set(results.filter(([, plan]) => plan.ok === false).map(([id]) => id));
     if (!ref.current && missed.size)
       toast.error(
-        `«${applying.row.name}», sin publicar: ${allowed
+        `«${name}», sin publicar: ${allowed
           .filter((c) => missed.has(c.linkId))
           .map((c) => personName(c.client))
           .join(', ')}`,
@@ -122,6 +138,7 @@ export function ApplyDialog({ applying, onClose }: { applying: Applying; onClose
     const { data: program } = await api.get<Program>(
       `/coach/programs/${encodeURIComponent(applying.row.id)}`,
     );
+    lookedAt(program.updatedAt ?? null, program.name);
     setEmpty(emptyWeeks(program));
     return async (linkId: string): Promise<Plan> => {
       const starts = await startsFor(linkId, program);
@@ -144,6 +161,7 @@ export function ApplyDialog({ applying, onClose }: { applying: Applying; onClose
       ),
       api.get<CoachRecipe[]>('/coach/recipes'),
     ]);
+    lookedAt(template.data.version, template.data.name);
     return async (linkId: string): Promise<Plan> => {
       const { data } = await api.get<NutritionPlan | ''>(
         `/coach/clients/${encodeURIComponent(linkId)}/nutrition-plan`,
@@ -159,6 +177,13 @@ export function ApplyDialog({ applying, onClose }: { applying: Applying; onClose
     };
   };
   const ready = Object.values(plans ?? {}).filter((plan) => plan.publish).length;
+  const stale = Object.values(plans ?? {}).some((plan) => plan.stale);
+  /** Those left out, with what they would get now: nothing is published until it has been seen. */
+  const lookAgain = async () => {
+    const left = Object.entries(plans ?? {}).flatMap(([id, plan]) => (plan.publish ? [id] : []));
+    setChosen(left);
+    await prepare(left);
+  };
   // The Mondays that are free for all of them, to start together with one choice.
   const dated = Object.values(plans ?? {}).filter((plan) => plan.starts);
   const together =
@@ -178,6 +203,11 @@ export function ApplyDialog({ applying, onClose }: { applying: Applying; onClose
     else dialog.setAttribute('open', '');
   };
   useEffect(show, []);
+  // Closed by the dialog itself, the focus goes back to the button that opened it.
+  const close = () => {
+    if (ref.current?.open && typeof ref.current.close === 'function') ref.current.close();
+    else onClose();
+  };
 
   return (
     <dialog
@@ -190,17 +220,17 @@ export function ApplyDialog({ applying, onClose }: { applying: Applying; onClose
       // A second Escape closes it whatever `cancel` says.
       onClose={() => (publishing ? show() : onClose())}
       onClick={(e) => {
-        if (e.target === ref.current && !publishing) onClose();
+        if (e.target === ref.current && !publishing) close();
       }}
     >
       <header>
-        <h2 id="coach-library-apply-title">Aplicar «{applying.row.name}»</h2>
+        <h2 id="coach-library-apply-title">Aplicar «{name}»</h2>
         <button
           type="button"
           className="coach-library-close"
           aria-label="Cerrar"
           disabled={publishing}
-          onClick={onClose}
+          onClick={close}
         >
           <X size={18} aria-hidden />
         </button>
@@ -209,6 +239,8 @@ export function ApplyDialog({ applying, onClose }: { applying: Applying; onClose
         <p role="status" className="state-loading">
           Cargando {who.many}…
         </p>
+      ) : !clients.isError && isUnavailable(clients) ? (
+        <QueryErrorNotice retry={() => void clients.refetch()} pending={clients.isFetching} />
       ) : clients.isError ? (
         <p role="alert">No se pudieron cargar tus {who.many}. Cierra y vuelve a intentarlo.</p>
       ) : allowed.length === 0 ? (
@@ -219,6 +251,17 @@ export function ApplyDialog({ applying, onClose }: { applying: Applying; onClose
         </p>
       ) : plans ? (
         <>
+          {!published && changed && (
+            <p role="status" className="coach-library-warn">
+              La plantilla ha cambiado: se publicará como está ahora.{' '}
+              <Link
+                to={`/entrenador/${training ? 'programas' : 'pautas'}/${encodeURIComponent(applying.row.id)}`}
+                onClick={close}
+              >
+                Verla
+              </Link>
+            </p>
+          )}
           {!published && empty && (
             <p role="status" className="coach-library-warn">
               {empty}
@@ -287,6 +330,7 @@ export function ApplyDialog({ applying, onClose }: { applying: Applying; onClose
                 </li>
               ))}
           </ul>
+          {failed && <p role="alert">{failed}</p>}
           <footer>
             {published ? (
               <>
@@ -294,7 +338,7 @@ export function ApplyDialog({ applying, onClose }: { applying: Applying; onClose
                   type="button"
                   className={`btn ${ready > 0 ? 'btn-secondary' : 'btn-primary'}`}
                   disabled={busy}
-                  onClick={onClose}
+                  onClick={close}
                 >
                   {ready > 0 ? 'Cerrar' : 'Listo'}
                 </button>
@@ -303,9 +347,9 @@ export function ApplyDialog({ applying, onClose }: { applying: Applying; onClose
                     type="button"
                     className="btn btn-primary"
                     disabled={busy}
-                    onClick={() => void publishAll()}
+                    onClick={() => void (stale ? lookAgain() : publishAll())}
                   >
-                    {busy ? 'Publicando…' : `Reintentar con ${ready}`}
+                    {busy ? 'Un momento…' : stale ? `Revisar ${ready}` : `Reintentar con ${ready}`}
                   </button>
                 )}
               </>

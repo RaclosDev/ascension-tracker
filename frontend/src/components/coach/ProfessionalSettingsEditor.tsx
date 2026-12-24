@@ -146,7 +146,7 @@ function SettingsForm({
             value={value.clientTerm ?? 'ATLETA'}
             onChange={(e) => set({ clientTerm: e.target.value as ClientTerm })}
           >
-            <option value="ATLETA">{who.Many}</option>
+            <option value="ATLETA">Atletas</option>
             <option value="CLIENTE">Clientes</option>
             <option value="PACIENTE">Pacientes</option>
           </Select>

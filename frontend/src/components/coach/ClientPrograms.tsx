@@ -310,7 +310,7 @@ export default function ProgramsSection({
             </h2>
             {historyToggle}
           </header>
-          <QueryState isLoading={assignments.isLoading} isError={assignments.isError} />
+          <QueryState of={[assignments]} />
           {assignments.data && fromLibrary.length === 0 && (
             <p className="pg-empty">
               {programs.length === 0

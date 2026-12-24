@@ -9,7 +9,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import toast from 'react-hot-toast';
@@ -25,19 +25,23 @@ vi.mock('../components/coach/tour/CoachTourWelcome', () => ({ default: () => nul
 import api from '../api/client';
 import { ApplyDialog } from '../components/coach/ApplyDialog';
 import { CheckinsSection } from '../components/coach/CheckinsSection';
+import { CheckinTemplateEditor } from '../components/coach/CheckinTemplateEditor';
 import { CoachHomeBoard } from '../components/coach/CoachHomeBoard';
 import { InviteDialog } from '../components/coach/CoachInvitations';
 import { LibraryItemFields } from '../components/coach/LibraryItemFields';
 import { ProfessionalSettingsEditor } from '../components/coach/ProfessionalSettingsEditor';
+import { ProgramSessions } from '../components/coach/ProgramSessions';
 import { RosterInspector } from '../components/coach/RosterInspector';
 import { cleanTags, defaultItem, programShelf } from '../lib/coach/library';
 import { useKeepReviewsWalk, useWalk } from '../lib/coach/rosterWalk';
 import { emptySetup } from '../lib/coach/setup';
 import { defaultSchedule } from '../lib/coach/coachSchedule';
+import { setClientTerm } from '../lib/coach/who';
 import { clearSessionDrafts } from '../lib/sessionDrafts';
 import { setWorkoutAccountIdentity } from '../lib/workout/accountIdentity';
 import type { CoachRow } from '../lib/coach/workspace';
 import CoachClientsPage from '../pages/CoachClientsPage';
+import CoachPlanningPage from '../pages/CoachPlanningPage';
 import CoachProgramEditorPage from '../pages/CoachProgramEditorPage';
 import CoachRecipesPage from '../pages/CoachRecipesPage';
 import { matchesText } from '../utils/searchHelper';
@@ -198,6 +202,93 @@ describe('Aplicar a varios', () => {
     expect(mocked.post.mock.calls[2][0]).toBe('/coach/clients/b/programs');
     expect(onClose).toHaveBeenCalledOnce();
   });
+
+  it('after a conflict shows what it would publish now before publishing it', async () => {
+    const version = (updatedAt: string, name: string) => {
+      answers['/coach/programs/p1'] = { id: 'p1', name, weeks: 1, days: [], updatedAt };
+    };
+    version('v1', 'Fuerza');
+    answers['/coach/clients/a/block'] = { block: null, weeks: [] };
+    mocked.post.mockRejectedValueOnce(refused(409, 'Se ha cambiado'));
+    wrap(
+      <ApplyDialog
+        applying={{ row: { id: 'p1', name: 'Fuerza' }, kind: 'training' }}
+        onClose={() => undefined}
+      />,
+    );
+    fireEvent.click(await screen.findByRole('checkbox', { name: /Ana/, hidden: true }));
+    fireEvent.click(screen.getByText('Continuar con 1'));
+    const publish = await screen.findByText('Publicar a 1');
+    version('v2', 'Fuerza nueva');
+    fireEvent.click(publish);
+    fireEvent.click(await screen.findByText('Revisar 1'));
+
+    expect(await screen.findByText('Aplicar «Fuerza nueva»')).toBeTruthy();
+    expect(screen.getByText(/La plantilla ha cambiado/)).toBeTruthy();
+    expect(mocked.post).toHaveBeenCalledTimes(1);
+    mocked.post.mockResolvedValue({ data: {} });
+    fireEvent.click(await screen.findByText('Publicar a 1'));
+    await screen.findByText('Listo');
+    expect(mocked.post.mock.calls[1][1]).toMatchObject({ programUpdatedAt: 'v2' });
+  });
+
+  it('closes the dialog itself, which gives the focus back', async () => {
+    const onClose = vi.fn();
+    wrap(
+      <ApplyDialog
+        applying={{ row: { id: 'p1', name: 'Fuerza' }, kind: 'training' }}
+        onClose={onClose}
+      />,
+    );
+    const dialog = screen.getByRole('dialog', { hidden: true }) as HTMLDialogElement;
+    dialog.close = vi.fn(() => fireEvent(dialog, new Event('close')));
+    fireEvent.click(screen.getByLabelText('Cerrar'));
+    expect(dialog.close).toHaveBeenCalledOnce();
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+});
+
+describe('Sin conexión', () => {
+  afterEach(() => onlineManager.setOnline(true));
+
+  it('does not take what it could not ask for as empty', async () => {
+    onlineManager.setOnline(false);
+    const line = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    const notice = 'Sin conexión. Se pondrá al día al volver.';
+    const screens: [ReactNode, RegExp][] = [
+      [<CoachPlanningPage key="biblioteca" />, /Aún no has guardado/],
+      [
+        <ApplyDialog
+          key="aplicar"
+          applying={{ row: { id: 'p1', name: 'Fuerza' }, kind: 'training' }}
+          onClose={() => undefined}
+        />,
+        /te ha dado permiso/,
+      ],
+      [<CheckinTemplateEditor key="preguntas" />, /Guardar preguntas/],
+      [
+        <ProgramSessions key="dias" linkId="a" assignmentId="x" exerciseName={String} />,
+        /Todavía no tiene días/,
+      ],
+    ];
+    for (const [ui, lie] of screens) {
+      wrap(ui);
+      expect(await screen.findByText(notice)).toBeTruthy();
+      expect(screen.queryByText(lie)).toBeNull();
+      cleanup();
+    }
+    wrap(<p />, '/entrenador/programas/p1');
+    expect(await screen.findByText(notice)).toBeTruthy();
+    expect(screen.queryByText(/No se encontró/)).toBeNull();
+    line.mockRestore();
+  });
+});
+
+it('keeps offering «Atletas» once another word is chosen', async () => {
+  setClientTerm('CLIENTE');
+  wrap(<ProfessionalSettingsEditor section="perfil" />);
+  expect((await screen.findAllByText('Atletas')).length).toBeGreaterThan(0);
+  setClientTerm('ATLETA');
 });
 
 describe('Biblioteca', () => {
