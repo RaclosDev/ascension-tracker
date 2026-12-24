@@ -367,6 +367,8 @@ export default function SettingsPage() {
   // Said once a save has failed on them; from then on, as they are typed.
   const [checking, setChecking] = useState({ personal: false, macros: false });
   const savedForm = effectiveSettings && formFrom(effectiveSettings, healthDenied);
+  // The steps tried out in the plan and not applied: they are there on coming back from another section.
+  const [planSteps, setPlanSteps] = useState<number | null>(null);
   // While a coach's plan is in force the macros are theirs: there is nowhere to apply calories to.
   const myPlan = useMyNutritionPlan();
   const coachSetsMacros = !!myPlan.data || myPlan.isLoading;
@@ -614,6 +616,8 @@ export default function SettingsPage() {
               activityFactor={form.activityFactor}
               weeklyGoal={String(form.weeklyGoal ?? '')}
               onGoalChange={(goal) => setForm((current) => ({ ...current, ...goal }))}
+              stepGoal={planSteps ?? Number(form.stepGoal ?? 0)}
+              onStepsChange={setPlanSteps}
               coachKcal={
                 myPlan.data && {
                   training: myPlan.data.training.kcal,
@@ -635,6 +639,7 @@ export default function SettingsPage() {
                     : undefined
                   : (kcal, goalWeight, _pace, stepGoal) => {
                       setForm({ ...form, kcal, goalWeight, stepGoal });
+                      setPlanSteps(null);
                       goToSection('macros');
                       toast.success(
                         `Calorías aplicadas (${formatNumber(kcal)} kcal). Recuerda pulsar «Guardar macros» para confirmar los cambios.`,
