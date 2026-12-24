@@ -165,6 +165,43 @@ describe('Check-ins del atleta', () => {
     );
   });
 
+  it('shows what was sent even if it cannot be read again, and keeps the switch in the draft', async () => {
+    let reads = 0;
+    mockedApi.get.mockImplementation(async (url: string) => {
+      if (!url.endsWith('/checkin')) return { data: [] };
+      if (reads++ > 1) throw new Error('500');
+      return {
+        data: {
+          linkId: 'l1',
+          coach,
+          weekStart: '2026-11-02',
+          questions: ['¿Qué tal?'],
+          current: null,
+        },
+      };
+    });
+    mockedApi.put.mockResolvedValue({ data: checkin({ submissionStatus: 'FINAL' }) });
+    const first = wrap(<CoachCheckinPage />, '/checkin/l1');
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Aún me falta algo por hacer' }));
+    first.unmount();
+
+    wrap(<CoachCheckinPage />, '/checkin/l1');
+    expect(
+      await screen.findByRole('checkbox', { name: 'Aún me falta algo por hacer' }),
+    ).toBeChecked();
+    for (const group of ['energy', 'sleep', 'trainingAdherence', 'dietAdherence'])
+      fireEvent.click(document.querySelector(`input[name="${group}"][value="4"]`)!);
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar seguimiento' }));
+
+    expect(await screen.findByText('Rodilla')).toBeInTheDocument();
+    await waitFor(() => expect(reads).toBe(3));
+    expect(screen.queryByRole('button', { name: 'Enviar seguimiento' })).toBeNull();
+    expect(mockedApi.put).toHaveBeenCalledWith(
+      '/coaching/coaches/l1/checkin',
+      expect.objectContaining({ submissionStatus: 'PARTIAL' }),
+    );
+  });
+
   it('preserves the answered review and allows an appended update', async () => {
     const replied = checkin({ coachReply: 'Buen trabajo' });
     mockedApi.get.mockImplementation(async (url: string) => ({

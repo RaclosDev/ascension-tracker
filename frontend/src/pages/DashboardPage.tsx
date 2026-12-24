@@ -1,5 +1,6 @@
 import { useBodyWrites } from '../lib/bodyWrites';
 import { formatNumber } from '../utils/formatNumber';
+import { withGoalInForce } from '../utils/weightGoal';
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
 import { useEffect, useMemo, useRef, useState, Suspense, type ComponentProps } from 'react';
 import type * as Charts from '../components/dashboard/WeightCharts';
@@ -85,20 +86,9 @@ export default function DashboardPage() {
     fetchStatus,
     refetch: refetchSettings,
   } = useQuery(settingsQuery);
-  // The goal weight a coach set wins over the one the user typed at sign-up: it is the one they work to.
-  const coachSetup = coaches.data?.find((coach) => coach.setup?.goalWeight)?.setup;
-  const coachGoal = coachSetup?.goalWeight;
-  const coachStart = coachSetup?.goalStart;
   const settings = useMemo(
-    () =>
-      ownSettings && coachGoal
-        ? {
-            ...ownSettings,
-            goalWeight: coachGoal,
-            startWeight: coachStart ?? ownSettings.startWeight,
-          }
-        : ownSettings,
-    [ownSettings, coachGoal, coachStart],
+    () => ownSettings && withGoalInForce(ownSettings, coaches.data),
+    [ownSettings, coaches.data],
   );
 
   // Without weigh-ins to show, their own cards say it.

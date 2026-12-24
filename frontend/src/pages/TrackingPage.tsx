@@ -23,7 +23,7 @@ import { isUnavailable } from '../lib/workout/api';
 import { Link } from 'react-router-dom';
 import { personName, useMyCoaches } from '../lib/coach/api';
 import { useStepGoal } from '../components/dashboard/coachToday';
-import { weightGoal } from '../utils/weightGoal';
+import { weightGoal, withGoalInForce } from '../utils/weightGoal';
 import '../styles/athlete-tracking.css';
 import {
   TrackingLadder,
@@ -200,7 +200,10 @@ export default function TrackingPage() {
     if (next !== null) (weight ? setModalWeight : setModalSteps)(next);
   };
 
-  const goalWeight = useQuery(settingsQuery).data?.goalWeight;
+  const settings = useQuery(settingsQuery).data;
+  // Until it is known whether a coach set another one, no change is good or bad.
+  const goalWeight =
+    settings && Array.isArray(coaches) ? withGoalInForce(settings, coaches).goalWeight : null;
 
   // The picked figure leads and the other two follow it in every week.
   const metrics = shown;
@@ -249,7 +252,7 @@ export default function TrackingPage() {
             metrics={metrics}
             onOpenDay={handleOpenDayModal}
             onToggleMetric={toggleMetric}
-            weightGoal={weightGoal(mostRecentWeight, goalWeight ?? null)}
+            weightGoal={weightGoal(mostRecentWeight, goalWeight)}
             stepGoal={stepGoal?.steps}
           />
         </div>
