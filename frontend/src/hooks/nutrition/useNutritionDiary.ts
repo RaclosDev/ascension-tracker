@@ -1,10 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useEffectEvent } from 'react';
-import {
-  isCancelledError,
-  keepPreviousData,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { isCancelledError, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import toast from 'react-hot-toast';
 import { retryNotice, undoNotice } from '../../lib/undoNotice';
@@ -32,7 +27,13 @@ import { foodConfirmed, foodSaved, invalidateDiary } from '../../lib/nutrition/i
 import { myNutritionPlanQuery } from '../../lib/coach/nutritionPlan';
 import { isNetworkError } from '../../lib/queryClient';
 import { foodListsQuery } from '../food/useFoodSearchLists';
-import { nutritionDayQuery, settingsQuery } from '../../lib/queries';
+import { latestDiaryDay, nutritionDayQuery, settingsQuery } from '../../lib/queries';
+
+/** A coach's targets change with the day (training or rest): those of another one are not said. */
+const ownTargets = (macros: Macros): Macros =>
+  macros.coachName
+    ? { ...macros, kcal: 0, protein: 0, carbs: 0, fat: 0, coachName: null, dayType: null }
+    : macros;
 
 export function useNutritionDiary() {
   const queryClient = useQueryClient();
@@ -66,14 +67,28 @@ export function useNutritionDiary() {
   // piden otra vez por cada día.
   const diaryQuery = nutritionDayQuery(selectedDate);
   const {
-    data,
+    data: read,
+    error: dayFailure,
     isLoading: loadingDay,
     refetch: refetchDay,
     isError: dayError,
     isFetching: fetchingDay,
     isPlaceholderData: dayLoading,
     fetchStatus: dayStatus,
-  } = useQuery({ ...diaryQuery, placeholderData: keepPreviousData });
+  } = useQuery({
+    ...diaryQuery,
+    placeholderData: (before) => before ?? latestDiaryDay(queryClient),
+  });
+  // Without a network, a day never read takes the meals of the last one: what is eaten can be written down
+  // all the same. What it already had is not known, and is not given as nothing.
+  const latest = latestDiaryDay(queryClient);
+  const unread =
+    !!latest &&
+    ((dayLoading && dayStatus === 'paused') || (!read && dayError && isNetworkError(dayFailure)));
+  const data = useMemo(
+    () => (unread ? { ...latest, foodLogs: [], macros: ownTargets(latest.macros) } : read),
+    [unread, latest, read],
+  );
   const settingsResult = useQuery(settingsQuery);
   const loading = loadingDay || settingsResult.isLoading;
   // Paused for lack of network is not loading nor failing: the page has to say it all the same.
@@ -82,7 +97,7 @@ export function useNutritionDiary() {
     settingsResult.isError ||
     // The day before stays drawn while this one comes: that does not make it read.
     isUnavailable({
-      data: dayLoading ? undefined : data,
+      data: dayLoading ? undefined : read,
       isError: dayError,
       fetchStatus: dayStatus,
     }) ||
@@ -95,7 +110,7 @@ export function useNutritionDiary() {
   const savedLogs = useSavedFood(data?.foodLogs);
   const unconfirmed = useUnconfirmedFood(selectedDate, savedLogs);
   const foodLogs = useMemo<FoodLog[]>(
-    () => (dayLoading ? [] : [...(savedLogs ?? []), ...unconfirmed]),
+    () => (dayLoading ? unconfirmed : [...(savedLogs ?? []), ...unconfirmed]),
     [dayLoading, savedLogs, unconfirmed],
   );
   const settings = settingsResult.data ?? null;
@@ -106,7 +121,7 @@ export function useNutritionDiary() {
   const yesterdayLogs = useQuery({ ...nutritionDayQuery(yesterday), enabled: false }).data
     ?.foodLogs;
   // Fresh, not left as it was by a failed or paused read: its meals serve for the other day.
-  const settled = !!data && !dayLoading && !fetchingDay && !dayError && dayStatus === 'idle';
+  const settled = !!read && !dayLoading && !fetchingDay && !dayError && dayStatus === 'idle';
   const readFor = useRef('');
   const readDayBefore = useEffectEvent(() => {
     const net = (navigator as { connection?: { saveData?: boolean } }).connection;
@@ -544,7 +559,8 @@ export function useNutritionDiary() {
     handleEditQuantityChange,
     handleEditKcal,
     handleUpdateLog,
-    dayLoading,
+    dayLoading: dayLoading && !unread,
+    unread,
     setEditingLog,
   };
 }

@@ -1,6 +1,10 @@
 import { useState, useMemo } from 'react';
 import { Recipe, FoodLog, SavedFood } from '../../types/api';
-import { normalizeString } from '../../lib/workout/format';
+import { foodMatcher } from '../../lib/foodSearch';
+import { recipeSearchText } from '../../lib/nutrition/recipeIngredient';
+
+const recentName = (log: FoodLog) => log.product || '';
+const foodName = ({ name, brand }: SavedFood) => `${name || ''} ${brand || ''}`.trim();
 
 export function useFoodFilters(recentFoods: FoodLog[], savedFoods: SavedFood[], recipes: Recipe[]) {
   const [searchQuery, setSearchQuery] = useState('');
@@ -8,7 +12,16 @@ export function useFoodFilters(recentFoods: FoodLog[], savedFoods: SavedFood[], 
   const [sortBy, setSortBy] = useState('recent');
   const [viewMode, setViewMode] = useState('grid');
 
-  const q = normalizeString(searchQuery).trim();
+  const q = searchQuery.trim();
+  const matching = useMemo(
+    () =>
+      foodMatcher(q, [
+        ...recentFoods.map(recentName),
+        ...savedFoods.map(foodName),
+        ...recipes.map(recipeSearchText),
+      ]),
+    [q, recentFoods, savedFoods, recipes],
+  );
 
   const getPredominantMacro = (f: SavedFood) => {
     const p = f.proteinPer100g || 0;
@@ -19,26 +32,12 @@ export function useFoodFilters(recentFoods: FoodLog[], savedFoods: SavedFood[], 
     return 'fat';
   };
 
-  const filteredRecent = useMemo(() => {
-    return recentFoods.filter((f) => {
-      if (!q) return true;
-      return normalizeString(f.product || '').includes(q);
-    });
-  }, [recentFoods, q]);
+  const filteredRecent = useMemo(() => matching(recentFoods, recentName), [recentFoods, matching]);
 
   const filteredFoods = useMemo(() => {
-    return savedFoods
-      .filter((f: SavedFood) => {
-        if (q) {
-          const nameMatch = normalizeString(f.name || '').includes(q);
-          const brandMatch = normalizeString(f.brand || '').includes(q);
-          if (!nameMatch && !brandMatch) return false;
-        }
-        if (macroFilter !== 'all' && getPredominantMacro(f) !== macroFilter) return false;
-        return true;
-      })
+    const sorted = savedFoods
+      .filter((f: SavedFood) => macroFilter === 'all' || getPredominantMacro(f) === macroFilter)
       .sort((a: SavedFood, b: SavedFood) => {
-        if (sortBy === 'name_asc') return (a.name || '').localeCompare(b.name || '');
         if (sortBy === 'recent') {
           if (a.id && b.id) {
             if (typeof a.id === 'number' && typeof b.id === 'number') return b.id - a.id;
@@ -48,16 +47,14 @@ export function useFoodFilters(recentFoods: FoodLog[], savedFoods: SavedFood[], 
         }
         return 0;
       });
-  }, [savedFoods, q, macroFilter, sortBy]);
+    // Best match first, unless another order was asked for.
+    const found = matching(sorted, foodName);
+    return sortBy === 'name_asc'
+      ? [...found].sort((a, b) => (a.name || '').localeCompare(b.name || ''))
+      : found;
+  }, [savedFoods, matching, macroFilter, sortBy]);
 
-  const filteredRecipes = useMemo(() => {
-    return recipes.filter((r: Recipe) => {
-      if (!q) return true;
-      const nameMatch = normalizeString(r.name || '').includes(q);
-      const descMatch = normalizeString(r.description || '').includes(q);
-      return nameMatch || descMatch;
-    });
-  }, [recipes, q]);
+  const filteredRecipes = useMemo(() => matching(recipes, recipeSearchText), [recipes, matching]);
 
   return {
     searchQuery,

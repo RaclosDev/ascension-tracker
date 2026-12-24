@@ -252,17 +252,17 @@ export default function DashboardPage() {
 
   const currentWeight = recentWeight ?? settings.startWeight;
   const pace = weeklyPace(weeks);
-  const effectiveRate =
-    pref.mode === 'goal'
-      ? Math.abs(settings.weeklyGoal ?? 0.5)
-      : pref.mode === 'custom'
-        ? Math.abs(pref.customRate)
-        : Math.abs(pace);
-  // At a real pace that goes away from the goal there is no date.
-  const arrival =
-    pref.mode === 'history' && pace * (settings.goalWeight - currentWeight) < 0
-      ? ''
-      : formatEstimate(calcEstimatedDate(currentWeight, settings.goalWeight, effectiveRate));
+  // A single week has no pace of its own yet: until there is one, the one planned.
+  const planned = pref.mode === 'goal' || (pref.mode === 'history' && weeks.length < 2);
+  const effectiveRate = planned
+    ? Math.abs(settings.weeklyGoal ?? 0.5)
+    : Math.abs(pref.mode === 'custom' ? pref.customRate : pace);
+  // At a real pace that goes away from the goal there is no date, and the pace says which way it goes.
+  const away =
+    pref.mode === 'history' && !planned && pace * (settings.goalWeight - currentWeight) < 0;
+  const arrival = away
+    ? ''
+    : formatEstimate(calcEstimatedDate(currentWeight, settings.goalWeight, effectiveRate));
 
   const props = {
     todayDateStr,
@@ -280,6 +280,7 @@ export default function DashboardPage() {
     ratePicker: (
       <RatePicker
         rate={effectiveRate}
+        sign={away ? (pace > 0 ? '+' : '−') : ''}
         pref={pref}
         onChange={updateRatePref}
         weeklyGoal={settings.weeklyGoal}

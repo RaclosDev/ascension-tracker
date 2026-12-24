@@ -92,6 +92,7 @@ export default function NutritionPage() {
     handleEditKcal,
     handleUpdateLog,
     dayLoading,
+    unread,
     setEditingLog,
   } = useNutritionDiary();
 
@@ -195,6 +196,7 @@ export default function NutritionPage() {
                 date={selectedDate}
                 onDateChange={setSelectedDate}
                 loadingDay={dayLoading}
+                unread={unread}
                 consumed={consumed}
                 macros={macros}
                 coachNotes={coachPlan.data?.notes?.trim()}

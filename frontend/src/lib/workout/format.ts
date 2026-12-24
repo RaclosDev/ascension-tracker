@@ -304,8 +304,9 @@ export function cleanSet(set: WorkoutSet): WorkoutSet {
 
 /**
  * What a set is compared with and filled from. `setIndex` counts among the sets of its own kind: warm-ups
- * with warm-ups, working sets with working sets. More working sets than last time follow the last of that
- * day, and a warm-up stands for one only when nothing else was ever done.
+ * with warm-ups, working sets with working sets. The last day with any of them done answers for all: one
+ * left undone, missed or beyond them takes the nearest done before it that day, or else after it. A warm-up
+ * stands for a working set only when none was ever done.
  */
 function previousSet(
   exerciseId: string,
@@ -323,9 +324,12 @@ function previousSet(
   for (const kind of warmup ? [true] : [false, true]) {
     for (const ex of sessions) {
       const sets = ex.sets.filter((s) => (s.type === 'warmup') === kind);
-      const set = sets[setIndex] ?? (warmup ? undefined : sets.filter(setDone).at(-1));
-      // A missed one is not what to aim for today.
-      if (set && setDone(set)) return set;
+      const set =
+        sets
+          .slice(0, setIndex + 1)
+          .filter(setDone)
+          .at(-1) ?? sets.find(setDone);
+      if (set) return set;
     }
   }
   return undefined;

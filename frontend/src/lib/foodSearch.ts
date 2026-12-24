@@ -50,6 +50,14 @@ export function foodQuery(query: string): FoodQuery {
   };
 }
 
+/** As it was typed; only when none of `names` matches, forgiving a slip. The same in every food search. */
+export function foodMatcher(query: string, names: string[]) {
+  const asked = foodQuery(query);
+  const direct = names.some((name) => asked.score(name) > 0);
+  return <T>(list: T[], nameOf: (item: T) => string): T[] =>
+    direct ? matchFoods(list, nameOf, asked) : list.filter((item) => asked.close(nameOf(item)));
+}
+
 /** What matches, best first; equals stay in the order they came. */
 export function matchFoods<T>(list: T[], nameOf: (item: T) => string, query: FoodQuery): T[] {
   return list

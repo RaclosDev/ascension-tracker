@@ -383,14 +383,14 @@ public class WorkoutService {
      */
     private List<WorkoutDTO> notYetSaved(String userEmail, List<WorkoutDTO> workouts) {
         if (workouts.isEmpty()) return workouts;
-        var starts = workouts.stream().mapToLong(WorkoutDTO::getStartedAt).summaryStatistics();
+        List<WorkoutRepository.Mark> marks = workoutRepository.findMarks(userEmail);
         Map<Long, Set<String>> saved = new HashMap<>();
-        workoutRepository.findStartsAndNames(userEmail, starts.getMin(), starts.getMax())
-                .forEach(w -> saved.computeIfAbsent(w.getStartedAt(), start -> new HashSet<>()).add(w.getName()));
+        marks.stream().filter(w -> w.startedAt() != null)
+                .forEach(w -> saved.computeIfAbsent(w.startedAt(), start -> new HashSet<>()).add(w.name()));
         Map<Long, Map<String, WorkoutDTO>> file = new LinkedHashMap<>();
         workouts.forEach(w -> file.computeIfAbsent(w.getStartedAt(), start -> new LinkedHashMap<>())
                 .putIfAbsent(importedName(w.getName()), w));
-        return file.entrySet().stream().flatMap(entry -> {
+        List<WorkoutDTO> fresh = file.entrySet().stream().flatMap(entry -> {
             Map<String, WorkoutDTO> together = entry.getValue();
             Set<String> renamed = saved.getOrDefault(entry.getKey(), Set.of()).stream()
                     .filter(name -> !together.containsKey(name)).collect(Collectors.toSet());
@@ -399,5 +399,57 @@ public class WorkoutService {
             return together.entrySet().stream().filter(w -> !known.contains(w.getKey()))
                     .skip(renamed.size()).map(Map.Entry::getValue);
         }).toList();
+        return withoutMovedByTheZone(userEmail, fresh, marks.stream()
+                .filter(w -> w.startedAt() != null && w.finishedAt() != null && !file.containsKey(w.startedAt())).toList());
+    }
+
+    private static final long MINUTE_MS = 60_000L;
+    private static final long ZONES_APART_MS = 14 * HOUR_MS;
+
+    /**
+     * The file writes the time of a clock, without its zone: read in another country, each workout starts some
+     * hours apart from the one saved. It is the same one when it lasts the same and has the same sets.
+     */
+    private List<WorkoutDTO> withoutMovedByTheZone(String userEmail, List<WorkoutDTO> fresh, List<WorkoutRepository.Mark> others) {
+        if (fresh.isEmpty() || others.isEmpty()) return fresh;
+        Map<Long, List<WorkoutRepository.Mark>> byLength = others.stream().filter(w -> w.startedAt() % MINUTE_MS == 0)
+                .sorted(java.util.Comparator.comparing(WorkoutRepository.Mark::startedAt))
+                .collect(Collectors.groupingBy(w -> w.finishedAt() - w.startedAt()));
+        Map<WorkoutDTO, List<WorkoutRepository.Mark>> alike = new java.util.IdentityHashMap<>();
+        Set<String> ids = new HashSet<>();
+        for (WorkoutDTO w : fresh) {
+            if (w.getFinishedAt() == null) continue;
+            List<WorkoutRepository.Mark> near = byLength.getOrDefault(w.getFinishedAt() - w.getStartedAt(), List.of()).stream()
+                    .filter(m -> Math.abs(m.startedAt() - w.getStartedAt()) <= ZONES_APART_MS
+                            && (m.startedAt() - w.getStartedAt()) % (15 * MINUTE_MS) == 0).toList();
+            if (near.isEmpty()) continue;
+            alike.put(w, near);
+            near.forEach(m -> ids.add(m.id()));
+        }
+        if (ids.isEmpty()) return fresh;
+        Map<String, List<String>> sets = new HashMap<>();
+        workoutRepository.findByUserEmailAndIdIn(userEmail, ids).forEach(w -> sets.put(w.getId(), setsOf(toFullDTO(w))));
+        Set<WorkoutDTO> moved = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        // Each saved one stands for one of the file only, in the order they were done.
+        for (WorkoutDTO w : fresh.stream().filter(alike::containsKey)
+                .sorted(java.util.Comparator.comparing(WorkoutDTO::getStartedAt)).toList()) {
+            List<String> own = setsOf(w);
+            alike.get(w).stream().filter(m -> !own.isEmpty() && own.equals(sets.get(m.id()))).findFirst().ifPresent(m -> {
+                sets.remove(m.id());
+                moved.add(w);
+            });
+        }
+        return fresh.stream().filter(w -> !moved.contains(w)).toList();
+    }
+
+    private static List<String> setsOf(WorkoutDTO workout) {
+        if (workout.getExercises() == null) return List.of();
+        return workout.getExercises().stream().filter(e -> e.getSets() != null).flatMap(e -> e.getSets().stream())
+                .map(s -> String.join("|", s.getType(), figure(s.getWeight()), figure(s.getReps()),
+                        String.valueOf(s.getDistance()), String.valueOf(s.getDuration()))).toList();
+    }
+
+    private static String figure(String text) {
+        return WorkoutMapper.INSTANCE.bigDecimalToString(WorkoutMapper.INSTANCE.stringToBigDecimal(text));
     }
 }

@@ -1,3 +1,4 @@
+import { rowsOf, withRows } from '@/lib/coach/prescription';
 import { describe, expect, it } from 'vitest';
 import {
   MAX_EXERCISES_PER_DAY,
@@ -205,6 +206,17 @@ describe('weekBoard', () => {
         maxOf,
       ),
     ).toEqual(['Sentadilla: 97,5–112,5 → 105–120 kg (TM 150)']);
+    // Told apart by what is asked: with other repetitions, set by set, or on another day.
+    const touched = (dayIndex: number) =>
+      at(70).map((day) => ({
+        ...day,
+        dayIndex,
+        exercises: day.exercises.map((e) => withRows(e, [...rowsOf(e), rowsOf(e)[0]])),
+      }));
+    for (const dayIndex of [1, 4])
+      expect(kilosDiff([{ before: at(70, 97.5), after: touched(dayIndex) }], maxOf)).toEqual([
+        'Sentadilla: 97,5 → 105 kg (TM 150)',
+      ]);
     // The same kilos, another percentage or a lift without a maximum say nothing here.
     for (const [before, after] of [
       [at(70, 105), at(70)],

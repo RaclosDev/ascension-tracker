@@ -127,7 +127,7 @@ export type ExerciseSelection = {
 
 /**
  * A template only keeps how many sets: which of them were warm-ups is read from the last time the
- * exercise was done with that many, each in its place.
+ * exercise was done with that many.
  */
 function warmupsOf({ exerciseId, variant, sets }: ExerciseSelection, history: RecentWorkout[]) {
   if (!sets) return [];
@@ -139,7 +139,7 @@ function warmupsOf({ exerciseId, variant, sets }: ExerciseSelection, history: Re
         ex.sets.length === sets &&
         matchVariant(ex.variant, variant),
     );
-  return (last?.sets ?? []).map((set) => (set.type === 'warmup' ? set : undefined));
+  return (last?.sets ?? []).map((set) => set.type === 'warmup');
 }
 
 function exercisesFromIds(
@@ -156,18 +156,15 @@ function exercisesFromIds(
       variant: obj.variant,
       ...turns(obj.supersetGroup),
       notes: '',
-      sets: Array.from({ length: obj.sets ?? defaultSets(obj.exerciseId) }, (_, i) =>
-        warmups[i]
-          ? { ...blankSet(warmups[i]), type: 'warmup' as const }
-          : blankSet(
-              previousFill(
-                obj.exerciseId,
-                obj.variant,
-                i - warmups.slice(0, i).filter(Boolean).length,
-                history,
-              ),
-            ),
-      ),
+      sets: Array.from({ length: obj.sets ?? defaultSets(obj.exerciseId) }, (_, i) => {
+        const warmup = warmups[i] ?? false;
+        const before = warmups.slice(0, i).filter(Boolean).length;
+        const index = warmup ? before : i - before;
+        return {
+          ...blankSet(previousFill(obj.exerciseId, obj.variant, index, history, warmup)),
+          type: warmup ? ('warmup' as const) : ('normal' as const),
+        };
+      }),
     };
   });
 }

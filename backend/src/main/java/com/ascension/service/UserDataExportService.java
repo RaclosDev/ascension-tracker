@@ -161,6 +161,7 @@ public class UserDataExportService {
                 .carbs(log.getCarbs())
                 .fat(log.getFat())
                 .portionsJson(log.getPortionsJson())
+                .clientKey(log.getClientKey())
                 .build();
     }
 

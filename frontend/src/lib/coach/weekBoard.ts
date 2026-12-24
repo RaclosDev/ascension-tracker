@@ -397,27 +397,29 @@ export function kilosDiff(
   maxOf: MaxOf,
 ): string[] {
   const moved = new Map<string, [had: number, has: number][]>();
-  const loads = ({ prescription }: ProgramExercise) => [
-    prescription?.load,
-    ...(prescription?.sets ?? []).map((set) => set.load),
-  ];
-  for (const { before, after } of weeks)
-    for (const day of after) {
-      const left = [...(before.find((d) => d.dayIndex === day.dayIndex)?.exercises ?? [])];
-      for (const exercise of day.exercises) {
-        const at = left.findIndex((e) => e.exerciseId === exercise.exerciseId);
-        if (at < 0) continue;
-        const given = loads(left.splice(at, 1)[0]);
-        loads(exercise).forEach((load, i) => {
-          const was = given[i];
-          if (!load?.lift || load.mode !== 'PERCENT_TM' || was?.mode !== 'PERCENT_TM') return;
-          if (was.lift !== load.lift || was.amount !== load.amount) return;
-          const kg = setKilos({ ...load, resolvedKg: null }, maxOf);
-          if (kg == null || was.resolvedKg == null || was.resolvedKg === kg) return;
-          moved.set(load.lift, [...(moved.get(load.lift) ?? []), [was.resolvedKg, kg]]);
-        });
-      }
+  const loads = (days: ProgramDay[]) =>
+    days.flatMap(({ dayIndex, exercises }) =>
+      exercises.flatMap((exercise) =>
+        rowsOf(exercise).flatMap(({ load }) =>
+          load?.lift && load.mode === 'PERCENT_TM'
+            ? [{ ...load, lift: load.lift, dayIndex, id: exercise.exerciseId }]
+            : [],
+        ),
+      ),
+    );
+  for (const { before, after } of weeks) {
+    const given = loads(before);
+    for (const load of loads(after)) {
+      // By what is asked and not by its place: sets come and go, and sessions change day.
+      const same = given.filter(
+        (was) => was.id === load.id && was.lift === load.lift && was.amount === load.amount,
+      );
+      const had = (same.find((was) => was.dayIndex === load.dayIndex) ?? same[0])?.resolvedKg;
+      const kg = setKilos({ ...load, resolvedKg: null }, maxOf);
+      if (kg == null || had == null || had === kg) continue;
+      moved.set(load.lift, [...(moved.get(load.lift) ?? []), [had, kg]]);
     }
+  }
   const range = (kilos: number[]) =>
     [...new Set([Math.min(...kilos), Math.max(...kilos)])].map((kg) => formatAmount(kg)).join('–');
   return POWER_LIFTS.flatMap((lift) => {

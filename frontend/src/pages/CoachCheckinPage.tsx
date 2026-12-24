@@ -20,7 +20,7 @@ import { PastCheckins, SentCheckin, shortDay } from '../components/checkin/SentC
 import { CommentReply } from '../components/coach/CommentReply';
 import { CheckinUpdateForm } from '../components/coach/CheckinUpdateForm';
 import { PushToggle } from '../components/coach/PushToggle';
-import { nextReviewLabel } from '../lib/coach/coachSchedule';
+import { dueLabel } from '../lib/coach/coachSchedule';
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
 import { scrollPageToTop } from '../lib/pageScroll';
 import { useSessionDraft } from '../hooks/useSessionDraft';
@@ -83,11 +83,9 @@ export default function CoachCheckinPage() {
           <p className="checkin-due text-sm">
             {answered
               ? `${answered.submissionStatus === 'PARTIAL' ? 'Avance enviado' : 'Enviado'} · ${shortDay(new Date(answered.updatedAt))}`
-              : current.data?.followup?.schedule.paused
-                ? 'En pausa, sin recordatorios'
-                : current.data?.followup?.nextDueAt
-                  ? `Envíalo antes del ${nextReviewLabel(current.data.followup)}`
-                  : ''}
+              : current.data?.followup
+                ? dueLabel(current.data.followup, current.data.weekStart)
+                : ''}
           </p>
         )}
       </header>

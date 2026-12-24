@@ -273,10 +273,12 @@ export function BlockView({
   };
 
   // A peaking is planned backwards from the meet: how far it is, on the block and on its week.
-  const meet = (meets.data ?? [])
+  const upcoming = (meets.data ?? [])
     .filter((m) => !m.content.archived && m.content.date >= format(new Date(), 'yyyy-MM-dd'))
-    .sort((a, b) => a.content.date.localeCompare(b.content.date))[0];
-  const meetWeek = meet ? weekDate(new Date(`${meet.content.date}T12:00:00`)) : null;
+    .sort((a, b) => a.content.date.localeCompare(b.content.date));
+  const meet = upcoming[0];
+  const meetWeeks = upcoming.map((m) => weekDate(new Date(`${m.content.date}T12:00:00`)));
+  const meetWeek = meetWeeks[0] ?? null;
   const weeksToMeet = meetWeek
     ? differenceInCalendarWeeks(parseISO(meetWeek), parseISO(today), { weekStartsOn: 1 })
     : null;
@@ -598,7 +600,7 @@ export function BlockView({
                   </span>
                   {week.weekStart === today && <span>Esta semana</span>}
                   {week.weekStart === blockEnd && <span>Fin de bloque</span>}
-                  {week.weekStart === meetWeek && <span data-state="meet">Competición</span>}
+                  {meetWeeks.includes(week.weekStart) && <span data-state="meet">Competición</span>}
                 </p>
               </div>
               <label className="block-week-intent">

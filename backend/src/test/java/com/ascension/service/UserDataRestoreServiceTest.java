@@ -344,8 +344,8 @@ class UserDataRestoreServiceTest {
         UserDataExportDTO backup = createSampleBackup();
 
         // Simulate that the workout with startedAt 1700000000000 already exists
-        when(workoutRepository.findStartedAtByUserEmail(AUTH_USER))
-                .thenReturn(List.of(1700000000000L));
+        when(workoutRepository.findMarks(AUTH_USER)).thenReturn(List.of(
+                new com.ascension.repository.WorkoutRepository.Mark("w", null, "Otro", 1700000000000L, null)));
 
         // Simulate that custom exercise already exists
         CustomExercise existingEx = CustomExercise.builder()

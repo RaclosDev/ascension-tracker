@@ -66,6 +66,30 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+it.each([
+  [
+    'sin semanas suficientes proyecta con la meta semanal',
+    LOSING.slice(2),
+    /Proyectado a 0,5 kg/,
+    true,
+  ],
+  [
+    'alejándose de la meta dice hacia dónde va',
+    [...LOSING].reverse(),
+    /Proyectado a \+0,5 kg/,
+    false,
+  ],
+])('%s', async (_, weights, pace, dated) => {
+  answers['/weights'] = weights.map(({ weight }, i) => ({
+    date: ago(7 * (weights.length - 1 - i)),
+    weight,
+  }));
+  show();
+  const goal = await screen.findByRole('region', { name: 'Meta' });
+  expect(goal).toHaveTextContent(pace);
+  expect(/\d{1,2} \w{3}/.test(goal.textContent!.split('faltan')[1])).toBe(dated);
+});
+
 it('las cifras del Inicio salen de los pesajes, sin pedir el resumen ni las semanas', async () => {
   show();
   expect(await screen.findByRole('region', { name: 'Peso de hoy' })).toHaveTextContent('80,4');

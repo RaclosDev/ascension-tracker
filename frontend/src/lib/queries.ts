@@ -82,6 +82,14 @@ export const nutritionDayQuery = (date: string, known?: Meal[]) =>
     },
   });
 
+/** The latest day of the diary read so far, also on the last visit: its meals serve for one not read. */
+export const latestDiaryDay = (queryClient: QueryClient) =>
+  queryClient
+    .getQueriesData<DiaryDay>({ queryKey: ['nutritionData'] })
+    .filter(([, day]) => day)
+    .sort(([a], [b]) => String(a[1]).localeCompare(String(b[1])))
+    .at(-1)?.[1];
+
 export interface TodayFood {
   eaten: number;
   target: number;

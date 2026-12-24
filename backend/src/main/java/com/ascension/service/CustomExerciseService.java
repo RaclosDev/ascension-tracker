@@ -107,6 +107,61 @@ public class CustomExerciseService {
         };
     }
 
+    private static final java.util.regex.Pattern ID =
+            java.util.regex.Pattern.compile("(reps-|s-|min-|)[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}");
+
+    /** What an own exercise counts, as its id says it; empty for one made before it was asked. */
+    static String prefixOf(String id) {
+        var matcher = ID.matcher(id == null ? "" : id);
+        return matcher.matches() ? matcher.group(1) : "";
+    }
+
+    /**
+     * The weeks still to come and the exercises to avoid of the athletes of this coach, from one exercise to the
+     * one it was merged into. The weeks under way and past stay: they are read against what the athlete logged.
+     */
+    @Transactional
+    public void replaceInPlans(String coachEmail, String source, String target, String targetName) {
+        jdbc.query("SELECT w.link_id, w.week_start, w.content, w.published_content FROM coach_week_plans w "
+                + "JOIN coach_clients c ON c.id = w.link_id JOIN users u ON u.id = c.coach_user_id "
+                + "WHERE u.email = ? AND w.week_start > CURRENT_DATE AND (" + PLANS_IT + " OR "
+                + PLANS_IT.replace("content->", "published_content->") + ")", rs -> {
+            jdbc.update("""
+                    UPDATE coach_week_plans SET content = CAST(? AS jsonb), published_content = CAST(? AS jsonb)
+                    WHERE link_id = ? AND week_start = ?
+                    """, replaced(rs.getString("content"), source, target, targetName),
+                    replaced(rs.getString("published_content"), source, target, targetName),
+                    rs.getObject("link_id", UUID.class), rs.getObject("week_start", LocalDate.class));
+        }, coachEmail, source, source);
+        jdbc.update("""
+                UPDATE program_exercises SET exercise_id = ?, exercise_name = COALESCE(?, exercise_name)
+                WHERE exercise_id = ? AND program_day_id IN (
+                    SELECT d.id FROM coach_week_plans w JOIN coach_clients c ON c.id = w.link_id
+                    JOIN users u ON u.id = c.coach_user_id JOIN program_assignments a ON a.id = w.assignment_id
+                    JOIN program_days d ON d.program_id = a.program_id
+                    WHERE u.email = ? AND w.week_start > CURRENT_DATE)
+                """, target, targetName, source, coachEmail);
+        jdbc.query("""
+                SELECT c.id, c.coach_notes FROM coach_clients c JOIN users u ON u.id = c.coach_user_id
+                WHERE u.email = ? AND c.coach_notes->'avoidedExercises'
+                    @> jsonb_build_array(jsonb_build_object('exerciseId', CAST(? AS text)))
+                """, rs -> {
+            JsonNode notes = JSON.readTree(rs.getString("coach_notes"));
+            tools.jackson.databind.node.ArrayNode avoided = JSON.createArrayNode();
+            java.util.Set<String> seen = new java.util.HashSet<>();
+            for (JsonNode one : notes.path("avoidedExercises")) {
+                if (source.equals(one.path("exerciseId").asString(""))) {
+                    ((ObjectNode) one).put("exerciseId", target);
+                    if (targetName != null) ((ObjectNode) one).put("name", targetName);
+                }
+                if (seen.add(one.path("exerciseId").asString(""))) avoided.add(one);
+            }
+            ((ObjectNode) notes).set("avoidedExercises", avoided);
+            jdbc.update("UPDATE coach_clients SET coach_notes = CAST(? AS jsonb) WHERE id = ?",
+                    JSON.writeValueAsString(notes), rs.getObject("id", UUID.class));
+        }, coachEmail, source);
+    }
+
     /** What is already planned with it reads the new name too; the id belongs to one account only. */
     private void rename(String id, String name) {
         jdbc.update("UPDATE program_exercises SET exercise_name = ? WHERE exercise_id = ?", name, id);
@@ -121,12 +176,18 @@ public class CustomExerciseService {
     }
 
     private static String renamed(String plan, String id, String name) {
+        return replaced(plan, id, id, name);
+    }
+
+    private static String replaced(String plan, String id, String to, String name) {
         if (plan == null) return null;
         JsonNode content = JSON.readTree(plan);
         for (JsonNode day : content.path("program").path("days"))
             for (JsonNode exercise : day.path("exercises"))
-                if (id.equals(exercise.path("exerciseId").asString("")))
-                    ((ObjectNode) exercise).put("exerciseName", name);
+                if (id.equals(exercise.path("exerciseId").asString(""))) {
+                    ((ObjectNode) exercise).put("exerciseId", to);
+                    if (name != null) ((ObjectNode) exercise).put("exerciseName", name);
+                }
         return JSON.writeValueAsString(content);
     }
 

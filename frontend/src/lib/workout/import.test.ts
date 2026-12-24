@@ -255,6 +255,65 @@ describe('a file of Hevy', () => {
     expect(only('Running,,,normal,,,3.1,1800,', imperial).sets[0].distance).toBe('4.99');
   });
 
+  it('reads the unit each row brings when the file has both columns', () => {
+    const both = `${header},weight_lbs,distance_miles`;
+    const parsed = file(
+      [
+        'Bench Press (Barbell),,,normal,80,5,,,,,',
+        'Bench Press (Barbell),,,normal,,5,,,,100,',
+        'Running,,,normal,,,,1800,,,3.1',
+      ],
+      both,
+    );
+    expect(parsed.workouts[0].exercises[0].sets.map((set) => set.weight)).toEqual(['80', '45.36']);
+    expect(parsed.workouts[0].exercises[1].sets[0].distance).toBe('4.99');
+  });
+
+  it.each([
+    ['with an inch mark inside a cell', 'Box Jump 24" (alto),,,normal,,5,,,'],
+    [
+      'with quotes, commas and line breaks in the notes',
+      'Raro,,"Dijo ""más"",\ny otra",normal,,5,,,',
+    ],
+  ])('keeps every row %s', (_, row) => {
+    const parsed = file([row, 'Bench Press (Barbell),,,normal,80,8,,,', 'Plancha,,,normal,,,,60,']);
+    expect(parsed.totalSets).toBe(3);
+    expect(parsed.workouts[0].exercises).toHaveLength(3);
+  });
+
+  it.each([
+    ['inside a quoted cell', 'Plancha,,"Notas sin'],
+    ['before its last cells', 'Plancha,,,normal,8'],
+  ])('refuses a file cut short %s, instead of saving half a workout', (_, row) => {
+    expect(() => file(['Bench Press (Barbell),,,normal,80,8,,,', row])).toThrow(/cortado/);
+  });
+
+  it('reads the mark some programs put at the start, and CRLF', () => {
+    const row = '"Día","12 dic 2025, 18:30","12 dic 2025, 19:32",,Plancha,,,normal,,,,60,';
+    expect(parseHevyCsv(`\uFEFF${header}\r\n${row}\r\n`, catalog, [], base).totalSets).toBe(1);
+  });
+
+  it.each([
+    ['', /vacío/],
+    [header, /vacío/],
+    [`${header.replaceAll(',', ';')}\na;b;c`, /no reconocido/],
+    [`${header}\n"Día","12 mai 2025, 18:30",,,Plancha,,,normal,,,,60,`, /Fecha/],
+  ])('says what is wrong with a file it cannot read', (text, reason) => {
+    expect(() => parseHevyCsv(text, catalog, [], base)).toThrow(reason);
+  });
+
+  it('counts every set of a long history once, also across a change of hour', () => {
+    const months = ['ene', 'mar', 'oct', 'dic'];
+    const rows = Array.from(
+      { length: 4000 },
+      (_, i) =>
+        `"Día","${(i % 28) + 1} ${months[Math.floor(i / 28) % 4]} ${1990 + Math.floor(i / 112)}, 02:30","${(i % 28) + 1} ${months[Math.floor(i / 28) % 4]} ${1990 + Math.floor(i / 112)}, 04:30",,Bench Press (Barbell),,,normal,80,8,,,`,
+    );
+    const parsed = parseHevyCsv([header, ...rows].join('\n'), catalog, [], base);
+    expect(parsed.workouts).toHaveLength(4000);
+    expect(parsed.totalSets).toBe(4000);
+  });
+
   it('says when the file has no weights', () => {
     const without = header.replace('weight_kg', 'other');
     expect(only('Plancha,,,normal,,,,95,', without).parsed.withoutWeights).toBe(true);

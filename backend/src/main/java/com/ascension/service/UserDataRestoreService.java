@@ -136,12 +136,15 @@ public class UserDataRestoreService {
         // Wiping the workouts takes the coach's comments with them; the backup does not carry them.
         KeptWorkoutComments comments = isOverwrite
                 ? KeptWorkoutComments.of(jdbcTemplate, userEmail) : KeptWorkoutComments.none(jdbcTemplate);
+        List<CustomExercise> ownExercises = customExerciseRepository.findByUserEmail(userEmail);
         if (isOverwrite) {
             wipeUserData(userEmail);
+            // What was read before is gone, and an exercise comes back under the same id.
+            finalFlushAndClear();
         }
 
         Map<String, String> idTranslationMap = new HashMap<>();
-        int customExercisesRestored = restoreCustomExercises(userEmail, backup.getCustomExercises(), idTranslationMap, isOverwrite);
+        int customExercisesRestored = restoreCustomExercises(userEmail, backup.getCustomExercises(), idTranslationMap, ownExercises, isOverwrite);
 
         int workoutsRestored = restoreWorkouts(userEmail, backup.getWorkouts(), idTranslationMap, isOverwrite, comments);
         comments.putBack();
@@ -162,7 +165,7 @@ public class UserDataRestoreService {
 
         int weightEntriesRestored = restoreWeightEntries(userEmail, backup.getWeightEntries(), isOverwrite);
 
-        boolean settingsRestored = restoreUserSettings(userEmail, backup.getUserSettings(), isOverwrite);
+        boolean settingsRestored = restoreUserSettings(userEmail, backup.getUserSettings(), idTranslationMap, isOverwrite);
         if (!isOverwrite) userDataQuotaService.checkCurrentQuotas(userEmail);
 
         log.info("Restauración completada para {}: {} entrenamientos, {} ejercicios, {} comidas",
@@ -225,32 +228,36 @@ public class UserDataRestoreService {
         }
     }
 
-    private int restoreCustomExercises(String userEmail, List<CustomExerciseDTO> dtos, Map<String, String> idTranslationMap, boolean isOverwrite) {
+    private int restoreCustomExercises(String userEmail, List<CustomExerciseDTO> dtos, Map<String, String> idTranslationMap,
+                                       List<CustomExercise> own, boolean isOverwrite) {
         if (dtos == null || dtos.isEmpty()) return 0;
 
-        Map<String, String> existingMap = new HashMap<>();
-        if (!isOverwrite) {
-            for (CustomExercise ex : customExerciseRepository.findByUserEmail(userEmail)) {
-                if (ex.getName() != null) {
-                    existingMap.put(nameKey(ex.getName()), ex.getId());
-                }
-            }
-        }
+        // Its own ids can come back as they were: a coach's plans point to them. Any other is made again.
+        Set<String> ownIds = new HashSet<>();
+        own.forEach(ex -> ownIds.add(ex.getId()));
+        List<CustomExercise> existing = isOverwrite ? List.of() : own;
 
         int count = 0;
         for (CustomExerciseDTO dto : dtos) {
             if (dto.getName() == null || dto.getName().trim().isEmpty()) continue;
             String normalizedName = nameKey(dto.getName());
 
-            if (!isOverwrite && existingMap.containsKey(normalizedName)) {
-                String existingId = existingMap.get(normalizedName);
+            if (!isOverwrite && ownIds.contains(dto.getId())) continue;
+            // Under the same name, one that counts seconds is not one that counts repetitions.
+            String prefix = CustomExerciseService.prefixOf(dto.getId());
+            String existingId = existing.stream().filter(ex -> normalizedName.equals(nameKey(ex.getName())))
+                    .map(CustomExercise::getId)
+                    .filter(id -> prefix.isEmpty() || CustomExerciseService.prefixOf(id).isEmpty()
+                            || prefix.equals(CustomExerciseService.prefixOf(id)))
+                    .findFirst().orElse(null);
+            if (existingId != null) {
                 if (dto.getId() != null) {
                     idTranslationMap.put(dto.getId(), existingId);
                 }
                 continue;
             }
 
-            String newId = UUID.randomUUID().toString();
+            String newId = ownIds.remove(dto.getId()) ? dto.getId() : prefix + UUID.randomUUID();
             CustomExercise ex = CustomExercise.builder()
                     .id(newId)
                     .name(dto.getName().trim())
@@ -263,7 +270,6 @@ public class UserDataRestoreService {
             if (dto.getId() != null) {
                 idTranslationMap.put(dto.getId(), newId);
             }
-            existingMap.put(normalizedName, newId);
             count++;
         }
         return count;
@@ -273,18 +279,16 @@ public class UserDataRestoreService {
                                 KeptWorkoutComments comments) {
         if (dtos == null || dtos.isEmpty()) return 0;
 
-        Set<Long> existingStartTimes = new HashSet<>();
-        if (!isOverwrite) {
-            existingStartTimes.addAll(workoutRepository.findStartedAtByUserEmail(userEmail));
-        }
+        List<WorkoutRepository.Mark> own = isOverwrite ? List.of() : workoutRepository.findMarks(userEmail);
+        Set<WorkoutDTO> alreadyThere = alreadyThere(dtos, own);
+        Set<String> sessions = new HashSet<>();
+        own.forEach(w -> sessions.add(w.clientSessionId()));
 
         Set<UUID> ownedDays = dtos.stream().anyMatch(d -> d.getProgramDayId() != null)
                 ? ownedProgramDays(userEmail) : Set.of();
         int count = 0;
         for (WorkoutDTO dto : dtos) {
-            if (!isOverwrite && dto.getStartedAt() != null && existingStartTimes.contains(dto.getStartedAt())) {
-                continue;
-            }
+            if (alreadyThere.contains(dto)) continue;
 
             Workout workout = Workout.builder()
                     .id(UUID.randomUUID().toString())
@@ -293,6 +297,8 @@ public class UserDataRestoreService {
                     .startedAt(dto.getStartedAt())
                     .finishedAt(dto.getFinishedAt())
                     .notes(dto.getNotes())
+                    // The phone may still send it again: it has to find it.
+                    .clientSessionId(sessions.add(dto.getClientSessionId()) ? dto.getClientSessionId() : null)
                     .exercises(new LinkedHashSet<>())
                     .build();
 
@@ -305,9 +311,6 @@ public class UserDataRestoreService {
 
             workoutRepository.save(workout);
             comments.workoutRestored(dto, workout.getId());
-            if (dto.getStartedAt() != null) {
-                existingStartTimes.add(dto.getStartedAt());
-            }
             count++;
             flushAndClearBatch(count);
         }
@@ -315,12 +318,43 @@ public class UserDataRestoreService {
         return count;
     }
 
+    /**
+     * The workouts of the backup the account has: the same row or session, even if it was moved to another time;
+     * else one that starts then. Each saved one stands for one of the backup only: two may start together.
+     */
+    private static Set<WorkoutDTO> alreadyThere(List<WorkoutDTO> dtos, List<WorkoutRepository.Mark> own) {
+        Set<WorkoutDTO> there = Collections.newSetFromMap(new IdentityHashMap<>());
+        List<WorkoutRepository.Mark> left = own;
+        List<Function<WorkoutRepository.Mark, Object>> marks = List.of(WorkoutRepository.Mark::id,
+                w -> w.clientSessionId() == null ? w : w.clientSessionId(),
+                w -> List.of(String.valueOf(w.startedAt()), String.valueOf(w.name())), w -> String.valueOf(w.startedAt()));
+        List<Function<WorkoutDTO, Object>> same = List.of(w -> String.valueOf(w.getId()),
+                w -> String.valueOf(w.getClientSessionId()),
+                w -> List.of(String.valueOf(w.getStartedAt()), String.valueOf(w.getName())), w -> String.valueOf(w.getStartedAt()));
+        for (int way = 0; way < marks.size() && !left.isEmpty(); way++) {
+            Map<Object, java.util.Deque<WorkoutRepository.Mark>> free = new HashMap<>();
+            for (var mark : left) free.computeIfAbsent(marks.get(way).apply(mark), key -> new java.util.ArrayDeque<>()).add(mark);
+            Set<WorkoutRepository.Mark> taken = new HashSet<>();
+            for (WorkoutDTO dto : dtos) {
+                if (there.contains(dto)) continue;
+                var candidates = free.get(same.get(way).apply(dto));
+                if (candidates == null || candidates.isEmpty()) continue;
+                taken.add(candidates.poll());
+                there.add(dto);
+            }
+            left = left.stream().filter(mark -> !taken.contains(mark)).toList();
+        }
+        return there;
+    }
+
     private int restoreWorkoutTemplates(String userEmail, List<WorkoutTemplateDTO> dtos, Map<String, String> idTranslationMap, boolean isOverwrite) {
         if (dtos == null || dtos.isEmpty()) return 0;
 
         Set<String> existingNames = new HashSet<>();
+        Set<String> existingIds = new HashSet<>();
         if (!isOverwrite) {
             for (WorkoutTemplate t : workoutTemplateRepository.findByUserEmail(userEmail)) {
+                existingIds.add(t.getId());
                 if (t.getName() != null) {
                     existingNames.add(nameKey(t.getName()));
                 }
@@ -332,7 +366,7 @@ public class UserDataRestoreService {
             if (dto.getName() == null || dto.getName().trim().isEmpty()) continue;
             String normalizedName = nameKey(dto.getName());
 
-            if (!isOverwrite && existingNames.contains(normalizedName)) {
+            if (existingNames.contains(normalizedName) || existingIds.contains(dto.getId())) {
                 continue;
             }
 
@@ -359,7 +393,6 @@ public class UserDataRestoreService {
                     .build();
 
             workoutTemplateRepository.save(template);
-            existingNames.add(normalizedName);
             count++;
         }
         return count;
@@ -388,7 +421,25 @@ public class UserDataRestoreService {
                 dto -> FoodLogIdentity.of(dto).inMeal(ownKey.apply(dto)),
                 dto -> keyless.contains(dto) ? FoodLogIdentity.of(dto)
                         : FoodLogIdentity.of(dto).atIndex(places.get(ownKey.apply(dto))));
-        List<FoodLogDTO> missing = dtos;
+        // One corrected here since is still the same food.
+        Map<Object, FoodLog> saved = new HashMap<>();
+        for (FoodLog log : diary) {
+            if (log.getId() != null) saved.put(List.of(String.valueOf(log.getId()), log.getDate(), log.getProduct()), log);
+            if (log.getClientKey() != null) saved.put(log.getClientKey(), log);
+        }
+        // A key that comes twice does not say which of them it is.
+        Set<String> keys = new HashSet<>();
+        Set<String> repeated = new HashSet<>();
+        for (FoodLogDTO dto : dtos) if (dto.getClientKey() != null && !keys.add(dto.getClientKey())) repeated.add(dto.getClientKey());
+        Set<FoodLog> found = Collections.newSetFromMap(new IdentityHashMap<>());
+        List<FoodLogDTO> missing = dtos.stream().filter(dto -> {
+            FoodLog log = saved.get(List.of(String.valueOf(dto.getId()), dto.getDate(), dto.getProduct()));
+            if (log == null && dto.getClientKey() != null && !repeated.contains(dto.getClientKey())) log = saved.get(dto.getClientKey());
+            if (log == null || !found.add(log)) return true;
+            FoodLogIdentity identity = FoodLogIdentity.of(log);
+            take(left, log.getMealKey() == null ? identity.atIndex(log.getMealIndex()) : identity);
+            return false;
+        }).toList();
         for (var way : ways) missing = missing.stream().filter(dto -> !take(left, way.apply(dto))).toList();
         return missing;
     }
@@ -433,14 +484,15 @@ public class UserDataRestoreService {
             rows.add(new Object[]{userEmail, dto.getDate(), dto.getMealIndex() != null ? dto.getMealIndex() : -1,
                     ownKeys.getOrDefault(dto.getMealKey(), dto.getMealKey()), dto.getMealName(), dto.getMealIcon(),
                     dto.getProduct(), dto.getQuantity(),
-                    dto.getKcal(), dto.getProtein(), dto.getCarbs(), dto.getFat(), dto.getPortionsJson()});
+                    dto.getKcal(), dto.getProtein(), dto.getCarbs(), dto.getFat(), dto.getPortionsJson(),
+                    dto.getClientKey()});
         }
         // Up to 25,000 rows: one statement each through Hibernate took longer than a request may last.
         for (int from = 0; from < rows.size(); from += FOOD_LOG_BATCH) {
             jdbcTemplate.batchUpdate("""
                     INSERT INTO food_logs (user_email, log_date, meal_index, meal_key, meal_name, meal_icon, product,
-                                           quantity, kcal, protein, carbs, fat, portions_json)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS jsonb))
+                                           quantity, kcal, protein, carbs, fat, portions_json, client_key)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS jsonb), ?)
                     """, rows.subList(from, Math.min(rows.size(), from + FOOD_LOG_BATCH)));
         }
         return rows.size();
@@ -605,7 +657,7 @@ public class UserDataRestoreService {
     /**
      * Saves each backup row whose key is new. Rows without a key (no name or date) are skipped. In
      * merge mode a row whose key the user already has is left alone; in overwrite mode the user's
-     * data was wiped first, so every row with a key is saved.
+     * data was wiped first, so every row with a key is saved. Two of the backup may share a name.
      */
     private <D, K> int restoreNewRows(List<D> dtos, boolean isOverwrite, Set<K> existingKeys,
                                       Function<D, K> keyOf, Consumer<D> save, boolean batched) {
@@ -617,7 +669,6 @@ public class UserDataRestoreService {
                 continue;
             }
             save.accept(dto);
-            existingKeys.add(key);
             count++;
             if (batched) {
                 flushAndClearBatch(count);
@@ -643,7 +694,8 @@ public class UserDataRestoreService {
         return n + ":" + b;
     }
 
-    private boolean restoreUserSettings(String userEmail, UserSettingsDTO dto, boolean isOverwrite) {
+    private boolean restoreUserSettings(String userEmail, UserSettingsDTO dto, Map<String, String> exerciseIds,
+                                        boolean isOverwrite) {
         if (dto == null) return false;
         if (!isOverwrite) {
             // Keep existing user settings in merge mode
@@ -674,19 +726,27 @@ public class UserDataRestoreService {
         s.setActivityFactor(dto.getActivityFactor());
         s.setStepGoal(dto.getStepGoal() == null || dto.getStepGoal() == 0 ? null : dto.getStepGoal());
         s.setAppModules(dto.getAppModules() == null || dto.getAppModules().isEmpty() ? null : dto.getAppModules());
-        s.setWorkoutData(dto.getWorkoutData());
+        s.setWorkoutData(withExerciseIds(dto.getWorkoutData(), exerciseIds));
 
         userSettingsRepository.save(s);
         return true;
     }
 
-    /** Backups from the first versions leave out the set type and whether it was done. */
+    private static final java.util.regex.Pattern QUOTED_ID = java.util.regex.Pattern.compile("\"([a-z]*-?[0-9a-f-]{36})\"");
+
+    /** The notes, rests and pictures of the exercises that were made again, under their new id. */
+    private static String withExerciseIds(String preferences, Map<String, String> exerciseIds) {
+        if (preferences == null || exerciseIds.isEmpty()) return preferences;
+        return QUOTED_ID.matcher(preferences).replaceAll(found ->
+                java.util.regex.Matcher.quoteReplacement("\"" + exerciseIds.getOrDefault(found.group(1), found.group(1)) + "\""));
+    }
+
+    /** Backups from the first versions leave out whether the set was done. */
     private static void fillOldBackupGaps(WorkoutDTO dto) {
         if (dto.getExercises() == null) return;
         for (WorkoutExerciseDTO exercise : dto.getExercises()) {
             if (exercise.getSets() == null) continue;
             for (WorkoutSetDTO set : exercise.getSets()) {
-                if (set.getType() == null) set.setType("normal");
                 if (set.getCompleted() == null) set.setCompleted(true);
             }
         }

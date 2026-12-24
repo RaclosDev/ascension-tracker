@@ -310,6 +310,30 @@
   }
 }
 
+/* Beside the menu there is not the width for a line of pictures: small, in as many rows as they need. */
+@media (min-width: 1000px) and (max-width: 1279px) {
+  .wk-history {
+    --wk-cols: minmax(9.5rem, 15rem) minmax(86px, 1fr) 6rem 3rem 5.5rem;
+  }
+  .wk-history-head,
+  .wk-history .workout-session-summary {
+    column-gap: 0.75rem;
+  }
+  .wk-history .workout-session-stats {
+    grid-template-columns: 6rem 3rem 5.5rem;
+    column-gap: 0.75rem;
+  }
+  .wk-history .ex-thumbs {
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+  .wk-history .ex-thumb {
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+  }
+}
+
 /* On a phone the three figures stay on one line. */
 @media (max-width: 999px) {
   .wk-history .workout-session-stats {

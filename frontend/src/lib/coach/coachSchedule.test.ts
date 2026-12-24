@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isDueInWeek, type CoachFollowup } from './coachSchedule';
+import { dueLabel, isDueInWeek, type CoachFollowup } from './coachSchedule';
 
 const WEEK = '2026-12-21';
 const followup = (over: Partial<CoachFollowup>, paused = false): CoachFollowup => ({
@@ -25,5 +25,21 @@ describe('isDueInWeek', () => {
     expect(isDueInWeek(followup({ nextDueAt: null }, true), WEEK)).toBe(false);
     expect(isDueInWeek(followup({ nextDueAt: null }), WEEK)).toBe(true);
     expect(isDueInWeek(undefined, WEEK)).toBe(true);
+  });
+});
+
+describe('dueLabel', () => {
+  const next = { nextDueAt: '2027-01-03T17:00:00Z' };
+  it.each([
+    ['before its time', followup({}), /^Envíalo antes del 27 dic/],
+    ['once it has gone by, still this week', followup(next), /^Pendiente desde el 27 dic/],
+    [
+      'the first one',
+      followup({ ...next, startedAt: '2026-12-22T10:00:00Z' }),
+      /^Envíalo antes del 3 ene/,
+    ],
+    ['without a day', followup({ nextDueAt: null }), /^$/],
+  ])('%s', (_, given, text) => {
+    expect(dueLabel(given, WEEK)).toMatch(text);
   });
 });

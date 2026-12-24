@@ -54,6 +54,32 @@ public class WorkoutPreferencesService {
         }
     }
 
+    /** Two exercises become one: what was kept for the first goes with it, unless the other has its own. */
+    @Transactional
+    public void mergeExercise(String email, String source, String target) {
+        UserSettings settings = userSettingsRepository.findByUserEmail(email).orElse(null);
+        if (settings == null || settings.getWorkoutData() == null || !settings.getWorkoutData().contains(source)) return;
+        WorkoutPreferencesDTO prefs = getPreferences(settings);
+        String note = prefs.getExerciseNotes().remove(source);
+        if (note != null) {
+            prefs.getExerciseNotes().merge(target, note, (own, moved) -> {
+                String both = own + " · " + moved;
+                return both.substring(0, Math.min(500, both.length()));
+            });
+        }
+        move(prefs.getRestTimers(), source, target);
+        move(prefs.getExerciseGifs(), source, target);
+        move(prefs.getExerciseVariants(), source, target);
+        prefs.getExerciseAliases().remove(source);
+        settings.setWorkoutData(objectMapper.writeValueAsString(prefs));
+        userSettingsRepository.save(settings);
+    }
+
+    private static <T> void move(java.util.Map<String, T> kept, String source, String target) {
+        T moved = kept.remove(source);
+        if (moved != null) kept.putIfAbsent(target, moved);
+    }
+
     private WorkoutPreferencesDTO getDefaultPreferences() {
         return WorkoutPreferencesDTO.builder()
                 .globalMachines(new ArrayList<>(java.util.List.of("Hammer Strength", "Technogym", "Technogym Discos")))

@@ -14,6 +14,7 @@ import {
 import { equipmentLabel, EQUIPMENT_OPTIONS, MUSCLE_OPTIONS } from '@/lib/workout/equipmentOptions';
 import { isListed } from '@/lib/workout/exerciseSearch';
 import { normalizeString } from '@/lib/workout/format';
+import { doseUnit } from '@/lib/workout/hold';
 import { MUSCLE_LABEL, type Equipment, type Exercise, type MuscleGroup } from '@/lib/workout/types';
 import { calculateMergeMatchScore } from '@/utils/stringMetrics';
 import { Select } from '@/components/ui/select';
@@ -31,6 +32,10 @@ export interface MergeExerciseModalProps {
   customGifs?: Record<string, string>;
   aliases?: Record<string, string>;
 }
+
+const COUNTS = { '': 'repeticiones', s: 'segundos', min: 'minutos' } as const;
+const countsOf = ({ id, name, muscle }: Exercise) =>
+  COUNTS[doseUnit({ exerciseId: id, exerciseName: name, muscle })];
 
 export function MergeExerciseModal({
   isOpen,
@@ -173,6 +178,9 @@ export function MergeExerciseModal({
   const confirmTargetExercise = confirmTargetId
     ? allExercises.find((e) => e.id === confirmTargetId)
     : null;
+
+  const from = sourceExercise && countsOf(sourceExercise);
+  const to = confirmTargetExercise && countsOf(confirmTargetExercise);
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
@@ -433,6 +441,18 @@ export function MergeExerciseModal({
                     <strong>{sourceExercise?.name}</strong> hacia{' '}
                     <strong>{confirmTargetExercise?.name}</strong>.
                   </p>
+                  {from && to && from !== to && (
+                    <p
+                      style={{
+                        color: 'var(--text-primary)',
+                        fontSize: '0.85rem',
+                        marginTop: '0.5rem',
+                        lineHeight: 1.5,
+                      }}
+                    >
+                      Uno cuenta {from} y el otro {to}: las series antiguas se leerán como {to}.
+                    </p>
+                  )}
                   <p
                     style={{
                       color: 'var(--text-secondary)',

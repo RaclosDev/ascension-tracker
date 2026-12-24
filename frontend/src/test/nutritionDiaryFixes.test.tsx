@@ -7,6 +7,7 @@ import toast from 'react-hot-toast';
 import api from '../api/client';
 import { useMyFoodsData } from '../hooks/my-foods/useMyFoodsData';
 import { useNutritionDiary } from '../hooks/nutrition/useNutritionDiary';
+import { logFood } from '../lib/nutrition/logFood';
 import { invalidateDiary } from '../lib/nutrition/invalidateDiary';
 import { setWorkoutAccountIdentity } from '../lib/workout/accountIdentity';
 import type { FoodLog } from '../types/api';
@@ -404,6 +405,75 @@ it('says that a day never read cannot be read without a connection', async () =>
   act(() => result.current.setSelectedDate('2026-01-02'));
   await waitFor(() => expect(result.current.isError).toBe(true));
   expect(result.current.foodLogs).toEqual([]);
+});
+
+const OTHER_DAY = '2026-01-02';
+const lunch = {
+  date: OTHER_DAY,
+  mealIndex: 0,
+  mealKey: 'm0',
+  product: 'Pan',
+  quantity: 100,
+  kcal: 250,
+  protein: 9,
+  carbs: 48,
+  fat: 2,
+};
+
+it('lets write down, correct and take out food in a day never read, and then shows what the server has', async () => {
+  localStorage.clear();
+  setWorkoutAccountIdentity('nora@test');
+  const { client, result } = setup();
+  const meals = [{ name: 'Desayuno', mealKey: 'm0' }];
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  client.setQueryData(['nutritionData', result.current.selectedDate], (day: object) => ({
+    ...day,
+    meals,
+    macros: { kcal: 2200, protein: 160, carbs: 200, fat: 60 },
+  }));
+  onlineManager.setOnline(false);
+  act(() => result.current.setSelectedDate(OTHER_DAY));
+  await waitFor(() => expect(result.current.unread).toBe(true));
+  expect(result.current).toMatchObject({ dayLoading: false, isError: true, meals });
+  expect(result.current.macros?.kcal).toBe(2200);
+
+  mockedApi.post.mockRejectedValue(new AxiosError('Network Error', 'ERR_NETWORK'));
+  await act(async () => {
+    logFood(lunch, 'Pan');
+  });
+  await waitFor(() => expect(result.current.consumed.kcal).toBe(250));
+  act(() => result.current.handleEditLog(result.current.foodLogs[0]));
+  act(() => result.current.handleEditQuantityChange('200'));
+  await act(async () => result.current.handleUpdateLog());
+  expect(result.current.consumed.kcal).toBe(500);
+  await act(async () => result.current.handleDeleteLog(result.current.foodLogs[0].pending!));
+  expect(result.current.foodLogs).toEqual([]);
+
+  act(() => onlineManager.setOnline(true));
+  await waitFor(() => expect(result.current.foodLogs[0]?.product).toContain(OTHER_DAY));
+  expect(result.current).toMatchObject({ unread: false, isError: false });
+  localStorage.clear();
+  setWorkoutAccountIdentity(null);
+});
+
+it('does not say the targets a coach set for another day', async () => {
+  const { client, result } = setup();
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  client.setQueryData(['nutritionData', result.current.selectedDate], (day: object) => ({
+    ...day,
+    macros: {
+      kcal: 2900,
+      protein: 160,
+      carbs: 200,
+      fat: 60,
+      coachName: 'Eva',
+      dayType: 'TRAINING',
+    },
+  }));
+  onlineManager.setOnline(false);
+  act(() => result.current.setSelectedDate(OTHER_DAY));
+  await waitFor(() => expect(result.current.unread).toBe(true));
+  expect(result.current.macros).toMatchObject({ kcal: 0, coachName: null, dayType: null });
 });
 
 it('does not offer to send again a change of a food deleted elsewhere', async () => {

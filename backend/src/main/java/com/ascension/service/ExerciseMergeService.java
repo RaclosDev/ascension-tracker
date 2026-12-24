@@ -15,6 +15,8 @@ public class ExerciseMergeService {
     private final UserDataQuotaService quotas;
     private final JdbcTemplate jdbc;
     private final PowerliftingService powerlifting;
+    private final CustomExerciseService plans;
+    private final WorkoutPreferencesService preferences;
 
     public record Result(int workoutExercisesUpdated, int templateExercisesUpdated, boolean sourceDeleted) { }
 
@@ -55,6 +57,8 @@ public class ExerciseMergeService {
                 "JOIN programs p ON p.id = d.program_id WHERE p.owner_user_id = (SELECT id FROM users WHERE email = ?))",
                 target, targetName, source, email);
         powerlifting.renameExercise(email, source, target);
+        plans.replaceInPlans(email, source, target, targetName);
+        preferences.mergeExercise(email, source, target);
         sourceCustom.ifPresent(exercises::delete);
         return new Result(workouts, templates, sourceCustom.isPresent());
     }

@@ -860,7 +860,12 @@ export function WeekEditor({
     !!saved.assignmentId && saved.publishedVersion != null && program.days.every(untouched);
   /** The program this week was published over: without the week, it covers these days again. */
   const uncovered = sources.find(
-    (a) => a.status !== 'ENDED' && isLibraryPlan(a) && a.effectiveUntil === saved.weekStart,
+    (a) =>
+      a.status !== 'ENDED' &&
+      isLibraryPlan(a) &&
+      a.effectiveUntil === saved.weekStart &&
+      // One of a single week goes on; any other covers only the ones it has.
+      (a.weeks === 1 || shiftWeek(weekDate(parseISO(a.startDate)), a.weeks) > saved.weekStart),
   );
   /** The program the week under way was published over: the days it had left do not come back. */
   const cut = saved.weekStart === weekDate() ? cutBy(assignments.data, saved) : undefined;
