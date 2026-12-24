@@ -111,7 +111,6 @@ for (const width of [390, 1440]) {
     conflict = true;
     await tm.fill('185');
     await saveBtn.click();
-    await page.getByRole('button', { name: 'Consultar versión guardada' }).click();
     await expect(
       page.getByText('Existe una versión más reciente.', { exact: false }),
     ).toBeVisible();
