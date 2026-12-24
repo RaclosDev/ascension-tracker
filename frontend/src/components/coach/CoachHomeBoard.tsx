@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Skeleton } from '../ui/skeleton';
 import { useQueryClient } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
 import toast from 'react-hot-toast';
 import api from '../../api/client';
 import { confirmAction } from '../../lib/confirmation';
@@ -469,10 +470,19 @@ function tellMissed(
       })
       .map((person) => person.name)
       .join(', ');
+  // Not allowed at all, as in the demo: opening the week would not show what is wrong.
+  const denied = results.find(
+    (result) =>
+      result.status === 'rejected' &&
+      isAxiosError(result.reason) &&
+      result.reason.response?.status === 403,
+  );
+  const forbidden =
+    denied?.status === 'rejected' ? apiErrorMessage(denied.reason, refusedText) : undefined;
   const failed = names(false);
   const refused = names(true);
   if (failed) toast.error(`No se ha podido publicar a ${failed}. Vuelve a intentarlo.`);
-  if (refused) toast.error(`Sin publicar: ${refused}. ${refusedText}`);
+  if (refused) toast.error(`Sin publicar: ${refused}. ${forbidden ?? refusedText}`);
 }
 
 /**
@@ -549,7 +559,8 @@ function RepeatAlways() {
                     ? 'Cada viernes se repetirá la semana a quien no tenga la siguiente'
                     : 'Ya no se repiten solas las semanas',
                 ),
-              onError: () => toast.error('No se pudo guardar el ajuste'),
+              onError: (error) =>
+                toast.error(apiErrorMessage(error, 'No se pudo guardar el ajuste')),
             },
           );
         }}

@@ -3,6 +3,7 @@ import { confirmAction } from '../../lib/confirmation';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ChevronRight, GraduationCap } from 'lucide-react';
+import { DEMO } from '../../demo/mode';
 import '../../styles/athlete-home.css';
 import { ProfilePhoto } from '../ProfilePhoto';
 import { Reveal } from '../ui/Reveal';
@@ -108,7 +109,8 @@ export function SettingsCoachSection() {
           </ul>
         </div>
 
-        <Link to="/entrenador" className="settings-coach-row">
+        {/* The demo's coach side is another page load: from here there is no coach mode to turn on. */}
+        <Link to="/entrenador" reloadDocument={DEMO} className="settings-coach-row">
           ¿Eres entrenador? <ChevronRight size={18} aria-hidden="true" />
         </Link>
       </div>

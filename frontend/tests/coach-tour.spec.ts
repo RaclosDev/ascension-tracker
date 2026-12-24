@@ -238,3 +238,21 @@ test('on a phone a step opened directly points at what is drawn there', async ({
     if (id !== 'roster-table') expect(Math.abs(ring.y - box.y)).toBeLessThan(16);
   }
 });
+
+test('a visitor without an account does the tour from the public demo', async ({ page }) => {
+  test.setTimeout(240000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/demo/entrenador/guia');
+  await page.getByRole('button', { name: /Completo/ }).click();
+  const steps = COACH_TOUR_STEPS;
+  for (const [index, step] of steps.entries()) {
+    await stepReady(page, step.title);
+    if (index === steps.length - 1) break;
+    const auto = page.getByRole('button', { name: 'Hazlo por mí', exact: true });
+    if (isTask(step) && (await overlay(page).getAttribute('data-phase')) === 'ready')
+      await auto.click();
+    else await page.getByRole('button', { name: 'Siguiente', exact: true }).click();
+  }
+  await page.getByRole('button', { name: 'Cerrar tour' }).click();
+  await expect(page).toHaveURL(/\/demo\/entrenador\/guia$/);
+});

@@ -1773,8 +1773,9 @@ html[data-mode='dark'] .portada {
   list-style: none;
 }
 .p-prog li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
   gap: 2px 16px;
 }
 .p-prog li b {
@@ -1786,7 +1787,7 @@ html[data-mode='dark'] .portada {
   white-space: nowrap;
 }
 .p-prog li small {
-  grid-column: 1 / -1;
+  flex-basis: 100%;
   color: var(--p-muted);
 }
 .p-their .landing-phone {

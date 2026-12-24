@@ -355,7 +355,13 @@ let customExercises: Exercise[] = [
 // ── Rutas ──────────────────────────────────────────────────────────────────
 
 const consentAnswer = { granted: true, version: 'demo', at: `${daysAgo(HISTORY_DAYS)}T10:00:00Z` };
-const READ_ONLY = 'En la demo esta parte es solo de lectura.';
+const READ_ONLY = 'En la demo no se guardan los cambios.';
+let consents: Json = {
+  TERMS: consentAnswer,
+  PRIVACY: consentAnswer,
+  HEALTH_DATA: consentAnswer,
+  AI_HEALTH: consentAnswer,
+};
 const AI_OFF = 'La IA no está disponible en la demo.';
 
 function crud<T extends { id?: number | string }>(
@@ -393,16 +399,11 @@ async function route(
     throw new HttpError(403, 'No disponible en la demo.');
   }
   if (a === 'version') return { version: 'demo' };
-  if (a === 'consents')
-    return {
-      version: 'demo',
-      consents: {
-        TERMS: consentAnswer,
-        PRIVACY: consentAnswer,
-        HEALTH_DATA: consentAnswer,
-        AI_HEALTH: consentAnswer,
-      },
-    };
+  if (a === 'consents') {
+    for (const { kind, granted } of (data.consents ?? []) as { kind: string; granted: boolean }[])
+      consents = { ...consents, [kind]: { ...consentAnswer, granted } };
+    return { version: 'demo', consents };
+  }
   if (a === 'settings') {
     if (!read) {
       const next = { ...settings, ...(data as Partial<UserSettings>) };
@@ -442,6 +443,7 @@ async function route(
     throw new HttpError(403, 'No disponible en la demo.');
   }
   if (a === 'user') {
+    if (c === 'photos') throw new HttpError(403, 'Las fotos no están disponibles en la demo.');
     if (b === 'export')
       return new Blob(
         [JSON.stringify({ settings, weights: weightList(weights), workouts, logs }, null, 2)],
