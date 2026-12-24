@@ -126,7 +126,8 @@ public class UserDataRestoreService {
         }
 
         userDataQuotaService.acquireUserQuotaLock(userEmail);
-        BackupMealIdentity.prepare(userEmail, backup, mealRepository.findAllByUserEmailOrderBySortOrderAsc(userEmail));
+        List<Meal> mealsBefore = mealRepository.findAllByUserEmailOrderBySortOrderAsc(userEmail);
+        Set<FoodLogDTO> keyless = BackupMealIdentity.prepare(userEmail, backup, mealsBefore);
         if (isOverwrite) userDataQuotaService.checkRestoreQuotas(userEmail, mode, backup);
 
         log.info("Iniciando restauración de datos en modo {} para usuario: {}", appliedMode, com.ascension.util.PiiMasker.maskEmail(userEmail));
@@ -146,7 +147,7 @@ public class UserDataRestoreService {
 
         int workoutTemplatesRestored = restoreWorkoutTemplates(userEmail, backup.getWorkoutTemplates(), idTranslationMap, isOverwrite);
 
-        int foodLogsRestored = restoreFoodLogs(userEmail, backup.getFoodLogs(), isOverwrite);
+        int foodLogsRestored = restoreFoodLogs(userEmail, backup.getFoodLogs(), isOverwrite, keyless, mealsBefore);
 
         int mealsRestored = restoreMeals(userEmail, backup.getMeals(), isOverwrite);
 
@@ -361,25 +362,42 @@ public class UserDataRestoreService {
         return count;
     }
 
-    private int restoreFoodLogs(String userEmail, List<FoodLogDTO> dtos, boolean isOverwrite) {
+    /**
+     * In merge mode, the foods of the backup that are not already in the diary. Old ones have no meal key,
+     * only the place their meal had: they are recognised with the key they get here and without it.
+     */
+    private static List<FoodLogDTO> notInDiary(List<FoodLogDTO> dtos, List<FoodLog> diary,
+                                               Set<FoodLogDTO> keyless, List<Meal> meals) {
+        Map<FoodLogIdentity, Integer> left = new HashMap<>();
+        for (FoodLog log : diary) {
+            FoodLogIdentity identity = FoodLogIdentity.of(log);
+            left.merge(log.getMealKey() == null ? identity.atIndex(log.getMealIndex()) : identity, 1, Integer::sum);
+        }
+        Map<String, Integer> places = new HashMap<>();
+        for (int i = 0; i < meals.size(); i++) places.put(meals.get(i).getMealKey(), i);
+
+        // The ones written down the same way first, so that none takes the place of another.
+        List<FoodLogDTO> unmatched = dtos.stream().filter(dto -> !take(left, keyless.contains(dto)
+                ? FoodLogIdentity.of(dto).atIndex(dto.getMealIndex()) : FoodLogIdentity.of(dto))).toList();
+        return unmatched.stream().filter(dto -> !take(left, keyless.contains(dto)
+                ? FoodLogIdentity.of(dto) : FoodLogIdentity.of(dto).atIndex(places.get(dto.getMealKey())))).toList();
+    }
+
+    private static boolean take(Map<FoodLogIdentity, Integer> left, FoodLogIdentity identity) {
+        if (left.getOrDefault(identity, 0) == 0) return false;
+        left.merge(identity, -1, Integer::sum);
+        return true;
+    }
+
+    private int restoreFoodLogs(String userEmail, List<FoodLogDTO> dtos, boolean isOverwrite,
+                                Set<FoodLogDTO> keyless, List<Meal> meals) {
         if (dtos == null || dtos.isEmpty()) return 0;
 
-        Map<FoodLogIdentity, Integer> existingOccurrences = new HashMap<>();
-        if (!isOverwrite) {
-            for (FoodLog fl : foodLogRepository.findAllByUserEmailOrderByDateAscIdAsc(userEmail)) {
-                existingOccurrences.merge(FoodLogIdentity.of(fl), 1, Integer::sum);
-            }
-        }
+        List<FoodLogDTO> missing = isOverwrite ? dtos : notInDiary(dtos,
+                foodLogRepository.findAllByUserEmailOrderByDateAscIdAsc(userEmail), keyless, meals);
 
         List<Object[]> rows = new ArrayList<>();
-        for (FoodLogDTO dto : dtos) {
-            FoodLogIdentity key = FoodLogIdentity.of(dto);
-            int occurrences = existingOccurrences.getOrDefault(key, 0);
-            if (occurrences > 0) {
-                existingOccurrences.put(key, occurrences - 1);
-                continue;
-            }
-
+        for (FoodLogDTO dto : missing) {
             rows.add(new Object[]{userEmail, dto.getDate(), dto.getMealIndex() != null ? dto.getMealIndex() : -1,
                     dto.getMealKey(), dto.getMealName(), dto.getMealIcon(), dto.getProduct(), dto.getQuantity(),
                     dto.getKcal(), dto.getProtein(), dto.getCarbs(), dto.getFat(), dto.getPortionsJson()});

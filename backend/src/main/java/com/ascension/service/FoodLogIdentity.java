@@ -20,6 +20,12 @@ record FoodLogIdentity(LocalDate date, String mealIdentity, String product, doub
                 log.getKcal(), log.getProtein(), log.getCarbs(), log.getFat(), portions(log.getPortionsJson()));
     }
 
+    /** The same food under the place its meal had: how it was written down before meals had a key. */
+    FoodLogIdentity atIndex(Integer index) {
+        return new FoodLogIdentity(date, "index:" + (index == null ? -1 : index), product, quantity,
+                kcal, protein, carbs, fat, portions);
+    }
+
     private static Object portions(String json) {
         if (json == null || json.isBlank()) return null;
         // PostgreSQL jsonb normalizes spacing and object-key order.
