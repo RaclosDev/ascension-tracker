@@ -11,6 +11,7 @@ import { QueryErrorNotice } from '../QueryErrorNotice';
 import { PowerMeetForm } from './PowerMeetForm';
 import { formatAmount } from '../../utils/formatNumber';
 import { categoryLabel } from '@/lib/coach/powerMeets';
+import { isUnavailable } from '@/lib/workout/api';
 
 export function PowerMeets({
   linkId,
@@ -31,6 +32,8 @@ export function PowerMeets({
     else next.delete('competicion');
     setParams(next);
   };
+  if (!meets.isError && isUnavailable(meets))
+    return <QueryErrorNotice retry={() => void meets.refetch()} pending />;
   if (meets.isPending)
     return (
       <p role="status" className="state-loading">

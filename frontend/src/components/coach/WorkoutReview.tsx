@@ -21,6 +21,8 @@ import '../../styles/workout-review.css';
 import { formatAmount } from '../../utils/formatNumber';
 import { who } from '@/lib/coach/who';
 import { ExerciseStill } from '@/components/workout/ExerciseStill';
+import { isUnavailable } from '@/lib/workout/api';
+import { QueryErrorNotice } from '@/components/QueryErrorNotice';
 
 const TAGS: Partial<Record<WorkoutSet['type'], { tag: string; label: string }>> = {
   warmup: { tag: 'C', label: 'calentamiento' },
@@ -75,7 +77,9 @@ function ExerciseCurve({
   const enough = (stats?.sessions.length ?? 0) >= 3;
   return (
     <div className="wr-curve">
-      {history.isPending ? (
+      {!history.isError && isUnavailable(history) ? (
+        <QueryErrorNotice retry={() => void history.refetch()} pending />
+      ) : history.isPending ? (
         <p role="status">Cargando…</p>
       ) : history.isError ? (
         <p role="alert">No se pudo cargar.</p>

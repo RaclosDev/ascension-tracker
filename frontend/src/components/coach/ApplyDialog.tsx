@@ -3,7 +3,7 @@ import { isAxiosError } from 'axios';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { ArrowRight, Search, X } from 'lucide-react';
+import { ArrowRight, Search, TriangleAlert, X } from 'lucide-react';
 import api from '@/api/client';
 import { Select } from '@/components/ui/select';
 import { apiErrorMessage, personName, useCoachClients } from '@/lib/coach/api';
@@ -22,6 +22,7 @@ import { isUnavailable } from '@/lib/workout/api';
 import '@/styles/coach-library.css';
 import { QueryErrorNotice } from '../QueryErrorNotice';
 import { ClientAvatar } from './ClientAvatar';
+import { avoidedIn } from '@/lib/coach/setup';
 
 export interface Applying {
   row: { id: string; name: string };
@@ -30,6 +31,8 @@ export interface Applying {
 
 /** What applying does to one athlete: first what would happen, then what did. */
 interface Plan {
+  /** What the template brings that this athlete should not do. */
+  avoided?: string[];
   text: string;
   /** Missing when it cannot be given to them; `text` says why. */
   publish?: () => Promise<unknown>;
@@ -143,7 +146,12 @@ export function ApplyDialog({ applying, onClose }: { applying: Applying; onClose
     return async (linkId: string): Promise<Plan> => {
       const starts = await startsFor(linkId, program);
       if (!starts) return { text: 'Faltan sus máximos' };
+      const avoided = avoidedIn(
+        program,
+        clients.data?.find((c) => c.linkId === linkId)?.notes?.avoidedExercises,
+      );
       const from = (start: string): Plan => ({
+        avoided,
         text: `Desde el ${shortDate(start)}`,
         done: `Publicada · desde el ${shortDate(start)}`,
         publish: () => assignTo(linkId, program, start),
@@ -302,7 +310,15 @@ export function ApplyDialog({ applying, onClose }: { applying: Applying; onClose
               .map((c) => (
                 <li key={c.linkId} className="coach-library-plan">
                   <ClientAvatar client={c.client} />
-                  <span className="min-w-0 flex-1">{personName(c.client)}</span>
+                  <span className="min-w-0 flex-1">
+                    {personName(c.client)}
+                    {!!plans[c.linkId].avoided?.length && (
+                      <span className="coach-library-vetoed">
+                        <TriangleAlert size={13} aria-hidden /> Vetado:{' '}
+                        {plans[c.linkId].avoided!.join(', ')}
+                      </span>
+                    )}
+                  </span>
                   {plans[c.linkId].from && plans[c.linkId].ok === undefined ? (
                     <Select
                       className="form-input"

@@ -34,6 +34,7 @@ import { formatAmount, formatNumber } from '../../utils/formatNumber';
 import { who } from '@/lib/coach/who';
 import { EdgeTabs } from './EdgeTabs';
 import { PowerRecent } from './PowerRecent';
+import { isUnavailable } from '@/lib/workout/api';
 
 // Cada apartado en su pestaña; Ajustes va aparte, como botón, porque se toca poco.
 const VIEWS = [
@@ -61,7 +62,7 @@ function useNextMeet(linkId: string) {
       )
     : 0;
   const { planned = null, actual = null } = next ? meetTotals(next.content.attempts) : {};
-  return { isPending: meets.isPending, next, days, planned, actual };
+  return { query: meets, next, days, planned, actual };
 }
 
 export default function ClientPowerlifting({
@@ -113,12 +114,12 @@ export default function ClientPowerlifting({
         </div>
       </div>
       <div className="athlete-manage-panel pw-panel">
-        {query.isPending ? (
+        {query.isError || isUnavailable(query) ? (
+          <QueryErrorNotice pending={query.isFetching} retry={() => void query.refetch()} />
+        ) : query.isPending ? (
           <p role="status" className="state-loading">
             Cargando perfil de powerlifting…
           </p>
-        ) : query.isError ? (
-          <QueryErrorNotice pending={query.isFetching} retry={() => void query.refetch()} />
         ) : view === 'competiciones' ? (
           <PowerMeets linkId={linkId} profile={query.data.profile} canEdit={canEdit} />
         ) : view === 'seguimiento' ? (
@@ -532,7 +533,12 @@ function PowerSummary({
             Ver competiciones
           </Link>
         </div>
-        {meets.isPending ? (
+        {isUnavailable(meets.query) ? (
+          <QueryErrorNotice
+            retry={() => void meets.query.refetch()}
+            pending={meets.query.isFetching}
+          />
+        ) : meets.query.isPending ? (
           <p className="pw-hint state-loading">Cargando…</p>
         ) : next ? (
           <div className="pw-next">

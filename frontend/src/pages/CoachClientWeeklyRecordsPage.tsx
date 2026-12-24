@@ -23,6 +23,7 @@ import type { WeekSummary } from '../types/api';
 import { getLocalDateString } from '../utils/dateHelper';
 import { esNumber } from '../utils/formatNumber';
 import { who } from '@/lib/coach/who';
+import { isUnavailable } from '@/lib/workout/api';
 
 const records = {
   meals: { title: 'Comidas', endpoint: 'nutrition/calories/weekly', unit: 'kcal' },
@@ -68,7 +69,7 @@ function WeeklyRecords({ metric }: { metric: Metric }) {
 
   return (
     <>
-      {athlete.isPending ? (
+      {athlete.isLoading ? (
         <AthleteShellSkeleton linkId={linkId} />
       ) : athlete.isError || !link ? (
         <QueryErrorNotice retry={athlete.refetch} pending={athlete.isFetching} />
@@ -141,6 +142,8 @@ function WeeklyRecordGrid({
   const { endpoint, unit } = records[metric];
   const formatAmount = metric === 'weight' ? decimal : whole;
   const query = useClientData<WeekSummary[]>(linkId, endpoint, true);
+  if (!query.isError && isUnavailable(query))
+    return <QueryErrorNotice retry={() => void query.refetch()} pending />;
   if (query.isPending)
     // The summary line and the week with a placeholder per day: the figures land in place.
     return (

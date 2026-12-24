@@ -170,6 +170,24 @@ export function useProgramWeeks(linkId: string, enabled = true) {
   const loading = assignments.isLoading || running.some((_, i) => plans[i] === undefined);
   return { find, loading };
 }
+/**
+ * Whether what the athlete has that week comes from the program: nothing of the week itself has been
+ * published and nothing is written in it. True of one never touched and of one taken back.
+ */
+export const followsProgram = (week: SavedWeek) =>
+  week.version === 0 || (week.publishedVersion == null && !week.content.program.days.length);
+/** The week as the athlete has it: with the sessions of the program, when it is the one that rules. */
+export const withProgram = (week: SavedWeek, program: Program | undefined): SavedWeek =>
+  program?.days.length && followsProgram(week)
+    ? {
+        ...week,
+        content: {
+          ...week.content,
+          // A comment already written for that week is not lost by showing the program's.
+          program: { ...program, notes: week.content.program.notes ?? program.notes },
+        },
+      }
+    : week;
 const path = (id: string, week: string) => `/coach/clients/${encodeURIComponent(id)}/weeks/${week}`;
 const key = (id: string, week: string) => ['coach', 'clients', id, 'weeks', week];
 export const useCoachWeek = (id: string, week: string) =>

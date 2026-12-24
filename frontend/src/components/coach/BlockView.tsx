@@ -23,13 +23,22 @@ import {
   weekState,
 } from '@/lib/coach/blocks';
 import { useSaveProgram, WEEKDAY_LABELS } from '@/lib/coach/coachPrograms';
-import { INTENTS, shiftWeek, useProgramWeeks, weekDate, type SavedWeek } from '@/lib/coach/weeks';
+import {
+  INTENTS,
+  shiftWeek,
+  useProgramWeeks,
+  weekDate,
+  withProgram,
+  type SavedWeek,
+} from '@/lib/coach/weeks';
 import { usePowerMeets } from '@/lib/coach/powerMeets';
 import { confirmAction } from '@/lib/confirmation';
 import { SectionSkeleton } from './SectionSkeleton';
 import { usePrescribing } from './editor/prescribing';
 import '../../styles/coach-block.css';
 import { who } from '@/lib/coach/who';
+import { isUnavailable } from '@/lib/workout/api';
+import { QueryErrorNotice } from '@/components/QueryErrorNotice';
 
 const day = (iso: string, pattern = 'd MMM') => format(parseISO(iso), pattern, { locale: es });
 /** "16 – 22 nov": the month is said once unless the week changes it. */
@@ -106,6 +115,12 @@ export function BlockView({
   const setIntent = useSetWeekIntent(id);
   const saveProgram = useSaveProgram();
 
+  if (!block.isError && isUnavailable(block))
+    return (
+      <BlockFrame lead={lead}>
+        <QueryErrorNotice retry={() => void block.refetch()} pending />
+      </BlockFrame>
+    );
   if (block.isPending)
     return <BlockFrame lead={lead}>{<SectionSkeleton label="Cargando bloque…" />}</BlockFrame>;
   if (block.isError)
@@ -120,13 +135,8 @@ export function BlockView({
       </BlockFrame>
     );
 
-  // A week nobody has touched holds what its library template says, as Planificación shows it.
-  const covered = (week: SavedWeek): SavedWeek => {
-    const plan = week.version === 0 ? programWeek(week.weekStart) : null;
-    return plan?.program.days.length
-      ? { ...week, content: { ...week.content, program: plan.program } }
-      : week;
-  };
+  // A week left to its library template holds what the template says, as Planificación shows it.
+  const covered = (week: SavedWeek) => withProgram(week, programWeek(week.weekStart)?.program);
   const weeks = block.data.weeks.map(covered);
   const assigned = new Set(
     weeks.filter((week, i) => week !== block.data.weeks[i]).map((week) => week.weekStart),
@@ -142,7 +152,8 @@ export function BlockView({
     defined.startWeek <= last &&
     shiftWeek(defined.startWeek, defined.weeks) > shown.from;
   const editing = visible ? defined : null;
-  const ready = publishable(weeks);
+  // The ones that show their template hold nothing of their own to publish.
+  const ready = publishable(weeks.filter((week) => !assigned.has(week.weekStart)));
   const unfinished = weeks.filter(
     (week) => weekState(week) === 'incomplete' && !assigned.has(week.weekStart),
   );
@@ -245,69 +256,80 @@ export function BlockView({
     setTargets([]);
   };
 
+  const head = (
+    <header className="block-head">
+      <div className="block-head-title">
+        <h3>{matchesBlock && defined ? defined.name : 'Varias semanas'}</h3>
+        <p>
+          {day(shown.from)} – {day(format(addDays(parseISO(last), 6), 'yyyy-MM-dd'), 'd MMM yyyy')}
+          {defined && !matchesBlock && (
+            <>
+              {' · '}
+              <button
+                type="button"
+                className="block-link"
+                onClick={() => move(defined.startWeek, defined.weeks)}
+              >
+                Volver a «{defined.name}»
+              </button>
+            </>
+          )}
+        </p>
+        {powerlifting && meet && weeksToMeet != null && (
+          <p className="block-meet" title={meetLabel}>
+            {weeksToMeet === 0
+              ? 'Compite esta semana'
+              : `Compite en ${plural(weeksToMeet, 'semana', 'semanas')}`}
+          </p>
+        )}
+      </div>
+      <div className="block-range">
+        <button
+          type="button"
+          className="btn btn-secondary"
+          aria-label="Empezar una semana antes"
+          onClick={() => move(shiftWeek(shown.from, -1))}
+        >
+          <ChevronLeft size={16} aria-hidden />
+        </button>
+        <label>
+          <span className="sr-only">Semanas a la vista</span>
+          <Select
+            className="form-input min-h-11"
+            value={shown.count}
+            onChange={(event) => move(shown.from, Number(event.target.value))}
+          >
+            {lengths.map((length) => (
+              <option key={length} value={length}>
+                {length} semanas
+              </option>
+            ))}
+          </Select>
+        </label>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          aria-label="Empezar una semana después"
+          disabled={last >= shiftWeek(today, 52)}
+          onClick={() => move(shiftWeek(shown.from, 1))}
+        >
+          <ChevronRight size={16} aria-hidden />
+        </button>
+      </div>
+    </header>
+  );
+  // The weeks just asked for have not come: the ones before would pass for them under these dates.
+  if (block.isPlaceholderData && block.fetchStatus === 'paused')
+    return (
+      <BlockFrame lead={lead}>
+        {head}
+        <QueryErrorNotice retry={() => void block.refetch()} pending />
+      </BlockFrame>
+    );
+
   return (
     <BlockFrame lead={lead}>
-      <header className="block-head">
-        <div className="block-head-title">
-          <h3>{matchesBlock && defined ? defined.name : 'Varias semanas'}</h3>
-          <p>
-            {day(shown.from)} –{' '}
-            {day(format(addDays(parseISO(last), 6), 'yyyy-MM-dd'), 'd MMM yyyy')}
-            {defined && !matchesBlock && (
-              <>
-                {' · '}
-                <button
-                  type="button"
-                  className="block-link"
-                  onClick={() => move(defined.startWeek, defined.weeks)}
-                >
-                  Volver a «{defined.name}»
-                </button>
-              </>
-            )}
-          </p>
-          {powerlifting && meet && weeksToMeet != null && (
-            <p className="block-meet" title={meetLabel}>
-              {weeksToMeet === 0
-                ? 'Compite esta semana'
-                : `Compite en ${plural(weeksToMeet, 'semana', 'semanas')}`}
-            </p>
-          )}
-        </div>
-        <div className="block-range">
-          <button
-            type="button"
-            className="btn btn-secondary"
-            aria-label="Empezar una semana antes"
-            onClick={() => move(shiftWeek(shown.from, -1))}
-          >
-            <ChevronLeft size={16} aria-hidden />
-          </button>
-          <label>
-            <span className="sr-only">Semanas a la vista</span>
-            <Select
-              className="form-input min-h-11"
-              value={shown.count}
-              onChange={(event) => move(shown.from, Number(event.target.value))}
-            >
-              {lengths.map((length) => (
-                <option key={length} value={length}>
-                  {length} semanas
-                </option>
-              ))}
-            </Select>
-          </label>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            aria-label="Empezar una semana después"
-            disabled={last >= shiftWeek(today, 52)}
-            onClick={() => move(shiftWeek(shown.from, 1))}
-          >
-            <ChevronRight size={16} aria-hidden />
-          </button>
-        </div>
-      </header>
+      {head}
 
       {load.groups.length > 0 && (
         <div className="block-modes" role="group" aria-label="Qué ver del bloque">
@@ -607,7 +629,11 @@ export function BlockView({
                 </ul>
               ) : (
                 <p className="block-days-empty">
-                  {week.weekStart < today ? 'No se preparó esta semana.' : 'Sin sesiones todavía.'}
+                  {state === 'emptied'
+                    ? `Vaciada: tu ${who.one} la sigue viendo hasta que la retires.`
+                    : week.weekStart < today
+                      ? 'No se preparó esta semana.'
+                      : 'Sin sesiones todavía.'}
                 </p>
               )}
               <div className="block-week-foot">
@@ -626,21 +652,29 @@ export function BlockView({
                   <button
                     type="button"
                     className="block-link"
-                    aria-label={`${week.weekStart < today ? 'Revisar' : sessions.length ? 'Abrir' : 'Preparar'} ${when}`}
+                    aria-label={`${week.weekStart < today ? 'Revisar' : sessions.length || state === 'emptied' ? 'Abrir' : 'Preparar'} ${when}`}
                     onClick={() => onOpenWeek(week.weekStart)}
                   >
-                    {week.weekStart < today ? 'Revisar' : sessions.length ? 'Abrir' : 'Preparar'}
+                    {week.weekStart < today
+                      ? 'Revisar'
+                      : sessions.length || state === 'emptied'
+                        ? 'Abrir'
+                        : 'Preparar'}
                   </button>
-                  {canEdit && week.version > 0 && sessions.length > 0 && options.length > 0 && (
-                    <button
-                      type="button"
-                      className="block-link"
-                      aria-expanded={repeating === week.weekStart}
-                      onClick={() => startRepeat(week)}
-                    >
-                      Repetir en…
-                    </button>
-                  )}
+                  {canEdit &&
+                    week.version > 0 &&
+                    !fromTemplate &&
+                    sessions.length > 0 &&
+                    options.length > 0 && (
+                      <button
+                        type="button"
+                        className="block-link"
+                        aria-expanded={repeating === week.weekStart}
+                        onClick={() => startRepeat(week)}
+                      >
+                        Repetir en…
+                      </button>
+                    )}
                 </div>
               </div>
               {repeating === week.weekStart && (

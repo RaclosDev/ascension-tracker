@@ -8,6 +8,7 @@ import { QueryErrorNotice } from '../QueryErrorNotice';
 import { Select } from '@/components/ui/select';
 import { InfoTip } from '@/components/ui/InfoTip';
 import { formatNumber } from '../../utils/formatNumber';
+import { isUnavailable } from '@/lib/workout/api';
 
 const DAY = 24 * 60 * 60 * 1000;
 const number = (value: number) => formatNumber(value, 1);
@@ -115,12 +116,12 @@ export function PowerProgress({ linkId, profile }: { linkId: string; profile: Po
           </Select>
         </label>
       </div>
-      {query.isPending ? (
+      {query.isError || isUnavailable(query) ? (
+        <QueryErrorNotice pending={query.isFetching} retry={() => void query.refetch()} />
+      ) : query.isPending ? (
         <p role="status" className="state-loading">
           Cargando sesiones de powerlifting…
         </p>
-      ) : query.isError ? (
-        <QueryErrorNotice pending={query.isFetching} retry={() => void query.refetch()} />
       ) : (
         <>
           <div className="pw-lift-picker" role="group" aria-label="Levantamiento">

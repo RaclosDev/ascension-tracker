@@ -9,7 +9,8 @@ import { findDay, type Program, type ProgramDay } from './coachPrograms';
 import { useNutritionAdherence, type AdherenceDay } from './nutritionAdherence';
 import { useCoachNutritionPlan, type DayTargets } from './nutritionPlan';
 import type { DayComment } from './sessions';
-import { shiftWeek, useProgramWeeks, weekDate, type SavedWeek } from './weeks';
+import { followsProgram, shiftWeek, useProgramWeeks, weekDate, type SavedWeek } from './weeks';
+import { isUnavailable } from '@/lib/workout/api';
 
 export interface CalendarDay {
   /** yyyy-MM-dd */
@@ -115,7 +116,7 @@ export function useAthleteCalendar(
       const weekStart = shiftWeek(from, n);
       const saved = block.data?.weeks?.find((week) => week.weekStart === weekStart) ?? null;
       const given = programWeek(weekStart);
-      const covered = !saved || saved.version === 0 ? given : null;
+      const covered = !saved || followsProgram(saved) ? given : null;
       const program =
         live?.weekStart === weekStart ? live.program : (covered?.program ?? saved?.content.program);
       return {
@@ -166,5 +167,12 @@ export function useAthleteCalendar(
     checkins.data,
     comments.data,
   ]);
-  return { weeks, isLoading: block.isPending, isError: block.isError, refetch: block.refetch };
+  return {
+    weeks,
+    isLoading: block.isPending,
+    /** The plan of these weeks has not come: without it they would look like weeks with nothing in them. */
+    unavailable:
+      isUnavailable(block) || (block.isPlaceholderData && block.fetchStatus === 'paused'),
+    retry: { retry: () => void block.refetch(), pending: block.isFetching },
+  };
 }

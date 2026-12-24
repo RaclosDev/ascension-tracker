@@ -6,6 +6,8 @@ import { useNutritionTemplate, useNutritionTemplates } from '@/lib/coach/nutriti
 import { nutritionDraft, type NutritionDraft } from '@/lib/coach/nutritionDraft';
 import { NutritionPlanSummary } from './NutritionPlanSummary';
 import { Select } from '@/components/ui/select';
+import { isUnavailable } from '@/lib/workout/api';
+import { QueryErrorNotice } from '@/components/QueryErrorNotice';
 
 export function NutritionTemplatePicker({
   onCopy,
@@ -62,7 +64,9 @@ export function NutritionTemplatePicker({
       </div>
       {open && (
         <div className="card flex flex-col gap-3">
-          {list.isPending ? (
+          {!list.isError && isUnavailable(list) ? (
+            <QueryErrorNotice retry={() => void list.refetch()} pending />
+          ) : list.isPending ? (
             <p role="status" className="state-loading">
               Cargando biblioteca…
             </p>
@@ -99,7 +103,9 @@ export function NutritionTemplatePicker({
             </div>
           )}
           {id &&
-            (selected.isPending ? (
+            (!selected.isError && isUnavailable(selected) ? (
+              <QueryErrorNotice retry={() => void selected.refetch()} pending />
+            ) : selected.isPending ? (
               <p role="status" className="state-loading">
                 Cargando pauta…
               </p>

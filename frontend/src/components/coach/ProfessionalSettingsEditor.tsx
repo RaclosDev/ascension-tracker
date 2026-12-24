@@ -16,6 +16,7 @@ import { QueryErrorNotice } from '../QueryErrorNotice';
 import { Select } from '@/components/ui/select';
 import { SPECIALTIES, type ClientTerm } from '../../lib/coach/terms';
 import { who } from '@/lib/coach/who';
+import { isUnavailable } from '@/lib/workout/api';
 
 export type ProfessionalSection = 'perfil' | 'incorporaciones' | 'pautar';
 const TITLES: Record<ProfessionalSection, string> = {
@@ -32,12 +33,12 @@ export function ProfessionalSettingsEditor({ section }: { section: ProfessionalS
   return (
     <section data-tour="professional-settings" className="card">
       <h2 className="mb-4">{TITLES[section]}</h2>
-      {settings.isPending ? (
+      {settings.isError || isUnavailable(settings) ? (
+        <QueryErrorNotice pending={settings.isFetching} retry={() => void settings.refetch()} />
+      ) : settings.isPending ? (
         <p role="status" className="state-loading">
           Cargando ajustes profesionales…
         </p>
-      ) : settings.isError ? (
-        <QueryErrorNotice pending={settings.isFetching} retry={() => void settings.refetch()} />
       ) : (
         <SettingsForm
           key={settings.data.version}

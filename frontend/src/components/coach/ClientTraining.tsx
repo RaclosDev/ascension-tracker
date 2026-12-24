@@ -19,6 +19,8 @@ import type { CompletedWorkout } from '../../lib/workout/types';
 import { Stat, QueryState, num } from './ClientSection';
 import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import { isUnavailable } from '@/lib/workout/api';
+import { QueryErrorNotice } from '@/components/QueryErrorNotice';
 
 interface WorkoutPage {
   content: CompletedWorkout[];
@@ -244,6 +246,8 @@ function HistoryComment({
     `workouts/${encodeURIComponent(workoutId)}/comment`,
     true,
   );
+  if (!comment.isError && isUnavailable(comment))
+    return <QueryErrorNotice retry={() => void comment.refetch()} pending />;
   if (comment.isPending)
     return (
       <p role="status" className="state-loading">

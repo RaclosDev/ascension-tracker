@@ -37,6 +37,7 @@ import {
 import { who } from '@/lib/coach/who';
 import { useShowsTraining } from '@/lib/coach/terms';
 import '../../styles/coach-write.css';
+import { isUnavailable } from '@/lib/workout/api';
 
 const LEVEL_TEXT = { RED: 'Atención', AMBER: 'Vigilar', GREEN: 'Al día', GREY: 'Sin valorar' };
 const CHECKIN_TEXT = { SENT: 'Por responder', REPLIED: 'Respondido', MISSING: 'Sin enviar' };
@@ -148,12 +149,12 @@ export function RosterWeek({
         {week && <WeekNav week={week.start} max={current} onChange={setStart} />}
         {week && week.days < 7 && <p className="coach-description">{week.days} de 7 días</p>}
       </div>
-      {review.isPending ? (
+      {review.isError || isUnavailable(review) ? (
+        <QueryErrorNotice retry={() => void review.refetch()} pending={review.isFetching} />
+      ) : review.isPending ? (
         <p role="status" className="state-loading">
           Cargando la semana…
         </p>
-      ) : review.isError ? (
-        <QueryErrorNotice retry={() => void review.refetch()} pending={review.isFetching} />
       ) : instead ? (
         instead
       ) : (

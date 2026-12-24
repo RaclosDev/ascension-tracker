@@ -94,6 +94,8 @@ import { ProgramPreview } from './ProgramPreview';
 import { Select } from '@/components/ui/select';
 import { who } from '@/lib/coach/who';
 import { isNetworkError } from '@/lib/queryClient';
+import { isUnavailable } from '@/lib/workout/api';
+import { QueryErrorNotice } from '@/components/QueryErrorNotice';
 
 const DRAG_TYPE = 'application/x-ascension-week-item';
 const AUTOSAVE_MS = 1500;
@@ -166,6 +168,7 @@ export function WeekEditor({
   programWeek,
   given = false,
   programGoesOn,
+  onStartOver,
 }: {
   saved: SavedWeek;
   /** What the athlete had the week before: two plans when one gave way to the other midweek. */
@@ -178,6 +181,8 @@ export function WeekEditor({
   given?: boolean;
   /** The program that carries on the next Monday once this week is published. */
   programGoesOn?: string;
+  /** Left with no sessions by hand, or with some again. */
+  onStartOver?: (over: boolean) => void;
   canEdit: boolean;
   reload: () => Promise<unknown>;
   /** The week picker: it shares the bar with the saving state and the publish button. */
@@ -362,6 +367,7 @@ export function WeekEditor({
     const { value: sent, dirty } = latest.current;
     if (!dirty && sent.version > 0) return sent;
     setSaving(true);
+    onStartOver?.(!sent.content.program.days.length);
     const job = send(sent);
     inflight.current = job;
     try {
@@ -414,8 +420,11 @@ export function WeekEditor({
     const close = (e: Event) => {
       for (const menu of [copyMenu.current]) {
         if (!menu?.open) continue;
-        if (e instanceof KeyboardEvent ? e.key === 'Escape' : !menu.contains(e.target as Node))
+        if (e instanceof KeyboardEvent ? e.key === 'Escape' : !menu.contains(e.target as Node)) {
+          if (e instanceof KeyboardEvent && menu.contains(document.activeElement))
+            menu.querySelector('summary')?.focus();
           menu.open = false;
+        }
       }
     };
     document.addEventListener('pointerdown', close);
@@ -768,7 +777,7 @@ export function WeekEditor({
   const statusTitle =
     saved.weekStart < weekDate()
       ? 'Semana pasada: solo lectura'
-      : programWeek && !draft.dirty && !saving && saved.version === 0
+      : programWeek && !draft.dirty && !saving
         ? `${repeats ? 'Es la' : `Semana ${programWeek.week} de ${programWeek.weeks}`} de «${programWeek.name}»${repeats ? ', que se repite' : ''}. Tu ${who.one} ya la tiene. Si la cambias, solo cambia esta semana.`
         : published
           ? `Semana publicada: el ${who.one} la ve tal como está`
@@ -780,8 +789,7 @@ export function WeekEditor({
   // Nothing new for the athlete: the button steps back so "publish" is only loud when it does something.
   const upToDate = published && !draft.dirty && !saving;
   // The week the assigned block already gives them, untouched: they have it without publishing.
-  const fromBlock =
-    !!programWeek && !draft.dirty && !saving && saved.version === 0 && program.days.length > 0;
+  const fromBlock = !!programWeek && !draft.dirty && !saving && program.days.length > 0;
   const nothingToPublish = program.days.length === 0 && saved.publishedVersion == null;
   /** Emptied after being published: what is left to do is to take it back from the athlete. */
   const withdrawing =
@@ -805,6 +813,9 @@ export function WeekEditor({
     try {
       const stored = await persist();
       if (stored.assignmentId) await withdraw.mutateAsync(stored.assignmentId);
+      // What the athlete has now is the program again, if there is one under it.
+      onStartOver?.(false);
+      setPanel(null);
       toast.success('Semana retirada');
     } catch (cause) {
       fail(cause, 'retirar');
@@ -865,6 +876,8 @@ export function WeekEditor({
             disabled={locked}
             onCopy={(day) => copyLastDay(day.dayIndex, day.dayIndex, pickWeek)}
           />
+        ) : !pickSaved.isError && isUnavailable(pickSaved) ? (
+          <QueryErrorNotice retry={() => void pickSaved.refetch()} pending />
         ) : pickSaved.isPending || programWeeks.loading || (isPrior && previousLoading) ? (
           <p role="status" className="state-loading">
             Cargando…
@@ -1261,7 +1274,8 @@ export function WeekEditor({
                 upToDate || fromBlock ? 'btn btn-secondary week-published' : 'btn btn-primary'
               }
               disabled={
-                !!publishing ||
+                // While it asks it stays on, or the focus would have nowhere to come back to.
+                publishing === 'sending' ||
                 publish.isPending ||
                 stale ||
                 upToDate ||
@@ -1277,6 +1291,7 @@ export function WeekEditor({
               }
               onPointerEnter={() => void currentPlans().catch(() => undefined)}
               onClick={async () => {
+                if (publishing) return;
                 if (withdrawing) return withdrawWeek();
                 // A day opened by mistake and never written in is a rest day, not a problem.
                 const days = program.days.filter((d) => !untouched(d));
@@ -1515,6 +1530,7 @@ export function WeekEditor({
           </div>
         )}
       {!gridOpen && context}
+      {!gridOpen && !preview && calendar.unavailable && <QueryErrorNotice {...calendar.retry} />}
       {preview && <ProgramPreview program={program} />}
       <div
         className="cal-body"

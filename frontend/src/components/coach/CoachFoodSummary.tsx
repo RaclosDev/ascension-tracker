@@ -8,6 +8,7 @@ import { useNutritionAdherence } from '../../lib/coach/nutritionAdherence';
 import { ClientFoodDay } from './ClientFoodDay';
 import { QueryErrorNotice } from '../QueryErrorNotice';
 import { Skeleton } from '../ui/skeleton';
+import { isUnavailable } from '@/lib/workout/api';
 
 const LABELS = { kcal: 'kcal', protein: 'Proteína', carbs: 'Hidratos', fat: 'Grasa' };
 /** What fits beside the figures when seven days share the row. */
@@ -60,6 +61,8 @@ export function CoachFoodSummary({ linkId, date }: { linkId: string; date: strin
           { kcal: 0, protein: 0, carbs: 0, fat: 0 },
         )
       : null);
+  if (!query.isError && isUnavailable(query))
+    return <QueryErrorNotice retry={() => void query.refetch()} pending />;
   if (query.isPending) return <FoodSummarySkeleton />;
   if (query.isError) return <QueryErrorNotice retry={query.refetch} pending={query.isFetching} />;
   if (older.isFetching && !day && !older.data) return <FoodSummarySkeleton />;

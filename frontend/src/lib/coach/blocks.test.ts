@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { blockLoad, blockProgram, publishable, weekState } from './blocks';
 import type { Program, ProgramDay } from './coachPrograms';
-import type { SavedWeek } from './weeks';
+import { withProgram, type SavedWeek } from './weeks';
 
 const session = (dayIndex: number, exerciseId = 'squat', sets = 3): ProgramDay =>
   ({
@@ -49,6 +49,22 @@ describe('weekState', () => {
     expect(weekState(week('2026-11-09', [session(1)], 2, 2), TODAY)).toBe('published');
     expect(weekState(week('2026-11-09', [session(1)]), TODAY)).toBe('past');
     expect(['draft', 'incomplete']).toContain(weekState(week('2026-11-23', [session(1)]), TODAY));
+  });
+
+  it('does not call unprepared a week emptied while the athlete still has it', () => {
+    expect(weekState(week('2026-11-23', [], 3, 2), TODAY)).toBe('emptied');
+    expect(weekState(week('2026-11-23', [], 3), TODAY)).toBe('empty');
+  });
+
+  it('shows the program in the weeks it rules: never touched or taken back', () => {
+    const program = week('2026-11-23', [session(1)]).content.program;
+    const days = (saved: SavedWeek) => withProgram(saved, program).content.program.days.length;
+    expect(days(week('2026-11-23', [], 0))).toBe(1);
+    expect(days(week('2026-11-23', [], 3))).toBe(1);
+    expect(days(week('2026-11-23', [], 3, 2))).toBe(0);
+    expect(withProgram(week('2026-11-23', [session(2)], 3), program).content.program.days).toEqual([
+      session(2),
+    ]);
   });
 
   it('offers for publishing only saved weeks the athlete has not seen as they are', () => {

@@ -25,6 +25,7 @@ import { CoachPageHeader } from './CoachWorkspace';
 import { shiftWeek, weekDate } from '../../lib/coach/weeks';
 import { doseUnit } from '../../lib/workout/hold';
 import { doneText } from '../../lib/coach/exerciseHistory';
+import { isUnavailable } from '@/lib/workout/api';
 
 export function WeeklyWorkoutList({
   linkId,
@@ -65,6 +66,8 @@ export function WeeklyWorkoutList({
       {current && <span className="ew-current">Actual</span>}
     </h2>
   );
+  if (!query.isError && isUnavailable(query))
+    return <QueryErrorNotice retry={() => void query.refetch()} pending />;
   if (query.isPending)
     // The week's totals and a few session cards, in place: what arrives fills them instead of pushing.
     return (
@@ -233,6 +236,8 @@ export function WeeklyWorkoutDetail({ linkId, workoutId }: { linkId: string; wor
     () => getExerciseMap(custom.data ?? [], catalog.data ?? []),
     [custom.data, catalog.data],
   );
+  if ([query, custom, catalog].some((asked) => !asked.isError && isUnavailable(asked)))
+    return <QueryErrorNotice retry={() => undefined} pending />;
   if (query.isPending || custom.isPending || catalog.isPending)
     return (
       <p role="status" className="state-loading">
@@ -270,13 +275,13 @@ export function WeeklyWorkoutDetail({ linkId, workoutId }: { linkId: string; wor
         label="Comentar el entreno"
       />
       <div className="coach-quick-workout-detail">
-        {hasProgram && prescription.isPending ? (
+        {hasProgram && prescription.isLoading ? (
           <p role="status" className="state-loading">
             Cargando pauta del entrenador…
           </p>
         ) : (
           <>
-            {hasProgram && prescription.isError && (
+            {hasProgram && isUnavailable(prescription) && (
               <QueryErrorNotice
                 retry={() => void prescription.refetch()}
                 pending={prescription.isFetching}

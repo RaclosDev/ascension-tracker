@@ -7,6 +7,7 @@ import { WEEKDAY_LABELS, type ProgramDay } from '@/lib/coach/coachPrograms';
 import { doseText, gridText, protocolText, withKilos } from '@/lib/coach/prescription';
 import { AthleteMaxes } from '../editor/prescribing';
 import { weekRange, type DropProps } from './AthleteCalendar';
+import { AvoidedMark } from '../editor/AvoidedMark';
 
 /**
  * The whole week on one screen, the way a coach reads a spreadsheet: a column per day and a line
@@ -237,7 +238,10 @@ export function WeekGrid({
                             .join(' · ')}
                           onClick={() => onOpenExercise(day.dayIndex, i)}
                         >
-                          <b>{exercise.exerciseName || exercise.exerciseId}</b>
+                          <b>
+                            <AvoidedMark exerciseId={exercise.exerciseId} />
+                            {exercise.exerciseName || exercise.exerciseId}
+                          </b>
                           <span>
                             {gridText(withKilos(exercise, maxes))}
                             {exercise.supersetGroup != null && ' · superserie'}

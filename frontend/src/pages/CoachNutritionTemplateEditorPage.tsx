@@ -25,6 +25,8 @@ import {
 } from '../lib/coach/nutritionTemplates';
 // The plan editor's one-screen layout lives with the athlete's file, where it was drawn first.
 import '../styles/coach-athlete.css';
+import { isUnavailable } from '@/lib/workout/api';
+import { QueryErrorNotice } from '@/components/QueryErrorNotice';
 
 interface TemplateDraft {
   baseVersion: number | null;
@@ -54,7 +56,9 @@ export default function CoachNutritionTemplateEditorPage() {
   return (
     <CoachWorkspace>
       {existing && !template.isSuccess && <EditorHeader existing />}
-      {existing && template.isPending ? (
+      {existing && !template.isError && isUnavailable(template) ? (
+        <QueryErrorNotice retry={() => void template.refetch()} pending />
+      ) : existing && template.isPending ? (
         <p role="status" className="state-loading">
           Cargando pauta…
         </p>
