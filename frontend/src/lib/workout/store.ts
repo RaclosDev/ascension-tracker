@@ -371,6 +371,8 @@ export const useWorkoutStore = create<WorkoutState>()(
           fillerSet = left.length ? null : next.sets[0].id;
           const rest = active.coachRest?.[row.id];
           const protocol = active.coachExerciseProtocols?.[row.id];
+          const planned = active.coachExerciseIds?.[row.id];
+          const note = active.coachExerciseNotes?.[row.id];
           set({
             active: {
               ...active,
@@ -381,6 +383,9 @@ export const useWorkoutStore = create<WorkoutState>()(
               ...(protocol && {
                 coachExerciseProtocols: { ...active.coachExerciseProtocols, [id]: protocol },
               }),
+              ...(planned && { coachExerciseIds: { ...active.coachExerciseIds, [id]: planned } }),
+              ...(planned &&
+                note && { coachExerciseNotes: { ...active.coachExerciseNotes, [id]: note } }),
             },
             pickerOpen: false,
             swapRowId: null,
@@ -479,12 +484,14 @@ export const useWorkoutStore = create<WorkoutState>()(
         if (busy(get().active)) return;
         const coachSetTargets: Record<string, string> = {};
         const coachExerciseNotes: Record<string, string> = {};
+        const coachExerciseIds: Record<string, string> = {};
         const coachExerciseProtocols: Record<string, string> = {};
         const coachExerciseNames: Record<string, string> = {};
         const coachSetPlan: NonNullable<ActiveWorkout['coachSetPlan']> = {};
         const coachRest: Record<string, number> = {};
         const exercises = day.exercises.map((exercise) => {
           const id = uid();
+          coachExerciseIds[id] = exercise.exerciseId;
           if (exercise.notes) coachExerciseNotes[id] = exercise.notes;
           if (exercise.name) coachExerciseNames[id] = exercise.name;
           if (exercise.protocol) coachExerciseProtocols[id] = exercise.protocol;
@@ -551,6 +558,7 @@ export const useWorkoutStore = create<WorkoutState>()(
             exercises,
             coachSetTargets,
             coachExerciseNotes,
+            coachExerciseIds,
             coachExerciseProtocols,
             coachExerciseNames,
             coachSetPlan,
@@ -965,6 +973,14 @@ export const useWorkoutStore = create<WorkoutState>()(
           active: state.active && {
             ...state.active,
             exercises: withExerciseId(state.active.exercises, from, to),
+            ...(state.active.coachExerciseIds && {
+              coachExerciseIds: Object.fromEntries(
+                Object.entries(state.active.coachExerciseIds).map(([row, id]) => [
+                  row,
+                  id === from ? to : id,
+                ]),
+              ),
+            }),
           },
           outbox: state.outbox.map((item) => ({
             ...item,

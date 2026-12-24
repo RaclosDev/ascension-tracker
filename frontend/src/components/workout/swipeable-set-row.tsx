@@ -16,6 +16,7 @@ import {
 import { initAudioAndNotifications } from '@/lib/workout/notifications';
 import { haptics } from '@/lib/haptics';
 import { showDecimal } from '@/utils/decimalText';
+import { isSwapped, withoutLoad } from '@/lib/workout/coachPlan';
 import { useWorkoutStore } from '@/lib/workout/store';
 import {
   SET_TYPE_LABEL,
@@ -94,8 +95,18 @@ export const SwipeableSetRow = React.memo(
         ?.sets.find((set) => set.id === effectiveSetId),
     );
     const s = storeSet ?? propSet;
-    const coachTarget = useWorkoutStore((state) => state.active?.coachSetTargets?.[effectiveSetId]);
-    const coachPlan = useWorkoutStore((state) => state.active?.coachSetPlan?.[effectiveSetId]);
+    const swapped = useWorkoutStore((state) =>
+      isSwapped(
+        state.active,
+        state.active?.exercises.find((e) => e.id === rowId),
+      ),
+    );
+    const plannedTarget = useWorkoutStore(
+      (state) => state.active?.coachSetTargets?.[effectiveSetId],
+    );
+    const planned = useWorkoutStore((state) => state.active?.coachSetPlan?.[effectiveSetId]);
+    const coachTarget = swapped ? withoutLoad(plannedTarget) : plannedTarget;
+    const coachPlan = swapped && planned ? { ...planned, weight: '' } : planned;
 
     // «60×8» of the set just above: what to suggest when there is no last time to copy.
     const above = useWorkoutStore((state) => {

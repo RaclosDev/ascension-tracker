@@ -97,7 +97,8 @@ export function isDueInWeek(followup: CoachFollowup | undefined, weekStart: stri
   return previous < weekEnd && previous >= first;
 }
 
-export function useSaveSchedule(linkId: string) {
+/** `onSaved` runs even if the form that asked for it is gone by then. */
+export function useSaveSchedule(linkId: string, onSaved?: () => void) {
   const cache = useQueryClient();
   return useMutation({
     mutationFn: async (schedule: ReviewSchedule) =>
@@ -107,6 +108,9 @@ export function useSaveSchedule(linkId: string) {
           schedule,
         )
       ).data,
-    onSuccess: () => cache.invalidateQueries({ queryKey: ['coach', 'clients'] }),
+    onSuccess: () => {
+      onSaved?.();
+      return cache.invalidateQueries({ queryKey: ['coach', 'clients'] });
+    },
   });
 }
