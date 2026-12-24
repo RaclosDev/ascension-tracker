@@ -263,7 +263,7 @@ test.describe('Backup, Restore & Hevy Import Flows', () => {
     await submitBtn.click();
 
     await expect.poll(() => importCalled, { timeout: 10000 }).toBe(true);
-    await expect(page.getByText(/Importados con éxito \d+ entrenamientos/i)).toBeVisible({
+    await expect(page.getByText('1 entreno nuevo')).toBeVisible({
       timeout: 10000,
     });
   });
