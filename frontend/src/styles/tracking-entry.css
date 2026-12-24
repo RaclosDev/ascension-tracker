@@ -209,13 +209,14 @@
     font-size: 1.5rem;
   }
   .te-chip {
-    min-width: 2.6rem;
-    height: 2.75rem;
+    min-width: 0;
+    height: 44px;
+    padding: 0 2px;
   }
   /* La cifra en su línea y los pasos debajo: con cinco cifras no cabía entre los botones. */
   .te-row {
-    grid-template-columns: 1fr 1fr;
-    gap: 0.75rem 0.5rem;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.75rem 8px;
   }
   .te-field {
     grid-column: 1 / -1;
@@ -228,7 +229,7 @@
     text-align: center;
   }
   .te-chips {
-    gap: 0.5rem;
+    gap: 8px;
   }
   .te-chip {
     flex: 1;

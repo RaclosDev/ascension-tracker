@@ -32,6 +32,8 @@ interface WeightLossPlanProps {
 
   /** Con una pauta en vigor las calorías son las del entrenador, no las de esta cuenta. */
   coachKcal?: { training: number; rest: number } | null;
+  /** With a coach's plan there is no split to take the steps from: their own goal is changed as it is. */
+  ownSteps?: { value: number; onChange: (steps: number) => void };
 
   /**
    * Las calorías, la meta con la que se han calculado, el ritmo (kg por semana) y los pasos diarios
@@ -80,6 +82,7 @@ export default function WeightLossPlan({
   weeklyGoal,
   onGoalChange,
   coachKcal,
+  ownSteps,
   onSave,
   saveButtonText = 'Guardar y continuar',
 }: WeightLossPlanProps) {
@@ -200,6 +203,26 @@ export default function WeightLossPlan({
     </div>
   );
 
+  const coached = coachKcal && (
+    <>
+      {ownSteps && (
+        <div className="plan-steps">
+          <span>Pasos diarios</span>
+          <input
+            className="form-input"
+            inputMode="numeric"
+            aria-label="Pasos diarios"
+            value={ownSteps.value ? formatNumber(ownSteps.value) : ''}
+            onChange={(e) =>
+              ownSteps.onChange(Math.min(MOST_STEPS, Number(e.target.value.replace(/\D/g, ''))))
+            }
+          />
+        </div>
+      )}
+      <CoachKcal {...coachKcal} />
+    </>
+  );
+
   if (!tdee) {
     return (
       <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
@@ -270,9 +293,7 @@ export default function WeightLossPlan({
 
       {altPlan && (
         <div>
-          {coachKcal ? (
-            <CoachKcal {...coachKcal} />
-          ) : (
+          {coached || (
             <div className="plan-result">
               <div className="plan-result-value">{formatNumber(altPlan.dailyIntake)} kcal</div>
               <div className="plan-label">
@@ -285,7 +306,7 @@ export default function WeightLossPlan({
               </div>
             </div>
           )}
-          {altPlan.warnings.map((w, i) => (
+          {(coachKcal ? [] : altPlan.warnings).map((w, i) => (
             <div key={i} role="alert" className="plan-warning" data-level={w.level}>
               {w.msg}
             </div>
@@ -388,9 +409,7 @@ export default function WeightLossPlan({
           )}
 
           {/* Result: what to eat */}
-          {coachKcal ? (
-            <CoachKcal {...coachKcal} />
-          ) : (
+          {coached || (
             <div className="plan-result">
               <div className="plan-result-value">{formatNumber(plan.dailyIntake)} kcal</div>
               <div className="plan-label">Calorías diarias a comer</div>
